@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="logoTitle logoDesc">
+  <title id="logoTitle">Logo Sistem SCM &amp; Production PT Jatim Food Nusantara</title>
+  <desc id="logoDesc">Emblem rantai pasok dan produksi pangan PT Jatim Food Nusantara</desc>
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#064E3B" />
+      <stop offset="55%" stop-color="#0F766E" />
+      <stop offset="100%" stop-color="#115E59" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="50%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Emblem -->
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="url(#bgGrad)" stroke="#34D399" stroke-opacity="0.45" stroke-width="2" />
+
+  <!-- Subtle Inner Frame -->
+  <rect x="14" y="14" width="100" height="100" rx="20" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.5" />
+
+  <!-- Supply Chain Flow Nodes & Connectors -->
+  <path d="M32 44 L64 28 L96 44 L96 80 L64 96 L32 80 Z" fill="none" stroke="#A7F3D0" stroke-opacity="0.35" stroke-width="2.5" stroke-linejoin="round" />
+
+  <!-- Isometric Cube / Production Box -->
+  <polygon points="64,34 88,47 64,60 40,47" fill="url(#goldGrad)" />
+  <polygon points="40,47 64,60 64,87 40,74" fill="#FFFFFF" fill-opacity="0.92" />
+  <polygon points="88,47 64,60 64,87 88,74" fill="#CCFBF1" fill-opacity="0.88" />
+
+  <!-- Flow Accent / Leaf-Arrow -->
+  <path d="M52 47 L64 41 L76 47" fill="none" stroke="#064E3B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="32" cy="44" r="4.5" fill="#FBBF24" stroke="#064E3B" stroke-width="1.5" />
+  <circle cx="96" cy="44" r="4.5" fill="#FBBF24" stroke="#064E3B" stroke-width="1.5" />
+  <circle cx="64" cy="96" r="4.5" fill="#34D399" stroke="#064E3B" stroke-width="1.5" />
+
+  <!-- Monogram Badge -->
+  <rect x="38" y="96" width="52" height="16" rx="8" fill="#042F2E" stroke="#FBBF24" stroke-width="1.2" />
+  <text x="64" y="107.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.2" fill="#FDE68A">JFN SCM</text>
+</svg>
