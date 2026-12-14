@@ -7,8 +7,8 @@
   <p>
     Aplikasi web <em>Enterprise Supply Chain Management (SCM) &amp; Production Management</em> berbasis
     <strong>Make-to-Order (MTO)</strong> untuk mengintegrasikan proses produksi snack kentang secara <em>end-to-end</em>
-    — mulai dari <em>Sales Order</em>, perencanaan dan eksekusi produksi, pengendalian mutu (QC),
-    pergudangan (FEFO &amp; <em>Stock Ledger</em>), pengiriman, hingga retur dan penggantian barang.
+    — mulai dari <em>Sales Order</em> multi-satuan, perencanaan dan eksekusi produksi dengan <em>gatekeeper</em> QC di setiap lini,
+    pengendalian mutu akhir, pergudangan (FEFO, <em>Stock Balances</em>, &amp; <em>Stock Ledger</em>), pengiriman, hingga retur dan penggantian barang.
   </p>
 
   <p>
@@ -45,36 +45,36 @@
 
 ## Tentang Aplikasi
 
-**Sistem SCM & Production Management — PT Jatim Food Nusantara** menerjemahkan spesifikasi *Business Requirements Document (BRD) v1.1* dan *Software Requirements Specification (SRS)* ke dalam satu platform terpadu untuk menggantikan proses penjualan, gudang, produksi, *quality control*, dan logistik yang sebelumnya berjalan terpisah.
+**Sistem SCM & Production Management — PT Jatim Food Nusantara** menerjemahkan spesifikasi *Business Requirements Document (BRD) v1.1* dan *Software Requirements Specification (SRS) v7.5* ke dalam satu platform terpadu untuk menggantikan proses penjualan, gudang, produksi, *quality control*, dan logistik yang sebelumnya berjalan terpisah.
 
-> **Status Pengembangan:** Proyek ini dibangun sebagai **Prototype / MVP terbatas** yang teruji dan terdokumentasi menggunakan data *development/dummy* (bukan sistem siap *go-live* produksi). Saat ini repositori berada pada fondasi awal CodeIgniter 4 (*starter*) dan dikembangkan bertahap mengikuti arsitektur modul pada SRS.
+> **Status Pengembangan:** Proyek ini dibangun sebagai **Prototype / MVP terbatas** yang teruji dan terdokumentasi menggunakan data *development/dummy* (bukan sistem siap *go-live* produksi). Saat ini repositori berada pada fondasi awal CodeIgniter 4 (*starter*) dan dikembangkan bertahap mengikuti arsitektur modul pada SRS v7.5 dan ERD Schema v8.
 
 ### Arsitektur Modular Monolith
 
-Sistem dirancang sebagai **Modular Monolith** dengan **46 tabel PostgreSQL 18** yang terbagi ke dalam **Core System** dan **4 modul domain (`D1`–`D4`)**. Pertukaran data lintas domain wajib melalui **REST API v1** atau *service contract* — penulisan langsung ke tabel transaksi domain lain dilarang.
+Sistem dirancang sebagai **Modular Monolith** dengan **53 tabel PostgreSQL 18** (`12` Core, `7` D1, `14` D2, `9` D3, `11` D4). Komunikasi transaksi internal antar-domain di dalam Modular Monolith wajib menggunakan **Service Contract / Interface** dalam **1 DB Transaction** (menghindari *self-HTTP call* ke `localhost`), sedangkan **REST API v1** diekspos terdokumentasi untuk integrasi eksternal dan pengujian (mis. Postman). Penulisan langsung ke tabel transaksi domain lain dilarang.
 
 | Kode | Modul / Domain | Kepemilikan Data Utama | Layanan Utama ke Domain Lain |
 | :--- | :--- | :--- | :--- |
-| **Core** | Core System & Shared Master | `users`, `roles`, `permissions`, `email_otp_codes`, `document_sequences`, `master_log_activities`, `items`, `customers` | Autentikasi MFA Email OTP, RBAC, penomoran dokumen, Audit Log *append-only* |
-| **D1** | Sales & Procurement | Margin jual standar, skema diskon & harga reject, `sales_orders`, `sales_returns`, laporan penjualan & laba rugi | Data SO *Approved/Partially Delivered*, status retur, pembaruan progres kirim |
-| **D2** | Warehouse & Inventory | `warehouses`, `batches`, `rm_receivings`, `spbb_documents`, `ir_receipts`, `return_receipts`, `stock_ledger` | Cek ketersediaan stok RM aktif, saldo gudang & kartu stok |
-| **D3** | Production | `rm_standard_prices`, `bom_headers`, `production_orders`, `work_orders`, `wo_material_snapshots`, `pro_results` | Estimasi HPP *real-time*, rekap HPP historis, daftar WO *Released* |
-| **D4** | Quality & Logistics | `wo_qc_requirements`, `inspection_reports`, `ir_hold_resolutions`, `return_inspections`, `reject_dispositions`, `delivery_orders` | Antrean PRO Result *Pending QC*, status & timestamp penerimaan DO (`received_at`) |
+| **Core** *(12 Tabel)* | Core System & Shared Master | `users` (MFA Hybrid), `roles`, `permissions`, `email_otp_codes`, `document_sequences` (termasuk `QCI`), `master_log_activities`, `units`, `items` (`FG`/`RM`/`JASA`/`QC_CONSUMABLE`), `item_unit_conversions`, `customers` | Autentikasi MFA Hybrid (Email OTP & PIN 6 digit), RBAC, penomoran dokumen, Audit Log *append-only* |
+| **D1** *(7 Tabel)* | Sales & Procurement | Margin jual standar, skema diskon 1 tabel (`discount_schemes` + `tiers jsonb`), harga reject, `sales_orders` & `sales_order_items` (multi-satuan jual & `*_base`), `sales_returns`, laporan | Data SO *Approved/Partially Delivered* (`qty_ordered_base`), status retur, pembaruan progres kirim |
+| **D2** *(14 Tabel)* | Warehouse & Inventory | `warehouses`, `batches`, `rm_receivings`, `spbb_documents` (khusus item fisik `RM`/`QC_CONSUMABLE`), `ir_receipts`, `return_receipts`, `do_dispatch_allocations`, `stock_balances` (*row-lock* `SELECT ... FOR UPDATE`), `stock_ledger` | Cek ketersediaan stok RM aktif gabungan (`WH-PROD` + `WH-RM`), saldo gudang & kartu stok (satuan dasar) |
+| **D3** *(9 Tabel)* | Production | `item_standard_costs` (`RM` & `JASA`), `bom_headers`, `bom_levels`, `bom_items` (`RM` & `JASA`), `production_orders` (HPP bersih + pengurang sisa `WH-PROD`), `work_orders` (`qc_status`), `wo_bom_snapshots`, `pro_results` | Estimasi HPP satuan dasar *real-time*, rekap HPP historis, daftar WO *Released* & status kelulusan QC WO |
+| **D4** *(11 Tabel)* | Quality & Logistics | `qc_parameters`, `wo_qc_inspections` & `wo_qc_inspection_details` (QC In-Process per lini WO), `wo_qc_requirements`, `inspection_reports` (3 parameter baru + `hold_notes`), `ir_parameter_results`, `ir_hold_resolutions`, `return_inspections`, `reject_dispositions`, `delivery_orders` (multi-satuan & `*_base`) | Status kelulusan QC per lini WO (`work_orders.qc_status`), hasil IR, status & timestamp penerimaan DO (`received_at`) |
 
 ### Alur Proses Bisnis End-to-End (Make-to-Order)
 
 ```mermaid
 flowchart LR
-    RM["Receiving RM (WH-RM, Batch/Lot + Expiry)"] --> SO["Sales Order & Approval (Manager SO)"]
+    RM["Receiving RM (WH-RM, Batch/Lot + Expiry)"] --> SO["Sales Order Multi-Satuan & Approval (Manager SO)"]
     SO -->|"SO Reguler (MTO)"| PRO["PRO & WO Berlevel (L1-L3, WO-QC)"]
     SO -->|"SO-REJ (Bypass Produksi)"| DOREJ["DO-REJ (WH-DEFECT)"]
-    PRO -->|"WO Released"| SPBB["SPBB FEFO (WH-RM ke WH-PROD)"]
-    SPBB --> PROD["Eksekusi WO, HPP Snapshot & PRO Result"]
-    PROD --> QC["Inspection Report (3 Parameter Mutu)"]
+    PRO -->|"WO Released"| SPBB["SPBB FEFO Netto (Potong Sisa WH-PROD)"]
+    SPBB --> QCI["Eksekusi WO & Gatekeeper QC Lini WO (QCI)"]
+    QCI -->|"Semua Lini Lulus QC"| QC["PRO Result & Final IR (3 Parameter Mutu)"]
     QC -->|"Accepted"| WHFG["IR Receipt ke WH-FG (Terkunci so_id)"]
     QC -->|"Rejected"| WHDEF["IR Receipt ke WH-DEFECT"]
-    QC -->|"Hold"| HOLD["Karantina QC (Release / Confirm)"]
-    WHFG --> DO["Delivery Order & Konfirmasi Diterima (received_at)"]
+    QC -->|"Hold + hold_notes"| HOLD["Karantina QC (Release / Confirm)"]
+    WHFG --> DO["Delivery Order Multi-Satuan & Diterima (received_at)"]
     DOREJ --> DO
     DO -->|"Klaim <= 24 Jam"| RET["Retur, Return Receipt & PRO/DO Pengganti"]
     DO -->|"Selesai"| RPT["Laporan Penjualan, HPP, Laba Rugi & Master Log"]
@@ -90,40 +90,41 @@ Hal-hal berikut berada di luar cakupan MVP saat ini: modul PR/PO (*backlog* fase
 ## Fitur
 
 ### 1. Core System (Lintas Domain)
-- **Autentikasi MFA Email OTP & RBAC**: Login dengan *username* dan kata sandi ter-hash (`bcrypt`/`argon2id`), verifikasi kode OTP sekali pakai via SMTP berbatas waktu (anti-*replay*) serta *recovery code* sekali pakai, *idle session timeout* 30 menit, dan validasi hak akses di sisi server untuk 9 peran.
+- **Autentikasi MFA Hybrid (Online Email OTP & Offline PIN Sandi 6 Digit) & RBAC**: Akun baru dibuat dengan `mfa_enabled = false`; saat login pertama pengguna wajib membuat **PIN sandi 6 digit** (`pin_hash` di-hash `bcrypt`/`argon2id`) yang otomatis mengaktifkan MFA (`mfa_enabled = true`). Login berikutnya diverifikasi dengan **Email OTP** sekali pakai berbatas waktu via SMTP saat mode online atau **PIN sandi 6 digit** saat mode offline, dilengkapi *recovery code* sekali pakai, anti-*replay*, *idle session timeout* 30 menit, *brute-force lockout* (`failed_login_count` & `locked_until` mencakup password, OTP, dan PIN), serta validasi RBAC sisi server untuk 9 peran.
 - **Keamanan Aplikasi Web**: Proteksi token CSRF pada form & AJAX, *output escaping* anti-XSS, *mass assignment protection*, pencegahan *open redirect*, dan penguncian akun (*lockout*).
-- **Penomoran Dokumen Otomatis & Unik**: Generator nomor berurutan aman konkurensi (`SO-YYYYMM-XXXX`, `SO-REJ-YYYYMM-XXXX`, `RET-YYYYMM-XXXX`, `RR-YYYYMM-XXXX`, `PRO-YYYYMM-XXXX`, `WO-YYYYMM-XXXX-L1/L2/L3/QC`, `SPBB-YYYYMM-XXXX`, `IR-YYYYMM-XXXX`, `IRR-YYYYMM-XXXX`, `IRR-RCV-YYYYMM-XXXX`, `DO-YYYYMM-XXXX`, `DO-REJ-YYYYMM-XXXX`, `RCV-YYYYMM-XXXX`).
-- **Master Log Activity (*Append-Only*) & Log Viewer**: Pencatatan otomatis seluruh aktivitas autentikasi, keamanan, master data, transaksi, API lintas domain, dan ekspor data tanpa kemampuan ubah maupun hapus.
-- **Layanan Ekspor PDF & CSV Terpusat**: Ekspor laporan, daftar master data, dan dokumen operasional (SPBB, IR, DO/surat jalan) sesuai matriks peran, lengkap dengan sanitasi *CSV Injection* (`=`, `+`, `-`, `@`, tab, CR), eksklusi kolom kredensial, serta kop & metadata cetak pada PDF.
+- **Master Satuan (`units`), Konversi Satuan Jual (`item_unit_conversions`) & Master Item Terpadu (`items`)**: Pengelolaan satuan standar (`PCS`, `PACK`, `DUS`, `KARTON`, `PALLET`, `KG`, `GRAM`, `LITER`, `KWH`, `M3`), konversi satuan jual per item FG (mis. `1 PACK = 10 PCS`, `1 DUS/KARTON = 40 PCS`, `1 PALLET = 800 PCS`), serta identitas item terpadu bertipe `FG`, `RM`, **`JASA`** (listrik, air, gas — non-inventori tanpa gudang/SPBB/Stock Ledger), dan `QC_CONSUMABLE`.
+- **Penomoran Dokumen Otomatis & Unik**: Generator nomor berurutan aman konkurensi (`SELECT ... FOR UPDATE`) untuk 14 jenis dokumen (`SO`, `SO-REJ`, `RET`, `RR`, `PRO`, `WO`, `SPBB`, **`QCI`**, `IR`, `IRR`, `IRR-RCV`, `DO`, `DO-REJ`, `RCV`).
+- **Master Log Activity (*Append-Only*) & Log Viewer**: Pencatatan otomatis seluruh aktivitas autentikasi (`PIN_SETUP`, `PIN_FAILED`, `LOGIN_SUCCESS`), keamanan, master data, transaksi (`RECORD_LEFTOVER`, `QC_PASS`, `QC_FAIL`), API lintas domain, dan ekspor data tanpa kemampuan ubah maupun hapus.
+- **Layanan Ekspor PDF & CSV Terpusat**: Ekspor laporan, daftar master data, dan dokumen operasional (SPBB, IR, DO/surat jalan) sesuai matriks peran, lengkap dengan sanitasi *CSV Injection* (`=`, `+`, `-`, `@`, tab, CR), eksklusi seluruh kolom kredensial (`password_hash`, `pin_hash`, hash OTP, *recovery code*), serta kop & metadata cetak pada PDF.
 
 ### 2. D1 — Sales & Procurement
-- **Master Customer & Item FG**: Pengelolaan data customer dan item barang jadi beserta persentase **Margin Jual Standar** sebagai dasar harga jual dinamis berbasis HPP.
-- **Skema Diskon Bertingkat & Harga Reject**: Konfigurasi diskon metode **Progresif (*Graduated Tier*)** atau **All-Unit (*Flat Volume*)**, batas *Margin Minimum* (*Floor Price*), aksi Zona Bahaya (**Auto-Cap** atau **Hard Block**), serta harga khusus barang Reject.
-- **Sales Order (Reguler & `SO-REJ`)**: Perhitungan otomatis Harga Jual Normal (`Estimasi HPP D3 × (1 + Margin Standar)`), kalkulasi diskon bertingkat di sisi server, **Validasi Pengaman HPP 3 Zona** (*Zona Aman*, *Zona Peringatan*, *Zona Bahaya*), dan `SO-REJ` yang memvalidasi saldo `WH-DEFECT` tanpa memicu produksi.
-- **Approval SO Tanpa Pembatalan**: Persetujuan SO oleh Manager SO (*Approve* atau *Return for Revision* ke *Draft* dengan catatan revisi wajib) dan pelacakan pemenuhan (`qty_ordered`, `qty_delivered`, `qty_remaining`).
-- **Retur Penjualan (≤ 24 Jam) & Pelaporan**: Pengajuan retur berbasis DO berstatus *Diterima* dalam batas 24 jam dari `received_at`, ACC retur *Verified Defect*, Laporan Penjualan, Laporan Status & Pemenuhan SO, serta Laporan Laba Rugi (khusus Manager SO & Manajemen).
+- **Master Customer & Item FG**: Pengelolaan data customer dan item barang jadi beserta persentase **Margin Jual Standar** (`item_selling_prices`) sebagai dasar harga jual dinamis berbasis HPP.
+- **Skema Diskon Bertingkat 1 Tabel & Harga Reject**: Konfigurasi diskon dalam satu tabel (`discount_schemes` + kolom `tiers jsonb`) dengan metode **Progresif (*Graduated Tier*)** atau **All-Unit (*Flat Volume*)** yang dievaluasi terhadap kuantitas satuan dasar (`qty_ordered_base` dalam PCS), batas *Margin Minimum* (*Floor Price*), aksi Zona Bahaya (**Auto-Cap** atau **Hard Block**), serta harga khusus barang Reject per satuan dasar.
+- **Sales Order Multi-Satuan (Reguler & `SO-REJ`)**: Mendukung pemesanan dalam satuan `PCS/Pack/Dus/Karton/Pallet` dengan `conversion_factor_snapshot` dan ekuivalen `qty_ordered_base`. Perhitungan otomatis Harga Jual Normal per satuan pesanan (`(Estimasi HPP dasar API D3 × conversion_factor_snapshot) × (1 + Margin Standar)`), kalkulasi diskon bertingkat di sisi server, **Validasi Pengaman HPP 3 Zona**, dan `SO-REJ` yang memvalidasi saldo `WH-DEFECT` (PCS) tanpa memicu produksi.
+- **Approval SO Tanpa Pembatalan**: Persetujuan SO oleh Manager SO (*Approve* atau *Return for Revision* ke *Draft* dengan catatan revisi wajib) dan pelacakan pemenuhan (`qty_ordered`, `qty_delivered`, `qty_remaining` beserta versi `*_base`).
+- **Retur Penjualan (≤ 24 Jam) & Pelaporan**: Pengajuan retur multi-satuan berbasis DO berstatus *Diterima* dalam batas 24 jam dari `received_at`, ACC retur *Verified Defect*, Laporan Penjualan, Laporan Status & Pemenuhan SO, serta Laporan Laba Rugi (khusus Manager SO & Manajemen).
 
 ### 3. D2 — Warehouse & Inventory
 - **Master Warehouse & Location**: Pengelolaan 4 gudang terpisah (`WH-RM`, `WH-PROD`, `WH-FG`, `WH-DEFECT`) dan rak/lokasi penyimpanan.
-- **Receiving Bahan Baku (RM)**: Pencatatan penerimaan bahan baku mandiri (tanpa PO) ke `WH-RM` dengan pembuatan nomor **Batch/Lot** unik dan `expired_date` wajib.
-- **Monitoring Umur Stok & FEFO**: Klasifikasi otomatis batch bahan baku `WH-RM` menjadi **Aktif**, **Near-Expiry** (sisa umur ≤ 14 hari), dan **Expired** (diblokir otomatis dari pengeluaran produksi).
-- **SPBB Bertahap Berprioritas FEFO**: Penerbitan SPBB saat WO berstatus *Released* (SPBB Awal, SPBB Lanjutan terhubung ke `parent_spbb_id`, dan SPBB `WO-QC`) dengan rekomendasi urutan kedaluwarsa terdekat serta *split batch*.
-- **IR Receipt, Return Receipt (`RR`) & Barang Keluar DO**: Posting hasil inspeksi QC (`Accepted` terkunci per `so_id` ke `WH-FG`, `Rejected` ke `WH-DEFECT`, `Hold` tetap di karantina), penerimaan barang retur defect ke `WH-DEFECT`, dan pengeluaran fisik DO dalam satu *DB Transaction* atomik.
-- **Stock Ledger (*Append-Only*) & Kartu Stok**: Acuan tunggal saldo *real-time* per item, gudang, lokasi, Batch/Lot, `expired_date`, dan alokasi `so_id`.
+- **Receiving Bahan Baku (RM)**: Pencatatan penerimaan bahan baku mandiri (tanpa PO) khusus item fisik bertipe `RM` (menolak item `JASA`) ke `WH-RM` dengan pembuatan nomor **Batch/Lot** unik dan `expired_date` wajib.
+- **Monitoring Umur Stok & FEFO (`WH-RM` & Sisa `WH-PROD`)**: Klasifikasi otomatis batch bahan baku di `WH-RM` maupun sisa bahan baku layak pakai yang mengendap di `WH-PROD` menjadi **Aktif**, **Near-Expiry** (sisa umur ≤ 14 hari), dan **Expired** (diblokir otomatis pada Dashboard Gudang D2 maupun Halaman Produksi D3).
+- **SPBB Bertahap Berprioritas FEFO & Potong Sisa `WH-PROD`**: Penerbitan SPBB khusus item fisik (`RM`/`QC_CONSUMABLE`, melewati item `JASA`) saat WO berstatus *Released* setelah otomatis memotong saldo sisa aktif `WH-PROD` secara FEFO (tanpa menerbitkan SPBB Awal jika 100% tercukupi). Mendukung SPBB Awal, SPBB Lanjutan (`parent_spbb_id`), SPBB `WO-QC`, *split batch*, serta cetak PDF satuan maupun **Rekap 1 PDF per PRO**.
+- **IR Receipt, Return Receipt (`RR`) & Picking DO (`do_dispatch_allocations`)**: Posting hasil inspeksi QC (`Accepted` terkunci per `so_id` ke `WH-FG` mengikuti `priority_order` PRO konsolidasi, `Rejected` ke `WH-DEFECT`, `Hold` tetap di karantina), penerimaan barang retur defect ke `WH-DEFECT` (mencatat `source_batch_id` & `expired_date` wajib), dan pengeluaran fisik DO beserta detail *picking* batch & rak pada `do_dispatch_allocations`.
+- **Stock Balances (*Row-Lock*) & Stock Ledger (*Append-Only*)**: `stock_balances` dikunci menggunakan `SELECT ... FOR UPDATE` untuk mencegah *race condition* dan saldo minus, diperbarui atomik bersama `stock_ledger` dalam satuan dasar.
 
 ### 4. D3 — Production
-- **Master BOM per Level & Preset Overhead Utilitas**: Pengelolaan resep bahan baku per level (`L1 Penggorengan`, `L2 Pembumbuan`, `L3 Pengemasan`), harga standar RM (`rm_standard_prices`), serta tarif tetap **Preset Overhead Utilitas** (listrik, air, gas; tanpa biaya tenaga kerja).
-- **Production Order (PRO) & Work Order (WO) Berlevel**: Pembuatan PRO tunggal, PRO konsolidasi beberapa SO berstatus *Partially Delivered* dengan item FG sama, dan PRO Tambahan untuk penggantian retur; pemecahan menjadi `WO-L1`, `WO-L2`, `WO-L3`, dan `WO-QC`.
-- **Rilis Berurutan & Eksekusi WO**: Pengecekan stok RM aktif via API D2 sebelum rilis (status *Pending Material* bila kurang), pencatatan `qty_target`, `qty_output`, waktu mulai/selesai, operator, dan catatan eksekusi.
-- **Perhitungan HPP Otomatis & Snapshot Historis**: Akumulasi HPP per level, HPP Total PRO (termasuk material SPBB Lanjutan), dan HPP per unit dengan *snapshot* nilai master saat transaksi agar data historis tidak berubah.
-- **PRO Result & API HPP**: Penyerahan hasil produksi berstatus *Pending QC* ke D4, API Estimasi HPP Terbaru untuk D1, API Rekap HPP untuk Laporan Laba Rugi, serta Laporan Produksi & HPP.
+- **Master Harga Standar Item (`item_standard_costs`) & Master BOM Terpadu (`bom_items`)**: Pengelolaan harga/tarif standar bahan baku `RM` sekaligus komponen utilitas non-inventori `JASA` (listrik, air, gas) secara terpisah dari tabel `items`. Resep BOM per level (`L1 Penggorengan`, `L2 Pembumbuan`, `L3 Pengemasan`) menampung `RM` dan `JASA` dalam satu tabel `bom_items`, dengan kalkulasi otomatis `bom_levels.overhead_utility_rate` tanpa biaya tenaga kerja.
+- **Production Order (PRO) & Work Order (WO) Berlevel**: Pembuatan PRO dalam satuan dasar (`PCS`) untuk tipe Tunggal, Konsolidasi multi-SO (*priority_order* FIFO SO & `qty_fulfilled`), dan Tambahan Retur; pemecahan menjadi `WO-L1`, `WO-L2`, `WO-L3`, dan `WO-QC` dengan kolom `qc_status` (`PENDING` | `LULUS` | `TIDAK_LULUS`).
+- **Rilis Berjenjang dengan Gatekeeper QC & Sisa Bahan `WH-PROD`**: Cek stok RM aktif gabungan (`WH-PROD` + `WH-RM`) via Service Contract D2 sebelum rilis. WO berikutnya hanya boleh dirilis setelah WO sebelumnya berstatus `Completed` **DAN** `qc_status = LULUS`. Saat WO selesai, `qty_leftover` dicatat sehingga `PROD_CONSUME` hanya memotong `qty_consumed` secara FEFO dan menyisakan saldo aktif ber-`batch_id` & `expired_date` asli di `WH-PROD`.
+- **Perhitungan HPP Bersih & Snapshot Terpadu (`wo_bom_snapshots`)**: Akumulasi HPP material `RM`, utilitas `JASA`, dan SPBB Lanjutan dikurangi pengurang sisa bahan `WH-PROD` (`total_hpp_leftover_deduction`), dikunci permanen sebagai snapshot terpadu pada `wo_bom_snapshots` & `pro_results` (HPP per unit final dibagi `qty_produced` aktual).
+- **PRO Result & API HPP**: Penyerahan hasil produksi berstatus *Pending QC* ke D4 setelah seluruh WO `Completed` & `LULUS` QC, API Estimasi HPP dasar Terbaru untuk D1, API Rekap HPP untuk Laporan Laba Rugi, serta Laporan Produksi & HPP.
 
 ### 5. D4 — Quality & Logistics
-- **Kebutuhan Inspeksi (`WO-QC`)**: Penginputan daftar *consumable* uji mutu pada `WO-QC` saat PRO masih berstatus *Draft*.
-- **Inspection Report (IR) 3 Parameter Mutu**: Pemeriksaan *Seal Integrity* (`LULUS`/`BOCOR`), *Net Weight* (minimal `100 gram`), dan *Visual & Kerenyahan*, dengan pembagian kuantitas `Accepted + Hold + Rejected = Qty PRO Result`.
-- **Penyelesaian Hold & Disposisi Reject**: Aksi *Release* ke *Accepted* atau *Confirm* ke *Rejected* untuk stok karantina Hold, serta penetapan disposisi **Dijual Kembali** (`SIAP_JUAL_REJECT`) pada stok `WH-DEFECT`.
-- **Verifikasi Retur & IR Fisik Retur**: Pemeriksaan IR historis sebagai *gatekeeper* klaim retur (tanpa foto/video) dan pencatatan kondisi fisik barang retur di `WH-DEFECT`.
-- **Delivery Order (DO) & Konfirmasi Diterima**: Penerbitan **DO Reguler**, **DO-REJ**, dan **DO Pengganti** (`is_billable = false`, `ref: return_id`), pencatatan `received_at` saat status berubah menjadi *Diterima*, serta ekspor PDF Surat Jalan.
+- **Master Parameter QC (`qc_parameters`)**: Pengelolaan parameter mutu per tahap (`WO_L1`, `WO_L2`, `WO_L3`, `WO_QC`, `FINAL_IR`) dengan dukungan tipe uji `BOOLEAN_STATUS`, `NUMERIC_MIN`, `NUMERIC_MAX`, dan `NUMERIC_RANGE` (10 parameter lini WO + 3 parameter akhir).
+- **Inspeksi QC In-Process Wajib per Lini WO (`QCI-YYYYMM-XXXX`)**: Pemeriksaan mutu wajib pada `L1`, `L2`, `L3`, dan `WO-QC` (`wo_qc_inspections` & `wo_qc_inspection_details`). Jika $\ge 1$ parameter wajib gagal, `result_status` otomatis `TIDAK_LULUS` dan menahan proses hingga inspeksi ulang (`check_sequence + 1`) lulus.
+- **Kebutuhan Inspeksi (`WO-QC`) & Inspection Report (IR) Akhir**: Penginputan *consumable* uji mutu saat PRO *Draft*, serta pemeriksaan IR akhir dengan 3 parameter baku (`ir_parameter_results`): **(1) Kerapatan Segel** (`LULUS`/`BOCOR`), **(2) Berat per Pak** ($\ge 100,00\text{ gram}$: `MEMENUHI_STANDAR`/`DI_BAWAH_STANDAR`), dan **(3) Visual Kemasan & Integritas Gas** (`OK`/`TIDAK_OK`), dengan pembagian `Accepted + Hold + Rejected = Qty PRO Result` serta kewajiban mengisi **`hold_notes`** bila `qty_hold > 0`.
+- **Penyelesaian Hold, Disposisi Reject & IR Retur**: Aksi *Release* / *Confirm* stok karantina Hold, penetapan disposisi **Dijual Kembali** (`SIAP_JUAL_REJECT`) pada stok `WH-DEFECT`, verifikasi IR historis klaim retur, serta IR Fisik Retur dengan 3 parameter baku.
+- **Delivery Order (DO) Multi-Satuan & Konfirmasi Diterima**: Penerbitan **DO Reguler**, **DO-REJ**, dan **DO Pengganti** (`is_billable = false`, `ref: return_id`) yang mencetak satuan pesanan customer (`unit_id`) dan membawa ekuivalen `qty_delivered_base` (PCS) untuk *picking* D2, pencatatan `received_at` saat status berubah menjadi *Diterima*, serta ekspor PDF Surat Jalan.
 
 ---
 
@@ -132,11 +133,11 @@ Hal-hal berikut berada di luar cakupan MVP saat ini: modul PR/PO (*backlog* fase
 | Komponen | Teknologi / Versi | Keterangan |
 | :--- | :--- | :--- |
 | **Bahasa Pemrograman** | PHP `8.5.x` *(minimal `8.2` di `composer.json`)* | Ekstensi wajib: `intl`, `mbstring`, `pgsql`, `pdo_pgsql`, `json`, `curl`, `openssl` |
-| **Framework Backend** | CodeIgniter `4` (`codeigniter4/framework: ^4.7`) | Arsitektur Modular Monolith & REST API v1 |
-| **Basis Data** | PostgreSQL `18` | 46 tabel terintegrasi, tipe `numeric` presisi, `jsonb`, transaksi atomik |
+| **Framework Backend** | CodeIgniter `4` (`codeigniter4/framework: ^4.7`) | Modular Monolith dengan **Service Contract internal (1 DB Transaction)** & REST API v1 |
+| **Basis Data** | PostgreSQL `18` | **53 tabel** terintegrasi, tipe `numeric` presisi, `jsonb` (termasuk `discount_schemes.tiers`), *row-locking* `SELECT ... FOR UPDATE`, transaksi atomik |
 | **Antarmuka Pengguna** | Bootstrap `5.3.9` + JavaScript | Antarmuka web responsif & AJAX datagrid |
-| **Layanan Email** | SMTP (konfigurasi di `.env`) | Distribusi kode MFA Email OTP saat login |
-| **Ekspor Dokumen** | CSV UTF-8 & Generator PDF PHP 8.5 *(Dompdf / mPDF)* | Pembangkitan laporan, master data, dan dokumen operasional (SPBB, IR, DO) |
+| **Autentikasi & Email** | MFA Hybrid (SMTP Email OTP & PIN 6 Digit) | Distribusi OTP via SMTP saat mode online & verifikasi `pin_hash` saat mode offline |
+| **Ekspor Dokumen** | CSV UTF-8 & Generator PDF PHP 8.5 *(Dompdf / mPDF)* | Pembangkitan laporan, master data, dan dokumen operasional (SPBB satuan/rekap, IR, DO) |
 | **Pengujian** | PHPUnit `^10.5.16`, FakerPHP `^1.9`, vfsStream `^1.6` | Unit test, database/integration test, dan laporan coverage |
 | **Dependency Manager** | Composer `2.x` | Manajemen paket PHP & autoloading PSR-4 |
 
@@ -156,7 +157,7 @@ Pastikan lingkungan lokal atau server memenuhi prasyarat berikut sebelum menjala
    - `gd` / `dom` / `xml` (dibutuhkan untuk pembangkitan PDF & PHPUnit)
 2. **Composer `2.x`** untuk instalasi dependensi PHP.
 3. **PostgreSQL `18.x`** lengkap dengan utilitas CLI (`psql`, `pg_dump`, `pg_restore`).
-4. **Layanan SMTP** untuk pengujian MFA Email OTP di lokal (disarankan menggunakan **Mailpit** atau **Mailtrap** agar email OTP mudah diperiksa).
+4. **Layanan SMTP** untuk mode online MFA Email OTP di lokal (disarankan menggunakan **Mailpit** atau **Mailtrap** agar email OTP mudah diperiksa; untuk mode offline setelah *onboarding* login pertama, sistem memverifikasi menggunakan PIN sandi 6 digit).
 5. **Web Server**: Apache (dengan `mod_rewrite` aktif) atau Nginx, atau menggunakan server bawaan development `php spark serve`.
 6. **Peramban Web Modern**: Chrome, Edge, atau Firefox versi terbaru.
 
@@ -207,7 +208,7 @@ Generate *encryption key* aplikasi:
 php spark key:generate
 ```
 
-Sesuaikan konfigurasi di dalam berkas `.env` (khususnya `app.baseURL`, koneksi **PostgreSQL**, database testing, dan **SMTP**):
+Sesuaikan konfigurasi di dalam berkas `.env` (khususnya `app.baseURL`, koneksi **PostgreSQL**, database testing, dan **SMTP** untuk MFA Email OTP mode online):
 
 ```ini
 CI_ENVIRONMENT = development
@@ -232,8 +233,8 @@ database.tests.DBDriver = Postgre
 database.tests.DBPrefix =
 database.tests.port = 5432
 
-# Konfigurasi SMTP untuk MFA Email OTP
-email.fromEmail = no-reply@jatimfood.local
+# Konfigurasi SMTP untuk MFA Email OTP (Mode Online)
+email.fromEmail = no-reply@jfn.co.id
 email.fromName  = 'SCM PT Jatim Food Nusantara'
 email.protocol  = smtp
 email.SMTPHost  = 127.0.0.1
@@ -243,7 +244,7 @@ email.SMTPPass  =
 email.SMTPCrypto =
 ```
 
-> **Peringatan Keamanan:** Berkas `.env` sudah masuk dalam `.gitignore`. Jangan pernah meng-*commit* `.env` atau kredensial asli ke repositori Git.
+> **Peringatan Keamanan:** Berkas `.env` sudah masuk dalam `.gitignore`. Jangan pernah meng-*commit* `.env` atau kredensial asli ke repositori Git. Untuk pengujian tanpa SMTP (*mode offline*), akun yang sudah melewati *onboarding* login pertama dan membuat PIN sandi 6 digit tetap dapat masuk menggunakan PIN tersebut.
 
 ### 5. Jalankan Migrasi & Seeder Database
 
@@ -252,7 +253,7 @@ php spark migrate --all
 php spark db:seed InitialSystemSeeder
 ```
 
-> **Catatan Status Repositori:** Saat ini direktori `app/Database/Migrations` dan `app/Database/Seeds` masih berisi struktur *starter* CodeIgniter 4. Skema 46 tabel beserta *seeder* data awal sedang diimplementasikan bertahap per modul (`Core`, `D1`–`D4`) sesuai dokumen SRS.
+> **Catatan Status Repositori:** Saat ini direktori `app/Database/Migrations` dan `app/Database/Seeds` masih berisi struktur *starter* CodeIgniter 4. Skema **53 tabel** beserta *seeder* data awal sedang diimplementasikan bertahap per modul (`Core`, `D1`–`D4`) sesuai dokumen SRS v7.5 dan ERD Schema v8.
 
 ### 6. Jalankan Aplikasi
 
@@ -270,40 +271,42 @@ Lalu buka `http://localhost:8080` pada peramban.
 
 ## Akun Awal
 
-Sesuai SRS Tabel 2.2, sistem memiliki **9 aktor internal tetap** untuk penggunaan *development/dummy* yang disiapkan melalui *seeder* pada modul `Core`:
+Sesuai SRS Tabel 2.2 dan data awal `ERD_Schema_v8.txt`, sistem memiliki **9 aktor internal tetap** untuk penggunaan *development/dummy* yang disiapkan melalui *seeder* pada modul `Core`:
 
-| ID Aktor | Peran | Domain Utama | Username *(Konvensi Seeder)* | Email Development *(MFA OTP)* |
-| :--- | :--- | :--- | :--- | :--- |
-| `A-01` | **Admin Master Data** | D1, D2, D3 | `admin.master` | `admin.master@jatimfood.local` |
-| `A-02` | **Sales Staff** | D1 | `sales.staff` | `sales.staff@jatimfood.local` |
-| `A-03` | **Manager SO** | D1 | `manager.so` | `manager.so@jatimfood.local` |
-| `A-04` | **PPIC Manager** | D3 | `ppic.manager` | `ppic.manager@jatimfood.local` |
-| `A-05` | **Production Staff** | D3 | `production.staff` | `production.staff@jatimfood.local` |
-| `A-06` | **Warehouse Staff** | D2 | `warehouse.staff` | `warehouse.staff@jatimfood.local` |
-| `A-07` | **QC Inspector** | D4 | `qc.inspector` | `qc.inspector@jatimfood.local` |
-| `A-08` | **Logistics Staff** | D4 | `logistics.staff` | `logistics.staff@jatimfood.local` |
-| `A-09` | **Manajemen / Pimpinan** | D1 | `manajemen` | `manajemen@jatimfood.local` |
+| ID Aktor | Peran | Domain Utama | Username *(Konvensi Seeder)* | Email Development *(MFA OTP)* | Status Awal MFA |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `A-01` | **Admin Master Data** | D1, D2, D3, D4 | `admin_jfn` | `admin@jfn.co.id` | Aktif (`mfa_enabled = true`) |
+| `A-02` | **Sales Staff** | D1 | `sales_jfn` | `sales@jfn.co.id` | Aktif (`mfa_enabled = true`) |
+| `A-02` | **Sales Staff *(Uji Onboarding)*** | D1 | `sales_baru` | `nadia.sales@jfn.co.id` | Belum onboarding (`mfa_enabled = false`) |
+| `A-03` | **Manager SO** | D1 | `mgr_so` | `managerso@jfn.co.id` | Aktif (`mfa_enabled = true`) |
+| `A-04` | **PPIC Manager** | D3 | `ppic_jfn` | `ppic@jfn.co.id` | Aktif (`mfa_enabled = true`) |
+| `A-05` | **Production Staff** | D3 | `prod_jfn` | `prod@jfn.co.id` | Aktif (`mfa_enabled = true`) |
+| `A-06` | **Warehouse Staff** | D2 | `wh_jfn` | `warehouse@jfn.co.id` | Aktif (`mfa_enabled = true`) |
+| `A-07` | **QC Inspector** | D4 | `qc_jfn` | `qc@jfn.co.id` | Aktif (`mfa_enabled = true`) |
+| `A-08` | **Logistics Staff** | D4 | `log_jfn` | `logistics@jfn.co.id` | Aktif (`mfa_enabled = true`) |
+| `A-09` | **Manajemen / Pimpinan** | D1 | `mgmt_jfn` | `manajemen@jfn.co.id` | Aktif (`mfa_enabled = true`) |
 
-> **Catatan Autentikasi & Keamanan:**
-> - Seeder akun awal disediakan bersama implementasi modul `Core Auth` (kata sandi disimpan dalam bentuk hash `bcrypt`/`argon2id`, tidak disimpan *hardcoded* untuk lingkungan produksi).
-> - Seluruh akun **wajib** melewati verifikasi **MFA Email OTP** setelah memasukkan *username* dan kata sandi (tanpa *bypass* MFA). Gunakan layanan SMTP lokal seperti Mailpit (`http://localhost:8025`) untuk membaca kode OTP atau gunakan *recovery code* sekali pakai yang digenerate saat seeding.
+> **Catatan Autentikasi & Keamanan (MFA Hybrid):**
+> - Seeder akun awal disediakan bersama implementasi modul `Core Auth` (kata sandi dan PIN disimpan dalam bentuk hash `bcrypt`/`argon2id`, tidak disimpan *hardcoded* untuk lingkungan produksi).
+> - **Alur Onboarding Akun Baru (`mfa_enabled = false`, mis. `sales_baru`)**: pada login pertama kali tanpa OTP, pengguna wajib mengatur **PIN sandi 6 digit** (`pin_hash`) sebelum masuk dashboard; setelah tersimpan, `mfa_enabled` otomatis menjadi `true`.
+> - **Login Berikutnya (`mfa_enabled = true`)**: menggunakan **Email OTP** via SMTP/Mailpit (`http://localhost:8025`) saat mode online atau **PIN sandi 6 digit** saat mode offline, ditambah *recovery code* sekali pakai serta *lockout* sementara apabila terjadi kegagalan berulang pada password, OTP, maupun PIN.
 
 ---
 
 ## Hak Akses per Peran
 
-Pemeriksaan hak akses (RBAC) dan izin format ekspor dijalankan secara ketat di **sisi server** pada setiap *endpoint* dan aksi transaksi (mengacu pada Tabel 2.3 dan Tabel 2.4 SRS):
+Pemeriksaan hak akses (RBAC) dan izin format ekspor dijalankan secara ketat di **sisi server** pada setiap *endpoint* dan aksi transaksi (mengacu pada Tabel 2.2, Tabel 2.3, dan Tabel 2.4 SRS v7.5):
 
 | Peran | Domain Utama | Hak Akses Fungsional Utama | Hak Ekspor & Format yang Diizinkan |
 | :--- | :--- | :--- | :--- |
-| **Admin Master Data** | D1, D2, D3 | CRUD Master User & Level, Customer & Item FG, Warehouse & Location, Skema Diskon & Harga Reject, Master BOM & Preset Overhead *(tanpa akses transaksi)* | Semua Master Data *(tanpa kolom rahasia)* → **CSV** |
-| **Sales Staff** | D1 | Buat/ubah SO Reguler & `SO-REJ`, ajukan Retur (≤ 24 jam), lihat Laporan Penjualan & Status SO *(tanpa Laporan Laba Rugi)* | Laporan Penjualan, Status SO, Daftar SO, Customer & Item FG → **PDF, CSV** |
+| **Admin Master Data** | D1, D2, D3, D4 | CRUD Master User & Level, Master Satuan (`units`) & Konversi Satuan Jual, Customer & Master Item Terpadu (`FG`/`RM`/`JASA`/`QC`), Warehouse & Location, Skema Diskon & Harga Reject, Master Harga Standar Item `RM` & `JASA` (`UC-30`), Master Parameter QC (`UC-31`), serta baca Master Log Activity (`UC-28`) *(tanpa akses transaksi)* | Semua Master Data termasuk Satuan, Harga Standar & Parameter QC *(tanpa kolom rahasia)* → **CSV** |
+| **Sales Staff** | D1 | Buat/ubah SO Reguler & `SO-REJ` (multi-satuan), ajukan Retur (≤ 24 jam), lihat Laporan Penjualan & Status SO *(tanpa Laporan Laba Rugi)* | Laporan Penjualan, Status SO, Daftar SO, Customer & Item FG → **PDF, CSV** |
 | **Manager SO** | D1 | *Approve* / *Return for Revision* SO & Zona Peringatan, ACC Retur *Verified Defect*, kelola Skema Diskon & Harga Reject, lihat semua Laporan Penjualan, Laba Rugi, Produksi & Log | Laporan Penjualan, Status SO, Laba Rugi, Produksi & HPP, Master Log, Daftar SO, Customer/FG, Skema Diskon → **PDF, CSV** |
-| **PPIC Manager** | D3 | Kelola Master BOM & Preset Overhead, kelola PRO, pantau WO, Kartu Stok & Umur Stok, lihat Laporan Produksi & HPP | Laporan Produksi & HPP, Kartu Stok & Dashboard Gudang, Master BOM & Overhead, Warehouse/Location → **PDF, CSV** |
-| **Production Staff** | D3 | Buat PRO, rilis & eksekusi WO (`L1`–`L3`), ajukan Request SPBB Lanjutan, input PRO Result & HPP *(Master BOM & Overhead bersifat read-only)* | Laporan Produksi & HPP, Kartu Stok *(baca)*, Master BOM *(baca)* → **PDF, CSV** |
-| **Warehouse Staff** | D2 | Receiving RM (Batch/Lot & Expiry), proses SPBB FEFO (Awal, Lanjutan, WO-QC), posting IR Receipt & Return Receipt, Barang Keluar DO, monitor Umur Stok & Kartu Stok | Kartu Stok, Saldo, Near-Expiry/Expired, Warehouse/Location → **PDF, CSV**; Dokumen SPBB → **PDF** |
-| **QC Inspector** | D4 | Input kebutuhan `WO-QC`, buat Inspection Report (3 parameter), selesaikan Hold & disposisi Reject, verifikasi IR retur & buat IR Fisik Retur | Daftar IR & Dashboard Status QC → **PDF, CSV**; Dokumen IR per transaksi → **PDF** |
-| **Logistics Staff** | D4 | Terbitkan DO (Reguler, `DO-REJ`, DO Pengganti), konfirmasi DO *Diterima* (`received_at`) | Dokumen DO / Surat Jalan → **PDF** |
+| **PPIC Manager** | D3 | Kelola Master BOM (`RM` & `JASA`, `UC-06`) dan Master Harga Standar Item `RM` & `JASA` (`UC-30`), kelola PRO, pantau WO, status QC lini WO & Master Parameter QC *(baca)*, Kartu Stok & Umur Stok, lihat Laporan Produksi & HPP | Laporan Produksi & HPP, Kartu Stok & Dashboard Gudang, Master BOM, Master Harga Standar Item `RM` & `JASA`, Warehouse/Location → **PDF, CSV** |
+| **Production Staff** | D3 | Buat PRO, rilis & eksekusi WO (`L1`–`L3`) + catat sisa bahan `WH-PROD`, ajukan Request SPBB Lanjutan, input PRO Result & HPP *(Master BOM, Harga Standar Item & status QC lini WO bersifat read-only)* | Laporan Produksi & HPP, Kartu Stok *(baca)*, Master BOM *(baca)* → **PDF, CSV** |
+| **Warehouse Staff** | D2 | Receiving RM (Batch/Lot & Expiry), proses SPBB FEFO (Awal, Lanjutan, WO-QC), posting IR Receipt & Return Receipt, Barang Keluar DO (`do_dispatch_allocations`), monitor Umur Stok (`WH-RM` & sisa `WH-PROD`) & Kartu Stok | Kartu Stok, Saldo, Near-Expiry/Expired, Warehouse/Location → **PDF, CSV**; Dokumen SPBB *(satuan maupun Rekap 1 PDF per PRO)* → **PDF** |
+| **QC Inspector** | D4 | Kelola Master Parameter QC (`UC-31`, `CRU`), lakukan Inspeksi QC In-Process per lini WO (`UC-32`, `CR`), input kebutuhan `WO-QC`, buat Inspection Report akhir (3 parameter), selesaikan Hold & disposisi Reject, verifikasi IR retur & buat IR Fisik Retur | Master Parameter QC, Riwayat Inspeksi QC Lini WO, Daftar IR & Dashboard Status QC → **PDF, CSV**; Dokumen IR per transaksi → **PDF** |
+| **Logistics Staff** | D4 | Terbitkan DO multi-satuan (Reguler, `DO-REJ`, DO Pengganti), konfirmasi DO *Diterima* (`received_at`) | Dokumen DO / Surat Jalan → **PDF** |
 | **Manajemen / Pimpinan** | D1 | Akses *read-only* Laporan Penjualan, Status SO, Laba Rugi, Laporan Produksi & HPP, serta Master Log Activity | Laporan Penjualan, Status SO, Laba Rugi, Produksi & HPP, Master Log Activity → **PDF, CSV** |
 
 > **Aturan Penting RBAC:**
@@ -318,68 +321,69 @@ Pemeriksaan hak akses (RBAC) dan izin format ekspor dijalankan secara ketat di *
 Ringkasan aturan bisnis inti (*Business Rules*) yang wajib ditegakkan di sisi server:
 
 1. **Make-to-Order (MTO) & SO Final (`BR-02`, `BR-07`, `BR-09`)**
-   - Produksi (`PRO`) hanya dapat dibuat dari SO Reguler berstatus `Approved` atau `Partially Delivered`.
+   - Produksi (`PRO`) hanya dapat dibuat dari SO Reguler berstatus `Approved` atau `Partially Delivered` (mengacu `qty_ordered_base` dalam PCS).
    - SO yang sudah `Approved` bersifat final dan **tidak memiliki fitur Cancel / Partial Cancel**. Manager SO hanya dapat menyetujui (*Approve*) atau mengembalikan ke *Draft* (*Returned for Revision*) dengan catatan revisi wajib.
    - `SO-REJ` (penjualan barang Reject) melewati modul produksi (tidak memicu PRO/WO) dan langsung diproses ke `DO-REJ`.
 
-2. **Harga Jual Normal Otomatis & Pengaman HPP 3 Zona (`BR-15a`, `BR-15c`, `BR-16`)**
-   - Harga Jual Normal FG Reguler dihitung otomatis di server:
-     $$\text{Harga Jual Normal} = \text{Estimasi HPP per Unit (API D3)} \times (1 + \text{Margin Jual Standar})$$
+2. **Harga Jual Normal Multi-Satuan & Pengaman HPP 3 Zona (`BR-15a`, `BR-15c`, `BR-16`)**
+   - Harga Jual Normal FG Reguler per satuan pesanan (`unit_id`) dihitung otomatis di server:
+     $$\text{Harga Jual Normal} = \left(\text{Estimasi HPP dasar (API D3)} \times \text{conversion\_factor\_snapshot}\right) \times (1 + \text{Margin Jual Standar})$$
+   - Rentang tier diskon pada `discount_schemes.tiers` (`jsonb`) selalu dievaluasi terhadap kuantitas satuan dasar (`qty_ordered_base` dalam PCS) agar adil lintas Pack/Dus/Karton/Pallet.
    - Batas bawah aman dihitung dari *Margin Minimum* ($\le$ *Margin Jual Standar*):
-     $$\text{Floor Price} = \text{HPP per Unit} \times (1 + \text{Margin Minimum})$$
+     $$\text{Floor Price} = \text{Estimasi HPP per Satuan Pesanan} \times (1 + \text{Margin Minimum})$$
    - Validasi **3 Zona**:
      - **Zona Aman** ($\text{Harga Netto} \ge \text{Floor Price}$): lolos otomatis.
      - **Zona Peringatan** ($\text{HPP} \le \text{Harga Netto} < \text{Floor Price}$): ditahan berstatus `Pending Approval` untuk keputusan Manager SO.
      - **Zona Bahaya** ($\text{Harga Netto} < \text{HPP}$): dikenakan **Auto-Cap** (diskon dipangkas otomatis ke batas maksimal aman) atau **Hard Block** (transaksi ditolak).
 
-3. **FEFO, Monitoring Umur Stok & SPBB Bertahap (`BR-17`, `BR-18d`, `BR-S01`–`BR-S03`)**
-   - Bahan baku (`WH-RM`) diklasifikasikan otomatis: **Aktif**, **Near-Expiry** (sisa umur $\le$ 14 hari), dan **Expired**. Batch *Expired* diblokir dan tidak dapat dikeluarkan untuk produksi.
-   - Pengeluaran RM dari `WH-RM` ke `WH-PROD` mengikuti prinsip **FEFO** (*First Expired, First Out*) dengan dukungan *split batch*.
-   - SPBB diterbitkan **bertahap** per level WO yang berstatus *Released*, bukan ditarik sekaligus di awal. Kekurangan bahan saat eksekusi diajukan melalui **Request SPBB Lanjutan** yang wajib mengacu pada `parent_spbb_id` (SPBB Awal).
+3. **FEFO, Monitoring Umur Stok (`WH-RM` & `WH-PROD`) & SPBB Netto (`BR-17`, `BR-18d`, `BR-S01`–`BR-S03`)**
+   - Bahan baku di `WH-RM` maupun sisa bahan baku layak pakai di `WH-PROD` diklasifikasikan otomatis: **Aktif**, **Near-Expiry** (sisa umur $\le$ 14 hari), dan **Expired**. Batch *Expired* diblokir otomatis di Dashboard Gudang (D2) maupun Halaman Produksi (D3).
+   - Pengeluaran RM mengikuti prinsip **FEFO** (*First Expired, First Out*) dengan dukungan *split batch*. Saat WO dirilis, sistem memotong kebutuhan dengan saldo sisa aktif `WH-PROD` secara FEFO terlebih dahulu dan hanya memicu SPBB Awal ke D2 untuk **selisih netto** (tanpa SPBB jika 100% tercukupi). Komponen bertipe `JASA` tidak pernah memicu SPBB.
+   - Kekurangan bahan saat eksekusi diajukan melalui **Request SPBB Lanjutan** yang wajib mengacu pada `parent_spbb_id` (SPBB Awal).
 
-4. **Stock Ledger Tunggal, Pemisahan 4 Gudang & Transaksi Atomik (`BR-05`, `BR-S04`, `BR-S07`, `BR-S09`)**
-   - `stock_ledger` (*append-only*) adalah satu-satunya sumber kebenaran saldo dan Kartu Stok.
-   - Hasil QC `Accepted` masuk ke `WH-FG` dan **terkunci per `so_id`** (tidak dapat diambil oleh DO milik SO lain); `Rejected` masuk ke `WH-DEFECT`; `Hold` tetap di karantina QC tanpa mutasi gudang hingga diselesaikan.
-   - Seluruh posting transaksi berjalan di dalam **DB Transaction** dengan *rollback* penuh dan *idempotency key* untuk mencegah *double-submit*.
+4. **Stock Balances (*Row-Lock*), Stock Ledger & Transaksi Atomik (`BR-05`, `BR-S04`, `BR-S07`, `BR-S09`)**
+   - `stock_ledger` (*append-only*) dan `stock_balances` (dikunci via `SELECT ... FOR UPDATE` dengan `qty_on_hand >= 0`) adalah acuan tunggal saldo dan Kartu Stok dalam satuan dasar (`PCS`/`KG`).
+   - Hasil QC `Accepted` masuk ke `WH-FG` dan **terkunci per `so_id`** (pada PRO konsolidasi dialokasikan mengikuti `priority_order` FIFO SO); `Rejected` masuk ke `WH-DEFECT`; `Hold` tetap di karantina QC tanpa mutasi gudang hingga diselesaikan.
+   - *Picking* batch & rak saat Barang Keluar DO dicatat pada `do_dispatch_allocations` untuk mendukung *split batch* serta *traceability* retur. Seluruh transaksi lintas domain berjalan melalui **Service Contract dalam 1 DB Transaction** dengan *rollback* penuh dan *idempotency key*.
 
-5. **HPP Otomatis per Level & Snapshot Historis (`BR-18a`–`BR-18g`)**
-   - HPP dihitung otomatis tanpa input manual dan **tidak** memasukkan biaya tenaga kerja:
-     $$\text{HPP Level } n = \sum(\text{Qty BOM Level } n \times \text{Harga Standar RM}) + (\text{Preset Overhead Level } n \times \text{Qty Target})$$
-     $$\text{HPP Total PRO} = \sum_{n=1}^{3} \text{HPP Level } n + \text{Material SPBB Lanjutan}$$
-   - Takaran BOM, harga standar RM, tarif Preset Overhead, dan nominal HPP disalin sebagai **snapshot** pada PRO/WO agar perubahan master di masa depan tidak mengubah HPP historis.
+5. **HPP Bersih Otomatis, Sisa Bahan `WH-PROD` & Snapshot Terpadu (`BR-18a`–`BR-18g`)**
+   - HPP dihitung otomatis tanpa input manual dan **tidak** memasukkan biaya tenaga kerja; utilitas listrik, air, dan gas (`item_type = JASA`) diambil dari `item_standard_costs`:
+     $$\text{HPP Level } n = \sum(\text{Qty BOM RM Level } n \times \text{Harga Standar RM}) + \sum(\text{Qty BOM JASA Level } n \times \text{Tarif Standar JASA})$$
+     $$\text{HPP Total Bersih PRO} = \sum_{n=1}^{3} \text{HPP Level } n + \text{Material SPBB Lanjutan} - \text{total\_hpp\_leftover\_deduction}$$
+   - Saat WO selesai, `qty_leftover` dicatat sehingga `PROD_CONSUME` hanya memotong `qty_consumed` dan menyisakan saldo aktif di `WH-PROD`. Setelah seluruh WO `Completed` & `LULUS` QC, `PRO Result` mengunci `wo_bom_snapshots` serta menghitung HPP per unit final ($\text{Total HPP Bersih} \div \text{qty\_produced}$ aktual).
 
-6. **QC 3 Parameter Mutu & Disposisi Reject (`BR-12`, `BR-S05`, `BR-S06`)**
-   - Satu *PRO Result* hanya boleh memiliki satu *Inspection Report (IR)* aktif.
-   - Qty `Accepted` hanya sah jika ketiga parameter terpenuhi: **Seal Integrity** = `LULUS`, **Net Weight** $\ge 100\text{ gram}$, dan **Visual & Kerenyahan** baik.
-   - Total $\text{Accepted} + \text{Hold} + \text{Rejected}$ wajib sama dengan Qty *PRO Result*. Barang *Rejected* baru sah dijual melalui `SO-REJ`/`DO-REJ` setelah QC menetapkan disposisi `DIJUAL_KEMBALI`.
+6. **Gatekeeper QC Lini WO, QC Akhir 3 Parameter & Disposisi Reject (`BR-12`, `BR-S05`, `BR-S06`)**
+   - Setiap lini WO (`L1`, `L2`, `L3`, `WO-QC`) wajib lulus pemeriksaan **QC In-Process (`QCI-YYYYMM-XXXX`)** berdasarkan 10 parameter pada `qc_parameters` (`work_orders.qc_status = LULUS`) sebelum lanjut ke WO berikutnya maupun `PRO Result`.
+   - Satu *PRO Result* hanya boleh memiliki satu *Inspection Report (IR)* akhir aktif (`ir_parameter_results`). Qty `Accepted` hanya sah jika ketiga parameter baku terpenuhi: **Kerapatan Segel** = `LULUS`, **Berat per Pak** $\ge 100,00\text{ gram}$ (`MEMENUHI_STANDAR`), dan **Visual Kemasan & Integritas Gas** = `OK`.
+   - Total $\text{Accepted} + \text{Hold} + \text{Rejected}$ wajib sama dengan Qty *PRO Result*; jika `qty_hold > 0`, kolom **`hold_notes`** wajib diisi. Barang *Rejected* baru sah dijual melalui `SO-REJ`/`DO-REJ` setelah QC menetapkan disposisi `DIJUAL_KEMBALI`.
 
 7. **Retur Penjualan ≤ 24 Jam & DO Pengganti Gratis (`BR-22a`–`BR-22d`)**
-   - Klaim retur (`RET`) hanya dapat diajukan dari DO berstatus `Diterima` paling lambat **24 jam** sejak `received_at`, sesuai item & kuantitas barang yang diterima pada DO tersebut, tanpa unggah foto/video.
-   - QC memverifikasi dokumen IR historis: jika barang bagus, `RET` otomatis `Cancelled`; jika *Verified Defect*, diteruskan ke ACC Manager SO lalu gudang memposting *Return Receipt* (`RR`) ke `WH-DEFECT`.
+   - Klaim retur (`RET`) hanya dapat diajukan dari DO berstatus `Diterima` paling lambat **24 jam** sejak `received_at`, sesuai item & kuantitas yang diterima pada DO tersebut, tanpa unggah foto/video.
+   - QC memverifikasi dokumen IR historis: jika barang bagus, `RET` otomatis `Cancelled`; jika *Verified Defect*, diteruskan ke ACC Manager SO lalu gudang memposting *Return Receipt* (`RR`) ke `WH-DEFECT` (wajib mengisi `source_batch_id` & `expired_date`).
    - Penggantian dilakukan melalui **PRO Tambahan** (wajib IR baru) dan **DO Pengganti** (`is_billable = false`, `ref: return_id`) tanpa tagihan baru, dengan tetap mempertahankan diskon progresif awal.
 
 8. **Laba Rugi, Audit Trail & Keamanan Ekspor (`BR-S10`–`BR-S13*`)**
    - $\text{Net Sales} = \text{Penjualan Kotor} - \text{Retur} - \text{Diskon} + \text{Penjualan Reject}$
    - $\text{Laba/Rugi Kotor} = \text{Net Sales} - \text{Total HPP Produksi (API D3)}$
-   - Seluruh aktivitas transaksi dan ekspor dicatat ke `master_log_activities` (*append-only*), dan ekspor CSV menerapkan sanitasi *CSV Injection*.
+   - Seluruh aktivitas transaksi, autentikasi (`PIN_SETUP`, `PIN_FAILED`), sisa bahan (`RECORD_LEFTOVER`), QC lini (`QC_PASS`, `QC_FAIL`), dan ekspor dicatat ke `master_log_activities` (*append-only*), dan ekspor CSV menerapkan sanitasi *CSV Injection* serta mengecualikan seluruh kolom rahasia (`password_hash`, `pin_hash`, hash OTP, *recovery code*).
 
 ---
 
 ## Struktur Proyek
 
-Berikut struktur direktori repositori saat ini beserta pemetaan rencana modul **Modular Monolith** sesuai SRS (`NFR-ARC-02`):
+Berikut struktur direktori repositori saat ini beserta pemetaan rencana modul **Modular Monolith** sesuai SRS v7.5 (`NFR-ARC-02`, `NFR-ARC-03`):
 
 ```text
 scm-production-management/
 ├── app/
 │   ├── Config/                  # Konfigurasi CI4 (App, Database, Email, Filters, Routes, dll.)
-│   ├── Controllers/             # Controller HTTP & REST API v1
+│   ├── Controllers/             # Controller HTTP & REST API v1 (eksternal / Postman)
 │   ├── Database/
-│   │   ├── Migrations/          # Migrasi skema PostgreSQL 18 (46 tabel)
-│   │   └── Seeds/               # Seeder master awal & akun development
-│   ├── Filters/                 # Middleware Auth, MFA Email OTP, RBAC & CSRF
-│   ├── Helpers/                 # Helper penomoran dokumen, sanitasi CSV, format rupiah
-│   ├── Libraries/               # Service export PDF/CSV, SMTP OTP, API client internal
+│   │   ├── Migrations/          # Migrasi skema PostgreSQL 18 (53 tabel: 12 Core, 7 D1, 14 D2, 9 D3, 11 D4)
+│   │   └── Seeds/               # Seeder master awal, parameter QC & akun development
+│   ├── Filters/                 # Middleware Auth, MFA Hybrid (OTP/PIN), RBAC & CSRF
+│   ├── Helpers/                 # Helper penomoran dokumen, sanitasi CSV, format rupiah & konversi satuan
+│   ├── Libraries/               # Service Contract / Interface antar-domain (1 DB Transaction), export PDF/CSV, SMTP OTP
 │   ├── Models/                  # Model per domain (Core, D1, D2, D3, D4)
 │   ├── Modules/                 # (Target Modular Monolith: Core, D1_Sales, D2_Warehouse, D3_Production, D4_QualityLogistics)
 │   └── Views/                   # Antarmuka Bootstrap 5.3.9 & template cetak PDF
@@ -389,8 +393,8 @@ scm-production-management/
 ├── public/                      # DocumentRoot web server (index.php, .htaccess, aset statis)
 ├── tests/
 │   ├── _support/                # Fixture, mock, dan helper pengujian
-│   ├── database/                # Pengujian integrasi database & transaksi atomik
-│   ├── session/                 # Pengujian sesi & autentikasi
+│   ├── database/                # Pengujian integrasi database, row-lock & transaksi atomik
+│   ├── session/                 # Pengujian sesi & MFA Hybrid
 │   └── unit/                    # Pengujian unit business rules
 ├── writable/                    # Cache, logs, session, uploads, debugbar
 ├── composer.json                # Konfigurasi dependensi PHP & skrip test
@@ -409,9 +413,9 @@ Sesuai kebutuhan dokumentasi proyek (`NFR-QA-02`), artefak perancangan dan pengu
 | Dokumen / Artefak | Cakupan | Status / Lokasi |
 | :--- | :--- | :--- |
 | **BRD v1.1** | Kebutuhan bisnis, aturan bisnis (`BR`), dan *acceptance criteria* (`AC`) | Dokumen acuan tim |
-| **SRS (Software Requirements Specification)** | 7 Bab, 29 *Use Case*, 129 aturan validasi (`VAL-001`–`VAL-129`), matriks RBAC & ekspor | Dokumen acuan tim |
-| **ERD & Data Dictionary** | Skema 46 tabel PostgreSQL 18 (`Core`, `D1`–`D4`), relasi fisik & logis, alur mutasi `stock_ledger` | Lampiran A SRS |
-| **Kontrak REST API v1** | Spesifikasi *endpoint* pertukaran data antar-domain (`D1` ↔ `D2` ↔ `D3` ↔ `D4`) | Direkomendasikan di `docs/api-contract.md` |
+| **SRS v7.5 (Software Requirements Specification)** | 7 Bab, 32 *Use Case* (`UC-01`–`UC-32`), 137 aturan validasi (`VAL-001`–`VAL-137`), matriks RBAC & ekspor | Dokumen acuan tim |
+| **ERD Schema v8 & Data Dictionary** | Skema **53 tabel** PostgreSQL 18 (`12` Core, `7` D1, `14` D2, `9` D3, `11` D4), relasi fisik & logis, alur mutasi `stock_ledger` & `stock_balances` | Lampiran A SRS & `ERD_Schema_v8.txt` |
+| **Kontrak Service & REST API v1** | Spesifikasi Service Contract internal (1 DB Transaction) & endpoint REST API v1 (`D1` ↔ `D2` ↔ `D3` ↔ `D4`) | Direkomendasikan di `docs/api-contract.md` |
 | **Test Case & Bukti Hasil** | Skenario uji `TC-SYS-*`, `TC-D1-*`, `TC-D2-*`, `TC-D3-*`, `TC-D4-*`, `TC-BR17-*` | Lampiran B SRS & `tests/` |
 | **Known Issues & Backlog Fase 2** | Daftar isu diketahui & fitur fase berikutnya (PR/PO, PPN/PPh, *invoicing*, *stock opname*, dll.) | Direkomendasikan di `docs/known-issues.md` |
 
@@ -439,10 +443,10 @@ vendor/bin/phpunit tests/unit/HealthTest.php
 
 Laporan hasil uji dan *code coverage* (jika *driver coverage* seperti Xdebug/PCOV aktif) akan dihasilkan pada direktori `build/logs/`.
 
-### Kategori Pengujian yang Dicakup SRS (`NFR-QA-01`)
-1. **Unit Test (*Business Rules*)**: Kalkulasi diskon bertingkat progresif, Validasi Pengaman HPP 3 Zona (*Auto-Cap* / *Hard Block*), perhitungan HPP per level & *snapshot*, alokasi FEFO & *split batch*, validasi batas retur 24 jam, dan validasi 3 parameter mutu QC.
-2. **Integration Test (Lintas Domain & Transaksi)**: Alur REST API v1 (`D1`–`D4`), pembatalan penuh (*rollback*) saat *posting* atau API gagal, konsistensi `stock_ledger`, dan anti *double-submit* / *double-posting*.
-3. **Security Test**: Verifikasi MFA Email OTP & anti-*replay*, *recovery code* sekali pakai, penolakan RBAC di sisi server (URL/API langsung), token CSRF, sanitasi *CSV Injection*, dan eksklusi kolom kredensial pada ekspor CSV.
+### Kategori Pengujian yang Dicakup SRS v7.5 (`NFR-QA-01`)
+1. **Unit Test (*Business Rules*)**: Multi-satuan jual & konversi ke satuan dasar (`*_base`), kalkulasi diskon bertingkat progresif 1 tabel, Validasi Pengaman HPP 3 Zona (*Auto-Cap* / *Hard Block*), perhitungan HPP per level (`RM` + `JASA`) & pengurang sisa `WH-PROD`, alokasi FEFO & *split batch*, validasi batas retur 24 jam, serta evaluasi parameter mutu QC lini WO & Final IR (`hold_notes` wajib saat `qty_hold > 0`).
+2. **Integration Test (Lintas Domain & Transaksi)**: Alur Service Contract internal dalam 1 DB Transaction & REST API v1 (`D1`–`D4`), pembatalan penuh (*rollback*) saat *posting* atau layanan gagal, konsistensi `stock_balances` (*row-lock* `SELECT ... FOR UPDATE`) & `stock_ledger`, alokasi `do_dispatch_allocations`, serta *gatekeeper* QC lini WO (`QCI`) sebelum lanjut WO / PRO Result.
+3. **Security Test**: Verifikasi MFA Hybrid (*onboarding* setup PIN 6 digit saat login pertama, Email OTP online anti-*replay*, PIN sandi 6 digit offline, *brute-force lockout*, *recovery code* sekali pakai), penolakan RBAC di sisi server (URL/API langsung), token CSRF, sanitasi *CSV Injection*, dan eksklusi kolom kredensial (`password_hash`, `pin_hash`, hash OTP, *recovery code*) pada ekspor CSV.
 
 ---
 
@@ -480,7 +484,7 @@ psql -U postgres -h localhost -p 5432 -d scm_jfn_dev -f scm_jfn_dev_backup.sql
 | :--- | :--- | :--- |
 | **Koneksi PostgreSQL gagal (`could not find driver`)** | Ekstensi `pgsql` dan `pdo_pgsql` belum aktif di `php.ini` | Aktifkan `extension=pgsql` dan `extension=pdo_pgsql` pada `php.ini`, lalu restart web server / terminal. |
 | **Error saat `composer install` atau `spark` (`Class "Locale" not found` / `mbstring`)** | Ekstensi `intl` atau `mbstring` belum aktif | Aktifkan `extension=intl` dan `extension=mbstring` di `php.ini`. |
-| **Kode MFA Email OTP tidak masuk saat login** | Konfigurasi SMTP di `.env` salah atau layanan SMTP lokal belum berjalan | Pastikan Mailpit/Mailtrap aktif dan `email.SMTPHost`, `email.SMTPPort`, serta kredensial di `.env` sudah sesuai. |
+| **Kode MFA Email OTP tidak masuk saat login** | Konfigurasi SMTP di `.env` salah atau layanan SMTP lokal belum berjalan | Pastikan Mailpit/Mailtrap aktif dan konfigurasi `email.*` di `.env` sesuai. Pada mode offline / saat SMTP tidak tersedia, akun yang sudah melewati *onboarding* login pertama tetap dapat memverifikasi login menggunakan **PIN sandi 6 digit** atau *recovery code*. |
 | **Error izin tulis pada `writable/`** | Folder `writable/cache`, `logs`, `session`, atau `uploads` tidak dapat ditulis web server | Berikan izin tulis yang sesuai pada direktori `writable/` (misalnya `chmod -R 775 writable/` pada Linux). |
 | **Halaman 404 atau struktur folder `app/` terekspos** | `DocumentRoot` web server mengarah ke root proyek, bukan ke `public/` | Ubah `DocumentRoot` Apache atau `root` Nginx agar menunjuk langsung ke folder `public/` dan aktifkan `mod_rewrite`. |
 | **Error validasi CSRF / Cookie tidak tersimpan di lokal** | Atribut `Secure` cookie aktif saat mengakses lewat `http://localhost` | Pastikan konfigurasi `cookie.secure` pada `.env` disesuaikan untuk lingkungan development HTTP lokal, dan gunakan token CSRF di setiap form/AJAX. |
