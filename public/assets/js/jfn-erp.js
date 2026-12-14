@@ -1,0 +1,554 @@
+/*!
+ * ============================================================================
+ * PT JATIM FOOD NUSANTARA — "Snack Kentang"
+ * Global ERP JavaScript Utilities (D1, D2, D3, D4 + Core SYS)
+ * Stack Baseline: Bootstrap 5.3.9 + CodeIgniter 4 + Vanilla JS
+ *
+ * Fitur wajib sesuai Panduan Magang & SRS v11:
+ *  1. Anti-XSS output escaping (JfnERP.escapeHtml)
+ *  2. Wrapper fetch AJAX dengan CSRF CI4 auto-sync + Idempotency-Key (anti double-post)
+ *  3. Global HTTP Error Handler aman (400/401/403/404/409/422/500 — tanpa stack trace)
+ *  4. Guard double-submit form & validasi angka positif (> 0)
+ *  5. Session Idle Timeout 30 menit + modal peringatan baku (VAL-009, NFR-SEC-02)
+ *  6. Format Rupiah & Tanggal Indonesia (DD/MM/YYYY & DD/MM/YYYY HH:mm)
+ *  7. Toast, Confirm Modal (Nonaktifkan/Approve/Posting), Sidebar Drawer, & Popover
+ * ============================================================================
+ */
+(function (window, document) {
+  'use strict';
+
+  const DEFAULT_IDLE_MS = 30 * 60 * 1000; // 30 menit (NFR-SEC-02 / VAL-009)
+
+  const JfnERP = {
+    config: {
+      domain: 'SYS',            // Override per halaman: 'D1' | 'D2' | 'D3' | 'D4'
+      csrfHeader: 'X-CSRF-TOKEN',
+      csrfMetaName: 'csrf-token',
+      csrfHashMetaName: 'csrf-hash',
+      loginUrl: '/login',
+      logoutUrl: '/logout',
+      idleTimeoutMs: DEFAULT_IDLE_MS,
+    },
+
+    /* ------------------------------------------------------------------------
+     * 1. ANTI-XSS ESCAPING (Wajib pakai setiap render teks dari server/API)
+     * ------------------------------------------------------------------------ */
+    escapeHtml(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    },
+
+    /* ------------------------------------------------------------------------
+     * 2. FORMATTERS INDONESIA (Rupiah, Angka, Tanggal DD/MM/YYYY)
+     * ------------------------------------------------------------------------ */
+    formatNumber(val, maxFractionDigits = 2) {
+      const num = Number(val);
+      if (!Number.isFinite(num)) return '0';
+      return new Intl.NumberFormat('id-ID', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: maxFractionDigits,
+      }).format(num);
+    },
+
+    formatRupiah(val, withPrefix = true) {
+      const num = Number(val);
+      if (!Number.isFinite(num)) return withPrefix ? 'Rp 0' : '0';
+      const isNegative = num < 0;
+      const formatted = new Intl.NumberFormat('id-ID', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      }).format(Math.abs(num));
+      const prefix = withPrefix ? 'Rp ' : '';
+      return isNegative ? `- ${prefix}${formatted}` : `${prefix}${formatted}`;
+    },
+
+    formatDate(input, withTime = false) {
+      if (!input) return '—';
+      const d = input instanceof Date ? input : new Date(input);
+      if (Number.isNaN(d.getTime())) return String(input);
+      const pad = (n) => String(n).padStart(2, '0');
+      const dateStr = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+      if (!withTime) return dateStr;
+      return `${dateStr} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    },
+
+    /* ------------------------------------------------------------------------
+     * 3. UUID v4 GENERATOR (Idempotency-Key anti double-posting — NFR-INT-02)
+     * ------------------------------------------------------------------------ */
+    generateIdempotencyKey() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+        const r = (Math.random() * 16) | 0;
+        const v = c === 'x' ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+      });
+    },
+
+    /* ------------------------------------------------------------------------
+     * 4. CODEIGNITER 4 CSRF TOKEN SYNC
+     * ------------------------------------------------------------------------ */
+    getCsrfToken() {
+      const meta =
+        document.querySelector(`meta[name="${this.config.csrfHashMetaName}"]`) ||
+        document.querySelector(`meta[name="${this.config.csrfMetaName}"]`);
+      if (meta && meta.content) return meta.content;
+      const hidden = document.querySelector('input[name="csrf_test_name"], input[data-jfn-csrf]');
+      return hidden ? hidden.value : '';
+    },
+
+    updateCsrfToken(newToken) {
+      if (!newToken) return;
+      const meta =
+        document.querySelector(`meta[name="${this.config.csrfHashMetaName}"]`) ||
+        document.querySelector(`meta[name="${this.config.csrfMetaName}"]`);
+      if (meta) meta.setAttribute('content', newToken);
+      document
+        .querySelectorAll('input[name="csrf_test_name"], input[data-jfn-csrf]')
+        .forEach((el) => {
+          el.value = newToken;
+        });
+    },
+
+    /* ------------------------------------------------------------------------
+     * 5. UNIFIED AJAX / REST API v1 CLIENT (CSRF + Idempotency + Error Handling)
+     * ------------------------------------------------------------------------ */
+    async apiFetch(url, options = {}) {
+      const method = (options.method || 'GET').toUpperCase();
+      const isWrite = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
+
+      const headers = new Headers(options.headers || {});
+      headers.set('Accept', 'application/json');
+      headers.set('X-Requested-With', 'XMLHttpRequest');
+      headers.set('X-Request-Domain', options.domain || this.config.domain);
+
+      if (isWrite) {
+        const csrf = this.getCsrfToken();
+        if (csrf) headers.set(this.config.csrfHeader, csrf);
+        if (!headers.has('Idempotency-Key')) {
+          headers.set('Idempotency-Key', options.idempotencyKey || this.generateIdempotencyKey());
+        }
+        if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
+          headers.set('Content-Type', 'application/json');
+        }
+      }
+
+      const fetchOpts = {
+        ...options,
+        method,
+        headers,
+        credentials: 'same-origin',
+      };
+
+      if (options.body && typeof options.body === 'object' && !(options.body instanceof FormData)) {
+        fetchOpts.body = JSON.stringify(options.body);
+      }
+
+      let response;
+      try {
+        response = await fetch(url, fetchOpts);
+      } catch (networkErr) {
+        const msg = 'Koneksi ke server terputus. Transaksi tidak diproses, silakan coba kembali.';
+        if (!options.silentError) this.toast(msg, 'danger');
+        throw { status: 0, message: msg, errors: {} };
+      }
+
+      // Auto-sync rotated CI4 CSRF token if returned via header
+      const rotatedHeader = response.headers.get(this.config.csrfHeader);
+      if (rotatedHeader) this.updateCsrfToken(rotatedHeader);
+
+      let payload = null;
+      const contentType = response.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        try {
+          payload = await response.json();
+        } catch (_) {
+          payload = null;
+        }
+      }
+
+      if (payload && payload.csrf_hash) {
+        this.updateCsrfToken(payload.csrf_hash);
+      }
+
+      if (!response.ok) {
+        const fallbackMessages = {
+          400: 'Permintaan atau filter tidak valid. Periksa kembali input Anda.',
+          401: 'Sesi berakhir karena tidak aktif. Silakan login kembali.',
+          403: 'Anda tidak memiliki hak akses untuk aksi ini.',
+          404: 'Data dokumen atau referensi yang diminta tidak ditemukan.',
+          409: 'Dokumen atau transaksi ini sudah diproses sebelumnya.',
+          422: 'Validasi data gagal. Periksa kembali kolom yang ditandai merah.',
+          500: 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.',
+        };
+
+        const message =
+          (payload && payload.message) ||
+          fallbackMessages[response.status] ||
+          fallbackMessages[500];
+
+        if (response.status === 401) {
+          this.showSessionExpiredModal(message);
+        } else if (!options.silentError) {
+          this.toast(message, response.status === 422 ? 'warning' : 'danger');
+        }
+
+        const errObj = {
+          status: response.status,
+          error_code: payload && payload.error_code ? payload.error_code : null,
+          message,
+          errors: (payload && payload.errors) || {},
+          payload,
+        };
+
+        if (options.form && errObj.errors) {
+          this.renderFieldErrors(options.form, errObj.errors);
+        }
+
+        throw errObj;
+      }
+
+      return payload;
+    },
+
+    /* ------------------------------------------------------------------------
+     * 6. FORM VALIDATION FEEDBACK & DOUBLE-SUBMIT GUARD
+     * ------------------------------------------------------------------------ */
+    clearFieldErrors(formEl) {
+      if (!formEl) return;
+      formEl.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+      formEl.querySelectorAll('[data-jfn-dynamic-error]').forEach((el) => el.remove());
+    },
+
+    renderFieldErrors(formEl, errors) {
+      if (!formEl || !errors || typeof errors !== 'object') return;
+      this.clearFieldErrors(formEl);
+
+      Object.entries(errors).forEach(([fieldName, messages]) => {
+        const msg = Array.isArray(messages) ? messages[0] : String(messages);
+        const input =
+          formEl.querySelector(`[name="${CSS.escape(fieldName)}"]`) ||
+          formEl.querySelector(`[data-field="${CSS.escape(fieldName)}"]`);
+        if (!input) return;
+
+        input.classList.add('is-invalid');
+        const feedback = document.createElement('div');
+        feedback.className = 'invalid-feedback d-block';
+        feedback.setAttribute('data-jfn-dynamic-error', 'true');
+        feedback.textContent = msg; // textContent = XSS safe
+        input.insertAdjacentElement('afterend', feedback);
+      });
+    },
+
+    setButtonLoading(btn, isLoading, loadingText = 'Memproses...') {
+      if (!btn) return;
+      if (isLoading) {
+        if (!btn.dataset.jfnOriginalHtml) {
+          btn.dataset.jfnOriginalHtml = btn.innerHTML;
+        }
+        btn.disabled = true;
+        btn.innerHTML =
+          `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> ` +
+          this.escapeHtml(loadingText);
+      } else {
+        btn.disabled = false;
+        if (btn.dataset.jfnOriginalHtml) {
+          btn.innerHTML = btn.dataset.jfnOriginalHtml;
+          delete btn.dataset.jfnOriginalHtml;
+        }
+      }
+    },
+
+    initFormGuards() {
+      // Anti double-submit pada form standar CI4 (tambahkan atribut data-jfn-lock-submit)
+      document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!form || !form.matches('form[data-jfn-lock-submit]')) return;
+
+        if (form.dataset.jfnSubmitting === 'true') {
+          e.preventDefault();
+          return;
+        }
+
+        // Client-side guard cepat untuk input positif (> 0)
+        let hasInvalidPositive = false;
+        form.querySelectorAll('input[data-jfn-positive]').forEach((inp) => {
+          const val = Number(inp.value);
+          if (!inp.disabled && (inp.value === '' || !Number.isFinite(val) || val <= 0)) {
+            hasInvalidPositive = true;
+            inp.classList.add('is-invalid');
+          }
+        });
+        if (hasInvalidPositive) {
+          e.preventDefault();
+          this.toast('Qty dan nilai numerik harus berupa angka lebih dari 0.', 'warning');
+          return;
+        }
+
+        // Pastikan setiap submit membawa Idempotency-Key unik jika hidden input tersedia
+        const idemInput = form.querySelector('input[name="idempotency_key"]');
+        if (idemInput && !idemInput.value) {
+          idemInput.value = this.generateIdempotencyKey();
+        }
+
+        form.dataset.jfnSubmitting = 'true';
+        const submitBtn = e.submitter || form.querySelector('button[type="submit"]');
+        this.setButtonLoading(submitBtn, true, submitBtn?.dataset.jfnLoadingText || 'Menyimpan...');
+      });
+
+      // Bersihkan state invalid saat pengguna mengetik ulang
+      document.addEventListener('input', (e) => {
+        const target = e.target;
+        if (target && target.classList && target.classList.contains('is-invalid')) {
+          target.classList.remove('is-invalid');
+          const next = target.nextElementSibling;
+          if (next && next.hasAttribute('data-jfn-dynamic-error')) {
+            next.remove();
+          }
+        }
+      });
+    },
+
+    /* ------------------------------------------------------------------------
+     * 7. TOAST NOTIFICATIONS (TOP-RIGHT)
+     * ------------------------------------------------------------------------ */
+    toast(message, type = 'info', durationMs = 4500) {
+      let container = document.getElementById('jfnToastContainer');
+      if (!container) {
+        container = document.createElement('div');
+        container.id = 'jfnToastContainer';
+        container.className = 'jfn-toast-container';
+        container.setAttribute('aria-live', 'polite');
+        document.body.appendChild(container);
+      }
+
+      const item = document.createElement('div');
+      item.className = `jfn-toast jfn-toast--${type}`;
+      item.setAttribute('role', 'status');
+
+      const textSpan = document.createElement('span');
+      textSpan.textContent = message;
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'btn-close btn-sm';
+      closeBtn.setAttribute('aria-label', 'Tutup');
+      closeBtn.addEventListener('click', () => item.remove());
+
+      item.appendChild(textSpan);
+      item.appendChild(closeBtn);
+      container.appendChild(item);
+
+      if (durationMs > 0) {
+        setTimeout(() => {
+          if (item.parentNode) item.remove();
+        }, durationMs);
+      }
+    },
+
+    /* ------------------------------------------------------------------------
+     * 8. CONFIRMATION MODAL (Bootstrap 5.3.9 — Approve / Nonaktifkan / Posting)
+     * ------------------------------------------------------------------------ */
+    confirm({
+      title = 'Konfirmasi Tindakan',
+      message = 'Apakah Anda yakin ingin melanjutkan?',
+      confirmText = 'Lanjutkan',
+      cancelText = 'Batal',
+      variant = 'primary', // 'primary' (Sunset Gold) | 'danger' (Spicy Red)
+    } = {}) {
+      return new Promise((resolve) => {
+        let modalEl = document.getElementById('jfnGlobalConfirmModal');
+        if (!modalEl) {
+          modalEl = document.createElement('div');
+          modalEl.id = 'jfnGlobalConfirmModal';
+          modalEl.className = 'modal fade';
+          modalEl.tabIndex = -1;
+          modalEl.innerHTML = `
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content jfn-modal">
+                <div class="modal-header">
+                  <h2 class="jfn-h3 modal-title" id="jfnConfirmTitle"></h2>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body" id="jfnConfirmBody"></div>
+                <div class="modal-footer">
+                  <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal" id="jfnConfirmCancel"></button>
+                  <button type="button" id="jfnConfirmOk"></button>
+                </div>
+              </div>
+            </div>`;
+          document.body.appendChild(modalEl);
+        }
+
+        const titleEl = modalEl.querySelector('#jfnConfirmTitle');
+        const bodyEl = modalEl.querySelector('#jfnConfirmBody');
+        const cancelBtn = modalEl.querySelector('#jfnConfirmCancel');
+        const okBtn = modalEl.querySelector('#jfnConfirmOk');
+
+        titleEl.textContent = title;
+        bodyEl.textContent = message;
+        cancelBtn.textContent = cancelText;
+        okBtn.textContent = confirmText;
+        okBtn.className = variant === 'danger' ? 'btn-jfn-danger' : 'btn-jfn-primary';
+
+        const bsModal = window.bootstrap
+          ? window.bootstrap.Modal.getOrCreateInstance(modalEl)
+          : null;
+
+        let settled = false;
+        const cleanup = (result) => {
+          if (settled) return;
+          settled = true;
+          okBtn.removeEventListener('click', onOk);
+          modalEl.removeEventListener('hidden.bs.modal', onHidden);
+          resolve(result);
+        };
+
+        const onOk = () => {
+          if (bsModal) bsModal.hide();
+          cleanup(true);
+        };
+        const onHidden = () => cleanup(false);
+
+        okBtn.addEventListener('click', onOk);
+        modalEl.addEventListener('hidden.bs.modal', onHidden);
+
+        if (bsModal) {
+          bsModal.show();
+        } else {
+          // Fallback jika Bootstrap JS belum termuat
+          cleanup(window.confirm(`${title}\n\n${message}`));
+        }
+      });
+    },
+
+    /* ------------------------------------------------------------------------
+     * 9. SESSION IDLE TIMEOUT 30 MENIT (VAL-009 / NFR-SEC-02)
+     * ------------------------------------------------------------------------ */
+    _idleTimerId: null,
+
+    showSessionExpiredModal(
+      message = 'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+    ) {
+      let modalEl = document.getElementById('jfnSessionExpiredModal');
+      if (!modalEl) {
+        modalEl = document.createElement('div');
+        modalEl.id = 'jfnSessionExpiredModal';
+        modalEl.className = 'modal fade';
+        modalEl.setAttribute('data-bs-backdrop', 'static');
+        modalEl.setAttribute('data-bs-keyboard', 'false');
+        modalEl.innerHTML = `
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content jfn-modal">
+              <div class="modal-header">
+                <h2 class="jfn-h3 modal-title">Sesi Berakhir</h2>
+              </div>
+              <div class="modal-body" id="jfnSessionExpiredMsg"></div>
+              <div class="modal-footer">
+                <a class="btn-jfn-primary" id="jfnSessionLoginBtn">Login Kembali</a>
+              </div>
+            </div>
+          </div>`;
+        document.body.appendChild(modalEl);
+      }
+
+      modalEl.querySelector('#jfnSessionExpiredMsg').textContent = message;
+      modalEl.querySelector('#jfnSessionLoginBtn').setAttribute('href', this.config.loginUrl);
+
+      if (window.bootstrap) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      } else {
+        window.location.href = this.config.loginUrl;
+      }
+    },
+
+    initIdleTimer() {
+      if (!this.config.idleTimeoutMs || this.config.idleTimeoutMs <= 0) return;
+
+      const resetTimer = () => {
+        if (this._idleTimerId) clearTimeout(this._idleTimerId);
+        this._idleTimerId = setTimeout(() => {
+          this.showSessionExpiredModal();
+        }, this.config.idleTimeoutMs);
+      };
+
+      ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach((evt) => {
+        window.addEventListener(evt, resetTimer, { passive: true });
+      });
+      resetTimer();
+    },
+
+    /* ------------------------------------------------------------------------
+     * 10. SIDEBAR RESPONSIVE DRAWER & BREAKDOWN POPOVER
+     * ------------------------------------------------------------------------ */
+    initSidebar() {
+      const sidebar = document.querySelector('.jfn-sidebar');
+      const backdrop = document.querySelector('.jfn-sidebar-backdrop');
+      const toggleBtns = document.querySelectorAll('[data-jfn-sidebar-toggle]');
+      if (!sidebar) return;
+
+      const closeSidebar = () => {
+        sidebar.classList.remove('is-open');
+        if (backdrop) backdrop.classList.remove('is-open');
+      };
+
+      toggleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sidebar.classList.toggle('is-open');
+          if (backdrop) backdrop.classList.toggle('is-open');
+        });
+      });
+
+      if (backdrop) {
+        backdrop.addEventListener('click', closeSidebar);
+      }
+    },
+
+    initPopovers() {
+      document.addEventListener('click', (e) => {
+        const trigger = e.target.closest('[data-jfn-popover-target]');
+        if (trigger) {
+          e.preventDefault();
+          const targetId = trigger.getAttribute('data-jfn-popover-target');
+          const panel = document.getElementById(targetId);
+          document.querySelectorAll('.jfn-popover-panel.is-open').forEach((p) => {
+            if (p !== panel) p.classList.remove('is-open');
+          });
+          if (panel) panel.classList.toggle('is-open');
+          return;
+        }
+
+        if (!e.target.closest('.jfn-popover-panel')) {
+          document
+            .querySelectorAll('.jfn-popover-panel.is-open')
+            .forEach((p) => p.classList.remove('is-open'));
+        }
+      });
+    },
+
+    /* ------------------------------------------------------------------------
+     * 11. AUTO-INIT
+     * ------------------------------------------------------------------------ */
+    init(userConfig = {}) {
+      this.config = { ...this.config, ...userConfig };
+      this.initSidebar();
+      this.initPopovers();
+      this.initFormGuards();
+      this.initIdleTimer();
+    },
+  };
+
+  window.JfnERP = JfnERP;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const bodyDomain = document.body?.dataset?.jfnDomain || 'SYS';
+    const loginUrl = document.body?.dataset?.jfnLoginUrl || '/login';
+    JfnERP.init({ domain: bodyDomain, loginUrl });
+  });
+})(window, document);

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- CodeIgniter 4 CSRF Meta Tags -->
+  <meta name="csrf-token" content="<?= esc(csrf_token()) ?>">
+  <meta name="csrf-hash" content="<?= esc(csrf_hash()) ?>">
+
+  <title><?= esc($title ?? 'SCM & Production Management — PT Jatim Food Nusantara') ?></title>
+
+  <!-- Fonts: Plus Jakarta Sans + Spline Sans Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5.3.9 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Global Stylesheet Kolaborasi D1–D4 -->
+  <link href="<?= base_url('assets/css/jfn-erp.css') ?>" rel="stylesheet">
+
+  <?= $this->renderSection('styles') ?>
+</head>
+
+<body data-jfn-domain="<?= esc($domainCode ?? 'SYS') ?>" data-jfn-login-url="<?= esc(site_url('login')) ?>">
+  <div class="jfn-shell">
+    <!-- Backdrop Mobile Drawer -->
+    <div class="jfn-sidebar-backdrop"></div>
+
+    <!-- SIDEBAR GLOBAL (LOGO + IKON SVG + RBAC 9 AKTOR) -->
+    <?= $this->include('layouts/partials/sidebar') ?>
+
+    <!-- TOP HEADER BAR GLOBAL -->
+    <?= $this->include('layouts/partials/topbar') ?>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="jfn-main-wrap">
+      <main class="jfn-main">
+        <?php $pageContent = trim((string) $this->renderSection('content')); ?>
+
+        <?php if ($pageContent !== ''): ?>
+          <?= $pageContent ?>
+        <?php else: ?>
+          <!-- ===============================================================
+               UI STYLE GUIDE & COMPONENT SHOWCASE (Tampil saat preview-ui)
+               Otomatis tidak tampil saat di-extend oleh halaman modul D1–D4
+               =============================================================== -->
+          <div class="jfn-page-header">
+            <div>
+              <a href="<?= site_url('dashboard') ?>" class="jfn-back-link">← Kembali ke Dashboard</a>
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <h1 class="jfn-h1">UI Style Guide &amp; Komponen Global (D1–D4)</h1>
+                <span class="jfn-doc-pill jfn-doc-so">SO-202612-0001</span>
+                <span class="jfn-chip jfn-chip-green">Zona Aman</span>
+              </div>
+              <p class="jfn-caption mt-1 mb-0">
+                Referensi lengkap tombol, chip status, pill dokumen, form input, KPI card, info card beraksen emas, dan tabel anti-potong.
+              </p>
+            </div>
+            <div class="jfn-page-actions">
+              <button type="button" class="btn-jfn-secondary" id="demoToastBtn">Test Toast</button>
+              <button type="button" class="btn-jfn-primary" id="demoConfirmBtn">Test Modal Konfirmasi</button>
+            </div>
+          </div>
+
+          <!-- 1. KPI Summary Cards -->
+          <div class="row g-3">
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="jfn-kpi-card jfn-kpi-card--blue">
+                <div class="jfn-kpi-title">Net Sales (D1)</div>
+                <div class="jfn-kpi-value">Rp 47.475.000</div>
+                <div class="jfn-kpi-caption">Kotor − Diskon − Retur + Reject</div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="jfn-kpi-card jfn-kpi-card--amber">
+                <div class="jfn-kpi-title">Batch Near-Expiry (D2)</div>
+                <div class="jfn-kpi-value">3 Batch</div>
+                <div class="jfn-kpi-caption">Sisa umur ≤ 14 hari (prioritas FEFO)</div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="jfn-kpi-card jfn-kpi-card--gold">
+                <div class="jfn-kpi-title">Total HPP Bersih (D3)</div>
+                <div class="jfn-kpi-value">Rp 33.255.000</div>
+                <div class="jfn-kpi-caption">RM + Jasa + SPBB − Sisa WH-PROD</div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+              <div class="jfn-kpi-card jfn-kpi-card--green">
+                <div class="jfn-kpi-title">QC Lini Lulus (D4)</div>
+                <div class="jfn-kpi-value">11 / 12 WO</div>
+                <div class="jfn-kpi-caption">1 WO dalam status Rework</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Showcase Tombol, Pill Dokumen, & Status Chips -->
+          <section class="jfn-info-card">
+            <div class="jfn-card-header">
+              <h2 class="jfn-h3">1. Tombol (Buttons), Pill Dokumen, &amp; Status Chips</h2>
+            </div>
+
+            <div class="row g-4">
+              <!-- Varian Tombol -->
+              <div class="col-lg-6">
+                <div class="jfn-kv-label mb-2">Varian Tombol (Default 38px &amp; Small 32px)</div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                  <button type="button" class="btn-jfn-primary">+ Primary Gold</button>
+                  <button type="button" class="btn-jfn-secondary">Secondary</button>
+                  <button type="button" class="btn-jfn-ghost">Ghost</button>
+                  <button type="button" class="btn-jfn-danger-outline">Nonaktifkan</button>
+                  <button type="button" class="btn-jfn-danger">Danger Solid</button>
+                  <button type="button" class="btn-jfn-primary" disabled>Disabled</button>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <button type="button" class="btn-jfn-primary btn-jfn-sm">Primary Small</button>
+                  <button type="button" class="btn-jfn-secondary btn-jfn-sm">Tinjau</button>
+                  <button type="button" class="btn-jfn-ghost btn-jfn-sm">Detail</button>
+                  <button type="button" class="btn-jfn-danger-outline btn-jfn-sm">Nonaktifkan</button>
+                </div>
+              </div>
+
+              <!-- Pill Nomor Dokumen & Status Chips -->
+              <div class="col-lg-6">
+                <div class="jfn-kv-label mb-2">Pill Nomor Dokumen Monospace (D1–D4)</div>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <span class="jfn-doc-pill jfn-doc-so">SO-202612-0001</span>
+                  <span class="jfn-doc-pill jfn-doc-do">DO-202612-0001</span>
+                  <span class="jfn-doc-pill jfn-doc-pro">PRO-202612-0001</span>
+                  <span class="jfn-doc-pill jfn-doc-qc">QCI-202612-0001</span>
+                  <span class="jfn-doc-pill jfn-doc-ret">RET-202612-0001</span>
+                  <span class="jfn-doc-pill jfn-doc-code">CUST-001</span>
+                  <span class="jfn-doc-pill jfn-doc-code">FG-KTG-ORI</span>
+                </div>
+
+                <div class="jfn-kv-label mb-2">Semantic Status &amp; 3-Zone Chips</div>
+                <div class="d-flex flex-wrap gap-2">
+                  <span class="jfn-chip jfn-chip-green">Approved / Zona Aman</span>
+                  <span class="jfn-chip jfn-chip-green-outline">Fully Delivered</span>
+                  <span class="jfn-chip jfn-chip-amber">Pending / Zona Peringatan</span>
+                  <span class="jfn-chip jfn-chip-red">Zona Bahaya / Rework</span>
+                  <span class="jfn-chip jfn-chip-blue">Partially Delivered</span>
+                  <span class="jfn-chip jfn-chip-bluegray">Submitted / Verified Defect</span>
+                  <span class="jfn-chip jfn-chip-gray">Draft / Nonaktif</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. Showcase Alert Banners & Form Inputs -->
+          <section class="jfn-info-card">
+            <div class="jfn-card-header">
+              <h2 class="jfn-h3">2. Alert Banners &amp; Form Inputs Standar</h2>
+            </div>
+
+            <div class="d-flex flex-column gap-2 mb-4">
+              <div class="jfn-alert jfn-alert-warning">
+                <span><strong>Zona Peringatan (VAL-038):</strong> Harga netto di bawah batas margin minimum (Floor Price). Memerlukan keputusan Manager SO.</span>
+              </div>
+              <div class="jfn-alert jfn-alert-danger">
+                <span><strong>Zona Bahaya — Hard Block (VAL-039):</strong> Harga netto di bawah HPP. Transaksi ditolak, sesuaikan diskon.</span>
+              </div>
+              <div class="jfn-alert jfn-alert-info">
+                <span><strong>Info Sistem:</strong> Hasil rekalkulasi Estimasi HPP terbaru dari modul Produksi (D3) ditampilkan sebelum keputusan.</span>
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-3">
+                <label class="form-label jfn-label jfn-required">Input Normal</label>
+                <input type="text" class="form-control" value="PT Sumber Makmur Jaya">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label jfn-label jfn-required">Dropdown Satuan</label>
+                <select class="form-select">
+                  <option selected>DUS</option>
+                  <option>PALLET</option>
+                  <option>KARTON</option>
+                  <option>PACK</option>
+                  <option>PCS</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label jfn-label">Input Terkunci (Read-Only)</label>
+                <input type="text" class="form-control" value="SO-202612-0001" readonly>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label jfn-label jfn-required">Input Error (Validasi)</label>
+                <input type="number" class="form-control is-invalid" value="0">
+                <div class="invalid-feedback d-block">Qty harus berupa angka lebih dari 0.</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Tabel Master-Detail (Kolom Terpisah & Tanpa Terpotong) -->
+          <section class="jfn-card">
+            <div class="jfn-card-header">
+              <div>
+                <h2 class="jfn-h3">3. Tabel Enterprise &amp; Popover Rincian Diskon</h2>
+                <div class="jfn-caption">Kode Item, Nama Item, Qty, dan Satuan dipisah per kolom dan membungkus rapi ke bawah tanpa terpotong.</div>
+              </div>
+            </div>
+
+            <div class="jfn-table-wrap">
+              <table class="jfn-table">
+                <thead>
+                  <tr>
+                    <th>Kode Item</th>
+                    <th>Nama Item</th>
+                    <th class="jfn-num">Qty</th>
+                    <th>Satuan</th>
+                    <th class="jfn-num">Harga Satuan</th>
+                    <th class="jfn-num">Diskon</th>
+                    <th class="jfn-num">Subtotal</th>
+                    <th>Zona HPP</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-code">FG-KTG-ORI</span></td>
+                    <td>Keripik Kentang Original 100g Kemasan Nitrogen Premium</td>
+                    <td class="jfn-num">3</td>
+                    <td>PALLET</td>
+                    <td class="jfn-num">Rp 7.840.000</td>
+                    <td class="jfn-num">
+                      <div class="jfn-popover-anchor">
+                        <button type="button" class="jfn-chip jfn-chip-amber" data-jfn-popover-target="demoDiscPop">
+                          -Rp 490.000 ▾
+                        </button>
+                        <div id="demoDiscPop" class="jfn-popover-panel">
+                          <div class="fw-semibold mb-2">Rincian Diskon Progresif</div>
+                          <div class="d-flex justify-content-between jfn-caption mb-1">
+                            <span>Tier 1 (0%)</span><span class="jfn-num">Rp 0</span>
+                          </div>
+                          <div class="d-flex justify-content-between jfn-caption mb-1">
+                            <span>Tier 2 (3%)</span><span class="jfn-num">-Rp 294.000</span>
+                          </div>
+                          <div class="d-flex justify-content-between jfn-caption mb-2">
+                            <span>Tier 3 (5%)</span><span class="jfn-num">-Rp 196.000</span>
+                          </div>
+                          <div class="d-flex justify-content-between fw-bold border-top pt-2">
+                            <span>Total Diskon</span><span class="jfn-num">-Rp 490.000</span>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="jfn-num fw-semibold">Rp 23.030.000</td>
+                    <td class="jfn-nowrap"><span class="jfn-chip jfn-chip-green">Zona Aman</span></td>
+                  </tr>
+                  <tr>
+                    <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-code">FG-KTG-ORI</span></td>
+                    <td>Keripik Kentang Original 100g</td>
+                    <td class="jfn-num">25</td>
+                    <td>DUS</td>
+                    <td class="jfn-num">Rp 392.000</td>
+                    <td class="jfn-num">Rp 0</td>
+                    <td class="jfn-num fw-semibold">Rp 9.800.000</td>
+                    <td class="jfn-nowrap"><span class="jfn-chip jfn-chip-green">Zona Aman</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Inline Card Footer -->
+            <div class="jfn-card-footer">
+              <button type="button" class="btn-jfn-ghost">Batal</button>
+              <button type="button" class="btn-jfn-secondary">Simpan Draft</button>
+              <button type="button" class="btn-jfn-primary">Simpan &amp; Ajukan</button>
+            </div>
+          </section>
+        <?php endif; ?>
+      </main>
+    </div>
+  </div>
+
+  <!-- Bootstrap 5.3.9 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Global JS Kolaborasi D1–D4 -->
+  <script src="<?= base_url('assets/js/jfn-erp.js') ?>"></script>
+
+  <?php if ($pageContent === ''): ?>
+  <script>
+    document.getElementById('demoToastBtn')?.addEventListener('click', () => {
+      JfnERP.toast('Contoh notifikasi berhasil untuk modul D1–D4.', 'success');
+    });
+
+    document.getElementById('demoConfirmBtn')?.addEventListener('click', async () => {
+      const ok = await JfnERP.confirm({
+        title: 'Setujui Dokumen?',
+        message: 'Dokumen yang disetujui bersifat final dan tercatat di Master Log Activity.',
+        confirmText: 'Ya, Setujui',
+        variant: 'primary',
+      });
+      if (ok) JfnERP.toast('Tindakan dikonfirmasi.', 'success');
+    });
+  </script>
+  <?php endif; ?>
+
+  <?= $this->renderSection('scripts') ?>
+</body>
+</html>
