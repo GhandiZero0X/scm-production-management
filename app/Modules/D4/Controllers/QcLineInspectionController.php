@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Modules\D4\Controllers;
 
 use App\Controllers\BaseController;
@@ -40,6 +42,11 @@ class QcLineInspectionController extends BaseController
         $pendingBadgeCount = $this->workOrderModel->countPendingLineQc();
         $nowWib            = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
 
+        $activeTab = (string) ($this->request->getGet('tab') ?? 'list-wo');
+        if (! in_array($activeTab, ['list-wo', 'recheck-qci', 'history-qci'], true)) {
+            $activeTab = 'list-wo';
+        }
+
         return view('qc/line_inspections/index', [
             'title'             => 'Inspeksi QC Lini Work Order — Snack Kentang ERP',
             'domainCode'        => 'D4',
@@ -55,12 +62,57 @@ class QcLineInspectionController extends BaseController
                 ['label' => 'D4 · Quality & Logistics', 'url' => null],
                 ['label' => 'Inspeksi QC Lini Work Order', 'url' => null],
             ],
-            'stageParams'       => $stageParams,
+            'activeTab'         => $activeTab,
             'workOrders'        => $workOrders,
             'recheckQueue'      => $recheckQueue,
             'historyList'       => $historyList,
-            'nextQciNumber'     => $nextQciNumber,
             'pendingBadgeCount' => $pendingBadgeCount,
+        ]);
+    }
+
+    /**
+     * Halaman Form Input Inspeksi QC untuk Work Order tertentu yang dipilih dari List.
+     */
+    public function inspect(int $workOrderId): string|ResponseInterface
+    {
+        $actor      = $this->resolveActor();
+        $selectedWo = $this->workOrderModel->findLineWorkOrderWithPro($workOrderId);
+
+        if ($selectedWo === null) {
+            return redirect()->to(site_url('qc/line-inspections'))
+                ->with('error', 'Work Order lini (L1/L2/L3) tidak ditemukan.');
+        }
+
+        if ($selectedWo['qc_status'] === 'LULUS') {
+            return redirect()->to(site_url('qc/line-inspections?tab=history-qci'))
+                ->with('error', "Work Order {$selectedWo['wo_number']} sudah berstatus LULUS (Completed) dan tidak dapat diubah lagi.");
+        }
+
+        $stageParams       = $this->qcParameterModel->getActiveGroupedByLineStage();
+        $recheckQueue      = $this->workOrderModel->getRecheckQueue();
+        $nextQciNumber     = $this->inspectionModel->previewNextQciNumber();
+        $pendingBadgeCount = $this->workOrderModel->countPendingLineQc();
+        $nowWib            = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
+
+        return view('qc/line_inspections/inspect', [
+            'title'             => 'Input Inspeksi ' . $selectedWo['wo_number'] . ' — Snack Kentang ERP',
+            'domainCode'        => 'D4',
+            'activeMenu'        => 'd4_qc_line',
+            'roleCode'          => $actor['role_code'],
+            'userName'          => $actor['full_name'],
+            'canInspect'        => $this->canPerformInspection($actor['role_code']),
+            'notifCount'        => count($recheckQueue),
+            'badges'            => [
+                'pending_qc_line' => $pendingBadgeCount,
+            ],
+            'breadcrumbs'       => [
+                ['label' => 'D4 · Quality & Logistics', 'url' => null],
+                ['label' => 'Inspeksi QC Lini Work Order', 'url' => site_url('qc/line-inspections')],
+                ['label' => $selectedWo['wo_number'], 'url' => null],
+            ],
+            'selectedWo'        => $selectedWo,
+            'stageParams'       => $stageParams[$selectedWo['wo_type']] ?? [],
+            'nextQciNumber'     => $nextQciNumber,
             'currentTimeFmt'    => $nowWib->format('d/m/Y H:i'),
         ]);
     }

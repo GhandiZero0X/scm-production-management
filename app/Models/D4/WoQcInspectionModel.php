@@ -194,6 +194,13 @@ class WoQcInspectionModel extends Model
             throw new InvalidArgumentException('Work Order lini (L1/L2/L3) tidak ditemukan.');
         }
 
+        if ((string) $wo['qc_status'] === 'LULUS') {
+            throw new QcValidationException(
+                "Work Order {$wo['wo_number']} sudah berstatus LULUS dan bersifat final (tidak dapat diubah lagi).",
+                ['work_order_id' => 'Work Order sudah LULUS QC.']
+            );
+        }
+
         $activeParams = $paramModel->getActiveByWoType((string) $wo['wo_type']);
         if ($activeParams === []) {
             throw new RuntimeException("Master parameter QC aktif untuk tahap WO_{$wo['wo_type']} belum tersedia.");

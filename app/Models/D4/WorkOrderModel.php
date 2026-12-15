@@ -40,13 +40,14 @@ class WorkOrderModel extends Model
     public const LINE_WO_TYPES = ['L1', 'L2', 'L3'];
 
     /**
-     * Ambil daftar Work Order lini L1, L2, L3 beserta info PRO, Item FG, urutan cek berikutnya, dan kebutuhan WO-QC.
+     * Ambil daftar Work Order lini L1, L2, L3 yang belum LULUS (PENDING) untuk daftar input inspeksi.
+     * WO yang sudah LULUS bersifat final dan tidak muncul lagi di daftar input.
      *
      * @return list<array<string, mixed>>
      */
-    public function getLineWorkOrdersForSelection(): array
+    public function getLineWorkOrdersForSelection(bool $onlyPending = true): array
     {
-        $rows = $this->db->table('work_orders wo')
+        $builder = $this->db->table('work_orders wo')
             ->select([
                 'wo.id',
                 'wo.pro_id',
@@ -71,8 +72,15 @@ class WorkOrderModel extends Model
                 'qci_agg.work_order_id = wo.id',
                 'left'
             )
-            ->whereIn('wo.wo_type', self::LINE_WO_TYPES)
-            ->orderBy("CASE wo.qc_status WHEN 'TIDAK_LULUS' THEN 0 WHEN 'PENDING' THEN 1 ELSE 2 END", '', false)
+            ->whereIn('wo.wo_type', self::LINE_WO_TYPES);
+
+        if ($onlyPending) {
+            $builder->where('wo.qc_status', 'PENDING');
+        } else {
+            $builder->where('wo.qc_status <>', 'LULUS');
+        }
+
+        $rows = $builder
             ->orderBy('wo.pro_id', 'DESC')
             ->orderBy("CASE wo.wo_type WHEN 'L1' THEN 1 WHEN 'L2' THEN 2 WHEN 'L3' THEN 3 ELSE 4 END", '', false)
             ->get()
@@ -120,18 +128,52 @@ class WorkOrderModel extends Model
             ->select([
                 'wo.*',
                 'pro.pro_number',
+                'pro.pro_type',
                 'pro.status AS pro_status',
                 'fg.code AS fg_code',
                 'fg.name AS fg_name',
+                'COALESCE(qci_agg.max_seq, 0) AS last_seq',
             ])
             ->join('production_orders pro', 'pro.id = wo.pro_id')
             ->join('items fg', 'fg.id = pro.item_fg_id')
+            ->join(
+                '(SELECT work_order_id, MAX(check_sequence) AS max_seq FROM wo_qc_inspections GROUP BY work_order_id) qci_agg',
+                'qci_agg.work_order_id = wo.id',
+                'left'
+            )
             ->where('wo.id', $workOrderId)
             ->whereIn('wo.wo_type', self::LINE_WO_TYPES)
             ->get()
             ->getRowArray();
 
-        return $row ?: null;
+        if (! $row) {
+            return null;
+        }
+
+        $consumablesByPro = $this->getQcConsumablesByPro();
+        $lastDetailsByWo  = $this->getLastInspectionDetailsByWo();
+        $woId             = (int) $row['id'];
+        $proId            = (int) $row['pro_id'];
+
+        return [
+            'id'             => $woId,
+            'pro_id'         => $proId,
+            'wo_number'      => (string) $row['wo_number'],
+            'wo_type'        => (string) $row['wo_type'],
+            'level_name'     => (string) $row['level_name'],
+            'status'         => (string) $row['status'],
+            'qc_status'      => (string) $row['qc_status'],
+            'qty_target'     => (float) $row['qty_target'],
+            'qty_output'     => (float) $row['qty_output'],
+            'pro_number'     => (string) $row['pro_number'],
+            'pro_type'       => (string) $row['pro_type'],
+            'pro_status'     => (string) $row['pro_status'],
+            'fg_code'        => (string) $row['fg_code'],
+            'fg_name'        => (string) $row['fg_name'],
+            'next_seq'       => ((int) $row['last_seq']) + 1,
+            'qc_consumables' => $consumablesByPro[$proId] ?? [],
+            'last_details'   => $lastDetailsByWo[$woId] ?? [],
+        ];
     }
 
     /**

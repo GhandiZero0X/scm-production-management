@@ -164,3 +164,11 @@
   background-color: var(--jfn-surface-subtle);
   border: 1px solid var(--jfn-border);
 }
+
+.qci-clickable-row {
+  cursor: pointer;
+}
+
+.qci-clickable-row:hover td {
+  background-color: var(--jfn-row-selected) !important;
+}
