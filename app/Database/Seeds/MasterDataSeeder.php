@@ -100,36 +100,61 @@ class MasterDataSeeder extends Seeder
             ['id' => 10, 'code' => 'M3', 'name' => 'Meter Kubik', 'description' => 'Satuan volume air/gas utilitas produksi', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
         ]);
 
-        // 7. items (3 FG, 5 RM, 3 JASA, 2 QC_CONSUMABLE)
+        // 7. items (14 FG, 11 RM, 4 JASA, 4 QC_CONSUMABLE = 33 items, termasuk nonaktif)
         $this->db->table('items')->insertBatch([
-            // FG
+            // FG (1-3 eksisting, 14-23 aktif baru, 24 nonaktif)
             ['id' => 1, 'code' => 'FG-KTG-ORI', 'name' => 'Keripik Kentang Original 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 2, 'code' => 'FG-KTG-BBQ', 'name' => 'Keripik Kentang BBQ 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 3, 'code' => 'FG-KTG-BLD', 'name' => 'Keripik Kentang Balado 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
-            // RM
+            // RM (4-8 eksisting)
             ['id' => 4, 'code' => 'RM-KTG-01', 'name' => 'Kentang Dieng Segar', 'item_type' => 'RM', 'unit_id' => 6, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 5, 'code' => 'RM-MYK-01', 'name' => 'Minyak Goreng Sawit', 'item_type' => 'RM', 'unit_id' => 8, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 6, 'code' => 'RM-BMB-ORI', 'name' => 'Bumbu Original', 'item_type' => 'RM', 'unit_id' => 6, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 7, 'code' => 'RM-BMB-BBQ', 'name' => 'Bumbu BBQ & Balado Spesial', 'item_type' => 'RM', 'unit_id' => 6, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 8, 'code' => 'RM-KMS-01', 'name' => 'Plastik Kemasan Metalized 100g', 'item_type' => 'RM', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
-            // JASA
+            // JASA (9-11 eksisting)
             ['id' => 9, 'code' => 'JSA-LST-01', 'name' => 'Listrik Produksi', 'item_type' => 'JASA', 'unit_id' => 9, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 10, 'code' => 'JSA-AIR-01', 'name' => 'Air Bersih Produksi', 'item_type' => 'JASA', 'unit_id' => 10, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 11, 'code' => 'JSA-GAS-01', 'name' => 'Gas LPG Industri', 'item_type' => 'JASA', 'unit_id' => 6, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
-            // QC_CONSUMABLE
+            // QC_CONSUMABLE (12-13 eksisting)
             ['id' => 12, 'code' => 'QC-LBL-01', 'name' => 'Label Karantina & Sampel QC', 'item_type' => 'QC_CONSUMABLE', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 13, 'code' => 'QC-PLK-01', 'name' => 'Plastik Sampel Uji Mutu', 'item_type' => 'QC_CONSUMABLE', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            // FG aktif baru (14-23) & FG nonaktif (24)
+            ['id' => 14, 'code' => 'FG-KTG-KJU', 'name' => 'Keripik Kentang Keju Cheddar 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 15, 'code' => 'FG-KTG-RML', 'name' => 'Keripik Kentang Rumput Laut 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 16, 'code' => 'FG-KTG-JGB', 'name' => 'Keripik Kentang Jagung Bakar 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 17, 'code' => 'FG-KTG-PDM', 'name' => 'Keripik Kentang Pedas Manis 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 18, 'code' => 'FG-KTG-SPG', 'name' => 'Keripik Kentang Sapi Panggang 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 19, 'code' => 'FG-KTG-SMT', 'name' => 'Keripik Kentang Sambal Matah 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 20, 'code' => 'FG-KTG-AYB', 'name' => 'Keripik Kentang Ayam Bawang 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 21, 'code' => 'FG-KTG-PDR', 'name' => 'Keripik Kentang Pedas Rawit 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 22, 'code' => 'FG-KTG-JGM', 'name' => 'Keripik Kentang Jagung Manis 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 23, 'code' => 'FG-KTG-SBL', 'name' => 'Keripik Kentang Sambal Balado Ekstra 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 24, 'code' => 'FG-KTG-OLD', 'name' => 'Keripik Kentang Lada Hitam 100g (Discontinue)', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => false, 'created_at' => '2026-08-01 08:00:00+07', 'updated_at' => $ts],
+            // RM aktif baru (25-29) & RM nonaktif (30)
+            ['id' => 25, 'code' => 'RM-BMB-KJU', 'name' => 'Bumbu Keju Cheddar Bubuk', 'item_type' => 'RM', 'unit_id' => 6, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 26, 'code' => 'RM-BMB-RML', 'name' => 'Bumbu Rumput Laut Nori', 'item_type' => 'RM', 'unit_id' => 6, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 27, 'code' => 'RM-BMB-JGB', 'name' => 'Bumbu Jagung Bakar & Manis', 'item_type' => 'RM', 'unit_id' => 6, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 28, 'code' => 'RM-BMB-SPG', 'name' => 'Bumbu Sapi Panggang & Ayam Bawang', 'item_type' => 'RM', 'unit_id' => 6, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 29, 'code' => 'RM-BMB-SMT', 'name' => 'Bumbu Sambal Matah & Rawit Kering', 'item_type' => 'RM', 'unit_id' => 6, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 30, 'code' => 'RM-BMB-LDH', 'name' => 'Bumbu Lada Hitam (Nonaktif)', 'item_type' => 'RM', 'unit_id' => 6, 'is_active' => false, 'created_at' => '2026-08-01 08:00:00+07', 'updated_at' => $ts],
+            // JASA nonaktif (31)
+            ['id' => 31, 'code' => 'JSA-SLR-01', 'name' => 'Solar Genset Cadangan (Nonaktif)', 'item_type' => 'JASA', 'unit_id' => 8, 'is_active' => false, 'created_at' => '2026-08-01 08:00:00+07', 'updated_at' => $ts],
+            // QC_CONSUMABLE tambahan (32 aktif, 33 nonaktif)
+            ['id' => 32, 'code' => 'QC-SGL-01', 'name' => 'Segel Stiker Lulus QC', 'item_type' => 'QC_CONSUMABLE', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 33, 'code' => 'QC-KRT-01', 'name' => 'Kartu Uji Manual Lama (Nonaktif)', 'item_type' => 'QC_CONSUMABLE', 'unit_id' => 1, 'is_active' => false, 'created_at' => '2026-08-01 08:00:00+07', 'updated_at' => $ts],
         ]);
 
-        // 8. item_unit_conversions (for all 3 FG items)
+        // 8. item_unit_conversions (for all FG items)
         $convRows = [];
         $convId   = 1;
-        foreach ([1, 2, 3] as $fgId) {
-            $convRows[] = ['id' => $convId++, 'item_id' => $fgId, 'unit_id' => 1, 'conversion_factor' => '1.0000', 'is_default_sales' => false, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts];
-            $convRows[] = ['id' => $convId++, 'item_id' => $fgId, 'unit_id' => 2, 'conversion_factor' => '10.0000', 'is_default_sales' => false, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts];
-            $convRows[] = ['id' => $convId++, 'item_id' => $fgId, 'unit_id' => 3, 'conversion_factor' => '40.0000', 'is_default_sales' => true, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts];
-            $convRows[] = ['id' => $convId++, 'item_id' => $fgId, 'unit_id' => 4, 'conversion_factor' => '40.0000', 'is_default_sales' => false, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts];
-            $convRows[] = ['id' => $convId++, 'item_id' => $fgId, 'unit_id' => 5, 'conversion_factor' => '800.0000', 'is_default_sales' => false, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts];
+        foreach (array_merge([1, 2, 3], range(14, 24)) as $fgId) {
+            $convActive = $fgId !== 24;
+            $convRows[] = ['id' => $convId++, 'item_id' => $fgId, 'unit_id' => 1, 'conversion_factor' => '1.0000', 'is_default_sales' => false, 'is_active' => $convActive, 'created_at' => $ts, 'updated_at' => $ts];
+            $convRows[] = ['id' => $convId++, 'item_id' => $fgId, 'unit_id' => 2, 'conversion_factor' => '10.0000', 'is_default_sales' => false, 'is_active' => $convActive, 'created_at' => $ts, 'updated_at' => $ts];
+            $convRows[] = ['id' => $convId++, 'item_id' => $fgId, 'unit_id' => 3, 'conversion_factor' => '40.0000', 'is_default_sales' => true, 'is_active' => $convActive, 'created_at' => $ts, 'updated_at' => $ts];
+            $convRows[] = ['id' => $convId++, 'item_id' => $fgId, 'unit_id' => 4, 'conversion_factor' => '40.0000', 'is_default_sales' => false, 'is_active' => $convActive, 'created_at' => $ts, 'updated_at' => $ts];
+            $convRows[] = ['id' => $convId++, 'item_id' => $fgId, 'unit_id' => 5, 'conversion_factor' => '800.0000', 'is_default_sales' => false, 'is_active' => $convActive, 'created_at' => $ts, 'updated_at' => $ts];
         }
         $this->db->table('item_unit_conversions')->insertBatch($convRows);
 
@@ -161,8 +186,11 @@ class MasterDataSeeder extends Seeder
             ['id' => 8, 'warehouse_id' => 4, 'code' => 'LOC-DEF-A1', 'name' => 'Rak Karantina Reject A1', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
         ]);
 
-        // 11. item_standard_costs (5 RM + 3 JASA)
+        // 11. item_standard_costs (16 aktif RM/JASA/QC_CONSUMABLE + 15 riwayat/nonaktif = 31 baris)
+        $tsOld = '2026-08-01 08:00:00+07';
+        $tsNov = '2026-11-15 08:00:00+07';
         $this->db->table('item_standard_costs')->insertBatch([
+            // Aktif (1-8 eksisting RM & JASA, 9-11 QC_CONSUMABLE, 12-16 RM bumbu baru)
             ['id' => 1, 'item_id' => 4, 'standard_cost' => '16000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 2, 'item_id' => 5, 'standard_cost' => '20000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 3, 'item_id' => 6, 'standard_cost' => '50000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
@@ -171,66 +199,128 @@ class MasterDataSeeder extends Seeder
             ['id' => 6, 'item_id' => 9, 'standard_cost' => '2000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 7, 'item_id' => 10, 'standard_cost' => '10000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 8, 'item_id' => 11, 'standard_cost' => '20000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 9, 'item_id' => 12, 'standard_cost' => '500.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 10, 'item_id' => 13, 'standard_cost' => '800.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 11, 'item_id' => 32, 'standard_cost' => '350.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 12, 'item_id' => 25, 'standard_cost' => '65000.00', 'effective_date' => '2026-11-15', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $tsNov, 'updated_at' => $tsNov],
+            ['id' => 13, 'item_id' => 26, 'standard_cost' => '70000.00', 'effective_date' => '2026-11-15', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $tsNov, 'updated_at' => $tsNov],
+            ['id' => 14, 'item_id' => 27, 'standard_cost' => '55000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 15, 'item_id' => 28, 'standard_cost' => '62000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 16, 'item_id' => 29, 'standard_cost' => '68000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            // Riwayat harga standar lama (17-26 efektif 2026-08-01, digantikan 2026-10-01)
+            ['id' => 17, 'item_id' => 4, 'standard_cost' => '15000.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $tsOld, 'updated_at' => $ts],
+            ['id' => 18, 'item_id' => 5, 'standard_cost' => '18500.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $tsOld, 'updated_at' => $ts],
+            ['id' => 19, 'item_id' => 6, 'standard_cost' => '48000.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $tsOld, 'updated_at' => $ts],
+            ['id' => 20, 'item_id' => 7, 'standard_cost' => '56000.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $tsOld, 'updated_at' => $ts],
+            ['id' => 21, 'item_id' => 8, 'standard_cost' => '950.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $tsOld, 'updated_at' => $ts],
+            ['id' => 22, 'item_id' => 9, 'standard_cost' => '1800.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $tsOld, 'updated_at' => $ts],
+            ['id' => 23, 'item_id' => 10, 'standard_cost' => '9000.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $tsOld, 'updated_at' => $ts],
+            ['id' => 24, 'item_id' => 11, 'standard_cost' => '18500.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $tsOld, 'updated_at' => $ts],
+            ['id' => 25, 'item_id' => 12, 'standard_cost' => '450.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $tsOld, 'updated_at' => $ts],
+            ['id' => 26, 'item_id' => 13, 'standard_cost' => '750.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $tsOld, 'updated_at' => $ts],
+            // Riwayat bumbu baru (27-28 efektif 2026-10-01, digantikan 2026-11-15)
+            ['id' => 27, 'item_id' => 25, 'standard_cost' => '60000.00', 'effective_date' => '2026-10-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $ts, 'updated_at' => $tsNov],
+            ['id' => 28, 'item_id' => 26, 'standard_cost' => '65000.00', 'effective_date' => '2026-10-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $ts, 'updated_at' => $tsNov],
+            // Harga standar untuk item nonaktif (29-31)
+            ['id' => 29, 'item_id' => 30, 'standard_cost' => '58000.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $tsOld, 'updated_at' => $ts],
+            ['id' => 30, 'item_id' => 31, 'standard_cost' => '15000.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $tsOld, 'updated_at' => $ts],
+            ['id' => 31, 'item_id' => 33, 'standard_cost' => '300.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $tsOld, 'updated_at' => $ts],
         ]);
 
-        // 12. bom_headers, bom_levels, bom_items (3 FG recipes)
-        $this->db->table('bom_headers')->insertBatch([
-            ['id' => 1, 'item_fg_id' => 1, 'version' => 1, 'is_active' => true, 'notes' => 'BOM Standar Keripik Kentang Original 100g, takaran bahan sudah dilebihkan sebagai cadangan perbaikan QC (Est. HPP Rp 8.000/PCS)', 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 2, 'item_fg_id' => 2, 'version' => 1, 'is_active' => true, 'notes' => 'BOM Standar Keripik Kentang BBQ 100g, takaran bahan sudah dilebihkan sebagai cadangan perbaikan QC (Est. HPP Rp 8.200/PCS)', 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 3, 'item_fg_id' => 3, 'version' => 1, 'is_active' => true, 'notes' => 'BOM Standar Keripik Kentang Balado 100g, takaran bahan sudah dilebihkan sebagai cadangan perbaikan QC (Est. HPP Rp 8.500/PCS)', 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
-        ]);
+        // 12. bom_headers, bom_levels (L1-L4 termasuk WO-QC), bom_items (22 BOM: 13 aktif + 9 versi lama/nonaktif)
+        $tsV2 = '2026-11-25 09:00:00+07';
+        $bomSpecs = [
+            // [id, fgId, version, active, bumbuId, bumbuQty, qcItems[[itemId, qty]], notes, createdBy, updatedBy, createdAt, updatedAt]
+            [1, 1, 1, false, 6, '0.0200', [[12, '0.0500']], 'BOM Standar Keripik Kentang Original 100g v1 (terkunci PRO historis, takaran sudah dilebihkan sebagai cadangan perbaikan QC, Est. HPP Rp 8.000/PCS)', 4, 4, $ts, $tsV2],
+            [2, 2, 1, false, 7, '0.0200', [[12, '0.0500']], 'BOM Standar Keripik Kentang BBQ 100g v1 (terkunci PRO historis, takaran sudah dilebihkan sebagai cadangan perbaikan QC, Est. HPP Rp 8.200/PCS)', 4, 4, $ts, $tsV2],
+            [3, 3, 1, false, 7, '0.0250', [[12, '0.0500']], 'BOM Standar Keripik Kentang Balado 100g v1 (terkunci PRO historis, takaran sudah dilebihkan sebagai cadangan perbaikan QC, Est. HPP Rp 8.500/PCS)', 4, 4, $ts, $tsV2],
+            [4, 1, 2, true, 6, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Standar Keripik Kentang Original 100g v2 (lengkap L1-L4 WO-QC, takaran sudah dilebihkan sebagai cadangan perbaikan QC, Est. HPP Rp 8.000/PCS)', 4, null, $tsV2, $tsV2],
+            [5, 2, 2, true, 7, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Standar Keripik Kentang BBQ 100g v2 (lengkap L1-L4 WO-QC, takaran sudah dilebihkan sebagai cadangan perbaikan QC, Est. HPP Rp 8.200/PCS)', 4, null, $tsV2, $tsV2],
+            [6, 3, 2, true, 7, '0.0250', [[12, '0.0500'], [13, '0.0500']], 'BOM Standar Keripik Kentang Balado 100g v2 (lengkap L1-L4 WO-QC, takaran sudah dilebihkan sebagai cadangan perbaikan QC, Est. HPP Rp 8.500/PCS)', 4, null, $tsV2, $tsV2],
+            [7, 14, 1, false, 25, '0.0180', [[12, '0.0500']], 'BOM Keripik Kentang Keju Cheddar 100g v1 (versi lama, Est. HPP Rp 8.170/PCS)', 4, 4, $ts, $tsV2],
+            [8, 14, 2, true, 25, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Keripik Kentang Keju Cheddar 100g v2 (aktif terkunci PRO, takaran cadangan QC, Est. HPP Rp 8.300/PCS)', 4, null, $tsV2, $tsV2],
+            [9, 15, 1, false, 26, '0.0180', [[12, '0.0500']], 'BOM Keripik Kentang Rumput Laut 100g v1 (versi lama, Est. HPP Rp 8.260/PCS)', 4, 4, $ts, $tsV2],
+            [10, 15, 2, true, 26, '0.0200', [[12, '0.0500'], [13, '0.0500'], [32, '0.0500']], 'BOM Keripik Kentang Rumput Laut 100g v2 (lengkap L1-L4 WO-QC, Est. HPP Rp 8.400/PCS)', 4, null, $tsV2, $tsV2],
+            [11, 16, 1, false, 27, '0.0200', [[12, '0.0500']], 'BOM Keripik Kentang Jagung Bakar 100g v1 (versi lama, Est. HPP Rp 8.100/PCS)', 4, 4, $ts, $tsV2],
+            [12, 16, 2, true, 27, '0.0220', [[12, '0.0500'], [13, '0.0500']], 'BOM Keripik Kentang Jagung Bakar 100g v2 (Est. HPP Rp 8.210/PCS)', 4, null, $tsV2, $tsV2],
+            [13, 17, 1, false, 27, '0.0200', [[12, '0.0500']], 'BOM Keripik Kentang Pedas Manis 100g v1 (versi lama, Est. HPP Rp 8.100/PCS)', 4, 4, $ts, $tsV2],
+            [14, 17, 2, true, 27, '0.0240', [[12, '0.0500'], [13, '0.0500']], 'BOM Keripik Kentang Pedas Manis 100g v2 (Est. HPP Rp 8.320/PCS)', 4, null, $tsV2, $tsV2],
+            [15, 18, 1, false, 28, '0.0180', [[12, '0.0500']], 'BOM Keripik Kentang Sapi Panggang 100g v1 (versi lama, Est. HPP Rp 8.116/PCS)', 4, 4, $ts, $tsV2],
+            [16, 18, 2, true, 28, '0.0200', [[12, '0.0500'], [13, '0.0500'], [32, '0.0500']], 'BOM Keripik Kentang Sapi Panggang 100g v2 (Est. HPP Rp 8.240/PCS)', 4, null, $tsV2, $tsV2],
+            [17, 19, 1, true, 29, '0.0200', [[12, '0.0500'], [13, '0.0500'], [32, '0.0500']], 'BOM Keripik Kentang Sambal Matah 100g v1 (lengkap L1-L4 WO-QC, Est. HPP Rp 8.360/PCS)', 4, null, $ts, $ts],
+            [18, 20, 1, true, 28, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Keripik Kentang Ayam Bawang 100g v1 (lengkap L1-L4 WO-QC, Est. HPP Rp 8.240/PCS)', 4, null, $ts, $ts],
+            [19, 21, 1, true, 29, '0.0250', [[12, '0.0500'], [13, '0.0500'], [32, '0.0500']], 'BOM Keripik Kentang Pedas Rawit 100g v1 (lengkap L1-L4 WO-QC, Est. HPP Rp 8.700/PCS)', 4, null, $ts, $ts],
+            [20, 22, 1, true, 27, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Keripik Kentang Jagung Manis 100g v1 (lengkap L1-L4 WO-QC, Est. HPP Rp 8.100/PCS)', 4, null, $ts, $ts],
+            [21, 23, 1, true, 7, '0.0300', [[12, '0.0500'], [13, '0.0500']], 'BOM Keripik Kentang Sambal Balado Ekstra 100g v1 (lengkap L1-L4 WO-QC, Est. HPP Rp 8.800/PCS)', 4, null, $ts, $ts],
+            [22, 24, 1, false, 30, '0.0200', [[12, '0.0500']], 'BOM Keripik Kentang Lada Hitam 100g v1 (nonaktif / produk discontinue, Est. HPP Rp 8.160/PCS)', 4, 4, $tsOld, $ts],
+        ];
 
-        $this->db->table('bom_levels')->insertBatch([
-            ['id' => 1, 'bom_header_id' => 1, 'level_no' => 1, 'level_name' => 'Penggorengan', 'overhead_utility_rate' => '500.00'],
-            ['id' => 2, 'bom_header_id' => 1, 'level_no' => 2, 'level_name' => 'Pembumbuan', 'overhead_utility_rate' => '300.00'],
-            ['id' => 3, 'bom_header_id' => 1, 'level_no' => 3, 'level_name' => 'Pengemasan', 'overhead_utility_rate' => '200.00'],
-            ['id' => 4, 'bom_header_id' => 2, 'level_no' => 1, 'level_name' => 'Penggorengan', 'overhead_utility_rate' => '500.00'],
-            ['id' => 5, 'bom_header_id' => 2, 'level_no' => 2, 'level_name' => 'Pembumbuan', 'overhead_utility_rate' => '300.00'],
-            ['id' => 6, 'bom_header_id' => 2, 'level_no' => 3, 'level_name' => 'Pengemasan', 'overhead_utility_rate' => '200.00'],
-            ['id' => 7, 'bom_header_id' => 3, 'level_no' => 1, 'level_name' => 'Penggorengan', 'overhead_utility_rate' => '500.00'],
-            ['id' => 8, 'bom_header_id' => 3, 'level_no' => 2, 'level_name' => 'Pembumbuan', 'overhead_utility_rate' => '300.00'],
-            ['id' => 9, 'bom_header_id' => 3, 'level_no' => 3, 'level_name' => 'Pengemasan', 'overhead_utility_rate' => '200.00'],
-        ]);
+        $bomHeaders = [];
+        $bomLevels  = [];
+        $bomItems   = [];
+        $lvlId      = 1;
+        $bomItemId  = 1;
 
-        $this->db->table('bom_items')->insertBatch([
-            // FG 1 (Original)
-            ['id' => 1, 'bom_level_id' => 1, 'item_id' => 4, 'qty_per_unit' => '0.2500'],
-            ['id' => 2, 'bom_level_id' => 1, 'item_id' => 5, 'qty_per_unit' => '0.0500'],
-            ['id' => 3, 'bom_level_id' => 1, 'item_id' => 9, 'qty_per_unit' => '0.0500'],
-            ['id' => 4, 'bom_level_id' => 1, 'item_id' => 10, 'qty_per_unit' => '0.0100'],
-            ['id' => 5, 'bom_level_id' => 1, 'item_id' => 11, 'qty_per_unit' => '0.0150'],
-            ['id' => 6, 'bom_level_id' => 2, 'item_id' => 6, 'qty_per_unit' => '0.0200'],
-            ['id' => 7, 'bom_level_id' => 2, 'item_id' => 9, 'qty_per_unit' => '0.1500'],
-            ['id' => 8, 'bom_level_id' => 3, 'item_id' => 8, 'qty_per_unit' => '1.0000'],
-            ['id' => 9, 'bom_level_id' => 3, 'item_id' => 9, 'qty_per_unit' => '0.1000'],
-            // FG 2 (BBQ)
-            ['id' => 10, 'bom_level_id' => 4, 'item_id' => 4, 'qty_per_unit' => '0.2500'],
-            ['id' => 11, 'bom_level_id' => 4, 'item_id' => 5, 'qty_per_unit' => '0.0500'],
-            ['id' => 12, 'bom_level_id' => 4, 'item_id' => 9, 'qty_per_unit' => '0.0500'],
-            ['id' => 13, 'bom_level_id' => 4, 'item_id' => 10, 'qty_per_unit' => '0.0100'],
-            ['id' => 14, 'bom_level_id' => 4, 'item_id' => 11, 'qty_per_unit' => '0.0150'],
-            ['id' => 15, 'bom_level_id' => 5, 'item_id' => 7, 'qty_per_unit' => '0.0200'],
-            ['id' => 16, 'bom_level_id' => 5, 'item_id' => 9, 'qty_per_unit' => '0.1500'],
-            ['id' => 17, 'bom_level_id' => 6, 'item_id' => 8, 'qty_per_unit' => '1.0000'],
-            ['id' => 18, 'bom_level_id' => 6, 'item_id' => 9, 'qty_per_unit' => '0.1000'],
-            // FG 3 (Balado)
-            ['id' => 19, 'bom_level_id' => 7, 'item_id' => 4, 'qty_per_unit' => '0.2500'],
-            ['id' => 20, 'bom_level_id' => 7, 'item_id' => 5, 'qty_per_unit' => '0.0500'],
-            ['id' => 21, 'bom_level_id' => 7, 'item_id' => 9, 'qty_per_unit' => '0.0500'],
-            ['id' => 22, 'bom_level_id' => 7, 'item_id' => 10, 'qty_per_unit' => '0.0100'],
-            ['id' => 23, 'bom_level_id' => 7, 'item_id' => 11, 'qty_per_unit' => '0.0150'],
-            ['id' => 24, 'bom_level_id' => 8, 'item_id' => 7, 'qty_per_unit' => '0.0250'],
-            ['id' => 25, 'bom_level_id' => 8, 'item_id' => 9, 'qty_per_unit' => '0.1500'],
-            ['id' => 26, 'bom_level_id' => 9, 'item_id' => 8, 'qty_per_unit' => '1.0000'],
-            ['id' => 27, 'bom_level_id' => 9, 'item_id' => 9, 'qty_per_unit' => '0.1000'],
-        ]);
+        foreach ($bomSpecs as [$bomId, $fgId, $version, $isActive, $bumbuId, $bumbuQty, $qcItems, $notes, $createdBy, $updatedBy, $createdAt, $updatedAt]) {
+            $bomHeaders[] = [
+                'id'         => $bomId,
+                'item_fg_id' => $fgId,
+                'version'    => $version,
+                'is_active'  => $isActive,
+                'notes'      => $notes,
+                'created_by' => $createdBy,
+                'updated_by' => $updatedBy,
+                'created_at' => $createdAt,
+                'updated_at' => $updatedAt,
+            ];
+
+            $l1Id = $lvlId++;
+            $l2Id = $lvlId++;
+            $l3Id = $lvlId++;
+            $l4Id = $lvlId++;
+
+            $bomLevels[] = ['id' => $l1Id, 'bom_header_id' => $bomId, 'level_no' => 1, 'level_name' => 'Penggorengan', 'overhead_utility_rate' => '500.00'];
+            $bomLevels[] = ['id' => $l2Id, 'bom_header_id' => $bomId, 'level_no' => 2, 'level_name' => 'Pembumbuan', 'overhead_utility_rate' => '300.00'];
+            $bomLevels[] = ['id' => $l3Id, 'bom_header_id' => $bomId, 'level_no' => 3, 'level_name' => 'Pengemasan', 'overhead_utility_rate' => '200.00'];
+            $bomLevels[] = ['id' => $l4Id, 'bom_header_id' => $bomId, 'level_no' => 4, 'level_name' => 'Inspeksi Mutu', 'overhead_utility_rate' => '0.00'];
+
+            // L1 Penggorengan (RM + JASA)
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 4, 'qty_per_unit' => '0.2500'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 5, 'qty_per_unit' => '0.0500'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 9, 'qty_per_unit' => '0.0500'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 10, 'qty_per_unit' => '0.0100'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 11, 'qty_per_unit' => '0.0150'];
+            // L2 Pembumbuan (RM + JASA)
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => $bumbuId, 'qty_per_unit' => $bumbuQty];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => 9, 'qty_per_unit' => '0.1500'];
+            // L3 Pengemasan (RM + JASA)
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 8, 'qty_per_unit' => '1.0000'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 9, 'qty_per_unit' => '0.1000'];
+            // L4 Inspeksi Mutu / WO-QC (QC_CONSUMABLE)
+            foreach ($qcItems as [$qcItemId, $qcQty]) {
+                $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l4Id, 'item_id' => $qcItemId, 'qty_per_unit' => $qcQty];
+            }
+        }
+
+        $this->db->table('bom_headers')->insertBatch($bomHeaders);
+        $this->db->table('bom_levels')->insertBatch($bomLevels);
+        $this->db->table('bom_items')->insertBatch($bomItems);
 
         // 13. item_selling_prices, discount_schemes, reject_price_schemes
-        $this->db->table('item_selling_prices')->insertBatch([
+        $sellRows = [
             ['id' => 1, 'item_id' => 1, 'standard_margin_pct' => '40.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 1, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 2, 'item_id' => 2, 'standard_margin_pct' => '40.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 1, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 3, 'item_id' => 3, 'standard_margin_pct' => '40.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 1, 'created_at' => $ts, 'updated_at' => $ts],
-        ]);
+        ];
+        $sellId = 4;
+        foreach (range(14, 23) as $fgId) {
+            $sellRows[] = ['id' => $sellId++, 'item_id' => $fgId, 'standard_margin_pct' => '40.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 1, 'created_at' => $ts, 'updated_at' => $ts];
+        }
+        $sellRows[] = ['id' => $sellId++, 'item_id' => 24, 'standard_margin_pct' => '40.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 1, 'created_at' => $tsOld, 'updated_at' => $ts];
+        foreach ([1, 2, 3] as $fgId) {
+            $sellRows[] = ['id' => $sellId++, 'item_id' => $fgId, 'standard_margin_pct' => '35.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 1, 'created_at' => $tsOld, 'updated_at' => $ts];
+        }
+        $this->db->table('item_selling_prices')->insertBatch($sellRows);
 
         $this->db->table('discount_schemes')->insertBatch([
             [
@@ -267,11 +357,18 @@ class MasterDataSeeder extends Seeder
             ],
         ]);
 
-        $this->db->table('reject_price_schemes')->insertBatch([
+        $rejectRows = [
             ['id' => 1, 'item_id' => 1, 'reject_price' => '3500.00', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 2, 'item_id' => 2, 'reject_price' => '3600.00', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 3, 'item_id' => 3, 'reject_price' => '3800.00', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
-        ]);
+        ];
+        $rejId = 4;
+        foreach (range(14, 23) as $fgId) {
+            $price = 3600 + (($fgId - 14) % 4) * 100;
+            $rejectRows[] = ['id' => $rejId++, 'item_id' => $fgId, 'reject_price' => number_format($price, 2, '.', ''), 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts];
+        }
+        $rejectRows[] = ['id' => $rejId++, 'item_id' => 24, 'reject_price' => '3500.00', 'is_active' => false, 'created_at' => $tsOld, 'updated_at' => $ts];
+        $this->db->table('reject_price_schemes')->insertBatch($rejectRows);
 
         // 14. qc_parameters (10 WO line + 3 FINAL_IR = 13 rows)
         $this->db->table('qc_parameters')->insertBatch([
