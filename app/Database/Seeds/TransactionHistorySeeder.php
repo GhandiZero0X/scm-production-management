@@ -317,6 +317,11 @@ class TransactionHistorySeeder extends Seeder
         $woId     = 1;
         $snapId   = 1;
 
+        // Running utility meter counters for JASA items
+        $meterElectric = 1000.0;
+        $meterWater    = 300.0;
+        $meterGas      = 50.0;
+
         foreach ($proMeta as $proId => [$proNum, $fgId, $qty, $baseDate, $proStatus, $finalQc]) {
             [$l1Rm, $l1Oh, $l2Rm, $l2Oh, $l3Rm, $l3Oh] = $bomCosts[$fgId];
             $numPart = substr($proNum, 4); // YYYYMM-XXXX
@@ -480,14 +485,22 @@ class TransactionHistorySeeder extends Seeder
                     $leftover  = ($proId === 1) ? 5.0 : 0.0;
                     $spbbExtra = ($proId === 4) ? 5.0 : 0.0;
                     $consumed  = $qtyReqKtg + $spbbExtra - $leftover;
-                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 4, 'item_type_snapshot' => 'RM', 'item_standard_cost_id' => 1, 'qty_per_unit_snapshot' => '0.2500', 'qty_required' => number_format($qtyReqKtg, 4, '.', ''), 'qty_from_wh_prod' => number_format($fromProd, 4, '.', ''), 'qty_leftover' => number_format($leftover, 4, '.', ''), 'qty_consumed' => number_format($consumed, 4, '.', ''), 'standard_cost_snapshot' => '16000.00', 'subtotal_cost' => number_format($qtyReqKtg * 16000, 2, '.', '')];
+                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 4, 'item_type_snapshot' => 'RM', 'item_standard_cost_id' => 1, 'qty_per_unit_snapshot' => '0.2500', 'qty_required' => number_format($qtyReqKtg, 4, '.', ''), 'qty_from_wh_prod' => number_format($fromProd, 4, '.', ''), 'qty_leftover' => number_format($leftover, 4, '.', ''), 'meter_start' => null, 'meter_end' => null, 'qty_consumed' => number_format($consumed, 4, '.', ''), 'standard_cost_snapshot' => '16000.00', 'subtotal_cost' => number_format($qtyReqKtg * 16000, 2, '.', '')];
                     // Minyak (5)
                     $qtyReqMyk = 0.05 * $qty;
-                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 5, 'item_type_snapshot' => 'RM', 'item_standard_cost_id' => 2, 'qty_per_unit_snapshot' => '0.0500', 'qty_required' => number_format($qtyReqMyk, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'qty_consumed' => number_format($qtyReqMyk, 4, '.', ''), 'standard_cost_snapshot' => '20000.00', 'subtotal_cost' => number_format($qtyReqMyk * 20000, 2, '.', '')];
+                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 5, 'item_type_snapshot' => 'RM', 'item_standard_cost_id' => 2, 'qty_per_unit_snapshot' => '0.0500', 'qty_required' => number_format($qtyReqMyk, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => null, 'meter_end' => null, 'qty_consumed' => number_format($qtyReqMyk, 4, '.', ''), 'standard_cost_snapshot' => '20000.00', 'subtotal_cost' => number_format($qtyReqMyk * 20000, 2, '.', '')];
                     // JASA: Listrik (9), Air (10), Gas (11)
-                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 9, 'item_type_snapshot' => 'JASA', 'item_standard_cost_id' => 6, 'qty_per_unit_snapshot' => '0.0500', 'qty_required' => number_format(0.05 * $qty, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'qty_consumed' => number_format(0.05 * $qty, 4, '.', ''), 'standard_cost_snapshot' => '2000.00', 'subtotal_cost' => number_format(0.05 * $qty * 2000, 2, '.', '')];
-                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 10, 'item_type_snapshot' => 'JASA', 'item_standard_cost_id' => 7, 'qty_per_unit_snapshot' => '0.0100', 'qty_required' => number_format(0.01 * $qty, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'qty_consumed' => number_format(0.01 * $qty, 4, '.', ''), 'standard_cost_snapshot' => '10000.00', 'subtotal_cost' => number_format(0.01 * $qty * 10000, 2, '.', '')];
-                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 11, 'item_type_snapshot' => 'JASA', 'item_standard_cost_id' => 8, 'qty_per_unit_snapshot' => '0.0150', 'qty_required' => number_format(0.015 * $qty, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'qty_consumed' => number_format(0.015 * $qty, 4, '.', ''), 'standard_cost_snapshot' => '20000.00', 'subtotal_cost' => number_format(0.015 * $qty * 20000, 2, '.', '')];
+                    $useElec = 0.05 * $qty;
+                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 9, 'item_type_snapshot' => 'JASA', 'item_standard_cost_id' => 6, 'qty_per_unit_snapshot' => '0.0500', 'qty_required' => number_format($useElec, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => number_format($meterElectric, 4, '.', ''), 'meter_end' => number_format($meterElectric + $useElec, 4, '.', ''), 'qty_consumed' => number_format($useElec, 4, '.', ''), 'standard_cost_snapshot' => '2000.00', 'subtotal_cost' => number_format($useElec * 2000, 2, '.', '')];
+                    $meterElectric += $useElec;
+
+                    $useWater = 0.01 * $qty;
+                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 10, 'item_type_snapshot' => 'JASA', 'item_standard_cost_id' => 7, 'qty_per_unit_snapshot' => '0.0100', 'qty_required' => number_format($useWater, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => number_format($meterWater, 4, '.', ''), 'meter_end' => number_format($meterWater + $useWater, 4, '.', ''), 'qty_consumed' => number_format($useWater, 4, '.', ''), 'standard_cost_snapshot' => '10000.00', 'subtotal_cost' => number_format($useWater * 10000, 2, '.', '')];
+                    $meterWater += $useWater;
+
+                    $useGas = 0.015 * $qty;
+                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 11, 'item_type_snapshot' => 'JASA', 'item_standard_cost_id' => 8, 'qty_per_unit_snapshot' => '0.0150', 'qty_required' => number_format($useGas, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => number_format($meterGas, 4, '.', ''), 'meter_end' => number_format($meterGas + $useGas, 4, '.', ''), 'qty_consumed' => number_format($useGas, 4, '.', ''), 'standard_cost_snapshot' => '20000.00', 'subtotal_cost' => number_format($useGas * 20000, 2, '.', '')];
+                    $meterGas += $useGas;
                 } elseif ($type === 'L2') {
                     if ($fgId === 1) {
                         $bmbItem = 6;
@@ -508,21 +521,47 @@ class TransactionHistorySeeder extends Seeder
                     $qtyReqBmb  = $bmbPerUnit * $qty;
                     $qtyConsBmb = $isDoneL1ToL3 ? $qtyReqBmb : 0.0;
                     $qtyConsJsa = $isDoneL1ToL3 ? 0.15 * $qty : 0.0;
-                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => $bmbItem, 'item_type_snapshot' => 'RM', 'item_standard_cost_id' => $bmbCostId, 'qty_per_unit_snapshot' => number_format($bmbPerUnit, 4, '.', ''), 'qty_required' => number_format($qtyReqBmb, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'qty_consumed' => number_format($qtyConsBmb, 4, '.', ''), 'standard_cost_snapshot' => number_format($bmbCost, 2, '.', ''), 'subtotal_cost' => number_format($qtyReqBmb * $bmbCost, 2, '.', '')];
-                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 9, 'item_type_snapshot' => 'JASA', 'item_standard_cost_id' => 6, 'qty_per_unit_snapshot' => '0.1500', 'qty_required' => number_format(0.15 * $qty, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'qty_consumed' => number_format($qtyConsJsa, 4, '.', ''), 'standard_cost_snapshot' => '2000.00', 'subtotal_cost' => number_format(0.15 * $qty * 2000, 2, '.', '')];
+                    if ($isDoneL1ToL3) {
+                        $l2ElecStart = number_format($meterElectric, 4, '.', '');
+                        $l2ElecEnd   = number_format($meterElectric + $qtyConsJsa, 4, '.', '');
+                        $meterElectric += $qtyConsJsa;
+                    } elseif (in_array($status, ['In Progress', 'Rework'], true)) {
+                        $l2ElecStart = number_format($meterElectric, 4, '.', '');
+                        $l2ElecEnd   = null;
+                    } else {
+                        $l2ElecStart = null;
+                        $l2ElecEnd   = null;
+                    }
+                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => $bmbItem, 'item_type_snapshot' => 'RM', 'item_standard_cost_id' => $bmbCostId, 'qty_per_unit_snapshot' => number_format($bmbPerUnit, 4, '.', ''), 'qty_required' => number_format($qtyReqBmb, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => null, 'meter_end' => null, 'qty_consumed' => number_format($qtyConsBmb, 4, '.', ''), 'standard_cost_snapshot' => number_format($bmbCost, 2, '.', ''), 'subtotal_cost' => number_format($qtyReqBmb * $bmbCost, 2, '.', '')];
+                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 9, 'item_type_snapshot' => 'JASA', 'item_standard_cost_id' => 6, 'qty_per_unit_snapshot' => '0.1500', 'qty_required' => number_format(0.15 * $qty, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => $l2ElecStart, 'meter_end' => $l2ElecEnd, 'qty_consumed' => number_format($qtyConsJsa, 4, '.', ''), 'standard_cost_snapshot' => '2000.00', 'subtotal_cost' => number_format(0.15 * $qty * 2000, 2, '.', '')];
                 } elseif ($type === 'L3') {
                     $qtyReqKms  = 1.0 * $qty;
                     $qtyConsKms = $isDoneL1ToL3 ? $qtyReqKms : 0.0;
                     $qtyConsJsa = $isDoneL1ToL3 ? 0.10 * $qty : 0.0;
-                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 8, 'item_type_snapshot' => 'RM', 'item_standard_cost_id' => 5, 'qty_per_unit_snapshot' => '1.0000', 'qty_required' => number_format($qtyReqKms, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'qty_consumed' => number_format($qtyConsKms, 4, '.', ''), 'standard_cost_snapshot' => '1000.00', 'subtotal_cost' => number_format($qtyReqKms * 1000, 2, '.', '')];
-                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 9, 'item_type_snapshot' => 'JASA', 'item_standard_cost_id' => 6, 'qty_per_unit_snapshot' => '0.1000', 'qty_required' => number_format(0.10 * $qty, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'qty_consumed' => number_format($qtyConsJsa, 4, '.', ''), 'standard_cost_snapshot' => '2000.00', 'subtotal_cost' => number_format(0.10 * $qty * 2000, 2, '.', '')];
+                    if ($isDoneL1ToL3) {
+                        $l3ElecStart = number_format($meterElectric, 4, '.', '');
+                        $l3ElecEnd   = number_format($meterElectric + $qtyConsJsa, 4, '.', '');
+                        $meterElectric += $qtyConsJsa;
+                        $l3WaterMeter = number_format($meterWater, 4, '.', '');
+                        $l3GasMeter   = number_format($meterGas, 4, '.', '');
+                    } else {
+                        $l3ElecStart  = null;
+                        $l3ElecEnd    = null;
+                        $l3WaterMeter = null;
+                        $l3GasMeter   = null;
+                    }
+                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 8, 'item_type_snapshot' => 'RM', 'item_standard_cost_id' => 5, 'qty_per_unit_snapshot' => '1.0000', 'qty_required' => number_format($qtyReqKms, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => null, 'meter_end' => null, 'qty_consumed' => number_format($qtyConsKms, 4, '.', ''), 'standard_cost_snapshot' => '1000.00', 'subtotal_cost' => number_format($qtyReqKms * 1000, 2, '.', '')];
+                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 9, 'item_type_snapshot' => 'JASA', 'item_standard_cost_id' => 6, 'qty_per_unit_snapshot' => '0.1000', 'qty_required' => number_format(0.10 * $qty, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => $l3ElecStart, 'meter_end' => $l3ElecEnd, 'qty_consumed' => number_format($qtyConsJsa, 4, '.', ''), 'standard_cost_snapshot' => '2000.00', 'subtotal_cost' => number_format(0.10 * $qty * 2000, 2, '.', '')];
+                    // Non-BOM JASA rows on L3 with 0 qty (meter_start = meter_end when completed)
+                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 10, 'item_type_snapshot' => 'JASA', 'item_standard_cost_id' => 7, 'qty_per_unit_snapshot' => '0.0000', 'qty_required' => '0.0000', 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => $l3WaterMeter, 'meter_end' => $l3WaterMeter, 'qty_consumed' => '0.0000', 'standard_cost_snapshot' => '10000.00', 'subtotal_cost' => '0.00'];
+                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 11, 'item_type_snapshot' => 'JASA', 'item_standard_cost_id' => 8, 'qty_per_unit_snapshot' => '0.0000', 'qty_required' => '0.0000', 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => $l3GasMeter, 'meter_end' => $l3GasMeter, 'qty_consumed' => '0.0000', 'standard_cost_snapshot' => '20000.00', 'subtotal_cost' => '0.00'];
                 } else {
                     // WO-QC (L4 Master BOM): QC_CONSUMABLE
                     $qtyReqQc  = 0.05 * $qty;
                     $qtyConsQc = $isDoneL1ToL3 ? $qtyReqQc : 0.0;
-                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 12, 'item_type_snapshot' => 'QC_CONSUMABLE', 'item_standard_cost_id' => 9, 'qty_per_unit_snapshot' => '0.0500', 'qty_required' => number_format($qtyReqQc, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'qty_consumed' => number_format($qtyConsQc, 4, '.', ''), 'standard_cost_snapshot' => '500.00', 'subtotal_cost' => number_format($qtyReqQc * 500, 2, '.', '')];
+                    $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 12, 'item_type_snapshot' => 'QC_CONSUMABLE', 'item_standard_cost_id' => 9, 'qty_per_unit_snapshot' => '0.0500', 'qty_required' => number_format($qtyReqQc, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => null, 'meter_end' => null, 'qty_consumed' => number_format($qtyConsQc, 4, '.', ''), 'standard_cost_snapshot' => '500.00', 'subtotal_cost' => number_format($qtyReqQc * 500, 2, '.', '')];
                     if ($proId >= 6) {
-                        $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 13, 'item_type_snapshot' => 'QC_CONSUMABLE', 'item_standard_cost_id' => 10, 'qty_per_unit_snapshot' => '0.0500', 'qty_required' => number_format($qtyReqQc, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'qty_consumed' => number_format($qtyConsQc, 4, '.', ''), 'standard_cost_snapshot' => '800.00', 'subtotal_cost' => number_format($qtyReqQc * 800, 2, '.', '')];
+                        $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 13, 'item_type_snapshot' => 'QC_CONSUMABLE', 'item_standard_cost_id' => 10, 'qty_per_unit_snapshot' => '0.0500', 'qty_required' => number_format($qtyReqQc, 4, '.', ''), 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => null, 'meter_end' => null, 'qty_consumed' => number_format($qtyConsQc, 4, '.', ''), 'standard_cost_snapshot' => '800.00', 'subtotal_cost' => number_format($qtyReqQc * 800, 2, '.', '')];
                     }
                 }
 

@@ -1,0 +1,174 @@
+/* ============================================================================
+ * D4 · Quality Control — Inspeksi QC Lini Work Order
+ * ============================================================================ */
+
+/* Pastikan atribut hidden tidak ditimpa utility display Bootstrap (.d-flex / .d-block) */
+[hidden] {
+  display: none !important;
+}
+
+/* Tabs Bar (selaras desain jfn-card) */
+.jfn-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 1px solid var(--jfn-border);
+  margin-bottom: 16px;
+}
+
+.jfn-tab-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--jfn-text-secondary);
+  font-family: var(--jfn-font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.jfn-tab-btn:hover {
+  color: var(--jfn-text-primary);
+}
+
+.jfn-tab-btn.is-active {
+  color: var(--jfn-text-primary);
+  font-weight: 700;
+  border-bottom-color: var(--jfn-gold-solid);
+}
+
+/* Section Tag */
+.jfn-tag-gold {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--jfn-gold-gradient);
+  color: var(--jfn-gold-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.jfn-tag-neutral {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background-color: var(--jfn-table-header);
+  border: 1px solid var(--jfn-border);
+  color: var(--jfn-text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+/* Stage Pills */
+.jfn-stage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--jfn-border);
+  background-color: var(--jfn-surface);
+  color: var(--jfn-text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.jfn-stage-pill:hover {
+  background-color: var(--jfn-row-hover);
+  color: var(--jfn-text-primary);
+}
+
+.jfn-stage-pill.is-active {
+  border-color: var(--jfn-gold-solid);
+  background-color: var(--jfn-row-selected);
+  color: var(--jfn-gold-text);
+  font-weight: 700;
+}
+
+/* Parameter Inspection Card */
+.qci-param-card {
+  background-color: var(--jfn-surface);
+  border: 1px solid var(--jfn-border);
+  border-radius: var(--jfn-radius-card);
+  padding: 16px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--jfn-shadow-card);
+}
+
+.qci-bool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--jfn-radius-control);
+  border: 1px solid var(--jfn-border);
+  background-color: var(--jfn-surface);
+  color: var(--jfn-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.qci-bool-btn:hover:not(:disabled) {
+  background-color: var(--jfn-row-hover);
+  color: var(--jfn-text-primary);
+}
+
+.qci-bool-btn.is-pass-selected {
+  border-color: var(--jfn-green-border);
+  background-color: var(--jfn-green-bg);
+  color: var(--jfn-green-text);
+}
+
+.qci-bool-btn.is-fail-selected {
+  border-color: var(--jfn-red-border);
+  background-color: var(--jfn-red-bg);
+  color: var(--jfn-red-soft-text);
+}
+
+.qci-eval-box {
+  border: 1px solid var(--jfn-border);
+  border-radius: var(--jfn-radius-card);
+  background-color: var(--jfn-surface);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.qci-confirm-block {
+  padding: 12px 14px;
+  border-radius: var(--jfn-radius-control);
+  background-color: var(--jfn-surface-subtle);
+  border: 1px solid var(--jfn-border);
+}
+
+.qci-clickable-row {
+  cursor: pointer;
+}
+
+.qci-clickable-row:hover td {
+  background-color: var(--jfn-row-selected) !important;
+}
