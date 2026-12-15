@@ -2,7 +2,7 @@
 // ERD Sistem SCM & Production - PT Jatim Food Nusantara
 // Make-to-Order (MTO) Snack Kentang | Modular Monolith (D1-D4)
 // Database: PostgreSQL 18 | Dibuat untuk dbdiagram.io
-// Acuan: SRS v7.5 (FR-SYS, FR-D1..D4, BR-01..22d, BR-S01..S13*, NFR)
+// Acuan: SRS v11 (FR-SYS, FR-D1..D4, BR-01..22d, BR-S01..S13*, NFR)
 // Revisi: 53 Tabel | Production-Ready (Hasil Review Mentor + 10 Parameter QC Lini WO):
 //   + D4 QC Master & Gatekeeper Semua Lini WO (L1, L2, L3, QC): qc_parameters
 //     (+ max_value, NUMERIC_MIN/MAX/RANGE, stage WO_QC), wo_qc_inspections (L1/L2/L3/QC),
@@ -26,9 +26,9 @@ Project scm_production_jfn {
 - Master Item Terpadu (items): item_type mencakup FG, RM, JASA (Listrik, Air, Gas — non-inventori), dan QC_CONSUMABLE. Item bertipe JASA tidak pernah masuk gudang WH-RM/WH-PROD, tidak memiliki batch/expiry, tidak memicu SPBB/stock_ledger, dan langsung masuk perhitungan HPP melalui item_standard_costs, bom_items, dan wo_bom_snapshots.
 - Multi-Satuan Jual (Pack/Dus/Karton/Pallet) & Konversi Satuan Dasar: Master satuan ukur pada units dan konversi per item pada item_unit_conversions (mis. 1 Pack = 10 PCS, 1 Dus/Karton = 40 PCS, 1 Pallet = 800 PCS). Customer memesan & membayar dalam satuan pilihannya di D1/D4, tier diskon dievaluasi terhadap qty_ordered_base (PCS), sementara D3 (PRO/BOM/HPP), D4 (QC), dan D2 (Stock Balances & Stock Ledger) berjalan 100% dalam satuan dasar (PCS).
 - Skema Diskon 1 Tabel (D1): discount_schemes menyimpan konfigurasi skema sekaligus seluruh lapisan tier pada kolom tiers (jsonb) dalam satuan dasar (PCS).
-- QC Master Parameter & Pengecekan Setiap Lini WO (D4): Master parameter QC dikelola pada qc_parameters (mendukung BOOLEAN_STATUS, NUMERIC_MIN, NUMERIC_MAX, dan NUMERIC_RANGE). Setiap lini WO (L1 Penggorengan, L2 Pembumbuan, L3 Pengemasan, dan WO-QC) wajib lulus seluruh parameter wajib pada wo_qc_inspections & wo_qc_inspection_details (work_orders.qc_status = 'LULUS') sebelum berlanjut ke WO selanjutnya maupun PRO Result; bila >= 1 parameter gagal, result_status otomatis TIDAK_LULUS dan proses ditahan hingga cek ulang (check_sequence + 1) lulus. QC akhir (inspection_reports & ir_parameter_results) mengecek 3 parameter baku: Kerapatan Segel (Lulus/Bocor), Berat per Pak >= 100g (Memenuhi Standar/Di Bawah Standar), dan Visual Kemasan & Integritas Gas (OK/Tidak OK); barang Hold wajib disertai hold_notes.
+- QC Master Parameter & Pengecekan Setiap Lini WO (D4): Master parameter QC dikelola pada qc_parameters (mendukung BOOLEAN_STATUS, NUMERIC_MIN, NUMERIC_MAX, dan NUMERIC_RANGE). Setiap lini WO (L1 Penggorengan, L2 Pembumbuan, L3 Pengemasan, dan WO-QC) wajib lulus seluruh parameter wajib pada wo_qc_inspections & wo_qc_inspection_details (work_orders.qc_status = 'LULUS') sebelum berlanjut ke WO selanjutnya maupun PRO Result; bila >= 1 parameter gagal, result_status otomatis TIDAK_LULUS, WO masuk Rework, diperbaiki memakai bahan yang sudah dilebihkan, lalu cek ulang (check_sequence + 1) sampai lulus. QC akhir (inspection_reports & ir_parameter_results) mengecek 3 parameter baku: Kerapatan Segel (Lulus/Bocor), Berat per Pak >= 100g (Memenuhi Standar/Di Bawah Standar), dan Visual Kemasan & Integritas Gas (OK/Tidak OK); barang Hold wajib disertai hold_notes.
 - Anti Race Condition Stok: stock_balances dikunci via SELECT ... FOR UPDATE (UNIQUE NULLS NOT DISTINCT & CHECK qty_on_hand >= 0) sebelum menulis mutasi append-only ke stock_ledger.
-- Sisa Bahan Baku di WH-PROD: Saat WO selesai, PROD_CONSUME hanya memotong qty_consumed (khusus item RM) secara FEFO sehingga qty_leftover tetap menjadi saldo aktif bebas di WH-PROD dengan batch_id & expired_date asli; nilainya mengurangi HPP PRO (total_hpp_leftover_deduction) sebelum PRO Result dikunci dan otomatis memotong kebutuhan SPBB PRO berikutnya (FEFO, blokir Expired).
+- Sisa Bahan Baku di WH-PROD: Setelah WO Completed dan lulus QC, PROD_CONSUME hanya memotong qty_consumed (khusus item RM) secara FEFO sehingga qty_leftover tetap menjadi saldo aktif bebas di WH-PROD dengan batch_id & expired_date asli; nilainya mengurangi HPP PRO (total_hpp_leftover_deduction) sebelum PRO Result dikunci dan otomatis memotong kebutuhan SPBB PRO berikutnya (FEFO, blokir Expired).
 - Traceability DO & Retur: Picking batch & lokasi rak saat DO dicatat pada do_dispatch_allocations (D2), dan Return Receipt mereferensikan source_batch_id + expired_date.
 - Tidak ada hard delete untuk transaksi & master terpakai (BR-01, BR-02). MTO Murni tanpa pembatalan SO; stok WH-FG terkunci per sales_order_id hingga DO_OUT.
 - Export CSV/PDF (UC-29, BR-S13*) dijalankan di layer aplikasi tanpa tabel baru; seluruh aktivitas export dicatat ke master_log_activities (action = EXPORT).
@@ -586,7 +586,7 @@ Table spbb_documents {
   wo_id integer [not null, note: 'Ref lintas domain ke D3 work_orders (L1/L2/L3/QC)']
   parent_spbb_id integer [note: 'Self-ref wajib ke SPBB Awal bila spbb_type = LANJUTAN (BR-17)']
   status varchar(15) [not null, default: 'Requested', note: 'Requested | Posted']
-  request_notes text [note: 'Alasan kekurangan bahan pada SPBB Lanjutan (UC-13)']
+  request_notes text [note: 'Wajib untuk SPBB Lanjutan: alasan bahan yang sudah dilebihkan di Master BOM sudah habis (UC-13)']
   idempotency_key varchar(80) [unique, note: 'Anti double-posting (NFR-INT-02)']
   requested_by integer [not null]
   posted_by integer
@@ -605,9 +605,10 @@ Table spbb_documents {
     `spbb_type IN ('AWAL','LANJUTAN','WO_QC')` [name: 'chk_spbb_type']
     `status IN ('Requested','Posted')` [name: 'chk_spbb_status']
     `spbb_type <> 'LANJUTAN' OR parent_spbb_id IS NOT NULL` [name: 'chk_spbb_parent']
+    `spbb_type <> 'LANJUTAN' OR (request_notes IS NOT NULL AND btrim(request_notes) <> '')` [name: 'chk_spbb_lanjutan_notes']
   }
 
-  Note: 'Hanya menerbitkan barang fisik (item_type = RM / QC_CONSUMABLE); item bertipe JASA pada BOM dilewati (tidak pernah memicu SPBB). Satu WO L1/L2/L3 maksimal memiliki satu SPBB bertipe AWAL (partial unique index di migration, VAL-082).'
+  Note: 'Hanya menerbitkan barang fisik (item_type = RM / QC_CONSUMABLE); item bertipe JASA pada BOM dilewati (tidak pernah memicu SPBB). SPBB Lanjutan hanya pengecualian bila bahan yang sudah dilebihkan habis, wajib alasan, PPIC dapat notifikasi. SPBB WO-QC dirilis Production Staff. Satu WO L1/L2/L3 maksimal memiliki satu SPBB bertipe AWAL (partial unique index di migration, VAL-082).'
 }
 
 Table spbb_items {
@@ -822,7 +823,7 @@ Table item_standard_costs {
     `standard_cost >= 0` [name: 'chk_item_std_cost_nonneg']
   }
 
-  Note: 'Pengganti rm_standard_prices: menyimpan master harga standar untuk bahan baku (RM) sekaligus utilitas/jasa (JASA: listrik, air, gas) secara terpisah dari tabel items (dikelola Admin Master Data / PPIC Manager).'
+  Note: 'Pengganti rm_standard_prices: menyimpan master harga standar untuk bahan baku (RM) sekaligus utilitas/jasa (JASA: listrik, air, gas) secara terpisah dari tabel items. PPIC Manager tambah, ubah, lihat tanpa hapus; Production Staff hanya lihat. Item FG ditolak trigger fn_validate_d3_item_type.'
 }
 
 Table bom_headers {
@@ -841,7 +842,7 @@ Table bom_headers {
     is_active
   }
 
-  Note: 'Hak ubah hanya Admin Master Data & PPIC Manager; Production Staff read-only (BR-18b).'
+  Note: 'Master BOM dikelola PPIC Manager tambah, ubah, lihat tanpa hapus; Production Staff hanya lihat. Takaran bahan sudah dilebihkan sebagai cadangan perbaikan QC.'
 }
 
 Table bom_levels {
@@ -865,7 +866,7 @@ Table bom_items {
   id integer [pk, increment]
   bom_level_id integer [not null]
   item_id integer [not null, note: 'Komponen resep dari tabel items: item_type = RM (bahan baku fisik -> cek stok & SPBB) atau item_type = JASA (listrik/air/gas -> langsung masuk HPP tanpa gudang/SPBB)']
-  qty_per_unit numeric(15,4) [not null, note: 'Takaran RM atau pemakaian JASA per 1 unit dasar FG (> 0, VAL-030)']
+  qty_per_unit numeric(15,4) [not null, note: 'Takaran RM yang sudah dilebihkan sebagai cadangan perbaikan QC atau pemakaian JASA per 1 unit dasar FG (> 0, VAL-030)']
 
   indexes {
     (bom_level_id, item_id) [unique, name: 'uq_bom_level_item']
@@ -875,7 +876,7 @@ Table bom_items {
     `qty_per_unit > 0` [name: 'chk_bom_item_qty']
   }
 
-  Note: 'Menampung bahan baku fisik (RM) sekaligus utilitas/jasa (JASA) pada satu tabel BOM; sistem membedakan perlakuan gudang vs overhead berdasarkan items.item_type.'
+  Note: 'Menampung bahan baku fisik (RM) sekaligus utilitas/jasa (JASA) pada satu tabel BOM; sistem membedakan perlakuan gudang vs overhead berdasarkan items.item_type. Item FG dan QC consumable ditolak trigger fn_validate_d3_item_type.'
 }
 
 Table production_orders {
@@ -908,6 +909,7 @@ Table production_orders {
     `qty_target > 0` [name: 'chk_pro_qty']
     `total_hpp_leftover_deduction >= 0` [name: 'chk_pro_leftover_nonneg']
     `total_hpp >= 0 AND hpp_per_unit >= 0` [name: 'chk_pro_hpp']
+    `total_hpp_material >= 0 AND total_hpp_overhead >= 0 AND total_hpp_spbb_lanjutan >= 0` [name: 'chk_pro_hpp_components_nonneg']
   }
 }
 
@@ -942,7 +944,7 @@ Table work_orders {
   wo_number varchar(35) [not null, unique, note: 'WO-YYYYMM-XXXX-L1 / -L2 / -L3 / -QC']
   wo_type varchar(10) [not null, note: 'L1 | L2 | L3 | QC']
   level_name varchar(50) [not null, note: 'Penggorengan | Pembumbuan | Pengemasan | Inspeksi Mutu']
-  status varchar(20) [not null, default: 'Draft', note: 'Draft | Pending Material | Released | In Progress | Completed']
+  status varchar(20) [not null, default: 'Draft', note: 'Draft | Pending Material | Released | In Progress | Rework | Completed. QC tidak lulus masuk Rework dan diperbaiki memakai bahan yang sudah dilebihkan sampai lulus']
   qc_status varchar(20) [not null, default: 'PENDING', note: 'PENDING | LULUS | TIDAK_LULUS (berlaku untuk L1, L2, L3, dan QC). Diperbarui oleh D4 (wo_qc_inspections); WO berikutnya & PRO Result diblokir selama WO sebelumnya belum Completed & qc_status = LULUS']
   qty_target numeric(15,4) [not null, note: 'Dalam satuan dasar (PCS)']
   qty_output numeric(15,4) [not null, default: 0, note: '>= 0 (VAL-063)']
@@ -967,14 +969,15 @@ Table work_orders {
 
   checks {
     `wo_type IN ('L1','L2','L3','QC')` [name: 'chk_wo_type']
-    `status IN ('Draft','Pending Material','Released','In Progress','Completed')` [name: 'chk_wo_status']
+    `status IN ('Draft','Pending Material','Released','In Progress','Rework','Completed')` [name: 'chk_wo_status']
     `qc_status IN ('PENDING','LULUS','TIDAK_LULUS')` [name: 'chk_wo_qc_status']
     `qty_target > 0 AND qty_output >= 0` [name: 'chk_wo_qty']
     `completed_at IS NULL OR started_at IS NULL OR completed_at >= started_at` [name: 'chk_wo_time']
     `wo_type <> 'QC' OR overhead_rate_snapshot = 0` [name: 'chk_wo_qc_zero_overhead']
+    `overhead_rate_snapshot >= 0 AND hpp_material_snapshot >= 0 AND hpp_overhead_snapshot >= 0 AND hpp_level_total >= 0` [name: 'chk_wo_hpp_nonneg']
   }
 
-  Note: 'Gatekeeper berjenjang: WO L1 Completed + QC L1 LULUS -> WO L2 -> QC L2 LULUS -> WO L3 -> QC L3 LULUS -> WO-QC -> QC WO-QC LULUS -> PRO Result & QC Akhir (IR).'
+  Note: 'Gatekeeper berjenjang: WO L1 Completed + QC L1 LULUS -> WO L2 -> QC L2 LULUS -> WO L3 -> QC L3 LULUS -> WO-QC -> QC WO-QC LULUS -> PRO Result & QC Akhir (IR). QC tidak lulus membuat WO Rework, diperbaiki memakai bahan yang sudah dilebihkan, lalu diinspeksi ulang sampai lulus.'
 }
 
 Table wo_bom_snapshots {
@@ -987,9 +990,9 @@ Table wo_bom_snapshots {
   qty_required numeric(15,4) [not null, note: 'qty_per_unit_snapshot x wo.qty_target']
   qty_from_wh_prod numeric(15,4) [not null, default: 0, note: 'Khusus RM: porsi kebutuhan yang dipenuhi dari saldo sisa aktif WH-PROD (FEFO, belum Expired) saat WO dirilis; selalu 0 untuk JASA']
   qty_leftover numeric(15,4) [not null, default: 0, note: 'Khusus RM: qty sisa bahan baku layak pakai di WH-PROD saat WO selesai (sebelum PRO Result dikunci); selalu 0 untuk JASA']
-  qty_consumed numeric(15,4) [not null, default: 0, note: 'Khusus RM: qty terpakai aktual = qty_from_wh_prod + qty_spbb_issued - qty_leftover (memicu PROD_CONSUME D2); selalu 0 untuk JASA']
+  qty_consumed numeric(15,4) [not null, default: 0, note: 'Qty terpakai aktual. RM dari stok WH-PROD dan SPBB dikurangi sisa, PROD_CONSUME diposting setelah WO Completed dan lulus QC. JASA mencatat pemakaian utilitas aktual termasuk selama Rework']
   standard_cost_snapshot numeric(15,2) [not null, note: 'Snapshot harga standar RM atau tarif standar JASA saat PRO dibuat (NFR-INT-05)']
-  subtotal_cost numeric(15,2) [not null, note: 'qty_required x standard_cost_snapshot']
+  subtotal_cost numeric(15,2) [not null, note: 'Biaya snapshot kebutuhan, diperbarui dari qty terpakai akhir untuk HPP aktual']
 
   indexes {
     (work_order_id, item_id) [unique, name: 'uq_wo_bom_snap']
@@ -1001,11 +1004,11 @@ Table wo_bom_snapshots {
     `qty_per_unit_snapshot > 0 AND qty_required > 0` [name: 'chk_wo_snap_qty']
     `qty_from_wh_prod >= 0 AND qty_from_wh_prod <= qty_required` [name: 'chk_wo_snap_wh_prod']
     `qty_leftover >= 0 AND qty_consumed >= 0` [name: 'chk_wo_snap_usage']
-    `item_type_snapshot <> 'JASA' OR (qty_from_wh_prod = 0 AND qty_leftover = 0 AND qty_consumed = 0)` [name: 'chk_wo_snap_jasa_no_wh']
+    `item_type_snapshot <> 'JASA' OR (qty_from_wh_prod = 0 AND qty_leftover = 0)` [name: 'chk_wo_snap_jasa_no_wh']
     `standard_cost_snapshot >= 0 AND subtotal_cost >= 0` [name: 'chk_wo_snap_cost']
   }
 
-  Note: 'Pengganti wo_material_snapshots & wo_overhead_snapshots: mengunci snapshot takaran dan harga standar RM maupun JASA (listrik, air, gas) saat PRO dibuat. Constraint menjamin item JASA tidak pernah memicu mutasi gudang.'
+  Note: 'Pengganti wo_material_snapshots & wo_overhead_snapshots: mengunci snapshot takaran dan harga standar RM maupun JASA (listrik, air, gas) saat PRO dibuat. JASA tidak memicu mutasi gudang, tetapi qty_consumed mencatat pemakaian utilitas aktual termasuk selama Rework dan masuk HPP.'
 }
 
 Table pro_results {
@@ -1025,6 +1028,7 @@ Table pro_results {
   checks {
     `status IN ('Pending QC','Inspected')` [name: 'chk_pro_res_status']
     `qty_produced > 0` [name: 'chk_pro_res_qty']
+    `total_hpp_snapshot >= 0 AND hpp_per_unit_snapshot >= 0` [name: 'chk_pro_res_hpp_nonneg']
   }
 }
 
@@ -1610,7 +1614,8 @@ Records permissions(id, code, domain_code, description) {
   3, 'd1.so.approve', 'D1', 'Menyetujui atau mengembalikan SO'
   4, 'd1.report.laba_rugi', 'D1', 'Melihat & ekspor Laporan Laba Rugi'
   5, 'd2.inventory.post', 'D2', 'Posting Receiving, SPBB, Receipt, & DO Out'
-  6, 'd3.pro.manage', 'D3', 'Kelola Harga Standar RM/JASA, BOM, PRO, WO, Sisa Bahan WH-PROD, & PRO Result'
+  6, 'd3.ppic.manage', 'D3', 'PPIC tambah, ubah, lihat Master BOM dan harga standar tanpa hapus, hanya lihat PRO, WO, QC, HPP, dan laporan'
+  10, 'd3.production.manage', 'D3', 'Production lihat BOM dan harga standar, buat dan ubah PRO, eksekusi WO, ajukan SPBB, dan input PRO Result'
   7, 'd4.qc.inspect', 'D4', 'Kelola Master Parameter QC, QC Lini WO (L1/L2/L3/QC), WO-QC, IR, Hold, & Disposisi Reject'
   8, 'd4.do.manage', 'D4', 'Terbitkan DO & konfirmasi diterima'
   9, 'sys.export.report', 'SYS', 'Ekspor laporan/dokumen CSV/PDF sesuai peran'
@@ -1622,7 +1627,9 @@ Records role_permissions(role_id, permission_id) {
   3, 3
   3, 4
   4, 6
-  5, 6
+  4, 9
+  5, 10
+  5, 9
   6, 5
   7, 7
   8, 8
@@ -1703,6 +1710,7 @@ Records items(id, code, name, item_type, unit_id, is_active) {
   6, 'JSA-LST-01', 'Listrik Produksi', 'JASA', 7, true
   7, 'JSA-AIR-01', 'Air Bersih Produksi', 'JASA', 8, true
   8, 'JSA-GAS-01', 'Gas LPG Industri', 'JASA', 3, true
+  9, 'RM-MYK-01', 'Minyak Goreng Sawit', 'RM', 5, true
 }
 
 Records item_unit_conversions(id, item_id, unit_id, conversion_factor, is_default_sales, is_active) {
@@ -1790,8 +1798,8 @@ Records rm_receiving_items(id, rm_receiving_id, item_id, location_id, batch_id, 
 
 Records spbb_documents(id, spbb_number, spbb_type, pro_id, wo_id, parent_spbb_id, status, request_notes, idempotency_key, requested_by, posted_by, posted_at) {
   1, 'SPBB-202612-0001', 'AWAL', 1, 1, null, 'Posted', null, 'idem-spbb-001', 5, 6, '2026-12-02 08:30:00+07'
-  2, 'SPBB-202612-0002', 'LANJUTAN', 1, 1, 1, 'Posted', 'Tambahan kentang susut penggorengan', 'idem-spbb-002', 5, 6, '2026-12-02 10:00:00+07'
-  3, 'SPBB-202612-0003', 'WO_QC', 1, 4, null, 'Posted', 'Consumable inspeksi QC', 'idem-spbb-003', 7, 6, '2026-12-03 08:00:00+07'
+  2, 'SPBB-202612-0002', 'LANJUTAN', 1, 1, 1, 'Posted', 'Bahan kentang yang sudah dilebihkan di Master BOM sudah habis untuk perbaikan', 'idem-spbb-002', 5, 6, '2026-12-02 10:00:00+07'
+  3, 'SPBB-202612-0003', 'WO_QC', 1, 4, null, 'Posted', 'Consumable inspeksi QC', 'idem-spbb-003', 5, 6, '2026-12-03 08:00:00+07'
   4, 'SPBB-202612-0004', 'AWAL', 2, 5, null, 'Posted', 'Kebutuhan 5 kg dipotong saldo sisa WH-PROD 2 kg -> netto 3 kg', 'idem-spbb-004', 5, 6, '2026-12-07 08:15:00+07'
 }
 
@@ -1862,16 +1870,17 @@ Records stock_ledger(id, movement_type, item_id, warehouse_id, location_id, batc
 
 // Harga standar terpadu: item 2-4 (RM) & item 6-8 (JASA: Listrik, Air, Gas)
 Records item_standard_costs(id, item_id, standard_cost, effective_date, is_active, created_by) {
-  1, 2, 16000.00, '2026-12-01', true, 1
-  2, 3, 50000.00, '2026-12-01', true, 1
-  3, 4, 1000.00, '2026-12-01', true, 1
-  4, 6, 2000.00, '2026-12-01', true, 1
-  5, 7, 10000.00, '2026-12-01', true, 1
-  6, 8, 20000.00, '2026-12-01', true, 1
+  1, 2, 16000.00, '2026-12-01', true, 4
+  2, 3, 50000.00, '2026-12-01', true, 4
+  3, 4, 1000.00, '2026-12-01', true, 4
+  4, 6, 2000.00, '2026-12-01', true, 4
+  5, 7, 10000.00, '2026-12-01', true, 4
+  6, 8, 20000.00, '2026-12-01', true, 4
+  7, 9, 20000.00, '2026-12-01', true, 4
 }
 
 Records bom_headers(id, item_fg_id, version, is_active, notes, created_by) {
-  1, 1, 1, true, 'BOM Standar Keripik Kentang Original 100g', 4
+  1, 1, 1, true, 'BOM Standar Keripik Kentang Original 100g, takaran bahan sudah dilebihkan sebagai cadangan perbaikan QC', 4
 }
 
 Records bom_levels(id, bom_header_id, level_no, level_name, overhead_utility_rate) {
@@ -1890,11 +1899,12 @@ Records bom_items(id, bom_level_id, item_id, qty_per_unit) {
   6, 2, 6, 0.1500
   7, 3, 4, 1.0000
   8, 3, 6, 0.1000
+  9, 1, 9, 0.0500
 }
 
 Records production_orders(id, pro_number, pro_type, item_fg_id, bom_header_id, qty_target, status, total_hpp_material, total_hpp_overhead, total_hpp_spbb_lanjutan, total_hpp_leftover_deduction, total_hpp, hpp_per_unit, created_by) {
-  1, 'PRO-202612-0001', 'TUNGGAL', 1, 1, 1000, 'Completed', 6000000.00, 1000000.00, 80000.00, 32000.00, 7048000.00, 7048.00, 5
-  2, 'PRO-202612-0002', 'TAMBAHAN_RETUR', 1, 1, 20, 'Completed', 120000.00, 20000.00, 0.00, 0.00, 140000.00, 7000.00, 5
+  1, 'PRO-202612-0001', 'TUNGGAL', 1, 1, 1000, 'Completed', 7000000.00, 1000000.00, 80000.00, 32000.00, 8048000.00, 8048.00, 5
+  2, 'PRO-202612-0002', 'TAMBAHAN_RETUR', 1, 1, 20, 'Completed', 140000.00, 20000.00, 0.00, 0.00, 160000.00, 8000.00, 5
 }
 
 Records pro_so_allocations(id, pro_id, sales_order_id, sales_order_item_id, sales_return_id, priority_order, qty_allocated, qty_fulfilled) {
@@ -1903,32 +1913,34 @@ Records pro_so_allocations(id, pro_id, sales_order_id, sales_order_item_id, sale
 }
 
 Records work_orders(id, pro_id, wo_number, wo_type, level_name, status, qc_status, qty_target, qty_output, overhead_rate_snapshot, hpp_material_snapshot, hpp_overhead_snapshot, hpp_level_total, started_at, completed_at, operator_name, released_by, released_at) {
-  1, 1, 'WO-202612-0001-L1', 'L1', 'Penggorengan', 'Completed', 'LULUS', 1000, 1000, 500.00, 4000000.00, 500000.00, 4500000.00, '2026-12-02 09:00:00+07', '2026-12-02 12:00:00+07', 'Budi Produksi', 5, '2026-12-02 08:00:00+07'
+  1, 1, 'WO-202612-0001-L1', 'L1', 'Penggorengan', 'Completed', 'LULUS', 1000, 1000, 500.00, 5000000.00, 500000.00, 5500000.00, '2026-12-02 09:00:00+07', '2026-12-02 12:00:00+07', 'Budi Produksi', 5, '2026-12-02 08:00:00+07'
   2, 1, 'WO-202612-0001-L2', 'L2', 'Pembumbuan', 'Completed', 'LULUS', 1000, 1000, 300.00, 1000000.00, 300000.00, 1300000.00, '2026-12-02 13:00:00+07', '2026-12-02 15:00:00+07', 'Budi Produksi', 5, '2026-12-02 12:30:00+07'
   3, 1, 'WO-202612-0001-L3', 'L3', 'Pengemasan', 'Completed', 'LULUS', 1000, 1000, 200.00, 1000000.00, 200000.00, 1200000.00, '2026-12-02 15:30:00+07', '2026-12-02 17:30:00+07', 'Siti Aminah', 5, '2026-12-02 15:10:00+07'
   4, 1, 'WO-202612-0001-QC', 'QC', 'Inspeksi Mutu', 'Completed', 'LULUS', 1000, 1000, 0.00, 0.00, 0.00, 0.00, '2026-12-03 08:30:00+07', '2026-12-03 09:30:00+07', 'Rina QC', 5, '2026-12-03 08:00:00+07'
-  5, 2, 'WO-202612-0002-L1', 'L1', 'Penggorengan', 'Completed', 'LULUS', 20, 20, 500.00, 80000.00, 10000.00, 90000.00, '2026-12-07 08:30:00+07', '2026-12-07 09:30:00+07', 'Budi Produksi', 5, '2026-12-07 08:00:00+07'
+  5, 2, 'WO-202612-0002-L1', 'L1', 'Penggorengan', 'Completed', 'LULUS', 20, 20, 500.00, 100000.00, 10000.00, 110000.00, '2026-12-07 08:30:00+07', '2026-12-07 09:30:00+07', 'Budi Produksi', 5, '2026-12-07 08:00:00+07'
 }
 
 // Snapshot terpadu RM & JASA (kolom gudang selalu 0 untuk JASA)
 Records wo_bom_snapshots(id, work_order_id, item_id, item_type_snapshot, item_standard_cost_id, qty_per_unit_snapshot, qty_required, qty_from_wh_prod, qty_leftover, qty_consumed, standard_cost_snapshot, subtotal_cost) {
   1, 1, 2, 'RM', 1, 0.2500, 250.0000, 0.0000, 2.0000, 253.0000, 16000.00, 4000000.00
-  2, 1, 6, 'JASA', 4, 0.0500, 50.0000, 0.0000, 0.0000, 0.0000, 2000.00, 100000.00
-  3, 1, 7, 'JASA', 5, 0.0100, 10.0000, 0.0000, 0.0000, 0.0000, 10000.00, 100000.00
-  4, 1, 8, 'JASA', 6, 0.0150, 15.0000, 0.0000, 0.0000, 0.0000, 20000.00, 300000.00
+  2, 1, 6, 'JASA', 4, 0.0500, 50.0000, 0.0000, 0.0000, 50.0000, 2000.00, 100000.00
+  3, 1, 7, 'JASA', 5, 0.0100, 10.0000, 0.0000, 0.0000, 10.0000, 10000.00, 100000.00
+  4, 1, 8, 'JASA', 6, 0.0150, 15.0000, 0.0000, 0.0000, 15.0000, 20000.00, 300000.00
   5, 2, 3, 'RM', 2, 0.0200, 20.0000, 0.0000, 0.0000, 20.0000, 50000.00, 1000000.00
-  6, 2, 6, 'JASA', 4, 0.1500, 150.0000, 0.0000, 0.0000, 0.0000, 2000.00, 300000.00
+  6, 2, 6, 'JASA', 4, 0.1500, 150.0000, 0.0000, 0.0000, 150.0000, 2000.00, 300000.00
   7, 3, 4, 'RM', 3, 1.0000, 1000.0000, 0.0000, 0.0000, 1000.0000, 1000.00, 1000000.00
-  8, 3, 6, 'JASA', 4, 0.1000, 100.0000, 0.0000, 0.0000, 0.0000, 2000.00, 200000.00
+  8, 3, 6, 'JASA', 4, 0.1000, 100.0000, 0.0000, 0.0000, 100.0000, 2000.00, 200000.00
   9, 5, 2, 'RM', 1, 0.2500, 5.0000, 2.0000, 0.0000, 5.0000, 16000.00, 80000.00
-  10, 5, 6, 'JASA', 4, 0.0500, 1.0000, 0.0000, 0.0000, 0.0000, 2000.00, 2000.00
-  11, 5, 7, 'JASA', 5, 0.0100, 0.2000, 0.0000, 0.0000, 0.0000, 10000.00, 2000.00
-  12, 5, 8, 'JASA', 6, 0.0150, 0.3000, 0.0000, 0.0000, 0.0000, 20000.00, 6000.00
+  10, 5, 6, 'JASA', 4, 0.0500, 1.0000, 0.0000, 0.0000, 1.0000, 2000.00, 2000.00
+  11, 5, 7, 'JASA', 5, 0.0100, 0.2000, 0.0000, 0.0000, 0.2000, 10000.00, 2000.00
+  12, 5, 8, 'JASA', 6, 0.0150, 0.3000, 0.0000, 0.0000, 0.3000, 20000.00, 6000.00
+  13, 1, 9, 'RM', 7, 0.0500, 50.0000, 0.0000, 0.0000, 50.0000, 20000.00, 1000000.00
+  14, 5, 9, 'RM', 7, 0.0500, 1.0000, 0.0000, 0.0000, 1.0000, 20000.00, 20000.00
 }
 
 Records pro_results(id, pro_id, qty_produced, status, total_hpp_snapshot, hpp_per_unit_snapshot, created_by) {
-  1, 1, 1000, 'Inspected', 7048000.00, 7048.00, 5
-  2, 2, 20, 'Inspected', 140000.00, 7000.00, 5
+  1, 1, 1000, 'Inspected', 8048000.00, 8048.00, 5
+  2, 2, 20, 'Inspected', 160000.00, 8000.00, 5
 }
 
 // --- 4. DOMAIN D4: QUALITY & LOGISTICS (11 TABEL) ---
