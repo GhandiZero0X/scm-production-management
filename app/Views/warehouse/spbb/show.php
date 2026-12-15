@@ -53,9 +53,15 @@ $maxDateStr = $fmtDate($pro['max_posted_at'] ?? null);
 $periodText = $minDateStr === $maxDateStr ? $minDateStr : ($minDateStr . ' – ' . $maxDateStr);
 
 $selectorRows = $pro['spbb_selector'] ?? [];
-$exportUrl    = $isPro
-    ? site_url("warehouse/spbb/pro/{$proId}/export/pdf")
-    : site_url("warehouse/spbb/{$spbbId}/export/pdf?mode=single");
+$isProOrigin  = ! empty($isProOrigin);
+$originQuery  = $isProOrigin ? '&origin=pro' : '';
+if ($isPro) {
+    $exportUrl = site_url("warehouse/spbb/pro/{$proId}/export/pdf");
+} elseif ($isProOrigin) {
+    $exportUrl = site_url("warehouse/spbb/pro/{$proId}/export/pdf?mode=per_spbb");
+} else {
+    $exportUrl = site_url("warehouse/spbb/{$spbbId}/export/pdf?mode=single");
+}
 ?>
 
 <?= $this->extend('layouts/main') ?>
@@ -71,6 +77,9 @@ $exportUrl    = $isPro
     <?php if ($isPro): ?>
       <h1 class="jfn-h1">Pratinjau Cetak SPBB &mdash; <?= esc($pro['pro_number']) ?></h1>
       <span class="jfn-chip jfn-chip-amber">Gabungan <?= $proCount ?> SPBB (Semua WO)</span>
+    <?php elseif ($isProOrigin): ?>
+      <h1 class="jfn-h1">Pratinjau Cetak SPBB &mdash; <?= esc($pro['pro_number']) ?></h1>
+      <span class="jfn-chip jfn-chip-amber"><?= $proCount ?> Lembar Satuan (Per SPBB)</span>
     <?php else: ?>
       <h1 class="jfn-h1">Pratinjau Cetak SPBB &mdash; <?= esc($spbb['spbb_number']) ?></h1>
       <span class="jfn-chip <?= esc($spbbTypeClass) ?>"><?= esc($spbbTypeLabel) ?></span>
@@ -93,6 +102,12 @@ $exportUrl    = $isPro
   </div>
 </div>
 
+<?php if (! empty($error)): ?>
+  <div class="jfn-alert jfn-alert-danger jfn-no-print" role="alert">
+    <span><?= esc($error) ?></span>
+  </div>
+<?php endif; ?>
+
 <?php if (! empty($infoMessage)): ?>
   <div class="jfn-alert jfn-alert-info jfn-no-print" role="status">
     <span><?= esc($infoMessage) ?></span>
@@ -103,13 +118,13 @@ $exportUrl    = $isPro
 <section class="jfn-info-card mb-3 jfn-no-print" aria-label="Mode Cetak & Metadata SPBB">
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 mb-3 border-bottom">
     <div class="jfn-spbb-mode-pill" role="tablist" aria-label="Mode Pratinjau Cetak SPBB">
-      <a href="<?= site_url("warehouse/spbb/{$spbbId}?mode=pro") ?>"
+      <a href="<?= site_url("warehouse/spbb/{$spbbId}?mode=pro{$originQuery}") ?>"
          role="tab"
          aria-selected="<?= $isPro ? 'true' : 'false' ?>"
          class="jfn-spbb-mode-tab <?= $isPro ? 'is-active' : '' ?>">
         Rekap Gabungan 1 PRO (Semua WO)
       </a>
-      <a href="<?= site_url("warehouse/spbb/{$spbbId}?mode=single") ?>"
+      <a href="<?= site_url("warehouse/spbb/{$spbbId}?mode=single{$originQuery}") ?>"
          role="tab"
          aria-selected="<?= ! $isPro ? 'true' : 'false' ?>"
          class="jfn-spbb-mode-tab <?= ! $isPro ? 'is-active' : '' ?>">
@@ -126,7 +141,7 @@ $exportUrl    = $isPro
         <label for="selectSpbbDoc" class="jfn-caption fw-semibold mb-0 jfn-nowrap">Pilih SPBB:</label>
         <select id="selectSpbbDoc" class="form-select form-select-sm jfn-mono" data-jfn-native="true" style="min-width:260px;">
           <?php foreach ($selectorRows as $sel): ?>
-            <option value="<?= site_url('warehouse/spbb/' . (int) $sel['spbb_id'] . '?mode=single') ?>"
+            <option value="<?= site_url('warehouse/spbb/' . (int) $sel['spbb_id'] . '?mode=single' . $originQuery) ?>"
                     <?= (int) $sel['spbb_id'] === $spbbId ? 'selected' : '' ?>>
               <?= esc($sel['spbb_number'] . ' • ' . $sel['spbb_type'] . ' (WO-' . $sel['wo_type'] . ')') ?>
             </option>
@@ -202,7 +217,13 @@ $exportUrl    = $isPro
     <div class="w-100 d-flex flex-wrap align-items-center justify-content-between jfn-no-print" style="max-width:920px;">
       <h2 class="jfn-h3">Pratinjau Cetak PDF</h2>
       <span class="jfn-caption">
-        <?= $isPro ? 'Format Resmi A4 Portrait • Rekap 1 PRO' : 'Format Resmi A4 Portrait • Dokumen Satuan' ?>
+        <?php if ($isPro): ?>
+          Format Resmi A4 Portrait &bull; Rekap 1 PRO
+        <?php elseif ($isProOrigin): ?>
+          Format Resmi A4 Portrait &bull; Export PDF mengunduh <?= $proCount ?> SPBB terpisah per lembar
+        <?php else: ?>
+          Format Resmi A4 Portrait &bull; Dokumen Satuan
+        <?php endif; ?>
       </span>
     </div>
 

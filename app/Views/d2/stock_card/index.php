@@ -91,14 +91,26 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
     </p>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('warehouse/stock-card/export/csv' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-secondary">
-      Export CSV
-    </a>
-    <a href="<?= site_url('warehouse/stock-card/export/pdf' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-danger-outline">
-      Export PDF
-    </a>
+    <?php
+    $canExportCurrentTab = in_array($roleCode ?? '', ['warehouse', 'ppic_manager'], true)
+        || (($roleCode ?? '') === 'production' && $activeTab === 'ledger');
+    ?>
+    <?php if ($canExportCurrentTab): ?>
+      <a href="<?= site_url('warehouse/stock-card/export/csv' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-secondary">
+        Export CSV
+      </a>
+      <a href="<?= site_url('warehouse/stock-card/export/pdf' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-danger-outline">
+        Export PDF
+      </a>
+    <?php endif; ?>
   </div>
 </div>
+
+<?php if (! empty($error)): ?>
+  <div class="jfn-alert jfn-alert-danger" role="alert">
+    <span><?= esc($error) ?></span>
+  </div>
+<?php endif; ?>
 
 <?php if (! empty($infoMessage)): ?>
   <div class="jfn-alert jfn-alert-info">

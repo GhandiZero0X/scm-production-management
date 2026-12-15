@@ -373,18 +373,20 @@ $initialChartPayload = [
         </button>
       </div>
 
-      <span class="vr d-none d-md-inline-block mx-1"></span>
+      <?php if (in_array($roleCode ?? '', ['warehouse', 'ppic_manager'], true)): ?>
+        <span class="vr d-none d-md-inline-block mx-1"></span>
 
-      <a id="btnExportCsv"
-         href="<?= site_url('warehouse/dashboard/export/csv' . ($activeFilter !== 'all' ? '?age_filter=' . urlencode($activeFilter) : '')) ?>"
-         class="btn-jfn-secondary btn-jfn-sm">
-        Export CSV
-      </a>
-      <a id="btnExportPdf"
-         href="<?= site_url('warehouse/dashboard/export/pdf' . ($activeFilter !== 'all' ? '?age_filter=' . urlencode($activeFilter) : '')) ?>"
-         class="btn-jfn-danger-outline btn-jfn-sm">
-        Export PDF
-      </a>
+        <a id="btnExportCsv"
+           href="<?= site_url('warehouse/dashboard/export/csv' . ($activeFilter !== 'all' ? '?age_filter=' . urlencode($activeFilter) : '')) ?>"
+           class="btn-jfn-secondary btn-jfn-sm">
+          Export CSV
+        </a>
+        <a id="btnExportPdf"
+           href="<?= site_url('warehouse/dashboard/export/pdf' . ($activeFilter !== 'all' ? '?age_filter=' . urlencode($activeFilter) : '')) ?>"
+           class="btn-jfn-danger-outline btn-jfn-sm">
+          Export PDF
+        </a>
+      <?php endif; ?>
     </div>
   </div>
 

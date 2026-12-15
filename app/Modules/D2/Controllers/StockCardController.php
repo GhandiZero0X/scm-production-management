@@ -130,25 +130,9 @@ class StockCardController extends BaseController
             'warehouses'  => $warehouses,
             'lookups'     => $lookups,
             'kpi'         => $kpi,
+            'error'       => session()->getFlashdata('error'),
             'infoMessage' => session()->getFlashdata('info'),
         ]);
-    }
-
-    public function exportPlaceholder(string $format): ResponseInterface
-    {
-        $fmt = strtoupper(trim($format));
-        if ($this->request->isAJAX()) {
-            return $this->response->setStatusCode(501)->setJSON([
-                'status'  => 'error',
-                'message' => "Fitur ekspor {$fmt} Kartu Stok akan tersedia pada modul ekspor laporan.",
-            ]);
-        }
-
-        $query = $this->request->getGet();
-        $qs    = is_array($query) && $query !== [] ? '?' . http_build_query($query) : '';
-
-        return redirect()->to(site_url('warehouse/stock-card' . $qs))
-            ->with('info', "Fitur ekspor {$fmt} Kartu Stok akan tersedia pada modul ekspor laporan.");
     }
 
     /**
