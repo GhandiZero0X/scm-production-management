@@ -1,22 +1,21 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filters;
 
 use CodeIgniter\Filters\FilterInterface;
-use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
-use Modules\Core\Services\AuditLogService;
 
 class AdminMasterFilter implements FilterInterface
 {
     public function before(RequestInterface $request, $arguments = null)
     {
         $session = session();
-        $isAjax  = $request instanceof IncomingRequest && $request->isAJAX();
 
-        if (!$session->get('is_logged_in') || !$session->get('mfa_verified')) {
-            if ($isAjax) {
+        if (! $session->get('user_id')) {
+            if ($request->isAJAX()) {
                 return service('response')
                     ->setStatusCode(401)
                     ->setJSON([
@@ -27,23 +26,13 @@ class AdminMasterFilter implements FilterInterface
                     ]);
             }
 
-            return redirect()->to('/login')->with('error', 'Sesi berakhir karena tidak aktif. Silakan login kembali.');
+            return redirect()->to(site_url('login'))
+                ->with('error', 'Sesi berakhir karena tidak aktif. Silakan login kembali.');
         }
 
-        $roleCode = (string) $session->get('role_code');
-        if ($roleCode !== 'admin_master') {
-            (new AuditLogService())->record([
-                'event_category' => 'SECURITY',
-                'domain_code'    => 'SYS',
-                'action'         => 'ACCESS_DENIED',
-                'status'         => 'FAILED',
-                'entity_type'    => 'admin_route',
-                'entity_label'   => (string) $request->getUri()->getPath(),
-                'payload'        => ['attempted_role' => $roleCode],
-            ]);
-
+        if ((string) $session->get('role_code') !== 'admin_master') {
             $msg = 'Anda tidak memiliki hak akses untuk aksi ini.';
-            if ($isAjax) {
+            if ($request->isAJAX()) {
                 return service('response')
                     ->setStatusCode(403)
                     ->setJSON([
@@ -54,14 +43,12 @@ class AdminMasterFilter implements FilterInterface
                     ]);
             }
 
-            return redirect()->to('/dashboard')->with('error', $msg);
+            return redirect()->to(site_url('dashboard'))
+                ->with('error', $msg);
         }
 
         return null;
     }
 
-    public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
-    {
-        // Tidak ada aksi tambahan
-    }
+    public function after(RequestInterface $request, ResponseInterface $response, $arguments = null) {}
 }
