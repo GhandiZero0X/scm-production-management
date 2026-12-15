@@ -468,7 +468,7 @@ $initialChartPayload = [
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
           </a>
 
-          <a href="#ir-receipt" class="jfn-wh-queue-row" data-pending-feature="IR Receipt">
+          <a href="<?= site_url('warehouse/receipts?tab=ir_queue') ?>" class="jfn-wh-queue-row">
             <span class="d-flex align-items-center gap-2">
               <span class="jfn-chip jfn-chip-blue"><?= (int) ($queues['pending_ir_receipt'] ?? 0) ?></span>
               <span class="fw-semibold">Hasil QC Menunggu IR Receipt</span>
@@ -484,7 +484,7 @@ $initialChartPayload = [
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
           </a>
 
-          <a href="#return-receipt" class="jfn-wh-queue-row" data-pending-feature="Return Receipt">
+          <a href="<?= site_url('warehouse/receipts?tab=return_queue') ?>" class="jfn-wh-queue-row">
             <span class="d-flex align-items-center gap-2">
               <span class="jfn-chip jfn-chip-bluegray"><?= (int) ($queues['pending_return_receipt'] ?? 0) ?></span>
               <span class="fw-semibold">Retur Disetujui Menunggu Return Receipt</span>

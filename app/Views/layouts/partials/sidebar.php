@@ -185,16 +185,16 @@ $menuGroups = [
     [
         'label' => 'Penerimaan & Produksi',
         'items' => [
-            ['key' => 'd2_receiving',  'icon' => 'receiving', 'label' => 'Receiving RM', 'url' => 'warehouse/receiving',  'available' => true, 'roles' => ['warehouse']],
-            ['key' => 'd2_spbb',       'icon' => 'spbb',      'label' => 'SPBB FEFO',    'url' => 'warehouse/spbb',       'badge_key' => 'pending_spbb',   'available' => true, 'roles' => ['warehouse']],
-            ['key' => 'wh_ir_receipt', 'icon' => 'receipt',   'label' => 'IR Receipt',   'url' => 'warehouse/ir-receipt', 'badge_key' => 'pending_ir_rcv', 'badge_type' => 'blue', 'roles' => ['warehouse']],
+            ['key' => 'd2_receiving',  'icon' => 'receiving', 'label' => 'Receiving RM', 'url' => 'warehouse/receiving',                  'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'd2_spbb',       'icon' => 'spbb',      'label' => 'SPBB FEFO',    'url' => 'warehouse/spbb',                       'badge_key' => 'pending_spbb',   'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'd2_receipts',   'icon' => 'receipt',   'label' => 'IR Receipt',   'url' => 'warehouse/receipts?tab=ir_queue',      'badge_key' => 'pending_ir_rcv', 'badge_type' => 'blue', 'available' => true, 'roles' => ['warehouse']],
         ],
     ],
     [
         'label' => 'Pengiriman & Retur',
         'items' => [
-            ['key' => 'wh_do_out',         'icon' => 'truck', 'label' => 'Barang Keluar DO', 'url' => 'warehouse/do-dispatch',    'badge_key' => 'ready_dispatch', 'badge_type' => 'green', 'roles' => ['warehouse']],
-            ['key' => 'wh_return_receipt', 'icon' => 'retur', 'label' => 'Return Receipt',   'url' => 'warehouse/return-receipt', 'badge_key' => 'pending_rr',     'badge_type' => 'blue',  'roles' => ['warehouse']],
+            ['key' => 'wh_do_out',         'icon' => 'truck', 'label' => 'Barang Keluar DO', 'url' => 'warehouse/do-dispatch',               'badge_key' => 'ready_dispatch', 'badge_type' => 'green', 'roles' => ['warehouse']],
+            ['key' => 'wh_return_receipt', 'icon' => 'retur', 'label' => 'Return Receipt',   'url' => 'warehouse/receipts?tab=return_queue', 'badge_key' => 'pending_rr',     'badge_type' => 'blue',  'available' => true, 'roles' => ['warehouse']],
         ],
     ],
     [
@@ -285,10 +285,17 @@ $menuGroups = [
                 <ul class="jfn-nav-list">
                     <?php foreach ($visibleItems as $item): ?>
                         <?php
-                        $itemUrl = trim($item['url'], '/');
+                        $itemUrl = trim((string) strtok($item['url'], '?'), '/');
                         if ($activeMenu !== '') {
-                            $isActive = ($activeMenu === $item['key'])
-                                || ($activeMenu === 'dashboard' && str_starts_with($item['key'], 'dash_'));
+                            if ($activeMenu === 'd2_receipts') {
+                                $sec      = (string) ($receiptSection ?? 'ir');
+                                $isActive = $sec === 'return'
+                                    ? $item['key'] === 'wh_return_receipt'
+                                    : $item['key'] === 'd2_receipts';
+                            } else {
+                                $isActive = ($activeMenu === $item['key'])
+                                    || ($activeMenu === 'dashboard' && str_starts_with($item['key'], 'dash_'));
+                            }
                         } elseif ($item['key'] === 'dash_admin' && ($currentUri === '' || $currentUri === 'admin')) {
                             $isActive = true;
                         } else {

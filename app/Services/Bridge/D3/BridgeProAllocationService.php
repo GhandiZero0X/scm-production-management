@@ -8,6 +8,7 @@ use App\Contracts\D3\ProAllocationServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D2\Services\AuditLogService;
+use App\Modules\D2\Services\IdempotencyGuard;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use Throwable;
@@ -20,11 +21,16 @@ class BridgeProAllocationService implements ProAllocationServiceInterface
 {
     private BaseConnection $db;
     private AuditLogServiceInterface $auditLog;
+    private IdempotencyGuard $idempotency;
 
-    public function __construct(?BaseConnection $db = null, ?AuditLogServiceInterface $auditLog = null)
-    {
-        $this->db       = $db ?? Database::connect();
-        $this->auditLog = $auditLog ?? new AuditLogService($this->db);
+    public function __construct(
+        ?BaseConnection $db = null,
+        ?AuditLogServiceInterface $auditLog = null,
+        ?IdempotencyGuard $idempotency = null
+    ) {
+        $this->db          = $db ?? Database::connect();
+        $this->auditLog    = $auditLog ?? new AuditLogService($this->db);
+        $this->idempotency = $idempotency ?? new IdempotencyGuard($this->db);
     }
 
     /**
@@ -37,7 +43,7 @@ class BridgeProAllocationService implements ProAllocationServiceInterface
         }
 
         $pro = $this->db->query(
-            'SELECT id, pro_number, item_id, qty_planned, status FROM production_orders WHERE id = ? LIMIT 1',
+            'SELECT id, pro_number, pro_type, item_fg_id, qty_target, status FROM production_orders WHERE id = ? LIMIT 1',
             [$proId]
         )->getRowArray();
 
@@ -45,20 +51,63 @@ class BridgeProAllocationService implements ProAllocationServiceInterface
             throw DomainValidationException::notFound('VAL-004', 'Production Order tidak ditemukan.');
         }
 
-        $allocations = $this->db->query(
-            'SELECT psa.id, psa.pro_id, psa.sales_order_id, so.so_number, psa.sales_order_item_id,
-                    psa.sales_return_id, psa.priority_order, psa.qty_allocated, psa.qty_fulfilled
-             FROM pro_so_allocations psa
-             INNER JOIN sales_orders so ON so.id = psa.sales_order_id
-             WHERE psa.pro_id = ?
-             ORDER BY psa.priority_order ASC, psa.id ASC',
+        $rawAllocations = $this->db->query(
+            <<<'SQL'
+            SELECT psa.id, psa.pro_id, psa.sales_order_id, so.so_number,
+                   c.name AS customer_name,
+                   psa.sales_order_item_id, psa.sales_return_id,
+                   psa.priority_order, psa.qty_allocated, psa.qty_fulfilled,
+                   soi.qty_ordered AS so_qty_ordered,
+                   soi.qty_ordered_base AS so_qty_ordered_base,
+                   soi.qty_delivered_base AS so_qty_delivered_base,
+                   u.code AS so_unit_code
+            FROM pro_so_allocations psa
+            INNER JOIN sales_orders so ON so.id = psa.sales_order_id
+            INNER JOIN customers c ON c.id = so.customer_id
+            INNER JOIN sales_order_items soi ON soi.id = psa.sales_order_item_id
+            INNER JOIN units u ON u.id = soi.unit_id
+            WHERE psa.pro_id = ?
+            ORDER BY psa.priority_order ASC, psa.id ASC
+            SQL,
             [$proId]
         )->getResultArray();
 
+        $allocations = [];
+        foreach ($rawAllocations as $row) {
+            $qtyAllocated = bcadd((string) $row['qty_allocated'], '0', 4);
+            $qtyFulfilled = bcadd((string) $row['qty_fulfilled'], '0', 4);
+            $qtyOpen      = bcsub($qtyAllocated, $qtyFulfilled, 4);
+            if (bccomp($qtyOpen, '0.0000', 4) < 0) {
+                $qtyOpen = '0.0000';
+            }
+
+            $allocations[] = [
+                'id'                    => (int) $row['id'],
+                'pro_so_allocation_id'  => (int) $row['id'],
+                'pro_id'                => (int) $row['pro_id'],
+                'sales_order_id'        => (int) $row['sales_order_id'],
+                'so_number'             => (string) $row['so_number'],
+                'customer_name'         => (string) $row['customer_name'],
+                'sales_order_item_id'   => (int) $row['sales_order_item_id'],
+                'sales_return_id'       => $row['sales_return_id'] !== null ? (int) $row['sales_return_id'] : null,
+                'priority_order'        => (int) $row['priority_order'],
+                'qty_allocated'         => $qtyAllocated,
+                'qty_fulfilled'         => $qtyFulfilled,
+                'qty_open'              => $qtyOpen,
+                'so_qty_ordered'        => bcadd((string) $row['so_qty_ordered'], '0', 4),
+                'so_qty_ordered_base'   => bcadd((string) $row['so_qty_ordered_base'], '0', 4),
+                'so_qty_delivered_base' => bcadd((string) $row['so_qty_delivered_base'], '0', 4),
+                'so_unit_code'          => (string) $row['so_unit_code'],
+            ];
+        }
+
         return [
             'pro_id'      => (int) $pro['id'],
-            'pro_number'  => $pro['pro_number'],
-            'item_id'     => (int) $pro['item_id'],
+            'pro_number'  => (string) $pro['pro_number'],
+            'pro_type'    => (string) $pro['pro_type'],
+            'item_fg_id'  => (int) $pro['item_fg_id'],
+            'item_id'     => (int) $pro['item_fg_id'],
+            'qty_target'  => bcadd((string) $pro['qty_target'], '0', 4),
             'allocations' => $allocations,
         ];
     }
@@ -84,19 +133,35 @@ class BridgeProAllocationService implements ProAllocationServiceInterface
             throw DomainValidationException::unprocessable('VAL-002', 'Daftar pemenuhan alokasi SO wajib diisi.');
         }
 
+        $cleanKey = null;
+        if ($idempotencyKey !== null && trim($idempotencyKey) !== '') {
+            $cleanKey = $this->idempotency->requireKey($idempotencyKey);
+            $this->idempotency->assertUniqueInAuditLog(
+                'D3',
+                'BRIDGE_PRO_SO_FULFILLMENT',
+                $cleanKey,
+                'VAL-086',
+                'Pemenuhan alokasi PRO-SO dengan Idempotency-Key ini sudah pernah diproses.'
+            );
+        }
+
         $this->db->transBegin();
 
         try {
             $updated = [];
             foreach ($allocations as $entry) {
-                $allocId  = (int) ($entry['allocation_id'] ?? 0);
+                if (! is_array($entry)) {
+                    continue;
+                }
+
+                $allocId  = (int) ($entry['pro_so_allocation_id'] ?? $entry['allocation_id'] ?? 0);
                 $qtyDelta = bcadd((string) ($entry['qty_fulfilled_delta'] ?? '0'), '0', 4);
                 if ($allocId <= 0 || bccomp($qtyDelta, '0.0000', 4) <= 0) {
                     continue;
                 }
 
                 $row = $this->db->query(
-                    'SELECT id, qty_allocated, qty_fulfilled
+                    'SELECT id, sales_order_id, qty_allocated, qty_fulfilled
                      FROM pro_so_allocations
                      WHERE id = ? AND pro_id = ?
                      FOR UPDATE',
@@ -107,15 +172,28 @@ class BridgeProAllocationService implements ProAllocationServiceInterface
                     throw DomainValidationException::notFound('VAL-004', "Alokasi PRO-SO #{$allocId} tidak ditemukan.");
                 }
 
+                $qtyAllocated = bcadd((string) $row['qty_allocated'], '0', 4);
                 $newFulfilled = bcadd((string) $row['qty_fulfilled'], $qtyDelta, 4);
+
+                if (bccomp($newFulfilled, $qtyAllocated, 4) > 0) {
+                    throw DomainValidationException::unprocessable(
+                        'VAL-002',
+                        "Total qty_fulfilled ({$newFulfilled}) melebihi qty_allocated ({$qtyAllocated})."
+                    );
+                }
+
                 $this->db->query(
                     'UPDATE pro_so_allocations SET qty_fulfilled = ? WHERE id = ?',
                     [$newFulfilled, $allocId]
                 );
 
                 $updated[] = [
-                    'allocation_id' => $allocId,
-                    'qty_fulfilled' => $newFulfilled,
+                    'allocation_id'            => $allocId,
+                    'pro_so_allocation_id'     => $allocId,
+                    'sales_order_id'           => (int) $row['sales_order_id'],
+                    'qty_allocated'            => $qtyAllocated,
+                    'qty_fulfilled'            => $newFulfilled,
+                    'qty_remaining_to_fulfill' => bcsub($qtyAllocated, $newFulfilled, 4),
                 ];
             }
 
@@ -130,14 +208,18 @@ class BridgeProAllocationService implements ProAllocationServiceInterface
                 'user_id'        => $actorId,
                 'old_values'     => null,
                 'new_values'     => ['updated' => $updated],
-                'payload'        => ['idempotency_key' => $idempotencyKey],
+                'payload'        => [
+                    'ir_receipt_id'   => $payload['ir_receipt_id'] ?? null,
+                    'idempotency_key' => $cleanKey,
+                ],
             ]);
 
             $this->db->transCommit();
 
             return [
-                'pro_id'  => $proId,
-                'updated' => $updated,
+                'pro_id'              => $proId,
+                'updated_allocations' => $updated,
+                'updated'             => $updated,
             ];
         } catch (Throwable $e) {
             $this->db->transRollback();

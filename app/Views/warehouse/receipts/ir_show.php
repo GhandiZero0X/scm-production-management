@@ -1,0 +1,222 @@
+<?php
+/**
+ * Detail Dokumen IR Receipt Posted (Domain D2 / UC-17)
+ * Lokasi: app/Views/warehouse/receipts/ir_show.php
+ */
+
+$receipt     = $detail['receipt'] ?? [];
+$items       = $detail['items'] ?? [];
+$holdReceipt = $detail['hold_receipt'] ?? null;
+
+$fmtQty = static function (?string $raw): string {
+    $val   = bcadd((string) ($raw ?? '0'), '0', 2);
+    $parts = explode('.', $val);
+    $int   = number_format((int) $parts[0], 0, ',', '.');
+
+    return $int . ',' . ($parts[1] ?? '00');
+};
+
+$fmtDate = static function (?string $ymd): string {
+    if ($ymd === null || trim($ymd) === '') {
+        return '-';
+    }
+    try {
+        return (new DateTimeImmutable($ymd))->format('d/m/Y');
+    } catch (Throwable) {
+        return $ymd;
+    }
+};
+
+$fmtDateTime = static function (?string $ts): string {
+    if ($ts === null || trim($ts) === '') {
+        return '-';
+    }
+    try {
+        return (new DateTimeImmutable($ts))->setTimezone(new DateTimeZone('Asia/Jakarta'))->format('d/m/Y H:i') . ' WIB';
+    } catch (Throwable) {
+        return $ts;
+    }
+};
+
+$isHoldPost = ! empty($receipt['hold_resolution_id']);
+$qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
+?>
+
+<?= $this->extend('layouts/main') ?>
+
+<?= $this->section('styles') ?>
+<link href="<?= base_url('assets/css/warehouse-receipts.css') ?>" rel="stylesheet">
+<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<!-- 1. Page Header -->
+<div class="jfn-page-header">
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <h1 class="jfn-h1">Detail IR Receipt &mdash; <?= esc((string) ($receipt['ir_receipt_number'] ?? '')) ?></h1>
+    <span class="jfn-chip jfn-chip-green">Selesai</span>
+    <?php if ($isHoldPost): ?>
+      <span class="jfn-chip jfn-chip-blue">Penyelesaian Hold</span>
+    <?php endif; ?>
+  </div>
+  <div class="jfn-page-actions">
+    <a href="<?= site_url('warehouse/stock-card') ?>" class="btn-jfn-secondary">Lihat Kartu Stok</a>
+    <a href="<?= site_url('warehouse/receipts?tab=ir_history') ?>" class="btn-jfn-secondary">&larr; Kembali</a>
+  </div>
+</div>
+
+<?php if (! empty($infoMessage)): ?>
+  <div class="jfn-alert jfn-alert-info" role="status">
+    <span><?= esc($infoMessage) ?></span>
+  </div>
+<?php endif; ?>
+
+<!-- 2. TOP CARD — Informasi Dokumen & Hasil QC -->
+<section class="jfn-info-card mb-3" aria-label="Informasi Dokumen dan Hasil QC">
+  <div class="jfn-card-header">
+    <h2 class="jfn-h3">Informasi Dokumen &amp; Hasil QC</h2>
+  </div>
+
+  <div class="row g-3 pb-3 mb-3 border-bottom">
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="jfn-kv-label">No. IR Receipt</div>
+      <div class="jfn-kv-value jfn-mono fw-semibold"><?= esc((string) ($receipt['ir_receipt_number'] ?? '')) ?></div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="jfn-kv-label">Ref IR &amp; PRO</div>
+      <div class="jfn-kv-value jfn-mono fw-semibold">
+        <?= esc((string) ($receipt['ir_number'] ?? '')) ?> &bull; <?= esc((string) ($receipt['pro_number'] ?? '')) ?>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="jfn-kv-label">Jenis Penerimaan</div>
+      <div class="jfn-kv-value fw-semibold">
+        <?= $isHoldPost
+            ? esc(($receipt['resolution_type'] ?? '') === 'RELEASE_ACCEPTED' ? 'Penyelesaian Hold (Release Accepted)' : 'Penyelesaian Hold (Confirm Rejected)')
+            : 'Penerimaan Awal Produksi' ?>
+      </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="jfn-kv-label">Tanggal &amp; Petugas</div>
+      <div class="jfn-kv-value fw-semibold">
+        <?= esc($fmtDate((string) ($receipt['receipt_date'] ?? ''))) ?> &bull; <?= esc((string) ($receipt['posted_by_name'] ?? '-')) ?>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex flex-wrap gap-2">
+      <span class="jfn-chip <?= ($receipt['seal_integrity'] ?? '') === 'LULUS' ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
+        Kerapatan Segel: <?= esc(($receipt['seal_integrity'] ?? '') === 'LULUS' ? 'Lulus' : 'Bocor') ?>
+      </span>
+      <span class="jfn-chip <?= ($receipt['net_weight_status'] ?? '') === 'MEMENUHI_STANDAR' ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
+        Berat per Pak: <?= esc(number_format((float) ($receipt['net_weight_gram'] ?? 0), 2, ',', '.')) ?> g
+        (<?= esc(($receipt['net_weight_status'] ?? '') === 'MEMENUHI_STANDAR' ? 'Memenuhi Standar' : 'Di Bawah Standar') ?>)
+      </span>
+      <span class="jfn-chip <?= ($receipt['packaging_gas_integrity'] ?? '') === 'OK' ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
+        Visual Kemasan &amp; Integritas Gas: <?= esc(($receipt['packaging_gas_integrity'] ?? '') === 'OK' ? 'OK' : 'Tidak OK') ?>
+      </span>
+    </div>
+    <span class="jfn-caption">Inspector: <strong class="text-dark"><?= esc((string) ($receipt['inspector_name'] ?? '-')) ?></strong></span>
+  </div>
+
+  <?php if (! $isHoldPost && bccomp($qtyHold, '0.0000', 4) > 0): ?>
+    <div class="jfn-hold-callout">
+      <span>
+        <strong>Catatan Hold QC (<?= esc($fmtQty($qtyHold)) ?> <?= esc((string) ($receipt['unit_code'] ?? 'PCS')) ?>):</strong>
+        <?= esc((string) ($receipt['hold_notes'] ?? '-')) ?>
+      </span>
+    </div>
+  <?php elseif ($isHoldPost && ! empty($receipt['resolution_notes'])): ?>
+    <div class="jfn-hold-callout">
+      <span>
+        <strong>Catatan Penyelesaian Hold (<?= esc($fmtDateTime($receipt['resolved_at'] ?? null)) ?>):</strong>
+        <?= esc((string) $receipt['resolution_notes']) ?>
+      </span>
+    </div>
+  <?php endif; ?>
+</section>
+
+<!-- 3. MAIN CARD — Rincian Barang Masuk Gudang -->
+<section class="jfn-card" aria-label="Rincian Barang Masuk Gudang">
+  <div class="jfn-card-header">
+    <h2 class="jfn-h3">Rincian Barang Masuk Gudang</h2>
+  </div>
+
+  <div class="jfn-table-wrap mb-3">
+    <table class="jfn-table">
+      <thead>
+        <tr>
+          <th>Kategori QC</th>
+          <th>Produk Jadi (FG)</th>
+          <th>Gudang &amp; Lokasi</th>
+          <th>Batch/Lot</th>
+          <th>No. Sales Order</th>
+          <th>Tgl Kedaluwarsa</th>
+          <th class="jfn-num">Masuk (IN)</th>
+          <th class="jfn-num">Keluar (OUT)</th>
+          <th>Satuan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php foreach ($items as $item): ?>
+          <?php $isAccepted = ($item['qc_category'] ?? '') === 'ACCEPTED'; ?>
+          <tr>
+            <td class="jfn-nowrap">
+              <?php if ($isAccepted): ?>
+                <span class="jfn-chip jfn-chip-green">Accepted</span>
+              <?php else: ?>
+                <span class="jfn-chip jfn-chip-red">Rejected</span>
+              <?php endif; ?>
+            </td>
+            <td class="fw-medium">
+              <?= esc((string) $item['item_name']) ?>
+              <div class="jfn-mono jfn-caption"><?= esc((string) $item['item_code']) ?></div>
+            </td>
+            <td class="jfn-mono jfn-nowrap">
+              <?= esc((string) $item['warehouse_code']) ?> / <?= esc((string) $item['location_code']) ?>
+            </td>
+            <td class="jfn-nowrap">
+              <div class="jfn-mono fw-semibold"><?= esc((string) $item['batch_number']) ?></div>
+              <?php if (! $isAccepted): ?>
+                <span class="jfn-chip <?= ($item['reject_disposition'] ?? '') === 'SIAP_JUAL_REJECT' ? 'jfn-chip-amber' : 'jfn-chip-gray' ?> mt-1">
+                  <?= esc((string) ($item['reject_disposition'] ?? 'NONE')) ?>
+                </span>
+              <?php endif; ?>
+            </td>
+            <td class="jfn-nowrap">
+              <?php if (! empty($item['so_number'])): ?>
+                <span class="jfn-doc-pill jfn-doc-so"><?= esc((string) $item['so_number']) ?></span>
+              <?php else: ?>
+                <span class="text-secondary">&mdash;</span>
+              <?php endif; ?>
+            </td>
+            <td class="jfn-nowrap"><?= esc($fmtDate((string) $item['expired_date'])) ?></td>
+            <td class="jfn-num fw-bold text-success"><?= esc($fmtQty((string) $item['qty_received'])) ?></td>
+            <td class="jfn-num text-secondary">0,00</td>
+            <td class="jfn-nowrap fw-semibold"><?= esc((string) ($item['unit_code'] ?? 'PCS')) ?></td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+
+  <?php if (! $isHoldPost && bccomp($qtyHold, '0.0000', 4) > 0): ?>
+    <div class="jfn-hold-callout">
+      <?php if ($holdReceipt !== null): ?>
+        <span>
+          Karantina Hold: <?= esc($fmtQty($qtyHold)) ?> <?= esc((string) ($receipt['unit_code'] ?? 'PCS')) ?>
+          telah diselesaikan terpisah melalui
+          <a href="<?= site_url('warehouse/receipts/ir/' . (int) $holdReceipt['id']) ?>" class="fw-bold jfn-mono">
+            <?= esc((string) $holdReceipt['ir_receipt_number']) ?>
+          </a>.
+        </span>
+      <?php else: ?>
+        <span>
+          Karantina Hold: <?= esc($fmtQty($qtyHold)) ?> <?= esc((string) ($receipt['unit_code'] ?? 'PCS')) ?>
+          masih berada di area karantina QC dan tidak dicatat ke stok gudang.
+        </span>
+      <?php endif; ?>
+    </div>
+  <?php endif; ?>
+</section>
+<?= $this->endSection() ?>
