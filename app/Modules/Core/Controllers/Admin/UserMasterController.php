@@ -3,8 +3,8 @@
 namespace Modules\Core\Controllers\Admin;
 
 use App\Controllers\BaseController;
-use Modules\Core\Contracts\AuditLogContractInterface;
-use Modules\Core\Models\UserModel;
+use App\Contracts\Admin\AuditLogContractInterface;
+use App\Models\UserModel;
 use Modules\Core\Repositories\UserRepository;
 use Modules\Core\Services\AuditLogService;
 use Modules\Core\Services\UserMasterService;
@@ -28,7 +28,7 @@ class UserMasterController extends BaseController
             'status'  => (string) $this->request->getGet('status'),
         ];
 
-        return view('Modules\Core\Views\admin\users\index', [
+        return view('admin/users/index', [
             'pageTitle'   => 'Master Pengguna',
             'breadcrumbs' => [
                 ['label' => 'Akses & Pengguna', 'url' => site_url('admin/users')],
@@ -43,7 +43,7 @@ class UserMasterController extends BaseController
 
     public function create()
     {
-        return view('Modules\Core\Views\admin\users\form', [
+        return view('admin/users/form', [
             'pageTitle'   => 'Tambah Pengguna Baru',
             'breadcrumbs' => [
                 ['label' => 'Akses & Pengguna', 'url' => site_url('admin/users')],
@@ -97,7 +97,7 @@ class UserMasterController extends BaseController
             return redirect()->to(site_url('admin/users'))->with('error', 'Data pengguna tidak ditemukan.');
         }
 
-        return view('Modules\Core\Views\admin\users\form', [
+        return view('admin/users/form', [
             'pageTitle'   => 'Ubah Pengguna — ' . $user['full_name'],
             'breadcrumbs' => [
                 ['label' => 'Akses & Pengguna', 'url' => site_url('admin/users')],

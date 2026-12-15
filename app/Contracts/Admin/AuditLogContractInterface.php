@@ -1,6 +1,8 @@
 <?php
 
-namespace Modules\Core\Contracts;
+declare(strict_types=1);
+
+namespace App\Contracts\Admin;
 
 interface AuditLogContractInterface
 {

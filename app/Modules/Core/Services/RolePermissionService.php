@@ -3,8 +3,8 @@
 namespace Modules\Core\Services;
 
 use Config\Database;
-use Modules\Core\Contracts\AuditLogContractInterface;
-use Modules\Core\Contracts\RbacContractInterface;
+use App\Contracts\Admin\AuditLogContractInterface;
+use App\Contracts\Admin\RbacContractInterface;
 use Modules\Core\Exceptions\DomainException;
 use Modules\Core\Repositories\RolePermissionRepository;
 use Modules\Core\Traits\TransactionalServiceTrait;

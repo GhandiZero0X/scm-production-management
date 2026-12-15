@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Core\Contracts;
+namespace App\Contracts\Admin;
 
 interface RbacContractInterface
 {

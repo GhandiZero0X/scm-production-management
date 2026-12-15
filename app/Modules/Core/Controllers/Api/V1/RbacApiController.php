@@ -3,7 +3,7 @@
 namespace Modules\Core\Controllers\Api\V1;
 
 use App\Controllers\BaseController;
-use Modules\Core\Contracts\RbacContractInterface;
+use App\Contracts\Admin\RbacContractInterface;
 use Modules\Core\Exceptions\DomainException;
 use Modules\Core\Services\RolePermissionService;
 

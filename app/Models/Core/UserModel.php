@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Core\Models;
+namespace App\Models\Core;
 
 use CodeIgniter\Model;
 
