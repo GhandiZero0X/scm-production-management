@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Controllers;
+namespace App\Modules\D4\Controllers;
 
-use App\Exceptions\QcValidationException;
-use App\Models\QcParameterModel;
-use App\Models\WorkOrderModel;
-use App\Models\WoQcInspectionModel;
+use App\Controllers\BaseController;
+use App\Modules\D4\Exceptions\QcValidationException;
+use App\Modules\D4\Models\QcParameterModel;
+use App\Modules\D4\Models\WorkOrderModel;
+use App\Modules\D4\Models\WoQcInspectionModel;
 use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
 use DateTimeZone;

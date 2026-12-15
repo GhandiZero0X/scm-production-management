@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models;
+namespace App\Modules\D4\Models;
 
 use CodeIgniter\Model;
 
@@ -83,8 +83,8 @@ class WorkOrderModel extends Model
 
         $result = [];
         foreach ($rows as $row) {
-            $woId  = (int) $row['id'];
-            $proId = (int) $row['pro_id'];
+            $woId     = (int) $row['id'];
+            $proId    = (int) $row['pro_id'];
             $result[] = [
                 'id'             => $woId,
                 'pro_id'         => $proId,
@@ -173,11 +173,11 @@ class WorkOrderModel extends Model
             ORDER BY last_qci.inspected_at DESC NULLS LAST, wo.id DESC
         SQL;
 
-        $rows = $this->db->query($sql)->getResultArray();
+        $rows   = $this->db->query($sql)->getResultArray();
         $result = [];
 
         foreach ($rows as $row) {
-            $lastSeq = (int) ($row['last_check_sequence'] ?? 0);
+            $lastSeq  = (int) ($row['last_check_sequence'] ?? 0);
             $result[] = [
                 'work_order_id'       => (int) $row['work_order_id'],
                 'wo_number'           => (string) $row['wo_number'],
@@ -235,7 +235,7 @@ class WorkOrderModel extends Model
 
         $grouped = [];
         foreach ($rows as $row) {
-            $proId = (int) $row['pro_id'];
+            $proId             = (int) $row['pro_id'];
             $grouped[$proId][] = [
                 'item_code' => (string) $row['item_code'],
                 'item_name' => (string) $row['item_name'],
@@ -273,9 +273,9 @@ class WorkOrderModel extends Model
         $rows = $this->db->query($sql)->getResultArray();
         $map  = [];
         foreach ($rows as $row) {
-            $woId    = (int) $row['work_order_id'];
-            $paramId = (int) $row['qc_parameter_id'];
-            $map[$woId][$paramId] = [
+            $woId                  = (int) $row['work_order_id'];
+            $paramId               = (int) $row['qc_parameter_id'];
+            $map[$woId][$paramId]  = [
                 'measured_value' => $row['measured_value'] !== null ? (string) $row['measured_value'] : null,
                 'result_label'   => (string) $row['result_label'],
                 'notes'          => (string) ($row['notes'] ?? ''),

@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Models;
+namespace App\Modules\D4\Models;
 
-use App\Exceptions\QcValidationException;
+use App\Modules\D4\Exceptions\QcValidationException;
 use CodeIgniter\Model;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -154,9 +154,9 @@ class WoQcInspectionModel extends Model
     /**
      * Simpan hasil inspeksi QC lini WO secara atomik dalam satu transaksi database.
      *
-     * @param array<string, mixed>                                          $payload
+     * @param array<string, mixed>                                                  $payload
      * @param array{id: int, username: string, full_name: string, role_code: string} $actor
-     * @param array{ip_address: string, user_agent: string}                 $requestMeta
+     * @param array{ip_address: string, user_agent: string}                          $requestMeta
      *
      * @return array<string, mixed>
      */
@@ -181,7 +181,6 @@ class WoQcInspectionModel extends Model
 
         $this->db->transException(true)->transStart();
 
-        // Kunci baris work_orders untuk mencegah double-posting urutan cek yang sama secara bersamaan
         $wo = $this->db->query(
             "SELECT wo.*, pro.pro_number
              FROM work_orders wo
@@ -200,7 +199,6 @@ class WoQcInspectionModel extends Model
             throw new RuntimeException("Master parameter QC aktif untuk tahap WO_{$wo['wo_type']} belum tersedia.");
         }
 
-        // Indeks input berdasarkan qc_parameter_id
         $inputByParamId = [];
         foreach ($paramInputs as $item) {
             if (! is_array($item)) {
@@ -267,17 +265,14 @@ class WoQcInspectionModel extends Model
             ]);
         }
 
-        // Hitung check_sequence berikutnya secara otoritatif di server
         $seqRow = $this->db->query(
             'SELECT COALESCE(MAX(check_sequence), 0) AS max_seq FROM wo_qc_inspections WHERE work_order_id = ?',
             [$workOrderId]
         )->getRowArray();
         $nextSequence = ((int) ($seqRow['max_seq'] ?? 0)) + 1;
 
-        // Alokasikan nomor dokumen QCI-YYYYMM-XXXX secara atomik
         $inspectionNumber = $this->allocateNextQciNumber($periodYm);
 
-        // 1. Insert header wo_qc_inspections
         $this->db->table('wo_qc_inspections')->insert([
             'inspection_number' => $inspectionNumber,
             'pro_id'            => (int) $wo['pro_id'],
@@ -293,8 +288,7 @@ class WoQcInspectionModel extends Model
         ]);
         $qciId = (int) $this->db->insertID();
 
-        // 2. Insert rincian wo_qc_inspection_details
-        $detailRows = [];
+        $detailRows  = [];
         $failedCodes = [];
         foreach ($evaluatedDetails as $det) {
             if (! $det['is_passed']) {
@@ -311,7 +305,6 @@ class WoQcInspectionModel extends Model
         }
         $this->db->table('wo_qc_inspection_details')->insertBatch($detailRows);
 
-        // 3. Perbarui work_orders.qc_status & work_orders.status (Rework jika TIDAK_LULUS)
         $oldWoStatus   = (string) $wo['status'];
         $oldWoQcStatus = (string) $wo['qc_status'];
         $newWoStatus   = $oldWoStatus;
@@ -322,14 +315,12 @@ class WoQcInspectionModel extends Model
             $newWoStatus = ((float) $wo['qty_output'] > 0) ? 'Completed' : 'In Progress';
         }
 
-        $woUpdate = [
+        $this->db->table('work_orders')->where('id', $workOrderId)->update([
             'qc_status'  => $resultStatus,
             'status'     => $newWoStatus,
             'updated_at' => $nowSql,
-        ];
-        $this->db->table('work_orders')->where('id', $workOrderId)->update($woUpdate);
+        ]);
 
-        // 4. Catat audit trail ke master_log_activities
         $this->db->table('master_log_activities')->insert([
             'event_category'  => 'TRANSACTION',
             'domain_code'     => 'D4',

@@ -7,78 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 24px;
-      font-family: 'Plus Jakarta Sans', Arial, sans-serif;
-      font-size: 12px;
-      color: #2B2622;
-      background: #FFFFFF;
-    }
-    .mono { font-family: 'Spline Sans Mono', monospace; }
-    .toolbar {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-    .btn {
-      padding: 8px 14px;
-      border-radius: 8px;
-      border: 1px solid #E9E6E0;
-      background: #FFFFFF;
-      color: #2B2622;
-      font-weight: 600;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .btn-gold {
-      background: linear-gradient(135deg, #F9B115 0%, #E07A15 100%);
-      border-color: transparent;
-      color: #3E2723;
-    }
-    .doc-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      border-bottom: 2px solid #2B2622;
-      padding-bottom: 12px;
-      margin-bottom: 16px;
-    }
-    h1 { margin: 0 0 4px; font-size: 18px; }
-    .muted { color: #6B645C; font-size: 11px; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 8px;
-    }
-    th, td {
-      border: 1px solid #E9E6E0;
-      padding: 7px 8px;
-      text-align: left;
-      vertical-align: top;
-    }
-    th {
-      background: #F6F4EF;
-      font-weight: 700;
-      font-size: 11px;
-    }
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 10.5px;
-      font-weight: 700;
-    }
-    .badge-pass { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
-    .badge-fail { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
-    @media print {
-      body { padding: 0; }
-      .toolbar { display: none !important; }
-    }
-  </style>
+  <link href="<?= base_url('assets/css/qc-line-inspection-print.css') ?>" rel="stylesheet">
 </head>
 <body>
   <div class="toolbar">

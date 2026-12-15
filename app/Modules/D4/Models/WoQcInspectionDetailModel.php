@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models;
+namespace App\Modules\D4\Models;
 
 use CodeIgniter\Model;
 
@@ -59,7 +59,7 @@ class WoQcInspectionDetailModel extends Model
 
         $grouped = [];
         foreach ($rows as $row) {
-            $qciId = (int) $row['wo_qc_inspection_id'];
+            $qciId             = (int) $row['wo_qc_inspection_id'];
             $grouped[$qciId][] = [
                 'qc_parameter_id' => (int) $row['qc_parameter_id'],
                 'param_code'      => (string) $row['param_code'],

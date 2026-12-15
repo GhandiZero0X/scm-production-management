@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Exceptions;
+namespace App\Modules\D4\Exceptions;
 
 use InvalidArgumentException;
 

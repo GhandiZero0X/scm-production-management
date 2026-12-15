@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\QcParameterModel;
+use App\Modules\D4\Models\QcParameterModel;
 use CodeIgniter\Test\CIUnitTestCase;
 
 final class QcParameterEvaluationTest extends CIUnitTestCase

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models;
+namespace App\Modules\D4\Models;
 
 use CodeIgniter\Model;
 
@@ -115,7 +115,7 @@ class QcParameterModel extends Model
      */
     public function evaluateParameterValue(array $param, mixed $rawValue): array
     {
-        $dataType = (string) ($param['data_type'] ?? 'BOOLEAN_STATUS');
+        $dataType  = (string) ($param['data_type'] ?? 'BOOLEAN_STATUS');
         $passLabel = (string) ($param['pass_label'] ?? 'Lulus');
         $failLabel = (string) ($param['fail_label'] ?? 'Tidak Lulus');
 
