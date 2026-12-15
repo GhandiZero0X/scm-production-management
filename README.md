@@ -45,9 +45,9 @@
 
 ## Tentang Aplikasi
 
-**Sistem SCM & Production Management — PT Jatim Food Nusantara** menerjemahkan spesifikasi *Business Requirements Document (BRD) v1.1* dan *Software Requirements Specification (SRS) v7.5* ke dalam satu platform terpadu untuk menggantikan proses penjualan, gudang, produksi, *quality control*, dan logistik yang sebelumnya berjalan terpisah.
+**Sistem SCM & Production Management — PT Jatim Food Nusantara** menerjemahkan spesifikasi *Business Requirements Document (BRD) v1.1* dan *Software Requirements Specification (SRS) v11* ke dalam satu platform terpadu untuk menggantikan proses penjualan, gudang, produksi, *quality control*, dan logistik yang sebelumnya berjalan terpisah.
 
-> **Status Pengembangan:** Proyek ini dibangun sebagai **Prototype / MVP terbatas** yang teruji dan terdokumentasi menggunakan data *development/dummy* (bukan sistem siap *go-live* produksi). Saat ini repositori berada pada fondasi awal CodeIgniter 4 (*starter*) dan dikembangkan bertahap mengikuti arsitektur modul pada SRS v7.5 dan ERD Schema v8.
+> **Status Pengembangan:** Proyek ini dibangun sebagai **Prototype / MVP terbatas** yang teruji dan terdokumentasi menggunakan data *development/dummy* (bukan sistem siap *go-live* produksi). Saat ini repositori berada pada fondasi awal CodeIgniter 4 (*starter*) dan dikembangkan bertahap mengikuti arsitektur modul pada SRS v11 dan ERD schema terbaru.
 
 ### Arsitektur Modular Monolith
 
@@ -83,7 +83,7 @@ flowchart LR
 
 ### Di Luar Ruang Lingkup MVP
 
-Hal-hal berikut berada di luar cakupan MVP saat ini: modul PR/PO (*backlog* fase 2), perhitungan PPN/PPh, *invoicing* dan piutang, pembatalan SO (*Cancel / Partial Cancel*), klaim retur di atas 24 jam, *Incoming QC*, *stock opname*, penjadwalan kapasitas mesin, perhitungan biaya tenaga kerja, proses *rework* & *scrap disposal*, pencetakan label barcode/QR fisik, serta manajemen armada/tracking kurir pihak ketiga.
+Hal-hal berikut berada di luar cakupan MVP saat ini: modul PR/PO (*backlog* fase 2), perhitungan PPN/PPh, *invoicing* dan piutang, pembatalan SO (*Cancel / Partial Cancel*), klaim retur di atas 24 jam, *Incoming QC*, *stock opname*, penjadwalan kapasitas mesin, perhitungan biaya tenaga kerja, *scrap disposal*, pencetakan label barcode/QR fisik, serta manajemen armada/tracking kurir pihak ketiga.
 
 ---
 
@@ -115,7 +115,7 @@ Hal-hal berikut berada di luar cakupan MVP saat ini: modul PR/PO (*backlog* fase
 ### 4. D3 — Production
 - **Master Harga Standar Item (`item_standard_costs`) & Master BOM Terpadu (`bom_items`)**: Pengelolaan harga/tarif standar bahan baku `RM` sekaligus komponen utilitas non-inventori `JASA` (listrik, air, gas) secara terpisah dari tabel `items`. Resep BOM per level (`L1 Penggorengan`, `L2 Pembumbuan`, `L3 Pengemasan`) menampung `RM` dan `JASA` dalam satu tabel `bom_items`, dengan kalkulasi otomatis `bom_levels.overhead_utility_rate` tanpa biaya tenaga kerja.
 - **Production Order (PRO) & Work Order (WO) Berlevel**: Pembuatan PRO dalam satuan dasar (`PCS`) untuk tipe Tunggal, Konsolidasi multi-SO (*priority_order* FIFO SO & `qty_fulfilled`), dan Tambahan Retur; pemecahan menjadi `WO-L1`, `WO-L2`, `WO-L3`, dan `WO-QC` dengan kolom `qc_status` (`PENDING` | `LULUS` | `TIDAK_LULUS`).
-- **Rilis Berjenjang dengan Gatekeeper QC & Sisa Bahan `WH-PROD`**: Cek stok RM aktif gabungan (`WH-PROD` + `WH-RM`) via Service Contract D2 sebelum rilis. WO berikutnya hanya boleh dirilis setelah WO sebelumnya berstatus `Completed` **DAN** `qc_status = LULUS`. Saat WO selesai, `qty_leftover` dicatat sehingga `PROD_CONSUME` hanya memotong `qty_consumed` secara FEFO dan menyisakan saldo aktif ber-`batch_id` & `expired_date` asli di `WH-PROD`.
+- **Rilis Berjenjang dengan Gatekeeper QC & Sisa Bahan `WH-PROD`**: Cek stok RM aktif gabungan (`WH-PROD` + `WH-RM`) via Service Contract D2 sebelum rilis. WO berikutnya hanya boleh dirilis setelah WO sebelumnya berstatus `Completed` **DAN** `qc_status = LULUS`. Setelah WO `Completed` dan lulus QC, `qty_leftover` dicatat sehingga `PROD_CONSUME` hanya memotong `qty_consumed` secara FEFO dan menyisakan saldo aktif ber-`batch_id` & `expired_date` asli di `WH-PROD`.
 - **Perhitungan HPP Bersih & Snapshot Terpadu (`wo_bom_snapshots`)**: Akumulasi HPP material `RM`, utilitas `JASA`, dan SPBB Lanjutan dikurangi pengurang sisa bahan `WH-PROD` (`total_hpp_leftover_deduction`), dikunci permanen sebagai snapshot terpadu pada `wo_bom_snapshots` & `pro_results` (HPP per unit final dibagi `qty_produced` aktual).
 - **PRO Result & API HPP**: Penyerahan hasil produksi berstatus *Pending QC* ke D4 setelah seluruh WO `Completed` & `LULUS` QC, API Estimasi HPP dasar Terbaru untuk D1, API Rekap HPP untuk Laporan Laba Rugi, serta Laporan Produksi & HPP.
 
@@ -253,7 +253,7 @@ php spark migrate --all
 php spark db:seed InitialSystemSeeder
 ```
 
-> **Catatan Status Repositori:** Saat ini direktori `app/Database/Migrations` dan `app/Database/Seeds` masih berisi struktur *starter* CodeIgniter 4. Skema **53 tabel** beserta *seeder* data awal sedang diimplementasikan bertahap per modul (`Core`, `D1`–`D4`) sesuai dokumen SRS v7.5 dan ERD Schema v8.
+> **Catatan Status Repositori:** Saat ini direktori `app/Database/Migrations` dan `app/Database/Seeds` masih berisi struktur *starter* CodeIgniter 4. Skema **53 tabel** beserta *seeder* data awal sedang diimplementasikan bertahap per modul (`Core`, `D1`–`D4`) sesuai dokumen SRS v11 dan ERD schema terbaru.
 
 ### 6. Jalankan Aplikasi
 
@@ -295,14 +295,14 @@ Sesuai SRS Tabel 2.2 dan data awal `ERD_Schema_v8.txt`, sistem memiliki **9 akto
 
 ## Hak Akses per Peran
 
-Pemeriksaan hak akses (RBAC) dan izin format ekspor dijalankan secara ketat di **sisi server** pada setiap *endpoint* dan aksi transaksi (mengacu pada Tabel 2.2, Tabel 2.3, dan Tabel 2.4 SRS v7.5):
+Pemeriksaan hak akses (RBAC) dan izin format ekspor dijalankan secara ketat di **sisi server** pada setiap *endpoint* dan aksi transaksi (mengacu pada Tabel 2.2, Tabel 2.3, dan Tabel 2.4 SRS v11):
 
 | Peran | Domain Utama | Hak Akses Fungsional Utama | Hak Ekspor & Format yang Diizinkan |
 | :--- | :--- | :--- | :--- |
 | **Admin Master Data** | D1, D2, D3, D4 | CRUD Master User & Level, Master Satuan (`units`) & Konversi Satuan Jual, Customer & Master Item Terpadu (`FG`/`RM`/`JASA`/`QC`), Warehouse & Location, Skema Diskon & Harga Reject, Master Harga Standar Item `RM` & `JASA` (`UC-30`), Master Parameter QC (`UC-31`), serta baca Master Log Activity (`UC-28`) *(tanpa akses transaksi)* | Semua Master Data termasuk Satuan, Harga Standar & Parameter QC *(tanpa kolom rahasia)* → **CSV** |
 | **Sales Staff** | D1 | Buat/ubah SO Reguler & `SO-REJ` (multi-satuan), ajukan Retur (≤ 24 jam), lihat Laporan Penjualan & Status SO *(tanpa Laporan Laba Rugi)* | Laporan Penjualan, Status SO, Daftar SO, Customer & Item FG → **PDF, CSV** |
 | **Manager SO** | D1 | *Approve* / *Return for Revision* SO & Zona Peringatan, ACC Retur *Verified Defect*, kelola Skema Diskon & Harga Reject, lihat semua Laporan Penjualan, Laba Rugi, Produksi & Log | Laporan Penjualan, Status SO, Laba Rugi, Produksi & HPP, Master Log, Daftar SO, Customer/FG, Skema Diskon → **PDF, CSV** |
-| **PPIC Manager** | D3 | Kelola Master BOM (`RM` & `JASA`, `UC-06`) dan Master Harga Standar Item `RM` & `JASA` (`UC-30`), kelola PRO, pantau WO, status QC lini WO & Master Parameter QC *(baca)*, Kartu Stok & Umur Stok, lihat Laporan Produksi & HPP | Laporan Produksi & HPP, Kartu Stok & Dashboard Gudang, Master BOM, Master Harga Standar Item `RM` & `JASA`, Warehouse/Location → **PDF, CSV** |
+| **PPIC Manager** | D3 | Kelola Master BOM (`RM` & `JASA`, `UC-06`) dan Master Harga Standar Item `RM` & `JASA` (`UC-30`), hanya lihat dan pantau PRO, WO, status QC lini WO & Master Parameter QC *(baca)*, Kartu Stok & Umur Stok, lihat Laporan Produksi & HPP | Laporan Produksi & HPP, Kartu Stok & Dashboard Gudang, Master BOM, Master Harga Standar Item `RM` & `JASA`, Warehouse/Location → **PDF, CSV** |
 | **Production Staff** | D3 | Buat PRO, rilis & eksekusi WO (`L1`–`L3`) + catat sisa bahan `WH-PROD`, ajukan Request SPBB Lanjutan, input PRO Result & HPP *(Master BOM, Harga Standar Item & status QC lini WO bersifat read-only)* | Laporan Produksi & HPP, Kartu Stok *(baca)*, Master BOM *(baca)* → **PDF, CSV** |
 | **Warehouse Staff** | D2 | Receiving RM (Batch/Lot & Expiry), proses SPBB FEFO (Awal, Lanjutan, WO-QC), posting IR Receipt & Return Receipt, Barang Keluar DO (`do_dispatch_allocations`), monitor Umur Stok (`WH-RM` & sisa `WH-PROD`) & Kartu Stok | Kartu Stok, Saldo, Near-Expiry/Expired, Warehouse/Location → **PDF, CSV**; Dokumen SPBB *(satuan maupun Rekap 1 PDF per PRO)* → **PDF** |
 | **QC Inspector** | D4 | Kelola Master Parameter QC (`UC-31`, `CRU`), lakukan Inspeksi QC In-Process per lini WO (`UC-32`, `CR`), input kebutuhan `WO-QC`, buat Inspection Report akhir (3 parameter), selesaikan Hold & disposisi Reject, verifikasi IR retur & buat IR Fisik Retur | Master Parameter QC, Riwayat Inspeksi QC Lini WO, Daftar IR & Dashboard Status QC → **PDF, CSV**; Dokumen IR per transaksi → **PDF** |
@@ -350,7 +350,7 @@ Ringkasan aturan bisnis inti (*Business Rules*) yang wajib ditegakkan di sisi se
    - HPP dihitung otomatis tanpa input manual dan **tidak** memasukkan biaya tenaga kerja; utilitas listrik, air, dan gas (`item_type = JASA`) diambil dari `item_standard_costs`:
      $$\text{HPP Level } n = \sum(\text{Qty BOM RM Level } n \times \text{Harga Standar RM}) + \sum(\text{Qty BOM JASA Level } n \times \text{Tarif Standar JASA})$$
      $$\text{HPP Total Bersih PRO} = \sum_{n=1}^{3} \text{HPP Level } n + \text{Material SPBB Lanjutan} - \text{total\_hpp\_leftover\_deduction}$$
-   - Saat WO selesai, `qty_leftover` dicatat sehingga `PROD_CONSUME` hanya memotong `qty_consumed` dan menyisakan saldo aktif di `WH-PROD`. Setelah seluruh WO `Completed` & `LULUS` QC, `PRO Result` mengunci `wo_bom_snapshots` serta menghitung HPP per unit final ($\text{Total HPP Bersih} \div \text{qty\_produced}$ aktual).
+   - Setelah WO `Completed` dan lulus QC, `qty_leftover` dicatat sehingga `PROD_CONSUME` hanya memotong `qty_consumed` dan menyisakan saldo aktif di `WH-PROD`. Setelah seluruh WO `Completed` & `LULUS` QC, `PRO Result` mengunci `wo_bom_snapshots` serta menghitung HPP per unit final ($\text{Total HPP Bersih} \div \text{qty\_produced}$ aktual).
 
 6. **Gatekeeper QC Lini WO, QC Akhir 3 Parameter & Disposisi Reject (`BR-12`, `BR-S05`, `BR-S06`)**
    - Setiap lini WO (`L1`, `L2`, `L3`, `WO-QC`) wajib lulus pemeriksaan **QC In-Process (`QCI-YYYYMM-XXXX`)** berdasarkan 10 parameter pada `qc_parameters` (`work_orders.qc_status = LULUS`) sebelum lanjut ke WO berikutnya maupun `PRO Result`.
@@ -371,7 +371,7 @@ Ringkasan aturan bisnis inti (*Business Rules*) yang wajib ditegakkan di sisi se
 
 ## Struktur Proyek
 
-Berikut struktur direktori repositori saat ini beserta pemetaan rencana modul **Modular Monolith** sesuai SRS v7.5 (`NFR-ARC-02`, `NFR-ARC-03`):
+Berikut struktur direktori repositori saat ini beserta pemetaan rencana modul **Modular Monolith** sesuai SRS v11 (`NFR-ARC-02`, `NFR-ARC-03`):
 
 ```text
 scm-production-management/
@@ -413,8 +413,8 @@ Sesuai kebutuhan dokumentasi proyek (`NFR-QA-02`), artefak perancangan dan pengu
 | Dokumen / Artefak | Cakupan | Status / Lokasi |
 | :--- | :--- | :--- |
 | **BRD v1.1** | Kebutuhan bisnis, aturan bisnis (`BR`), dan *acceptance criteria* (`AC`) | Dokumen acuan tim |
-| **SRS v7.5 (Software Requirements Specification)** | 7 Bab, 32 *Use Case* (`UC-01`–`UC-32`), 137 aturan validasi (`VAL-001`–`VAL-137`), matriks RBAC & ekspor | Dokumen acuan tim |
-| **ERD Schema v8 & Data Dictionary** | Skema **53 tabel** PostgreSQL 18 (`12` Core, `7` D1, `14` D2, `9` D3, `11` D4), relasi fisik & logis, alur mutasi `stock_ledger` & `stock_balances` | Lampiran A SRS & `ERD_Schema_v8.txt` |
+| **SRS v11 (Software Requirements Specification)** | 7 Bab, 32 *Use Case* (`UC-01`–`UC-32`), 137 aturan validasi (`VAL-001`–`VAL-137`), matriks RBAC & ekspor | Dokumen acuan tim |
+| **ERD Schema & Data Dictionary** | Skema **53 tabel** PostgreSQL 18 (`12` Core, `7` D1, `14` D2, `9` D3, `11` D4), relasi fisik & logis, alur mutasi `stock_ledger` & `stock_balances` | Lampiran A SRS & `ERD_code_schema.txt` |
 | **Kontrak Service & REST API v1** | Spesifikasi Service Contract internal (1 DB Transaction) & endpoint REST API v1 (`D1` ↔ `D2` ↔ `D3` ↔ `D4`) | Direkomendasikan di `docs/api-contract.md` |
 | **Test Case & Bukti Hasil** | Skenario uji `TC-SYS-*`, `TC-D1-*`, `TC-D2-*`, `TC-D3-*`, `TC-D4-*`, `TC-BR17-*` | Lampiran B SRS & `tests/` |
 | **Known Issues & Backlog Fase 2** | Daftar isu diketahui & fitur fase berikutnya (PR/PO, PPN/PPh, *invoicing*, *stock opname*, dll.) | Direkomendasikan di `docs/known-issues.md` |
@@ -443,7 +443,7 @@ vendor/bin/phpunit tests/unit/HealthTest.php
 
 Laporan hasil uji dan *code coverage* (jika *driver coverage* seperti Xdebug/PCOV aktif) akan dihasilkan pada direktori `build/logs/`.
 
-### Kategori Pengujian yang Dicakup SRS v7.5 (`NFR-QA-01`)
+### Kategori Pengujian yang Dicakup SRS v11 (`NFR-QA-01`)
 1. **Unit Test (*Business Rules*)**: Multi-satuan jual & konversi ke satuan dasar (`*_base`), kalkulasi diskon bertingkat progresif 1 tabel, Validasi Pengaman HPP 3 Zona (*Auto-Cap* / *Hard Block*), perhitungan HPP per level (`RM` + `JASA`) & pengurang sisa `WH-PROD`, alokasi FEFO & *split batch*, validasi batas retur 24 jam, serta evaluasi parameter mutu QC lini WO & Final IR (`hold_notes` wajib saat `qty_hold > 0`).
 2. **Integration Test (Lintas Domain & Transaksi)**: Alur Service Contract internal dalam 1 DB Transaction & REST API v1 (`D1`–`D4`), pembatalan penuh (*rollback*) saat *posting* atau layanan gagal, konsistensi `stock_balances` (*row-lock* `SELECT ... FOR UPDATE`) & `stock_ledger`, alokasi `do_dispatch_allocations`, serta *gatekeeper* QC lini WO (`QCI`) sebelum lanjut WO / PRO Result.
 3. **Security Test**: Verifikasi MFA Hybrid (*onboarding* setup PIN 6 digit saat login pertama, Email OTP online anti-*replay*, PIN sandi 6 digit offline, *brute-force lockout*, *recovery code* sekali pakai), penolakan RBAC di sisi server (URL/API langsung), token CSRF, sanitasi *CSV Injection*, dan eksklusi kolom kredensial (`password_hash`, `pin_hash`, hash OTP, *recovery code*) pada ekspor CSV.
