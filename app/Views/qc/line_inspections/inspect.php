@@ -18,6 +18,10 @@
     <div class="d-flex flex-wrap align-items-center gap-2">
       <h1 class="jfn-h1">Input Inspeksi QC Lini Work Order</h1>
       <span class="jfn-doc-pill jfn-doc-wo"><?= esc($selectedWo['wo_number']) ?></span>
+      <span class="jfn-doc-pill jfn-doc-pro"><?= esc($selectedWo['pro_number']) ?></span>
+      <span class="jfn-chip <?= $selectedWo['qc_status'] === 'TIDAK_LULUS' ? 'jfn-chip-red' : 'jfn-chip-amber' ?>">
+        <?= $selectedWo['qc_status'] === 'TIDAK_LULUS' ? 'Rework • Cek Ulang' : 'Pending QC' ?>
+      </span>
     </div>
     <p class="jfn-caption mt-1 mb-0">
       Pemeriksaan mutu in-process untuk tahap <?= esc($selectedWo['wo_type'] . ' – ' . $selectedWo['level_name']) ?> berdasarkan master parameter QC aktif.
@@ -40,10 +44,9 @@
   </div>
 <?php endif; ?>
 
-<!-- Primary Form Card -->
-<section class="jfn-card d-flex flex-column gap-3">
-  <!-- Section Header: DATA UTAMA -->
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 border-bottom">
+<!-- Info Card: DATA UTAMA (4px Gold Left Accent Bar selaras layouts/main.php) -->
+<section class="jfn-info-card">
+  <div class="jfn-card-header">
     <div class="d-flex align-items-center gap-2">
       <span class="jfn-tag-gold">DATA UTAMA</span>
       <h2 class="jfn-h3">Data Utama Inspeksi Work Order</h2>
@@ -52,7 +55,7 @@
   </div>
 
   <!-- Metadata Grid (Read-Only sesuai baris yang diklik) -->
-  <div class="row g-3 pb-3 border-bottom">
+  <div class="row g-3 mb-3">
     <div class="col-12 col-md-6">
       <label for="input-wo-pro" class="form-label jfn-label">Work Order (WO) &amp; Referensi PRO</label>
       <input
@@ -89,7 +92,7 @@
   </div>
 
   <!-- Stage Indicator & Consumables Strip -->
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
     <div class="d-flex flex-wrap align-items-center gap-2">
       <?php
       $stages = [
@@ -126,19 +129,20 @@
       </span>
     </div>
   </div>
+</section>
+
+<!-- Primary Card: RINCIAN Parameter & Evaluasi -->
+<section class="jfn-card d-flex flex-column gap-3">
+  <div class="jfn-card-header mb-0">
+    <div class="d-flex align-items-center gap-2">
+      <span class="jfn-tag-neutral">RINCIAN</span>
+      <h2 class="jfn-h3">Parameter Pemeriksaan Mutu</h2>
+    </div>
+    <span class="jfn-caption">Semua parameter bertanda Wajib harus lulus agar status WO otomatis LULUS.</span>
+  </div>
 
   <!-- DETAILS: Parameter Pemeriksaan Mutu -->
-  <div class="d-flex flex-column gap-3 mt-1">
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-      <div class="d-flex align-items-center gap-2">
-        <span class="jfn-tag-neutral">RINCIAN</span>
-        <h2 class="jfn-h3">Parameter Pemeriksaan Mutu</h2>
-      </div>
-      <span class="jfn-caption">Semua parameter bertanda Wajib harus lulus agar status WO otomatis LULUS.</span>
-    </div>
-
-    <div id="parameter-cards-grid" class="row g-3"></div>
-  </div>
+  <div id="parameter-cards-grid" class="row g-3"></div>
 
   <!-- Evaluation & Findings Section -->
   <div class="qci-eval-box">

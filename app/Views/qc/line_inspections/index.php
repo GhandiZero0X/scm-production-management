@@ -8,7 +8,20 @@
 <!-- Page Header -->
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Inspeksi QC Lini Work Order</h1>
+    <a href="<?= site_url('dashboard') ?>" class="jfn-back-link">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="19" y1="12" x2="5" y2="12" />
+        <polyline points="12 19 5 12 12 5" />
+      </svg>
+      <span>Kembali ke Dashboard</span>
+    </a>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <h1 class="jfn-h1">Inspeksi QC Lini Work Order</h1>
+      <span class="jfn-doc-pill jfn-doc-qc">D4 · QCI</span>
+      <span class="jfn-chip <?= count($recheckQueue) > 0 ? 'jfn-chip-amber' : 'jfn-chip-green' ?>">
+        <?= count($recheckQueue) > 0 ? count($recheckQueue) . ' Perlu Rework' : 'Semua Lini Aman' ?>
+      </span>
+    </div>
     <p class="jfn-caption mt-1 mb-0">
       Pilih Work Order pada daftar di bawah untuk memulai pemeriksaan mutu in-process lini WO L1, WO L2, atau WO L3.
     </p>
@@ -46,6 +59,45 @@
     <span><strong>Mode Tinjau (Read-Only):</strong> Peran aktif Anda hanya memiliki akses melihat daftar &amp; riwayat inspeksi. Posting hasil inspeksi dilakukan oleh QC Inspector.</span>
   </div>
 <?php endif; ?>
+
+<?php
+$lulusHistoryCount = count(array_filter(
+    $historyList,
+    static fn (array $r): bool => ($r['result_status'] ?? '') === 'LULUS'
+));
+?>
+
+<!-- KPI Summary Cards (selaras layouts/main.php) -->
+<div class="row g-3">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--amber">
+      <div class="jfn-kpi-title">WO Siap Inspeksi</div>
+      <div class="jfn-kpi-value"><?= count($workOrders) ?> WO</div>
+      <div class="jfn-kpi-caption">Menunggu pemeriksaan mutu awal (PENDING)</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--red">
+      <div class="jfn-kpi-title">Perlu Inspeksi Ulang</div>
+      <div class="jfn-kpi-value"><?= count($recheckQueue) ?> WO</div>
+      <div class="jfn-kpi-caption">Status Rework / Tidak Lulus QC</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--green">
+      <div class="jfn-kpi-title">Inspeksi QCI Lulus</div>
+      <div class="jfn-kpi-value"><?= $lulusHistoryCount ?> QCI</div>
+      <div class="jfn-kpi-caption">Lulus seluruh parameter wajib L1–L3</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--gold">
+      <div class="jfn-kpi-title">Total Riwayat QCI</div>
+      <div class="jfn-kpi-value"><?= count($historyList) ?> Dokumen</div>
+      <div class="jfn-kpi-caption">Akumulasi pemeriksaan lini WO</div>
+    </div>
+  </div>
+</div>
 
 <!-- Primary Card -->
 <section class="jfn-card">

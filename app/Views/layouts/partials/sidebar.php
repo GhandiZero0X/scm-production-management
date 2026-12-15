@@ -226,16 +226,16 @@ $menuGroups = [
     [
         'label' => 'Penjualan',
         'items' => [
-            ['key' => 'do_surat_jalan', 'icon' => 'truck', 'label' => 'Surat Jalan (DO)', 'url' => 'logistics/delivery-orders', 'roles' => ['qc_inspector', 'logistics']],
+            ['key' => 'do_surat_jalan', 'icon' => 'truck', 'label' => 'Surat Jalan (DO)', 'url' => 'logistics/delivery-orders', 'roles' => ['logistics']],
         ],
     ],
     [
         'label' => 'Pengendalian Mutu',
         'items' => [
-            ['key' => 'qc_wo_req', 'icon' => 'box',     'label' => 'Kebutuhan WO-QC',       'url' => 'qc/wo-requirements',    'roles' => ['qc_inspector', 'logistics']],
-            ['key' => 'qc_line',   'icon' => 'sliders', 'label' => 'Inspeksi QC Lini WO',   'url' => 'qc/line-inspections',   'roles' => ['qc_inspector', 'logistics']],
-            ['key' => 'qc_ir',     'icon' => 'approve', 'label' => 'Laporan Inspeksi (IR)', 'url' => 'qc/inspection-reports', 'roles' => ['qc_inspector', 'logistics']],
-            ['key' => 'qc_irr',    'icon' => 'receipt', 'label' => 'Inspeksi Retur (IRR)',  'url' => 'qc/return-inspections', 'roles' => ['qc_inspector', 'logistics']],
+            ['key' => 'qc_wo_req', 'icon' => 'box',     'label' => 'Kebutuhan WO-QC',       'url' => 'qc/wo-requirements',    'roles' => ['qc_inspector']],
+            ['key' => 'qc_line',   'icon' => 'sliders', 'label' => 'Inspeksi QC Lini WO',   'url' => 'qc/line-inspections', 'locked' => true, 'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_ir',     'icon' => 'approve', 'label' => 'Laporan Inspeksi (IR)', 'url' => 'qc/inspection-reports', 'roles' => ['qc_inspector']],
+            ['key' => 'qc_irr',    'icon' => 'receipt', 'label' => 'Inspeksi Retur (IRR)',  'url' => 'qc/return-inspections', 'roles' => ['qc_inspector']],
         ],
     ],
 
