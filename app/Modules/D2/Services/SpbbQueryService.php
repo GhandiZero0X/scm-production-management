@@ -82,9 +82,9 @@ class SpbbQueryService implements SpbbQueryServiceInterface
                 'batch_id'               => $item['batch_id'] !== null ? (int) $item['batch_id'] : null,
                 'source_location_id'     => $item['source_location_id'] !== null ? (int) $item['source_location_id'] : null,
                 'dest_location_id'       => $item['dest_location_id'] !== null ? (int) $item['dest_location_id'] : null,
-                'qty_requested'          => number_format((float) $item['qty_requested'], 4, '.', ''),
-                'qty_issued'             => number_format((float) $item['qty_issued'], 4, '.', ''),
-                'standard_cost_snapshot' => number_format((float) $item['standard_cost_snapshot'], 2, '.', ''),
+                'qty_requested'          => bcadd((string) $item['qty_requested'], '0', 4),
+                'qty_issued'             => bcadd((string) $item['qty_issued'], '0', 4),
+                'standard_cost_snapshot' => bcadd((string) $item['standard_cost_snapshot'], '0', 2),
             ];
         }
 

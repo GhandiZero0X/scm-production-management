@@ -65,6 +65,7 @@ class BridgeWorkOrderQueryService implements WorkOrderQueryServiceInterface
 
         return $this->db->query(
             "SELECT wo.id, wo.pro_id, po.pro_number, po.pro_type, po.status AS pro_status,
+                    po.qty_target AS pro_qty_target,
                     fg.code AS fg_code, fg.name AS fg_name,
                     wo.wo_number, wo.wo_type, wo.level_name,
                     wo.status, wo.qc_status, wo.qty_target, wo.qty_output, wo.created_at
@@ -84,6 +85,7 @@ class BridgeWorkOrderQueryService implements WorkOrderQueryServiceInterface
     {
         $header = $this->db->query(
             'SELECT wo.*, po.pro_number, po.pro_type, po.status AS pro_status,
+                    po.qty_target AS pro_qty_target,
                     fg.code AS fg_code, fg.name AS fg_name
              FROM work_orders wo
              INNER JOIN production_orders po ON po.id = wo.pro_id

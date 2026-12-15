@@ -22,17 +22,20 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
     private StockMutationService $stockMutation;
     private AuditLogServiceInterface $auditLog;
     private IdempotencyGuard $idempotency;
+    private ?string $clockDate;
 
     public function __construct(
         ?BaseConnection $db = null,
         ?StockMutationService $stockMutation = null,
         ?AuditLogServiceInterface $auditLog = null,
-        ?IdempotencyGuard $idempotency = null
+        ?IdempotencyGuard $idempotency = null,
+        ?string $clockDate = null
     ) {
         $this->db            = $db ?? Database::connect();
         $this->stockMutation = $stockMutation ?? new StockMutationService(null, $this->db);
         $this->auditLog      = $auditLog ?? new AuditLogService($this->db);
         $this->idempotency   = $idempotency ?? new IdempotencyGuard($this->db);
+        $this->clockDate     = $clockDate;
     }
 
     /**
@@ -67,22 +70,42 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
         }
         $whProdId = (int) $whProd['id'];
 
-        $todayStr        = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+        $todayStr = ($this->clockDate !== null && trim($this->clockDate) !== '')
+            ? trim($this->clockDate)
+            : (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
         $consumedBatches = [];
 
         $this->db->transBegin();
 
         try {
             foreach ($items as $entry) {
+                if (! is_array($entry)) {
+                    continue;
+                }
+
                 $itemId      = (int) ($entry['item_id'] ?? 0);
-                $qtyConsumed = bcadd((string) ($entry['qty_consumed'] ?? '0'), '0', 4);
-                $qtyLeftover = bcadd((string) ($entry['qty_leftover'] ?? '0'), '0', 4);
+                $qtyConsumed = $this->normalizeNonNegQty($entry['qty_consumed'] ?? '0');
+                $qtyLeftover = $this->normalizeNonNegQty($entry['qty_leftover'] ?? '0');
 
                 if (bccomp($qtyLeftover, '0.0000', 4) < 0) {
                     throw DomainValidationException::unprocessable(
                         'VAL-063b',
                         'Qty sisa bahan baku tidak boleh negatif.'
                     );
+                }
+
+                if (isset($entry['qty_from_wh_prod'], $entry['qty_spbb_issued'])) {
+                    $totalReceived = bcadd(
+                        $this->normalizeNonNegQty($entry['qty_from_wh_prod']),
+                        $this->normalizeNonNegQty($entry['qty_spbb_issued']),
+                        4
+                    );
+                    if (bccomp($qtyLeftover, $totalReceived, 4) > 0) {
+                        throw DomainValidationException::unprocessable(
+                            'VAL-063b',
+                            'Qty sisa bahan baku tidak boleh negatif dan tidak boleh melebihi total bahan yang diterima WO.'
+                        );
+                    }
                 }
 
                 if ($itemId <= 0 || bccomp($qtyConsumed, '0.0000', 4) <= 0) {
@@ -107,6 +130,7 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
                 )->getResultArray();
 
                 $remainingToConsume = $qtyConsumed;
+                $expiredEncountered = false;
 
                 foreach ($balances as $bal) {
                     if (bccomp($remainingToConsume, '0.0000', 4) <= 0) {
@@ -115,13 +139,11 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
 
                     $expiredDate = (string) $bal['expired_date'];
                     if ($expiredDate <= $todayStr) {
-                        throw DomainValidationException::unprocessable(
-                            'VAL-063b',
-                            'Batch bahan sisa di Gudang Produksi sudah kedaluwarsa (Expired) dan tidak dapat digunakan.'
-                        );
+                        $expiredEncountered = true;
+                        continue;
                     }
 
-                    $available = number_format((float) $bal['qty_on_hand'], 4, '.', '');
+                    $available = bcadd((string) $bal['qty_on_hand'], '0', 4);
                     $deduct    = bccomp($available, $remainingToConsume, 4) >= 0 ? $remainingToConsume : $available;
 
                     $mutation = $this->stockMutation->stockOut([
@@ -139,12 +161,13 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
                     ]);
 
                     $consumedBatches[] = [
-                        'item_id'           => $itemId,
-                        'batch_id'          => (int) $bal['batch_id'],
-                        'batch_number'      => (string) $bal['batch_number'],
-                        'qty_consumed'      => $deduct,
-                        'remaining_wh_prod' => $mutation['new_balance'],
-                        'expired_date'      => $expiredDate,
+                        'item_id'               => $itemId,
+                        'batch_id'              => (int) $bal['batch_id'],
+                        'batch_number'          => (string) $bal['batch_number'],
+                        'qty_consumed'          => $deduct,
+                        'remaining_wh_prod_qty' => $mutation['new_balance'],
+                        'remaining_wh_prod'     => $mutation['new_balance'],
+                        'expired_date'          => $expiredDate,
                     ];
 
                     $remainingToConsume = bcsub($remainingToConsume, $deduct, 4);
@@ -153,7 +176,9 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
                 if (bccomp($remainingToConsume, '0.0000', 4) > 0) {
                     throw DomainValidationException::unprocessable(
                         'VAL-063b',
-                        'Saldo aktif WH-PROD tidak mencukupi untuk konsumsi produksi.'
+                        $expiredEncountered
+                            ? 'Batch bahan sisa di Gudang Produksi sudah kedaluwarsa (Expired) dan tidak dapat digunakan.'
+                            : 'Saldo aktif WH-PROD tidak mencukupi untuk konsumsi produksi.'
                     );
                 }
             }
@@ -183,5 +208,25 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
             'wo_number'        => $woNumber,
             'consumed_batches' => $consumedBatches,
         ];
+    }
+
+    private function normalizeNonNegQty(mixed $rawQty): string
+    {
+        if (is_int($rawQty) || is_float($rawQty)) {
+            $str = number_format((float) $rawQty, 4, '.', '');
+        } elseif (is_string($rawQty)) {
+            $str = trim($rawQty);
+            if ($str === '') {
+                $str = '0';
+            }
+        } else {
+            throw DomainValidationException::unprocessable('VAL-063b', 'Qty konsumsi atau sisa bahan tidak valid.');
+        }
+
+        if (! preg_match('/^-?\d+(\.\d+)?$/', $str)) {
+            throw DomainValidationException::unprocessable('VAL-063b', 'Qty konsumsi atau sisa bahan harus berupa angka.');
+        }
+
+        return bcadd($str, '0', 4);
     }
 }

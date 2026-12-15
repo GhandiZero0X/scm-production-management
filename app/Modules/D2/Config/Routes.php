@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Modules\D2\Controllers\Api\InventoryQueryController;
+use App\Modules\D2\Controllers\Api\SpbbApiController;
 use App\Modules\D2\Controllers\MasterWarehouseController;
 use App\Modules\D2\Controllers\ReceivingRmController;
+use App\Modules\D2\Controllers\SpbbController;
 use App\Modules\D2\Controllers\StockCardController;
 use App\Modules\D2\Controllers\WarehouseDashboardController;
 use CodeIgniter\Router\RouteCollection;
@@ -42,6 +44,12 @@ $routes->group('api/v1/inventory', static function (RouteCollection $routes): vo
     ]);
     $routes->get('spbb-documents', [InventoryQueryController::class, 'spbbList'], [
         'filter' => 'warehouse_rbac:admin_master,warehouse,ppic_manager,production,qc_inspector',
+    ]);
+    $routes->post('spbb-requests', [SpbbApiController::class, 'createRequest'], [
+        'filter' => 'warehouse_rbac:admin_master,production,warehouse,qc_inspector',
+    ]);
+    $routes->post('wh-prod/consume', [SpbbApiController::class, 'consumeWhProd'], [
+        'filter' => 'warehouse_rbac:admin_master,production,warehouse',
     ]);
     $routes->get('return-receipts', [InventoryQueryController::class, 'returnReceipts'], [
         'filter' => 'warehouse_rbac:admin_master,warehouse,qc_inspector,manager_so,sales',
@@ -88,6 +96,25 @@ $routes->post('warehouse/receiving', [ReceivingRmController::class, 'store'], [
 ]);
 $routes->get('warehouse/receiving/(:num)', [ReceivingRmController::class, 'show/$1'], [
     'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager',
+]);
+
+$routes->get('warehouse/spbb', [SpbbController::class, 'index'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,production,qc_inspector,ppic_manager,admin_master',
+]);
+$routes->get('warehouse/spbb/(:num)', [SpbbController::class, 'show'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,production,qc_inspector,ppic_manager,admin_master',
+]);
+$routes->get('warehouse/spbb/(:num)/process', [SpbbController::class, 'process'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->post('warehouse/spbb/(:num)/post', [SpbbController::class, 'post'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->get('warehouse/spbb/(:num)/export/pdf', [SpbbController::class, 'exportPlaceholder'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->get('warehouse/spbb/pro/(:num)/export/pdf', [SpbbController::class, 'exportProPlaceholder'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
 ]);
 
 $routes->get('master/warehouses', [MasterWarehouseController::class, 'index'], [
