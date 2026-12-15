@@ -1,0 +1,477 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rekap Saldo per Batch &amp; SO — Kartu Stok &amp; Mutasi — Snack Kentang ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F9B115',
+        'on-primary': '#3E2723',
+        'primary-end': '#E07A15',
+        'primary-soft': '#FFF8E6',
+        'danger': '#B71C1C',
+        'on-danger': '#FFFFFF',
+        'danger-start': '#E53935',
+        'danger-end': '#B71C1C',
+        'page-bg': '#FAFAF8',
+        'surface': '#FFFFFF',
+        'on-surface': '#2B2622',
+        'text-secondary': '#6B645C',
+        'border': '#E9E6E0',
+        'table-header': '#F6F4EF',
+        'hover-row': '#FBF9F4',
+        'selected-row': '#FFF8E6',
+        'disabled': '#D9D5CE',
+        'on-disabled': '#625C55',
+        'status-green-bg': '#ECFDF3',
+        'status-green-text': '#15803D',
+        'status-green-border': '#BBF7D0',
+        'status-amber-bg': '#FFFBEB',
+        'status-amber-text': '#B45309',
+        'status-amber-border': '#FDE68A',
+        'status-red-bg': '#FEF2F2',
+        'status-red-text': '#B91C1C',
+        'status-red-border': '#FECACA',
+        'status-blue-bg': '#EFF6FF',
+        'status-blue-text': '#1D4ED8',
+        'status-blue-border': '#BFDBFE',
+        'status-slate-bg': '#F1F5F9',
+        'status-slate-text': '#334155',
+        'status-slate-border': '#CBD5E1',
+        'status-gray-bg': '#F4F4F5',
+        'status-gray-text': '#52525B',
+        'status-gray-border': '#E4E4E7',
+        'badge-amber-bg': '#FEF3DC',
+        'badge-amber-text': '#924C00',
+        'badge-blue-bg': '#E8F2FF',
+        'badge-blue-text': '#1D4ED8',
+        'badge-green-bg': '#E6F5EC',
+        'badge-green-text': '#15803D',
+        'badge-gray-bg': '#EEF1F4',
+        'badge-gray-text': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'card-pad': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'sidebar': '260px',
+      },
+      fontFamily: {
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] w-full flex items-stretch bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- LEFT SIDEBAR -->
+    <aside class="w-sidebar shrink-0 self-stretch bg-surface border-r border-border flex flex-col">
+      <div class="h-16 px-lg border-b border-border flex items-center gap-md shrink-0">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrD3TvDmBAbO_RXjLq9FvniU4JkXMQ1sMsR00C3q2fowRpecdcnQ2yh7VkROOJ016byF8skO7A0IT_R2CpHbXFkPbNgF9np1mlDk4KQFeg8xqug9n-oD4XcYE6psWKNZmQeXWXGEPHz0xfuefDlSsG8YpJHbqi7a8904XWASxP6ZI7QAFX12h9ATPGkYoZpBPQSapix5BxKrgMG9lEawmozsUu-MLqMOyA0Sq_7_AXusBVCaf2oA4P5q5Q" alt="Logo Snack Kentang PT Jatim Food Nusantara" class="w-10 h-10 object-contain shrink-0 p-0 border-0 bg-transparent">
+        <div class="min-w-0">
+          <div data-design-text-token="label-md" class="font-label text-label-md text-on-surface leading-tight truncate">PT Jatim Food Nusantara</div>
+          <div data-design-text-token="body-sm" class="text-body-sm text-text-secondary leading-tight truncate">Gudang &amp; Inventaris</div>
+        </div>
+      </div>
+
+      <nav aria-label="Navigasi Modul Gudang" class="px-md py-card-pad flex flex-col gap-lg">
+        <div class="flex flex-col gap-xs">
+          <div data-design-text-token="label-sm" class="px-md text-label-sm text-text-secondary uppercase tracking-wider">Utama</div>
+          <a href="#" class="flex items-center gap-md px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="body-md">Dashboard Gudang</span>
+          </a>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <div data-design-text-token="label-sm" class="px-md text-label-sm text-text-secondary uppercase tracking-wider">Penerimaan &amp; Produksi</div>
+          <a href="#" class="flex items-center gap-md px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">move_to_inbox</span>
+            <span data-design-text-token="body-md">Receiving RM</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="flex items-center gap-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">outbox</span><span data-design-text-token="body-md">SPBB FEFO</span></span>
+            <span class="min-w-6 h-6 px-1.5 rounded-full inline-flex items-center justify-center font-label text-label-sm leading-none bg-badge-amber-bg text-badge-amber-text">4</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="flex items-center gap-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">inventory</span><span data-design-text-token="body-md">IR Receipt</span></span>
+            <span class="min-w-6 h-6 px-1.5 rounded-full inline-flex items-center justify-center font-label text-label-sm leading-none bg-badge-blue-bg text-badge-blue-text">2</span>
+          </a>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <div data-design-text-token="label-sm" class="px-md text-label-sm text-text-secondary uppercase tracking-wider">Pengiriman &amp; Retur</div>
+          <a href="#" class="flex items-center justify-between px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="flex items-center gap-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_shipping</span><span data-design-text-token="body-md">Barang Keluar DO</span></span>
+            <span class="min-w-6 h-6 px-1.5 rounded-full inline-flex items-center justify-center font-label text-label-sm leading-none bg-badge-green-bg text-badge-green-text">3</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="flex items-center gap-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">assignment_return</span><span data-design-text-token="body-md">Return Receipt</span></span>
+            <span class="min-w-6 h-6 px-1.5 rounded-full inline-flex items-center justify-center font-label text-label-sm leading-none bg-badge-gray-bg text-badge-gray-text">2</span>
+          </a>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <div data-design-text-token="label-sm" class="px-md text-label-sm text-text-secondary uppercase tracking-wider">Stok &amp; Referensi</div>
+          <a href="#" aria-current="page" class="relative flex items-center gap-md px-md py-sm rounded bg-selected-row text-on-surface font-label text-label-md">
+            <span class="absolute left-0 top-xs bottom-xs w-1 rounded-r bg-gradient-to-b from-primary to-primary-end"></span>
+            <span class="material-symbols-outlined text-[18px] text-status-amber-text" aria-hidden="true">swap_horiz</span>
+            <span data-design-text-token="label-md">Kartu Stok &amp; Mutasi</span>
+          </a>
+          <a href="#" class="flex items-center gap-md px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">layers</span>
+            <span data-design-text-token="body-md">Rekap Saldo Batch</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="flex items-center gap-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">warehouse</span><span data-design-text-token="body-md">Master Gudang &amp; Item</span></span>
+            <span class="material-symbols-outlined text-[15px] text-text-secondary" aria-hidden="true">lock</span>
+          </a>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- RIGHT MAIN COLUMN -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <header class="sticky top-0 z-10 h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-lg shrink-0">
+        <div class="flex items-center gap-xs text-body-sm text-text-secondary min-w-0 shrink-0">
+          <span data-design-text-token="body-sm">Stok &amp; Referensi</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_right</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Kartu Stok &amp; Mutasi</span>
+        </div>
+
+        <div class="flex-1 max-w-md min-w-0">
+          <div class="relative w-full">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input type="text" aria-label="Pencarian cepat" placeholder="Cari dokumen, batch, atau Sales Order..." class="w-full h-10 pl-10 pr-md rounded border border-border bg-page-bg text-body-md text-on-surface placeholder:text-text-secondary focus:outline-none focus:bg-surface focus:border-primary-end focus:ring-2 focus:ring-primary/30">
+          </div>
+        </div>
+
+        <div class="flex items-center gap-md shrink-0">
+          <button type="button" aria-label="Notifikasi Antrean Gudang" class="h-9 px-sm rounded border border-border bg-surface text-text-secondary hover:bg-hover-row inline-flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+            <span class="min-w-6 h-6 px-1.5 rounded-full inline-flex items-center justify-center font-label text-label-sm leading-none bg-badge-amber-bg text-badge-amber-text">4</span>
+          </button>
+          <div class="flex items-center gap-sm">
+            <div class="w-8 h-8 rounded-full bg-selected-row border border-primary flex items-center justify-center font-label text-label-sm text-on-primary shrink-0">AG</div>
+            <div class="text-left leading-tight">
+              <div data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Agus Gudang</div>
+              <div data-design-text-token="body-sm" class="text-body-sm text-text-secondary">Staf Gudang</div>
+            </div>
+          </div>
+          <div class="h-6 w-px bg-border"></div>
+          <button type="button" aria-label="Keluar" class="w-9 h-9 inline-flex items-center justify-center rounded border border-border bg-surface text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="p-xl flex-1 min-w-0 flex flex-col gap-lg bg-surface">
+        <!-- 1. Page Header -->
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div class="flex flex-col gap-xs min-w-0">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Kartu Stok &amp; Mutasi</h1>
+            <p data-design-text-token="body-md" class="text-body-md text-text-secondary">Riwayat pergerakan stok masuk, keluar, dan saldo akhir per item, gudang, lokasi, dan batch</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-sm shrink-0">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="h-10 px-md inline-flex items-center justify-center gap-xs rounded bg-surface border border-border text-on-surface hover:bg-hover-row transition-colors duration-state-change w-fit whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Download CSV</span>
+            </button>
+            <button type="button" class="h-10 px-md inline-flex items-center justify-center gap-xs rounded bg-surface border border-status-red-border text-status-red-text hover:bg-status-red-bg transition-colors duration-state-change w-fit whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Download PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Minimalist Filter Card -->
+        <section aria-label="Filter Rekap Saldo Batch" class="w-full min-w-0 bg-surface border border-border rounded-md p-card-pad shadow-sm flex flex-col gap-md">
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-md">
+            <div class="flex flex-col gap-xs min-w-0">
+              <label for="filter-item" data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Item Barang</label>
+              <select id="filter-item" class="h-10 pl-md pr-8 rounded border border-border bg-surface text-body-md text-on-surface focus:outline-none focus:border-primary-end focus:ring-2 focus:ring-primary/30">
+                <option value="all" selected>Semua Item</option>
+                <option value="FG-0001">Keripik Original 100g</option>
+                <option value="RM-0001">Kentang Dieng Segar</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-xs min-w-0">
+              <label for="filter-gudang" data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Gudang</label>
+              <select id="filter-gudang" class="h-10 pl-md pr-8 rounded border border-border bg-surface text-body-md text-on-surface focus:outline-none focus:border-primary-end focus:ring-2 focus:ring-primary/30">
+                <option value="all" selected>Semua Gudang</option>
+                <option value="WH-RM">WH-RM • Bahan Baku</option>
+                <option value="WH-PROD">WH-PROD • Produksi</option>
+                <option value="WH-FG">WH-FG • Barang Jadi</option>
+                <option value="WH-DEFECT">WH-DEFECT • Reject</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-xs min-w-0">
+              <label for="filter-lokasi" data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Lokasi Rak</label>
+              <select id="filter-lokasi" class="h-10 pl-md pr-8 rounded border border-border bg-surface text-body-md text-on-surface focus:outline-none focus:border-primary-end focus:ring-2 focus:ring-primary/30">
+                <option value="all" selected>Semua Lokasi</option>
+                <option value="LOC-FG-A1">LOC-FG-A1</option>
+                <option value="LOC-RM-A1">LOC-RM-A1</option>
+                <option value="LOC-DEF-A1">LOC-DEF-A1</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-xs min-w-0">
+              <label for="filter-batch" data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Cari Batch/Lot</label>
+              <input id="filter-batch" type="text" placeholder="Contoh: BTH-RM-202612..." class="h-10 px-md rounded border border-border bg-surface text-body-md text-on-surface placeholder:text-text-secondary focus:outline-none focus:border-primary-end focus:ring-2 focus:ring-primary/30">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-md items-end">
+            <div class="flex flex-col gap-xs min-w-0">
+              <label for="filter-so" data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Sales Order</label>
+              <select id="filter-so" class="h-10 pl-md pr-8 rounded border border-border bg-surface text-body-md text-on-surface focus:outline-none focus:border-primary-end focus:ring-2 focus:ring-primary/30">
+                <option value="all" selected>Semua Sales Order</option>
+                <option value="SO-202612-0001">SO-202612-0001</option>
+                <option value="SO-202612-0004">SO-202612-0004</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-xs min-w-0">
+              <label for="filter-umur" data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Status Umur WH-RM</label>
+              <select id="filter-umur" class="h-10 pl-md pr-8 rounded border border-border bg-surface text-body-md text-on-surface focus:outline-none focus:border-primary-end focus:ring-2 focus:ring-primary/30">
+                <option value="all" selected>Semua Status Umur</option>
+                <option value="aktif">Aktif</option>
+                <option value="near-expiry">Near-Expiry</option>
+                <option value="expired">Expired</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-xs min-w-0">
+              <label for="filter-tanggal" data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Rentang Tanggal</label>
+              <input id="filter-tanggal" type="text" value="01/12/2026 – 08/12/2026" class="h-10 px-md rounded border border-border bg-surface text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary-end focus:ring-2 focus:ring-primary/30">
+            </div>
+            <div class="flex items-center justify-end gap-sm">
+              <button type="button" class="h-10 px-md inline-flex items-center justify-center rounded bg-surface border border-border text-on-surface font-label text-label-md hover:bg-hover-row transition-colors duration-state-change w-fit whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">Reset</button>
+              <button type="button" class="h-10 px-lg inline-flex items-center justify-center rounded bg-gradient-to-br from-primary to-primary-end text-on-primary font-label text-label-md shadow-sm hover:opacity-95 transition-opacity duration-state-change w-fit whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">Terapkan</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. View Switcher & Compact Summary Row -->
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div role="tablist" aria-label="Tampilan Kartu Stok" class="flex flex-wrap items-center gap-sm">
+            <button type="button" role="tab" aria-selected="false" class="h-9 px-md rounded border border-border bg-surface text-text-secondary hover:bg-hover-row hover:text-on-surface font-label text-label-md transition-colors duration-state-change w-fit whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">Kartu Stok &amp; Mutasi</button>
+            <button type="button" role="tab" aria-selected="true" class="h-9 px-md rounded bg-selected-row border border-primary text-on-surface font-label text-label-md w-fit whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">Rekap Saldo per Batch &amp; SO</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-sm">
+            <span class="inline-flex items-center px-md py-xs rounded-full bg-surface border border-border font-label text-label-sm text-on-surface tabular-nums w-fit whitespace-nowrap">6 Batch Ditampilkan</span>
+            <span class="inline-flex items-center px-md py-xs rounded-full bg-surface border border-border font-label text-label-sm text-text-secondary tabular-nums w-fit whitespace-nowrap">Periode: 01–08 Des 2026</span>
+          </div>
+        </div>
+
+        <!-- 4. Main Full-Width Table Card -->
+        <section aria-label="Tabel Rekap Saldo per Batch dan SO" class="w-full min-w-0 bg-surface border border-border rounded-md p-card-pad shadow-sm">
+          <div class="table-responsive w-full overflow-x-auto border border-border rounded">
+            <table class="w-full border-collapse text-left">
+              <thead class="bg-table-header border-b border-border">
+                <tr>
+                  <th scope="col" class="pl-2 pr-0.5 py-2.5 font-label text-[10.5px] leading-tight text-on-surface">Batch/Lot</th>
+                  <th scope="col" class="px-0.5 py-2.5 font-label text-[10.5px] leading-tight text-on-surface">Barang</th>
+                  <th scope="col" class="px-0.5 py-2.5 font-label text-[10.5px] leading-tight text-on-surface">Gudang</th>
+                  <th scope="col" class="px-0.5 py-2.5 font-label text-[10.5px] leading-tight text-on-surface">Lokasi</th>
+                  <th scope="col" class="px-0.5 py-2.5 font-label text-[10.5px] leading-tight text-on-surface">Tgl Kedaluwarsa</th>
+                  <th scope="col" class="px-0.5 py-2.5 font-label text-[10.5px] leading-tight text-on-surface">Status Umur</th>
+                  <th scope="col" class="px-0.5 py-2.5 font-label text-[10.5px] leading-tight text-on-surface">Sales Order / Disposisi</th>
+                  <th scope="col" class="px-0.5 py-2.5 font-label text-[10.5px] leading-tight text-on-surface text-right">Masuk (IN)</th>
+                  <th scope="col" class="px-0.5 py-2.5 font-label text-[10.5px] leading-tight text-on-surface text-right">Keluar (OUT)</th>
+                  <th scope="col" class="px-0.5 py-2.5 font-label text-[10.5px] leading-tight text-on-surface text-right">Saldo Akhir</th>
+                  <th scope="col" class="px-0.5 py-2.5 font-label text-[10.5px] leading-tight text-on-surface">Satuan</th>
+                  <th scope="col" class="pl-0.5 pr-2 py-2.5 font-label text-[10.5px] leading-tight text-on-surface text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border bg-surface">
+                <!-- Row 1: Expired (soft-red row) -->
+                <tr class="bg-status-red-bg/60 hover:bg-status-red-bg transition-colors duration-state-change">
+                  <td class="pl-2 pr-0.5 py-2.5 font-mono text-[10.5px] font-semibold text-on-surface whitespace-nowrap">BTH-RM-202611-002</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] font-medium text-on-surface leading-tight">Minyak Goreng Sawit</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-on-surface whitespace-nowrap">WH-RM</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-text-secondary whitespace-nowrap">LOC-RM-C1</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] text-on-surface tabular-nums whitespace-nowrap">04/12/2026</td>
+                  <td class="px-0.5 py-2.5">
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-status-red-bg text-status-red-text border border-status-red-border font-label text-[10.5px] w-fit whitespace-nowrap">Expired</span>
+                  </td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] text-text-secondary">-</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-status-green-text text-right tabular-nums">180,00</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-text-secondary text-right tabular-nums">0</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-on-primary text-right tabular-nums">180,00</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-on-surface">L</td>
+                  <td class="pl-0.5 pr-2 py-2.5 text-right">
+                    <button type="button" class="h-7 px-2 inline-flex items-center justify-center rounded border border-border bg-surface text-on-surface font-label text-xs hover:bg-hover-row transition-colors duration-state-change w-fit whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">Detail</button>
+                  </td>
+                </tr>
+
+                <!-- Row 2: Near-Expiry -->
+                <tr class="hover:bg-hover-row transition-colors duration-state-change">
+                  <td class="pl-2 pr-0.5 py-2.5 font-mono text-[10.5px] font-semibold text-on-surface whitespace-nowrap">BTH-RM-202612-001</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] font-medium text-on-surface leading-tight">Kentang Dieng Segar</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-on-surface whitespace-nowrap">WH-RM</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-text-secondary whitespace-nowrap">LOC-RM-A1</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] text-on-surface tabular-nums whitespace-nowrap">20/12/2026</td>
+                  <td class="px-0.5 py-2.5">
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-status-amber-bg text-status-amber-text border border-status-amber-border font-label text-[10.5px] w-fit whitespace-nowrap">Near-Expiry</span>
+                  </td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] text-text-secondary">-</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-status-green-text text-right tabular-nums">500,00</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-status-red-text text-right tabular-nums">255,00</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-on-primary text-right tabular-nums">245,00</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-on-surface">KG</td>
+                  <td class="pl-0.5 pr-2 py-2.5 text-right">
+                    <button type="button" class="h-7 px-2 inline-flex items-center justify-center rounded border border-border bg-surface text-on-surface font-label text-xs hover:bg-hover-row transition-colors duration-state-change w-fit whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">Detail</button>
+                  </td>
+                </tr>
+
+                <!-- Row 3: Aktif -->
+                <tr class="hover:bg-hover-row transition-colors duration-state-change">
+                  <td class="pl-2 pr-0.5 py-2.5 font-mono text-[10.5px] font-semibold text-on-surface whitespace-nowrap">BTH-RM-202612-003</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] font-medium text-on-surface leading-tight">Plastik Kemasan 100g</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-on-surface whitespace-nowrap">WH-RM</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-text-secondary whitespace-nowrap">LOC-RM-D1</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] text-on-surface tabular-nums whitespace-nowrap">01/12/2028</td>
+                  <td class="px-0.5 py-2.5">
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-status-green-bg text-status-green-text border border-status-green-border font-label text-[10.5px] w-fit whitespace-nowrap">Aktif</span>
+                  </td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] text-text-secondary">-</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-status-green-text text-right tabular-nums">2.000,00</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-status-red-text text-right tabular-nums">1.000,00</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-on-primary text-right tabular-nums">1.000,00</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-on-surface">PCS</td>
+                  <td class="pl-0.5 pr-2 py-2.5 text-right">
+                    <button type="button" class="h-7 px-2 inline-flex items-center justify-center rounded border border-border bg-surface text-on-surface font-label text-xs hover:bg-hover-row transition-colors duration-state-change w-fit whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">Detail</button>
+                  </td>
+                </tr>
+
+                <!-- Row 4: WH-FG SO-202612-0001 -->
+                <tr class="hover:bg-hover-row transition-colors duration-state-change">
+                  <td class="pl-2 pr-0.5 py-2.5 font-mono text-[10.5px] font-semibold text-on-surface whitespace-nowrap">BTH-FG-202612-001</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] font-medium text-on-surface leading-tight">Keripik Original 100g</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-on-surface whitespace-nowrap">WH-FG</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-text-secondary whitespace-nowrap">LOC-FG-A1</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] text-on-surface tabular-nums whitespace-nowrap">03/06/2027</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] text-text-secondary">-</td>
+                  <td class="px-0.5 py-2.5">
+                    <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-selected-row border border-primary font-mono text-[10px] text-on-primary w-fit whitespace-nowrap">
+                      <span class="material-symbols-outlined text-[10px]" aria-hidden="true">lock</span>
+                      <span>SO-202612-0001</span>
+                    </span>
+                  </td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-status-green-text text-right tabular-nums">950,00</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-status-red-text text-right tabular-nums">950,00</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-on-primary text-right tabular-nums">0</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-on-surface">PCS</td>
+                  <td class="pl-0.5 pr-2 py-2.5 text-right">
+                    <button type="button" class="h-7 px-2 inline-flex items-center justify-center rounded border border-border bg-surface text-on-surface font-label text-xs hover:bg-hover-row transition-colors duration-state-change w-fit whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">Detail</button>
+                  </td>
+                </tr>
+
+                <!-- Row 5: WH-FG SO-202612-0004 -->
+                <tr class="hover:bg-hover-row transition-colors duration-state-change">
+                  <td class="pl-2 pr-0.5 py-2.5 font-mono text-[10.5px] font-semibold text-on-surface whitespace-nowrap">BTH-FG-202612-003</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] font-medium text-on-surface leading-tight">Keripik Balado 100g</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-on-surface whitespace-nowrap">WH-FG</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-text-secondary whitespace-nowrap">LOC-FG-A2</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] text-on-surface tabular-nums whitespace-nowrap">08/06/2027</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] text-text-secondary">-</td>
+                  <td class="px-0.5 py-2.5">
+                    <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-selected-row border border-primary font-mono text-[10px] text-on-primary w-fit whitespace-nowrap">
+                      <span class="material-symbols-outlined text-[10px]" aria-hidden="true">lock</span>
+                      <span>SO-202612-0004</span>
+                    </span>
+                  </td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-status-green-text text-right tabular-nums">750,00</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-text-secondary text-right tabular-nums">0</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-on-primary text-right tabular-nums">750,00</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-on-surface">PCS</td>
+                  <td class="pl-0.5 pr-2 py-2.5 text-right">
+                    <button type="button" class="h-7 px-2 inline-flex items-center justify-center rounded border border-border bg-surface text-on-surface font-label text-xs hover:bg-hover-row transition-colors duration-state-change w-fit whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">Detail</button>
+                  </td>
+                </tr>
+
+                <!-- Row 6: WH-DEFECT -->
+                <tr class="hover:bg-hover-row transition-colors duration-state-change">
+                  <td class="pl-2 pr-0.5 py-2.5 font-mono text-[10.5px] font-semibold text-on-surface whitespace-nowrap">BTH-RET-202612-001</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] font-medium text-on-surface leading-tight">Keripik Original 100g</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-on-surface whitespace-nowrap">WH-DEFECT</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-text-secondary whitespace-nowrap">LOC-DEF-A1</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] text-on-surface tabular-nums whitespace-nowrap">03/06/2027</td>
+                  <td class="px-0.5 py-2.5 text-[11.5px] text-text-secondary">-</td>
+                  <td class="px-0.5 py-2.5">
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-status-amber-bg text-status-amber-text border border-status-amber-border font-label text-[10.5px] w-fit whitespace-nowrap">Siap Jual Reject</span>
+                  </td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-status-green-text text-right tabular-nums">20,00</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-text-secondary text-right tabular-nums">0</td>
+                  <td class="px-0.5 py-2.5 font-label text-[11.5px] text-on-primary text-right tabular-nums">20,00</td>
+                  <td class="px-0.5 py-2.5 font-mono text-[10.5px] text-on-surface">PCS</td>
+                  <td class="pl-0.5 pr-2 py-2.5 text-right">
+                    <button type="button" class="h-7 px-2 inline-flex items-center justify-center rounded border border-border bg-surface text-on-surface font-label text-xs hover:bg-hover-row transition-colors duration-state-change w-fit whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">Detail</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <footer class="px-xl py-md border-t border-border bg-surface text-body-sm text-text-secondary">
+        PT Jatim Food Nusantara • Sistem Gudang &amp; Inventaris
+      </footer>
+    </div>
+  </div>
+
+
+
+</body></html>

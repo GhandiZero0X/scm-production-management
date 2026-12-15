@@ -1,0 +1,506 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail SPBB &amp; Pratinjau Cetak PDF — SPBB-202612-0002 — Snack Kentang ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F9B115',
+        'on-primary': '#3E2723',
+        'primary-end': '#E07A15',
+        'primary-soft': '#FFF8E6',
+        'danger': '#B71C1C',
+        'on-danger': '#FFFFFF',
+        'danger-start': '#E53935',
+        'danger-end': '#B71C1C',
+        'page-bg': '#FAFAF8',
+        'surface': '#FFFFFF',
+        'on-surface': '#2B2622',
+        'text-secondary': '#6B645C',
+        'border': '#E9E6E0',
+        'table-header': '#F6F4EF',
+        'hover-row': '#FBF9F4',
+        'selected-row': '#FFF8E6',
+        'disabled': '#D9D5CE',
+        'on-disabled': '#625C55',
+        'status-green-bg': '#ECFDF3',
+        'status-green-text': '#15803D',
+        'status-green-border': '#BBF7D0',
+        'status-amber-bg': '#FFFBEB',
+        'status-amber-text': '#B45309',
+        'status-amber-border': '#FDE68A',
+        'status-red-bg': '#FEF2F2',
+        'status-red-text': '#B91C1C',
+        'status-red-border': '#FECACA',
+        'status-blue-bg': '#EFF6FF',
+        'status-blue-text': '#1D4ED8',
+        'status-blue-border': '#BFDBFE',
+        'status-slate-bg': '#F1F5F9',
+        'status-slate-text': '#334155',
+        'status-slate-border': '#CBD5E1',
+        'status-gray-bg': '#F4F4F5',
+        'status-gray-text': '#52525B',
+        'status-gray-border': '#E4E4E7',
+        'badge-amber-bg': '#FEF3DC',
+        'badge-amber-text': '#924C00',
+        'badge-blue-bg': '#E8F2FF',
+        'badge-blue-text': '#1D4ED8',
+        'badge-green-bg': '#E6F5EC',
+        'badge-green-text': '#15803D',
+        'badge-gray-bg': '#EEF1F4',
+        'badge-gray-text': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'card-pad': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'sidebar': '260px',
+      },
+      fontFamily: {
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] w-full flex items-stretch bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- LEFT SIDEBAR -->
+    <aside class="w-sidebar shrink-0 self-stretch bg-surface border-r border-border flex flex-col">
+      <div class="h-16 px-lg border-b border-border flex items-center gap-md shrink-0">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrD3TvDmBAbO_RXjLq9FvniU4JkXMQ1sMsR00C3q2fowRpecdcnQ2yh7VkROOJ016byF8skO7A0IT_R2CpHbXFkPbNgF9np1mlDk4KQFeg8xqug9n-oD4XcYE6psWKNZmQeXWXGEPHz0xfuefDlSsG8YpJHbqi7a8904XWASxP6ZI7QAFX12h9ATPGkYoZpBPQSapix5BxKrgMG9lEawmozsUu-MLqMOyA0Sq_7_AXusBVCaf2oA4P5q5Q" alt="Logo Snack Kentang PT Jatim Food Nusantara" class="w-10 h-10 object-contain shrink-0 p-0 border-0 bg-transparent">
+        <div class="min-w-0">
+          <div data-design-text-token="label-md" class="font-label text-label-md text-on-surface leading-tight truncate">PT Jatim Food Nusantara</div>
+          <div data-design-text-token="body-sm" class="text-body-sm text-text-secondary leading-tight truncate">Gudang &amp; Inventaris</div>
+        </div>
+      </div>
+
+      <nav aria-label="Navigasi Modul Gudang" class="px-md py-card-pad flex flex-col gap-lg">
+        <div class="flex flex-col gap-xs">
+          <div data-design-text-token="label-sm" class="px-md text-label-sm text-text-secondary uppercase tracking-wider">Utama</div>
+          <a href="#" class="flex items-center gap-md px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="body-md">Dashboard Gudang</span>
+          </a>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <div data-design-text-token="label-sm" class="px-md text-label-sm text-text-secondary uppercase tracking-wider">Penerimaan &amp; Produksi</div>
+          <a href="#" class="flex items-center gap-md px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">move_to_inbox</span>
+            <span data-design-text-token="body-md">Receiving RM</span>
+          </a>
+          <a href="#" aria-current="page" class="relative flex items-center justify-between px-md py-sm rounded bg-selected-row text-on-surface font-label text-label-md">
+            <span class="absolute left-0 top-xs bottom-xs w-1 rounded-r bg-gradient-to-b from-primary to-primary-end"></span>
+            <span class="flex items-center gap-md">
+              <span class="material-symbols-outlined text-[18px] text-status-amber-text" aria-hidden="true">outbox</span>
+              <span data-design-text-token="label-md">SPBB FEFO</span>
+            </span>
+            <span class="min-w-6 h-6 px-1.5 rounded-full inline-flex items-center justify-center font-label text-label-sm leading-none bg-badge-amber-bg text-badge-amber-text">4</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="flex items-center gap-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">inventory</span><span data-design-text-token="body-md">IR Receipt</span></span>
+            <span class="min-w-6 h-6 px-1.5 rounded-full inline-flex items-center justify-center font-label text-label-sm leading-none bg-badge-blue-bg text-badge-blue-text">2</span>
+          </a>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <div data-design-text-token="label-sm" class="px-md text-label-sm text-text-secondary uppercase tracking-wider">Pengiriman &amp; Retur</div>
+          <a href="#" class="flex items-center justify-between px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="flex items-center gap-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_shipping</span><span data-design-text-token="body-md">Barang Keluar DO</span></span>
+            <span class="min-w-6 h-6 px-1.5 rounded-full inline-flex items-center justify-center font-label text-label-sm leading-none bg-badge-green-bg text-badge-green-text">3</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="flex items-center gap-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">assignment_return</span><span data-design-text-token="body-md">Return Receipt</span></span>
+            <span class="min-w-6 h-6 px-1.5 rounded-full inline-flex items-center justify-center font-label text-label-sm leading-none bg-badge-gray-bg text-badge-gray-text">2</span>
+          </a>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <div data-design-text-token="label-sm" class="px-md text-label-sm text-text-secondary uppercase tracking-wider">Stok &amp; Referensi</div>
+          <a href="#" class="flex items-center gap-md px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+            <span data-design-text-token="body-md">Kartu Stok &amp; Mutasi</span>
+          </a>
+          <a href="#" class="flex items-center gap-md px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">layers</span>
+            <span data-design-text-token="body-md">Rekap Saldo Batch</span>
+          </a>
+          <a href="#" class="flex items-center justify-between px-md py-sm rounded text-text-secondary hover:bg-hover-row hover:text-on-surface text-body-md transition-colors duration-state-change">
+            <span class="flex items-center gap-md"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">warehouse</span><span data-design-text-token="body-md">Master Gudang &amp; Item</span></span>
+            <span class="material-symbols-outlined text-[15px] text-text-secondary" aria-hidden="true">lock</span>
+          </a>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- RIGHT MAIN COLUMN -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <header class="sticky top-0 z-10 h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-lg shrink-0">
+        <div class="flex items-center gap-xs text-body-sm text-text-secondary min-w-0 shrink-0">
+          <span data-design-text-token="body-sm">SPBB FEFO</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_right</span>
+          <span data-design-text-token="body-sm">Riwayat SPBB</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_right</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Rekap PRO-202612-0001</span>
+        </div>
+
+        <div class="flex-1 max-w-md min-w-0">
+          <div class="relative w-full">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input type="text" aria-label="Pencarian cepat" placeholder="Cari dokumen, batch, atau Sales Order..." class="w-full h-10 pl-10 pr-md rounded border border-border bg-page-bg text-body-md text-on-surface placeholder:text-text-secondary focus:outline-none focus:bg-surface focus:border-primary-end focus:ring-2 focus:ring-primary/30">
+          </div>
+        </div>
+
+        <div class="flex items-center gap-md shrink-0">
+          <button type="button" aria-label="Notifikasi Antrean Gudang" class="h-9 px-sm rounded border border-border bg-surface text-text-secondary hover:bg-hover-row inline-flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+            <span class="min-w-6 h-6 px-1.5 rounded-full inline-flex items-center justify-center font-label text-label-sm leading-none bg-badge-amber-bg text-badge-amber-text">4</span>
+          </button>
+          <div class="flex items-center gap-sm">
+            <div class="w-8 h-8 rounded-full bg-selected-row border border-primary flex items-center justify-center font-label text-label-sm text-on-primary shrink-0">AG</div>
+            <div class="text-left leading-tight">
+              <div data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Agus Gudang</div>
+              <div data-design-text-token="body-sm" class="text-body-sm text-text-secondary">Staf Gudang</div>
+            </div>
+          </div>
+          <div class="h-6 w-px bg-border"></div>
+          <button type="button" aria-label="Keluar" class="w-9 h-9 inline-flex items-center justify-center rounded border border-border bg-surface text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="p-xl flex-1 min-w-0 flex flex-col gap-lg bg-surface">
+        <!-- 1. Page Header -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Pratinjau Cetak SPBB — PRO-202612-0001</h1>
+            <span class="inline-flex items-center px-3 py-1 rounded-full bg-selected-row border border-primary text-on-primary font-label text-label-sm w-fit whitespace-nowrap">Gabungan 5 SPBB (Semua WO)</span>
+            <span class="inline-flex items-center px-3 py-1 rounded-full bg-status-green-bg text-status-green-text border border-status-green-border font-label text-label-sm w-fit whitespace-nowrap">Selesai</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="h-10 px-4 inline-flex items-center justify-center rounded-lg bg-surface border border-border text-on-primary hover:bg-hover-row transition-colors duration-state-change w-fit whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">← Kembali</span>
+            </button>
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="h-10 px-4 inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-br from-primary to-primary-end text-on-primary shadow-sm hover:opacity-95 transition-opacity duration-state-change w-fit whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">picture_as_pdf</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Export PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. TOP METADATA & PRINT MODE CARD -->
+        <section aria-label="Mode Cetak &amp; Metadata PRO" class="w-full min-w-0 bg-surface border border-border border-l-[3.5px] border-l-primary-end rounded-xl p-5 shadow-sm flex flex-col gap-3">
+          <!-- Top Row: 2-option Segmented Mode Switcher + Caption -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+            <div role="tablist" aria-label="Mode Pratinjau Cetak SPBB" class="inline-flex flex-wrap items-center gap-1 bg-table-header p-1 rounded-lg">
+              <button type="button" role="tab" aria-selected="true" class="px-3 py-1.5 rounded-md bg-surface border border-primary font-label text-xs font-bold text-on-surface shadow-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">Rekap Gabungan 1 PRO (Semua WO)</button>
+              <button type="button" role="tab" aria-selected="false" class="px-3 py-1.5 rounded-md font-label text-xs text-text-secondary hover:text-on-surface transition-colors duration-state-change whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-end">Dokumen Satuan (Per SPBB)</button>
+            </div>
+            <span class="text-xs text-text-secondary">Seluruh pengeluaran bahan baku pada PRO ini digabung dalam 1 lembar tanda tangan.</span>
+          </div>
+
+          <!-- 4-Column Read-Only Metadata Strip -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="flex flex-col gap-1">
+              <span data-design-text-token="body-sm" class="text-body-sm text-text-secondary">No. PRO</span>
+              <span class="font-mono text-mono-md text-on-surface font-semibold">PRO-202612-0001</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span data-design-text-token="body-sm" class="text-body-sm text-text-secondary">Produk Target</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">FG-0001 • Keripik Kentang Original 100g (1.000 PCS)</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span data-design-text-token="body-sm" class="text-body-sm text-text-secondary">Cakupan WO</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">WO-L1, WO-L2, WO-L3, WO-QC (5 SPBB)</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span data-design-text-token="body-sm" class="text-body-sm text-text-secondary">Periode Pengeluaran</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">02/12/2026 – 03/12/2026 • Agus Gudang</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. MAIN CARD — Pratinjau Cetak PDF -->
+        <section aria-label="Pratinjau Cetak PDF" class="w-full min-w-0 bg-surface border border-border rounded-xl p-6 shadow-sm flex flex-col items-center gap-4">
+          <div class="w-full max-w-[920px] flex items-center justify-between">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Pratinjau Cetak PDF</h2>
+            <span data-design-text-token="body-sm" class="text-body-sm text-text-secondary">Format Resmi A4 Portrait</span>
+          </div>
+
+          <!-- Centered A4 Paper Sheet -->
+          <article class="w-full max-w-[920px] bg-surface border border-border rounded p-[28px] flex flex-col gap-4">
+            <!-- Letterhead (borderless 52x52px mascot logo) -->
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrD3TvDmBAbO_RXjLq9FvniU4JkXMQ1sMsR00C3q2fowRpecdcnQ2yh7VkROOJ016byF8skO7A0IT_R2CpHbXFkPbNgF9np1mlDk4KQFeg8xqug9n-oD4XcYE6psWKNZmQeXWXGEPHz0xfuefDlSsG8YpJHbqi7a8904XWASxP6ZI7QAFX12h9ATPGkYoZpBPQSapix5BxKrgMG9lEawmozsUu-MLqMOyA0Sq_7_AXusBVCaf2oA4P5q5Q" alt="Logo PT Jatim Food Nusantara" class="w-[52px] h-[52px] object-contain shrink-0 p-0 border-0 bg-transparent">
+                <div class="flex flex-col">
+                  <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface tracking-tight">PT JATIM FOOD NUSANTARA</span>
+                  <span data-design-text-token="body-md" class="text-body-md text-text-secondary">Divisi Gudang &amp; Inventaris</span>
+                </div>
+              </div>
+              <div class="flex flex-col items-end text-right">
+                <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">REKAP SURAT PENGELUARAN BAHAN BAKU</span>
+                <span class="font-mono text-mono-md text-on-surface font-semibold">PRO-202612-0001</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-status-amber-text">GABUNGAN SEMUA LEVEL WO</span>
+              </div>
+            </div>
+
+            <!-- Divider line 2px solid #2B2622 -->
+            <div class="border-t-2 border-on-surface"></div>
+
+            <!-- 2-Column Document Summary Info -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-body-md">
+              <div class="flex flex-col gap-1">
+                <div><span class="text-text-secondary">No. PRO:</span> <span class="font-mono font-semibold text-on-surface">PRO-202612-0001</span></div>
+                <div><span class="text-text-secondary">Produk Jadi:</span> <span class="font-semibold text-on-surface">FG-0001 • Keripik Kentang Original 100g</span></div>
+                <div><span class="text-text-secondary">Target Produksi:</span> <span class="font-semibold text-on-surface tabular-nums">1.000,00 PCS</span></div>
+              </div>
+              <div class="flex flex-col gap-1 md:items-end md:text-right">
+                <div><span class="text-text-secondary">Total Dokumen SPBB:</span> <span class="font-semibold text-on-surface">5 Dokumen</span></div>
+                <div><span class="text-text-secondary">Periode Posting:</span> <span class="font-semibold text-on-surface tabular-nums">02/12/2026 – 03/12/2026</span></div>
+                <div><span class="text-text-secondary">Gudang Asal:</span> <span class="font-mono font-semibold text-on-surface">WH-RM</span></div>
+              </div>
+            </div>
+
+            <!-- Consolidated 8-Column Table -->
+            <div class="table-responsive w-full overflow-x-auto border border-border rounded">
+              <table class="w-full border-collapse text-left">
+                <thead class="bg-table-header border-b border-border">
+                  <tr>
+                    <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-on-surface">No</th>
+                    <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-on-surface">No. SPBB &amp; Tipe</th>
+                    <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-on-surface">Level WO</th>
+                    <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-on-surface">Bahan / Item</th>
+                    <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-on-surface">Batch/Lot &amp; Exp</th>
+                    <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-on-surface">Alur &amp; Lokasi</th>
+                    <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-on-surface text-right">Qty Keluar</th>
+                    <th scope="col" class="px-2 py-2.5 font-label text-label-sm text-on-surface">Satuan</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border bg-surface">
+                  <!-- Row 1 -->
+                  <tr>
+                    <td class="px-2 py-2.5 text-body-sm text-on-surface tabular-nums">1</td>
+                    <td class="px-2 py-2.5">
+                      <div class="flex flex-col gap-0.5">
+                        <span class="font-mono text-[11px] font-semibold text-on-surface whitespace-nowrap">SPBB-202612-0001</span>
+                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-selected-row border border-primary text-on-primary font-label text-[10px] leading-tight w-fit whitespace-nowrap">AWAL</span>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2.5 text-[12px] text-on-surface">
+                      <div class="flex flex-col leading-tight">
+                        <span class="font-semibold">WO-L1</span>
+                        <span class="text-[11px] text-text-secondary">Penggorengan</span>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2.5 text-[12px] font-medium text-on-surface">RM-0001 • Kentang Dieng Segar</td>
+                    <td class="px-2 py-2.5">
+                      <div class="flex flex-col leading-tight">
+                        <span class="font-mono text-[11px] text-on-surface whitespace-nowrap">BTH-RM-202612-001</span>
+                        <span class="text-[11px] text-text-secondary tabular-nums">Exp: 20/12/2026</span>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2.5 font-mono text-[11px] text-on-surface whitespace-nowrap">LOC-RM-A1 → LOC-PROD-L1</td>
+                    <td class="px-2 py-2.5 font-label text-[12px] font-bold text-on-surface text-right tabular-nums whitespace-nowrap">250,00</td>
+                    <td class="px-2 py-2.5 font-mono text-[11px] text-on-surface whitespace-nowrap">KG</td>
+                  </tr>
+
+                  <!-- Row 2 -->
+                  <tr>
+                    <td class="px-2 py-2.5 text-body-sm text-on-surface tabular-nums">2</td>
+                    <td class="px-2 py-2.5">
+                      <div class="flex flex-col gap-0.5">
+                        <span class="font-mono text-[11px] font-semibold text-on-surface whitespace-nowrap">SPBB-202612-0002</span>
+                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-status-amber-bg text-status-amber-text border border-status-amber-border font-label text-[10px] leading-tight w-fit whitespace-nowrap">LANJUTAN • Induk: ...0001</span>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2.5 text-[12px] text-on-surface">
+                      <div class="flex flex-col leading-tight">
+                        <span class="font-semibold">WO-L1</span>
+                        <span class="text-[11px] text-text-secondary">Penggorengan</span>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2.5 text-[12px] font-medium text-on-surface">RM-0001 • Kentang Dieng Segar</td>
+                    <td class="px-2 py-2.5">
+                      <div class="flex flex-col leading-tight">
+                        <span class="font-mono text-[11px] text-on-surface whitespace-nowrap">BTH-RM-202612-001</span>
+                        <span class="text-[11px] text-text-secondary tabular-nums">Exp: 20/12/2026</span>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2.5 font-mono text-[11px] text-on-surface whitespace-nowrap">LOC-RM-A1 → LOC-PROD-L1</td>
+                    <td class="px-2 py-2.5 font-label text-[12px] font-bold text-on-surface text-right tabular-nums whitespace-nowrap">5,00</td>
+                    <td class="px-2 py-2.5 font-mono text-[11px] text-on-surface whitespace-nowrap">KG</td>
+                  </tr>
+
+                  <!-- Row 3 -->
+                  <tr>
+                    <td class="px-2 py-2.5 text-body-sm text-on-surface tabular-nums">3</td>
+                    <td class="px-2 py-2.5">
+                      <div class="flex flex-col gap-0.5">
+                        <span class="font-mono text-[11px] font-semibold text-on-surface whitespace-nowrap">SPBB-202612-0004</span>
+                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-selected-row border border-primary text-on-primary font-label text-[10px] leading-tight w-fit whitespace-nowrap">AWAL</span>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2.5 text-[12px] text-on-surface">
+                      <div class="flex flex-col leading-tight">
+                        <span class="font-semibold">WO-L2</span>
+                        <span class="text-[11px] text-text-secondary">Pembumbuan</span>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2.5 text-[12px] font-medium text-on-surface">RM-0002 • Bumbu Original</td>
+                    <td class="px-2 py-2.5">
+                      <div class="flex flex-col leading-tight">
+                        <span class="font-mono text-[11px] text-on-surface whitespace-nowrap">BTH-RM-202612-002</span>
+                        <span class="text-[11px] text-text-secondary tabular-nums">Exp: 01/06/2027</span>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2.5 font-mono text-[11px] text-on-surface whitespace-nowrap">LOC-RM-B1 → LOC-PROD-L1</td>
+                    <td class="px-2 py-2.5 font-label text-[12px] font-bold text-on-surface text-right tabular-nums whitespace-nowrap">20,00</td>
+                    <td class="px-2 py-2.5 font-mono text-[11px] text-on-surface whitespace-nowrap">KG</td>
+                  </tr>
+
+                  <!-- Row 4 -->
+                  <tr>
+                    <td class="px-2 py-2.5 text-body-sm text-on-surface tabular-nums">4</td>
+                    <td class="px-2 py-2.5">
+                      <div class="flex flex-col gap-0.5">
+                        <span class="font-mono text-[11px] font-semibold text-on-surface whitespace-nowrap">SPBB-202612-0005</span>
+                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-selected-row border border-primary text-on-primary font-label text-[10px] leading-tight w-fit whitespace-nowrap">AWAL</span>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2.5 text-[12px] text-on-surface">
+                      <div class="flex flex-col leading-tight">
+                        <span class="font-semibold">WO-L3</span>
+                        <span class="text-[11px] text-text-secondary">Pengemasan</span>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2.5 text-[12px] font-medium text-on-surface">RM-0003 • Plastik Kemasan 100g</td>
+                    <td class="px-2 py-2.5">
+                      <div class="flex flex-col leading-tight">
+                        <span class="font-mono text-[11px] text-on-surface whitespace-nowrap">BTH-RM-202612-003</span>
+                        <span class="text-[11px] text-text-secondary tabular-nums">Exp: 01/12/2028</span>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2.5 font-mono text-[11px] text-on-surface whitespace-nowrap">LOC-RM-D1 → LOC-PROD-L1</td>
+                    <td class="px-2 py-2.5 font-label text-[12px] font-bold text-on-surface text-right tabular-nums whitespace-nowrap">1.000,00</td>
+                    <td class="px-2 py-2.5 font-mono text-[11px] text-on-surface whitespace-nowrap">PCS</td>
+                  </tr>
+
+                  <!-- Row 5 -->
+                  <tr>
+                    <td class="px-2 py-2.5 text-body-sm text-on-surface tabular-nums">5</td>
+                    <td class="px-2 py-2.5">
+                      <div class="flex flex-col gap-0.5">
+                        <span class="font-mono text-[11px] font-semibold text-on-surface whitespace-nowrap">SPBB-202612-0003</span>
+                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-status-slate-bg text-status-slate-text border border-status-slate-border font-label text-[10px] leading-tight w-fit whitespace-nowrap">WO-QC</span>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2.5 text-[12px] text-on-surface">
+                      <div class="flex flex-col leading-tight">
+                        <span class="font-semibold">WO-QC</span>
+                        <span class="text-[11px] text-text-secondary">Inspeksi Mutu</span>
+                      </div>
+                    </td>
+                    <td class="px-2 py-2.5 text-[12px] font-medium text-on-surface">QC-0001 • Label Karantina QC</td>
+                    <td class="px-2 py-2.5">
+                      <span class="font-mono text-[11px] text-on-surface whitespace-nowrap">BTH-QC-202612-001</span>
+                    </td>
+                    <td class="px-2 py-2.5 font-mono text-[11px] text-on-surface whitespace-nowrap">LOC-RM-QC1 → Tim QC</td>
+                    <td class="px-2 py-2.5 font-label text-[12px] font-bold text-on-surface text-right tabular-nums whitespace-nowrap">10,00</td>
+                    <td class="px-2 py-2.5 font-mono text-[11px] text-on-surface whitespace-nowrap">PCS</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Compact Notes Box -->
+            <div class="bg-page-bg border border-border rounded-md px-3 py-2.5 text-xs text-on-surface">
+              <strong>Catatan SPBB Lanjutan (<span class="font-mono">SPBB-202612-0002</span>):</strong> Tambahan 5,00 KG kentang karena susut penggorengan.
+            </div>
+
+            <!-- Single Consolidated 3-Column Signature Block -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6">
+              <div class="flex flex-col items-center text-center gap-2xl">
+                <span data-design-text-token="body-md" class="text-body-md text-text-secondary">Diserahkan Oleh (Gudang)</span>
+                <div class="w-48 border-t border-border pt-2 font-label text-label-md text-on-surface">Agus Gudang</div>
+              </div>
+              <div class="flex flex-col items-center text-center gap-2xl">
+                <span data-design-text-token="body-md" class="text-body-md text-text-secondary">Diterima Oleh (Produksi)</span>
+                <div class="w-48 border-t border-border pt-2 font-label text-label-md text-on-surface">Budi Produksi</div>
+              </div>
+              <div class="flex flex-col items-center text-center gap-2xl">
+                <span data-design-text-token="body-md" class="text-body-md text-text-secondary">Diterima Oleh (Tim QC)</span>
+                <div class="w-48 border-t border-border pt-2 font-label text-label-md text-on-surface">Rina QC</div>
+              </div>
+            </div>
+
+            <!-- Print Footer -->
+            <div class="border-t border-border pt-3 text-xs text-text-secondary tabular-nums">
+              Dicetak oleh: Agus Gudang • 10/12/2026 11:15 WIB
+            </div>
+          </article>
+        </section>
+      </main>
+
+      <footer class="px-xl py-md border-t border-border bg-surface text-body-sm text-text-secondary">
+        PT Jatim Food Nusantara • Sistem Gudang &amp; Inventaris
+      </footer>
+    </div>
+  </div>
+
+
+
+</body></html>
