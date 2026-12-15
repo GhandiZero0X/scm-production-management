@@ -37,6 +37,7 @@ class Filters extends BaseFilters
         'pagecache'      => PageCache::class,
         'performance'    => PerformanceMetrics::class,
         'warehouse_rbac' => \App\Filters\WarehouseRbacFilter::class,
+        'admin_master'  => \App\Filters\AdminMasterFilter::class,
     ];
 
     /**
@@ -75,13 +76,10 @@ class Filters extends BaseFilters
      */
     public array $globals = [
         'before' => [
-            // 'honeypot',
-            'csrf',
-            // 'invalidchars',
+            'csrf' => ['except' => ['api/v1/*']],
         ],
         'after' => [
-            // 'honeypot',
-            // 'secureheaders',
+            'toolbar',
         ],
     ];
 

@@ -11,7 +11,8 @@
  *  4. Guard double-submit form & validasi angka positif (> 0)
  *  5. Session Idle Timeout 30 menit + modal peringatan baku (VAL-009, NFR-SEC-02)
  *  6. Format Rupiah & Tanggal Indonesia (DD/MM/YYYY & DD/MM/YYYY HH:mm)
- *  7. Toast, Confirm Modal, Sidebar Drawer, Floating Popover, & Custom Dropdown
+ *  7. Toast, Confirm Modal, Sidebar Drawer, Floating Popover, Custom Dropdown,
+ *     Confirm Forms, & Role Permission Matrix
  * ============================================================================
  */
 (function (window, document) {
@@ -159,7 +160,6 @@
         throw { status: 0, message: msg, errors: {} };
       }
 
-      // Auto-sync rotated CI4 CSRF token if returned via header
       const rotatedHeader = response.headers.get(this.config.csrfHeader);
       if (rotatedHeader) this.updateCsrfToken(rotatedHeader);
 
@@ -244,7 +244,7 @@
         const feedback = document.createElement('div');
         feedback.className = 'invalid-feedback d-block';
         feedback.setAttribute('data-jfn-dynamic-error', 'true');
-        feedback.textContent = msg; // textContent = XSS safe
+        feedback.textContent = msg;
         (wrap || input).insertAdjacentElement('afterend', feedback);
       });
     },
@@ -269,7 +269,6 @@
     },
 
     initFormGuards() {
-      // Anti double-submit pada form standar CI4 (tambahkan atribut data-jfn-lock-submit)
       document.addEventListener('submit', (e) => {
         const form = e.target;
         if (!form || !form.matches('form[data-jfn-lock-submit]')) return;
@@ -279,7 +278,6 @@
           return;
         }
 
-        // Client-side guard cepat untuk input positif (> 0)
         let hasInvalidPositive = false;
         form.querySelectorAll('input[data-jfn-positive]').forEach((inp) => {
           const val = Number(inp.value);
@@ -294,7 +292,6 @@
           return;
         }
 
-        // Pastikan setiap submit membawa Idempotency-Key unik jika hidden input tersedia
         const idemInput = form.querySelector('input[name="idempotency_key"]');
         if (idemInput && !idemInput.value) {
           idemInput.value = this.generateIdempotencyKey();
@@ -305,7 +302,6 @@
         this.setButtonLoading(submitBtn, true, submitBtn?.dataset.jfnLoadingText || 'Menyimpan...');
       });
 
-      // Bersihkan state invalid saat pengguna mengetik ulang
       document.addEventListener('input', (e) => {
         const target = e.target;
         if (target && target.classList && target.classList.contains('is-invalid')) {
@@ -363,7 +359,7 @@
       message = 'Apakah Anda yakin ingin melanjutkan?',
       confirmText = 'Lanjutkan',
       cancelText = 'Batal',
-      variant = 'primary', // 'primary' (Sunset Gold) | 'danger' (Spicy Red)
+      variant = 'primary',
     } = {}) {
       return new Promise((resolve) => {
         let modalEl = document.getElementById('jfnGlobalConfirmModal');
@@ -512,7 +508,6 @@
       }
     },
 
-    /* Helper posisi portal mengambang (auto-flip atas/bawah & anti keluar viewport) */
     _positionFloating(triggerEl, panelEl, alignRight = false, matchTriggerWidth = false) {
       const rect = triggerEl.getBoundingClientRect();
       const gap = 5;
@@ -705,7 +700,116 @@
     },
 
     /* ------------------------------------------------------------------------
-     * 11. AUTO-INIT
+     * 11. ADMIN CONFIRM FORMS & ROLE PERMISSION MATRIX HELPERS
+     * ------------------------------------------------------------------------ */
+    initConfirmForms(root = document) {
+      root.querySelectorAll('form.js-confirm-form').forEach((form) => {
+        if (form.dataset.jfnConfirmBound === 'true') return;
+        form.dataset.jfnConfirmBound = 'true';
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const ok = await this.confirm({
+            title: form.dataset.confirmTitle || 'Konfirmasi Tindakan',
+            message: form.dataset.confirmMsg || 'Apakah Anda yakin ingin melanjutkan?',
+            confirmText: form.dataset.confirmOk || 'Ya, Lanjutkan',
+            cancelText: form.dataset.confirmCancel || 'Batal',
+            variant: form.dataset.confirmVariant || 'danger',
+          });
+          if (ok) form.submit();
+        });
+      });
+    },
+
+    initPermissionMatrix() {
+      const root = document.querySelector('[data-jfn-perm-matrix]');
+      if (!root) return;
+
+      const totalPerms = Number(root.dataset.totalPerms || 0);
+      const globalBadge = root.querySelector('#selectedCountBadge');
+      const searchInput = root.querySelector('#permSearchInput');
+      const btnSelectAll = root.querySelector('#btnSelectAllPerms');
+      const btnClearAll = root.querySelector('#btnClearAllPerms');
+
+      const refreshCounters = () => {
+        let totalChecked = 0;
+
+        root.querySelectorAll('.js-perm-group').forEach((group) => {
+          const boxes = Array.from(group.querySelectorAll('.js-perm-checkbox'));
+          const checkedBoxes = boxes.filter((cb) => cb.checked);
+          totalChecked += checkedBoxes.length;
+
+          const counterEl = group.querySelector('.js-group-counter');
+          if (counterEl) {
+            counterEl.textContent = `${checkedBoxes.length} / ${boxes.length} dipilih`;
+          }
+
+          const groupToggle = group.querySelector('.js-group-select-all');
+          if (groupToggle) {
+            groupToggle.checked = boxes.length > 0 && checkedBoxes.length === boxes.length;
+          }
+
+          boxes.forEach((cb) => {
+            const card = cb.closest('.js-perm-card');
+            if (card) {
+              card.classList.toggle('is-checked', cb.checked);
+            }
+          });
+        });
+
+        if (globalBadge) {
+          globalBadge.textContent = `${totalChecked} dari ${totalPerms} Hak Akses Dipilih`;
+        }
+      };
+
+      root.querySelectorAll('.js-perm-checkbox').forEach((cb) => {
+        cb.addEventListener('change', refreshCounters);
+      });
+
+      root.querySelectorAll('.js-group-select-all').forEach((toggle) => {
+        toggle.addEventListener('change', function () {
+          const group = this.closest('.js-perm-group');
+          if (!group) return;
+          group.querySelectorAll('.js-perm-checkbox').forEach((cb) => {
+            cb.checked = this.checked;
+          });
+          refreshCounters();
+        });
+      });
+
+      if (btnSelectAll) {
+        btnSelectAll.addEventListener('click', () => {
+          root.querySelectorAll('.js-perm-checkbox').forEach((cb) => {
+            cb.checked = true;
+          });
+          refreshCounters();
+        });
+      }
+
+      if (btnClearAll) {
+        btnClearAll.addEventListener('click', () => {
+          root.querySelectorAll('.js-perm-checkbox').forEach((cb) => {
+            cb.checked = false;
+          });
+          refreshCounters();
+        });
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          const q = this.value.trim().toLowerCase();
+          root.querySelectorAll('.js-perm-card-wrap').forEach((wrap) => {
+            const hay = (wrap.dataset.search || '').toLowerCase();
+            wrap.style.display = hay.includes(q) ? '' : 'none';
+          });
+        });
+      }
+
+      refreshCounters();
+    },
+
+    /* ------------------------------------------------------------------------
+     * 12. AUTO-INIT
      * ------------------------------------------------------------------------ */
     init(userConfig = {}) {
       this.config = { ...this.config, ...userConfig };
@@ -713,6 +817,8 @@
       this.initPopovers();
       this.initCustomSelects();
       this.initFormGuards();
+      this.initConfirmForms();
+      this.initPermissionMatrix();
       this.initIdleTimer();
     },
   };
