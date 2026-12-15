@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\D2;
+
+use CodeIgniter\Model;
+
+class ReturnReceiptModel extends Model
+{
+    protected $table            = 'return_receipts';
+    protected $primaryKey       = 'id';
+    protected $useAutoIncrement = true;
+    protected $returnType       = 'array';
+    protected $protectFields    = true;
+    protected $allowedFields    = [
+        'rr_number',
+        'sales_return_id',
+        'receipt_date',
+        'warehouse_id',
+        'notes',
+        'idempotency_key',
+        'posted_by',
+    ];
+
+    protected $useTimestamps = true;
+    protected $dateFormat    = 'datetime';
+    protected $createdField  = 'created_at';
+    protected $updatedField  = '';
+}
