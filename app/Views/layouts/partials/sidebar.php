@@ -200,7 +200,7 @@ $menuGroups = [
     [
         'label' => 'Stok & Referensi',
         'items' => [
-            ['key' => 'wh_stock_card',    'icon' => 'plus_doc',  'label' => 'Kartu Stok & Mutasi',  'url' => 'warehouse/stock-card',     'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'wh_stock_card',    'icon' => 'plus_doc',  'label' => 'Kartu Stok & Mutasi',  'url' => 'warehouse/stock-card',     'badge_key' => 'near_expiry', 'available' => true, 'roles' => ['warehouse']],
             ['key' => 'wh_batch_balance', 'icon' => 'stock',     'label' => 'Rekap Saldo Batch',    'url' => 'warehouse/batch-balances', 'roles' => ['warehouse']],
             ['key' => 'wh_master_ref',    'icon' => 'warehouse', 'label' => 'Master Gudang & Item', 'url' => 'master/warehouses',        'available' => true, 'locked' => true, 'roles' => ['warehouse']],
         ],
@@ -226,16 +226,16 @@ $menuGroups = [
     [
         'label' => 'Penjualan',
         'items' => [
-            ['key' => 'do_surat_jalan', 'icon' => 'truck', 'label' => 'Surat Jalan (DO)', 'url' => 'logistics/delivery-orders', 'roles' => ['qc_inspector', 'logistics']],
+            ['key' => 'do_surat_jalan', 'icon' => 'truck', 'label' => 'Surat Jalan (DO)', 'url' => 'logistics/delivery-orders', 'roles' => ['logistics']],
         ],
     ],
     [
         'label' => 'Pengendalian Mutu',
         'items' => [
-            ['key' => 'qc_wo_req', 'icon' => 'box',     'label' => 'Kebutuhan WO-QC',       'url' => 'qc/wo-requirements',    'roles' => ['qc_inspector', 'logistics']],
-            ['key' => 'qc_line',   'icon' => 'sliders', 'label' => 'Inspeksi QC Lini WO',   'url' => 'qc/line-inspections',   'roles' => ['qc_inspector', 'logistics']],
-            ['key' => 'qc_ir',     'icon' => 'approve', 'label' => 'Laporan Inspeksi (IR)', 'url' => 'qc/inspection-reports', 'roles' => ['qc_inspector', 'logistics']],
-            ['key' => 'qc_irr',    'icon' => 'receipt', 'label' => 'Inspeksi Retur (IRR)',  'url' => 'qc/return-inspections', 'roles' => ['qc_inspector', 'logistics']],
+            ['key' => 'qc_wo_req', 'icon' => 'box',     'label' => 'Kebutuhan WO-QC',       'url' => 'qc/wo-requirements',    'roles' => ['qc_inspector']],
+            ['key' => 'qc_line',   'icon' => 'sliders', 'label' => 'Inspeksi QC Lini WO',   'url' => 'qc/line-inspections', 'locked' => true, 'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_ir',     'icon' => 'approve', 'label' => 'Laporan Inspeksi (IR)', 'url' => 'qc/inspection-reports', 'roles' => ['qc_inspector']],
+            ['key' => 'qc_irr',    'icon' => 'receipt', 'label' => 'Inspeksi Retur (IRR)',  'url' => 'qc/return-inspections', 'roles' => ['qc_inspector']],
         ],
     ],
 
@@ -287,7 +287,8 @@ $menuGroups = [
                         <?php
                         $itemUrl = trim($item['url'], '/');
                         if ($activeMenu !== '') {
-                            $isActive = ($activeMenu === $item['key']);
+                            $isActive = ($activeMenu === $item['key'])
+                                || ($activeMenu === 'dashboard' && str_starts_with($item['key'], 'dash_'));
                         } elseif ($item['key'] === 'dash_admin' && ($currentUri === '' || $currentUri === 'admin')) {
                             $isActive = true;
                         } else {

@@ -92,10 +92,10 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
   </div>
   <div class="jfn-page-actions">
     <a href="<?= site_url('warehouse/stock-card/export/csv' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-secondary">
-      Download CSV
+      Export CSV
     </a>
     <a href="<?= site_url('warehouse/stock-card/export/pdf' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-danger-outline">
-      Download PDF
+      Export PDF
     </a>
   </div>
 </div>

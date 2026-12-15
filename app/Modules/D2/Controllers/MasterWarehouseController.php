@@ -28,6 +28,9 @@ class MasterWarehouseController extends BaseController
         $roleCode         = (string) session()->get('role_code');
         $dashUrl          = (new RoleDashboardService())->urlForRole($roleCode);
         $canViewStockCard = in_array($roleCode, ['warehouse', 'ppic_manager', 'production'], true);
+        $sidebar          = $roleCode === 'warehouse'
+            ? Services::warehouseDashboard()->getSidebarSummary()
+            : ['badges' => [], 'notif_count' => 0];
 
         return view('d2/warehouses/index', [
             'title'             => 'Master Gudang & Lokasi - PT Jatim Food Nusantara',
@@ -35,8 +38,10 @@ class MasterWarehouseController extends BaseController
             'roleCode'          => $roleCode,
             'userRole'          => session()->get('role_name'),
             'domainCode'        => 'D2',
-            'activeMenu'        => 'master_warehouses',
+            'activeMenu'        => $roleCode === 'admin_master' ? 'admin_warehouses' : 'wh_master_ref',
             'dashboardUrl'      => $dashUrl,
+            'badges'            => $sidebar['badges'],
+            'notifCount'        => $sidebar['notif_count'],
             'breadcrumbs'       => [
                 ['label' => 'Master Data', 'url' => $dashUrl],
                 ['label' => 'Warehouse & Location', 'url' => null],
