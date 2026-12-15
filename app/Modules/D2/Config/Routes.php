@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\D2\Controllers\Api\InventoryQueryController;
 use App\Modules\D2\Controllers\MasterWarehouseController;
+use App\Modules\D2\Controllers\ReceivingRmController;
 use App\Modules\D2\Controllers\StockCardController;
 use App\Modules\D2\Controllers\WarehouseDashboardController;
 use CodeIgniter\Router\RouteCollection;
@@ -74,6 +75,19 @@ $routes->get('warehouse/stock-card/export/csv', [StockCardController::class, 'ex
 ]);
 $routes->get('warehouse/stock-card/export/pdf', [StockCardController::class, 'exportPlaceholder/pdf'], [
     'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
+]);
+
+$routes->get('warehouse/receiving', [ReceivingRmController::class, 'index'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager',
+]);
+$routes->get('warehouse/receiving/create', [ReceivingRmController::class, 'create'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->post('warehouse/receiving', [ReceivingRmController::class, 'store'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->get('warehouse/receiving/(:num)', [ReceivingRmController::class, 'show/$1'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager',
 ]);
 
 $routes->get('master/warehouses', [MasterWarehouseController::class, 'index'], [
