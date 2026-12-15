@@ -67,3 +67,22 @@
 #--------------------------------------------------------------------
 
 # logger.threshold = 4
+
+#--------------------------------------------------------------------
+# EMAIL OTP DAN RESET KATA SANDI
+#--------------------------------------------------------------------
+# email.fromEmail =
+# email.fromName = 'PT Jatim Food Nusantara'
+# email.protocol = smtp
+# email.SMTPHost =
+# email.SMTPUser =
+# email.SMTPPass =
+# email.SMTPPort = 587
+# email.SMTPCrypto = tls
+
+#--------------------------------------------------------------------
+# LOGIN GOOGLE OAUTH
+#--------------------------------------------------------------------
+# GOOGLE_CLIENT_ID =
+# GOOGLE_CLIENT_SECRET =
+# GOOGLE_REDIRECT_URI = http://localhost:8080/auth/google/callback
