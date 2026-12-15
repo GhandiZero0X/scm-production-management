@@ -11,7 +11,7 @@
  *  4. Guard double-submit form & validasi angka positif (> 0)
  *  5. Session Idle Timeout 30 menit + modal peringatan baku (VAL-009, NFR-SEC-02)
  *  6. Format Rupiah & Tanggal Indonesia (DD/MM/YYYY & DD/MM/YYYY HH:mm)
- *  7. Toast, Confirm Modal (Nonaktifkan/Approve/Posting), Sidebar Drawer, & Popover
+ *  7. Toast, Confirm Modal, Sidebar Drawer, Floating Popover, & Custom Dropdown
  * ============================================================================
  */
 (function (window, document) {
@@ -238,11 +238,14 @@
         if (!input) return;
 
         input.classList.add('is-invalid');
+        const wrap = input.closest('.jfn-select-wrap');
+        if (wrap) wrap.classList.add('is-invalid');
+
         const feedback = document.createElement('div');
         feedback.className = 'invalid-feedback d-block';
         feedback.setAttribute('data-jfn-dynamic-error', 'true');
         feedback.textContent = msg; // textContent = XSS safe
-        input.insertAdjacentElement('afterend', feedback);
+        (wrap || input).insertAdjacentElement('afterend', feedback);
       });
     },
 
@@ -422,7 +425,6 @@
         if (bsModal) {
           bsModal.show();
         } else {
-          // Fallback jika Bootstrap JS belum termuat
           cleanup(window.confirm(`${title}\n\n${message}`));
         }
       });
@@ -485,7 +487,7 @@
     },
 
     /* ------------------------------------------------------------------------
-     * 10. SIDEBAR RESPONSIVE DRAWER & BREAKDOWN POPOVER
+     * 10. SIDEBAR RESPONSIVE DRAWER, FLOATING POPOVER, & CUSTOM DROPDOWN
      * ------------------------------------------------------------------------ */
     initSidebar() {
       const sidebar = document.querySelector('.jfn-sidebar');
@@ -510,26 +512,196 @@
       }
     },
 
-    initPopovers() {
-      document.addEventListener('click', (e) => {
-        const trigger = e.target.closest('[data-jfn-popover-target]');
-        if (trigger) {
+    /* Helper posisi portal mengambang (auto-flip atas/bawah & anti keluar viewport) */
+    _positionFloating(triggerEl, panelEl, alignRight = false, matchTriggerWidth = false) {
+      const rect = triggerEl.getBoundingClientRect();
+      const gap = 5;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      if (matchTriggerWidth) {
+        panelEl.style.width = `${rect.width}px`;
+      }
+
+      panelEl.style.visibility = 'hidden';
+      panelEl.classList.add('is-open');
+      const panelRect = panelEl.getBoundingClientRect();
+
+      let left = alignRight ? rect.right - panelRect.width : rect.left;
+      left = Math.max(12, Math.min(left, vw - panelRect.width - 12));
+
+      const spaceBelow = vh - rect.bottom - gap;
+      const spaceAbove = rect.top - gap;
+      let top = rect.bottom + gap;
+
+      if (spaceBelow < panelRect.height && spaceAbove > spaceBelow) {
+        top = Math.max(12, rect.top - panelRect.height - gap);
+      }
+
+      panelEl.style.left = `${left}px`;
+      panelEl.style.top = `${top}px`;
+      panelEl.style.visibility = 'visible';
+    },
+
+    _closeAllFloating() {
+      document.querySelectorAll('.jfn-popover-panel.is-open').forEach((p) => p.classList.remove('is-open'));
+      document.querySelectorAll('.jfn-select-menu.is-open').forEach((m) => m.classList.remove('is-open'));
+      document.querySelectorAll('.jfn-select-wrap.is-open').forEach((w) => w.classList.remove('is-open'));
+    },
+
+    initPopovers(root = document) {
+      root.querySelectorAll('[data-jfn-popover-target]').forEach((trigger) => {
+        if (trigger.dataset.jfnPopoverBound === 'true') return;
+        trigger.dataset.jfnPopoverBound = 'true';
+
+        trigger.addEventListener('click', (e) => {
           e.preventDefault();
+          e.stopPropagation();
+
           const targetId = trigger.getAttribute('data-jfn-popover-target');
           const panel = document.getElementById(targetId);
-          document.querySelectorAll('.jfn-popover-panel.is-open').forEach((p) => {
-            if (p !== panel) p.classList.remove('is-open');
+          if (!panel) return;
+
+          const wasOpen = panel.classList.contains('is-open');
+          JfnERP._closeAllFloating();
+
+          if (!wasOpen) {
+            if (panel.parentElement !== document.body) {
+              document.body.appendChild(panel);
+            }
+            JfnERP._positionFloating(trigger, panel, true, false);
+          }
+        });
+      });
+
+      if (!window._jfnPopoverOutsideBound) {
+        window._jfnPopoverOutsideBound = true;
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('.jfn-popover-panel') && !e.target.closest('[data-jfn-popover-target]')) {
+            document.querySelectorAll('.jfn-popover-panel.is-open').forEach((p) => p.classList.remove('is-open'));
+          }
+        });
+      }
+    },
+
+    initCustomSelects(root = document) {
+      root.querySelectorAll('select.form-select:not([data-jfn-native])').forEach((selectEl) => {
+        if (selectEl.dataset.jfnEnhanced === 'true') return;
+        selectEl.dataset.jfnEnhanced = 'true';
+
+        const isSmall = selectEl.classList.contains('form-select-sm');
+        const isSearchable = selectEl.hasAttribute('data-jfn-searchable') || selectEl.options.length > 7;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'jfn-select-wrap' + (isSmall ? ' jfn-select-wrap--sm' : '');
+        if (selectEl.classList.contains('is-invalid')) wrap.classList.add('is-invalid');
+
+        selectEl.parentNode.insertBefore(wrap, selectEl);
+        selectEl.classList.add('jfn-select-native');
+        wrap.appendChild(selectEl);
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'jfn-select-trigger';
+        trigger.disabled = selectEl.disabled;
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'text-truncate';
+        trigger.appendChild(labelSpan);
+
+        const menu = document.createElement('div');
+        menu.className = 'jfn-select-menu';
+        menu.setAttribute('role', 'listbox');
+
+        let searchInput = null;
+        if (isSearchable) {
+          searchInput = document.createElement('input');
+          searchInput.type = 'text';
+          searchInput.className = 'jfn-select-search';
+          searchInput.placeholder = 'Cari pilihan...';
+          searchInput.addEventListener('click', (e) => e.stopPropagation());
+          searchInput.addEventListener('input', () => {
+            const q = searchInput.value.trim().toLowerCase();
+            menu.querySelectorAll('.jfn-select-option').forEach((optBtn) => {
+              optBtn.style.display = optBtn.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
+            });
           });
-          if (panel) panel.classList.toggle('is-open');
-          return;
+          menu.appendChild(searchInput);
         }
 
-        if (!e.target.closest('.jfn-popover-panel')) {
-          document
-            .querySelectorAll('.jfn-popover-panel.is-open')
-            .forEach((p) => p.classList.remove('is-open'));
-        }
+        const closeMenu = () => {
+          wrap.classList.remove('is-open');
+          menu.classList.remove('is-open');
+        };
+
+        const syncOptions = () => {
+          menu.querySelectorAll('.jfn-select-option').forEach((el) => el.remove());
+          const selectedOpt = selectEl.options[selectEl.selectedIndex];
+          labelSpan.textContent = selectedOpt ? selectedOpt.textContent : 'Pilih...';
+
+          Array.from(selectEl.options).forEach((opt, idx) => {
+            const itemBtn = document.createElement('button');
+            itemBtn.type = 'button';
+            itemBtn.className = 'jfn-select-option' + (idx === selectEl.selectedIndex ? ' is-selected' : '');
+            itemBtn.textContent = opt.textContent;
+            itemBtn.disabled = opt.disabled;
+
+            itemBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              selectEl.selectedIndex = idx;
+              selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+              closeMenu();
+              syncOptions();
+            });
+
+            menu.appendChild(itemBtn);
+          });
+        };
+
+        syncOptions();
+        selectEl.addEventListener('change', syncOptions);
+
+        trigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (selectEl.disabled) return;
+          const willOpen = !menu.classList.contains('is-open');
+          this._closeAllFloating();
+
+          if (willOpen) {
+            if (menu.parentElement !== document.body) {
+              document.body.appendChild(menu);
+            }
+            wrap.classList.add('is-open');
+            this._positionFloating(trigger, menu, false, true);
+
+            if (searchInput) {
+              searchInput.value = '';
+              menu.querySelectorAll('.jfn-select-option').forEach((b) => (b.style.display = 'flex'));
+              setTimeout(() => searchInput.focus(), 10);
+            }
+          }
+        });
+
+        wrap.appendChild(trigger);
       });
+
+      if (!window._jfnSelectOutsideBound) {
+        window._jfnSelectOutsideBound = true;
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('.jfn-select-menu')) {
+            this._closeAllFloating();
+          }
+        });
+        window.addEventListener('resize', () => this._closeAllFloating());
+        window.addEventListener(
+          'scroll',
+          (e) => {
+            if (e.target && e.target.closest && e.target.closest('.jfn-select-menu')) return;
+            this._closeAllFloating();
+          },
+          true
+        );
+      }
     },
 
     /* ------------------------------------------------------------------------
@@ -539,6 +711,7 @@
       this.config = { ...this.config, ...userConfig };
       this.initSidebar();
       this.initPopovers();
+      this.initCustomSelects();
       this.initFormGuards();
       this.initIdleTimer();
     },
