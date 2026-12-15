@@ -10,6 +10,8 @@
   <meta name="csrf-hash" content="<?= esc(csrf_hash()) ?>">
 
   <title><?= esc($title ?? 'SCM & Production Management — PT Jatim Food Nusantara') ?></title>
+  <link rel="icon" type="image/png" href="<?= base_url('assets/img/maskot.png') ?>">
+  <link rel="apple-touch-icon" href="<?= base_url('assets/img/maskot.png') ?>">
 
   <!-- Fonts: Plus Jakarta Sans + Spline Sans Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
