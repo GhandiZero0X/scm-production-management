@@ -1,7 +1,7 @@
 <?php
 /**
  * Dashboard Gudang & Monitoring Umur Stok (Domain D2)
- * Lokasi: app/Views/warehouse/dashboard.php
+ * Lokasi: app/Views/dashboard/warehouse.php
  */
 
 $kpis          = $dashboard['kpis'] ?? [];

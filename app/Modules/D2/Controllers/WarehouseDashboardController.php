@@ -50,7 +50,7 @@ class WarehouseDashboardController extends BaseController
             'production'   => 'Production Staff',
         ];
 
-        return view('warehouse/dashboard', [
+        return view('dashboard/warehouse', [
             'title'        => 'Dashboard Gudang - PT Jatim Food Nusantara',
             'userName'     => session()->get('full_name') ?? 'Agus Gudang',
             'roleCode'     => $roleCode,
