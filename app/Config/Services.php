@@ -213,6 +213,15 @@ class Services extends BaseService
         return static::ppicMaster(false);
     }
 
+    public static function d3Dashboard(bool $getShared = true): \App\Modules\D3\Services\D3DashboardService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('d3Dashboard');
+        }
+
+        return new \App\Modules\D3\Services\D3DashboardService();
+    }
+
     // -------------------------------------------------------------------------
     // Cross-Domain Bridge Adapters (Swap when D1/D3/D4 modules are ready)
     // -------------------------------------------------------------------------
