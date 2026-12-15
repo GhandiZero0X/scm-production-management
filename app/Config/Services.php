@@ -93,7 +93,25 @@ class Services extends BaseService
             null,
             static::documentSequence(),
             static::auditLog(),
-            static::idempotencyGuard()
+            static::idempotencyGuard(),
+            static::workOrderQuery()
+        );
+    }
+
+    public static function spbbPosting(bool $getShared = true): \App\Modules\D2\Services\SpbbPostingService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('spbbPosting');
+        }
+
+        return new \App\Modules\D2\Services\SpbbPostingService(
+            null,
+            static::stockMutation(),
+            static::auditLog(),
+            static::idempotencyGuard(),
+            static::workOrderQuery(),
+            static::workOrderMaterialSync(),
+            static::woQcRequirement()
         );
     }
 
@@ -299,7 +317,11 @@ class Services extends BaseService
             return static::getSharedInstance('workOrderMaterialSync');
         }
 
-        return new \App\Services\Bridge\D3\BridgeWorkOrderMaterialSyncService(null, static::auditLog());
+        return new \App\Services\Bridge\D3\BridgeWorkOrderMaterialSyncService(
+            null,
+            static::auditLog(),
+            static::idempotencyGuard()
+        );
     }
 
     public static function proAllocation(bool $getShared = true): \App\Contracts\D3\ProAllocationServiceInterface

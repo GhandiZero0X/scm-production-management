@@ -460,7 +460,7 @@ $initialChartPayload = [
         </div>
 
         <div class="d-flex flex-column gap-2">
-          <a href="#spbb" class="jfn-wh-queue-row" data-pending-feature="SPBB FEFO">
+          <a href="<?= site_url('warehouse/spbb') ?>" class="jfn-wh-queue-row">
             <span class="d-flex align-items-center gap-2">
               <span class="jfn-chip jfn-chip-amber"><?= (int) ($queues['pending_spbb'] ?? 0) ?></span>
               <span class="fw-semibold">Antrean SPBB FEFO (Requested)</span>

@@ -185,6 +185,15 @@ class DocumentSequenceService implements DocumentSequenceServiceInterface
             return (int) ($row['max_seq'] ?? 0);
         }
 
+        if ($docType === 'SPBB') {
+            $row = $this->db->query(
+                "SELECT COALESCE(MAX(CAST(substring(spbb_number FROM '([0-9]+)$') AS INTEGER)), 0) AS max_seq FROM spbb_documents WHERE spbb_number LIKE ?",
+                ["SPBB-{$period}-%"]
+            )->getRowArray();
+
+            return (int) ($row['max_seq'] ?? 0);
+        }
+
         return 0;
     }
 

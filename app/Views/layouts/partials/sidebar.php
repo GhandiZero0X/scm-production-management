@@ -186,7 +186,7 @@ $menuGroups = [
         'label' => 'Penerimaan & Produksi',
         'items' => [
             ['key' => 'd2_receiving',  'icon' => 'receiving', 'label' => 'Receiving RM', 'url' => 'warehouse/receiving',  'available' => true, 'roles' => ['warehouse']],
-            ['key' => 'wh_spbb',       'icon' => 'spbb',      'label' => 'SPBB FEFO',    'url' => 'warehouse/spbb',       'badge_key' => 'pending_spbb',   'roles' => ['warehouse']],
+            ['key' => 'd2_spbb',       'icon' => 'spbb',      'label' => 'SPBB FEFO',    'url' => 'warehouse/spbb',       'badge_key' => 'pending_spbb',   'available' => true, 'roles' => ['warehouse']],
             ['key' => 'wh_ir_receipt', 'icon' => 'receipt',   'label' => 'IR Receipt',   'url' => 'warehouse/ir-receipt', 'badge_key' => 'pending_ir_rcv', 'badge_type' => 'blue', 'roles' => ['warehouse']],
         ],
     ],
