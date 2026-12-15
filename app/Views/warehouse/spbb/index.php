@@ -95,6 +95,12 @@ $tabs = [
   </div>
 </div>
 
+<?php if (! empty($error)): ?>
+  <div class="jfn-alert jfn-alert-danger" role="alert">
+    <span><?= esc($error) ?></span>
+  </div>
+<?php endif; ?>
+
 <?php if (! empty($infoMessage)): ?>
   <div class="jfn-alert jfn-alert-info" role="status">
     <span><?= esc($infoMessage) ?></span>
@@ -286,7 +292,7 @@ $tabs = [
                 <span class="jfn-chip jfn-chip-gray"><?= (int) ($group['spbb_count'] ?? count($group['rows'])) ?> SPBB Posted</span>
                 <span class="jfn-caption jfn-nowrap"><?= esc($periodStr) ?></span>
                 <?php if ($firstRowId > 0): ?>
-                  <a href="<?= site_url("warehouse/spbb/{$firstRowId}?mode=pro") ?>" class="btn-jfn-secondary btn-jfn-sm">
+                  <a href="<?= site_url("warehouse/spbb/{$firstRowId}?mode=pro&origin=pro") ?>" class="btn-jfn-secondary btn-jfn-sm">
                     Rekap PRO
                   </a>
                 <?php endif; ?>
@@ -401,9 +407,16 @@ $tabs = [
                           <?php endif; ?>
                         </td>
                         <td class="jfn-nowrap text-end">
-                          <a href="<?= site_url('warehouse/spbb/' . (int) $row['spbb_id'] . '?mode=single') ?>" class="btn-jfn-secondary btn-jfn-sm">
-                            Detail &amp; Pratinjau
-                          </a>
+                          <div class="d-inline-flex align-items-center gap-1">
+                            <a href="<?= site_url('warehouse/spbb/' . (int) $row['spbb_id'] . '?mode=single') ?>" class="btn-jfn-secondary btn-jfn-sm">
+                              Detail &amp; Pratinjau
+                            </a>
+                            <?php if (! empty($canProcess)): ?>
+                              <a href="<?= site_url('warehouse/spbb/' . (int) $row['spbb_id'] . '/export/pdf?mode=single') ?>" class="btn-jfn-danger-outline btn-jfn-sm" title="Export PDF SPBB Satuan">
+                                Export PDF
+                              </a>
+                            <?php endif; ?>
+                          </div>
                         </td>
                       <?php else: ?>
                         <td class="jfn-nowrap">

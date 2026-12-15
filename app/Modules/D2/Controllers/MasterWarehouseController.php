@@ -50,6 +50,7 @@ class MasterWarehouseController extends BaseController
             'selectedCode'      => $selectedCode,
             'canViewStockCard'  => $canViewStockCard,
             'isReadOnly'        => in_array($roleCode, ['warehouse', 'ppic_manager'], true),
+            'error'             => session()->getFlashdata('error'),
             'infoMessage'       => session()->getFlashdata('info'),
         ]);
     }
@@ -73,19 +74,5 @@ class MasterWarehouseController extends BaseController
             ->setStatusCode(403)
             ->setContentType('text/html', 'utf-8')
             ->setBody('<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>403 Akses Ditolak</title></head><body style="font-family:sans-serif;padding:40px;color:#2B2622;"><h1>403 — Akses Ditolak</h1><p>' . esc($message) . '</p></body></html>');
-    }
-
-    public function exportPlaceholder(string $format): ResponseInterface
-    {
-        $fmt = strtoupper(trim($format));
-        if ($this->request->isAJAX()) {
-            return $this->response->setStatusCode(501)->setJSON([
-                'status'  => 'error',
-                'message' => "Fitur ekspor {$fmt} Master Gudang & Lokasi akan tersedia pada modul ekspor laporan.",
-            ]);
-        }
-
-        return redirect()->to(site_url('master/warehouses'))
-            ->with('info', "Fitur ekspor {$fmt} Master Gudang & Lokasi akan tersedia pada modul ekspor laporan.");
     }
 }

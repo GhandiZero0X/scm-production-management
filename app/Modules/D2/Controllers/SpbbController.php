@@ -91,6 +91,7 @@ class SpbbController extends BaseController
             'kpi'          => $kpi,
             'queueData'    => $queueData,
             'historyData'  => $historyData,
+            'error'        => session()->getFlashdata('error'),
             'infoMessage'  => session()->getFlashdata('info'),
         ]);
     }
@@ -196,6 +197,8 @@ class SpbbController extends BaseController
         if (! in_array($mode, ['pro', 'single'], true)) {
             $mode = 'single';
         }
+        $origin      = strtolower(trim((string) ($this->request->getGet('origin') ?? '')));
+        $isProOrigin = $origin === 'pro';
 
         $preview = Services::spbbPosting()->getPrintPreviewData($id, $mode);
         if ($preview === null) {
@@ -219,7 +222,7 @@ class SpbbController extends BaseController
         $spbb     = $preview['spbb'];
         $pro      = $preview['pro'];
 
-        $crumbLabel = $mode === 'pro' ? 'Rekap ' . $pro['pro_number'] : $spbb['spbb_number'];
+        $crumbLabel = ($mode === 'pro' || $isProOrigin) ? 'Rekap ' . $pro['pro_number'] : $spbb['spbb_number'];
 
         return view('warehouse/spbb/show', [
             'title'        => 'Pratinjau Cetak SPBB ' . $crumbLabel . ' - PT Jatim Food Nusantara',
@@ -237,41 +240,10 @@ class SpbbController extends BaseController
                 ['label' => $crumbLabel, 'url' => null],
             ],
             'preview'      => $preview,
+            'isProOrigin'  => $isProOrigin,
+            'error'        => session()->getFlashdata('error'),
             'infoMessage'  => session()->getFlashdata('info'),
         ]);
-    }
-
-    public function exportPlaceholder(int $id): ResponseInterface
-    {
-        $mode = strtolower(trim((string) ($this->request->getGet('mode') ?? 'single')));
-        if (! in_array($mode, ['pro', 'single'], true)) {
-            $mode = 'single';
-        }
-
-        $msg = 'Fitur Export PDF SPBB akan tersedia pada modul Ekspor Dokumen (Branch 8).';
-        if ($this->request->isAJAX()) {
-            return $this->response->setStatusCode(501)->setJSON([
-                'status'  => 'error',
-                'message' => $msg,
-            ]);
-        }
-
-        return redirect()->to(site_url("warehouse/spbb/{$id}?mode={$mode}"))
-            ->with('info', $msg);
-    }
-
-    public function exportProPlaceholder(int $proId): ResponseInterface
-    {
-        $msg = "Fitur Export PDF Rekap PRO #{$proId} akan tersedia pada modul Ekspor Dokumen (Branch 8).";
-        if ($this->request->isAJAX()) {
-            return $this->response->setStatusCode(501)->setJSON([
-                'status'  => 'error',
-                'message' => $msg,
-            ]);
-        }
-
-        return redirect()->to(site_url('warehouse/spbb?tab=history'))
-            ->with('info', $msg);
     }
 
     /**

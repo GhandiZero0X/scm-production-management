@@ -1305,6 +1305,36 @@ class SpbbPostingService
     }
 
     /**
+     * Loads Official A4 Print Preview data in 'pro' recap mode directly by pro_id.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getProRecapPreviewData(int $proId): ?array
+    {
+        if ($proId <= 0) {
+            return null;
+        }
+
+        $row = $this->db->query(
+            <<<'SQL'
+            SELECT id
+            FROM spbb_documents
+            WHERE pro_id = ?
+              AND status = 'Posted'
+            ORDER BY id ASC
+            LIMIT 1
+            SQL,
+            [$proId]
+        )->getRowArray();
+
+        if ($row === null) {
+            return null;
+        }
+
+        return $this->getPrintPreviewData((int) $row['id'], 'pro');
+    }
+
+    /**
      * Loads Official A4 Print Preview data for GET warehouse/spbb/{id} supporting 'pro' and 'single' modes.
      *
      * @return array<string, mixed>|null
@@ -1377,6 +1407,7 @@ class SpbbPostingService
         $prodSigners      = [];
         $qcSigners        = [];
         $spbbSelector     = [];
+        $spbbDocuments    = [];
 
         foreach ($proDocs as $pd) {
             $pdId    = (int) $pd['id'];
@@ -1410,6 +1441,8 @@ class SpbbPostingService
                 ];
             }
 
+            $docItems = $itemsById[$pdId] ?? [];
+
             $spbbSelector[] = [
                 'spbb_id'     => $pdId,
                 'spbb_number' => (string) $pd['spbb_number'],
@@ -1417,7 +1450,26 @@ class SpbbPostingService
                 'wo_type'     => (string) $pdWoCtx['wo_type'],
             ];
 
-            foreach ($itemsById[$pdId] ?? [] as $item) {
+            $spbbDocuments[] = [
+                'id'                 => $pdId,
+                'spbb_number'        => (string) $pd['spbb_number'],
+                'spbb_type'          => $pdType,
+                'pro_id'             => $proId,
+                'wo_id'              => $pdWoId,
+                'parent_spbb_id'     => $pd['parent_spbb_id'] !== null ? (int) $pd['parent_spbb_id'] : null,
+                'parent_spbb_number' => $pd['parent_spbb_number'],
+                'status'             => (string) $pd['status'],
+                'request_notes'      => $pd['request_notes'],
+                'requested_by_name'  => $pd['requested_by_name'] ?? '-',
+                'posted_by_name'     => $pd['posted_by_name'] ?? '-',
+                'posted_at'          => (string) ($pd['posted_at'] ?? ''),
+                'wo_number'          => (string) $pdWoCtx['wo_number'],
+                'wo_type'            => (string) $pdWoCtx['wo_type'],
+                'level_name'         => (string) $pdWoCtx['level_name'],
+                'items'              => $docItems,
+            ];
+
+            foreach ($docItems as $item) {
                 $consolidatedRows[] = array_merge($item, [
                     'spbb_id'            => $pdId,
                     'spbb_number'        => (string) $pd['spbb_number'],
@@ -1471,6 +1523,7 @@ class SpbbPostingService
                 'consolidated_rows' => $consolidatedRows,
                 'notes'             => $proNotes,
                 'spbb_selector'     => $spbbSelector,
+                'spbb_documents'    => $spbbDocuments,
             ],
             'signers'      => [
                 'warehouse'  => $whSigner,

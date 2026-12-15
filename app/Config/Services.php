@@ -281,6 +281,22 @@ class Services extends BaseService
         );
     }
 
+    public static function warehouseExport(bool $getShared = true): \App\Modules\D2\Services\WarehouseExportService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('warehouseExport');
+        }
+
+        return new \App\Modules\D2\Services\WarehouseExportService(
+            static::stockLedgerQuery(),
+            static::stockBalanceQuery(),
+            static::warehouseDashboard(),
+            static::warehouseQuery(),
+            static::spbbPosting(),
+            static::auditLog()
+        );
+    }
+
     // -------------------------------------------------------------------------
     // Domain D3 Services (Production)
     // -------------------------------------------------------------------------
