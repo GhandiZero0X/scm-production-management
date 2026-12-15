@@ -157,7 +157,7 @@ class Services extends BaseService
             return static::getSharedInstance('stockLedgerQuery');
         }
 
-        return new \App\Modules\D2\Services\StockLedgerQueryService();
+        return new \App\Modules\D2\Services\StockLedgerQueryService(null, static::stockMutation());
     }
 
     public static function returnReceiptQuery(bool $getShared = true): \App\Contracts\D2\ReturnReceiptQueryServiceInterface
