@@ -144,7 +144,47 @@ class Services extends BaseService
             return static::getSharedInstance('irReceiptQueue');
         }
 
-        return new \App\Modules\D2\Services\IrReceiptQueueService();
+        return new \App\Modules\D2\Services\IrReceiptQueueService(
+            null,
+            static::idempotencyGuard(),
+            static::auditLog()
+        );
+    }
+
+    public static function irReceiptPosting(bool $getShared = true): \App\Modules\D2\Services\IrReceiptPostingService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('irReceiptPosting');
+        }
+
+        return new \App\Modules\D2\Services\IrReceiptPostingService(
+            null,
+            static::documentSequence(),
+            static::stockMutation(),
+            static::auditLog(),
+            static::idempotencyGuard(),
+            static::inspectionReportQuery(),
+            static::proAllocation()
+        );
+    }
+
+    public static function returnReceiptPosting(bool $getShared = true): \App\Modules\D2\Services\ReturnReceiptPostingService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('returnReceiptPosting');
+        }
+
+        return new \App\Modules\D2\Services\ReturnReceiptPostingService(
+            null,
+            static::documentSequence(),
+            static::stockMutation(),
+            static::auditLog(),
+            static::idempotencyGuard(),
+            static::salesReturnQuery(),
+            static::salesOrderProgress(),
+            static::salesReturnState(),
+            static::dispatchTrace()
+        );
     }
 
     public static function batchDisposition(bool $getShared = true): \App\Contracts\D2\BatchDispositionServiceInterface
@@ -256,7 +296,11 @@ class Services extends BaseService
             return static::getSharedInstance('salesOrderProgress');
         }
 
-        return new \App\Services\Bridge\D1\BridgeSalesOrderProgressService(null, static::auditLog());
+        return new \App\Services\Bridge\D1\BridgeSalesOrderProgressService(
+            null,
+            static::auditLog(),
+            static::idempotencyGuard()
+        );
     }
 
     public static function salesReturnQuery(bool $getShared = true): \App\Contracts\D1\SalesReturnQueryServiceInterface
@@ -274,7 +318,11 @@ class Services extends BaseService
             return static::getSharedInstance('salesReturnState');
         }
 
-        return new \App\Services\Bridge\D1\BridgeSalesReturnStateService(null, static::auditLog());
+        return new \App\Services\Bridge\D1\BridgeSalesReturnStateService(
+            null,
+            static::auditLog(),
+            static::idempotencyGuard()
+        );
     }
 
     public static function workOrderQuery(bool $getShared = true): \App\Contracts\D3\WorkOrderQueryServiceInterface
@@ -330,7 +378,11 @@ class Services extends BaseService
             return static::getSharedInstance('proAllocation');
         }
 
-        return new \App\Services\Bridge\D3\BridgeProAllocationService(null, static::auditLog());
+        return new \App\Services\Bridge\D3\BridgeProAllocationService(
+            null,
+            static::auditLog(),
+            static::idempotencyGuard()
+        );
     }
 
     public static function proResultQuery(bool $getShared = true): \App\Contracts\D3\ProResultQueryServiceInterface

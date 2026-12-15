@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Modules\D2\Controllers\Api\InventoryQueryController;
+use App\Modules\D2\Controllers\Api\ReceiptApiController;
 use App\Modules\D2\Controllers\Api\SpbbApiController;
 use App\Modules\D2\Controllers\MasterWarehouseController;
+use App\Modules\D2\Controllers\ReceiptController;
 use App\Modules\D2\Controllers\ReceivingRmController;
 use App\Modules\D2\Controllers\SpbbController;
 use App\Modules\D2\Controllers\StockCardController;
@@ -50,6 +52,12 @@ $routes->group('api/v1/inventory', static function (RouteCollection $routes): vo
     ]);
     $routes->post('wh-prod/consume', [SpbbApiController::class, 'consumeWhProd'], [
         'filter' => 'warehouse_rbac:admin_master,production,warehouse',
+    ]);
+    $routes->post('qc-receipt', [ReceiptApiController::class, 'qcReceipt'], [
+        'filter' => 'warehouse_rbac:admin_master,qc_inspector,warehouse',
+    ]);
+    $routes->patch('batches/(:num)/reject-disposition', [ReceiptApiController::class, 'rejectDisposition'], [
+        'filter' => 'warehouse_rbac:admin_master,qc_inspector,warehouse',
     ]);
     $routes->get('return-receipts', [InventoryQueryController::class, 'returnReceipts'], [
         'filter' => 'warehouse_rbac:admin_master,warehouse,qc_inspector,manager_so,sales',
@@ -115,6 +123,34 @@ $routes->get('warehouse/spbb/(:num)/export/pdf', [SpbbController::class, 'export
 ]);
 $routes->get('warehouse/spbb/pro/(:num)/export/pdf', [SpbbController::class, 'exportProPlaceholder'], [
     'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+
+$routes->get('warehouse/receipts', [ReceiptController::class, 'index'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,qc_inspector',
+]);
+$routes->get('warehouse/receipts/ir/(:num)/form', [ReceiptController::class, 'irForm'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->post('warehouse/receipts/ir/(:num)/post', [ReceiptController::class, 'irPost'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->get('warehouse/receipts/ir/(:num)', [ReceiptController::class, 'irShow'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,qc_inspector',
+]);
+$routes->get('warehouse/receipts/return/(:num)/form', [ReceiptController::class, 'returnForm'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->post('warehouse/receipts/return/(:num)/post', [ReceiptController::class, 'returnPost'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->get('warehouse/receipts/return/(:num)', [ReceiptController::class, 'returnShow'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,qc_inspector',
+]);
+$routes->get('warehouse/ir-receipt', [ReceiptController::class, 'redirectIr'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,qc_inspector',
+]);
+$routes->get('warehouse/return-receipt', [ReceiptController::class, 'redirectReturn'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,qc_inspector',
 ]);
 
 $routes->get('master/warehouses', [MasterWarehouseController::class, 'index'], [

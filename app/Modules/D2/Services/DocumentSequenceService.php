@@ -194,6 +194,24 @@ class DocumentSequenceService implements DocumentSequenceServiceInterface
             return (int) ($row['max_seq'] ?? 0);
         }
 
+        if ($docType === 'IRR-RCV') {
+            $row = $this->db->query(
+                "SELECT COALESCE(MAX(CAST(substring(ir_receipt_number FROM '([0-9]+)$') AS INTEGER)), 0) AS max_seq FROM ir_receipts WHERE ir_receipt_number LIKE ?",
+                ["IRR-RCV-{$period}-%"]
+            )->getRowArray();
+
+            return (int) ($row['max_seq'] ?? 0);
+        }
+
+        if ($docType === 'RR') {
+            $row = $this->db->query(
+                "SELECT COALESCE(MAX(CAST(substring(rr_number FROM '([0-9]+)$') AS INTEGER)), 0) AS max_seq FROM return_receipts WHERE rr_number LIKE ?",
+                ["RR-{$period}-%"]
+            )->getRowArray();
+
+            return (int) ($row['max_seq'] ?? 0);
+        }
+
         return 0;
     }
 

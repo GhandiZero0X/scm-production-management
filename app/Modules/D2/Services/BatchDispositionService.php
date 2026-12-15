@@ -14,7 +14,8 @@ use DateTimeZone;
 use Throwable;
 
 /**
- * API-14: Marks a batch in WH-DEFECT as SIAP_JUAL_REJECT (disposisi jual BS/reject).
+ * API-14 (PATCH /api/v1/inventory/batches/{id}/reject-disposition):
+ * Marks a batch physically located in WH-DEFECT as SIAP_JUAL_REJECT.
  */
 class BatchDispositionService implements BatchDispositionServiceInterface
 {
@@ -43,30 +44,47 @@ class BatchDispositionService implements BatchDispositionServiceInterface
             throw DomainValidationException::unprocessable('VAL-002', 'batch_id tidak valid.');
         }
 
-        $disposition = strtoupper(trim((string) ($payload['reject_disposition'] ?? 'SIAP_JUAL_REJECT')));
-        if ($disposition !== 'SIAP_JUAL_REJECT') {
+        $dispositionType = strtoupper(trim((string) ($payload['disposition_type'] ?? '')));
+        $rejectDispInput = strtoupper(trim((string) ($payload['reject_disposition'] ?? '')));
+
+        if ($dispositionType !== '' && $dispositionType !== 'DIJUAL_KEMBALI') {
             throw DomainValidationException::unprocessable(
-                'VAL-002',
-                'reject_disposition yang didukung hanya SIAP_JUAL_REJECT.'
+                'VAL-104',
+                'Disposisi tindak lanjut barang Rejected wajib bernilai DIJUAL_KEMBALI.',
+                ['disposition_type' => ['Nilai harus DIJUAL_KEMBALI.']]
             );
         }
 
-        $actorId = (int) ($payload['actor_id'] ?? 0);
-        if ($actorId <= 0) {
-            throw DomainValidationException::unprocessable('VAL-002', 'actor_id wajib diisi.');
+        if ($rejectDispInput !== '' && $rejectDispInput !== 'SIAP_JUAL_REJECT') {
+            throw DomainValidationException::unprocessable(
+                'VAL-104',
+                'Disposisi tindak lanjut barang Rejected wajib bernilai SIAP_JUAL_REJECT.',
+                ['reject_disposition' => ['Nilai harus SIAP_JUAL_REJECT.']]
+            );
         }
 
-        $reason = trim((string) ($payload['reason'] ?? 'Disposisi batch defect menjadi SIAP_JUAL_REJECT'));
-        $now    = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:s');
+        if ($dispositionType === '' && $rejectDispInput === '') {
+            $dispositionType = 'DIJUAL_KEMBALI';
+        }
+
+        $actorId = (int) ($payload['decided_by'] ?? $payload['actor_id'] ?? 0);
+        if ($actorId <= 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'decided_by atau actor_id wajib diisi.');
+        }
+
+        $reason = trim((string) ($payload['disposition_notes'] ?? $payload['reason'] ?? 'Disposisi batch defect menjadi SIAP_JUAL_REJECT'));
+        $now    = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
 
         $this->db->transBegin();
 
         try {
+            $cleanKey = null;
             if ($idempotencyKey !== null && trim($idempotencyKey) !== '') {
+                $cleanKey = $this->idempotencyGuard->requireKey($idempotencyKey);
                 $this->idempotencyGuard->assertUniqueInAuditLog(
                     'D2',
                     'DISPOSE_BATCH_SIAP_JUAL_REJECT',
-                    $idempotencyKey,
+                    $cleanKey,
                     'VAL-086',
                     'Disposisi batch sudah pernah diproses dengan Idempotency-Key yang sama.'
                 );
@@ -90,19 +108,17 @@ class BatchDispositionService implements BatchDispositionServiceInterface
             )->getRowArray();
 
             $qtyInDefect = bcadd((string) ($defectStock['qty'] ?? '0'), '0', 4);
-            if (
-                bccomp($qtyInDefect, '0.0000', 4) <= 0
-                && ! in_array($batch['source_type'] ?? '', ['IR_RECEIPT', 'RETURN_RECEIPT'], true)
-            ) {
+            if (bccomp($qtyInDefect, '0.0000', 4) <= 0) {
                 throw DomainValidationException::unprocessable(
-                    'VAL-096',
-                    'Batch harus berasal dari IR_RECEIPT/RETURN_RECEIPT atau memiliki saldo aktif di WH-DEFECT.'
+                    'VAL-104',
+                    'Disposisi SIAP_JUAL_REJECT hanya berlaku untuk batch yang memiliki saldo aktif di WH-DEFECT.',
+                    ['batch_id' => ['Batch tidak berada di WH-DEFECT dengan saldo aktif.']]
                 );
             }
 
             if (($batch['reject_disposition'] ?? '') === 'SIAP_JUAL_REJECT') {
                 throw DomainValidationException::conflict(
-                    'VAL-096',
+                    'VAL-104',
                     'Batch sudah berstatus SIAP_JUAL_REJECT.'
                 );
             }
@@ -125,8 +141,12 @@ class BatchDispositionService implements BatchDispositionServiceInterface
                 'old_values'      => ['reject_disposition' => $batch['reject_disposition'] ?? null],
                 'new_values'      => ['reject_disposition' => 'SIAP_JUAL_REJECT'],
                 'payload'         => [
-                    'reason'          => $reason,
-                    'idempotency_key' => $idempotencyKey,
+                    'reject_disposition_id' => $payload['reject_disposition_id'] ?? null,
+                    'source_type'           => $payload['source_type'] ?? null,
+                    'disposition_type'      => $dispositionType !== '' ? $dispositionType : 'DIJUAL_KEMBALI',
+                    'reason'                => $reason,
+                    'qty_in_wh_defect'      => $qtyInDefect,
+                    'idempotency_key'       => $cleanKey,
                 ],
             ]);
 
@@ -134,7 +154,7 @@ class BatchDispositionService implements BatchDispositionServiceInterface
 
             return [
                 'batch_id'           => $batchId,
-                'batch_number'       => $batch['batch_number'],
+                'batch_number'       => (string) $batch['batch_number'],
                 'item_id'            => (int) $batch['item_id'],
                 'reject_disposition' => 'SIAP_JUAL_REJECT',
                 'updated_at'         => $now,

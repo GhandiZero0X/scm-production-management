@@ -1,0 +1,453 @@
+/*!
+ * IR Receipt & Return Receipt Interactive Scripts (Domain D2 / UC-17)
+ * Lokasi: public/assets/js/warehouse-receipts.js
+ */
+(function (window, document) {
+  'use strict';
+
+  function formatIdQty(val) {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return '0,00';
+    return new Intl.NumberFormat('id-ID', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(num);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // -------------------------------------------------------------------------
+    // 1. Index Filter Date-Range Guard (VAL-091)
+    // -------------------------------------------------------------------------
+    const filterForm = document.getElementById('receiptFilterForm');
+    const startInp = document.getElementById('receiptStartDate');
+    const endInp = document.getElementById('receiptEndDate');
+    if (filterForm && startInp && endInp) {
+      filterForm.addEventListener('submit', (e) => {
+        if (startInp.value && endInp.value && startInp.value > endInp.value) {
+          e.preventDefault();
+          JfnERP.toast('Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.', 'warning');
+          startInp.focus();
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. IR Receipt Form (ir_form.php)
+    // -------------------------------------------------------------------------
+    const irConfigEl = document.getElementById('irFormConfig');
+    const irForm = document.getElementById('irReceiptForm');
+    if (irConfigEl && irForm) {
+      initIrReceiptForm(irConfigEl, irForm);
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. Return Receipt Form (return_form.php)
+    // -------------------------------------------------------------------------
+    const rrConfigEl = document.getElementById('returnFormConfig');
+    const rrForm = document.getElementById('returnReceiptForm');
+    if (rrConfigEl && rrForm) {
+      initReturnReceiptForm(rrConfigEl, rrForm);
+    }
+  });
+
+  function initIrReceiptForm(configEl, form) {
+    let config;
+    try {
+      config = JSON.parse(configEl.textContent || '{}');
+    } catch (_) {
+      return;
+    }
+
+    const previewBody = document.getElementById('irMutationPreviewBody');
+    const receiptDateInp = document.getElementById('inputIrReceiptDate');
+    const expiredDateInp = document.getElementById('inputIrExpiredDate');
+    const defectSelect = document.getElementById('selectDefectLocation');
+    const submitBtn = document.getElementById('btnPostIrReceipt');
+
+    let currentIdempotencyKey = JfnERP.generateIdempotencyKey();
+    let isSubmitting = false;
+
+    function getSelectedLocationLabel(selectEl) {
+      if (!selectEl) return '-';
+      const opt = selectEl.options[selectEl.selectedIndex];
+      return opt ? String(opt.dataset.code || opt.textContent || '-') : '-';
+    }
+
+    function syncIrPreview() {
+      if (!previewBody) return;
+      const rows = [];
+      const expDate = expiredDateInp ? expiredDateInp.value : (config.defaultExpiredDate || '-');
+      const expDisplay = expDate ? JfnERP.formatDate(expDate) : '-';
+
+      const distributions = Array.isArray(config.soDistribution) ? config.soDistribution : [];
+      distributions.forEach((dist) => {
+        const qty = Number(dist.qty_received || 0);
+        if (qty <= 0) return;
+
+        const sel = form.querySelector(`.js-fg-loc-select[data-so-id="${dist.sales_order_id}"]`);
+        const locCode = getSelectedLocationLabel(sel);
+
+        rows.push(`
+          <tr>
+            <td class="jfn-mono jfn-nowrap">WH-FG / ${JfnERP.escapeHtml(locCode)}</td>
+            <td class="jfn-mono jfn-nowrap">${JfnERP.escapeHtml(config.previewFgBatchNo || '-')}</td>
+            <td class="jfn-mono jfn-nowrap">${JfnERP.escapeHtml(dist.so_number)} (Prioritas #${JfnERP.escapeHtml(dist.priority_order)})</td>
+            <td class="jfn-nowrap">${JfnERP.escapeHtml(expDisplay)}</td>
+            <td class="jfn-num fw-bold text-success">${formatIdQty(qty)}</td>
+            <td class="jfn-num text-secondary">0,00</td>
+            <td class="jfn-nowrap">${JfnERP.escapeHtml(config.unitCode || 'PCS')}</td>
+          </tr>
+        `);
+      });
+
+      const rejectedQty = Number(config.postableRejected || 0);
+      if (rejectedQty > 0) {
+        const defLocCode = getSelectedLocationLabel(defectSelect);
+        rows.push(`
+          <tr>
+            <td class="jfn-mono jfn-nowrap">WH-DEFECT / ${JfnERP.escapeHtml(defLocCode)}</td>
+            <td class="jfn-mono jfn-nowrap">${JfnERP.escapeHtml(config.previewDefectBatchNo || '-')}</td>
+            <td class="text-secondary">—</td>
+            <td class="jfn-nowrap">${JfnERP.escapeHtml(expDisplay)}</td>
+            <td class="jfn-num fw-bold text-success">${formatIdQty(rejectedQty)}</td>
+            <td class="jfn-num text-secondary">0,00</td>
+            <td class="jfn-nowrap">${JfnERP.escapeHtml(config.unitCode || 'PCS')}</td>
+          </tr>
+        `);
+      }
+
+      if (rows.length === 0) {
+        previewBody.innerHTML = '<tr><td colspan="7" class="text-center text-secondary py-3">Tidak ada mutasi stok yang akan diposting.</td></tr>';
+      } else {
+        previewBody.innerHTML = rows.join('');
+      }
+    }
+
+    form.querySelectorAll('.js-fg-loc-select').forEach((sel) => {
+      sel.addEventListener('change', syncIrPreview);
+    });
+    if (defectSelect) defectSelect.addEventListener('change', syncIrPreview);
+    if (expiredDateInp) expiredDateInp.addEventListener('change', syncIrPreview);
+    syncIrPreview();
+
+    // Modal "Lihat Barang SO"
+    const modalEl = document.getElementById('modalSoDetail');
+    const modalInstance = modalEl && window.bootstrap ? new window.bootstrap.Modal(modalEl) : null;
+    form.querySelectorAll('.js-btn-so-detail').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!modalInstance) return;
+        const soId = Number(btn.dataset.soId || 0);
+        const distributions = Array.isArray(config.soDistribution) ? config.soDistribution : [];
+        const dist = distributions.find((d) => Number(d.sales_order_id) === soId);
+        if (!dist) return;
+
+        const titleEl = document.getElementById('modalSoTitle');
+        const subtitleEl = document.getElementById('modalSoSubtitle');
+        const prioEl = document.getElementById('modalSoPrio');
+        const mOrderEl = document.getElementById('modalMetricOrder');
+        const mAllocEl = document.getElementById('modalMetricAlloc');
+        const mFulfEl = document.getElementById('modalMetricFulfill');
+        const tbodyEl = document.getElementById('modalSoTableBody');
+
+        if (titleEl) titleEl.textContent = `Rincian Barang — ${dist.so_number}`;
+        if (subtitleEl) subtitleEl.textContent = `${dist.customer_name} • ${config.proNumber || '-'}`;
+        if (prioEl) prioEl.textContent = `Prioritas #${dist.priority_order}`;
+        if (mOrderEl) mOrderEl.textContent = `${formatIdQty(dist.so_qty_ordered_base)} ${config.unitCode || 'PCS'}`;
+        if (mAllocEl) mAllocEl.textContent = `${formatIdQty(dist.qty_allocated)} ${config.unitCode || 'PCS'}`;
+        if (mFulfEl) {
+          const recQty = Number(dist.qty_received || 0);
+          mFulfEl.innerHTML = `<span class="text-success">${formatIdQty(recQty)} Bagus</span>`;
+        }
+
+        if (tbodyEl) {
+          const sel = form.querySelector(`.js-fg-loc-select[data-so-id="${soId}"]`);
+          const locCode = getSelectedLocationLabel(sel);
+          const rowsHtml = [];
+
+          if (Number(dist.qty_received || 0) > 0) {
+            rowsHtml.push(`
+              <tr>
+                <td>
+                  <div class="jfn-mono text-secondary">${JfnERP.escapeHtml(config.itemCode || '')}</div>
+                  <div class="fw-medium">${JfnERP.escapeHtml(config.itemName || '')}</div>
+                </td>
+                <td><span class="jfn-chip jfn-chip-green">Accepted</span></td>
+                <td class="jfn-num">${formatIdQty(dist.so_qty_ordered_base)}</td>
+                <td class="jfn-num fw-bold text-success">${formatIdQty(dist.qty_received)}</td>
+                <td>${JfnERP.escapeHtml(config.unitCode || 'PCS')}</td>
+                <td class="jfn-mono jfn-nowrap">WH-FG / ${JfnERP.escapeHtml(locCode)}</td>
+                <td class="jfn-mono jfn-nowrap">${JfnERP.escapeHtml(config.previewFgBatchNo || '-')}</td>
+              </tr>
+            `);
+          }
+
+          if (Number(config.postableRejected || 0) > 0) {
+            const defLocCode = getSelectedLocationLabel(defectSelect);
+            rowsHtml.push(`
+              <tr>
+                <td>
+                  <div class="jfn-mono text-secondary">${JfnERP.escapeHtml(config.itemCode || '')}</div>
+                  <div class="fw-medium">${JfnERP.escapeHtml(config.itemName || '')}</div>
+                </td>
+                <td><span class="jfn-chip jfn-chip-red">Rejected</span></td>
+                <td class="jfn-num">${formatIdQty(dist.so_qty_ordered_base)}</td>
+                <td class="jfn-num fw-bold text-danger">${formatIdQty(config.postableRejected)}</td>
+                <td>${JfnERP.escapeHtml(config.unitCode || 'PCS')}</td>
+                <td class="jfn-mono jfn-nowrap">WH-DEFECT / ${JfnERP.escapeHtml(defLocCode)}</td>
+                <td class="jfn-mono jfn-nowrap">${JfnERP.escapeHtml(config.previewDefectBatchNo || '-')}</td>
+              </tr>
+            `);
+          }
+
+          tbodyEl.innerHTML = rowsHtml.join('') || '<tr><td colspan="7" class="text-center text-secondary py-3">Belum ada qty diterima untuk SO ini.</td></tr>';
+        }
+
+        modalInstance.show();
+      });
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (isSubmitting) return;
+
+      const receiptDate = receiptDateInp ? receiptDateInp.value : '';
+      const expiredDate = expiredDateInp ? expiredDateInp.value : '';
+      if (!receiptDate) {
+        JfnERP.toast('Tanggal terima wajib diisi.', 'warning');
+        if (receiptDateInp) receiptDateInp.focus();
+        return;
+      }
+
+      if (!expiredDate || expiredDate <= receiptDate) {
+        JfnERP.toast('Tanggal kedaluwarsa produk jadi wajib diisi dan harus lebih besar dari tanggal terima.', 'warning');
+        if (expiredDateInp) expiredDateInp.focus();
+        return;
+      }
+
+      const fgLocations = {};
+      form.querySelectorAll('.js-fg-loc-select').forEach((sel) => {
+        const soId = sel.dataset.soId;
+        if (soId && sel.value) {
+          fgLocations[soId] = Number(sel.value);
+        }
+      });
+
+      const defectLocId = defectSelect ? Number(defectSelect.value || 0) : null;
+
+      const confirmed = await JfnERP.confirm({
+        title: `Posting IR Receipt ${config.previewIrReceiptNo || ''}?`,
+        message: 'Stok Accepted akan masuk ke WH-FG (terkunci per SO), Rejected ke WH-DEFECT, dan Hold tetap dikarantina QC.',
+        confirmText: 'Ya, Posting IR Receipt',
+        variant: 'primary',
+      });
+      if (!confirmed) return;
+
+      isSubmitting = true;
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const res = await JfnERP.apiFetch(config.postUrl, {
+          method: 'POST',
+          domain: 'D2',
+          idempotencyKey: currentIdempotencyKey,
+          body: {
+            inspection_report_id: Number(config.irId),
+            hold_resolution_id: config.holdResolutionId ? Number(config.holdResolutionId) : null,
+            receipt_date: receiptDate,
+            expired_date: expiredDate,
+            fg_locations: fgLocations,
+            defect_location_id: defectLocId,
+          },
+        });
+
+        JfnERP.toast(res.message || 'IR Receipt berhasil diposting.', 'success');
+        const targetUrl = res?.data?.redirect_url;
+        if (targetUrl) {
+          window.setTimeout(() => window.location.assign(targetUrl), 550);
+        }
+      } catch (err) {
+        if (err && err.status !== 409) {
+          currentIdempotencyKey = JfnERP.generateIdempotencyKey();
+        }
+      } finally {
+        isSubmitting = false;
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
+
+  function initReturnReceiptForm(configEl, form) {
+    let config;
+    try {
+      config = JSON.parse(configEl.textContent || '{}');
+    } catch (_) {
+      return;
+    }
+
+    const previewBody = document.getElementById('rrMutationPreviewBody');
+    const receiptDateInp = document.getElementById('inputRrReceiptDate');
+    const notesInp = document.getElementById('inputRrNotes');
+    const submitBtn = document.getElementById('btnPostReturnReceipt');
+
+    let currentIdempotencyKey = JfnERP.generateIdempotencyKey();
+    let isSubmitting = false;
+
+    function syncReturnPreview() {
+      if (!previewBody) return;
+      const rows = [];
+      const itemRows = form.querySelectorAll('tr.js-rr-item-row');
+
+      itemRows.forEach((tr) => {
+        const unitCode = tr.dataset.unitCode || 'PCS';
+        const qtyInp = tr.querySelector('.js-rr-qty-input');
+        const locSel = tr.querySelector('.js-rr-loc-select');
+        const srcBatchSel = tr.querySelector('.js-rr-src-batch-select');
+        const expInp = tr.querySelector('.js-rr-exp-input');
+
+        const qty = qtyInp ? Number(qtyInp.value || 0) : 0;
+        const locOpt = locSel ? locSel.options[locSel.selectedIndex] : null;
+        const locCode = locOpt ? String(locOpt.dataset.code || locOpt.textContent || '-') : '-';
+        const srcOpt = srcBatchSel ? srcBatchSel.options[srcBatchSel.selectedIndex] : null;
+        const srcBatchNo = srcOpt ? String(srcOpt.dataset.batchNumber || '-') : '—';
+        const expVal = expInp && expInp.value ? JfnERP.formatDate(expInp.value) : '-';
+
+        rows.push(`
+          <tr>
+            <td class="jfn-mono jfn-nowrap">WH-DEFECT / ${JfnERP.escapeHtml(locCode)}</td>
+            <td class="jfn-mono jfn-nowrap">${JfnERP.escapeHtml(config.previewBatchNo || '-')}</td>
+            <td class="jfn-mono jfn-nowrap">${JfnERP.escapeHtml(srcBatchNo)}</td>
+            <td class="jfn-nowrap">${JfnERP.escapeHtml(expVal)}</td>
+            <td class="jfn-num fw-bold text-success">${formatIdQty(qty)}</td>
+            <td class="jfn-num text-secondary">0</td>
+            <td class="jfn-nowrap fw-semibold">${JfnERP.escapeHtml(unitCode)}</td>
+          </tr>
+        `);
+      });
+
+      previewBody.innerHTML = rows.join('');
+    }
+
+    form.querySelectorAll('.js-rr-src-batch-select').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const tr = sel.closest('tr.js-rr-item-row');
+        if (!tr) return;
+        const opt = sel.options[sel.selectedIndex];
+        const expDate = opt ? opt.dataset.expiredDate : '';
+        const expInp = tr.querySelector('.js-rr-exp-input');
+        if (expInp && expDate) {
+          expInp.value = expDate;
+        }
+        syncReturnPreview();
+      });
+    });
+
+    form.querySelectorAll('.js-rr-qty-input, .js-rr-loc-select, .js-rr-exp-input').forEach((el) => {
+      el.addEventListener('input', syncReturnPreview);
+      el.addEventListener('change', syncReturnPreview);
+    });
+    syncReturnPreview();
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (isSubmitting) return;
+
+      const receiptDate = receiptDateInp ? receiptDateInp.value : '';
+      if (!receiptDate) {
+        JfnERP.toast('Tanggal terima retur wajib diisi.', 'warning');
+        if (receiptDateInp) receiptDateInp.focus();
+        return;
+      }
+
+      const itemsPayload = [];
+      let hasError = false;
+
+      form.querySelectorAll('tr.js-rr-item-row').forEach((tr) => {
+        if (hasError) return;
+        const sriId = Number(tr.dataset.sriId || 0);
+        const maxQty = Number(tr.dataset.maxQty || 0);
+        const qtyInp = tr.querySelector('.js-rr-qty-input');
+        const locSel = tr.querySelector('.js-rr-loc-select');
+        const srcBatchSel = tr.querySelector('.js-rr-src-batch-select');
+        const srcBatchHidden = tr.querySelector('.js-rr-src-batch-hidden');
+        const expInp = tr.querySelector('.js-rr-exp-input');
+
+        const qtyVal = qtyInp ? Number(qtyInp.value || 0) : 0;
+        if (!Number.isFinite(qtyVal) || qtyVal <= 0 || qtyVal > maxQty) {
+          JfnERP.toast(`Kuantitas diterima harus > 0 dan tidak boleh melebihi ${formatIdQty(maxQty)} PCS.`, 'warning');
+          if (qtyInp) qtyInp.focus();
+          hasError = true;
+          return;
+        }
+
+        const expVal = expInp ? expInp.value.trim() : '';
+        if (!expVal) {
+          JfnERP.toast('Tanggal kedaluwarsa barang retur wajib diisi sesuai batch asal atau kemasan fisik.', 'warning');
+          if (expInp) expInp.focus();
+          hasError = true;
+          return;
+        }
+
+        const locId = locSel ? Number(locSel.value || 0) : 0;
+        if (locId <= 0) {
+          JfnERP.toast('Lokasi rak WH-DEFECT wajib dipilih.', 'warning');
+          if (locSel) locSel.focus();
+          hasError = true;
+          return;
+        }
+
+        const srcBatchId = srcBatchSel
+          ? (srcBatchSel.value ? Number(srcBatchSel.value) : null)
+          : (srcBatchHidden && srcBatchHidden.value ? Number(srcBatchHidden.value) : null);
+
+        itemsPayload.push({
+          sales_return_item_id: sriId,
+          qty_received: qtyVal.toFixed(4),
+          location_id: locId,
+          source_batch_id: srcBatchId,
+          expired_date: expVal,
+        });
+      });
+
+      if (hasError || itemsPayload.length === 0) return;
+
+      const confirmed = await JfnERP.confirm({
+        title: `Posting Return Receipt ${config.previewRrNumber || ''}?`,
+        message: 'Barang retur akan masuk ke WH-DEFECT, mengurangi progres terkirim SO (API-05), dan mengubah status RET menjadi Replacement In Progress (API-07).',
+        confirmText: 'Ya, Posting Return Receipt',
+        variant: 'primary',
+      });
+      if (!confirmed) return;
+
+      isSubmitting = true;
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const res = await JfnERP.apiFetch(config.postUrl, {
+          method: 'POST',
+          domain: 'D2',
+          idempotencyKey: currentIdempotencyKey,
+          body: {
+            sales_return_id: Number(config.salesReturnId),
+            warehouse_code: 'WH-DEFECT',
+            receipt_date: receiptDate,
+            notes: notesInp ? notesInp.value.trim() : '',
+            items: itemsPayload,
+          },
+        });
+
+        JfnERP.toast(res.message || 'Return Receipt berhasil diposting.', 'success');
+        const targetUrl = res?.data?.redirect_url;
+        if (targetUrl) {
+          window.setTimeout(() => window.location.assign(targetUrl), 550);
+        }
+      } catch (err) {
+        if (err && err.status !== 409) {
+          currentIdempotencyKey = JfnERP.generateIdempotencyKey();
+        }
+      } finally {
+        isSubmitting = false;
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
+})(window, document);

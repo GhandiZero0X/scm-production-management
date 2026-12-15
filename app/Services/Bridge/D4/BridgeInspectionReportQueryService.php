@@ -10,7 +10,7 @@ use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 
 /**
- * Bridge adapter for API-31 (GET /api/v1/qc/inspection-reports).
+ * Bridge adapter for API-31 (GET /api/v1/qc/inspection-reports & GET /api/v1/qc/inspection-reports/{id}).
  */
 class BridgeInspectionReportQueryService implements InspectionReportQueryServiceInterface
 {
@@ -28,6 +28,10 @@ class BridgeInspectionReportQueryService implements InspectionReportQueryService
      */
     public function listOrGetEvidence(array $filter = []): array
     {
+        if (isset($filter['pending_receipt']) && filter_var($filter['pending_receipt'], FILTER_VALIDATE_BOOLEAN)) {
+            return $this->listPendingReceiptQueue($filter);
+        }
+
         $where  = ['1=1'];
         $params = [];
 
@@ -44,17 +48,46 @@ class BridgeInspectionReportQueryService implements InspectionReportQueryService
         $limit    = min(100, max(1, (int) ($filter['limit'] ?? 50)));
         $whereSql = implode(' AND ', $where);
 
-        return $this->db->query(
-            "SELECT ir.id, ir.ir_number, ir.pro_result_id, ir.seal_integrity,
-                    ir.net_weight_gram, ir.net_weight_status, ir.packaging_gas_integrity,
-                    ir.qty_inspected, ir.qty_accepted, ir.qty_hold, ir.qty_rejected,
-                    ir.qty_hold_remaining, ir.status, ir.inspector_id, ir.inspected_at
-             FROM inspection_reports ir
-             WHERE {$whereSql}
-             ORDER BY ir.inspected_at DESC, ir.id DESC
-             LIMIT ?",
+        $rows = $this->db->query(
+            <<<SQL
+            SELECT ir.id, ir.ir_number, ir.pro_result_id, ir.seal_integrity,
+                   ir.net_weight_gram, ir.net_weight_status, ir.packaging_gas_integrity,
+                   ir.packaging_gas_integrity_notes, ir.qty_inspected, ir.qty_accepted,
+                   ir.qty_hold, ir.hold_notes, ir.qty_rejected, ir.qty_hold_remaining,
+                   ir.status, ir.inspector_id, u_ins.full_name AS inspector_name,
+                   ir.inspected_at,
+                   pr.pro_id, pr.qty_produced,
+                   po.pro_number, po.pro_type, po.item_fg_id, po.item_fg_id AS item_id,
+                   po.qty_target,
+                   i.code AS item_code, i.name AS item_name, un.code AS unit_code
+            FROM inspection_reports ir
+            INNER JOIN pro_results pr ON pr.id = ir.pro_result_id
+            INNER JOIN production_orders po ON po.id = pr.pro_id
+            INNER JOIN items i ON i.id = po.item_fg_id
+            INNER JOIN units un ON un.id = i.unit_id
+            LEFT JOIN users u_ins ON u_ins.id = ir.inspector_id
+            WHERE {$whereSql}
+            ORDER BY ir.inspected_at DESC, ir.id DESC
+            LIMIT ?
+            SQL,
             array_merge($params, [$limit])
         )->getResultArray();
+
+        if ($rows === []) {
+            return [];
+        }
+
+        $irIds       = array_map(static fn (array $r): int => (int) $r['id'], $rows);
+        $resByIr     = $this->loadHoldResolutionsByIr($irIds);
+
+        foreach ($rows as &$row) {
+            $irId                       = (int) $row['id'];
+            $row['inspection_report_id'] = $irId;
+            $row['hold_resolutions']     = $resByIr[$irId] ?? [];
+        }
+        unset($row);
+
+        return $rows;
     }
 
     /**
@@ -62,13 +95,27 @@ class BridgeInspectionReportQueryService implements InspectionReportQueryService
      */
     public function getEvidence(int $irId): array
     {
+        if ($irId <= 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'inspection_report_id tidak valid.');
+        }
+
         $row = $this->db->query(
-            'SELECT ir.*, pr.pro_id, po.pro_number, po.item_id
-             FROM inspection_reports ir
-             INNER JOIN pro_results pr ON pr.id = ir.pro_result_id
-             INNER JOIN production_orders po ON po.id = pr.pro_id
-             WHERE ir.id = ?
-             LIMIT 1',
+            <<<'SQL'
+            SELECT ir.*,
+                   pr.pro_id, pr.qty_produced,
+                   po.pro_number, po.pro_type, po.item_fg_id, po.item_fg_id AS item_id,
+                   po.qty_target,
+                   i.code AS item_code, i.name AS item_name, un.code AS unit_code,
+                   u_ins.full_name AS inspector_name
+            FROM inspection_reports ir
+            INNER JOIN pro_results pr ON pr.id = ir.pro_result_id
+            INNER JOIN production_orders po ON po.id = pr.pro_id
+            INNER JOIN items i ON i.id = po.item_fg_id
+            INNER JOIN units un ON un.id = i.unit_id
+            LEFT JOIN users u_ins ON u_ins.id = ir.inspector_id
+            WHERE ir.id = ?
+            LIMIT 1
+            SQL,
             [$irId]
         )->getRowArray();
 
@@ -76,15 +123,206 @@ class BridgeInspectionReportQueryService implements InspectionReportQueryService
             throw DomainValidationException::notFound('VAL-004', 'Inspection Report tidak ditemukan.');
         }
 
+        $row['inspection_report_id'] = (int) $row['id'];
+
         $row['parameters'] = $this->db->query(
-            'SELECT ipr.*, qp.code AS param_code, qp.name AS param_name
-             FROM ir_parameter_results ipr
-             INNER JOIN qc_parameters qp ON qp.id = ipr.qc_parameter_id
-             WHERE ipr.inspection_report_id = ?
-             ORDER BY ipr.id ASC',
+            <<<'SQL'
+            SELECT ipr.*, qp.code AS param_code, qp.name AS param_name,
+                   qp.data_type, qp.unit_label
+            FROM ir_parameter_results ipr
+            INNER JOIN qc_parameters qp ON qp.id = ipr.qc_parameter_id
+            WHERE ipr.inspection_report_id = ?
+            ORDER BY ipr.id ASC
+            SQL,
             [$irId]
         )->getResultArray();
 
+        $resByIr                  = $this->loadHoldResolutionsByIr([$irId]);
+        $row['hold_resolutions']  = $resByIr[$irId] ?? [];
+
         return $row;
+    }
+
+    /**
+     * @param array<string, mixed> $filter
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function listPendingReceiptQueue(array $filter): array
+    {
+        $limit = min(100, max(1, (int) ($filter['limit'] ?? 50)));
+        $q     = trim((string) ($filter['q'] ?? ''));
+
+        $whereClause = '';
+        $params      = [];
+        if ($q !== '') {
+            $like        = '%' . $q . '%';
+            $whereClause = 'AND (ir.ir_number ILIKE ? OR po.pro_number ILIKE ? OR i.code ILIKE ? OR i.name ILIKE ?)';
+            $params      = [$like, $like, $like, $like];
+        }
+
+        $initialRows = $this->db->query(
+            <<<SQL
+            SELECT 'IR_INITIAL' AS queue_type,
+                   ir.id AS inspection_report_id,
+                   ir.id,
+                   ir.ir_number,
+                   ir.pro_result_id,
+                   NULL::integer AS hold_resolution_id,
+                   NULL::varchar AS resolution_type,
+                   ir.seal_integrity,
+                   ir.net_weight_gram,
+                   ir.net_weight_status,
+                   ir.packaging_gas_integrity,
+                   ir.packaging_gas_integrity_notes,
+                   ir.qty_inspected,
+                   ir.qty_accepted,
+                   ir.qty_hold,
+                   ir.hold_notes,
+                   ir.qty_rejected,
+                   ir.qty_accepted AS postable_accepted,
+                   ir.qty_rejected AS postable_rejected,
+                   ir.status,
+                   ir.inspector_id,
+                   u_ins.full_name AS inspector_name,
+                   ir.inspected_at,
+                   NULL::text AS resolution_notes,
+                   NULL::timestamptz AS resolved_at,
+                   NULL::varchar AS resolved_by_name,
+                   pr.pro_id,
+                   pr.qty_produced,
+                   po.pro_number,
+                   po.pro_type,
+                   po.item_fg_id,
+                   po.item_fg_id AS item_id,
+                   po.qty_target,
+                   i.code AS item_code,
+                   i.name AS item_name,
+                   un.code AS unit_code,
+                   ir.inspected_at AS sort_ts
+            FROM inspection_reports ir
+            INNER JOIN pro_results pr ON pr.id = ir.pro_result_id
+            INNER JOIN production_orders po ON po.id = pr.pro_id
+            INNER JOIN items i ON i.id = po.item_fg_id
+            INNER JOIN units un ON un.id = i.unit_id
+            LEFT JOIN users u_ins ON u_ins.id = ir.inspector_id
+            WHERE (ir.qty_accepted > 0 OR ir.qty_rejected > 0)
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM ir_receipts irr
+                  WHERE irr.inspection_report_id = ir.id
+                    AND irr.hold_resolution_id IS NULL
+              )
+              {$whereClause}
+            SQL,
+            $params
+        )->getResultArray();
+
+        $holdRows = $this->db->query(
+            <<<SQL
+            SELECT 'HOLD_RESOLUTION' AS queue_type,
+                   ir.id AS inspection_report_id,
+                   ir.id,
+                   ir.ir_number,
+                   ir.pro_result_id,
+                   ihr.id AS hold_resolution_id,
+                   ihr.resolution_type,
+                   ir.seal_integrity,
+                   ir.net_weight_gram,
+                   ir.net_weight_status,
+                   ir.packaging_gas_integrity,
+                   ir.packaging_gas_integrity_notes,
+                   ir.qty_inspected,
+                   ir.qty_accepted,
+                   ir.qty_hold,
+                   ir.hold_notes,
+                   ir.qty_rejected,
+                   CASE WHEN ihr.resolution_type = 'RELEASE_ACCEPTED' THEN ihr.qty_resolved ELSE 0 END AS postable_accepted,
+                   CASE WHEN ihr.resolution_type = 'CONFIRM_REJECTED' THEN ihr.qty_resolved ELSE 0 END AS postable_rejected,
+                   ir.status,
+                   ir.inspector_id,
+                   u_ins.full_name AS inspector_name,
+                   ir.inspected_at,
+                   ihr.notes AS resolution_notes,
+                   ihr.resolved_at,
+                   u_res.full_name AS resolved_by_name,
+                   pr.pro_id,
+                   pr.qty_produced,
+                   po.pro_number,
+                   po.pro_type,
+                   po.item_fg_id,
+                   po.item_fg_id AS item_id,
+                   po.qty_target,
+                   i.code AS item_code,
+                   i.name AS item_name,
+                   un.code AS unit_code,
+                   ihr.resolved_at AS sort_ts
+            FROM ir_hold_resolutions ihr
+            INNER JOIN inspection_reports ir ON ir.id = ihr.inspection_report_id
+            INNER JOIN pro_results pr ON pr.id = ir.pro_result_id
+            INNER JOIN production_orders po ON po.id = pr.pro_id
+            INNER JOIN items i ON i.id = po.item_fg_id
+            INNER JOIN units un ON un.id = i.unit_id
+            LEFT JOIN users u_ins ON u_ins.id = ir.inspector_id
+            LEFT JOIN users u_res ON u_res.id = ihr.resolved_by
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM ir_receipts irr
+                WHERE irr.hold_resolution_id = ihr.id
+            )
+              {$whereClause}
+            SQL,
+            $params
+        )->getResultArray();
+
+        $combined = array_merge($initialRows, $holdRows);
+
+        usort($combined, static function (array $a, array $b): int {
+            $cmp = strcmp((string) ($b['sort_ts'] ?? ''), (string) ($a['sort_ts'] ?? ''));
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+
+            return (int) ($b['inspection_report_id'] ?? 0) <=> (int) ($a['inspection_report_id'] ?? 0);
+        });
+
+        return array_slice($combined, 0, $limit);
+    }
+
+    /**
+     * @param list<int> $irIds
+     *
+     * @return array<int, list<array<string, mixed>>>
+     */
+    private function loadHoldResolutionsByIr(array $irIds): array
+    {
+        if ($irIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($irIds), '?'));
+        $rows         = $this->db->query(
+            <<<SQL
+            SELECT ihr.id, ihr.id AS hold_resolution_id, ihr.inspection_report_id,
+                   ihr.resolution_type, ihr.qty_resolved, ihr.notes,
+                   ihr.resolved_by, u.full_name AS resolved_by_name, ihr.resolved_at,
+                   irr.id AS ir_receipt_id, irr.ir_receipt_number
+            FROM ir_hold_resolutions ihr
+            LEFT JOIN users u ON u.id = ihr.resolved_by
+            LEFT JOIN ir_receipts irr ON irr.hold_resolution_id = ihr.id
+            WHERE ihr.inspection_report_id IN ({$placeholders})
+            ORDER BY ihr.resolved_at ASC, ihr.id ASC
+            SQL,
+            $irIds
+        )->getResultArray();
+
+        $grouped = [];
+        foreach ($rows as $row) {
+            $irId              = (int) $row['inspection_report_id'];
+            $row['is_posted']  = $row['ir_receipt_id'] !== null;
+            $grouped[$irId][]  = $row;
+        }
+
+        return $grouped;
     }
 }
