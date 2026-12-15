@@ -1,0 +1,20 @@
+.ppic-actions,.ppic-row-actions,.ppic-filter-actions,.ppic-form-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.ppic-form-actions{justify-content:flex-end}
+.ppic-filter-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:.75rem;align-items:end}
+.ppic-filter-grid--bom{grid-template-columns:2fr 1fr 1fr auto}
+.ppic-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.ppic-span-2{grid-column:span 2}
+.ppic-check{padding-top:1.8rem}
+.ppic-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ppic-table{min-width:760px}
+.ppic-pagination{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1rem}
+.ppic-pagination a{min-width:2.25rem;min-height:2.25rem;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--jfn-border);border-radius:.6rem;color:var(--jfn-text-primary);text-decoration:none;background:#fff}
+.ppic-pagination a.active{background:var(--jfn-gold-gradient);color:var(--jfn-gold-text);font-weight:700}
+.ppic-estimate-form{display:grid;grid-template-columns:minmax(180px,280px) auto 1fr;gap:1rem;align-items:end}
+.ppic-estimate-total{display:flex;flex-direction:column;gap:.15rem;align-items:flex-end;text-align:right}
+.ppic-estimate-total strong{font-size:1.35rem}
+.ppic-overhead{max-width:320px;margin-bottom:1rem}
+.ppic-bom-row{display:grid;grid-template-columns:minmax(260px,2fr) minmax(140px,1fr) 110px 150px auto;gap:.75rem;align-items:end;padding:.85rem 0;border-top:1px solid var(--jfn-border)}
+.ppic-bom-row:first-child{border-top:0}
+@media (max-width:1100px){.ppic-filter-grid{grid-template-columns:1fr 1fr 1fr}.ppic-bom-row{grid-template-columns:1fr 1fr}.ppic-bom-row>div:first-child{grid-column:span 2}}
+@media (max-width:720px){.ppic-filter-grid,.ppic-filter-grid--bom,.ppic-form-grid,.ppic-estimate-form{grid-template-columns:1fr}.ppic-span-2{grid-column:span 1}.ppic-check{padding-top:0}.ppic-estimate-total{align-items:flex-start;text-align:left}.ppic-bom-row{grid-template-columns:1fr}.ppic-bom-row>div:first-child{grid-column:span 1}.ppic-table{min-width:680px}.ppic-actions,.ppic-form-actions{justify-content:flex-start}}

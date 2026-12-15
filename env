@@ -67,3 +67,20 @@
 #--------------------------------------------------------------------
 
 # logger.threshold = 4
+
+#--------------------------------------------------------------------
+# EMAIL OTP DAN RESET KATA SANDI
+#--------------------------------------------------------------------
+# email.fromEmail =
+# email.fromName = 'PT Jatim Food Nusantara'
+# email.protocol = smtp
+# email.SMTPHost =
+# email.SMTPUser =
+# email.SMTPPass =
+# email.SMTPPort = 587
+# email.SMTPCrypto = tls
+
+#--------------------------------------------------------------------
+# LOGIN GOOGLE BELUM DIPAKAI
+# Tombol dan alur Google dimatikan untuk sementara sesuai keputusan tim.
+# Tidak perlu mengisi Client ID atau Client Secret.
