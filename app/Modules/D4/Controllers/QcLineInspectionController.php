@@ -3,10 +3,10 @@
 namespace App\Modules\D4\Controllers;
 
 use App\Controllers\BaseController;
+use App\Models\D4\QcParameterModel;
+use App\Models\D4\WorkOrderModel;
+use App\Models\D4\WoQcInspectionModel;
 use App\Modules\D4\Exceptions\QcValidationException;
-use App\Modules\D4\Models\QcParameterModel;
-use App\Modules\D4\Models\WorkOrderModel;
-use App\Modules\D4\Models\WoQcInspectionModel;
 use CodeIgniter\HTTP\ResponseInterface;
 use DateTimeImmutable;
 use DateTimeZone;

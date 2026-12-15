@@ -11,8 +11,8 @@
 </head>
 <body>
   <div class="toolbar">
-    <button type="button" class="btn" onclick="window.close()">Tutup</button>
-    <button type="button" class="btn btn-gold" onclick="window.print()">Cetak / Simpan PDF</button>
+    <button type="button" id="btn-print-close" class="btn">Tutup</button>
+    <button type="button" id="btn-print-now" class="btn btn-gold">Cetak / Simpan PDF</button>
   </div>
 
   <div class="doc-header">
@@ -70,10 +70,6 @@
     </tbody>
   </table>
 
-  <script>
-    window.addEventListener('load', function () {
-      setTimeout(function () { window.print(); }, 250);
-    });
-  </script>
+  <script src="<?= base_url('assets/js/qc-line-inspection-print.js') ?>"></script>
 </body>
 </html>

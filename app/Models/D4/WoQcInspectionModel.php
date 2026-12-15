@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\D4\Models;
+namespace App\Models\D4;
 
 use App\Modules\D4\Exceptions\QcValidationException;
 use CodeIgniter\Model;

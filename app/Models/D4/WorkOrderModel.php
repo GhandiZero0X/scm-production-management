@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\D4\Models;
+namespace App\Models\D4;
 
 use CodeIgniter\Model;
 
