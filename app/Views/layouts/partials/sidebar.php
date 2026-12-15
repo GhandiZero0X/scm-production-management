@@ -193,7 +193,7 @@ $menuGroups = [
     [
         'label' => 'Pengiriman & Retur',
         'items' => [
-            ['key' => 'wh_do_out',         'icon' => 'truck', 'label' => 'Barang Keluar DO', 'url' => 'warehouse/do-dispatch',               'badge_key' => 'ready_dispatch', 'badge_type' => 'green', 'roles' => ['warehouse']],
+            ['key' => 'd2_do_out',         'icon' => 'truck', 'label' => 'Barang Keluar DO', 'url' => 'warehouse/do-dispatch',               'badge_key' => 'ready_dispatch', 'badge_type' => 'green', 'available' => true, 'roles' => ['warehouse']],
             ['key' => 'wh_return_receipt', 'icon' => 'retur', 'label' => 'Return Receipt',   'url' => 'warehouse/receipts?tab=return_queue', 'badge_key' => 'pending_rr',     'badge_type' => 'blue',  'available' => true, 'roles' => ['warehouse']],
         ],
     ],

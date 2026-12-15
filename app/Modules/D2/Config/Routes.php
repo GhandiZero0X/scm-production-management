@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\D2\Controllers\Api\InventoryQueryController;
 use App\Modules\D2\Controllers\Api\ReceiptApiController;
 use App\Modules\D2\Controllers\Api\SpbbApiController;
+use App\Modules\D2\Controllers\DoDispatchController;
 use App\Modules\D2\Controllers\MasterWarehouseController;
 use App\Modules\D2\Controllers\ReceiptController;
 use App\Modules\D2\Controllers\ReceivingRmController;
@@ -151,6 +152,19 @@ $routes->get('warehouse/ir-receipt', [ReceiptController::class, 'redirectIr'], [
 ]);
 $routes->get('warehouse/return-receipt', [ReceiptController::class, 'redirectReturn'], [
     'filter' => 'warehouse_rbac:err=VAL-092,warehouse,qc_inspector',
+]);
+
+$routes->get('warehouse/do-dispatch', [DoDispatchController::class, 'index'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,logistics',
+]);
+$routes->get('warehouse/do-dispatch/(:num)/process', [DoDispatchController::class, 'process'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->post('warehouse/do-dispatch/(:num)/post', [DoDispatchController::class, 'post'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->get('warehouse/do-dispatch/(:num)', [DoDispatchController::class, 'show'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,logistics',
 ]);
 
 $routes->get('master/warehouses', [MasterWarehouseController::class, 'index'], [
