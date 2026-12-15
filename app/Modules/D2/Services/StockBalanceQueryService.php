@@ -70,7 +70,7 @@ class StockBalanceQueryService implements StockBalanceQueryServiceInterface
             ->modify('+' . StockMutationService::NEAR_EXPIRY_DAYS . ' days')
             ->format('Y-m-d');
 
-        $where  = ['1=1'];
+        $where  = ["i.item_type <> 'JASA'"];
         $params = [];
 
         $warehouseCode = null;
@@ -289,6 +289,19 @@ class StockBalanceQueryService implements StockBalanceQueryServiceInterface
                 'total_pages' => (int) ceil($total / $perPage),
             ],
         ];
+    }
+
+    /**
+     * Rekap Saldo Batch lintas 4 gudang (termasuk saldo 0 & counter pill gudang).
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @return array<string, mixed>
+     */
+    public function getBatchRecap(array $filter = []): array
+    {
+        return (new BatchBalanceRecapService($this->db, $this->stockMutation, $this->clockDate))
+            ->getBatchRecap($filter);
     }
 
     private function formatIsoWib(string $timestamp): string

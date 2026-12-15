@@ -230,6 +230,15 @@ class Services extends BaseService
         return new \App\Modules\D2\Services\StockBalanceQueryService(null, static::stockMutation());
     }
 
+    public static function batchBalanceRecap(bool $getShared = true): \App\Modules\D2\Services\BatchBalanceRecapService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('batchBalanceRecap');
+        }
+
+        return new \App\Modules\D2\Services\BatchBalanceRecapService(null, static::stockMutation());
+    }
+
     public static function stockLedgerQuery(bool $getShared = true): \App\Contracts\D2\StockLedgerQueryServiceInterface
     {
         if ($getShared) {
@@ -293,7 +302,10 @@ class Services extends BaseService
             static::warehouseDashboard(),
             static::warehouseQuery(),
             static::spbbPosting(),
-            static::auditLog()
+            static::auditLog(),
+            null,
+            null,
+            static::batchBalanceRecap()
         );
     }
 

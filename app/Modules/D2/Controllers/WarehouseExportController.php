@@ -66,6 +66,31 @@ class WarehouseExportController extends BaseController
         return $this->runExport($type, $format, $filters, 'warehouse/stock-card' . $qs);
     }
 
+    public function batchBalances(string $format): ResponseInterface
+    {
+        $query        = $this->getQueryArray();
+        $rawWarehouse = strtoupper(trim((string) ($query['warehouse_code'] ?? '')));
+        $rawAgeStatus = strtolower(str_replace('-', '_', trim((string) ($query['age_status'] ?? 'all'))));
+        $rawDisp      = trim((string) ($query['reject_disposition'] ?? 'all'));
+
+        $filters = [
+            'recap_mode'         => true,
+            'warehouse_code'     => $rawWarehouse === 'ALL' ? '' : $rawWarehouse,
+            'search'             => trim((string) ($query['search'] ?? $query['q'] ?? '')),
+            'age_status'         => $rawAgeStatus === '' ? 'all' : $rawAgeStatus,
+            'reject_disposition' => $rawDisp === '' ? 'all' : $rawDisp,
+        ];
+
+        $qs = $query !== [] ? '?' . http_build_query($query) : '';
+
+        return $this->runExport(
+            WarehouseExportService::TYPE_STOCK_BALANCES,
+            $format,
+            $filters,
+            'warehouse/batch-balances' . $qs
+        );
+    }
+
     public function warehouses(string $format): ResponseInterface
     {
         $query   = $this->getQueryArray();

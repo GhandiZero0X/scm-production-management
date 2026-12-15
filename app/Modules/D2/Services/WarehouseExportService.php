@@ -93,6 +93,7 @@ class WarehouseExportService
     private AuditLogServiceInterface $auditLog;
     private ?string $clockNow;
     private ?string $logoPath;
+    private ?BatchBalanceRecapService $batchRecapService;
 
     public function __construct(
         ?StockLedgerQueryServiceInterface $ledgerQuery = null,
@@ -102,7 +103,8 @@ class WarehouseExportService
         ?SpbbPostingService $spbbPostingService = null,
         ?AuditLogServiceInterface $auditLog = null,
         ?string $clockNow = null,
-        ?string $logoPath = null
+        ?string $logoPath = null,
+        ?BatchBalanceRecapService $batchRecapService = null
     ) {
         $this->ledgerQuery        = $ledgerQuery ?? new StockLedgerQueryService();
         $this->balanceQuery       = $balanceQuery ?? new StockBalanceQueryService();
@@ -112,6 +114,7 @@ class WarehouseExportService
         $this->auditLog           = $auditLog ?? new AuditLogService();
         $this->clockNow           = $clockNow;
         $this->logoPath           = $logoPath;
+        $this->batchRecapService  = $batchRecapService;
     }
 
     /**
@@ -631,6 +634,10 @@ class WarehouseExportService
      */
     private function loadStockBalancesDataset(array $filters, int $maxRows): array
     {
+        if (! empty($filters['recap_mode'])) {
+            return $this->loadBatchRecapDataset($filters, $maxRows);
+        }
+
         $queryFilter = [
             'item_id'               => $filters['item_id'] ?? '',
             'warehouse_code'        => $filters['warehouse_code'] ?? '',
@@ -703,6 +710,88 @@ class WarehouseExportService
             'headers'         => $headers,
             'rows'            => $rows,
             'numeric_cols'    => [10, 11, 12],
+            'row_count'       => count($rows),
+            'entity_id'       => null,
+            'document_number' => null,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $filters
+     *
+     * @return array<string, mixed>
+     */
+    private function loadBatchRecapDataset(array $filters, int $maxRows): array
+    {
+        $recapService = $this->batchRecapService ?? new BatchBalanceRecapService();
+        $queryFilter  = [
+            'warehouse_code'     => $filters['warehouse_code'] ?? '',
+            'search'             => $filters['search'] ?? ($filters['q'] ?? ''),
+            'age_status'         => $filters['age_status'] ?? 'all',
+            'reject_disposition' => $filters['reject_disposition'] ?? 'all',
+            'page'               => 1,
+            'per_page'           => 200,
+        ];
+
+        $firstPage = $recapService->getBatchRecap($queryFilter);
+        $total     = (int) ($firstPage['pagination']['total'] ?? count($firstPage['items'] ?? []));
+
+        $this->assertDatasetBounds($total, $maxRows);
+
+        $items      = $firstPage['items'] ?? [];
+        $totalPages = (int) ($firstPage['pagination']['total_pages'] ?? 1);
+        for ($page = 2; $page <= $totalPages; $page++) {
+            $nextPage = $recapService->getBatchRecap(array_merge($queryFilter, ['page' => $page]));
+            $items    = array_merge($items, $nextPage['items'] ?? []);
+        }
+
+        $this->assertDatasetBounds(count($items), $maxRows);
+
+        $headers = [
+            'Batch/Lot',
+            'Sumber',
+            'Barang',
+            'Gudang',
+            'Lokasi',
+            'Tgl Kedaluwarsa',
+            'Status Umur',
+            'Sales Order / Disposisi',
+            'Masuk (IN)',
+            'Keluar (OUT)',
+            'Saldo Akhir',
+            'Satuan',
+        ];
+
+        $rows = [];
+        foreach ($items as $item) {
+            $itemLabel = trim((string) ($item['item_name'] ?? ''));
+            $itemCode  = trim((string) ($item['item_code'] ?? ''));
+            if ($itemCode !== '') {
+                $itemLabel .= ' (' . $itemCode . ')';
+            }
+
+            $rows[] = [
+                (string) ($item['batch_number'] ?? ''),
+                (string) ($item['source_label'] ?? ''),
+                $itemLabel,
+                (string) ($item['warehouse_code'] ?? ''),
+                (string) ($item['location_code'] ?? ''),
+                $this->formatShortDate($item['expired_date'] ?? null),
+                (string) ($item['age_status_label'] ?? '-'),
+                (string) ($item['so_disposition_label'] ?? '-'),
+                $this->formatNumeric($item['total_in'] ?? '0', 4),
+                $this->formatNumeric($item['total_out'] ?? '0', 4),
+                $this->formatNumeric($item['saldo_akhir'] ?? '0', 4),
+                (string) ($item['unit_code'] ?? ''),
+            ];
+        }
+
+        return [
+            'title'           => 'Rekap Saldo Batch',
+            'subtitle'        => 'Ringkasan Posisi Saldo Batch/Lot pada 4 Gudang',
+            'headers'         => $headers,
+            'rows'            => $rows,
+            'numeric_cols'    => [8, 9, 10],
             'row_count'       => count($rows),
             'entity_id'       => null,
             'document_number' => null,
@@ -1612,6 +1701,7 @@ class WarehouseExportService
             'end_date',
             'date_from',
             'date_to',
+            'search',
             'q',
             'include_zero',
             'stock_filter',
@@ -1663,6 +1753,7 @@ class WarehouseExportService
             'end_date'           => 'Tgl Akhir',
             'date_from'          => 'Tgl Awal',
             'date_to'            => 'Tgl Akhir',
+            'search'             => 'Pencarian',
             'q'                  => 'Pencarian',
             'include_zero'       => 'Termasuk Saldo 0',
             'stock_filter'       => 'Status Saldo',

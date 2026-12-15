@@ -91,6 +91,13 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
     </p>
   </div>
   <div class="jfn-page-actions">
+    <a href="<?= site_url('warehouse/batch-balances') ?>" class="btn-jfn-secondary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
+        <line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
+      </svg>
+      <span>Rekap Saldo Batch</span>
+    </a>
     <?php
     $canExportCurrentTab = in_array($roleCode ?? '', ['warehouse', 'ppic_manager'], true)
         || (($roleCode ?? '') === 'production' && $activeTab === 'ledger');
@@ -164,9 +171,9 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
        role="tab" aria-selected="<?= $activeTab === 'ledger' ? 'true' : 'false' ?>">
       Kartu Stok &amp; Mutasi
     </a>
-    <a href="<?= site_url('warehouse/stock-card?' . http_build_query(array_merge($filters, ['tab' => 'balances', 'page' => 1]))) ?>"
-       class="<?= $activeTab === 'balances' ? 'btn-jfn-primary btn-jfn-sm' : 'btn-jfn-secondary btn-jfn-sm' ?>"
-       role="tab" aria-selected="<?= $activeTab === 'balances' ? 'true' : 'false' ?>">
+    <a href="<?= site_url('warehouse/batch-balances' . (($filters['warehouse_code'] ?? '') !== '' ? '?warehouse_code=' . rawurlencode((string) $filters['warehouse_code']) : '')) ?>"
+       class="btn-jfn-secondary btn-jfn-sm"
+       role="tab" aria-selected="false">
       Rekap Saldo Batch
     </a>
   </div>
