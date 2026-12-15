@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\D2\Controllers\Api\InventoryQueryController;
 use App\Modules\D2\Controllers\MasterWarehouseController;
 use App\Modules\D2\Controllers\StockCardController;
+use App\Modules\D2\Controllers\WarehouseDashboardController;
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
@@ -50,8 +51,21 @@ $routes->group('api/v1/inventory', static function (RouteCollection $routes): vo
 });
 
 // -----------------------------------------------------------------------------
-// Web UI — Domain D2 (Kartu Stok & Master Gudang Read-Only)
+// Web UI — Domain D2 (Dashboard Gudang, Kartu Stok & Master Gudang Read-Only)
 // -----------------------------------------------------------------------------
+$routes->get('warehouse/dashboard', [WarehouseDashboardController::class, 'index'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
+]);
+$routes->get('warehouse/dashboard/mutation-trend', [WarehouseDashboardController::class, 'mutationTrend'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
+]);
+$routes->get('warehouse/dashboard/export/csv', [WarehouseDashboardController::class, 'exportPlaceholder/csv'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
+]);
+$routes->get('warehouse/dashboard/export/pdf', [WarehouseDashboardController::class, 'exportPlaceholder/pdf'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
+]);
+
 $routes->get('warehouse/stock-card', [StockCardController::class, 'index'], [
     'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
 ]);
