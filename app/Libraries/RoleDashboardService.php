@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Libraries;
 
-use App\Models\BomHeaderModel;
-use App\Models\ItemStandardCostModel;
-use App\Models\ProductionOrderModel;
-use App\Models\ProResultModel;
-use App\Models\WorkOrderModel;
+use App\Models\D3\BomHeaderModel;
+use App\Models\D3\ItemStandardCostModel;
+use App\Models\D3\ProductionOrderModel;
+use App\Models\D3\ProResultModel;
+use App\Models\D3\WorkOrderModel;
 use Throwable;
 
 class RoleDashboardService

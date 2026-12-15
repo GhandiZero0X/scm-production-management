@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Config;
 
 use CodeIgniter\Config\BaseService;
@@ -174,6 +176,32 @@ class Services extends BaseService
         }
 
         return new \App\Modules\D2\Services\DispatchTraceService();
+    }
+
+    // -------------------------------------------------------------------------
+    // Domain D3 Services (Production)
+    // -------------------------------------------------------------------------
+
+    public static function ppicMaster(bool $getShared = true): \App\Modules\D3\Services\PpicMasterService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('ppicMaster');
+        }
+
+        return new \App\Modules\D3\Services\PpicMasterService(
+            new \App\Modules\D3\Repositories\PgPpicMasterRepository(),
+            static::auditLog(),
+            static::idempotencyGuard()
+        );
+    }
+
+    public static function hppEstimate(bool $getShared = true): \App\Contracts\D3\HppEstimateServiceInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('hppEstimate');
+        }
+
+        return static::ppicMaster(false);
     }
 
     // -------------------------------------------------------------------------
