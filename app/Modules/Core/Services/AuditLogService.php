@@ -3,7 +3,7 @@
 namespace Modules\Core\Services;
 
 use Config\Database;
-use Modules\Core\Contracts\AuditLogContractInterface;
+use App\Contracts\Admin\AuditLogContractInterface;
 
 class AuditLogService implements AuditLogContractInterface
 {

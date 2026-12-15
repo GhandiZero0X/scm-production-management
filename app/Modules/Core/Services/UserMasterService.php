@@ -2,9 +2,9 @@
 
 namespace Modules\Core\Services;
 
-use Modules\Core\Contracts\AuditLogContractInterface;
+use App\Models\Core\UserModel;
+use App\Contracts\Admin\AuditLogContractInterface;
 use Modules\Core\Exceptions\DomainException;
-use Modules\Core\Models\UserModel;
 use Modules\Core\Traits\TransactionalServiceTrait;
 
 class UserMasterService

@@ -3,8 +3,8 @@
 namespace Modules\Core\Controllers\Admin;
 
 use App\Controllers\BaseController;
-use Modules\Core\Contracts\AuditLogContractInterface;
-use Modules\Core\Contracts\RbacContractInterface;
+use App\Contracts\Admin\AuditLogContractInterface;
+use App\Contracts\Admin\RbacContractInterface;
 use Modules\Core\Repositories\RolePermissionRepository;
 use Modules\Core\Services\AuditLogService;
 use Modules\Core\Services\RolePermissionService;
@@ -25,7 +25,7 @@ class RolePermissionController extends BaseController
         $q        = trim((string) $this->request->getGet('q'));
         $allPerms = $this->repo->getAllPermissions();
 
-        return view('Modules\Core\Views\admin\roles\index', [
+        return view('admin/roles/index', [
             'pageTitle'        => 'Level & Hak Akses',
             'breadcrumbs'      => [
                 ['label' => 'Akses & Pengguna', 'url' => site_url('admin/users')],
@@ -60,7 +60,7 @@ class RolePermissionController extends BaseController
             $grouped[$code]['items'][] = $perm;
         }
 
-        return view('Modules\Core\Views\admin\roles\permissions', [
+        return view('admin/roles/permissions', [
             'pageTitle'   => 'Atur Hak Akses — ' . $role['name'],
             'breadcrumbs' => [
                 ['label' => 'Akses & Pengguna', 'url' => site_url('admin/users')],
