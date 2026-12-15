@@ -187,6 +187,21 @@ class Services extends BaseService
         return new \App\Modules\D2\Services\WarehouseDashboardService(null, static::stockMutation());
     }
 
+    public static function receivingRm(bool $getShared = true): \App\Modules\D2\Services\ReceivingRmService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('receivingRm');
+        }
+
+        return new \App\Modules\D2\Services\ReceivingRmService(
+            null,
+            static::documentSequence(),
+            static::stockMutation(),
+            static::auditLog(),
+            static::idempotencyGuard()
+        );
+    }
+
     // -------------------------------------------------------------------------
     // Domain D3 Services (Production)
     // -------------------------------------------------------------------------

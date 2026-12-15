@@ -1,0 +1,222 @@
+<?php
+/**
+ * Form Penerimaan Bahan Baku (Receiving RM — UC-15)
+ * Lokasi: app/Views/warehouse/receiving/create.php
+ */
+
+$warehouse            = $formData['warehouse'] ?? ['id' => 1, 'code' => 'WH-RM', 'name' => 'Gudang Bahan Baku'];
+$previewReceivingNo   = (string) ($formData['preview_receiving_number'] ?? 'RCV-' . date('Ym') . '-0001');
+$previewPeriodYm      = (string) ($formData['preview_period_ym'] ?? date('Ym'));
+$nextBatchSeq         = (int) ($formData['next_batch_seq'] ?? 1);
+$defaultReceiptDate   = (string) ($formData['default_receipt_date'] ?? date('Y-m-d'));
+$nearExpiryDays       = (int) ($formData['near_expiry_days'] ?? 14);
+$items                = $formData['items'] ?? [];
+$locations            = $formData['locations'] ?? [];
+
+$bootstrapConfig = [
+    'postUrl'                => site_url('warehouse/receiving'),
+    'previewReceivingNumber' => $previewReceivingNo,
+    'previewPeriodYm'        => $previewPeriodYm,
+    'nextBatchSeq'           => $nextBatchSeq,
+    'defaultReceiptDate'     => $defaultReceiptDate,
+    'todayDate'              => $defaultReceiptDate,
+    'nearExpiryDays'         => $nearExpiryDays,
+    'items'                  => $items,
+    'locations'              => $locations,
+];
+?>
+
+<?= $this->extend('layouts/main') ?>
+
+<?= $this->section('styles') ?>
+<style>
+  .jfn-locked-field {
+    min-height: 38px;
+    padding: 6px 12px;
+    border: 1px solid var(--jfn-border);
+    border-radius: var(--jfn-radius-control);
+    background-color: var(--jfn-table-header);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .jfn-locked-field-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--jfn-text-primary);
+  }
+</style>
+<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<!-- 1. Page Header -->
+<div class="jfn-page-header">
+  <div>
+    <h1 class="jfn-h1">Form Penerimaan Bahan Baku &mdash; <?= esc($previewReceivingNo) ?></h1>
+    <p class="jfn-caption mt-1 mb-0">
+      Catat penerimaan bahan baku ke Gudang WH-RM untuk membentuk Batch/Lot unik dan mutasi IN otomatis.
+    </p>
+  </div>
+  <div class="jfn-page-actions">
+    <a href="<?= site_url('warehouse/receiving') ?>" class="btn-jfn-secondary">
+      &larr; Kembali ke daftar
+    </a>
+  </div>
+</div>
+
+<form id="receivingCreateForm" novalidate>
+  <input type="hidden" name="warehouse_id" value="<?= (int) $warehouse['id'] ?>">
+  <input type="hidden" name="warehouse_code" value="<?= esc($warehouse['code']) ?>">
+
+  <!-- 2. TOP CARD — Data Penerimaan -->
+  <section class="jfn-info-card mb-3" aria-label="Data Penerimaan">
+    <div class="jfn-card-header">
+      <h2 class="jfn-h3">Data Penerimaan</h2>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <!-- Nomor Receiving (Locked Auto) -->
+      <div class="col-12 col-md-6 col-xl-3">
+        <label class="form-label jfn-label">Nomor Receiving</label>
+        <div class="jfn-locked-field">
+          <div class="jfn-locked-field-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary flex-shrink-0" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span class="jfn-mono fw-semibold text-truncate" id="rcvPreviewNumber"><?= esc($previewReceivingNo) ?></span>
+          </div>
+          <span class="jfn-chip jfn-chip-amber flex-shrink-0">Otomatis</span>
+        </div>
+      </div>
+
+      <!-- Gudang Tujuan (Locked WH-RM) -->
+      <div class="col-12 col-md-6 col-xl-3">
+        <label class="form-label jfn-label">Gudang Tujuan</label>
+        <div class="jfn-locked-field">
+          <div class="jfn-locked-field-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary flex-shrink-0" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span class="text-truncate"><?= esc($warehouse['code'] . ' — ' . $warehouse['name']) ?></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- No. Dokumen Supplier * -->
+      <div class="col-12 col-md-6 col-xl-3">
+        <label for="inputSupplierDocRef" class="form-label jfn-label jfn-required">No. Dokumen Supplier</label>
+        <input type="text"
+               id="inputSupplierDocRef"
+               name="supplier_doc_ref"
+               class="form-control jfn-mono"
+               maxlength="100"
+               placeholder="Contoh: SJ-TANI-DIENG/XII/091"
+               required>
+      </div>
+
+      <!-- Tanggal Terima * -->
+      <div class="col-12 col-md-6 col-xl-3">
+        <label for="inputReceiptDate" class="form-label jfn-label jfn-required">Tanggal Terima</label>
+        <input type="date"
+               id="inputReceiptDate"
+               name="receipt_date"
+               class="form-control"
+               value="<?= esc($defaultReceiptDate) ?>"
+               required>
+      </div>
+    </div>
+
+    <div>
+      <label for="inputReceivingNotes" class="form-label jfn-label">Catatan Penerimaan (Opsional)</label>
+      <input type="text"
+             id="inputReceivingNotes"
+             name="notes"
+             class="form-control"
+             placeholder="Contoh: Kondisi karung bersih, segel pengiriman utuh...">
+    </div>
+  </section>
+
+  <!-- 3. MIDDLE CARD — Detail Bahan Baku -->
+  <section class="jfn-card mb-3" aria-label="Detail Bahan Baku">
+    <div class="jfn-card-header">
+      <div>
+        <h2 class="jfn-h3">Detail Bahan Baku</h2>
+      </div>
+      <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnAddReceivingRow">
+        + Tambah Baris
+      </button>
+    </div>
+
+    <div class="jfn-table-wrap">
+      <table class="jfn-table" id="receivingItemsTable">
+        <thead>
+          <tr>
+            <th style="min-width:230px;">Bahan Baku <span class="text-danger">*</span></th>
+            <th style="min-width:155px;">Lokasi WH-RM <span class="text-danger">*</span></th>
+            <th class="jfn-num" style="min-width:120px;">Qty Terima <span class="text-danger">*</span></th>
+            <th style="min-width:75px;">Satuan</th>
+            <th style="min-width:165px;">Tgl Kedaluwarsa <span class="text-danger">*</span></th>
+            <th style="min-width:170px;">Batch/Lot (Auto)</th>
+            <th class="text-end" style="width:64px;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="receivingRowsBody">
+          <!-- Diisi dinamis oleh public/assets/js/warehouse-receiving.js -->
+        </tbody>
+      </table>
+    </div>
+
+    <p class="jfn-caption mt-2 mb-0">
+      Daftar pilihan hanya menampilkan item fisik aktif bertipe Bahan Baku (RM) &amp; Consumable QC dalam satuan dasar. Komponen utilitas non-inventori (Jasa: Listrik, Air, Gas) maupun Barang Jadi (FG) tidak melalui proses penerimaan bahan baku.
+    </p>
+  </section>
+
+  <!-- 4. BOTTOM CARD — Pratinjau Mutasi Stok (WH-RM) -->
+  <section class="jfn-card" aria-label="Pratinjau Mutasi Stok (WH-RM)">
+    <div class="jfn-card-header">
+      <div>
+        <h2 class="jfn-h3">Pratinjau Mutasi Stok (WH-RM)</h2>
+        <div class="jfn-caption">Diperbarui otomatis sesuai baris bahan baku yang diinput sebelum posting.</div>
+      </div>
+    </div>
+
+    <div class="jfn-table-wrap">
+      <table class="jfn-table" id="receivingPreviewTable">
+        <thead>
+          <tr>
+            <th>Batch/Lot</th>
+            <th>Bahan Baku</th>
+            <th>Gudang &amp; Lokasi</th>
+            <th class="jfn-num">Masuk (IN)</th>
+            <th class="jfn-num">Keluar (OUT)</th>
+            <th>Satuan</th>
+          </tr>
+        </thead>
+        <tbody id="receivingPreviewBody">
+          <tr>
+            <td colspan="6" class="text-center jfn-caption py-3">Pilih bahan baku dan isi kuantitas untuk melihat pratinjau mutasi stok.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Inline Card Footer -->
+    <div class="jfn-card-footer">
+      <button type="button" class="btn-jfn-secondary" id="btnResetReceivingForm">Batal / Reset</button>
+      <button type="submit" class="btn-jfn-primary" id="btnSubmitReceiving" data-jfn-loading-text="Memposting...">
+        Simpan &amp; Posting Receiving
+      </button>
+    </div>
+  </section>
+</form>
+
+<script type="application/json" id="receivingCreateConfig"><?= json_encode($bootstrapConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script src="<?= base_url('assets/js/warehouse-receiving.js') ?>"></script>
+<?= $this->endSection() ?>

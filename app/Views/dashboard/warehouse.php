@@ -158,12 +158,12 @@ $initialChartPayload = [
   </div>
   <div class="jfn-page-actions">
     <a href="<?= site_url('warehouse/stock-card') ?>" class="btn-jfn-secondary">Kartu Stok</a>
-    <button type="button" class="btn-jfn-primary" id="btnQuickReceivingRm">
+    <a href="<?= site_url('warehouse/receiving/create') ?>" class="btn-jfn-primary" id="btnQuickReceivingRm">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
       </svg>
       <span>Catat Receiving RM</span>
-    </button>
+    </a>
   </div>
 </div>
 
@@ -842,10 +842,6 @@ $initialChartPayload = [
     applyAgeFilter(<?= json_encode($activeFilter, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
 
     // Info toast for unbuilt warehouse transaction pages
-    document.getElementById('btnQuickReceivingRm')?.addEventListener('click', () => {
-      JfnERP.toast('Halaman pencatatan Receiving RM akan tersedia pada tahap berikutnya.', 'info');
-    });
-
     document.querySelectorAll('[data-pending-feature]').forEach((link) => {
       link.addEventListener('click', (e) => {
         e.preventDefault();
