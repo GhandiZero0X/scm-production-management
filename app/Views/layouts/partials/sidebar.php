@@ -200,7 +200,7 @@ $menuGroups = [
     [
         'label' => 'Stok & Referensi',
         'items' => [
-            ['key' => 'wh_stock_card',    'icon' => 'plus_doc',  'label' => 'Kartu Stok & Mutasi',  'url' => 'warehouse/stock-card',     'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'wh_stock_card',    'icon' => 'plus_doc',  'label' => 'Kartu Stok & Mutasi',  'url' => 'warehouse/stock-card',     'badge_key' => 'near_expiry', 'available' => true, 'roles' => ['warehouse']],
             ['key' => 'wh_batch_balance', 'icon' => 'stock',     'label' => 'Rekap Saldo Batch',    'url' => 'warehouse/batch-balances', 'roles' => ['warehouse']],
             ['key' => 'wh_master_ref',    'icon' => 'warehouse', 'label' => 'Master Gudang & Item', 'url' => 'master/warehouses',        'available' => true, 'locked' => true, 'roles' => ['warehouse']],
         ],
@@ -287,7 +287,8 @@ $menuGroups = [
                         <?php
                         $itemUrl = trim($item['url'], '/');
                         if ($activeMenu !== '') {
-                            $isActive = ($activeMenu === $item['key']);
+                            $isActive = ($activeMenu === $item['key'])
+                                || ($activeMenu === 'dashboard' && str_starts_with($item['key'], 'dash_'));
                         } elseif ($item['key'] === 'dash_admin' && ($currentUri === '' || $currentUri === 'admin')) {
                             $isActive = true;
                         } else {
@@ -330,7 +331,9 @@ $menuGroups = [
                                         <span class="jfn-svg-icon" aria-hidden="true"><?= $iconHtml ?></span>
                                         <span><?= esc($item['label']) ?></span>
                                     </span>
-                                    <?php if (! empty($item['locked'])): ?>
+                                    <?php if ($badgeCount > 0): ?>
+                                        <span class="<?= $badgeClass ?>"><?= $badgeCount ?></span>
+                                    <?php elseif (! empty($item['locked'])): ?>
                                         <i class="bi bi-lock text-muted small"></i>
                                     <?php else: ?>
                                         <span class="jfn-nav-soon">Menyusul</span>

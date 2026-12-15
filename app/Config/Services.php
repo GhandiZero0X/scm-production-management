@@ -178,6 +178,15 @@ class Services extends BaseService
         return new \App\Modules\D2\Services\DispatchTraceService();
     }
 
+    public static function warehouseDashboard(bool $getShared = true): \App\Modules\D2\Services\WarehouseDashboardService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('warehouseDashboard');
+        }
+
+        return new \App\Modules\D2\Services\WarehouseDashboardService(null, static::stockMutation());
+    }
+
     // -------------------------------------------------------------------------
     // Domain D3 Services (Production)
     // -------------------------------------------------------------------------
