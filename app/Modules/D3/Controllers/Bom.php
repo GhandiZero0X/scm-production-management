@@ -1,11 +1,14 @@
 <?php
 
-namespace App\Controllers\Ppic;
+declare(strict_types=1);
+
+namespace App\Modules\D3\Controllers;
 
 use App\Controllers\BaseController;
-use App\Libraries\PpicMasterService;
+use App\Modules\D3\Exceptions\DomainValidationException;
+use App\Modules\D3\Services\PpicMasterService;
+use Config\Services;
 use CodeIgniter\Exceptions\PageNotFoundException;
-use InvalidArgumentException;
 
 class Bom extends BaseController
 {
@@ -13,7 +16,7 @@ class Bom extends BaseController
 
     public function __construct()
     {
-        $this->service = new PpicMasterService();
+        $this->service = Services::ppicMaster();
     }
 
     public function index()
@@ -29,7 +32,7 @@ class Bom extends BaseController
 
     public function detail(int $id)
     {
-        $qty = max(0.0001, (float) ($this->request->getGet('qty') ?: 1));
+        $qty = (string) ($this->request->getGet('qty') ?: '1.0000');
         $detail = $this->service->bomDetail($id, $qty);
         if ($detail === null) {
             throw PageNotFoundException::forPageNotFound();
@@ -48,7 +51,7 @@ class Bom extends BaseController
             $detail = $this->service->createBom($this->request->getPost(), $this->actor(), 'web');
             return redirect()->to(site_url('production/bom/' . $detail['id']))
                 ->with('success', 'Master BOM versi ' . $detail['version'] . ' berhasil dibuat.');
-        } catch (InvalidArgumentException $e) {
+        } catch (DomainValidationException $e) {
             return redirect()->back()->withInput()->with('errors', $this->errors($e))->with('old', $this->request->getPost());
         }
     }
@@ -70,7 +73,7 @@ class Bom extends BaseController
                 ? 'Perubahan disimpan sebagai Master BOM versi ' . $detail['version'] . '. Versi lama dan snapshot transaksi tidak berubah.'
                 : 'Master BOM berhasil diubah.';
             return redirect()->to(site_url('production/bom/' . $detail['id']))->with('success', $message);
-        } catch (InvalidArgumentException $e) {
+        } catch (DomainValidationException $e) {
             return redirect()->back()->withInput()->with('errors', $this->errors($e))->with('old', $this->request->getPost());
         }
     }
@@ -82,7 +85,7 @@ class Bom extends BaseController
             $detail = $this->service->toggleBom($id, $active, $this->actor(), 'web');
             return redirect()->to(site_url('production/bom/' . $detail['id']))
                 ->with('success', $active ? 'Master BOM diaktifkan. Versi aktif lain untuk produk ini dinonaktifkan.' : 'Master BOM dinonaktifkan.');
-        } catch (InvalidArgumentException $e) {
+        } catch (DomainValidationException $e) {
             return redirect()->back()->with('error', implode(' ', $this->errors($e)));
         }
     }
@@ -92,7 +95,7 @@ class Bom extends BaseController
         $result = $this->service->listBom($this->filters(), 1, 10, true);
         $lines = [['Kode Produk', 'Nama Produk', 'Versi', 'Status', 'Jumlah Level', 'Jumlah Item', 'Estimasi HPP per PCS', 'Keterangan']];
         foreach ($result['rows'] as $row) {
-            $lines[] = [$row['item_code'], $row['item_name'], $row['version'], $row['is_active'] ? 'Aktif' : 'Nonaktif', $row['level_count'], $row['item_count'], number_format($row['estimated_hpp_per_unit'], 2, '.', ''), $row['notes']];
+            $lines[] = [$row['item_code'], $row['item_name'], $row['version'], $row['is_active'] ? 'Aktif' : 'Nonaktif', $row['level_count'], $row['item_count'], PpicMasterService::decimal($row['estimated_hpp_per_unit'], 2), $row['notes']];
         }
         $handle = fopen('php://temp', 'r+');
         fwrite($handle, "\xEF\xBB\xBF");
@@ -150,9 +153,9 @@ class Bom extends BaseController
         return ['id' => (int) session()->get('user_id'), 'username' => session()->get('username'), 'role_code' => session()->get('role_code'), 'ip' => $this->request->getIPAddress(), 'user_agent' => $this->request->getUserAgent()->getAgentString()];
     }
 
-    private function errors(InvalidArgumentException $e): array
+    private function errors(DomainValidationException $e): array
     {
-        $decoded = json_decode($e->getMessage(), true);
-        return is_array($decoded) ? $decoded : [$e->getMessage()];
+        $errors = $e->getErrors()['validation'] ?? [];
+        return is_array($errors) && $errors !== [] ? $errors : [$e->getMessage()];
     }
 }

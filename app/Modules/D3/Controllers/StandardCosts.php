@@ -1,11 +1,14 @@
 <?php
 
-namespace App\Controllers\Ppic;
+declare(strict_types=1);
+
+namespace App\Modules\D3\Controllers;
 
 use App\Controllers\BaseController;
-use App\Libraries\PpicMasterService;
+use App\Modules\D3\Exceptions\DomainValidationException;
+use App\Modules\D3\Services\PpicMasterService;
+use Config\Services;
 use CodeIgniter\Exceptions\PageNotFoundException;
-use InvalidArgumentException;
 
 class StandardCosts extends BaseController
 {
@@ -13,7 +16,7 @@ class StandardCosts extends BaseController
 
     public function __construct()
     {
-        $this->service = new PpicMasterService();
+        $this->service = Services::ppicMaster();
     }
 
     public function index()
@@ -50,7 +53,7 @@ class StandardCosts extends BaseController
             $detail = $this->service->createStandardCost($this->request->getPost(), $this->actor(), 'web');
             return redirect()->to(site_url('master/standard-costs/' . $detail['id']))
                 ->with('success', 'Harga standar berhasil ditambah. Harga aktif lama menjadi riwayat.');
-        } catch (InvalidArgumentException $e) {
+        } catch (DomainValidationException $e) {
             return redirect()->back()->withInput()->with('errors', $this->errors($e))->with('old', $this->request->getPost());
         }
     }
@@ -73,7 +76,7 @@ class StandardCosts extends BaseController
             $detail = $this->service->updateStandardCost($id, $this->request->getPost(), $this->actor(), 'web');
             return redirect()->to(site_url('master/standard-costs/' . $detail['id']))
                 ->with('success', 'Harga standar berhasil diubah. Riwayat lama tetap tersimpan.');
-        } catch (InvalidArgumentException $e) {
+        } catch (DomainValidationException $e) {
             return redirect()->back()->withInput()->with('errors', $this->errors($e))->with('old', $this->request->getPost());
         }
     }
@@ -83,7 +86,7 @@ class StandardCosts extends BaseController
         $result = $this->service->listStandardCosts($this->filters(), 1, 10, true);
         $lines = [['Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Harga Standar', 'Tanggal Berlaku', 'Status']];
         foreach ($result['rows'] as $row) {
-            $lines[] = [$row['item_code'], $row['item_name'], $row['item_type'], $row['unit_code'], number_format($row['standard_cost'], 2, '.', ''), $row['effective_date'], $row['status_label']];
+            $lines[] = [$row['item_code'], $row['item_name'], $row['item_type'], $row['unit_code'], PpicMasterService::decimal($row['standard_cost'], 2), $row['effective_date'], $row['status_label']];
         }
         return $this->csv('harga-standar-item.csv', $lines);
     }
@@ -121,10 +124,10 @@ class StandardCosts extends BaseController
         return ['id' => (int) session()->get('user_id'), 'username' => session()->get('username'), 'role_code' => session()->get('role_code'), 'ip' => $this->request->getIPAddress(), 'user_agent' => $this->request->getUserAgent()->getAgentString()];
     }
 
-    private function errors(InvalidArgumentException $e): array
+    private function errors(DomainValidationException $e): array
     {
-        $decoded = json_decode($e->getMessage(), true);
-        return is_array($decoded) ? $decoded : [$e->getMessage()];
+        $errors = $e->getErrors()['validation'] ?? [];
+        return is_array($errors) && $errors !== [] ? $errors : [$e->getMessage()];
     }
 
     private function csv(string $filename, array $lines)
