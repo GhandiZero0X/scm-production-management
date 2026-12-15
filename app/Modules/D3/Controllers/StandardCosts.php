@@ -7,6 +7,7 @@ namespace App\Modules\D3\Controllers;
 use App\Controllers\BaseController;
 use App\Modules\D3\Exceptions\DomainValidationException;
 use App\Modules\D3\Services\PpicMasterService;
+use App\Modules\D3\Services\SimplePdfBuilder;
 use Config\Services;
 use CodeIgniter\Exceptions\PageNotFoundException;
 
@@ -22,9 +23,7 @@ class StandardCosts extends BaseController
     public function index()
     {
         $filters = $this->filters();
-        $page = max(1, (int) $this->request->getGet('page'));
-        $perPage = min(50, max(5, (int) ($this->request->getGet('per_page') ?: 10)));
-        $result = $this->service->listStandardCosts($filters, $page, $perPage);
+        $result = $this->service->listStandardCosts($filters, 1, 10, true);
         return view('ppic/standard_costs/index', $this->viewData('Master Harga Standar Item') + [
             'filters' => $filters, 'result' => $result,
         ]);
@@ -88,7 +87,58 @@ class StandardCosts extends BaseController
         foreach ($result['rows'] as $row) {
             $lines[] = [$row['item_code'], $row['item_name'], $row['item_type'], $row['unit_code'], PpicMasterService::decimal($row['standard_cost'], 2), $row['effective_date'], $row['status_label']];
         }
+        $this->recordExportAudit('EXPORT_CSV', 'Master Harga Standar CSV (' . count($result['rows']) . ' baris)');
         return $this->csv('harga-standar-item.csv', $lines);
+    }
+
+    public function exportPdf()
+    {
+        $result = $this->service->listStandardCosts($this->filters(), 1, 10, true);
+        $rows = [];
+        foreach ($result['rows'] as $row) {
+            $rows[] = [
+                (string) $row['item_code'],
+                (string) $row['item_name'],
+                (string) $row['item_type'],
+                (string) $row['unit_code'],
+                'Rp ' . number_format((float) $row['standard_cost'], 2, ',', '.'),
+                date('d-m-Y', strtotime((string) $row['effective_date'])),
+                (string) $row['status_label'],
+            ];
+        }
+        $this->recordExportAudit('EXPORT_PDF', 'Master Harga Standar PDF (' . count($rows) . ' baris)');
+        $pdf = SimplePdfBuilder::buildTablePdf(
+            'Master Harga Standar Item - PT Jatim Food Nusantara',
+            'Daftar harga standar bahan baku (RM), jasa utilitas (JASA), dan bahan QC.',
+            ['Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Harga Standar', 'Berlaku', 'Status'],
+            $rows,
+            [14, 30, 12, 8, 16, 10, 10],
+            ['Total data: ' . count($rows)]
+        );
+        return $this->response->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'attachment; filename="harga-standar-item.pdf"')
+            ->setBody($pdf);
+    }
+
+    private function recordExportAudit(string $action, string $label): void
+    {
+        $actor = $this->actor();
+        if (($actor['id'] ?? 0) <= 0) {
+            return;
+        }
+        Services::auditLog()->record([
+            'event_category' => 'EXPORT',
+            'domain_code' => 'D3',
+            'action' => $action,
+            'status' => 'SUCCESS',
+            'entity_type' => 'item_standard_costs',
+            'entity_label' => $label,
+            'user_id' => $actor['id'],
+            'username' => $actor['username'],
+            'role_code' => $actor['role_code'],
+            'ip_address' => $actor['ip'],
+            'user_agent' => $actor['user_agent'],
+        ]);
     }
 
     private function filters(): array

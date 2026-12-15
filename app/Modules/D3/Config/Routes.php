@@ -11,7 +11,8 @@ $routes->get('dashboard/production', 'Dashboard::role/production', ['filter' => 
 $routes->get('master/standard-costs', '\App\Modules\D3\Controllers\StandardCosts::index', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('master/standard-costs/create', '\App\Modules\D3\Controllers\StandardCosts::create', ['filter' => 'auth:d3.ppic.manage']);
 $routes->post('master/standard-costs', '\App\Modules\D3\Controllers\StandardCosts::store', ['filter' => 'auth:d3.ppic.manage']);
-$routes->get('master/standard-costs/export.csv', '\App\Modules\D3\Controllers\StandardCosts::exportCsv', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
+$routes->get('master/standard-costs/export.csv', '\App\Modules\D3\Controllers\StandardCosts::exportCsv', ['filter' => 'auth:d3.ppic.manage']);
+$routes->get('master/standard-costs/export.pdf', '\App\Modules\D3\Controllers\StandardCosts::exportPdf', ['filter' => 'auth:d3.ppic.manage']);
 $routes->get('master/standard-costs/(:num)', '\App\Modules\D3\Controllers\StandardCosts::detail/$1', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('master/standard-costs/(:num)/edit', '\App\Modules\D3\Controllers\StandardCosts::edit/$1', ['filter' => 'auth:d3.ppic.manage']);
 $routes->post('master/standard-costs/(:num)/update', '\App\Modules\D3\Controllers\StandardCosts::update/$1', ['filter' => 'auth:d3.ppic.manage']);
@@ -20,6 +21,7 @@ $routes->get('production/bom', '\App\Modules\D3\Controllers\Bom::index', ['filte
 $routes->get('production/bom/create', '\App\Modules\D3\Controllers\Bom::create', ['filter' => 'auth:d3.ppic.manage']);
 $routes->post('production/bom', '\App\Modules\D3\Controllers\Bom::store', ['filter' => 'auth:d3.ppic.manage']);
 $routes->get('production/bom/export.csv', '\App\Modules\D3\Controllers\Bom::exportCsv', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
+$routes->get('production/bom/export.pdf', '\App\Modules\D3\Controllers\Bom::exportPdf', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('production/bom/(:num)', '\App\Modules\D3\Controllers\Bom::detail/$1', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('production/bom/(:num)/edit', '\App\Modules\D3\Controllers\Bom::edit/$1', ['filter' => 'auth:d3.ppic.manage']);
 $routes->post('production/bom/(:num)/update', '\App\Modules\D3\Controllers\Bom::update/$1', ['filter' => 'auth:d3.ppic.manage']);
