@@ -152,6 +152,29 @@ final class WarehouseDashboardServiceTest extends CIUnitTestCase
         $service->getMutationTrend('WH-PROD');
     }
 
+    public function testGetSidebarSummaryReturnsBadgesAndNotifCount(): void
+    {
+        $db = new FakeWarehouseDashboardDbConnection([
+            'SELECT COUNT(DISTINCT sb.batch_id)'               => [['total' => 2]],
+            "FROM spbb_documents WHERE status = 'Requested'"   => [['total' => 3]],
+            'FROM ir_hold_resolutions ihr'                     => [['total' => 1]],
+            "FROM delivery_orders WHERE status = 'Siap Kirim'" => [['total' => 4]],
+            "WHERE sr.status = 'Approved'"                    => [['total' => 2]],
+        ]);
+
+        $service = new WarehouseDashboardService($db, $this->makeStockMutationService(), '2026-12-15');
+        $summary = $service->getSidebarSummary();
+
+        $this->assertSame([
+            'pending_spbb'   => 3,
+            'near_expiry'    => 2,
+            'ready_dispatch' => 4,
+            'pending_ir_rcv' => 1,
+            'pending_rr'     => 2,
+        ], $summary['badges']);
+        $this->assertSame(10, $summary['notif_count']);
+    }
+
     private function makeStockMutationService(): StockMutationService
     {
         $repo = new class implements StockMutationRepositoryInterface {

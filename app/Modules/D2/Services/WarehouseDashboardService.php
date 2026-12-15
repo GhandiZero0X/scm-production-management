@@ -99,6 +99,49 @@ class WarehouseDashboardService
     }
 
     /**
+     * Lightweight sidebar badges & topbar notification count for non-dashboard D2 pages.
+     *
+     * @return array{badges: array<string, int>, notif_count: int}
+     */
+    public function getSidebarSummary(): array
+    {
+        $tz         = new DateTimeZone('Asia/Jakarta');
+        $todayStr   = $this->resolveTodayDate();
+        $nearEndStr = DateTimeImmutable::createFromFormat('!Y-m-d', $todayStr, $tz)
+            ->modify('+' . StockMutationService::NEAR_EXPIRY_DAYS . ' days')
+            ->format('Y-m-d');
+
+        $nearRow = $this->db->query(
+            <<<'SQL'
+            SELECT COUNT(DISTINCT sb.batch_id) AS total
+            FROM stock_balances sb
+            INNER JOIN warehouses w ON w.id = sb.warehouse_id
+            INNER JOIN batches b ON b.id = sb.batch_id
+            INNER JOIN items i ON i.id = sb.item_id
+            WHERE w.code = 'WH-RM'
+              AND sb.qty_on_hand > 0
+              AND i.item_type NOT IN ('FG', 'JASA')
+              AND b.expired_date > ?
+              AND b.expired_date <= ?
+            SQL,
+            [$todayStr, $nearEndStr]
+        )->getRowArray();
+
+        $queues = $this->loadOperationalQueues();
+
+        return [
+            'badges' => [
+                'pending_spbb'   => $queues['pending_spbb'],
+                'near_expiry'    => (int) ($nearRow['total'] ?? 0),
+                'ready_dispatch' => $queues['ready_dispatch'],
+                'pending_ir_rcv' => $queues['pending_ir_receipt'],
+                'pending_rr'     => $queues['pending_return_receipt'],
+            ],
+            'notif_count' => $queues['total_queue'],
+        ];
+    }
+
+    /**
      * Compute 7-day daily IN/OUT stock mutation trend for WH-RM or WH-FG.
      *
      * @return array<string, mixed>

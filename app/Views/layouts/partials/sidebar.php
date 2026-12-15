@@ -331,9 +331,7 @@ $menuGroups = [
                                         <span class="jfn-svg-icon" aria-hidden="true"><?= $iconHtml ?></span>
                                         <span><?= esc($item['label']) ?></span>
                                     </span>
-                                    <?php if ($badgeCount > 0): ?>
-                                        <span class="<?= $badgeClass ?>"><?= $badgeCount ?></span>
-                                    <?php elseif (! empty($item['locked'])): ?>
+                                    <?php if (! empty($item['locked'])): ?>
                                         <i class="bi bi-lock text-muted small"></i>
                                     <?php else: ?>
                                         <span class="jfn-nav-soon">Menyusul</span>
