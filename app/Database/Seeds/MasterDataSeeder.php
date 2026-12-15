@@ -17,25 +17,26 @@ class MasterDataSeeder extends Seeder
             ['id' => 1, 'code' => 'admin_master', 'name' => 'Admin Master Data', 'description' => 'Pengelola master data & RBAC sistem', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 2, 'code' => 'sales', 'name' => 'Sales Staff', 'description' => 'Membuat Sales Order & pengajuan Retur', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 3, 'code' => 'manager_so', 'name' => 'Manager SO', 'description' => 'Approval SO & monitoring Laba Rugi', 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 4, 'code' => 'ppic_manager', 'name' => 'PPIC Manager', 'description' => 'Pengelola BOM, Harga Standar, & perencanaan PRO', 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 5, 'code' => 'production', 'name' => 'Production Staff', 'description' => 'Eksekusi PRO, WO, sisa WH-PROD, & PRO Result', 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 4, 'code' => 'ppic_manager', 'name' => 'PPIC Manager', 'description' => 'Kelola Master BOM dan harga standar, pantau PRO dan produksi', 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 5, 'code' => 'production', 'name' => 'Production Staff', 'description' => 'Buat PRO, eksekusi WO, sisa WH-PROD, dan PRO Result', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 6, 'code' => 'warehouse', 'name' => 'Warehouse Staff', 'description' => 'Receiving RM, SPBB FEFO, IR Receipt, Return Receipt, & DO Out', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 7, 'code' => 'qc_inspector', 'name' => 'QC Inspector', 'description' => 'QC lini WO, Final IR, Hold Resolution, & Disposisi Reject', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 8, 'code' => 'logistics', 'name' => 'Logistics Staff', 'description' => 'Penerbitan DO & konfirmasi diterima customer', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 9, 'code' => 'manajemen', 'name' => 'Manajemen / Pimpinan', 'description' => 'Executive dashboard, Laba Rugi, & ekspor laporan', 'created_at' => $ts, 'updated_at' => $ts],
         ]);
 
-        // 2. permissions (9 core permissions)
+        // 2. permissions (10 core permissions, D3 PPIC dan Production dipisah)
         $this->db->table('permissions')->insertBatch([
             ['id' => 1, 'code' => 'sys.master.manage', 'domain_code' => 'SYS', 'description' => 'Kelola master data (satuan, item RM/FG/JASA, konversi satuan jual, parameter QC) & akun pengguna'],
             ['id' => 2, 'code' => 'd1.so.create', 'domain_code' => 'D1', 'description' => 'Membuat dan mengajukan Sales Order serta Retur'],
             ['id' => 3, 'code' => 'd1.so.approve', 'domain_code' => 'D1', 'description' => 'Menyetujui atau mengembalikan SO dan Retur'],
             ['id' => 4, 'code' => 'd1.report.laba_rugi', 'domain_code' => 'D1', 'description' => 'Melihat & ekspor Laporan Laba Rugi'],
             ['id' => 5, 'code' => 'd2.inventory.post', 'domain_code' => 'D2', 'description' => 'Posting Receiving, SPBB, Receipt, & DO Out'],
-            ['id' => 6, 'code' => 'd3.pro.manage', 'domain_code' => 'D3', 'description' => 'Kelola Harga Standar RM/JASA, BOM, PRO, WO, Sisa Bahan WH-PROD, & PRO Result'],
+            ['id' => 6, 'code' => 'd3.ppic.manage', 'domain_code' => 'D3', 'description' => 'PPIC tambah, ubah, lihat Master BOM dan harga standar tanpa hapus, hanya lihat PRO, WO, QC, HPP, dan laporan'],
             ['id' => 7, 'code' => 'd4.qc.inspect', 'domain_code' => 'D4', 'description' => 'Kelola Master Parameter QC, QC Lini WO (L1/L2/L3/QC), WO-QC, IR, Hold, & Disposisi Reject'],
             ['id' => 8, 'code' => 'd4.do.manage', 'domain_code' => 'D4', 'description' => 'Terbitkan DO & konfirmasi diterima'],
             ['id' => 9, 'code' => 'sys.export.report', 'domain_code' => 'SYS', 'description' => 'Ekspor laporan/dokumen CSV/PDF sesuai peran'],
+            ['id' => 10, 'code' => 'd3.production.manage', 'domain_code' => 'D3', 'description' => 'Production lihat BOM dan harga standar, buat dan ubah PRO, eksekusi WO, ajukan SPBB, dan input PRO Result'],
         ]);
 
         // 3. role_permissions
@@ -49,7 +50,8 @@ class MasterDataSeeder extends Seeder
             ['role_id' => 3, 'permission_id' => 9],
             ['role_id' => 4, 'permission_id' => 6],
             ['role_id' => 4, 'permission_id' => 9],
-            ['role_id' => 5, 'permission_id' => 6],
+            ['role_id' => 5, 'permission_id' => 10],
+            ['role_id' => 5, 'permission_id' => 9],
             ['role_id' => 6, 'permission_id' => 5],
             ['role_id' => 6, 'permission_id' => 9],
             ['role_id' => 7, 'permission_id' => 7],
@@ -161,21 +163,21 @@ class MasterDataSeeder extends Seeder
 
         // 11. item_standard_costs (5 RM + 3 JASA)
         $this->db->table('item_standard_costs')->insertBatch([
-            ['id' => 1, 'item_id' => 4, 'standard_cost' => '16000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 1, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 2, 'item_id' => 5, 'standard_cost' => '20000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 1, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 3, 'item_id' => 6, 'standard_cost' => '50000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 1, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 4, 'item_id' => 7, 'standard_cost' => '60000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 1, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 5, 'item_id' => 8, 'standard_cost' => '1000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 1, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 6, 'item_id' => 9, 'standard_cost' => '2000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 1, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 7, 'item_id' => 10, 'standard_cost' => '10000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 1, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 8, 'item_id' => 11, 'standard_cost' => '20000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 1, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 1, 'item_id' => 4, 'standard_cost' => '16000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 2, 'item_id' => 5, 'standard_cost' => '20000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 3, 'item_id' => 6, 'standard_cost' => '50000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 4, 'item_id' => 7, 'standard_cost' => '60000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 5, 'item_id' => 8, 'standard_cost' => '1000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 6, 'item_id' => 9, 'standard_cost' => '2000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 7, 'item_id' => 10, 'standard_cost' => '10000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 8, 'item_id' => 11, 'standard_cost' => '20000.00', 'effective_date' => '2026-10-01', 'is_active' => true, 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
         ]);
 
         // 12. bom_headers, bom_levels, bom_items (3 FG recipes)
         $this->db->table('bom_headers')->insertBatch([
-            ['id' => 1, 'item_fg_id' => 1, 'version' => 1, 'is_active' => true, 'notes' => 'BOM Standar Keripik Kentang Original 100g (Est. HPP Rp 8.000/PCS)', 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 2, 'item_fg_id' => 2, 'version' => 1, 'is_active' => true, 'notes' => 'BOM Standar Keripik Kentang BBQ 100g (Est. HPP Rp 8.200/PCS)', 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 3, 'item_fg_id' => 3, 'version' => 1, 'is_active' => true, 'notes' => 'BOM Standar Keripik Kentang Balado 100g (Est. HPP Rp 8.500/PCS)', 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 1, 'item_fg_id' => 1, 'version' => 1, 'is_active' => true, 'notes' => 'BOM Standar Keripik Kentang Original 100g, takaran bahan sudah dilebihkan sebagai cadangan perbaikan QC (Est. HPP Rp 8.000/PCS)', 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 2, 'item_fg_id' => 2, 'version' => 1, 'is_active' => true, 'notes' => 'BOM Standar Keripik Kentang BBQ 100g, takaran bahan sudah dilebihkan sebagai cadangan perbaikan QC (Est. HPP Rp 8.200/PCS)', 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 3, 'item_fg_id' => 3, 'version' => 1, 'is_active' => true, 'notes' => 'BOM Standar Keripik Kentang Balado 100g, takaran bahan sudah dilebihkan sebagai cadangan perbaikan QC (Est. HPP Rp 8.500/PCS)', 'created_by' => 4, 'updated_by' => null, 'created_at' => $ts, 'updated_at' => $ts],
         ]);
 
         $this->db->table('bom_levels')->insertBatch([

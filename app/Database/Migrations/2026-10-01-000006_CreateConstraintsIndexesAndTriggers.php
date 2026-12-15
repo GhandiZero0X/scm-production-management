@@ -58,6 +58,7 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['spbb_documents', 'chk_spbb_type', "spbb_type IN ('AWAL','LANJUTAN','WO_QC')"],
         ['spbb_documents', 'chk_spbb_status', "status IN ('Requested','Posted')"],
         ['spbb_documents', 'chk_spbb_parent', "spbb_type <> 'LANJUTAN' OR parent_spbb_id IS NOT NULL"],
+        ['spbb_documents', 'chk_spbb_lanjutan_notes', "spbb_type <> 'LANJUTAN' OR (request_notes IS NOT NULL AND btrim(request_notes) <> '')"],
         ['spbb_items', 'chk_spbb_item_req', 'qty_requested > 0'],
         ['spbb_items', 'chk_spbb_item_iss', 'qty_issued >= 0'],
         ['ir_receipt_items', 'chk_ir_rcv_cat', "qc_category IN ('ACCEPTED','REJECTED')"],
@@ -81,23 +82,26 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['production_orders', 'chk_pro_qty', 'qty_target > 0'],
         ['production_orders', 'chk_pro_leftover_nonneg', 'total_hpp_leftover_deduction >= 0'],
         ['production_orders', 'chk_pro_hpp', 'total_hpp >= 0 AND hpp_per_unit >= 0'],
+        ['production_orders', 'chk_pro_hpp_components_nonneg', 'total_hpp_material >= 0 AND total_hpp_overhead >= 0 AND total_hpp_spbb_lanjutan >= 0'],
         ['pro_so_allocations', 'chk_pro_alloc_prio', 'priority_order >= 1'],
         ['pro_so_allocations', 'chk_pro_alloc_qty', 'qty_allocated > 0'],
         ['pro_so_allocations', 'chk_pro_alloc_fulf', 'qty_fulfilled >= 0 AND qty_fulfilled <= qty_allocated'],
         ['work_orders', 'chk_wo_type', "wo_type IN ('L1','L2','L3','QC')"],
-        ['work_orders', 'chk_wo_status', "status IN ('Draft','Pending Material','Released','In Progress','Completed')"],
+        ['work_orders', 'chk_wo_status', "status IN ('Draft','Pending Material','Released','In Progress','Rework','Completed')"],
         ['work_orders', 'chk_wo_qc_status', "qc_status IN ('PENDING','LULUS','TIDAK_LULUS')"],
         ['work_orders', 'chk_wo_qty', 'qty_target > 0 AND qty_output >= 0'],
         ['work_orders', 'chk_wo_time', 'completed_at IS NULL OR started_at IS NULL OR completed_at >= started_at'],
         ['work_orders', 'chk_wo_qc_zero_overhead', "wo_type <> 'QC' OR overhead_rate_snapshot = 0"],
+        ['work_orders', 'chk_wo_hpp_nonneg', 'overhead_rate_snapshot >= 0 AND hpp_material_snapshot >= 0 AND hpp_overhead_snapshot >= 0 AND hpp_level_total >= 0'],
         ['wo_bom_snapshots', 'chk_wo_snap_type', "item_type_snapshot IN ('RM','JASA')"],
         ['wo_bom_snapshots', 'chk_wo_snap_qty', 'qty_per_unit_snapshot > 0 AND qty_required > 0'],
         ['wo_bom_snapshots', 'chk_wo_snap_wh_prod', 'qty_from_wh_prod >= 0 AND qty_from_wh_prod <= qty_required'],
         ['wo_bom_snapshots', 'chk_wo_snap_usage', 'qty_leftover >= 0 AND qty_consumed >= 0'],
-        ['wo_bom_snapshots', 'chk_wo_snap_jasa_no_wh', "item_type_snapshot <> 'JASA' OR (qty_from_wh_prod = 0 AND qty_leftover = 0 AND qty_consumed = 0)"],
+        ['wo_bom_snapshots', 'chk_wo_snap_jasa_no_wh', "item_type_snapshot <> 'JASA' OR (qty_from_wh_prod = 0 AND qty_leftover = 0)"],
         ['wo_bom_snapshots', 'chk_wo_snap_cost', 'standard_cost_snapshot >= 0 AND subtotal_cost >= 0'],
         ['pro_results', 'chk_pro_res_status', "status IN ('Pending QC','Inspected')"],
         ['pro_results', 'chk_pro_res_qty', 'qty_produced > 0'],
+        ['pro_results', 'chk_pro_res_hpp_nonneg', 'total_hpp_snapshot >= 0 AND hpp_per_unit_snapshot >= 0'],
 
         // D4 Quality & Logistics
         ['qc_parameters', 'chk_qcp_stage', "inspection_stage IN ('WO_L1','WO_L2','WO_L3','WO_QC','FINAL_IR')"],
@@ -171,6 +175,26 @@ class CreateConstraintsIndexesAndTriggers extends Migration
             $$ LANGUAGE plpgsql;
         SQL);
 
+        $this->db->query(<<<'SQL'
+            CREATE OR REPLACE FUNCTION fn_validate_d3_item_type()
+            RETURNS TRIGGER AS $$
+            DECLARE
+                v_item_type varchar;
+            BEGIN
+                SELECT item_type INTO v_item_type FROM items WHERE id = NEW.item_id;
+                IF TG_TABLE_NAME = 'bom_items' AND v_item_type NOT IN ('RM', 'JASA') THEN
+                    RAISE EXCEPTION 'Item FG atau QC consumable tidak boleh masuk Master BOM.';
+                END IF;
+                IF TG_TABLE_NAME = 'item_standard_costs' AND v_item_type = 'FG' THEN
+                    RAISE EXCEPTION 'Item FG tidak boleh memiliki harga standar D3.';
+                END IF;
+                RETURN NEW;
+            END;
+            $$ LANGUAGE plpgsql;
+        SQL);
+        $this->db->query('CREATE TRIGGER trg_bom_items_item_type BEFORE INSERT OR UPDATE OF item_id ON bom_items FOR EACH ROW EXECUTE FUNCTION fn_validate_d3_item_type()');
+        $this->db->query('CREATE TRIGGER trg_item_standard_costs_item_type BEFORE INSERT OR UPDATE OF item_id ON item_standard_costs FOR EACH ROW EXECUTE FUNCTION fn_validate_d3_item_type()');
+
         $this->db->query('CREATE TRIGGER trg_master_log_activities_append_only BEFORE UPDATE OR DELETE ON master_log_activities FOR EACH ROW EXECUTE FUNCTION fn_prevent_append_only_mutation()');
         $this->db->query('CREATE TRIGGER trg_stock_ledger_append_only BEFORE UPDATE OR DELETE ON stock_ledger FOR EACH ROW EXECUTE FUNCTION fn_prevent_append_only_mutation()');
     }
@@ -178,6 +202,9 @@ class CreateConstraintsIndexesAndTriggers extends Migration
     public function down()
     {
         // 5. Drop Triggers & Function
+        $this->db->query('DROP TRIGGER IF EXISTS trg_item_standard_costs_item_type ON item_standard_costs');
+        $this->db->query('DROP TRIGGER IF EXISTS trg_bom_items_item_type ON bom_items');
+        $this->db->query('DROP FUNCTION IF EXISTS fn_validate_d3_item_type()');
         $this->db->query('DROP TRIGGER IF EXISTS trg_stock_ledger_append_only ON stock_ledger');
         $this->db->query('DROP TRIGGER IF EXISTS trg_master_log_activities_append_only ON master_log_activities');
         $this->db->query('DROP FUNCTION IF EXISTS fn_prevent_append_only_mutation()');
