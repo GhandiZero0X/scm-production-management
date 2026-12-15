@@ -75,7 +75,7 @@ class RoleDashboardService
                 ['Receiving Bahan Baku', 'Terima bahan baku dengan batch dan tanggal kedaluwarsa.', 'Posting'],
                 ['SPBB FEFO', 'Keluarkan bahan ke gudang produksi berdasarkan FEFO.', 'Posting'],
                 ['IR dan Return Receipt', 'Catat hasil inspeksi dan penerimaan retur.', 'Posting'],
-                ['Kartu Stok dan Umur Batch', 'Pantau saldo, batch, dan bahan mendekati kedaluwarsa.', 'Lihat dan ekspor'],
+                ['Kartu Stok dan Umur Batch', 'Pantau saldo, batch, dan bahan mendekati kedaluwarsa.', 'Lihat dan ekspor', 'warehouse/stock-card'],
                 ['Barang Keluar DO', 'Picking dan pengeluaran barang jadi untuk pengiriman.', 'Posting'],
             ],
         ],

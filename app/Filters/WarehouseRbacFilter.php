@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Filters;
 
 use CodeIgniter\Filters\FilterInterface;
+use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
-use DateTimeImmutable;
-use DateTimeZone;
 
 /**
- * Temporary RBAC & Dev-Auth Filter for Domain D2.
+ * RBAC & Dev-Auth Filter for Domain D2 (API v1 & Web UI).
  *
  * Reads session('user_id') and session('role_code').
  * When ENVIRONMENT === 'development' and APP_DEV_AUTO_AUTH=true, falls back to
@@ -21,7 +20,22 @@ use DateTimeZone;
 class WarehouseRbacFilter implements FilterInterface
 {
     /**
-     * @param list<string>|null $arguments Allowed role codes or permission keys (e.g. ['warehouse', 'admin_master'])
+     * @var list<string>
+     */
+    private const DEFAULT_READ_ROLES = [
+        'admin_master',
+        'sales',
+        'manager_so',
+        'ppic_manager',
+        'production',
+        'warehouse',
+        'qc_inspector',
+        'logistics',
+        'manajemen',
+    ];
+
+    /**
+     * @param list<string>|null $arguments Allowed role codes, permission keys, or `err=VAL-XXX` directive
      */
     public function before(RequestInterface $request, $arguments = null)
     {
@@ -36,27 +50,47 @@ class WarehouseRbacFilter implements FilterInterface
             $roleCode = trim((string) $session->get('role_code'));
         }
 
+        $isJson = $this->wantsJson($request);
+
         if ($userId <= 0 || $roleCode === '') {
-            return $this->jsonError(
-                401,
-                'VAL-023',
-                'Sesi autentikasi tidak ditemukan atau sudah kedaluwarsa.'
-            );
-        }
-
-        $allowed = is_array($arguments) ? array_filter(array_map('trim', $arguments)) : [];
-        if ($allowed === []) {
-            // Default allowed roles for D2 read access
-            $allowed = ['warehouse', 'admin_master', 'super_admin', 'production', 'qc', 'sales', 'director', 'finance'];
-        }
-
-        // Special permission gate for posting stock mutations (VAL-092)
-        if (in_array('d2.inventory.post', $allowed, true)) {
-            if (! in_array($roleCode, ['warehouse', 'super_admin', 'admin_master'], true)) {
+            if ($isJson) {
                 return $this->jsonError(
-                    403,
+                    401,
+                    'VAL-009',
+                    'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+                );
+            }
+
+            return redirect()->to(site_url('login'));
+        }
+
+        $errCode = 'VAL-003';
+        $allowed = [];
+
+        if (is_array($arguments)) {
+            foreach ($arguments as $arg) {
+                $item = trim((string) $arg);
+                if ($item === '') {
+                    continue;
+                }
+                if (str_starts_with($item, 'err=')) {
+                    $errCode = substr($item, 4) ?: 'VAL-003';
+                    continue;
+                }
+                $allowed[] = $item;
+            }
+        }
+
+        if ($allowed === []) {
+            $allowed = self::DEFAULT_READ_ROLES;
+        }
+
+        if (in_array('d2.inventory.post', $allowed, true)) {
+            if (! in_array($roleCode, ['warehouse', 'admin_master'], true)) {
+                return $this->forbiddenResponse(
+                    $isJson,
                     'VAL-092',
-                    'Akses ditolak: hanya petugas gudang berizin (d2.inventory.post) yang dapat memposting mutasi stok.'
+                    'Anda tidak memiliki hak akses untuk melihat informasi stok ini.'
                 );
             }
 
@@ -64,11 +98,9 @@ class WarehouseRbacFilter implements FilterInterface
         }
 
         if (! in_array($roleCode, $allowed, true)) {
-            return $this->jsonError(
-                403,
-                'VAL-003',
-                "Akses ditolak: role '{$roleCode}' tidak memiliki otorisasi untuk operasi ini."
-            );
+            $message = $this->forbiddenMessage($errCode);
+
+            return $this->forbiddenResponse($isJson, $errCode, $message);
         }
 
         return null;
@@ -77,6 +109,54 @@ class WarehouseRbacFilter implements FilterInterface
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
         return null;
+    }
+
+    private function wantsJson(RequestInterface $request): bool
+    {
+        $path = trim($request->getUri()->getPath(), '/');
+        if (str_starts_with($path, 'api/v1/')) {
+            return true;
+        }
+
+        if ($request instanceof IncomingRequest && $request->isAJAX()) {
+            return true;
+        }
+
+        $accept = (string) $request->getHeaderLine('Accept');
+
+        return str_contains($accept, 'application/json');
+    }
+
+    private function forbiddenMessage(string $errorCode): string
+    {
+        return match ($errorCode) {
+            'VAL-092' => 'Anda tidak memiliki hak akses untuk melihat informasi stok ini.',
+            default   => 'Anda tidak memiliki hak akses untuk aksi ini.',
+        };
+    }
+
+    private function forbiddenResponse(bool $isJson, string $errorCode, string $message): ResponseInterface
+    {
+        if ($isJson) {
+            return $this->jsonError(403, $errorCode, $message);
+        }
+
+        $escapedMsg = htmlspecialchars($message, ENT_QUOTES, 'UTF-8');
+        $html       = <<<HTML
+        <!DOCTYPE html>
+        <html lang="id">
+        <head><meta charset="UTF-8"><title>403 Akses Ditolak</title></head>
+        <body style="font-family:sans-serif;padding:40px;color:#2B2622;">
+          <h1>403 — Akses Ditolak</h1>
+          <p>{$escapedMsg}</p>
+        </body>
+        </html>
+        HTML;
+
+        return Services::response()
+            ->setStatusCode(403)
+            ->setContentType('text/html', 'utf-8')
+            ->setBody($html);
     }
 
     private function isDevAutoAuthEnabled(): bool
@@ -94,30 +174,25 @@ class WarehouseRbacFilter implements FilterInterface
     {
         $session = Services::session();
         $session->set([
-            'user_id'   => 6,
-            'username'  => 'wh_jfn',
-            'full_name' => 'Agus Gudang',
-            'role_id'   => 6,
-            'role_code' => 'warehouse',
+            'user_id'         => 6,
+            'username'        => 'wh_jfn',
+            'full_name'       => 'Agus Gudang',
+            'role_id'         => 6,
+            'role_code'       => 'warehouse',
             'is_dev_fallback' => true,
         ]);
     }
 
     private function jsonError(int $status, string $errorCode, string $message): ResponseInterface
     {
-        $timestamp = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))
-            ->format(DateTimeImmutable::ATOM);
-
         return Services::response()
             ->setStatusCode($status)
+            ->setContentType('application/json', 'utf-8')
             ->setJSON([
-                'success'    => false,
+                'status'     => 'error',
                 'error_code' => $errorCode,
                 'message'    => $message,
-                'errors'     => [],
-                'meta'       => [
-                    'timestamp_wib' => $timestamp,
-                ],
+                'errors'     => (object) [],
             ]);
     }
 }
