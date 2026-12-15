@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Global Sidebar Partial — PT Jatim Food Nusantara ("Snack Kentang")
  * Lokasi: app/Views/layouts/partials/sidebar.php
@@ -14,9 +15,15 @@ $activeMenu = $activeMenu ?? '';
 $badges     = $badges ?? [];
 $currentUri = trim((string) uri_string(), '/');
 $dashboardSlugs = [
-    'admin_master' => 'admin', 'sales' => 'sales', 'manager_so' => 'manager-so',
-    'ppic_manager' => 'ppic', 'production' => 'production', 'warehouse' => 'warehouse',
-    'qc_inspector' => 'qc', 'logistics' => 'logistics', 'manajemen' => 'manajemen',
+    'admin_master' => 'admin',
+    'sales' => 'sales',
+    'manager_so' => 'manager-so',
+    'ppic_manager' => 'ppic',
+    'production' => 'production',
+    'warehouse' => 'warehouse',
+    'qc_inspector' => 'qc',
+    'logistics' => 'logistics',
+    'manajemen' => 'manajemen',
 ];
 $dashboardUrl = 'dashboard/' . ($dashboardSlugs[$roleCode] ?? '');
 
@@ -187,6 +194,7 @@ $menuGroups = [
                 'key'   => 'd2_receiving',
                 'icon'  => 'receiving',
                 'label' => 'Receiving Bahan Baku',
+                'available'  => true,
                 'url'   => 'warehouse/receiving',
                 'roles' => ['warehouse', 'ppic_manager'],
             ],
@@ -195,6 +203,7 @@ $menuGroups = [
                 'icon'      => 'spbb',
                 'label'     => 'SPBB (FEFO)',
                 'url'       => 'warehouse/spbb',
+                'available'  => true,
                 'badge_key' => 'pending_spbb',
                 'roles'     => ['warehouse', 'production', 'qc_inspector'],
             ],
@@ -203,6 +212,7 @@ $menuGroups = [
                 'icon'  => 'receipt',
                 'label' => 'IR & Return Receipt',
                 'url'   => 'warehouse/receipts',
+                'available'  => true,
                 'roles' => ['warehouse', 'qc_inspector'],
             ],
             [
@@ -220,6 +230,7 @@ $menuGroups = [
                 'icon'      => 'dispatch',
                 'label'     => 'Barang Keluar DO',
                 'url'       => 'warehouse/do-dispatch',
+                'available'  => true,
                 'badge_key' => 'ready_dispatch',
                 'roles'     => ['warehouse', 'logistics'],
             ],
@@ -353,103 +364,107 @@ $menuGroups = [
 ?>
 
 <style>
-  .jfn-svg-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-    color: #6B645C;
-    transition: color 0.15s ease;
-  }
-  .jfn-nav-link:hover .jfn-svg-icon {
-    color: #2B2622;
-  }
-  .jfn-nav-link.active .jfn-svg-icon {
-    color: #E07A15;
-  }
-  .jfn-nav-link.is-disabled {
-    opacity: .62;
-    cursor: not-allowed;
-  }
-  .jfn-nav-soon {
-    font-size: 10px;
-    font-weight: 700;
-    padding: 2px 6px;
-    border-radius: 999px;
-    background: #F6F4EF;
-    color: #6B645C;
-    white-space: nowrap;
-  }
+    .jfn-svg-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+        color: #6B645C;
+        transition: color 0.15s ease;
+    }
+
+    .jfn-nav-link:hover .jfn-svg-icon {
+        color: #2B2622;
+    }
+
+    .jfn-nav-link.active .jfn-svg-icon {
+        color: #E07A15;
+    }
+
+    .jfn-nav-link.is-disabled {
+        opacity: .62;
+        cursor: not-allowed;
+    }
+
+    .jfn-nav-soon {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: #F6F4EF;
+        color: #6B645C;
+        white-space: nowrap;
+    }
 </style>
 
 <aside class="jfn-sidebar" aria-label="Navigasi Utama">
-  <a href="<?= site_url('dashboard') ?>" class="jfn-sidebar-brand">
-    <img src="<?= $logoSrc ?>" alt="Logo Snack Kentang" width="44" height="44" style="width:44px;height:44px;object-fit:contain;flex-shrink:0;">
-    <div>
-      <div class="jfn-brand-title">Snack Kentang</div>
-      <div class="jfn-brand-subtitle">PT Jatim Food Nusantara</div>
-    </div>
-  </a>
+    <a href="<?= site_url('dashboard') ?>" class="jfn-sidebar-brand">
+        <img src="<?= $logoSrc ?>" alt="Logo Snack Kentang" width="44" height="44" style="width:44px;height:44px;object-fit:contain;flex-shrink:0;">
+        <div>
+            <div class="jfn-brand-title">Snack Kentang</div>
+            <div class="jfn-brand-subtitle">PT Jatim Food Nusantara</div>
+        </div>
+    </a>
 
-  <nav class="jfn-sidebar-nav">
-    <?php foreach ($menuGroups as $group): ?>
-      <?php
-      $visibleItems = array_filter(
-          $group['items'],
-          static fn (array $item): bool => in_array($roleCode, $item['roles'], true)
-      );
-      if ($visibleItems === []) {
-          continue;
-      }
-      ?>
-      <div>
-        <div class="jfn-nav-group-label"><?= esc($group['label']) ?></div>
-        <ul class="jfn-nav-list">
-          <?php foreach ($visibleItems as $item): ?>
+    <nav class="jfn-sidebar-nav">
+        <?php foreach ($menuGroups as $group): ?>
             <?php
-            if ($activeMenu !== '') {
-                $isActive = ($activeMenu === $item['key']);
-            } elseif ($item['key'] === 'dashboard' && ($currentUri === '' || $currentUri === 'preview-ui')) {
-                $isActive = true;
-            } else {
-                $itemUrl  = trim($item['url'], '/');
-                $isActive = ($currentUri === $itemUrl || str_starts_with($currentUri, $itemUrl . '/'));
+            $visibleItems = array_filter(
+                $group['items'],
+                static fn(array $item): bool => in_array($roleCode, $item['roles'], true)
+            );
+            if ($visibleItems === []) {
+                continue;
             }
-
-            $badgeCount = isset($item['badge_key'], $badges[$item['badge_key']])
-                ? (int) $badges[$item['badge_key']]
-                : 0;
-            $badgeClass = ($item['badge_type'] ?? 'gold') === 'danger'
-                ? 'jfn-nav-badge jfn-nav-badge--danger'
-                : 'jfn-nav-badge';
-            $iconHtml = $svgIcons[$item['icon']] ?? $svgIcons['dashboard'];
             ?>
-            <li>
-              <?php if ($item['key'] === 'dashboard' || ! empty($item['available'])): ?>
-                <a href="<?= site_url($item['url']) ?>" class="jfn-nav-link <?= $isActive ? 'active' : '' ?>">
-                  <span class="jfn-nav-link-inner">
-                    <span class="jfn-svg-icon" aria-hidden="true"><?= $iconHtml ?></span>
-                    <span><?= esc($item['label']) ?></span>
-                  </span>
-                  <?php if ($badgeCount > 0): ?>
-                    <span class="<?= $badgeClass ?>"><?= $badgeCount ?></span>
-                  <?php endif; ?>
-                </a>
-              <?php else: ?>
-                <span class="jfn-nav-link is-disabled" aria-disabled="true" title="Halaman modul ini menyusul">
-                  <span class="jfn-nav-link-inner">
-                    <span class="jfn-svg-icon" aria-hidden="true"><?= $iconHtml ?></span>
-                    <span><?= esc($item['label']) ?></span>
-                  </span>
-                  <span class="jfn-nav-soon">Menyusul</span>
-                </span>
-              <?php endif; ?>
-            </li>
-          <?php endforeach; ?>
-        </ul>
-      </div>
-    <?php endforeach; ?>
-  </nav>
+            <div>
+                <div class="jfn-nav-group-label"><?= esc($group['label']) ?></div>
+                <ul class="jfn-nav-list">
+                    <?php foreach ($visibleItems as $item): ?>
+                        <?php
+                        if ($activeMenu !== '') {
+                            $isActive = ($activeMenu === $item['key']);
+                        } elseif ($item['key'] === 'dashboard' && ($currentUri === '' || $currentUri === 'preview-ui')) {
+                            $isActive = true;
+                        } else {
+                            $itemUrl  = trim($item['url'], '/');
+                            $isActive = ($currentUri === $itemUrl || str_starts_with($currentUri, $itemUrl . '/'));
+                        }
+
+                        $badgeCount = isset($item['badge_key'], $badges[$item['badge_key']])
+                            ? (int) $badges[$item['badge_key']]
+                            : 0;
+                        $badgeClass = ($item['badge_type'] ?? 'gold') === 'danger'
+                            ? 'jfn-nav-badge jfn-nav-badge--danger'
+                            : 'jfn-nav-badge';
+                        $iconHtml = $svgIcons[$item['icon']] ?? $svgIcons['dashboard'];
+                        ?>
+                        <li>
+                            <?php if ($item['key'] === 'dashboard' || ! empty($item['available'])): ?>
+                                <a href="<?= site_url($item['url']) ?>" class="jfn-nav-link <?= $isActive ? 'active' : '' ?>">
+                                    <span class="jfn-nav-link-inner">
+                                        <span class="jfn-svg-icon" aria-hidden="true"><?= $iconHtml ?></span>
+                                        <span><?= esc($item['label']) ?></span>
+                                    </span>
+                                    <?php if ($badgeCount > 0): ?>
+                                        <span class="<?= $badgeClass ?>"><?= $badgeCount ?></span>
+                                    <?php endif; ?>
+                                </a>
+                            <?php else: ?>
+                                <span class="jfn-nav-link is-disabled" aria-disabled="true" title="Halaman modul ini menyusul">
+                                    <span class="jfn-nav-link-inner">
+                                        <span class="jfn-svg-icon" aria-hidden="true"><?= $iconHtml ?></span>
+                                        <span><?= esc($item['label']) ?></span>
+                                    </span>
+                                    <span class="jfn-nav-soon">Menyusul</span>
+                                </span>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endforeach; ?>
+    </nav>
 </aside>

@@ -1455,3 +1455,64 @@ button.jfn-chip:hover {
   filter: brightness(0.96);
   box-shadow: 0 2px 6px rgba(180, 83, 9, 0.15);
 }
+
+/* ============================================================================
+ * 10. SIDEBAR ICONS, DISABLED ITEMS & ROLE PERMISSION MATRIX CARDS
+ * ============================================================================ */
+.jfn-svg-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--jfn-text-secondary);
+  transition: color 0.15s ease;
+}
+
+.jfn-nav-link:hover .jfn-svg-icon {
+  color: var(--jfn-text-primary);
+}
+
+.jfn-nav-link.active .jfn-svg-icon {
+  color: var(--jfn-gold-solid);
+}
+
+.jfn-nav-link.is-disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.jfn-nav-soon {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background-color: var(--jfn-table-header);
+  color: var(--jfn-text-secondary);
+  white-space: nowrap;
+}
+
+.jfn-perm-card {
+  display: block;
+  padding: 12px 14px;
+  height: 100%;
+  background-color: var(--jfn-surface);
+  border: 1px solid var(--jfn-border);
+  border-radius: var(--jfn-radius-control);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.jfn-perm-card:hover {
+  background-color: var(--jfn-row-hover);
+}
+
+.jfn-perm-card.is-checked {
+  background-color: var(--jfn-row-selected);
+  border-color: var(--jfn-gold-light);
+}
+
+.jfn-perm-search-input {
+  max-width: 260px;
+}
