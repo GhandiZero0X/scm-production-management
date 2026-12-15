@@ -105,6 +105,9 @@ class StockCardController extends BaseController
 
         $roleCode = (string) session()->get('role_code');
         $dashUrl  = (new RoleDashboardService())->urlForRole($roleCode);
+        $sidebar  = $roleCode === 'warehouse'
+            ? Services::warehouseDashboard()->getSidebarSummary()
+            : ['badges' => [], 'notif_count' => 0];
 
         return view('d2/stock_card/index', [
             'title'       => 'Kartu Stok & Umur Batch - PT Jatim Food Nusantara',
@@ -112,8 +115,10 @@ class StockCardController extends BaseController
             'roleCode'    => $roleCode,
             'userRole'    => session()->get('role_name'),
             'domainCode'  => 'D2',
-            'activeMenu'  => 'd2_stock_card',
+            'activeMenu'  => 'wh_stock_card',
             'dashboardUrl'=> $dashUrl,
+            'badges'      => $sidebar['badges'],
+            'notifCount'  => $sidebar['notif_count'],
             'breadcrumbs' => [
                 ['label' => 'Gudang & Inventaris', 'url' => $dashUrl],
                 ['label' => 'Kartu Stok & Mutasi', 'url' => null],
