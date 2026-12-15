@@ -253,6 +253,31 @@ class Services extends BaseService
         return new \App\Services\Bridge\D3\BridgeWorkOrderQueryService();
     }
 
+    public static function workOrderQcGate(bool $getShared = true): \App\Contracts\D3\WorkOrderQcGateServiceInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('workOrderQcGate');
+        }
+
+        return new \App\Services\Bridge\D3\BridgeWorkOrderQcGateService(null, static::auditLog());
+    }
+
+    public static function qcLineInspection(bool $getShared = true): \App\Modules\D4\Services\QcLineInspectionService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('qcLineInspection');
+        }
+
+        return new \App\Modules\D4\Services\QcLineInspectionService(
+            null,
+            static::workOrderQuery(),
+            static::workOrderQcGate(),
+            static::woQcRequirement(),
+            static::documentSequence(),
+            static::auditLog()
+        );
+    }
+
     public static function workOrderMaterialSync(bool $getShared = true): \App\Contracts\D3\WorkOrderMaterialSyncServiceInterface
     {
         if ($getShared) {

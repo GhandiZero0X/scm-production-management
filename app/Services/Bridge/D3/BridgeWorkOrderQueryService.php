@@ -46,18 +46,34 @@ class BridgeWorkOrderQueryService implements WorkOrderQueryServiceInterface
             $params[] = trim((string) $filter['wo_type']);
         }
 
-        $limit    = min(100, max(1, (int) ($filter['limit'] ?? 50)));
+        if (! empty($filter['wo_types']) && is_array($filter['wo_types'])) {
+            $types = array_values(array_filter(array_map('strval', $filter['wo_types'])));
+            if ($types !== []) {
+                $placeholders = implode(', ', array_fill(0, count($types), '?'));
+                $where[]      = "wo.wo_type IN ({$placeholders})";
+                $params       = array_merge($params, $types);
+            }
+        }
+
+        if (! empty($filter['qc_status'])) {
+            $where[]  = 'wo.qc_status = ?';
+            $params[] = trim((string) $filter['qc_status']);
+        }
+
+        $limit    = min(500, max(1, (int) ($filter['limit'] ?? 100)));
         $whereSql = implode(' AND ', $where);
 
         return $this->db->query(
-            "SELECT wo.id, wo.pro_id, po.pro_number, wo.wo_number, wo.wo_type, wo.level_name,
+            "SELECT wo.id, wo.pro_id, po.pro_number, po.pro_type, po.status AS pro_status,
+                    fg.code AS fg_code, fg.name AS fg_name,
+                    wo.wo_number, wo.wo_type, wo.level_name,
                     wo.status, wo.qc_status, wo.qty_target, wo.qty_output, wo.created_at
              FROM work_orders wo
              INNER JOIN production_orders po ON po.id = wo.pro_id
+             INNER JOIN items fg ON fg.id = po.item_fg_id
              WHERE {$whereSql}
-             ORDER BY wo.id DESC
-             LIMIT ?",
-            array_merge($params, [$limit])
+             ORDER BY wo.pro_id DESC, CASE wo.wo_type WHEN 'L1' THEN 1 WHEN 'L2' THEN 2 WHEN 'L3' THEN 3 ELSE 4 END ASC",
+            $params
         )->getResultArray();
     }
 
@@ -67,9 +83,11 @@ class BridgeWorkOrderQueryService implements WorkOrderQueryServiceInterface
     public function getById(int $woId): array
     {
         $header = $this->db->query(
-            'SELECT wo.*, po.pro_number
+            'SELECT wo.*, po.pro_number, po.pro_type, po.status AS pro_status,
+                    fg.code AS fg_code, fg.name AS fg_name
              FROM work_orders wo
              INNER JOIN production_orders po ON po.id = wo.pro_id
+             INNER JOIN items fg ON fg.id = po.item_fg_id
              WHERE wo.id = ?
              LIMIT 1',
             [$woId]
