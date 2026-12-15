@@ -6,10 +6,11 @@ namespace App\Modules\D4\Controllers;
 
 use App\Controllers\BaseController;
 use App\Models\D4\QcParameterModel;
-use App\Models\D4\WorkOrderModel;
-use App\Models\D4\WoQcInspectionModel;
+use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D4\Exceptions\QcValidationException;
+use App\Modules\D4\Services\QcLineInspectionService;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\Services;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
@@ -18,29 +19,24 @@ use Throwable;
 class QcLineInspectionController extends BaseController
 {
     private QcParameterModel $qcParameterModel;
-    private WorkOrderModel $workOrderModel;
-    private WoQcInspectionModel $inspectionModel;
+    private QcLineInspectionService $qcLineService;
 
     public function __construct()
     {
         $this->qcParameterModel = new QcParameterModel();
-        $this->workOrderModel   = new WorkOrderModel();
-        $this->inspectionModel  = new WoQcInspectionModel();
+        $this->qcLineService    = Services::qcLineInspection();
     }
 
     /**
-     * Halaman utama Inspeksi QC Lini Work Order (D4).
+     * Halaman daftar Work Order siap inspeksi, antrean inspeksi ulang, & riwayat QCI (D4).
      */
     public function index(): string
     {
         $actor             = $this->resolveActor();
-        $stageParams       = $this->qcParameterModel->getActiveGroupedByLineStage();
-        $workOrders        = $this->workOrderModel->getLineWorkOrdersForSelection();
-        $recheckQueue      = $this->workOrderModel->getRecheckQueue();
-        $historyList       = $this->inspectionModel->getHistoryList();
-        $nextQciNumber     = $this->inspectionModel->previewNextQciNumber();
-        $pendingBadgeCount = $this->workOrderModel->countPendingLineQc();
-        $nowWib            = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
+        $workOrders        = $this->qcLineService->getPendingWorkOrders();
+        $recheckQueue      = $this->qcLineService->getRecheckQueue();
+        $historyList       = $this->qcLineService->getHistoryList();
+        $pendingBadgeCount = $this->qcLineService->countPendingBadge();
 
         $activeTab = (string) ($this->request->getGet('tab') ?? 'list-wo');
         if (! in_array($activeTab, ['list-wo', 'recheck-qci', 'history-qci'], true)) {
@@ -76,7 +72,7 @@ class QcLineInspectionController extends BaseController
     public function inspect(int $workOrderId): string|ResponseInterface
     {
         $actor      = $this->resolveActor();
-        $selectedWo = $this->workOrderModel->findLineWorkOrderWithPro($workOrderId);
+        $selectedWo = $this->qcLineService->getWorkOrderForInspection($workOrderId);
 
         if ($selectedWo === null) {
             return redirect()->to(site_url('qc/line-inspections'))
@@ -89,31 +85,31 @@ class QcLineInspectionController extends BaseController
         }
 
         $stageParams       = $this->qcParameterModel->getActiveGroupedByLineStage();
-        $recheckQueue      = $this->workOrderModel->getRecheckQueue();
-        $nextQciNumber     = $this->inspectionModel->previewNextQciNumber();
-        $pendingBadgeCount = $this->workOrderModel->countPendingLineQc();
+        $recheckQueue      = $this->qcLineService->getRecheckQueue();
+        $nextQciNumber     = $this->qcLineService->previewNextQciNumber();
+        $pendingBadgeCount = $this->qcLineService->countPendingBadge();
         $nowWib            = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
 
         return view('qc/line_inspections/inspect', [
-            'title'             => 'Input Inspeksi ' . $selectedWo['wo_number'] . ' — Snack Kentang ERP',
-            'domainCode'        => 'D4',
-            'activeMenu'        => 'd4_qc_line',
-            'roleCode'          => $actor['role_code'],
-            'userName'          => $actor['full_name'],
-            'canInspect'        => $this->canPerformInspection($actor['role_code']),
-            'notifCount'        => count($recheckQueue),
-            'badges'            => [
+            'title'          => 'Input Inspeksi ' . $selectedWo['wo_number'] . ' — Snack Kentang ERP',
+            'domainCode'     => 'D4',
+            'activeMenu'     => 'd4_qc_line',
+            'roleCode'       => $actor['role_code'],
+            'userName'       => $actor['full_name'],
+            'canInspect'     => $this->canPerformInspection($actor['role_code']),
+            'notifCount'     => count($recheckQueue),
+            'badges'         => [
                 'pending_qc_line' => $pendingBadgeCount,
             ],
-            'breadcrumbs'       => [
+            'breadcrumbs'    => [
                 ['label' => 'D4 · Quality & Logistics', 'url' => null],
                 ['label' => 'Inspeksi QC Lini Work Order', 'url' => site_url('qc/line-inspections')],
                 ['label' => $selectedWo['wo_number'], 'url' => null],
             ],
-            'selectedWo'        => $selectedWo,
-            'stageParams'       => $stageParams[$selectedWo['wo_type']] ?? [],
-            'nextQciNumber'     => $nextQciNumber,
-            'currentTimeFmt'    => $nowWib->format('d/m/Y H:i'),
+            'selectedWo'     => $selectedWo,
+            'stageParams'    => $stageParams[$selectedWo['wo_type']] ?? [],
+            'nextQciNumber'  => $nextQciNumber,
+            'currentTimeFmt' => $nowWib->format('d/m/Y H:i'),
         ]);
     }
 
@@ -128,19 +124,13 @@ class QcLineInspectionController extends BaseController
             'search'        => (string) ($this->request->getGet('search') ?? ''),
         ];
 
-        $workOrders        = $this->workOrderModel->getLineWorkOrdersForSelection();
-        $recheckQueue      = $this->workOrderModel->getRecheckQueue();
-        $historyList       = $this->inspectionModel->getHistoryList($filters);
-        $nextQciNumber     = $this->inspectionModel->previewNextQciNumber();
-        $pendingBadgeCount = $this->workOrderModel->countPendingLineQc();
-
         return $this->response->setJSON([
             'status'              => 'success',
-            'work_orders'         => $workOrders,
-            'recheck_queue'       => $recheckQueue,
-            'history_list'        => $historyList,
-            'next_qci_number'     => $nextQciNumber,
-            'pending_badge_count' => $pendingBadgeCount,
+            'work_orders'         => $this->qcLineService->getPendingWorkOrders(),
+            'recheck_queue'       => $this->qcLineService->getRecheckQueue(),
+            'history_list'        => $this->qcLineService->getHistoryList($filters),
+            'next_qci_number'     => $this->qcLineService->previewNextQciNumber(),
+            'pending_badge_count' => $this->qcLineService->countPendingBadge(),
             'csrf_hash'           => csrf_hash(),
         ]);
     }
@@ -165,7 +155,7 @@ class QcLineInspectionController extends BaseController
         }
 
         try {
-            $created = $this->inspectionModel->createInspectionTransaction(
+            $created = $this->qcLineService->postInspection(
                 $payload,
                 $actor,
                 [
@@ -174,23 +164,17 @@ class QcLineInspectionController extends BaseController
                 ]
             );
 
-            $workOrders        = $this->workOrderModel->getLineWorkOrdersForSelection();
-            $recheckQueue      = $this->workOrderModel->getRecheckQueue();
-            $historyList       = $this->inspectionModel->getHistoryList();
-            $nextQciNumber     = $this->inspectionModel->previewNextQciNumber();
-            $pendingBadgeCount = $this->workOrderModel->countPendingLineQc();
-
             $statusLabel = $created['result_status'] === 'LULUS' ? 'LULUS' : 'TIDAK LULUS (Rework)';
 
             return $this->response->setStatusCode(201)->setJSON([
                 'status'              => 'success',
                 'message'             => "Inspeksi {$created['inspection_number']} berhasil diposting dengan status {$statusLabel}.",
                 'data'                => $created,
-                'work_orders'         => $workOrders,
-                'recheck_queue'       => $recheckQueue,
-                'history_list'        => $historyList,
-                'next_qci_number'     => $nextQciNumber,
-                'pending_badge_count' => $pendingBadgeCount,
+                'work_orders'         => $this->qcLineService->getPendingWorkOrders(),
+                'recheck_queue'       => $this->qcLineService->getRecheckQueue(),
+                'history_list'        => $this->qcLineService->getHistoryList(),
+                'next_qci_number'     => $this->qcLineService->previewNextQciNumber(),
+                'pending_badge_count' => $this->qcLineService->countPendingBadge(),
                 'csrf_hash'           => csrf_hash(),
             ]);
         } catch (QcValidationException $e) {
@@ -199,6 +183,14 @@ class QcLineInspectionController extends BaseController
                 'message'   => $e->getMessage(),
                 'errors'    => $e->getErrors(),
                 'csrf_hash' => csrf_hash(),
+            ]);
+        } catch (DomainValidationException $e) {
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
+                'status'     => 'error',
+                'error_code' => $e->getErrorCode(),
+                'message'    => $e->getMessage(),
+                'errors'     => $e->getErrors(),
+                'csrf_hash'  => csrf_hash(),
             ]);
         } catch (InvalidArgumentException $e) {
             return $this->response->setStatusCode(400)->setJSON([
@@ -228,9 +220,12 @@ class QcLineInspectionController extends BaseController
             'search'        => (string) ($this->request->getGet('search') ?? ''),
         ];
 
-        $historyList = $this->inspectionModel->getHistoryList($filters);
+        $historyList = $this->qcLineService->getHistoryList($filters);
         $actor       = $this->resolveActor();
-        $this->recordExportLog('CSV', $filters, count($historyList), $actor);
+        $this->qcLineService->recordExportLog('CSV', $filters, count($historyList), $actor, [
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string) $this->request->getUserAgent(),
+        ]);
 
         $handle = fopen('php://temp', 'r+');
         fwrite($handle, "\xEF\xBB\xBF");
@@ -289,9 +284,12 @@ class QcLineInspectionController extends BaseController
             'search'        => (string) ($this->request->getGet('search') ?? ''),
         ];
 
-        $historyList = $this->inspectionModel->getHistoryList($filters);
+        $historyList = $this->qcLineService->getHistoryList($filters);
         $actor       = $this->resolveActor();
-        $this->recordExportLog('PDF', $filters, count($historyList), $actor);
+        $this->qcLineService->recordExportLog('PDF', $filters, count($historyList), $actor, [
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string) $this->request->getUserAgent(),
+        ]);
 
         $nowWib = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
 
@@ -305,86 +303,32 @@ class QcLineInspectionController extends BaseController
     }
 
     /**
-     * Ambil identitas pengguna aktif dari session, dengan fallback ke QC Inspector (Rina QC, id=7)
-     * apabila modul autentikasi/login belum terpasang.
+     * Ambil identitas pengguna aktif dari session (fallback dev QC Inspector jika login belum aktif).
      *
      * @return array{id: int, username: string, full_name: string, role_code: string}
      */
     private function resolveActor(): array
     {
         $sessionUserId = (int) (session('user_id') ?? 0);
-        $targetUserId  = $sessionUserId > 0 ? $sessionUserId : 7;
-
-        try {
-            $db  = db_connect();
-            $row = $db->table('users u')
-                ->select('u.id, u.username, u.full_name, r.code AS role_code')
-                ->join('roles r', 'r.id = u.role_id')
-                ->where('u.id', $targetUserId)
-                ->where('u.is_active', true)
-                ->get()
-                ->getRowArray();
-
-            if ($row) {
-                return [
-                    'id'        => (int) $row['id'],
-                    'username'  => (string) $row['username'],
-                    'full_name' => (string) $row['full_name'],
-                    'role_code' => (string) $row['role_code'],
-                ];
-            }
-        } catch (Throwable $e) {
-            log_message('warning', '[QcLineInspectionController::resolveActor] ' . $e->getMessage());
+        if ($sessionUserId > 0) {
+            return [
+                'id'        => $sessionUserId,
+                'username'  => (string) (session('username') ?? 'qc_jfn'),
+                'full_name' => (string) (session('full_name') ?? 'Rina QC'),
+                'role_code' => (string) (session('role_code') ?? 'qc_inspector'),
+            ];
         }
 
         return [
             'id'        => 7,
             'username'  => 'qc_jfn',
-            'full_name' => (string) (session('full_name') ?? 'Rina QC'),
-            'role_code' => (string) (session('role_code') ?? 'qc_inspector'),
+            'full_name' => 'Rina QC',
+            'role_code' => 'qc_inspector',
         ];
     }
 
     private function canPerformInspection(string $roleCode): bool
     {
         return in_array($roleCode, ['qc_inspector', 'admin_master'], true);
-    }
-
-    /**
-     * @param array<string, string>                                                  $filters
-     * @param array{id: int, username: string, full_name: string, role_code: string} $actor
-     */
-    private function recordExportLog(string $format, array $filters, int $rowCount, array $actor): void
-    {
-        try {
-            $nowWib = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
-            db_connect()->table('master_log_activities')->insert([
-                'event_category'  => 'EXPORT',
-                'domain_code'     => 'D4',
-                'action'          => 'EXPORT',
-                'status'          => 'SUCCESS',
-                'entity_type'     => 'wo_qc_inspections',
-                'entity_id'       => null,
-                'entity_label'    => 'Riwayat Inspeksi QC Lini WO (' . $format . ')',
-                'document_number' => null,
-                'parent_spbb_id'  => null,
-                'old_values'      => null,
-                'new_values'      => null,
-                'payload'         => json_encode([
-                    'format'    => $format,
-                    'filters'   => $filters,
-                    'row_count' => $rowCount,
-                ]),
-                'source'          => 'app',
-                'user_id'         => $actor['id'],
-                'actor_username'  => $actor['username'],
-                'role_code'       => $actor['role_code'],
-                'ip_address'      => $this->request->getIPAddress(),
-                'user_agent'      => substr((string) $this->request->getUserAgent(), 0, 255),
-                'created_at'      => $nowWib->format('Y-m-d H:i:sP'),
-            ]);
-        } catch (Throwable $e) {
-            log_message('warning', '[QcLineInspectionController::recordExportLog] ' . $e->getMessage());
-        }
     }
 }
