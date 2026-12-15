@@ -187,6 +187,27 @@ class Services extends BaseService
         );
     }
 
+    public static function doDispatch(bool $getShared = true): \App\Modules\D2\Services\DoDispatchService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('doDispatch');
+        }
+
+        return new \App\Modules\D2\Services\DoDispatchService(
+            null,
+            static::stockMutation(),
+            static::auditLog(),
+            static::idempotencyGuard(),
+            static::deliveryOrderQuery(),
+            static::deliveryOrderDispatch(),
+            static::salesOrderProgress(),
+            static::salesReturnQuery(),
+            static::salesReturnState(),
+            static::stockBalanceQuery(),
+            static::dispatchTrace()
+        );
+    }
+
     public static function batchDisposition(bool $getShared = true): \App\Contracts\D2\BatchDispositionServiceInterface
     {
         if ($getShared) {

@@ -32,8 +32,22 @@ class BridgeDeliveryOrderQueryService implements DeliveryOrderQueryServiceInterf
         $params = [];
 
         if (! empty($filter['status'])) {
-            $where[]  = 'do_hdr.status = ?';
-            $params[] = trim((string) $filter['status']);
+            $rawStatuses = is_array($filter['status'])
+                ? $filter['status']
+                : explode(',', (string) $filter['status']);
+            $statuses = array_values(array_filter(array_map(
+                static fn ($v): string => trim((string) $v),
+                $rawStatuses
+            ), static fn (string $v): bool => $v !== ''));
+
+            if (count($statuses) === 1) {
+                $where[]  = 'do_hdr.status = ?';
+                $params[] = $statuses[0];
+            } elseif (count($statuses) > 1) {
+                $placeholders = implode(', ', array_fill(0, count($statuses), '?'));
+                $where[]      = "do_hdr.status IN ({$placeholders})";
+                $params       = array_merge($params, $statuses);
+            }
         }
 
         if (! empty($filter['sales_order_id'])) {
@@ -43,23 +57,90 @@ class BridgeDeliveryOrderQueryService implements DeliveryOrderQueryServiceInterf
 
         if (! empty($filter['do_type'])) {
             $where[]  = 'do_hdr.do_type = ?';
-            $params[] = trim((string) $filter['do_type']);
+            $params[] = strtoupper(trim((string) $filter['do_type']));
         }
 
-        $limit    = min(100, max(1, (int) ($filter['limit'] ?? 50)));
+        if (! empty($filter['warehouse_code'])) {
+            $whCode = strtoupper(trim((string) $filter['warehouse_code']));
+            if ($whCode === 'WH-DEFECT') {
+                $where[] = "do_hdr.do_type = 'REJECT'";
+            } elseif ($whCode === 'WH-FG') {
+                $where[] = "do_hdr.do_type IN ('REGULER', 'PENGGANTI')";
+            }
+        }
+
+        if (! empty($filter['start_date'])) {
+            $where[]  = "(do_hdr.dispatched_at AT TIME ZONE 'Asia/Jakarta')::date >= ?";
+            $params[] = trim((string) $filter['start_date']);
+        }
+
+        if (! empty($filter['end_date'])) {
+            $where[]  = "(do_hdr.dispatched_at AT TIME ZONE 'Asia/Jakarta')::date <= ?";
+            $params[] = trim((string) $filter['end_date']);
+        }
+
+        if (! empty($filter['q'])) {
+            $like     = '%' . trim((string) $filter['q']) . '%';
+            $where[]  = "(do_hdr.do_number ILIKE ? OR so.so_number ILIKE ? OR c.name ILIKE ? OR COALESCE(sr.return_number, '') ILIKE ?)";
+            $params[] = $like;
+            $params[] = $like;
+            $params[] = $like;
+            $params[] = $like;
+        }
+
+        $limit    = min(500, max(1, (int) ($filter['limit'] ?? 50)));
         $whereSql = implode(' AND ', $where);
 
-        return $this->db->query(
-            "SELECT do_hdr.id, do_hdr.do_number, do_hdr.do_type, do_hdr.sales_order_id,
-                    so.so_number, do_hdr.sales_return_id, do_hdr.is_billable,
-                    do_hdr.status, do_hdr.shipping_address, do_hdr.dispatched_at, do_hdr.created_at
-             FROM delivery_orders do_hdr
-             INNER JOIN sales_orders so ON so.id = do_hdr.sales_order_id
-             WHERE {$whereSql}
-             ORDER BY do_hdr.id DESC
-             LIMIT ?",
+        $rows = $this->db->query(
+            <<<SQL
+            SELECT do_hdr.id,
+                   do_hdr.id AS delivery_order_id,
+                   do_hdr.do_number,
+                   do_hdr.do_type,
+                   do_hdr.sales_order_id,
+                   so.so_number,
+                   so.customer_id,
+                   c.name AS customer_name,
+                   do_hdr.sales_return_id,
+                   sr.return_number,
+                   do_hdr.is_billable,
+                   do_hdr.status,
+                   do_hdr.shipping_address,
+                   do_hdr.delivery_notes,
+                   do_hdr.dispatched_by,
+                   u_disp.full_name AS dispatched_by_name,
+                   do_hdr.dispatched_at,
+                   do_hdr.received_at,
+                   do_hdr.created_by,
+                   u_cre.full_name AS created_by_name,
+                   do_hdr.created_at
+            FROM delivery_orders do_hdr
+            INNER JOIN sales_orders so ON so.id = do_hdr.sales_order_id
+            INNER JOIN customers c ON c.id = so.customer_id
+            LEFT JOIN sales_returns sr ON sr.id = do_hdr.sales_return_id
+            LEFT JOIN users u_disp ON u_disp.id = do_hdr.dispatched_by
+            LEFT JOIN users u_cre ON u_cre.id = do_hdr.created_by
+            WHERE {$whereSql}
+            ORDER BY do_hdr.id DESC
+            LIMIT ?
+            SQL,
             array_merge($params, [$limit])
         )->getResultArray();
+
+        if ($rows === []) {
+            return [];
+        }
+
+        $doIds       = array_map(static fn (array $r): int => (int) $r['id'], $rows);
+        $itemsByDoId = $this->loadItemsByDoIds($doIds);
+
+        foreach ($rows as &$row) {
+            $id           = (int) $row['id'];
+            $row['items'] = $itemsByDoId[$id] ?? [];
+        }
+        unset($row);
+
+        return $rows;
     }
 
     /**
@@ -68,11 +149,26 @@ class BridgeDeliveryOrderQueryService implements DeliveryOrderQueryServiceInterf
     public function getById(int $doId): array
     {
         $header = $this->db->query(
-            'SELECT do_hdr.*, so.so_number
-             FROM delivery_orders do_hdr
-             INNER JOIN sales_orders so ON so.id = do_hdr.sales_order_id
-             WHERE do_hdr.id = ?
-             LIMIT 1',
+            <<<'SQL'
+            SELECT do_hdr.*,
+                   do_hdr.id AS delivery_order_id,
+                   so.so_number,
+                   so.customer_id,
+                   c.name AS customer_name,
+                   sr.return_number,
+                   u_disp.full_name AS dispatched_by_name,
+                   u_rcv.full_name AS received_confirmed_by_name,
+                   u_cre.full_name AS created_by_name
+            FROM delivery_orders do_hdr
+            INNER JOIN sales_orders so ON so.id = do_hdr.sales_order_id
+            INNER JOIN customers c ON c.id = so.customer_id
+            LEFT JOIN sales_returns sr ON sr.id = do_hdr.sales_return_id
+            LEFT JOIN users u_disp ON u_disp.id = do_hdr.dispatched_by
+            LEFT JOIN users u_rcv ON u_rcv.id = do_hdr.received_confirmed_by
+            LEFT JOIN users u_cre ON u_cre.id = do_hdr.created_by
+            WHERE do_hdr.id = ?
+            LIMIT 1
+            SQL,
             [$doId]
         )->getRowArray();
 
@@ -80,16 +176,49 @@ class BridgeDeliveryOrderQueryService implements DeliveryOrderQueryServiceInterf
             throw DomainValidationException::notFound('VAL-004', 'Delivery Order tidak ditemukan.');
         }
 
-        $header['items'] = $this->db->query(
-            'SELECT doi.*, i.code AS item_code, i.name AS item_name, u.code AS unit_code
-             FROM delivery_order_items doi
-             INNER JOIN items i ON i.id = doi.item_id
-             INNER JOIN units u ON u.id = doi.unit_id
-             WHERE doi.delivery_order_id = ?
-             ORDER BY doi.id ASC',
-            [$doId]
-        )->getResultArray();
+        $itemsByDoId     = $this->loadItemsByDoIds([$doId]);
+        $header['items'] = $itemsByDoId[$doId] ?? [];
 
         return $header;
+    }
+
+    /**
+     * @param list<int> $doIds
+     *
+     * @return array<int, list<array<string, mixed>>>
+     */
+    private function loadItemsByDoIds(array $doIds): array
+    {
+        if ($doIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($doIds), '?'));
+        $rows         = $this->db->query(
+            <<<SQL
+            SELECT doi.*,
+                   doi.id AS delivery_order_item_id,
+                   i.code AS item_code,
+                   i.name AS item_name,
+                   u.code AS unit_code,
+                   u.name AS unit_name,
+                   bu.code AS base_unit_code
+            FROM delivery_order_items doi
+            INNER JOIN items i ON i.id = doi.item_id
+            INNER JOIN units u ON u.id = doi.unit_id
+            INNER JOIN units bu ON bu.id = i.unit_id
+            WHERE doi.delivery_order_id IN ({$placeholders})
+            ORDER BY doi.id ASC
+            SQL,
+            $doIds
+        )->getResultArray();
+
+        $grouped = [];
+        foreach ($rows as $row) {
+            $doId             = (int) $row['delivery_order_id'];
+            $grouped[$doId][] = $row;
+        }
+
+        return $grouped;
     }
 }
