@@ -201,7 +201,7 @@ $menuGroups = [
         'label' => 'Stok & Referensi',
         'items' => [
             ['key' => 'wh_stock_card',    'icon' => 'plus_doc',  'label' => 'Kartu Stok & Mutasi',  'url' => 'warehouse/stock-card',     'badge_key' => 'near_expiry', 'available' => true, 'roles' => ['warehouse']],
-            ['key' => 'wh_batch_balance', 'icon' => 'stock',     'label' => 'Rekap Saldo Batch',    'url' => 'warehouse/batch-balances', 'roles' => ['warehouse']],
+            ['key' => 'wh_batch_balance', 'icon' => 'stock',     'label' => 'Rekap Saldo Batch',    'url' => 'warehouse/batch-balances', 'available' => true, 'roles' => ['warehouse']],
             ['key' => 'wh_master_ref',    'icon' => 'warehouse', 'label' => 'Master Gudang & Item', 'url' => 'master/warehouses',        'available' => true, 'locked' => true, 'roles' => ['warehouse']],
         ],
     ],
@@ -292,6 +292,10 @@ $menuGroups = [
                                 $isActive = $sec === 'return'
                                     ? $item['key'] === 'wh_return_receipt'
                                     : $item['key'] === 'd2_receipts';
+                            } elseif ($activeMenu === 'd2_stock_card') {
+                                $isActive = ($currentUri === 'warehouse/batch-balances' || ($stockSubMenu ?? '') === 'batch_balances')
+                                    ? $item['key'] === 'wh_batch_balance'
+                                    : $item['key'] === 'wh_stock_card';
                             } else {
                                 $isActive = ($activeMenu === $item['key'])
                                     || ($activeMenu === 'dashboard' && str_starts_with($item['key'], 'dash_'));

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\D2\Controllers\Api\InventoryQueryController;
 use App\Modules\D2\Controllers\Api\ReceiptApiController;
 use App\Modules\D2\Controllers\Api\SpbbApiController;
+use App\Modules\D2\Controllers\BatchBalanceController;
 use App\Modules\D2\Controllers\DoDispatchController;
 use App\Modules\D2\Controllers\MasterWarehouseController;
 use App\Modules\D2\Controllers\ReceiptController;
@@ -39,6 +40,9 @@ $routes->group('api/v1/inventory', static function (RouteCollection $routes): vo
     ]);
     $routes->get('balances', [InventoryQueryController::class, 'balances'], [
         'filter' => 'warehouse_rbac:admin_master,warehouse,ppic_manager,production,sales,manager_so,qc_inspector,logistics,manajemen',
+    ]);
+    $routes->get('batch-recap', [InventoryQueryController::class, 'batchRecap'], [
+        'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
     ]);
     $routes->get('stock-ledger', [InventoryQueryController::class, 'stockLedger'], [
         'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
@@ -89,6 +93,13 @@ $routes->get('warehouse/stock-card', [StockCardController::class, 'index'], [
     'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
 ]);
 $routes->get('warehouse/stock-card/export/(:segment)', [WarehouseExportController::class, 'stockCard'], [
+    'filter' => 'warehouse_rbac',
+]);
+
+$routes->get('warehouse/batch-balances', [BatchBalanceController::class, 'index'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
+]);
+$routes->get('warehouse/batch-balances/export/(:segment)', [WarehouseExportController::class, 'batchBalances'], [
     'filter' => 'warehouse_rbac',
 ]);
 
