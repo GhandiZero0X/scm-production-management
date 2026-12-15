@@ -15,10 +15,6 @@
   </div>
   <p class="mb-1">Nama: <strong><?= esc($userName ?? '') ?></strong></p>
   <p class="mb-1">Peran: <strong><?= esc($userRole ?? '') ?></strong></p>
-  <p class="mb-3">Domain: <strong><?= esc($domainCode ?? 'SYS') ?></strong></p>
-  <form method="post" action="<?= site_url('logout') ?>">
-    <?= csrf_field() ?>
-    <button type="submit" class="btn-jfn-secondary">Keluar</button>
-  </form>
+  <p class="mb-1">Domain: <strong><?= esc($domainCode ?? 'SYS') ?></strong></p>
 </section>
 <?= $this->endSection() ?>

@@ -319,6 +319,21 @@ class Auth extends BaseController
             ->with('error', 'Login Google belum dipakai. Silakan masuk dengan username atau email dan kata sandi.');
     }
 
+    public function logoutGet(): RedirectResponse
+    {
+        if (session()->get('user_id')) {
+            return redirect()->to($this->dashboards->urlForRole(session()->get('role_code')))
+                ->with('error', 'Gunakan tombol Keluar di kanan atas untuk keluar dari sistem.');
+        }
+
+        if (session()->get('pending_user_id')) {
+            return redirect()->to(site_url('auth/verify'))
+                ->with('error', 'Selesaikan verifikasi login atau kembali ke halaman masuk.');
+        }
+
+        return redirect()->to(site_url('login'));
+    }
+
     public function logout(): RedirectResponse
     {
         $userId = (int) session()->get('user_id');
@@ -333,11 +348,14 @@ class Auth extends BaseController
         }
 
         if ($user !== null) {
+            $this->auth->revokeTokens((int) $user['id'], 'remember');
             $this->logActivity('LOGOUT', 'SUCCESS', $user, 'Logout');
         }
-        session()->destroy();
+        $_SESSION = [];
+        session()->regenerate(true);
 
         return redirect()->to(site_url('login'))
+            ->with('success', 'Anda berhasil keluar. Sampai jumpa lagi.')
             ->setCookie('jfn_remember', '', -3600, '', '/', '', $this->isHttps(), true, 'Lax');
     }
 
