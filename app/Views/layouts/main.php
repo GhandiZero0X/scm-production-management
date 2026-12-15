@@ -20,7 +20,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
 
   <!-- Global Stylesheet Kolaborasi D1–D4 -->
-  <link href="<?= base_url('assets/css/jfn-erp.css') ?>" rel="stylesheet">
+  <link href="<?= base_url('assets/css/main.css') ?>" rel="stylesheet">
 
   <?= $this->renderSection('styles') ?>
 </head>
@@ -287,7 +287,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
 
   <!-- Global JS Kolaborasi D1–D4 -->
-  <script src="<?= base_url('assets/js/jfn-erp.js') ?>"></script>
+  <script src="<?= base_url('assets/js/main.js') ?>"></script>
 
   <?php if ($pageContent === ''): ?>
     <script>
