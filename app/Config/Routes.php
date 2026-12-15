@@ -9,6 +9,7 @@ $routes->view('preview-ui', 'layouts/main');
 
 $routes->get('login', 'Auth::login');
 $routes->post('login', 'Auth::login');
+$routes->get('logout', 'Auth::logoutGet');
 $routes->post('logout', 'Auth::logout');
 $routes->get('auth/verify', 'Auth::verify');
 $routes->post('auth/verify', 'Auth::verify');
