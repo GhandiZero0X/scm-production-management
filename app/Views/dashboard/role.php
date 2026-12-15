@@ -41,10 +41,11 @@
         <article class="h-100 border rounded-3 p-3 bg-white">
           <div class="d-flex justify-content-between align-items-start gap-2">
             <h3 class="h6 mb-2"><?= esc($menu[0]) ?></h3>
-            <span class="jfn-chip jfn-chip-amber">Menyusul</span>
+            <?php if (! empty($menu[3])): ?><span class="jfn-chip jfn-chip-green">Tersedia</span><?php else: ?><span class="jfn-chip jfn-chip-amber">Menyusul</span><?php endif; ?>
           </div>
           <p class="jfn-caption mb-2"><?= esc($menu[1]) ?></p>
           <span class="jfn-chip jfn-chip-green-outline"><?= esc($menu[2]) ?></span>
+          <?php if (! empty($menu[3])): ?><div class="mt-3"><a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url($menu[3]) ?>">Buka Halaman</a></div><?php endif; ?>
         </article>
       </div>
     <?php endforeach; ?>

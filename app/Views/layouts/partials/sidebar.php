@@ -122,15 +122,17 @@ $menuGroups = [
             [
                 'key'   => 'd3_standard_costs',
                 'icon'  => 'tag',
-                'label' => 'Harga Standar (RM & Jasa)',
+                'label' => 'Harga Standar Item',
                 'url'   => 'master/standard-costs',
-                'roles' => ['admin_master', 'ppic_manager', 'production'],
+                'available' => true,
+                'roles' => ['ppic_manager', 'production'],
             ],
             [
                 'key'   => 'd3_bom',
                 'icon'  => 'bom',
-                'label' => 'Master BOM (RM & Jasa)',
+                'label' => 'Master BOM',
                 'url'   => 'production/bom',
+                'available' => true,
                 'roles' => ['ppic_manager', 'production'],
             ],
             [
@@ -423,7 +425,7 @@ $menuGroups = [
             $iconHtml = $svgIcons[$item['icon']] ?? $svgIcons['dashboard'];
             ?>
             <li>
-              <?php if ($item['key'] === 'dashboard'): ?>
+              <?php if ($item['key'] === 'dashboard' || ! empty($item['available'])): ?>
                 <a href="<?= site_url($item['url']) ?>" class="jfn-nav-link <?= $isActive ? 'active' : '' ?>">
                   <span class="jfn-nav-link-inner">
                     <span class="jfn-svg-icon" aria-hidden="true"><?= $iconHtml ?></span>

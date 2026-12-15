@@ -13,7 +13,11 @@ class AuthFilter implements FilterInterface
     {
         $session = session();
 
+        $isApi = str_starts_with(trim($request->getPath(), '/'), 'api/v1/');
         if (! $session->get('user_id')) {
+            if ($isApi) {
+                return service('response')->setStatusCode(401)->setJSON(['message' => 'Belum login.', 'errors' => ['Belum login.']]);
+            }
             $remember = $request->getCookie('jfn_remember');
             if (is_string($remember) && $remember !== '') {
                 return redirect()->to(site_url('auth/remember'));
@@ -34,11 +38,17 @@ class AuthFilter implements FilterInterface
 
         if (! empty($arguments)) {
             $permissions = $session->get('permissions') ?? [];
-            foreach ($arguments as $permission) {
-                if (! in_array($permission, $permissions, true)) {
-                    return redirect()->to((new RoleDashboardService())->urlForRole($session->get('role_code')))
-                        ->with('error', 'Anda tidak punya hak akses ke halaman itu.');
+            $any = ($arguments[0] ?? '') === 'any';
+            $required = $any ? array_slice($arguments, 1) : $arguments;
+            $allowed = $any
+                ? array_intersect($required, $permissions) !== []
+                : array_diff($required, $permissions) === [];
+            if (! $allowed) {
+                if ($isApi) {
+                    return service('response')->setStatusCode(403)->setJSON(['message' => 'Anda tidak punya hak akses.', 'errors' => ['Anda tidak punya hak akses.']]);
                 }
+                return redirect()->to((new RoleDashboardService())->urlForRole($session->get('role_code')))
+                    ->with('error', 'Anda tidak punya hak akses ke halaman itu.');
             }
         }
 

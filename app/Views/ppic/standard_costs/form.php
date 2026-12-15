@@ -1,0 +1,17 @@
+<?= $this->extend('layouts/main') ?>
+<?= $this->section('styles') ?><link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') ?>"><?= $this->endSection() ?>
+<?= $this->section('content') ?>
+<?php $isEdit = $detail !== null; $value = static fn (string $key, mixed $fallback = ''): mixed => $old[$key] ?? $fallback; ?>
+<div class="jfn-page-header"><div><a class="jfn-back-link" href="<?= site_url('master/standard-costs') ?>">Kembali ke daftar</a><h1 class="jfn-h1"><?= $isEdit ? 'Ubah Harga Standar Item' : 'Tambah Harga Standar Item' ?></h1><p class="jfn-caption mt-1 mb-0">Harga aktif lama menjadi riwayat. Data harga tidak dihapus.</p></div></div>
+<?php if (! empty($errors)): ?><div class="alert alert-danger"><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $error): ?><li><?= esc($error) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
+<section class="jfn-info-card"><form method="post" action="<?= $isEdit ? site_url('master/standard-costs/' . $detail['id'] . '/update') : site_url('master/standard-costs') ?>" class="ppic-form-grid">
+<?= csrf_field() ?>
+<div class="ppic-span-2"><label class="form-label jfn-label" for="item_id">Item <span class="jfn-required">*</span></label><select class="form-select" id="item_id" name="item_id" required><option value="">Pilih item</option><?php foreach ($items as $item): $selected = (int) $value('item_id', $detail['item_id'] ?? 0) === (int) $item['id']; ?><option value="<?= esc((string) $item['id']) ?>" data-unit="<?= esc($item['unit_code']) ?>" <?= $selected ? 'selected' : '' ?>><?= esc($item['code'] . ' - ' . $item['name'] . ' (' . $item['item_type'] . ')') ?></option><?php endforeach; ?></select></div>
+<div><label class="form-label jfn-label" for="standard_cost">Harga Standar (Rp) <span class="jfn-required">*</span></label><input class="form-control" id="standard_cost" name="standard_cost" type="number" min="0.01" step="0.01" inputmode="decimal" required value="<?= esc((string) $value('standard_cost', $detail['standard_cost'] ?? '')) ?>"></div>
+<div><label class="form-label jfn-label" for="unit_display">Satuan</label><input class="form-control" id="unit_display" value="<?= esc($detail['unit_code'] ?? '') ?>" readonly placeholder="Mengikuti item"></div>
+<div><label class="form-label jfn-label" for="effective_date">Tanggal Mulai Berlaku <span class="jfn-required">*</span></label><input class="form-control" id="effective_date" name="effective_date" type="date" required value="<?= esc((string) $value('effective_date', $detail['effective_date'] ?? date('Y-m-d'))) ?>"><p class="jfn-caption mt-1">Tanggal sesudah hari ini disimpan sebagai harga terjadwal dan belum aktif.</p></div>
+<div class="ppic-check"><input class="form-check-input" type="checkbox" id="is_active" name="is_active" value="1" <?= $value('is_active', $detail['is_active'] ?? true) ? 'checked' : '' ?>><label class="form-check-label" for="is_active">Aktifkan harga ini</label><p class="jfn-caption mb-0">Harga aktif lain untuk item yang sama menjadi riwayat.</p></div>
+<div class="ppic-form-actions ppic-span-2"><a class="btn-jfn-secondary" href="<?= site_url('master/standard-costs') ?>">Batal</a><button class="btn-jfn-primary" type="submit"><?= $isEdit ? 'Simpan Perubahan' : 'Tambah Harga' ?></button></div>
+</form></section>
+<?= $this->endSection() ?>
+<?= $this->section('scripts') ?><script src="<?= base_url('assets/js/ppic.js') ?>"></script><?= $this->endSection() ?>

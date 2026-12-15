@@ -48,8 +48,8 @@ class RoleDashboardService
             'slug' => 'ppic', 'label' => 'PPIC Manager', 'domain' => 'D3',
             'description' => 'Mengelola Master BOM dan harga standar, lalu memantau PRO, WO, QC, dan HPP.',
             'menus' => [
-                ['Master BOM', 'Kelola takaran bahan dan jasa. Takaran bahan sudah dilebihkan sebagai cadangan.', 'Tambah, ubah, lihat'],
-                ['Master Harga Standar Item', 'Kelola harga standar bahan, jasa, dan bahan QC.', 'Tambah, ubah, lihat'],
+                ['Master BOM', 'Kelola takaran bahan dan jasa. Takaran bahan sudah dilebihkan sebagai cadangan.', 'Tambah, ubah, lihat', 'production/bom'],
+                ['Master Harga Standar Item', 'Kelola harga standar bahan, jasa, dan bahan QC.', 'Tambah, ubah, lihat', 'master/standard-costs'],
                 ['Pantau PRO dan Work Order', 'Lihat PRO, WO, status QC, Pending Material, dan Rework.', 'Hanya lihat'],
                 ['Laporan Produksi dan HPP', 'Pantau hasil produksi, pemakaian bahan, dan HPP.', 'Lihat dan ekspor'],
                 ['Notifikasi Produksi', 'Pending material dan pengecualian SPBB lanjutan.', 'Lihat'],
@@ -63,7 +63,7 @@ class RoleDashboardService
                 ['Work Order', 'Rilis dan eksekusi WO L1, L2, L3, WO-QC, termasuk Rework.', 'Eksekusi'],
                 ['SPBB Lanjutan', 'Ajukan hanya bila bahan yang sudah dilebihkan habis, wajib alasan.', 'Ajukan pengecualian'],
                 ['PRO Result dan HPP', 'Input hasil produksi dan rekap HPP sesudah QC lulus.', 'Input dan lihat'],
-                ['Master BOM dan Harga Standar', 'Lihat takaran dan harga yang dipakai produksi.', 'Hanya lihat'],
+                ['Master BOM dan Harga Standar', 'Lihat takaran dan harga yang dipakai produksi.', 'Hanya lihat', 'production/bom'],
             ],
         ],
         'warehouse' => [
