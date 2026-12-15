@@ -2,6 +2,7 @@
 
 namespace App\Filters;
 
+use App\Libraries\RoleDashboardService;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -35,7 +36,7 @@ class AuthFilter implements FilterInterface
             $permissions = $session->get('permissions') ?? [];
             foreach ($arguments as $permission) {
                 if (! in_array($permission, $permissions, true)) {
-                    return redirect()->to(site_url('dashboard'))
+                    return redirect()->to((new RoleDashboardService())->urlForRole($session->get('role_code')))
                         ->with('error', 'Anda tidak punya hak akses ke halaman itu.');
                 }
             }

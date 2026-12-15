@@ -102,16 +102,8 @@ body {
   box-shadow: 0 12px 24px rgba(224,122,21,.25);
 }
 .auth-primary:hover { filter: brightness(.98); }
-.auth-primary:active, .auth-google:active { transform: scale(.99); }
+.auth-primary:active { transform: scale(.99); }
 .auth-primary-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
-.auth-divider { display: flex; align-items: center; gap: 14px; margin: 22px 0; color: #9a8a7a; }
-.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: #e9e0d2; }
-.auth-google {
-  display: flex; align-items: center; justify-content: center; gap: 12px;
-  min-height: 52px; border: 1px solid #ddd2c2; border-radius: 14px;
-  color: #2b2622; text-decoration: none; font-weight: 700; background: #fff;
-}
-.auth-google-g { font-size: 1.45rem; font-weight: 800; color: #4285f4; }
 .auth-note, .auth-footer, .auth-back { text-align: center; color: #7a6a5f; font-size: .9rem; line-height: 1.55; }
 .auth-note { margin: 20px 0 4px; }
 .auth-footer { margin: 4px 0 0; }

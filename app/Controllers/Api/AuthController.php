@@ -3,6 +3,7 @@
 namespace App\Controllers\Api;
 
 use App\Controllers\BaseController;
+use App\Libraries\RoleDashboardService;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class AuthController extends BaseController
@@ -19,6 +20,8 @@ class AuthController extends BaseController
                 'role_name' => session()->get('role_name'),
                 'domain_code' => session()->get('domain_code'),
                 'permissions' => session()->get('permissions') ?? [],
+                'dashboard_path' => (new RoleDashboardService())->pathForRole(session()->get('role_code')),
+                'dashboard_url' => (new RoleDashboardService())->urlForRole(session()->get('role_code')),
             ],
         ]);
     }

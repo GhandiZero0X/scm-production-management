@@ -3,25 +3,27 @@
 namespace App\Controllers;
 
 use App\Libraries\AuthService;
+use App\Libraries\RoleDashboardService;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\RedirectResponse;
-use Config\Services;
 
 class Auth extends BaseController
 {
     private UserModel $users;
     private AuthService $auth;
+    private RoleDashboardService $dashboards;
 
     public function __construct()
     {
         $this->users = new UserModel();
         $this->auth = new AuthService();
+        $this->dashboards = new RoleDashboardService();
     }
 
     public function login()
     {
         if (session()->get('user_id')) {
-            return redirect()->to(site_url('dashboard'));
+            return redirect()->to($this->dashboards->urlForRole(session()->get('role_code')));
         }
 
         if ($this->request->getMethod() === 'POST') {
@@ -223,7 +225,7 @@ class Auth extends BaseController
         }
         $code = session()->getTempdata('recovery_code');
         if (! $code) {
-            return redirect()->to(site_url('dashboard'));
+            return redirect()->to($this->dashboards->urlForRole(session()->get('role_code')));
         }
         session()->removeTempdata('recovery_code');
 
@@ -305,85 +307,16 @@ class Auth extends BaseController
         ]);
     }
 
-    public function google()
+    public function google(): RedirectResponse
     {
-        $clientId = (string) env('GOOGLE_CLIENT_ID', '');
-        $redirectUri = (string) env('GOOGLE_REDIRECT_URI', site_url('auth/google/callback'));
-
-        if ($clientId === '' || (string) env('GOOGLE_CLIENT_SECRET', '') === '') {
-            return redirect()->to(site_url('login'))
-                ->with('error', 'Login Google belum dikonfigurasi. Hubungi Admin Master Data.');
-        }
-
-        $state = bin2hex(random_bytes(24));
-        session()->set('google_state', $state);
-        $params = http_build_query([
-            'client_id' => $clientId,
-            'redirect_uri' => $redirectUri,
-            'response_type' => 'code',
-            'scope' => 'openid email profile',
-            'state' => $state,
-            'prompt' => 'select_account',
-        ]);
-
-        return redirect()->to('https://accounts.google.com/o/oauth2/v2/auth?' . $params);
+        return redirect()->to(site_url('login'))
+            ->with('error', 'Login Google belum dipakai. Silakan masuk dengan username atau email dan kata sandi.');
     }
 
-    public function googleCallback()
+    public function googleCallback(): RedirectResponse
     {
-        $state = (string) $this->request->getGet('state');
-        $code = (string) $this->request->getGet('code');
-        $expected = (string) session()->get('google_state');
-        session()->remove('google_state');
-
-        if ($code === '' || $expected === '' || ! hash_equals($expected, $state)) {
-            return redirect()->to(site_url('login'))->with('error', 'Login Google gagal. Silakan coba lagi.');
-        }
-
-        $client = Services::curlrequest(['timeout' => 15]);
-        try {
-            $tokenResponse = $client->post('https://oauth2.googleapis.com/token', [
-                'form_params' => [
-                    'code' => $code,
-                    'client_id' => (string) env('GOOGLE_CLIENT_ID', ''),
-                    'client_secret' => (string) env('GOOGLE_CLIENT_SECRET', ''),
-                    'redirect_uri' => (string) env('GOOGLE_REDIRECT_URI', site_url('auth/google/callback')),
-                    'grant_type' => 'authorization_code',
-                ],
-                'http_errors' => false,
-            ]);
-            $token = json_decode((string) $tokenResponse->getBody(), true);
-            if (empty($token['access_token'])) {
-                throw new \RuntimeException('Google token kosong');
-            }
-
-            $profileResponse = $client->get('https://openidconnect.googleapis.com/v1/userinfo', [
-                'headers' => ['Authorization' => 'Bearer ' . $token['access_token']],
-                'http_errors' => false,
-            ]);
-            $profile = json_decode((string) $profileResponse->getBody(), true);
-        } catch (\Throwable $e) {
-            log_message('error', 'Login Google gagal: {message}', ['message' => $e->getMessage()]);
-            return redirect()->to(site_url('login'))->with('error', 'Login Google gagal. Silakan coba lagi.');
-        }
-
-        $email = strtolower(trim((string) ($profile['email'] ?? '')));
-        $verified = ($profile['email_verified'] ?? false) === true || ($profile['email_verified'] ?? '') === 'true';
-        $user = $email !== '' ? $this->users->findByUsernameOrEmail($email) : null;
-
-        if (! $verified || $user === null || ! $this->isActive($user) || strtolower($user['email']) !== $email) {
-            $this->logActivity('GOOGLE_LOGIN_REJECTED', 'FAILED', $user, 'Login Google ditolak email tidak terdaftar');
-            return redirect()->to(site_url('login'))
-                ->with('error', 'Email Google belum terdaftar di sistem. Hubungi Admin Master Data.');
-        }
-        if ($this->isLocked($user)) {
-            return redirect()->to(site_url('login'))
-                ->with('error', 'Akun terkunci sementara. Hubungi Admin Master Data.');
-        }
-
-        $this->logActivity('GOOGLE_LOGIN', 'SUCCESS', $user, 'Login Google lolos, lanjut verifikasi OTP atau PIN');
-
-        return $this->startVerification($user, false);
+        return redirect()->to(site_url('login'))
+            ->with('error', 'Login Google belum dipakai. Silakan masuk dengan username atau email dan kata sandi.');
     }
 
     public function logout(): RedirectResponse
@@ -432,7 +365,7 @@ class Auth extends BaseController
             'last_activity' => time(),
         ]);
 
-        $response = redirect()->to(site_url('dashboard'));
+        $response = redirect()->to($this->dashboards->urlForRole($user['role_code'] ?? null));
         if ($remember) {
             $token = $this->auth->createToken((int) $user['id'], 'remember', 30 * 24 * 3600);
             $response->setCookie(
@@ -447,7 +380,7 @@ class Auth extends BaseController
     public function rememberLogin(): RedirectResponse
     {
         if (session()->get('user_id')) {
-            return redirect()->to(site_url('dashboard'));
+            return redirect()->to($this->dashboards->urlForRole(session()->get('role_code')));
         }
         $cookie = $this->request->getCookie('jfn_remember');
         if (! is_string($cookie) || $cookie === '') {

@@ -25,5 +25,6 @@ $routes->get('auth/google/callback', 'Auth::googleCallback');
 $routes->get('auth/remember', 'Auth::rememberLogin');
 
 $routes->get('dashboard', 'Dashboard::index', ['filter' => 'auth']);
+$routes->get('dashboard/(:segment)', 'Dashboard::role/$1', ['filter' => 'auth']);
 
 $routes->get('api/v1/auth/me', 'Api\AuthController::me', ['filter' => 'auth']);

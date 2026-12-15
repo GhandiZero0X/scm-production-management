@@ -33,10 +33,6 @@
   <button class="auth-primary" type="submit">Masuk</button>
 </form>
 
-<div class="auth-divider"><span>atau</span></div>
-<a class="auth-google" href="<?= site_url('auth/google') ?>">
-  <span class="auth-google-g" aria-hidden="true">G</span> Masuk dengan Google
-</a>
 
 <p class="auth-note">Sesi otomatis berakhir setelah 30 menit tidak aktif.</p>
 <p class="auth-footer">Belum punya akun atau akun terkunci? <strong>Hubungi Admin Master Data</strong></p>

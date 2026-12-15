@@ -81,8 +81,6 @@
 # email.SMTPCrypto = tls
 
 #--------------------------------------------------------------------
-# LOGIN GOOGLE OAUTH
-#--------------------------------------------------------------------
-# GOOGLE_CLIENT_ID =
-# GOOGLE_CLIENT_SECRET =
-# GOOGLE_REDIRECT_URI = http://localhost:8080/auth/google/callback
+# LOGIN GOOGLE BELUM DIPAKAI
+# Tombol dan alur Google dimatikan untuk sementara sesuai keputusan tim.
+# Tidak perlu mengisi Client ID atau Client Secret.
