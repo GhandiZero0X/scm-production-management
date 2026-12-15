@@ -56,3 +56,8 @@ $routes->get('api/v1/ppic/bom/(:num)', 'Api\PpicController::bomDetail/$1', ['fil
 $routes->post('api/v1/ppic/bom', 'Api\PpicController::createBom', ['filter' => 'auth:d3.ppic.manage']);
 $routes->put('api/v1/ppic/bom/(:num)', 'Api\PpicController::updateBom/$1', ['filter' => 'auth:d3.ppic.manage']);
 $routes->patch('api/v1/ppic/bom/(:num)', 'Api\PpicController::updateBom/$1', ['filter' => 'auth:d3.ppic.manage']);
+
+// Domain D2 (Warehouse & Inventory) modular API routes
+if (is_file(APPPATH . 'Modules/D2/Config/Routes.php')) {
+    require APPPATH . 'Modules/D2/Config/Routes.php';
+}
