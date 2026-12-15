@@ -74,7 +74,8 @@ class CreateConstraintsIndexesAndTriggers extends Migration
 
         // D3 Production
         ['item_standard_costs', 'chk_item_std_cost_nonneg', 'standard_cost >= 0'],
-        ['bom_levels', 'chk_bom_level_no', 'level_no IN (1, 2, 3)'],
+        ['bom_levels', 'chk_bom_level_no', 'level_no IN (1, 2, 3, 4)'],
+        ['bom_levels', 'chk_bom_qc_zero_overhead', 'level_no <> 4 OR overhead_utility_rate = 0'],
         ['bom_levels', 'chk_bom_overhead_nonneg', 'overhead_utility_rate >= 0'],
         ['bom_items', 'chk_bom_item_qty', 'qty_per_unit > 0'],
         ['production_orders', 'chk_pro_type', "pro_type IN ('TUNGGAL','KONSOLIDASI','TAMBAHAN_RETUR')"],
@@ -93,11 +94,11 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['work_orders', 'chk_wo_time', 'completed_at IS NULL OR started_at IS NULL OR completed_at >= started_at'],
         ['work_orders', 'chk_wo_qc_zero_overhead', "wo_type <> 'QC' OR overhead_rate_snapshot = 0"],
         ['work_orders', 'chk_wo_hpp_nonneg', 'overhead_rate_snapshot >= 0 AND hpp_material_snapshot >= 0 AND hpp_overhead_snapshot >= 0 AND hpp_level_total >= 0'],
-        ['wo_bom_snapshots', 'chk_wo_snap_type', "item_type_snapshot IN ('RM','JASA')"],
+        ['wo_bom_snapshots', 'chk_wo_snap_type', "item_type_snapshot IN ('RM','JASA','QC_CONSUMABLE')"],
         ['wo_bom_snapshots', 'chk_wo_snap_qty', 'qty_per_unit_snapshot > 0 AND qty_required > 0'],
         ['wo_bom_snapshots', 'chk_wo_snap_wh_prod', 'qty_from_wh_prod >= 0 AND qty_from_wh_prod <= qty_required'],
         ['wo_bom_snapshots', 'chk_wo_snap_usage', 'qty_leftover >= 0 AND qty_consumed >= 0'],
-        ['wo_bom_snapshots', 'chk_wo_snap_jasa_no_wh', "item_type_snapshot <> 'JASA' OR (qty_from_wh_prod = 0 AND qty_leftover = 0)"],
+        ['wo_bom_snapshots', 'chk_wo_snap_jasa_no_wh', "item_type_snapshot NOT IN ('JASA','QC_CONSUMABLE') OR (qty_from_wh_prod = 0 AND qty_leftover = 0)"],
         ['wo_bom_snapshots', 'chk_wo_snap_cost', 'standard_cost_snapshot >= 0 AND subtotal_cost >= 0'],
         ['pro_results', 'chk_pro_res_status', "status IN ('Pending QC','Inspected')"],
         ['pro_results', 'chk_pro_res_qty', 'qty_produced > 0'],
@@ -180,10 +181,18 @@ class CreateConstraintsIndexesAndTriggers extends Migration
             RETURNS TRIGGER AS $$
             DECLARE
                 v_item_type varchar;
+                v_level_no smallint;
             BEGIN
                 SELECT item_type INTO v_item_type FROM items WHERE id = NEW.item_id;
-                IF TG_TABLE_NAME = 'bom_items' AND v_item_type NOT IN ('RM', 'JASA') THEN
-                    RAISE EXCEPTION 'Item FG atau QC consumable tidak boleh masuk Master BOM.';
+                IF TG_TABLE_NAME = 'bom_items' THEN
+                    SELECT level_no INTO v_level_no FROM bom_levels WHERE id = NEW.bom_level_id;
+                    IF v_level_no = 4 THEN
+                        IF v_item_type <> 'QC_CONSUMABLE' THEN
+                            RAISE EXCEPTION 'Level 4 (WO-QC) pada Master BOM hanya boleh menggunakan item bertipe QC_CONSUMABLE.';
+                        END IF;
+                    ELSIF v_item_type NOT IN ('RM', 'JASA') THEN
+                        RAISE EXCEPTION 'Level 1-3 pada Master BOM hanya boleh menggunakan item bertipe RM atau JASA.';
+                    END IF;
                 END IF;
                 IF TG_TABLE_NAME = 'item_standard_costs' AND v_item_type = 'FG' THEN
                     RAISE EXCEPTION 'Item FG tidak boleh memiliki harga standar D3.';
@@ -192,7 +201,7 @@ class CreateConstraintsIndexesAndTriggers extends Migration
             END;
             $$ LANGUAGE plpgsql;
         SQL);
-        $this->db->query('CREATE TRIGGER trg_bom_items_item_type BEFORE INSERT OR UPDATE OF item_id ON bom_items FOR EACH ROW EXECUTE FUNCTION fn_validate_d3_item_type()');
+        $this->db->query('CREATE TRIGGER trg_bom_items_item_type BEFORE INSERT OR UPDATE OF item_id, bom_level_id ON bom_items FOR EACH ROW EXECUTE FUNCTION fn_validate_d3_item_type()');
         $this->db->query('CREATE TRIGGER trg_item_standard_costs_item_type BEFORE INSERT OR UPDATE OF item_id ON item_standard_costs FOR EACH ROW EXECUTE FUNCTION fn_validate_d3_item_type()');
 
         $this->db->query('CREATE TRIGGER trg_master_log_activities_append_only BEFORE UPDATE OR DELETE ON master_log_activities FOR EACH ROW EXECUTE FUNCTION fn_prevent_append_only_mutation()');
