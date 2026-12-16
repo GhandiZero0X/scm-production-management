@@ -71,7 +71,7 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
               data-hpp="<?= esc((string) ($bom['estimated_hpp_per_unit'] ?? '0')) ?>"
               data-bom="v<?= esc((string) $bom['version']) ?>"
               <?= $selectedFgId === (int) $bom['item_fg_id'] ? 'selected' : '' ?>>
-              <?= esc($bom['item_code'] . ' - ' . $bom['item_name'] . ' (BOM v' . $bom['version'] . ' | Est. Rp ' . number_format((float) $bom['estimated_hpp_per_unit'], 2, ',', '.') . '/pcs)') ?>
+              <?= esc($bom['item_code'] . ' - ' . $bom['item_name'] . ' (BOM v' . $bom['version'] . ')') ?>
             </option>
           <?php endforeach; ?>
         </select>
