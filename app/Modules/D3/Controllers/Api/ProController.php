@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\D3\Controllers\Api;
+
+use App\Controllers\BaseController;
+use App\Modules\D3\Services\ProService;
+use App\Modules\D3\Traits\ApiResponseTrait;
+use CodeIgniter\HTTP\ResponseInterface;
+use Config\Services;
+use Throwable;
+
+class ProController extends BaseController
+{
+    use ApiResponseTrait;
+
+    private ProService $service;
+
+    public function __construct()
+    {
+        $this->service = Services::proService();
+    }
+
+    public function index(): ResponseInterface
+    {
+        $filters = [
+            'q'        => trim((string) $this->request->getGet('q')),
+            'pro_type' => (string) $this->request->getGet('pro_type'),
+            'status'   => (string) $this->request->getGet('status'),
+        ];
+        $result = $this->service->listPros($filters);
+
+        return $this->apiSuccess($result['rows'], 'Data PRO berhasil diambil.', 200, 'D3', ['kpis' => $result['kpis']]);
+    }
+
+    public function show(int $id): ResponseInterface
+    {
+        $detail = $this->service->getProDetail($id);
+        if ($detail === null) {
+            return $this->apiError('VAL-004', 'Production Order tidak ditemukan.', 404);
+        }
+
+        return $this->apiSuccess($detail, 'Detail PRO berhasil diambil.', 200, 'D3');
+    }
+
+    public function store(): ResponseInterface
+    {
+        try {
+            $json  = $this->request->getJSON(true);
+            $input = is_array($json) && $json !== [] ? $json : $this->request->getPost();
+            $actor = [
+                'id'         => (int) session()->get('user_id'),
+                'username'   => (string) session()->get('username'),
+                'role_code'  => (string) session()->get('role_code'),
+                'ip'         => $this->request->getIPAddress(),
+                'user_agent' => $this->request->getUserAgent()->getAgentString(),
+            ];
+            $key    = $this->request->getHeaderLine('Idempotency-Key') ?: null;
+            $detail = $this->service->createPro($input, $actor, 'api', $key);
+
+            return $this->apiCreated($detail, 'Production Order berhasil dibuat.', 'D3');
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
+    }
+
+    public function allocations(int $id): ResponseInterface
+    {
+        try {
+            return $this->apiSuccess($this->service->getOrderedAllocations($id), 'Data alokasi SO berhasil diambil.', 200, 'D3');
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
+    }
+
+    public function recordFulfillment(int $id): ResponseInterface
+    {
+        try {
+            $json  = $this->request->getJSON(true);
+            $input = is_array($json) && $json !== [] ? $json : $this->request->getPost();
+            $key   = $this->request->getHeaderLine('Idempotency-Key') ?: null;
+
+            return $this->apiSuccess($this->service->recordFulfillment($id, $input, $key), 'Pemenuhan alokasi SO diperbarui.', 200, 'D3');
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
+    }
+}

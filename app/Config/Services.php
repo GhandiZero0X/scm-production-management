@@ -344,6 +344,22 @@ class Services extends BaseService
         return new \App\Modules\D3\Services\D3DashboardService();
     }
 
+    public static function proService(bool $getShared = true): \App\Modules\D3\Services\ProService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('proService');
+        }
+
+        return new \App\Modules\D3\Services\ProService(
+            new \App\Modules\D3\Repositories\PgProRepository(),
+            static::documentSequence(),
+            static::auditLog(),
+            static::idempotencyGuard(),
+            static::salesOrderQuery(),
+            static::salesReturnQuery()
+        );
+    }
+
     // -------------------------------------------------------------------------
     // Cross-Domain Bridge Adapters (Swap when D1/D3/D4 modules are ready)
     // -------------------------------------------------------------------------
@@ -368,6 +384,15 @@ class Services extends BaseService
         }
 
         return new \App\Services\Bridge\D1\BridgeSalesReturnQueryService();
+    }
+
+    public static function salesOrderQuery(bool $getShared = true): \App\Contracts\D1\SalesOrderQueryServiceInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('salesOrderQuery');
+        }
+
+        return new \App\Services\Bridge\D1\BridgeSalesOrderQueryService();
     }
 
     public static function salesReturnState(bool $getShared = true): \App\Contracts\D1\SalesReturnStateServiceInterface
@@ -436,11 +461,7 @@ class Services extends BaseService
             return static::getSharedInstance('proAllocation');
         }
 
-        return new \App\Services\Bridge\D3\BridgeProAllocationService(
-            null,
-            static::auditLog(),
-            static::idempotencyGuard()
-        );
+        return static::proService(false);
     }
 
     public static function proResultQuery(bool $getShared = true): \App\Contracts\D3\ProResultQueryServiceInterface

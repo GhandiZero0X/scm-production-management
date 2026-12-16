@@ -217,8 +217,9 @@ $menuGroups = [
     [
         'label' => 'Produksi & Stok',
         'items' => [
-            ['key' => 'ppic_pro_wo',   'icon' => 'wrench',  'label' => 'Monitoring PRO & WO', 'url' => 'ppic/pro-wo-monitoring', 'roles' => ['ppic_manager']],
-            ['key' => 'ppic_leftover', 'icon' => 'receipt', 'label' => 'Stok Sisa Produksi',  'url' => 'ppic/stock-leftover',   'roles' => ['ppic_manager']],
+            ['key' => 'd3_pro',        'icon' => 'gear',    'label' => 'Production Order (PRO)', 'url' => 'production/orders',    'available' => true, 'roles' => ['production']],
+            ['key' => 'ppic_pro_wo',   'icon' => 'wrench',  'label' => 'Monitoring PRO & WO',    'url' => 'production/orders',    'available' => true, 'roles' => ['ppic_manager']],
+            ['key' => 'ppic_leftover', 'icon' => 'receipt', 'label' => 'Stok Sisa Produksi',     'url' => 'ppic/stock-leftover',  'roles' => ['ppic_manager']],
         ],
     ],
 

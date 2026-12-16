@@ -1,0 +1,127 @@
+<?= $this->extend('layouts/main') ?>
+<?= $this->section('styles') ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') ?>">
+<?= $this->include('d3/partials/datatables_styles') ?>
+<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<?php
+$pro         = $detail['pro'];
+$allocations = $detail['allocations'] ?? [];
+$workOrders  = $detail['work_orders'] ?? [];
+$snapshots   = $detail['snapshots'] ?? [];
+
+$fmtNum = static fn (mixed $v, int $dec = 0): string => number_format((float) ($v ?? 0), $dec, ',', '.');
+$fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
+?>
+<div class="jfn-page-header">
+  <div>
+    <a class="jfn-back-link" href="<?= site_url('production/orders') ?>">Kembali ke Daftar PRO</a>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <h1 class="jfn-h1 mb-0"><?= esc($pro['pro_number']) ?></h1>
+      <span class="jfn-chip jfn-chip-blue"><?= esc($pro['pro_type']) ?></span>
+      <span class="jfn-chip <?= $pro['status'] === 'Completed' ? 'jfn-chip-green' : ($pro['status'] === 'In Progress' ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>"><?= esc($pro['status']) ?></span>
+    </div>
+    <p class="jfn-caption mt-1 mb-0">
+      Produk: <strong><?= esc($pro['item_code'] . ' - ' . $pro['item_name']) ?></strong> (BOM v<?= esc((string) $pro['bom_version']) ?>) | Target: <strong><?= esc($fmtNum($pro['qty_target'])) ?> pcs</strong>
+    </p>
+  </div>
+  <div class="jfn-page-actions">
+    <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('production/orders/export.csv?q=' . urlencode((string) $pro['pro_number'])) ?>">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Export CSV</span>
+    </a>
+    <a class="btn-jfn-danger-outline d-inline-flex align-items-center gap-2" href="<?= site_url('production/orders/export.pdf?q=' . urlencode((string) $pro['pro_number'])) ?>">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span>Unduh PDF</span>
+    </a>
+  </div>
+</div>
+
+<?php if (! empty($success)): ?><div class="alert alert-success"><?= esc($success) ?></div><?php endif; ?>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--blue"><div class="jfn-kpi-title">HPP Bahan Baku (Snapshot)</div><div class="jfn-kpi-value"><?= esc($fmtRp($pro['total_hpp_material'])) ?></div><div class="jfn-kpi-caption">Belum dikurangi sisa WH-PROD</div></div></div>
+  <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--amber"><div class="jfn-kpi-title">HPP Jasa Utilitas</div><div class="jfn-kpi-value"><?= esc($fmtRp($pro['total_hpp_overhead'])) ?></div><div class="jfn-kpi-caption">Listrik, air, gas (non-SPBB)</div></div></div>
+  <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">Total HPP PRO</div><div class="jfn-kpi-value"><?= esc($fmtRp($pro['total_hpp'])) ?></div><div class="jfn-kpi-caption">SPBB Lanjutan: <?= esc($fmtRp($pro['total_hpp_spbb_lanjutan'])) ?> | Sisa: -<?= esc($fmtRp($pro['total_hpp_leftover_deduction'])) ?></div></div></div>
+  <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--green"><div class="jfn-kpi-title">HPP per Unit (PCS)</div><div class="jfn-kpi-value"><?= esc($fmtRp($pro['hpp_per_unit'])) ?></div><div class="jfn-kpi-caption">Dibuat oleh: <?= esc($pro['created_by_name'] ?? '-') ?></div></div></div>
+</div>
+
+<!-- Alokasi SO -->
+<section class="jfn-info-card mb-3">
+  <div class="jfn-card-header"><h2 class="jfn-h3">Alokasi Sales Order (Urutan Prioritas)</h2></div>
+  <div class="jfn-table-wrap">
+    <table class="jfn-table">
+      <thead><tr><th>Prioritas</th><th>No. SO</th><th>Customer</th><th>Ref. Retur</th><th class="jfn-num">Qty Alokasi (PCS)</th><th class="jfn-num">Qty Terpenuhi (PCS)</th></tr></thead>
+      <tbody>
+      <?php foreach ($allocations as $alloc): ?>
+        <tr>
+          <td><span class="jfn-chip jfn-chip-gold">#<?= esc((string) $alloc['priority_order']) ?></span></td>
+          <td><span class="jfn-doc-pill jfn-doc-so"><?= esc($alloc['so_number']) ?></span></td>
+          <td><?= esc($alloc['customer_name']) ?></td>
+          <td><?= ! empty($alloc['return_number']) ? '<span class="jfn-doc-pill jfn-doc-ret">' . esc($alloc['return_number']) . '</span>' : '-' ?></td>
+          <td class="jfn-num"><?= esc($fmtNum($alloc['qty_allocated'])) ?></td>
+          <td class="jfn-num"><?= esc($fmtNum($alloc['qty_fulfilled'])) ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Daftar 4 Work Order -->
+<section class="jfn-info-card mb-3">
+  <div class="jfn-card-header">
+    <h2 class="jfn-h3">Daftar Work Order (WO L1-L3 &amp; WO-QC)</h2>
+    <span class="jfn-caption">WO berikutnya terkunci sampai WO sebelumnya Completed &amp; Lulus QC</span>
+  </div>
+  <div class="jfn-table-wrap">
+    <table class="jfn-table">
+      <thead><tr><th>No. WO</th><th>Tahap</th><th class="jfn-num">Target</th><th class="jfn-num">Output</th><th>Status WO</th><th>Status QC</th><th class="jfn-num">HPP Level</th></tr></thead>
+      <tbody>
+      <?php foreach ($workOrders as $wo): ?>
+        <tr>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['wo_number']) ?></span></td>
+          <td><strong><?= esc($wo['wo_type']) ?></strong> - <?= esc($wo['level_name']) ?></td>
+          <td class="jfn-num"><?= esc($fmtNum($wo['qty_target'])) ?> pcs</td>
+          <td class="jfn-num"><?= esc($fmtNum($wo['qty_output'])) ?> pcs</td>
+          <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-gray') ?>"><?= esc($wo['status']) ?></span></td>
+          <td><span class="jfn-chip <?= $wo['qc_status'] === 'LULUS' ? 'jfn-chip-green' : ($wo['qc_status'] === 'TIDAK_LULUS' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($wo['qc_status']) ?></span></td>
+          <td class="jfn-num"><?= esc($fmtRp($wo['hpp_level_total'])) ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Snapshot BOM & Harga Standar -->
+<section class="jfn-card">
+  <div class="jfn-card-header">
+    <h2 class="jfn-h3">Snapshot Kebutuhan Bahan &amp; Jasa Utilitas (Terkunci)</h2>
+    <span class="jfn-chip jfn-chip-green"><?= count($snapshots) ?> komponen</span>
+  </div>
+  <div class="jfn-table-wrap">
+    <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="asc">
+      <thead><tr><th>Tahap WO</th><th>Item</th><th>Jenis</th><th class="jfn-num">Takaran / PCS</th><th class="jfn-num">Kebutuhan Total</th><th class="jfn-num">Harga Standar</th><th class="jfn-num">Subtotal</th></tr></thead>
+      <tbody>
+      <?php foreach ($snapshots as $snap): ?>
+        <tr>
+          <td><?= esc($snap['wo_type'] . ' - ' . $snap['level_name']) ?></td>
+          <td><strong><?= esc($snap['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($snap['item_name']) ?></span></td>
+          <td><span class="jfn-chip <?= $snap['item_type_snapshot'] === 'JASA' ? 'jfn-chip-blue' : 'jfn-chip-amber' ?>"><?= esc($snap['item_type_snapshot']) ?></span></td>
+          <td class="jfn-num"><?= esc($fmtNum($snap['qty_per_unit_snapshot'], 4)) ?> <?= esc($snap['unit_code']) ?></td>
+          <td class="jfn-num"><?= esc($fmtNum($snap['qty_required'], 4)) ?> <?= esc($snap['unit_code']) ?></td>
+          <td class="jfn-num"><?= esc($fmtRp($snap['standard_cost_snapshot'])) ?></td>
+          <td class="jfn-num fw-semibold"><?= esc($fmtRp($snap['subtotal_cost'])) ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<?= $this->include('d3/partials/datatables_scripts') ?>
+<?= $this->endSection() ?>

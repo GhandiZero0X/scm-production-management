@@ -38,3 +38,17 @@ $routes->get('api/v1/ppic/bom/(:num)', '\App\Modules\D3\Controllers\Api\PpicCont
 $routes->post('api/v1/ppic/bom', '\App\Modules\D3\Controllers\Api\PpicController::createBom', ['filter' => 'auth:d3.ppic.manage']);
 $routes->put('api/v1/ppic/bom/(:num)', '\App\Modules\D3\Controllers\Api\PpicController::updateBom/$1', ['filter' => 'auth:d3.ppic.manage']);
 $routes->patch('api/v1/ppic/bom/(:num)', '\App\Modules\D3\Controllers\Api\PpicController::updateBom/$1', ['filter' => 'auth:d3.ppic.manage']);
+
+// Production Order (PRO) Web & API Routes
+$routes->get('production/orders', '\App\Modules\D3\Controllers\ProductionOrders::index', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
+$routes->get('production/orders/create', '\App\Modules\D3\Controllers\ProductionOrders::create', ['filter' => 'auth:d3.production.manage']);
+$routes->post('production/orders', '\App\Modules\D3\Controllers\ProductionOrders::store', ['filter' => 'auth:d3.production.manage']);
+$routes->get('production/orders/export.csv', '\App\Modules\D3\Controllers\ProductionOrders::exportCsv', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
+$routes->get('production/orders/export.pdf', '\App\Modules\D3\Controllers\ProductionOrders::exportPdf', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
+$routes->get('production/orders/(:num)', '\App\Modules\D3\Controllers\ProductionOrders::detail/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
+
+$routes->get('api/v1/production/orders', '\App\Modules\D3\Controllers\Api\ProController::index', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
+$routes->get('api/v1/production/orders/(:num)', '\App\Modules\D3\Controllers\Api\ProController::show/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
+$routes->post('api/v1/production/orders', '\App\Modules\D3\Controllers\Api\ProController::store', ['filter' => 'auth:d3.production.manage']);
+$routes->get('api/v1/production/pro/(:num)/so-allocations', '\App\Modules\D3\Controllers\Api\ProController::allocations/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d2.inventory.post']);
+$routes->patch('api/v1/production/pro/(:num)/so-allocations/fulfillment', '\App\Modules\D3\Controllers\Api\ProController::recordFulfillment/$1', ['filter' => 'auth:any,d3.production.manage,d2.inventory.post']);
