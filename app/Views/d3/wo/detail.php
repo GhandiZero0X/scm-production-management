@@ -84,7 +84,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       <span class="jfn-chip jfn-chip-blue"><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></span>
       <span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woStatusLabel((string) $wo['status'])) ?></span>
       <span class="jfn-chip <?= $qcChipClass((string) $wo['qc_status'], (string) $wo['status'], $isQcWo) ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'], (string) $wo['status'], $isQcWo)) ?></span>
-      <?php if ($isQcWo): ?><span class="jfn-chip jfn-chip-blue">Diisi QC Inspector</span><?php elseif ($wo['status'] === 'Rework'): ?><span class="jfn-chip jfn-chip-red">Perbaikan Production</span><?php elseif ($wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'PENDING'): ?><span class="jfn-chip jfn-chip-amber">Menunggu QC Inspector</span><?php endif; ?>
+      <?php if ($isQcWo): ?><span class="jfn-chip jfn-chip-blue">Diisi QC Inspector</span><?php elseif ($wo['status'] === 'Rework'): ?><span class="jfn-chip jfn-chip-red">Perbaikan Production</span><?php endif; ?>
     </div>
     <p class="jfn-caption mt-1 mb-0">
       PRO: <?php if ($canView ?? false): ?><a href="<?= site_url('production/orders/' . $wo['pro_id']) ?>"><?= esc($wo['pro_number']) ?></a><?php else: ?><?= esc($wo['pro_number']) ?><?php endif; ?> |
@@ -381,19 +381,17 @@ foreach ($siblings as $s) {
   </section>
 <?php endif; ?>
 
+<?php if ($woBatches !== []): ?>
 <!-- Info Batch Sisa WH-PROD (Tampilkan Expired Date & Blokir Expired) -->
 <section class="jfn-card">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Saldo Batch Item WO Ini di WH-PROD (FEFO)</h2>
-    <span class="jfn-caption">Hanya batch untuk item pada WO ini. Bahan berstatus EXPIRED diblokir otomatis dari pemakaian produksi.<?= count($whProdBatches) >= 50 ? ' Data service dibatasi 50 batch pertama sebelum difilter.' : '' ?></span>
+    <span class="jfn-caption">Bahan berstatus EXPIRED diblokir otomatis dari pemakaian produksi.</span>
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
       <thead><tr><th>Item</th><th>Batch</th><th>Tgl Kedaluwarsa</th><th>Status Umur</th><th class="jfn-num">Saldo</th></tr></thead>
       <tbody>
-      <?php if ($woBatches === []): ?>
-        <tr><td colspan="5" class="text-center jfn-caption">Belum ada saldo batch WH-PROD untuk item WO ini.</td></tr>
-      <?php endif; ?>
       <?php foreach ($woBatches as $b): ?>
         <?php $age = (string) ($b['age_status'] ?? 'AKTIF'); ?>
         <tr>
@@ -408,6 +406,7 @@ foreach ($siblings as $s) {
     </table>
   </div>
 </section>
+<?php endif; ?>
 
 <!-- Timeline Kronologis WO -->
 <section class="jfn-info-card mt-3">
