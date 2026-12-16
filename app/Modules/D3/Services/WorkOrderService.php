@@ -176,6 +176,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             $maxSequence = max($maxSequence, (int) ($inspection['check_sequence'] ?? 0));
         }
         $isWoQc = ($wo['wo_type'] ?? '') === 'QC';
+        $hasUnpostedSpbbAwal = $this->hasUnpostedSpbbAwal($spbbDocs);
 
         return [
             'wo'              => $wo,
@@ -187,10 +188,11 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             'qc_inspections'  => $qcInspections,
             'qc_requirements' => is_array($qcRequirements) ? $qcRequirements : [],
             'can_release'     => $this->canReleaseGatekeeper($wo, $siblings),
+            'has_unposted_spbb_awal' => $hasUnpostedSpbbAwal,
             // WO-QC bukan WO produksi biasa: Production hanya merilis
             // kebutuhan/SPBB-nya, penyelesaian lewat inspeksi QC Inspector.
             'is_wo_qc'        => $isWoQc,
-            'can_execute'     => ! $isWoQc && in_array((string) $wo['status'], ['Released', 'In Progress', 'Rework'], true),
+            'can_execute'     => ! $isWoQc && in_array((string) $wo['status'], ['Released', 'In Progress', 'Rework'], true) && (! $hasUnpostedSpbbAwal || (string) $wo['status'] === 'Rework'),
             'qc_inspection_count' => count($qcInspections),
             'rework_count'    => $reworkCount,
             'next_qc_check_sequence' => $maxSequence + 1,
@@ -406,6 +408,9 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 throw DomainValidationException::unprocessable('VAL-002', 'Work Order hanya bisa dieksekusi pada status Released, In Progress, atau Rework.');
             }
             $wasRework = $wo['status'] === 'Rework';
+            if (! $wasRework && $this->hasUnpostedSpbbAwal($this->fetchSpbbDocs($woId))) {
+                throw DomainValidationException::unprocessable('VAL-002', 'SPBB Awal belum diposting oleh Gudang (D2). Tunggu Warehouse memposting SPBB di menu Warehouse -> SPBB FEFO sebelum mengeksekusi WO.');
+            }
 
             $qtyOutput = $this->strictDecimal($input['qty_output'] ?? '0', 'Qty output aktual');
             $operator  = is_scalar($input['operator_name'] ?? null) ? trim((string) $input['operator_name']) : '';
@@ -916,6 +921,19 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
      *
      * @return list<array<string, mixed>>
      */
+    /** @param list<array<string, mixed>> $docs */
+    private function hasUnpostedSpbbAwal(array $docs): bool
+    {
+        foreach ($docs as $doc) {
+            if (strtoupper((string) ($doc['spbb_type'] ?? '')) === 'AWAL'
+                && strtoupper((string) ($doc['status'] ?? '')) !== 'POSTED') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function fetchSpbbDocs(int $woId): array
     {
         try {
@@ -1003,7 +1021,8 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
     /** @param list<array<string, mixed>> $siblings */
     private function canReleaseGatekeeper(array $wo, array $siblings): bool
     {
-        $prevMap = ['L2' => 'L1', 'L3' => 'L2', 'QC' => 'L3'];
+        // L1 bebas mulai. WO-QC jalur paralel kebutuhan inspeksi, tidak menahan L1-L3.
+        $prevMap = ['L2' => 'L1', 'L3' => 'L2'];
         $type    = (string) ($wo['wo_type'] ?? '');
         if (! isset($prevMap[$type])) {
             return true;

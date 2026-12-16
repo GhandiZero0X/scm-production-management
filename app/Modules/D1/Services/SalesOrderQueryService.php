@@ -100,7 +100,6 @@ class SalesOrderQueryService implements SalesOrderQueryServiceInterface
             )
             ->join('items i', 'i.id = soi.item_id', 'left')
             ->join('units u', 'u.id = soi.unit_id', 'left')
-            ->join('items i', 'i.id = soi.item_id', 'left')
             ->whereIn('soi.sales_order_id', $soIds);
 
         if (! empty($filter['item_fg_id'])) {

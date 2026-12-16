@@ -96,6 +96,30 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('d4.qc.inspect', $controller);
     }
 
+    public function testHeaderActionsRightLatestSoPickerAndParallelWoQcCopy(): void
+    {
+        $css = $this->source('public/assets/css/ppic.css');
+        $this->assertStringContainsString('.jfn-page-header>.jfn-page-actions{margin-left:auto;justify-content:flex-end', $css);
+
+        $proIndex = $this->source('app/Views/d3/pro/index.php');
+        $this->assertStringNotContainsString('Buat PRO dari SO Terbaru', $proIndex);
+        $this->assertStringContainsString('+ Buat PRO Baru', $proIndex);
+        $this->assertStringContainsString('Sales Order Approved Siap Produksi', $proIndex);
+        $this->assertStringContainsString('Tanggal SO', $proIndex);
+
+        $proForm = $this->source('app/Views/d3/pro/create.php');
+        $this->assertStringNotContainsString('id="latest_so_picker"', $proForm);
+        $this->assertStringContainsString('so-prio-col', $proForm);
+        $this->assertStringContainsString('Tanggal SO', $proForm);
+        $this->assertStringContainsString('fgSelect.value = row.dataset.fgId', $proForm);
+        $this->assertStringContainsString('data-so-item-id', $proForm);
+
+        $woDetail = $this->source('app/Views/d3/wo/detail.php');
+        $this->assertStringContainsString('WO L1 bisa langsung dirilis dan dikerjakan', $woDetail);
+        $this->assertStringContainsString('WO-QC jalur paralel', $woDetail);
+        $this->assertStringContainsString('tidak menahan WO L1, L2, atau L3', $woDetail);
+    }
+
     public function testDashboardWoAndProResultButtonsFollowQcOwnership(): void
     {
         $woIndex = $this->source('app/Views/d3/wo/index.php');

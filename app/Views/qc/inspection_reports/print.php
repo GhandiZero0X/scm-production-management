@@ -90,9 +90,7 @@ $printedAt = $printedAt ?? date('d/m/Y H:i') . ' WIB';
                     <div><?= esc($p['param_name']) ?>: <strong><?= esc($p['recorded_value_text'] ?: '-') ?></strong></div>
                   <?php endforeach; ?>
                 <?php else : ?>
-                  Segel: <?= esc($r['seal_integrity']) ?><br>
-                  Berat: <?= number_format((float) $r['net_weight_gram'], 2, ',', '.') ?> g<br>
-                  Gas/Kemasan: <?= esc($r['packaging_gas_integrity']) ?>
+                  <span style="color:#64748b;">-</span>
                 <?php endif; ?>
               </td>
               <td class="text-right"><?= number_format((float) $r['qty_inspected'], 0, ',', '.') ?></td>

@@ -89,6 +89,27 @@ class Services extends BaseService
         return new \Modules\Core\Services\CoreCsvExportService(static::auditLog());
     }
 
+    public static function masterDataExport(bool $getShared = true): \Modules\Core\Services\MasterDataExportService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('masterDataExport');
+        }
+
+        return new \Modules\Core\Services\MasterDataExportService(
+            new \Modules\Core\Repositories\PgMasterDataExportRepository(),
+            static::auditLog()
+        );
+    }
+
+    public static function adminDashboard(bool $getShared = true): \Modules\Core\Services\AdminDashboardService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('adminDashboard');
+        }
+
+        return new \Modules\Core\Services\AdminDashboardService(null, static::hppEstimate());
+    }
+
     public static function coreNotification(bool $getShared = true): \Modules\Core\Services\NotificationService
     {
         if ($getShared) {
@@ -145,6 +166,18 @@ class Services extends BaseService
         }
 
         return new \App\Modules\D2\Services\WarehouseQueryService();
+    }
+
+    public static function warehouseMaster(bool $getShared = true): \App\Modules\D2\Services\WarehouseMasterService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('warehouseMaster');
+        }
+
+        return new \App\Modules\D2\Services\WarehouseMasterService(
+            new \App\Modules\D2\Repositories\PgWarehouseMasterRepository(),
+            static::auditLog()
+        );
     }
 
     public static function inventoryAvailability(bool $getShared = true): \App\Contracts\D2\InventoryAvailabilityServiceInterface
@@ -398,6 +431,18 @@ class Services extends BaseService
             new \App\Modules\D3\Repositories\PgPpicMasterRepository(),
             static::auditLog(),
             static::idempotencyGuard()
+        );
+    }
+
+    public static function itemStandardCost(bool $getShared = true): \App\Modules\D3\Services\ItemStandardCostService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('itemStandardCost');
+        }
+
+        return new \App\Modules\D3\Services\ItemStandardCostService(
+            new \App\Modules\D3\Repositories\PgItemStandardCostRepository(),
+            static::auditLog()
         );
     }
 
@@ -668,6 +713,18 @@ class Services extends BaseService
         }
 
         return new \App\Modules\D4\Services\InspectionReportService();
+    }
+
+    public static function qcParameter(bool $getShared = true): \App\Modules\D4\Services\QcParameterService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('qcParameter');
+        }
+
+        return new \App\Modules\D4\Services\QcParameterService(
+            new \App\Modules\D4\Repositories\PgQcParameterRepository(),
+            static::auditLog()
+        );
     }
 
     public static function woQcRequirement(bool $getShared = true): \App\Contracts\D4\WoQcRequirementServiceInterface

@@ -138,20 +138,22 @@ class ProService implements ProAllocationServiceInterface
                     'sales_order_id' => (int) ($order['sales_order_id'] ?? 0),
                     'sales_order_item_id' => $soItemId,
                     'so_number' => (string) ($order['so_number'] ?? ''),
+                    'so_date' => (string) ($order['so_date'] ?? ''),
                     'customer_name' => (string) ($order['customer_name'] ?? ''),
                     'item_fg_id' => (int) ($item['item_id'] ?? 0),
                     'item_code' => (string) ($item['item_code'] ?? ''),
                     'item_name' => (string) ($item['item_name'] ?? ''),
                     'status' => (string) ($order['status'] ?? ''),
                     'qty_unallocated_base' => $unallocated,
+                    'unit_code' => (string) ($item['unit_code'] ?? 'PCS'),
+                    'qty_remaining' => bcadd((string) ($item['qty_remaining'] ?? '0'), '0', 4),
                 ];
-                if (count($out) >= 100) {
-                    return $out;
-                }
             }
         }
 
-        return $out;
+        usort($out, static fn (array $a, array $b): int => [$b['sales_order_id'], $b['sales_order_item_id']] <=> [$a['sales_order_id'], $a['sales_order_item_id']]);
+
+        return array_slice($out, 0, 100);
     }
 
     /** @return list<array<string, mixed>> */

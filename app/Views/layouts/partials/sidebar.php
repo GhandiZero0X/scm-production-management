@@ -236,7 +236,8 @@ $menuGroups = [
     [
         'label' => 'Pengendalian Mutu',
         'items' => [
-            ['key' => 'qc_wo_req', 'icon' => 'box',     'label' => 'Kebutuhan WO-QC',       'url' => 'qc/wo-requirements',    'roles' => ['qc_inspector']],
+            ['key' => 'd4_qc_params', 'icon' => 'sliders', 'label' => 'Master Parameter QC',   'url' => 'qc/parameters',         'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_wo_req',    'icon' => 'box',     'label' => 'Kebutuhan WO-QC',       'url' => 'qc/wo-requirements',    'roles' => ['qc_inspector']],
             ['key' => 'qc_line',   'icon' => 'sliders', 'label' => 'Inspeksi QC Lini WO',   'url' => 'qc/line-inspections',  'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_ir',     'icon' => 'approve', 'label' => 'Laporan Inspeksi (IR)', 'url' => 'qc/inspection-reports',  'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_irr',    'icon' => 'receipt', 'label' => 'Inspeksi Retur (IRR)',  'url' => 'qc/return-inspections', 'available' => true, 'roles' => ['qc_inspector']],
@@ -300,11 +301,15 @@ $menuGroups = [
                                 $isActive = ($currentUri === 'warehouse/batch-balances' || ($stockSubMenu ?? '') === 'batch_balances')
                                     ? in_array($item['key'], ['wh_batch_balance', 'd3_stock_card'], true)
                                     : in_array($item['key'], ['wh_stock_card', 'd3_stock_card'], true);
+                            } elseif ($activeMenu === 'd3_standard_costs') {
+                                $isActive = in_array($item['key'], ['admin_standard_cost', 'ppic_costs'], true);
+                            } elseif ($activeMenu === 'd4_qc_params') {
+                                $isActive = in_array($item['key'], ['admin_qc_params', 'd4_qc_params'], true);
                             } else {
                                 $isActive = ($activeMenu === $item['key'])
                                     || ($activeMenu === 'dashboard' && str_starts_with($item['key'], 'dash_'));
                             }
-                        } elseif ($item['key'] === 'dash_admin' && $currentUri === 'dashboard/admin') {
+                        } elseif ($item['key'] === 'dash_admin' && ($currentUri === 'dashboard/admin' || $currentUri === 'dashboard')) {
                             $isActive = true;
                         } elseif ($item['key'] === 'admin_users' && ($currentUri === 'admin' || $currentUri === 'admin/users' || str_starts_with($currentUri, 'admin/users/'))) {
                             $isActive = true;

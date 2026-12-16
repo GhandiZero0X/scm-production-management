@@ -84,18 +84,21 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             'Completed'        => 'Selesai',
             default            => (string) $row['status'],
         };
+        $isQcWo = ($row['wo_type'] ?? '') === 'QC';
+        $readyForQc = $isQcWo
+            ? in_array($row['status'], ['Released', 'In Progress', 'Rework', 'Completed'], true)
+            : $row['status'] === 'Completed';
         $qcChip = match ($row['qc_status']) {
             'LULUS'       => 'jfn-chip-green',
             'TIDAK_LULUS' => 'jfn-chip-red',
-            default       => 'jfn-chip-amber',
+            default       => $readyForQc ? 'jfn-chip-amber' : 'jfn-chip-gray',
         };
         $qcLabel = match ($row['qc_status']) {
-            'PENDING'     => 'Menunggu QC',
+            'PENDING'     => $readyForQc ? 'Menunggu QC' : 'Belum Diinspeksi',
             'LULUS'       => 'Lulus QC',
             'TIDAK_LULUS' => 'Tidak Lulus (Rework)',
             default       => (string) $row['qc_status'],
         };
-        $isQcWo = ($row['wo_type'] ?? '') === 'QC';
         $btnLabel = $isQcWo ? 'Lihat WO-QC' : 'Detail';
         $btnClass = 'btn-jfn-secondary';
         $btnUrl = site_url('production/work-orders/' . $row['id']);

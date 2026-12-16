@@ -132,18 +132,31 @@ $formConfig = [
       </div>
     </div>
 
-    <div class="d-flex flex-wrap gap-2 mb-3">
-      <span class="jfn-chip <?= ($ir['seal_integrity'] ?? '') === 'LULUS' ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
-        Kerapatan Segel: <?= esc(($ir['seal_integrity'] ?? '') === 'LULUS' ? 'Lulus' : 'Bocor') ?>
-      </span>
-      <span class="jfn-chip <?= ($ir['net_weight_status'] ?? '') === 'MEMENUHI_STANDAR' ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
-        Berat per Pak: <?= esc(number_format((float) ($ir['net_weight_gram'] ?? 0), 2, ',', '.')) ?> g
-        (<?= esc(($ir['net_weight_status'] ?? '') === 'MEMENUHI_STANDAR' ? 'Memenuhi Standar' : 'Di Bawah Standar') ?>)
-      </span>
-      <span class="jfn-chip <?= ($ir['packaging_gas_integrity'] ?? '') === 'OK' ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
-        Visual Kemasan &amp; Integritas Gas: <?= esc(($ir['packaging_gas_integrity'] ?? '') === 'OK' ? 'OK' : 'Tidak OK') ?>
-      </span>
-    </div>
+    <?php $irParams = is_array($ir['parameters'] ?? null) ? $ir['parameters'] : []; ?>
+    <?php if ($irParams !== []): ?>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <?php foreach ($irParams as $p): ?>
+          <?php
+            $isPassed   = ($p['is_passed'] ?? false) === true || ($p['is_passed'] ?? '') === 't' || ($p['is_passed'] ?? '') === '1' || ($p['is_passed'] ?? 0) === 1;
+            $paramLabel = (string) ($p['param_name'] ?? $p['param_code'] ?? 'Parameter QC');
+            $resLabel   = trim((string) ($p['result_label'] ?? ''));
+            $measured   = $p['measured_value'] ?? null;
+            $unitLbl    = trim((string) ($p['unit_label'] ?? ''));
+            if ($measured !== null && $measured !== '') {
+                $valText = number_format((float) $measured, 2, ',', '.') . ($unitLbl !== '' ? ' ' . $unitLbl : '');
+                if ($resLabel !== '') {
+                    $valText .= ' (' . $resLabel . ')';
+                }
+            } else {
+                $valText = $resLabel !== '' ? $resLabel : '-';
+            }
+          ?>
+          <span class="jfn-chip <?= $isPassed ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
+            <?= esc($paramLabel) ?>: <?= esc($valText) ?>
+          </span>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
 
     <?php if ($isHoldPost): ?>
       <div class="jfn-hold-callout">
