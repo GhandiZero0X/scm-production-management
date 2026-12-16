@@ -7,28 +7,26 @@
 | :--- | :--- |
 | **Prepared by** | Tim Magang IT |
 | **Prepared for** | Manajemen PT Jatim Food Nusantara |
-| **Date Submitted** | 14 Desember 2026 |
+| **Date Submitted** | 16 Desember 2026 |
 | **Document Number** | SRS-SCMPROD-001 |
-| **Version** | v11 |
-| **Revised from** | v10 |
-| **Last Updated** | 14 Desember 2026 |
+| **Version** | v12 |
+| **Revised from** | v11 |
+| **Last Updated** | 16 Desember 2026 |
 | **Creation Date** | 7 Desember 2026 |
-| **Cakupan Dokumen** | 32 UC, 65 FR, 28 NFR, 35 BR, 180 test case, 53 tabel |
+| **Cakupan Dokumen** | 32 UC, 65 FR, 28 NFR, 35 BR, 180 test case, 53 tabel, 33 kontrak API |
 
 ---
 
-### Catatan Revisi v11 (dari v10): Master Item terpadu, multi-satuan jual, dan QC in-process
+### Catatan Revisi v12 (dari v11): Rilis PRO serentak, antrean SPBB seluruh WO di awal (per WO), dan pemisahan gatekeeper QC ke tahap eksekusi
 
 | Bagian yang Direvisi | Revisi |
 | :--- | :--- |
-| **Master Item terpadu (1.2, 1.4, UC-03, UC-30)** | Satu tabel `items` untuk `FG`, `RM`, `JASA`, `QC_CONSUMABLE` (utilitas = item `JASA`). `item_standard_costs` menggantikan `rm_standard_prices` dan `overhead_standard_rates`. UC-30 menjadi Master Harga Standar Item (RM & Jasa). |
-| **BOM dan WO (UC-06, 3.4)** | `bom_items` menampung `RM` dan `JASA`. `wo_bom_snapshots` menggantikan `wo_material_snapshots` dan `wo_overhead_snapshots`. Takaran bahan fisik di Master BOM sudah dilebihkan sebagai cadangan perbaikan bila QC tidak lulus, tanpa kolom cadangan tersendiri. |
-| **Multi-satuan jual (UC-03, UC-07, UC-09, UC-24)** | `item_unit_conversions`: Pack, Dus, Karton, Pallet ke PCS. SO, DO, dan retur memakai satuan pesanan dan ekuivalen satuan dasar (`qty_ordered_base`, `qty_delivered_base`). |
-| **Diskon dan harga (UC-05)** | Skema diskon bertingkat menjadi 1 tabel `discount_schemes` + `tiers` jsonb (`discount_tiers` dihapus), berbasis satuan dasar PCS. |
-| **QC (UC-31, UC-32, UC-21; FR-D4-14, FR-D4-15)** | UC-31 Master Parameter QC (`qc_parameters`) dan UC-32 Inspeksi QC In-Process di setiap lini WO (L1, L2, L3, WO-QC) sebagai gatekeeper kelulusan. IR akhir memakai `ir_parameter_results` dengan 2 parameter baku (Kode Produksi & Label Kemasan dan Deteksi Benda Asing / Metal Detector). |
-| **Rework dan peran (2.3.1, UC-11, UC-12)** | Production Staff melakukan rework dengan bahan cadangan sampai lulus QC dan membuat PRO. PPIC Manager hanya melihat PRO. |
-| **Bab 5, 6, 7** | Use Case Diagram (5.1) diperbarui. VAL-134 sampai VAL-137 baru. Pemetaan 7.1 (91 baris) disesuaikan. |
-| **Kamus Data dan Test Case** | ERD dan kamus data disusun ulang (7 tabel diganti, total tetap 53). Test case bertambah 8 (172 menjadi 180). |
+| **Alur Rilis PRO & SPBB Awal (2.2, FR-D2-06, FR-D2-08, FR-D3-05, FR-D3-06, UC-11, UC-12, UC-16)** | Pembuatan 1 PRO membentuk seluruh WO (`L1`, `L2`, `L3`, `WO-QC`) berstatus `Draft`. Saat Production Staff merilis PRO/seluruh WO di awal, sistem mengecek stok RM gabungan (`WH-PROD` + `WH-RM`) seluruh WO sekaligus (alokasi sisa aktif `WH-PROD` berurutan `L1 -> L2 -> L3` dalam 1 DB Transaction), mengubah WO yang stoknya cukup menjadi `Released` (kurang $\rightarrow$ `Pending Material`), dan langsung menampilkan antrean SPBB Awal seluruh WO ke Gudang untuk dikirim **per WO** ke `WH-PROD`. |
+| **Gatekeeper QC Berpindah ke Tahap Eksekusi (FR-D3-06, FR-D4-15*, UC-12, UC-32, VAL-061, BR-18c, BR-18d)** | Inspeksi QC *in-process* (`UC-32`) tetap wajib di setiap lini WO (`L1`, `L2`, `L3`, `WO-QC`), tetapi pemblokirannya dipindahkan dari aksi *Release WO* ke aksi **Mulai Eksekusi (`In Progress`)** WO tahap berikutnya dan input `PRO Result`. Bahan seluruh WO sudah siap di `WH-PROD` sejak awal, sementara pengerjaan tetap berjalan berjenjang (`L1 -> QC L1 LULUS -> mulai L2 -> QC L2 LULUS -> mulai L3 -> QC L3 LULUS -> mulai WO-QC -> QC WO-QC LULUS -> PRO Result`). |
+| **Kebutuhan WO-QC (FR-D4-12*, UC-20, VAL-098)** | Kebutuhan `QC_CONSUMABLE` pada `WO-QC` dapat terisi dari Master BOM Level 4 maupun disesuaikan QC Inspector pada `wo_qc_requirements` sebelum `WO-QC` dirilis di awal (terkunci setelah `Released` untuk dasar SPBB `WO_QC`). |
+| **Diagram Alur Kerja (5.4) & Kontrak API (Lampiran C)** | Narasi alur kerja (`5.4.4`, `5.4.8`, `5.4.9`) dan kontrak integrasi (`Lampiran C` — 33 kontrak selaras dengan `kontrak_api_pt_jatim_food_nusantara_v4.md`) diselaraskan agar seluruh WO dirilis dan diproses SPBB per WO di awal, sementara gatekeeper QC menahan transisi `Released -> In Progress` tahap berikutnya. |
+| **Validasi, Business Rules & Test Case (Bab 6, 7, Lampiran B)** | Penyesuaian `VAL-060`, `VAL-061`, `VAL-062`, `VAL-081`, `BR-18c`, `BR-18d`, serta skenario uji `TC-D2-06-2`, `TC-D2-06-3`, `TC-D3-06-1`, `TC-D3-06-2`, `TC-D3-06-2a`, dan `TC-D4-15-1..3`. |
+| **Pembersihan Duplikasi Redaksi & Konsistensi ERD (53 Tabel)** | Membersihkan duplikasi paragraf sisa v11 pada `FR-D3-07`, `FR-D3-08`, `UC-12`, `UC-14`, dan `TC-D3-04-2`. Struktur 53 tabel dan 29 relasi logis ERD v8 tetap utuh tanpa perubahan kolom atau constraint. |
 
 ---
 
@@ -45,8 +43,8 @@ Produk yang dispesifikasikan bernama **Sistem SCM & Production PT Jatim Food Nus
 Sistem mencakup empat domain berikut:
 1. **D1, Sales & Procurement**: master satuan, konversi satuan jual (Pack/Dus/Karton/Pallet), customer dan item terpadu (`FG`, `RM`, `JASA`, `QC_CONSUMABLE`), skema diskon bertingkat (1 tabel), harga khusus Reject, Sales Order (Reguler dan Reject), retur penjualan, Laporan Penjualan dan Laba Rugi, ekspor laporan/master/dokumen (CSV/PDF), Auth/RBAC, serta Master Log Activity.
 2. **D2, Warehouse & Inventory**: Receiving bahan baku, Batch/Lot dan `expired_date`, monitoring umur stok, SPBB dengan prioritas FEFO, IR Receipt, Return Receipt, pengeluaran barang untuk DO, Stock Ledger, dan Kartu Stok.
-3. **D3, Production**: Master Harga Standar Item (`RM` & `JASA` utilitas listrik, air, gas dalam satu tabel `item_standard_costs`), Master BOM per level (bahan baku fisik `RM` yang takarannya sudah dilebihkan sebagai cadangan perbaikan QC & utilitas `JASA` dalam satu tabel `bom_items`), Preset Overhead Utilitas, Production Order (PRO), Work Order (WO) berlevel dengan gatekeeper kelulusan QC setiap lini, perhitungan HPP beserta snapshot-nya (`wo_bom_snapshots`), dan PRO Result.
-4. **D4, Quality & Logistics**: Master Parameter QC (`qc_parameters`), inspeksi QC in-process wajib di setiap lini WO (L1, L2, L3, dan WO-QC), Inspection Report akhir 2 parameter baku (Kode Produksi & Label Kemasan: Sesuai/Tidak Sesuai, serta Deteksi Benda Asing / Metal Detector: Lulus/Terdeteksi), penyelesaian Hold, disposisi barang Reject, Delivery Order (Reguler, Reject, dan Pengganti sesuai satuan pesanan), pencatatan `received_at`, serta verifikasi retur.
+3. **D3, Production**: Master Harga Standar Item (`RM` & `JASA` utilitas listrik, air, gas dalam satu tabel `item_standard_costs`), Master BOM per level (bahan baku fisik `RM` yang takarannya sudah dilebihkan sebagai cadangan perbaikan QC & utilitas `JASA` dalam satu tabel `bom_items`), Preset Overhead Utilitas, Production Order (PRO), Work Order (WO) berlevel dengan rilis serentak di awal dan gatekeeper kelulusan QC pada tahap eksekusi setiap lini, perhitungan HPP beserta snapshot-nya (`wo_bom_snapshots`), dan PRO Result.
+4. **D4, Quality & Logistics**: Master Parameter QC (`qc_parameters`), inspeksi QC in-process wajib di setiap lini WO (L1, L2, L3, dan WO-QC), Inspection Report akhir 3 parameter mutu baku (Kerapatan Segel, Berat per Pak $\ge 100$ gram, dan Visual Kemasan & Integritas Gas), penyelesaian Hold, disposisi barang Reject, Delivery Order (Reguler, Reject, dan Pengganti sesuai satuan pesanan), pencatatan `received_at`, serta verifikasi retur.
 
 **Manfaat yang diharapkan:**
 - (a) Margin penjualan terjaga melalui Pengaman HPP 3 Zona;
@@ -79,7 +77,7 @@ Dokumen ini disusun dalam tujuh bab dan tiga lampiran:
 - **Bab 7 Pemetaan Requirement**: matriks ketertelusuran kebutuhan fungsional (FR), use case (UC), aturan bisnis (BR), fitur, dan skenario pengujian.
 - **Lampiran A ERD dan Data Dictionary**: diagram relasi entitas (53 tabel) dan kamus data lengkap.
 - **Lampiran B Test Case**: 180 skenario pengujian fungsional dan aturan bisnis beserta langkah uji dan hasil yang diharapkan.
-- **Lampiran C Kontrak Integrasi Service Contract & REST API v1 Antar-Domain**: 26 kontrak integrasi lintas domain.
+- **Lampiran C Kontrak Integrasi Service Contract & REST API v1 Antar-Domain**: 33 kontrak integrasi lintas domain (selaras dengan `kontrak_api_pt_jatim_food_nusantara_v4.md`).
 
 ### 1.4 Definisi, Akronim, dan Singkatan
 
@@ -146,11 +144,11 @@ Dokumen ini disusun dalam tujuh bab dan tiga lampiran:
 | **Harga Jual Normal (HPP + Margin)** | Harga jual dasar FG reguler per satuan pesanan customer: $(\text{Estimasi HPP dasar} \times \text{conversion\_factor}) \times (1 + \text{Margin Standar})$ |
 | **SMTP** | Simple Mail Transfer Protocol, layanan pengiriman email untuk kode OTP login |
 | **Master Satuan (UoM)** | Master satuan ukur standar (tabel `units`: PCS, PACK, DUS, KARTON, PALLET, KG, GRAM, LITER, KWH, M3) beserta konversi satuan jual per item FG pada `item_unit_conversions` (UC-03) |
-| **Konversi Satuan Jual (Multi-UoM)** | Pemetaan variasi satuan jual per item FG pada tabel `item_unit_conversions` (mis. 1 Pack = 10 PCS, 1 Dus/Karton = 40 PCS, 1 Pallet = 800 PCS) |
+| **Konversi Satuan Jual (Multi-UoM)** | Pemetaan variasi satuan jual per item FG pada tabel `item_unit_conversions` (mis. 1 Pack = 10 PCS, 1 Dus/Karton = 40 PCS, 1 Pallet = 800 PCS) sehingga customer memesan & membayar sesuai satuan pilihannya di D1/D4 sementara produksi (D3), QC (D4), dan gudang (D2) beroperasi dalam satuan dasar (PCS) |
 | **Master Parameter QC (`qc_parameters`)** | Master parameter mutu QC (UC-31) per tahap inspeksi (`WO_L1`, `WO_L2`, `WO_L3`, `WO_QC`, `FINAL_IR`) dengan tipe uji `BOOLEAN_STATUS`, `NUMERIC_MIN`, `NUMERIC_MAX`, dan `NUMERIC_RANGE` |
-| **QC In-Process per Lini WO (QCI)** | Pemeriksaan mutu wajib oleh QC Inspector pada setiap lini WO (`QCI-YYYYMM-XXXX`). Bila tidak lulus, WO masuk status Rework dan diperbaiki memakai bahan cadangan, lalu diperiksa ulang sampai lulus (UC-32) |
-| **Cadangan Bahan** | Takaran bahan fisik di Master BOM yang dilebihkan oleh PPIC Manager sebagai cadangan perbaikan bila QC tidak lulus, tanpa kolom cadangan tersendiri |
-| **Rework** | Status WO yang hasil QC-nya tidak lulus dan sedang diperbaiki Production Staff memakai bahan yang sudah dilebihkan di Master BOM, lalu diperiksa ulang QC Inspector tanpa batas pengulangan sampai lulus |
+| **QC In-Process per Lini WO (QCI)** | Pemeriksaan mutu wajib oleh QC Inspector pada setiap lini WO (`QCI-YYYYMM-XXXX`). Bila tidak lulus, WO masuk status Rework dan diperbaiki memakai bahan yang sudah dilebihkan di Master BOM, lalu diperiksa ulang sampai lulus sebelum memulai eksekusi (`In Progress`) lini WO berikutnya maupun menginput PRO Result (UC-32) |
+| **Cadangan Bahan** | Takaran bahan fisik di Master BOM yang dilebihkan oleh PPIC Manager sebagai cadangan perbaikan bila QC tidak lulus, tanpa kolom cadangan tersendiri. Kebutuhan bahan = takaran Master BOM $\times$ qty target, dan takaran itu sudah termasuk cadangan. SPBB Awal seluruh WO dirilis di awal dan dikirim per WO supaya seluruh bahan termasuk cadangan sudah ada di gudang produksi (`WH-PROD`) sebelum eksekusi berjalan |
+| **Rework** | Status WO yang hasil QC-nya tidak lulus dan sedang diperbaiki Production Staff memakai bahan yang sudah dilebihkan di Master BOM, lalu diperiksa ulang QC Inspector tanpa batas pengulangan sampai lulus; histori tiap inspeksi dan perbaikan tidak ditimpa |
 
 ---
 
@@ -180,9 +178,9 @@ Fungsi utama sistem meliputi:
 2. **Pengelolaan master data**: user & level, satuan ukur & konversi satuan jual, customer & master item terpadu, warehouse & location, skema diskon & harga Reject, Master Harga Standar Item (RM & JASA), Master BOM, serta Master Parameter QC.
 3. **Pengelolaan penjualan**: pembuatan SO Reguler dan SO-REJ dengan kalkulasi diskon bertingkat progresif berbasis satuan dasar dan Pengaman HPP 3 Zona, serta persetujuan SO oleh Manager SO tanpa fitur pembatalan.
 4. **Pengelolaan retur penjualan**: pengajuan retur berbasis DO Diterima dalam batas 24 jam, verifikasi dokumen IR, persetujuan retur defect, Return Receipt, dan penggantian barang tanpa penagihan ganda.
-5. **Pengelolaan produksi**: pembuatan PRO (tunggal, konsolidasi, tambahan), rilis & eksekusi WO L1–L3 & WO-QC berjenjang dengan gatekeeper QC, pemotongan otomatis saldo sisa WH-PROD, rework berulang sampai lulus QC, request SPBB Lanjutan pengecualian, dan perhitungan HPP bersih otomatis dengan snapshot.
-6. **Pengelolaan gudang dan stok**: Receiving RM (Batch/Lot & `expired_date`), SPBB FEFO, IR Receipt, Return Receipt, pengeluaran barang DO (picking batch & rak), monitoring umur stok, dan Kartu Stok.
-7. **Pengendalian mutu**: Master Parameter QC, inspeksi QC in-process wajib di setiap lini WO, input kebutuhan WO-QC, Inspection Report akhir, penyelesaian Hold, dan disposisi Reject.
+5. **Pengelolaan produksi**: pembuatan PRO (tunggal, konsolidasi, tambahan) yang membentuk seluruh WO (`L1`, `L2`, `L3`, dan `WO-QC`), **rilis PRO/seluruh WO di awal** untuk pengecekan stok RM gabungan (`WH-PROD` + `WH-RM`) dan pengiriman permintaan SPBB Awal **per WO** ke Gudang agar seluruh bahan siap di `WH-PROD`, **eksekusi WO secara berjenjang dengan gatekeeper kelulusan QC di setiap lini** (`L1 -> QC L1 -> mulai L2 -> QC L2 -> mulai L3 -> QC L3 -> mulai WO-QC -> QC WO-QC -> PRO Result`), pemotongan otomatis saldo sisa aktif `WH-PROD`, pencatatan sisa bahan baku layak pakai, perbaikan berulang (Rework) memakai bahan yang sudah dilebihkan di Master BOM sampai lulus QC, request SPBB Lanjutan hanya sebagai pengecualian bila bahan yang sudah dilebihkan sudah habis, dan perhitungan HPP bersih otomatis dengan snapshot terpadu (`wo_bom_snapshots`).
+6. **Pengelolaan gudang dan stok**: Receiving RM (Batch/Lot & `expired_date`), SPBB FEFO per WO (memperhitungkan saldo sisa aktif `WH-PROD`), IR Receipt, Return Receipt, pengeluaran barang DO (picking batch & rak), monitoring umur stok, dan Kartu Stok.
+7. **Pengendalian mutu**: Master Parameter QC, inspeksi QC in-process wajib di setiap lini WO (`WO L1`, `WO L2`, `WO L3`, `WO QC`), input kebutuhan WO-QC, Inspection Report akhir 3 parameter mutu baku (Kerapatan Segel, Berat per Pak $\ge 100$ gram, Visual Kemasan & Integritas Gas), penyelesaian Hold, dan disposisi Reject.
 8. **Pengelolaan pengiriman**: Delivery Order (Reguler, Reject, Pengganti) sesuai satuan pesanan dan pencatatan `received_at`.
 9. **Pelaporan, ekspor data, dan audit**: Laporan Penjualan & Laba Rugi, Laporan Produksi & HPP, Master Log Activity, serta ekspor PDF/CSV sesuai matriks hak akses.
 
@@ -198,14 +196,14 @@ Fungsi utama sistem meliputi:
 | **A-02** | Sales Staff | Staf penjualan yang menghubungkan customer dengan perusahaan (pembuatan SO dan pengajuan retur). | D1 |
 | **A-03** | Manager SO | Pejabat penyetuju transaksi penjualan (SO, Zona Peringatan, dan retur Verified Defect). | D1 |
 | **A-04** | PPIC Manager | Pengelola perencanaan dan pengendalian produksi. Mengelola Master Harga Standar Item & Master BOM (termasuk melebihkan takaran bahan sebagai cadangan perbaikan QC), memantau produksi, dan menerima notifikasi pending material serta SPBB Lanjutan. Hanya melihat PRO, tidak membuat/mengubah PRO. | D3 |
-| **A-05** | Production Staff | Pelaksana produksi di lantai pabrik. Membuat PRO, mencatat eksekusi WO, melakukan Rework memakai bahan cadangan bila QC tidak lulus sampai lulus QC, dan mencatat PRO Result. Master BOM dan Preset Overhead bersifat read-only. | D3 |
+| **A-05** | Production Staff | Pelaksana produksi di lantai pabrik. Membuat PRO, merilis PRO/seluruh WO di awal, mencatat eksekusi WO, melakukan Rework memakai bahan cadangan bila QC tidak lulus sampai lulus QC, dan mencatat PRO Result. Master BOM dan Preset Overhead bersifat read-only. | D3 |
 | **A-06** | Warehouse Staff | Petugas gudang (WH-RM, WH-PROD, WH-FG, WH-DEFECT). | D2 |
 | **A-07** | QC Inspector | Pemeriksa mutu in-process setiap lini WO maupun hasil akhir produksi & barang retur. Mengelola Master Parameter QC, inspeksi/inspeksi ulang WO, membuat IR, menyelesaikan Hold, dan disposisi Reject. | D4 |
 | **A-08** | Logistics Staff | Petugas pengiriman. Menerbitkan DO dan mencatat status Diterima beserta `received_at`. | D4 |
 | **A-09** | Manajemen / Pimpinan | Pengguna hasil laporan dan pengawas proses (read-only). | D1 |
 
 #### 2.3.2 Matriks Hak Akses
-Keterangan: `C` = Create, `R` = Read, `U` = Update, `D` = Delete, `A` = Approve, `X` = Eksekusi/memproses transaksi, `-` = tidak ada akses.
+Keterangan: `C` = Create, `R` = Read, `U` = Update, `D` = Delete, `A` = Approve/memutuskan, `X` = Eksekusi/memproses transaksi, `-` = tidak ada akses.
 
 **Tabel 2.3 Matriks Hak Akses Aktor terhadap Use Case**
 
@@ -234,7 +232,7 @@ Keterangan: `C` = Create, `R` = Read, `U` = Update, `D` = Delete, `A` = Approve,
 | **UC-18** | Monitor Umur Stok & Kartu Stok (Ledger) | - | - | - | R | R | R | - | - | - |
 | **UC-19** | Barang Keluar DO | - | - | - | - | - | X | - | R | - |
 | **UC-20** | Input Kebutuhan Inspeksi (WO-QC) | - | - | - | - | R | R | CRU | - | - |
-| **UC-21** | Kelola Inspection Report (2 Parameter Mutu) | - | - | - | R | - | R | CR | - | - |
+| **UC-21** | Kelola Inspection Report (3 Parameter Mutu) | - | - | - | R | - | R | CR | - | - |
 | **UC-22** | Selesaikan Hold & Disposisi Reject | - | R | - | - | - | R | X | - | - |
 | **UC-23** | Verifikasi IR Retur & Buat IR Retur | - | R | R | - | - | R | X | - | - |
 | **UC-24** | Kelola Delivery Order (Reguler, REJ, Pengganti) | - | R | - | - | - | R | - | CRU | - |
@@ -304,20 +302,20 @@ Keterangan: `C` = Create, `R` = Read, `U` = Update, `D` = Delete, `A` = Approve,
 
 | Kode | Kebutuhan | Prioritas | UC |
 | :--- | :--- | :--- | :--- |
-| **FR-D2-01** | Sistem harus menyediakan Master Warehouse (WH-RM, WH-FG, WH-DEFECT) dan Location yang dikelola Admin Master Data. Staf gudang hanya membaca. | Sedang | UC-04 |
+| **FR-D2-01** | Sistem harus menyediakan Master Warehouse (WH-RM, WH-PROD, WH-FG, WH-DEFECT) dan Location yang dikelola Admin Master Data. Staf gudang hanya membaca. | Sedang | UC-04 |
 | **FR-D2-02** | Warehouse Staff harus dapat mencatat Receiving RM mandiri tanpa PO khusus untuk item fisik bertipe RM (menolak item bertipe JASA) beserta qty, referensi dokumen supplier, tanggal terima, dan `expired_date`. Sistem memvalidasi input dan membuat nomor Batch/Lot unik. | Tinggi | UC-15 |
 | **FR-D2-03** | Sistem harus mencatat seluruh mutasi IN dan OUT barang fisik inventori dalam satuan dasar (PCS/KG) secara append-only pada Stock Ledger yang diperbarui atomik bersama Stock Balances (dikunci via `SELECT ... FOR UPDATE` dengan `qty_on_hand >= 0`). Item bertipe JASA tidak dicatat pada stok gudang. | Tinggi | UC-18 |
 | **FR-D2-04** | Sistem harus menampilkan Kartu Stok dan saldo yang terbarui real-time bersama status umur batch. | Tinggi | UC-18 |
 | **FR-D2-05** | Sistem harus mengklasifikasikan batch bahan baku (di WH-RM maupun sisa bahan baku di WH-PROD) secara otomatis menjadi Aktif, Near-Expiry ($\le 14$ hari), atau Expired, menampilkan peringatan pada Dashboard Gudang (D2) dan Halaman Produksi (D3), serta memblokir batch Expired dari pengeluaran SPBB maupun pemakaian produksi. | Tinggi | UC-18 |
-| **FR-D2-06** | Sistem harus membuat SPBB dari WH-RM khusus untuk komponen BOM bertipe fisik (`RM`/`QC_CONSUMABLE`; melewati komponen bertipe `JASA`) yang terpicu setiap WO Level 1, 2, atau 3 berstatus Released setelah mengurangi kebutuhan bahan dengan saldo sisa aktif WH-PROD secara FEFO; bila kebutuhan RM 100% tercukupi WH-PROD, SPBB Awal tidak diterbitkan. | Tinggi | UC-16 |
+| **FR-D2-06** | Sistem harus membuat antrean dan dokumen SPBB dari `WH-RM` khusus untuk komponen BOM bertipe fisik (`RM`/`QC_CONSUMABLE`; melewati komponen bertipe `JASA`) untuk **setiap WO (`L1`, `L2`, `L3`, dan `WO-QC`) yang berstatus `Released` sekaligus di awal saat PRO/WO dirilis** setelah mengurangi kebutuhan bahan dengan saldo sisa aktif `WH-PROD` secara FEFO (berurutan `L1 -> L2 -> L3` dalam 1 transaksi); Gudang memproses pengiriman SPBB **per WO**; bila kebutuhan RM suatu WO 100% tercukupi `WH-PROD`, SPBB Awal untuk WO tersebut tidak diterbitkan. | Tinggi | UC-16 |
 | **FR-D2-07** | Sistem harus mengurutkan Batch/Lot berdasarkan `expired_date` terdekat, merekomendasikan alokasi qty, dan memecah alokasi ke batch berikutnya (split batch) bila saldo batch terdekat kurang. | Tinggi | UC-16 |
-| **FR-D2-08** | Sistem harus menyediakan Service Contract/API pengecekan ketersediaan stok RM aktif bagi D3 sebelum WO dirilis dengan memperhitungkan gabungan saldo aktif (belum Expired) di WH-PROD (prioritas FEFO) ditambah WH-RM. | Tinggi | UC-12 |
+| **FR-D2-08** | Sistem harus menyediakan Service Contract/API pengecekan ketersediaan stok RM aktif bagi D3 **sebelum PRO/WO dirilis di awal** dengan memperhitungkan gabungan saldo aktif (belum Expired) di `WH-PROD` (prioritas FEFO) ditambah `WH-RM` untuk seluruh WO dalam PRO terkait. | Tinggi | UC-12 |
 | **FR-D2-09** | Sistem harus menerima hasil IR dari D4 (`POST /api/v1/inventory/qc-receipt`): qty Accepted masuk WH-FG beserta `so_id` dan `expired_date`, qty Rejected masuk WH-DEFECT, dan qty Hold tidak diposting. | Tinggi | UC-17 |
 | **FR-D2-10** | Sistem harus mengalokasikan hasil Accepted per `so_id` pada PRO konsolidasi sesuai urutan prioritas (`priority_order`, FIFO SO) dan melacak realisasi (`qty_fulfilled <= qty_allocated`) pada `pro_so_allocations`; jika `qty_accepted < qty_target`, pemenuhan didahulukan pada prioritas pertama dan sisa kekurangannya memicu PRO Tambahan. | Sedang | UC-17 |
 | **FR-D2-11** | Warehouse Staff harus dapat memposting Return Receipt (`RR-YYYYMM-XXXX`) hanya untuk RET berstatus Approved sesuai barang fisik yang diterima kembali di gudang dalam satuan dasar ($0 < \text{qty\_received} \le \text{qty\_return\_base}$, mencatat `source_batch_id` dan `expired_date` wajib). Barang selalu masuk WH-DEFECT, lalu sistem memicu Service Contract D1 menurunkan `qty_delivered_base` & `qty_delivered` SO. | Tinggi | UC-17 |
 | **FR-D2-12** | Warehouse Staff harus dapat mengeluarkan barang fisik dalam satuan dasar (PCS) untuk DO Reguler dan DO Pengganti (dari WH-FG) maupun DO-REJ (dari WH-DEFECT) dengan detail picking batch & lokasi rak pada `do_dispatch_allocations` sebesar $\sum \text{qty\_picked} = \text{delivery\_order\_items.qty\_delivered\_base}$, mengubah status DO menjadi Kirim, memperbarui Stock Balances & Stock Ledger, serta memanggil Service Contract D1. | Tinggi | UC-19 |
 | **FR-D2-13** | Seluruh posting (Receiving, SPBB, IR Receipt, RR, DO) harus berjalan dalam DB Transaction dengan rollback penuh bila gagal, mencegah request ganda, dan mengirim log ke Master Log Activity. | Tinggi | UC-15, UC-16, UC-17, UC-19 |
-| **FR-D2-14*** | Sistem harus menyediakan ekspor PDF dan CSV untuk Kartu Stok, saldo stok, dan daftar Near-Expiry/Expired, serta menyediakan ekspor PDF dokumen SPBB (Awal, Lanjutan, dan WO-QC) bagi Warehouse Staff baik dalam format satuan per dokumen SPBB maupun opsi Rekap 1 PDF per PRO. | Tinggi | UC-16, UC-18, UC-29 |
+| **FR-D2-14*** | Sistem harus menyediakan ekspor PDF dan CSV untuk Kartu Stok, saldo stok, dan daftar Near-Expiry/Expired (bagi Warehouse Staff, PPIC Manager, dan Production Staff sesuai hak akses baca), serta menyediakan ekspor PDF dokumen SPBB (Awal, Lanjutan, dan WO-QC) bagi Warehouse Staff baik dalam format satuan per dokumen SPBB maupun opsi Rekap 1 PDF per PRO. | Tinggi | UC-16, UC-18, UC-29 |
 
 ### 3.4 Domain D3: Production
 
@@ -325,18 +323,18 @@ Keterangan: `C` = Create, `R` = Read, `U` = Update, `D` = Delete, `A` = Approve,
 
 | Kode | Kebutuhan | Prioritas | UC |
 | :--- | :--- | :--- | :--- |
-| **FR-D3-01** | Sistem harus menyediakan Master BOM per Level WO (L1 Penggorengan, L2 Pembumbuan, L3 Pengemasan) pada satu tabel `bom_items` yang memetakan bahan baku fisik RM maupun komponen utilitas non-inventori JASA beserta takaran qty per 1 unit dasar FG. Takaran bahan fisik di Master BOM sudah dilebihkan oleh PPIC Manager sebagai cadangan perbaikan bila QC tidak lulus, tanpa kolom cadangan tersendiri. Hak ubah oleh PPIC Manager (CRU), Production Staff read-only (R). | Tinggi | UC-06 |
+| **FR-D3-01** | Sistem harus menyediakan Master BOM per Level WO (L1 Penggorengan, L2 Pembumbuan, L3 Pengemasan) pada satu tabel `bom_items` (mengacu ke `items.id`) yang memetakan bahan baku fisik RM maupun komponen utilitas non-inventori JASA (listrik, air, gas) beserta takaran qty per 1 unit dasar FG. Takaran bahan fisik di Master BOM sudah dilebihkan oleh PPIC Manager sebagai cadangan perbaikan bila QC tidak lulus, tanpa kolom cadangan tersendiri. Kebutuhan bahan fisik = $\text{takaran Master BOM} \times \text{qty target}$, dan takaran itu sudah termasuk cadangan. Hak ubah oleh PPIC Manager (CRU), Production Staff read-only (R). | Tinggi | UC-06 |
 | **FR-D3-02** | Sistem harus menyediakan CRUD Master Harga Standar Item (`item_standard_costs`) yang terpisah dari tabel `items`, mencakup harga standar bahan baku fisik (RM) sekaligus tarif standar utilitas/jasa (JASA: listrik, air, gas; 1 tarif aktif per item). Hak kelola hanya Admin Master Data (CRUD) dan PPIC Manager (CRU), sedangkan staf produksi read-only (R). | Tinggi | UC-30 |
 | **FR-D3-02b*** | Sistem harus menghitung secara otomatis tarif Overhead Utilitas per unit dasar FG per Level WO dari rincian item bertipe JASA pada `bom_items`: `bom_levels.overhead_utility_rate = SUM(bom_items[item_type=JASA].qty_per_unit × item_standard_costs.standard_cost)`; tanpa tenaga kerja. | Tinggi | UC-06 |
-| **FR-D3-03** | Sistem harus membuat PRO dalam satuan dasar (PCS) dari satu SO Approved atau konsolidasi beberapa SO Partially Delivered dengan item FG sama dan menghitung kebutuhan komponen RM & JASA per level. | Tinggi | UC-11 |
-| **FR-D3-04** | Sistem harus memecah PRO menjadi WO terpisah per level (`WO-YYYYMM-XXXX-L1/L2/L3` dan `WO-QC`) dengan siklus status Draft, Pending Material, Released, In Progress, Rework, Completed serta status mutu `qc_status` (PENDING, LULUS, TIDAK_LULUS). | Tinggi | UC-11 |
-| **FR-D3-05** | Sebelum WO dirilis, sistem harus memeriksa ketersediaan stok RM aktif gabungan WH-PROD (saldo sisa belum Expired) dan WH-RM melalui Service Contract/API D2 sebesar kebutuhan bahan dari takaran Master BOM yang sudah dilebihkan. Bila stok kurang, WO tetap Draft atau berstatus Pending Material, dan sistem memberi notifikasi ke PPIC/Gudang. | Tinggi | UC-12 |
-| **FR-D3-06** | WO berlevel dirilis dan dijalankan secara berjenjang dengan gatekeeper QC: WO tahap berikutnya (L2, L3, WO-QC) hanya dapat dirilis setelah WO tahap sebelumnya berstatus Completed DAN dinyatakan LULUS QC (`qc_status = LULUS`) oleh D4. Saat rilis, sistem mengalokasikan saldo sisa aktif WH-PROD (RM) terlebih dahulu dan memicu SPBB Awal ke D2 hanya untuk selisih netto RM. | Tinggi | UC-12, UC-16 |
-| **FR-D3-07** | Sistem harus mencatat eksekusi WO (qty output, waktu mulai/selesai, operator, catatan) dan sisa bahan layak pakai di WH-PROD. Bila hasil QC tidak lulus, WO berstatus Rework dan Production Staff memperbaiki memakai bahan yang sudah dilebihkan dan sudah ada di WH-PROD, mencatat qty output, waktu, operator, catatan perbaikan, pemakaian jasa utilitas selama perbaikan, dan sisa bahan akhir, lalu WO kembali Completed untuk inspeksi ulang. Perbaikan diulang tanpa batas jumlah pengulangan sampai lulus QC dan histori tiap inspeksi serta perbaikan tidak ditimpa. Mutasi `PROD_CONSUME` sebesar qty terpakai akhir baru diposting setelah WO Completed dan lulus QC. | Tinggi | UC-12 |
-| **FR-D3-08** | Sistem harus menghitung HPP per level dan HPP total PRO secara otomatis dari qty terpakai akhir bahan fisik (termasuk pemakaian cadangan selama perbaikan) dikali harga standar snapshot, ditambah pemakaian jasa utilitas aktual termasuk selama perbaikan dikali tarif standar snapshot, dikurangi nilai sisa bahan layak pakai di WH-PROD. HPP tidak diinput manual dan tidak memuat biaya tenaga kerja. | Tinggi | UC-14, UC-27 |
-| **FR-D3-09** | Sistem harus menyalin (snapshot) takaran BOM bahan baku (RM) & utilitas (JASA) beserta harga/tarif standarnya dari `item_standard_costs` ke satu tabel transaksi `wo_bom_snapshots` saat PRO dibuat dan diselesaikan. | Tinggi | UC-11, UC-14 |
-| **FR-D3-10** | Setelah seluruh WO (L1, L2, L3, dan WO-QC) berstatus Completed DAN seluruhnya dinyatakan LULUS QC (`qc_status = LULUS`) serta kebutuhan bahan terpenuhi, sistem harus mencatat PRO Result berstatus Pending QC, mengunci snapshot HPP bersih beserta sisa bahan baku PRO secara permanen, dan mengirimkannya ke D4. | Tinggi | UC-14 |
-| **FR-D3-11** | Sistem harus menyediakan endpoint Service Contract/REST API v1 Estimasi HPP Terbaru per 1 Unit Dasar FG (real-time dari Master BOM aktif) sebagai dasar Harga Jual Normal & Floor Price D1, serta API rekap HPP untuk Laporan Laba Rugi D1. | Tinggi | UC-27 |
+| **FR-D3-03** | Sistem harus membuat PRO dalam satuan dasar (PCS) dari satu SO Approved atau konsolidasi beberapa SO Partially Delivered dengan item FG sama (mengacu `sales_order_items.qty_ordered_base`) dan menghitung kebutuhan komponen RM & JASA per level. Kebutuhan bahan fisik dihitung dari takaran Master BOM yang sudah dilebihkan sebagai cadangan. | Tinggi | UC-11 |
+| **FR-D3-04** | Sistem harus memecah PRO menjadi WO terpisah per level (`WO-YYYYMM-XXXX-L1/L2/L3` dan `WO-QC`) dengan siklus status `Draft`, `Pending Material`, `Released`, `In Progress`, `Rework`, `Completed` serta status mutu `qc_status` (`PENDING`, `LULUS`, `TIDAK_LULUS`). Status `Rework` dipakai saat hasil QC tidak lulus dan WO sedang diperbaiki, lalu WO kembali `Completed` untuk diperiksa ulang sampai lulus. | Tinggi | UC-11 |
+| **FR-D3-05** | **Sebelum PRO/WO dirilis di awal**, sistem harus memeriksa ketersediaan stok RM aktif gabungan `WH-PROD` (saldo sisa belum Expired) dan `WH-RM` melalui Service Contract/API D2 sebesar kebutuhan bahan dari takaran Master BOM yang sudah dilebihkan untuk **setiap WO (`L1`–`L3`)**. WO yang stoknya cukup langsung menjadi `Released` (memicu antrean SPBB Awal ke Gudang), sedangkan WO yang stoknya kurang tetap `Draft` atau berstatus `Pending Material` disertai notifikasi ke PPIC/Gudang. | Tinggi | UC-12 |
+| **FR-D3-06** | **Seluruh WO dalam 1 PRO (`L1`, `L2`, `L3`, dan `WO-QC` setelah kebutuhan inspeksi terisi) dapat dirilis di awal** untuk mengalokasikan saldo sisa aktif `WH-PROD` secara FEFO (berurutan `L1 -> L2 -> L3` dalam 1 DB Transaction) dan mengirim antrean SPBB Awal **per WO** ke D2 sebesar selisih netto kebutuhan dari takaran yang sudah dilebihkan sehingga seluruh bahan (termasuk cadangan perbaikan) sudah tersedia di `WH-PROD` sebelum eksekusi berjalan. **Eksekusi (`In Progress`) tetap berjalan berjenjang dengan gatekeeper QC**: WO tahap berikutnya (`L2`, `L3`, `WO-QC`) hanya dapat dimulai (`In Progress`) setelah SPBB WO tersebut diposting Gudang (atau 100% tercukupi `WH-PROD`) DAN WO tahap sebelumnya berstatus `Completed` serta dinyatakan `LULUS` QC (`qc_status = LULUS`) oleh D4. | Tinggi | UC-12, UC-16 |
+| **FR-D3-07** | Sistem harus mencatat eksekusi WO (`qty_target`, `qty_output`, waktu mulai/selesai, operator, catatan eksekusi), pemakaian jasa utilitas aktual (termasuk angka meteran awal/akhir), dan sisa bahan layak pakai (`qty_leftover`) di `WH-PROD`. Bila hasil QC tidak lulus, WO berstatus `Rework` dan Production Staff memperbaiki memakai bahan yang sudah dilebihkan yang tersedia di `WH-PROD`, mencatat `qty_output`, waktu, operator, catatan perbaikan, pemakaian jasa utilitas selama perbaikan, dan sisa bahan akhir, lalu WO kembali `Completed` untuk inspeksi ulang. Perbaikan diulang tanpa batas jumlah pengulangan sampai lulus QC dan histori tiap inspeksi serta perbaikan tidak ditimpa. Qty terpakai akhir bahan fisik (`qty_consumed`) = `qty_from_wh_prod + total qty SPBB (Awal + Lanjutan bila ada) - qty_leftover`. Mutasi `PROD_CONSUME` sebesar `qty_consumed` diposting otomatis via Service Contract D2 secara FEFO setelah WO `Completed` dan `LULUS` QC, sehingga sisa bahan layak pakai tetap mengendap sebagai saldo aktif `WH-PROD` pada `batch_id` & `expired_date` aslinya. Halaman Produksi wajib menampilkan `expired_date` bahan sisa dan memblokir pemakaian bahan Expired. | Tinggi | UC-12 |
+| **FR-D3-08** | Sistem harus menghitung HPP per level dan HPP total PRO secara otomatis dari `qty_consumed` akhir bahan fisik (termasuk pemakaian cadangan selama perbaikan) dikali `standard_cost_snapshot`, ditambah pemakaian jasa utilitas (`JASA`) aktual termasuk selama perbaikan dikali tarif standar snapshot, ditambah biaya material SPBB Lanjutan (bila ada), dikurangi nilai sisa bahan layak pakai di `WH-PROD` (`total_hpp_leftover_deduction = SUM(qty_leftover × standard_cost_snapshot)`). HPP per unit dasar final pada PRO Result = $\text{Total HPP Bersih Snapshot} / \text{qty\_produced aktual}$. HPP tidak diinput manual dan tidak memuat biaya tenaga kerja. | Tinggi | UC-14, UC-27 |
+| **FR-D3-09** | Sistem harus menyalin (snapshot) takaran BOM bahan baku (RM) & utilitas (JASA) beserta harga/tarif standarnya dari `item_standard_costs` ke satu tabel transaksi `wo_bom_snapshots` saat PRO dibuat dan diselesaikan. Qty kebutuhan pada snapshot (`qty_required`) = $\text{takaran snapshot} \times \text{qty target}$, dan takaran bahan fisiknya sudah termasuk cadangan. | Tinggi | UC-11, UC-14 |
+| **FR-D3-10** | Setelah seluruh WO (`L1`, `L2`, `L3`, dan `WO-QC`) berstatus `Completed` DAN seluruhnya dinyatakan `LULUS` QC (`qc_status = LULUS`) serta kebutuhan bahan terpenuhi, sistem harus mencatat PRO Result berstatus `Pending QC`, mengunci snapshot HPP bersih beserta sisa bahan baku PRO secara permanen, dan mengirimkannya ke D4. WO yang masih berstatus `Rework` atau belum lulus QC menahan PRO Result. | Tinggi | UC-14 |
+| **FR-D3-11** | Sistem harus menyediakan endpoint Service Contract/REST API v1 Estimasi HPP Terbaru per 1 Unit Dasar FG (real-time dari Master BOM aktif: `bom_items[RM & JASA] × item_standard_costs terkini`) sebagai dasar Harga Jual Normal & Floor Price D1, serta API rekap HPP untuk Laporan Laba Rugi D1. | Tinggi | UC-27 |
 | **FR-D3-12** | Sistem harus membuat PRO Tambahan (beserta WO Level 1 sampai 3) untuk SO yang kembali Partially Delivered akibat retur defect. HPP tambahan mengalir otomatis ke Laporan Laba Rugi D1. | Sedang | UC-11 |
 | **FR-D3-13*** | Sistem harus menyediakan ekspor Laporan Produksi (PRO dan WO) serta Laporan Rekap HPP berbasis snapshot historis ke format PDF dan CSV bagi PPIC Manager, Production Staff, Manager SO, dan Manajemen/Pimpinan. | Tinggi | UC-27, UC-29, UC-30 |
 
@@ -346,7 +344,7 @@ Keterangan: `C` = Create, `R` = Read, `U` = Update, `D` = Delete, `A` = Approve,
 
 | Kode | Kebutuhan | Prioritas | UC |
 | :--- | :--- | :--- | :--- |
-| **FR-D4-01** | QC Inspector harus dapat membuat IR akhir untuk PRO Result berstatus Pending QC (satu PRO Result hanya satu IR aktif) dengan dua parameter mutu baku (terhubung ke master `qc_parameters` melalui `ir_parameter_results`): (1) Kode Produksi & Label Kemasan (Sesuai / Tidak Sesuai), dan (2) Deteksi Benda Asing / Metal Detector (Lulus / Terdeteksi). | Tinggi | UC-21 |
+| **FR-D4-01** | QC Inspector harus dapat membuat IR akhir untuk PRO Result berstatus Pending QC (satu PRO Result hanya satu IR aktif) dengan tiga parameter mutu baku (terhubung ke master `qc_parameters` melalui `ir_parameter_results`): (1) Kerapatan Segel (`LULUS` / `BOCOR`), (2) Berat per Pak $\ge 100,00$ gram (`MEMENUHI_STANDAR` / `DI_BAWAH_STANDAR`), dan (3) Visual Kemasan & Integritas Gas (`OK` / `TIDAK_OK`). | Tinggi | UC-21 |
 | **FR-D4-02** | Sistem harus membagi qty menjadi Accepted, Hold, dan Rejected dengan total sama dengan qty PRO Result, mewajibkan pengisian catatan alasan karantina Hold (`hold_notes`) apabila `qty_hold > 0`, serta memposting hasil IR ke D2. | Tinggi | UC-21 |
 | **FR-D4-03** | Sistem harus menampilkan daftar dan dashboard status QC. | Sedang | UC-21 |
 | **FR-D4-04** | QC Inspector harus dapat menyelesaikan status Hold melalui Release ke Accepted atau Confirm ke Rejected. | Tinggi | UC-22 |
@@ -357,10 +355,10 @@ Keterangan: `C` = Create, `R` = Read, `U` = Update, `D` = Delete, `A` = Approve,
 | **FR-D4-09** | QC Inspector harus dapat memeriksa dokumen IR historis yang berelasi dengan DO/SO asal. Bila barang bagus, sistem mengirim Dokumen Bukti IR ke D1. Bila defect, QC menetapkan Verified Defect untuk ACC Manager SO. | Tinggi | UC-23 |
 | **FR-D4-10** | Setelah Return Receipt, QC Inspector harus dapat membuat IR Retur untuk mencatat kondisi fisik berdasarkan parameter mutu baku beserta klasifikasi kerusakan, serta menetapkan disposisi lanjutan stok WH-DEFECT. | Sedang | UC-23 |
 | **FR-D4-11** | Logistics Staff harus dapat menerbitkan DO Pengganti (ref: `return_id`, tanpa tagihan baru) setelah stok pengganti siap di WH-FG. IR juga wajib dibuat untuk PRO Result dari PRO Tambahan. | Tinggi | UC-24 |
-| **FR-D4-12*** | QC Inspector harus dapat menginput daftar kebutuhan inspeksi pada WO-QC saat PRO Awal dibuat, sebagai dasar SPBB WO-QC. | Sedang | UC-20 |
+| **FR-D4-12*** | Sistem harus mendukung penetapan daftar kebutuhan inspeksi (`QC_CONSUMABLE`) pada `WO-QC` saat PRO Awal dibuat (otomatis terisi dari Master BOM Level 4 bila tersedia dan/atau diinput/disesuaikan oleh QC Inspector pada `wo_qc_requirements` **sebelum `WO-QC` dirilis di awal**) sebagai dasar penerbitan SPBB `WO-QC`. | Sedang | UC-20 |
 | **FR-D4-13*** | Sistem harus menyediakan ekspor PDF dan CSV untuk Daftar IR dan Dashboard Status QC, ekspor PDF dokumen Inspection Report (IR) per transaksi bagi QC Inspector, serta ekspor PDF dokumen Delivery Order (DO Reguler, DO-REJ, dan DO Pengganti / surat jalan) bagi Logistics Staff. | Tinggi | UC-21, UC-24, UC-29 |
 | **FR-D4-14*** | Sistem harus menyediakan CRUD Master Parameter Mutu QC (`qc_parameters`) yang dikelompokkan per tahap pemeriksaan (`WO_L1`, `WO_L2`, `WO_L3`, `WO_QC`, `FINAL_IR`), mendukung tipe uji `BOOLEAN_STATUS`, `NUMERIC_MIN`, `NUMERIC_MAX`, dan `NUMERIC_RANGE`. Hak kelola hanya Admin Master Data (CRUD) dan QC Inspector (CRU). | Tinggi | UC-31 |
-| **FR-D4-15*** | QC Inspector harus melakukan inspeksi mutu in-process pada setiap lini Work Order (WO-L1, WO-L2, WO-L3, dan WO-QC) menggunakan parameter aktif dari `qc_parameters` (`QCI-YYYYMM-XXXX`). Apabila terdapat $\ge 1$ parameter wajib gagal, sistem otomatis menetapkan `TIDAK_LULUS` (wajib catatan temuan), mengubah status WO menjadi `Rework`, dan menahan lanjut ke lini WO berikutnya maupun PRO Result sampai perbaikan dan inspeksi ulang dinyatakan lulus. | Tinggi | UC-32 |
+| **FR-D4-15*** | QC Inspector harus melakukan inspeksi mutu in-process pada setiap lini Work Order (`WO-L1`, `WO-L2`, `WO-L3`, dan `WO-QC`) menggunakan parameter aktif dari `qc_parameters` (`QCI-YYYYMM-XXXX`). Apabila terdapat $\ge 1$ parameter wajib gagal, sistem otomatis menetapkan `TIDAK_LULUS` (wajib catatan temuan), mengubah status WO menjadi `Rework`, dan **menahan mulai eksekusi (`In Progress`) lini WO berikutnya maupun input PRO Result** sampai perbaikan dan inspeksi ulang dinyatakan lulus. | Tinggi | UC-32 |
 
 ---
 
@@ -452,24 +450,24 @@ Keterangan: `C` = Create, `R` = Read, `U` = Update, `D` = Delete, `A` = Approve,
 | **UC-01** | Login & Verifikasi MFA | Seluruh aktor | Login username & kata sandi; login pertama wajib buat PIN 6 digit (aktifkan MFA); login berikutnya Email OTP (online) / PIN sandi (offline) / recovery code. | FR-SYS-01, FR-SYS-02 |
 | **UC-02** | Kelola Master User & Level | Admin Master Data | Mengelola akun pengguna dan level/peran (RBAC). | FR-SYS-06* |
 | **UC-03** | Kelola Master Satuan, Konversi Satuan, Customer & Item | Admin Master Data | Mengelola Master Satuan (`units`), Konversi Satuan Jual FG (`item_unit_conversions`), customer, dan Master Item terpadu (`items`) beserta Margin Jual Standar FG. | FR-D1-01 |
-| **UC-04** | Kelola Master Warehouse & Location | Admin Master Data | Mengelola master gudang (WH-RM, WH-FG, WH-DEFECT) dan lokasi. | FR-D2-01 |
+| **UC-04** | Kelola Master Warehouse & Location | Admin Master Data | Mengelola master gudang (WH-RM, WH-PROD, WH-FG, WH-DEFECT) dan lokasi. | FR-D2-01 |
 | **UC-05** | Kelola Skema Diskon & Harga Reject | Admin Master Data, Manager SO | Mengonfigurasi Skema Diskon Bertingkat (`discount_schemes` + `tiers` jsonb berbasis PCS), Margin Minimum, aksi Zona Bahaya, dan Harga Khusus Reject. | FR-D1-02, FR-D1-04 |
 | **UC-06** | Kelola Master BOM (RM & Jasa/Utilitas) | PPIC Manager | Mengelola resep bahan baku fisik (RM, takaran dilebihkan sebagai cadangan QC) dan utilitas non-inventori (JASA) per level WO pada `bom_items`. | FR-D3-01, FR-D3-02b* |
 | **UC-07** | Kelola Sales Order (Reguler & Reject) | Sales Staff | Membuat dan mengajukan SO Reguler/SO-REJ dengan kalkulasi diskon dan Validasi 3 Zona, serta memantau pemenuhan SO. | FR-D1-05 s.d. FR-D1-08, FR-D1-10 |
 | **UC-08** | Approval Sales Order & Zona Peringatan | Manager SO | Menyetujui SO atau mengembalikannya ke Draft dengan catatan revisi, serta memutuskan transaksi Pending Zona Peringatan. | FR-D1-07, FR-D1-09 |
 | **UC-09** | Ajukan Retur Penjualan ($\le 24$ Jam) | Sales Staff | Mengajukan RET berdasarkan DO berstatus Diterima sesuai item dan qty diterima, dalam batas 24 jam dari `received_at`. | FR-D1-11 |
 | **UC-10** | Approval Retur Verified Defect | Manager SO | Memberi ACC pada RET yang telah berstatus Verified Defect untuk diteruskan ke gudang. | FR-D1-12 |
-| **UC-11** | Kelola Production Order (PRO) | Production Staff (PPIC hanya melihat) | Membuat PRO dari satu SO atau konsolidasi SO, termasuk PRO Tambahan, dan memecahnya menjadi WO berlevel. | FR-D3-03, FR-D3-04, FR-D3-09, FR-D3-12 |
-| **UC-12** | Rilis & Eksekusi Work Order (L1 sampai L3) | Production Staff | Merilis WO setelah cek stok RM gabungan (WH-PROD + WH-RM), mencatat eksekusi & sisa bahan layak pakai, serta melakukan Rework memakai bahan cadangan sampai lulus QC. | FR-D3-05, FR-D3-06, FR-D3-07, FR-D2-08 |
+| **UC-11** | Kelola Production Order (PRO) | Production Staff (PPIC hanya melihat) | Membuat PRO dari satu SO atau konsolidasi SO, termasuk PRO Tambahan, memecahnya menjadi seluruh WO (`L1`, `L2`, `L3`, `WO-QC`), dan **merilis PRO/seluruh WO di awal** agar antrean SPBB Awal tampil semua di Gudang per WO. | FR-D3-03, FR-D3-04, FR-D3-09, FR-D3-12 |
+| **UC-12** | Rilis & Eksekusi Work Order (L1 sampai L3) | Production Staff | **Merilis seluruh WO di awal** (memotong saldo sisa aktif `WH-PROD` secara FEFO berurutan `L1 -> L2 -> L3` sebelum memicu SPBB Awal per WO untuk selisih netto), lalu menjalankan **eksekusi WO secara berurutan** memakai bahan yang sudah siap di `WH-PROD` (tahap berikutnya hanya dimulai setelah tahap sebelumnya `Completed` & `LULUS` QC), mencatat eksekusi & sisa bahan layak pakai, serta melakukan Rework memakai bahan cadangan sampai lulus QC. | FR-D3-05, FR-D3-06, FR-D3-07, FR-D2-08 |
 | **UC-13** | Ajukan Request SPBB Lanjutan | Production Staff | Mengajukan tambahan bahan baku sebagai pengecualian bila bahan cadangan Master BOM habis, wajib alasan dan notifikasi ke PPIC (`parent_spbb_id`). | FR-D2-06 |
 | **UC-14** | Input PRO Result & HPP | Production Staff | Mencatat hasil akhir produksi berstatus Pending QC setelah seluruh WO Completed dan lulus QC, mengunci snapshot HPP bersih dan sisa bahan PRO. | FR-D3-08, FR-D3-09, FR-D3-10 |
 | **UC-15** | Kelola Receiving RM (Batch/Lot & Expiry) | Warehouse Staff | Mencatat penerimaan bahan baku ke WH-RM dengan Batch/Lot unik dan `expired_date` wajib. | FR-D2-02, FR-D2-13 |
-| **UC-16** | Kelola SPBB FEFO (Awal, Lanjutan, WO-QC) | Warehouse Staff | Membuat SPBB dengan prioritas FEFO, blokir batch Expired, dan split batch. Mutasi OUT WH-RM dan IN WH-PROD. | FR-D2-06, FR-D2-07, FR-D2-13 |
+| **UC-16** | Kelola SPBB FEFO (Awal, Lanjutan, WO-QC) | Warehouse Staff | **Memproses antrean SPBB seluruh WO yang telah dirilis di awal** (pengeluaran **per WO** dari `WH-RM` ke `WH-PROD`) serta SPBB Lanjutan dan WO-QC dengan prioritas FEFO, blokir batch Expired, dan split batch. | FR-D2-06, FR-D2-07, FR-D2-13 |
 | **UC-17** | Kelola IR Receipt & Return Receipt | Warehouse Staff | Memposting hasil IR (Accepted ke WH-FG, Rejected ke WH-DEFECT, Hold tidak diposting) dan menerima barang retur defect ke WH-DEFECT. | FR-D2-09, FR-D2-10, FR-D2-11 |
 | **UC-18** | Monitor Umur Stok & Kartu Stok (Ledger) | Warehouse Staff, PPIC Manager, Production Staff | Melihat status umur batch bahan baku di WH-RM & sisa WH-PROD (Aktif, Near-Expiry, Expired), saldo, dan riwayat mutasi dari Stock Ledger. | FR-D2-03, FR-D2-04, FR-D2-05 |
 | **UC-19** | Barang Keluar DO | Warehouse Staff | Mengeluarkan barang fisik sesuai alokasi `so_id` untuk DO, mengubah status DO menjadi Kirim, dan memperbarui progres SO. | FR-D2-12, FR-D2-13 |
-| **UC-20** | Input Kebutuhan Inspeksi (WO-QC) | QC Inspector | Menginput daftar kebutuhan inspeksi pada WO-QC saat PRO Awal dibuat. | FR-D4-12* |
-| **UC-21** | Kelola Inspection Report (2 Parameter Mutu) | QC Inspector | Membuat IR atas PRO Result dengan 2 parameter mutu (Kode Produksi & Label Kemasan; Deteksi Benda Asing / Metal Detector), membagi qty Accepted, Hold (wajib catatan), dan Rejected. | FR-D4-01, FR-D4-02, FR-D4-03 |
+| **UC-20** | Input Kebutuhan Inspeksi (WO-QC) | QC Inspector | Menetapkan atau menyesuaikan daftar kebutuhan inspeksi (`QC_CONSUMABLE`) pada `WO-QC` saat PRO Awal dibuat **sebelum `WO-QC` dirilis di awal**. | FR-D4-12* |
+| **UC-21** | Kelola Inspection Report (3 Parameter Mutu) | QC Inspector | Membuat IR atas PRO Result dengan 3 parameter mutu (Kerapatan Segel, Berat per Pak $\ge 100$ g, Visual Kemasan & Integritas Gas), membagi qty Accepted, Hold (wajib catatan), dan Rejected. | FR-D4-01, FR-D4-02, FR-D4-03 |
 | **UC-22** | Selesaikan Hold & Disposisi Reject | QC Inspector | Menyelesaikan status Hold (Release/Confirm) dan menetapkan disposisi Dijual Kembali pada barang Rejected. | FR-D4-04, FR-D4-05 |
 | **UC-23** | Verifikasi IR Retur & Buat IR Retur | QC Inspector | Memverifikasi dokumen IR historis untuk klaim retur dan membuat IR Retur atas barang fisik yang kembali. | FR-D4-09, FR-D4-10, FR-D1-12 |
 | **UC-24** | Kelola Delivery Order (Reguler, REJ, Pengganti) | Logistics Staff | Membuat DO Reguler, DO-REJ, dan DO Pengganti sesuai batas saldo dan sisa qty SO. | FR-D4-06, FR-D4-07, FR-D4-11 |
@@ -480,11 +478,11 @@ Keterangan: `C` = Create, `R` = Read, `U` = Update, `D` = Delete, `A` = Approve,
 | **UC-29** | Export Laporan, Master Data & Dokumen (CSV/PDF) | Seluruh aktor (Tabel 2.4) | Mengekspor laporan, daftar data master, dan dokumen operasional (SPBB, IR, DO) ke PDF/CSV sesuai filter aktif dan RBAC. | FR-SYS-07*, FR-SYS-08*, FR-D1-15*, FR-D2-14*, FR-D3-13*, FR-D4-13* |
 | **UC-30** | Kelola Master Harga Standar Item (RM & Jasa) | Admin Master Data, PPIC Manager | Mengelola Master Harga/Tarif Standar Item (`item_standard_costs`) mencakup RM sekaligus JASA (listrik, air, gas). | FR-D3-02 |
 | **UC-31** | Kelola Master Parameter QC | Admin Master Data, QC Inspector | Mengelola Master Parameter Mutu QC (`qc_parameters`) per tahap inspeksi (`WO_L1`, `WO_L2`, `WO_L3`, `WO_QC`, `FINAL_IR`). | FR-D4-14* |
-| **UC-32** | Inspeksi QC In-Process per Lini WO (L1, L2, L3, WO-QC) | QC Inspector | Pengecekan mutu wajib di setiap lini WO (`QCI-YYYYMM-XXXX`), menetapkan LULUS/TIDAK_LULUS sebagai gatekeeper. Gagal mengubah WO menjadi Rework sampai lulus. | FR-D4-15* |
+| **UC-32** | Inspeksi QC In-Process per Lini WO (L1, L2, L3, WO-QC) | QC Inspector | Pengecekan mutu wajib di setiap lini WO (`QCI-YYYYMM-XXXX`), menetapkan `LULUS`/`TIDAK_LULUS` sebagai gatekeeper **mulai eksekusi (`In Progress`)** WO berikutnya atau input `PRO Result`. Gagal mengubah WO menjadi `Rework` sampai lulus. | FR-D4-15* |
 
 ### 5.3 Spesifikasi Use Case (Ringkasan Teknis UC-01 s.d. UC-32)
 
-> *Catatan: Setiap Use Case mencakup Aktor, Precondition, Postcondition, Alur Normal, Alur Alternatif/Kegagalan, serta Validasi & Pesan Kesalahan baku yang dirangkum secara lengkap pada Bab 6 (VAL-001 s.d. VAL-137).*
+> *Catatan: Setiap Use Case mencakup Aktor, Precondition, Postcondition, Alur Normal, Alur Alternatif/Kegagalan, serta Validasi & Pesan Kesalahan baku yang dirangkum secara lengkap pada Bab 6 (`VAL-001` s.d. `VAL-137`).*
 
 - **UC-01 (Login & Verifikasi MFA)**: Login pertama (`mfa_enabled = false`) wajib membuat PIN sandi 6 digit (`pin_hash`) yang otomatis menyalakan MFA. Login berikutnya memakai Email OTP (SMTP) saat online atau PIN sandi saat offline, atau recovery code sekali pakai. Lockout (`failed_login_count` & `locked_until`) melindungi dari brute-force; session idle 30 menit.
 - **UC-02 (Master User & Level)**: Admin mengelola user dan RBAC. User baru dibuat dengan `mfa_enabled = false`. User yang sudah dipakai dinonaktifkan, bukan dihapus permanen.
@@ -494,18 +492,18 @@ Keterangan: `C` = Create, `R` = Read, `U` = Update, `D` = Delete, `A` = Approve,
 - **UC-06 (Master BOM RM & Jasa/Utilitas)**: PPIC Manager mengelola `bom_items` (RM dengan takaran dilebihkan sebagai cadangan QC & JASA non-inventori) per level WO (L1–L3) dengan kalkulasi otomatis `bom_levels.overhead_utility_rate`.
 - **UC-07 (Sales Order Reguler & Reject)**: Sales membuat SO Reguler (multi-satuan, Harga Jual Normal = Estimasi HPP D3 $\times$ faktor konversi + Margin Standar, Diskon Progresif berbasis `qty_ordered_base`, Validasi 3 Zona) atau SO-REJ (validasi saldo WH-DEFECT Siap Jual, bypass produksi).
 - **UC-08 (Approval SO & Zona Peringatan)**: Manager SO menyetujui SO (final, tanpa Cancel) atau mengembalikan ke Draft dengan catatan revisi wajib.
-- **UC-09 (Ajukan Retur Penjualan $\le$ 24 Jam)**: Sales mengajukan RET dari DO Diterima dalam $\le$ 24 jam sejak `received_at`, tanpa foto/video, sesuai item dan sisa qty diterima DO.
+- **UC-09 (Ajukan Retur Penjualan $\le$ 24 Jam)**: Sales mengajukan RET dari DO Diterima dalam $\le 24$ jam sejak `received_at`, tanpa foto/video, sesuai item dan sisa qty diterima DO.
 - **UC-10 (Approval Retur Verified Defect)**: Manager SO memberi ACC atas RET berstatus Verified Defect agar lanjut ke Return Receipt.
-- **UC-11 (Production Order / PRO)**: Production Staff membuat PRO (Tunggal, Konsolidasi FG sama dengan `priority_order`, atau PRO Tambahan Retur) dalam PCS, memecah menjadi WO L1, L2, L3, dan WO-QC, serta menyimpan snapshot pada `wo_bom_snapshots`. PPIC Manager hanya membaca.
-- **UC-12 (Rilis & Eksekusi WO)**: Production Staff merilis WO secara berjenjang (syarat tahap sebelumnya Completed & LULUS QC), memotong saldo sisa aktif WH-PROD secara FEFO sebelum memicu SPBB Awal netto. Bila QC gagal, WO masuk `Rework` memakai bahan cadangan di WH-PROD tanpa SPBB baru, diulang sampai lulus QC. `PROD_CONSUME` diposting setelah WO Completed & lulus QC.
+- **UC-11 (Production Order / PRO)**: Production Staff membuat PRO (Tunggal, Konsolidasi FG sama dengan `priority_order`, atau PRO Tambahan Retur) dalam PCS, memecah menjadi seluruh WO (`L1`, `L2`, `L3`, dan `WO-QC`) berstatus `Draft`, menyimpan snapshot pada `wo_bom_snapshots`, dan **merilis PRO/seluruh WO di awal** setelah kebutuhan `WO-QC` terisi (`UC-20`). PPIC Manager hanya membaca.
+- **UC-12 (Rilis & Eksekusi WO)**: Production Staff **merilis seluruh WO (`L1`, `L2`, `L3`, `WO-QC`) di awal** setelah cek stok gabungan (`WH-PROD` + `WH-RM`), memotong saldo sisa aktif `WH-PROD` secara FEFO (berurutan `L1 -> L2 -> L3`) sebelum mengirim permintaan SPBB Awal **per WO** ke D2. Setelah SPBB diposting Gudang dan bahan siap di `WH-PROD`, eksekusi (`In Progress`) dijalankan berurutan (mulai tahap berikutnya terkunci hingga SPBB WO terkait `Posted` dan tahap sebelumnya `Completed` & `LULUS` QC). Bila QC gagal, WO masuk `Rework` memakai bahan cadangan di `WH-PROD` tanpa SPBB baru, diulang sampai lulus QC. `PROD_CONSUME` diposting setelah WO `Completed` & lulus QC.
 - **UC-13 (Request SPBB Lanjutan)**: Pengecualian oleh Production Staff bila bahan cadangan Master BOM habis. Wajib mengacu `parent_spbb_id`, mengisi alasan bahan habis, dan mengirim notifikasi ke PPIC Manager.
 - **UC-14 (Input PRO Result & HPP)**: Production Staff menginput hasil produksi aktual setelah seluruh WO Completed & LULUS QC, mengunci snapshot HPP bersih (termasuk pengurang sisa bahan WH-PROD) dan mengirim ke D4.
 - **UC-15 (Receiving RM)**: Warehouse Staff menerima RM mandiri tanpa PO ke WH-RM, menghasilkan Batch/Lot unik dengan `expired_date > receipt_date`. Menolak item JASA.
-- **UC-16 (SPBB FEFO)**: Warehouse Staff menerbitkan SPBB Awal, Lanjutan, dan WO-QC dengan urutan FEFO, blokir batch Expired, dan split batch.
+- **UC-16 (SPBB FEFO)**: Warehouse Staff memproses seluruh antrean SPBB Awal yang langsung tampil saat PRO/WO dirilis di awal (**per WO** dari `WH-RM` ke `WH-PROD`), SPBB Lanjutan, dan SPBB `WO-QC` dengan urutan FEFO, blokir batch Expired, dan split batch.
 - **UC-17 (IR Receipt & Return Receipt)**: Warehouse Staff memposting IR (Accepted ke WH-FG terkunci `so_id` sesuai `priority_order`, Rejected ke WH-DEFECT, Hold tidak diposting) dan Return Receipt (`RR-YYYYMM-XXXX`, wajib `expired_date` & `source_batch_id`) ke WH-DEFECT yang menurunkan `qty_delivered` SO.
 - **UC-18 (Monitor Umur Stok & Kartu Stok)**: Pemantauan status Aktif, Near-Expiry ($\le 14$ hari), dan Expired di WH-RM & WH-PROD serta Kartu Stok berbasis Stock Ledger.
 - **UC-19 (Barang Keluar DO)**: Warehouse Staff melakukan picking batch & rak (`do_dispatch_allocations`) sebesar `qty_delivered_base` (PCS), mengunci `stock_balances` (`SELECT ... FOR UPDATE`), mengubah DO menjadi Kirim, dan memperbarui progres SO.
-- **UC-20 (Input Kebutuhan Inspeksi WO-QC)**: QC Inspector menginput kebutuhan consumable uji mutu pada WO-QC saat PRO Draft.
+- **UC-20 (Input Kebutuhan Inspeksi WO-QC)**: QC Inspector menetapkan/menyesuaikan kebutuhan consumable uji mutu pada `WO-QC` saat PRO Draft **sebelum `WO-QC` dirilis di awal**.
 - **UC-21 (Inspection Report Akhir)**: QC Inspector membuat 1 IR aktif per PRO Result dengan parameter mutu baku, membagi qty Accepted + Hold (wajib `hold_notes`) + Rejected = Qty PRO Result, lalu memposting ke D2.
 - **UC-22 (Selesaikan Hold & Disposisi Reject)**: QC Inspector melakukan Release (Accepted) / Confirm (Rejected) atas Hold, dan menetapkan disposisi Dijual Kembali agar stok WH-DEFECT berstatus Siap Jual Reject.
 - **UC-23 (Verifikasi IR Retur & Buat IR Retur)**: QC Inspector memverifikasi IR historis (bagus $\rightarrow$ Cancelled + Bukti IR; defect $\rightarrow$ Verified Defect) dan membuat IR Retur setelah Return Receipt diposting.
@@ -517,19 +515,19 @@ Keterangan: `C` = Create, `R` = Read, `U` = Update, `D` = Delete, `A` = Approve,
 - **UC-29 (Export CSV/PDF)**: Ekspor laporan, master data, dan dokumen operasional sesuai Tabel 2.4, sanitasi CSV Injection, kop/metadata PDF, dan tercatat di log (`action = EXPORT`).
 - **UC-30 (Master Harga Standar Item RM & Jasa)**: Admin/PPIC mengelola `item_standard_costs` (1 tarif aktif per item RM/JASA).
 - **UC-31 (Master Parameter QC)**: Admin/QC mengelola `qc_parameters` untuk 4 tahap WO & `FINAL_IR`.
-- **UC-32 (Inspeksi QC In-Process per Lini WO)**: QC Inspector memeriksa setiap lini WO (`QCI-YYYYMM-XXXX`). Gagal $\ge 1$ parameter wajib otomatis `TIDAK_LULUS` (wajib notes) dan mengubah WO ke `Rework`. Inspeksi ulang menambah `check_sequence` tanpa menimpa histori.
+- **UC-32 (Inspeksi QC In-Process per Lini WO)**: QC Inspector memeriksa setiap lini WO (`QCI-YYYYMM-XXXX`). Gagal $\ge 1$ parameter wajib otomatis `TIDAK_LULUS` (wajib notes) dan mengubah WO ke `Rework`, menahan mulai eksekusi (`In Progress`) lini WO berikutnya atau input `PRO Result`. Inspeksi ulang menambah `check_sequence` tanpa menimpa histori.
 
 ### 5.4 Alur Kerja Sistem
 Dokumen ini mencakup 11 diagram alur kerja (*swimlane flowchart*):
 - **5.4.1** Alur Keseluruhan dari Pesanan sampai Pengiriman
 - **5.4.2** Alur Pesanan Penjualan
 - **5.4.3** Alur Penerimaan Bahan Baku
-- **5.4.4** Alur Permintaan Bahan ke Gudang (SPBB)
+- **5.4.4** Alur Permintaan Bahan ke Gudang (SPBB — seluruh WO dirilis di awal dan diproses per WO)
 - **5.4.5** Alur Penerimaan Hasil QC (IR Receipt)
 - **5.4.6** Alur Pengeluaran Barang untuk Pengiriman (DO)
 - **5.4.7** Alur Penerimaan Barang Retur (Return Receipt)
-- **5.4.8** Alur Produksi dan HPP
-- **5.4.9** Alur QC dan Pengiriman
+- **5.4.8** Alur Produksi dan HPP (rilis PRO serentak di awal, eksekusi berurutan dengan gatekeeper QC di setiap lini)
+- **5.4.9** Alur QC dan Pengiriman (SPBB WO-QC terbit saat rilis awal PRO, inspeksi berjenjang)
 - **5.4.10** Alur Retur Barang Maksimal 24 Jam
 - **5.4.11** Alur Export Laporan dan Dokumen (CSV/PDF)
 
@@ -606,9 +604,9 @@ Seluruh validasi dijalankan di sisi server, pesan kesalahan ditampilkan dalam Ba
 | **VAL-058** | PRO Konsolidasi / Item FG | Harus item FG yang sama. | "Konsolidasi hanya dapat dilakukan untuk item FG yang sama." | UC-11; FR-D3-03 |
 | **VAL-059** | PRO / Qty | $> 0$. | "Qty harus berupa angka lebih dari 0." | UC-11; NFR-SEC-05 |
 | **VAL-059a** | PRO / Hak akses | Hanya Production Staff (CRU); PPIC hanya melihat (R). | "Anda tidak memiliki hak untuk membuat atau mengubah PRO." | UC-11; NFR-SEC-07 |
-| **VAL-060** | Release WO / Stok RM | Stok gabungan kurang $\rightarrow$ Pending Material. | "Stok bahan baku tidak mencukupi. WO berstatus Pending Material." | UC-12; FR-D3-05 |
-| **VAL-061** | Release WO / Gatekeeper QC | Tahap sebelumnya wajib Completed & `qc_status = LULUS`. | "WO belum dapat dirilis karena WO tahap sebelumnya belum Completed dan Lulus QC." | UC-12; UC-32 |
-| **VAL-062** | Release WO / Status | Hanya WO berstatus Draft. | "WO tidak dapat dirilis karena statusnya bukan Draft." | UC-12; FR-D3-04 |
+| **VAL-060** | Rilis PRO / Release WO / Stok RM | Stok RM gabungan dicek melalui API D2 untuk setiap WO yang dirilis di awal. WO dengan stok kurang tetap `Draft` atau `Pending Material` dan PPIC/Gudang diberi notifikasi. | "Stok bahan baku tidak mencukupi. WO berstatus Pending Material." | UC-12; FR-D3-05 |
+| **VAL-061** | Mulai Eksekusi WO (`In Progress`) / Prasyarat Tahap Sebelumnya, SPBB, & QC | WO tahap berikutnya (`L2`, `L3`, `WO-QC`) hanya dapat dimulai (`In Progress`) setelah SPBB WO tersebut diposting Gudang (atau 100% tercukupi `WH-PROD`) DAN WO tahap sebelumnya berstatus `Completed` serta dinyatakan `LULUS` QC (`qc_status = LULUS`) melalui `UC-32`. | "WO belum dapat dijalankan karena WO tahap sebelumnya belum Completed dan Lulus QC." / "WO belum dapat dijalankan karena SPBB Awal untuk WO ini belum diposting Gudang." | UC-12; UC-32; FR-D3-06 |
+| **VAL-062** | Rilis PRO / Release WO / Status WO | Hanya WO berstatus `Draft` atau `Pending Material` (saat rilis ulang setelah stok tersedia) yang dapat dirilis menjadi `Released`. | "WO tidak dapat dirilis karena statusnya bukan Draft atau Pending Material." | UC-12; FR-D3-04 |
 | **VAL-063** | Eksekusi WO / `qty_output` | Numerik $\ge 0$. | "Qty output harus berupa angka dan tidak boleh negatif." | UC-12; FR-D3-07 |
 | **VAL-063b** | Eksekusi WO / `qty_leftover` & Expired | $0 \le \text{qty\_leftover} \le \text{total bahan WO}$; terkunci setelah PRO Result; blokir batch Expired. | "Qty sisa bahan baku tidak boleh negatif dan tidak boleh melebihi total bahan yang diterima WO." / "Sisa bahan baku tidak dapat diubah karena PRO Result dan snapshot HPP sudah dikunci." / "Batch bahan sisa di Gudang Produksi sudah kedaluwarsa (Expired) dan tidak dapat digunakan." | UC-12; UC-14 |
 | **VAL-063c** | Rework WO / Catatan | Hanya untuk status Rework; catatan perbaikan wajib. | "Catatan perbaikan wajib diisi untuk WO berstatus Rework." / "Perbaikan hanya dapat dilakukan pada Work Order berstatus Rework." | UC-12; UC-32 |
@@ -626,7 +624,7 @@ Seluruh validasi dijalankan di sisi server, pesan kesalahan ditampilkan dalam Ba
 | **VAL-078** | Receiving RM / Gudang | Hanya WH-RM. | "Penerimaan bahan baku hanya diperbolehkan masuk ke gudang WH-RM." | UC-15; FR-D2-02 |
 | **VAL-079** | Receiving RM / Qty | $> 0$. | "Kuantitas penerimaan harus berupa angka lebih besar dari 0." | UC-15; FR-D2-02 |
 | **VAL-080** | Receiving RM / `expired_date` | Wajib & $>$ tanggal terima. | "Tanggal kedaluwarsa wajib diisi dan harus lebih besar dari tanggal terima." | UC-15; FR-D2-02 |
-| **VAL-081** | SPBB Awal / Status WO | Hanya WO Released. | "SPBB Awal hanya dapat dibuat untuk Work Order berstatus Released." | UC-16; FR-D2-06 |
+| **VAL-081** | SPBB Awal / Status WO | Hanya WO (`L1`, `L2`, `L3`, `WO-QC`) berstatus `Released` (seluruh WO yang dirilis di awal tampil di antrean Gudang). | "SPBB Awal hanya dapat dibuat untuk Work Order berstatus Released." | UC-16; FR-D2-06 |
 | **VAL-082** | SPBB Awal / Duplikasi | 1 level WO = 1 SPBB Awal. | "SPBB untuk level Work Order ini sudah pernah diterbitkan." | UC-16; FR-D2-06 |
 | **VAL-083** | SPBB Lanjutan / `parent_spbb_id` | Wajib valid. | "SPBB Lanjutan wajib terhubung ke dokumen SPBB Awal (parent_spbb_id) yang valid." | UC-16; BR-17 |
 | **VAL-084** | SPBB / Batch Expired | Diblokir. | "Batch/Lot sudah kedaluwarsa (Expired) dan tidak dapat dikeluarkan." | UC-16; FR-D2-05 |
@@ -648,7 +646,7 @@ Seluruh validasi dijalankan di sisi server, pesan kesalahan ditampilkan dalam Ba
 | **VAL-098** | WO-QC / Status | Terkunci setelah Released. | "Kebutuhan inspeksi tidak dapat diubah karena WO-QC sudah dirilis." | UC-20; FR-D4-12* |
 | **VAL-099** | IR / Duplikasi | 1 PRO Result = 1 IR aktif. | "PRO Result ini sudah memiliki Inspection Report aktif." | UC-21; FR-D4-01 |
 | **VAL-100** | IR / Pembagian Qty | Accepted + Hold + Rejected = Qty PRO Result. | "Jumlah Accepted + Hold + Rejected harus sama dengan Qty PRO Result." | UC-21; FR-D4-02 |
-| **VAL-101** | IR / Parameter Mutu | Syarat Accepted: seluruh parameter mutu lulus. | "Qty tidak dapat dinyatakan Accepted karena parameter mutu belum terpenuhi." | UC-21; FR-D4-01 |
+| **VAL-101** | IR / Parameter Mutu | Syarat Accepted: seluruh parameter mutu lulus. | "Qty tidak dapat dinyatakan Accepted karena ketiga parameter mutu (Kerapatan Segel Lulus, Berat per Pak >= 100,00 gram [Memenuhi Standar], dan Visual Kemasan & Integritas Gas OK) belum terpenuhi." | UC-21; FR-D4-01 |
 | **VAL-102** | IR / Qty negatif | Tidak boleh negatif. | "Nilai Accepted, Hold, dan Rejected tidak boleh bernilai negatif." | UC-21; FR-D4-02 |
 | **VAL-102b** | IR / `hold_notes` | Wajib diisi bila `qty_hold > 0`. | "Catatan alasan barang Hold wajib diisi apabila kuantitas Hold lebih dari 0." | UC-21; FR-D4-02 |
 | **VAL-103** | Hold / Qty selesai | $0 < \text{qty} \le \text{sisa Hold}$. | "Kuantitas Release/Confirm harus > 0 dan tidak boleh melebihi sisa qty Hold." | UC-22; FR-D4-04 |
@@ -671,13 +669,13 @@ Seluruh validasi dijalankan di sisi server, pesan kesalahan ditampilkan dalam Ba
 | **VAL-120** | Log Viewer / Tanggal | Awal $\le$ akhir. | "Tanggal mulai tidak boleh lebih besar dari tanggal selesai." | UC-28; FR-SYS-03 |
 | **VAL-121** | Log Viewer / Hak akses | Hanya Admin, Manajemen, Manager SO. | "Anda tidak memiliki hak akses untuk melihat Master Log Activity." | UC-28; FR-SYS-03 |
 | **VAL-122** | Log / Ubah atau Hapus | Append-only, dilarang ubah/hapus. | "Operasi ditolak: Master Log Activity bersifat append-only dan tidak dapat diubah atau dihapus." | UC-28; NFR-INT-04 |
-| **VAL-123** | Export / Hak akses data | Sesuai Tabel 2.4. | "Anda tidak memiliki hak akses untuk mengekspor laporan atau dokumen ini." | UC-29; FR-SYS-07* |
-| **VAL-124** | Export / Format | Sesuai Tabel 2.4. | "Format ekspor [format] tidak didukung atau tidak diizinkan untuk jenis dokumen dan peran Anda." | UC-29; FR-SYS-07* |
+| **VAL-123** | Export / Hak akses data | Sesuai Tabel 2.4. | "Anda tidak memiliki hak akses untuk mengekspor laporan atau dokumen ini." | UC-29; FR-SYS-07*; NFR-SEC-07 |
+| **VAL-124** | Export / Format | Sesuai Tabel 2.4. | "Format ekspor [format] tidak didukung atau tidak diizinkan untuk jenis dokumen dan peran Anda." | UC-29; FR-SYS-07*; BR-S13* |
 | **VAL-125** | Export / Tanggal | Awal $\le$ akhir. | "Tanggal awal periode tidak boleh lebih besar dari tanggal akhir." | UC-29; FR-SYS-07* |
 | **VAL-126** | Export / Data kosong | Dataset tidak boleh kosong. | "Data tidak ditemukan untuk filter yang dipilih sehingga berkas ekspor tidak dapat dibuat." | UC-29; FR-SYS-07* |
 | **VAL-127** | Export / Batas baris | Maks. 10.000 CSV; maks. 1.000 PDF. | "Jumlah data melebihi batas maksimum ekspor. Persempit rentang tanggal atau filter terlebih dahulu." | UC-29; NFR-PER-02* |
-| **VAL-128** | Export / API lintas domain | Gagal API $\rightarrow$ batalkan ekspor. | "Gagal memuat data lintas domain yang diperlukan untuk ekspor. Silakan coba kembali." | UC-29; NFR-REL-02 |
-| **VAL-129** | Export / Render | Error aman tanpa stack trace. | "Gagal membuat berkas ekspor. Silakan coba kembali." | UC-29; NFR-SEC-09* |
+| **VAL-128** | Export Lintas Domain / API | Gagal API $\rightarrow$ batalkan ekspor. | "Gagal memuat data lintas domain yang diperlukan untuk ekspor. Silakan coba kembali." | UC-29; FR-D1-15*; NFR-REL-02 |
+| **VAL-129** | Generator Berkas / Render | Error aman tanpa stack trace. | "Gagal membuat berkas ekspor. Silakan coba kembali." | UC-29; NFR-SEC-09*; NFR-REL-01 |
 | **VAL-130** | Harga Standar / Item | Aktif dengan `item_type IN ('RM','JASA')`. | "Item bahan baku (RM) atau jasa/utilitas (JASA) tidak ditemukan atau tidak aktif." | UC-30; FR-D3-02 |
 | **VAL-131** | Harga Standar / Nilai | Numerik $\ge 0$. | "Harga atau tarif standar harus berupa angka dan tidak boleh negatif." | UC-30; FR-D3-02 |
 | **VAL-132** | Harga Standar / Unik Aktif | 1 tarif aktif per item. | "Konfigurasi harga standar aktif untuk item ini gagal diperbarui." | UC-30; FR-D3-02 |
@@ -695,7 +693,10 @@ Seluruh validasi dijalankan di sisi server, pesan kesalahan ditampilkan dalam Ba
 Cakupan pemetaan mencakup **65 Functional Requirements** (8 SYS, 14 D1, 14 D2, 14 D3, 15 D4) yang terhubung ke **32 Use Cases** dan **180 Test Cases** (lihat detail skenario uji pada Lampiran B).
 
 ### 7.2 Business Rule $\rightarrow$ Mekanisme Penerapan $\rightarrow$ Test Case
-Mencakup **35 Business Rules**: `BR-01`, `BR-02`, `BR-05`, `BR-07`, `BR-08`, `BR-09`, `BR-10`, `BR-12`, `BR-15a`, `BR-15c`, `BR-16`, `BR-17`, `BR-18a` s.d. `BR-18g`, `BR-22a` s.d. `BR-22d`, serta `BR-S01` s.d. `BR-S13*`.
+Mencakup **35 Business Rules**: `BR-01`, `BR-02`, `BR-05`, `BR-07`, `BR-08`, `BR-09`, `BR-10`, `BR-12`, `BR-15a`, `BR-15c`, `BR-16`, `BR-17`, `BR-18a` s.d. `BR-18g`, `BR-22a` s.d. `BR-22d`, serta `BR-S01` s.d. `BR-S13*`:
+- **`BR-18c`**: Seluruh WO dapat dirilis di awal untuk penyiapan bahan, tetapi eksekusi WO (`In Progress`) dijalankan berurutan; WO tahap berikutnya (`L2`, `L3`, `WO-QC`) hanya dapat dimulai setelah SPBB-nya diposting (atau tercukupi `WH-PROD`) DAN WO tahap sebelumnya `Completed` serta dinyatakan `LULUS` QC (`qc_status = LULUS` pada `UC-32`).
+- **`BR-18d`**: Saat PRO/seluruh WO dirilis di awal, sistem memotong kebutuhan dengan saldo sisa aktif `WH-PROD` secara FEFO (berurutan `L1 -> L2 -> L3`) dan menerbitkan antrean SPBB Awal **per WO** sekaligus ke Gudang untuk selisih netto RM; Gudang mengirimkan bahan per WO ke `WH-PROD`; bila kebutuhan suatu WO 100% tercukupi `WH-PROD`, SPBB Awal untuk WO tersebut tidak diterbitkan.
+- **`BR-18f`**: Sebelum PRO/WO dirilis di awal, ketersediaan stok RM aktif gabungan `WH-PROD` (sisa belum Expired) dan `WH-RM` harus dicek untuk seluruh WO. Bila kurang pada suatu WO, WO tersebut tetap `Draft` atau `Pending Material`.
 
 ---
 
@@ -749,7 +750,7 @@ Mencakup **35 Business Rules**: `BR-01`, `BR-02`, `BR-05`, `BR-07`, `BR-08`, `BR
 4. **`bom_items`**: `id` (PK), `bom_level_id`, `item_id` (`RM|JASA`), `qty_per_unit`.
 5. **`production_orders`**: `id` (PK), `pro_number` (UQ), `pro_type` (`TUNGGAL|KONSOLIDASI|TAMBAHAN_RETUR`), `item_fg_id`, `bom_header_id`, `qty_target`, `status`, `total_hpp_material`, `total_hpp_overhead`, `total_hpp_spbb_lanjutan`, `total_hpp_leftover_deduction`, `total_hpp`, `hpp_per_unit`, `created_by`, `created_at`, `updated_at`.
 6. **`pro_so_allocations`**: `id` (PK), `pro_id`, `sales_order_id`, `sales_order_item_id`, `sales_return_id`, `priority_order`, `qty_allocated`, `qty_fulfilled`.
-7. **`work_orders`**: `id` (PK), `pro_id`, `wo_number` (UQ), `wo_type` (`L1|L2|L3|QC`), `level_name`, `status` (`Draft|Pending Material|Released|In Progress|Rework|Completed`), `qc_status` (`PENDING|LULUS|TIDAK_LULUS`), `qty_target`, `qty_output`, `overhead_rate_snapshot`, `hpp_material_snapshot`, `hpp_overhead_snapshot`, `hpp_level_total`, `started_at`, `completed_at`, `operator_name`, `execution_notes`, `released_by`, `released_at`, `created_at`, `updated_at`.
+7. **`work_orders`**: `id` (PK), `pro_id`, `wo_number` (UQ), `wo_type` (`L1|L2|L3|QC`), `level_name`, `status` (`Draft|Pending Material|Released|In Progress|Rework|Completed`), `qc_status` (`PENDING|LULUS|TIDAK_LULUS` — diperbarui oleh D4; `TIDAK_LULUS` mengubah status WO menjadi `Rework` dan menahan **mulai eksekusi (`In Progress`)** WO berikutnya serta `PRO Result` sampai `Completed` & `qc_status = LULUS`), `qty_target`, `qty_output`, `overhead_rate_snapshot`, `hpp_material_snapshot`, `hpp_overhead_snapshot`, `hpp_level_total`, `started_at`, `completed_at`, `operator_name`, `execution_notes`, `released_by`, `released_at`, `created_at`, `updated_at`.
 8. **`wo_bom_snapshots`**: `id` (PK), `work_order_id`, `item_id`, `item_type_snapshot` (`RM|JASA`), `item_standard_cost_id`, `qty_per_unit_snapshot`, `qty_required`, `qty_from_wh_prod`, `qty_leftover`, `qty_consumed`, `standard_cost_snapshot`, `subtotal_cost`.
 9. **`pro_results`**: `id` (PK), `pro_id` (UQ), `qty_produced`, `status` (`Pending QC|Inspected`), `total_hpp_snapshot`, `hpp_per_unit_snapshot`, `created_by`, `created_at`.
 
@@ -773,14 +774,16 @@ Mencakup **35 Business Rules**: `BR-01`, `BR-02`, `BR-05`, `BR-07`, `BR-08`, `BR
 Pengujian mencakup **180 skenario uji** yang terbagi ke dalam:
 - **Lintas Domain (SYS)**: `TC-SYS-01-1` s.d. `TC-SYS-08-2` (Auth, MFA Hybrid Online/Offline, Lockout, Log Append-Only, Service Contract, Penomoran Dokumen, Master User, Export CSV/PDF & Sanitasi CSV Injection).
 - **Domain D1 (Sales & Procurement)**: `TC-D1-01-1` s.d. `TC-D1-15-2` (Master Satuan & Konversi Multi-UoM, Skema Diskon 1 Tabel, Harga Reject, SO Reguler/Reject, Validasi 3 Zona, Approval SO, Retur $\le 24$ Jam, Laporan Penjualan & Laba Rugi, Export).
-- **Domain D2 (Warehouse & Inventory)**: `TC-D2-01-1` s.d. `TC-D2-14-2` (Master Gudang, Receiving RM, Stock Ledger & Balances Row-Lock, Near-Expiry/Expired WH-RM & WH-PROD, SPBB FEFO & Split Batch, IR Receipt & Prioritas Konsolidasi, Return Receipt, Picking DO `do_dispatch_allocations`, Rollback & Anti Double-Submit, Export).
-- **Domain D3 (Production)**: `TC-D3-01-1` s.d. `TC-D3-13-2` (Master BOM RM & JASA dengan Takaran Cadangan, Master Harga Standar, PRO Tunggal/Konsolidasi/Tambahan, WO Berlevel, Gatekeeper QC & Rework Berulang, `PROD_CONSUME` Neto & `qty_leftover`, HPP Otomatis & Snapshot, PRO Result, Export).
-- **Domain D4 (Quality & Logistics)**: `TC-D4-01-1` s.d. `TC-D4-15-3` (IR Akhir & `hold_notes`, Release/Confirm Hold, Disposisi Reject, DO Multi-Satuan/REJ/Pengganti, `received_at`, Verifikasi Retur & IR Retur, WO-QC, Master Parameter QC, Inspeksi QC Lini WO & Inspeksi Ulang, Export).
+- **Domain D2 (Warehouse & Inventory)**: `TC-D2-01-1` s.d. `TC-D2-14-2` (Master Gudang, Receiving RM, Stock Ledger & Balances Row-Lock, Near-Expiry/Expired WH-RM & WH-PROD, SPBB FEFO per WO di awal PRO (`TC-D2-06-2`, `TC-D2-06-3`) & Split Batch, IR Receipt & Prioritas Konsolidasi, Return Receipt, Picking DO `do_dispatch_allocations`, Rollback & Anti Double-Submit, Export).
+- **Domain D3 (Production)**: `TC-D3-01-1` s.d. `TC-D3-13-2` (Master BOM RM & JASA dengan Takaran Cadangan, Master Harga Standar, PRO Tunggal/Konsolidasi/Tambahan, WO Berlevel, Rilis PRO serentak di awal & Gatekeeper QC pada tahap mulai eksekusi (`TC-D3-06-1`, `TC-D3-06-2`, `TC-D3-06-2a`) & Rework Berulang, `PROD_CONSUME` Neto & `qty_leftover`, HPP Otomatis & Snapshot, PRO Result, Export).
+- **Domain D4 (Quality & Logistics)**: `TC-D4-01-1` s.d. `TC-D4-15-3` (IR Akhir & `hold_notes`, Release/Confirm Hold, Disposisi Reject, DO Multi-Satuan/REJ/Pengganti, `received_at`, Verifikasi Retur & IR Retur, WO-QC, Master Parameter QC, Inspeksi QC Lini WO sebagai gatekeeper mulai eksekusi WO berikutnya (`TC-D4-15-1..3`) & Inspeksi Ulang, Export).
 - **Lintas Domain SPBB Lanjutan (BR-17)**: `TC-BR17-1`, `TC-BR17-2`, `TC-BR17-2a`, `TC-BR17-3`.
 
 ---
 
-## Lampiran C: Kontrak Integrasi Service Contract & REST API v1 Antar-Domain (26 Kontrak)
+## Lampiran C: Kontrak Integrasi Service Contract & REST API v1 Antar-Domain (33 Kontrak)
+
+> *Catatan: Spesifikasi payload JSON, validasi HTTP status, dan pemetaan 29 relasi logis ERD v8 tercantum lengkap pada dokumen pendamping **`kontrak_api_pt_jatim_food_nusantara_v4.md`**.*
 
 ### C.1 Standar Global
 - **Base URL**: `/api/v1/` (JSON UTF-8).
@@ -794,45 +797,52 @@ Pengujian mencakup **180 skenario uji** yang terbagi ke dalam:
   "status": "success",
   "message": "Operasi berhasil diproses.",
   "data": { ... },
-  "meta": { "timestamp": "2026-12-14T08:40:00+07:00", "domain": "D2" }
+  "meta": { "timestamp": "2026-12-16T08:40:00+07:00", "domain": "D2" }
 }
 
 // Respons Gagal (HTTP 400 / 401 / 403 / 404 / 409 / 422 / 500)
 {
   "status": "error",
   "error_code": "VAL-061",
-  "message": "WO belum dapat dirilis karena WO tahap sebelumnya belum Completed dan Lulus QC.",
+  "message": "WO belum dapat dijalankan karena WO tahap sebelumnya belum Completed dan Lulus QC.",
   "errors": { "work_order_id": ["WO-202612-0001-L1 masih berstatus qc_status = TIDAK_LULUS"] }
 }
 ```
 
-### C.2 Daftar Lengkap 26 Kontrak Integrasi
+### C.2 Daftar Lengkap 33 Kontrak Integrasi (Selaras dengan Kontrak API v4)
 
 | Kode | Endpoint REST API v1 & Service Contract | Pemilik | Konsumen | Fungsi Integrasi Utama |
 | :--- | :--- | :---: | :---: | :--- |
 | **API-01** | `POST /api/v1/logs/activities`<br>`AuditLogService::record()` | SYS | D1–D4 | Pencatatan jejak audit append-only ke `master_log_activities`. |
-| **API-02** | `GET /api/v1/sales-orders`<br>`SalesOrderQueryService::getOpenOrders()` | D1 | D3, D4 | Daftar SO Approved / Partially Delivered (multi-satuan + `*_base`). |
-| **API-03** | `PATCH /api/v1/sales-orders/{id}/delivery-progress`<br>`SalesOrderProgressService::adjustProgress()` | D1 | D2 | Update `qty_delivered(_base)` & status SO saat DO Out / Return Receipt. |
-| **API-04** | `GET /api/v1/returns`<br>`SalesReturnQueryService::listByStatus()` | D1 | D2, D3, D4 | Daftar Retur berdasarkan status untuk QC, Gudang, Produksi, & Logistik. |
-| **API-05** | `PATCH /api/v1/returns/{id}/status`<br>`SalesReturnStateService::updateStatus()` | D1 | D2, D4 | Update siklus status RET & realisasi barang defect/pengganti. |
-| **API-06** | `GET /api/v1/inventory/rm-availability`<br>`InventoryAvailabilityService::checkRmStock()` | D2 | D3 | Cek stok RM aktif gabungan WH-PROD (FEFO) + WH-RM sebelum rilis WO. |
-| **API-07** | `POST /api/v1/inventory/spbb-requests`<br>`SpbbRequestService::createRequest()` | D2 | D3 | Buat antrean SPBB Awal (netto), SPBB Lanjutan (pengecualian), atau WO-QC. |
-| **API-08** | `POST /api/v1/inventory/wh-prod/consume`<br>`WhProdConsumptionService::consumeNet()` | D2 | D3 | Potong `PROD_CONSUME` FEFO setelah WO Completed & LULUS QC. |
-| **API-09** | `POST /api/v1/inventory/qc-receipt`<br>`IrReceiptQueueService::enqueueOrPost()` | D2 | D4 | Kirim hasil IR akhir & penyelesaian Hold ke antrean Gudang. |
-| **API-10** | `PATCH /api/v1/inventory/batches/{id}/reject-disposition`<br>`BatchDispositionService::markSellableReject()` | D2 | D4 | Tandai batch WH-DEFECT menjadi `SIAP_JUAL_REJECT`. |
-| **API-11** | `GET /api/v1/inventory/balances`<br>`StockBalanceQueryService::getAvailableBalances()` | D2 | D1, D3, D4 | Saldo real-time satuan dasar (WH-FG per `so_id`, WH-DEFECT, WH-PROD). |
-| **API-12** | `GET /api/v1/inventory/return-receipts`<br>`ReturnReceiptQueryService::listPosted()` | D2 | D4 | Daftar Return Receipt Posted sebagai syarat pembuatan IR Retur. |
-| **API-13** | `GET /api/v1/inventory/do-dispatch-allocations`<br>`DispatchTraceService::getByDeliveryOrder()` | D2 | D1, D4 | Jejak picking batch & rak DO untuk penelusuran IR historis retur. |
-| **API-14** | `GET /api/v1/production/hpp-estimate`<br>`HppEstimateService::getLatestUnitHpp()` | D3 | D1 | Estimasi HPP real-time per unit dasar (RM + JASA) untuk Harga Normal & 3 Zona. |
-| **API-15** | `GET /api/v1/production/hpp-summary`<br>`HppReportService::getPeriodSummary()` | D3 | D1 | Rekap HPP Total bersih berbasis snapshot untuk Laporan Laba Rugi D1. |
-| **API-16** | `GET /api/v1/production/work-orders`<br>`WorkOrderQueryService::listByFilter()` | D3 | D2, D4 | Daftar WO untuk SPBB (D2), WO-QC Draft (D4), & antrean QC Lini (D4). |
-| **API-17** | `PATCH /api/v1/production/work-orders/{id}/qc-status`<br>`WorkOrderQcGateService::updateQcStatus()` | D3 | D4 | Update `work_orders.qc_status` (`LULUS`/`TIDAK_LULUS` $\rightarrow$ `Rework`). |
-| **API-18** | `PATCH /api/v1/production/work-orders/{id}/spbb-sync`<br>`WorkOrderMaterialSyncService::syncPostedSpbb()` | D3 | D2 | Sinkronisasi SPBB Posted & akumulasi biaya SPBB Lanjutan ke HPP PRO. |
-| **API-19** | `GET /api/v1/production/pro/{id}/so-allocations`<br>`ProAllocationService::getOrderedAllocations()` | D3 | D2 | Daftar alokasi SO terurut `priority_order` untuk distribusi IR Receipt. |
-| **API-20** | `PATCH /api/v1/production/pro/{id}/so-allocations/fulfillment`<br>`ProAllocationService::recordFulfillment()` | D3 | D2 | Update `qty_fulfilled` pada `pro_so_allocations` setelah IR Receipt. |
-| **API-21** | `PATCH /api/v1/production/pro-results/{id}/status`<br>`ProResultService::markInspected()` | D3 | D4 | Ubah status `pro_results` dari `Pending QC` menjadi `Inspected`. |
-| **API-22** | `POST /api/v1/qc/pro-results`<br>`QcQueueService::registerProResult()` | D4 | D3 | Kirim PRO Result berstatus `Pending QC` ke antrean inspeksi akhir D4. |
-| **API-23** | `GET /api/v1/qc/wo-requirements`<br>`WoQcRequirementService::getByWorkOrder()` | D4 | D2, D3 | Daftar kebutuhan consumable inspeksi pada WO-QC. |
-| **API-24** | `GET /api/v1/qc/inspection-reports/{id}`<br>`InspectionReportQueryService::getEvidence()` | D4 | D1, D2 | Detail Dokumen Bukti IR historis untuk retur ditolak & verifikasi D2. |
-| **API-25** | `GET /api/v1/delivery-orders`<br>`DeliveryOrderQueryService::listByStatus()` | D4 | D1, D2 | Daftar DO Siap Kirim (D2) dan DO Diterima beserta `received_at` (D1). |
-| **API-26** | `PATCH /api/v1/delivery-orders/{id}/status`<br>`DeliveryOrderDispatchService::markDispatched()` | D4 | D2 | Ubah status DO dari `Siap Kirim` menjadi `Kirim` saat Barang Keluar DO. |
+| **API-02** | `GET /api/v1/logs/activities`<br>`AuditLogService::search()` | SYS | D1 (MSO, MGT) | Pencarian, filter, dan sumber ekspor CSV/PDF Master Log Activity (Log Viewer). |
+| **API-03** | `POST /api/v1/system/document-sequences/next`<br>`DocumentSequenceService::generateNext()` | SYS | D1–D4 | Penomoran dokumen transaksi otomatis berurutan per bulan (`YYYYMM`) dengan row-lock. |
+| **API-04** | `GET /api/v1/sales-orders`<br>`SalesOrderQueryService::getOpenOrders()` | D1 | D3, D4 | Daftar SO Approved / Partially Delivered (multi-satuan + `*_base`). |
+| **API-05** | `PATCH /api/v1/sales-orders/{id}/delivery-progress`<br>`SalesOrderProgressService::adjustProgress()` | D1 | D2 | Update `qty_delivered(_base)` & status SO saat DO Out / Return Receipt. |
+| **API-06** | `GET /api/v1/returns`<br>`SalesReturnQueryService::listByStatus()` | D1 | D2, D3, D4 | Daftar Retur berdasarkan status untuk QC, Gudang, Produksi, & Logistik. |
+| **API-07** | `PATCH /api/v1/returns/{id}/status`<br>`SalesReturnStateService::updateStatus()` | D1 | D2, D4 | Update siklus status RET & realisasi barang defect/pengganti. |
+| **API-08** | `GET /api/v1/inventory/warehouses`<br>`WarehouseQueryService::listWithLocations()` | D2 | D2, D3 (PPIC) | Daftar Master Warehouse (`WH-RM`, `WH-PROD`, `WH-FG`, `WH-DEFECT`) & rak secara read-only. |
+| **API-09** | `GET /api/v1/inventory/rm-availability`<br>`InventoryAvailabilityService::checkRmStock()` | D2 | D3 | Cek stok RM aktif gabungan `WH-PROD` (FEFO) + `WH-RM` untuk seluruh WO saat PRO dirilis di awal. |
+| **API-10** | `POST /api/v1/inventory/spbb-requests`<br>`SpbbRequestService::createRequest()` | D2 | D3 | Buat antrean SPBB Awal per WO sekaligus saat PRO/WO dirilis di awal (selisih netto), SPBB Lanjutan, atau WO-QC. |
+| **API-11** | `GET /api/v1/inventory/spbb-documents`<br>`SpbbQueryService::listByWorkOrder()` | D2 | D3, D4 | Daftar SPBB beserta status `Posted` dan `qty_issued` sebagai syarat mulai eksekusi WO (`VAL-061`), acuan `parent_spbb_id`, & syarat PRO Result. |
+| **API-12** | `POST /api/v1/inventory/wh-prod/consume`<br>`WhProdConsumptionService::consumeNet()` | D2 | D3 | Potong `PROD_CONSUME` FEFO setelah WO `Completed` & `LULUS` QC sebesar konsumsi neto akhir. |
+| **API-13** | `POST /api/v1/inventory/qc-receipt`<br>`IrReceiptQueueService::enqueueOrPost()` | D2 | D4 | Kirim hasil IR akhir & penyelesaian Hold ke antrean Gudang. |
+| **API-14** | `PATCH /api/v1/inventory/batches/{id}/reject-disposition`<br>`BatchDispositionService::markSellableReject()` | D2 | D4 | Tandai batch WH-DEFECT menjadi `SIAP_JUAL_REJECT`. |
+| **API-15** | `GET /api/v1/inventory/balances`<br>`StockBalanceQueryService::getAvailableBalances()` | D2 | D1, D3, D4 | Saldo real-time satuan dasar (WH-FG per `so_id`, WH-DEFECT, WH-PROD). |
+| **API-16** | `GET /api/v1/inventory/stock-ledger`<br>`StockLedgerQueryService::getStockCard()` | D2 | D3 (PPIC, PRD) | Riwayat mutasi IN/OUT Kartu Stok dan status umur batch dari Stock Ledger. |
+| **API-17** | `GET /api/v1/inventory/return-receipts`<br>`ReturnReceiptQueryService::listPosted()` | D2 | D4 | Daftar Return Receipt Posted sebagai syarat pembuatan IR Retur. |
+| **API-18** | `GET /api/v1/inventory/do-dispatch-allocations`<br>`DispatchTraceService::getByDeliveryOrder()` | D2 | D1, D4 | Jejak picking batch & rak DO untuk penelusuran IR historis retur. |
+| **API-19** | `GET /api/v1/production/hpp-estimate`<br>`HppEstimateService::getLatestUnitHpp()` | D3 | D1 | Estimasi HPP real-time per unit dasar (RM + JASA) untuk Harga Normal & 3 Zona. |
+| **API-20** | `GET /api/v1/production/hpp-summary`<br>`HppReportService::getPeriodSummary()` | D3 | D1 | Rekap HPP Total bersih berbasis snapshot untuk Laporan Laba Rugi D1. |
+| **API-21** | `GET /api/v1/production/work-orders`<br>`WorkOrderQueryService::listByFilter()` | D3 | D2, D4 | Daftar seluruh WO `Released` di awal untuk antrean SPBB per WO (D2), WO-QC Draft (D4), & antrean QC Lini (D4). |
+| **API-22** | `PATCH /api/v1/production/work-orders/{id}/qc-status`<br>`WorkOrderQcGateService::updateQcStatus()` | D3 | D4 | Update `work_orders.qc_status` (`LULUS`/`TIDAK_LULUS` $\rightarrow$ `Rework`) sebagai gatekeeper mulai eksekusi WO berikutnya & PRO Result. |
+| **API-23** | `PATCH /api/v1/production/work-orders/{id}/spbb-sync`<br>`WorkOrderMaterialSyncService::syncPostedSpbb()` | D3 | D2 | Sinkronisasi SPBB Posted sebagai pembuka kesiapan mulai eksekusi WO (`VAL-061`) & akumulasi biaya SPBB Lanjutan ke HPP PRO. |
+| **API-24** | `GET /api/v1/production/pro/{id}/so-allocations`<br>`ProAllocationService::getOrderedAllocations()` | D3 | D2 | Daftar alokasi SO terurut `priority_order` untuk distribusi IR Receipt. |
+| **API-25** | `PATCH /api/v1/production/pro/{id}/so-allocations/fulfillment`<br>`ProAllocationService::recordFulfillment()` | D3 | D2 | Update `qty_fulfilled` pada `pro_so_allocations` setelah IR Receipt. |
+| **API-26** | `GET /api/v1/production/pro-results`<br>`ProResultQueryService::listPendingQc()` | D3 | D2, D4 | Daftar dan detail PRO Result (`Pending QC` / `Inspected`) sebagai antrean QC Akhir (D4) & acuan IR Receipt (D2). |
+| **API-27** | `PATCH /api/v1/production/pro-results/{id}/status`<br>`ProResultService::markInspected()` | D3 | D4 | Ubah status `pro_results` dari `Pending QC` menjadi `Inspected`. |
+| **API-28** | `POST /api/v1/qc/pro-results`<br>`QcQueueService::registerProResult()` | D4 | D3 | Kirim PRO Result berstatus `Pending QC` ke antrean inspeksi akhir D4. |
+| **API-29** | `GET /api/v1/qc/wo-requirements`<br>`WoQcRequirementService::getByWorkOrder()` | D4 | D2, D3 | Daftar kebutuhan consumable inspeksi pada WO-QC sebagai syarat rilis WO-QC di awal & penerbitan SPBB WO-QC. |
+| **API-30** | `GET /api/v1/qc/wo-inspections`<br>`WoQcInspectionQueryService::listByWorkOrder()` | D4 | D3 (PPIC, PRD) | Riwayat inspeksi QC in-process per lini WO (`QCI-YYYYMM-XXXX`) beserta rincian parameter & temuan. |
+| **API-31** | `GET /api/v1/qc/inspection-reports`<br>`InspectionReportQueryService::listOrGetEvidence()` | D4 | D1, D2 | Daftar antrean IR & Hold Resolution siap posting (D2) serta detail Dokumen Bukti IR historis (D1). |
+| **API-32** | `GET /api/v1/delivery-orders`<br>`DeliveryOrderQueryService::listByStatus()` | D4 | D1, D2 | Daftar DO Siap Kirim (D2) dan DO Diterima beserta `received_at` (D1). |
+| **API-33** | `PATCH /api/v1/delivery-orders/{id}/status`<br>`DeliveryOrderDispatchService::markDispatched()` | D4 | D2 | Ubah status DO dari `Siap Kirim` menjadi `Kirim` saat Barang Keluar DO. |
