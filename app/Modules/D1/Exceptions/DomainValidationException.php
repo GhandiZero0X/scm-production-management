@@ -62,11 +62,23 @@ class DomainValidationException extends RuntimeException
     }
 
     /**
+     * Kompatibel dengan pemanggilan:
+     * - notFound()
+     * - notFound('Pesan error')
+     * - notFound('VAL-004', 'Pesan error', $errors)
+     *
      * @param array<string, list<string>|string> $errors
      */
-    public static function notFound(string $code, string $message, array $errors = []): self
-    {
-        return new self($code, $message, 404, $errors);
+    public static function notFound(
+        string $codeOrMessage = 'Data dokumen atau referensi yang diminta tidak ditemukan.',
+        ?string $message = null,
+        array $errors = []
+    ): self {
+        if ($message === null) {
+            return new self('VAL-404', $codeOrMessage, 404, $errors);
+        }
+
+        return new self($codeOrMessage, $message, 404, $errors);
     }
 
     /**

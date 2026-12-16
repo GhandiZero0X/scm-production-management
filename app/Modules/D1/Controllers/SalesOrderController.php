@@ -1,0 +1,194 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\D1\Controllers;
+
+use App\Controllers\BaseController;
+use App\Modules\D1\Repositories\SalesOrderRepository;
+use App\Modules\D1\Services\SalesOrderService;
+
+class SalesOrderController extends BaseController
+{
+    public function __construct(
+        private readonly SalesOrderRepository $repo = new SalesOrderRepository(),
+        private readonly SalesOrderService $service = new SalesOrderService()
+    ) {}
+
+    public function index()
+    {
+        $role = (string) (session()->get('role_code') ?? 'sales');
+        $filters = [
+            'q'           => trim((string) $this->request->getGet('q')),
+            'so_type'     => trim((string) $this->request->getGet('so_type')),
+            'status'      => trim((string) $this->request->getGet('status')),
+            'customer_id' => trim((string) $this->request->getGet('customer_id')),
+            'start_date'  => trim((string) $this->request->getGet('start_date')),
+            'end_date'    => trim((string) $this->request->getGet('end_date')),
+        ];
+
+        $catalog = $this->repo->getFormCatalog();
+
+        return view('D1/sales_orders/index', [
+            'pageTitle'   => 'Daftar Sales Order',
+            'roleCode'    => $role,
+            'activeMenu'  => $role === 'manager_so' ? 'mso_so_list' : 'sales_so',
+            'breadcrumbs' => [
+                ['label' => $role === 'manager_so' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_so' ? 'dashboard/manager-so' : 'dashboard/sales')],
+                ['label' => 'Daftar SO'],
+            ],
+            'stats'     => $this->repo->getKpiStats(),
+            'orders'    => $this->repo->searchOrders($filters),
+            'customers' => $catalog['customers'],
+            'filters'   => $filters,
+        ]);
+    }
+
+    public function create()
+    {
+        if ((string) session()->get('role_code') !== 'sales') {
+            return redirect()->to(site_url('sales/orders'))->with('error', 'VAL-003: Hanya Sales Staff yang dapat membuat Sales Order.');
+        }
+
+        $catalog = $this->repo->getFormCatalog();
+
+        return view('D1/sales_orders/form', [
+            'pageTitle'   => 'Buat Sales Order Reguler',
+            'roleCode'    => 'sales',
+            'activeMenu'  => 'sales_so',
+            'mode'        => 'create',
+            'order'       => null,
+            'breadcrumbs' => [
+                ['label' => 'Sales', 'url' => site_url('dashboard/sales')],
+                ['label' => 'Daftar SO', 'url' => site_url('sales/orders')],
+                ['label' => 'Buat SO Reguler'],
+            ],
+            'catalog'     => $catalog,
+        ]);
+    }
+
+    public function store()
+    {
+        if ((string) session()->get('role_code') !== 'sales') {
+            return redirect()->to(site_url('sales/orders'))->with('error', 'VAL-003: Anda tidak memiliki hak akses untuk aksi ini.');
+        }
+
+        try {
+            $actorId = (int) (session()->get('user_id') ?? 0);
+            $created = $this->service->createReguler($this->request->getPost(), $actorId);
+
+            return redirect()->to(site_url('sales/orders/' . $created['id']))
+                ->with('success', "Sales Order {$created['so_number']} berhasil disimpan ({$created['status']}).");
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
+    }
+
+    public function show(int $id)
+    {
+        $role = (string) (session()->get('role_code') ?? 'sales');
+        $order = $this->repo->findDetailById($id);
+        if ($order === null) {
+            return redirect()->to(site_url('sales/orders'))->with('error', 'Data Sales Order tidak ditemukan.');
+        }
+
+        $listUrl = $role === 'manager_so' ? site_url('manager-so/sales-orders') : site_url('sales/orders');
+
+        return view('D1/sales_orders/show', [
+            'pageTitle'   => $order['so_number'],
+            'roleCode'    => $role,
+            'activeMenu'  => $role === 'manager_so' ? 'mso_so_list' : 'sales_so',
+            'breadcrumbs' => [
+                ['label' => $role === 'manager_so' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_so' ? 'dashboard/manager-so' : 'dashboard/sales')],
+                ['label' => 'Daftar SO', 'url' => $listUrl],
+                ['label' => $order['so_number']],
+            ],
+            'order'       => $order,
+            'backUrl'     => $listUrl,
+        ]);
+    }
+
+    public function edit(int $id)
+    {
+        if ((string) session()->get('role_code') !== 'sales') {
+            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'VAL-003: Hanya Sales Staff yang dapat mengubah Draft SO.');
+        }
+
+        $order = $this->repo->findDetailById($id);
+        if ($order === null) {
+            return redirect()->to(site_url('sales/orders'))->with('error', 'Data Sales Order tidak ditemukan.');
+        }
+
+        if (! in_array((string) $order['status'], ['Draft', 'Draft - Perlu Revisi'], true)) {
+            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'Sales Order yang sudah diajukan/disetujui tidak dapat diedit.');
+        }
+
+        return view('D1/sales_orders/form', [
+            'pageTitle'   => 'Ubah Sales Order Draft — ' . $order['so_number'],
+            'roleCode'    => 'sales',
+            'activeMenu'  => 'sales_so',
+            'mode'        => 'edit',
+            'order'       => $order,
+            'breadcrumbs' => [
+                ['label' => 'Sales', 'url' => site_url('dashboard/sales')],
+                ['label' => 'Daftar SO', 'url' => site_url('sales/orders')],
+                ['label' => 'Ubah ' . $order['so_number']],
+            ],
+            'catalog'     => $this->repo->getFormCatalog(),
+        ]);
+    }
+
+    public function update(int $id)
+    {
+        if ((string) session()->get('role_code') !== 'sales') {
+            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'VAL-003: Anda tidak memiliki hak akses.');
+        }
+
+        try {
+            $actorId = (int) (session()->get('user_id') ?? 0);
+            $updated = $this->service->updateDraftReguler($id, $this->request->getPost(), $actorId);
+
+            return redirect()->to(site_url('sales/orders/' . $updated['id']))
+                ->with('success', "Perubahan Sales Order {$updated['so_number']} berhasil disimpan ({$updated['status']}).");
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
+    }
+
+    public function exportCsv()
+    {
+        $rows = $this->repo->searchOrders([]);
+        \Config\Services::auditLog()->record([
+            'event_category' => 'EXPORT',
+            'domain_code'    => 'D1',
+            'action'         => 'EXPORT_SALES_ORDERS_CSV',
+            'status'         => 'SUCCESS',
+            'entity_type'    => 'sales_orders',
+            'entity_label'   => 'Export CSV Daftar Sales Order',
+            'user_id'        => (int) (session()->get('user_id') ?? 0),
+            'payload'        => ['format' => 'CSV', 'row_count' => count($rows)],
+        ]);
+
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="sales_orders_' . date('Ymd_His') . '.csv"');
+
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+        fputcsv($out, ['No. SO', 'Tanggal', 'Kode Customer', 'Nama Customer', 'Tipe', 'Zona HPP', 'Total Netto', 'Status']);
+
+        foreach ($rows as $r) {
+            fputcsv($out, [
+                $r['so_number'],
+                $r['order_date'],
+                $r['customer_code'] ?? '',
+                $r['customer_name'] ?? '',
+                $r['so_type'],
+                $r['hpp_zone_status'] ?? 'ZONA_AMAN',
+                $r['total_amount'],
+                $r['status'],
+            ]);
+        }
+        fclose($out);
+        exit;
+    }
+}

@@ -14,6 +14,8 @@ use Throwable;
 
 /**
  * Standard JSON envelope formatter per Kontrak_API_v3.docx Tabel C.2 (NFR-REL-01).
+ *
+ * @property ResponseInterface $response
  */
 trait ApiResponseTrait
 {
@@ -61,17 +63,25 @@ trait ApiResponseTrait
     }
 
     /**
+     * Kompatibel dengan:
+     * - apiError(Throwable $e) (dipakai di SalesOrderApiController pada main)
+     * - apiError(string $errorCode, string $message, int $statusCode, array $errors)
+     *
      * @param array<string, list<string>|string> $errors
      */
     protected function apiError(
-        string $errorCode,
-        string $message,
+        Throwable|string $errorOrCode,
+        string $message = 'Terjadi kesalahan saat memproses permintaan.',
         int $statusCode = 422,
         array $errors = []
     ): ResponseInterface {
+        if ($errorOrCode instanceof Throwable) {
+            return $this->apiFromException($errorOrCode);
+        }
+
         $payload = [
             'status'     => 'error',
-            'error_code' => $errorCode,
+            'error_code' => $errorOrCode,
             'message'    => $message,
             'errors'     => $errors === [] ? (object) [] : $errors,
         ];
