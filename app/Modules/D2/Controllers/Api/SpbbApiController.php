@@ -36,14 +36,12 @@ class SpbbApiController extends BaseController
                 }
             }
 
-            $idempotencyKey = trim((string) $this->request->getHeaderLine('Idempotency-Key'));
-            if ($idempotencyKey === '' && isset($payload['idempotency_key'])) {
-                $idempotencyKey = trim((string) $payload['idempotency_key']);
-            }
+            $idempotencyKey = $this->requireIdempotencyKey($payload);
+            $payload        = $this->withAuditMetadata($payload);
 
             $result = Services::spbbRequest()->createRequest(
                 $payload,
-                $idempotencyKey !== '' ? $idempotencyKey : null
+                $idempotencyKey
             );
 
             return $this->apiCreated(
@@ -75,14 +73,12 @@ class SpbbApiController extends BaseController
                 }
             }
 
-            $idempotencyKey = trim((string) $this->request->getHeaderLine('Idempotency-Key'));
-            if ($idempotencyKey === '' && isset($payload['idempotency_key'])) {
-                $idempotencyKey = trim((string) $payload['idempotency_key']);
-            }
+            $idempotencyKey = $this->requireIdempotencyKey($payload);
+            $payload        = $this->withAuditMetadata($payload);
 
             $result = Services::whProdConsumption()->consumeNet(
                 $payload,
-                $idempotencyKey !== '' ? $idempotencyKey : null
+                $idempotencyKey
             );
 
             return $this->apiSuccess(
@@ -94,5 +90,39 @@ class SpbbApiController extends BaseController
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private function requireIdempotencyKey(array $payload): string
+    {
+        $key = trim((string) $this->request->getHeaderLine('Idempotency-Key'));
+        if ($key === '' && isset($payload['idempotency_key'])) {
+            $key = trim((string) $payload['idempotency_key']);
+        }
+
+        return Services::idempotencyGuard()->requireKey($key);
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     *
+     * @return array<string, mixed>
+     */
+    private function withAuditMetadata(array $payload): array
+    {
+        $payload['_source'] = 'api';
+        $reqDomain          = trim((string) $this->request->getHeaderLine('X-Request-Domain'));
+        $corrId             = trim((string) $this->request->getHeaderLine('X-Correlation-Id'));
+
+        if ($reqDomain !== '') {
+            $payload['_request_domain'] = $reqDomain;
+        }
+        if ($corrId !== '') {
+            $payload['_correlation_id'] = $corrId;
+        }
+
+        return $payload;
     }
 }

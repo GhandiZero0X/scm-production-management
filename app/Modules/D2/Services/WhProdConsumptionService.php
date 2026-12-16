@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\D2\Services;
 
 use App\Contracts\D2\WhProdConsumptionServiceInterface;
+use App\Contracts\D3\WorkOrderQueryServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Services\Bridge\D3\BridgeWorkOrderQueryService;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use DateTimeImmutable;
@@ -23,19 +25,22 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
     private AuditLogServiceInterface $auditLog;
     private IdempotencyGuard $idempotency;
     private ?string $clockDate;
+    private WorkOrderQueryServiceInterface $woQuery;
 
     public function __construct(
         ?BaseConnection $db = null,
         ?StockMutationService $stockMutation = null,
         ?AuditLogServiceInterface $auditLog = null,
         ?IdempotencyGuard $idempotency = null,
-        ?string $clockDate = null
+        ?string $clockDate = null,
+        ?WorkOrderQueryServiceInterface $woQuery = null
     ) {
         $this->db            = $db ?? Database::connect();
         $this->stockMutation = $stockMutation ?? new StockMutationService(null, $this->db);
         $this->auditLog      = $auditLog ?? new AuditLogService($this->db);
         $this->idempotency   = $idempotency ?? new IdempotencyGuard($this->db);
         $this->clockDate     = $clockDate;
+        $this->woQuery       = $woQuery ?? new BridgeWorkOrderQueryService($this->db);
     }
 
     /**
@@ -64,6 +69,25 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
             $idempotencyKey = null;
         }
 
+        // Validate WO status Completed & qc_status LULUS via D3 API-21 (FR-D3-07)
+        $wo = $this->woQuery->getById($workOrderId);
+        if (isset($payload['pro_id']) && (int) $payload['pro_id'] > 0 && isset($wo['pro_id']) && (int) $wo['pro_id'] !== (int) $payload['pro_id']) {
+            throw DomainValidationException::unprocessable(
+                'VAL-002',
+                'Work Order tidak sesuai dengan Production Order (pro_id) yang dipilih.'
+            );
+        }
+
+        $woStatus = trim((string) ($wo['status'] ?? ''));
+        $qcStatus = strtoupper(trim((string) ($wo['qc_status'] ?? '')));
+        if ($woStatus !== 'Completed' || $qcStatus !== 'LULUS') {
+            throw DomainValidationException::unprocessable(
+                'VAL-061',
+                'Konsumsi bahan WH-PROD hanya dapat diposting setelah Work Order berstatus Completed dan Lulus QC.',
+                ['work_order_id' => ['Work Order harus berstatus Completed dengan qc_status LULUS.']]
+            );
+        }
+
         $whProd = $this->db->query("SELECT id FROM warehouses WHERE code = 'WH-PROD' LIMIT 1")->getRowArray();
         if ($whProd === null) {
             throw DomainValidationException::notFound('VAL-002', 'Gudang WH-PROD tidak ditemukan.');
@@ -87,11 +111,31 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
                 $qtyConsumed = $this->normalizeNonNegQty($entry['qty_consumed'] ?? '0');
                 $qtyLeftover = $this->normalizeNonNegQty($entry['qty_leftover'] ?? '0');
 
+                if (bccomp($qtyConsumed, '0.0000', 4) < 0) {
+                    throw DomainValidationException::unprocessable(
+                        'VAL-063b',
+                        'Qty konsumsi bahan baku tidak boleh negatif.'
+                    );
+                }
+
                 if (bccomp($qtyLeftover, '0.0000', 4) < 0) {
                     throw DomainValidationException::unprocessable(
                         'VAL-063b',
                         'Qty sisa bahan baku tidak boleh negatif.'
                     );
+                }
+
+                if ($itemId > 0) {
+                    $itemRow = $this->db->query(
+                        'SELECT id, item_type, is_active FROM items WHERE id = ? LIMIT 1',
+                        [$itemId]
+                    )->getRowArray();
+                    if ($itemRow !== null && in_array(strtoupper((string) ($itemRow['item_type'] ?? '')), ['JASA', 'FG'], true)) {
+                        throw DomainValidationException::unprocessable(
+                            'VAL-077',
+                            'Item tipe JASA adalah non-inventori dan tidak boleh dicatat pada transaksi stok gudang.'
+                        );
+                    }
                 }
 
                 if (isset($entry['qty_from_wh_prod'], $entry['qty_spbb_issued'])) {
@@ -183,6 +227,15 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
                 }
             }
 
+            $auditPayload = ['idempotency_key' => $idempotencyKey];
+            if (! empty($payload['_request_domain'])) {
+                $auditPayload['request_domain'] = (string) $payload['_request_domain'];
+            }
+            if (! empty($payload['_correlation_id'])) {
+                $auditPayload['correlation_id'] = (string) $payload['_correlation_id'];
+            }
+            $auditSource = ! empty($payload['_source']) ? (string) $payload['_source'] : 'app';
+
             $this->auditLog->record([
                 'event_category'  => 'TRANSACTION',
                 'domain_code'     => 'D2',
@@ -193,8 +246,8 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
                 'entity_label'    => $woNumber,
                 'document_number' => $woNumber,
                 'new_values'      => ['consumed_batches' => $consumedBatches],
-                'payload'         => ['idempotency_key' => $idempotencyKey],
-                'source'          => 'app',
+                'payload'         => $auditPayload,
+                'source'          => $auditSource,
                 'user_id'         => $consumedBy,
             ]);
 

@@ -216,6 +216,11 @@ final class ReceiptServicesTest extends CIUnitTestCase
         $this->assertSame('IR_RECEIPT', $h['db']->batches[$defBatchId]['source_type']);
         $this->assertSame('NONE', $h['db']->batches[$defBatchId]['reject_disposition']);
 
+        // KPI includes posted_total_docs & posted_month_docs
+        $irKpi = $h['irPosting']->getKpiSummary();
+        $this->assertSame(1, $irKpi['posted_total_docs']);
+        $this->assertSame(1, $irKpi['posted_month_docs']);
+
         // VAL-086 duplicate initial IR rejected
         try {
             $h['irPosting']->postIrReceipt([
@@ -1219,6 +1224,24 @@ final class InMemoryReceiptDb extends BaseConnection
                 'posted_by'       => (int) $binds[6],
             ];
             return $this->makeResult([['id' => $id]]);
+        }
+
+        // Total & monthly posted count on ir_receipts (getKpiSummary)
+        if (str_contains($sql, 'SELECT COUNT(*) AS docs') && str_contains($sql, 'FROM ir_receipts') && ! str_contains($sql, 'FROM ir_receipts irr')) {
+            if (str_contains($sql, 'BETWEEN')) {
+                $s   = (string) ($binds[0] ?? '');
+                $e   = (string) ($binds[1] ?? '');
+                $cnt = 0;
+                foreach ($this->irReceipts as $irr) {
+                    if (($irr['receipt_date'] ?? '') >= $s && ($irr['receipt_date'] ?? '') <= $e) {
+                        $cnt++;
+                    }
+                }
+
+                return $this->makeResult([['docs' => $cnt]]);
+            }
+
+            return $this->makeResult([['docs' => count($this->irReceipts)]]);
         }
 
         // Total posted count (getKpiSummary)

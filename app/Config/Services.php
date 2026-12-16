@@ -134,7 +134,9 @@ class Services extends BaseService
             null,
             static::stockMutation(),
             static::auditLog(),
-            static::idempotencyGuard()
+            static::idempotencyGuard(),
+            null,
+            static::workOrderQuery()
         );
     }
 

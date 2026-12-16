@@ -679,8 +679,8 @@ final class SpbbServiceTest extends CIUnitTestCase
 
         // WO received 200 KG active, consumes 145 KG neto -> leftover 55 KG on batch 103
         $res = $h['whProdService']->consumeNet([
-            'work_order_id' => 100,
-            'wo_number'     => 'WO-202612-0001',
+            'work_order_id' => 103,
+            'wo_number'     => 'WO-202612-0004',
             'consumed_by'   => 7,
             'items'         => [
                 [
@@ -693,7 +693,7 @@ final class SpbbServiceTest extends CIUnitTestCase
             ],
         ], 'idem-consume-100');
 
-        $this->assertSame('WO-202612-0001', $res['wo_number']);
+        $this->assertSame('WO-202612-0004', $res['wo_number']);
         $this->assertCount(2, $res['consumed_batches']);
         // Skipped expired 101, consumed all 120 from 102, then 25 from 103 leaving 55.0000 on 103
         $this->assertSame(102, $res['consumed_batches'][0]['batch_id']);
@@ -710,13 +710,32 @@ final class SpbbServiceTest extends CIUnitTestCase
     {
         $h = $this->createHarness();
 
+        // Non-Completed / non-LULUS WO -> VAL-061
+        try {
+            $h['whProdService']->consumeNet([
+                'work_order_id' => 100,
+                'wo_number'     => 'WO-202612-0001',
+                'consumed_by'   => 7,
+                'items'         => [
+                    [
+                        'item_id'      => 4,
+                        'qty_consumed' => '10.0000',
+                        'qty_leftover' => '0.0000',
+                    ],
+                ],
+            ], 'idem-consume-wo-not-completed');
+            $this->fail('Expected VAL-061 when WO is not Completed & LULUS QC');
+        } catch (DomainValidationException $e) {
+            $this->assertSame('VAL-061', $e->getErrorCode());
+        }
+
         // Only Expired batch 101 in WH-PROD
         $h['db']->setBalance(4, 2, 3, 101, '100.0000');
 
         try {
             $h['whProdService']->consumeNet([
-                'work_order_id' => 100,
-                'wo_number'     => 'WO-202612-0001',
+                'work_order_id' => 103,
+                'wo_number'     => 'WO-202612-0004',
                 'consumed_by'   => 7,
                 'items'         => [
                     [
@@ -734,8 +753,8 @@ final class SpbbServiceTest extends CIUnitTestCase
         // Invalid leftover > received -> VAL-063b
         try {
             $h['whProdService']->consumeNet([
-                'work_order_id' => 100,
-                'wo_number'     => 'WO-202612-0001',
+                'work_order_id' => 103,
+                'wo_number'     => 'WO-202612-0004',
                 'consumed_by'   => 7,
                 'items'         => [
                     [
@@ -798,7 +817,8 @@ final class SpbbServiceTest extends CIUnitTestCase
                 $stockMutation,
                 $auditLog,
                 $idempotency,
-                self::CLOCK_DATE
+                self::CLOCK_DATE,
+                $woQuery
             ),
         ];
     }
@@ -1090,6 +1110,7 @@ final class FakeSpbbDbConnection extends BaseConnection
             'wo_number'      => 'WO-202612-0004',
             'wo_type'        => 'PRODUCTION',
             'status'         => 'Completed',
+            'qc_status'      => 'LULUS',
             'level_name'     => 'Selesai',
         ],
     ];

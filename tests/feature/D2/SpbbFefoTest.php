@@ -383,6 +383,10 @@ final class SpbbFefoTest extends CIUnitTestCase
         $h['db']->setBalance(4, 2, 3, 102, '100.0000');
         $h['db']->setBalance(4, 2, 3, 103, '60.0000');
 
+        // WO 100 becomes Completed & LULUS QC before PROD_CONSUME (FR-D3-07)
+        $h['db']->workOrders[100]['status']    = 'Completed';
+        $h['db']->workOrders[100]['qc_status'] = 'LULUS';
+
         // Consume 135 KG neto -> skips 101 Expired, consumes 100 from 102 + 35 from 103, leaving 25 KG leftover on Batch 103
         $consume = $h['whProdService']->consumeNet([
             'work_order_id' => 100,
@@ -435,7 +439,7 @@ final class SpbbFefoTest extends CIUnitTestCase
             'requestService'      => new SpbbRequestService($db, $sequence, $auditLog, $idempotency, $woQuery),
             'postingService'      => new SpbbPostingService($db, $stockMutation, $auditLog, $idempotency, $woQuery, $woSync, $woQcReq, self::CLOCK_DATE),
             'availabilityService' => new InventoryAvailabilityService($db, $stockMutation, self::CLOCK_DATE),
-            'whProdService'       => new WhProdConsumptionService($db, $stockMutation, $auditLog, $idempotency, self::CLOCK_DATE),
+            'whProdService'       => new WhProdConsumptionService($db, $stockMutation, $auditLog, $idempotency, self::CLOCK_DATE, $woQuery),
         ];
     }
 }

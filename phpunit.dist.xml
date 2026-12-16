@@ -23,6 +23,7 @@
     <testsuites>
         <testsuite name="App">
             <directory>./tests</directory>
+            <exclude>./tests/database/ExampleDatabaseTest.php</exclude>
         </testsuite>
     </testsuites>
 

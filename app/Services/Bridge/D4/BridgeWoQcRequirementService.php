@@ -36,9 +36,28 @@ class BridgeWoQcRequirementService implements WoQcRequirementServiceInterface
             [$workOrderId]
         )->getResultArray();
 
+        $normalized = array_map(static function (array $r): array {
+            $id       = (int) $r['id'];
+            $unitCode = (string) $r['unit_code'];
+
+            return [
+                'wo_qc_requirement_id' => $id,
+                'id'                   => $id,
+                'work_order_id'        => (int) $r['work_order_id'],
+                'item_id'              => (int) $r['item_id'],
+                'item_code'            => (string) $r['item_code'],
+                'item_name'            => (string) $r['item_name'],
+                'item_type'            => (string) $r['item_type'],
+                'unit_code'            => $unitCode,
+                'unit_base'            => $unitCode,
+                'qty_required'         => bcadd((string) $r['qty_required'], '0', 4),
+            ];
+        }, $items);
+
         return [
             'work_order_id' => $workOrderId,
-            'requirements'  => $items,
+            'items'         => $normalized,
+            'requirements'  => $normalized,
         ];
     }
 }
