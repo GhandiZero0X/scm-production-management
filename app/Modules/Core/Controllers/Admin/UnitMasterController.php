@@ -7,17 +7,24 @@ namespace Modules\Core\Controllers\Admin;
 use App\Controllers\BaseController;
 use Config\Services;
 use Modules\Core\Repositories\CoreMasterDataRepository;
+use Modules\Core\Services\CoreCsvExportService;
 use Modules\Core\Services\CoreMasterDataService;
-use Modules\Core\Traits\CsvSanitizerTrait;
 
 class UnitMasterController extends BaseController
 {
-    use CsvSanitizerTrait;
+    private CoreMasterDataRepository $repo;
+    private CoreMasterDataService $service;
+    private CoreCsvExportService $csvExport;
 
     public function __construct(
-        private readonly CoreMasterDataRepository $repo = new CoreMasterDataRepository(),
-        private readonly CoreMasterDataService $service = new CoreMasterDataService()
-    ) {}
+        ?CoreMasterDataRepository $repo = null,
+        ?CoreMasterDataService $service = null,
+        ?CoreCsvExportService $csvExport = null
+    ) {
+        $this->repo      = $repo ?? new CoreMasterDataRepository();
+        $this->service   = $service ?? Services::coreMasterData();
+        $this->csvExport = $csvExport ?? Services::coreCsvExport();
+    }
 
     public function index()
     {
@@ -65,7 +72,12 @@ class UnitMasterController extends BaseController
             'description' => 'permit_empty|max_length[255]',
         ];
 
-        if (! $this->validate($rules)) {
+        $messages = [
+            'code' => ['required' => 'Kode satuan wajib diisi.'],
+            'name' => ['required' => 'Nama wajib diisi.'],
+        ];
+
+        if (! $this->validate($rules, $messages)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
@@ -108,7 +120,12 @@ class UnitMasterController extends BaseController
             'description' => 'permit_empty|max_length[255]',
         ];
 
-        if (! $this->validate($rules)) {
+        $messages = [
+            'code' => ['required' => 'Kode satuan wajib diisi.'],
+            'name' => ['required' => 'Nama wajib diisi.'],
+        ];
+
+        if (! $this->validate($rules, $messages)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
@@ -135,44 +152,36 @@ class UnitMasterController extends BaseController
 
     public function exportCsv()
     {
-        $rows = $this->repo->searchUnits([]);
-        if ($rows === []) {
-            return redirect()->back()->with('error', 'Data satuan kosong sehingga berkas ekspor tidak dapat dibuat.');
+        $filters = [
+            'q'      => trim((string) $this->request->getGet('q')),
+            'status' => trim((string) $this->request->getGet('status')),
+        ];
+
+        $rows    = $this->repo->searchUnits($filters);
+        $csvRows = array_map(static fn(array $r): array => [
+            (int) $r['id'],
+            (string) $r['code'],
+            (string) $r['name'],
+            (string) ($r['description'] ?? '-'),
+            (int) $r['item_count'],
+            $r['is_active'] ? 'Aktif' : 'Nonaktif',
+        ], $rows);
+
+        try {
+            $csv = $this->csvExport->buildCsv(
+                'units',
+                'Export CSV Master Satuan',
+                'master_units',
+                ['ID', 'Kode Satuan', 'Nama Satuan', 'Keterangan', 'Jumlah Item Terkait', 'Status'],
+                $csvRows
+            );
+
+            return $this->response
+                ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+                ->setHeader('Content-Disposition', 'attachment; filename="' . $csv['filename'] . '"')
+                ->setBody($csv['content']);
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', $e->getMessage());
         }
-
-        $session = session();
-        Services::auditLog()->record([
-            'event_category' => 'EXPORT',
-            'domain_code'    => 'SYS',
-            'action'         => 'EXPORT',
-            'status'         => 'SUCCESS',
-            'entity_type'    => 'units',
-            'entity_label'   => 'Export CSV Master Satuan',
-            'user_id'        => $session->get('user_id'),
-            'actor_username' => $session->get('username'),
-            'role_code'      => $session->get('role_code'),
-            'payload'        => ['format' => 'CSV', 'row_count' => count($rows)],
-        ]);
-
-        header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="master_units_' . date('Ymd_His') . '.csv"');
-
-        $out = fopen('php://output', 'w');
-        if ($out !== false) {
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['ID', 'Kode Satuan', 'Nama Satuan', 'Keterangan', 'Jumlah Item Terkait', 'Status']);
-            foreach ($rows as $r) {
-                fputcsv($out, [
-                    $r['id'],
-                    $this->sanitizeCsvValue((string) $r['code']),
-                    $this->sanitizeCsvValue((string) $r['name']),
-                    $this->sanitizeCsvValue((string) ($r['description'] ?? '-')),
-                    $r['item_count'],
-                    $r['is_active'] ? 'Aktif' : 'Nonaktif',
-                ]);
-            }
-            fclose($out);
-        }
-        exit;
     }
 }

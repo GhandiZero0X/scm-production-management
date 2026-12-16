@@ -1,24 +1,30 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\Core\Controllers\Admin;
 
+use App\Contracts\Sys\RbacServiceInterface;
 use App\Controllers\BaseController;
-use App\Contracts\Admin\AuditLogContractInterface;
-use App\Contracts\Admin\RbacContractInterface;
+use Config\Services;
 use Modules\Core\Repositories\RolePermissionRepository;
-use Modules\Core\Services\AuditLogService;
-use Modules\Core\Services\RolePermissionService;
-use Modules\Core\Traits\CsvSanitizerTrait;
+use Modules\Core\Services\CoreCsvExportService;
 
 class RolePermissionController extends BaseController
 {
-    use CsvSanitizerTrait;
+    private RolePermissionRepository $repo;
+    private RbacServiceInterface $rbacService;
+    private CoreCsvExportService $csvExport;
 
     public function __construct(
-        private readonly RolePermissionRepository $repo = new RolePermissionRepository(),
-        private readonly RbacContractInterface $rbacService = new RolePermissionService(),
-        private readonly AuditLogContractInterface $audit = new AuditLogService()
-    ) {}
+        ?RolePermissionRepository $repo = null,
+        ?RbacServiceInterface $rbacService = null,
+        ?CoreCsvExportService $csvExport = null
+    ) {
+        $this->repo        = $repo ?? new RolePermissionRepository();
+        $this->rbacService = $rbacService ?? Services::rbacService();
+        $this->csvExport   = $csvExport ?? Services::coreCsvExport();
+    }
 
     public function index()
     {
@@ -43,7 +49,7 @@ class RolePermissionController extends BaseController
     public function editPermissions(int $roleId)
     {
         $role = $this->repo->getRoleById($roleId);
-        if (!$role) {
+        if ($role === null) {
             return redirect()->to(site_url('admin/roles'))->with('error', 'Level tidak valid.');
         }
 
@@ -58,25 +64,26 @@ class RolePermissionController extends BaseController
 
         $grouped = [];
         foreach ($permissions as $perm) {
-            $code = $perm['domain_code'];
+            $code                      = (string) $perm['domain_code'];
             $grouped[$code]['label']   = $domainLabels[$code] ?? $code;
             $grouped[$code]['items'][] = $perm;
         }
 
         return view('admin/roles/permissions', [
-            'title'       => 'Atur Hak Akses — ' . $role['name'] . ' — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Atur Hak Akses — ' . $role['name'],
-            'domainCode'  => 'SYS',
-            'activeMenu'  => 'admin_roles',
-            'breadcrumbs' => [
+            'title'             => 'Atur Hak Akses — ' . $role['name'] . ' — PT Jatim Food Nusantara',
+            'pageTitle'         => 'Atur Hak Akses — ' . $role['name'],
+            'domainCode'        => 'SYS',
+            'activeMenu'        => 'admin_roles',
+            'breadcrumbs'       => [
                 ['label' => 'Akses & Pengguna', 'url' => site_url('admin/users')],
                 ['label' => 'Level & Hak Akses', 'url' => site_url('admin/roles')],
                 ['label' => 'Atur Hak Akses — ' . $role['name']],
             ],
-            'role'        => $role,
-            'grouped'     => $grouped,
-            'assignedIds' => $this->repo->getPermissionIdsByRole($roleId),
-            'totalPerms'  => count($permissions),
+            'role'              => $role,
+            'isAdminMasterRole' => (string) $role['code'] === 'admin_master',
+            'grouped'           => $grouped,
+            'assignedIds'       => $this->repo->getPermissionIdsByRole($roleId),
+            'totalPerms'        => count($permissions),
         ]);
     }
 
@@ -84,6 +91,7 @@ class RolePermissionController extends BaseController
     {
         try {
             $this->rbacService->syncRolePermissions($roleId, (array) ($this->request->getPost('permission_ids') ?? []));
+
             return redirect()->to(site_url('admin/roles/' . $roleId . '/permissions'))
                 ->with('success', 'Pembagian hak akses berhasil disimpan dan berlaku pada sesi login berikutnya milik pengguna terkait.');
         } catch (\Throwable $e) {
@@ -93,35 +101,32 @@ class RolePermissionController extends BaseController
 
     public function exportCsv()
     {
-        $rows = $this->repo->getRolesWithSummary('');
+        $q       = trim((string) $this->request->getGet('q'));
+        $rows    = $this->repo->getRolesWithSummary($q);
+        $csvRows = array_map(static fn(array $r): array => [
+            (int) $r['id'],
+            (string) $r['code'],
+            (string) $r['name'],
+            (string) ($r['description'] ?? '-'),
+            (int) $r['user_count'],
+            (int) $r['perm_count'],
+        ], $rows);
 
-        $this->audit->record([
-            'event_category' => 'EXPORT',
-            'domain_code'    => 'SYS',
-            'action'         => 'EXPORT',
-            'entity_type'    => 'roles',
-            'entity_label'   => 'Export CSV Master Level & Hak Akses',
-            'payload'        => ['format' => 'CSV', 'row_count' => count($rows)],
-        ]);
+        try {
+            $csv = $this->csvExport->buildCsv(
+                'roles',
+                'Export CSV Master Level & Hak Akses',
+                'master_roles',
+                ['ID', 'Kode Peran', 'Nama Peran', 'Deskripsi', 'Jumlah Pengguna', 'Jumlah Hak Akses Aktif'],
+                $csvRows
+            );
 
-        header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="master_roles_' . date('Ymd_His') . '.csv"');
-
-        $out = fopen('php://output', 'w');
-        fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['ID', 'Kode Peran', 'Nama Peran', 'Deskripsi', 'Jumlah Pengguna', 'Jumlah Hak Akses Aktif']);
-
-        foreach ($rows as $r) {
-            fputcsv($out, [
-                $r['id'],
-                $this->sanitizeCsvValue($r['code']),
-                $this->sanitizeCsvValue($r['name']),
-                $this->sanitizeCsvValue($r['description'] ?? '-'),
-                $r['user_count'],
-                $r['perm_count'],
-            ]);
+            return $this->response
+                ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+                ->setHeader('Content-Disposition', 'attachment; filename="' . $csv['filename'] . '"')
+                ->setBody($csv['content']);
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', $e->getMessage());
         }
-        fclose($out);
-        exit;
     }
 }

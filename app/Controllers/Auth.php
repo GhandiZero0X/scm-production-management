@@ -4,7 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\AuthService;
 use App\Libraries\RoleDashboardService;
-use App\Models\UserModel;
+use App\Models\Core\UserModel;
 use CodeIgniter\HTTP\RedirectResponse;
 
 class Auth extends BaseController

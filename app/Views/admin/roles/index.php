@@ -18,7 +18,8 @@ $totalPermissions = $totalPermissions ?? 0;
         <p class="jfn-caption mt-1 mb-0">Daftar 9 peran internal perusahaan beserta jumlah pengguna dan cakupan izin aksesnya</p>
     </div>
     <div class="jfn-page-actions">
-        <a href="<?= site_url('admin/roles/export-csv') ?>" class="btn-jfn-secondary">
+        <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
+        <a href="<?= site_url('admin/roles/export-csv') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
             <i class="bi bi-download"></i> Export CSV
         </a>
     </div>

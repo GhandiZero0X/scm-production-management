@@ -13,10 +13,16 @@ class AuthFilter implements FilterInterface
     {
         $session = session();
 
-        $isApi = str_starts_with(trim($request->getPath(), '/'), 'api/v1/');
+        $path  = trim($request->getUri()->getPath(), '/');
+        $isApi = str_starts_with($path, 'api/v1/') || str_starts_with($path, 'index.php/api/v1/');
         if (! $session->get('user_id')) {
             if ($isApi) {
-                return service('response')->setStatusCode(401)->setJSON(['message' => 'Belum login.', 'errors' => ['Belum login.']]);
+                return service('response')->setStatusCode(401)->setJSON([
+                    'status'     => 'error',
+                    'error_code' => 'VAL-009',
+                    'message'    => 'Sesi berakhir karena tidak aktif. Silakan login kembali.',
+                    'errors'     => (object) [],
+                ]);
             }
             $remember = $request->getCookie('jfn_remember');
             if (is_string($remember) && $remember !== '') {
@@ -29,6 +35,14 @@ class AuthFilter implements FilterInterface
         $lastActivity = (int) $session->get('last_activity');
         if ($lastActivity > 0 && time() - $lastActivity > 1800) {
             $session->destroy();
+            if ($isApi) {
+                return service('response')->setStatusCode(401)->setJSON([
+                    'status'     => 'error',
+                    'error_code' => 'VAL-009',
+                    'message'    => 'Sesi berakhir karena tidak aktif. Silakan login kembali.',
+                    'errors'     => (object) [],
+                ]);
+            }
 
             return redirect()->to(site_url('login'))
                 ->with('error', 'Sesi berakhir karena 30 menit tidak aktif. Silakan masuk lagi.');
@@ -45,7 +59,12 @@ class AuthFilter implements FilterInterface
                 : array_diff($required, $permissions) === [];
             if (! $allowed) {
                 if ($isApi) {
-                    return service('response')->setStatusCode(403)->setJSON(['message' => 'Anda tidak punya hak akses.', 'errors' => ['Anda tidak punya hak akses.']]);
+                    return service('response')->setStatusCode(403)->setJSON([
+                        'status'     => 'error',
+                        'error_code' => 'VAL-003',
+                        'message'    => 'Anda tidak memiliki hak akses untuk aksi ini.',
+                        'errors'     => (object) [],
+                    ]);
                 }
                 return redirect()->to((new RoleDashboardService())->urlForRole($session->get('role_code')))
                     ->with('error', 'Anda tidak punya hak akses ke halaman itu.');

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Core\Traits;
 
+use App\Modules\D2\Exceptions\DomainValidationException as D2DomainValidationException;
 use CodeIgniter\HTTP\ResponseInterface;
+use Modules\Core\Exceptions\DomainException;
 use Modules\Core\Exceptions\DomainValidationException;
 
 /**
@@ -35,18 +37,27 @@ trait ApiResponseTrait
                 'status'     => 'error',
                 'error_code' => $errorCode,
                 'message'    => $message,
-                'errors'     => $errors,
+                'errors'     => $errors === [] ? (object) [] : $errors,
             ]);
     }
 
     protected function handleApiException(\Throwable $e): ResponseInterface
     {
-        if ($e instanceof DomainValidationException) {
+        if ($e instanceof DomainValidationException || $e instanceof D2DomainValidationException) {
+            return $this->jsonError(
+                $e->getMessage(),
+                $e->getErrorCode(),
+                $e->getHttpStatus(),
+                $e->getErrors()
+            );
+        }
+
+        if ($e instanceof DomainException) {
             return $this->jsonError(
                 $e->getMessage(),
                 $e->errorCode,
                 $e->httpStatus,
-                $e->errors
+                []
             );
         }
 

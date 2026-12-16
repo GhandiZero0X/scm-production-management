@@ -9,11 +9,6 @@ $routes->get('/', 'Home::index');
 
 $routes->view('preview-ui', 'layouts/main');
 
-
-
-/** @var RouteCollection $routes */
-$routes->get('/', static fn() => redirect()->to('/admin'));
-
 if (is_file(APPPATH . 'Modules/Core/Config/Routes.php')) {
     require APPPATH . 'Modules/Core/Config/Routes.php';
 }

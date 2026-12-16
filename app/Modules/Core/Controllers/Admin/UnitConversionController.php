@@ -7,17 +7,24 @@ namespace Modules\Core\Controllers\Admin;
 use App\Controllers\BaseController;
 use Config\Services;
 use Modules\Core\Repositories\CoreMasterDataRepository;
+use Modules\Core\Services\CoreCsvExportService;
 use Modules\Core\Services\CoreMasterDataService;
-use Modules\Core\Traits\CsvSanitizerTrait;
 
 class UnitConversionController extends BaseController
 {
-    use CsvSanitizerTrait;
+    private CoreMasterDataRepository $repo;
+    private CoreMasterDataService $service;
+    private CoreCsvExportService $csvExport;
 
     public function __construct(
-        private readonly CoreMasterDataRepository $repo = new CoreMasterDataRepository(),
-        private readonly CoreMasterDataService $service = new CoreMasterDataService()
-    ) {}
+        ?CoreMasterDataRepository $repo = null,
+        ?CoreMasterDataService $service = null,
+        ?CoreCsvExportService $csvExport = null
+    ) {
+        $this->repo      = $repo ?? new CoreMasterDataRepository();
+        $this->service   = $service ?? Services::coreMasterData();
+        $this->csvExport = $csvExport ?? Services::coreCsvExport();
+    }
 
     public function index()
     {
@@ -68,10 +75,16 @@ class UnitConversionController extends BaseController
         $rules = [
             'item_id'           => 'required|is_not_unique[items.id]',
             'unit_id'           => 'required|is_not_unique[units.id]',
-            'conversion_factor' => 'required|decimal|greater_than[0]',
+            'conversion_factor' => 'required|numeric',
         ];
 
-        if (! $this->validate($rules)) {
+        $messages = [
+            'item_id'           => ['required' => 'Barang Jadi (FG) wajib dipilih.', 'is_not_unique' => 'Item FG tidak ditemukan.'],
+            'unit_id'           => ['required' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.', 'is_not_unique' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.'],
+            'conversion_factor' => ['required' => 'Faktor konversi wajib diisi.', 'numeric' => 'Faktor konversi harus berupa angka lebih dari 0.'],
+        ];
+
+        if (! $this->validate($rules, $messages)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
@@ -112,10 +125,15 @@ class UnitConversionController extends BaseController
     {
         $rules = [
             'unit_id'           => 'required|is_not_unique[units.id]',
-            'conversion_factor' => 'required|decimal|greater_than[0]',
+            'conversion_factor' => 'required|numeric',
         ];
 
-        if (! $this->validate($rules)) {
+        $messages = [
+            'unit_id'           => ['required' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.', 'is_not_unique' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.'],
+            'conversion_factor' => ['required' => 'Faktor konversi wajib diisi.', 'numeric' => 'Faktor konversi harus berupa angka lebih dari 0.'],
+        ];
+
+        if (! $this->validate($rules, $messages)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
@@ -142,46 +160,40 @@ class UnitConversionController extends BaseController
 
     public function exportCsv()
     {
-        $rows = $this->repo->searchConversions([]);
-        if ($rows === []) {
-            return redirect()->back()->with('error', 'Data konversi kosong sehingga berkas ekspor tidak dapat dibuat.');
+        $filters = [
+            'q'       => trim((string) $this->request->getGet('q')),
+            'item_id' => trim((string) $this->request->getGet('item_id')),
+            'unit_id' => trim((string) $this->request->getGet('unit_id')),
+            'status'  => trim((string) $this->request->getGet('status')),
+        ];
+
+        $rows    = $this->repo->searchConversions($filters);
+        $csvRows = array_map(static fn(array $r): array => [
+            (int) $r['id'],
+            (string) $r['item_code'],
+            (string) $r['item_name'],
+            (string) $r['sales_unit_code'],
+            (string) $r['conversion_factor'],
+            (string) $r['base_unit_code'],
+            $r['is_default_sales'] ? 'Default SO' : '-',
+            $r['is_active'] ? 'Aktif' : 'Nonaktif',
+        ], $rows);
+
+        try {
+            $csv = $this->csvExport->buildCsv(
+                'item_unit_conversions',
+                'Export CSV Konversi Satuan Jual',
+                'master_unit_conversions',
+                ['ID', 'Kode FG', 'Nama Barang Jadi', 'Satuan Jual', 'Faktor Konversi', 'Satuan Dasar', 'Default Jual', 'Status'],
+                $csvRows
+            );
+
+            return $this->response
+                ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+                ->setHeader('Content-Disposition', 'attachment; filename="' . $csv['filename'] . '"')
+                ->setBody($csv['content']);
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', $e->getMessage());
         }
-
-        $session = session();
-        Services::auditLog()->record([
-            'event_category' => 'EXPORT',
-            'domain_code'    => 'SYS',
-            'action'         => 'EXPORT',
-            'status'         => 'SUCCESS',
-            'entity_type'    => 'item_unit_conversions',
-            'entity_label'   => 'Export CSV Konversi Satuan Jual',
-            'user_id'        => $session->get('user_id'),
-            'actor_username' => $session->get('username'),
-            'role_code'      => $session->get('role_code'),
-            'payload'        => ['format' => 'CSV', 'row_count' => count($rows)],
-        ]);
-
-        header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="master_unit_conversions_' . date('Ymd_His') . '.csv"');
-
-        $out = fopen('php://output', 'w');
-        if ($out !== false) {
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['ID', 'Kode FG', 'Nama Barang Jadi', 'Satuan Jual', 'Faktor Konversi', 'Satuan Dasar', 'Default Jual', 'Status']);
-            foreach ($rows as $r) {
-                fputcsv($out, [
-                    $r['id'],
-                    $this->sanitizeCsvValue((string) $r['item_code']),
-                    $this->sanitizeCsvValue((string) $r['item_name']),
-                    $this->sanitizeCsvValue((string) $r['sales_unit_code']),
-                    $r['conversion_factor'],
-                    $this->sanitizeCsvValue((string) $r['base_unit_code']),
-                    $r['is_default_sales'] ? 'Default SO' : '-',
-                    $r['is_active'] ? 'Aktif' : 'Nonaktif',
-                ]);
-            }
-            fclose($out);
-        }
-        exit;
     }
 }

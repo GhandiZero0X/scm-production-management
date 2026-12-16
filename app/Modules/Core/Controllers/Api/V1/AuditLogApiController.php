@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Core\Controllers\Api\V1;
 
+use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Controllers\BaseController;
-use App\Modules\D2\Exceptions\DomainValidationException as D2DomainValidationException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
-use Modules\Core\Exceptions\DomainValidationException as CoreDomainValidationException;
-use Modules\Core\Repositories\AuditLogRepository;
+use Modules\Core\Services\AuditLogService;
 use Modules\Core\Traits\ApiResponseTrait;
 
 class AuditLogApiController extends BaseController
@@ -21,9 +20,12 @@ class AuditLogApiController extends BaseController
      */
     private const VIEWER_ROLES = ['admin_master', 'manager_so', 'manajemen'];
 
-    public function __construct(
-        private readonly AuditLogRepository $repo = new AuditLogRepository()
-    ) {}
+    private AuditLogServiceInterface $auditLog;
+
+    public function __construct(?AuditLogServiceInterface $auditLog = null)
+    {
+        $this->auditLog = $auditLog ?? Services::auditLog();
+    }
 
     /**
      * API-02: GET /api/v1/logs/activities
@@ -43,7 +45,7 @@ class AuditLogApiController extends BaseController
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
             return $this->jsonError(
-                'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.',
+                'Tanggal mulai tidak boleh lebih besar dari tanggal selesai.',
                 'VAL-120',
                 422,
                 ['start_date' => ['Rentang tanggal filter tidak valid.']]
@@ -63,14 +65,14 @@ class AuditLogApiController extends BaseController
                 'parent_spbb_id'  => trim((string) $this->request->getGet('parent_spbb_id')),
                 'q'               => trim((string) $this->request->getGet('q')),
                 'page'            => (int) ($this->request->getGet('page') ?? 1),
-                'per_page'        => (int) ($this->request->getGet('per_page') ?? 15),
+                'per_page'        => (int) ($this->request->getGet('per_page') ?? 50),
             ];
 
-            $result = $this->repo->searchWithActors($filter);
+            $result = $this->auditLog->search($filter);
 
             return $this->jsonSuccess($result, 'Data Master Log Activity berhasil dimuat.', 200, 'SYS');
         } catch (\Throwable $e) {
-            return $this->handleException($e);
+            return $this->handleApiException($e);
         }
     }
 
@@ -81,18 +83,25 @@ class AuditLogApiController extends BaseController
     {
         if (! $this->canViewLogs()) {
             return $this->jsonError(
-                'Anda tidak memiliki hak akses untuk melihat detail Master Log Activity.',
+                'Anda tidak memiliki hak akses untuk melihat Master Log Activity.',
                 'VAL-121',
                 403
             );
         }
 
-        $item = $this->repo->findById($id);
-        if ($item === null) {
-            return $this->jsonError('Data log aktivitas tidak ditemukan.', 'VAL-004', 404);
-        }
+        try {
+            $item = $this->auditLog instanceof AuditLogService
+                ? $this->auditLog->findById($id)
+                : null;
 
-        return $this->jsonSuccess($item, 'Detail log aktivitas berhasil dimuat.', 200, 'SYS');
+            if ($item === null) {
+                return $this->jsonError('Data log aktivitas tidak ditemukan.', 'VAL-004', 404);
+            }
+
+            return $this->jsonSuccess($item, 'Detail log aktivitas berhasil dimuat.', 200, 'SYS');
+        } catch (\Throwable $e) {
+            return $this->handleApiException($e);
+        }
     }
 
     /**
@@ -105,16 +114,28 @@ class AuditLogApiController extends BaseController
             if (! is_array($payload)) {
                 $payload = $this->request->getPost();
             }
-            if (! is_array($payload)) {
+            if (! is_array($payload) || $payload === []) {
                 return $this->jsonError('Format payload JSON tidak valid.', 'VAL-002', 400);
             }
 
-            $result = Services::auditLog()->record($payload);
+            $result = $this->auditLog->record($payload);
 
             return $this->jsonSuccess($result, 'Log aktivitas berhasil dicatat.', 201, 'SYS');
         } catch (\Throwable $e) {
-            return $this->handleException($e);
+            return $this->handleApiException($e);
         }
+    }
+
+    /**
+     * VAL-122: Master Log Activity bersifat append-only (tolak PUT/PATCH/DELETE).
+     */
+    public function mutationForbidden(?int $id = null): ResponseInterface
+    {
+        return $this->jsonError(
+            'Operasi ditolak: Master Log Activity bersifat append-only dan tidak dapat diubah atau dihapus.',
+            'VAL-122',
+            403
+        );
     }
 
     private function canViewLogs(): bool
@@ -122,14 +143,5 @@ class AuditLogApiController extends BaseController
         $roleCode = (string) session()->get('role_code');
 
         return in_array($roleCode, self::VIEWER_ROLES, true);
-    }
-
-    private function handleException(\Throwable $e): ResponseInterface
-    {
-        if ($e instanceof D2DomainValidationException || $e instanceof CoreDomainValidationException) {
-            return $this->jsonError($e->getMessage(), $e->errorCode, $e->httpStatus, $e->errors);
-        }
-
-        return $this->handleApiException($e);
     }
 }

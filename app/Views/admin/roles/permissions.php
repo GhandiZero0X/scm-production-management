@@ -75,15 +75,26 @@ $grouped     = $grouped ?? [];
 
             <div class="row g-2">
                 <?php foreach ($group['items'] as $perm): ?>
-                    <?php $checked = in_array((int) $perm['id'], $assignedIds, true); ?>
-                    <div class="col-md-4 js-perm-card-wrap" data-search="<?= esc(strtolower((string) ($perm['code'] ?? '') . ' ' . (string) ($perm['description'] ?? ''))) ?>">
-                        <label class="d-block p-3 rounded border h-100 js-perm-card <?= $checked ? 'border-warning bg-warning-subtle' : '' ?>" style="cursor:pointer;">
+                    <?php
+                    $permCode    = (string) ($perm['code'] ?? '');
+                    $isForbidden = (($isAdminMasterRole ?? ((string) ($role['code'] ?? '') === 'admin_master'))
+                        && ($permCode === 'd3.ppic.manage' || preg_match('/^d3\.bom\.(create|update|write|manage|delete)$/', $permCode) === 1));
+                    $checked = ! $isForbidden && in_array((int) $perm['id'], $assignedIds, true);
+                    ?>
+                    <div class="col-md-4 js-perm-card-wrap" data-search="<?= esc(strtolower($permCode . ' ' . (string) ($perm['description'] ?? ''))) ?>">
+                        <label class="d-block p-3 rounded border h-100 js-perm-card <?= $checked ? 'border-warning bg-warning-subtle' : '' ?> <?= $isForbidden ? 'opacity-75 bg-light' : '' ?>" style="cursor:<?= $isForbidden ? 'not-allowed' : 'pointer' ?>;">
                             <div class="d-flex align-items-start gap-2">
                                 <input type="checkbox" class="form-check-input mt-1 js-perm-checkbox"
-                                    name="permission_ids[]" value="<?= esc((string) ($perm['id'] ?? '')) ?>" <?= $checked ? 'checked' : '' ?>>
+                                    name="permission_ids[]" value="<?= esc((string) ($perm['id'] ?? '')) ?>"
+                                    <?= $checked ? 'checked' : '' ?> <?= $isForbidden ? 'disabled' : '' ?>>
                                 <div>
-                                    <div class="fw-semibold"><?= esc((string) ($perm['description'] ?? '')) ?></div>
-                                    <div class="jfn-mono text-muted small mt-1"><?= esc((string) ($perm['code'] ?? '')) ?></div>
+                                    <div class="fw-semibold">
+                                        <?= esc((string) ($perm['description'] ?? '')) ?>
+                                        <?php if ($isForbidden): ?>
+                                            <span class="jfn-chip jfn-chip-gray ms-1">Khusus PPIC Manager</span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="jfn-mono text-muted small mt-1"><?= esc($permCode) ?></div>
                                 </div>
                             </div>
                         </label>
@@ -115,8 +126,8 @@ $grouped     = $grouped ?? [];
         function refreshCounters() {
             let totalChecked = 0;
             document.querySelectorAll('.js-perm-group').forEach((group) => {
-                const boxes = group.querySelectorAll('.js-perm-checkbox');
-                const checkedBoxes = group.querySelectorAll('.js-perm-checkbox:checked');
+                const boxes = group.querySelectorAll('.js-perm-checkbox:not(:disabled)');
+                const checkedBoxes = group.querySelectorAll('.js-perm-checkbox:checked:not(:disabled)');
                 totalChecked += checkedBoxes.length;
 
                 group.querySelector('.js-group-counter').textContent = `${checkedBoxes.length} / ${boxes.length} dipilih`;
@@ -137,7 +148,7 @@ $grouped     = $grouped ?? [];
         document.querySelectorAll('.js-group-select-all').forEach((toggle) => {
             toggle.addEventListener('change', function() {
                 const group = this.closest('.js-perm-group');
-                group.querySelectorAll('.js-perm-checkbox').forEach((cb) => {
+                group.querySelectorAll('.js-perm-checkbox:not(:disabled)').forEach((cb) => {
                     cb.checked = this.checked;
                 });
                 refreshCounters();
@@ -145,12 +156,12 @@ $grouped     = $grouped ?? [];
         });
 
         document.getElementById('btnSelectAllPerms').addEventListener('click', () => {
-            document.querySelectorAll('.js-perm-checkbox').forEach((cb) => (cb.checked = true));
+            document.querySelectorAll('.js-perm-checkbox:not(:disabled)').forEach((cb) => (cb.checked = true));
             refreshCounters();
         });
 
         document.getElementById('btnClearAllPerms').addEventListener('click', () => {
-            document.querySelectorAll('.js-perm-checkbox').forEach((cb) => (cb.checked = false));
+            document.querySelectorAll('.js-perm-checkbox:not(:disabled)').forEach((cb) => (cb.checked = false));
             refreshCounters();
         });
 

@@ -3,7 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\RoleDashboardService;
-use App\Models\UserModel;
+use App\Models\Core\UserModel;
 use CodeIgniter\HTTP\RedirectResponse;
 use Throwable;
 

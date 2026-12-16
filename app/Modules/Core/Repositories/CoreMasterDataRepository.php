@@ -16,6 +16,11 @@ class CoreMasterDataRepository
         $this->db = $db ?? Database::connect();
     }
 
+    public function connection(): BaseConnection
+    {
+        return $this->db;
+    }
+
     /**
      * @param array{q?: string, status?: string} $filters
      *

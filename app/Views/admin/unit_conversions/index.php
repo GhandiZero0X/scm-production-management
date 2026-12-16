@@ -20,7 +20,8 @@ $filters     = $filters ?? ['q' => '', 'item_id' => '', 'unit_id' => '', 'status
         <p class="jfn-caption mt-1 mb-0">Atur variasi satuan penjualan per item FG (Pack, Dus, Karton, Pallet) dan faktor konversinya ke satuan dasar (PCS)</p>
     </div>
     <div class="jfn-page-actions">
-        <a href="<?= site_url('admin/unit-conversions/export-csv') ?>" class="btn-jfn-secondary">
+        <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
+        <a href="<?= site_url('admin/unit-conversions/export-csv') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
             <i class="bi bi-download"></i> Export CSV
         </a>
         <a href="<?= site_url('admin/unit-conversions/create') ?>" class="btn-jfn-primary">

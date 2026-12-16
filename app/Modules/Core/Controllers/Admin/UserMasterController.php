@@ -1,31 +1,37 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\Core\Controllers\Admin;
 
 use App\Controllers\BaseController;
-use App\Contracts\Admin\AuditLogContractInterface;
-use App\Models\UserModel;
+use Config\Services;
 use Modules\Core\Repositories\UserRepository;
-use Modules\Core\Services\AuditLogService;
+use Modules\Core\Services\CoreCsvExportService;
 use Modules\Core\Services\UserMasterService;
-use Modules\Core\Traits\CsvSanitizerTrait;
 
 class UserMasterController extends BaseController
 {
-    use CsvSanitizerTrait;
+    private UserRepository $repo;
+    private UserMasterService $service;
+    private CoreCsvExportService $csvExport;
 
     public function __construct(
-        private readonly UserRepository $repo = new UserRepository(),
-        private readonly UserMasterService $service = new UserMasterService(),
-        private readonly AuditLogContractInterface $audit = new AuditLogService()
-    ) {}
+        ?UserRepository $repo = null,
+        ?UserMasterService $service = null,
+        ?CoreCsvExportService $csvExport = null
+    ) {
+        $this->repo      = $repo ?? new UserRepository();
+        $this->service   = $service ?? Services::userMaster();
+        $this->csvExport = $csvExport ?? Services::coreCsvExport();
+    }
 
     public function index()
     {
         $filters = [
             'q'       => trim((string) $this->request->getGet('q')),
-            'role_id' => (string) $this->request->getGet('role_id'),
-            'status'  => (string) $this->request->getGet('status'),
+            'role_id' => trim((string) $this->request->getGet('role_id')),
+            'status'  => trim((string) $this->request->getGet('status')),
         ];
 
         return view('admin/users/index', [
@@ -82,12 +88,13 @@ class UserMasterController extends BaseController
             'password_confirm' => ['matches' => 'Konfirmasi kata sandi tidak sesuai.'],
         ];
 
-        if (!$this->validate($rules, $messages)) {
+        if (! $this->validate($rules, $messages)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
         try {
             $result = $this->service->createUser($this->request->getPost());
+
             return redirect()->to(site_url('admin/users'))
                 ->with('success', 'Pengguna baru berhasil ditambahkan. MFA akan aktif otomatis setelah pengguna membuat PIN 6 digit pada login pertama.')
                 ->with('new_recovery_codes', $result['recovery_codes']);
@@ -98,8 +105,8 @@ class UserMasterController extends BaseController
 
     public function edit(int $id)
     {
-        $user = (new UserModel())->find($id);
-        if (!$user) {
+        $user = $this->repo->findById($id);
+        if ($user === null) {
             return redirect()->to(site_url('admin/users'))->with('error', 'Data pengguna tidak ditemukan.');
         }
 
@@ -129,12 +136,21 @@ class UserMasterController extends BaseController
             'password_confirm' => 'matches[password]',
         ];
 
-        if (!$this->validate($rules)) {
+        $messages = [
+            'full_name'        => ['required' => 'Field Nama Lengkap wajib diisi.'],
+            'email'            => ['required' => 'Field Alamat Email Aktif wajib diisi.', 'is_unique' => 'Email sudah digunakan.'],
+            'role_id'          => ['required' => 'Field Peran / Level wajib diisi.', 'is_not_unique' => 'Level tidak valid.'],
+            'password'         => ['min_length' => 'Kata sandi tidak memenuhi ketentuan.'],
+            'password_confirm' => ['matches' => 'Konfirmasi kata sandi tidak sesuai.'],
+        ];
+
+        if (! $this->validate($rules, $messages)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
         try {
             $this->service->updateUser($id, $this->request->getPost());
+
             return redirect()->to(site_url('admin/users'))->with('success', 'Data pengguna berhasil diperbarui.');
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
@@ -145,6 +161,7 @@ class UserMasterController extends BaseController
     {
         try {
             $active = $this->service->toggleActive($id);
+
             return redirect()->to(site_url('admin/users'))
                 ->with('success', $active ? 'Akun pengguna diaktifkan.' : 'Akun pengguna dinonaktifkan. Riwayat transaksi dan log tetap utuh.');
         } catch (\Throwable $e) {
@@ -156,6 +173,7 @@ class UserMasterController extends BaseController
     {
         try {
             $this->service->unlockAccount($id);
+
             return redirect()->to(site_url('admin/users'))->with('success', 'Kunci sementara akun berhasil dibuka.');
         } catch (\Throwable $e) {
             return redirect()->to(site_url('admin/users'))->with('error', $e->getMessage());
@@ -164,41 +182,40 @@ class UserMasterController extends BaseController
 
     public function exportCsv()
     {
-        $rows = $this->repo->searchUsers([]);
-        if (empty($rows)) {
-            return redirect()->back()->with('error', 'Data tidak ditemukan untuk filter yang dipilih sehingga berkas ekspor tidak dapat dibuat.');
+        $filters = [
+            'q'       => trim((string) $this->request->getGet('q')),
+            'role_id' => trim((string) $this->request->getGet('role_id')),
+            'status'  => trim((string) $this->request->getGet('status')),
+        ];
+
+        $rows = $this->repo->searchUsers($filters);
+        $csvRows = array_map(static fn(array $r): array => [
+            (int) $r['id'],
+            (string) $r['full_name'],
+            (string) $r['username'],
+            (string) $r['email'],
+            (string) $r['role_code'],
+            (string) $r['role_name'],
+            $r['mfa_enabled'] ? 'Aktif' : 'Belum Set PIN',
+            $r['is_active'] ? 'Aktif' : 'Nonaktif',
+            (string) ($r['last_login_at'] ?? '-'),
+        ], $rows);
+
+        try {
+            $csv = $this->csvExport->buildCsv(
+                'users',
+                'Export CSV Master Pengguna',
+                'master_users',
+                ['ID', 'Nama Lengkap', 'Username', 'Email Aktif', 'Kode Peran', 'Nama Peran', 'MFA Aktif', 'Status Akun', 'Login Terakhir'],
+                $csvRows
+            );
+
+            return $this->response
+                ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+                ->setHeader('Content-Disposition', 'attachment; filename="' . $csv['filename'] . '"')
+                ->setBody($csv['content']);
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', $e->getMessage());
         }
-
-        $this->audit->record([
-            'event_category' => 'EXPORT',
-            'domain_code'    => 'SYS',
-            'action'         => 'EXPORT',
-            'entity_type'    => 'users',
-            'entity_label'   => 'Export CSV Master Pengguna',
-            'payload'        => ['format' => 'CSV', 'row_count' => count($rows)],
-        ]);
-
-        header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="master_users_' . date('Ymd_His') . '.csv"');
-
-        $out = fopen('php://output', 'w');
-        fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['ID', 'Nama Lengkap', 'Username', 'Email Aktif', 'Kode Peran', 'Nama Peran', 'MFA Aktif', 'Status Akun', 'Login Terakhir']);
-
-        foreach ($rows as $r) {
-            fputcsv($out, [
-                $r['id'],
-                $this->sanitizeCsvValue($r['full_name']),
-                $this->sanitizeCsvValue($r['username']),
-                $this->sanitizeCsvValue($r['email']),
-                $this->sanitizeCsvValue($r['role_code']),
-                $this->sanitizeCsvValue($r['role_name']),
-                $r['mfa_enabled'] ? 'Aktif' : 'Belum Set PIN',
-                $r['is_active'] ? 'Aktif' : 'Nonaktif',
-                $r['last_login_at'] ?? '-',
-            ]);
-        }
-        fclose($out);
-        exit;
     }
 }

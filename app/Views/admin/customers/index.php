@@ -16,7 +16,8 @@ $filters   = $filters ?? ['q' => '', 'status' => ''];
         <p class="jfn-caption mt-1 mb-0">Daftar pelanggan resmi untuk kebutuhan pemesanan Sales Order dan pengiriman Delivery Order</p>
     </div>
     <div class="jfn-page-actions">
-        <a href="<?= site_url('admin/customers/export-csv') ?>" class="btn-jfn-secondary">
+        <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
+        <a href="<?= site_url('admin/customers/export-csv') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
             <i class="bi bi-download"></i> Export CSV
         </a>
         <a href="<?= site_url('admin/customers/create') ?>" class="btn-jfn-primary">
