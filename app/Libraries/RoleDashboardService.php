@@ -18,11 +18,11 @@ class RoleDashboardService
             'slug' => 'admin', 'label' => 'Admin Master Data', 'domain' => 'SYS',
             'description' => 'Mengelola akun pengguna, hak akses, dan master data sistem.',
             'menus' => [
-                ['User dan Level RBAC', 'Kelola akun, role, dan permission pengguna.', 'Kelola'],
-                ['Master Satuan dan Konversi Jual', 'Satuan dasar dan konversi PCS, Pack, Dus, Karton, Pallet.', 'Kelola'],
-                ['Master Customer dan Item', 'Data customer serta item barang jadi, bahan baku, dan jasa.', 'Kelola'],
-                ['Warehouse, Location, dan Parameter QC', 'Master gudang, lokasi, dan parameter inspeksi.', 'Kelola'],
-                ['Master Log Activity', 'Pantau catatan aktivitas sistem.', 'Lihat'],
+                ['User dan Level RBAC', 'Kelola akun, role, dan permission pengguna.', 'Kelola', 'admin/users'],
+                ['Master Satuan dan Konversi Jual', 'Satuan dasar dan konversi PCS, Pack, Dus, Karton, Pallet.', 'Kelola', 'admin/units'],
+                ['Master Customer dan Item', 'Data customer serta item barang jadi, bahan baku, dan jasa.', 'Kelola', 'admin/items'],
+                ['Warehouse, Location, dan Parameter QC', 'Master gudang, lokasi, dan parameter inspeksi.', 'Kelola', 'master/warehouses'],
+                ['Master Log Activity', 'Pantau catatan aktivitas sistem.', 'Lihat', 'admin/logs'],
             ],
         ],
         'sales' => [
@@ -43,7 +43,7 @@ class RoleDashboardService
                 ['Approval Retur Defect', 'Setujui retur yang sudah terverifikasi defect.', 'Setujui atau kembalikan'],
                 ['Status dan Pemenuhan SO', 'Pantau pemenuhan pesanan customer.', 'Lihat dan ekspor'],
                 ['Laporan Laba Rugi', 'Pantau penjualan, HPP, dan laba rugi.', 'Lihat dan ekspor'],
-                ['Master Log Activity', 'Pantau catatan aktivitas terkait persetujuan.', 'Lihat'],
+                ['Master Log Activity', 'Pantau catatan aktivitas terkait persetujuan.', 'Lihat', 'audit/logs'],
             ],
         ],
         'ppic_manager' => [
@@ -107,7 +107,7 @@ class RoleDashboardService
                 ['Status dan Pemenuhan SO', 'Pantau pemenuhan pesanan customer.', 'Lihat dan ekspor'],
                 ['Laporan Produksi dan HPP', 'Pantau produksi dan biaya pokok.', 'Lihat dan ekspor'],
                 ['Laporan Laba Rugi', 'Pantau laba rugi perusahaan.', 'Lihat dan ekspor'],
-                ['Master Log Activity', 'Pantau catatan aktivitas sistem.', 'Lihat'],
+                ['Master Log Activity', 'Pantau catatan aktivitas sistem.', 'Lihat', 'audit/logs'],
             ],
         ],
     ];

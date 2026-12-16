@@ -167,15 +167,20 @@ class StandardCosts extends BaseController
 
     private function viewData(string $title): array
     {
+        $roleCode = (string) session()->get('role_code');
+        $rootCrumb = $roleCode === 'admin_master'
+            ? ['label' => 'Master Operasional', 'url' => site_url('dashboard/admin')]
+            : ['label' => 'PPIC', 'url' => site_url('dashboard/ppic')];
+
         return [
             'title' => $title . ' - PT Jatim Food Nusantara',
-            'userName' => session()->get('full_name'), 'roleCode' => session()->get('role_code'),
+            'userName' => session()->get('full_name'), 'roleCode' => $roleCode,
             'userRole' => session()->get('role_name'), 'domainCode' => 'D3',
-            'activeMenu' => 'd3_standard_costs',
+            'activeMenu' => $roleCode === 'admin_master' ? 'admin_standard_cost' : 'ppic_costs',
             'canManage' => in_array('d3.ppic.manage', session()->get('permissions') ?? [], true),
             'success' => session()->getFlashdata('success'), 'error' => session()->getFlashdata('error'),
             'breadcrumbs' => [
-                ['label' => 'PPIC', 'url' => site_url('dashboard/ppic')],
+                $rootCrumb,
                 ['label' => 'Master Harga Standar Item', 'url' => site_url('master/standard-costs')],
                 ['label' => $title, 'url' => null],
             ],

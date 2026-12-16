@@ -72,7 +72,7 @@ class NotificationApiController extends BaseController
         } elseif ($roleCode === 'ppic_manager') {
             $spbbLanj = $countQuery("SELECT COUNT(*) AS cnt FROM spbb_documents WHERE spbb_type = 'LANJUTAN' AND status = 'Requested'");
             if ($spbbLanj > 0) {
-                $add('Request SPBB Lanjutan', "{$spbbLanj} permintaan SPBB Lanjutan perlu dipantau.", 'amber', 'production/work-orders');
+                $add('Request SPBB Lanjutan', "{$spbbLanj} permintaan SPBB Lanjutan perlu dipantau.", 'amber', 'production/notifications');
             }
             $rework = $countQuery("SELECT COUNT(*) AS cnt FROM work_orders WHERE status = 'Rework'");
             if ($rework > 0) {

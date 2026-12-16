@@ -34,7 +34,9 @@ class AuditLogController extends BaseController
         $exportUrl    = $isAuditRoute ? site_url('audit/logs/export-csv') : site_url('admin/logs/export-csv');
 
         return view('admin/logs/index', [
+            'title'       => 'Master Log Activity — PT Jatim Food Nusantara',
             'pageTitle'   => 'Master Log Activity',
+            'domainCode'  => 'SYS',
             'activeMenu'  => $roleCode === 'admin_master' ? 'audit_log_admin' : 'audit_log_mgmt',
             'breadcrumbs' => [
                 ['label' => 'Audit & Monitoring'],

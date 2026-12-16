@@ -24,7 +24,7 @@ $oldFactor  = (string) old('conversion_factor', isset($conversion['conversion_fa
 $oldDefault = old('is_default_sales') !== null ? (bool) old('is_default_sales') : (bool) ($conversion['is_default_sales'] ?? false);
 $oldAct     = old('is_active') !== null ? (bool) old('is_active') : (bool) ($conversion['is_active'] ?? true);
 ?>
-<?php $this->extend('layouts/admin_shell'); ?>
+<?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">
