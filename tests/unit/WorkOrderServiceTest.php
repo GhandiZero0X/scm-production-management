@@ -112,6 +112,32 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         $this->assertSame('18000.00', $repo->workOrders[1]['hpp_overhead_snapshot']);  // 12 * 1500
     }
 
+    public function testExecuteCompleteRejectsEmptyUtilityMeters(): void
+    {
+        $repo = new InMemoryWorkOrderRepository();
+        $repo->workOrders[1] = [
+            'id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-L1', 'wo_type' => 'L1', 'level_name' => 'Penggorengan',
+            'status' => 'Released', 'qc_status' => 'PENDING', 'qty_target' => '100.0000', 'qty_output' => '0.0000',
+            'overhead_rate_snapshot' => '0',
+        ];
+        $repo->snapshots = [
+            11 => ['id' => 11, 'work_order_id' => 1, 'item_id' => 9, 'item_code' => 'JSA-LST-01', 'item_name' => 'Listrik', 'unit_code' => 'KWH', 'item_type_snapshot' => 'JASA', 'qty_required' => '10.0000', 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => null, 'meter_end' => null, 'qty_consumed' => '10.0000', 'standard_cost_snapshot' => '1500.00', 'subtotal_cost' => '15000.00'],
+        ];
+
+        $service = new WorkOrderService($repo, $this->fakeAudit());
+        try {
+            $service->executeWorkOrder(1, [
+                'submit_action' => 'complete',
+                'qty_output'    => '100',
+                'operator_name' => 'Budi',
+            ], ['id' => 5]);
+            $this->fail('Selesaikan WO dengan meter utilitas kosong harus ditolak.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(422, $e->getHttpStatus());
+            $this->assertStringContainsString('Meter awal dan meter akhir utilitas wajib diisi', $e->getMessage());
+        }
+    }
+
     public function testExecuteRejectsWoQcAndNegativeQtyAndFutureDate(): void
     {
         $repo = new InMemoryWorkOrderRepository();

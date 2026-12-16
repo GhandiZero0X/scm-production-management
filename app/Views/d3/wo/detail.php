@@ -467,15 +467,19 @@ foreach ($siblings as $s) {
     const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
     const unit = tr.dataset.unit || '';
     const recalc = () => {
-      const s = parseFloat(startEl?.value || '');
-      const e = parseFloat(endEl?.value || '');
-      const hasBoth = Number.isFinite(s) && Number.isFinite(e);
+      const rawS = startEl?.value.trim() ?? '';
+      const rawE = endEl?.value.trim() ?? '';
+      const s = parseFloat(rawS);
+      const e = parseFloat(rawE);
+      const hasBoth = rawS !== '' && rawE !== '' && Number.isFinite(s) && Number.isFinite(e);
+      const halfFilled = (rawS !== '') !== (rawE !== '');
+      startEl?.classList.toggle('is-invalid', rawS === '' && rawE !== '');
       if (hasBoth && e < s) {
         endEl?.classList.add('is-invalid');
         if (usedEl) usedEl.innerHTML = '<span class="text-danger small fw-semibold">Meter akhir &lt; awal</span>';
         if (subEl) subEl.textContent = 'Rp 0,00';
       } else {
-        endEl?.classList.remove('is-invalid');
+        endEl?.classList.toggle('is-invalid', halfFilled && rawE === '');
         const used = hasBoth && e >= s ? (e - s) : 0;
         const sub = used * stdCost;
         if (usedEl) usedEl.textContent = used.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (unit ? ' ' + unit : '');
@@ -604,7 +608,7 @@ foreach ($siblings as $s) {
     inp.addEventListener('change', () => validateLeftover(inp));
   });
 
-  const hasInvalidMeters = () => {
+  const hasInvalidMeters = (requireMeters = false) => {
     let invalidEl = null;
     let errToast = 'Meter akhir tidak boleh lebih kecil dari meter awal.';
 
@@ -614,10 +618,28 @@ foreach ($siblings as $s) {
     }
 
     document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
-      const s = parseFloat(tr.querySelector('.meter-start')?.value || '');
+      const sEl = tr.querySelector('.meter-start');
       const eEl = tr.querySelector('.meter-end');
-      const e = parseFloat(eEl?.value || '');
-      if (Number.isFinite(s) && Number.isFinite(e) && e < s) {
+      const rawS = sEl?.value.trim() ?? '';
+      const rawE = eEl?.value.trim() ?? '';
+      const s = parseFloat(rawS);
+      const e = parseFloat(rawE);
+      if ((rawS === '') !== (rawE === '')) {
+        const missingEl = rawS === '' ? sEl : eEl;
+        missingEl?.classList.add('is-invalid');
+        if (!invalidEl) {
+          invalidEl = missingEl;
+          errToast = 'Meter awal dan meter akhir utilitas harus diisi berpasangan.';
+        }
+      } else if (requireMeters && (rawS === '' || rawE === '')) {
+        const missingEl = rawS === '' ? sEl : eEl;
+        sEl?.classList.toggle('is-invalid', rawS === '');
+        eEl?.classList.toggle('is-invalid', rawE === '');
+        if (!invalidEl) {
+          invalidEl = missingEl;
+          errToast = 'Meter awal dan meter akhir utilitas wajib diisi sebelum menyelesaikan WO.';
+        }
+      } else if (rawS !== '' && rawE !== '' && Number.isFinite(s) && Number.isFinite(e) && e < s) {
         eEl?.classList.add('is-invalid');
         if (!invalidEl) invalidEl = eEl;
       }
@@ -686,7 +708,7 @@ foreach ($siblings as $s) {
 
   if (completeBtn && execForm && actionInput) {
     completeBtn.addEventListener('click', async () => {
-      if (hasInvalidMeters() || !execForm.reportValidity()) return;
+      if (hasInvalidMeters(true) || !execForm.reportValidity()) return;
       const ok = window.JfnERP?.confirm
         ? await window.JfnERP.confirm({
             title: 'Selesaikan Work Order?',

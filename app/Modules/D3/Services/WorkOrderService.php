@@ -505,8 +505,10 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                     }
 
                     if ($meterStart === null || $meterEnd === null) {
-                        // Tanpa bacaan baru, pemakaian tercatat sebelumnya dipertahankan
-                        // (saat Rework tidak kembali ke qty_required resep).
+                        if ($isComplete && ($prevStart === null || $prevEnd === null)) {
+                            throw DomainValidationException::unprocessable('VAL-002', 'Meter awal dan meter akhir utilitas wajib diisi saat menyelesaikan WO.');
+                        }
+                        // Tanpa bacaan baru (Simpan Progres atau Rework), pemakaian sebelumnya dipertahankan.
                         $qtyConsumed = $wasRework || bccomp($prevConsumed, '0.0000', 4) > 0
                             ? $prevConsumed
                             : PpicMasterService::decimal($snap['qty_required'], 4);
