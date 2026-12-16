@@ -1,0 +1,148 @@
+<?php
+/**
+ * @var \CodeIgniter\View\View $this
+ * @var list<array<string, mixed>> $rows
+ * @var array<string, string> $filters
+ * @var bool $canWrite
+ */
+$rows     = $rows ?? [];
+$filters  = $filters ?? ['q' => '', 'status' => 'active'];
+$canWrite = $canWrite ?? false;
+$status   = $filters['status'] ?? 'active';
+?>
+<?php $this->extend('layouts/main'); ?>
+<?php $this->section('content'); ?>
+
+<div class="jfn-page-header">
+    <div>
+        <h1 class="jfn-h1">Margin Jual Standar (Barang Jadi)</h1>
+        <p class="jfn-caption mt-1 mb-0">Konfigurasi persentase margin reguler per item FG sebagai dasar perhitungan otomatis Harga Jual Normal</p>
+    </div>
+    <div class="jfn-page-actions">
+        <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
+        <a href="<?= site_url('master/selling-prices/export-csv') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
+            <i class="bi bi-download"></i> Export CSV
+        </a>
+        <?php if ($canWrite): ?>
+            <a href="<?= site_url('master/selling-prices/create') ?>" class="btn-jfn-primary">
+                <i class="bi bi-plus-lg"></i> Atur Margin Baru
+            </a>
+        <?php endif; ?>
+    </div>
+</div>
+
+<section class="jfn-card">
+    <form method="get" action="<?= site_url('master/selling-prices') ?>" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <div class="jfn-input-icon-wrap flex-grow-1" style="min-width: 240px;">
+            <i class="bi bi-search jfn-input-icon-left" aria-hidden="true"></i>
+            <input type="search" name="q" class="form-control jfn-input-with-icon"
+                   value="<?= esc((string) ($filters['q'] ?? '')) ?>"
+                   placeholder="Cari kode atau nama Barang Jadi...">
+        </div>
+        <select name="status" aria-label="Filter Status" class="form-select" style="width: auto; min-width: 160px;">
+            <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>Aktif</option>
+            <option value="inactive" <?= $status === 'inactive' ? 'selected' : '' ?>>Riwayat</option>
+            <option value="all" <?= $status === 'all' ? 'selected' : '' ?>>Semua Status</option>
+        </select>
+        <button type="submit" class="btn-jfn-primary">Filter</button>
+    </form>
+
+    <div class="jfn-table-wrap">
+        <table class="jfn-table">
+            <thead>
+                <tr>
+                    <th>Kode FG</th>
+                    <th>Nama Barang Jadi</th>
+                    <th>Satuan Dasar</th>
+                    <th class="jfn-num">Margin Jual Standar</th>
+                    <th class="jfn-num">Est. HPP Dasar</th>
+                    <th class="jfn-num">Simulasi Harga Normal</th>
+                    <th>Tanggal Berlaku</th>
+                    <th>Status</th>
+                    <th class="text-end">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if ($rows === []): ?>
+                    <tr>
+                        <td colspan="9" class="jfn-empty-state">Tidak ada data margin jual standar sesuai filter.</td>
+                    </tr>
+                <?php else: ?>
+                    <?php foreach ($rows as $row): ?>
+                        <?php
+                        $isActive   = ! empty($row['is_active']);
+                        $marginFmt  = number_format((float) $row['standard_margin_pct'], 2, ',', '.') . '%';
+                        $hppFmt     = $row['estimated_hpp_unit'] !== null
+                            ? 'Rp ' . number_format((float) $row['estimated_hpp_unit'], 0, ',', '.')
+                            : '—';
+                        $normalFmt  = $row['normal_selling_price'] !== null
+                            ? 'Rp ' . number_format((float) $row['normal_selling_price'], 0, ',', '.')
+                            : 'Belum ada BOM aktif';
+                        $effDateRaw = (string) ($row['effective_date'] ?? '');
+                        $effDateFmt = $effDateRaw !== '' ? date('d/m/Y', strtotime($effDateRaw)) : '—';
+                        ?>
+                        <tr>
+                            <td class="jfn-nowrap"><span class="jfn-mono fw-semibold"><?= esc((string) $row['item_code']) ?></span></td>
+                            <td class="fw-semibold"><?= esc((string) $row['item_name']) ?></td>
+                            <td class="jfn-mono jfn-nowrap"><?= esc((string) ($row['unit_code'] ?? 'PCS')) ?></td>
+                            <td class="jfn-num fw-semibold jfn-nowrap"><?= esc($marginFmt) ?></td>
+                            <td class="jfn-num text-muted jfn-nowrap"><?= esc($hppFmt) ?></td>
+                            <td class="jfn-num fw-semibold jfn-nowrap <?= $row['normal_selling_price'] !== null ? 'text-success' : 'text-muted' ?>"><?= esc($normalFmt) ?></td>
+                            <td class="jfn-num text-muted jfn-nowrap"><?= esc($effDateFmt) ?></td>
+                            <td class="jfn-nowrap">
+                                <?php if ($isActive): ?>
+                                    <span class="jfn-chip jfn-chip-green">Aktif</span>
+                                <?php else: ?>
+                                    <span class="jfn-chip jfn-chip-gray">Riwayat</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-end jfn-nowrap">
+                                <?php if ($canWrite): ?>
+                                    <div class="d-inline-flex gap-1">
+                                        <a href="<?= site_url('master/selling-prices/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">Ubah Margin</a>
+                                        <button type="button"
+                                                class="<?= $isActive ? 'btn-jfn-danger-outline' : 'btn-jfn-secondary' ?> btn-jfn-sm js-toggle-selling"
+                                                data-url="<?= site_url('master/selling-prices/' . $row['id'] . '/toggle-status') ?>"
+                                                data-title="<?= $isActive ? 'Nonaktifkan Margin' : 'Aktifkan Margin' ?>"
+                                                data-msg="Yakin ingin <?= $isActive ? 'menonaktifkan' : 'mengaktifkan' ?> margin standar untuk <?= esc((string) $row['item_code']) ?>?">
+                                            <?= $isActive ? 'Nonaktifkan' : 'Aktifkan' ?>
+                                        </button>
+                                    </div>
+                                <?php else: ?>
+                                    <span class="text-muted small">Baca saja</span>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+    <p class="jfn-caption mt-3 mb-0">
+        Harga Jual Normal per satuan pesanan dihitung otomatis saat pembuatan Sales Order: (Estimasi HPP dasar &times; Faktor Konversi Satuan) &times; (1 + Margin Jual Standar).
+    </p>
+</section>
+
+<?php $this->endSection(); ?>
+
+<?php $this->section('scripts'); ?>
+<script>
+document.querySelectorAll('.js-toggle-selling').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+        const ok = await JfnERP.confirm({
+            title: btn.dataset.title,
+            message: btn.dataset.msg,
+            confirmText: 'Ya, Lanjutkan',
+            variant: 'danger',
+        });
+        if (!ok) return;
+
+        try {
+            const res = await JfnERP.apiFetch(btn.dataset.url, { method: 'PATCH', domain: 'D1' });
+            JfnERP.toast(res.message || 'Status margin berhasil diperbarui.', 'success');
+            setTimeout(() => window.location.reload(), 400);
+        } catch (_) {}
+    });
+});
+</script>
+<?php $this->endSection(); ?>

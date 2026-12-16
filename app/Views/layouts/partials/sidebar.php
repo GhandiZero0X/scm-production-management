@@ -123,9 +123,9 @@ $menuGroups = [
     [
         'label' => 'Master Harga & Diskon',
         'items' => [
-            ['key' => 'admin_margin',    'icon' => 'chart_line', 'label' => 'Margin Jual Standar', 'url' => 'admin/selling-prices',   'roles' => ['admin_master']],
-            ['key' => 'admin_rej_price', 'icon' => 'tag',        'label' => 'Harga Khusus Reject', 'url' => 'admin/reject-prices',    'roles' => ['admin_master']],
-            ['key' => 'admin_discounts', 'icon' => 'percent',    'label' => 'Skema Diskon',        'url' => 'admin/discount-schemes', 'roles' => ['admin_master']],
+            ['key' => 'admin_margin',    'icon' => 'chart_line', 'label' => 'Margin Jual Standar', 'url' => 'master/selling-prices',   'available' => true, 'roles' => ['admin_master']],
+            ['key' => 'admin_rej_price', 'icon' => 'tag',        'label' => 'Harga Khusus Reject', 'url' => 'master/reject-prices',    'available' => true, 'roles' => ['admin_master']],
+            ['key' => 'admin_discounts', 'icon' => 'percent',    'label' => 'Skema Diskon',        'url' => 'master/discount-schemes', 'available' => true, 'roles' => ['admin_master']],
         ],
     ],
     [
@@ -144,8 +144,8 @@ $menuGroups = [
             ['key' => 'sales_customer',  'icon' => 'users',   'label' => 'Customer',          'url' => 'sales/master/customers',        'roles' => ['sales']],
             ['key' => 'sales_item_fg',   'icon' => 'box',     'label' => 'Item FG',           'url' => 'sales/master/items-fg',         'roles' => ['sales']],
             ['key' => 'sales_unit_conv', 'icon' => 'units',   'label' => 'Satuan & Konversi', 'url' => 'sales/master/unit-conversions', 'roles' => ['sales']],
-            ['key' => 'sales_discount',  'icon' => 'percent', 'label' => 'Skema Diskon',      'url' => 'sales/master/discount-schemes', 'roles' => ['sales']],
-            ['key' => 'sales_rej_price', 'icon' => 'tag',     'label' => 'Harga Reject',      'url' => 'sales/master/reject-prices',    'roles' => ['sales']],
+            ['key' => 'sales_discount',  'icon' => 'percent', 'label' => 'Skema Diskon',      'url' => 'master/discount-schemes', 'available' => true, 'roles' => ['sales']],
+            ['key' => 'sales_rej_price', 'icon' => 'tag',     'label' => 'Harga Reject',      'url' => 'master/reject-prices',    'available' => true, 'roles' => ['sales']],
         ],
     ],
     [
@@ -169,8 +169,8 @@ $menuGroups = [
     [
         'label' => 'Pengaturan Harga',
         'items' => [
-            ['key' => 'mso_discount_3zona', 'icon' => 'sliders', 'label' => 'Skema Diskon & 3 Zona', 'url' => 'manager-so/discount-schemes', 'roles' => ['manager_so']],
-            ['key' => 'mso_rej_price',      'icon' => 'tag',     'label' => 'Harga Khusus Reject',   'url' => 'manager-so/reject-prices',    'roles' => ['manager_so']],
+            ['key' => 'mso_discount_3zona', 'icon' => 'sliders', 'label' => 'Skema Diskon & 3 Zona', 'url' => 'master/discount-schemes', 'available' => true, 'roles' => ['manager_so']],
+            ['key' => 'mso_rej_price',      'icon' => 'tag',     'label' => 'Harga Khusus Reject',   'url' => 'master/reject-prices',    'available' => true, 'roles' => ['manager_so']],
         ],
     ],
     [
