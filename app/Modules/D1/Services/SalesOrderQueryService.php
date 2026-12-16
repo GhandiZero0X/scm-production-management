@@ -39,7 +39,7 @@ class SalesOrderQueryService implements SalesOrderQueryServiceInterface
         }
 
         $builder = $db->table('sales_orders so')
-            ->select('so.id AS sales_order_id, so.so_number, so.so_type, so.status, so.customer_id, c.name AS customer_name, c.shipping_address')
+            ->select('so.id AS sales_order_id, so.so_number, so.so_date, so.so_type, so.status, so.customer_id, c.name AS customer_name, c.shipping_address')
             ->join('customers c', 'c.id = so.customer_id', 'left')
             ->whereIn('so.status', $statuses);
 
@@ -103,6 +103,7 @@ class SalesOrderQueryService implements SalesOrderQueryServiceInterface
             $result[] = [
                 'sales_order_id'   => $sid,
                 'so_number'        => (string) $ord['so_number'],
+                'so_date'          => (string) ($ord['so_date'] ?? ''),
                 'so_type'          => (string) $ord['so_type'],
                 'status'           => (string) $ord['status'],
                 'customer_id'      => (int) $ord['customer_id'],
