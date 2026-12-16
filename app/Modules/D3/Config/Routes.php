@@ -8,14 +8,27 @@ use CodeIgniter\Router\RouteCollection;
 $routes->get('dashboard/ppic', 'Dashboard::role/ppic', ['filter' => 'auth']);
 $routes->get('dashboard/production', 'Dashboard::role/production', ['filter' => 'auth']);
 
-$routes->get('master/standard-costs', '\App\Modules\D3\Controllers\StandardCosts::index', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,sys.master.manage']);
-$routes->get('master/standard-costs/create', '\App\Modules\D3\Controllers\StandardCosts::create', ['filter' => 'auth:any,d3.ppic.manage,sys.master.manage']);
-$routes->post('master/standard-costs', '\App\Modules\D3\Controllers\StandardCosts::store', ['filter' => 'auth:any,d3.ppic.manage,sys.master.manage']);
-$routes->get('master/standard-costs/export.csv', '\App\Modules\D3\Controllers\StandardCosts::exportCsv', ['filter' => 'auth:any,d3.ppic.manage,sys.master.manage']);
-$routes->get('master/standard-costs/export.pdf', '\App\Modules\D3\Controllers\StandardCosts::exportPdf', ['filter' => 'auth:d3.ppic.manage']);
-$routes->get('master/standard-costs/(:num)', '\App\Modules\D3\Controllers\StandardCosts::detail/$1', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,sys.master.manage']);
-$routes->get('master/standard-costs/(:num)/edit', '\App\Modules\D3\Controllers\StandardCosts::edit/$1', ['filter' => 'auth:any,d3.ppic.manage,sys.master.manage']);
-$routes->post('master/standard-costs/(:num)/update', '\App\Modules\D3\Controllers\StandardCosts::update/$1', ['filter' => 'auth:any,d3.ppic.manage,sys.master.manage']);
+// Master Harga Standar Item (RM & Jasa) — UC-30 / FR-D3-02 / VAL-133
+$scReadFilter   = 'd3_standard_cost_rbac:err=VAL-133,admin_master,ppic_manager,production';
+$scWriteFilter  = 'd3_standard_cost_rbac:err=VAL-133,admin_master,ppic_manager';
+$scDeleteFilter = 'd3_standard_cost_rbac:err=VAL-133,admin_master';
+$scCsvFilter    = 'd3_standard_cost_rbac:err=VAL-133,admin_master,ppic_manager';
+$scPdfFilter    = 'd3_standard_cost_rbac:err=VAL-133,ppic_manager';
+
+$routes->get('master/standard-costs', '\App\Modules\D3\Controllers\StandardCosts::index', ['filter' => $scReadFilter]);
+$routes->get('master/standard-costs/create', '\App\Modules\D3\Controllers\StandardCosts::create', ['filter' => $scWriteFilter]);
+$routes->post('master/standard-costs', '\App\Modules\D3\Controllers\StandardCosts::store', ['filter' => $scWriteFilter]);
+$routes->get('master/standard-costs/export.csv', '\App\Modules\D3\Controllers\StandardCosts::exportCsv', ['filter' => $scCsvFilter]);
+$routes->get('master/standard-costs/export-csv', '\App\Modules\D3\Controllers\StandardCosts::exportCsv', ['filter' => $scCsvFilter]);
+$routes->get('master/standard-costs/export.pdf', '\App\Modules\D3\Controllers\StandardCosts::exportPdf', ['filter' => $scPdfFilter]);
+$routes->get('master/standard-costs/item/(:num)/history', '\App\Modules\D3\Controllers\StandardCosts::history/$1', ['filter' => $scReadFilter]);
+$routes->get('master/standard-costs/(:num)', '\App\Modules\D3\Controllers\StandardCosts::detail/$1', ['filter' => $scReadFilter]);
+$routes->get('master/standard-costs/(:num)/edit', '\App\Modules\D3\Controllers\StandardCosts::edit/$1', ['filter' => $scWriteFilter]);
+$routes->post('master/standard-costs/(:num)/update', '\App\Modules\D3\Controllers\StandardCosts::update/$1', ['filter' => $scWriteFilter]);
+$routes->match(['post', 'put', 'patch'], 'master/standard-costs/(:num)', '\App\Modules\D3\Controllers\StandardCosts::update/$1', ['filter' => $scWriteFilter]);
+$routes->match(['post', 'put', 'patch'], 'master/standard-costs/(:num)/toggle-status', '\App\Modules\D3\Controllers\StandardCosts::toggleStatus/$1', ['filter' => $scDeleteFilter]);
+$routes->match(['post', 'put', 'patch', 'delete'], 'master/standard-costs/(:num)/deactivate', '\App\Modules\D3\Controllers\StandardCosts::deactivate/$1', ['filter' => $scDeleteFilter]);
+$routes->delete('master/standard-costs/(:num)', '\App\Modules\D3\Controllers\StandardCosts::deactivate/$1', ['filter' => $scDeleteFilter]);
 
 $routes->get('production/bom', '\App\Modules\D3\Controllers\Bom::index', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('production/bom/create', '\App\Modules\D3\Controllers\Bom::create', ['filter' => 'auth:d3.ppic.manage']);
@@ -27,11 +40,13 @@ $routes->get('production/bom/(:num)/edit', '\App\Modules\D3\Controllers\Bom::edi
 $routes->post('production/bom/(:num)/update', '\App\Modules\D3\Controllers\Bom::update/$1', ['filter' => 'auth:d3.ppic.manage']);
 $routes->post('production/bom/(:num)/toggle', '\App\Modules\D3\Controllers\Bom::toggle/$1', ['filter' => 'auth:d3.ppic.manage']);
 
-$routes->get('api/v1/ppic/standard-costs', '\App\Modules\D3\Controllers\Api\PpicController::standardCosts', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,sys.master.manage']);
-$routes->get('api/v1/ppic/standard-costs/item/(:num)', '\App\Modules\D3\Controllers\Api\PpicController::standardCostItem/$1', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,sys.master.manage']);
-$routes->post('api/v1/ppic/standard-costs', '\App\Modules\D3\Controllers\Api\PpicController::createStandardCost', ['filter' => 'auth:any,d3.ppic.manage,sys.master.manage']);
-$routes->put('api/v1/ppic/standard-costs/(:num)', '\App\Modules\D3\Controllers\Api\PpicController::updateStandardCost/$1', ['filter' => 'auth:any,d3.ppic.manage,sys.master.manage']);
-$routes->patch('api/v1/ppic/standard-costs/(:num)', '\App\Modules\D3\Controllers\Api\PpicController::updateStandardCost/$1', ['filter' => 'auth:any,d3.ppic.manage,sys.master.manage']);
+$routes->get('api/v1/ppic/standard-costs', '\App\Modules\D3\Controllers\Api\PpicController::standardCosts', ['filter' => $scReadFilter]);
+$routes->get('api/v1/ppic/standard-costs/item/(:num)', '\App\Modules\D3\Controllers\Api\PpicController::standardCostItem/$1', ['filter' => $scReadFilter]);
+$routes->post('api/v1/ppic/standard-costs', '\App\Modules\D3\Controllers\Api\PpicController::createStandardCost', ['filter' => $scWriteFilter]);
+$routes->put('api/v1/ppic/standard-costs/(:num)', '\App\Modules\D3\Controllers\Api\PpicController::updateStandardCost/$1', ['filter' => $scWriteFilter]);
+$routes->patch('api/v1/ppic/standard-costs/(:num)', '\App\Modules\D3\Controllers\Api\PpicController::updateStandardCost/$1', ['filter' => $scWriteFilter]);
+$routes->patch('api/v1/ppic/standard-costs/(:num)/toggle-status', '\App\Modules\D3\Controllers\Api\PpicController::toggleStandardCostStatus/$1', ['filter' => $scDeleteFilter]);
+$routes->delete('api/v1/ppic/standard-costs/(:num)', '\App\Modules\D3\Controllers\Api\PpicController::deactivateStandardCost/$1', ['filter' => $scDeleteFilter]);
 $routes->get('api/v1/ppic/bom', '\App\Modules\D3\Controllers\Api\PpicController::bom', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('api/v1/ppic/bom/product/(:num)/estimate', '\App\Modules\D3\Controllers\Api\PpicController::bomEstimate/$1', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('api/v1/ppic/bom/(:num)', '\App\Modules\D3\Controllers\Api\PpicController::bomDetail/$1', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);

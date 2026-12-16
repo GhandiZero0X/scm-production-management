@@ -5,82 +5,125 @@ declare(strict_types=1);
 namespace App\Modules\D3\Controllers\Api;
 
 use App\Controllers\BaseController;
-use App\Modules\D3\Exceptions\DomainValidationException;
+use App\Modules\D3\Services\ItemStandardCostService;
 use App\Modules\D3\Services\PpicMasterService;
 use App\Modules\D3\Traits\ApiResponseTrait;
+use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use Throwable;
-use CodeIgniter\HTTP\ResponseInterface;
 
 class PpicController extends BaseController
 {
     use ApiResponseTrait;
 
     private PpicMasterService $service;
+    private ItemStandardCostService $standardCostService;
 
     public function __construct()
     {
-        $this->service = Services::ppicMaster();
+        $this->service             = Services::ppicMaster();
+        $this->standardCostService = Services::itemStandardCost();
     }
 
     public function standardCosts(): ResponseInterface
     {
         try {
-        $filters = [
-            'q' => trim((string) $this->request->getGet('q')),
-            'item_type' => (string) $this->request->getGet('item_type'),
-            'status' => (string) $this->request->getGet('status'),
-            'date_from' => (string) $this->request->getGet('date_from'),
-            'date_to' => (string) $this->request->getGet('date_to'),
-        ];
-        if ($this->request->getGet('active') !== null) {
-            $filters['status'] = PpicMasterService::boolValue($this->request->getGet('active')) ? 'active' : 'inactive';
-        }
-        $page = max(1, (int) $this->request->getGet('page'));
-        $perPage = min(100, max(1, (int) ($this->request->getGet('per_page') ?: 20)));
-        $result = $this->service->listStandardCosts($filters, $page, $perPage);
-        return $this->apiSuccess($result['rows'], 'Data berhasil diambil.', 200, 'D3', ['total' => $result['total'], 'page' => $result['page'], 'per_page' => $result['per_page'], 'pages' => $result['pages']]);
+            $filters = [
+                'q'         => trim((string) $this->request->getGet('q')),
+                'item_type' => (string) $this->request->getGet('item_type'),
+                'status'    => (string) $this->request->getGet('status'),
+                'date_from' => (string) $this->request->getGet('date_from'),
+                'date_to'   => (string) $this->request->getGet('date_to'),
+            ];
+            if ($this->request->getGet('active') !== null) {
+                $filters['status'] = PpicMasterService::boolValue($this->request->getGet('active')) ? 'active' : 'inactive';
+            }
+            $allRows = $this->standardCostService->list($filters, $this->actor());
+            $page    = max(1, (int) $this->request->getGet('page'));
+            $perPage = min(100, max(1, (int) ($this->request->getGet('per_page') ?: 20)));
+            $total   = count($allRows);
+            $pages   = max(1, (int) ceil($total / $perPage));
+            $rows    = array_slice($allRows, ($page - 1) * $perPage, $perPage);
+
+            return $this->apiSuccess(
+                $rows,
+                'Data berhasil diambil.',
+                200,
+                'D3',
+                ['total' => $total, 'page' => $page, 'per_page' => $perPage, 'pages' => $pages]
+            );
         } catch (Throwable $e) {
-        return $this->invalid($e);
-      }
+            return $this->invalid($e);
+        }
     }
 
     public function standardCostItem(int $itemId): ResponseInterface
     {
         try {
-        $history = $this->service->itemCostHistory($itemId);
-        if ($history === []) {
-            return $this->notFound('Harga standar item tidak ditemukan.');
-        }
-        $active = null;
-        foreach ($history as $row) {
-            if ($row['is_active']) {
-                $active = $row;
-                break;
+            $data = $this->standardCostService->historyByItem($itemId, $this->actor());
+            if ($data['history'] === []) {
+                return $this->notFound('Harga standar item tidak ditemukan.');
             }
-        }
-        return $this->apiSuccess(['item_id' => $itemId, 'active' => $active, 'history' => $history], 'Data berhasil diambil.', 200, 'D3');
+
+            return $this->apiSuccess([
+                'item_id' => $itemId,
+                'item'    => $data['item'],
+                'active'  => $data['active'],
+                'history' => $data['history'],
+            ], 'Data berhasil diambil.', 200, 'D3');
         } catch (Throwable $e) {
-        return $this->invalid($e);
-      }
+            return $this->invalid($e);
+        }
     }
 
     public function createStandardCost(): ResponseInterface
     {
-          try {
-            $detail = $this->service->createStandardCost($this->input(), $this->actor(), 'api', $this->idempotencyKey());
+        try {
+            $actor           = $this->actor();
+            $actor['source'] = 'api';
+            $detail          = $this->standardCostService->create($this->input(), $actor);
+
             return $this->apiCreated($detail, 'Harga standar berhasil ditambah.', 'D3');
-          } catch (Throwable $e) {
+        } catch (Throwable $e) {
             return $this->invalid($e);
         }
     }
 
     public function updateStandardCost(int $id): ResponseInterface
     {
-          try {
-            $detail = $this->service->updateStandardCost($id, $this->input(), $this->actor(), 'api', $this->idempotencyKey());
+        try {
+            $actor           = $this->actor();
+            $actor['source'] = 'api';
+            $detail          = $this->standardCostService->update($id, $this->input(), $actor);
+
             return $this->apiSuccess($detail, 'Harga standar berhasil diubah.', 200, 'D3');
-          } catch (Throwable $e) {
+        } catch (Throwable $e) {
+            return $this->invalid($e);
+        }
+    }
+
+    public function toggleStandardCostStatus(int $id): ResponseInterface
+    {
+        try {
+            $actor           = $this->actor();
+            $actor['source'] = 'api';
+            $detail          = $this->standardCostService->toggleStatus($id, $actor);
+
+            return $this->apiSuccess($detail, 'Status harga standar berhasil diperbarui.', 200, 'D3');
+        } catch (Throwable $e) {
+            return $this->invalid($e);
+        }
+    }
+
+    public function deactivateStandardCost(int $id): ResponseInterface
+    {
+        try {
+            $actor           = $this->actor();
+            $actor['source'] = 'api';
+            $result          = $this->standardCostService->deactivate($id, $actor);
+
+            return $this->apiSuccess($result, 'Harga standar berhasil dinonaktifkan.', 200, 'D3');
+        } catch (Throwable $e) {
             return $this->invalid($e);
         }
     }

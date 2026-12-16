@@ -300,6 +300,8 @@ $menuGroups = [
                                 $isActive = ($currentUri === 'warehouse/batch-balances' || ($stockSubMenu ?? '') === 'batch_balances')
                                     ? in_array($item['key'], ['wh_batch_balance', 'd3_stock_card'], true)
                                     : in_array($item['key'], ['wh_stock_card', 'd3_stock_card'], true);
+                            } elseif ($activeMenu === 'd3_standard_costs') {
+                                $isActive = in_array($item['key'], ['admin_standard_cost', 'ppic_costs'], true);
                             } else {
                                 $isActive = ($activeMenu === $item['key'])
                                     || ($activeMenu === 'dashboard' && str_starts_with($item['key'], 'dash_'));
