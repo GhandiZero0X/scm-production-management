@@ -1226,7 +1226,7 @@ class TransactionHistorySeeder extends Seeder
 
         // Return Inspection (IRR-202612-0001)
         $this->db->table('return_inspections')->insertBatch([
-            ['id' => 1, 'ir_return_number' => 'IRR-202612-0001', 'sales_return_id' => 1, 'return_receipt_id' => 1, 'seal_integrity' => 'BOCOR', 'net_weight_gram' => '96.00', 'net_weight_status' => 'DI_BAWAH_STANDAR', 'packaging_gas_integrity' => 'TIDAK_OK', 'defect_classification' => 'Kemasan Bocor & Kempis (Gas Hilang)', 'physical_condition_notes' => '20 pcs segel terbuka dan kemasan kempis saat diterima di WH-DEFECT', 'inspector_id' => 7, 'inspected_at' => '2026-12-06 14:00:00+07', 'created_at' => '2026-12-06 14:00:00+07'],
+            ['id' => 1, 'ir_return_number' => 'IRR-202612-0001', 'sales_return_id' => 1, 'return_receipt_id' => 1, 'defect_classification' => 'Kemasan Bocor & Kempis (Gas Hilang)', 'physical_condition_notes' => '20 pcs segel terbuka dan kemasan kempis saat diterima di WH-DEFECT', 'inspector_id' => 7, 'inspected_at' => '2026-12-06 14:00:00+07', 'created_at' => '2026-12-06 14:00:00+07'],
         ]);
 
         // DO Pengganti (DO-202612-0002, is_billable = false, from PRO-202612-0002 batch 24)
