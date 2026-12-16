@@ -19,6 +19,7 @@ if (! in_array($selectedType, ['TUNGGAL', 'KONSOLIDASI', 'TAMBAHAN_RETUR'], true
     $selectedType = 'TUNGGAL';
 }
 $preselectedSoItemId = (int) ($preselectedSoItemId ?? 0);
+$preselectedReturnId = (int) ($preselectedReturnId ?? 0);
 $preselectedSo = null;
 foreach ($openOrders as $openOrder) {
     if ((int) $openOrder['sales_order_item_id'] === $preselectedSoItemId) {
@@ -26,7 +27,17 @@ foreach ($openOrders as $openOrder) {
         break;
     }
 }
-$selectedFgId = (int) ($old['item_fg_id'] ?? ($preselectedSo['item_fg_id'] ?? 0));
+$preselectedReturn = null;
+foreach ($returns as $retItem) {
+    if ((int) ($retItem['sales_return_id'] ?? 0) === $preselectedReturnId) {
+        $preselectedReturn = $retItem;
+        break;
+    }
+}
+if (empty($old['pro_type']) && $preselectedReturn !== null) {
+    $selectedType = 'TAMBAHAN_RETUR';
+}
+$selectedFgId = (int) ($old['item_fg_id'] ?? ($preselectedReturn['item_fg_id'] ?? ($preselectedSo['item_fg_id'] ?? 0)));
 $oldAllocations = [];
 foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $allocation) {
     if (is_array($allocation)) {
@@ -46,6 +57,10 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
 <?php if ($preselectedSo !== null): ?>
   <div class="jfn-alert jfn-alert-info mb-3">
     <span><strong>SO Terpilih:</strong> <?= esc($preselectedSo['so_number']) ?> (<?= esc($preselectedSo['customer_name']) ?>) &bull; Produk Jadi dan Qty Target sudah diisi otomatis.</span>
+  </div>
+<?php elseif ($preselectedReturn !== null): ?>
+  <div class="jfn-alert jfn-alert-info mb-3">
+    <span><strong>Retur Terpilih:</strong> <?= esc($preselectedReturn['return_number']) ?> (<?= esc($preselectedReturn['customer_name']) ?>) &bull; Tipe PRO Retur, Produk Jadi, dan Qty Target sudah diisi otomatis.</span>
   </div>
 <?php endif; ?>
 
@@ -180,7 +195,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
           <tr><td colspan="7" class="text-center jfn-caption">Tidak ada dokumen Retur Approved yang tersedia.</td></tr>
         <?php endif; ?>
         <?php foreach ($returns as $idx => $ret): ?>
-          <?php $oldAllocation = $oldAllocations[(int) $ret['sales_order_item_id']] ?? null; $isOldReturn = $oldAllocation !== null && (int) ($oldAllocation['sales_return_id'] ?? 0) === (int) $ret['sales_return_id']; ?>
+          <?php $oldAllocation = $oldAllocations[(int) $ret['sales_order_item_id']] ?? null; $isOldReturn = ($oldAllocation !== null && (int) ($oldAllocation['sales_return_id'] ?? 0) === (int) $ret['sales_return_id']) || ($old === [] && $preselectedReturnId === (int) $ret['sales_return_id']); ?>
           <tr data-fg-id="<?= esc((string) $ret['item_fg_id']) ?>">
             <td>
               <input type="radio" name="ret_pick" class="form-check-input ret-check" data-row-idx="<?= $idx ?>" <?= $isOldReturn ? 'checked' : '' ?>>
