@@ -551,6 +551,24 @@ class Services extends BaseService
         return new \App\Services\Bridge\D4\BridgeWoQcRequirementService();
     }
 
+    public static function qcQueue(bool $getShared = true): \App\Contracts\D4\QcQueueServiceInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('qcQueue');
+        }
+
+        return new \App\Services\Bridge\D4\BridgeQcQueueService(null, static::auditLog());
+    }
+
+    public static function woQcInspectionQuery(bool $getShared = true): \App\Contracts\D4\WoQcInspectionQueryServiceInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('woQcInspectionQuery');
+        }
+
+        return new \App\Services\Bridge\D4\BridgeWoQcInspectionQueryService();
+    }
+
     public static function inspectionReportQuery(bool $getShared = true): \App\Contracts\D4\InspectionReportQueryServiceInterface
     {
         if ($getShared) {

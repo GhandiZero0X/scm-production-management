@@ -99,10 +99,10 @@ $bootData = [
 <div class="jfn-card">
   <div class="jfn-tabs-bar" role="tablist" aria-label="Menu Laporan Inspeksi">
     <button type="button"
-            class="jfn-tab-btn <?= $activeTab === 'list' ? 'is-active' : '' ?>"
+            class="jfn-tab-btn <?= in_array($activeTab, ['list', 'create'], true) ? 'is-active' : '' ?>"
             data-ir-tab="list"
             role="tab"
-            aria-selected="<?= $activeTab === 'list' ? 'true' : 'false' ?>">
+            aria-selected="<?= in_array($activeTab, ['list', 'create'], true) ? 'true' : 'false' ?>">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
         <polyline points="14 2 14 8 20 8"/>
@@ -110,18 +110,7 @@ $bootData = [
         <line x1="16" y1="17" x2="8" y2="17"/>
       </svg>
       Daftar &amp; Status IR
-    </button>
-
-    <button type="button"
-            class="jfn-tab-btn <?= $activeTab === 'create' ? 'is-active' : '' ?>"
-            data-ir-tab="create"
-            role="tab"
-            aria-selected="<?= $activeTab === 'create' ? 'true' : 'false' ?>">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M12 5v14M5 12h14"/>
-      </svg>
-      Input IR Baru
-      <span id="tabCreateBadge" class="jfn-chip-info" <?= empty($pendingProResults) ? 'hidden' : '' ?>><?= count($pendingProResults) ?></span>
+      <span id="tabPendingProBadge" class="jfn-chip-info" <?= empty($pendingProResults) ? 'hidden' : '' ?>><?= count($pendingProResults) ?></span>
     </button>
 
     <button type="button"
@@ -142,6 +131,34 @@ $bootData = [
   <!-- TAB 1: DAFTAR & STATUS IR                                              -->
   <!-- ====================================================================== -->
   <section data-ir-panel="list" <?= $activeTab === 'list' ? '' : 'hidden class="d-none"' ?>>
+    <!-- Antrean Hasil PRO Siap Inspeksi (Pending QC) -->
+    <div class="mb-4" id="irPendingProSection">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="jfn-tag-gold">Siap Inspeksi</span>
+          <h2 class="h6 fw-bold mb-0">Antrean Hasil Produksi (PRO Result · Pending QC)</h2>
+        </div>
+        <span class="text-muted small">Klik baris atau tombol <strong>Input IR</strong> untuk langsung mengisi form inspeksi</span>
+      </div>
+
+      <div class="jfn-table-wrap">
+        <table class="jfn-table">
+          <thead>
+            <tr>
+              <th>Nomor PRO</th>
+              <th>Produk Finish Good</th>
+              <th class="text-end">Qty Produksi</th>
+              <th>Status</th>
+              <th class="text-end">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="irPendingProTableBody">
+            <!-- Di-render oleh qc-inspection-report.js -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
       <div>
         <h2 class="h6 fw-bold mb-1">Daftar &amp; Status Laporan Inspeksi (IR)</h2>
@@ -200,33 +217,29 @@ $bootData = [
       </div>
     <?php endif; ?>
 
-    <!-- Section 1: Referensi PRO Result -->
+    <!-- Section 1: Referensi PRO Result (Read-only dari pilihan Daftar & Status IR) -->
     <div class="mb-4">
       <div class="d-flex align-items-center justify-content-between mb-2">
         <div class="d-flex align-items-center gap-2">
           <span class="jfn-tag-gold">Data Utama</span>
-          <h2 class="h6 fw-bold mb-0">Referensi Hasil Produksi (PRO Result)</h2>
+          <h2 class="h6 fw-bold mb-0">Form Input Laporan Inspeksi (IR)</h2>
         </div>
-        <span class="text-muted small">Hanya PRO Result berstatus <strong>Pending QC</strong> yang muncul</span>
+        <button type="button" id="btnBackToIrList" class="btn-jfn-ghost btn-sm">&larr; Kembali ke Daftar &amp; Status IR</button>
       </div>
 
-      <div class="row g-3 align-items-end">
-        <div class="col-lg-7">
-          <label for="irProResultSelect" class="form-label fw-semibold small">Pilih Hasil PRO (Pending QC) <span class="text-danger">*</span></label>
-          <select id="irProResultSelect" class="form-select">
-            <option value="">-- Pilih Hasil PRO (Pending QC) --</option>
-          </select>
-        </div>
-        <div class="col-lg-5" id="irProSummaryCard" hidden>
-          <div class="p-3 rounded border bg-light d-flex justify-content-between align-items-center">
-            <div>
-              <div class="fw-bold text-dark" id="irProSummaryNumber">-</div>
-              <div class="text-muted small" id="irProSummaryItem">-</div>
-            </div>
-            <div class="text-end">
-              <div class="text-muted" style="font-size:11px;">Qty Produksi</div>
-              <div class="fw-bold text-primary" id="irProSummaryQty">0 pack</div>
-            </div>
+      <div id="irProSummaryCard" class="p-3 rounded border bg-light" hidden>
+        <div class="row g-3 align-items-center">
+          <div class="col-md-4">
+            <div class="text-muted" style="font-size:11px;">Nomor PRO</div>
+            <div class="fw-bold text-dark" id="irProSummaryNumber">-</div>
+          </div>
+          <div class="col-md-5">
+            <div class="text-muted" style="font-size:11px;">Produk Finish Good</div>
+            <div class="fw-semibold text-dark" id="irProSummaryItem">-</div>
+          </div>
+          <div class="col-md-3 text-md-end">
+            <div class="text-muted" style="font-size:11px;">Qty Produksi</div>
+            <div class="fw-bold text-primary" id="irProSummaryQty">0 pack</div>
           </div>
         </div>
       </div>

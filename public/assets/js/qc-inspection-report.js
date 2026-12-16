@@ -45,10 +45,11 @@
   const kpiHoldPendingCount = document.getElementById('kpiHoldPendingCount');
   const kpiClosedCount = document.getElementById('kpiClosedCount');
   const tabHoldBadge = document.getElementById('tabHoldBadge');
-  const tabCreateBadge = document.getElementById('tabCreateBadge');
+  const tabPendingProBadge = document.getElementById('tabPendingProBadge');
 
   // Create Form Elements
-  const proResultSelect = document.getElementById('irProResultSelect');
+  const pendingProTableBody = document.getElementById('irPendingProTableBody');
+  const btnBackToIrList = document.getElementById('btnBackToIrList');
   const proSummaryCard = document.getElementById('irProSummaryCard');
   const proSummaryNumber = document.getElementById('irProSummaryNumber');
   const proSummaryItem = document.getElementById('irProSummaryItem');
@@ -146,10 +147,14 @@
   // --------------------------------------------------------------------------
   function switchTab(tabName) {
     if (!['create', 'hold', 'list'].includes(tabName)) tabName = 'list';
+    if (tabName === 'create' && !getSelectedProResult()) {
+      tabName = 'list';
+    }
     state.activeTab = tabName;
 
+    const activeTabBtnKey = tabName === 'create' ? 'list' : tabName;
     tabBtns.forEach((btn) => {
-      const isMatch = btn.getAttribute('data-ir-tab') === tabName;
+      const isMatch = btn.getAttribute('data-ir-tab') === activeTabBtnKey;
       btn.classList.toggle('is-active', isMatch);
       btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
     });
@@ -162,7 +167,7 @@
 
     try {
       const url = new URL(window.location.href);
-      url.searchParams.set('tab', tabName);
+      url.searchParams.set('tab', tabName === 'create' ? 'list' : tabName);
       window.history.replaceState({}, '', url.toString());
     } catch (_) {
       // ignore history errors
@@ -190,41 +195,70 @@
       tabHoldBadge.hidden = holdCount === 0;
     }
 
-    if (tabCreateBadge) {
+    if (tabPendingProBadge) {
       const pendingCount = state.pendingProResults.length;
-      tabCreateBadge.textContent = String(pendingCount);
-      tabCreateBadge.hidden = pendingCount === 0;
+      tabPendingProBadge.textContent = String(pendingCount);
+      tabPendingProBadge.hidden = pendingCount === 0;
     }
   }
 
   // --------------------------------------------------------------------------
-  // Tab 1: Input IR Baru
+  // Tab 1: Antrean PRO Result (di Daftar & Status IR) & Input IR Baru
   // --------------------------------------------------------------------------
-  function populatePendingProSelect() {
-    if (!proResultSelect) return;
-    const currentVal = proResultSelect.value || (state.selectedProId ? String(state.selectedProId) : '');
-    proResultSelect.innerHTML = '<option value="">-- Pilih Hasil PRO (Pending QC) --</option>';
+  function renderPendingProTable() {
+    if (!pendingProTableBody) return;
 
-    state.pendingProResults.forEach((pr) => {
-      const opt = document.createElement('option');
-      opt.value = String(pr.id);
-      opt.textContent = `${pr.pro_number} · ${pr.item_name} (${formatNumber(pr.qty_produced, 0)} pack)`;
-      proResultSelect.appendChild(opt);
-    });
-
-    if (currentVal && state.pendingProResults.some((p) => String(p.id) === currentVal)) {
-      proResultSelect.value = currentVal;
-    } else if (state.pendingProResults.length > 0 && !currentVal) {
-      proResultSelect.value = String(state.pendingProResults[0].id);
+    if (state.pendingProResults.length === 0) {
+      pendingProTableBody.innerHTML = `
+        <tr>
+          <td colspan="5" class="text-center py-3 text-muted">
+            Tidak ada Hasil PRO berstatus Pending QC saat ini.
+          </td>
+        </tr>
+      `;
+      return;
     }
 
+    pendingProTableBody.innerHTML = state.pendingProResults
+      .map((pr) => `
+        <tr class="ir-pending-pro-row" data-select-pro-id="${pr.id}" style="cursor:pointer;">
+          <td><span class="jfn-doc-pill">${escapeHtml(pr.pro_number)}</span></td>
+          <td>
+            <div class="fw-semibold text-dark">${escapeHtml(pr.item_name)}</div>
+            <div class="text-muted small">${escapeHtml(pr.item_code || '-')}</div>
+          </td>
+          <td class="text-end fw-bold">${formatNumber(pr.qty_produced, 0)} pack</td>
+          <td><span class="jfn-chip-warning">${escapeHtml(pr.status || 'Pending QC')}</span></td>
+          <td class="text-end">
+            <button type="button" class="btn-jfn-primary btn-sm" data-start-ir="${pr.id}">Input IR</button>
+          </td>
+        </tr>
+      `)
+      .join('');
+
+    pendingProTableBody.querySelectorAll('[data-select-pro-id]').forEach((row) => {
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        selectProForCreate(Number(row.getAttribute('data-select-pro-id')));
+      });
+    });
+
+    pendingProTableBody.querySelectorAll('[data-start-ir]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectProForCreate(Number(btn.getAttribute('data-start-ir')));
+      });
+    });
+  }
+
+  function selectProForCreate(proResultId) {
+    state.selectedProId = Number(proResultId);
     onProResultChanged();
+    switchTab('create');
   }
 
   function getSelectedProResult() {
-    if (!proResultSelect || !proResultSelect.value) return null;
-    const id = Number(proResultSelect.value);
-    return state.pendingProResults.find((p) => Number(p.id) === id) || null;
+    if (!state.selectedProId) return null;
+    return state.pendingProResults.find((p) => Number(p.id) === Number(state.selectedProId)) || null;
   }
 
   function onProResultChanged() {
@@ -322,7 +356,10 @@
     });
   });
 
-  if (proResultSelect) proResultSelect.addEventListener('change', onProResultChanged);
+  if (btnBackToIrList) btnBackToIrList.addEventListener('click', () => {
+    state.selectedProId = 0;
+    switchTab('list');
+  });
   if (qtyAcceptedInput) qtyAcceptedInput.addEventListener('input', evaluateCreateFormState);
   if (qtyHoldInput) qtyHoldInput.addEventListener('input', evaluateCreateFormState);
   if (qtyRejectedInput) qtyRejectedInput.addEventListener('input', evaluateCreateFormState);
@@ -408,11 +445,13 @@
       state.holdPendingIrs = Array.isArray(res.holdPendingIrs) ? res.holdPendingIrs : state.holdPendingIrs;
       state.pendingProResults = Array.isArray(res.pendingProResults) ? res.pendingProResults : state.pendingProResults;
 
+      state.selectedProId = 0;
       hideConfirmModal();
       showToast(res.message || 'Laporan Inspeksi berhasil diposting.', 'success');
 
       renderKpis();
-      populatePendingProSelect();
+      renderPendingProTable();
+      onProResultChanged();
       renderHoldQueue();
       renderIrTable();
       switchTab('list');
@@ -899,7 +938,8 @@
 
   // Initialize
   renderKpis();
-  populatePendingProSelect();
+  renderPendingProTable();
+  onProResultChanged();
   renderHoldQueue();
   renderIrTable();
   switchTab(state.activeTab);
