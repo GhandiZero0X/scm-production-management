@@ -21,7 +21,7 @@ $users   = $users ?? [];
     </div>
     <div class="jfn-page-actions">
         <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
-        <a href="<?= site_url('admin/users/export-csv') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
+        <a href="<?= site_url('admin/export/users') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
             <i class="bi bi-download"></i> Export CSV
         </a>
         <a href="<?= site_url('admin/users/create') ?>" class="btn-jfn-primary">

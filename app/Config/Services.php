@@ -89,6 +89,27 @@ class Services extends BaseService
         return new \Modules\Core\Services\CoreCsvExportService(static::auditLog());
     }
 
+    public static function masterDataExport(bool $getShared = true): \Modules\Core\Services\MasterDataExportService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('masterDataExport');
+        }
+
+        return new \Modules\Core\Services\MasterDataExportService(
+            new \Modules\Core\Repositories\PgMasterDataExportRepository(),
+            static::auditLog()
+        );
+    }
+
+    public static function adminDashboard(bool $getShared = true): \Modules\Core\Services\AdminDashboardService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('adminDashboard');
+        }
+
+        return new \Modules\Core\Services\AdminDashboardService(null, static::hppEstimate());
+    }
+
     public static function coreNotification(bool $getShared = true): \Modules\Core\Services\NotificationService
     {
         if ($getShared) {

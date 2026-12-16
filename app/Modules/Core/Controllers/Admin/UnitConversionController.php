@@ -160,40 +160,6 @@ class UnitConversionController extends BaseController
 
     public function exportCsv()
     {
-        $filters = [
-            'q'       => trim((string) $this->request->getGet('q')),
-            'item_id' => trim((string) $this->request->getGet('item_id')),
-            'unit_id' => trim((string) $this->request->getGet('unit_id')),
-            'status'  => trim((string) $this->request->getGet('status')),
-        ];
-
-        $rows    = $this->repo->searchConversions($filters);
-        $csvRows = array_map(static fn(array $r): array => [
-            (int) $r['id'],
-            (string) $r['item_code'],
-            (string) $r['item_name'],
-            (string) $r['sales_unit_code'],
-            (string) $r['conversion_factor'],
-            (string) $r['base_unit_code'],
-            $r['is_default_sales'] ? 'Default SO' : '-',
-            $r['is_active'] ? 'Aktif' : 'Nonaktif',
-        ], $rows);
-
-        try {
-            $csv = $this->csvExport->buildCsv(
-                'item_unit_conversions',
-                'Export CSV Konversi Satuan Jual',
-                'master_unit_conversions',
-                ['ID', 'Kode FG', 'Nama Barang Jadi', 'Satuan Jual', 'Faktor Konversi', 'Satuan Dasar', 'Default Jual', 'Status'],
-                $csvRows
-            );
-
-            return $this->response
-                ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
-                ->setHeader('Content-Disposition', 'attachment; filename="' . $csv['filename'] . '"')
-                ->setBody($csv['content']);
-        } catch (\Throwable $e) {
-            return redirect()->back()->with('error', $e->getMessage());
-        }
+        return (new MasterDataExportController())->export('unit_conversions');
     }
 }
