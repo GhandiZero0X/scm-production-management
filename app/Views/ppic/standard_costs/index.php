@@ -37,7 +37,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
     </div>
     <div class="jfn-page-actions">
         <?php if ($canExportCsv): ?>
-            <a href="<?= site_url('master/standard-costs/export.csv') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
+            <a href="<?= site_url('master/export/standard_costs') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
                 <i class="bi bi-download"></i> Export CSV
             </a>
         <?php endif; ?>

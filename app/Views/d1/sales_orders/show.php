@@ -8,8 +8,8 @@ $soType   = strtoupper((string) ($order['so_type'] ?? 'REGULER'));
 $isReject = $soType === 'REJECT';
 $status   = (string) ($order['status'] ?? 'Draft');
 
-$rawZone  = strtoupper((string) ($order['hpp_zone'] ?? $order['hpp_zone_status'] ?? 'AMAN'));
-$zone     = match ($rawZone) {
+$rawZone = strtoupper((string) ($order['hpp_zone'] ?? $order['hpp_zone_status'] ?? 'AMAN'));
+$zone    = match ($rawZone) {
     'BAHAYA', 'ZONA_BAHAYA'         => 'BAHAYA',
     'PERINGATAN', 'ZONA_PERINGATAN' => 'PERINGATAN',
     default                         => 'AMAN',
@@ -36,9 +36,21 @@ foreach ($items as $it) {
     <div>
         <a href="<?= esc($backUrl) ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> Kembali ke Daftar SO</a>
         <div class="jfn-so-title-row">
-            <h1 class="jfn-h1 jfn-mono text-success"><?= esc((string) ($order['so_number'] ?? '-')) ?></h1>
+            <span class="jfn-doc-pill jfn-doc-so jfn-mono" style="font-size: 1.35rem; font-weight: 800; padding: 6px 16px; border-radius: 999px;">
+                <?= esc((string) ($order['so_number'] ?? '-')) ?>
+            </span>
             <span class="jfn-chip <?= $isReject ? 'jfn-chip-amber' : 'jfn-chip-gray' ?>"><?= esc(ucfirst(strtolower($soType))) ?></span>
-            <span class="jfn-chip <?= in_array($status, ['Approved', 'Partially Delivered', 'Fully Delivered'], true) ? 'jfn-chip-green' : (in_array($status, ['Pending Approval', 'Submitted'], true) ? 'jfn-chip-amber' : 'jfn-chip-blue') ?>">
+            <?php
+            $statusChip = match ($status) {
+                'Approved'            => 'jfn-chip-green',
+                'Fully Delivered'     => 'jfn-chip-green-outline',
+                'Partially Delivered' => 'jfn-chip-blue',
+                'Pending Approval'    => 'jfn-chip-amber',
+                'Submitted'           => 'jfn-chip-bluegray',
+                default               => 'jfn-chip-gray',
+            };
+            ?>
+            <span class="jfn-chip <?= $statusChip ?>">
                 <?= esc($status) ?>
             </span>
             <?php if (! $isReject): ?>
@@ -63,7 +75,7 @@ foreach ($items as $it) {
 <?php if ($isReject): ?>
     <div class="jfn-alert jfn-alert-warning mt-3">
         <div>
-            <strong>SO Barang Reject (SO-REJ):</strong> Memakai Harga Khusus Reject per satuan pesanan, mengacu ke saldo <code>WH-DEFECT</code> (Siap Jual Reject), dan tidak memicu PRO/WO di D3[cite: 2, 7].
+            <strong>SO Barang Reject (SO-REJ):</strong> Memakai Harga Khusus Reject per satuan pesanan, mengacu ke saldo <code>WH-DEFECT</code> (Siap Jual Reject), dan tidak memicu PRO/WO di D3[cite: 3].
         </div>
     </div>
 <?php endif; ?>
@@ -88,7 +100,7 @@ foreach ($items as $it) {
             <input type="hidden" name="decision" id="soApprovalDecision" value="<?= esc((string) old('decision', '')) ?>">
             <div class="col-lg-7">
                 <label class="form-label jfn-label">Catatan Persetujuan / Instruksi Revisi (Wajib diisi jika dikembalikan ke Draft)</label>
-                <input type="text" name="notes" class="form-control" value="<?= esc((string) old('notes', '')) ?>" placeholder="Contoh: Disetujui / Mohon perbaiki data">
+                <input type="text" name="notes" class="form-control" value="<?= esc((string) old('notes', '')) ?>" placeholder="Contoh: Disetujui / Mohon sesuaikan diskon agar masuk Zona Aman">
             </div>
             <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end gap-2">
                 <button type="submit" name="decision" value="REVISE" onclick="document.getElementById('soApprovalDecision').value='REVISE';" class="btn-jfn-danger-outline">
@@ -111,7 +123,7 @@ foreach ($items as $it) {
             <div class="jfn-kv-label">Customer</div>
             <div class="jfn-kv-value">
                 <span class="jfn-doc-pill jfn-doc-code me-1"><?= esc((string) ($order['customer_code'] ?? '-')) ?></span>
-                <?= esc((string) ($order['customer_name'] ?? '-')) ?>
+                <span class="fw-semibold"><?= esc((string) ($order['customer_name'] ?? '-')) ?></span>
             </div>
         </div>
         <div class="col-md-4">
@@ -122,10 +134,7 @@ foreach ($items as $it) {
             <div class="jfn-kv-label">Alamat Pengiriman</div>
             <div class="jfn-kv-value"><?= esc((string) ($order['shipping_address'] ?: '-')) ?></div>
         </div>
-        <div class="col-md-4">
-            <div class="jfn-kv-label">Kontak Customer</div>
-            <div class="jfn-kv-value jfn-mono"><?= esc((string) ($order['customer_contact'] ?? $order['contact_info'] ?? '-')) ?></div>
-        </div>
+
         <div class="col-md-4">
             <div class="jfn-kv-label">Dibuat Oleh</div>
             <div class="jfn-kv-value">
@@ -310,9 +319,9 @@ foreach ($items as $it) {
             </div>
             <div class="jfn-caption mt-3">
                 <?php if ($isReject): ?>
-                    Pengeluaran barang mengacu ke saldo <code>WH-DEFECT</code> sebesar <?= number_format((float) $totalBaseQty, 0, ',', '.') ?> PCS (via DO-REJ)[cite: 2, 7].
+                    Pengeluaran barang mengacu ke saldo <code>WH-DEFECT</code> sebesar <?= number_format((float) $totalBaseQty, 0, ',', '.') ?> PCS (via DO-REJ)[cite: 3].
                 <?php else: ?>
-                    Target produksi D3 &amp; saldo WH-FG D2 otomatis dikonversi ke <?= number_format((float) $totalBaseQty, 0, ',', '.') ?> PCS[cite: 2, 7].
+                    Target produksi D3 &amp; saldo WH-FG D2 otomatis dikonversi ke <?= number_format((float) $totalBaseQty, 0, ',', '.') ?> PCS[cite: 3].
                 <?php endif; ?>
             </div>
         </div>

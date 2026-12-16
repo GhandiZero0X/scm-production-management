@@ -21,7 +21,7 @@ $filters     = $filters ?? ['q' => '', 'item_id' => '', 'unit_id' => '', 'status
     </div>
     <div class="jfn-page-actions">
         <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
-        <a href="<?= site_url('admin/unit-conversions/export-csv') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
+        <a href="<?= site_url('admin/export/unit_conversions') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
             <i class="bi bi-download"></i> Export CSV
         </a>
         <a href="<?= site_url('admin/unit-conversions/create') ?>" class="btn-jfn-primary">

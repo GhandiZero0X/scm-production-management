@@ -7,6 +7,7 @@ use App\Libraries\RoleDashboardService;
 use App\Modules\D2\Controllers\WarehouseDashboardController;
 use App\Modules\D3\Controllers\D3DashboardController;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use Modules\Core\Controllers\Admin\AdminDashboardController;
 
 class Dashboard extends BaseController
 {
@@ -20,6 +21,9 @@ class Dashboard extends BaseController
     public function index()
     {
         $roleCode = (string) session()->get('role_code');
+        if ($roleCode === 'admin_master') {
+            return AdminDashboardController::renderDashboardView();
+        }
         if ($roleCode === 'warehouse') {
             return WarehouseDashboardController::renderDashboardView($this->request->getGet('age_filter'));
         }
@@ -62,6 +66,9 @@ class Dashboard extends BaseController
                 ->with('error', 'Dashboard itu bukan untuk peran Anda. Anda diarahkan ke dashboard peran Anda.');
         }
 
+        if ($roleCode === 'admin_master') {
+            return AdminDashboardController::renderDashboardView();
+        }
         if ($roleCode === 'warehouse') {
             return WarehouseDashboardController::renderDashboardView($this->request->getGet('age_filter'));
         }

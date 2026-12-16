@@ -430,6 +430,17 @@
 
         form.dataset.jfnSubmitting = 'true';
         const submitBtn = e.submitter || form.querySelector('button[type="submit"]');
+        if (submitBtn && submitBtn.name) {
+          let hiddenSubmit = form.querySelector(`input[type="hidden"][data-jfn-submit-mirror="${CSS.escape(submitBtn.name)}"]`);
+          if (!hiddenSubmit) {
+            hiddenSubmit = document.createElement('input');
+            hiddenSubmit.type = 'hidden';
+            hiddenSubmit.name = submitBtn.name;
+            hiddenSubmit.dataset.jfnSubmitMirror = submitBtn.name;
+            form.appendChild(hiddenSubmit);
+          }
+          hiddenSubmit.value = submitBtn.value;
+        }
         this.setButtonLoading(submitBtn, true, submitBtn?.dataset.jfnLoadingText || 'Menyimpan...');
       });
 

@@ -157,36 +157,6 @@ class CustomerMasterController extends BaseController
 
     public function exportCsv()
     {
-        $filters = [
-            'q'      => trim((string) $this->request->getGet('q')),
-            'status' => trim((string) $this->request->getGet('status')),
-        ];
-
-        $rows    = $this->repo->searchCustomers($filters);
-        $csvRows = array_map(static fn(array $r): array => [
-            (int) $r['id'],
-            (string) $r['code'],
-            (string) $r['name'],
-            (string) $r['contact_info'],
-            (string) $r['shipping_address'],
-            $r['is_active'] ? 'Aktif' : 'Nonaktif',
-        ], $rows);
-
-        try {
-            $csv = $this->csvExport->buildCsv(
-                'customers',
-                'Export CSV Master Customer',
-                'master_customers',
-                ['ID', 'Kode Customer', 'Nama Customer', 'Kontak / Telepon', 'Alamat Pengiriman', 'Status'],
-                $csvRows
-            );
-
-            return $this->response
-                ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
-                ->setHeader('Content-Disposition', 'attachment; filename="' . $csv['filename'] . '"')
-                ->setBody($csv['content']);
-        } catch (\Throwable $e) {
-            return redirect()->back()->with('error', $e->getMessage());
-        }
+        return (new MasterDataExportController())->export('customers');
     }
 }
