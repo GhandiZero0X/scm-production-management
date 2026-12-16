@@ -306,7 +306,7 @@ foreach ($siblings as $s) {
             <?php endif; ?>
             <?php foreach ($jasaItems as $j): ?>
               <?php
-              $mStart = $oldJasa[$j['id']]['meter_start'] ?? ($j['meter_start'] ?? '');
+              $mStart = $oldJasa[$j['id']]['meter_start'] ?? ($j['meter_start'] ?? ($j['suggested_meter_start'] ?? ''));
               $mEnd   = $oldJasa[$j['id']]['meter_end'] ?? ($j['meter_end'] ?? '');
               $hasMeters = $mStart !== '' && $mStart !== null && $mEnd !== '' && $mEnd !== null;
               $initUsed  = $hasMeters ? max(0, (float) $mEnd - (float) $mStart) : 0.0;
