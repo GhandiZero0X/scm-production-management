@@ -403,6 +403,8 @@ class PpicMasterService implements HppEstimateServiceInterface
             $row['estimated_hpp_per_unit'] = $detail['estimated_hpp_per_unit'] ?? '0.00';
             $row['level_count'] = count($detail['levels'] ?? []);
             $row['item_count'] = array_sum(array_map(static fn (array $level): int => count($level['items']), $detail['levels'] ?? []));
+            $row['l4_item_count'] = (int) ($detail['l4_item_count'] ?? 0);
+            $row['awaiting_qc'] = ! $row['is_active'] && $row['l4_item_count'] === 0;
         }
         return ['rows' => $rows, 'total' => $total, 'page' => $page, 'per_page' => $perPage, 'pages' => max(1, (int) ceil($total / max(1, $perPage)))];
     }
@@ -481,12 +483,21 @@ class PpicMasterService implements HppEstimateServiceInterface
             $level['estimated_cost'] = bcmul($levelTotal, $qty, 2);
             $total = bcadd($total, $levelTotal, 2);
         }
+        $l4ItemCount = 0;
+        foreach ($levels as $lvl) {
+            if ((int) ($lvl['level_no'] ?? 0) === 4) {
+                $l4ItemCount = count($lvl['items'] ?? []);
+                break;
+            }
+        }
         $header['levels'] = $levels;
         $header['qty'] = $qty;
         $header['estimated_hpp_per_unit'] = $total;
         $header['estimated_hpp_total'] = bcmul($total, $qty, 2);
         $header['requirements'] = array_values($requirements);
         $header['used_by_pro'] = $this->db->table('production_orders')->where('bom_header_id', $id)->countAllResults();
+        $header['l4_item_count'] = $l4ItemCount;
+        $header['awaiting_qc'] = ! $header['is_active'] && $l4ItemCount === 0;
         return $header;
     }
 
@@ -607,6 +618,115 @@ class PpicMasterService implements HppEstimateServiceInterface
             ]);
             $detail = $this->bomDetail($id);
             $this->log($active ? 'ACTIVATE_BOM' : 'DEACTIVATE_BOM', 'bom_headers', $id, $detail['item_code'] . ' versi ' . $detail['version'], $old, $detail, $actor, $source);
+            $this->db->transCommit();
+            return $detail;
+        } catch (Throwable $e) {
+            $this->db->transRollback();
+            throw $e;
+        }
+    }
+
+    public function saveBomQcItems(int $bomId, array $itemsInput, bool $activate, array $actor, string $source = 'web'): array
+    {
+        $actorId = $this->requireActor($actor);
+        $old = $this->bomDetail($bomId);
+        if ($old === null) {
+            throw $this->notFoundException('Master BOM tidak ditemukan.');
+        }
+
+        $errors = [];
+        $rows = [];
+        $seen = [];
+        foreach (array_values($itemsInput) as $idx => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $itemId = (int) ($row['item_id'] ?? 0);
+            $qtyRaw = $row['qty_per_unit'] ?? '';
+            if ($itemId <= 0 && ($qtyRaw === '' || $qtyRaw === null)) {
+                continue;
+            }
+            if ($itemId <= 0) {
+                $errors[] = 'Baris QC #' . ($idx + 1) . ': item wajib dipilih.';
+                continue;
+            }
+            if (isset($seen[$itemId])) {
+                $errors[] = 'Item QC tidak boleh duplikat pada Level 4.';
+                continue;
+            }
+            $seen[$itemId] = true;
+            $item = $this->db->table('items')->where('id', $itemId)->where('is_active', true)->get()->getRowArray();
+            if ($item === null || (string) ($item['item_type'] ?? '') !== 'QC_CONSUMABLE') {
+                $errors[] = 'Baris QC #' . ($idx + 1) . ': item harus bertipe QC_CONSUMABLE yang aktif.';
+                continue;
+            }
+            if (! is_numeric($qtyRaw) || bccomp((string) $qtyRaw, '0', 4) <= 0) {
+                $errors[] = 'Baris QC #' . ($idx + 1) . ': takaran / PCS harus lebih dari 0.';
+                continue;
+            }
+            $hasCost = $this->db->table('item_standard_costs')->where('item_id', $itemId)->where('is_active', true)->countAllResults() > 0;
+            if (! $hasCost) {
+                $errors[] = 'Komponen QC ' . ($item['code'] ?? '') . ' belum memiliki harga standar aktif.';
+                continue;
+            }
+            $rows[] = ['item_id' => $itemId, 'qty_per_unit' => self::decimal($qtyRaw, 4)];
+        }
+        if ($rows === []) {
+            $errors[] = 'Minimal 1 item kebutuhan QC (QC_CONSUMABLE) wajib diisi untuk Level 4.';
+        }
+        if ($activate) {
+            if (! self::boolValue($old['item_is_active'] ?? false)) {
+                $errors[] = 'Produk BOM sudah tidak aktif.';
+            }
+            $levelMap = [];
+            foreach (($old['levels'] ?? []) as $lvl) {
+                $levelMap[(int) $lvl['level_no']] = $lvl;
+            }
+            foreach ([1, 2, 3] as $reqLvl) {
+                if (($levelMap[$reqLvl]['items'] ?? []) === []) {
+                    $errors[] = 'Master BOM belum memiliki komponen untuk Level ' . $reqLvl . '.';
+                }
+            }
+        }
+        if ($errors !== []) {
+            throw $this->validationException($errors);
+        }
+
+        $this->db->transBegin();
+        try {
+            $this->repository->lockBomHeader($bomId);
+            $this->repository->lockBomHeadersForProduct((int) $old['item_fg_id']);
+            $lvlRow = $this->db->table('bom_levels')->where('bom_header_id', $bomId)->where('level_no', 4)->get()->getRowArray();
+            if ($lvlRow === null) {
+                $this->db->table('bom_levels')->insert([
+                    'bom_header_id'         => $bomId,
+                    'level_no'              => 4,
+                    'level_name'            => 'Inspeksi Mutu',
+                    'overhead_utility_rate' => '0.00',
+                ]);
+                $lvlId = (int) $this->db->insertID();
+            } else {
+                $lvlId = (int) $lvlRow['id'];
+            }
+            $this->db->table('bom_items')->where('bom_level_id', $lvlId)->delete();
+            foreach ($rows as $r) {
+                $this->db->table('bom_items')->insert([
+                    'bom_level_id' => $lvlId,
+                    'item_id'      => $r['item_id'],
+                    'qty_per_unit' => $r['qty_per_unit'],
+                ]);
+            }
+            if ($activate) {
+                $this->db->table('bom_headers')->where('item_fg_id', $old['item_fg_id'])->where('id !=', $bomId)->where('is_active', true)
+                    ->update(['is_active' => false, 'updated_by' => $actorId, 'updated_at' => date('Y-m-d H:i:sP')]);
+            }
+            $this->db->table('bom_headers')->where('id', $bomId)->update([
+                'is_active'  => $activate ? true : $old['is_active'],
+                'updated_by' => $actorId,
+                'updated_at' => date('Y-m-d H:i:sP'),
+            ]);
+            $detail = $this->bomDetail($bomId);
+            $this->log('UPDATE_BOM_QC', 'bom_headers', $bomId, $detail['item_code'] . ' versi ' . $detail['version'], $old, $detail, $actor, $source);
             $this->db->transCommit();
             return $detail;
         } catch (Throwable $e) {

@@ -14,13 +14,14 @@ $whProdBatches = $detail['wh_prod_batches'] ?? [];
 $qcInspections = $detail['qc_inspections'] ?? [];
 $qcReqs        = $detail['qc_requirements'] ?? [];
 $canRelease    = ! empty($detail['can_release']);
+$canExecuteSequence = array_key_exists('can_execute_sequence', $detail) ? ! empty($detail['can_execute_sequence']) : true;
 $hasUnpostedSpbbAwal = ! empty($detail['has_unposted_spbb_awal']);
 $isQcWo        = ($wo['wo_type'] ?? '') === 'QC';
 $canProductionManage = ! empty($canManage);
 $canQcInspect  = ! empty($canQcInspect);
 // Production hanya merilis WO-QC dan memantau kebutuhan/statusnya.
 // Form output/operator/penyelesaian hanya untuk WO produksi L1-L3.
-$canExecute    = $canProductionManage && ! $isQcWo && in_array($wo['status'], ['Released', 'In Progress', 'Rework'], true) && (! $hasUnpostedSpbbAwal || $wo['status'] === 'Rework');
+$canExecute    = $canProductionManage && ! $isQcWo && in_array($wo['status'], ['Released', 'In Progress', 'Rework'], true) && $canExecuteSequence && (! $hasUnpostedSpbbAwal || $wo['status'] === 'Rework');
 $canDoRelease  = $canProductionManage && in_array($wo['status'], ['Draft', 'Pending Material'], true);
 $canInspectNow = $canQcInspect && ($wo['qc_status'] ?? '') !== 'LULUS' && (
     ($isQcWo && in_array($wo['status'], ['Released', 'In Progress', 'Rework', 'Completed'], true))
@@ -162,6 +163,10 @@ foreach ($siblings as $s) {
 <?php elseif ($canDoRelease && $isQcWo): ?>
   <div class="jfn-alert jfn-alert-info mb-3">
     <span><strong>WO-QC jalur paralel.</strong> QC Inspector mengisi kebutuhan consumable, lalu Production merilis WO-QC. WO-QC tidak menahan WO L1, L2, atau L3. Hasil inspeksi WO-QC tetap diisi QC Inspector dan wajib lulus sebelum PRO Result.</span>
+  </div>
+<?php elseif (! $isQcWo && ! $canExecuteSequence && in_array($wo['status'], ['Released', 'In Progress'], true)): ?>
+  <div class="jfn-alert jfn-alert-warning mb-3">
+    <span><strong>Menunggu Tahap Sebelumnya Lulus QC:</strong> SPBB tahap ini sudah dapat diproses Gudang, namun eksekusi produksi baru dapat dilakukan setelah WO tahap sebelumnya selesai dan dinyatakan <strong>Lulus QC</strong>.</span>
   </div>
 <?php elseif ($hasUnpostedSpbbAwal && ! $isQcWo && in_array($wo['status'], ['Released', 'In Progress'], true)): ?>
   <div class="jfn-alert jfn-alert-warning mb-3">

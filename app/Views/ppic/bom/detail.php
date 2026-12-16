@@ -22,7 +22,7 @@ $totalItemsCount = count($detail['requirements'] ?? []);
     <div class="d-flex flex-wrap align-items-center gap-2">
       <h1 class="jfn-h1 mb-0"><?= esc($detail['item_code']) ?> - <?= esc($detail['item_name']) ?></h1>
       <span class="jfn-chip jfn-chip-gold">Versi <?= esc((string) $detail['version']) ?></span>
-      <span class="jfn-chip <?= $detail['is_active'] ? 'jfn-chip-green' : 'jfn-chip-gray' ?>"><?= $detail['is_active'] ? 'Aktif' : 'Nonaktif' ?></span>
+      <span class="jfn-chip <?= $detail['is_active'] ? 'jfn-chip-green' : (! empty($detail['awaiting_qc']) ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>"><?= $detail['is_active'] ? 'Aktif' : (! empty($detail['awaiting_qc']) ? 'Menunggu QC' : 'Nonaktif') ?></span>
     </div>
     <p class="jfn-caption mt-1 mb-0"><?= esc((string) ($detail['notes'] ?: 'Resep terpadu per unit beserta cadangan perbaikan QC.')) ?></p>
   </div>
@@ -169,4 +169,108 @@ $totalItemsCount = count($detail['requirements'] ?? []);
     <?php endforeach; ?>
   </div>
 </section>
+
+<?php if (! empty($canQcBom)): ?>
+  <?php
+  $l4Existing = [];
+  foreach (($detail['levels'] ?? []) as $lvl) {
+      if ((int) ($lvl['level_no'] ?? 0) === 4) {
+          $l4Existing = $lvl['items'] ?? [];
+          break;
+      }
+  }
+  if ($l4Existing === []) {
+      $l4Existing = [['item_id' => '', 'qty_per_unit' => '']];
+  }
+  ?>
+  <section class="jfn-info-card mt-3" id="qcBomL4Card">
+    <div class="jfn-card-header">
+      <div>
+        <h2 class="jfn-h3">Tahap 2 (QC Inspector): Kebutuhan Consumable L4 (WO-QC)</h2>
+        <p class="jfn-caption mb-0">Isi kebutuhan bahan pengujian mutu per 1 PCS lalu simpan untuk mengaktifkan Master BOM ini.</p>
+      </div>
+      <span class="jfn-chip jfn-chip-blue">Khusus QC Inspector</span>
+    </div>
+    <?php if (! empty($errors)): ?>
+      <div class="jfn-alert jfn-alert-danger mb-3"><div><ul class="mb-0"><?php foreach ($errors as $err): ?><li><?= esc($err) ?></li><?php endforeach; ?></ul></div></div>
+    <?php endif; ?>
+    <form method="post" action="<?= site_url('production/bom/' . (int) $detail['id'] . '/qc-items') ?>" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="Simpan Kebutuhan QC &amp; Aktifkan BOM?" data-confirm-msg="Kebutuhan Level 4 (WO-QC) akan disimpan dan versi Master BOM ini langsung diaktifkan untuk PRO." data-confirm-ok="Ya, Simpan &amp; Aktifkan" data-confirm-variant="primary">
+      <?= csrf_field() ?>
+      <div class="jfn-table-wrap mb-3">
+        <table class="jfn-table">
+          <thead>
+            <tr>
+              <th>Item Consumable QC</th>
+              <th style="width:180px;">Takaran / PCS</th>
+              <th style="width:80px;" class="text-end">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="qcL4Rows">
+          <?php foreach ($l4Existing as $idx => $l4Row): ?>
+            <tr data-qc-l4-row>
+              <td>
+                <select class="form-select form-select-sm" name="items[<?= $idx ?>][item_id]" required>
+                  <option value="">Pilih item QC...</option>
+                  <?php foreach (($qcConsumables ?? []) as $qcItem): ?>
+                    <option value="<?= (int) $qcItem['id'] ?>" <?= (int) ($l4Row['item_id'] ?? 0) === (int) $qcItem['id'] ? 'selected' : '' ?>>
+                      <?= esc($qcItem['code'] . ' - ' . $qcItem['name'] . ' (' . $qcItem['unit_code'] . ')') ?>
+                    </option>
+                  <?php endforeach; ?>
+                </select>
+              </td>
+              <td>
+                <input class="form-control form-control-sm text-end" name="items[<?= $idx ?>][qty_per_unit]" type="number" min="0.0001" step="0.0001" required value="<?= esc((string) ($l4Row['qty_per_unit'] ?? ''), 'attr') ?>" placeholder="0.0000">
+              </td>
+              <td class="text-end">
+                <button type="button" class="btn-jfn-danger-outline btn-jfn-sm" data-qc-l4-remove>Hapus</button>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnAddQcL4Row">+ Tambah Baris QC</button>
+        <button type="submit" class="btn-jfn-primary">Simpan Kebutuhan QC &amp; Aktifkan BOM</button>
+      </div>
+    </form>
+  </section>
+<?php endif; ?>
 <?= $this->endSection() ?>
+<?php if (! empty($canQcBom)): ?>
+<?= $this->section('scripts') ?>
+<script>
+(function () {
+  const tbody = document.getElementById('qcL4Rows');
+  const addBtn = document.getElementById('btnAddQcL4Row');
+  if (!tbody || !addBtn) return;
+  const reindex = () => {
+    tbody.querySelectorAll('[data-qc-l4-row]').forEach((tr, i) => {
+      const sel = tr.querySelector('select');
+      const qty = tr.querySelector('input[type="number"]');
+      if (sel) sel.name = 'items[' + i + '][item_id]';
+      if (qty) qty.name = 'items[' + i + '][qty_per_unit]';
+    });
+  };
+  addBtn.addEventListener('click', () => {
+    const first = tbody.querySelector('[data-qc-l4-row]');
+    if (!first) return;
+    const clone = first.cloneNode(true);
+    const sel = clone.querySelector('select');
+    const qty = clone.querySelector('input[type="number"]');
+    if (sel) sel.value = '';
+    if (qty) qty.value = '';
+    tbody.appendChild(clone);
+    reindex();
+  });
+  tbody.addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-qc-l4-remove]');
+    if (!rm) return;
+    if (tbody.querySelectorAll('[data-qc-l4-row]').length <= 1) return;
+    rm.closest('[data-qc-l4-row]')?.remove();
+    reindex();
+  });
+})();
+</script>
+<?= $this->endSection() ?>
+<?php endif; ?>

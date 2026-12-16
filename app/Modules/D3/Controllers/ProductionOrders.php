@@ -110,6 +110,22 @@ class ProductionOrders extends BaseController
         ]);
     }
 
+    public function releaseAll(int $id)
+    {
+        try {
+            $res = Services::workOrder()->releaseAllForPro($id, $this->actor());
+            $msg = $res['released_count'] . ' WO berhasil dirilis & diterbitkan SPBB ke Gudang.';
+            if ($res['pending_count'] > 0) {
+                $msg .= ' ' . $res['pending_count'] . ' WO berstatus Pending Material karena stok kurang.';
+            }
+
+            return redirect()->to(site_url('production/orders/' . $id))
+                ->with($res['pending_count'] > 0 && $res['released_count'] === 0 ? 'error' : 'success', $msg);
+        } catch (DomainValidationException $e) {
+            return redirect()->to(site_url('production/orders/' . $id))->with('error', $e->getMessage());
+        }
+    }
+
     public function exportCsv()
     {
         $result = $this->service->listPros($this->filters());

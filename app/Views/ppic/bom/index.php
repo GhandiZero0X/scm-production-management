@@ -73,7 +73,11 @@ $fgCount     = (int) ($kpis['products'] ?? count(array_unique(array_map(static f
         <tr>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
           <td data-order="<?= esc((string) $row['version'], 'attr') ?>">v<?= esc((string) $row['version']) ?></td>
-          <td data-order="<?= $row['is_active'] ? '1' : '0' ?>"><span class="jfn-chip <?= $row['is_active'] ? 'jfn-chip-green' : 'jfn-chip-gray' ?>"><?= $row['is_active'] ? 'Aktif' : 'Nonaktif' ?></span></td>
+          <td data-order="<?= $row['is_active'] ? '2' : (! empty($row['awaiting_qc']) ? '1' : '0') ?>">
+            <span class="jfn-chip <?= $row['is_active'] ? 'jfn-chip-green' : (! empty($row['awaiting_qc']) ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>">
+              <?= $row['is_active'] ? 'Aktif' : (! empty($row['awaiting_qc']) ? 'Menunggu QC' : 'Nonaktif') ?>
+            </span>
+          </td>
           <td data-order="<?= esc((string) $row['item_count'], 'attr') ?>"><?= esc((string) $row['level_count']) ?> level / <?= esc((string) $row['item_count']) ?> item</td>
           <td class="jfn-num" data-order="<?= esc((string) $row['estimated_hpp_per_unit']) ?>">Rp <?= esc(number_format($row['estimated_hpp_per_unit'], 2, ',', '.')) ?></td>
           <td>

@@ -132,6 +132,21 @@ if (($pro['status'] ?? '') === 'Completed') {
       <span>Unduh PDF</span>
     </a>
     <?php endif; ?>
+    <?php
+    $hasDraftOrPendingWo = false;
+    foreach ($workOrders as $woItem) {
+        if (in_array((string) ($woItem['status'] ?? ''), ['Draft', 'Pending Material'], true)) {
+            $hasDraftOrPendingWo = true;
+            break;
+        }
+    }
+    ?>
+    <?php if (! empty($canManage) && $hasDraftOrPendingWo): ?>
+      <form method="post" action="<?= site_url('production/orders/' . (int) $pro['id'] . '/release-all') ?>" class="d-inline js-confirm-form" data-jfn-lock-submit data-confirm-title="Rilis Semua SPBB (L1-L3 &amp; WO-QC)?" data-confirm-msg="Sistem akan merilis seluruh Work Order yang masih Draft/Pending Material dan menerbitkan SPBB L1-L3 serta WO-QC sekaligus ke Gudang (D2)." data-confirm-ok="Ya, Rilis Semua" data-confirm-variant="primary">
+        <?= csrf_field() ?>
+        <button type="submit" class="btn-jfn-primary">Rilis Semua SPBB (L1-L4)</button>
+      </form>
+    <?php endif; ?>
     <?php if ($canInputResult): ?>
       <a class="btn-jfn-primary" href="<?= site_url('production/results/create?pro_id=' . (int) $pro['id']) ?>">Input PRO Result</a>
     <?php endif; ?>

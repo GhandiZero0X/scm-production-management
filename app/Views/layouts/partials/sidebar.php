@@ -236,6 +236,7 @@ $menuGroups = [
     [
         'label' => 'Pengendalian Mutu',
         'items' => [
+            ['key' => 'qc_bom',    'icon' => 'box',     'label' => 'Master BOM (Isi L4)',    'url' => 'production/bom',        'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_wo_req', 'icon' => 'box',     'label' => 'Kebutuhan WO-QC',       'url' => 'qc/wo-requirements',    'roles' => ['qc_inspector']],
             ['key' => 'qc_line',   'icon' => 'sliders', 'label' => 'Inspeksi QC Lini WO',   'url' => 'qc/line-inspections',  'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_ir',     'icon' => 'approve', 'label' => 'Laporan Inspeksi (IR)', 'url' => 'qc/inspection-reports',  'available' => true, 'roles' => ['qc_inspector']],

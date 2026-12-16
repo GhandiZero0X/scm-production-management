@@ -30,15 +30,16 @@ $routes->match(['post', 'put', 'patch'], 'master/standard-costs/(:num)/toggle-st
 $routes->match(['post', 'put', 'patch', 'delete'], 'master/standard-costs/(:num)/deactivate', '\App\Modules\D3\Controllers\StandardCosts::deactivate/$1', ['filter' => $scDeleteFilter]);
 $routes->delete('master/standard-costs/(:num)', '\App\Modules\D3\Controllers\StandardCosts::deactivate/$1', ['filter' => $scDeleteFilter]);
 
-$routes->get('production/bom', '\App\Modules\D3\Controllers\Bom::index', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
+$routes->get('production/bom', '\App\Modules\D3\Controllers\Bom::index', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,d4.qc.inspect']);
 $routes->get('production/bom/create', '\App\Modules\D3\Controllers\Bom::create', ['filter' => 'auth:d3.ppic.manage']);
 $routes->post('production/bom', '\App\Modules\D3\Controllers\Bom::store', ['filter' => 'auth:d3.ppic.manage']);
 $routes->get('production/bom/export.csv', '\App\Modules\D3\Controllers\Bom::exportCsv', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('production/bom/export.pdf', '\App\Modules\D3\Controllers\Bom::exportPdf', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
-$routes->get('production/bom/(:num)', '\App\Modules\D3\Controllers\Bom::detail/$1', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
+$routes->get('production/bom/(:num)', '\App\Modules\D3\Controllers\Bom::detail/$1', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,d4.qc.inspect']);
 $routes->get('production/bom/(:num)/edit', '\App\Modules\D3\Controllers\Bom::edit/$1', ['filter' => 'auth:d3.ppic.manage']);
 $routes->post('production/bom/(:num)/update', '\App\Modules\D3\Controllers\Bom::update/$1', ['filter' => 'auth:d3.ppic.manage']);
 $routes->post('production/bom/(:num)/toggle', '\App\Modules\D3\Controllers\Bom::toggle/$1', ['filter' => 'auth:d3.ppic.manage']);
+$routes->post('production/bom/(:num)/qc-items', '\App\Modules\D3\Controllers\Bom::saveQcItems/$1', ['filter' => 'auth:d4.qc.inspect']);
 
 $routes->get('api/v1/ppic/standard-costs', '\App\Modules\D3\Controllers\Api\PpicController::standardCosts', ['filter' => $scReadFilter]);
 $routes->get('api/v1/ppic/standard-costs/item/(:num)', '\App\Modules\D3\Controllers\Api\PpicController::standardCostItem/$1', ['filter' => $scReadFilter]);
@@ -61,6 +62,7 @@ $routes->post('production/orders', '\App\Modules\D3\Controllers\ProductionOrders
 $routes->get('production/orders/export.csv', '\App\Modules\D3\Controllers\ProductionOrders::exportCsv', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
 $routes->get('production/orders/export.pdf', '\App\Modules\D3\Controllers\ProductionOrders::exportPdf', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
 $routes->get('production/orders/(:num)', '\App\Modules\D3\Controllers\ProductionOrders::detail/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d2.inventory.post']);
+$routes->post('production/orders/(:num)/release-all', '\App\Modules\D3\Controllers\ProductionOrders::releaseAll/$1', ['filter' => 'auth:d3.production.manage']);
 
 $routes->get('api/v1/production/orders', '\App\Modules\D3\Controllers\Api\ProController::index', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d2.inventory.post']);
 $routes->get('api/v1/production/orders/(:num)', '\App\Modules\D3\Controllers\Api\ProController::show/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d2.inventory.post']);
