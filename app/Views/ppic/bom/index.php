@@ -26,6 +26,35 @@
 </div>
 <?php if (! empty($success)): ?><div class="alert alert-success"><?= esc($success) ?></div><?php endif; ?>
 <?php if (! empty($error)): ?><div class="alert alert-warning"><?= esc($error) ?></div><?php endif; ?>
+<?php
+$bomRows     = $result['rows'] ?? [];
+$activeCount = count(array_filter($bomRows, static fn (array $r): bool => ! empty($r['is_active'])));
+$inactiveCnt = count($bomRows) - $activeCount;
+$fgIds       = array_unique(array_map(static fn (array $r): int => (int) ($r['item_fg_id'] ?? 0), $bomRows));
+?>
+<div class="row g-3 mb-3">
+  <div class="col-12 col-md-4">
+    <div class="jfn-kpi-card jfn-kpi-card--green">
+      <div class="jfn-kpi-title">BOM Aktif (Siap PRO)</div>
+      <div class="jfn-kpi-value"><?= esc((string) $activeCount) ?> BOM</div>
+      <div class="jfn-kpi-caption">1 BOM aktif per produk jadi</div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="jfn-kpi-card jfn-kpi-card--blue">
+      <div class="jfn-kpi-title">Total Produk FG</div>
+      <div class="jfn-kpi-value"><?= esc((string) count($fgIds)) ?> Produk</div>
+      <div class="jfn-kpi-caption">Memiliki resep Master BOM</div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="jfn-kpi-card jfn-kpi-card--amber">
+      <div class="jfn-kpi-title">Riwayat / Nonaktif</div>
+      <div class="jfn-kpi-value"><?= esc((string) $inactiveCnt) ?> Versi</div>
+      <div class="jfn-kpi-caption">Tetap tersimpan untuk snapshot PRO lama</div>
+    </div>
+  </div>
+</div>
 <section class="jfn-info-card">
   <form method="get" class="ppic-filter-grid ppic-filter-grid--bom">
     <div><label class="form-label jfn-label" for="q">Cari produk</label><input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="Kode atau nama produk"></div>

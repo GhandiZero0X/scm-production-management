@@ -42,6 +42,7 @@ class StandardCosts extends BaseController
     {
         return view('ppic/standard_costs/form', $this->viewData('Tambah Harga Standar Item') + [
             'items' => $this->service->standardCostItems(), 'detail' => null,
+            'activeCosts' => $this->activeCostMap(),
             'old' => session()->getFlashdata('old') ?? [], 'errors' => session()->getFlashdata('errors') ?? [],
         ]);
     }
@@ -65,8 +66,20 @@ class StandardCosts extends BaseController
         }
         return view('ppic/standard_costs/form', $this->viewData('Ubah Harga Standar Item') + [
             'items' => $this->service->standardCostItems(false), 'detail' => $detail,
+            'activeCosts' => $this->activeCostMap(),
             'old' => session()->getFlashdata('old') ?? [], 'errors' => session()->getFlashdata('errors') ?? [],
         ]);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function activeCostMap(): array
+    {
+        $rows = $this->service->listStandardCosts(['status' => 'active'], 1, 10, true)['rows'] ?? [];
+        $map  = [];
+        foreach ($rows as $row) {
+            $map[(int) $row['item_id']] = $row;
+        }
+        return $map;
     }
 
     public function update(int $id)

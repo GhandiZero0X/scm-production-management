@@ -10,6 +10,7 @@ $priorityWos  = $dashboard['priority_wos'] ?? [];
 $achievements = $dashboard['achievements'] ?? [];
 $activePros   = $dashboard['active_pros'] ?? [];
 $nearExpiry   = $dashboard['near_expiry'] ?? [];
+$spbbLanjutan = $dashboard['spbb_lanjutan'] ?? [];
 
 $fmtNum = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
 $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
@@ -221,7 +222,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 </div>
 
 <!-- 4. Daftar PRO & Work Order -->
-<section class="jfn-card">
+<section class="jfn-card mb-3">
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h3">Daftar Production Order (PRO) Terkini</h2>
@@ -264,6 +265,48 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
           </td>
           <td><span class="jfn-chip <?= $statusChip ?>"><?= esc($pro['status']) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $pro['hpp_per_unit']) ?>"><?= esc($fmtRp($pro['hpp_per_unit'])) ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 5. Antrean SPBB Lanjutan Terkini -->
+<section class="jfn-card">
+  <div class="jfn-card-header">
+    <div>
+      <h2 class="jfn-h3">Antrean SPBB Lanjutan Terkini</h2>
+      <div class="jfn-caption">Pengecualian bila bahan cadangan Master BOM habis di Gudang Produksi.</div>
+    </div>
+    <span class="jfn-chip <?= $spbbLanjutan !== [] ? 'jfn-chip-amber' : 'jfn-chip-green' ?>"><?= count($spbbLanjutan) ?> dokumen</span>
+  </div>
+  <div class="jfn-alert jfn-alert-info mb-3">
+    <span><strong>Info SPBB:</strong> SPBB Awal sudah mencakup bahan cadangan dari Master BOM agar perbaikan (Rework) tidak perlu SPBB lanjutan. SPBB Lanjutan hanya pengecualian wajib alasan dan mengirim notifikasi ke PPIC Manager.</span>
+  </div>
+  <div class="jfn-table-wrap">
+    <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+      <thead>
+        <tr>
+          <th>No. SPBB</th>
+          <th>Work Order</th>
+          <th>Acuan SPBB Awal</th>
+          <th>Alasan</th>
+          <th>Status Gudang</th>
+        </tr>
+      </thead>
+      <tbody>
+      <?php foreach ($spbbLanjutan as $spbb): ?>
+        <?php
+        $st = (string) ($spbb['status'] ?? 'Requested');
+        $stChip = $st === 'Posted' ? 'jfn-chip-green' : 'jfn-chip-amber';
+        ?>
+        <tr>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-code"><?= esc($spbb['spbb_number'] ?? $spbb['doc_number'] ?? '-') ?></span></td>
+          <td><?= esc($spbb['wo_number'] ?? ('WO #' . ($spbb['work_order_id'] ?? '-'))) ?></td>
+          <td><?= esc($spbb['parent_spbb_number'] ?? ($spbb['parent_spbb_id'] ? '#' . $spbb['parent_spbb_id'] : '-')) ?></td>
+          <td><?= esc($spbb['notes'] ?? $spbb['reason'] ?? '-') ?></td>
+          <td><span class="jfn-chip <?= $stChip ?>"><?= esc($st) ?></span></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

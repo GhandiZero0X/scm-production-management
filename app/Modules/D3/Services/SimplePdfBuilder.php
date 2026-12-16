@@ -4,25 +4,21 @@ declare(strict_types=1);
 
 namespace App\Modules\D3\Services;
 
+use Dompdf\Dompdf;
+use Dompdf\Options;
+
 /**
- * Lightweight pure-PHP PDF 1.4 generator for D3 tabular reports and master lists.
- * Produces valid downloadable application/pdf documents without external dependencies.
+ * Dompdf-backed PDF generator for D3 tabular reports and master lists (matching D2 convention).
  */
 class SimplePdfBuilder
 {
-    private const PAGE_WIDTH  = 841.89; // A4 Landscape width in pt
-    private const PAGE_HEIGHT = 595.28; // A4 Landscape height in pt
-    private const MARGIN_X    = 36.0;
-    private const MARGIN_TOP  = 40.0;
-    private const MARGIN_BOT  = 36.0;
-
     /**
-     * @param string            $title
-     * @param string            $subtitle
-     * @param list<string>      $headers
+     * @param string             $title
+     * @param string             $subtitle
+     * @param list<string>       $headers
      * @param list<list<string>> $rows
-     * @param list<float>|null  $colWidths Relative weights or fixed widths summing to content width
-     * @param list<string>      $summaryLines
+     * @param list<float>|null   $colWidths
+     * @param list<string>       $summaryLines
      */
     public static function buildTablePdf(
         string $title,
@@ -30,176 +26,110 @@ class SimplePdfBuilder
         array $headers,
         array $rows,
         ?array $colWidths = null,
-        array $summaryLines = []
+        array $summaryLines = [],
+        string $orientation = 'landscape'
     ): string {
-        $contentWidth = self::PAGE_WIDTH - (2 * self::MARGIN_X);
-        $widths       = self::normalizeWidths($headers, $colWidths, $contentWidth);
+        $html = self::renderTableHtml($title, $subtitle, $headers, $rows, $colWidths, $summaryLines);
 
-        $pages   = [];
-        $stream  = '';
-        $y       = self::PAGE_HEIGHT - self::MARGIN_TOP;
+        return self::renderDompdf($html, $orientation);
+    }
 
-        $drawHeaderBlock = static function () use (&$stream, &$y, $title, $subtitle, $summaryLines): void {
-            $stream .= "BT\n/F2 14 Tf\n" . self::MARGIN_X . ' ' . sprintf('%.2F', $y) . " Td\n(" . self::esc($title) . ") Tj\nET\n";
-            $y -= 16;
-            if ($subtitle !== '') {
-                $stream .= "BT\n/F1 9 Tf\n0.35 0.35 0.35 rg\n" . self::MARGIN_X . ' ' . sprintf('%.2F', $y) . " Td\n(" . self::esc($subtitle) . ") Tj\n0 0 0 rg\nET\n";
-                $y -= 14;
-            }
-            foreach ($summaryLines as $line) {
-                $stream .= "BT\n/F1 8.5 Tf\n0.25 0.25 0.25 rg\n" . self::MARGIN_X . ' ' . sprintf('%.2F', $y) . " Td\n(" . self::esc($line) . ") Tj\n0 0 0 rg\nET\n";
-                $y -= 12;
-            }
-            $y -= 6;
-        };
+    public static function renderDompdf(string $html, string $orientation = 'landscape'): string
+    {
+        $options = new Options();
+        $options->set('isRemoteEnabled', false);
+        $options->set('isHtml5ParserEnabled', true);
+        $options->set('defaultFont', 'DejaVu Sans');
 
-        $drawTableHeader = static function () use (&$stream, &$y, $headers, $widths, $contentWidth): void {
-            $rowH = 20.0;
-            $stream .= sprintf("0.95 0.93 0.89 rg\n%.2F %.2F %.2F %.2F re f\n0 0 0 rg\n", self::MARGIN_X, $y - $rowH, $contentWidth, $rowH);
-            $stream .= sprintf("0.80 0.78 0.74 RG\n0.5 w\n%.2F %.2F %.2F %.2F re S\n", self::MARGIN_X, $y - $rowH, $contentWidth, $rowH);
-            $x = self::MARGIN_X;
-            foreach ($headers as $idx => $head) {
-                $w    = $widths[$idx];
-                $text = self::fitText($head, $w - 8, 8.0);
-                $stream .= "BT\n/F2 8 Tf\n" . sprintf('%.2F %.2F', $x + 4, $y - 13) . " Td\n(" . self::esc($text) . ") Tj\nET\n";
-                $x += $w;
-            }
-            $y -= $rowH;
-        };
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html, 'UTF-8');
+        $dompdf->setPaper('A4', $orientation);
+        $dompdf->render();
 
-        $drawHeaderBlock();
-        $drawTableHeader();
-
-        $rowH = 18.0;
-        if ($rows === []) {
-            $stream .= "BT\n/F1 8.5 Tf\n" . sprintf('%.2F %.2F', self::MARGIN_X + 4, $y - 13) . " Td\n(Tidak ada data untuk ditampilkan.) Tj\nET\n";
-            $y -= $rowH;
-        } else {
-            foreach ($rows as $rowIdx => $row) {
-                if ($y - $rowH < self::MARGIN_BOT + 18) {
-                    $pages[] = $stream;
-                    $stream  = '';
-                    $y       = self::PAGE_HEIGHT - self::MARGIN_TOP;
-                    $drawTableHeader();
-                }
-
-                if ($rowIdx % 2 === 1) {
-                    $stream .= sprintf("0.985 0.982 0.975 rg\n%.2F %.2F %.2F %.2F re f\n0 0 0 rg\n", self::MARGIN_X, $y - $rowH, $contentWidth, $rowH);
-                }
-                $stream .= sprintf("0.88 0.86 0.83 RG\n0.4 w\n%.2F %.2F m %.2F %.2F l S\n", self::MARGIN_X, $y - $rowH, self::MARGIN_X + $contentWidth, $y - $rowH);
-
-                $x = self::MARGIN_X;
-                foreach ($headers as $idx => $_) {
-                    $w    = $widths[$idx];
-                    $cell = (string) ($row[$idx] ?? '');
-                    $text = self::fitText($cell, $w - 8, 8.0);
-                    $stream .= "BT\n/F1 8 Tf\n" . sprintf('%.2F %.2F', $x + 4, $y - 12) . " Td\n(" . self::esc($text) . ") Tj\nET\n";
-                    $x += $w;
-                }
-                $y -= $rowH;
-            }
-        }
-
-        $pages[] = $stream;
-
-        return self::assemblePdf($pages);
+        return $dompdf->output();
     }
 
     /**
-     * @param list<string>     $headers
-     * @param list<float>|null $colWidths
-     * @return list<float>
+     * @param list<string>       $headers
+     * @param list<list<string>> $rows
+     * @param list<float>|null   $colWidths
+     * @param list<string>       $summaryLines
      */
-    private static function normalizeWidths(array $headers, ?array $colWidths, float $totalWidth): array
-    {
-        $count = max(1, count($headers));
-        if ($colWidths === null || count($colWidths) !== $count) {
-            return array_fill(0, $count, $totalWidth / $count);
-        }
-        $sum = array_sum($colWidths);
-        if ($sum <= 0) {
-            return array_fill(0, $count, $totalWidth / $count);
-        }
+    private static function renderTableHtml(
+        string $title,
+        string $subtitle,
+        array $headers,
+        array $rows,
+        ?array $colWidths,
+        array $summaryLines
+    ): string {
+        $esc = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-        return array_map(static fn (float $w): float => ($w / $sum) * $totalWidth, $colWidths);
-    }
-
-    private static function fitText(string $text, float $maxWidthPt, float $fontSize): string
-    {
-        $clean   = preg_replace('/\s+/', ' ', trim(self::toAscii($text))) ?? '';
-        $avgChar = $fontSize * 0.52;
-        $maxLen  = max(3, (int) floor($maxWidthPt / $avgChar));
-        if (strlen($clean) <= $maxLen) {
-            return $clean;
+        $totalWeight = ($colWidths !== null && count($colWidths) === count($headers)) ? array_sum($colWidths) : 0.0;
+        $ths = '';
+        foreach ($headers as $idx => $head) {
+            $widthAttr = '';
+            if ($totalWeight > 0) {
+                $pct = round(($colWidths[$idx] / $totalWeight) * 100, 2);
+                $widthAttr = ' style="width:' . $pct . '%"';
+            }
+            $ths .= '<th' . $widthAttr . '>' . $esc($head) . '</th>';
         }
 
-        return substr($clean, 0, max(1, $maxLen - 3)) . '...';
-    }
-
-    private static function toAscii(string $text): string
-    {
-        $replaced = str_replace(['–', '—', '•', '≤', '≥', '×', '÷'], ['-', '-', '-', '<=', '>=', 'x', '/'], $text);
-        $converted = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $replaced);
-
-        return $converted !== false ? $converted : preg_replace('/[^\x20-\x7E]/', ' ', $replaced);
-    }
-
-    private static function esc(string $text): string
-    {
-        $ascii = self::toAscii($text);
-
-        return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $ascii);
-    }
-
-    /** @param list<string> $pageStreams */
-    private static function assemblePdf(array $pageStreams): string
-    {
-        $objects = [];
-        // 1: Catalog, 2: Pages, 3: Font Regular, 4: Font Bold
-        $objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
-        $objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
-        $objects[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>";
-
-        $pageIds = [];
-        $nextId  = 5;
-        $total   = count($pageStreams);
-
-        foreach ($pageStreams as $idx => $content) {
-            $pageNumText = sprintf('Halaman %d / %d  |  Dicetak: %s WIB', $idx + 1, $total, date('d/m/Y H:i'));
-            $content    .= "BT\n/F1 7.5 Tf\n0.45 0.45 0.45 rg\n" . self::MARGIN_X . " 18 Td\n(" . self::esc($pageNumText) . ") Tj\n0 0 0 rg\nET\n";
-
-            $contentId = $nextId++;
-            $pageId    = $nextId++;
-            $pageIds[] = $pageId . ' 0 R';
-
-            $objects[$contentId] = "<< /Length " . strlen($content) . " >>\nstream\n" . $content . "\nendstream";
-            $objects[$pageId]    = sprintf(
-                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2F %.2F] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents %d 0 R >>",
-                self::PAGE_WIDTH,
-                self::PAGE_HEIGHT,
-                $contentId
-            );
+        $trs = '';
+        if ($rows === []) {
+            $trs = '<tr><td colspan="' . max(1, count($headers)) . '" style="text-align:center;color:#6B645C;padding:12px;">Tidak ada data untuk ditampilkan.</td></tr>';
+        } else {
+            foreach ($rows as $row) {
+                $trs .= '<tr>';
+                foreach ($headers as $idx => $_) {
+                    $trs .= '<td>' . $esc((string) ($row[$idx] ?? '')) . '</td>';
+                }
+                $trs .= '</tr>';
+            }
         }
 
-        $objects[2] = "<< /Type /Pages /Kids [" . implode(' ', $pageIds) . "] /Count " . count($pageIds) . " >>";
-        ksort($objects);
-
-        $pdf     = "%PDF-1.4\n";
-        $offsets = [0];
-        foreach ($objects as $id => $body) {
-            $offsets[$id] = strlen($pdf);
-            $pdf         .= $id . " 0 obj\n" . $body . "\nendobj\n";
+        $summaryHtml = '';
+        if ($summaryLines !== []) {
+            $summaryHtml = '<div class="summary">' . implode(' &nbsp;|&nbsp; ', array_map($esc, $summaryLines)) . '</div>';
         }
 
-        $xrefOffset = strlen($pdf);
-        $maxId      = max(array_keys($objects));
-        $pdf       .= "xref\n0 " . ($maxId + 1) . "\n";
-        $pdf       .= "0000000000 65535 f \n";
-        for ($i = 1; $i <= $maxId; $i++) {
-            $pdf .= sprintf("%010d 00000 n \n", $offsets[$i] ?? 0);
-        }
-        $pdf .= "trailer\n<< /Size " . ($maxId + 1) . " /Root 1 0 R >>\nstartxref\n" . $xrefOffset . "\n%%EOF";
+        $printedAt = date('d/m/Y H:i') . ' WIB';
 
-        return $pdf;
+        return <<<HTML
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { margin: 16mm 14mm 16mm 14mm; }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5px; color: #2B2622; margin: 0; }
+  .header { border-bottom: 2px solid #E07A15; padding-bottom: 8px; margin-bottom: 10px; }
+  .company { font-size: 9px; font-weight: bold; color: #E07A15; text-transform: uppercase; letter-spacing: 0.5px; }
+  h1 { font-size: 14px; margin: 2px 0 4px 0; color: #1F1B18; }
+  .subtitle { font-size: 9px; color: #6B645C; margin: 0; }
+  .summary { font-size: 8.5px; color: #4A433D; background: #FBF8F3; border: 1px solid #E6DFD3; padding: 6px 8px; border-radius: 4px; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #F5F1EA; color: #2B2622; font-weight: bold; text-align: left; padding: 6px 7px; border: 1px solid #DDD5C7; font-size: 8.5px; }
+  td { padding: 5px 7px; border: 1px solid #E8E2D7; font-size: 8.5px; vertical-align: top; }
+  tr:nth-child(even) td { background: #FCFBF8; }
+  .footer { margin-top: 10px; font-size: 8px; color: #7C746B; text-align: right; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="company">PT Jatim Food Nusantara - SCM &amp; Production (D3)</div>
+    <h1>{$esc($title)}</h1>
+    <p class="subtitle">{$esc($subtitle)}</p>
+  </div>
+  {$summaryHtml}
+  <table>
+    <thead><tr>{$ths}</tr></thead>
+    <tbody>{$trs}</tbody>
+  </table>
+  <div class="footer">Dicetak pada: {$esc($printedAt)}</div>
+</body>
+</html>
+HTML;
     }
 }
