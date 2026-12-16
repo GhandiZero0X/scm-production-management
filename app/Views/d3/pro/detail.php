@@ -285,16 +285,6 @@ $woLockedBy = static function (array $w) use ($woByType): ?string {
           <td>
             <?php if ($lockedBy !== null): ?>
               <span class="jfn-chip jfn-chip-gray">Terkunci</span>
-            <?php elseif (! $canInspectWo && ! empty($canManage) && ($wo['status'] ?? '') === 'Draft'): ?>
-              <div class="d-flex flex-wrap gap-1">
-                <form method="post" action="<?= site_url('production/work-orders/' . (int) $wo['id'] . '/release') ?>" class="d-inline js-confirm-form" data-jfn-lock-submit data-confirm-title="<?= $isQcWo ? 'Rilis WO-QC?' : 'Rilis Work Order?' ?>" data-confirm-msg="<?= $isQcWo ? 'Sistem akan mengecek kebutuhan consumable QC dan stok gudang untuk menerbitkan SPBB WO-QC.' : 'Sistem akan mengecek stok bahan baku di gudang dan menerbitkan SPBB bila mencukupi.' ?>" data-confirm-ok="<?= $isQcWo ? 'Ya, Rilis WO-QC' : 'Ya, Rilis WO' ?>" data-confirm-variant="primary">
-                  <?= csrf_field() ?>
-                  <button type="submit" class="btn-jfn-primary btn-jfn-sm"><?= $isQcWo ? 'Rilis WO-QC' : 'Rilis WO' ?></button>
-                </form>
-                <?php if ($canView ?? false): ?>
-                  <a class="btn-jfn-secondary btn-jfn-sm" href="<?= esc($woActionUrl, 'attr') ?>">Detail</a>
-                <?php endif; ?>
-              </div>
             <?php elseif ($canView ?? false): ?>
               <a class="<?= $canInspectWo ? 'btn-jfn-primary' : 'btn-jfn-secondary' ?> btn-jfn-sm" href="<?= esc($woActionUrl, 'attr') ?>"><?= esc($woActionLabel) ?></a>
             <?php endif; ?>

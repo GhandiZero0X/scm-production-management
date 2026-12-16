@@ -96,10 +96,10 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </div>
   <div class="jfn-page-actions">
     <?php if ($canDoRelease): ?>
-      <form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/release') ?>" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="<?= $isQcWo ? 'Rilis WO-QC?' : 'Rilis Work Order?' ?>" data-confirm-msg="<?= $isQcWo ? 'Production hanya merilis WO-QC. Sistem mengecek kebutuhan consumable QC dan stok gudang, lalu QC Inspector yang mengisi hasil inspeksi.' : 'Sistem akan mengecek ketersediaan stok bahan baku di gudang dan menerbitkan SPBB bila mencukupi.' ?>" data-confirm-ok="<?= $isQcWo ? 'Ya, Rilis WO-QC' : 'Ya, Rilis WO' ?>" data-confirm-variant="primary">
+      <form method="post" action="<?= site_url('production/orders/' . (int) $wo['pro_id'] . '/release-all') ?>" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="Rilis Semua SPBB (L1-L3 &amp; WO-QC)?" data-confirm-msg="Sistem akan mengecek ketersediaan stok bahan baku di gudang dan menerbitkan SPBB L1-L3 serta WO-QC sekaligus ke Gudang (D2)." data-confirm-ok="Ya, Rilis Semua" data-confirm-variant="primary">
         <?= csrf_field() ?>
-        <button type="submit" class="btn-jfn-primary" <?= $canRelease ? '' : 'disabled title="WO tahap sebelumnya harus Completed & Lulus QC"' ?>>
-          <?= $isQcWo ? 'Rilis WO-QC &amp; Cek Kebutuhan' : 'Rilis WO &amp; Cek Stok' ?>
+        <button type="submit" class="btn-jfn-primary">
+          Rilis Semua SPBB (L1-L4)
         </button>
       </form>
     <?php endif; ?>
