@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Contracts\D4\InspectionReportQueryServiceInterface;
+use App\Contracts\D4\QcQueueServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D2\Services\IdempotencyGuard;
 use App\Modules\D3\Exceptions\DomainValidationException;
@@ -41,13 +43,63 @@ final class ProResultServiceTest extends CIUnitTestCase
             ['wo_number' => 'WO-1-QC', 'status' => 'Completed', 'qc_status' => 'LULUS'],
         ];
 
-        $svc = new ProResultService($repo, $this->fakeAudit(), $this->fakeIdemp());
+        $queue = $this->fakeQcQueue();
+        $svc = new ProResultService($repo, $this->fakeAudit(), $this->fakeIdemp(), $queue);
         $res = $svc->recordResult(['pro_id' => 1, 'qty_produced' => '1000'], ['id' => 5, 'username' => 'prod_jfn', 'role_code' => 'production']);
 
         $this->assertSame('Pending QC', $res['result']['status']);
         $this->assertSame('1200000.00', $res['result']['total_hpp_snapshot']);
         $this->assertSame('1200.00', $res['result']['hpp_per_unit_snapshot']);
         $this->assertSame('Completed', $repo->pro['status']);
+        $this->assertSame(5, $queue->lastPayload['created_by']);
+    }
+
+    public function testMarkInspectedValidatesIrAndReplayIsIdempotent(): void
+    {
+        $repo = new InMemoryProResultRepository();
+        $repo->results[1] = ['id' => 1, 'pro_id' => 1, 'pro_number' => 'PRO-1', 'status' => 'Pending QC', 'ir_id' => null];
+        $audit = new class implements AuditLogServiceInterface {
+            public array $records = [];
+            public function record(array $dto): array { $this->records[] = $dto; return ['id' => count($this->records)]; }
+            public function search(array $filter = []): array { return []; }
+        };
+        $irQuery = new class implements InspectionReportQueryServiceInterface {
+            public function listOrGetEvidence(array $filter = []): array { return []; }
+            public function getEvidence(int $irId): array
+            {
+                return ['id' => $irId, 'ir_number' => 'IR-1', 'pro_result_id' => 1, 'inspector_id' => 7, 'inspector_username' => 'qc_jfn'];
+            }
+        };
+        $svc = new ProResultService($repo, $audit, $this->fakeIdemp(), $this->fakeQcQueue(), $irQuery);
+        $res = $svc->markInspected(1, 9, 'key-1');
+        $this->assertSame('Inspected', $repo->results[1]['status']);
+        $this->assertCount(1, $audit->records);
+        $replay = $svc->markInspected(1, 9, 'key-1');
+        $this->assertTrue($replay['already_done'] ?? false);
+        $this->assertCount(1, $audit->records);
+    }
+
+    public function testRecordResultRejectsQcActor(): void
+    {
+        $svc = new ProResultService(new InMemoryProResultRepository(), $this->fakeAudit(), $this->fakeIdemp(), $this->fakeQcQueue());
+        try {
+            $svc->recordResult(['pro_id' => 1, 'qty_produced' => '10'], ['id' => 7, 'role_code' => 'qc_inspector']);
+            $this->fail('QC harus ditolak mencatat PRO Result.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(403, $e->getHttpStatus());
+        }
+    }
+
+    private function fakeQcQueue(): QcQueueServiceInterface
+    {
+        return new class implements QcQueueServiceInterface {
+            public array $lastPayload = [];
+            public function registerProResult(array $payload, ?string $idempotencyKey = null): array
+            {
+                $this->lastPayload = $payload;
+                return ['registered' => true];
+            }
+        };
     }
 
     private function fakeAudit(): AuditLogServiceInterface
@@ -108,6 +160,7 @@ final class InMemoryProResultRepository implements ProResultRepositoryInterface
     public function listReadyPros(): array { return []; }
     public function findResult(int $id): ?array { return $this->results[$id] ?? null; }
     public function lockPro(int $proId): ?array { return $this->pro ?: null; }
+    public function lockResult(int $id): ?array { return $this->results[$id] ?? null; }
     public function findProWorkOrders(int $proId): array { return $this->workOrders; }
     public function hasResultForPro(int $proId): bool { return $this->results !== []; }
     public function insertResult(array $data): int { $id = count($this->results) + 1; $data['id'] = $id; $this->results[$id] = $data; return $id; }

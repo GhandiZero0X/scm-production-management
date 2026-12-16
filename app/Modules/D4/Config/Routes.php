@@ -10,40 +10,44 @@ use App\Modules\D4\Controllers\QcLineInspectionController;
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
+// Inspeksi QC In-Process (UC-32): PPIC dan Production hanya membaca
+// kebutuhan, status, dan hasil; hanya QC Inspector yang menulis hasil.
 $routes->group('qc/line-inspections', static function (RouteCollection $routes): void {
-    $routes->get('/', [QcLineInspectionController::class, 'index']);
-    $routes->get('inspect/(:num)', [QcLineInspectionController::class, 'inspect/$1']);
-    $routes->get('data', [QcLineInspectionController::class, 'data']);
-    $routes->post('/', [QcLineInspectionController::class, 'store']);
-    $routes->get('export/csv', [QcLineInspectionController::class, 'exportCsv']);
-    $routes->get('export/pdf', [QcLineInspectionController::class, 'exportPdf']);
+    $routes->get('/', [QcLineInspectionController::class, 'index'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
+    $routes->get('inspect/(:num)', [QcLineInspectionController::class, 'inspect/$1'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
+    $routes->get('data', [QcLineInspectionController::class, 'data'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
+    $routes->post('/', [QcLineInspectionController::class, 'store'], ['filter' => 'auth:d4.qc.inspect']);
+    $routes->get('export/csv', [QcLineInspectionController::class, 'exportCsv'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
+    $routes->get('export/pdf', [QcLineInspectionController::class, 'exportPdf'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
 });
 
+// Inspection Report akhir (UC-21/UC-22): baca PPIC/Warehouse/QC, tulis QC saja.
 $routes->group('qc/inspection-reports', static function (RouteCollection $routes): void {
-    $routes->get('/', [InspectionReportController::class, 'index']);
-    $routes->get('create', [InspectionReportController::class, 'create']);
-    $routes->get('hold', [InspectionReportController::class, 'hold']);
-    $routes->get('hold/(:num)', [InspectionReportController::class, 'hold/$1']);
-    $routes->get('data', [InspectionReportController::class, 'data']);
-    $routes->post('/', [InspectionReportController::class, 'store']);
-    $routes->post('(:num)/resolve-hold', [InspectionReportController::class, 'resolveHold/$1']);
-    $routes->get('export/csv', [InspectionReportController::class, 'exportCsv']);
-    $routes->get('export/pdf', [InspectionReportController::class, 'exportPdf']);
+    $routes->get('/', [InspectionReportController::class, 'index'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d2.inventory.post']);
+    $routes->get('create', [InspectionReportController::class, 'create'], ['filter' => 'auth:d4.qc.inspect']);
+    $routes->get('hold', [InspectionReportController::class, 'hold'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d2.inventory.post']);
+    $routes->get('hold/(:num)', [InspectionReportController::class, 'hold/$1'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d2.inventory.post']);
+    $routes->get('data', [InspectionReportController::class, 'data'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d2.inventory.post']);
+    $routes->post('/', [InspectionReportController::class, 'store'], ['filter' => 'auth:d4.qc.inspect']);
+    $routes->post('(:num)/resolve-hold', [InspectionReportController::class, 'resolveHold/$1'], ['filter' => 'auth:d4.qc.inspect']);
+    $routes->get('export/csv', [InspectionReportController::class, 'exportCsv'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d2.inventory.post']);
+    $routes->get('export/pdf', [InspectionReportController::class, 'exportPdf'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d2.inventory.post']);
 });
 
 // REST API v1 — Domain D4 (QC)
 $routes->group('api/v1/qc', static function (RouteCollection $routes): void {
-    $routes->get('dashboard', [QcApiController::class, 'dashboard']);
-    $routes->post('pro-results', [QcApiController::class, 'registerProResult']);
-    $routes->get('wo-requirements', [QcApiController::class, 'woRequirements']);
-    $routes->get('wo-inspections', [QcApiController::class, 'woInspections']);
-    $routes->post('wo-inspections', [QcApiController::class, 'createWoInspection']);
-    $routes->get('inspection-reports', [QcApiController::class, 'inspectionReports']);
-    $routes->get('inspection-reports/(:num)', [QcApiController::class, 'inspectionReportDetail/$1']);
-    $routes->post('inspection-reports', [QcApiController::class, 'createInspectionReport']);
-    $routes->post('inspection-reports/(:num)/resolve-hold', [QcApiController::class, 'resolveInspectionReportHold/$1']);
-    $routes->get('return-inspections', [QcApiController::class, 'returnInspections']);
-    $routes->get('return-inspections/(:num)', [QcApiController::class, 'returnInspectionDetail/$1']);
+    $routes->get('dashboard', [QcApiController::class, 'dashboard'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
+    $routes->post('pro-results', [QcApiController::class, 'registerProResult'], ['filter' => 'auth:any,d3.production.manage,d4.qc.inspect']);
+    $routes->get('wo-requirements', [QcApiController::class, 'woRequirements'], ['filter' => 'auth:any,d4.qc.inspect,d3.production.manage,d3.ppic.manage,d2.inventory.post']);
+    $routes->post('wo-requirements', [QcApiController::class, 'saveWoRequirements'], ['filter' => 'auth:d4.qc.inspect']);
+    $routes->get('wo-inspections', [QcApiController::class, 'woInspections'], ['filter' => 'auth:any,d4.qc.inspect,d3.production.manage,d3.ppic.manage']);
+    $routes->post('wo-inspections', [QcApiController::class, 'createWoInspection'], ['filter' => 'auth:d4.qc.inspect']);
+    $routes->get('inspection-reports', [QcApiController::class, 'inspectionReports'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d2.inventory.post']);
+    $routes->get('inspection-reports/(:num)', [QcApiController::class, 'inspectionReportDetail/$1'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d2.inventory.post']);
+    $routes->post('inspection-reports', [QcApiController::class, 'createInspectionReport'], ['filter' => 'auth:d4.qc.inspect']);
+    $routes->post('inspection-reports/(:num)/resolve-hold', [QcApiController::class, 'resolveInspectionReportHold/$1'], ['filter' => 'auth:d4.qc.inspect']);
+    $routes->get('return-inspections', [QcApiController::class, 'returnInspections'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create']);
+    $routes->get('return-inspections/(:num)', [QcApiController::class, 'returnInspectionDetail/$1'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create']);
 });
 
 // Web UI — Logistics Delivery Order (Surat Jalan)

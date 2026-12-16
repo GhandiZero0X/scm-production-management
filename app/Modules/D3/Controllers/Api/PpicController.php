@@ -25,6 +25,7 @@ class PpicController extends BaseController
 
     public function standardCosts(): ResponseInterface
     {
+        try {
         $filters = [
             'q' => trim((string) $this->request->getGet('q')),
             'item_type' => (string) $this->request->getGet('item_type'),
@@ -39,10 +40,14 @@ class PpicController extends BaseController
         $perPage = min(100, max(1, (int) ($this->request->getGet('per_page') ?: 20)));
         $result = $this->service->listStandardCosts($filters, $page, $perPage);
         return $this->apiSuccess($result['rows'], 'Data berhasil diambil.', 200, 'D3', ['total' => $result['total'], 'page' => $result['page'], 'per_page' => $result['per_page'], 'pages' => $result['pages']]);
+        } catch (Throwable $e) {
+        return $this->invalid($e);
+      }
     }
 
     public function standardCostItem(int $itemId): ResponseInterface
     {
+        try {
         $history = $this->service->itemCostHistory($itemId);
         if ($history === []) {
             return $this->notFound('Harga standar item tidak ditemukan.');
@@ -55,30 +60,34 @@ class PpicController extends BaseController
             }
         }
         return $this->apiSuccess(['item_id' => $itemId, 'active' => $active, 'history' => $history], 'Data berhasil diambil.', 200, 'D3');
+        } catch (Throwable $e) {
+        return $this->invalid($e);
+      }
     }
 
     public function createStandardCost(): ResponseInterface
     {
-        try {
+          try {
             $detail = $this->service->createStandardCost($this->input(), $this->actor(), 'api', $this->idempotencyKey());
             return $this->apiCreated($detail, 'Harga standar berhasil ditambah.', 'D3');
-        } catch (Throwable $e) {
+          } catch (Throwable $e) {
             return $this->invalid($e);
         }
     }
 
     public function updateStandardCost(int $id): ResponseInterface
     {
-        try {
+          try {
             $detail = $this->service->updateStandardCost($id, $this->input(), $this->actor(), 'api', $this->idempotencyKey());
             return $this->apiSuccess($detail, 'Harga standar berhasil diubah.', 200, 'D3');
-        } catch (Throwable $e) {
+          } catch (Throwable $e) {
             return $this->invalid($e);
         }
     }
 
     public function bom(): ResponseInterface
     {
+        try {
         $filters = [
             'q' => trim((string) $this->request->getGet('q')),
             'status' => (string) $this->request->getGet('status'),
@@ -91,16 +100,24 @@ class PpicController extends BaseController
         $perPage = min(100, max(1, (int) ($this->request->getGet('per_page') ?: 20)));
         $result = $this->service->listBom($filters, $page, $perPage);
         return $this->apiSuccess($result['rows'], 'Data berhasil diambil.', 200, 'D3', ['total' => $result['total'], 'page' => $result['page'], 'per_page' => $result['per_page'], 'pages' => $result['pages']]);
+        } catch (Throwable $e) {
+        return $this->invalid($e);
+      }
     }
 
     public function bomDetail(int $id): ResponseInterface
     {
-        $detail = $this->service->bomDetail($id, (string) ($this->request->getGet('qty') ?: '1.0000'));
-        return $detail === null ? $this->notFound('Master BOM tidak ditemukan.') : $this->apiSuccess($detail, 'Data berhasil diambil.', 200, 'D3');
+          try {
+            $detail = $this->service->bomDetail($id, (string) ($this->request->getGet('qty') ?: '1.0000'));
+            return $detail === null ? $this->notFound('Master BOM tidak ditemukan.') : $this->apiSuccess($detail, 'Data berhasil diambil.', 200, 'D3');
+          } catch (Throwable $e) {
+            return $this->invalid($e);
+        }
     }
 
     public function bomEstimate(int $itemFgId): ResponseInterface
     {
+        try {
         $qty = PpicMasterService::decimal($this->request->getGet('qty') ?: '1.0000', 4);
         $detail = $this->service->activeBomForProduct($itemFgId, $qty);
         if ($detail === null) {
@@ -114,24 +131,27 @@ class PpicController extends BaseController
             'estimated_hpp_total' => $detail['estimated_hpp_total'],
             'requirements' => $detail['requirements'], 'levels' => $detail['levels'],
         ], 'Data berhasil diambil.', 200, 'D3');
+        } catch (Throwable $e) {
+        return $this->invalid($e);
+      }
     }
 
     public function createBom(): ResponseInterface
     {
-        try {
+          try {
             $detail = $this->service->createBom($this->input(), $this->actor(), 'api', $this->idempotencyKey());
             return $this->apiCreated($detail, 'Master BOM berhasil dibuat.', 'D3');
-        } catch (Throwable $e) {
+          } catch (Throwable $e) {
             return $this->invalid($e);
         }
     }
 
     public function updateBom(int $id): ResponseInterface
     {
-        try {
+          try {
             $detail = $this->service->updateBom($id, $this->input(), $this->actor(), 'api', $this->idempotencyKey());
             return $this->apiSuccess($detail, ! empty($detail['created_new_version']) ? 'Master BOM disimpan sebagai versi baru.' : 'Master BOM berhasil diubah.', 200, 'D3');
-        } catch (Throwable $e) {
+          } catch (Throwable $e) {
             return $this->invalid($e);
         }
     }

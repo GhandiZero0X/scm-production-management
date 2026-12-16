@@ -6,6 +6,7 @@ namespace App\Modules\D3\Services;
 
 use App\Contracts\D3\ProResultQueryServiceInterface;
 use App\Contracts\D3\ProResultServiceInterface;
+use App\Contracts\D4\InspectionReportQueryServiceInterface;
 use App\Contracts\D4\QcQueueServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D2\Services\IdempotencyGuard;
@@ -23,18 +24,21 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
     private AuditLogServiceInterface $auditLog;
     private IdempotencyGuard $idempotency;
     private ?QcQueueServiceInterface $qcQueue;
+    private ?InspectionReportQueryServiceInterface $irQuery;
 
     public function __construct(
         ?ProResultRepositoryInterface $repo = null,
         ?AuditLogServiceInterface $auditLog = null,
         ?IdempotencyGuard $idempotency = null,
-        ?QcQueueServiceInterface $qcQueue = null
+        ?QcQueueServiceInterface $qcQueue = null,
+        ?InspectionReportQueryServiceInterface $irQuery = null
     ) {
         $this->repo        = $repo ?? new PgProResultRepository();
         $this->db          = $this->repo->connection();
         $this->auditLog    = $auditLog ?? Services::auditLog();
         $this->idempotency = $idempotency ?? Services::idempotencyGuard();
         $this->qcQueue     = $qcQueue;
+        $this->irQuery     = $irQuery;
     }
 
     /** @return array{rows: list<array<string, mixed>>, ready_pros: list<array<string, mixed>>} */
@@ -68,11 +72,19 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
      */
     public function recordResult(array $input, array $actor, string $source = 'web', ?string $idempotencyKey = null): array
     {
+        $role = trim((string) ($actor['role_code'] ?? ''));
+        if ($role !== '' && $role !== 'production') {
+            throw DomainValidationException::forbidden('VAL-003', 'Hanya Production Staff yang dapat mencatat PRO Result.');
+        }
         if ($source === 'api') {
             $key = $this->idempotency->requireKey($idempotencyKey);
             $this->idempotency->assertUniqueInAuditLog('D3', 'CREATE_PRO_RESULT', $key);
         }
 
+        $actorId = (int) ($actor['id'] ?? 0);
+        if ($actorId <= 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'Pengguna tidak valid.');
+        }
         $proId       = (int) ($input['pro_id'] ?? 0);
         $qtyProduced = PpicMasterService::decimal($input['qty_produced'] ?? '0', 4);
 
@@ -121,7 +133,7 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
                 'status'                => 'Pending QC',
                 'total_hpp_snapshot'    => $totalHpp,
                 'hpp_per_unit_snapshot' => $hppPerUnit,
-                'created_by'            => (int) ($actor['id'] ?? 1),
+                'created_by'            => $actorId,
                 'created_at'            => $now,
             ]);
 
@@ -132,17 +144,20 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
                 'updated_at'   => $now,
             ]);
 
-            if ($this->qcQueue !== null) {
-                $this->qcQueue->registerProResult([
-                    'pro_result_id'         => $resultId,
-                    'pro_id'                => $proId,
-                    'pro_number'            => $pro['pro_number'],
-                    'item_fg_id'            => (int) $pro['item_fg_id'],
-                    'qty_produced'          => $qtyProduced,
-                    'total_hpp_snapshot'    => $totalHpp,
-                    'hpp_per_unit_snapshot' => $hppPerUnit,
-                ]);
-            }
+            // Daftarkan ke antrean QC D4 (API-28) dalam transaksi yang sama.
+            // Wiring produksi ada di Config\Services::proResult().
+            $qcQueue = $this->qcQueue ?? Services::qcQueue();
+            $qcQueue->registerProResult([
+                'pro_result_id'         => $resultId,
+                'pro_id'                => $proId,
+                'pro_number'            => $pro['pro_number'],
+                'pro_type'              => (string) ($pro['pro_type'] ?? 'TUNGGAL'),
+                'item_fg_id'            => (int) $pro['item_fg_id'],
+                'qty_produced'          => $qtyProduced,
+                'total_hpp_snapshot'    => $totalHpp,
+                'hpp_per_unit_snapshot' => $hppPerUnit,
+                'created_by'            => $actorId,
+            ], $idempotencyKey);
 
             $this->auditLog->record([
                 'event_category'  => 'TRANSACTION',
@@ -152,13 +167,17 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
                 'entity_type'     => 'pro_results',
                 'entity_id'       => $resultId,
                 'entity_label'    => (string) $pro['pro_number'],
-                'user_id'         => (int) ($actor['id'] ?? 1),
-                'username'        => (string) ($actor['username'] ?? 'production'),
+                'document_number' => (string) $pro['pro_number'],
+                'new_values'      => ['qty_produced' => $qtyProduced, 'total_hpp' => $totalHpp, 'hpp_per_unit' => $hppPerUnit],
+                'payload'         => array_filter([
+                    'source' => $source, 'idempotency_key' => $idempotencyKey,
+                ], static fn ($value): bool => $value !== null),
+                'source'          => $source === 'api' ? 'api' : 'app',
+                'user_id'         => $actorId,
+                'actor_username'  => (string) ($actor['username'] ?? ''),
                 'role_code'       => (string) ($actor['role_code'] ?? 'production'),
                 'ip_address'      => (string) ($actor['ip'] ?? '127.0.0.1'),
                 'user_agent'      => (string) ($actor['user_agent'] ?? 'cli'),
-                'idempotency_key' => $idempotencyKey,
-                'metadata'        => ['qty_produced' => $qtyProduced, 'total_hpp' => $totalHpp, 'hpp_per_unit' => $hppPerUnit],
             ]);
 
             if ($this->db->transStatus() === false) {
@@ -169,7 +188,7 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
             return $this->getDetail($resultId) ?? ['result' => ['id' => $resultId]];
         } catch (Throwable $e) {
             $this->db->transRollback();
-            throw $e;
+            throw $this->asD3Exception($e);
         }
     }
 
@@ -190,17 +209,126 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
 
     public function markInspected(int $proResultId, int $irId, ?string $idempotencyKey = null): array
     {
+        if ($proResultId <= 0 || $irId <= 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'Parameter pro_result_id dan ir_id wajib valid.');
+        }
+
+        $cleanKey = null;
         if ($idempotencyKey !== null && trim($idempotencyKey) !== '') {
-            $this->idempotency->requireKey($idempotencyKey);
-            $this->idempotency->assertUniqueInAuditLog('D3', 'MARK_PRO_RESULT_INSPECTED', $idempotencyKey);
+            $cleanKey = $this->idempotency->requireKey($idempotencyKey);
         }
 
-        $row = $this->repo->findResult($proResultId);
-        if ($row === null) {
-            throw DomainValidationException::notFound('VAL-004', 'PRO Result tidak ditemukan.');
+        $managedTx = $this->db->transDepth === 0;
+        if ($managedTx) {
+            $this->db->transBegin();
         }
-        $this->repo->updateResult($proResultId, ['status' => 'Inspected']);
 
-        return $this->repo->findResult($proResultId) ?? $row;
+        try {
+            $row = $this->repo->lockResult($proResultId);
+            if ($row === null) {
+                throw DomainValidationException::notFound('VAL-004', 'PRO Result tidak ditemukan.');
+            }
+
+            // IR harus benar-benar milik PRO Result ini (kontrak D4 API-31),
+            // bukan sekadar angka ir_id dari pemanggil.
+            $irQuery = $this->irQuery ?? Services::inspectionReportQuery();
+            try {
+                $ir = $irQuery->getEvidence($irId);
+            } catch (Throwable $e) {
+                if (method_exists($e, 'getErrorCode') && method_exists($e, 'getHttpStatus')) {
+                    throw new DomainValidationException((string) $e->getErrorCode(), $e->getMessage(), (int) $e->getHttpStatus());
+                }
+                throw $e;
+            }
+            if ((int) ($ir['pro_result_id'] ?? 0) !== $proResultId) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Inspection Report tidak terhubung ke PRO Result ini.');
+            }
+
+            $currentStatus = (string) ($row['status'] ?? '');
+            if ($currentStatus === 'Inspected') {
+                // Replay dengan IR yang sama bersifat idempoten; status final
+                // tidak ditulis ulang dan audit tidak diduplikasi.
+                if ($managedTx) {
+                    $this->db->transCommit();
+                }
+
+                return array_merge($row, [
+                    'status'       => 'Inspected',
+                    'ir_id'        => $irId,
+                    'already_done' => true,
+                ]);
+            }
+            if ($currentStatus !== 'Pending QC') {
+                throw DomainValidationException::conflict('VAL-002', 'Status PRO Result tidak dapat diubah ke Inspected dari status ' . $currentStatus . '.');
+            }
+
+            if ($cleanKey !== null) {
+                $this->idempotency->assertUniqueInAuditLog('D3', 'MARK_PRO_RESULT_INSPECTED', $cleanKey);
+            }
+
+            $this->repo->updateResult($proResultId, ['status' => 'Inspected']);
+
+            $inspectorId = (int) ($ir['inspector_id'] ?? 0);
+            $this->auditLog->record([
+                'event_category'  => 'TRANSACTION',
+                'domain_code'     => 'D3',
+                'action'          => 'MARK_PRO_RESULT_INSPECTED',
+                'status'          => 'SUCCESS',
+                'entity_type'     => 'pro_results',
+                'entity_id'       => $proResultId,
+                'entity_label'    => (string) ($row['pro_number'] ?? ('PRO-RES-' . $proResultId)),
+                'document_number' => (string) ($ir['ir_number'] ?? ''),
+                'old_values'      => ['status' => $currentStatus],
+                'new_values'      => ['status' => 'Inspected', 'ir_id' => $irId],
+                'payload'         => array_filter([
+                    'source'          => 'app',
+                    'ir_id'           => $irId,
+                    'idempotency_key' => $cleanKey,
+                ], static fn ($value): bool => $value !== null),
+                'source'          => $inspectorId > 0 ? 'app' : 'system',
+                'user_id'         => $inspectorId > 0 ? $inspectorId : null,
+                'actor_username'  => $inspectorId > 0 ? 'qc_inspector' : null,
+                'role_code'       => $inspectorId > 0 ? 'qc_inspector' : null,
+                'ip_address'      => '127.0.0.1',
+                'user_agent'      => 'cli',
+            ]);
+
+            if ($managedTx) {
+                if ($this->db->transStatus() === false) {
+                    throw new \RuntimeException('Transaksi markInspected gagal.');
+                }
+                $this->db->transCommit();
+            }
+
+            $updated = $this->repo->findResult($proResultId) ?? $row;
+
+            return array_merge($updated, [
+                'status'       => 'Inspected',
+                'ir_id'        => $irId,
+                'already_done' => false,
+            ]);
+        } catch (Throwable $e) {
+            if ($managedTx && $this->db->transStatus() !== false) {
+                $this->db->transRollback();
+            }
+            throw $e;
+        }
+    }
+
+    private function asD3Exception(Throwable $e): Throwable
+    {
+        if ($e instanceof DomainValidationException) {
+            return $e;
+        }
+        if (method_exists($e, 'getErrorCode') && method_exists($e, 'getHttpStatus')) {
+            return new DomainValidationException(
+                (string) $e->getErrorCode(),
+                $e->getMessage(),
+                (int) $e->getHttpStatus(),
+                method_exists($e, 'getErrors') ? (array) $e->getErrors() : []
+            );
+        }
+
+        return $e;
     }
 }

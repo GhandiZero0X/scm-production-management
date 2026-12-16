@@ -8,17 +8,22 @@ use App\Contracts\D2\InventoryAvailabilityServiceInterface;
 use App\Contracts\D2\SpbbQueryServiceInterface;
 use App\Contracts\D2\SpbbRequestServiceInterface;
 use App\Contracts\D2\StockBalanceQueryServiceInterface;
+use App\Contracts\D2\WhProdConsumptionServiceInterface;
+use App\Contracts\D3\WorkOrderQcGateServiceInterface;
 use App\Contracts\D4\WoQcInspectionQueryServiceInterface;
 use App\Contracts\D4\WoQcRequirementServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
+use App\Modules\D2\Services\IdempotencyGuard;
 use App\Modules\D3\Exceptions\DomainValidationException;
 use App\Modules\D3\Repositories\PgWorkOrderRepository;
 use App\Modules\D3\Repositories\WorkOrderRepositoryInterface;
 use CodeIgniter\Database\BaseConnection;
 use Config\Services;
+use DateTimeImmutable;
+use DateTimeZone;
 use Throwable;
 
-class WorkOrderService
+class WorkOrderService implements WorkOrderQcGateServiceInterface
 {
     private BaseConnection $db;
     private WorkOrderRepositoryInterface $repo;
@@ -29,6 +34,8 @@ class WorkOrderService
     private ?StockBalanceQueryServiceInterface $stockBalanceQuery;
     private ?WoQcRequirementServiceInterface $woQcReq;
     private ?WoQcInspectionQueryServiceInterface $woQcInsp;
+    private ?WhProdConsumptionServiceInterface $whProdConsumption;
+    private ?IdempotencyGuard $idempotency;
 
     public function __construct(
         ?WorkOrderRepositoryInterface $repo = null,
@@ -38,7 +45,9 @@ class WorkOrderService
         ?SpbbQueryServiceInterface $spbbQuery = null,
         ?StockBalanceQueryServiceInterface $stockBalanceQuery = null,
         ?WoQcRequirementServiceInterface $woQcReq = null,
-        ?WoQcInspectionQueryServiceInterface $woQcInsp = null
+        ?WoQcInspectionQueryServiceInterface $woQcInsp = null,
+        ?WhProdConsumptionServiceInterface $whProdConsumption = null,
+        ?IdempotencyGuard $idempotency = null
     ) {
         $this->repo              = $repo ?? new PgWorkOrderRepository();
         $this->db                = $this->repo->connection();
@@ -49,6 +58,8 @@ class WorkOrderService
         $this->stockBalanceQuery = $stockBalanceQuery;
         $this->woQcReq           = $woQcReq;
         $this->woQcInsp          = $woQcInsp;
+        $this->whProdConsumption = $whProdConsumption;
+        $this->idempotency       = $idempotency;
     }
 
     /** @return array{rows: list<array<string, mixed>>, kpis: array<string, int>} */
@@ -100,29 +111,46 @@ class WorkOrderService
             }
         }
 
-        $spbbDocs = [];
-        try {
-            $spbbSvc  = $this->spbbQuery ?? Services::spbbQuery();
-            $spbbRes  = $spbbSvc->listByWorkOrder(['work_order_id' => $woId]);
-            $spbbDocs = $spbbRes['documents'] ?? $spbbRes['data'] ?? $spbbRes['rows'] ?? [];
-        } catch (Throwable) {
-            $spbbDocs = [];
-        }
+        // Kontrak D2 API-11: filter wo_id, return list polos dokumen.
+        $spbbDocs = $this->fetchSpbbDocs($woId);
 
+        // Sisa layak maksimum per item = kebutuhan resep + SPBB Lanjutan yang
+        // sudah diposting gudang (qty_issued). Dipakai validasi eksekusi dan form.
+        $lanjutanIssued = $this->issuedQtyByItem($spbbDocs, 'LANJUTAN');
+        foreach ($rmItems as &$rm) {
+            $extra             = $lanjutanIssued[(int) $rm['item_id']] ?? '0.0000';
+            $rm['qty_spbb_lanjutan_issued'] = $extra;
+            $rm['max_leftover']             = bcadd(PpicMasterService::decimal($rm['qty_required'], 4), $extra, 4);
+        }
+        unset($rm);
+
+        // Saldo WH-PROD hanya untuk item bahan fisik WO ini, bukan semua item.
         $whProdBatches = [];
         try {
-            $balSvc        = $this->stockBalanceQuery ?? Services::stockBalanceQuery();
-            $balRes        = $balSvc->getAvailableBalances(['warehouse_code' => 'WH-PROD', 'per_page' => 50]);
-            $whProdBatches = $balRes['details'] ?? $balRes['data'] ?? $balRes['rows'] ?? [];
+            $balSvc  = $this->stockBalanceQuery ?? Services::stockBalanceQuery();
+            $itemIds = array_values(array_unique(array_map(
+                static fn (array $r): int => (int) $r['item_id'],
+                array_filter($rmItems, static fn (array $r): bool => ($r['item_type_snapshot'] ?? '') === 'RM')
+            )));
+            foreach ($itemIds as $itemId) {
+                $balRes = $balSvc->getAvailableBalances([
+                    'warehouse_code' => 'WH-PROD',
+                    'item_id'        => $itemId,
+                    'per_page'       => 200,
+                ]);
+                foreach (($balRes['details'] ?? []) as $detail) {
+                    $whProdBatches[] = $detail;
+                }
+            }
         } catch (Throwable) {
             $whProdBatches = [];
         }
 
+        // Kontrak D4 API-30: filter array work_order_id, return list polos.
         $qcInspections = [];
         try {
             $inspSvc       = $this->woQcInsp ?? Services::woQcInspectionQuery();
-            $inspRes       = $inspSvc->listByWorkOrder($woId);
-            $qcInspections = $inspRes['inspections'] ?? $inspRes['data'] ?? $inspRes ?? [];
+            $qcInspections = $inspSvc->listByWorkOrder(['work_order_id' => $woId]);
         } catch (Throwable) {
             $qcInspections = [];
         }
@@ -138,6 +166,17 @@ class WorkOrderService
             }
         }
 
+        $qcInspections = is_array($qcInspections) ? array_values(array_filter($qcInspections, 'is_array')) : [];
+        $reworkCount   = 0;
+        $maxSequence   = 0;
+        foreach ($qcInspections as $inspection) {
+            if ((string) ($inspection['result_status'] ?? '') === 'TIDAK_LULUS') {
+                $reworkCount++;
+            }
+            $maxSequence = max($maxSequence, (int) ($inspection['check_sequence'] ?? 0));
+        }
+        $isWoQc = ($wo['wo_type'] ?? '') === 'QC';
+
         return [
             'wo'              => $wo,
             'siblings'        => $siblings,
@@ -145,15 +184,23 @@ class WorkOrderService
             'jasa_items'      => $jasaItems,
             'spbb_documents'  => is_array($spbbDocs) ? $spbbDocs : [],
             'wh_prod_batches' => is_array($whProdBatches) ? $whProdBatches : [],
-            'qc_inspections'  => is_array($qcInspections) ? $qcInspections : [],
+            'qc_inspections'  => $qcInspections,
             'qc_requirements' => is_array($qcRequirements) ? $qcRequirements : [],
             'can_release'     => $this->canReleaseGatekeeper($wo, $siblings),
+            // WO-QC bukan WO produksi biasa: Production hanya merilis
+            // kebutuhan/SPBB-nya, penyelesaian lewat inspeksi QC Inspector.
+            'is_wo_qc'        => $isWoQc,
+            'can_execute'     => ! $isWoQc && in_array((string) $wo['status'], ['Released', 'In Progress', 'Rework'], true),
+            'qc_inspection_count' => count($qcInspections),
+            'rework_count'    => $reworkCount,
+            'next_qc_check_sequence' => $maxSequence + 1,
         ];
     }
 
     /** @return array{released: bool, status: string, message: string} */
     public function releaseWorkOrder(int $woId, array $actor): array
     {
+        $this->requireProductionActor($actor);
         $this->db->transBegin();
         try {
             $wo = $this->repo->lockWorkOrder($woId);
@@ -172,6 +219,12 @@ class WorkOrderService
             $now = date('Y-m-d H:i:sP');
 
             if ($wo['wo_type'] === 'QC') {
+                $this->repo->updateWorkOrder($woId, [
+                    'status'      => 'Released',
+                    'released_by' => $this->requireActor($actor),
+                    'released_at' => $now,
+                    'updated_at'  => $now,
+                ]);
                 $reqSvc = $this->woQcReq ?? Services::woQcRequirement();
                 $reqRes = $reqSvc->getByWorkOrder($woId);
                 $items  = $reqRes['items'] ?? $reqRes['data'] ?? [];
@@ -179,34 +232,54 @@ class WorkOrderService
                     throw DomainValidationException::unprocessable('VAL-002', 'Kebutuhan consumable WO-QC belum diisi oleh QC Inspector (API-29).');
                 }
 
-                $spbbItems = [];
+                $snapCost  = [];
+                foreach ($this->repo->findWoSnapshots($woId) as $snap) {
+                    $snapCost[(int) $snap['item_id']] = PpicMasterService::decimal($snap['standard_cost_snapshot'] ?? '0', 2);
+                }
+                $spbbByItem = [];
                 foreach ($items as $it) {
-                    $spbbItems[] = [
-                        'item_id'      => (int) $it['item_id'],
-                        'qty_required' => PpicMasterService::decimal($it['qty_required'] ?? '0', 4),
-                    ];
+                    $itemId = (int) ($it['item_id'] ?? 0);
+                    $qty    = PpicMasterService::decimal($it['qty_required'] ?? $it['qty_requested'] ?? '0', 4);
+                    if ($itemId <= 0 || bccomp($qty, '0.0000', 4) <= 0) {
+                        throw DomainValidationException::unprocessable('VAL-002', 'Kebutuhan consumable WO-QC tidak valid (API-29).');
+                    }
+                    if (isset($spbbByItem[$itemId])) {
+                        $spbbByItem[$itemId]['qty_requested'] = bcadd($spbbByItem[$itemId]['qty_requested'], $qty, 4);
+                    } else {
+                        $spbbByItem[$itemId] = [
+                            'item_id'                => $itemId,
+                            'qty_requested'          => $qty,
+                            'standard_cost_snapshot' => $snapCost[$itemId] ?? '0.00',
+                        ];
+                    }
                 }
                 ($this->spbbRequest ?? Services::spbbRequest())->createRequest([
                     'spbb_type'     => 'WO_QC',
                     'pro_id'        => (int) $wo['pro_id'],
                     'wo_id'         => $woId,
-                    'requested_by'  => (int) ($actor['id'] ?? 1),
+                    'requested_by'  => $this->requireActor($actor),
                     'request_notes' => 'SPBB kebutuhan uji mutu ' . $wo['wo_number'],
-                    'items'         => $spbbItems,
-                ]);
+                    'items'         => array_values($spbbByItem),
+                ], 'spbb-wo-qc-wo-' . $woId);
             } else {
                 $snapshots = $this->repo->findWoSnapshots($woId);
-                $rmCheck   = [];
-                $rmSnaps   = [];
+                // Gabung snapshot item yang sama agar saldo WH-PROD tidak
+                // dialokasikan dobel untuk baris duplikat.
+                $rmCheck = [];
+                $rmSnaps = [];
                 foreach ($snapshots as $snap) {
-                    if (($snap['item_type_snapshot'] ?? '') !== 'JASA') {
-                        $rmCheck[] = [
-                            'item_id'      => (int) $snap['item_id'],
-                            'qty_required' => PpicMasterService::decimal($snap['qty_required'], 4),
-                        ];
-                        $rmSnaps[(int) $snap['item_id']] = $snap;
+                    if (($snap['item_type_snapshot'] ?? '') === 'RM') {
+                        $itemId = (int) $snap['item_id'];
+                        $qtyReq = PpicMasterService::decimal($snap['qty_required'], 4);
+                        if (isset($rmCheck[$itemId])) {
+                            $rmCheck[$itemId]['qty_required'] = bcadd($rmCheck[$itemId]['qty_required'], $qtyReq, 4);
+                        } else {
+                            $rmCheck[$itemId] = ['item_id' => $itemId, 'qty_required' => $qtyReq];
+                        }
+                        $rmSnaps[$itemId][] = $snap;
                     }
                 }
+                $rmCheck = array_values($rmCheck);
 
                 if ($rmCheck !== []) {
                     $availSvc = $this->inventoryAvail ?? Services::inventoryAvailability();
@@ -226,41 +299,70 @@ class WorkOrderService
 
                     $spbbItems = [];
                     foreach (($avail['items'] ?? []) as $availItem) {
-                        $itemId     = (int) ($availItem['item_id'] ?? 0);
-                        $snap       = $rmSnaps[$itemId] ?? null;
-                        if ($snap === null) {
+                        $itemId = (int) ($availItem['item_id'] ?? 0);
+                        $snaps  = $rmSnaps[$itemId] ?? null;
+                        if ($snaps === null) {
                             continue;
                         }
-                        $qtyReq     = PpicMasterService::decimal($snap['qty_required'], 4);
-                        $whProdQty  = PpicMasterService::decimal($availItem['wh_prod_qty'] ?? $availItem['wh_prod_available'] ?? '0', 4);
-                        $fromWhProd = bccomp($whProdQty, $qtyReq, 4) >= 0 ? $qtyReq : $whProdQty;
-                        $nettoSpbb  = bcsub($qtyReq, $fromWhProd, 4);
+                        // Kontrak D2 API-09: wh_prod_active_qty adalah saldo aktif
+                        // WH-PROD, recommended_from_wh_prod bagian kebutuhan yang
+                        // ditutup saldo itu, net_spbb_qty sisanya dari WH-RM.
+                        $qtyReq     = PpicMasterService::decimal($availItem['qty_required'] ?? '0', 4);
+                        $fromWhProd = PpicMasterService::decimal(
+                            $availItem['recommended_from_wh_prod'] ?? $availItem['wh_prod_active_qty'] ?? '0',
+                            4
+                        );
+                        if (bccomp($fromWhProd, $qtyReq, 4) > 0) {
+                            $fromWhProd = $qtyReq;
+                        }
+                        $nettoSpbb = isset($availItem['net_spbb_qty'])
+                            ? PpicMasterService::decimal($availItem['net_spbb_qty'], 4)
+                            : bcsub($qtyReq, $fromWhProd, 4);
+                        if (bccomp($nettoSpbb, '0.0000', 4) < 0) {
+                            $nettoSpbb = '0.0000';
+                        }
 
-                        $this->repo->updateWoSnapshot((int) $snap['id'], [
-                            'qty_from_wh_prod' => $fromWhProd,
-                        ]);
+                        $remainingFrom = $fromWhProd;
+                        foreach ($snaps as $snap) {
+                            $snapReq  = PpicMasterService::decimal($snap['qty_required'], 4);
+                            $snapFrom = bccomp($remainingFrom, $snapReq, 4) >= 0 ? $snapReq : $remainingFrom;
+                            $this->repo->updateWoSnapshot((int) $snap['id'], [
+                                'qty_from_wh_prod' => $snapFrom,
+                            ]);
+                            $remainingFrom = bcsub($remainingFrom, $snapFrom, 4);
+                        }
 
                         if (bccomp($nettoSpbb, '0.0000', 4) > 0) {
-                            $spbbItems[] = ['item_id' => $itemId, 'qty_required' => $nettoSpbb];
+                            $spbbItems[] = [
+                                'item_id'                => $itemId,
+                                'qty_requested'          => $nettoSpbb,
+                                'standard_cost_snapshot' => PpicMasterService::decimal($snaps[0]['standard_cost_snapshot'] ?? '0', 2),
+                            ];
                         }
                     }
 
                     if ($spbbItems !== []) {
+                        $this->repo->updateWorkOrder($woId, [
+                            'status'      => 'Released',
+                            'released_by' => $this->requireActor($actor),
+                            'released_at' => $now,
+                            'updated_at'  => $now,
+                        ]);
                         ($this->spbbRequest ?? Services::spbbRequest())->createRequest([
                             'spbb_type'     => 'AWAL',
                             'pro_id'        => (int) $wo['pro_id'],
                             'wo_id'         => $woId,
-                            'requested_by'  => (int) ($actor['id'] ?? 1),
+                            'requested_by'  => $this->requireActor($actor),
                             'request_notes' => 'SPBB Awal ' . $wo['wo_number'],
                             'items'         => $spbbItems,
-                        ]);
+                        ], 'spbb-awal-wo-' . $woId);
                     }
                 }
             }
 
             $this->repo->updateWorkOrder($woId, [
                 'status'      => 'Released',
-                'released_by' => (int) ($actor['id'] ?? 1),
+                'released_by' => $this->requireActor($actor),
                 'released_at' => $now,
                 'updated_at'  => $now,
             ]);
@@ -279,15 +381,17 @@ class WorkOrderService
             ];
         } catch (Throwable $e) {
             $this->db->transRollback();
-            throw $e;
+            throw $this->asD3Exception($e);
         }
     }
 
     /** @param array<string, mixed> $input */
     public function executeWorkOrder(int $woId, array $input, array $actor): array
     {
-        $submitAction = (string) ($input['submit_action'] ?? 'complete');
+        $this->requireProductionActor($actor);
+        $submitAction = is_scalar($input['submit_action'] ?? null) ? (string) $input['submit_action'] : 'complete';
         $isComplete   = $submitAction === 'complete';
+        $wasRework    = false;
 
         $this->db->transBegin();
         try {
@@ -295,40 +399,96 @@ class WorkOrderService
             if ($wo === null) {
                 throw DomainValidationException::notFound('VAL-004', 'Work Order tidak ditemukan.');
             }
+            if (($wo['wo_type'] ?? '') === 'QC') {
+                throw DomainValidationException::forbidden('VAL-003', 'WO-QC bukan Work Order produksi biasa. Production hanya merilis kebutuhan dan SPBB WO-QC; penyelesaian WO-QC dilakukan QC Inspector melalui inspeksi QC.');
+            }
             if (! in_array($wo['status'], ['Released', 'In Progress', 'Rework'], true)) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Work Order hanya bisa dieksekusi pada status Released, In Progress, atau Rework.');
             }
+            $wasRework = $wo['status'] === 'Rework';
 
-            $qtyOutput = PpicMasterService::decimal($input['qty_output'] ?? '0', 4);
-            $startedAt = trim((string) ($input['started_at'] ?? ''));
-            $compAt    = trim((string) ($input['completed_at'] ?? ''));
-            $operator  = trim((string) ($input['operator_name'] ?? ''));
-            $notes     = trim((string) ($input['execution_notes'] ?? ''));
+            $qtyOutput = $this->strictDecimal($input['qty_output'] ?? '0', 'Qty output aktual');
+            $operator  = is_scalar($input['operator_name'] ?? null) ? trim((string) $input['operator_name']) : '';
+            $notes     = is_scalar($input['execution_notes'] ?? null) ? trim((string) $input['execution_notes']) : '';
 
+            if (bccomp($qtyOutput, '0.0000', 4) < 0) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Qty output aktual tidak boleh negatif.');
+            }
             if ($isComplete && bccomp($qtyOutput, '0.0000', 4) <= 0) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Qty output aktual harus lebih dari 0 untuk menyelesaikan WO.');
             }
-            if ($startedAt !== '' && $compAt !== '' && strtotime($compAt) < strtotime($startedAt)) {
+
+            $tz        = new DateTimeZone('Asia/Jakarta');
+            $nowDt     = new DateTimeImmutable('now', $tz);
+            $startedDt = $this->parseExecutionTime($input['started_at'] ?? null, 'Waktu mulai', $tz);
+            $compDt    = $this->parseExecutionTime($input['completed_at'] ?? null, 'Waktu selesai', $tz);
+            foreach (['Waktu mulai' => $startedDt, 'Waktu selesai' => $compDt] as $label => $dt) {
+                if ($dt !== null && $dt > $nowDt) {
+                    throw DomainValidationException::unprocessable('VAL-002', $label . ' tidak boleh di masa depan.');
+                }
+            }
+            $existingStarted = ! empty($wo['started_at'])
+                ? new DateTimeImmutable((string) $wo['started_at'], $tz)
+                : null;
+            $effectiveStarted = $existingStarted ?? $startedDt ?? $nowDt;
+            if ($startedDt !== null && $existingStarted !== null && $startedDt < $existingStarted) {
+                // Histori mulai pertama tidak ditimpa mundur.
+                $effectiveStarted = $existingStarted;
+            } elseif ($startedDt !== null && $existingStarted === null) {
+                $effectiveStarted = $startedDt;
+            }
+            if ($compDt !== null && $compDt < $effectiveStarted) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Waktu selesai tidak boleh lebih awal dari waktu mulai.');
             }
 
-            $snapshots    = $this->repo->findWoSnapshots($woId);
-            $rmInput      = $input['rm'] ?? [];
-            $jasaInput    = $input['jasa'] ?? [];
-            $hppMaterial  = '0.00';
-            $hppOverhead  = '0.00';
+            $snapshots   = $this->repo->findWoSnapshots($woId);
+            $rmInput     = is_array($input['rm'] ?? null) ? $input['rm'] : [];
+            $jasaInput   = is_array($input['jasa'] ?? null) ? $input['jasa'] : [];
+            $hppMaterial = '0.00';
+            $hppOverhead = '0.00';
+            $oldValues   = [
+                'status'     => (string) $wo['status'],
+                'qc_status'  => (string) ($wo['qc_status'] ?? ''),
+                'qty_output' => PpicMasterService::decimal($wo['qty_output'] ?? '0', 4),
+                'snapshots'  => [],
+            ];
+            $newValues = ['snapshots' => []];
+
+            // SPBB Lanjutan yang sudah diposting menambah bahan yang diterima
+            // WO, jadi sisa akhir boleh melebihi kebutuhan resep sebesar itu.
+            $lanjutanIssued = $this->issuedQtyByItem($this->fetchSpbbDocs($woId), 'LANJUTAN');
+            $lanjutanUsed   = [];
 
             foreach ($snapshots as $snap) {
                 $snapId  = (int) $snap['id'];
+                $itemId  = (int) $snap['item_id'];
+                $type    = (string) ($snap['item_type_snapshot'] ?? '');
                 $stdCost = PpicMasterService::decimal($snap['standard_cost_snapshot'], 2);
+                $oldValues['snapshots'][] = [
+                    'snapshot_id'  => $snapId,
+                    'item_id'      => $itemId,
+                    'qty_leftover' => PpicMasterService::decimal($snap['qty_leftover'] ?? '0', 4),
+                    'qty_consumed' => PpicMasterService::decimal($snap['qty_consumed'] ?? '0', 4),
+                    'meter_start'  => $snap['meter_start'] ?? null,
+                    'meter_end'    => $snap['meter_end'] ?? null,
+                ];
 
-                if (($snap['item_type_snapshot'] ?? '') === 'JASA') {
-                    $rowIn      = $jasaInput[$snapId] ?? [];
-                    $rawStart   = trim((string) ($rowIn['meter_start'] ?? ''));
-                    $rawEnd     = trim((string) ($rowIn['meter_end'] ?? ''));
-                    $meterStart = $rawStart !== '' ? PpicMasterService::decimal($rawStart, 4) : null;
-                    $meterEnd   = $rawEnd !== '' ? PpicMasterService::decimal($rawEnd, 4) : null;
+                if ($type === 'JASA') {
+                    $rowIn = is_array($jasaInput[$snapId] ?? null) ? $jasaInput[$snapId] : [];
+                    $prevStart = isset($snap['meter_start']) && $snap['meter_start'] !== null
+                        ? PpicMasterService::decimal($snap['meter_start'], 4) : null;
+                    $prevEnd = isset($snap['meter_end']) && $snap['meter_end'] !== null
+                        ? PpicMasterService::decimal($snap['meter_end'], 4) : null;
+                    $prevConsumed = PpicMasterService::decimal($snap['qty_consumed'] ?? '0', 4);
 
+                    $rawStart   = is_scalar($rowIn['meter_start'] ?? null) ? trim((string) $rowIn['meter_start']) : '';
+                    $rawEnd     = is_scalar($rowIn['meter_end'] ?? null) ? trim((string) $rowIn['meter_end']) : '';
+                    $meterStart = $rawStart !== '' ? $this->strictDecimal($rawStart, 'Meter awal utilitas') : null;
+                    $meterEnd   = $rawEnd !== '' ? $this->strictDecimal($rawEnd, 'Meter akhir utilitas') : null;
+
+                    if (($meterStart === null) !== ($meterEnd === null)) {
+                        throw DomainValidationException::unprocessable('VAL-002', 'Meter awal dan meter akhir utilitas harus diisi berpasangan.');
+                    }
                     if ($meterStart !== null && bccomp($meterStart, '0.0000', 4) < 0) {
                         throw DomainValidationException::unprocessable('VAL-002', 'Meter awal utilitas tidak boleh negatif.');
                     }
@@ -339,9 +499,29 @@ class WorkOrderService
                         throw DomainValidationException::unprocessable('VAL-002', 'Meter akhir utilitas harus >= meter awal.');
                     }
 
-                    $qtyConsumed = ($meterStart !== null && $meterEnd !== null)
-                        ? bcsub($meterEnd, $meterStart, 4)
-                        : PpicMasterService::decimal($snap['qty_required'], 4);
+                    if ($meterStart === null || $meterEnd === null) {
+                        // Tanpa bacaan baru, pemakaian tercatat sebelumnya dipertahankan
+                        // (saat Rework tidak kembali ke qty_required resep).
+                        $qtyConsumed = $wasRework || bccomp($prevConsumed, '0.0000', 4) > 0
+                            ? $prevConsumed
+                            : PpicMasterService::decimal($snap['qty_required'], 4);
+                        $meterStart  = $prevStart;
+                        $meterEnd    = $prevEnd;
+                    } elseif ($wasRework && $prevStart !== null && $prevEnd !== null
+                        && bccomp($meterStart, $prevStart, 4) === 0 && bccomp($meterEnd, $prevEnd, 4) === 0) {
+                        // Form terisi bacaan lama dan tidak diubah: belum ada
+                        // pemakaian perbaikan baru, jangan dihitung dobel.
+                        $qtyConsumed = $prevConsumed;
+                    } elseif ($wasRework && $prevEnd !== null) {
+                        if (bccomp($meterStart, $prevEnd, 4) < 0) {
+                            throw DomainValidationException::unprocessable('VAL-002', 'Meter awal perbaikan harus >= meter akhir pemakaian sebelumnya agar histori utilitas tidak ditimpa.');
+                        }
+                        // Pemakaian JASA selama Rework bersifat kumulatif.
+                        $qtyConsumed = bcadd($prevConsumed, bcsub($meterEnd, $meterStart, 4), 4);
+                        $meterStart  = $prevStart ?? $meterStart;
+                    } else {
+                        $qtyConsumed = bcsub($meterEnd, $meterStart, 4);
+                    }
                     $subtotal    = bcmul($qtyConsumed, $stdCost, 2);
                     $hppOverhead = bcadd($hppOverhead, $subtotal, 2);
 
@@ -351,17 +531,54 @@ class WorkOrderService
                         'qty_consumed'  => $qtyConsumed,
                         'subtotal_cost' => $subtotal,
                     ]);
+                    $newValues['snapshots'][] = [
+                        'snapshot_id' => $snapId, 'item_id' => $itemId,
+                        'qty_consumed' => $qtyConsumed,
+                        'meter_start' => $meterStart, 'meter_end' => $meterEnd,
+                    ];
+                } elseif ($type === 'QC_CONSUMABLE') {
+                    // Constraint DB: QC_CONSUMABLE tidak punya sisa WH-PROD.
+                    $rowIn       = is_array($rmInput[$snapId] ?? null) ? $rmInput[$snapId] : [];
+                    $qtyLeftover = array_key_exists('qty_leftover', $rowIn)
+                        ? $this->strictDecimal($rowIn['qty_leftover'], 'Qty sisa consumable QC')
+                        : '0.0000';
+                    if (bccomp($qtyLeftover, '0.0000', 4) !== 0) {
+                        throw DomainValidationException::unprocessable('VAL-002', 'Consumable QC (' . ($snap['item_code'] ?? '') . ') tidak memiliki sisa layak pakai di WH-PROD, qty sisa harus 0.');
+                    }
+                    $qtyConsumed = PpicMasterService::decimal($snap['qty_required'], 4);
+                    $subtotal    = bcmul($qtyConsumed, $stdCost, 2);
+                    $hppMaterial = bcadd($hppMaterial, $subtotal, 2);
+
+                    $this->repo->updateWoSnapshot($snapId, [
+                        'qty_leftover'  => '0.0000',
+                        'qty_consumed'  => $qtyConsumed,
+                        'subtotal_cost' => $subtotal,
+                    ]);
+                    $newValues['snapshots'][] = [
+                        'snapshot_id' => $snapId, 'item_id' => $itemId,
+                        'qty_leftover' => '0.0000', 'qty_consumed' => $qtyConsumed,
+                    ];
                 } else {
-                    $rowIn       = $rmInput[$snapId] ?? [];
-                    $qtyLeftover = PpicMasterService::decimal($rowIn['qty_leftover'] ?? $snap['qty_leftover'] ?? '0', 4);
+                    $rowIn       = is_array($rmInput[$snapId] ?? null) ? $rmInput[$snapId] : [];
+                    $qtyLeftover = array_key_exists('qty_leftover', $rowIn)
+                        ? $this->strictDecimal($rowIn['qty_leftover'], 'Qty sisa bahan layak pakai')
+                        : PpicMasterService::decimal($snap['qty_leftover'] ?? '0', 4);
                     if (bccomp($qtyLeftover, '0.0000', 4) < 0) {
                         throw DomainValidationException::unprocessable('VAL-002', 'Qty sisa bahan layak pakai tidak boleh negatif.');
                     }
                     $qtyReq = PpicMasterService::decimal($snap['qty_required'], 4);
-                    if (bccomp($qtyLeftover, $qtyReq, 4) > 0) {
-                        throw DomainValidationException::unprocessable('VAL-002', 'Qty sisa bahan (' . ($snap['item_code'] ?? '') . ') tidak boleh melebihi kebutuhan.');
+                    // Bahan tambahan lanjutan dialokasikan ke snapshot item ini
+                    // satu kali saja bila ada baris duplikat.
+                    $extra = '0.0000';
+                    if (! isset($lanjutanUsed[$itemId])) {
+                        $extra                 = $lanjutanIssued[$itemId] ?? '0.0000';
+                        $lanjutanUsed[$itemId] = true;
                     }
-                    $qtyConsumed = bcsub($qtyReq, $qtyLeftover, 4);
+                    $maxLeftover = bcadd($qtyReq, $extra, 4);
+                    if (bccomp($qtyLeftover, $maxLeftover, 4) > 0) {
+                        throw DomainValidationException::unprocessable('VAL-002', 'Qty sisa bahan (' . ($snap['item_code'] ?? '') . ') tidak boleh melebihi kebutuhan ditambah SPBB Lanjutan yang sudah diposting (' . $maxLeftover . ').');
+                    }
+                    $qtyConsumed = bcsub($maxLeftover, $qtyLeftover, 4);
                     $subtotal    = bcmul($qtyConsumed, $stdCost, 2);
                     $hppMaterial = bcadd($hppMaterial, $subtotal, 2);
 
@@ -370,17 +587,22 @@ class WorkOrderService
                         'qty_consumed'  => $qtyConsumed,
                         'subtotal_cost' => $subtotal,
                     ]);
+                    $newValues['snapshots'][] = [
+                        'snapshot_id' => $snapId, 'item_id' => $itemId,
+                        'qty_leftover' => $qtyLeftover, 'qty_consumed' => $qtyConsumed,
+                        'qty_spbb_lanjutan_issued' => $extra,
+                    ];
                 }
             }
 
-            if (bccomp($hppOverhead, '0.00', 2) === 0 && bccomp((string) $wo['overhead_rate_snapshot'], '0.00', 2) > 0) {
+            $overheadRate = PpicMasterService::decimal($wo['overhead_rate_snapshot'] ?? '0', 2);
+            if (bccomp($hppOverhead, '0.00', 2) === 0 && bccomp($overheadRate, '0.00', 2) > 0) {
                 $basisQty    = bccomp($qtyOutput, '0.0000', 4) > 0 ? $qtyOutput : PpicMasterService::decimal($wo['qty_target'], 4);
-                $hppOverhead = bcmul((string) $wo['overhead_rate_snapshot'], $basisQty, 2);
+                $hppOverhead = bcmul($overheadRate, $basisQty, 2);
             }
 
-            $wasRework = $wo['status'] === 'Rework';
             $newStatus = $isComplete ? 'Completed' : ($wasRework ? 'Rework' : 'In Progress');
-            $now       = date('Y-m-d H:i:sP');
+            $now       = $nowDt->format('Y-m-d H:i:sP');
 
             $updateWo = [
                 'status'                => $newStatus,
@@ -390,21 +612,34 @@ class WorkOrderService
                 'hpp_material_snapshot' => $hppMaterial,
                 'hpp_overhead_snapshot' => $hppOverhead,
                 'hpp_level_total'       => bcadd($hppMaterial, $hppOverhead, 2),
+                'started_at'            => $effectiveStarted->format('Y-m-d H:i:sP'),
                 'updated_at'            => $now,
             ];
-            if ($startedAt !== '') {
-                $updateWo['started_at'] = date('Y-m-d H:i:sP', strtotime($startedAt));
-            } elseif ($wo['started_at'] === null) {
-                $updateWo['started_at'] = $now;
-            }
             if ($isComplete) {
-                $updateWo['completed_at'] = $compAt !== '' ? date('Y-m-d H:i:sP', strtotime($compAt)) : $now;
-                $updateWo['qc_status']    = 'PENDING';
+                $prevCompleted = ! empty($wo['completed_at'])
+                    ? new DateTimeImmutable((string) $wo['completed_at'], $tz)
+                    : null;
+                // Selesai perbaikan tidak memakai waktu selesai percobaan lama.
+                $updateWo['completed_at'] = ($compDt !== null && ($prevCompleted === null || $compDt > $prevCompleted || ! $wasRework))
+                    ? $compDt->format('Y-m-d H:i:sP')
+                    : $now;
+                $updateWo['qc_status'] = 'PENDING';
             }
 
             $this->repo->updateWorkOrder($woId, $updateWo);
             $this->repo->recalculateProHpp((int) $wo['pro_id']);
-            $this->recordAudit($wasRework ? 'REWORK_WO' : 'EXECUTE_WO', $woId, (string) $wo['wo_number'], $actor);
+
+            $newValues['status']     = $newStatus;
+            $newValues['qty_output'] = $qtyOutput;
+            $newValues['is_rework']  = $wasRework;
+            $this->recordAudit(
+                $wasRework ? 'REWORK_WO' : 'EXECUTE_WO',
+                $woId,
+                (string) $wo['wo_number'],
+                $actor,
+                $oldValues,
+                $newValues
+            );
 
             if ($this->db->transStatus() === false) {
                 throw new \RuntimeException('Transaksi eksekusi WO gagal.');
@@ -414,8 +649,355 @@ class WorkOrderService
             return $this->getWorkOrderDetail($woId) ?? [];
         } catch (Throwable $e) {
             $this->db->transRollback();
-            throw $e;
+            throw $this->asD3Exception($e);
         }
+    }
+
+    /**
+     * API-22: gate QC WO. Lulus QC pada WO Completed memposting konsumsi
+     * neto WH-PROD (API-12) dalam transaksi yang sama; gagal QC masuk Rework.
+     *
+     * @param array<string, mixed> $payload
+     *
+     * @return array<string, mixed>
+     */
+    public function updateQcStatus(int $woId, array $payload, ?string $idempotencyKey = null): array
+    {
+        $qcStatus         = strtoupper(trim((string) ($payload['qc_status'] ?? '')));
+        $notes            = trim((string) ($payload['notes'] ?? ''));
+        $inspectionNumber = trim((string) ($payload['inspection_number'] ?? ''));
+        $inspectionId     = isset($payload['wo_qc_inspection_id']) ? (int) $payload['wo_qc_inspection_id'] : null;
+        $checkSequence    = (int) ($payload['check_sequence'] ?? 1);
+        $inspectorId      = (int) ($payload['inspector_id'] ?? 0);
+
+        if (! in_array($qcStatus, ['LULUS', 'TIDAK_LULUS'], true)) {
+            throw DomainValidationException::unprocessable('VAL-002', 'qc_status harus LULUS atau TIDAK_LULUS.');
+        }
+        if ($qcStatus === 'TIDAK_LULUS' && $notes === '') {
+            throw DomainValidationException::unprocessable('VAL-137', 'Catatan temuan QC wajib diisi apabila qc_status = TIDAK_LULUS.', ['notes' => ['Catatan temuan wajib diisi ketika status TIDAK LULUS.']]);
+        }
+        if ($inspectorId <= 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'inspector_id wajib diisi.');
+        }
+        $gateRole = trim((string) ($payload['role_code'] ?? ''));
+        if ($gateRole !== '' && $gateRole !== 'qc_inspector') {
+            throw DomainValidationException::forbidden('VAL-003', 'Hanya QC Inspector yang dapat menetapkan hasil inspeksi QC.');
+        }
+
+        $cleanKey = null;
+        if ($idempotencyKey !== null && trim($idempotencyKey) !== '') {
+            $guard    = $this->idempotency ?? Services::idempotencyGuard();
+            $cleanKey = $guard->requireKey($idempotencyKey);
+            $guard->assertUniqueInAuditLog('D3', 'WO_QC_GATE', $cleanKey);
+        }
+
+        $managedTx = $this->db->transDepth === 0;
+        if ($managedTx) {
+            $this->db->transBegin();
+        }
+
+        try {
+            $wo = $this->repo->lockWorkOrder($woId);
+            if ($wo === null) {
+                throw DomainValidationException::notFound('VAL-004', 'Work Order tidak ditemukan.');
+            }
+            if ((string) $wo['qc_status'] === 'LULUS') {
+                throw DomainValidationException::conflict('VAL-136', 'Work Order ' . $wo['wo_number'] . ' sudah berstatus LULUS dan bersifat final (tidak dapat diubah lagi).');
+            }
+            $isWoQc = (string) ($wo['wo_type'] ?? '') === 'QC';
+            if ($isWoQc) {
+                // WO-QC selesai oleh inspeksi QC itu sendiri sesudah dirilis
+                // Production; gagal masuk Rework untuk inspeksi ulang QC.
+                if (! in_array((string) $wo['status'], ['Released', 'In Progress', 'Rework'], true)) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'WO-QC hanya dapat diinspeksi setelah dirilis Production (Released, In Progress, atau Rework).');
+                }
+            } elseif ((string) $wo['status'] !== 'Completed') {
+                throw DomainValidationException::unprocessable('VAL-002', 'Gate QC hanya dapat diproses untuk Work Order berstatus Completed.');
+            }
+
+            $now          = date('Y-m-d H:i:sP');
+            $newWoStatus  = $qcStatus === 'TIDAK_LULUS' ? 'Rework' : 'Completed';
+            $gateUpdate   = [
+                'qc_status'  => $qcStatus,
+                'status'     => $newWoStatus,
+                'updated_at' => $now,
+            ];
+            if ($isWoQc && $qcStatus === 'LULUS') {
+                $gateUpdate['completed_at'] = $now;
+                if (empty($wo['started_at'])) {
+                    $gateUpdate['started_at'] = $now;
+                }
+                if (bccomp(PpicMasterService::decimal($wo['qty_output'] ?? '0', 4), '0.0000', 4) <= 0) {
+                    $gateUpdate['qty_output'] = PpicMasterService::decimal($wo['qty_target'] ?? '0', 4);
+                }
+            }
+            $this->repo->updateWorkOrder($woId, $gateUpdate);
+
+            $consumption = null;
+            if ($qcStatus === 'LULUS') {
+                if ($isWoQc) {
+                    $this->finalizeWoQcConsumables($wo);
+                }
+                $consumption = $this->postWhProdConsumption($wo, $inspectorId);
+            }
+
+            $this->auditLog->record([
+                'event_category'  => 'TRANSACTION',
+                'domain_code'     => 'D4',
+                'action'          => $qcStatus === 'LULUS' ? 'QC_PASS' : 'QC_FAIL',
+                'status'          => 'SUCCESS',
+                'entity_type'     => 'wo_qc_inspections',
+                'entity_id'       => $inspectionId,
+                'entity_label'    => $inspectionNumber !== '' ? $inspectionNumber : (string) $wo['wo_number'],
+                'document_number' => $inspectionNumber !== '' ? $inspectionNumber : null,
+                'old_values'      => ['wo_status' => (string) $wo['status'], 'wo_qc_status' => (string) $wo['qc_status']],
+                'new_values'      => [
+                    'result_status'  => $qcStatus,
+                    'check_sequence' => $checkSequence,
+                    'wo_status'      => $newWoStatus,
+                    'wo_qc_status'   => $qcStatus,
+                ],
+                'payload'         => [
+                    'wo_number'       => (string) $wo['wo_number'],
+                    'wo_type'         => (string) $wo['wo_type'],
+                    'failed_params'   => is_array($payload['failed_params'] ?? null) ? $payload['failed_params'] : [],
+                    'idempotency_key' => $cleanKey,
+                ],
+                'source'          => 'app',
+                'user_id'         => $inspectorId,
+                'actor_username'  => trim((string) ($payload['actor_username'] ?? '')) ?: 'qc_inspector',
+                'role_code'       => trim((string) ($payload['role_code'] ?? '')) ?: 'qc_inspector',
+                'ip_address'      => is_scalar($payload['ip_address'] ?? null) ? (string) $payload['ip_address'] : '127.0.0.1',
+                'user_agent'      => is_scalar($payload['user_agent'] ?? null) ? (string) $payload['user_agent'] : 'cli',
+            ]);
+            if ($cleanKey !== null) {
+                // Penanda idempotency gate dengan action khusus D3.
+                $this->auditLog->record([
+                    'event_category' => 'API',
+                    'domain_code'    => 'D3',
+                    'action'         => 'WO_QC_GATE',
+                    'status'         => 'SUCCESS',
+                    'entity_type'    => 'work_orders',
+                    'entity_id'      => $woId,
+                    'entity_label'   => (string) $wo['wo_number'],
+                    'payload'        => ['idempotency_key' => $cleanKey, 'qc_status' => $qcStatus],
+                    'source'         => 'api',
+                    'user_id'        => $inspectorId,
+                    'actor_username' => trim((string) ($payload['actor_username'] ?? '')) ?: 'qc_inspector',
+                    'role_code'      => trim((string) ($payload['role_code'] ?? '')) ?: 'qc_inspector',
+                ]);
+            }
+
+            if ($managedTx) {
+                if ($this->db->transStatus() === false) {
+                    throw new \RuntimeException('Transaksi gate QC WO gagal.');
+                }
+                $this->db->transCommit();
+            }
+
+            return [
+                'work_order_id'    => $woId,
+                'wo_number'        => (string) $wo['wo_number'],
+                'wo_status'        => $newWoStatus,
+                'qc_status'        => $qcStatus,
+                'wh_prod_consume'  => $consumption,
+            ];
+        } catch (Throwable $e) {
+            if ($managedTx && $this->db->transStatus() !== false) {
+                $this->db->transRollback();
+            }
+            throw $this->asD3Exception($e);
+        }
+    }
+
+    /**
+     * Consumable WO-QC terpakai penuh saat inspeksi lulus; tidak ada sisa
+     * WH-PROD. Biaya masuk HPP material level WO-QC dan PRO.
+     *
+     * @param array<string, mixed> $wo
+     */
+    private function finalizeWoQcConsumables(array $wo): void
+    {
+        $hppMaterial = '0.00';
+        foreach ($this->repo->findWoSnapshots((int) $wo['id']) as $snap) {
+            if (($snap['item_type_snapshot'] ?? '') !== 'QC_CONSUMABLE') {
+                continue;
+            }
+            $qtyConsumed = PpicMasterService::decimal($snap['qty_required'] ?? '0', 4);
+            $subtotal    = bcmul($qtyConsumed, PpicMasterService::decimal($snap['standard_cost_snapshot'] ?? '0', 2), 2);
+            $hppMaterial = bcadd($hppMaterial, $subtotal, 2);
+            $this->repo->updateWoSnapshot((int) $snap['id'], [
+                'qty_leftover'  => '0.0000',
+                'qty_consumed'  => $qtyConsumed,
+                'subtotal_cost' => $subtotal,
+            ]);
+        }
+        $this->repo->updateWorkOrder((int) $wo['id'], [
+            'hpp_material_snapshot' => $hppMaterial,
+            'hpp_overhead_snapshot' => '0.00',
+            'hpp_level_total'       => $hppMaterial,
+            'updated_at'            => date('Y-m-d H:i:sP'),
+        ]);
+        $this->repo->recalculateProHpp((int) $wo['pro_id']);
+    }
+
+    /**
+     * Konsumsi neto sesudah QC lulus (API-12). Item RM saja; sisa layak
+     * tetap di WH-PROD. Kunci deterministik per WO mencegah potong dobel.
+     *
+     * @param array<string, mixed> $wo
+     *
+     * @return array<string, mixed>|null
+     */
+    private function postWhProdConsumption(array $wo, int $inspectorId): ?array
+    {
+        $woId      = (int) $wo['id'];
+        $snapshots = $this->repo->findWoSnapshots($woId);
+        $docs      = $this->fetchSpbbDocs($woId);
+        $issued    = [];
+        foreach (['AWAL', 'LANJUTAN'] as $type) {
+            foreach ($this->issuedQtyByItem($docs, $type) as $itemId => $qty) {
+                $issued[$itemId] = bcadd($issued[$itemId] ?? '0.0000', $qty, 4);
+            }
+        }
+
+        $items = [];
+        foreach ($snapshots as $snap) {
+            if (($snap['item_type_snapshot'] ?? '') !== 'RM') {
+                continue;
+            }
+            $itemId      = (int) $snap['item_id'];
+            $qtyConsumed = PpicMasterService::decimal($snap['qty_consumed'] ?? '0', 4);
+            if (bccomp($qtyConsumed, '0.0000', 4) <= 0) {
+                continue;
+            }
+            if (isset($items[$itemId])) {
+                $items[$itemId]['qty_consumed'] = bcadd($items[$itemId]['qty_consumed'], $qtyConsumed, 4);
+                $items[$itemId]['qty_leftover'] = bcadd(
+                    $items[$itemId]['qty_leftover'],
+                    PpicMasterService::decimal($snap['qty_leftover'] ?? '0', 4),
+                    4
+                );
+                $items[$itemId]['qty_from_wh_prod'] = bcadd(
+                    $items[$itemId]['qty_from_wh_prod'],
+                    PpicMasterService::decimal($snap['qty_from_wh_prod'] ?? '0', 4),
+                    4
+                );
+                continue;
+            }
+            $items[$itemId] = [
+                'item_id'          => $itemId,
+                'qty_consumed'     => $qtyConsumed,
+                'qty_leftover'     => PpicMasterService::decimal($snap['qty_leftover'] ?? '0', 4),
+                'qty_from_wh_prod' => PpicMasterService::decimal($snap['qty_from_wh_prod'] ?? '0', 4),
+                'qty_spbb_issued'  => $issued[$itemId] ?? '0.0000',
+            ];
+        }
+
+        if ($items === []) {
+            return null;
+        }
+
+        $svc = $this->whProdConsumption ?? Services::whProdConsumption();
+
+        return $svc->consumeNet([
+            'work_order_id' => $woId,
+            'wo_number'     => (string) $wo['wo_number'],
+            'pro_id'        => (int) $wo['pro_id'],
+            'consumed_by'   => $inspectorId,
+            'items'         => array_values($items),
+        ], 'prod-consume-wo-' . $woId);
+    }
+
+    /**
+     * Dokumen SPBB WO ini menurut kontrak D2 API-11 (list polos, filter wo_id).
+     * Kegagalan query baca tidak menggagalkan halaman detail; pemanggil yang
+     * butuh angka pasti memakai hasil kosong sebagai 0 tambahan.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function fetchSpbbDocs(int $woId): array
+    {
+        try {
+            $svc  = $this->spbbQuery ?? Services::spbbQuery();
+            $docs = $svc->listByWorkOrder(['wo_id' => $woId]);
+
+            return array_values(array_filter($docs, 'is_array'));
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Total qty_issued per item dari dokumen SPBB Posted bertipe tertentu.
+     *
+     * @param list<array<string, mixed>> $docs
+     *
+     * @return array<int, string>
+     */
+    private function issuedQtyByItem(array $docs, string $spbbType): array
+    {
+        $totals = [];
+        foreach ($docs as $doc) {
+            if (strtoupper((string) ($doc['spbb_type'] ?? '')) !== $spbbType) {
+                continue;
+            }
+            if ((string) ($doc['status'] ?? '') !== 'Posted') {
+                continue;
+            }
+            foreach ((is_array($doc['items'] ?? null) ? $doc['items'] : []) as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+                $itemId = (int) ($item['item_id'] ?? 0);
+                if ($itemId <= 0) {
+                    continue;
+                }
+                $totals[$itemId] = bcadd(
+                    $totals[$itemId] ?? '0.0000',
+                    PpicMasterService::decimal($item['qty_issued'] ?? '0', 4),
+                    4
+                );
+            }
+        }
+
+        return $totals;
+    }
+
+    /** Angka input wajib numerik polos; format aneh ditolak, bukan jadi 0/500. */
+    private function strictDecimal(mixed $value, string $label): string
+    {
+        if (is_int($value) || is_float($value)) {
+            $value = number_format((float) $value, 4, '.', '');
+        }
+        if (! is_string($value)) {
+            throw DomainValidationException::unprocessable('VAL-002', $label . ' harus berupa angka.');
+        }
+        $normalized = str_replace(',', '.', trim($value));
+        if (! preg_match('/^-?\d+(\.\d+)?$/', $normalized)) {
+            throw DomainValidationException::unprocessable('VAL-002', $label . ' harus berupa angka yang valid.');
+        }
+
+        return bcadd($normalized, '0', 4);
+    }
+
+    private function parseExecutionTime(mixed $value, string $label, DateTimeZone $tz): ?DateTimeImmutable
+    {
+        if ($value === null || (is_string($value) && trim($value) === '')) {
+            return null;
+        }
+        if (! is_string($value)) {
+            throw DomainValidationException::unprocessable('VAL-002', $label . ' tidak valid.');
+        }
+        $raw = trim($value);
+        foreach (['Y-m-d\TH:i', 'Y-m-d\TH:i:s', 'Y-m-d H:i', 'Y-m-d H:i:s'] as $format) {
+            $dt = DateTimeImmutable::createFromFormat($format, $raw, $tz);
+            if ($dt !== false && $dt->format($format) === $raw) {
+                return $dt;
+            }
+        }
+
+        throw DomainValidationException::unprocessable('VAL-002', $label . ' tidak valid.');
     }
 
     /** @param list<array<string, mixed>> $siblings */
@@ -436,7 +1018,48 @@ class WorkOrderService
         return false;
     }
 
-    private function recordAudit(string $action, int $woId, string $woNumber, array $actor): void
+
+    /** Exception domain lain diubah ke exception D3 agar controller web tidak bocor 500. */
+    private function asD3Exception(Throwable $e): Throwable
+    {
+        if ($e instanceof DomainValidationException) {
+            return $e;
+        }
+        if (method_exists($e, 'getErrorCode') && method_exists($e, 'getHttpStatus')) {
+            return new DomainValidationException(
+                (string) $e->getErrorCode(),
+                $e->getMessage(),
+                (int) $e->getHttpStatus(),
+                method_exists($e, 'getErrors') ? (array) $e->getErrors() : []
+            );
+        }
+        return $e;
+    }
+
+    /** Production yang membuat PRO dan merilis/mengeksekusi WO L1-L3 dan WO-QC. */
+    private function requireProductionActor(array $actor): void
+    {
+        $role = trim((string) ($actor['role_code'] ?? ''));
+        if ($role !== '' && $role !== 'production') {
+            throw DomainValidationException::forbidden('VAL-003', 'Hanya Production Staff yang dapat merilis dan mengeksekusi Work Order. PPIC dan QC Inspector hanya memantau tahap ini.');
+        }
+        $this->requireActor($actor);
+    }
+
+    private function requireActor(array $actor): int
+    {
+        $actorId = (int) ($actor['id'] ?? 0);
+        if ($actorId <= 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'Pengguna tidak valid.');
+        }
+        return $actorId;
+    }
+
+    /**
+     * @param array<string, mixed>|null $oldValues
+     * @param array<string, mixed>|null $newValues
+     */
+    private function recordAudit(string $action, int $woId, string $woNumber, array $actor, ?array $oldValues = null, ?array $newValues = null): void
     {
         $this->auditLog->record([
             'event_category' => 'TRANSACTION',
@@ -446,8 +1069,13 @@ class WorkOrderService
             'entity_type'    => 'work_orders',
             'entity_id'      => $woId,
             'entity_label'   => $woNumber,
-            'user_id'        => (int) ($actor['id'] ?? 1),
-            'username'       => (string) ($actor['username'] ?? 'production'),
+            'document_number' => $woNumber,
+            'old_values'     => $oldValues,
+            'new_values'     => $newValues,
+            'payload'        => ['source' => 'app'],
+            'source'         => 'app',
+            'user_id'        => $this->requireActor($actor),
+            'actor_username' => (string) ($actor['username'] ?? ''),
             'role_code'      => (string) ($actor['role_code'] ?? 'production'),
             'ip_address'     => (string) ($actor['ip'] ?? '127.0.0.1'),
             'user_agent'     => (string) ($actor['user_agent'] ?? 'cli'),

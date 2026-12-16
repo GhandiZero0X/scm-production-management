@@ -6,16 +6,31 @@
 $res = $detail['result'];
 $wos = $detail['work_orders'] ?? [];
 $fmtRp = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
+$resultStatusLabel = ($res['status'] ?? '') === 'Inspected' ? 'Sudah Diinspeksi QC' : 'Menunggu QC Akhir';
+$woStatusLabel = static fn (string $status): string => match ($status) {
+    'Draft' => 'Belum Dirilis', 'Pending Material' => 'Menunggu Bahan Gudang', 'Released' => 'Siap Dikerjakan',
+    'In Progress' => 'Sedang Dikerjakan', 'Rework' => 'Perbaikan (Rework)', 'Completed' => 'Selesai', default => $status,
+};
+$qcStatusLabel = static fn (string $status): string => match ($status) {
+    'PENDING' => 'Menunggu QC', 'LULUS' => 'Lulus QC', 'TIDAK_LULUS' => 'Tidak Lulus QC', default => $status,
+};
 ?>
 <div class="jfn-page-header">
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/results') ?>">Kembali ke Daftar PRO Result</a>
     <div class="d-flex align-items-center gap-2">
       <h1 class="jfn-h1 mb-0">PRO Result - <?= esc($res['pro_number']) ?></h1>
-      <span class="jfn-chip <?= $res['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($res['status']) ?></span>
+      <span class="jfn-chip <?= $res['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($resultStatusLabel) ?></span>
     </div>
-    <p class="jfn-caption mt-1 mb-0">Produk: <strong><?= esc($res['item_code'] . ' - ' . $res['item_name']) ?></strong> | Dicatat oleh: <?= esc($res['created_by_name'] ?? '-') ?></p>
+    <p class="jfn-caption mt-1 mb-0">Produk: <strong><?= esc($res['item_code'] . ' - ' . $res['item_name']) ?></strong> | Dicatat Production oleh: <?= esc($res['created_by_name'] ?? '-') ?></p>
   </div>
+  <?php if (! empty($canQcInspect) && ($res['status'] ?? '') === 'Pending QC'): ?>
+    <div class="jfn-page-actions"><a class="btn-jfn-primary" href="<?= site_url('qc/inspection-reports/create?pro_result_id=' . (int) $res['id']) ?>">Isi IR QC Akhir</a></div>
+  <?php endif; ?>
+</div>
+
+<div class="jfn-alert <?= ($res['status'] ?? '') === 'Inspected' ? 'jfn-alert-success' : 'jfn-alert-warning' ?> mb-3">
+  <span><strong>Status QC Akhir:</strong> <?= ($res['status'] ?? '') === 'Inspected' ? 'Inspection Report sudah diisi QC Inspector.' : (! empty($canQcInspect) ? 'Silakan isi Inspection Report untuk menyelesaikan QC akhir.' : 'Production dan PPIC hanya memantau. Inspection Report diisi QC Inspector.') ?></span>
 </div>
 
 <div class="row g-3 mb-3">
@@ -34,9 +49,9 @@ $fmtRp = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0)
       <?php foreach ($wos as $wo): ?>
         <tr>
           <td><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['wo_number']) ?></span></td>
-          <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></td>
-          <td><span class="jfn-chip jfn-chip-green"><?= esc($wo['status']) ?></span></td>
-          <td><span class="jfn-chip jfn-chip-green"><?= esc($wo['qc_status']) ?></span></td>
+          <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?><?= ($wo['wo_type'] ?? '') === 'QC' ? ' <span class="jfn-chip jfn-chip-blue ms-1">QC Inspector</span>' : '' ?></td>
+          <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woStatusLabel((string) $wo['status'])) ?></span></td>
+          <td><span class="jfn-chip <?= $wo['qc_status'] === 'LULUS' ? 'jfn-chip-green' : ($wo['qc_status'] === 'TIDAK_LULUS' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'])) ?></span></td>
           <td class="jfn-num"><?= esc($fmtRp($wo['hpp_material_snapshot'])) ?></td>
           <td class="jfn-num"><?= esc($fmtRp($wo['hpp_overhead_snapshot'])) ?></td>
           <td class="jfn-num fw-semibold"><?= esc($fmtRp($wo['hpp_level_total'])) ?></td>

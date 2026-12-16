@@ -14,10 +14,11 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
   <div>
     <h1 class="jfn-h1">Daftar Production Order (PRO) <?php if (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Read-Only</span><?php endif; ?></h1>
     <p class="jfn-caption mt-1 mb-0">
-      Pembuatan PRO khusus Production Staff (PPIC Manager hanya memantau). Saat PRO dibuat, 4 Work Order (L1, L2, L3, WO-QC) &amp; snapshot BOM dikunci otomatis.
+      Pembuatan PRO khusus Production Staff (PPIC Manager hanya memantau). Saat PRO dibuat, 4 Work Order (L1, L2, L3, WO-QC) &amp; snapshot BOM dikunci otomatis. KPI dihitung dari semua PRO, tabel mengikuti filter.
     </p>
   </div>
   <div class="jfn-page-actions ppic-actions">
+    <?php if ($canExport ?? false): ?>
     <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('production/orders/export.csv' . ($queryStr !== '' ? '?' . $queryStr : '')) ?>">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span>Export CSV</span>
@@ -26,6 +27,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
       <span>Unduh PDF</span>
     </a>
+    <?php endif; ?>
     <?php if ($canManage): ?>
       <a class="btn-jfn-primary" href="<?= site_url('production/orders/create') ?>">+ Buat PRO Baru</a>
     <?php endif; ?>
@@ -51,20 +53,20 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     <div class="jfn-kpi-card jfn-kpi-card--amber">
       <div class="jfn-kpi-title">PRO Berjalan</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['in_progress'] ?? 0)) ?> PRO</div>
-      <div class="jfn-kpi-caption">Sedang eksekusi WO L1-L3 / WO-QC</div>
+      <div class="jfn-kpi-caption">Eksekusi L1-L3, WO-QC dipantau</div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--green">
       <div class="jfn-kpi-title">Siap Input PRO Result</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['ready_res'] ?? 0)) ?> PRO</div>
-      <div class="jfn-kpi-caption">Semua WO L1-L3 &amp; WO-QC lulus QC</div>
+      <div class="jfn-kpi-caption">Semua WO L1-L3 &amp; WO-QC lulus oleh QC Inspector</div>
     </div>
   </div>
 </div>
 
 <div class="jfn-alert jfn-alert-info mb-3">
-  <span><strong>Info SPBB &amp; Rework:</strong> Takaran bahan di Master BOM sudah dilebihkan sebagai cadangan perbaikan QC dan diterbitkan sejak SPBB Awal (netto setelah stok sisa FEFO WH-PROD). Bila WO tidak lulus QC, status menjadi <strong>Rework</strong> dan diperbaiki memakai bahan cadangan sampai lulus QC.</span>
+  <span><strong>Info SPBB &amp; Rework:</strong> Takaran bahan di Master BOM sudah dilebihkan sebagai cadangan perbaikan QC dan diterbitkan sejak SPBB Awal (netto setelah stok sisa FEFO WH-PROD). Bila WO L1-L3 tidak lulus QC, status menjadi <strong>Rework</strong> dan Production memperbaiki memakai bahan cadangan. Bila WO-QC tidak lulus, QC Inspector yang melakukan inspeksi ulang. Keputusan lulus selalu oleh QC Inspector.</span>
 </div>
 
 <section class="jfn-info-card">
@@ -101,7 +103,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 <section class="jfn-info-card mt-3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Daftar Production Order</h2>
-    <span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data</span>
+    <span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span>
   </div>
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="desc">
@@ -148,7 +150,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <td><span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?> (BOM v<?= esc((string) $row['bom_version']) ?>)</span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['qty_target']) ?>"><?= esc($fmtNum($row['qty_target'])) ?></td>
-          <td>
+          <td data-order="<?= esc((string) ((int) ($row['wo_total_count'] ?? 0) > 0 ? round(((int) ($row['wo_passed_count'] ?? 0) / (int) $row['wo_total_count']) * 100, 2) : 0), 'attr') ?>">
             <?php
             $woPassed = (int) ($row['wo_passed_count'] ?? 0);
             $woTotal  = max(1, (int) ($row['wo_total_count'] ?? 4));
@@ -171,7 +173,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           </td>
           <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['hpp_per_unit']) ?>"><?= esc($fmtRp($row['hpp_per_unit'])) ?></td>
-          <td><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . $row['id']) ?>">Detail</a></td>
+          <td><?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . $row['id']) ?>">Detail</a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

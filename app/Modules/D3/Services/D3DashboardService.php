@@ -45,11 +45,13 @@ class D3DashboardService
         $recentBoms    = $this->loadRecentBoms(6);
         $nearExpiry    = $this->loadWhProdNearExpiry(5);
         $openSos       = $this->loadOpenSalesOrders(5);
-        $spbbLanjutan  = $this->loadRecentSpbbLanjutan(5);
+        $spbbAll       = $this->loadPendingSpbbLanjutan();
+        $spbbLanjutan  = array_slice($spbbAll, 0, 5);
         $pendingWos    = $this->loadPendingMaterialWos(5);
 
-        $alerts = $this->buildPpicAlerts($pendingWos, $spbbLanjutan, $nearExpiry, $openSos);
-        $ppicNotifCount = (int) ($woCounts['pending_material'] ?? 0) + count($spbbLanjutan);
+        $alerts = $this->buildPpicAlerts($pendingWos, $spbbLanjutan, $nearExpiry['rows'], $openSos);
+        // Notifikasi dihitung dari total sebenarnya, bukan potongan tampilan 5.
+        $ppicNotifCount = (int) ($woCounts['pending_material'] ?? 0) + count($spbbAll) + (int) $nearExpiry['total'];
 
         return [
             'kpis' => [
@@ -67,9 +69,12 @@ class D3DashboardService
             'recent_boms'    => $recentBoms,
             'active_pros'    => $activePros,
             'spbb_lanjutan'  => $spbbLanjutan,
+            'spbb_lanjutan_total' => count($spbbAll),
+            'near_expiry'    => $nearExpiry['rows'],
+            'near_expiry_total' => $nearExpiry['total'],
             'badges'         => [
                 'wo_rework'          => $woCounts['rework'],
-                'near_expiry'        => count($nearExpiry),
+                'near_expiry'        => $nearExpiry['total'],
                 'ppic_notifications' => $ppicNotifCount,
             ],
             'notif_count'    => $ppicNotifCount,
@@ -86,7 +91,8 @@ class D3DashboardService
         $activePros   = $this->loadActivePros(15);
         $achievements = $this->loadProductionAchievements(5);
         $nearExpiry   = $this->loadWhProdNearExpiry(5);
-        $spbbLanjutan = $this->loadRecentSpbbLanjutan(8);
+        $spbbAll      = $this->loadPendingSpbbLanjutan();
+        $spbbLanjutan = array_slice($spbbAll, 0, 8);
         $priorityWos  = $this->loadPriorityWorkOrders(8);
 
         $notifCount = (int) ($woCounts['rework'] ?? 0) + (int) ($woCounts['pending_material'] ?? 0);
@@ -105,12 +111,14 @@ class D3DashboardService
             'priority_wos'  => $priorityWos,
             'achievements'  => $achievements,
             'active_pros'   => $activePros,
-            'near_expiry'   => $nearExpiry,
+            'near_expiry'   => $nearExpiry['rows'],
+            'near_expiry_total' => $nearExpiry['total'],
             'spbb_lanjutan' => $spbbLanjutan,
+            'spbb_lanjutan_total' => count($spbbAll),
             'badges'        => [
                 'wo_rework'     => $woCounts['rework'],
-                'near_expiry'   => count($nearExpiry),
-                'spbb_lanjutan' => count($spbbLanjutan),
+                'near_expiry'   => $nearExpiry['total'],
+                'spbb_lanjutan' => count($spbbAll),
             ],
             'notif_count'   => $notifCount,
         ];
@@ -136,7 +144,9 @@ class D3DashboardService
         $draft = 0;
         $inProg = 0;
         $done = 0;
-        $types = ['TUNGGAL' => 0, 'KONSOLIDASI' => 0, 'TAMBAHAN' => 0];
+        // Nilai enum DB adalah TAMBAHAN_RETUR; TAMBAHAN dipertahankan
+        // sebagai alias baca untuk tampilan lama.
+        $types = ['TUNGGAL' => 0, 'KONSOLIDASI' => 0, 'TAMBAHAN_RETUR' => 0, 'TAMBAHAN' => 0];
 
         foreach ($rows as $r) {
             $cnt = (int) ($r['cnt'] ?? 0);
@@ -150,8 +160,14 @@ class D3DashboardService
                 $done += $cnt;
             }
             $type = strtoupper((string) ($r['pro_type'] ?? ''));
+            if ($type === 'TAMBAHAN') {
+                $type = 'TAMBAHAN_RETUR';
+            }
             if (isset($types[$type])) {
                 $types[$type] += $cnt;
+                if ($type === 'TAMBAHAN_RETUR') {
+                    $types['TAMBAHAN'] += $cnt;
+                }
             }
         }
 
@@ -167,7 +183,7 @@ class D3DashboardService
     /** @return array<string, mixed> */
     private function loadWoStatusCounts(): array
     {
-        $rows = $this->db->query('SELECT status, qc_status, COUNT(*) AS cnt FROM work_orders GROUP BY status, qc_status')->getResultArray();
+        $rows = $this->db->query('SELECT status, qc_status, wo_type, COUNT(*) AS cnt FROM work_orders GROUP BY status, qc_status, wo_type')->getResultArray();
 
         $pendingMaterial = 0;
         $inProgress      = 0;
@@ -187,7 +203,16 @@ class D3DashboardService
                 $rework += $cnt;
             }
 
-            if (isset($qc[$qcStatus])) {
+            // Menunggu QC: L1-L3 yang sudah Completed, dan WO-QC yang sudah
+            // dirilis Production. WO Draft/berjalan memang qc_status PENDING
+            // sejak dibuat, bukan antrean QC.
+            if ($qcStatus === 'PENDING') {
+                $woType = (string) ($r['wo_type'] ?? '');
+                if ($status === 'Completed'
+                    || ($woType === 'QC' && in_array($status, ['Released', 'In Progress'], true))) {
+                    $qc['PENDING'] += $cnt;
+                }
+            } elseif (isset($qc[$qcStatus])) {
                 $qc[$qcStatus] += $cnt;
             }
         }
@@ -318,7 +343,7 @@ class D3DashboardService
         )->getResultArray();
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return array{rows: list<array<string, mixed>>, total: int} */
     private function loadWhProdNearExpiry(int $limit): array
     {
         try {
@@ -328,40 +353,93 @@ class D3DashboardService
                 'age_status'     => 'NEAR_EXPIRY',
                 'per_page'       => $limit,
             ]);
-            $rows = $res['details'] ?? $res['data'] ?? $res['rows'] ?? [];
+            $rows = is_array($res['details'] ?? null) ? array_slice($res['details'], 0, $limit) : [];
 
-            return is_array($rows) ? array_slice($rows, 0, $limit) : [];
+            return [
+                'rows'  => $rows,
+                'total' => (int) ($res['pagination']['total'] ?? count($rows)),
+            ];
         } catch (Throwable) {
-            return [];
+            return ['rows' => [], 'total' => 0];
         }
     }
 
-    /** @return list<array<string, mixed>> */
-    private function loadRecentSpbbLanjutan(int $limit): array
+    /**
+     * SPBB Lanjutan yang masih Requested (kontrak D2 API-11: list polos).
+     * Seluruhnya diambil agar hitungan notifikasi tidak terpotong limit
+     * tampilan; pemanggil memotong untuk daftar.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function loadPendingSpbbLanjutan(): array
     {
         try {
-            $svc = $this->spbbQuery ?? Services::spbbQuery();
-            $res = $svc->listByWorkOrder([
+            $svc  = $this->spbbQuery ?? Services::spbbQuery();
+            $docs = $svc->listByWorkOrder([
                 'spbb_type' => 'LANJUTAN',
-                'per_page'  => $limit,
+                'status'    => 'Requested',
             ]);
-            $rows = $res['documents'] ?? $res['data'] ?? $res['rows'] ?? [];
 
-            return is_array($rows) ? array_slice($rows, 0, $limit) : [];
+            return array_values(array_filter($docs, 'is_array'));
         } catch (Throwable) {
             return [];
         }
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * SO Approved yang masih punya sisa belum dialokasikan ke PRO
+     * (kontrak D1 API-04: list polos berisi items per SO).
+     *
+     * @return list<array<string, mixed>>
+     */
     private function loadOpenSalesOrders(int $limit): array
     {
         try {
-            $svc = $this->salesOrderQuery ?? Services::salesOrderQuery();
-            $res = $svc->getOpenOrders(['status' => 'Approved', 'per_page' => $limit]);
-            $rows = $res['orders'] ?? $res['data'] ?? $res['rows'] ?? [];
+            $svc  = $this->salesOrderQuery ?? Services::salesOrderQuery();
+            $rows = array_values(array_filter(
+                $svc->getOpenOrders(['status' => 'Approved', 'so_type' => 'REGULER']),
+                'is_array'
+            ));
+            if ($rows === []) {
+                return [];
+            }
 
-            return is_array($rows) ? array_slice($rows, 0, $limit) : [];
+            $allocated = [];
+            try {
+                $allocRows = $this->db->query(
+                    'SELECT sales_order_item_id, COALESCE(SUM(qty_allocated), 0) AS qty_allocated
+                     FROM pro_so_allocations GROUP BY sales_order_item_id'
+                )->getResultArray();
+                foreach ($allocRows as $allocRow) {
+                    $allocated[(int) $allocRow['sales_order_item_id']] = bcadd((string) $allocRow['qty_allocated'], '0', 4);
+                }
+            } catch (Throwable) {
+                $allocated = [];
+            }
+
+            $waiting = [];
+            foreach ($rows as $so) {
+                $hasUnallocated = false;
+                foreach ((is_array($so['items'] ?? null) ? $so['items'] : []) as $item) {
+                    if (! is_array($item)) {
+                        continue;
+                    }
+                    $remaining = bcadd((string) ($item['qty_remaining_base'] ?? '0'), '0', 4);
+                    $used      = $allocated[(int) ($item['sales_order_item_id'] ?? 0)] ?? '0.0000';
+                    if (bccomp($remaining, $used, 4) > 0) {
+                        $hasUnallocated = true;
+                        break;
+                    }
+                }
+                if ($hasUnallocated || ! isset($so['items'])) {
+                    $waiting[] = $so;
+                }
+                if (count($waiting) >= $limit) {
+                    break;
+                }
+            }
+
+            return $waiting;
         } catch (Throwable) {
             return [];
         }
@@ -405,7 +483,7 @@ class D3DashboardService
             $alerts[] = [
                 'tone'  => 'info',
                 'title' => 'SO Approved Menunggu PRO: ' . ($so['so_number'] ?? '-'),
-                'desc'  => ($so['customer_name'] ?? 'Customer') . ' - siap dijadwalkan Production Staff.',
+                'desc'  => 'Status ' . ($so['status'] ?? 'Approved') . ', sisa qty belum dialokasikan ke PRO.',
                 'tag'   => 'SO Approved',
             ];
         }

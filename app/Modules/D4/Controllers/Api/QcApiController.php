@@ -65,6 +65,9 @@ class QcApiController extends BaseController
     public function registerProResult(): ResponseInterface
     {
         $payload = $this->readPayload();
+        $actor   = $this->resolveActor();
+        // Actor selalu dari sesi, bukan payload klien.
+        $payload['created_by'] = (int) $actor['user_id'];
         $idemKey = $this->request->getHeaderLine('Idempotency-Key') ?: null;
 
         try {
@@ -77,7 +80,9 @@ class QcApiController extends BaseController
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getStatusCode(), $e->getErrorCode(), $e->getMessage());
         } catch (Throwable $e) {
-            return $this->errorJson(500, 'SYS-500', $e->getMessage());
+            log_message('error', '[QcApiController::registerProResult] ' . $e->getMessage());
+
+            return $this->errorJson(500, 'SYS-500', 'PRO Result gagal didaftarkan ke antrean QC.');
         }
     }
 
@@ -115,6 +120,33 @@ class QcApiController extends BaseController
     /**
      * API-30: GET /api/v1/qc/wo-inspections
      */
+    public function saveWoRequirements(): ResponseInterface
+    {
+        try {
+            $actor = $this->resolveActor();
+            $result = Services::qcLineInspection()->saveWoQcRequirements($this->readPayload(), [
+                'id'        => (int) $actor['user_id'],
+                'username'  => (string) (session()->get('username') ?? ''),
+                'full_name' => (string) $actor['full_name'],
+                'role_code' => (string) $actor['role_code'],
+            ]);
+
+            return $this->response->setJSON([
+                'status'  => 'success',
+                'message' => 'Kebutuhan inspeksi WO-QC berhasil disimpan.',
+                'data'    => $result,
+            ]);
+        } catch (QcValidationException $e) {
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
+        } catch (DomainValidationException $e) {
+            return $this->errorJson($e->getStatusCode(), $e->getErrorCode(), $e->getMessage());
+        } catch (Throwable $e) {
+            log_message('error', '[QcApiController::saveWoRequirements] ' . $e->getMessage());
+
+            return $this->errorJson(500, 'SYS-500', 'Kebutuhan inspeksi WO-QC gagal disimpan.');
+        }
+    }
+
     public function woInspections(): ResponseInterface
     {
         $filter = [
@@ -319,14 +351,14 @@ class QcApiController extends BaseController
     {
         $session = session();
 
-        $userId   = (int) ($session->get('user_id') ?? 1);
+        $userId   = (int) ($session->get('user_id') ?? 0);
         $fullName = trim((string) ($session->get('full_name') ?? ''));
         $roleCode = trim((string) ($session->get('role_code') ?? ''));
 
         return [
-            'user_id'   => $userId > 0 ? $userId : 1,
-            'full_name' => $fullName !== '' ? $fullName : 'QC Inspector',
-            'role_code' => $roleCode !== '' ? $roleCode : 'qc_inspector',
+            'user_id'   => $userId,
+            'full_name' => $fullName,
+            'role_code' => $roleCode,
         ];
     }
 

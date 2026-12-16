@@ -26,6 +26,12 @@ class D3DashboardController extends BaseController
             'dashboard'   => $dashboard,
             'badges'      => $dashboard['badges'] ?? [],
             'notifCount'  => (int) ($dashboard['notif_count'] ?? 0),
+            'permissions' => session()->get('permissions') ?? [],
+            'canPpicManage' => self::hasPermission('d3.ppic.manage'),
+            'canProductionManage' => self::hasPermission('d3.production.manage'),
+            'canQcInspect' => self::hasPermission('d4.qc.inspect'),
+            'canViewBom' => self::hasPermission('d3.ppic.manage', 'd3.production.manage'),
+            'canViewStandardCosts' => self::hasPermission('d3.ppic.manage', 'd3.production.manage', 'sys.master.manage'),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 ['label' => 'Utama', 'url' => site_url('dashboard/ppic')],
@@ -48,11 +54,22 @@ class D3DashboardController extends BaseController
             'dashboard'   => $dashboard,
             'badges'      => $dashboard['badges'] ?? [],
             'notifCount'  => (int) ($dashboard['notif_count'] ?? 0),
+            'permissions' => session()->get('permissions') ?? [],
+            'canPpicManage' => self::hasPermission('d3.ppic.manage'),
+            'canProductionManage' => self::hasPermission('d3.production.manage'),
+            'canQcInspect' => self::hasPermission('d4.qc.inspect'),
+            'canViewBom' => self::hasPermission('d3.ppic.manage', 'd3.production.manage'),
+            'canViewStandardCosts' => self::hasPermission('d3.ppic.manage', 'd3.production.manage', 'sys.master.manage'),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 ['label' => 'Utama', 'url' => site_url('dashboard/production')],
                 ['label' => 'Dashboard Production Staff', 'url' => null],
             ],
         ]);
+    }
+
+    private static function hasPermission(string ...$codes): bool
+    {
+        return array_intersect($codes, session()->get('permissions') ?? []) !== [];
     }
 }

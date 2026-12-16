@@ -92,7 +92,7 @@ $history = $detail['history'] ?? [];
           <td class="jfn-num fw-semibold">Rp <?= esc(number_format($row['standard_cost'], 2, ',', '.')) ?></td>
           <td class="jfn-num"><?= $deltaHtml ?></td>
           <td><span class="jfn-chip <?= $row['is_active'] ? 'jfn-chip-green' : 'jfn-chip-gray' ?>"><?= esc($row['status_label']) ?></span></td>
-          <td><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('master/standard-costs/' . $row['id']) ?>">Lihat</a></td>
+          <td><?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('master/standard-costs/' . $row['id']) ?>">Lihat</a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

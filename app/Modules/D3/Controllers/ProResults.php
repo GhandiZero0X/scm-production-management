@@ -160,10 +160,16 @@ class ProResults extends BaseController
     /** @return array<string, string> */
     private function filters(): array
     {
+        $status = (string) $this->request->getGet('status');
         return [
             'q'      => trim((string) $this->request->getGet('q')),
-            'status' => (string) $this->request->getGet('status'),
+            'status' => in_array($status, ['Pending QC', 'Inspected'], true) ? $status : '',
         ];
+    }
+
+    private function hasPermission(string ...$codes): bool
+    {
+        return array_intersect($codes, session()->get('permissions') ?? []) !== [];
     }
 
     /** @return array<string, mixed> */
@@ -179,7 +185,10 @@ class ProResults extends BaseController
             'userRole'    => session()->get('role_name'),
             'domainCode'  => 'D3',
             'activeMenu'  => 'd3_pro_result',
-            'canManage'   => in_array('d3.production.manage', session()->get('permissions') ?? [], true),
+            'canManage'   => $this->hasPermission('d3.production.manage'),
+            'canQcInspect' => $this->hasPermission('d4.qc.inspect'),
+            'canExport'   => $this->hasPermission('d3.production.manage', 'd3.ppic.manage'),
+            'canView'     => $this->hasPermission('d3.production.manage', 'd3.ppic.manage', 'd4.qc.inspect'),
             'success'     => session()->getFlashdata('success'),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [

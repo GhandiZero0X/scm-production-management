@@ -22,6 +22,9 @@ interface ProResultRepositoryInterface
     /** @return array<string, mixed>|null */
     public function lockPro(int $proId): ?array;
 
+    /** @return array<string, mixed>|null */
+    public function lockResult(int $id): ?array;
+
     /** @return list<array<string, mixed>> */
     public function findProWorkOrders(int $proId): array;
 

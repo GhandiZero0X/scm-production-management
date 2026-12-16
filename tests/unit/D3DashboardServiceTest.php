@@ -20,12 +20,15 @@ final class D3DashboardServiceTest extends CIUnitTestCase
             'FROM production_orders GROUP BY status, pro_type' => [
                 ['status' => 'In Progress', 'pro_type' => 'TUNGGAL', 'cnt' => 2],
                 ['status' => 'In Progress', 'pro_type' => 'KONSOLIDASI', 'cnt' => 1],
-                ['status' => 'Completed', 'pro_type' => 'TAMBAHAN', 'cnt' => 1],
+                ['status' => 'Completed', 'pro_type' => 'TAMBAHAN_RETUR', 'cnt' => 1],
             ],
             'FROM work_orders GROUP BY status, qc_status' => [
                 ['status' => 'Pending Material', 'qc_status' => 'PENDING', 'cnt' => 1],
                 ['status' => 'Rework', 'qc_status' => 'TIDAK_LULUS', 'cnt' => 1],
                 ['status' => 'Completed', 'qc_status' => 'LULUS', 'cnt' => 5],
+                ['status' => 'Completed', 'qc_status' => 'PENDING', 'wo_type' => 'L3', 'cnt' => 3],
+                ['status' => 'Released', 'qc_status' => 'PENDING', 'wo_type' => 'QC', 'cnt' => 2],
+                ['status' => 'Draft', 'qc_status' => 'PENDING', 'wo_type' => 'L1', 'cnt' => 4],
             ],
             'FROM pro_results' => [['avg_hpp' => '5340.00']],
             'FROM bom_headers bh' => [
@@ -42,21 +45,25 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         $stockQuery = new class implements StockBalanceQueryServiceInterface {
             public function getAvailableBalances(array $filter = []): array
             {
-                return ['details' => [['item_code' => 'RM-KTG-01', 'item_name' => 'Kentang Dieng Segar', 'batch_number' => 'BTH-RM-001', 'expired_date' => '2026-12-18']]];
+                return ['details' => [['item_code' => 'RM-KTG-01', 'item_name' => 'Kentang Dieng Segar', 'batch_number' => 'BTH-RM-001', 'expired_date' => '2026-12-18']], 'pagination' => ['total' => 7]];
             }
         };
 
         $spbbQuery = new class implements SpbbQueryServiceInterface {
             public function listByWorkOrder(array $filter = []): array
             {
-                return ['documents' => [['spbb_number' => 'SPBB-202612-0021', 'status' => 'Requested']]];
+                $docs = [];
+                for ($i = 1; $i <= 7; $i++) {
+                    $docs[] = ['spbb_id' => $i, 'spbb_number' => 'SPBB-202612-002' . $i, 'spbb_type' => 'LANJUTAN', 'status' => 'Requested', 'wo_id' => $i, 'parent_spbb_id' => 1, 'items' => []];
+                }
+                return $docs;
             }
         };
 
         $soQuery = new class implements SalesOrderQueryServiceInterface {
             public function getOpenOrders(array $filter = []): array
             {
-                return ['orders' => [['so_number' => 'SO-202612-0015', 'customer_name' => 'PT Mitra Retail']]];
+                return [['sales_order_id' => 15, 'so_number' => 'SO-202612-0015', 'so_type' => 'REGULER', 'status' => 'Approved', 'items' => [['sales_order_item_id' => 1, 'qty_remaining_base' => '100.0000']]]];
             }
             public function getOrderDetail(int $soId): array
             {
@@ -73,8 +80,14 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         $this->assertSame(1, $data['kpis']['wo_pending_material']);
         $this->assertSame(1, $data['kpis']['wo_rework']);
         $this->assertSame('5340.00', $data['kpis']['avg_hpp_per_unit']);
-        $this->assertCount(4, $data['alerts']);
-        $this->assertSame(2, $data['notif_count']);
+        $this->assertSame(1, $data['kpis']['pro_type_breakdown']['TAMBAHAN_RETUR']);
+        $this->assertSame(5, $data['qc_summary']['PENDING']);
+        $this->assertSame(7, $data['spbb_lanjutan_total']);
+        $this->assertCount(5, $data['spbb_lanjutan']);
+        $this->assertSame(7, $data['near_expiry_total']);
+        $this->assertSame(15, $data['notif_count']);
+        $alertTitles = array_column($data['alerts'], 'title');
+        $this->assertNotEmpty(array_filter($alertTitles, static fn ($t): bool => str_contains((string) $t, 'SO-202612-0015')));
         $this->assertSame(1, $data['badges']['wo_rework']);
     }
 
@@ -114,14 +127,14 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         $spbbQuery = new class implements SpbbQueryServiceInterface {
             public function listByWorkOrder(array $filter = []): array
             {
-                return ['documents' => []];
+                return [];
             }
         };
 
         $soQuery = new class implements SalesOrderQueryServiceInterface {
             public function getOpenOrders(array $filter = []): array
             {
-                return ['orders' => []];
+                return [];
             }
             public function getOrderDetail(int $soId): array
             {

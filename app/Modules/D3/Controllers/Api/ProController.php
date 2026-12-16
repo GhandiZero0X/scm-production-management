@@ -24,6 +24,7 @@ class ProController extends BaseController
 
     public function index(): ResponseInterface
     {
+        try {
         $filters = [
             'q'        => trim((string) $this->request->getGet('q')),
             'pro_type' => (string) $this->request->getGet('pro_type'),
@@ -32,16 +33,23 @@ class ProController extends BaseController
         $result = $this->service->listPros($filters);
 
         return $this->apiSuccess($result['rows'], 'Data PRO berhasil diambil.', 200, 'D3', ['kpis' => $result['kpis']]);
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
     }
 
     public function show(int $id): ResponseInterface
     {
+        try {
         $detail = $this->service->getProDetail($id);
         if ($detail === null) {
             return $this->apiError('VAL-004', 'Production Order tidak ditemukan.', 404);
         }
 
         return $this->apiSuccess($detail, 'Detail PRO berhasil diambil.', 200, 'D3');
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
     }
 
     public function store(): ResponseInterface
@@ -79,6 +87,7 @@ class ProController extends BaseController
         try {
             $json  = $this->request->getJSON(true);
             $input = is_array($json) && $json !== [] ? $json : $this->request->getPost();
+            $input['actor_id'] = (int) session()->get('user_id');
             $key   = $this->request->getHeaderLine('Idempotency-Key') ?: null;
 
             return $this->apiSuccess($this->service->recordFulfillment($id, $input, $key), 'Pemenuhan alokasi SO diperbarui.', 200, 'D3');
@@ -89,15 +98,24 @@ class ProController extends BaseController
 
     public function hppSummary(): ResponseInterface
     {
-        $startDate = (string) ($this->request->getGet('start_date') ?: date('Y-m-01'));
-        $endDate   = (string) ($this->request->getGet('end_date') ?: date('Y-m-d'));
-        $fgId      = $this->request->getGet('item_fg_id') ? (int) $this->request->getGet('item_fg_id') : null;
+        try {
+            $today     = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta'));
+            $startDate = (string) ($this->request->getGet('start_date') ?: $today->format('Y-m-01'));
+            $endDate   = (string) ($this->request->getGet('end_date') ?: $today->format('Y-m-d'));
+            $fgRaw     = trim((string) $this->request->getGet('item_fg_id'));
+            if ($fgRaw !== '' && ! ctype_digit($fgRaw)) {
+                return $this->apiError('VAL-002', 'Produk FG tidak valid.', 422, ['item_fg_id' => ['Produk FG tidak valid.']]);
+            }
+            $fgId = $fgRaw !== '' ? (int) $fgRaw : null;
 
-        return $this->apiSuccess(
-            Services::hppReport()->getPeriodSummary($startDate, $endDate, $fgId),
-            'Rekap HPP periode berhasil diambil.',
-            200,
-            'D3'
-        );
+            return $this->apiSuccess(
+                Services::hppReport()->getPeriodSummary($startDate, $endDate, $fgId),
+                'Rekap HPP periode berhasil diambil.',
+                200,
+                'D3'
+            );
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
     }
 }
