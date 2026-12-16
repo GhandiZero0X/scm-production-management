@@ -1,0 +1,115 @@
+<?= $this->extend('layouts/main') ?>
+<?= $this->section('styles') ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') ?>">
+<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<?php
+$selProId = (int) ($old['pro_id'] ?? $selectedProId ?? 0);
+$fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
+?>
+<div class="jfn-page-header">
+  <div>
+    <a class="jfn-back-link" href="<?= site_url('production/results') ?>">Kembali ke Daftar PRO Result</a>
+    <h1 class="jfn-h1">Input PRO Result &amp; Kunci Snapshot HPP</h1>
+    <p class="jfn-caption mt-1 mb-0">Hanya PRO yang seluruh Work Order-nya (L1-L3 &amp; WO-QC) sudah Completed &amp; Lulus QC yang tampil di sini.</p>
+  </div>
+  <span class="jfn-chip jfn-chip-green">Semua WO Lulus QC</span>
+</div>
+
+<?php if (! empty($errors)): ?>
+  <div class="alert alert-danger"><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div>
+<?php endif; ?>
+
+<form method="post" action="<?= site_url('production/results') ?>">
+  <?= csrf_field() ?>
+  <div class="row g-3">
+    <div class="col-12 col-lg-7">
+      <section class="jfn-info-card">
+        <div class="jfn-card-header"><h2 class="jfn-h3">Form Pencatatan Hasil Akhir Produksi</h2></div>
+        <div class="mb-3">
+          <label class="form-label jfn-label" for="pro_id">Pilih PRO Siap Input Result <span class="jfn-required">*</span></label>
+          <select class="form-select" id="pro_id" name="pro_id" required>
+            <option value="">Pilih Production Order</option>
+            <?php foreach ($readyPros as $p): ?>
+              <?php
+              $net = max(0.0, (float) $p['total_hpp_material'] + (float) $p['total_hpp_overhead'] + (float) $p['total_hpp_spbb_lanjutan'] - (float) $p['total_hpp_leftover_deduction']);
+              ?>
+              <option value="<?= esc((string) $p['id']) ?>"
+                data-target="<?= esc((string) (int) (float) $p['qty_target']) ?>"
+                data-mat="<?= esc((string) $p['total_hpp_material']) ?>"
+                data-ovh="<?= esc((string) $p['total_hpp_overhead']) ?>"
+                data-spbb="<?= esc((string) $p['total_hpp_spbb_lanjutan']) ?>"
+                data-left="<?= esc((string) $p['total_hpp_leftover_deduction']) ?>"
+                data-net="<?= esc((string) $net) ?>"
+                <?= $selProId === (int) $p['id'] ? 'selected' : '' ?>>
+                <?= esc($p['pro_number'] . ' - ' . $p['item_code'] . ' (' . $p['item_name'] . ') | Target ' . number_format((float) $p['qty_target'], 0, ',', '.') . ' pcs') ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label jfn-label">Qty Target PRO (PCS)</label>
+            <input class="form-control" id="qtyTargetDisp" value="0" readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label jfn-label" for="qty_produced">Qty Hasil Produksi Aktual (PCS) <span class="jfn-required">*</span></label>
+            <input class="form-control" id="qty_produced" name="qty_produced" type="number" min="1" step="1" required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
+          </div>
+        </div>
+
+        <div class="jfn-alert jfn-alert-info mb-3">
+          <span>Nilai HPP Bersih dikunci permanen setelah disimpan, status PRO Result menjadi <strong>Pending QC</strong> dan diteruskan ke QC Inspector untuk Inspection Report (IR).</span>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <a class="btn-jfn-secondary" href="<?= site_url('production/results') ?>">Batal</a>
+          <button type="submit" class="btn-jfn-primary" <?= $readyPros === [] ? 'disabled' : '' ?>>Simpan PRO Result &amp; Kunci Snapshot HPP</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <section class="jfn-info-card">
+        <div class="jfn-card-header"><h2 class="jfn-h3">Preview Rekap HPP Bersih</h2><span class="jfn-chip jfn-chip-gold">Snapshot</span></div>
+        <div class="d-flex justify-content-between py-2 border-bottom"><span>Bahan Fisik (RM)</span><strong id="pvMat">Rp 0,00</strong></div>
+        <div class="d-flex justify-content-between py-2 border-bottom"><span>Jasa Utilitas (L1-L3)</span><strong id="pvOvh">Rp 0,00</strong></div>
+        <div class="d-flex justify-content-between py-2 border-bottom"><span>SPBB Lanjutan</span><strong id="pvSpbb">Rp 0,00</strong></div>
+        <div class="d-flex justify-content-between py-2 border-bottom text-success"><span>Pengurang Sisa WH-PROD</span><strong id="pvLeft">- Rp 0,00</strong></div>
+        <div class="d-flex justify-content-between py-2 mt-2 fs-5"><strong>Total HPP Bersih</strong><strong id="pvNet">Rp 0,00</strong></div>
+        <div class="d-flex justify-content-between py-1 text-muted"><span>Estimasi HPP / Unit Aktual</span><strong id="pvUnit">Rp 0,00 / pcs</strong></div>
+      </section>
+    </div>
+  </div>
+</form>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+(function () {
+  const proSel = document.getElementById('pro_id');
+  const qtyInp = document.getElementById('qty_produced');
+  const fmt = (n) => 'Rp ' + (parseFloat(n || 0) || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const update = () => {
+    const opt = proSel.options[proSel.selectedIndex];
+    if (!opt || !opt.value) return;
+    const target = opt.dataset.target || '0';
+    document.getElementById('qtyTargetDisp').value = parseInt(target, 10).toLocaleString('id-ID');
+    if (!qtyInp.value) qtyInp.value = target;
+    const net = parseFloat(opt.dataset.net || '0') || 0;
+    const produced = Math.max(1, parseFloat(qtyInp.value || '0') || 1);
+    document.getElementById('pvMat').textContent = fmt(opt.dataset.mat);
+    document.getElementById('pvOvh').textContent = fmt(opt.dataset.ovh);
+    document.getElementById('pvSpbb').textContent = fmt(opt.dataset.spbb);
+    document.getElementById('pvLeft').textContent = '- ' + fmt(opt.dataset.left);
+    document.getElementById('pvNet').textContent = fmt(net);
+    document.getElementById('pvUnit').textContent = fmt(net / produced) + ' / pcs';
+  };
+  proSel.addEventListener('change', () => { qtyInp.value = ''; update(); });
+  qtyInp.addEventListener('input', update);
+  update();
+})();
+</script>
+<?= $this->endSection() ?>

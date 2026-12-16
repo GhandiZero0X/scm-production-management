@@ -66,3 +66,11 @@ $routes->get('production/spbb-requests', '\App\Modules\D3\Controllers\SpbbReques
 $routes->get('production/spbb-requests/create', '\App\Modules\D3\Controllers\SpbbRequests::create', ['filter' => 'auth:d3.production.manage']);
 $routes->post('production/spbb-requests', '\App\Modules\D3\Controllers\SpbbRequests::store', ['filter' => 'auth:d3.production.manage']);
 $routes->get('production/notifications', '\App\Modules\D3\Controllers\SpbbRequests::notifications', ['filter' => 'auth:d3.ppic.manage']);
+
+// PRO Result & HPP Web Routes
+$routes->get('production/results', '\App\Modules\D3\Controllers\ProResults::index', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d4.qc.inspect']);
+$routes->get('production/results/create', '\App\Modules\D3\Controllers\ProResults::create', ['filter' => 'auth:d3.production.manage']);
+$routes->post('production/results', '\App\Modules\D3\Controllers\ProResults::store', ['filter' => 'auth:d3.production.manage']);
+$routes->get('production/results/export.csv', '\App\Modules\D3\Controllers\ProResults::exportCsv', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
+$routes->get('production/results/export.pdf', '\App\Modules\D3\Controllers\ProResults::exportPdf', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
+$routes->get('production/results/(:num)', '\App\Modules\D3\Controllers\ProResults::detail/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d4.qc.inspect']);

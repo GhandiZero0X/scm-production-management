@@ -387,6 +387,19 @@ class Services extends BaseService
         );
     }
 
+    public static function proResult(bool $getShared = true): \App\Modules\D3\Services\ProResultService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('proResult');
+        }
+
+        return new \App\Modules\D3\Services\ProResultService(
+            new \App\Modules\D3\Repositories\PgProResultRepository(),
+            static::auditLog(),
+            static::idempotencyGuard()
+        );
+    }
+
     // -------------------------------------------------------------------------
     // Cross-Domain Bridge Adapters (Swap when D1/D3/D4 modules are ready)
     // -------------------------------------------------------------------------
@@ -497,7 +510,7 @@ class Services extends BaseService
             return static::getSharedInstance('proResultQuery');
         }
 
-        return new \App\Services\Bridge\D3\BridgeProResultQueryService();
+        return static::proResult(false);
     }
 
     public static function woQcRequirement(bool $getShared = true): \App\Contracts\D4\WoQcRequirementServiceInterface
