@@ -1,12 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
-<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') ?>">
-<style>
-  .wo-stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-  @media (max-width: 991.98px) { .wo-stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .wo-step-card { border: 1px solid var(--jfn-border); border-radius: var(--jfn-radius-control); padding: 10px 12px; background: #fff; display: block; text-decoration: none; color: inherit; }
-  .wo-step-card.is-current { border-color: #E07A15; background: #FFF9F0; }
-</style>
+<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
