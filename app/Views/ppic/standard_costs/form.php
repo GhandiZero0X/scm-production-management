@@ -1,5 +1,5 @@
 <?= $this->extend('layouts/main') ?>
-<?= $this->section('styles') ?><link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') ?>"><?= $this->endSection() ?>
+<?= $this->section('styles') ?><link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>"><?= $this->endSection() ?>
 <?= $this->section('content') ?>
 <?php
 $isEdit      = $detail !== null;
@@ -164,7 +164,7 @@ foreach ($errors ?? [] as $errMsg) {
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<script src="<?= base_url('assets/js/ppic.js') ?>"></script>
+<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
 <script>
   (function () {
     const sel = document.getElementById('item_id');

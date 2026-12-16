@@ -1,6 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
-<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') ?>">
+<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
 <?= $this->include('d3/partials/datatables_styles') ?>
 <?= $this->endSection() ?>
 
@@ -54,6 +54,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
       <thead>
         <tr>
           <th>No. PRO</th>
+          <th>Tanggal</th>
           <th>Tipe</th>
           <th>Produk FG</th>
           <th class="jfn-num">Output</th>
@@ -73,11 +74,13 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             'TUNGGAL'        => 'PRO Tunggal',
             default          => (string) $r['pro_type'],
         };
+        $proDate = ! empty($r['created_at']) ? date('d/m/Y', strtotime((string) $r['created_at'])) : '-';
         ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($r['pro_number']) ?></span></td>
+          <td class="jfn-nowrap"><?= esc($proDate) ?></td>
           <td><?= esc($typeLabel) ?></td>
-          <td><strong><?= esc($r['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($r['item_name']) ?></span></td>
+          <td><?= esc($r['item_name']) ?></td>
           <td class="jfn-num"><?= esc($fmtNum($r['qty_produced'] > 0 ? $r['qty_produced'] : $r['qty_target'])) ?> pcs</td>
           <td class="jfn-num"><?= esc($fmtRp($r['total_hpp_material'])) ?></td>
           <td class="jfn-num"><?= esc($fmtRp($r['total_hpp_overhead'])) ?></td>
