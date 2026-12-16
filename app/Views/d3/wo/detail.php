@@ -14,12 +14,13 @@ $whProdBatches = $detail['wh_prod_batches'] ?? [];
 $qcInspections = $detail['qc_inspections'] ?? [];
 $qcReqs        = $detail['qc_requirements'] ?? [];
 $canRelease    = ! empty($detail['can_release']);
+$hasUnpostedSpbbAwal = ! empty($detail['has_unposted_spbb_awal']);
 $isQcWo        = ($wo['wo_type'] ?? '') === 'QC';
 $canProductionManage = ! empty($canManage);
 $canQcInspect  = ! empty($canQcInspect);
 // Production hanya merilis WO-QC dan memantau kebutuhan/statusnya.
 // Form output/operator/penyelesaian hanya untuk WO produksi L1-L3.
-$canExecute    = $canProductionManage && ! $isQcWo && in_array($wo['status'], ['Released', 'In Progress', 'Rework'], true);
+$canExecute    = $canProductionManage && ! $isQcWo && in_array($wo['status'], ['Released', 'In Progress', 'Rework'], true) && (! $hasUnpostedSpbbAwal || $wo['status'] === 'Rework');
 $canDoRelease  = $canProductionManage && in_array($wo['status'], ['Draft', 'Pending Material'], true);
 $canInspectNow = $canQcInspect && ($wo['qc_status'] ?? '') !== 'LULUS' && (
     ($isQcWo && in_array($wo['status'], ['Released', 'In Progress', 'Rework', 'Completed'], true))
@@ -161,6 +162,10 @@ foreach ($siblings as $s) {
 <?php elseif ($canDoRelease && $isQcWo): ?>
   <div class="jfn-alert jfn-alert-info mb-3">
     <span><strong>WO-QC jalur paralel.</strong> QC Inspector mengisi kebutuhan consumable, lalu Production merilis WO-QC. WO-QC tidak menahan WO L1, L2, atau L3. Hasil inspeksi WO-QC tetap diisi QC Inspector dan wajib lulus sebelum PRO Result.</span>
+  </div>
+<?php elseif ($hasUnpostedSpbbAwal && ! $isQcWo && in_array($wo['status'], ['Released', 'In Progress'], true)): ?>
+  <div class="jfn-alert jfn-alert-warning mb-3">
+    <span><strong>Menunggu Gudang (D2) Posting SPBB:</strong> SPBB Awal sudah diterbitkan dan masih berstatus <em>Draft</em>. Tunggu Warehouse Staff memposting SPBB di menu <em>Warehouse &rarr; SPBB FEFO</em> sebelum Production mengeksekusi dan menyelesaikan WO ini.</span>
   </div>
 <?php elseif ($wo['status'] === 'Pending Material'): ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
@@ -349,7 +354,7 @@ foreach ($siblings as $s) {
 
     <?php if ($canExecute): ?>
       <div class="jfn-card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <?php if ($wo['wo_type'] !== 'QC'): ?>
+        <?php if ($wo['wo_type'] !== 'QC' && in_array($wo['status'], ['In Progress', 'Rework'], true)): ?>
           <a href="<?= site_url('production/spbb-requests/create?wo_id=' . (int) $wo['id']) ?>" class="btn-jfn-danger-outline btn-jfn-sm">+ Ajukan SPBB Lanjutan</a>
         <?php else: ?>
           <span></span>
