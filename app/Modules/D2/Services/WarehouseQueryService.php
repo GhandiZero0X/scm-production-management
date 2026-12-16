@@ -14,11 +14,6 @@ use Config\Database;
  */
 class WarehouseQueryService implements WarehouseQueryServiceInterface
 {
-    /**
-     * @var list<string>
-     */
-    private const VALID_WAREHOUSE_CODES = ['WH-RM', 'WH-PROD', 'WH-FG', 'WH-DEFECT'];
-
     private BaseConnection $db;
 
     public function __construct(?BaseConnection $db = null)
@@ -49,11 +44,11 @@ class WarehouseQueryService implements WarehouseQueryServiceInterface
 
         if (! empty($filter['warehouse_code'])) {
             $code = strtoupper(trim((string) $filter['warehouse_code']));
-            if (! in_array($code, self::VALID_WAREHOUSE_CODES, true)) {
+            if (strlen($code) > 20 || preg_match('/^[A-Z0-9][A-Z0-9_-]*$/', $code) !== 1) {
                 throw DomainValidationException::badRequest(
                     'VAL-002',
                     'Parameter warehouse_code tidak valid.',
-                    ['warehouse_code' => ['Nilai warehouse_code harus WH-RM, WH-PROD, WH-FG, atau WH-DEFECT.']]
+                    ['warehouse_code' => ['Kode gudang maksimal 20 karakter (huruf, angka, tanda hubung, atau garis bawah).']]
                 );
             }
             $where[]  = 'w.code = ?';
@@ -65,6 +60,11 @@ class WarehouseQueryService implements WarehouseQueryServiceInterface
         $warehouses = $this->db->query(
             <<<SQL
             SELECT w.id, w.code, w.name, w.is_active,
+                   (
+                       SELECT COUNT(*)
+                       FROM warehouse_locations wl_act
+                       WHERE wl_act.warehouse_id = w.id AND wl_act.is_active = TRUE
+                   ) AS active_location_count,
                    EXISTS (
                        SELECT 1 FROM stock_balances sb
                        WHERE sb.warehouse_id = w.id AND sb.qty_on_hand > 0
@@ -113,6 +113,7 @@ class WarehouseQueryService implements WarehouseQueryServiceInterface
                 $whId                   = (int) $loc['warehouse_id'];
                 $locationsByWh[$whId][] = [
                     'location_id'        => (int) $loc['id'],
+                    'warehouse_id'       => $whId,
                     'code'               => (string) $loc['code'],
                     'name'               => (string) $loc['name'],
                     'is_active'          => $this->toBool($loc['is_active']),
@@ -126,11 +127,12 @@ class WarehouseQueryService implements WarehouseQueryServiceInterface
         foreach ($warehouses as $wh) {
             $whId = (int) $wh['id'];
             $row  = [
-                'warehouse_id'     => $whId,
-                'code'             => (string) $wh['code'],
-                'name'             => (string) $wh['name'],
-                'is_active'        => $this->toBool($wh['is_active']),
-                'has_active_stock' => $this->toBool($wh['has_active_stock']),
+                'warehouse_id'          => $whId,
+                'code'                  => (string) $wh['code'],
+                'name'                  => (string) $wh['name'],
+                'is_active'             => $this->toBool($wh['is_active']),
+                'has_active_stock'      => $this->toBool($wh['has_active_stock']),
+                'active_location_count' => (int) ($wh['active_location_count'] ?? 0),
             ];
             if ($includeLocations) {
                 $row['locations'] = $locationsByWh[$whId] ?? [];
