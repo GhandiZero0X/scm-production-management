@@ -73,10 +73,25 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             'In Progress', 'Released' => 'jfn-chip-blue',
             default            => 'jfn-chip-gray',
         };
+        $stLabel = match ($row['status']) {
+            'Draft'            => 'Belum Dirilis',
+            'Pending Material' => 'Menunggu Bahan Gudang',
+            'Released'         => 'Siap Dikerjakan',
+            'In Progress'      => 'Sedang Dikerjakan',
+            'Rework'           => 'Perbaikan (Rework)',
+            'Completed'        => 'Selesai',
+            default            => (string) $row['status'],
+        };
         $qcChip = match ($row['qc_status']) {
             'LULUS'       => 'jfn-chip-green',
             'TIDAK_LULUS' => 'jfn-chip-red',
             default       => 'jfn-chip-amber',
+        };
+        $qcLabel = match ($row['qc_status']) {
+            'PENDING'     => 'Menunggu QC',
+            'LULUS'       => 'Lulus QC',
+            'TIDAK_LULUS' => 'Tidak Lulus (Rework)',
+            default       => (string) $row['qc_status'],
         };
         ?>
         <tr>
@@ -85,8 +100,8 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <td><strong><?= esc($row['wo_type']) ?></strong> - <?= esc($row['level_name']) ?></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
           <td class="jfn-num"><?= esc($fmtNum($row['qty_output'])) ?> / <?= esc($fmtNum($row['qty_target'])) ?></td>
-          <td><span class="jfn-chip <?= $stChip ?>"><?= esc($row['status']) ?></span></td>
-          <td><span class="jfn-chip <?= $qcChip ?>"><?= esc($row['qc_status']) ?></span></td>
+          <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
+          <td><span class="jfn-chip <?= $qcChip ?>"><?= esc($qcLabel) ?></span></td>
           <td class="jfn-num"><?= esc($fmtRp($row['hpp_level_total'])) ?></td>
           <td><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders/' . $row['id']) ?>"><?= $canManage ? 'Buka / Eksekusi' : 'Detail' ?></a></td>
         </tr>

@@ -125,23 +125,35 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             'KONSOLIDASI'    => 'jfn-chip-blue',
             default          => 'jfn-chip-gray',
         };
+        $typeLabel = match ($row['pro_type']) {
+            'TAMBAHAN_RETUR' => 'Tambahan Retur',
+            'KONSOLIDASI'    => 'Konsolidasi SO',
+            'TUNGGAL'        => 'PRO Tunggal',
+            default          => (string) $row['pro_type'],
+        };
         $stChip = match ($row['status']) {
             'Completed'   => 'jfn-chip-green',
             'In Progress' => 'jfn-chip-blue',
             default       => 'jfn-chip-gray',
         };
+        $stLabel = match ($row['status']) {
+            'Draft'       => 'Belum Dirilis',
+            'In Progress' => 'Sedang Berjalan',
+            'Completed'   => 'Selesai',
+            default       => (string) $row['status'],
+        };
         ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span></td>
-          <td><span class="jfn-chip <?= $typeChip ?>"><?= esc($row['pro_type']) ?></span></td>
+          <td><span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?> (BOM v<?= esc((string) $row['bom_version']) ?>)</span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['qty_target']) ?>"><?= esc($fmtNum($row['qty_target'])) ?></td>
           <td>
             <?= esc((string) $row['wo_passed_count']) ?> / <?= esc((string) $row['wo_total_count']) ?> Lulus
-            <?php if ((int) ($row['has_rework'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-red ms-1">Rework</span><?php endif; ?>
-            <?php if ((int) ($row['has_pending_material'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-amber ms-1">Pending Material</span><?php endif; ?>
+            <?php if ((int) ($row['has_rework'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-red ms-1">Perbaikan (Rework)</span><?php endif; ?>
+            <?php if ((int) ($row['has_pending_material'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-amber ms-1">Menunggu Bahan</span><?php endif; ?>
           </td>
-          <td><span class="jfn-chip <?= $stChip ?>"><?= esc($row['status']) ?></span></td>
+          <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['hpp_per_unit']) ?>"><?= esc($fmtRp($row['hpp_per_unit'])) ?></td>
           <td><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . $row['id']) ?>">Detail</a></td>
         </tr>

@@ -33,6 +33,13 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
   <div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $err): ?><li><?= esc($err) ?></li><?php endforeach; ?></ul></div></div>
 <?php endif; ?>
 
+<?php if ($products === []): ?>
+  <div class="jfn-alert jfn-alert-warning mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span><strong>Belum ada Master BOM aktif.</strong> Hubungi PPIC Manager untuk mengaktifkan resep Master BOM sebelum membuat PRO.</span>
+    <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/bom') ?>">Lihat Master BOM</a>
+  </div>
+<?php endif; ?>
+
 <form method="post" action="<?= site_url('production/orders') ?>" id="createProForm" data-jfn-lock-submit>
   <?= csrf_field() ?>
   <input type="hidden" name="pro_type" id="proTypeInput" value="<?= esc($selectedType) ?>">
@@ -99,7 +106,7 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
         </thead>
         <tbody>
         <?php if ($openOrders === []): ?>
-          <tr><td colspan="8" class="text-center jfn-caption">Tidak ada Sales Order terbuka yang tersedia.</td></tr>
+          <tr><td colspan="8" class="text-center jfn-caption py-3">Belum ada Sales Order berstatus Approved atau Partially Delivered. Pastikan Sales/Manager SO sudah menyetujui SO terlebih dahulu.</td></tr>
         <?php endif; ?>
         <?php foreach ($openOrders as $idx => $so): ?>
           <tr data-fg-id="<?= esc((string) $so['item_fg_id']) ?>">

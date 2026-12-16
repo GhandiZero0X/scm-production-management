@@ -7,6 +7,16 @@
 <?php
 $selProId = (int) ($old['pro_id'] ?? $selectedProId ?? 0);
 $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
+$errPro   = null;
+$errQty   = null;
+foreach ($errors ?? [] as $errMsg) {
+    $low = strtolower((string) $errMsg);
+    if ($errPro === null && (str_contains($low, 'pro') || str_contains($low, 'work order'))) {
+        $errPro = (string) $errMsg;
+    } elseif ($errQty === null && (str_contains($low, 'qty') || str_contains($low, 'hasil') || str_contains($low, 'jumlah'))) {
+        $errQty = (string) $errMsg;
+    }
+}
 ?>
 <div class="jfn-page-header">
   <div>
@@ -21,6 +31,13 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
   <div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div>
 <?php endif; ?>
 
+<?php if ($readyPros === []): ?>
+  <div class="jfn-alert jfn-alert-warning mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span><strong>Belum ada PRO yang siap diinput hasilnya.</strong> Semua Work Order (L1-L3 &amp; WO-QC) harus berstatus Selesai &amp; Lulus QC terlebih dahulu.</span>
+    <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders') ?>">Pantau Status PRO &amp; WO</a>
+  </div>
+<?php endif; ?>
+
 <form method="post" action="<?= site_url('production/results') ?>" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="Simpan Hasil Produksi?" data-confirm-msg="Hasil produksi aktual dan biaya HPP bersih akan dikunci permanen lalu diteruskan ke QC Inspector." data-confirm-ok="Ya, Simpan &amp; Finalisasi" data-confirm-variant="primary">
   <?= csrf_field() ?>
   <div class="row g-3">
@@ -29,7 +46,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         <div class="jfn-card-header"><h2 class="jfn-h3">Form Pencatatan Hasil Akhir Produksi</h2></div>
         <div class="mb-3">
           <label class="form-label jfn-label" for="pro_id">Pilih PRO Siap Input Result <span class="jfn-required">*</span></label>
-          <select class="form-select" id="pro_id" name="pro_id" required>
+          <select class="form-select <?= $errPro !== null ? 'is-invalid' : '' ?>" id="pro_id" name="pro_id" required>
             <option value="">Pilih Production Order</option>
             <?php foreach ($readyPros as $p): ?>
               <?php
@@ -47,6 +64,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
               </option>
             <?php endforeach; ?>
           </select>
+          <?php if ($errPro !== null): ?><div class="invalid-feedback d-block"><?= esc($errPro) ?></div><?php endif; ?>
         </div>
 
         <div class="row g-3 mb-3">
@@ -56,7 +74,8 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           </div>
           <div class="col-md-6">
             <label class="form-label jfn-label" for="qty_produced">Qty Hasil Produksi Aktual (PCS) <span class="jfn-required">*</span></label>
-            <input class="form-control" id="qty_produced" name="qty_produced" type="number" min="1" step="1" data-jfn-positive required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
+            <input class="form-control <?= $errQty !== null ? 'is-invalid' : '' ?>" id="qty_produced" name="qty_produced" type="number" min="1" step="1" data-jfn-positive required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
+            <?php if ($errQty !== null): ?><div class="invalid-feedback d-block"><?= esc($errQty) ?></div><?php endif; ?>
           </div>
         </div>
 

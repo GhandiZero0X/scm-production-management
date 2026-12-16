@@ -60,7 +60,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <td class="jfn-num fw-semibold"><?= esc($fmtNum($row['qty_produced'])) ?> pcs</td>
           <td class="jfn-num"><?= esc($fmtRp($row['total_hpp_snapshot'])) ?></td>
           <td class="jfn-num fw-semibold"><?= esc($fmtRp($row['hpp_per_unit_snapshot'])) ?></td>
-          <td><span class="jfn-chip <?= $row['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($row['status']) ?></span></td>
+          <td><span class="jfn-chip <?= $row['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($row['status'] === 'Inspected' ? 'Sudah Diinspeksi QC' : 'Menunggu QC Akhir') ?></span></td>
           <td><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/results/' . $row['id']) ?>">Detail</a></td>
         </tr>
       <?php endforeach; ?>

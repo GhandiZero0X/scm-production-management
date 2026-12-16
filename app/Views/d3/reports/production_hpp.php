@@ -66,9 +66,17 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
       </thead>
       <tbody>
       <?php foreach ($rows as $r): ?>
+        <?php
+        $typeLabel = match ($r['pro_type']) {
+            'TAMBAHAN_RETUR' => 'Tambahan Retur',
+            'KONSOLIDASI'    => 'Konsolidasi SO',
+            'TUNGGAL'        => 'PRO Tunggal',
+            default          => (string) $r['pro_type'],
+        };
+        ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($r['pro_number']) ?></span></td>
-          <td><?= esc($r['pro_type']) ?></td>
+          <td><?= esc($typeLabel) ?></td>
           <td><strong><?= esc($r['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($r['item_name']) ?></span></td>
           <td class="jfn-num"><?= esc($fmtNum($r['qty_produced'] > 0 ? $r['qty_produced'] : $r['qty_target'])) ?> pcs</td>
           <td class="jfn-num"><?= esc($fmtRp($r['total_hpp_material'])) ?></td>

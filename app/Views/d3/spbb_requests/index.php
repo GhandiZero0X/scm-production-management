@@ -45,7 +45,7 @@
           <td><?= esc($row['wo_number'] ?? ('WO #' . ($row['work_order_id'] ?? '-'))) ?></td>
           <td><?= esc($row['parent_spbb_number'] ?? ($row['parent_spbb_id'] ? 'SPBB #' . $row['parent_spbb_id'] : '-')) ?></td>
           <td><?= esc($row['request_notes'] ?? $row['notes'] ?? '-') ?></td>
-          <td><span class="jfn-chip <?= $st === 'Posted' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($st) ?></span></td>
+          <td><span class="jfn-chip <?= $st === 'Posted' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($st === 'Posted' ? 'Sudah Terbit' : 'Menunggu Gudang') ?></span></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

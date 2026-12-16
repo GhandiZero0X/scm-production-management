@@ -18,6 +18,26 @@
   <div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div>
 <?php endif; ?>
 
+<?php if ($eligibleWos === []): ?>
+  <div class="jfn-alert jfn-alert-warning mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span><strong>Belum ada Work Order aktif.</strong> Request SPBB Lanjutan hanya bisa diajukan untuk WO yang berstatus Siap Dikerjakan, Sedang Dikerjakan, atau Rework.</span>
+    <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders') ?>">Buka Daftar Work Order</a>
+  </div>
+<?php endif; ?>
+
+<?php
+$errWo = null;
+$errNotes = null;
+foreach ($errors ?? [] as $errMsg) {
+    $low = strtolower((string) $errMsg);
+    if ($errWo === null && str_contains($low, 'work order')) {
+        $errWo = (string) $errMsg;
+    } elseif ($errNotes === null && (str_contains($low, 'alasan') || str_contains($low, 'catatan'))) {
+        $errNotes = (string) $errMsg;
+    }
+}
+?>
+
 <form method="post" action="<?= site_url('production/spbb-requests') ?>" id="spbbLjtForm" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="Kirim Request SPBB Lanjutan?" data-confirm-msg="Permintaan bahan tambahan ini akan dikirim ke Gudang dan memberi notifikasi ke PPIC Manager." data-confirm-ok="Ya, Kirim Request" data-confirm-variant="primary">
   <?= csrf_field() ?>
   <input type="hidden" name="parent_spbb_id" id="parentSpbbIdInput" value="">
@@ -27,7 +47,7 @@
     <div class="row g-3">
       <div class="col-md-8">
         <label class="form-label jfn-label" for="wo_id">Work Order (Status: Released / In Progress / Rework) <span class="jfn-required">*</span></label>
-        <select class="form-select" id="wo_id" name="wo_id" required>
+        <select class="form-select <?= $errWo !== null ? 'is-invalid' : '' ?>" id="wo_id" name="wo_id" required>
           <option value="">Pilih Work Order</option>
           <?php foreach ($eligibleWos as $wo): ?>
             <option value="<?= esc((string) $wo['id']) ?>"
@@ -39,6 +59,7 @@
             </option>
           <?php endforeach; ?>
         </select>
+        <?php if ($errWo !== null): ?><div class="invalid-feedback d-block"><?= esc($errWo) ?></div><?php endif; ?>
       </div>
       <div class="col-md-4">
         <label class="form-label jfn-label">Acuan SPBB Awal</label>
@@ -62,7 +83,8 @@
 
     <div class="mb-3">
       <label class="form-label jfn-label" for="request_notes">Alasan Kenapa Bahan yang Sudah Dilebihkan Habis <span class="jfn-required">*</span></label>
-      <textarea class="form-control" id="request_notes" name="request_notes" rows="3" required placeholder="Contoh: Bahan cadangan bumbu sudah habis terpakai saat perbaikan ke-2 (Rework)."><?= esc((string) ($old['request_notes'] ?? '')) ?></textarea>
+      <textarea class="form-control <?= $errNotes !== null ? 'is-invalid' : '' ?>" id="request_notes" name="request_notes" rows="3" required placeholder="Contoh: Bahan cadangan bumbu sudah habis terpakai saat perbaikan ke-2 (Rework)."><?= esc((string) ($old['request_notes'] ?? '')) ?></textarea>
+      <?php if ($errNotes !== null): ?><div class="invalid-feedback d-block"><?= esc($errNotes) ?></div><?php endif; ?>
     </div>
 
     <div class="d-flex justify-content-between align-items-center">
