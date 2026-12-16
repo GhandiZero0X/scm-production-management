@@ -67,11 +67,23 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 
 <?php if ($wo['status'] === 'Rework'): ?>
   <div class="jfn-alert jfn-alert-danger mb-3">
-    <span><strong>Status Rework (QC Tidak Lulus):</strong> Perbaiki menggunakan bahan cadangan dari SPBB Awal di Gudang Produksi tanpa SPBB baru (kecuali cadangan habis). Setelah selesai, klik <em>Selesaikan WO (Menunggu QC)</em> untuk inspeksi ulang.</span>
+    <span><strong>Status Rework (QC Tidak Lulus):</strong> Perbaiki menggunakan bahan cadangan dari SPBB Awal di Gudang Produksi tanpa SPBB baru (kecuali cadangan habis). Setelah selesai, klik <em>Selesaikan WO (Kirim ke QC)</em> untuk inspeksi ulang.</span>
   </div>
 <?php elseif ($canDoRelease && ! $canRelease): ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
-    <span><strong>Terkunci Gatekeeper QC:</strong> WO ini baru dapat dirilis setelah WO tahap sebelumnya berstatus <strong>Completed</strong> dan <strong>LULUS QC</strong>.</span>
+    <span><strong>Terkunci Gatekeeper QC:</strong> WO ini baru dapat dirilis setelah WO tahap sebelumnya berstatus <strong>Selesai</strong> dan <strong>Lulus QC</strong>.</span>
+  </div>
+<?php elseif ($wo['status'] === 'Pending Material'): ?>
+  <div class="jfn-alert jfn-alert-warning mb-3">
+    <span><strong>Menunggu Gudang (D2):</strong> WO sudah dirilis dan menunggu pemenuhan SPBB bahan baku oleh Warehouse Staff. Anda belum bisa mengeksekusi sebelum SPBB diposting.</span>
+  </div>
+<?php elseif ($wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'PENDING'): ?>
+  <div class="jfn-alert jfn-alert-info mb-3">
+    <span><strong>Menunggu QC Inspector (D4):</strong> Eksekusi WO sudah selesai. Saat ini tidak ada tindakan yang perlu dilakukan Produksi sampai hasil inspeksi QC keluar.</span>
+  </div>
+<?php elseif ($wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'LULUS'): ?>
+  <div class="jfn-alert jfn-alert-success mb-3">
+    <span><strong>WO Selesai &amp; Lulus QC:</strong> Tahap ini sudah tuntas dan membuka kunci untuk tahap Work Order berikutnya.</span>
   </div>
 <?php endif; ?>
 
@@ -96,7 +108,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </section>
 <?php endif; ?>
 
-<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" data-jfn-lock-submit>
+<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
   <?= csrf_field() ?>
   <input type="hidden" name="submit_action" id="woSubmitAction" value="save_progress">
 
@@ -107,12 +119,18 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
         <div class="jfn-card-header"><h2 class="jfn-h3">Realisasi Eksekusi &amp; Operator</h2></div>
         <div class="row g-2">
           <div class="col-6">
-            <label class="form-label jfn-label">Qty Target (PCS)</label>
-            <input class="form-control" value="<?= esc($fmtNum($wo['qty_target'])) ?>" readonly>
+            <label class="form-label jfn-label">Qty Target</label>
+            <div class="input-group">
+              <input class="form-control" value="<?= esc($fmtNum($wo['qty_target'])) ?>" readonly>
+              <span class="input-group-text">pcs</span>
+            </div>
           </div>
           <div class="col-6">
-            <label class="form-label jfn-label" for="qty_output">Qty Output Aktual (PCS)</label>
-            <input class="form-control" id="qty_output" name="qty_output" type="number" min="0" step="1" value="<?= esc((string) (int) (float) ($wo['qty_output'] ?: $wo['qty_target'])) ?>" <?= $canExecute ? '' : 'readonly' ?>>
+            <label class="form-label jfn-label" for="qty_output">Qty Output Aktual</label>
+            <div class="input-group">
+              <input class="form-control" id="qty_output" name="qty_output" type="number" min="0" step="1" value="<?= esc((string) (int) (float) ($wo['qty_output'] ?: $wo['qty_target'])) ?>" <?= $canExecute ? '' : 'readonly' ?>>
+              <span class="input-group-text">pcs</span>
+            </div>
           </div>
           <div class="col-6">
             <label class="form-label jfn-label" for="started_at">Waktu Mulai</label>
@@ -128,7 +146,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
           </div>
           <div class="col-12">
             <label class="form-label jfn-label" for="execution_notes">Catatan Eksekusi / Perbaikan</label>
-            <textarea class="form-control" id="execution_notes" name="execution_notes" rows="2" <?= $canExecute ? '' : 'readonly' ?>><?= esc((string) ($wo['execution_notes'] ?? '')) ?></textarea>
+            <textarea class="form-control" id="execution_notes" name="execution_notes" rows="2" maxlength="500" <?= $canExecute ? '' : 'readonly' ?>><?= esc((string) ($wo['execution_notes'] ?? '')) ?></textarea>
           </div>
         </div>
       </section>
@@ -201,7 +219,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
             <td><strong><?= esc($rm['item_code']) ?></strong> - <?= esc($rm['item_name']) ?> (<?= esc($rm['unit_code']) ?>)</td>
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_required'], 4)) ?></td>
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_from_wh_prod'], 4)) ?></td>
-            <td style="width:150px;"><input class="form-control form-control-sm text-end" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="0.0001" value="<?= esc((string) $rm['qty_leftover']) ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
+            <td style="width:150px;"><input class="form-control form-control-sm text-end wo-leftover-input" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="0.0001" data-max-leftover="<?= esc((string) ((float) ($rm['qty_required'] ?? 0) + (float) ($rm['qty_from_wh_prod'] ?? 0))) ?>" value="<?= esc((string) $rm['qty_leftover']) ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_consumed'], 4)) ?></td>
             <td class="jfn-num fw-semibold"><?= esc($fmtRp($rm['subtotal_cost'])) ?></td>
           </tr>
@@ -269,6 +287,40 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     </table>
   </div>
 </section>
+
+<!-- Timeline Kronologis WO -->
+<section class="jfn-info-card mt-3">
+  <div class="jfn-card-header">
+    <h2 class="jfn-h3">Kronologi Work Order</h2>
+    <span class="jfn-caption">Jejak waktu eksekusi &amp; pemeriksaan QC</span>
+  </div>
+  <div class="row g-2 small">
+    <div class="col-6 col-md-3">
+      <div class="p-2 rounded-3 bg-light border">
+        <div class="jfn-caption">Dirilis</div>
+        <div class="fw-semibold"><?= ! empty($wo['released_at']) ? esc(date('d/m/Y H:i', strtotime((string) $wo['released_at']))) : 'Belum dirilis' ?></div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="p-2 rounded-3 bg-light border">
+        <div class="jfn-caption">Mulai Dikerjakan</div>
+        <div class="fw-semibold"><?= ! empty($wo['started_at']) ? esc(date('d/m/Y H:i', strtotime((string) $wo['started_at']))) : '-' ?></div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="p-2 rounded-3 bg-light border">
+        <div class="jfn-caption">Selesai Dikerjakan</div>
+        <div class="fw-semibold"><?= ! empty($wo['completed_at']) ? esc(date('d/m/Y H:i', strtotime((string) $wo['completed_at']))) : '-' ?></div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="p-2 rounded-3 bg-light border">
+        <div class="jfn-caption">Pelaksana</div>
+        <div class="fw-semibold"><?= esc((string) ($wo['operator_name'] ?: '-')) ?></div>
+      </div>
+    </div>
+  </div>
+</section>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -283,23 +335,131 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     const recalc = () => {
       const s = parseFloat(startEl?.value || '');
       const e = parseFloat(endEl?.value || '');
-      if (Number.isFinite(s) && Number.isFinite(e) && e >= s) {
-        const used = e - s;
-        const sub = used * stdCost;
-        if (usedEl) usedEl.textContent = used.toLocaleString('id-ID', { maximumFractionDigits: 2 });
-        if (subEl) subEl.textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const hasBoth = Number.isFinite(s) && Number.isFinite(e);
+      if (hasBoth && e < s) {
+        endEl?.classList.add('is-invalid');
+        if (usedEl) usedEl.innerHTML = '<span class="text-danger small fw-semibold">Meter akhir &lt; awal</span>';
+        if (subEl) subEl.textContent = '-';
+      } else {
+        endEl?.classList.remove('is-invalid');
+        if (hasBoth && e >= s) {
+          const used = e - s;
+          const sub = used * stdCost;
+          if (usedEl) usedEl.textContent = used.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+          if (subEl) subEl.textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
       }
     };
     startEl?.addEventListener('input', recalc);
     endEl?.addEventListener('input', recalc);
+    recalc();
   });
 
   const completeBtn = document.getElementById('btnCompleteWo');
   const execForm = document.getElementById('woExecuteForm');
   const actionInput = document.getElementById('woSubmitAction');
+
+  const hasInvalidMeters = () => {
+    let invalidEl = null;
+    let errToast = 'Meter akhir tidak boleh lebih kecil dari meter awal.';
+
+    document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
+      const s = parseFloat(tr.querySelector('.meter-start')?.value || '');
+      const eEl = tr.querySelector('.meter-end');
+      const e = parseFloat(eEl?.value || '');
+      if (Number.isFinite(s) && Number.isFinite(e) && e < s) {
+        eEl?.classList.add('is-invalid');
+        if (!invalidEl) invalidEl = eEl;
+      }
+    });
+
+    const startTimeEl = document.getElementById('started_at');
+    const endTimeEl = document.getElementById('completed_at');
+    if (startTimeEl?.value && endTimeEl?.value && endTimeEl.value < startTimeEl.value) {
+      endTimeEl.classList.add('is-invalid');
+      if (!invalidEl) {
+        invalidEl = endTimeEl;
+        errToast = 'Waktu selesai tidak boleh lebih awal dari waktu mulai.';
+      }
+    }
+
+    document.querySelectorAll('.wo-leftover-input').forEach(inp => {
+      const maxVal = parseFloat(inp.getAttribute('data-max-leftover') || '0');
+      const curVal = parseFloat(inp.value || '0');
+      if (Number.isFinite(maxVal) && maxVal > 0 && Number.isFinite(curVal) && curVal > maxVal) {
+        inp.classList.add('is-invalid');
+        if (!invalidEl) {
+          invalidEl = inp;
+          errToast = 'Sisa akhir layak pakai tidak boleh melebihi total bahan keluar.';
+        }
+      }
+    });
+
+    if (invalidEl) {
+      invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      invalidEl.focus();
+      window.JfnERP?.toast?.(errToast, 'warning');
+      return true;
+    }
+    return false;
+  };
+
+  document.getElementById('started_at')?.addEventListener('change', () => document.getElementById('completed_at')?.classList.remove('is-invalid'));
+  document.getElementById('completed_at')?.addEventListener('change', () => {
+    const s = document.getElementById('started_at')?.value;
+    const eEl = document.getElementById('completed_at');
+    if (s && eEl?.value && eEl.value < s) eEl.classList.add('is-invalid');
+    else eEl?.classList.remove('is-invalid');
+  });
+  document.querySelectorAll('.wo-leftover-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const maxVal = parseFloat(inp.getAttribute('data-max-leftover') || '0');
+      const curVal = parseFloat(inp.value || '0');
+      if (Number.isFinite(maxVal) && maxVal > 0 && Number.isFinite(curVal) && curVal > maxVal) inp.classList.add('is-invalid');
+      else inp.classList.remove('is-invalid');
+    });
+  });
+
+  if (execForm) {
+    const draftKey = 'jfn_wo_draft_<?= (int) $wo['id'] ?>';
+    if (<?= $canExecute ? 'true' : 'false' ?>) {
+      try {
+        const saved = sessionStorage.getItem(draftKey);
+        if (saved) {
+          const data = JSON.parse(saved);
+          Object.entries(data).forEach(([k, v]) => {
+            const el = execForm.querySelector(`[name="${CSS.escape(k)}"]`);
+            if (el && !el.readOnly && !el.disabled && el.type !== 'hidden') el.value = v;
+          });
+        }
+      } catch (_) {}
+
+      execForm.addEventListener('input', () => {
+        try {
+          const payload = {};
+          execForm.querySelectorAll('input[name], textarea[name]').forEach(el => {
+            if (!el.readOnly && !el.disabled && el.type !== 'hidden' && el.name !== '<?= esc(csrf_token()) ?>') {
+              payload[el.name] = el.value;
+            }
+          });
+          sessionStorage.setItem(draftKey, JSON.stringify(payload));
+        } catch (_) {}
+      });
+    }
+
+    execForm.addEventListener('submit', (e) => {
+      if (hasInvalidMeters()) {
+        e.preventDefault();
+        execForm.dataset.jfnSubmitting = 'false';
+        return;
+      }
+      try { sessionStorage.removeItem(draftKey); } catch (_) {}
+    });
+  }
+
   if (completeBtn && execForm && actionInput) {
     completeBtn.addEventListener('click', async () => {
-      if (!execForm.reportValidity()) return;
+      if (hasInvalidMeters() || !execForm.reportValidity()) return;
       const ok = window.JfnERP?.confirm
         ? await window.JfnERP.confirm({
             title: 'Selesaikan Work Order?',
@@ -311,6 +471,9 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
         : window.confirm('Selesaikan Work Order dan kirim ke QC Inspector?');
       if (!ok) return;
       actionInput.value = 'complete';
+      delete execForm.dataset.jfnDirty;
+      execForm.dataset.jfnSubmitting = 'true';
+      try { sessionStorage.removeItem('jfn_wo_draft_<?= (int) $wo['id'] ?>'); } catch (_) {}
       execForm.submit();
     });
   }

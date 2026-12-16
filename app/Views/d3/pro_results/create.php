@@ -69,14 +69,24 @@ foreach ($errors ?? [] as $errMsg) {
 
         <div class="row g-3 mb-3">
           <div class="col-md-6">
-            <label class="form-label jfn-label">Qty Target PRO (PCS)</label>
-            <input class="form-control" id="qtyTargetDisp" value="0" readonly>
+            <label class="form-label jfn-label">Qty Target PRO</label>
+            <div class="input-group">
+              <input class="form-control" id="qtyTargetDisp" value="0" readonly>
+              <span class="input-group-text">pcs</span>
+            </div>
           </div>
           <div class="col-md-6">
-            <label class="form-label jfn-label" for="qty_produced">Qty Hasil Produksi Aktual (PCS) <span class="jfn-required">*</span></label>
-            <input class="form-control <?= $errQty !== null ? 'is-invalid' : '' ?>" id="qty_produced" name="qty_produced" type="number" min="1" step="1" data-jfn-positive required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
+            <label class="form-label jfn-label" for="qty_produced">Qty Hasil Produksi Aktual <span class="jfn-required">*</span></label>
+            <div class="input-group">
+              <input class="form-control <?= $errQty !== null ? 'is-invalid' : '' ?>" id="qty_produced" name="qty_produced" type="number" min="1" step="1" data-jfn-positive required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
+              <span class="input-group-text">pcs</span>
+            </div>
             <?php if ($errQty !== null): ?><div class="invalid-feedback d-block"><?= esc($errQty) ?></div><?php endif; ?>
           </div>
+        </div>
+
+        <div class="jfn-alert jfn-alert-warning mb-3 d-none" id="qtyVarianceWarn">
+          <span><strong>Periksa kembali jumlah hasil:</strong> Qty hasil produksi aktual berbeda jauh dari target PRO (<span id="qtyVarianceText"></span>). Pastikan tidak salah ketik angka.</span>
         </div>
 
         <div class="jfn-alert jfn-alert-info mb-3">
@@ -125,6 +135,21 @@ foreach ($errors ?? [] as $errMsg) {
     document.getElementById('pvLeft').textContent = '- ' + fmt(opt.dataset.left);
     document.getElementById('pvNet').textContent = fmt(net);
     document.getElementById('pvUnit').textContent = fmt(net / produced) + ' / pcs';
+
+    const targetNum = parseFloat(target || '0') || 0;
+    const warnEl = document.getElementById('qtyVarianceWarn');
+    const warnTxt = document.getElementById('qtyVarianceText');
+    if (warnEl && warnTxt && targetNum > 0 && qtyInp.value !== '') {
+      const ratio = Math.abs(produced - targetNum) / targetNum;
+      if (ratio >= 0.2) {
+        warnTxt.textContent = produced.toLocaleString('id-ID') + ' vs target ' + targetNum.toLocaleString('id-ID') + ' pcs';
+        warnEl.classList.remove('d-none');
+      } else {
+        warnEl.classList.add('d-none');
+      }
+    } else if (warnEl) {
+      warnEl.classList.add('d-none');
+    }
   };
   proSel.addEventListener('change', () => { qtyInp.value = ''; update(); });
   qtyInp.addEventListener('input', update);
