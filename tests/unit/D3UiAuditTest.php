@@ -104,10 +104,13 @@ final class D3UiAuditTest extends CIUnitTestCase
         $proIndex = $this->source('app/Views/d3/pro/index.php');
         $this->assertStringNotContainsString('Buat PRO dari SO Terbaru', $proIndex);
         $this->assertStringContainsString('+ Buat PRO Baru', $proIndex);
+        $this->assertStringContainsString('Sales Order Approved Siap Produksi', $proIndex);
+        $this->assertStringContainsString('Tanggal SO', $proIndex);
 
         $proForm = $this->source('app/Views/d3/pro/create.php');
-        $this->assertStringContainsString('id="latest_so_picker"', $proForm);
-        $this->assertStringContainsString('Pilih SO Approved Terbaru', $proForm);
+        $this->assertStringNotContainsString('id="latest_so_picker"', $proForm);
+        $this->assertStringContainsString('so-prio-col', $proForm);
+        $this->assertStringContainsString('Tanggal SO', $proForm);
         $this->assertStringContainsString('fgSelect.value = row.dataset.fgId', $proForm);
         $this->assertStringContainsString('data-so-item-id', $proForm);
 

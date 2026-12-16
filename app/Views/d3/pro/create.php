@@ -38,10 +38,16 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/orders') ?>">Kembali ke Daftar PRO</a>
     <h1 class="jfn-h1">Buat Production Order (PRO) Baru</h1>
-    <p class="jfn-caption mt-1 mb-0">Pilih SO Approved terbaru, barang jadi dan qty target langsung terisi. Snapshot BOM &amp; 4 WO dibuat otomatis.</p>
+    <p class="jfn-caption mt-1 mb-0">Pilih tipe PRO, Produk Jadi (FG) dengan BOM aktif, lalu centang Sales Order atau referensi Retur. Snapshot BOM &amp; 4 WO dibuat otomatis.</p>
   </div>
   <span class="jfn-chip jfn-chip-amber">Khusus Production Staff</span>
 </div>
+
+<?php if ($preselectedSo !== null): ?>
+  <div class="jfn-alert jfn-alert-info mb-3">
+    <span><strong>SO Terpilih:</strong> <?= esc($preselectedSo['so_number']) ?> (<?= esc($preselectedSo['customer_name']) ?>) &bull; Produk Jadi dan Qty Target sudah diisi otomatis.</span>
+  </div>
+<?php endif; ?>
 
 <?php if (! empty($errors)): ?>
   <div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $err): ?><li><?= esc($err) ?></li><?php endforeach; ?></ul></div></div>
@@ -73,21 +79,6 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
         <div class="fw-bold">PRO Tambahan (Retur)</div>
         <div class="jfn-caption">Produksi pengganti dari 1 referensi retur barang defect yang disetujui.</div>
       </label>
-    </div>
-
-    <div class="row g-3 mb-3" id="latestSoPickerWrap">
-      <div class="col-12">
-        <label class="form-label jfn-label" for="latest_so_picker">Pilih SO Approved Terbaru</label>
-        <select class="form-select" id="latest_so_picker">
-          <option value="">Pilih SO terbaru, barang jadi dan qty langsung terisi</option>
-          <?php foreach ($openOrders as $so): ?>
-            <option value="<?= esc((string) $so['sales_order_item_id']) ?>" <?= $preselectedSoItemId === (int) $so['sales_order_item_id'] ? 'selected' : '' ?>>
-              <?= esc($so['so_number'] . ' - ' . $so['customer_name'] . ' - ' . $so['item_code'] . ' ' . $so['item_name'] . ' - sisa ' . number_format((float) $so['qty_unallocated_base'], 0, ',', '.') . ' pcs') ?>
-            </option>
-          <?php endforeach; ?>
-        </select>
-        <div class="jfn-caption mt-1">Urutan SO terbaru di atas. Untuk konsolidasi, pilih SO pertama di sini lalu centang SO lain dengan barang jadi sama di tabel bawah.</div>
-      </div>
     </div>
 
     <div class="row g-3">
@@ -126,6 +117,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
           <tr>
             <th>Pilih</th>
             <th>No. SO</th>
+            <th>Tanggal SO</th>
             <th>Customer</th>
             <th>Produk FG</th>
             <th>Status SO</th>
@@ -136,10 +128,13 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
         </thead>
         <tbody>
         <?php if ($openOrders === []): ?>
-          <tr><td colspan="8" class="text-center jfn-caption py-3">Belum ada Sales Order berstatus Approved atau Partially Delivered. Pastikan Sales/Manager SO sudah menyetujui SO terlebih dahulu.</td></tr>
+          <tr><td colspan="9" class="text-center jfn-caption py-3">Belum ada Sales Order berstatus Approved atau Partially Delivered. Pastikan Sales/Manager SO sudah menyetujui SO terlebih dahulu.</td></tr>
         <?php endif; ?>
         <?php foreach ($openOrders as $idx => $so): ?>
-          <?php $oldAllocation = $oldAllocations[(int) $so['sales_order_item_id']] ?? null; ?>
+          <?php
+          $oldAllocation = $oldAllocations[(int) $so['sales_order_item_id']] ?? null;
+          $soDate = ! empty($so['so_date']) ? date('d/m/Y', strtotime((string) $so['so_date'])) : '-';
+          ?>
           <tr data-fg-id="<?= esc((string) $so['item_fg_id']) ?>" data-so-item-id="<?= esc((string) $so['sales_order_item_id']) ?>">
             <td>
               <input type="checkbox" class="form-check-input so-check" data-row-idx="<?= $idx ?>" <?= ($oldAllocation !== null && empty($oldAllocation['sales_return_id'])) || ($old === [] && $preselectedSoItemId === (int) $so['sales_order_item_id']) ? 'checked' : '' ?>>
@@ -147,6 +142,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
               <input type="hidden" class="so-item-id" value="<?= esc((string) $so['sales_order_item_id']) ?>">
             </td>
             <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-so"><?= esc($so['so_number']) ?></span></td>
+            <td class="jfn-nowrap"><?= esc($soDate) ?></td>
             <td><?= esc($so['customer_name']) ?></td>
             <td><strong><?= esc($so['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($so['item_name']) ?></span></td>
             <td><span class="jfn-chip jfn-chip-green"><?= esc($so['status']) ?></span></td>
@@ -223,7 +219,6 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   const retSection = document.getElementById('returnSection');
   const form = document.getElementById('createProForm');
   const hiddenBox = document.getElementById('allocHiddenContainer');
-  const soPicker = document.getElementById('latest_so_picker');
 
   const syncMode = () => {
     const mode = typeInput.value;
@@ -306,7 +301,6 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
     fgSelect.value = row.dataset.fgId || '';
     chk.checked = true;
     chk.dataset.oldChecked = '1';
-    if (soPicker) soPicker.value = row.dataset.soItemId || '';
     filterRowsByFg();
     recalc();
   };
@@ -349,13 +343,6 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
       el.dataset.manualEdited = '1';
       validatePriorities();
     });
-  });
-
-  soPicker?.addEventListener('change', () => {
-    if (!soPicker.value) return;
-    if (typeInput.value === 'TAMBAHAN_RETUR') typeInput.value = 'TUNGGAL';
-    syncMode();
-    selectSoRow(document.querySelector(`#soTable tbody tr[data-so-item-id="${soPicker.value}"]`), true);
   });
 
   const validatePriorities = () => {

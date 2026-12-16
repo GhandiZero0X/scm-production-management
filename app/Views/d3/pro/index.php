@@ -212,6 +212,7 @@ $openOrders = $openOrders ?? [];
       <thead>
         <tr>
           <th>No. SO</th>
+          <th>Tanggal SO</th>
           <th>Customer</th>
           <th>Produk Jadi (FG)</th>
           <th>Status SO</th>
@@ -221,11 +222,13 @@ $openOrders = $openOrders ?? [];
       </thead>
       <tbody>
       <?php if ($openOrders === []): ?>
-        <tr><td colspan="6" class="text-center jfn-caption py-3">Tidak ada Sales Order Approved yang belum dibuatkan PRO.</td></tr>
+        <tr><td colspan="7" class="text-center jfn-caption py-3">Tidak ada Sales Order Approved yang belum dibuatkan PRO.</td></tr>
       <?php endif; ?>
       <?php foreach ($openOrders as $so): ?>
+        <?php $soDate = ! empty($so['so_date']) ? date('d/m/Y', strtotime((string) $so['so_date'])) : '-'; ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-so"><?= esc($so['so_number']) ?></span></td>
+          <td class="jfn-nowrap"><?= esc($soDate) ?></td>
           <td><?= esc($so['customer_name']) ?></td>
           <td><?= esc($so['item_name']) ?></td>
           <td><span class="jfn-chip jfn-chip-green"><?= esc($so['status']) ?></span></td>
