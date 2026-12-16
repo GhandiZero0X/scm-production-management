@@ -174,7 +174,7 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
 <!-- MODAL DETAIL LOG AKTIVITAS -->
 <div class="modal fade" id="logDetailModal" tabindex="-1" aria-labelledby="logDetailTitle" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 shadow">
+        <div class="modal-content jfn-modal">
             <div class="modal-header border-bottom">
                 <div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -189,7 +189,7 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
 
             <div class="modal-body d-flex flex-column gap-3">
                 <!-- Metadata 3x2 -->
-                <div class="p-3 rounded border" style="background-color: var(--jfn-surface-subtle);">
+                <div class="p-3 jfn-detail-box">
                     <div class="row g-3">
                         <div class="col-md-4">
                             <div class="jfn-caption">Pelaku &amp; Username</div>
@@ -225,18 +225,19 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
                 <!-- Perbandingan Perubahan Data -->
                 <div id="detailDiffSection" class="d-none">
                     <div class="fw-semibold mb-2">Perbandingan Perubahan Data</div>
+                    <div id="detailChangeSummary" class="p-3 jfn-diff-summary mb-3 small d-none"></div>
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <div class="border rounded h-100 overflow-hidden" style="border-color: #FECACA !important;">
-                                <div class="px-3 py-2 fw-semibold small" style="background-color: var(--jfn-red-bg); color: var(--jfn-red-soft-text);">
+                            <div class="jfn-diff-card--old h-100">
+                                <div class="jfn-diff-card--old-head">
                                     <i class="bi bi-dash-circle me-1"></i> Nilai Sebelum
                                 </div>
                                 <div class="p-3 small" id="detailOldValues"></div>
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <div class="border rounded h-100 overflow-hidden" style="border-color: var(--jfn-green-border) !important;">
-                                <div class="px-3 py-2 fw-semibold small" style="background-color: var(--jfn-green-bg); color: var(--jfn-green-text);">
+                            <div class="jfn-diff-card--new h-100">
+                                <div class="jfn-diff-card--new-head">
                                     <i class="bi bi-check-circle me-1"></i> Nilai Sesudah
                                 </div>
                                 <div class="p-3 small" id="detailNewValues"></div>
@@ -246,7 +247,7 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
                 </div>
 
                 <!-- Informasi Akses & Perangkat -->
-                <div class="p-3 rounded border" style="background-color: var(--jfn-surface-subtle);">
+                <div class="p-3 jfn-detail-box">
                     <div class="jfn-caption fw-semibold text-uppercase mb-2" style="letter-spacing: 0.4px;">Informasi Akses &amp; Perangkat</div>
                     <div class="row g-2 small">
                         <div class="col-md-4">
@@ -507,16 +508,78 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
             }
         }
 
-        function renderKeyValueRows(obj, highlightColor) {
-            if (!obj || typeof obj !== 'object' || Object.keys(obj).length === 0) {
+        function formatUserAgent(ua) {
+            if (!ua) return '—';
+            let browser = 'Browser Tidak Dikenal';
+            const edgeMatch = ua.match(/Edg\/([\d.]+)/);
+            const chromeMatch = ua.match(/Chrome\/([\d.]+)/);
+            const firefoxMatch = ua.match(/Firefox\/([\d.]+)/);
+            const safariMatch = ua.match(/Version\/([\d.]+).*Safari/);
+
+            if (edgeMatch) browser = `Edge ${edgeMatch[1].split('.')[0]}`;
+            else if (chromeMatch) browser = `Chrome ${chromeMatch[1].split('.')[0]}`;
+            else if (firefoxMatch) browser = `Firefox ${firefoxMatch[1].split('.')[0]}`;
+            else if (safariMatch) browser = `Safari ${safariMatch[1].split('.')[0]}`;
+
+            let os = '';
+            if (ua.includes('Windows NT 10.0')) os = 'Windows 10/11';
+            else if (ua.includes('Mac OS X')) os = 'macOS';
+            else if (ua.includes('Linux')) os = 'Linux';
+            else if (ua.includes('Android')) os = 'Android';
+            else if (ua.includes('iPhone') || ua.includes('iPad')) os = 'iOS';
+
+            return os ? `${browser} \u2022 ${os}` : browser;
+        }
+
+        function renderChangeSummary(changes) {
+            if (!Array.isArray(changes) || changes.length === 0) return '';
+            const lines = [];
+
+            changes.forEach((ch) => {
+                if (!ch.changed) return;
+                if (ch.type === 'list_diff') {
+                    const parts = [];
+                    if (ch.added && ch.added.length > 0) {
+                        parts.push(`<div class="mt-1"><span class="jfn-chip jfn-chip-green me-1">+ Ditambahkan</span> ${ch.added.map((x) => `<span class="fw-semibold">${escHtml(x)}</span>`).join(', ')}</div>`);
+                    }
+                    if (ch.removed && ch.removed.length > 0) {
+                        parts.push(`<div class="mt-1"><span class="jfn-chip jfn-chip-red me-1">&minus; Dihapus</span> ${ch.removed.map((x) => `<span class="fw-semibold">${escHtml(x)}</span>`).join(', ')}</div>`);
+                    }
+                    if (parts.length > 0) {
+                        lines.push(`<div><span class="fw-semibold">${escHtml(ch.label)}:</span>${parts.join('')}</div>`);
+                    }
+                } else {
+                    lines.push(`<div><span class="fw-semibold">${escHtml(ch.label)}:</span> dari <span class="jfn-mono fw-semibold" style="color: var(--jfn-red-soft-text);">${escHtml(ch.before)}</span> diubah menjadi <span class="jfn-mono fw-semibold" style="color: var(--jfn-green-text);">${escHtml(ch.after)}</span></div>`);
+                }
+            });
+
+            return lines.join('<hr class="my-2 opacity-25">');
+        }
+
+        function renderComparisonColumn(changes, side) {
+            if (!Array.isArray(changes) || changes.length === 0) {
                 return '<div class="text-muted fst-italic">Tidak ada data</div>';
             }
-            return Object.entries(obj).map(([k, v]) => {
-                const formattedVal = typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? '—');
+
+            const color = side === 'before' ? 'var(--jfn-red-soft-text)' : 'var(--jfn-green-text)';
+            return changes.map((ch) => {
+                if (ch.type === 'list_diff') {
+                    const list = ch[side] || [];
+                    const listHtml = list.length > 0
+                        ? `<ul class="mb-0 mt-1 ps-3">${list.map((itemText) => `<li style="color: ${color};">${escHtml(itemText)}</li>`).join('')}</ul>`
+                        : '<span class="text-muted fst-italic">Kosong</span>';
+                    return `
+                        <div class="py-1 border-bottom border-light-subtle">
+                            <div class="text-muted fw-semibold">${escHtml(ch.label)} (${list.length} item)</div>
+                            ${listHtml}
+                        </div>
+                    `;
+                }
+
                 return `
                     <div class="d-flex justify-content-between gap-2 py-1 border-bottom border-light-subtle">
-                        <span class="text-muted">${escHtml(k)}</span>
-                        <span class="fw-semibold jfn-mono text-end" style="color: ${highlightColor};">${escHtml(formattedVal)}</span>
+                        <span class="text-muted">${escHtml(ch.label)}</span>
+                        <span class="fw-semibold jfn-mono text-end" style="color: ${ch.changed ? color : 'var(--jfn-text-primary)'};">${escHtml(ch[side])}</span>
                     </div>
                 `;
             }).join('');
@@ -556,19 +619,30 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
                 document.getElementById('detailTimestamp').textContent = tsFull;
                 document.getElementById('detailSummary').textContent = buildSummary(item);
 
-                const hasDiff = (item.old_values && Object.keys(item.old_values).length > 0) ||
-                    (item.new_values && Object.keys(item.new_values).length > 0);
+                const changes = Array.isArray(item.changes) ? item.changes : [];
                 const diffSection = document.getElementById('detailDiffSection');
-                if (hasDiff) {
+                const changeSummaryEl = document.getElementById('detailChangeSummary');
+
+                if (changes.length > 0) {
                     diffSection.classList.remove('d-none');
-                    document.getElementById('detailOldValues').innerHTML = renderKeyValueRows(item.old_values, 'var(--jfn-red-soft-text)');
-                    document.getElementById('detailNewValues').innerHTML = renderKeyValueRows(item.new_values, 'var(--jfn-green-text)');
+                    const summaryHtml = renderChangeSummary(changes);
+                    if (summaryHtml !== '') {
+                        changeSummaryEl.innerHTML = summaryHtml;
+                        changeSummaryEl.classList.remove('d-none');
+                    } else {
+                        changeSummaryEl.classList.add('d-none');
+                    }
+                    document.getElementById('detailOldValues').innerHTML = renderComparisonColumn(changes, 'before');
+                    document.getElementById('detailNewValues').innerHTML = renderComparisonColumn(changes, 'after');
                 } else {
                     diffSection.classList.add('d-none');
+                    changeSummaryEl.classList.add('d-none');
                 }
 
                 document.getElementById('detailIpAddress').textContent = item.ip_address || '—';
-                document.getElementById('detailUserAgent').textContent = item.user_agent || '—';
+                const uaEl = document.getElementById('detailUserAgent');
+                uaEl.textContent = formatUserAgent(item.user_agent);
+                uaEl.title = item.user_agent || '';
 
                 const payloadEntries = Object.entries(item.payload || {});
                 const payloadWrap = document.getElementById('detailPayloadWrap');

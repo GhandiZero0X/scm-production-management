@@ -1,0 +1,97 @@
+<?= $this->extend('layouts/main') ?>
+<?= $this->section('styles') ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') ?>">
+<?= $this->include('d3/partials/datatables_styles') ?>
+<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<?php
+$queryStr = http_build_query($filters);
+$fmtNum   = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
+$fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
+?>
+<div class="jfn-page-header">
+  <div>
+    <h1 class="jfn-h1">Laporan Produksi &amp; Rekap HPP</h1>
+    <p class="jfn-caption mt-1 mb-0">
+      Rekapitulasi berbasis snapshot historis: Bahan Fisik (RM), Jasa Utilitas (Listrik, Air, Gas), SPBB Lanjutan, dan Pengurang Sisa WH-PROD.
+    </p>
+  </div>
+  <div class="jfn-page-actions ppic-actions">
+    <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('reports/production-hpp/export.csv' . ($queryStr !== '' ? '?' . $queryStr : '')) ?>">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Export CSV</span>
+    </a>
+    <a class="btn-jfn-danger-outline d-inline-flex align-items-center gap-2" href="<?= site_url('reports/production-hpp/export.pdf' . ($queryStr !== '' ? '?' . $queryStr : '')) ?>">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span>Unduh PDF</span>
+    </a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--blue"><div class="jfn-kpi-title">Total Bahan Fisik (RM)</div><div class="jfn-kpi-value"><?= esc($fmtRp($kpis['total_material'] ?? 0)) ?></div><div class="jfn-kpi-caption">SPBB Lanjutan: <?= esc($fmtRp($kpis['total_spbb_lanjutan'] ?? 0)) ?></div></div></div>
+  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--amber"><div class="jfn-kpi-title">Total Jasa Utilitas</div><div class="jfn-kpi-value"><?= esc($fmtRp($kpis['total_overhead'] ?? 0)) ?></div><div class="jfn-kpi-caption">Listrik, air &amp; gas (non-SPBB)</div></div></div>
+  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">Total HPP Bersih</div><div class="jfn-kpi-value"><?= esc($fmtRp($kpis['total_hpp'] ?? 0)) ?></div><div class="jfn-kpi-caption">Pengurang Sisa: -<?= esc($fmtRp($kpis['total_leftover_deduction'] ?? 0)) ?></div></div></div>
+  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--green"><div class="jfn-kpi-title">Rata-rata HPP / Unit</div><div class="jfn-kpi-value"><?= esc($fmtRp($kpis['avg_hpp_per_unit'] ?? 0)) ?></div><div class="jfn-kpi-caption"><?= esc((string) ($kpis['total_pro'] ?? 0)) ?> PRO | <?= esc($fmtNum($kpis['total_output'] ?? 0)) ?> pcs</div></div></div>
+</div>
+
+<section class="jfn-info-card">
+  <form method="get" class="ppic-filter-grid">
+    <div><label class="form-label jfn-label" for="q">Cari PRO / Produk</label><input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="No. PRO atau FG"></div>
+    <div><label class="form-label jfn-label" for="item_fg_id">Produk FG</label><select class="form-select" id="item_fg_id" name="item_fg_id"><option value="">Semua produk</option><?php foreach ($fgItems as $fg): ?><option value="<?= esc((string) $fg['id']) ?>" <?= (string) $filters['item_fg_id'] === (string) $fg['id'] ? 'selected' : '' ?>><?= esc($fg['code'] . ' - ' . $fg['name']) ?></option><?php endforeach; ?></select></div>
+    <div><label class="form-label jfn-label" for="pro_type">Tipe PRO</label><select class="form-select" id="pro_type" name="pro_type"><option value="">Semua tipe</option><option value="TUNGGAL" <?= $filters['pro_type'] === 'TUNGGAL' ? 'selected' : '' ?>>Tunggal</option><option value="KONSOLIDASI" <?= $filters['pro_type'] === 'KONSOLIDASI' ? 'selected' : '' ?>>Konsolidasi</option><option value="TAMBAHAN_RETUR" <?= $filters['pro_type'] === 'TAMBAHAN_RETUR' ? 'selected' : '' ?>>Tambahan Retur</option></select></div>
+    <div><label class="form-label jfn-label" for="date_from">Dari Tanggal</label><input class="form-control" id="date_from" name="date_from" type="date" value="<?= esc($filters['date_from']) ?>"></div>
+    <div><label class="form-label jfn-label" for="date_to">Sampai Tanggal</label><input class="form-control" id="date_to" name="date_to" type="date" value="<?= esc($filters['date_to']) ?>"></div>
+    <div class="ppic-filter-actions"><button class="btn-jfn-primary" type="submit">Terapkan</button><a class="btn-jfn-secondary" href="<?= site_url('reports/production-hpp') ?>">Reset</a></div>
+  </form>
+</section>
+
+<section class="jfn-info-card mt-3">
+  <div class="jfn-card-header"><h2 class="jfn-h3">Rekap HPP Historis per PRO</h2><span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data</span></div>
+  <div class="jfn-table-wrap ppic-table-wrap">
+    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="desc">
+      <thead>
+        <tr>
+          <th>No. PRO</th>
+          <th>Tipe</th>
+          <th>Produk FG</th>
+          <th class="jfn-num">Output</th>
+          <th class="jfn-num">Bahan Fisik</th>
+          <th class="jfn-num">Utilitas</th>
+          <th class="jfn-num">Total HPP</th>
+          <th class="jfn-num">HPP / Unit</th>
+          <th class="no-sort">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+      <?php foreach ($rows as $r): ?>
+        <?php
+        $typeLabel = match ($r['pro_type']) {
+            'TAMBAHAN_RETUR' => 'Tambahan Retur',
+            'KONSOLIDASI'    => 'Konsolidasi SO',
+            'TUNGGAL'        => 'PRO Tunggal',
+            default          => (string) $r['pro_type'],
+        };
+        ?>
+        <tr>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($r['pro_number']) ?></span></td>
+          <td><?= esc($typeLabel) ?></td>
+          <td><strong><?= esc($r['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($r['item_name']) ?></span></td>
+          <td class="jfn-num"><?= esc($fmtNum($r['qty_produced'] > 0 ? $r['qty_produced'] : $r['qty_target'])) ?> pcs</td>
+          <td class="jfn-num"><?= esc($fmtRp($r['total_hpp_material'])) ?></td>
+          <td class="jfn-num"><?= esc($fmtRp($r['total_hpp_overhead'])) ?></td>
+          <td class="jfn-num fw-semibold"><?= esc($fmtRp($r['effective_total_hpp'])) ?></td>
+          <td class="jfn-num fw-semibold"><?= esc($fmtRp($r['effective_hpp_per_unit'])) ?></td>
+          <td><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . $r['id']) ?>">Detail PRO</a></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<?= $this->include('d3/partials/datatables_scripts') ?>
+<?= $this->endSection() ?>

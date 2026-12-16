@@ -1,0 +1,308 @@
+<?= $this->extend('layouts/main') ?>
+<?= $this->section('styles') ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') ?>">
+<style>
+  .pro-type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 767.98px) { .pro-type-grid { grid-template-columns: 1fr; } }
+  .pro-type-card {
+    border: 1px solid var(--jfn-border); border-radius: var(--jfn-radius-control);
+    padding: 14px; background: #fff; cursor: pointer; transition: all .15s ease;
+  }
+  .pro-type-card.is-selected { border-color: #E07A15; background: #FFF9F0; box-shadow: 0 0 0 2px rgba(224,122,21,.15); }
+</style>
+<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<?php
+$selectedType = strtoupper((string) ($old['pro_type'] ?? 'TUNGGAL'));
+if (! in_array($selectedType, ['TUNGGAL', 'KONSOLIDASI', 'TAMBAHAN_RETUR'], true)) {
+    $selectedType = 'TUNGGAL';
+}
+$selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0));
+?>
+<div class="jfn-page-header">
+  <div>
+    <a class="jfn-back-link" href="<?= site_url('production/orders') ?>">Kembali ke Daftar PRO</a>
+    <h1 class="jfn-h1">Buat Production Order (PRO) Baru</h1>
+    <p class="jfn-caption mt-1 mb-0">Pilih tipe PRO, Produk Jadi (FG) dengan BOM aktif, dan alokasi Sales Order atau referensi Retur. Snapshot BOM &amp; 4 WO dibuat otomatis.</p>
+  </div>
+  <span class="jfn-chip jfn-chip-amber">Khusus Production Staff</span>
+</div>
+
+<?php if (! empty($errors)): ?>
+  <div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $err): ?><li><?= esc($err) ?></li><?php endforeach; ?></ul></div></div>
+<?php endif; ?>
+
+<?php if ($products === []): ?>
+  <div class="jfn-alert jfn-alert-warning mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span><strong>Belum ada Master BOM aktif.</strong> Hubungi PPIC Manager untuk mengaktifkan resep Master BOM sebelum membuat PRO.</span>
+    <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/bom') ?>">Lihat Master BOM</a>
+  </div>
+<?php endif; ?>
+
+<form method="post" action="<?= site_url('production/orders') ?>" id="createProForm" data-jfn-lock-submit>
+  <?= csrf_field() ?>
+  <input type="hidden" name="pro_type" id="proTypeInput" value="<?= esc($selectedType) ?>">
+
+  <section class="jfn-info-card mb-3">
+    <div class="jfn-card-header"><h2 class="jfn-h3">1. Tipe PRO &amp; Produk Jadi (FG)</h2></div>
+    <div class="pro-type-grid mb-3">
+      <label class="pro-type-card <?= $selectedType === 'TUNGGAL' ? 'is-selected' : '' ?>" data-type-card="TUNGGAL">
+        <div class="fw-bold">PRO Tunggal</div>
+        <div class="jfn-caption">Buat PRO dari 1 Sales Order berstatus Approved / Partially Delivered.</div>
+      </label>
+      <label class="pro-type-card <?= $selectedType === 'KONSOLIDASI' ? 'is-selected' : '' ?>" data-type-card="KONSOLIDASI">
+        <div class="fw-bold">Konsolidasi SO Parsial</div>
+        <div class="jfn-caption">Gabungkan 2+ SO dengan item FG sama beserta urutan prioritas alokasi.</div>
+      </label>
+      <label class="pro-type-card <?= $selectedType === 'TAMBAHAN_RETUR' ? 'is-selected' : '' ?>" data-type-card="TAMBAHAN_RETUR">
+        <div class="fw-bold">PRO Tambahan (Retur)</div>
+        <div class="jfn-caption">Produksi pengganti dari 1 referensi retur barang defect yang disetujui.</div>
+      </label>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label jfn-label" for="item_fg_id">Produk Jadi (FG) dengan BOM Aktif <span class="jfn-required">*</span></label>
+        <select class="form-select" id="item_fg_id" name="item_fg_id" required>
+          <option value="">Pilih Produk Jadi</option>
+          <?php foreach ($activeBoms as $bom): ?>
+            <option value="<?= esc((string) $bom['item_fg_id']) ?>"
+              data-hpp="<?= esc((string) ($bom['estimated_hpp_per_unit'] ?? '0')) ?>"
+              data-bom="v<?= esc((string) $bom['version']) ?>"
+              <?= $selectedFgId === (int) $bom['item_fg_id'] ? 'selected' : '' ?>>
+              <?= esc($bom['item_code'] . ' - ' . $bom['item_name'] . ' (BOM v' . $bom['version'] . ' | Est. Rp ' . number_format((float) $bom['estimated_hpp_per_unit'], 2, ',', '.') . '/pcs)') ?>
+            </option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="col-md-6 d-flex align-items-end">
+        <div class="jfn-alert jfn-alert-info w-100 mb-0">
+          <span><strong>Estimasi HPP BOM Aktif:</strong> <span id="fgUnitHppLabel">Rp 0 / pcs</span> - Total target: <strong id="totalTargetLabel">0 pcs</strong> (<span id="totalHppLabel">Rp 0</span>)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sales Order Selection (TUNGGAL / KONSOLIDASI) -->
+  <section class="jfn-info-card mb-3" id="soSection">
+    <div class="jfn-card-header">
+      <h2 class="jfn-h3" id="soSectionTitle">2. Pilih Sales Order (Status: Approved / Partially Delivered)</h2>
+      <span class="jfn-caption">Urutan prioritas (1 = pertama) menentukan jatah stok FG</span>
+    </div>
+    <div class="jfn-table-wrap">
+      <table class="jfn-table" id="soTable">
+        <thead>
+          <tr>
+            <th>Pilih</th>
+            <th>No. SO</th>
+            <th>Customer</th>
+            <th>Produk FG</th>
+            <th>Status SO</th>
+            <th class="jfn-num">Sisa Belum Terpenuhi (PCS)</th>
+            <th>Prioritas</th>
+            <th class="jfn-num">Qty Alokasi (PCS)</th>
+          </tr>
+        </thead>
+        <tbody>
+        <?php if ($openOrders === []): ?>
+          <tr><td colspan="8" class="text-center jfn-caption py-3">Belum ada Sales Order berstatus Approved atau Partially Delivered. Pastikan Sales/Manager SO sudah menyetujui SO terlebih dahulu.</td></tr>
+        <?php endif; ?>
+        <?php foreach ($openOrders as $idx => $so): ?>
+          <tr data-fg-id="<?= esc((string) $so['item_fg_id']) ?>">
+            <td>
+              <input type="checkbox" class="form-check-input so-check" data-row-idx="<?= $idx ?>">
+              <input type="hidden" class="so-id" value="<?= esc((string) $so['sales_order_id']) ?>">
+              <input type="hidden" class="so-item-id" value="<?= esc((string) $so['sales_order_item_id']) ?>">
+            </td>
+            <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-so"><?= esc($so['so_number']) ?></span></td>
+            <td><?= esc($so['customer_name']) ?></td>
+            <td><strong><?= esc($so['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($so['item_name']) ?></span></td>
+            <td><span class="jfn-chip jfn-chip-green"><?= esc($so['status']) ?></span></td>
+            <td class="jfn-num"><?= esc(number_format((float) $so['qty_unallocated_base'], 0, ',', '.')) ?> pcs</td>
+            <td style="width:90px;"><input type="number" class="form-control form-control-sm so-prio" min="1" value="<?= $idx + 1 ?>" disabled></td>
+            <td style="width:140px;"><input type="number" class="form-control form-control-sm text-end so-qty" min="1" step="1" max="<?= esc((string) (int) floor((float) $so['qty_unallocated_base'])) ?>" value="<?= esc((string) (int) floor((float) $so['qty_unallocated_base'])) ?>" disabled></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Return Selection (TAMBAHAN_RETUR) -->
+  <section class="jfn-info-card mb-3 d-none" id="returnSection">
+    <div class="jfn-card-header">
+      <h2 class="jfn-h3">2. Pilih Referensi Retur Defect (Approved)</h2>
+      <span class="jfn-caption">HPP PRO Tambahan mengalir ke Laporan Laba Rugi D1</span>
+    </div>
+    <div class="jfn-table-wrap">
+      <table class="jfn-table" id="retTable">
+        <thead>
+          <tr>
+            <th>Pilih</th>
+            <th>No. Retur</th>
+            <th>No. SO</th>
+            <th>Customer</th>
+            <th>Produk FG</th>
+            <th class="jfn-num">Qty Retur (PCS)</th>
+            <th class="jfn-num">Target PRO (PCS)</th>
+          </tr>
+        </thead>
+        <tbody>
+        <?php if ($returns === []): ?>
+          <tr><td colspan="7" class="text-center jfn-caption">Tidak ada dokumen Retur Approved yang tersedia.</td></tr>
+        <?php endif; ?>
+        <?php foreach ($returns as $idx => $ret): ?>
+          <tr data-fg-id="<?= esc((string) $ret['item_fg_id']) ?>">
+            <td>
+              <input type="radio" name="ret_pick" class="form-check-input ret-check" data-row-idx="<?= $idx ?>">
+              <input type="hidden" class="ret-id" value="<?= esc((string) $ret['sales_return_id']) ?>">
+              <input type="hidden" class="ret-so-id" value="<?= esc((string) $ret['sales_order_id']) ?>">
+              <input type="hidden" class="ret-so-item-id" value="<?= esc((string) $ret['sales_order_item_id']) ?>">
+            </td>
+            <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-ret"><?= esc($ret['return_number']) ?></span></td>
+            <td><?= esc($ret['so_number']) ?></td>
+            <td><?= esc($ret['customer_name']) ?></td>
+            <td><strong><?= esc($ret['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($ret['item_name']) ?></span></td>
+            <td class="jfn-num"><?= esc(number_format((float) $ret['qty_returned_base'], 0, ',', '.')) ?> pcs</td>
+            <td style="width:140px;"><input type="number" class="form-control form-control-sm text-end ret-qty" min="1" step="1" value="<?= esc((string) max(1, (int) floor((float) $ret['qty_returned_base']))) ?>" disabled></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div id="allocHiddenContainer"></div>
+
+  <div class="ppic-form-actions">
+    <a class="btn-jfn-secondary" href="<?= site_url('production/orders') ?>">Batal</a>
+    <button type="submit" class="btn-jfn-primary">Simpan PRO &amp; Generate 4 Work Order</button>
+  </div>
+</form>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+(function () {
+  const typeInput = document.getElementById('proTypeInput');
+  const fgSelect = document.getElementById('item_fg_id');
+  const soSection = document.getElementById('soSection');
+  const retSection = document.getElementById('returnSection');
+  const form = document.getElementById('createProForm');
+  const hiddenBox = document.getElementById('allocHiddenContainer');
+
+  const syncMode = () => {
+    const mode = typeInput.value;
+    document.querySelectorAll('[data-type-card]').forEach(el => {
+      el.classList.toggle('is-selected', el.dataset.typeCard === mode);
+    });
+    const isRetur = mode === 'TAMBAHAN_RETUR';
+    soSection.classList.toggle('d-none', isRetur);
+    retSection.classList.toggle('d-none', !isRetur);
+    filterRowsByFg();
+    recalc();
+  };
+
+  const filterRowsByFg = () => {
+    const fgId = fgSelect.value;
+    document.querySelectorAll('#soTable tbody tr[data-fg-id], #retTable tbody tr[data-fg-id]').forEach(tr => {
+      const match = !fgId || tr.dataset.fgId === fgId;
+      tr.classList.toggle('d-none', !match);
+      if (!match) {
+        const chk = tr.querySelector('.so-check, .ret-check');
+        if (chk) chk.checked = false;
+      }
+    });
+  };
+
+  const recalc = () => {
+    const opt = fgSelect.options[fgSelect.selectedIndex];
+    const unitHpp = parseFloat(opt?.dataset?.hpp || '0') || 0;
+    document.getElementById('fgUnitHppLabel').textContent = 'Rp ' + unitHpp.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' / pcs';
+
+    let totalQty = 0;
+    if (typeInput.value === 'TAMBAHAN_RETUR') {
+      document.querySelectorAll('#retTable tbody tr').forEach(tr => {
+        const chk = tr.querySelector('.ret-check');
+        const qtyEl = tr.querySelector('.ret-qty');
+        if (!chk || !qtyEl) return;
+        qtyEl.disabled = !chk.checked;
+        if (chk.checked) totalQty += parseFloat(qtyEl.value || '0') || 0;
+      });
+    } else {
+      document.querySelectorAll('#soTable tbody tr').forEach(tr => {
+        const chk = tr.querySelector('.so-check');
+        const prioEl = tr.querySelector('.so-prio');
+        const qtyEl = tr.querySelector('.so-qty');
+        if (!chk || !prioEl || !qtyEl) return;
+        prioEl.disabled = !chk.checked;
+        qtyEl.disabled = !chk.checked;
+        if (chk.checked) totalQty += parseFloat(qtyEl.value || '0') || 0;
+      });
+    }
+
+    document.getElementById('totalTargetLabel').textContent = totalQty.toLocaleString('id-ID') + ' pcs';
+    document.getElementById('totalHppLabel').textContent = 'Rp ' + (totalQty * unitHpp).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
+  document.querySelectorAll('[data-type-card]').forEach(card => {
+    card.addEventListener('click', () => {
+      typeInput.value = card.dataset.typeCard;
+      syncMode();
+    });
+  });
+
+  document.querySelectorAll('.so-check').forEach(chk => {
+    chk.addEventListener('change', () => {
+      if (typeInput.value === 'TUNGGAL' && chk.checked) {
+        document.querySelectorAll('.so-check').forEach(other => { if (other !== chk) other.checked = false; });
+      }
+      recalc();
+    });
+  });
+
+  document.querySelectorAll('.ret-check, .so-qty, .ret-qty').forEach(el => el.addEventListener('change', recalc));
+  fgSelect.addEventListener('change', () => { filterRowsByFg(); recalc(); });
+
+  form.addEventListener('submit', () => {
+    hiddenBox.innerHTML = '';
+    let idx = 0;
+    const addHidden = (name, val) => {
+      const inp = document.createElement('input');
+      inp.type = 'hidden';
+      inp.name = name;
+      inp.value = val;
+      hiddenBox.appendChild(inp);
+    };
+
+    if (typeInput.value === 'TAMBAHAN_RETUR') {
+      document.querySelectorAll('#retTable tbody tr').forEach(tr => {
+        const chk = tr.querySelector('.ret-check');
+        if (chk && chk.checked) {
+          addHidden(`allocations[${idx}][sales_order_id]`, tr.querySelector('.ret-so-id').value);
+          addHidden(`allocations[${idx}][sales_order_item_id]`, tr.querySelector('.ret-so-item-id').value);
+          addHidden(`allocations[${idx}][sales_return_id]`, tr.querySelector('.ret-id').value);
+          addHidden(`allocations[${idx}][priority_order]`, '1');
+          addHidden(`allocations[${idx}][qty_allocated]`, tr.querySelector('.ret-qty').value);
+          idx++;
+        }
+      });
+    } else {
+      document.querySelectorAll('#soTable tbody tr').forEach(tr => {
+        const chk = tr.querySelector('.so-check');
+        if (chk && chk.checked) {
+          addHidden(`allocations[${idx}][sales_order_id]`, tr.querySelector('.so-id').value);
+          addHidden(`allocations[${idx}][sales_order_item_id]`, tr.querySelector('.so-item-id').value);
+          addHidden(`allocations[${idx}][priority_order]`, tr.querySelector('.so-prio').value);
+          addHidden(`allocations[${idx}][qty_allocated]`, tr.querySelector('.so-qty').value);
+          idx++;
+        }
+      });
+    }
+  });
+
+  syncMode();
+})();
+</script>
+<?= $this->endSection() ?>

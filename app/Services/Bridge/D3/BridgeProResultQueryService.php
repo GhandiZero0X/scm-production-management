@@ -8,6 +8,9 @@ use App\Contracts\D3\ProResultQueryServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
+use DateTimeImmutable;
+use DateTimeInterface;
+use DateTimeZone;
 
 /**
  * Bridge adapter for API-26 (GET /api/v1/production/pro-results).
@@ -28,8 +31,8 @@ class BridgeProResultQueryService implements ProResultQueryServiceInterface
      */
     public function listPendingQc(array $filter = []): array
     {
-        $status   = trim((string) ($filter['status'] ?? 'Pending QC'));
-        $limit    = min(100, max(1, (int) ($filter['limit'] ?? 50)));
+        $status = trim((string) ($filter['status'] ?? 'Pending QC'));
+        $limit  = min(100, max(1, (int) ($filter['limit'] ?? 50)));
 
         return $this->db->query(
             'SELECT pr.id, pr.pro_id, po.pro_number, po.item_fg_id AS item_id, i.code AS item_code, i.name AS item_name,
@@ -42,6 +45,8 @@ class BridgeProResultQueryService implements ProResultQueryServiceInterface
              LIMIT ?',
             [$status, $limit]
         )->getResultArray();
+
+        return array_map(fn (array $row): array => $this->normalizeRow($row), $rows);
     }
 
     /**
@@ -64,6 +69,44 @@ class BridgeProResultQueryService implements ProResultQueryServiceInterface
             throw DomainValidationException::notFound('VAL-004', 'Hasil PRO tidak ditemukan.');
         }
 
-        return $row;
+        return $this->normalizeRow($row);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function normalizeRow(array $row): array
+    {
+        $id = (int) $row['id'];
+
+        return [
+            'pro_result_id'         => $id,
+            'id'                    => $id,
+            'pro_id'                => (int) $row['pro_id'],
+            'pro_number'            => (string) $row['pro_number'],
+            'pro_type'              => (string) ($row['pro_type'] ?? 'REGULER'),
+            'item_fg_id'            => (int) $row['item_fg_id'],
+            'item_code'             => (string) $row['item_code'],
+            'item_name'             => (string) $row['item_name'],
+            'unit_base'             => (string) $row['unit_base'],
+            'qty_produced'          => bcadd((string) $row['qty_produced'], '0', 4),
+            'status'                => (string) $row['status'],
+            'total_hpp_snapshot'    => bcadd((string) $row['total_hpp_snapshot'], '0', 2),
+            'hpp_per_unit_snapshot' => bcadd((string) $row['hpp_per_unit_snapshot'], '0', 2),
+            'created_at'            => $this->formatIsoWib((string) $row['created_at']),
+        ];
+    }
+
+    private function formatIsoWib(string $timestamp): string
+    {
+        try {
+            return (new DateTimeImmutable($timestamp, new DateTimeZone('Asia/Jakarta')))
+                ->setTimezone(new DateTimeZone('Asia/Jakarta'))
+                ->format(DateTimeInterface::ATOM);
+        } catch (\Throwable) {
+            return $timestamp;
+        }
     }
 }

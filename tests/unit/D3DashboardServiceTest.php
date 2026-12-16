@@ -1,0 +1,209 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Contracts\D1\SalesOrderQueryServiceInterface;
+use App\Contracts\D2\SpbbQueryServiceInterface;
+use App\Contracts\D2\StockBalanceQueryServiceInterface;
+use App\Modules\D3\Services\D3DashboardService;
+use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Database\BaseResult;
+use CodeIgniter\Test\CIUnitTestCase;
+
+final class D3DashboardServiceTest extends CIUnitTestCase
+{
+    public function testGetPpicDashboardDataBuildsKpisAlertsAndBadges(): void
+    {
+        $db = new FakeD3DashboardDb([
+            'FROM bom_headers' => [['total' => 5]],
+            'FROM item_standard_costs' => [['total' => 11]],
+            'FROM production_orders GROUP BY status, pro_type' => [
+                ['status' => 'In Progress', 'pro_type' => 'TUNGGAL', 'cnt' => 2],
+                ['status' => 'In Progress', 'pro_type' => 'KONSOLIDASI', 'cnt' => 1],
+                ['status' => 'Completed', 'pro_type' => 'TAMBAHAN', 'cnt' => 1],
+            ],
+            'FROM work_orders GROUP BY status, qc_status' => [
+                ['status' => 'Pending Material', 'qc_status' => 'PENDING', 'cnt' => 1],
+                ['status' => 'Rework', 'qc_status' => 'TIDAK_LULUS', 'cnt' => 1],
+                ['status' => 'Completed', 'qc_status' => 'LULUS', 'cnt' => 5],
+            ],
+            'FROM pro_results' => [['avg_hpp' => '5340.00']],
+            'FROM bom_headers bh' => [
+                ['id' => 1, 'version' => 1, 'is_active' => true, 'updated_at' => '2026-12-10 08:00:00', 'item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g'],
+            ],
+            'FROM production_orders po' => [
+                ['id' => 1, 'pro_number' => 'PRO-202612-0001', 'pro_type' => 'KONSOLIDASI', 'qty_target' => '2500.0000', 'status' => 'In Progress', 'hpp_per_unit' => '5328.00', 'total_hpp' => '13320000.00', 'item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g', 'wo_passed_count' => 1, 'wo_total_count' => 4, 'has_rework' => 1, 'has_pending_material' => 0],
+            ],
+            "WHERE wo.status = 'Pending Material'" => [
+                ['id' => 9, 'wo_number' => 'WO-202612-0003-L1', 'level_name' => 'Penggorengan', 'qty_target' => '1000.0000', 'pro_number' => 'PRO-202612-0003', 'item_name' => 'Keripik Kentang Balado 100g'],
+            ],
+        ]);
+
+        $stockQuery = new class implements StockBalanceQueryServiceInterface {
+            public function getAvailableBalances(array $filter = []): array
+            {
+                return ['details' => [['item_code' => 'RM-KTG-01', 'item_name' => 'Kentang Dieng Segar', 'batch_number' => 'BTH-RM-001', 'expired_date' => '2026-12-18']]];
+            }
+        };
+
+        $spbbQuery = new class implements SpbbQueryServiceInterface {
+            public function listByWorkOrder(array $filter = []): array
+            {
+                return ['documents' => [['spbb_number' => 'SPBB-202612-0021', 'status' => 'Requested']]];
+            }
+        };
+
+        $soQuery = new class implements SalesOrderQueryServiceInterface {
+            public function getOpenOrders(array $filter = []): array
+            {
+                return ['orders' => [['so_number' => 'SO-202612-0015', 'customer_name' => 'PT Mitra Retail']]];
+            }
+            public function getOrderDetail(int $soId): array
+            {
+                return [];
+            }
+        };
+
+        $service = new D3DashboardService($db, $stockQuery, $spbbQuery, $soQuery);
+        $data    = $service->getPpicDashboardData();
+
+        $this->assertSame(5, $data['kpis']['bom_active_count']);
+        $this->assertSame(3, $data['kpis']['pro_active_count']);
+        $this->assertSame(4, $data['kpis']['pro_total_count']);
+        $this->assertSame(1, $data['kpis']['wo_pending_material']);
+        $this->assertSame(1, $data['kpis']['wo_rework']);
+        $this->assertSame('5340.00', $data['kpis']['avg_hpp_per_unit']);
+        $this->assertCount(4, $data['alerts']);
+        $this->assertSame(2, $data['notif_count']);
+        $this->assertSame(1, $data['badges']['wo_rework']);
+    }
+
+    public function testGetProductionDashboardDataBuildsOperationalQueuesAndKpis(): void
+    {
+        $db = new FakeD3DashboardDb([
+            'FROM bom_headers' => [['total' => 5]],
+            'FROM item_standard_costs' => [['total' => 11]],
+            'FROM production_orders GROUP BY status, pro_type' => [
+                ['status' => 'In Progress', 'pro_type' => 'TUNGGAL', 'cnt' => 2],
+                ['status' => 'Draft', 'pro_type' => 'TUNGGAL', 'cnt' => 1],
+            ],
+            'FROM work_orders GROUP BY status, qc_status' => [
+                ['status' => 'In Progress', 'qc_status' => 'PENDING', 'cnt' => 2],
+                ['status' => 'Rework', 'qc_status' => 'TIDAK_LULUS', 'cnt' => 1],
+                ['status' => 'Completed', 'qc_status' => 'LULUS', 'cnt' => 4],
+            ],
+            'WHERE NOT EXISTS (SELECT 1 FROM pro_results' => [['total' => 1]],
+            'FROM production_orders po' => [
+                ['id' => 1, 'pro_number' => 'PRO-202612-0001', 'pro_type' => 'TUNGGAL', 'qty_target' => '1000.0000', 'status' => 'In Progress', 'hpp_per_unit' => '5200.00', 'total_hpp' => '5200000.00', 'item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g', 'wo_passed_count' => 2, 'wo_total_count' => 4, 'has_rework' => 1, 'has_pending_material' => 0],
+            ],
+            'FROM work_orders wo' => [
+                ['id' => 2, 'wo_number' => 'WO-202612-0001-L2', 'wo_type' => 'L2', 'level_name' => 'Pembumbuan', 'status' => 'Rework', 'qc_status' => 'TIDAK_LULUS', 'qty_target' => '1000.0000', 'qty_output' => '1000.0000', 'pro_number' => 'PRO-202612-0001', 'item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g'],
+            ],
+            'GROUP BY i.id, i.code, i.name' => [
+                ['item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g', 'total_target' => '1000.0000', 'total_produced' => '800.0000', 'avg_hpp' => '5200.00'],
+            ],
+        ]);
+
+        $stockQuery = new class implements StockBalanceQueryServiceInterface {
+            public function getAvailableBalances(array $filter = []): array
+            {
+                return ['details' => []];
+            }
+        };
+
+        $spbbQuery = new class implements SpbbQueryServiceInterface {
+            public function listByWorkOrder(array $filter = []): array
+            {
+                return ['documents' => []];
+            }
+        };
+
+        $soQuery = new class implements SalesOrderQueryServiceInterface {
+            public function getOpenOrders(array $filter = []): array
+            {
+                return ['orders' => []];
+            }
+            public function getOrderDetail(int $soId): array
+            {
+                return [];
+            }
+        };
+
+        $service = new D3DashboardService($db, $stockQuery, $spbbQuery, $soQuery);
+        $data    = $service->getProductionDashboardData();
+
+        $this->assertSame(2, $data['kpis']['pro_active_count']);
+        $this->assertSame(1, $data['kpis']['pro_draft_count']);
+        $this->assertSame(2, $data['kpis']['wo_in_progress']);
+        $this->assertSame(1, $data['kpis']['wo_rework']);
+        $this->assertSame(1, $data['kpis']['ready_pro_result']);
+        $this->assertCount(1, $data['priority_wos']);
+        $this->assertCount(1, $data['achievements']);
+        $this->assertSame(1, $data['badges']['wo_rework']);
+    }
+}
+
+final class FakeD3DashboardDb extends BaseConnection
+{
+    /** @param array<string, list<array<string, mixed>>> $fixtures */
+    public function __construct(private array $fixtures)
+    {
+        parent::__construct(['database' => 'fake', 'DBDriver' => 'Postgre']);
+    }
+
+    public function initialize(): bool { return true; }
+    public function connect(bool $persistent = false) { return true; }
+    public function reconnect(): bool { return true; }
+    public function setDatabase(string $databaseName): bool { return true; }
+    public function getVersion(): string { return '18.0'; }
+    public function _close(): void {}
+    public function affectedRows(): int { return 0; }
+    public function error(): array { return ['code' => 0, 'message' => '']; }
+    public function insertID() { return 0; }
+
+    protected function execute(string $sql) { return true; }
+    protected function prepQuery(string $sql) { return $sql; }
+    protected function _transBegin(): bool { return true; }
+    protected function _transCommit(): bool { return true; }
+    protected function _transRollback(): bool { return true; }
+    protected function _listTables(bool $constrainByPrefix = false, ?string $tableName = null): array|string { return []; }
+    protected function _listColumns($table = ''): array|string { return []; }
+    protected function _fieldData(string $table): array { return []; }
+    protected function _indexData(string $table): array { return []; }
+    protected function _foreignKeyData(string $table): array { return []; }
+
+    public function query(string $sql, $binds = null, bool $setEscapeFlags = true, string $queryClass = '')
+    {
+        $rows = [];
+        foreach ($this->fixtures as $needle => $fixtureRows) {
+            if (str_contains($sql, $needle)) {
+                $rows = $fixtureRows;
+                break;
+            }
+        }
+
+        return new FakeD3DashboardResult($rows);
+    }
+}
+
+final class FakeD3DashboardResult extends BaseResult
+{
+    /** @param list<array<string, mixed>> $rows */
+    public function __construct(private array $rows)
+    {
+        $conn = true;
+        $res  = null;
+        parent::__construct($conn, $res);
+    }
+
+    public function getNumRows(): int { return count($this->rows); }
+    public function getResultArray(): array { return $this->rows; }
+    public function getRowArray(int $n = 0): ?array { return $this->rows[$n] ?? null; }
+    public function getFieldCount(): int { return 0; }
+    public function getFieldNames(): array { return []; }
+    public function getFieldData(): array { return []; }
+    public function freeResult(): void {}
+    public function dataSeek(int $n = 0): bool { return true; }
+    protected function fetchAssoc() { return false; }
+    protected function fetchObject(string $className = 'stdClass') { return false; }
+}

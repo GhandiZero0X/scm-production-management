@@ -217,8 +217,14 @@ $menuGroups = [
     [
         'label' => 'Produksi & Stok',
         'items' => [
-            ['key' => 'ppic_pro_wo',   'icon' => 'wrench',  'label' => 'Monitoring PRO & WO', 'url' => 'ppic/pro-wo-monitoring', 'roles' => ['ppic_manager']],
-            ['key' => 'ppic_leftover', 'icon' => 'receipt', 'label' => 'Stok Sisa Produksi',  'url' => 'ppic/stock-leftover',   'roles' => ['ppic_manager']],
+            ['key' => 'd3_pro',           'icon' => 'gear',     'label' => 'Production Order (PRO)',    'url' => 'production/orders',        'available' => true, 'roles' => ['production']],
+            ['key' => 'ppic_pro_wo',      'icon' => 'wrench',   'label' => 'Monitoring PRO & WO',       'url' => 'production/orders',        'available' => true, 'roles' => ['ppic_manager']],
+            ['key' => 'd3_wo',            'icon' => 'wrench',   'label' => 'Work Order (L1-L3 & QC)',   'url' => 'production/work-orders',   'available' => true, 'roles' => ['production', 'ppic_manager']],
+            ['key' => 'd3_spbb_lanjutan', 'icon' => 'plus_doc', 'label' => 'Request SPBB Lanjutan',     'url' => 'production/spbb-requests', 'available' => true, 'roles' => ['production']],
+            ['key' => 'd3_pro_result',    'icon' => 'award',    'label' => 'PRO Result & HPP',          'url' => 'production/results',       'available' => true, 'roles' => ['production', 'ppic_manager']],
+            ['key' => 'd3_ppic_notif',    'icon' => 'alert',    'label' => 'Notifikasi Produksi',       'url' => 'production/notifications', 'badge_key' => 'ppic_notifications', 'badge_type' => 'danger', 'available' => true, 'roles' => ['ppic_manager']],
+            ['key' => 'd3_stock_card',    'icon' => 'plus_doc', 'label' => 'Kartu Stok & Umur Batch',   'url' => 'warehouse/stock-card',     'available' => true, 'roles' => ['ppic_manager', 'production']],
+            ['key' => 'd3_batch_balance', 'icon' => 'stock',    'label' => 'Rekap Saldo Batch',         'url' => 'warehouse/batch-balances', 'available' => true, 'roles' => ['ppic_manager', 'production']],
         ],
     ],
 
@@ -246,8 +252,8 @@ $menuGroups = [
             ['key' => 'rep_sales',       'icon' => 'chart_bar',  'label' => 'Laporan Penjualan',       'url' => 'reports/sales',          'roles' => ['sales', 'manajemen', 'manager_so']],
             ['key' => 'rep_so_status',   'icon' => 'receipt',    'label' => 'Status & Pemenuhan SO',   'url' => 'reports/so-status',      'roles' => ['sales', 'manajemen', 'manager_so']],
             ['key' => 'rep_profit_loss', 'icon' => 'customer',   'label' => 'Laporan Laba Rugi',       'url' => 'reports/profit-loss',    'roles' => ['manajemen', 'manager_so']],
-            ['key' => 'rep_mat_usage',   'icon' => 'chart_bar',  'label' => 'Laporan Pemakaian Bahan', 'url' => 'reports/material-usage', 'roles' => ['ppic_manager']],
-            ['key' => 'rep_prod_hpp',    'icon' => 'chart_line', 'label' => 'Laporan Produksi & HPP',  'url' => 'reports/production-hpp', 'roles' => ['manajemen', 'manager_so', 'ppic_manager']],
+            ['key' => 'rep_mat_usage',   'icon' => 'chart_bar',  'label' => 'Laporan Pemakaian Bahan', 'url' => 'reports/material-usage', 'available' => true, 'roles' => ['ppic_manager', 'production']],
+            ['key' => 'rep_prod_hpp',    'icon' => 'chart_line', 'label' => 'Laporan Produksi & HPP',  'url' => 'reports/production-hpp', 'available' => true, 'roles' => ['manajemen', 'manager_so', 'ppic_manager', 'production']],
         ],
     ],
     [

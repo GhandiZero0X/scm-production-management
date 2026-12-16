@@ -34,7 +34,17 @@ class UserRepository
             };
         }
 
-        return $builder->orderBy('u.id', 'ASC')->get()->getResultArray();
+        $rows = $builder->orderBy('u.id', 'ASC')->get()->getResultArray();
+
+        return array_map(static function (array $row): array {
+            foreach (['is_active', 'mfa_enabled'] as $col) {
+                if (array_key_exists($col, $row) && ! is_bool($row[$col])) {
+                    $row[$col] = in_array(strtolower(trim((string) $row[$col])), ['1', 't', 'true', 'y', 'yes', 'on'], true);
+                }
+            }
+
+            return $row;
+        }, $rows);
     }
 
     public function getAllRoles(): array

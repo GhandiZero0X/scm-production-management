@@ -7,7 +7,9 @@ namespace App\Modules\D2\Services;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\HTTP\IncomingRequest;
 use Config\Database;
+use Config\Services;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
@@ -57,7 +59,24 @@ class AuditLogService implements AuditLogServiceInterface
         $status      = strtoupper(trim((string) ($dto['status'] ?? 'SUCCESS')));
         $entityType  = trim((string) ($dto['entity_type'] ?? ''));
         $entityLabel = trim((string) ($dto['entity_label'] ?? ''));
-        $source      = strtolower(trim((string) ($dto['source'] ?? 'app')));
+        $hasSource   = array_key_exists('source', $dto) && trim((string) $dto['source']) !== '';
+        $source      = $hasSource ? strtolower(trim((string) $dto['source'])) : 'app';
+
+        $reqDomain = '';
+        $corrId    = '';
+        try {
+            $req = Services::request();
+            if ($req instanceof IncomingRequest) {
+                $reqDomain = trim($req->getHeaderLine('X-Request-Domain'));
+                $corrId    = trim($req->getHeaderLine('X-Correlation-Id'));
+                $path      = trim($req->getUri()->getPath(), '/');
+                if (! $hasSource && (str_starts_with($path, 'api/v1/') || str_starts_with($path, 'index.php/api/v1/'))) {
+                    $source = 'api';
+                }
+            }
+        } catch (\Throwable) {
+            // CLI or isolated test context without HTTP request
+        }
 
         if (! in_array($category, self::VALID_CATEGORIES, true)) {
             throw DomainValidationException::unprocessable(
@@ -142,11 +161,21 @@ class AuditLogService implements AuditLogServiceInterface
         $newValuesJson = array_key_exists('new_values', $dto) && $dto['new_values'] !== null
             ? json_encode($dto['new_values'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
             : null;
-        $payloadData = $dto['payload'] ?? [];
-        $payloadJson = json_encode(is_array($payloadData) ? $payloadData : [], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $payloadData = is_array($dto['payload'] ?? null) ? $dto['payload'] : [];
+        if ($reqDomain !== '' && ! array_key_exists('request_domain', $payloadData)) {
+            $payloadData['request_domain'] = $reqDomain;
+        }
+        if ($corrId !== '' && ! array_key_exists('correlation_id', $payloadData)) {
+            $payloadData['correlation_id'] = $corrId;
+        }
+        $payloadJson = json_encode($payloadData, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
-        $ipAddress = isset($dto['ip_address']) ? substr(trim((string) $dto['ip_address']), 0, 45) : null;
-        $userAgent = isset($dto['user_agent']) ? substr(trim((string) $dto['user_agent']), 0, 255) : null;
+        $ipAddress = isset($dto['ip_address']) && trim((string) $dto['ip_address']) !== ''
+            ? substr(trim((string) $dto['ip_address']), 0, 45)
+            : $this->resolveRealIp();
+        $userAgent = isset($dto['user_agent']) && trim((string) $dto['user_agent']) !== ''
+            ? substr(trim((string) $dto['user_agent']), 0, 255)
+            : (function_exists('service') ? substr((string) service('request')->getUserAgent(), 0, 255) : null);
 
         $row = $this->db->query(
             <<<'SQL'
@@ -270,7 +299,7 @@ class AuditLogService implements AuditLogServiceInterface
             array_merge($params, [$perPage, $offset])
         )->getResultArray();
 
-        $items = array_map(static function (array $row): array {
+        $items = array_map(function (array $row): array {
             return [
                 'id'              => (int) $row['id'],
                 'event_category'  => (string) $row['event_category'],
@@ -290,7 +319,7 @@ class AuditLogService implements AuditLogServiceInterface
                 'actor_username'  => $row['actor_username'],
                 'role_code'       => $row['role_code'],
                 'ip_address'      => $row['ip_address'],
-                'created_at'      => (string) $row['created_at'],
+                'created_at'      => $this->formatIsoWib((string) $row['created_at']),
             ];
         }, $rows);
 
@@ -302,5 +331,50 @@ class AuditLogService implements AuditLogServiceInterface
                 'total'    => $total,
             ],
         ];
+    }
+
+    private function formatIsoWib(string $timestamp): string
+    {
+        try {
+            return (new DateTimeImmutable($timestamp, new DateTimeZone('Asia/Jakarta')))
+                ->setTimezone(new DateTimeZone('Asia/Jakarta'))
+                ->format(DateTimeInterface::ATOM);
+        } catch (\Throwable) {
+            return $timestamp;
+        }
+    }
+
+    private function resolveRealIp(): ?string
+    {
+        $candidates = [];
+        if (function_exists('service')) {
+            $request = service('request');
+            if (method_exists($request, 'getServer')) {
+                foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR'] as $header) {
+                    $val = (string) $request->getServer($header);
+                    if ($val !== '') {
+                        foreach (explode(',', $val) as $part) {
+                            $candidates[] = trim($part);
+                        }
+                    }
+                }
+            }
+            if (method_exists($request, 'getIPAddress')) {
+                $candidates[] = (string) $request->getIPAddress();
+            }
+        }
+
+        foreach ($candidates as $ip) {
+            if (filter_var($ip, FILTER_VALIDATE_IP) && ! in_array($ip, ['127.0.0.1', '::1', '0.0.0.0'], true)) {
+                return substr($ip, 0, 45);
+            }
+        }
+
+        $hostIp = gethostbyname((string) gethostname());
+        if (filter_var($hostIp, FILTER_VALIDATE_IP) && $hostIp !== '127.0.0.1') {
+            return substr($hostIp, 0, 45);
+        }
+
+        return isset($candidates[0]) && $candidates[0] !== '' ? substr($candidates[0], 0, 45) : null;
     }
 }
