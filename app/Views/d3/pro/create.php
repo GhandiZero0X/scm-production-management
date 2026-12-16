@@ -18,7 +18,15 @@ $selectedType = strtoupper((string) ($old['pro_type'] ?? 'TUNGGAL'));
 if (! in_array($selectedType, ['TUNGGAL', 'KONSOLIDASI', 'TAMBAHAN_RETUR'], true)) {
     $selectedType = 'TUNGGAL';
 }
-$selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0));
+$preselectedSoItemId = (int) ($preselectedSoItemId ?? 0);
+$preselectedSo = null;
+foreach ($openOrders as $openOrder) {
+    if ((int) $openOrder['sales_order_item_id'] === $preselectedSoItemId) {
+        $preselectedSo = $openOrder;
+        break;
+    }
+}
+$selectedFgId = (int) ($old['item_fg_id'] ?? ($preselectedSo['item_fg_id'] ?? 0));
 $oldAllocations = [];
 foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $allocation) {
     if (is_array($allocation)) {
@@ -30,7 +38,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/orders') ?>">Kembali ke Daftar PRO</a>
     <h1 class="jfn-h1">Buat Production Order (PRO) Baru</h1>
-    <p class="jfn-caption mt-1 mb-0">Pilih tipe PRO, Produk Jadi (FG) dengan BOM aktif, dan alokasi Sales Order atau referensi Retur. Snapshot BOM &amp; 4 WO dibuat otomatis.</p>
+    <p class="jfn-caption mt-1 mb-0">Pilih SO Approved terbaru, barang jadi dan qty target langsung terisi. Snapshot BOM &amp; 4 WO dibuat otomatis.</p>
   </div>
   <span class="jfn-chip jfn-chip-amber">Khusus Production Staff</span>
 </div>
@@ -67,6 +75,21 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
       </label>
     </div>
 
+    <div class="row g-3 mb-3" id="latestSoPickerWrap">
+      <div class="col-12">
+        <label class="form-label jfn-label" for="latest_so_picker">Pilih SO Approved Terbaru</label>
+        <select class="form-select" id="latest_so_picker">
+          <option value="">Pilih SO terbaru, barang jadi dan qty langsung terisi</option>
+          <?php foreach ($openOrders as $so): ?>
+            <option value="<?= esc((string) $so['sales_order_item_id']) ?>" <?= $preselectedSoItemId === (int) $so['sales_order_item_id'] ? 'selected' : '' ?>>
+              <?= esc($so['so_number'] . ' - ' . $so['customer_name'] . ' - ' . $so['item_code'] . ' ' . $so['item_name'] . ' - sisa ' . number_format((float) $so['qty_unallocated_base'], 0, ',', '.') . ' pcs') ?>
+            </option>
+          <?php endforeach; ?>
+        </select>
+        <div class="jfn-caption mt-1">Urutan SO terbaru di atas. Untuk konsolidasi, pilih SO pertama di sini lalu centang SO lain dengan barang jadi sama di tabel bawah.</div>
+      </div>
+    </div>
+
     <div class="row g-3">
       <div class="col-md-6">
         <label class="form-label jfn-label" for="item_fg_id">Produk Jadi (FG) dengan BOM Aktif <span class="jfn-required">*</span></label>
@@ -95,7 +118,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   <section class="jfn-info-card mb-3" id="soSection">
     <div class="jfn-card-header">
       <h2 class="jfn-h3" id="soSectionTitle">2. Pilih Sales Order (Status: Approved / Partially Delivered)</h2>
-      <span class="jfn-caption">Urutan prioritas (1 = pertama) menentukan jatah stok FG<?= count($openOrders) >= 100 ? ' | Menampilkan 100 SO pertama dari service' : '' ?></span>
+      <span class="jfn-caption">SO terbaru di atas. Urutan prioritas (1 = pertama) menentukan jatah stok FG<?= count($openOrders) >= 100 ? ' | Menampilkan 100 SO terbaru' : '' ?></span>
     </div>
     <div class="jfn-table-wrap">
       <table class="jfn-table" id="soTable">
@@ -117,9 +140,9 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
         <?php endif; ?>
         <?php foreach ($openOrders as $idx => $so): ?>
           <?php $oldAllocation = $oldAllocations[(int) $so['sales_order_item_id']] ?? null; ?>
-          <tr data-fg-id="<?= esc((string) $so['item_fg_id']) ?>">
+          <tr data-fg-id="<?= esc((string) $so['item_fg_id']) ?>" data-so-item-id="<?= esc((string) $so['sales_order_item_id']) ?>">
             <td>
-              <input type="checkbox" class="form-check-input so-check" data-row-idx="<?= $idx ?>" <?= $oldAllocation !== null && empty($oldAllocation['sales_return_id']) ? 'checked' : '' ?>>
+              <input type="checkbox" class="form-check-input so-check" data-row-idx="<?= $idx ?>" <?= ($oldAllocation !== null && empty($oldAllocation['sales_return_id'])) || ($old === [] && $preselectedSoItemId === (int) $so['sales_order_item_id']) ? 'checked' : '' ?>>
               <input type="hidden" class="so-id" value="<?= esc((string) $so['sales_order_id']) ?>">
               <input type="hidden" class="so-item-id" value="<?= esc((string) $so['sales_order_item_id']) ?>">
             </td>
@@ -127,7 +150,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
             <td><?= esc($so['customer_name']) ?></td>
             <td><strong><?= esc($so['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($so['item_name']) ?></span></td>
             <td><span class="jfn-chip jfn-chip-green"><?= esc($so['status']) ?></span></td>
-            <td class="jfn-num"><?= esc(number_format((float) $so['qty_unallocated_base'], 0, ',', '.')) ?> pcs</td>
+            <td class="jfn-num"><?= esc(number_format((float) $so['qty_unallocated_base'], 0, ',', '.')) ?> pcs<?php if (! empty($so['unit_code']) && strtoupper((string) $so['unit_code']) !== 'PCS'): ?><br><span class="jfn-caption">sisa <?= esc(number_format((float) ($so['qty_remaining'] ?? 0), 0, ',', '.')) ?> <?= esc($so['unit_code']) ?></span><?php endif; ?></td>
             <td style="width:90px;"><input type="number" class="form-control form-control-sm so-prio" min="1" value="<?= esc((string) ($oldAllocation['priority_order'] ?? ($idx + 1)), 'attr') ?>" disabled></td>
             <td style="width:140px;"><input type="number" class="form-control form-control-sm text-end so-qty" min="1" step="1" max="<?= esc((string) (int) floor((float) $so['qty_unallocated_base'])) ?>" value="<?= esc((string) ($oldAllocation['qty_allocated'] ?? (int) floor((float) $so['qty_unallocated_base'])), 'attr') ?>" disabled></td>
           </tr>
@@ -200,6 +223,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   const retSection = document.getElementById('returnSection');
   const form = document.getElementById('createProForm');
   const hiddenBox = document.getElementById('allocHiddenContainer');
+  const soPicker = document.getElementById('latest_so_picker');
 
   const syncMode = () => {
     const mode = typeInput.value;
@@ -263,13 +287,37 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   });
 
   document.querySelectorAll('.so-check, .ret-check').forEach(chk => chk.addEventListener('change', () => { chk.dataset.oldChecked = chk.checked ? '1' : '0'; }));
+  const selectSoRow = (row, replaceSelection) => {
+    if (!row) return;
+    const chk = row.querySelector('.so-check');
+    if (replaceSelection || typeInput.value === 'TUNGGAL') {
+      document.querySelectorAll('.so-check').forEach(other => { other.checked = false; other.dataset.oldChecked = '0'; });
+    }
+    fgSelect.value = row.dataset.fgId || '';
+    chk.checked = true;
+    chk.dataset.oldChecked = '1';
+    if (soPicker) soPicker.value = row.dataset.soItemId || '';
+    filterRowsByFg();
+    recalc();
+  };
+
   document.querySelectorAll('.so-check').forEach(chk => {
     chk.addEventListener('change', () => {
-      if (typeInput.value === 'TUNGGAL' && chk.checked) {
-        document.querySelectorAll('.so-check').forEach(other => { if (other !== chk) other.checked = false; });
+      const row = chk.closest('tr');
+      if (chk.checked) {
+        selectSoRow(row, false);
+      } else {
+        chk.dataset.oldChecked = '0';
+        recalc();
       }
-      recalc();
     });
+  });
+
+  soPicker?.addEventListener('change', () => {
+    if (!soPicker.value) return;
+    if (typeInput.value === 'TAMBAHAN_RETUR') typeInput.value = 'TUNGGAL';
+    syncMode();
+    selectSoRow(document.querySelector(`#soTable tbody tr[data-so-item-id="${soPicker.value}"]`), true);
   });
 
   const validatePriorities = () => {

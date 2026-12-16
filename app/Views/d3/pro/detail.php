@@ -65,7 +65,7 @@ if (($pro['status'] ?? '') === 'Completed') {
         if (in_array($ws, ['Draft', 'Released', 'In Progress'], true)) {
             if (($w['wo_type'] ?? '') === 'QC') {
                 $nextActionBanner = $ws === 'Draft'
-                    ? ['class' => 'jfn-alert-info', 'text' => "Langkah Berikutnya: QC Inspector mengisi kebutuhan consumable {$wl}, lalu Production Staff merilis WO-QC. Hasil inspeksi tetap diisi QC Inspector."]
+                    ? ['class' => 'jfn-alert-info', 'text' => "WO-QC jalur paralel: QC Inspector mengisi kebutuhan consumable {$wl}, lalu Production Staff merilis WO-QC. Ini tidak menahan WO L1 sampai L3. Hasil inspeksi tetap diisi QC Inspector."]
                     : ['class' => 'jfn-alert-warning', 'text' => "Menunggu QC Inspector (D4): {$wl} sudah dirilis Production dan menunggu pengisian inspeksi QC. Production dan PPIC hanya memantau kebutuhan dan status."];
             } else {
                 $aksi = $ws === 'Draft' ? 'merilis WO' : 'mengerjakan dan menyelesaikan WO lalu mengirimnya ke QC';
@@ -194,7 +194,7 @@ $proPct = (int) round(($passedCount / $totalWoCount) * 100);
 <section class="jfn-info-card mb-3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Daftar Work Order (WO L1-L3 &amp; WO-QC)</h2>
-    <span class="jfn-caption">WO berikutnya terkunci sampai WO sebelumnya Completed &amp; Lulus QC oleh QC Inspector</span>
+    <span class="jfn-caption">L1 bisa langsung jalan. L2 menunggu L1 lulus QC, L3 menunggu L2 lulus QC. WO-QC jalur paralel dan wajib lulus sebelum PRO Result.</span>
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">

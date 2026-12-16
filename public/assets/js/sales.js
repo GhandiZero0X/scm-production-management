@@ -1,21 +1,82 @@
 /*!
  * PT JATIM FOOD NUSANTARA — Domain D1 Sales Order Reguler Interactive Engine
- * Kalkulasi Multi-Satuan, Diskon Bertingkat Progresif, Auto-Cap (VAL-040),
- * Zona Peringatan (VAL-038), dan Hard Block Zona Bahaya (VAL-039).
+ * Acuan SRS v11 (UC-07, FR-D1-05..07, VAL-034..040, TC-D1-06-1..2)
  */
 (function (window, document) {
     'use strict';
 
     const JfnSalesForm = {
-        catalog: { items: [], conversions: [], margins: [], tiers: [], hppMap: {} },
+        catalog: { items: [], conversions: [], margins: [], schemes: [], hppMap: {} },
         rowCounter: 0,
+
+        cleanNum(val, fallback = 0) {
+            if (val === null || val === undefined || val === '') return fallback;
+            const n = Number(String(val).replace(/,/g, '.').trim());
+            return Number.isFinite(n) ? n : fallback;
+        },
+
+        formatQty(num) {
+            const clean = Number(Number(num || 0).toFixed(4));
+            const parts = String(clean).split('.');
+            const intFormatted = Number(parts[0]).toLocaleString('id-ID');
+            if (!parts[1]) return intFormatted;
+            return `${intFormatted},${parts[1]}`;
+        },
+
+        formatMoney(num) {
+            if (window.JfnERP && typeof window.JfnERP.formatRupiah === 'function') {
+                return window.JfnERP.formatRupiah(Math.round(Number(num || 0)));
+            }
+            return `Rp ${Math.round(Number(num || 0)).toLocaleString('id-ID')}`;
+        },
+
+        escapeText(str) {
+            if (window.JfnERP && typeof window.JfnERP.escapeHtml === 'function') {
+                return window.JfnERP.escapeHtml(String(str ?? ''));
+            }
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        },
+
+        syncCustomerFields(root, custSelect, force = false) {
+            if (!root || !custSelect) return;
+
+            const opt = custSelect.options[custSelect.selectedIndex];
+            const addrInput = root.querySelector('#soShippingAddress');
+            const contactInput = root.querySelector('#soCustomerContact') || root.querySelector('#soCustomerPhone');
+            const codePill = root.querySelector('#soCustomerCodePill');
+
+            if (!opt || !opt.value) {
+                if (codePill) codePill.textContent = 'CUST';
+                if (force) {
+                    if (addrInput) addrInput.value = '';
+                    if (contactInput) contactInput.value = '';
+                }
+                return;
+            }
+
+            const address = opt.dataset.address ?? '';
+            const contact = opt.dataset.contact ?? opt.dataset.phone ?? '';
+            const code = opt.dataset.code ?? 'CUST';
+
+            if (codePill) codePill.textContent = code || 'CUST';
+            if (addrInput && (force || addrInput.value.trim() === '')) {
+                addrInput.value = address;
+            }
+            if (contactInput) {
+                contactInput.value = contact;
+            }
+        },
 
         init(root) {
             if (!root) return;
             try {
                 this.catalog = JSON.parse(root.dataset.jfnSalesCatalog || '{}');
             } catch (_) {
-                this.catalog = { items: [], conversions: [], margins: [], tiers: [], hppMap: {} };
+                this.catalog = { items: [], conversions: [], margins: [], schemes: [], hppMap: {} };
             }
 
             const tbody = root.querySelector('#soItemsBody');
@@ -23,18 +84,8 @@
             const custSelect = root.querySelector('#soCustomerSelect');
 
             if (custSelect) {
-                custSelect.addEventListener('change', () => {
-                    const opt = custSelect.options[custSelect.selectedIndex];
-                    const addrInput = root.querySelector('#soShippingAddress');
-                    const phoneInput = root.querySelector('#soCustomerPhone');
-                    const codePill = root.querySelector('#soCustomerCodePill');
-
-                    if (opt && opt.value) {
-                        if (addrInput && !addrInput.dataset.userEdited) addrInput.value = opt.dataset.address || '';
-                        if (phoneInput) phoneInput.value = opt.dataset.phone || '';
-                        if (codePill) codePill.textContent = opt.dataset.code || '';
-                    }
-                });
+                custSelect.addEventListener('change', () => this.syncCustomerFields(root, custSelect, true));
+                this.syncCustomerFields(root, custSelect, false);
             }
 
             if (addBtn && tbody) {
@@ -52,7 +103,7 @@
             }
 
             if (tbody) {
-                if (initialItems.length > 0) {
+                if (Array.isArray(initialItems) && initialItems.length > 0) {
                     initialItems.forEach((it) => this.appendRow(root, tbody, it));
                 } else {
                     this.appendRow(root, tbody, null);
@@ -64,17 +115,38 @@
         getConversionsForItem(itemId) {
             const list = (this.catalog.conversions || []).filter((c) => Number(c.item_id) === Number(itemId));
             if (list.length > 0) return list;
-            return [{ unit_id: 1, unit_code: 'PCS', unit_name: 'Pieces', conversion_factor: 1 }];
+            return [{ unit_id: 1, unit_code: 'PCS', unit_name: 'Pieces', conversion_factor: 1, is_default_sales: true }];
         },
 
         getMarginRatio(itemId) {
             const found = (this.catalog.margins || []).find((m) => Number(m.item_id) === Number(itemId));
-            return found ? Number(found.margin_pct || 40) / 100 : 0.4;
+            const pct = found ? this.cleanNum(found.standard_margin_pct ?? found.margin_pct, 40) : 40;
+            return pct / 100;
         },
 
         getBaseHpp(itemId) {
             const map = this.catalog.hppMap || {};
-            return Number(map[String(itemId)] || 7000);
+            return this.cleanNum(map[String(itemId)], 7000);
+        },
+
+        getSchemeForItem(itemId) {
+            const schemes = Array.isArray(this.catalog.schemes) ? this.catalog.schemes : [];
+            const specific = schemes.find((s) => Number(s.item_id) === Number(itemId));
+            if (specific) return specific;
+            const globalScheme = schemes.find((s) => s.item_id === null || s.item_id === '' || s.item_id === undefined);
+            if (globalScheme) return globalScheme;
+
+            return {
+                name: 'Skema Diskon Progresif Reguler',
+                method: 'PROGRESIF',
+                min_margin_pct: 15,
+                danger_zone_action: 'AUTO_CAP',
+                tiers: [
+                    { tier_order: 1, min_qty: 0, max_qty: 1000, discount_pct: 0 },
+                    { tier_order: 2, min_qty: 1001, max_qty: 2000, discount_pct: 3 },
+                    { tier_order: 3, min_qty: 2001, max_qty: null, discount_pct: 5 },
+                ],
+            };
         },
 
         appendRow(root, tbody, preset) {
@@ -85,13 +157,12 @@
             const itemsOptions = (this.catalog.items || [])
                 .map((it) => {
                     const sel = preset && Number(preset.item_id) === Number(it.id) ? 'selected' : '';
-                    return `<option value="${it.id}" ${sel}>${window.JfnERP.escapeHtml(it.sku)} — ${window.JfnERP.escapeHtml(it.name)}</option>`;
+                    const labelCode = it.code || it.sku || '';
+                    return `<option value="${this.escapeText(it.id)}" ${sel}>${this.escapeText(labelCode)} — ${this.escapeText(it.name)}</option>`;
                 })
                 .join('');
 
-            const qtyVal = preset ? Number(preset.qty_ordered || 1) : 1;
-            const manualDiscVal = preset ? Number(preset.manual_discount || 0) : 0;
-            const autoCapChecked = preset && Number(preset.discount_autocap_adjustment || 0) > 0 ? 'checked' : '';
+            const qtyVal = preset ? this.cleanNum(preset.qty_ordered, 1) : 1;
 
             tr.innerHTML = `
         <td style="min-width:210px;">
@@ -101,11 +172,20 @@
         </td>
         <td style="min-width:155px;">
           <select name="items[${idx}][unit_id]" class="form-select form-select-sm js-so-unit" required></select>
-          <span class="jfn-so-submeta js-unit-conv-note">1 PCS = 1 PCS</span>
+          <span class="jfn-so-submeta js-unit-conv-note" style="white-space:nowrap;">1 PCS = 1 PCS</span>
         </td>
-        <td style="width:115px;">
-          <input type="number" step="1" min="1" name="items[${idx}][qty_ordered]" value="${qtyVal}" data-jfn-positive class="form-control form-control-sm text-end jfn-mono js-so-qty" required>
-          <span class="jfn-so-submeta text-end js-qty-base-note">= 1 PCS</span>
+        <td style="min-width:120px; width:130px;">
+          <input
+            type="number"
+            step="1"
+            min="1"
+            name="items[${idx}][qty_ordered]"
+            value="${this.escapeText(qtyVal)}"
+            class="form-control form-control-sm text-end jfn-mono js-so-qty"
+            style="min-width:90px; width:100%; color:#111827; background-color:#ffffff;"
+            required
+          >
+          <span class="jfn-so-submeta text-end js-qty-base-note" style="white-space:nowrap;">= 1 PCS</span>
         </td>
         <td class="jfn-num">
           <div class="fw-semibold jfn-mono js-cell-hpp">Rp 0</div>
@@ -119,18 +199,15 @@
           <div class="fw-semibold jfn-mono js-cell-normal">Rp 0</div>
           <span class="jfn-so-submeta js-cell-normal-base">Rp 0/PCS</span>
         </td>
-        <td class="jfn-num" style="min-width:155px;">
+        <td class="jfn-num" style="min-width:150px;">
           <div class="d-flex flex-column align-items-end gap-1">
             <button type="button" class="jfn-chip jfn-chip-amber jfn-mono js-tier-pop-btn" data-jfn-popover-target="tierPop_${idx}">
               - Rp 0 <i class="bi bi-chevron-down small"></i>
             </button>
-            <input type="number" step="100" min="0" name="items[${idx}][manual_discount]" value="${manualDiscVal}" class="form-control form-control-sm text-end jfn-mono js-so-manual-disc" placeholder="Promo Rp">
-            <label class="form-check-label small d-inline-flex align-items-center gap-1 text-muted">
-              <input type="checkbox" name="items[${idx}][auto_cap_enabled]" value="1" class="form-check-input m-0 js-so-autocap" ${autoCapChecked}> Auto-Cap
-            </label>
+            <span class="jfn-so-submeta js-scheme-badge-note">Otomatis (Skema)</span>
           </div>
           <div class="jfn-popover-panel" id="tierPop_${idx}">
-            <div class="fw-semibold mb-2">Rincian Diskon Progresif</div>
+            <div class="fw-semibold mb-2">Rincian Diskon Otomatis</div>
             <div class="js-tier-breakdown-body"></div>
           </div>
         </td>
@@ -156,10 +233,15 @@
 
             const syncUnitDropdown = (preferredUnitId) => {
                 const convs = this.getConversionsForItem(itemSel.value);
+                const defaultConv = convs.find((c) => c.is_default_sales === true || c.is_default_sales === 't' || Number(c.is_default_sales) === 1);
+                const targetUnitId = preferredUnitId ?? (defaultConv ? defaultConv.unit_id : convs[0]?.unit_id);
+
                 unitSel.innerHTML = convs
                     .map((c) => {
-                        const sel = preferredUnitId && Number(preferredUnitId) === Number(c.unit_id) ? 'selected' : '';
-                        return `<option value="${c.unit_id}" data-factor="${c.conversion_factor}" data-code="${window.JfnERP.escapeHtml(c.unit_code)}" ${sel}>${window.JfnERP.escapeHtml(c.unit_code)} (${c.conversion_factor} PCS)</option>`;
+                        const factorClean = this.cleanNum(c.conversion_factor, 1);
+                        const sel = Number(targetUnitId) === Number(c.unit_id) ? 'selected' : '';
+                        const unitLabel = `${this.escapeText(c.unit_code)} (${this.formatQty(factorClean)} PCS)`;
+                        return `<option value="${this.escapeText(c.unit_id)}" data-factor="${this.escapeText(factorClean)}" data-code="${this.escapeText(c.unit_code)}" ${sel}>${unitLabel}</option>`;
                     })
                     .join('');
             };
@@ -172,12 +254,12 @@
             });
             unitSel.addEventListener('change', () => this.recalculateAll(root));
             tr.querySelector('.js-so-qty').addEventListener('input', () => this.recalculateAll(root));
-            tr.querySelector('.js-so-manual-disc').addEventListener('input', () => this.recalculateAll(root));
-            tr.querySelector('.js-so-autocap').addEventListener('change', () => this.recalculateAll(root));
 
             tr.querySelector('.js-remove-row').addEventListener('click', () => {
                 if (tbody.querySelectorAll('tr').length <= 1) {
-                    window.JfnERP.toast('Minimal satu item FG wajib ada pada Sales Order.', 'warning');
+                    if (window.JfnERP && typeof window.JfnERP.toast === 'function') {
+                        window.JfnERP.toast('Minimal satu item FG wajib ada pada Sales Order.', 'warning');
+                    }
                     return;
                 }
                 const pop = document.getElementById(`tierPop_${idx}`);
@@ -191,31 +273,58 @@
             }
         },
 
-        calcTierDiscount(qtyBase, normalPriceBase) {
-            const tiers = (this.catalog.tiers && this.catalog.tiers.length > 0)
-                ? this.catalog.tiers
-                : [
-                    { label: 'Tier 1 (0–1.000 PCS - 0%)', min_qty_base: 0, max_qty_base: 1000, discount_pct: 0 },
-                    { label: 'Tier 2 (1.001–2.000 PCS - 3%)', min_qty_base: 1000, max_qty_base: 2000, discount_pct: 3 },
-                    { label: 'Tier 3 (> 2.000 PCS - 5%)', min_qty_base: 2000, max_qty_base: null, discount_pct: 5 },
-                ];
+        calcSchemeDiscount(scheme, qtyBase, normalPriceBase) {
+            const method = String(scheme?.method || 'PROGRESIF').toUpperCase();
+            let tiers = scheme?.tiers;
+            if (typeof tiers === 'string') {
+                try {
+                    tiers = JSON.parse(tiers);
+                } catch (_) {
+                    tiers = [];
+                }
+            }
+            if (!Array.isArray(tiers)) tiers = [];
 
             let total = 0;
             const lines = [];
 
+            if (method === 'ALL_UNIT') {
+                let matchedPct = 0;
+                let matchedLabel = 'All-Unit';
+                tiers.forEach((t) => {
+                    const min = this.cleanNum(t.min_qty ?? t.min_qty_base, 0);
+                    const maxRaw = t.max_qty ?? t.max_qty_base;
+                    const max = maxRaw !== null && maxRaw !== '' && maxRaw !== undefined ? this.cleanNum(maxRaw, null) : null;
+                    const pct = this.cleanNum(t.discount_pct, 0);
+                    if (qtyBase >= min && (max === null || qtyBase <= max)) {
+                        matchedPct = pct;
+                        matchedLabel = `Tier ${t.tier_order || ''} (${this.formatQty(min)}–${max === null ? '∞' : this.formatQty(max)} PCS · ${pct}%)`;
+                    }
+                });
+                total = Math.round(qtyBase * normalPriceBase * (matchedPct / 100));
+                if (total > 0) {
+                    lines.push({ label: matchedLabel, disc: total });
+                }
+                return { total, lines };
+            }
+
             tiers.forEach((t) => {
-                const min = Number(t.min_qty_base || 0);
-                const max = t.max_qty_base !== null && t.max_qty_base !== '' ? Number(t.max_qty_base) : null;
-                const pct = Number(t.discount_pct || 0);
-                if (qtyBase <= min) return;
+                const min = this.cleanNum(t.min_qty ?? t.min_qty_base, 0);
+                const maxRaw = t.max_qty ?? t.max_qty_base;
+                const max = maxRaw !== null && maxRaw !== '' && maxRaw !== undefined ? this.cleanNum(maxRaw, null) : null;
+                const pct = this.cleanNum(t.discount_pct, 0);
+
+                const lowerBound = min > 0 ? min - 1 : 0;
+                if (qtyBase <= lowerBound) return;
 
                 const upper = max !== null && qtyBase > max ? max : qtyBase;
-                const slice = Math.max(0, upper - min);
+                const slice = Math.max(0, upper - lowerBound);
                 if (slice <= 0) return;
 
                 const disc = Math.round(slice * normalPriceBase * (pct / 100));
                 total += disc;
-                lines.push({ label: t.label || 'Tier', slice, unitPrice: normalPriceBase, disc });
+                const rangeLabel = `Tier ${t.tier_order || ''} (${this.formatQty(min)}–${max === null ? '∞' : this.formatQty(max)} PCS · ${pct}%)`;
+                lines.push({ label: rangeLabel, disc });
             });
 
             return { total, lines };
@@ -236,31 +345,36 @@
                 const idx = tr.dataset.rowIndex;
                 const itemId = Number(tr.querySelector('.js-so-item').value || 0);
                 const unitOpt = tr.querySelector('.js-so-unit').selectedOptions[0];
-                const factor = Number(unitOpt?.dataset.factor || 1);
+                const factor = this.cleanNum(unitOpt?.dataset.factor, 1);
                 const unitCode = unitOpt?.dataset.code || 'PCS';
-                const qty = Math.max(0, Number(tr.querySelector('.js-so-qty').value || 0));
-                const manualDisc = Math.max(0, Number(tr.querySelector('.js-so-manual-disc').value || 0));
-                const autoCap = tr.querySelector('.js-so-autocap').checked;
+                const qty = Math.max(0, this.cleanNum(tr.querySelector('.js-so-qty').value, 0));
 
                 const qtyBase = qty * factor;
                 const hppBase = this.getBaseHpp(itemId);
                 const margin = this.getMarginRatio(itemId);
+                const scheme = this.getSchemeForItem(itemId);
+
+                const minMarginPct = this.cleanNum(scheme.min_margin_pct, 15);
+                const dangerAction = String(scheme.danger_zone_action || 'AUTO_CAP').toUpperCase();
 
                 const hppUnit = Math.round(hppBase * factor);
-                const floorBase = Math.round(hppBase * 1.15);
+                const floorBase = Math.round(hppBase * (1 + minMarginPct / 100));
                 const floorUnit = Math.round(floorBase * factor);
                 const normalBase = Math.round(hppBase * (1 + margin));
                 const normalUnit = Math.round(normalBase * factor);
 
                 const lineGross = qty * normalUnit;
-                const tierRes = this.calcTierDiscount(qtyBase, normalBase);
-                const rawDisc = Math.min(lineGross, tierRes.total + manualDisc);
-                const maxSafeDisc = Math.max(0, lineGross - qty * floorUnit);
+                const tierRes = this.calcSchemeDiscount(scheme, qtyBase, normalBase);
+                const rawDisc = Math.min(lineGross, tierRes.total);
+                const rawNet = Math.max(0, lineGross - rawDisc);
+                const rawNetBase = qtyBase > 0 ? Math.round(rawNet / qtyBase) : 0;
 
                 let autocapAdj = 0;
                 let finalDisc = rawDisc;
-                if (autoCap && rawDisc > maxSafeDisc) {
-                    autocapAdj = rawDisc - maxSafeDisc;
+
+                if (rawNetBase < hppBase && dangerAction === 'AUTO_CAP') {
+                    const maxSafeDisc = Math.max(0, lineGross - qty * floorUnit);
+                    autocapAdj = Math.max(0, rawDisc - maxSafeDisc);
                     finalDisc = maxSafeDisc;
                     hasAutocap = true;
                 }
@@ -269,18 +383,19 @@
                 const netUnit = qty > 0 ? Math.round(lineNet / qty) : 0;
                 const netBase = qtyBase > 0 ? Math.round(lineNet / qtyBase) : 0;
 
-                tr.querySelector('.js-unit-conv-note').textContent = `1 ${unitCode} = ${window.JfnERP.formatNumber(factor, 0)} PCS`;
-                tr.querySelector('.js-qty-base-note').textContent = `= ${window.JfnERP.formatNumber(qtyBase, 0)} PCS`;
-                tr.querySelector('.js-cell-hpp').textContent = `${window.JfnERP.formatRupiah(hppUnit)}/${unitCode}`;
-                tr.querySelector('.js-cell-hpp-base').textContent = `${window.JfnERP.formatRupiah(hppBase)}/PCS`;
-                tr.querySelector('.js-cell-floor').textContent = `${window.JfnERP.formatRupiah(floorUnit)}/${unitCode}`;
-                tr.querySelector('.js-cell-floor-base').textContent = `${window.JfnERP.formatRupiah(floorBase)}/PCS`;
-                tr.querySelector('.js-cell-normal').textContent = `${window.JfnERP.formatRupiah(normalUnit)}/${unitCode}`;
-                tr.querySelector('.js-cell-normal-base').textContent = `${window.JfnERP.formatRupiah(normalBase)}/PCS`;
-                tr.querySelector('.js-tier-pop-btn').innerHTML = `- ${window.JfnERP.formatRupiah(finalDisc)} <i class="bi bi-chevron-down small"></i>`;
-                tr.querySelector('.js-cell-net-unit').textContent = `${window.JfnERP.formatRupiah(netUnit)}/${unitCode}`;
-                tr.querySelector('.js-cell-net-base').textContent = `${window.JfnERP.formatRupiah(netBase)}/PCS`;
-                tr.querySelector('.js-cell-subtotal').textContent = window.JfnERP.formatRupiah(lineNet);
+                tr.querySelector('.js-unit-conv-note').textContent = `1 ${unitCode} = ${this.formatQty(factor)} PCS`;
+                tr.querySelector('.js-qty-base-note').textContent = `= ${this.formatQty(qtyBase)} PCS`;
+                tr.querySelector('.js-cell-hpp').textContent = `${this.formatMoney(hppUnit)}/${unitCode}`;
+                tr.querySelector('.js-cell-hpp-base').textContent = `${this.formatMoney(hppBase)}/PCS`;
+                tr.querySelector('.js-cell-floor').textContent = `${this.formatMoney(floorUnit)}/${unitCode}`;
+                tr.querySelector('.js-cell-floor-base').textContent = `${this.formatMoney(floorBase)}/PCS`;
+                tr.querySelector('.js-cell-normal').textContent = `${this.formatMoney(normalUnit)}/${unitCode}`;
+                tr.querySelector('.js-cell-normal-base').textContent = `${this.formatMoney(normalBase)}/PCS`;
+                tr.querySelector('.js-tier-pop-btn').innerHTML = `- ${this.formatMoney(finalDisc)} <i class="bi bi-chevron-down small"></i>`;
+                tr.querySelector('.js-scheme-badge-note').textContent = `${scheme.method || 'PROGRESIF'} · ${dangerAction}`;
+                tr.querySelector('.js-cell-net-unit').textContent = `${this.formatMoney(netUnit)}/${unitCode}`;
+                tr.querySelector('.js-cell-net-base').textContent = `${this.formatMoney(netBase)}/PCS`;
+                tr.querySelector('.js-cell-subtotal').textContent = this.formatMoney(lineNet);
 
                 const zoneCell = tr.querySelector('.js-cell-zone');
                 tr.classList.remove('is-danger-row');
@@ -302,13 +417,15 @@
                     const tierHtml = tierRes.lines
                         .map(
                             (l) =>
-                                `<div class="jfn-so-tier-line"><span>${window.JfnERP.escapeHtml(l.label)}</span><span class="jfn-mono">- ${window.JfnERP.formatRupiah(l.disc)}</span></div>`
+                                `<div class="jfn-so-tier-line"><span>${this.escapeText(l.label)}</span><span class="jfn-mono">- ${this.formatMoney(l.disc)}</span></div>`
                         )
                         .join('');
                     popBody.innerHTML =
-                        (tierHtml || '<div class="jfn-caption">Tidak ada potongan tier.</div>') +
-                        `<div class="jfn-so-tier-line"><span>Penyesuaian Auto-Cap</span><span class="jfn-mono text-warning">+ ${window.JfnERP.formatRupiah(autocapAdj)}</span></div>` +
-                        `<div class="jfn-so-tier-line fw-bold pt-2"><span>Total Diskon Akhir</span><span class="jfn-mono">- ${window.JfnERP.formatRupiah(finalDisc)}</span></div>`;
+                        (tierHtml || '<div class="jfn-caption">Kuantitas masih pada tier 0% diskon.</div>') +
+                        (autocapAdj > 0
+                            ? `<div class="jfn-so-tier-line"><span>Pemangkasan Auto-Cap (VAL-040)</span><span class="jfn-mono text-warning">+ ${this.formatMoney(autocapAdj)}</span></div>`
+                            : '') +
+                        `<div class="jfn-so-tier-line fw-bold pt-2"><span>Total Diskon Otomatis</span><span class="jfn-mono">- ${this.formatMoney(finalDisc)}</span></div>`;
                 }
 
                 grandGross += lineGross;
@@ -322,10 +439,10 @@
             const submitBtn = root.querySelector('#btnSubmitSo');
             const netRow = root.querySelector('#soGrandNetRow');
 
-            root.querySelector('#soSummaryGross').textContent = window.JfnERP.formatRupiah(grandGross);
-            root.querySelector('#soSummaryDisc').textContent = `- ${window.JfnERP.formatRupiah(grandDisc)}`;
-            root.querySelector('#soSummaryNet').textContent = window.JfnERP.formatRupiah(grandNet);
-            root.querySelector('#soSummaryBaseQty').textContent = `Total Ekuivalen Dasar: ${window.JfnERP.formatNumber(grandBaseQty, 0)} PCS (acuan PRO D3)`;
+            root.querySelector('#soSummaryGross').textContent = this.formatMoney(grandGross);
+            root.querySelector('#soSummaryDisc').textContent = `- ${this.formatMoney(grandDisc)}`;
+            root.querySelector('#soSummaryNet').textContent = this.formatMoney(grandNet);
+            root.querySelector('#soSummaryBaseQty').textContent = `Total Ekuivalen Dasar: ${this.formatQty(grandBaseQty)} PCS (acuan PRO D3)`;
 
             zoneBox.classList.remove('is-warning', 'is-danger');
             netRow.classList.remove('is-blocked');
@@ -337,26 +454,26 @@
                 topBanner.classList.remove('d-none');
 
                 zoneBox.classList.add('is-danger');
-                zoneBox.innerHTML = '<strong>Hard Block (Zona Bahaya — VAL-039):</strong> Harga netto berada di bawah Estimasi HPP. Pengajuan SO diblokir sistem sampai diskon dikurangi atau Auto-Cap diaktifkan.';
+                zoneBox.innerHTML = '<strong>Hard Block (Zona Bahaya — VAL-039):</strong> Harga netto berada di bawah Estimasi HPP. Pengajuan SO diblokir sistem sampai kuantitas/skema diskon disesuaikan.';
                 netRow.classList.add('is-blocked');
                 if (submitBtn) submitBtn.disabled = true;
             } else if (hasWarning) {
                 topBanner.className = 'jfn-alert jfn-alert-warning';
-                topBanner.innerHTML = '<div><i class="bi bi-exclamation-triangle me-2"></i><strong>Zona Peringatan (VAL-038):</strong> Harga netto berada di bawah Floor Price (Margin Min. 15%). Saat diajukan, SO berstatus <strong>Pending Approval</strong> dan menunggu keputusan Manager SO.</div>';
+                topBanner.innerHTML = '<div><i class="bi bi-exclamation-triangle me-2"></i><strong>Harga netto di bawah batas margin minimum. SO berstatus Pending Approval dan menunggu keputusan Manager SO. (VAL-038)</strong></div>';
                 topBanner.classList.remove('d-none');
 
                 zoneBox.classList.add('is-warning');
-                zoneBox.innerHTML = '<strong>Zona HPP Dokumen: Zona Peringatan</strong> — Harga netto berada di antara HPP dan Floor Price. Memerlukan persetujuan Manager SO.';
+                zoneBox.innerHTML = '<strong>Zona HPP Dokumen: Zona Peringatan (VAL-038)</strong> — Harga netto berada di antara HPP dan Floor Price. Memerlukan persetujuan Manager SO.';
             } else if (hasAutocap) {
                 topBanner.className = 'jfn-alert jfn-alert-warning';
-                topBanner.innerHTML = '<div><i class="bi bi-magic me-2"></i><strong>Diskon dipangkas otomatis ke batas maksimal aman. (VAL-040)</strong> Pengaman Auto-Cap menjaga harga netto tetap berada pada Floor Price.</div>';
+                topBanner.innerHTML = '<div><i class="bi bi-magic me-2"></i><strong>Diskon dipangkas otomatis ke batas maksimal aman. (VAL-040)</strong></div>';
                 topBanner.classList.remove('d-none');
 
                 zoneBox.classList.add('is-warning');
-                zoneBox.innerHTML = '<strong>Auto-Cap Aktif (VAL-040):</strong> Diskon berlebih dipangkas otomatis sehingga harga netto berhenti tepat di Floor Price.';
+                zoneBox.innerHTML = '<strong>Auto-Cap Aktif (VAL-040):</strong> Diskon berlebih dipangkas otomatis sesuai skema sehingga harga netto berhenti tepat di Floor Price.';
             } else {
                 topBanner.classList.add('d-none');
-                zoneBox.innerHTML = '<strong>Zona Aman</strong> — Seluruh harga netto berada di atas Floor Price (Margin Min. 15%). Lolos validasi otomatis.';
+                zoneBox.innerHTML = '<strong>Zona Aman</strong> — Seluruh harga netto berada di atas Floor Price. Lolos validasi otomatis.';
             }
         },
     };

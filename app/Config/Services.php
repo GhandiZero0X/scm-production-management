@@ -147,6 +147,18 @@ class Services extends BaseService
         return new \App\Modules\D2\Services\WarehouseQueryService();
     }
 
+    public static function warehouseMaster(bool $getShared = true): \App\Modules\D2\Services\WarehouseMasterService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('warehouseMaster');
+        }
+
+        return new \App\Modules\D2\Services\WarehouseMasterService(
+            new \App\Modules\D2\Repositories\PgWarehouseMasterRepository(),
+            static::auditLog()
+        );
+    }
+
     public static function inventoryAvailability(bool $getShared = true): \App\Contracts\D2\InventoryAvailabilityServiceInterface
     {
         if ($getShared) {

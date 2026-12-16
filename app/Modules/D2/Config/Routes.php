@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\D2\Controllers\Api\InventoryQueryController;
 use App\Modules\D2\Controllers\Api\ReceiptApiController;
 use App\Modules\D2\Controllers\Api\SpbbApiController;
+use App\Modules\D2\Controllers\Api\WarehouseMasterApiController;
 use App\Modules\D2\Controllers\BatchBalanceController;
 use App\Modules\D2\Controllers\DoDispatchController;
 use App\Modules\D2\Controllers\MasterWarehouseController;
@@ -25,13 +26,34 @@ $routes->group('api/v1/inventory', static function (RouteCollection $routes): vo
     $routes->get('warehouses', [InventoryQueryController::class, 'warehouses'], [
         'filter' => 'warehouse_rbac:err=VAL-023,admin_master,warehouse,ppic_manager',
     ]);
-    $routes->post('warehouses', [InventoryQueryController::class, 'warehousesWriteForbidden'], [
+    $routes->post('warehouses', [WarehouseMasterApiController::class, 'storeWarehouse'], [
         'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
     ]);
-    $routes->match(['put', 'patch', 'delete'], 'warehouses', [InventoryQueryController::class, 'warehousesWriteForbidden'], [
+    $routes->match(['put', 'patch'], 'warehouses/(:num)', [WarehouseMasterApiController::class, 'updateWarehouse/$1'], [
         'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
     ]);
-    $routes->match(['post', 'put', 'patch', 'delete'], 'warehouses/(:any)', [InventoryQueryController::class, 'warehousesWriteForbidden'], [
+    $routes->patch('warehouses/(:num)/status', [WarehouseMasterApiController::class, 'updateWarehouseStatus/$1'], [
+        'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+    ]);
+    $routes->patch('warehouses/(:num)/toggle-status', [WarehouseMasterApiController::class, 'toggleWarehouseStatus/$1'], [
+        'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+    ]);
+    $routes->post('warehouses/locations', [WarehouseMasterApiController::class, 'storeLocation'], [
+        'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+    ]);
+    $routes->match(['put', 'patch'], 'warehouses/locations/(:num)', [WarehouseMasterApiController::class, 'updateLocation/$1'], [
+        'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+    ]);
+    $routes->patch('warehouses/locations/(:num)/status', [WarehouseMasterApiController::class, 'updateLocationStatus/$1'], [
+        'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+    ]);
+    $routes->patch('warehouses/locations/(:num)/toggle-status', [WarehouseMasterApiController::class, 'toggleLocationStatus/$1'], [
+        'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+    ]);
+    $routes->delete('warehouses', [WarehouseMasterApiController::class, 'deleteNotAllowed'], [
+        'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+    ]);
+    $routes->delete('warehouses/(:any)', [WarehouseMasterApiController::class, 'deleteNotAllowed'], [
         'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
     ]);
 
@@ -182,9 +204,33 @@ $routes->get('master/warehouses', [MasterWarehouseController::class, 'index'], [
 $routes->get('master/warehouses/export/(:segment)', [WarehouseExportController::class, 'warehouses'], [
     'filter' => 'warehouse_rbac',
 ]);
-$routes->match(['post', 'put', 'patch', 'delete'], 'master/warehouses', [MasterWarehouseController::class, 'writeForbidden'], [
+$routes->post('master/warehouses', [MasterWarehouseController::class, 'storeWarehouse'], [
     'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
 ]);
-$routes->match(['post', 'put', 'patch', 'delete'], 'master/warehouses/(:any)', [MasterWarehouseController::class, 'writeForbidden'], [
+$routes->match(['put', 'patch'], 'master/warehouses/(:num)', [MasterWarehouseController::class, 'updateWarehouse/$1'], [
+    'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+]);
+$routes->patch('master/warehouses/(:num)/status', [MasterWarehouseController::class, 'updateWarehouseStatus/$1'], [
+    'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+]);
+$routes->patch('master/warehouses/(:num)/toggle-status', [MasterWarehouseController::class, 'toggleWarehouseStatus/$1'], [
+    'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+]);
+$routes->post('master/warehouses/locations', [MasterWarehouseController::class, 'storeLocation'], [
+    'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+]);
+$routes->match(['put', 'patch'], 'master/warehouses/locations/(:num)', [MasterWarehouseController::class, 'updateLocation/$1'], [
+    'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+]);
+$routes->patch('master/warehouses/locations/(:num)/status', [MasterWarehouseController::class, 'updateLocationStatus/$1'], [
+    'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+]);
+$routes->patch('master/warehouses/locations/(:num)/toggle-status', [MasterWarehouseController::class, 'toggleLocationStatus/$1'], [
+    'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+]);
+$routes->delete('master/warehouses', [MasterWarehouseController::class, 'deleteNotAllowed'], [
+    'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
+]);
+$routes->delete('master/warehouses/(:any)', [MasterWarehouseController::class, 'deleteNotAllowed'], [
     'filter' => 'warehouse_rbac:err=VAL-023,admin_master',
 ]);

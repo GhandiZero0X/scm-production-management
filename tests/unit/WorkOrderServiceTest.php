@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Contracts\D2\InventoryAvailabilityServiceInterface;
 use App\Contracts\D2\SpbbQueryServiceInterface;
+use App\Contracts\D2\SpbbRequestServiceInterface;
+use App\Contracts\D4\WoQcRequirementServiceInterface;
 use App\Contracts\D2\WhProdConsumptionServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D3\Exceptions\DomainValidationException;
@@ -23,6 +25,36 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         $service = new WorkOrderService($repo, $this->fakeAudit());
         $this->expectException(DomainValidationException::class);
         $service->releaseWorkOrder(2, ['id' => 5]);
+    }
+
+    public function testReleaseL1AndWoQcDoNotWaitForEachOther(): void
+    {
+        $repo = new InMemoryWorkOrderRepository();
+        $repo->workOrders[1] = ['id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-L1', 'wo_type' => 'L1', 'level_name' => 'Penggorengan', 'status' => 'Draft', 'qc_status' => 'PENDING', 'qty_target' => '100', 'overhead_rate_snapshot' => '0'];
+        $repo->workOrders[4] = ['id' => 4, 'pro_id' => 1, 'wo_number' => 'WO-1-QC', 'wo_type' => 'QC', 'level_name' => 'Inspeksi Mutu', 'status' => 'Draft', 'qc_status' => 'PENDING', 'qty_target' => '100', 'overhead_rate_snapshot' => '0'];
+        $spbb = new class implements SpbbRequestServiceInterface {
+            public array $calls = [];
+            public function createRequest(array $payload, ?string $idempotencyKey = null): array
+            {
+                $this->calls[] = [$payload, $idempotencyKey];
+                return ['id' => count($this->calls)];
+            }
+        };
+        $qcReq = new class implements WoQcRequirementServiceInterface {
+            public function getByWorkOrder(int $workOrderId): array
+            {
+                return ['items' => [['item_id' => 12, 'qty_required' => '5.0000']]];
+            }
+        };
+
+        $service = new WorkOrderService($repo, $this->fakeAudit(), null, $spbb, null, null, $qcReq);
+        $this->assertTrue($service->releaseWorkOrder(1, ['id' => 5, 'role_code' => 'production'])['released']);
+        $this->assertSame('Released', $repo->workOrders[1]['status']);
+        $this->assertSame('Draft', $repo->workOrders[4]['status']);
+
+        $this->assertTrue($service->releaseWorkOrder(4, ['id' => 5, 'role_code' => 'production'])['released']);
+        $this->assertSame('Released', $repo->workOrders[4]['status']);
+        $this->assertCount(1, $spbb->calls);
     }
 
     public function testReleaseMarksPendingMaterialWhenStockInsufficient(): void

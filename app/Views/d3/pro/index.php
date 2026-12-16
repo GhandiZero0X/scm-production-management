@@ -29,6 +29,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     </a>
     <?php endif; ?>
     <?php if ($canManage): ?>
+      <a class="btn-jfn-secondary" href="<?= site_url('production/orders/create?latest_so=1') ?>">Buat PRO dari SO Terbaru</a>
       <a class="btn-jfn-primary" href="<?= site_url('production/orders/create') ?>">+ Buat PRO Baru</a>
     <?php endif; ?>
   </div>
