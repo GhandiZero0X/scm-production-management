@@ -102,8 +102,8 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('.jfn-page-header>.jfn-page-actions{margin-left:auto;justify-content:flex-end', $css);
 
         $proIndex = $this->source('app/Views/d3/pro/index.php');
-        $this->assertStringContainsString('Buat PRO dari SO Terbaru', $proIndex);
-        $this->assertStringContainsString('production/orders/create?latest_so=1', $proIndex);
+        $this->assertStringNotContainsString('Buat PRO dari SO Terbaru', $proIndex);
+        $this->assertStringContainsString('+ Buat PRO Baru', $proIndex);
 
         $proForm = $this->source('app/Views/d3/pro/create.php');
         $this->assertStringContainsString('id="latest_so_picker"', $proForm);
