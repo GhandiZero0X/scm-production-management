@@ -69,12 +69,18 @@ foreach ($errors ?? [] as $errMsg) {
 
         <div class="row g-3 mb-3">
           <div class="col-md-6">
-            <label class="form-label jfn-label">Qty Target PRO (PCS)</label>
-            <input class="form-control" id="qtyTargetDisp" value="0" readonly>
+            <label class="form-label jfn-label">Qty Target PRO</label>
+            <div class="input-group">
+              <input class="form-control" id="qtyTargetDisp" value="0" readonly>
+              <span class="input-group-text">pcs</span>
+            </div>
           </div>
           <div class="col-md-6">
-            <label class="form-label jfn-label" for="qty_produced">Qty Hasil Produksi Aktual (PCS) <span class="jfn-required">*</span></label>
-            <input class="form-control <?= $errQty !== null ? 'is-invalid' : '' ?>" id="qty_produced" name="qty_produced" type="number" min="1" step="1" data-jfn-positive required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
+            <label class="form-label jfn-label" for="qty_produced">Qty Hasil Produksi Aktual <span class="jfn-required">*</span></label>
+            <div class="input-group">
+              <input class="form-control <?= $errQty !== null ? 'is-invalid' : '' ?>" id="qty_produced" name="qty_produced" type="number" min="1" step="1" data-jfn-positive required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
+              <span class="input-group-text">pcs</span>
+            </div>
             <?php if ($errQty !== null): ?><div class="invalid-feedback d-block"><?= esc($errQty) ?></div><?php endif; ?>
           </div>
         </div>

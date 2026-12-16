@@ -269,6 +269,81 @@
     },
 
     initFormGuards() {
+      // Auto-trim filter pencarian GET sebelum dikirim
+      document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!form || !(form instanceof HTMLFormElement)) return;
+        if ((form.method || 'get').toLowerCase() === 'get') {
+          form.querySelectorAll('input[type="text"], input[type="search"]').forEach((inp) => {
+            if (!inp.disabled && inp.value) inp.value = inp.value.trim();
+          });
+        }
+      }, true);
+
+      // Blokir huruf e/E/+/- pada input angka non-negatif
+      document.addEventListener('keydown', (e) => {
+        const inp = e.target;
+        if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number') return;
+        const minAttr = inp.getAttribute('min');
+        const nonNegative = inp.hasAttribute('data-jfn-positive') || (minAttr !== null && Number(minAttr) >= 0);
+        if (!nonNegative) return;
+        if (['e', 'E', '+', '-'].includes(e.key)) {
+          e.preventDefault();
+        }
+      });
+
+      // Bersihkan paste format "Rp 15.000,50" pada input angka
+      document.addEventListener('paste', (e) => {
+        const inp = e.target;
+        if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number') return;
+        const raw = (e.clipboardData || window.clipboardData)?.getData('text');
+        if (!raw) return;
+        if (/rp/i.test(raw) || /\s/.test(raw) || /\.\d{3}/.test(raw)) {
+          e.preventDefault();
+          let cleaned = raw.replace(/rp/gi, '').replace(/\s+/g, '');
+          if (/,\d{1,4}$/.test(cleaned)) {
+            cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+          } else {
+            cleaned = cleaned.replace(/,/g, '');
+          }
+          cleaned = cleaned.replace(/[^0-9.]/g, '');
+          if (cleaned !== '' && Number.isFinite(Number(cleaned))) {
+            inp.value = cleaned;
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }
+      });
+
+      // Auto-scroll & sorot merah pada field invalid HTML5
+      document.addEventListener('invalid', (e) => {
+        const target = e.target;
+        if (target && target.classList) {
+          target.classList.add('is-invalid');
+          if (typeof target.scrollIntoView === 'function') {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      }, true);
+
+      // Live character counter untuk textarea yang punya maxlength
+      document.querySelectorAll('textarea[maxlength]').forEach((ta) => {
+        if (ta.dataset.jfnCounterBound === 'true') return;
+        ta.dataset.jfnCounterBound = 'true';
+        const max = parseInt(ta.getAttribute('maxlength') || '0', 10);
+        if (max <= 0) return;
+        const counter = document.createElement('div');
+        counter.className = 'jfn-caption text-end mt-1';
+        const updateCounter = () => {
+          const len = ta.value.length;
+          counter.textContent = `${len} / ${max} karakter`;
+          counter.classList.toggle('text-danger', len >= max);
+          counter.classList.toggle('text-warning', len >= Math.floor(max * 0.8) && len < max);
+        };
+        ta.insertAdjacentElement('afterend', counter);
+        ta.addEventListener('input', updateCounter);
+        updateCounter();
+      });
+
       document.addEventListener('submit', (e) => {
         const form = e.target;
         if (!form || !form.matches('form[data-jfn-lock-submit]')) return;
@@ -278,16 +353,34 @@
           return;
         }
 
-        let hasInvalidPositive = false;
+        // Blokir input teks/textarea wajib yang hanya berisi spasi
+        let firstEmptyText = null;
+        form.querySelectorAll('input[required]:not([type="hidden"]):not([type="number"]):not([type="date"]), textarea[required]').forEach((el) => {
+          if (!el.disabled && el.value.trim() === '') {
+            el.classList.add('is-invalid');
+            if (!firstEmptyText) firstEmptyText = el;
+          }
+        });
+        if (firstEmptyText) {
+          e.preventDefault();
+          firstEmptyText.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstEmptyText.focus();
+          this.toast('Isian wajib tidak boleh kosong atau hanya berisi spasi.', 'warning');
+          return;
+        }
+
+        let firstInvalidPositive = null;
         form.querySelectorAll('input[data-jfn-positive]').forEach((inp) => {
           const val = Number(inp.value);
           if (!inp.disabled && (inp.value === '' || !Number.isFinite(val) || val <= 0)) {
-            hasInvalidPositive = true;
             inp.classList.add('is-invalid');
+            if (!firstInvalidPositive) firstInvalidPositive = inp;
           }
         });
-        if (hasInvalidPositive) {
+        if (firstInvalidPositive) {
           e.preventDefault();
+          firstInvalidPositive.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstInvalidPositive.focus();
           this.toast('Qty dan nilai numerik harus berupa angka lebih dari 0.', 'warning');
           return;
         }

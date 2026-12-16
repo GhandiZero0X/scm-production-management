@@ -121,7 +121,7 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
           </div>
           <div class="col-12">
             <label class="form-label jfn-label" for="notes">Catatan Resep / Keterangan Cadangan QC</label>
-            <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Contoh: Takaran bahan fisik sudah dilebihkan sebagai cadangan perbaikan QC (Rework)."><?= esc((string) ($old['notes'] ?? ($detail['notes'] ?? ''))) ?></textarea>
+            <textarea class="form-control" id="notes" name="notes" rows="3" maxlength="500" placeholder="Contoh: Takaran bahan fisik sudah dilebihkan sebagai cadangan perbaikan QC (Rework)."><?= esc((string) ($old['notes'] ?? ($detail['notes'] ?? ''))) ?></textarea>
           </div>
         </div>
 
@@ -334,6 +334,36 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
     form?.addEventListener('input', syncSummary);
     form?.addEventListener('change', syncSummary);
     setTimeout(syncSummary, 80);
+
+    // Auto-save draft catatan & info dasar di sessionStorage agar aman saat timeout
+    if (form && !<?= $isEdit ? 'true' : 'false' ?>) {
+      const draftKey = 'jfn_bom_create_draft';
+      try {
+        const saved = sessionStorage.getItem(draftKey);
+        if (saved) {
+          const d = JSON.parse(saved);
+          if (d.item_fg_id && document.getElementById('item_fg_id') && !document.getElementById('item_fg_id').value) {
+            document.getElementById('item_fg_id').value = d.item_fg_id;
+          }
+          if (d.notes && document.getElementById('notes') && !document.getElementById('notes').value) {
+            document.getElementById('notes').value = d.notes;
+            document.getElementById('notes').dispatchEvent(new Event('input'));
+          }
+        }
+      } catch (_) {}
+
+      const saveBomDraft = () => {
+        try {
+          sessionStorage.setItem(draftKey, JSON.stringify({
+            item_fg_id: document.getElementById('item_fg_id')?.value || '',
+            notes: document.getElementById('notes')?.value || '',
+          }));
+        } catch (_) {}
+      };
+      document.getElementById('item_fg_id')?.addEventListener('change', saveBomDraft);
+      document.getElementById('notes')?.addEventListener('input', saveBomDraft);
+      form.addEventListener('submit', () => { try { sessionStorage.removeItem(draftKey); } catch (_) {} });
+    }
   })();
 </script>
 <?= $this->endSection() ?>
