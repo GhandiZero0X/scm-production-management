@@ -262,10 +262,42 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
     });
   });
 
+  const validatePriorities = () => {
+    const prioMap = new Map();
+    let dupInput = null;
+    document.querySelectorAll('#soTable tbody tr').forEach(tr => {
+      const chk = tr.querySelector('.so-check');
+      const pEl = tr.querySelector('.so-prio');
+      if (!pEl) return;
+      pEl.classList.remove('is-invalid');
+      if (chk && chk.checked && typeInput.value !== 'TAMBAHAN_RETUR') {
+        const val = parseInt(pEl.value || '0', 10);
+        if (val < 1 || prioMap.has(val)) {
+          pEl.classList.add('is-invalid');
+          if (!dupInput) dupInput = pEl;
+          if (prioMap.has(val)) prioMap.get(val).classList.add('is-invalid');
+        } else {
+          prioMap.set(val, pEl);
+        }
+      }
+    });
+    return dupInput;
+  };
+
   document.querySelectorAll('.ret-check, .so-qty, .ret-qty').forEach(el => el.addEventListener('change', recalc));
+  document.querySelectorAll('.so-prio').forEach(el => el.addEventListener('input', validatePriorities));
   fgSelect.addEventListener('change', () => { filterRowsByFg(); recalc(); });
 
-  form.addEventListener('submit', () => {
+  form.addEventListener('submit', (e) => {
+    const dupPrio = validatePriorities();
+    if (dupPrio) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      dupPrio.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      dupPrio.focus();
+      window.JfnERP?.toast?.('Urutan prioritas alokasi SO tidak boleh sama (duplikat).', 'warning');
+      return;
+    }
     hiddenBox.innerHTML = '';
     let idx = 0;
     const addHidden = (name, val) => {
