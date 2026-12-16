@@ -18,8 +18,6 @@ $fmtRp = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0)
   </div>
 </div>
 
-<?php if (! empty($success)): ?><div class="alert alert-success"><?= esc($success) ?></div><?php endif; ?>
-
 <div class="row g-3 mb-3">
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--blue"><div class="jfn-kpi-title">Qty Target PRO</div><div class="jfn-kpi-value"><?= esc(number_format((float) $res['qty_target'], 0, ',', '.')) ?> pcs</div><div class="jfn-kpi-caption">Satuan dasar PCS</div></div></div>
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--green"><div class="jfn-kpi-title">Qty Hasil Aktual</div><div class="jfn-kpi-value"><?= esc(number_format((float) $res['qty_produced'], 0, ',', '.')) ?> pcs</div><div class="jfn-kpi-caption">Siap / sudah IR akhir QC</div></div></div>

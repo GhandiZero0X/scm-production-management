@@ -32,9 +32,6 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
   </div>
 </div>
 
-<?php if (! empty($success)): ?><div class="alert alert-success"><?= esc($success) ?></div><?php endif; ?>
-<?php if (! empty($error)): ?><div class="alert alert-warning"><?= esc($error) ?></div><?php endif; ?>
-
 <div class="row g-3 mb-3">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--blue">
@@ -107,7 +104,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     <span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data</span>
   </div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
           <th>No. PRO</th>

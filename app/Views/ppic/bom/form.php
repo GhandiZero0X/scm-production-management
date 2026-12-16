@@ -47,8 +47,8 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
 };
 ?>
 <div class="jfn-page-header"><div><a class="jfn-back-link" href="<?= site_url('production/bom') ?>">Kembali ke daftar</a><h1 class="jfn-h1"><?= $isEdit ? 'Ubah Master BOM' : 'Tambah Master BOM' ?></h1><p class="jfn-caption mt-1 mb-0">Versi dibuat otomatis. BOM aktif atau yang sudah dipakai PRO disimpan sebagai versi baru, snapshot lama tidak berubah.</p></div><div class="ppic-estimate-total"><span>Estimasi HPP per PCS</span><strong id="bomEstimateTotal">Rp 0</strong></div></div>
-<?php if (! empty($errors)): ?><div class="alert alert-danger"><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $error): ?><li><?= esc($error) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
-<form method="post" action="<?= $isEdit ? site_url('production/bom/' . $detail['id'] . '/update') : site_url('production/bom') ?>" id="bomForm">
+<?php if (! empty($errors)): ?><div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $error): ?><li><?= esc($error) ?></li><?php endforeach; ?></ul></div></div><?php endif; ?>
+<form method="post" action="<?= $isEdit ? site_url('production/bom/' . $detail['id'] . '/update') : site_url('production/bom') ?>" id="bomForm" data-jfn-lock-submit>
 <?= csrf_field() ?>
 <section class="jfn-info-card"><div class="ppic-form-grid">
 <div class="ppic-span-2"><label class="form-label jfn-label" for="item_fg_id">Produk Barang Jadi <span class="jfn-required">*</span></label><select class="form-select" id="item_fg_id" name="item_fg_id" required><option value="">Pilih produk</option><?php foreach ($products as $product): $selected = (int) ($old['item_fg_id'] ?? ($detail['item_fg_id'] ?? 0)) === (int) $product['id']; ?><option value="<?= esc((string) $product['id']) ?>" <?= $selected ? 'selected' : '' ?>><?= esc($product['code'] . ' - ' . $product['name']) ?></option><?php endforeach; ?></select></div>

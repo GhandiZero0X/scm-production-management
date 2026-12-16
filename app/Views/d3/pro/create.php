@@ -30,10 +30,10 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
 </div>
 
 <?php if (! empty($errors)): ?>
-  <div class="alert alert-danger"><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $err): ?><li><?= esc($err) ?></li><?php endforeach; ?></ul></div>
+  <div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $err): ?><li><?= esc($err) ?></li><?php endforeach; ?></ul></div></div>
 <?php endif; ?>
 
-<form method="post" action="<?= site_url('production/orders') ?>" id="createProForm">
+<form method="post" action="<?= site_url('production/orders') ?>" id="createProForm" data-jfn-lock-submit>
   <?= csrf_field() ?>
   <input type="hidden" name="pro_type" id="proTypeInput" value="<?= esc($selectedType) ?>">
 

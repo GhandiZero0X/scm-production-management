@@ -32,9 +32,6 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
   </div>
 </div>
 
-<?php if (! empty($success)): ?><div class="alert alert-success"><?= esc($success) ?></div><?php endif; ?>
-<?php if (! empty($error)): ?><div class="alert alert-warning"><?= esc($error) ?></div><?php endif; ?>
-
 <section class="jfn-card">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Daftar PRO Result &amp; Snapshot HPP</h2>

@@ -17,9 +17,6 @@
   </div>
 </div>
 
-<?php if (! empty($success)): ?><div class="alert alert-success"><?= esc($success) ?></div><?php endif; ?>
-<?php if (! empty($error)): ?><div class="alert alert-warning"><?= esc($error) ?></div><?php endif; ?>
-
 <div class="jfn-alert jfn-alert-danger mb-3">
   <span><strong>Peringatan Pengecualian SPBB Lanjutan:</strong> Perbaikan (Rework) wajib memakai bahan cadangan dari SPBB Awal selama masih tersedia di WH-PROD. Ajukan SPBB Lanjutan hanya jika bahan cadangan benar-benar habis.</span>
 </div>

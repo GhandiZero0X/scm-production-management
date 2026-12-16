@@ -56,12 +56,24 @@ $initials = mb_strtoupper(
   <div class="jfn-topbar-right">
     <span class="jfn-doc-pill jfn-doc-code d-none d-md-inline-flex"><?= esc($domainCode) ?></span>
 
-    <button type="button" class="btn-jfn-ghost btn-jfn-sm px-2 position-relative" title="Notifikasi" aria-label="Notifikasi">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-      <?php if ($notifCount > 0): ?>
-        <span class="jfn-nav-badge ms-1"><?= $notifCount ?></span>
-      <?php endif; ?>
-    </button>
+    <?php
+    $notifUrl = $notifUrl ?? (in_array($roleCode, ['ppic_manager', 'production'], true) ? site_url('production/notifications') : null);
+    ?>
+    <?php if ($notifUrl !== null): ?>
+      <a href="<?= esc($notifUrl) ?>" class="btn-jfn-ghost btn-jfn-sm px-2 position-relative text-decoration-none" title="Notifikasi Produksi" aria-label="Notifikasi Produksi">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <?php if ($notifCount > 0): ?>
+          <span class="jfn-nav-badge ms-1"><?= $notifCount ?></span>
+        <?php endif; ?>
+      </a>
+    <?php else: ?>
+      <button type="button" class="btn-jfn-ghost btn-jfn-sm px-2 position-relative" title="Notifikasi" aria-label="Notifikasi">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <?php if ($notifCount > 0): ?>
+          <span class="jfn-nav-badge ms-1"><?= $notifCount ?></span>
+        <?php endif; ?>
+      </button>
+    <?php endif; ?>
 
     <div class="jfn-user-chip">
       <span class="jfn-avatar"><?= esc($initials) ?></span>

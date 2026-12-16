@@ -43,7 +43,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </div>
   <div class="jfn-page-actions">
     <?php if ($canDoRelease): ?>
-      <form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/release') ?>">
+      <form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/release') ?>" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="Rilis Work Order?" data-confirm-msg="Sistem akan mengecek ketersediaan stok bahan baku di gudang dan menerbitkan SPBB bila mencukupi." data-confirm-ok="Ya, Rilis WO" data-confirm-variant="primary">
         <?= csrf_field() ?>
         <button type="submit" class="btn-jfn-primary" <?= $canRelease ? '' : 'disabled title="WO tahap sebelumnya harus Completed & Lulus QC"' ?>>
           Rilis WO &amp; Cek Stok
@@ -53,9 +53,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </div>
 </div>
 
-<?php if (! empty($success)): ?><div class="alert alert-success"><?= esc($success) ?></div><?php endif; ?>
-<?php if (! empty($error)): ?><div class="alert alert-warning"><?= esc($error) ?></div><?php endif; ?>
-<?php if (! empty($errors)): ?><div class="alert alert-danger"><ul class="mb-0"><?php foreach ($errors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
+<?php if (! empty($errors)): ?><div class="jfn-alert jfn-alert-danger mb-3"><div><ul class="mb-0"><?php foreach ($errors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div><?php endif; ?>
 
 <!-- Stepper 4 Tahap WO -->
 <div class="wo-stepper mb-3">

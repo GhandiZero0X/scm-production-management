@@ -14,12 +14,12 @@ $activeCosts = $activeCosts ?? [];
   </div>
   <span class="jfn-chip jfn-chip-amber">Khusus PPIC Manager</span>
 </div>
-<?php if (! empty($errors)): ?><div class="alert alert-danger"><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $error): ?><li><?= esc($error) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
+<?php if (! empty($errors)): ?><div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $error): ?><li><?= esc($error) ?></li><?php endforeach; ?></ul></div></div><?php endif; ?>
 
 <div class="row g-3">
   <div class="col-12 col-lg-8">
     <section class="jfn-info-card">
-      <form method="post" action="<?= $isEdit ? site_url('master/standard-costs/' . $detail['id'] . '/update') : site_url('master/standard-costs') ?>" class="ppic-form-grid">
+      <form method="post" action="<?= $isEdit ? site_url('master/standard-costs/' . $detail['id'] . '/update') : site_url('master/standard-costs') ?>" class="ppic-form-grid" data-jfn-lock-submit>
         <?= csrf_field() ?>
         <div class="ppic-span-2">
           <label class="form-label jfn-label" for="item_id">Item <span class="jfn-required">*</span></label>

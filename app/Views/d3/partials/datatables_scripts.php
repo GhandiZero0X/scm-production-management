@@ -8,7 +8,9 @@
       const orderCol = parseInt(tableEl.getAttribute('data-dt-order-col') || '0', 10);
       const orderDir = tableEl.getAttribute('data-dt-order-dir') || 'asc';
       const pageLength = parseInt(tableEl.getAttribute('data-dt-page-length') || '10', 10);
+      const searching = tableEl.getAttribute('data-dt-searching') !== 'false';
       new DataTable(tableEl, {
+        searching: searching,
         pageLength: pageLength,
         lengthMenu: [10, 25, 50, 100],
         order: [[orderCol, orderDir]],

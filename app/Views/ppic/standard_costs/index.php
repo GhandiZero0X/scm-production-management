@@ -24,8 +24,6 @@
     <?php endif; ?>
   </div>
 </div>
-<?php if (! empty($success)): ?><div class="alert alert-success"><?= esc($success) ?></div><?php endif; ?>
-<?php if (! empty($error)): ?><div class="alert alert-warning"><?= esc($error) ?></div><?php endif; ?>
 <section class="jfn-info-card">
   <form method="get" class="ppic-filter-grid">
     <div><label class="form-label jfn-label" for="q">Cari item</label><input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="Kode atau nama item"></div>
@@ -38,7 +36,7 @@
 </section>
 <section class="jfn-info-card mt-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">Daftar Harga Standar</h2><span class="jfn-chip jfn-chip-green"><?= esc((string) $result['total']) ?> data</span></div>
-  <div class="jfn-table-wrap ppic-table-wrap"><table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="asc">
+  <div class="jfn-table-wrap ppic-table-wrap"><table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="asc">
     <thead><tr><th>Item</th><th>Jenis</th><th>Satuan</th><th class="jfn-num">Harga Standar</th><th>Tanggal Berlaku</th><th>Status</th><th class="no-sort">Aksi</th></tr></thead>
     <tbody>
     <?php foreach ($result['rows'] as $row): ?>

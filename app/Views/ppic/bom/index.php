@@ -24,8 +24,6 @@
     <?php endif; ?>
   </div>
 </div>
-<?php if (! empty($success)): ?><div class="alert alert-success"><?= esc($success) ?></div><?php endif; ?>
-<?php if (! empty($error)): ?><div class="alert alert-warning"><?= esc($error) ?></div><?php endif; ?>
 <?php
 $bomRows     = $result['rows'] ?? [];
 $activeCount = count(array_filter($bomRows, static fn (array $r): bool => ! empty($r['is_active'])));
@@ -66,7 +64,7 @@ $fgIds       = array_unique(array_map(static fn (array $r): int => (int) ($r['it
 <section class="jfn-info-card mt-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">Daftar Master BOM</h2><span class="jfn-chip jfn-chip-green"><?= esc((string) $result['total']) ?> data</span></div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="asc">
+    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="asc">
       <thead><tr><th>Produk</th><th>Versi</th><th>Status</th><th>Level / Item</th><th class="jfn-num">Estimasi HPP per PCS</th><th class="no-sort">Aksi</th></tr></thead>
       <tbody>
       <?php foreach ($result['rows'] as $row): ?>

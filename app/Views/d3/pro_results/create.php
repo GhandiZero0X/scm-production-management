@@ -18,10 +18,10 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 </div>
 
 <?php if (! empty($errors)): ?>
-  <div class="alert alert-danger"><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div>
+  <div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div>
 <?php endif; ?>
 
-<form method="post" action="<?= site_url('production/results') ?>">
+<form method="post" action="<?= site_url('production/results') ?>" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="Simpan Hasil Produksi?" data-confirm-msg="Hasil produksi aktual dan biaya HPP bersih akan dikunci permanen lalu diteruskan ke QC Inspector." data-confirm-ok="Ya, Simpan &amp; Finalisasi" data-confirm-variant="primary">
   <?= csrf_field() ?>
   <div class="row g-3">
     <div class="col-12 col-lg-7">
@@ -66,7 +66,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 
         <div class="d-flex justify-content-end gap-2">
           <a class="btn-jfn-secondary" href="<?= site_url('production/results') ?>">Batal</a>
-          <button type="submit" class="btn-jfn-primary" <?= $readyPros === [] ? 'disabled' : '' ?>>Simpan PRO Result &amp; Kunci Snapshot HPP</button>
+          <button type="submit" class="btn-jfn-primary" <?= $readyPros === [] ? 'disabled' : '' ?>>Simpan Hasil Produksi &amp; Finalisasi Biaya</button>
         </div>
       </section>
     </div>
