@@ -37,10 +37,20 @@ $locations = $selectedWarehouse['locations'] ?? [];
     </p>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('master/warehouses/export/csv') ?>" class="btn-jfn-secondary">Export CSV</a>
-    <a href="<?= site_url('master/warehouses/export/pdf') ?>" class="btn-jfn-danger-outline">Export PDF</a>
+    <?php if (in_array($roleCode ?? '', ['admin_master', 'warehouse', 'ppic_manager'], true)): ?>
+      <a href="<?= site_url('master/warehouses/export/csv') ?>" class="btn-jfn-secondary">Export CSV</a>
+    <?php endif; ?>
+    <?php if (in_array($roleCode ?? '', ['warehouse', 'ppic_manager'], true)): ?>
+      <a href="<?= site_url('master/warehouses/export/pdf') ?>" class="btn-jfn-danger-outline">Export PDF</a>
+    <?php endif; ?>
   </div>
 </div>
+
+<?php if (! empty($error)): ?>
+  <div class="jfn-alert jfn-alert-danger" role="alert">
+    <span><?= esc($error) ?></span>
+  </div>
+<?php endif; ?>
 
 <?php if (! empty($infoMessage)): ?>
   <div class="jfn-alert jfn-alert-info">

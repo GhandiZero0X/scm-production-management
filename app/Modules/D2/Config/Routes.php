@@ -3,10 +3,17 @@
 declare(strict_types=1);
 
 use App\Modules\D2\Controllers\Api\InventoryQueryController;
+use App\Modules\D2\Controllers\Api\ReceiptApiController;
+use App\Modules\D2\Controllers\Api\SpbbApiController;
+use App\Modules\D2\Controllers\BatchBalanceController;
+use App\Modules\D2\Controllers\DoDispatchController;
 use App\Modules\D2\Controllers\MasterWarehouseController;
+use App\Modules\D2\Controllers\ReceiptController;
 use App\Modules\D2\Controllers\ReceivingRmController;
+use App\Modules\D2\Controllers\SpbbController;
 use App\Modules\D2\Controllers\StockCardController;
 use App\Modules\D2\Controllers\WarehouseDashboardController;
+use App\Modules\D2\Controllers\WarehouseExportController;
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
@@ -34,6 +41,9 @@ $routes->group('api/v1/inventory', static function (RouteCollection $routes): vo
     $routes->get('balances', [InventoryQueryController::class, 'balances'], [
         'filter' => 'warehouse_rbac:admin_master,warehouse,ppic_manager,production,sales,manager_so,qc_inspector,logistics,manajemen',
     ]);
+    $routes->get('batch-recap', [InventoryQueryController::class, 'batchRecap'], [
+        'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
+    ]);
     $routes->get('stock-ledger', [InventoryQueryController::class, 'stockLedger'], [
         'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
     ]);
@@ -43,11 +53,26 @@ $routes->group('api/v1/inventory', static function (RouteCollection $routes): vo
     $routes->get('spbb-documents', [InventoryQueryController::class, 'spbbList'], [
         'filter' => 'warehouse_rbac:admin_master,warehouse,ppic_manager,production,qc_inspector',
     ]);
+    $routes->post('spbb-requests', [SpbbApiController::class, 'createRequest'], [
+        'filter' => 'warehouse_rbac:admin_master,production,warehouse,qc_inspector',
+    ]);
+    $routes->post('wh-prod/consume', [SpbbApiController::class, 'consumeWhProd'], [
+        'filter' => 'warehouse_rbac:admin_master,production,warehouse',
+    ]);
+    $routes->post('qc-receipt', [ReceiptApiController::class, 'qcReceipt'], [
+        'filter' => 'warehouse_rbac:admin_master,qc_inspector,warehouse',
+    ]);
+    $routes->patch('batches/(:num)/reject-disposition', [ReceiptApiController::class, 'rejectDisposition'], [
+        'filter' => 'warehouse_rbac:admin_master,qc_inspector,warehouse',
+    ]);
     $routes->get('return-receipts', [InventoryQueryController::class, 'returnReceipts'], [
         'filter' => 'warehouse_rbac:admin_master,warehouse,qc_inspector,manager_so,sales',
     ]);
     $routes->get('do-dispatch-allocations', [InventoryQueryController::class, 'dispatchAllocations'], [
         'filter' => 'warehouse_rbac:admin_master,warehouse,qc_inspector,logistics,sales,manager_so',
+    ]);
+    $routes->get('exports/(:segment)/(:segment)', [WarehouseExportController::class, 'apiExport'], [
+        'filter' => 'warehouse_rbac',
     ]);
 });
 
@@ -60,21 +85,22 @@ $routes->get('warehouse/dashboard', [WarehouseDashboardController::class, 'index
 $routes->get('warehouse/dashboard/mutation-trend', [WarehouseDashboardController::class, 'mutationTrend'], [
     'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
 ]);
-$routes->get('warehouse/dashboard/export/csv', [WarehouseDashboardController::class, 'exportPlaceholder/csv'], [
-    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
-]);
-$routes->get('warehouse/dashboard/export/pdf', [WarehouseDashboardController::class, 'exportPlaceholder/pdf'], [
-    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
+$routes->get('warehouse/dashboard/export/(:segment)', [WarehouseExportController::class, 'dashboard'], [
+    'filter' => 'warehouse_rbac',
 ]);
 
 $routes->get('warehouse/stock-card', [StockCardController::class, 'index'], [
     'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
 ]);
-$routes->get('warehouse/stock-card/export/csv', [StockCardController::class, 'exportPlaceholder/csv'], [
+$routes->get('warehouse/stock-card/export/(:segment)', [WarehouseExportController::class, 'stockCard'], [
+    'filter' => 'warehouse_rbac',
+]);
+
+$routes->get('warehouse/batch-balances', [BatchBalanceController::class, 'index'], [
     'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
 ]);
-$routes->get('warehouse/stock-card/export/pdf', [StockCardController::class, 'exportPlaceholder/pdf'], [
-    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
+$routes->get('warehouse/batch-balances/export/(:segment)', [WarehouseExportController::class, 'batchBalances'], [
+    'filter' => 'warehouse_rbac',
 ]);
 
 $routes->get('warehouse/receiving', [ReceivingRmController::class, 'index'], [
@@ -90,14 +116,71 @@ $routes->get('warehouse/receiving/(:num)', [ReceivingRmController::class, 'show/
     'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager',
 ]);
 
+$routes->get('warehouse/spbb', [SpbbController::class, 'index'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,production,qc_inspector,ppic_manager,admin_master',
+]);
+$routes->get('warehouse/spbb/(:num)', [SpbbController::class, 'show'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,production,qc_inspector,ppic_manager,admin_master',
+]);
+$routes->get('warehouse/spbb/(:num)/process', [SpbbController::class, 'process'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->post('warehouse/spbb/(:num)/post', [SpbbController::class, 'post'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->get('warehouse/spbb/(:num)/export/(:segment)', [WarehouseExportController::class, 'spbbSingle'], [
+    'filter' => 'warehouse_rbac',
+]);
+$routes->get('warehouse/spbb/pro/(:num)/export/(:segment)', [WarehouseExportController::class, 'spbbProRecap'], [
+    'filter' => 'warehouse_rbac',
+]);
+
+$routes->get('warehouse/receipts', [ReceiptController::class, 'index'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,qc_inspector',
+]);
+$routes->get('warehouse/receipts/ir/(:num)/form', [ReceiptController::class, 'irForm'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->post('warehouse/receipts/ir/(:num)/post', [ReceiptController::class, 'irPost'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->get('warehouse/receipts/ir/(:num)', [ReceiptController::class, 'irShow'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,qc_inspector',
+]);
+$routes->get('warehouse/receipts/return/(:num)/form', [ReceiptController::class, 'returnForm'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->post('warehouse/receipts/return/(:num)/post', [ReceiptController::class, 'returnPost'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->get('warehouse/receipts/return/(:num)', [ReceiptController::class, 'returnShow'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,qc_inspector',
+]);
+$routes->get('warehouse/ir-receipt', [ReceiptController::class, 'redirectIr'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,qc_inspector',
+]);
+$routes->get('warehouse/return-receipt', [ReceiptController::class, 'redirectReturn'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,qc_inspector',
+]);
+
+$routes->get('warehouse/do-dispatch', [DoDispatchController::class, 'index'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,logistics',
+]);
+$routes->get('warehouse/do-dispatch/(:num)/process', [DoDispatchController::class, 'process'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->post('warehouse/do-dispatch/(:num)/post', [DoDispatchController::class, 'post'], [
+    'filter' => 'warehouse_rbac:err=VAL-003,warehouse',
+]);
+$routes->get('warehouse/do-dispatch/(:num)', [DoDispatchController::class, 'show'], [
+    'filter' => 'warehouse_rbac:err=VAL-092,warehouse,logistics',
+]);
+
 $routes->get('master/warehouses', [MasterWarehouseController::class, 'index'], [
     'filter' => 'warehouse_rbac:err=VAL-023,admin_master,warehouse,ppic_manager',
 ]);
-$routes->get('master/warehouses/export/csv', [MasterWarehouseController::class, 'exportPlaceholder/csv'], [
-    'filter' => 'warehouse_rbac:err=VAL-023,admin_master,warehouse,ppic_manager',
-]);
-$routes->get('master/warehouses/export/pdf', [MasterWarehouseController::class, 'exportPlaceholder/pdf'], [
-    'filter' => 'warehouse_rbac:err=VAL-023,admin_master,warehouse,ppic_manager',
+$routes->get('master/warehouses/export/(:segment)', [WarehouseExportController::class, 'warehouses'], [
+    'filter' => 'warehouse_rbac',
 ]);
 $routes->match(['post', 'put', 'patch', 'delete'], 'master/warehouses', [MasterWarehouseController::class, 'writeForbidden'], [
     'filter' => 'warehouse_rbac:err=VAL-023,admin_master',

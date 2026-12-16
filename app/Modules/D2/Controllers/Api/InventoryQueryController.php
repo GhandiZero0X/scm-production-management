@@ -103,6 +103,29 @@ class InventoryQueryController extends BaseController
     }
 
     /**
+     * GET /api/v1/inventory/batch-recap
+     */
+    public function batchRecap(): ResponseInterface
+    {
+        try {
+            $filter     = $this->request->getGet();
+            $result     = Services::batchBalanceRecap()->getBatchRecap(is_array($filter) ? $filter : []);
+            $pagination = $result['pagination'] ?? [];
+            unset($result['pagination']);
+
+            return $this->apiSuccess(
+                $result,
+                'Rekap saldo batch berhasil dimuat.',
+                200,
+                'D2',
+                ['pagination' => $pagination]
+            );
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
+    }
+
+    /**
      * API-16: GET /api/v1/inventory/stock-ledger
      */
     public function stockLedger(): ResponseInterface

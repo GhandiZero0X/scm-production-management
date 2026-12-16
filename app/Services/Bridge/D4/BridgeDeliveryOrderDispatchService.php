@@ -39,12 +39,19 @@ class BridgeDeliveryOrderDispatchService implements DeliveryOrderDispatchService
             throw DomainValidationException::unprocessable('VAL-002', 'delivery_order_id tidak valid.');
         }
 
-        $actorId = (int) ($payload['actor_id'] ?? 0);
+        $actorId = (int) ($payload['actor_id'] ?? $payload['dispatched_by'] ?? 0);
         if ($actorId <= 0) {
             throw DomainValidationException::unprocessable('VAL-002', 'actor_id wajib diisi.');
         }
 
-        $now = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:s');
+        if (isset($payload['target_status']) && trim((string) $payload['target_status']) !== '' && trim((string) $payload['target_status']) !== 'Kirim') {
+            throw DomainValidationException::unprocessable(
+                'VAL-002',
+                'target_status melalui gudang wajib bernilai Kirim.'
+            );
+        }
+
+        $now = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
 
         $this->db->transBegin();
 
@@ -60,8 +67,8 @@ class BridgeDeliveryOrderDispatchService implements DeliveryOrderDispatchService
 
             if ($do['status'] !== 'Siap Kirim') {
                 throw DomainValidationException::conflict(
-                    'VAL-020',
-                    "Delivery Order tidak dapat diberangkatkan dari status '{$do['status']}'."
+                    'VAL-093',
+                    'Dokumen DO sudah berstatus Kirim/Diterima dan tidak dapat diposting ulang.'
                 );
             }
 
@@ -91,7 +98,9 @@ class BridgeDeliveryOrderDispatchService implements DeliveryOrderDispatchService
 
             return [
                 'delivery_order_id' => $doId,
-                'do_number'         => $do['do_number'],
+                'do_number'         => (string) $do['do_number'],
+                'previous_status'   => (string) $do['status'],
+                'new_status'        => 'Kirim',
                 'status'            => 'Kirim',
                 'dispatched_at'     => $now,
             ];

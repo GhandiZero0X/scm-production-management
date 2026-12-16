@@ -5,22 +5,29 @@ declare(strict_types=1);
 namespace App\Modules\D2\Services;
 
 use App\Contracts\D2\IrReceiptQueueServiceInterface;
+use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 
 /**
- * API-13: Validates & registers IR / Hold Resolution results for Warehouse IR Receipt queue.
+ * API-13 (POST /api/v1/inventory/qc-receipt):
+ * Validates & registers initial IR and Hold Resolution results for the Warehouse IR Receipt queue.
  */
 class IrReceiptQueueService implements IrReceiptQueueServiceInterface
 {
     private BaseConnection $db;
     private IdempotencyGuard $idempotency;
+    private AuditLogServiceInterface $auditLog;
 
-    public function __construct(?BaseConnection $db = null, ?IdempotencyGuard $idempotency = null)
-    {
+    public function __construct(
+        ?BaseConnection $db = null,
+        ?IdempotencyGuard $idempotency = null,
+        ?AuditLogServiceInterface $auditLog = null
+    ) {
         $this->db          = $db ?? Database::connect();
         $this->idempotency = $idempotency ?? new IdempotencyGuard($this->db);
+        $this->auditLog    = $auditLog ?? new AuditLogService($this->db);
     }
 
     /**
@@ -31,28 +38,52 @@ class IrReceiptQueueService implements IrReceiptQueueServiceInterface
     public function enqueueOrPost(array $payload, ?string $idempotencyKey = null): array
     {
         $irId             = (int) ($payload['inspection_report_id'] ?? 0);
-        $holdResolutionId = isset($payload['hold_resolution_id']) && $payload['hold_resolution_id'] !== ''
+        $holdResolutionId = isset($payload['hold_resolution_id']) && $payload['hold_resolution_id'] !== '' && $payload['hold_resolution_id'] !== null
             ? (int) $payload['hold_resolution_id']
             : null;
-        $qtyAccepted      = bcadd((string) ($payload['qty_accepted'] ?? '0'), '0', 4);
-        $qtyHold          = bcadd((string) ($payload['qty_hold'] ?? '0'), '0', 4);
-        $qtyRejected      = bcadd((string) ($payload['qty_rejected'] ?? '0'), '0', 4);
-        $holdNotes        = isset($payload['hold_notes']) ? trim((string) $payload['hold_notes']) : '';
+        $resolutionType = isset($payload['resolution_type']) && $payload['resolution_type'] !== '' && $payload['resolution_type'] !== null
+            ? strtoupper(trim((string) $payload['resolution_type']))
+            : null;
 
         if ($irId <= 0) {
             throw DomainValidationException::unprocessable('VAL-002', 'inspection_report_id wajib valid.');
         }
 
-        if (bccomp($qtyHold, '0.0000', 4) > 0 && $holdNotes === '') {
+        if ($holdResolutionId !== null && $holdResolutionId <= 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'hold_resolution_id tidak valid.');
+        }
+
+        if ($resolutionType !== null && ! in_array($resolutionType, ['RELEASE_ACCEPTED', 'CONFIRM_REJECTED'], true)) {
             throw DomainValidationException::unprocessable(
-                'VAL-102b',
-                'Catatan alasan barang Hold wajib diisi apabila kuantitas Hold lebih dari 0.'
+                'VAL-002',
+                'resolution_type harus bernilai RELEASE_ACCEPTED atau CONFIRM_REJECTED.'
             );
         }
 
+        $qtyAccepted = $this->normalizeNonNegativeQty($payload['qty_accepted'] ?? '0', 'qty_accepted');
+        $qtyHold     = $this->normalizeNonNegativeQty($payload['qty_hold'] ?? '0', 'qty_hold');
+        $qtyRejected = $this->normalizeNonNegativeQty($payload['qty_rejected'] ?? '0', 'qty_rejected');
+        $holdNotes   = isset($payload['hold_notes']) ? trim((string) $payload['hold_notes']) : '';
+
+        if (bccomp($qtyHold, '0.0000', 4) > 0 && $holdNotes === '') {
+            throw DomainValidationException::unprocessable(
+                'VAL-102b',
+                'Catatan alasan barang Hold wajib diisi apabila kuantitas Hold lebih dari 0.',
+                ['hold_notes' => ['Catatan alasan barang Hold wajib diisi.']]
+            );
+        }
+
+        $cleanKey = null;
         if ($idempotencyKey !== null && trim($idempotencyKey) !== '') {
-            $idempotencyKey = $this->idempotency->requireKey($idempotencyKey);
-            $this->idempotency->assertUniqueKey('ir_receipts', $idempotencyKey, 'VAL-086');
+            $cleanKey = $this->idempotency->requireKey($idempotencyKey);
+            $this->idempotency->assertUniqueKey('ir_receipts', $cleanKey, 'VAL-086');
+            $this->idempotency->assertUniqueInAuditLog(
+                'D2',
+                'ENQUEUE_QC_RECEIPT',
+                $cleanKey,
+                'VAL-086',
+                'Dokumen IR atau penyelesaian Hold ini sudah pernah diproses sebelumnya.'
+            );
         }
 
         if ($holdResolutionId === null) {
@@ -70,8 +101,32 @@ class IrReceiptQueueService implements IrReceiptQueueServiceInterface
         if ($existing !== null) {
             throw DomainValidationException::conflict(
                 'VAL-086',
-                'Dokumen IR atau penyelesaian Hold ini sudah pernah diposting sebelumnya.'
+                'Dokumen IR atau RET ini sudah pernah diposting sebelumnya.'
             );
+        }
+
+        $actorId = (int) ($payload['actor_id'] ?? $payload['user_id'] ?? 0);
+        if ($actorId > 0) {
+            $irNumber = trim((string) ($payload['ir_number'] ?? "IR#{$irId}"));
+            $this->auditLog->record([
+                'event_category'  => 'API',
+                'domain_code'     => 'D2',
+                'action'          => 'ENQUEUE_QC_RECEIPT',
+                'status'          => 'SUCCESS',
+                'entity_type'     => 'inspection_reports',
+                'entity_id'       => $irId,
+                'entity_label'    => $irNumber,
+                'document_number' => $irNumber,
+                'user_id'         => $actorId,
+                'payload'         => [
+                    'hold_resolution_id' => $holdResolutionId,
+                    'resolution_type'    => $resolutionType,
+                    'postable_accepted'  => $qtyAccepted,
+                    'postable_rejected'  => $qtyRejected,
+                    'quarantined_hold'   => $qtyHold,
+                    'idempotency_key'    => $cleanKey,
+                ],
+            ]);
         }
 
         return [
@@ -82,5 +137,36 @@ class IrReceiptQueueService implements IrReceiptQueueServiceInterface
             'postable_rejected'    => $qtyRejected,
             'quarantined_hold'     => $qtyHold,
         ];
+    }
+
+    private function normalizeNonNegativeQty(mixed $value, string $field): string
+    {
+        if (is_bool($value) || is_array($value) || is_object($value)) {
+            throw DomainValidationException::unprocessable(
+                'VAL-102',
+                'Nilai Accepted, Hold, dan Rejected tidak boleh bernilai negatif.',
+                [$field => ['Nilai harus berupa angka >= 0.']]
+            );
+        }
+
+        $str = trim((string) $value);
+        if ($str === '' || ! is_numeric($str)) {
+            throw DomainValidationException::unprocessable(
+                'VAL-102',
+                'Nilai Accepted, Hold, dan Rejected tidak boleh bernilai negatif.',
+                [$field => ['Nilai harus berupa angka >= 0.']]
+            );
+        }
+
+        $normalized = bcadd($str, '0', 4);
+        if (bccomp($normalized, '0.0000', 4) < 0) {
+            throw DomainValidationException::unprocessable(
+                'VAL-102',
+                'Nilai Accepted, Hold, dan Rejected tidak boleh bernilai negatif.',
+                [$field => ['Nilai tidak boleh negatif.']]
+            );
+        }
+
+        return $normalized;
     }
 }

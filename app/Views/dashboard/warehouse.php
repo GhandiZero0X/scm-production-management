@@ -373,18 +373,20 @@ $initialChartPayload = [
         </button>
       </div>
 
-      <span class="vr d-none d-md-inline-block mx-1"></span>
+      <?php if (in_array($roleCode ?? '', ['warehouse', 'ppic_manager'], true)): ?>
+        <span class="vr d-none d-md-inline-block mx-1"></span>
 
-      <a id="btnExportCsv"
-         href="<?= site_url('warehouse/dashboard/export/csv' . ($activeFilter !== 'all' ? '?age_filter=' . urlencode($activeFilter) : '')) ?>"
-         class="btn-jfn-secondary btn-jfn-sm">
-        Export CSV
-      </a>
-      <a id="btnExportPdf"
-         href="<?= site_url('warehouse/dashboard/export/pdf' . ($activeFilter !== 'all' ? '?age_filter=' . urlencode($activeFilter) : '')) ?>"
-         class="btn-jfn-danger-outline btn-jfn-sm">
-        Export PDF
-      </a>
+        <a id="btnExportCsv"
+           href="<?= site_url('warehouse/dashboard/export/csv' . ($activeFilter !== 'all' ? '?age_filter=' . urlencode($activeFilter) : '')) ?>"
+           class="btn-jfn-secondary btn-jfn-sm">
+          Export CSV
+        </a>
+        <a id="btnExportPdf"
+           href="<?= site_url('warehouse/dashboard/export/pdf' . ($activeFilter !== 'all' ? '?age_filter=' . urlencode($activeFilter) : '')) ?>"
+           class="btn-jfn-danger-outline btn-jfn-sm">
+          Export PDF
+        </a>
+      <?php endif; ?>
     </div>
   </div>
 
@@ -460,7 +462,7 @@ $initialChartPayload = [
         </div>
 
         <div class="d-flex flex-column gap-2">
-          <a href="#spbb" class="jfn-wh-queue-row" data-pending-feature="SPBB FEFO">
+          <a href="<?= site_url('warehouse/spbb') ?>" class="jfn-wh-queue-row">
             <span class="d-flex align-items-center gap-2">
               <span class="jfn-chip jfn-chip-amber"><?= (int) ($queues['pending_spbb'] ?? 0) ?></span>
               <span class="fw-semibold">Antrean SPBB FEFO (Requested)</span>
@@ -468,7 +470,7 @@ $initialChartPayload = [
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
           </a>
 
-          <a href="#ir-receipt" class="jfn-wh-queue-row" data-pending-feature="IR Receipt">
+          <a href="<?= site_url('warehouse/receipts?tab=ir_queue') ?>" class="jfn-wh-queue-row">
             <span class="d-flex align-items-center gap-2">
               <span class="jfn-chip jfn-chip-blue"><?= (int) ($queues['pending_ir_receipt'] ?? 0) ?></span>
               <span class="fw-semibold">Hasil QC Menunggu IR Receipt</span>
@@ -476,7 +478,7 @@ $initialChartPayload = [
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
           </a>
 
-          <a href="#do-dispatch" class="jfn-wh-queue-row" data-pending-feature="Barang Keluar DO">
+          <a href="<?= site_url('warehouse/do-dispatch') ?>" class="jfn-wh-queue-row">
             <span class="d-flex align-items-center gap-2">
               <span class="jfn-chip jfn-chip-green"><?= (int) ($queues['ready_dispatch'] ?? 0) ?></span>
               <span class="fw-semibold">DO Berstatus Siap Kirim</span>
@@ -484,7 +486,7 @@ $initialChartPayload = [
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
           </a>
 
-          <a href="#return-receipt" class="jfn-wh-queue-row" data-pending-feature="Return Receipt">
+          <a href="<?= site_url('warehouse/receipts?tab=return_queue') ?>" class="jfn-wh-queue-row">
             <span class="d-flex align-items-center gap-2">
               <span class="jfn-chip jfn-chip-bluegray"><?= (int) ($queues['pending_return_receipt'] ?? 0) ?></span>
               <span class="fw-semibold">Retur Disetujui Menunggu Return Receipt</span>

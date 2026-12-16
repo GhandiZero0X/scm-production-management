@@ -98,21 +98,4 @@ class WarehouseDashboardController extends BaseController
             return $this->failUnexpected($e);
         }
     }
-
-    public function exportPlaceholder(string $format): ResponseInterface
-    {
-        $fmt = strtoupper(trim($format));
-        if ($this->request->isAJAX()) {
-            return $this->response->setStatusCode(501)->setJSON([
-                'status'  => 'error',
-                'message' => "Fitur ekspor {$fmt} Monitoring Umur Bahan Baku akan tersedia pada modul ekspor laporan.",
-            ]);
-        }
-
-        $query = $this->request->getGet();
-        $qs    = is_array($query) && $query !== [] ? '?' . http_build_query($query) : '';
-
-        return redirect()->to(site_url('warehouse/dashboard' . $qs))
-            ->with('info', "Fitur ekspor {$fmt} Monitoring Umur Bahan Baku akan tersedia pada modul ekspor laporan.");
-    }
 }

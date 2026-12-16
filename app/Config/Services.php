@@ -93,7 +93,25 @@ class Services extends BaseService
             null,
             static::documentSequence(),
             static::auditLog(),
-            static::idempotencyGuard()
+            static::idempotencyGuard(),
+            static::workOrderQuery()
+        );
+    }
+
+    public static function spbbPosting(bool $getShared = true): \App\Modules\D2\Services\SpbbPostingService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('spbbPosting');
+        }
+
+        return new \App\Modules\D2\Services\SpbbPostingService(
+            null,
+            static::stockMutation(),
+            static::auditLog(),
+            static::idempotencyGuard(),
+            static::workOrderQuery(),
+            static::workOrderMaterialSync(),
+            static::woQcRequirement()
         );
     }
 
@@ -126,7 +144,68 @@ class Services extends BaseService
             return static::getSharedInstance('irReceiptQueue');
         }
 
-        return new \App\Modules\D2\Services\IrReceiptQueueService();
+        return new \App\Modules\D2\Services\IrReceiptQueueService(
+            null,
+            static::idempotencyGuard(),
+            static::auditLog()
+        );
+    }
+
+    public static function irReceiptPosting(bool $getShared = true): \App\Modules\D2\Services\IrReceiptPostingService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('irReceiptPosting');
+        }
+
+        return new \App\Modules\D2\Services\IrReceiptPostingService(
+            null,
+            static::documentSequence(),
+            static::stockMutation(),
+            static::auditLog(),
+            static::idempotencyGuard(),
+            static::inspectionReportQuery(),
+            static::proAllocation()
+        );
+    }
+
+    public static function returnReceiptPosting(bool $getShared = true): \App\Modules\D2\Services\ReturnReceiptPostingService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('returnReceiptPosting');
+        }
+
+        return new \App\Modules\D2\Services\ReturnReceiptPostingService(
+            null,
+            static::documentSequence(),
+            static::stockMutation(),
+            static::auditLog(),
+            static::idempotencyGuard(),
+            static::salesReturnQuery(),
+            static::salesOrderProgress(),
+            static::salesReturnState(),
+            static::dispatchTrace()
+        );
+    }
+
+    public static function doDispatch(bool $getShared = true): \App\Modules\D2\Services\DoDispatchService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('doDispatch');
+        }
+
+        return new \App\Modules\D2\Services\DoDispatchService(
+            null,
+            static::stockMutation(),
+            static::auditLog(),
+            static::idempotencyGuard(),
+            static::deliveryOrderQuery(),
+            static::deliveryOrderDispatch(),
+            static::salesOrderProgress(),
+            static::salesReturnQuery(),
+            static::salesReturnState(),
+            static::stockBalanceQuery(),
+            static::dispatchTrace()
+        );
     }
 
     public static function batchDisposition(bool $getShared = true): \App\Contracts\D2\BatchDispositionServiceInterface
@@ -149,6 +228,15 @@ class Services extends BaseService
         }
 
         return new \App\Modules\D2\Services\StockBalanceQueryService(null, static::stockMutation());
+    }
+
+    public static function batchBalanceRecap(bool $getShared = true): \App\Modules\D2\Services\BatchBalanceRecapService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('batchBalanceRecap');
+        }
+
+        return new \App\Modules\D2\Services\BatchBalanceRecapService(null, static::stockMutation());
     }
 
     public static function stockLedgerQuery(bool $getShared = true): \App\Contracts\D2\StockLedgerQueryServiceInterface
@@ -202,6 +290,25 @@ class Services extends BaseService
         );
     }
 
+    public static function warehouseExport(bool $getShared = true): \App\Modules\D2\Services\WarehouseExportService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('warehouseExport');
+        }
+
+        return new \App\Modules\D2\Services\WarehouseExportService(
+            static::stockLedgerQuery(),
+            static::stockBalanceQuery(),
+            static::warehouseDashboard(),
+            static::warehouseQuery(),
+            static::spbbPosting(),
+            static::auditLog(),
+            null,
+            null,
+            static::batchBalanceRecap()
+        );
+    }
+
     // -------------------------------------------------------------------------
     // Domain D3 Services (Production)
     // -------------------------------------------------------------------------
@@ -247,7 +354,11 @@ class Services extends BaseService
             return static::getSharedInstance('salesOrderProgress');
         }
 
-        return new \App\Services\Bridge\D1\BridgeSalesOrderProgressService(null, static::auditLog());
+        return new \App\Services\Bridge\D1\BridgeSalesOrderProgressService(
+            null,
+            static::auditLog(),
+            static::idempotencyGuard()
+        );
     }
 
     public static function salesReturnQuery(bool $getShared = true): \App\Contracts\D1\SalesReturnQueryServiceInterface
@@ -265,7 +376,11 @@ class Services extends BaseService
             return static::getSharedInstance('salesReturnState');
         }
 
-        return new \App\Services\Bridge\D1\BridgeSalesReturnStateService(null, static::auditLog());
+        return new \App\Services\Bridge\D1\BridgeSalesReturnStateService(
+            null,
+            static::auditLog(),
+            static::idempotencyGuard()
+        );
     }
 
     public static function workOrderQuery(bool $getShared = true): \App\Contracts\D3\WorkOrderQueryServiceInterface
@@ -308,7 +423,11 @@ class Services extends BaseService
             return static::getSharedInstance('workOrderMaterialSync');
         }
 
-        return new \App\Services\Bridge\D3\BridgeWorkOrderMaterialSyncService(null, static::auditLog());
+        return new \App\Services\Bridge\D3\BridgeWorkOrderMaterialSyncService(
+            null,
+            static::auditLog(),
+            static::idempotencyGuard()
+        );
     }
 
     public static function proAllocation(bool $getShared = true): \App\Contracts\D3\ProAllocationServiceInterface
@@ -317,7 +436,11 @@ class Services extends BaseService
             return static::getSharedInstance('proAllocation');
         }
 
-        return new \App\Services\Bridge\D3\BridgeProAllocationService(null, static::auditLog());
+        return new \App\Services\Bridge\D3\BridgeProAllocationService(
+            null,
+            static::auditLog(),
+            static::idempotencyGuard()
+        );
     }
 
     public static function proResultQuery(bool $getShared = true): \App\Contracts\D3\ProResultQueryServiceInterface
