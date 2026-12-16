@@ -38,7 +38,7 @@ foreach ($errors ?? [] as $errMsg) {
 }
 ?>
 
-<form method="post" action="<?= site_url('production/spbb-requests') ?>" id="spbbLjtForm" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="Kirim Request SPBB Lanjutan?" data-confirm-msg="Permintaan bahan tambahan ini akan dikirim ke Gudang dan memberi notifikasi ke PPIC Manager." data-confirm-ok="Ya, Kirim Request" data-confirm-variant="primary">
+<form method="post" action="<?= site_url('production/spbb-requests') ?>" id="spbbLjtForm" class="js-confirm-form" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Kirim Request SPBB Lanjutan?" data-confirm-msg="Permintaan bahan tambahan ini akan dikirim ke Gudang dan memberi notifikasi ke PPIC Manager." data-confirm-ok="Ya, Kirim Request" data-confirm-variant="primary">
   <?= csrf_field() ?>
   <input type="hidden" name="parent_spbb_id" id="parentSpbbIdInput" value="">
 
@@ -83,7 +83,7 @@ foreach ($errors ?? [] as $errMsg) {
 
     <div class="mb-3">
       <label class="form-label jfn-label" for="request_notes">Alasan Kenapa Bahan yang Sudah Dilebihkan Habis <span class="jfn-required">*</span></label>
-      <textarea class="form-control <?= $errNotes !== null ? 'is-invalid' : '' ?>" id="request_notes" name="request_notes" rows="3" required placeholder="Contoh: Bahan cadangan bumbu sudah habis terpakai saat perbaikan ke-2 (Rework)."><?= esc((string) ($old['request_notes'] ?? '')) ?></textarea>
+      <textarea class="form-control <?= $errNotes !== null ? 'is-invalid' : '' ?>" id="request_notes" name="request_notes" rows="3" maxlength="500" required placeholder="Contoh: Bahan cadangan bumbu sudah habis terpakai saat perbaikan ke-2 (Rework)."><?= esc((string) ($old['request_notes'] ?? '')) ?></textarea>
       <?php if ($errNotes !== null): ?><div class="invalid-feedback d-block"><?= esc($errNotes) ?></div><?php endif; ?>
     </div>
 

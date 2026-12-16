@@ -90,6 +90,7 @@ $totalItemsCount = count($detail['requirements'] ?? []);
     </li>
     <?php foreach ($detail['levels'] as $level): ?>
       <?php $lno = (int) $level['level_no']; ?>
+      <?php if ($lno === 4 && empty($level['items']) && (float) ($level['overhead_utility_rate'] ?? 0) <= 0) continue; ?>
       <li class="nav-item" role="presentation">
         <button class="nav-link fw-semibold" id="tab-lvl-<?= $lno ?>-btn" data-bs-toggle="tab" data-bs-target="#tab-lvl-<?= $lno ?>" type="button" role="tab">
           L<?= $lno ?> <?= esc($level['level_name']) ?><?= $lno === 4 ? ' (WO-QC)' : '' ?>
@@ -130,6 +131,7 @@ $totalItemsCount = count($detail['requirements'] ?? []);
     <!-- Tab Per Level L1-L4 -->
     <?php foreach ($detail['levels'] as $level): ?>
       <?php $lno = (int) $level['level_no']; ?>
+      <?php if ($lno === 4 && empty($level['items']) && (float) ($level['overhead_utility_rate'] ?? 0) <= 0) continue; ?>
       <div class="tab-pane fade" id="tab-lvl-<?= $lno ?>" role="tabpanel">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <div class="jfn-caption">Tarif overhead utilitas preset: <strong>Rp <?= esc(number_format($level['overhead_utility_rate'], 2, ',', '.')) ?></strong> / PCS</div>
