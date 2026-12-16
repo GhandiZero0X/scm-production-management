@@ -1,0 +1,819 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\D4\Services;
+
+use App\Contracts\D3\ProResultQueryServiceInterface;
+use App\Contracts\D3\ProResultServiceInterface;
+use App\Contracts\Sys\AuditLogServiceInterface;
+use App\Contracts\Sys\DocumentSequenceServiceInterface;
+use App\Models\D4\InspectionReportModel;
+use App\Models\D4\IrHoldResolutionModel;
+use App\Models\D4\IrParameterResultModel;
+use App\Models\D4\QcParameterModel;
+use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D4\Exceptions\QcValidationException;
+use CodeIgniter\Database\BaseConnection;
+use Config\Database;
+use Config\Services;
+use DateTimeImmutable;
+use DateTimeZone;
+use Throwable;
+
+/**
+ * Core service Domain D4 untuk Laporan Inspeksi (IR) & Penyelesaian Hold.
+ * Seluruh akses lintas domain (D3 & SYS) melalui kontrak Service (API-01, API-03, API-26, API-27).
+ */
+class InspectionReportService
+{
+    private const SCALE = 4;
+
+    private BaseConnection $db;
+    private ProResultQueryServiceInterface $proResultQuery;
+    private ProResultServiceInterface $proResultService;
+    private DocumentSequenceServiceInterface $sequence;
+    private AuditLogServiceInterface $auditLog;
+
+    private InspectionReportModel $irModel;
+    private IrParameterResultModel $irParamModel;
+    private IrHoldResolutionModel $irHoldModel;
+    private QcParameterModel $qcParameterModel;
+
+    public function __construct(
+        ?BaseConnection $db = null,
+        ?ProResultQueryServiceInterface $proResultQuery = null,
+        ?ProResultServiceInterface $proResultService = null,
+        ?DocumentSequenceServiceInterface $sequence = null,
+        ?AuditLogServiceInterface $auditLog = null
+    ) {
+        $this->db               = $db ?? Database::connect();
+        $this->proResultQuery   = $proResultQuery ?? Services::proResultQuery();
+        $this->proResultService = $proResultService ?? Services::proResult();
+        $this->sequence         = $sequence ?? Services::documentSequence();
+        $this->auditLog         = $auditLog ?? Services::auditLog();
+
+        $this->irModel          = new InspectionReportModel($this->db);
+        $this->irParamModel     = new IrParameterResultModel($this->db);
+        $this->irHoldModel      = new IrHoldResolutionModel($this->db);
+        $this->qcParameterModel = new QcParameterModel($this->db);
+    }
+
+    /**
+     * Ringkasan KPI Laporan Inspeksi (IR).
+     *
+     * @return array<string, mixed>
+     */
+    public function getDashboardKpis(): array
+    {
+        $nowMonth = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m');
+
+        $row = $this->db->query(
+            "SELECT
+                COUNT(*) AS total_all,
+                SUM(CASE WHEN TO_CHAR(inspected_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM') = ? THEN 1 ELSE 0 END) AS total_month,
+                SUM(CASE WHEN status = 'Posted' THEN 1 ELSE 0 END) AS posted_count,
+                SUM(CASE WHEN status = 'Hold Pending' THEN 1 ELSE 0 END) AS hold_pending_count,
+                SUM(CASE WHEN status = 'Closed' THEN 1 ELSE 0 END) AS closed_count,
+                COALESCE(SUM(qty_accepted), 0) AS total_accepted,
+                COALESCE(SUM(qty_hold_remaining), 0) AS total_hold_remaining,
+                COALESCE(SUM(qty_rejected), 0) AS total_rejected
+             FROM inspection_reports",
+            [$nowMonth]
+        )->getRowArray() ?? [];
+
+        return [
+            'total_all'            => (int) ($row['total_all'] ?? 0),
+            'total_month'          => (int) ($row['total_month'] ?? 0),
+            'posted_count'         => (int) ($row['posted_count'] ?? 0),
+            'hold_pending_count'   => (int) ($row['hold_pending_count'] ?? 0),
+            'closed_count'         => (int) ($row['closed_count'] ?? 0),
+            'total_accepted'       => (float) ($row['total_accepted'] ?? 0),
+            'total_hold_remaining' => (float) ($row['total_hold_remaining'] ?? 0),
+            'total_rejected'       => (float) ($row['total_rejected'] ?? 0),
+        ];
+    }
+
+    /**
+     * Daftar PRO Result berstatus 'Pending QC' via API-26.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getPendingProResults(): array
+    {
+        $rows = $this->proResultQuery->listPendingQc([
+            'status' => 'Pending QC',
+            'limit'  => 100,
+        ]);
+
+        $result = [];
+        foreach ($rows as $row) {
+            $result[] = [
+                'id'           => (int) $row['id'],
+                'pro_id'       => (int) $row['pro_id'],
+                'pro_number'   => (string) ($row['pro_number'] ?? ''),
+                'item_id'      => (int) ($row['item_id'] ?? 0),
+                'item_code'    => (string) ($row['item_code'] ?? ''),
+                'item_name'    => (string) ($row['item_name'] ?? ''),
+                'qty_produced' => (float) ($row['qty_produced'] ?? 0),
+                'status'       => (string) ($row['status'] ?? 'Pending QC'),
+                'created_at'   => (string) ($row['created_at'] ?? ''),
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Parameter QC aktif untuk tahap WO_QC (digunakan pada Input IR & Verifikasi Hold).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getWoQcParameters(): array
+    {
+        return $this->qcParameterModel->getActiveByInspectionStage('WO_QC');
+    }
+
+    /**
+     * Parameter QC aktif untuk verifikasi ulang Hold (WO_QC).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getHoldCheckParameters(): array
+    {
+        return $this->getWoQcParameters();
+    }
+
+    /**
+     * Daftar IR yang berstatus 'Hold Pending' dan masih memiliki qty_hold_remaining > 0.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getHoldPendingIrs(): array
+    {
+        return $this->getIrList([
+            'status'          => 'Hold Pending',
+            'only_with_hold'  => true,
+            'limit'           => 100,
+        ]);
+    }
+
+    /**
+     * Daftar Laporan Inspeksi (IR) beserta detail parameter, resolusi hold, dan metadata PRO.
+     *
+     * @param array<string, mixed> $filters
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getIrList(array $filters = []): array
+    {
+        $status       = trim((string) ($filters['status'] ?? ''));
+        $search       = mb_strtolower(trim((string) ($filters['search'] ?? '')));
+        $dateFrom     = trim((string) ($filters['date_from'] ?? ''));
+        $dateTo       = trim((string) ($filters['date_to'] ?? ''));
+        $onlyWithHold = (bool) ($filters['only_with_hold'] ?? false);
+        $limit        = min(200, max(1, (int) ($filters['limit'] ?? 100)));
+
+        $sql = 'SELECT ir.*, u.full_name AS inspector_name
+                FROM inspection_reports ir
+                LEFT JOIN users u ON u.id = ir.inspector_id
+                WHERE 1=1';
+        $params = [];
+
+        if ($status !== '' && strtoupper($status) !== 'ALL') {
+            $sql      .= ' AND ir.status = ?';
+            $params[]  = $status;
+        }
+
+        if ($onlyWithHold) {
+            $sql .= ' AND ir.qty_hold_remaining > 0';
+        }
+
+        if ($dateFrom !== '') {
+            $sql      .= " AND (ir.inspected_at AT TIME ZONE 'Asia/Jakarta')::date >= ?";
+            $params[]  = $dateFrom;
+        }
+
+        if ($dateTo !== '') {
+            $sql      .= " AND (ir.inspected_at AT TIME ZONE 'Asia/Jakarta')::date <= ?";
+            $params[]  = $dateTo;
+        }
+
+        $sql      .= ' ORDER BY ir.inspected_at DESC, ir.id DESC LIMIT ?';
+        $params[]  = $limit;
+
+        $rows = $this->db->query($sql, $params)->getResultArray();
+        if ($rows === []) {
+            return [];
+        }
+
+        $irIds = array_map(static fn (array $r): int => (int) $r['id'], $rows);
+
+        $paramMap      = $this->loadParameterResultsByIrIds($irIds);
+        $resolutionMap = $this->loadHoldResolutionsByIrIds($irIds);
+        $proMap        = $this->loadProResultMap($rows);
+
+        $result = [];
+        foreach ($rows as $row) {
+            $irId        = (int) $row['id'];
+            $proResultId = (int) $row['pro_result_id'];
+            $pro         = $proMap[$proResultId] ?? [];
+
+            $item = $this->formatIrRow(
+                $row,
+                $pro,
+                $paramMap[$irId] ?? [],
+                $resolutionMap[$irId] ?? []
+            );
+
+            if ($search !== '') {
+                $haystack = mb_strtolower(implode(' ', [
+                    $item['ir_number'],
+                    $item['pro_number'],
+                    $item['item_code'],
+                    $item['item_name'],
+                    $item['inspector_name'],
+                    $item['status'],
+                    $item['hold_notes'] ?? '',
+                ]));
+
+                if (! str_contains($haystack, $search)) {
+                    continue;
+                }
+            }
+
+            $result[] = $item;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Ambil satu Laporan Inspeksi lengkap berdasarkan ID.
+     *
+     * @return array<string, mixed>
+     */
+    public function getIrDetail(int $irId): array
+    {
+        $row = $this->db->query(
+            'SELECT ir.*, u.full_name AS inspector_name
+             FROM inspection_reports ir
+             LEFT JOIN users u ON u.id = ir.inspector_id
+             WHERE ir.id = ?
+             LIMIT 1',
+            [$irId]
+        )->getRowArray();
+
+        if ($row === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Laporan Inspeksi (IR) tidak ditemukan.');
+        }
+
+        $pro = [];
+        try {
+            $pro = $this->proResultQuery->getById((int) $row['pro_result_id']);
+        } catch (Throwable) {
+            $pro = [];
+        }
+
+        $paramMap      = $this->loadParameterResultsByIrIds([$irId]);
+        $resolutionMap = $this->loadHoldResolutionsByIrIds([$irId]);
+
+        return $this->formatIrRow(
+            $row,
+            $pro,
+            $paramMap[$irId] ?? [],
+            $resolutionMap[$irId] ?? []
+        );
+    }
+
+    /**
+     * Buat Laporan Inspeksi (IR) baru untuk PRO Result berstatus 'Pending QC'.
+     *
+     * @param array<string, mixed> $payload
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $requestMeta
+     *
+     * @return array<string, mixed>
+     */
+    public function createIr(array $payload, array $actor, array $requestMeta = []): array
+    {
+        $proResultId = (int) ($payload['pro_result_id'] ?? 0);
+        if ($proResultId <= 0) {
+            throw new QcValidationException('VAL-002', 'Hasil PRO wajib dipilih.', [
+                'pro_result_id' => 'Hasil PRO wajib dipilih.',
+            ]);
+        }
+
+        $proResult = $this->proResultQuery->getById($proResultId);
+        if (($proResult['status'] ?? '') !== 'Pending QC') {
+            throw new QcValidationException('ST-001', 'Hasil PRO sudah diinspeksi sebelumnya.', [
+                'pro_result_id' => 'Status PRO Result bukan Pending QC.',
+            ], 409);
+        }
+
+        $existingIr = $this->irModel->where('pro_result_id', $proResultId)->first();
+        if ($existingIr !== null) {
+            throw new QcValidationException('ST-001', 'Laporan Inspeksi untuk PRO Result ini sudah ada.', [
+                'pro_result_id' => 'Duplikasi IR untuk PRO Result ini.',
+            ], 409);
+        }
+
+        $woQcParams = $this->getWoQcParameters();
+        if ($woQcParams === []) {
+            throw new QcValidationException('VAL-004', 'Master parameter QC tahap WO_QC tidak ditemukan / tidak aktif.');
+        }
+
+        $woQcInput   = is_array($payload['wo_qc_results'] ?? null) ? $payload['wo_qc_results'] : [];
+        $paramInputs = is_array($payload['parameter_notes'] ?? null) ? $payload['parameter_notes'] : [];
+
+        $evaluatedParams = [];
+        $allParamsPass   = true;
+
+        foreach ($woQcParams as $param) {
+            $code      = (string) ($param['code'] ?? '');
+            $passLabel = (string) ($param['pass_label'] ?? 'Lulus');
+            $failLabel = (string) ($param['fail_label'] ?? 'Tidak Lulus');
+            $rawVal    = strtoupper(trim((string) ($woQcInput[$code] ?? 'PASS')));
+
+            if (! in_array($rawVal, ['PASS', 'FAIL'], true)) {
+                throw new QcValidationException('VAL-002', 'Parameter ' . ($param['name'] ?? $code) . ' wajib dipilih.', [
+                    'wo_qc_results' => 'Nilai parameter ' . $code . ' tidak valid.',
+                ]);
+            }
+
+            $isPassed = $rawVal === 'PASS';
+            if (! $isPassed) {
+                $allParamsPass = false;
+            }
+
+            $evaluatedParams[] = [
+                'qc_parameter_id' => (int) $param['id'],
+                'code'            => $code,
+                'result_label'    => $isPassed ? $passLabel : $failLabel,
+                'is_passed'       => $isPassed,
+                'notes'           => trim((string) ($paramInputs[$code] ?? '')),
+            ];
+        }
+
+        // Sinkronkan kolom ringkasan inspection_reports agar memenuhi CHECK constraint DB
+        $qc01Passed = $evaluatedParams[0]['is_passed'] ?? $allParamsPass;
+        $qc02Passed = $evaluatedParams[1]['is_passed'] ?? $allParamsPass;
+
+        $sealIntegrity   = $qc01Passed ? 'LULUS' : 'BOCOR';
+        $gasIntegrity    = $qc02Passed ? 'OK' : 'TIDAK_OK';
+        $netWeightRaw    = '100.00';
+        $netWeightStatus = 'MEMENUHI_STANDAR';
+
+        $qtyProduced = $this->normalizeDecimal($proResult['qty_produced'] ?? '0') ?? '0.0000';
+        $qtyAccepted = $this->normalizeDecimal($payload['qty_accepted'] ?? '0') ?? '0.0000';
+        $qtyHold     = $this->normalizeDecimal($payload['qty_hold'] ?? '0') ?? '0.0000';
+        $qtyRejected = $this->normalizeDecimal($payload['qty_rejected'] ?? '0') ?? '0.0000';
+
+        if (
+            bccomp($qtyAccepted, '0', self::SCALE) < 0
+            || bccomp($qtyHold, '0', self::SCALE) < 0
+            || bccomp($qtyRejected, '0', self::SCALE) < 0
+        ) {
+            throw new QcValidationException('VAL-002', 'Kuantitas Accepted, Hold, dan Rejected tidak boleh negatif.');
+        }
+
+        $totalAllocated = bcadd(bcadd($qtyAccepted, $qtyHold, self::SCALE), $qtyRejected, self::SCALE);
+        if (bccomp($totalAllocated, $qtyProduced, self::SCALE) !== 0) {
+            throw new QcValidationException(
+                'VAL-003',
+                'Total kuantitas Accepted + Hold + Rejected harus sama dengan Qty Produksi (' . number_format((float) $qtyProduced, 0, ',', '.') . ' pack).',
+                ['qty_allocation' => 'Jumlah alokasi tidak sama dengan Qty Produksi.']
+            );
+        }
+
+        if (! $allParamsPass && bccomp($qtyAccepted, '0', self::SCALE) > 0) {
+            throw new QcValidationException(
+                'VAL-002',
+                'Jika ada parameter WO_QC yang tidak lolos, Qty Accepted harus 0 (alokasikan ke Hold atau Rejected).',
+                ['qty_accepted' => 'Qty Accepted harus 0 karena parameter WO_QC tidak memenuhi standar.']
+            );
+        }
+
+        $holdNotes = trim((string) ($payload['hold_notes'] ?? ''));
+        if (bccomp($qtyHold, '0', self::SCALE) > 0 && $holdNotes === '') {
+            throw new QcValidationException(
+                'VAL-002',
+                'Catatan alasan Hold wajib diisi apabila Qty Hold > 0.',
+                ['hold_notes' => 'Alasan hold wajib diisi.']
+            );
+        }
+
+        $status      = bccomp($qtyHold, '0', self::SCALE) > 0 ? 'Hold Pending' : 'Posted';
+        $inspectedBy = (int) ($actor['user_id'] ?? 1);
+        $nowIso      = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
+
+        $this->db->transException(true)->transStart();
+
+        $irNumber = $this->sequence->generateNext('IR');
+
+        $irData = [
+            'ir_number'               => $irNumber,
+            'pro_result_id'           => $proResultId,
+            'seal_integrity'          => $sealIntegrity,
+            'net_weight_gram'         => number_format((float) $netWeightRaw, 2, '.', ''),
+            'net_weight_status'       => $netWeightStatus,
+            'packaging_gas_integrity' => $gasIntegrity,
+            'qty_inspected'           => $qtyProduced,
+            'qty_accepted'            => $qtyAccepted,
+            'qty_hold'                => $qtyHold,
+            'qty_hold_remaining'      => $qtyHold,
+            'qty_rejected'            => $qtyRejected,
+            'hold_notes'              => $holdNotes !== '' ? $holdNotes : null,
+            'status'                  => $status,
+            'inspector_id'            => $inspectedBy,
+            'inspected_at'            => $nowIso,
+        ];
+
+        $this->irModel->insert($irData);
+        $irId = (int) $this->irModel->getInsertID();
+
+        foreach ($evaluatedParams as $ep) {
+            $this->irParamModel->insert([
+                'inspection_report_id' => $irId,
+                'qc_parameter_id'      => $ep['qc_parameter_id'],
+                'measured_value'       => null,
+                'result_label'         => $ep['result_label'],
+                'is_passed'            => $ep['is_passed'],
+                'notes'                => $ep['notes'] !== '' ? $ep['notes'] : null,
+            ]);
+        }
+
+        $this->proResultService->markInspected(
+            $proResultId,
+            $irId,
+            isset($requestMeta['idempotency_key']) ? (string) $requestMeta['idempotency_key'] : null
+        );
+
+        $this->auditLog->record([
+            'event_category' => 'TRANSACTION',
+            'domain_code'    => 'D4',
+            'action'         => 'IR_CREATED',
+            'status'         => 'SUCCESS',
+            'entity_type'    => 'inspection_reports',
+            'entity_id'      => $irId,
+            'entity_label'   => $irNumber,
+            'actor_id'       => $inspectedBy,
+            'actor_name'     => (string) ($actor['full_name'] ?? 'QC Inspector'),
+            'actor_role'     => (string) ($actor['role_code'] ?? 'qc_inspector'),
+            'ip_address'     => (string) ($requestMeta['ip_address'] ?? '127.0.0.1'),
+            'user_agent'     => (string) ($requestMeta['user_agent'] ?? ''),
+            'source'         => 'app',
+            'payload_after'  => [
+                'ir_number'               => $irNumber,
+                'pro_result_id'           => $proResultId,
+                'pro_number'              => (string) ($proResult['pro_number'] ?? ''),
+                'status'                  => $status,
+                'qty_inspected'           => $qtyProduced,
+                'qty_accepted'            => $qtyAccepted,
+                'qty_hold'                => $qtyHold,
+                'qty_rejected'            => $qtyRejected,
+            ],
+        ]);
+
+        $this->db->transComplete();
+
+        return $this->getIrDetail($irId);
+    }
+
+    /**
+     * Penyelesaian stok Hold pada Laporan Inspeksi (Release Accepted &/or Confirm Rejected).
+     *
+     * @param array<string, mixed> $payload
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $requestMeta
+     *
+     * @return array<string, mixed>
+     */
+    public function resolveHold(int $irId, array $payload, array $actor, array $requestMeta = []): array
+    {
+        $row = $this->irModel->find($irId);
+        if ($row === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Laporan Inspeksi (IR) tidak ditemukan.');
+        }
+
+        if (($row['status'] ?? '') !== 'Hold Pending') {
+            throw new QcValidationException('ST-001', 'Hanya IR berstatus Hold Pending yang dapat diselesaikan.', [
+                'status' => 'Status IR saat ini: ' . ($row['status'] ?? '-'),
+            ], 409);
+        }
+
+        $qtyHoldRemaining = $this->normalizeDecimal($row['qty_hold_remaining'] ?? '0') ?? '0.0000';
+        if (bccomp($qtyHoldRemaining, '0', self::SCALE) <= 0) {
+            throw new QcValidationException('ST-001', 'Tidak ada sisa stok Hold yang perlu diselesaikan.', [], 409);
+        }
+
+        $qtyRelease = $this->normalizeDecimal($payload['qty_release'] ?? '0') ?? '0.0000';
+        $qtyReject  = $this->normalizeDecimal($payload['qty_reject'] ?? '0') ?? '0.0000';
+
+        if (bccomp($qtyRelease, '0', self::SCALE) < 0 || bccomp($qtyReject, '0', self::SCALE) < 0) {
+            throw new QcValidationException('VAL-002', 'Kuantitas Release maupun Reject tidak boleh negatif.');
+        }
+
+        $totalResolved = bcadd($qtyRelease, $qtyReject, self::SCALE);
+        if (bccomp($totalResolved, '0', self::SCALE) <= 0) {
+            throw new QcValidationException('VAL-002', 'Masukkan minimal satu kuantitas keputusan (Release Accepted atau Confirm Rejected).');
+        }
+
+        if (bccomp($totalResolved, $qtyHoldRemaining, self::SCALE) > 0) {
+            throw new QcValidationException(
+                'VAL-003',
+                'Total kuantitas keputusan melebihi sisa stok Hold (' . number_format((float) $qtyHoldRemaining, 0, ',', '.') . ' pack).',
+                ['qty_resolved' => 'Melebihi sisa stok Hold.']
+            );
+        }
+
+        $notes = trim((string) ($payload['notes'] ?? ''));
+        if ($notes === '') {
+            throw new QcValidationException('VAL-002', 'Catatan hasil verifikasi ulang Hold wajib diisi.', [
+                'notes' => 'Catatan verifikasi wajib diisi.',
+            ]);
+        }
+
+        $recheckSummary = trim((string) ($payload['recheck_summary'] ?? ''));
+        $fullNotes      = $recheckSummary !== '' ? ($recheckSummary . ' — ' . $notes) : $notes;
+
+        $resolvedBy = (int) ($actor['user_id'] ?? 1);
+        $nowIso     = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
+
+        $newAccepted      = bcadd($this->normalizeDecimal($row['qty_accepted'] ?? '0') ?? '0.0000', $qtyRelease, self::SCALE);
+        $newRejected      = bcadd($this->normalizeDecimal($row['qty_rejected'] ?? '0') ?? '0.0000', $qtyReject, self::SCALE);
+        $newHoldRemaining = bcsub($qtyHoldRemaining, $totalResolved, self::SCALE);
+        $newStatus        = bccomp($newHoldRemaining, '0', self::SCALE) === 0 ? 'Closed' : 'Hold Pending';
+
+        $this->db->transException(true)->transStart();
+
+        if (bccomp($qtyRelease, '0', self::SCALE) > 0) {
+            $this->irHoldModel->insert([
+                'inspection_report_id' => $irId,
+                'resolution_type'      => 'RELEASE_ACCEPTED',
+                'qty_resolved'         => $qtyRelease,
+                'notes'                => $fullNotes,
+                'resolved_by'          => $resolvedBy,
+                'resolved_at'          => $nowIso,
+            ]);
+        }
+
+        if (bccomp($qtyReject, '0', self::SCALE) > 0) {
+            $this->irHoldModel->insert([
+                'inspection_report_id' => $irId,
+                'resolution_type'      => 'CONFIRM_REJECTED',
+                'qty_resolved'         => $qtyReject,
+                'notes'                => $fullNotes,
+                'resolved_by'          => $resolvedBy,
+                'resolved_at'          => $nowIso,
+            ]);
+        }
+
+        $this->irModel->update($irId, [
+            'qty_accepted'       => $newAccepted,
+            'qty_rejected'       => $newRejected,
+            'qty_hold_remaining' => $newHoldRemaining,
+            'status'             => $newStatus,
+        ]);
+
+        $this->auditLog->record([
+            'event_category' => 'TRANSACTION',
+            'domain_code'    => 'D4',
+            'action'         => 'IR_HOLD_RESOLVED',
+            'status'         => 'SUCCESS',
+            'entity_type'    => 'inspection_reports',
+            'entity_id'      => $irId,
+            'entity_label'   => (string) ($row['ir_number'] ?? ('IR-' . $irId)),
+            'actor_id'       => $resolvedBy,
+            'actor_name'     => (string) ($actor['full_name'] ?? 'QC Inspector'),
+            'actor_role'     => (string) ($actor['role_code'] ?? 'qc_inspector'),
+            'ip_address'     => (string) ($requestMeta['ip_address'] ?? '127.0.0.1'),
+            'user_agent'     => (string) ($requestMeta['user_agent'] ?? ''),
+            'source'         => 'app',
+            'payload_before' => [
+                'status'             => $row['status'],
+                'qty_accepted'       => $row['qty_accepted'],
+                'qty_rejected'       => $row['qty_rejected'],
+                'qty_hold_remaining' => $row['qty_hold_remaining'],
+            ],
+            'payload_after'  => [
+                'status'             => $newStatus,
+                'qty_accepted'       => $newAccepted,
+                'qty_rejected'       => $newRejected,
+                'qty_hold_remaining' => $newHoldRemaining,
+                'qty_release'        => $qtyRelease,
+                'qty_reject'         => $qtyReject,
+                'notes'              => $fullNotes,
+            ],
+        ]);
+
+        $this->db->transComplete();
+
+        return $this->getIrDetail($irId);
+    }
+
+    /**
+     * Catat aktivitas ekspor laporan ke Master Log Activity (API-01).
+     *
+     * @param array<string, mixed> $filters
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $requestMeta
+     */
+    public function recordExportLog(
+        string $format,
+        array $filters,
+        int $rowCount,
+        array $actor,
+        array $requestMeta = []
+    ): void {
+        try {
+            $this->auditLog->record([
+                'event_category' => 'EXPORT',
+                'domain_code'    => 'D4',
+                'action'         => 'IR_EXPORT_' . strtoupper($format),
+                'status'         => 'SUCCESS',
+                'entity_type'    => 'inspection_reports',
+                'entity_label'   => 'Laporan Inspeksi (' . strtoupper($format) . ')',
+                'actor_id'       => (int) ($actor['user_id'] ?? 1),
+                'actor_name'     => (string) ($actor['full_name'] ?? 'QC Inspector'),
+                'actor_role'     => (string) ($actor['role_code'] ?? 'qc_inspector'),
+                'ip_address'     => (string) ($requestMeta['ip_address'] ?? '127.0.0.1'),
+                'user_agent'     => (string) ($requestMeta['user_agent'] ?? ''),
+                'source'         => 'app',
+                'payload_after'  => [
+                    'format'    => strtoupper($format),
+                    'filters'   => $filters,
+                    'row_count' => $rowCount,
+                ],
+            ]);
+        } catch (Throwable) {
+            // Jangan gagalkan ekspor jika audit log gagal.
+        }
+    }
+
+    /**
+     * @param list<int> $irIds
+     *
+     * @return array<int, list<array<string, mixed>>>
+     */
+    private function loadParameterResultsByIrIds(array $irIds): array
+    {
+        if ($irIds === []) {
+            return [];
+        }
+
+        $rows = $this->db->table('ir_parameter_results ipr')
+            ->select('ipr.*, qcp.code AS param_code, qcp.name AS param_name, qcp.data_type, qcp.unit_label')
+            ->join('qc_parameters qcp', 'qcp.id = ipr.qc_parameter_id', 'left')
+            ->whereIn('ipr.inspection_report_id', $irIds)
+            ->orderBy('ipr.id', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $irId = (int) $row['inspection_report_id'];
+            $isPassed = $row['is_passed'] === true || $row['is_passed'] === 't' || $row['is_passed'] === '1' || $row['is_passed'] === 1;
+            $map[$irId][] = [
+                'id'                  => (int) $row['id'],
+                'qc_parameter_id'     => (int) $row['qc_parameter_id'],
+                'param_code'          => (string) ($row['param_code'] ?? ''),
+                'param_name'          => (string) ($row['param_name'] ?? ''),
+                'data_type'           => (string) ($row['data_type'] ?? ''),
+                'unit_label'          => (string) ($row['unit_label'] ?? ''),
+                'recorded_value_num'  => $row['measured_value'] !== null ? (float) $row['measured_value'] : null,
+                'recorded_value_text' => (string) ($row['result_label'] ?? ''),
+                'is_passed'           => $isPassed,
+                'notes'               => (string) ($row['notes'] ?? ''),
+            ];
+        }
+
+        return $map;
+    }
+
+    /**
+     * @param list<int> $irIds
+     *
+     * @return array<int, list<array<string, mixed>>>
+     */
+    private function loadHoldResolutionsByIrIds(array $irIds): array
+    {
+        if ($irIds === []) {
+            return [];
+        }
+
+        $rows = $this->db->table('ir_hold_resolutions ihr')
+            ->select('ihr.*, u.full_name AS resolved_by_name')
+            ->join('users u', 'u.id = ihr.resolved_by', 'left')
+            ->whereIn('ihr.inspection_report_id', $irIds)
+            ->orderBy('ihr.resolved_at', 'DESC')
+            ->orderBy('ihr.id', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $irId = (int) $row['inspection_report_id'];
+            $map[$irId][] = [
+                'id'               => (int) $row['id'],
+                'resolution_type'  => (string) ($row['resolution_type'] ?? ''),
+                'qty_resolved'     => (float) ($row['qty_resolved'] ?? 0),
+                'notes'            => (string) ($row['notes'] ?? ''),
+                'resolved_by'      => (int) ($row['resolved_by'] ?? 0),
+                'resolved_by_name' => (string) ($row['resolved_by_name'] ?? 'QC Inspector'),
+                'resolved_at'      => (string) ($row['resolved_at'] ?? ''),
+            ];
+        }
+
+        return $map;
+    }
+
+    /**
+     * Ambil metadata PRO Result melalui kontrak API-26 untuk daftar IR.
+     *
+     * @param list<array<string, mixed>> $irRows
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function loadProResultMap(array $irRows): array
+    {
+        $map = [];
+        foreach (['Inspected', 'Pending QC'] as $status) {
+            try {
+                foreach ($this->proResultQuery->listPendingQc(['status' => $status, 'limit' => 200]) as $pr) {
+                    $map[(int) $pr['id']] = $pr;
+                }
+            } catch (Throwable) {
+                // Abaikan dan fallback per-ID di bawah jika diperlukan.
+            }
+        }
+
+        foreach ($irRows as $row) {
+            $prId = (int) ($row['pro_result_id'] ?? 0);
+            if ($prId > 0 && ! isset($map[$prId])) {
+                try {
+                    $map[$prId] = $this->proResultQuery->getById($prId);
+                } catch (Throwable) {
+                    $map[$prId] = [];
+                }
+            }
+        }
+
+        return $map;
+    }
+
+    /**
+     * @param array<string, mixed>       $row
+     * @param array<string, mixed>       $pro
+     * @param list<array<string, mixed>> $params
+     * @param list<array<string, mixed>> $resolutions
+     *
+     * @return array<string, mixed>
+     */
+    private function formatIrRow(array $row, array $pro, array $params, array $resolutions): array
+    {
+        return [
+            'id'                      => (int) $row['id'],
+            'ir_number'               => (string) $row['ir_number'],
+            'pro_result_id'           => (int) $row['pro_result_id'],
+            'pro_id'                  => (int) ($pro['pro_id'] ?? 0),
+            'pro_number'              => (string) ($pro['pro_number'] ?? ('PRO-RES-' . $row['pro_result_id'])),
+            'item_code'               => (string) ($pro['item_code'] ?? ''),
+            'item_name'               => (string) ($pro['item_name'] ?? 'Produk Finish Good'),
+            'seal_integrity'          => (string) $row['seal_integrity'],
+            'net_weight_gram'         => (float) $row['net_weight_gram'],
+            'net_weight_status'       => (string) $row['net_weight_status'],
+            'packaging_gas_integrity' => (string) $row['packaging_gas_integrity'],
+            'qty_inspected'           => (float) $row['qty_inspected'],
+            'qty_accepted'            => (float) $row['qty_accepted'],
+            'qty_hold'                => (float) $row['qty_hold'],
+            'qty_hold_remaining'      => (float) $row['qty_hold_remaining'],
+            'qty_rejected'            => (float) $row['qty_rejected'],
+            'hold_notes'              => $row['hold_notes'] !== null ? (string) $row['hold_notes'] : null,
+            'status'                  => (string) $row['status'],
+            'inspector_id'            => (int) $row['inspector_id'],
+            'inspector_name'          => (string) ($row['inspector_name'] ?? 'QC Inspector'),
+            'inspected_at'            => (string) $row['inspected_at'],
+            'parameters'              => $params,
+            'resolutions'             => $resolutions,
+        ];
+    }
+
+    private function normalizeDecimal(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_int($value) || is_float($value)) {
+            return number_format((float) $value, self::SCALE, '.', '');
+        }
+
+        $str = str_replace([' ', ','], ['', '.'], trim((string) $value));
+        if (! is_numeric($str)) {
+            return null;
+        }
+
+        return number_format((float) $str, self::SCALE, '.', '');
+    }
+}

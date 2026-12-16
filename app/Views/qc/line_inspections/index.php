@@ -146,15 +146,19 @@ $lulusHistoryCount = count(array_filter(
         </p>
       </div>
 
-      <div class="d-flex flex-wrap align-items-center gap-2">
-        <select id="wo-filter-stage" class="form-select form-select-sm" style="width: 160px;" aria-label="Filter Tahap WO">
-          <option value="">Semua Tahap</option>
-          <option value="L1">L1 • Penggorengan</option>
-          <option value="L2">L2 • Pembumbuan</option>
-          <option value="L3">L3 • Pengemasan</option>
-        </select>
+      <div class="qci-filter-bar">
+        <div class="qci-filter-item">
+          <select id="wo-filter-stage" class="form-select form-select-sm" aria-label="Filter Tahap WO">
+            <option value="">Semua Tahap</option>
+            <option value="L1">L1 • Penggorengan</option>
+            <option value="L2">L2 • Pembumbuan</option>
+            <option value="L3">L3 • Pengemasan</option>
+          </select>
+        </div>
 
-        <input id="wo-filter-search" type="search" class="form-control form-control-sm" style="width: 240px;" placeholder="Cari WO / PRO / Produk..." aria-label="Cari Work Order">
+        <div class="qci-filter-item--search">
+          <input id="wo-filter-search" type="search" class="form-control form-control-sm" placeholder="Cari WO / PRO / Produk..." aria-label="Cari Work Order">
+        </div>
       </div>
     </div>
 
@@ -215,21 +219,27 @@ $lulusHistoryCount = count(array_filter(
       </div>
 
       <!-- Filter Bar -->
-      <div class="d-flex flex-wrap align-items-center gap-2">
-        <select id="filter-stage" class="form-select form-select-sm" style="width: 150px;" aria-label="Filter Tahap">
-          <option value="">Semua Tahap</option>
-          <option value="L1">L1 • Penggorengan</option>
-          <option value="L2">L2 • Pembumbuan</option>
-          <option value="L3">L3 • Pengemasan</option>
-        </select>
+      <div class="qci-filter-bar">
+        <div class="qci-filter-item">
+          <select id="filter-stage" class="form-select form-select-sm" aria-label="Filter Tahap">
+            <option value="">Semua Tahap</option>
+            <option value="L1">L1 • Penggorengan</option>
+            <option value="L2">L2 • Pembumbuan</option>
+            <option value="L3">L3 • Pengemasan</option>
+          </select>
+        </div>
 
-        <select id="filter-status" class="form-select form-select-sm" style="width: 160px;" aria-label="Filter Status">
-          <option value="">Semua Status</option>
-          <option value="LULUS">LULUS</option>
-          <option value="TIDAK_LULUS">TIDAK LULUS</option>
-        </select>
+        <div class="qci-filter-item">
+          <select id="filter-status" class="form-select form-select-sm" aria-label="Filter Status">
+            <option value="">Semua Status</option>
+            <option value="LULUS">LULUS</option>
+            <option value="TIDAK_LULUS">TIDAK LULUS</option>
+          </select>
+        </div>
 
-        <input id="filter-search" type="search" class="form-control form-control-sm" style="width: 220px;" placeholder="Cari QCI / WO / PRO / Inspektur..." aria-label="Cari Riwayat QCI">
+        <div class="qci-filter-item--search">
+          <input id="filter-search" type="search" class="form-control form-control-sm" placeholder="Cari QCI / WO / PRO / Inspektur..." aria-label="Cari Riwayat QCI">
+        </div>
       </div>
     </div>
 

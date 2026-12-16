@@ -29,6 +29,9 @@ class Dashboard extends BaseController
         if ($roleCode === 'production') {
             return D3DashboardController::renderProductionDashboard();
         }
+        if ($roleCode === 'qc_inspector') {
+            return $this->renderQcDashboard();
+        }
 
         return redirect()->to($this->dashboards->urlForRole($roleCode));
     }
@@ -68,6 +71,9 @@ class Dashboard extends BaseController
         if ($roleCode === 'production') {
             return D3DashboardController::renderProductionDashboard();
         }
+        if ($roleCode === 'qc_inspector') {
+            return $this->renderQcDashboard();
+        }
 
         $definition = $this->dashboards->definitionForRole($roleCode);
 
@@ -85,6 +91,22 @@ class Dashboard extends BaseController
             'breadcrumbs' => [
                 ['label' => 'Utama', 'url' => $this->dashboards->urlForRole($roleCode)],
                 ['label' => 'Dashboard ' . $definition['label'], 'url' => null],
+            ],
+        ]);
+    }
+
+    private function renderQcDashboard(): string
+    {
+        return view('dashboard/qc', [
+            'title'       => 'Dashboard QC — Snack Kentang ERP',
+            'userName'    => session()->get('full_name') ?: 'Rina QC',
+            'roleCode'    => 'qc_inspector',
+            'userRole'    => session()->get('role_name') ?: 'QC Inspector',
+            'domainCode'  => 'D4',
+            'activeMenu'  => 'dash_qc',
+            'breadcrumbs' => [
+                ['label' => 'Utama', 'url' => site_url('dashboard/qc')],
+                ['label' => 'Dashboard QC', 'url' => null],
             ],
         ]);
     }

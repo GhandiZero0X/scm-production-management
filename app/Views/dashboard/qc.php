@@ -1,0 +1,305 @@
+<?php
+/**
+ * Dashboard QC & Monitoring Mutu Produksi (Domain D4)
+ * Lokasi: app/Views/dashboard/qc.php
+ */
+
+$kpis = array_merge([
+    'wo_line_today'    => '18 Dokumen',
+    'wo_line_sub'      => 'WO L1, L2 & L3 Aktif',
+    'fpy_rate'         => '91,4%',
+    'fpy_sub'          => '16.450 / 18.000 PCS Lolos',
+    'hold_recheck'     => '4 Dokumen',
+    'hold_recheck_sub' => '2 Hold IR • 2 Cek Ulang WO',
+    'reject_qty'       => '840 PCS',
+    'reject_sub'       => '600 Siap Jual Reject • 240 Disposisi',
+], is_array($kpis ?? null) ? $kpis : []);
+
+$donut = array_merge([
+    'period_label' => 'Desember 2026',
+    'total_docs'   => 106,
+    'passed_docs'  => 89,
+    'passed_pct'   => 84,
+    'hold_docs'    => 11,
+    'hold_pct'     => 10,
+    'failed_docs'  => 6,
+    'failed_pct'   => 6,
+], is_array($donut ?? null) ? $donut : []);
+
+$defects = array_merge([
+    'total_cases' => 17,
+    'items'       => [
+        ['label' => 'Kadar Air >2%', 'pct' => 44, 'color' => '#B91C1C'],
+        ['label' => 'Berat <100g',   'pct' => 31, 'color' => '#E07A15'],
+        ['label' => 'Segel / Label', 'pct' => 25, 'color' => '#334155'],
+    ],
+], is_array($defects ?? null) ? $defects : []);
+
+$queues = $queues ?? [
+    ['label' => '2 Work Order Perlu Inspeksi Ulang (Cek ke-2)', 'url' => site_url('qc/line-inspections?tab=recheck-qci')],
+    ['label' => '2 Dokumen IR Menunggu Penyelesaian Hold', 'url' => site_url('qc/inspection-reports/hold')],
+    ['label' => '2 Kebutuhan WO-QC Menunggu Input Consumables', 'url' => site_url('qc/wo-requirements')],
+    ['label' => '3 Retur Pelanggan Menunggu Inspeksi IRR', 'url' => site_url('qc/return-inspections')],
+];
+
+$linePassRates = $linePassRates ?? [
+    ['code' => 'WO L1',  'desc' => 'Penggorengan (Kadar Air & Warna)',              'pct' => 88.0, 'color' => '#F9B115'],
+    ['code' => 'WO L2',  'desc' => 'Pembumbuan (Kerataan & Organoleptik)',          'pct' => 96.0, 'color' => '#15803D'],
+    ['code' => 'WO L3',  'desc' => 'Pengemasan (Segel, Berat & Visual)',            'pct' => 92.5, 'color' => '#15803D'],
+    ['code' => 'IR PRO', 'desc' => 'Produk Jadi (Label & Metal Detector)',          'pct' => 95.0, 'color' => '#15803D'],
+    ['code' => 'IRR',    'desc' => 'Inspeksi Retur Pelanggan (Layak Stok Ulang)',   'pct' => 78.0, 'color' => '#E07A15'],
+];
+
+$summaryStrip = array_merge([
+    'qci'  => '18 Dok',
+    'ir'   => '12 Dok',
+    'irr'  => '5 Dok',
+    'hold' => '4 Dok',
+], is_array($summaryStrip ?? null) ? $summaryStrip : []);
+
+$bootPayload = [
+    'trend' => $trend ?? null,
+];
+
+$circumference = 2 * M_PI * 46; // ~289.03
+$passDash      = round(($donut['passed_pct'] / 100) * $circumference, 2);
+$holdDash      = round(($donut['hold_pct'] / 100) * $circumference, 2);
+$failDash      = round(($donut['failed_pct'] / 100) * $circumference, 2);
+$holdOffset    = -$passDash;
+$failOffset    = -($passDash + $holdDash);
+?>
+<?= $this->extend('layouts/main') ?>
+
+<?= $this->section('styles') ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/qc-dashboard.css') ?>">
+<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<!-- 1. Action Header Bar -->
+<div class="jfn-page-header">
+  <div class="jfn-page-title-wrap">
+    <h1 class="jfn-page-title">Dashboard QC</h1>
+    <p class="jfn-page-subtitle">
+      Ringkasan mutu lini produksi, kepatuhan parameter WO L1–L3, dan antrean inspeksi harian
+    </p>
+  </div>
+  <div class="jfn-page-actions">
+    <a href="<?= site_url('qc/inspection-reports') ?>" class="btn-jfn-secondary">
+      Rekap Laporan QC
+    </a>
+    <a href="<?= site_url('qc/line-inspections') ?>" class="btn-jfn-primary">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+      Input Inspeksi WO
+    </a>
+  </div>
+</div>
+
+<!-- 2. Row 1 — 4 KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--blue">
+      <div class="jfn-kpi-label">Inspeksi Lini WO (Hari Ini)</div>
+      <div class="jfn-kpi-value"><?= esc($kpis['wo_line_today']) ?></div>
+      <div class="jfn-kpi-sub"><?= esc($kpis['wo_line_sub']) ?></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--green">
+      <div class="jfn-kpi-label">Tingkat Kelulusan (FPY)</div>
+      <div class="jfn-kpi-value text-success"><?= esc($kpis['fpy_rate']) ?></div>
+      <div class="jfn-kpi-sub"><?= esc($kpis['fpy_sub']) ?></div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--amber">
+      <div class="jfn-kpi-label">Hold &amp; Perlu Inspeksi Ulang</div>
+      <div class="jfn-kpi-value"><?= esc($kpis['hold_recheck']) ?></div>
+      <div class="mt-1">
+        <span class="jfn-chip-warning"><?= esc($kpis['hold_recheck_sub']) ?></span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--red">
+      <div class="jfn-kpi-label">Reject &amp; Retur (WH-DEFECT)</div>
+      <div class="jfn-kpi-value"><?= esc($kpis['reject_qty']) ?></div>
+      <div class="jfn-kpi-sub"><?= esc($kpis['reject_sub']) ?></div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Row 2 — Analytical Charts -->
+<div class="row g-3 mb-4">
+  <!-- Left Card: Grouped Vertical Bar Chart -->
+  <div class="col-xl-7">
+    <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+          <h2 class="h6 fw-bold mb-1">Tren Hasil Inspeksi QC (7 Hari Terakhir)</h2>
+          <p id="qcTrendSubtitle" class="text-muted small mb-0">
+            Perbandingan hasil Lulus (Disetujui) dan Gagal/Hold — Total: Lulus 94 • Gagal/Hold 12
+          </p>
+        </div>
+        <div class="qcd-tabs-pill" role="tablist" aria-label="Pilih Jenis Inspeksi Grafik">
+          <button type="button" id="btnTrendWo" class="qcd-tab-pill-btn is-active" role="tab" aria-selected="true">Lini WO (QCI)</button>
+          <button type="button" id="btnTrendIr" class="qcd-tab-pill-btn" role="tab" aria-selected="false">Produk Jadi (IR)</button>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-4 small text-muted">
+        <span class="d-inline-flex align-items-center gap-2">
+          <span class="qcd-legend-dot" style="background:#15803D;"></span>
+          <span>Lulus / Disetujui</span>
+        </span>
+        <span class="d-inline-flex align-items-center gap-2">
+          <span class="qcd-legend-dot" style="background:#E07A15;"></span>
+          <span>Hold / Tidak Lulus</span>
+        </span>
+      </div>
+
+      <div class="w-100 overflow-hidden">
+        <svg id="qcTrendSvg" viewBox="0 0 600 214" class="w-100 h-auto d-block" role="img" aria-label="Grafik batang tren hasil inspeksi QC 7 hari terakhir"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Card: Dual Visual Card -->
+  <div class="col-xl-5">
+    <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
+      <h2 class="h6 fw-bold mb-0">Proporsi Status Inspeksi &amp; Temuan Ketidaksesuaian</h2>
+
+      <!-- Top Section: QC Status Donut + Legend -->
+      <div>
+        <div class="fw-semibold small text-dark mb-2">Status Hasil Inspeksi QC — <?= esc($donut['period_label']) ?></div>
+        <div class="d-flex align-items-center gap-4">
+          <svg width="128" height="128" viewBox="0 0 128 128" class="flex-shrink-0" role="img" aria-label="Donut proporsi hasil inspeksi QC">
+            <circle cx="64" cy="64" r="46" fill="none" stroke="#F6F4EF" stroke-width="18"></circle>
+            <circle cx="64" cy="64" r="46" fill="none" stroke="#15803D" stroke-width="18"
+                    stroke-dasharray="<?= $passDash ?> <?= round($circumference, 2) ?>"
+                    stroke-dashoffset="0" transform="rotate(-90 64 64)"></circle>
+            <circle cx="64" cy="64" r="46" fill="none" stroke="#F9B115" stroke-width="18"
+                    stroke-dasharray="<?= $holdDash ?> <?= round($circumference, 2) ?>"
+                    stroke-dashoffset="<?= $holdOffset ?>" transform="rotate(-90 64 64)"></circle>
+            <circle cx="64" cy="64" r="46" fill="none" stroke="#B91C1C" stroke-width="18"
+                    stroke-dasharray="<?= $failDash ?> <?= round($circumference, 2) ?>"
+                    stroke-dashoffset="<?= $failOffset ?>" transform="rotate(-90 64 64)"></circle>
+            <text x="64" y="62" text-anchor="middle" font-size="20" font-weight="700" fill="#2B2622" font-family="Plus Jakarta Sans, sans-serif"><?= (int) $donut['total_docs'] ?></text>
+            <text x="64" y="77" text-anchor="middle" font-size="11" fill="#6B645C" font-family="Plus Jakarta Sans, sans-serif">Total Dok</text>
+          </svg>
+
+          <div class="flex-grow-1 d-flex flex-column gap-2 small">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <span class="d-inline-flex align-items-center gap-2 text-muted">
+                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#15803D;"></span>
+                <span>Lulus / Terposting</span>
+              </span>
+              <span class="fw-semibold text-dark text-nowrap"><?= (int) $donut['passed_docs'] ?> Dok (<?= (int) $donut['passed_pct'] ?>%)</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <span class="d-inline-flex align-items-center gap-2 text-muted">
+                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#F9B115;"></span>
+                <span>Hold / Cek Ulang</span>
+              </span>
+              <span class="fw-semibold text-dark text-nowrap"><?= (int) $donut['hold_docs'] ?> Dok (<?= (int) $donut['hold_pct'] ?>%)</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <span class="d-inline-flex align-items-center gap-2 text-muted">
+                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#B91C1C;"></span>
+                <span>Tidak Lulus / Ditolak</span>
+              </span>
+              <span class="fw-semibold text-dark text-nowrap"><?= (int) $donut['failed_docs'] ?> Dok (<?= (int) $donut['failed_pct'] ?>%)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="my-1">
+
+      <!-- Bottom Section: Defect Causes Stacked Bar -->
+      <div>
+        <div class="fw-semibold small text-dark mb-2">Penyebab Temuan Mutu — <?= (int) $defects['total_cases'] ?> Kasus</div>
+        <div class="qcd-stacked-bar mb-2" role="img" aria-label="Komposisi temuan mutu">
+          <?php foreach ($defects['items'] as $dItem) : ?>
+            <div style="width: <?= (float) $dItem['pct'] ?>%; background: <?= esc($dItem['color']) ?>;"></div>
+          <?php endforeach; ?>
+        </div>
+        <div class="row g-2 small">
+          <?php foreach ($defects['items'] as $dItem) : ?>
+            <div class="col-4 d-flex align-items-center gap-2">
+              <span class="qcd-legend-dot qcd-legend-dot--circle" style="background: <?= esc($dItem['color']) ?>;"></span>
+              <div class="text-truncate">
+                <div class="text-muted text-truncate" style="font-size:11.5px;"><?= esc($dItem['label']) ?></div>
+                <div class="fw-bold text-dark"><?= (int) $dItem['pct'] ?>%</div>
+              </div>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. Row 3 — 2 Equal Cards -->
+<div class="row g-3">
+  <!-- Left Card: Antrean Operasional QC -->
+  <div class="col-xl-6">
+    <div class="jfn-card h-100 d-flex flex-column gap-3">
+      <h2 class="h6 fw-bold mb-0">Antrean Operasional QC</h2>
+      <div class="d-flex flex-column gap-2">
+        <?php foreach ($queues as $q) : ?>
+          <a href="<?= esc($q['url']) ?>" class="qcd-queue-link">
+            <span><?= esc($q['label']) ?></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Card: Kepatuhan Parameter Mutu per Lini & Tahap -->
+  <div class="col-xl-6">
+    <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 fw-bold mb-0">Tingkat Kelulusan Parameter per Lini &amp; Tahap</h2>
+        <span class="jfn-chip-info">Rata-rata <?= esc($kpis['fpy_rate']) ?> • Target &ge; 90%</span>
+      </div>
+
+      <div class="d-flex flex-column gap-2">
+        <?php foreach ($linePassRates as $lp) : ?>
+          <div>
+            <div class="d-flex justify-content-between align-items-center gap-2 small mb-1">
+              <span class="text-truncate">
+                <strong class="font-monospace text-dark"><?= esc($lp['code']) ?></strong>
+                <span class="text-muted">• <?= esc($lp['desc']) ?></span>
+              </span>
+              <span class="fw-bold text-dark text-nowrap"><?= number_format((float) $lp['pct'], 1, ',', '.') ?>%</span>
+            </div>
+            <div class="qcd-progress-track">
+              <div class="qcd-progress-fill" style="width: <?= (float) $lp['pct'] ?>%; background: <?= esc($lp['color']) ?>;"></div>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      </div>
+
+      <div class="qcd-summary-strip">
+        <span><strong class="font-monospace">QCI L1–L3:</strong> <span class="text-muted"><?= esc($summaryStrip['qci']) ?></span></span>
+        <span><strong class="font-monospace">IR PRO:</strong> <span class="text-muted"><?= esc($summaryStrip['ir']) ?></span></span>
+        <span><strong class="font-monospace">IRR Retur:</strong> <span class="text-muted"><?= esc($summaryStrip['irr']) ?></span></span>
+        <span><strong class="font-monospace">Hold Aktif:</strong> <span class="text-muted"><?= esc($summaryStrip['hold']) ?></span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<?php if ($bootPayload['trend'] !== null) : ?>
+  <script type="application/json" id="qcDashboardBoot"><?= json_encode($bootPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+<?php endif; ?>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script src="<?= base_url('assets/js/qc-dashboard.js') ?>"></script>
+<?= $this->endSection() ?>
