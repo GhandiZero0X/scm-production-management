@@ -39,7 +39,8 @@ class SalesOrderQueryService implements SalesOrderQueryServiceInterface
         }
 
         $builder = $db->table('sales_orders so')
-            ->select('so.id AS sales_order_id, so.so_number, so.so_type, so.status, so.customer_id, so.shipping_address')
+            ->select('so.id AS sales_order_id, so.so_number, so.so_type, so.status, so.customer_id, c.name AS customer_name, c.shipping_address')
+            ->join('customers c', 'c.id = so.customer_id', 'left')
             ->whereIn('so.status', $statuses);
 
         if ($soType !== null) {
@@ -56,8 +57,9 @@ class SalesOrderQueryService implements SalesOrderQueryServiceInterface
 
         $soIds = array_column($orders, 'sales_order_id');
         $itemsBuilder = $db->table('sales_order_items soi')
-            ->select('soi.id AS sales_order_item_id, soi.sales_order_id, soi.item_id, soi.unit_id, u.code AS unit_code, soi.conversion_factor_snapshot, soi.qty_ordered, soi.qty_ordered_base, soi.qty_delivered, soi.qty_delivered_base')
+            ->select('soi.id AS sales_order_item_id, soi.sales_order_id, soi.item_id, soi.unit_id, u.code AS unit_code, soi.conversion_factor_snapshot, soi.qty_ordered, soi.qty_ordered_base, soi.qty_delivered, soi.qty_delivered_base, i.code AS item_code, i.name AS item_name')
             ->join('units u', 'u.id = soi.unit_id', 'left')
+            ->join('items i', 'i.id = soi.item_id', 'left')
             ->whereIn('soi.sales_order_id', $soIds);
 
         if (! empty($filter['item_fg_id'])) {
@@ -86,6 +88,8 @@ class SalesOrderQueryService implements SalesOrderQueryServiceInterface
                 'qty_delivered_base'         => $delBase,
                 'qty_remaining'              => bccomp($rem, '0', 4) < 0 ? '0.0000' : $rem,
                 'qty_remaining_base'         => bccomp($remBase, '0', 4) < 0 ? '0.0000' : $remBase,
+                'item_code'                  => (string) ($row['item_code'] ?? ''),
+                'item_name'                  => (string) ($row['item_name'] ?? ''),
             ];
         }
 
@@ -102,6 +106,7 @@ class SalesOrderQueryService implements SalesOrderQueryServiceInterface
                 'so_type'          => (string) $ord['so_type'],
                 'status'           => (string) $ord['status'],
                 'customer_id'      => (int) $ord['customer_id'],
+                'customer_name'    => (string) ($ord['customer_name'] ?? ''),
                 'shipping_address' => (string) ($ord['shipping_address'] ?? ''),
                 'items'            => $lines,
             ];

@@ -156,13 +156,25 @@ class StandardCosts extends BaseController
 
     private function filters(): array
     {
+        $itemType = (string) $this->request->getGet('item_type');
+        $status = (string) $this->request->getGet('status');
+        $validDate = static function (mixed $value): string {
+            $date = trim((string) $value);
+            $parsed = \DateTimeImmutable::createFromFormat('Y-m-d', $date);
+            return $parsed !== false && $parsed->format('Y-m-d') === $date ? $date : '';
+        };
         return [
             'q' => trim((string) $this->request->getGet('q')),
-            'item_type' => (string) $this->request->getGet('item_type'),
-            'status' => (string) $this->request->getGet('status'),
-            'date_from' => (string) $this->request->getGet('date_from'),
-            'date_to' => (string) $this->request->getGet('date_to'),
+            'item_type' => in_array($itemType, ['RM', 'JASA', 'QC_CONSUMABLE'], true) ? $itemType : '',
+            'status' => in_array($status, ['active', 'inactive'], true) ? $status : '',
+            'date_from' => $validDate($this->request->getGet('date_from')),
+            'date_to' => $validDate($this->request->getGet('date_to')),
         ];
+    }
+
+    private function hasPermission(string ...$codes): bool
+    {
+        return array_intersect($codes, session()->get('permissions') ?? []) !== [];
     }
 
     private function viewData(string $title): array
@@ -177,7 +189,11 @@ class StandardCosts extends BaseController
             'userName' => session()->get('full_name'), 'roleCode' => $roleCode,
             'userRole' => session()->get('role_name'), 'domainCode' => 'D3',
             'activeMenu' => $roleCode === 'admin_master' ? 'admin_standard_cost' : 'ppic_costs',
-            'canManage' => in_array('d3.ppic.manage', session()->get('permissions') ?? [], true),
+            'canManage' => $this->hasPermission('d3.ppic.manage', 'sys.master.manage'),
+            'canExportCsv' => $this->hasPermission('d3.ppic.manage', 'sys.master.manage'),
+            'canExportPdf' => $this->hasPermission('d3.ppic.manage'),
+            'canExport' => $this->hasPermission('d3.ppic.manage'),
+            'canView' => $this->hasPermission('d3.ppic.manage', 'd3.production.manage', 'sys.master.manage'),
             'success' => session()->getFlashdata('success'), 'error' => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 $rootCrumb,

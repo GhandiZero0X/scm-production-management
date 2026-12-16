@@ -18,7 +18,7 @@ class MasterDataSeeder extends Seeder
             ['id' => 2, 'code' => 'sales', 'name' => 'Sales Staff', 'description' => 'Membuat Sales Order & pengajuan Retur', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 3, 'code' => 'manager_so', 'name' => 'Manager SO', 'description' => 'Approval SO & monitoring Laba Rugi', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 4, 'code' => 'ppic_manager', 'name' => 'PPIC Manager', 'description' => 'Kelola Master BOM dan harga standar, pantau PRO dan produksi', 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 5, 'code' => 'production', 'name' => 'Production Staff', 'description' => 'Buat PRO, eksekusi WO, sisa WH-PROD, dan PRO Result', 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 5, 'code' => 'production', 'name' => 'Production Staff', 'description' => 'Buat PRO, rilis WO L1-L3 dan WO-QC, eksekusi WO L1-L3, sisa WH-PROD, dan PRO Result. Inspeksi QC hanya QC Inspector', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 6, 'code' => 'warehouse', 'name' => 'Warehouse Staff', 'description' => 'Receiving RM, SPBB FEFO, IR Receipt, Return Receipt, & DO Out', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 7, 'code' => 'qc_inspector', 'name' => 'QC Inspector', 'description' => 'QC lini WO, Final IR, Hold Resolution, & Disposisi Reject', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 8, 'code' => 'logistics', 'name' => 'Logistics Staff', 'description' => 'Penerbitan DO & konfirmasi diterima customer', 'created_at' => $ts, 'updated_at' => $ts],
@@ -36,7 +36,7 @@ class MasterDataSeeder extends Seeder
             ['id' => 7, 'code' => 'd4.qc.inspect', 'domain_code' => 'D4', 'description' => 'Kelola Master Parameter QC, QC Lini WO (L1/L2/L3/QC), WO-QC, IR, Hold, & Disposisi Reject'],
             ['id' => 8, 'code' => 'd4.do.manage', 'domain_code' => 'D4', 'description' => 'Terbitkan DO & konfirmasi diterima'],
             ['id' => 9, 'code' => 'sys.export.report', 'domain_code' => 'SYS', 'description' => 'Ekspor laporan/dokumen CSV/PDF sesuai peran'],
-            ['id' => 10, 'code' => 'd3.production.manage', 'domain_code' => 'D3', 'description' => 'Production lihat BOM dan harga standar, buat dan ubah PRO, eksekusi WO, ajukan SPBB, dan input PRO Result'],
+            ['id' => 10, 'code' => 'd3.production.manage', 'domain_code' => 'D3', 'description' => 'Production lihat BOM, harga standar, dan hasil QC, buat dan ubah PRO, rilis WO L1-L3 dan WO-QC, eksekusi WO L1-L3, ajukan SPBB, dan input PRO Result. Tidak mengisi inspeksi QC'],
         ]);
 
         // 3. role_permissions

@@ -56,10 +56,11 @@ class PpicMasterService implements HppEstimateServiceInterface
         $standardCost = self::decimal($standardCost, 2);
         $qtyTarget = self::decimal($qtyTarget, 4);
         $subtotalPerUnit = bcmul($qtyPerUnit, $standardCost, 2);
+        $qtyRequired = bcmul($qtyPerUnit, $qtyTarget, 4);
         return [
-            'qty_required' => bcmul($qtyPerUnit, $qtyTarget, 4),
+            'qty_required' => $qtyRequired,
             'subtotal_per_unit' => $subtotalPerUnit,
-            'subtotal' => bcmul($subtotalPerUnit, $qtyTarget, 2),
+            'subtotal' => bcmul($qtyRequired, $standardCost, 2),
         ];
     }
 
@@ -101,6 +102,44 @@ class PpicMasterService implements HppEstimateServiceInterface
         return $normalized;
     }
 
+    /**
+     * Terima format desimal biasa (15000.50) dan format Indonesia (15.000,50).
+     * Titik tanpa koma selalu dianggap titik desimal, bukan pemisah ribuan,
+     * karena form dan API mengirim angka desimal biasa.
+     */
+    public static function parseMoney(mixed $value): ?string
+    {
+        if (is_int($value) || is_float($value)) {
+            return self::decimal((string) $value, 2);
+        }
+        $raw = str_replace(' ', '', trim((string) $value));
+        if ($raw === '') {
+            return null;
+        }
+        if (str_contains($raw, ',')) {
+            $raw = str_replace('.', '', $raw);
+            $raw = str_replace(',', '.', $raw);
+        }
+        if (! is_numeric($raw)) {
+            return null;
+        }
+        return self::decimal($raw, 2);
+    }
+
+    private static function today(): string
+    {
+        return (new DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+    }
+
+    private function requireActor(array $actor): int
+    {
+        $actorId = (int) ($actor['id'] ?? 0);
+        if ($actorId <= 0) {
+            throw $this->validationException(['Pengguna tidak valid.']);
+        }
+        return $actorId;
+    }
+
     public static function boolValue(mixed $value): bool
     {
         return $value === true || $value === 1 || $value === '1' || $value === 't' || $value === 'true';
@@ -139,11 +178,12 @@ class PpicMasterService implements HppEstimateServiceInterface
             } elseif (($filters['status'] ?? '') === 'inactive') {
                 $builder->where('item_standard_costs.is_active', false);
             }
-            if (! empty($filters['date_from'])) {
-                $builder->where('item_standard_costs.effective_date >=', $filters['date_from']);
-            }
-            if (! empty($filters['date_to'])) {
-                $builder->where('item_standard_costs.effective_date <=', $filters['date_to']);
+            foreach (['date_from' => '>=', 'date_to' => '<='] as $key => $operator) {
+                $date = trim((string) ($filters[$key] ?? ''));
+                $parsed = $date !== '' ? DateTimeImmutable::createFromFormat('Y-m-d', $date) : false;
+                if ($parsed !== false && $parsed->format('Y-m-d') === $date) {
+                    $builder->where('item_standard_costs.effective_date ' . $operator, $date);
+                }
             }
             return $builder;
         };
@@ -191,6 +231,7 @@ class PpicMasterService implements HppEstimateServiceInterface
 
     public function createStandardCost(array $input, array $actor, string $source = 'web', ?string $idempotencyKey = null): array
     {
+        $this->requireActor($actor);
         $idempotencyKey = $this->guardIdempotency('CREATE_STANDARD_COST', $source, $idempotencyKey);
         [$data, $errors] = $this->validateStandardCost($input, null);
         if ($errors !== []) {
@@ -220,6 +261,7 @@ class PpicMasterService implements HppEstimateServiceInterface
 
     public function updateStandardCost(int $id, array $input, array $actor, string $source = 'web', ?string $idempotencyKey = null): array
     {
+        $this->requireActor($actor);
         $idempotencyKey = $this->guardIdempotency('UPDATE_STANDARD_COST', $source, $idempotencyKey);
         $old = $this->standardCostDetail($id);
         if ($old === null) {
@@ -260,21 +302,25 @@ class PpicMasterService implements HppEstimateServiceInterface
         } elseif (! self::boolValue($item['is_active']) && ($old === null || (int) $old['item_id'] !== $itemId)) {
             $errors[] = 'Item yang dipilih sudah tidak aktif.';
         }
-        $costRaw = str_replace([' ', '.'], ['', ''], (string) ($input['standard_cost'] ?? ''));
-        $costRaw = str_replace(',', '.', $costRaw);
-        if (! is_numeric($costRaw) || bccomp($costRaw, '0', 2) <= 0) {
+        $costRaw = array_key_exists('standard_cost', $input)
+            ? self::parseMoney($input['standard_cost'])
+            : ($old['standard_cost'] ?? null);
+        if ($costRaw === null || bccomp($costRaw, '0', 2) <= 0) {
             $errors[] = 'Harga standar harus lebih dari nol.';
+            $costRaw = '0.00';
         }
-        $date = (string) ($input['effective_date'] ?? date('Y-m-d'));
+        $date = (string) ($input['effective_date'] ?? ($old['effective_date'] ?? self::today()));
         $parsed = DateTimeImmutable::createFromFormat('Y-m-d', $date);
         if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
             $errors[] = 'Tanggal mulai berlaku tidak valid.';
         }
-        $activate = array_key_exists('is_active', $input) ? self::boolValue($input['is_active']) : true;
-        if ($date > date('Y-m-d')) {
+        $activate = array_key_exists('is_active', $input)
+            ? self::boolValue($input['is_active'])
+            : ($old !== null ? self::boolValue($old['is_active']) : true);
+        if ($date > self::today()) {
             $activate = false;
         }
-        if ($old !== null && self::boolValue($old['is_active']) && ! $activate && $date <= date('Y-m-d')) {
+        if ($old !== null && self::boolValue($old['is_active']) && ! $activate && $date <= self::today()) {
             $errors[] = 'Harga aktif tidak bisa dinonaktifkan langsung. Tambah harga pengganti agar riwayat tetap jelas.';
         }
         return [[
@@ -294,7 +340,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         if (array_key_exists('item_is_active', $row)) {
             $row['item_is_active'] = self::boolValue($row['item_is_active']);
         }
-        $row['status_label'] = $row['is_active'] ? 'Aktif' : (($row['effective_date'] ?? '') > date('Y-m-d') ? 'Terjadwal' : 'Riwayat');
+        $row['status_label'] = $row['is_active'] ? 'Aktif' : (($row['effective_date'] ?? '') > self::today() ? 'Terjadwal' : 'Riwayat');
         return $row;
     }
 
@@ -420,6 +466,16 @@ class PpicMasterService implements HppEstimateServiceInterface
                 $requirements[$key]['qty_required'] = bcadd($requirements[$key]['qty_required'], $item['qty_required'], 4);
                 $requirements[$key]['subtotal'] = bcadd($requirements[$key]['subtotal'], $item['subtotal'] ?? '0.00', 2);
             }
+            $hasJasa = false;
+            foreach ($items as $bomItem) {
+                if ($bomItem['item_type'] === 'JASA') {
+                    $hasJasa = true;
+                    break;
+                }
+            }
+            if (! $hasJasa && (int) $level['level_no'] < 4 && bccomp($level['overhead_utility_rate'], '0.00', 2) > 0) {
+                $levelTotal = bcadd($levelTotal, $level['overhead_utility_rate'], 2);
+            }
             $level['items'] = $items;
             $level['estimated_cost_per_unit'] = $levelTotal;
             $level['estimated_cost'] = bcmul($levelTotal, $qty, 2);
@@ -442,6 +498,7 @@ class PpicMasterService implements HppEstimateServiceInterface
 
     public function createBom(array $input, array $actor, string $source = 'web', ?string $idempotencyKey = null): array
     {
+        $this->requireActor($actor);
         $idempotencyKey = $this->guardIdempotency('CREATE_BOM', $source, $idempotencyKey);
         [$data, $errors] = $this->validateBom($input);
         if ($errors !== []) {
@@ -463,6 +520,7 @@ class PpicMasterService implements HppEstimateServiceInterface
 
     public function updateBom(int $id, array $input, array $actor, string $source = 'web', ?string $idempotencyKey = null): array
     {
+        $this->requireActor($actor);
         $idempotencyKey = $this->guardIdempotency('UPDATE_BOM', $source, $idempotencyKey);
         $old = $this->bomDetail($id);
         if ($old === null) {
@@ -471,7 +529,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         if (empty($input['item_fg_id'])) {
             $input['item_fg_id'] = $old['item_fg_id'];
         }
-        [$data, $errors] = $this->validateBom($input);
+        [$data, $errors] = $this->validateBom($input, $old);
         if ($errors !== []) {
             throw $this->validationException($errors);
         }
@@ -510,9 +568,31 @@ class PpicMasterService implements HppEstimateServiceInterface
 
     public function toggleBom(int $id, bool $active, array $actor, string $source = 'web'): array
     {
+        $this->requireActor($actor);
         $old = $this->bomDetail($id);
         if ($old === null) {
             throw $this->notFoundException('Master BOM tidak ditemukan.');
+        }
+        if ($active) {
+            if (! self::boolValue($old['item_is_active'] ?? false)) {
+                throw $this->validationException(['Produk BOM sudah tidak aktif.']);
+            }
+            $levelMap = [];
+            foreach (($old['levels'] ?? []) as $lvl) {
+                $levelMap[(int) $lvl['level_no']] = $lvl;
+            }
+            foreach ([1, 2, 3] as $reqLvl) {
+                if (($levelMap[$reqLvl]['items'] ?? []) === []) {
+                    throw $this->validationException(['Master BOM belum memiliki komponen untuk Level ' . $reqLvl . '.']);
+                }
+            }
+            foreach (($old['levels'] ?? []) as $lvl) {
+                foreach (($lvl['items'] ?? []) as $bomItem) {
+                    if (($bomItem['active_standard_cost'] ?? null) === null) {
+                        throw $this->validationException(['Komponen BOM ' . ($bomItem['item_code'] ?? '') . ' belum memiliki harga standar aktif.']);
+                    }
+                }
+            }
         }
         $this->db->transBegin();
         try {
@@ -576,7 +656,27 @@ class PpicMasterService implements HppEstimateServiceInterface
         }
     }
 
-    private function validateBom(array $input): array
+    /** @return list<array{item_id: int, qty_per_unit: string}> */
+    public static function preservedBomLevelItems(?array $old, int $levelNo): array
+    {
+        foreach (($old['levels'] ?? []) as $level) {
+            if ((int) ($level['level_no'] ?? 0) !== $levelNo) {
+                continue;
+            }
+            $items = [];
+            foreach (($level['items'] ?? []) as $item) {
+                $itemId = (int) ($item['item_id'] ?? 0);
+                $qty = self::decimal($item['qty_per_unit'] ?? '0', 4);
+                if ($itemId > 0 && bccomp($qty, '0', 4) > 0) {
+                    $items[] = ['item_id' => $itemId, 'qty_per_unit' => $qty];
+                }
+            }
+            return $items;
+        }
+        return [];
+    }
+
+    private function validateBom(array $input, ?array $old = null): array
     {
         $errors = [];
         $itemFgId = (int) ($input['item_fg_id'] ?? 0);
@@ -599,6 +699,15 @@ class PpicMasterService implements HppEstimateServiceInterface
             }
             if ($levelNo === 4 && bccomp($overheadRaw, '0', 2) > 0) {
                 $errors[] = 'Level WO-QC tidak memakai tarif overhead.';
+            }
+            $preserveLevel4 = $levelNo === 4 && $old !== null
+                && (! array_key_exists(4, $itemsInput) || self::boolValue($input['preserve_level_4'] ?? false));
+            if ($preserveLevel4) {
+                $levels[$levelNo] = [
+                    'overhead_utility_rate' => '0.00',
+                    'items' => self::preservedBomLevelItems($old, 4),
+                ];
+                continue;
             }
             $rows = is_array($itemsInput[$levelNo] ?? null) ? $itemsInput[$levelNo] : [];
             $seen = [];
@@ -639,7 +748,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         return [[
             'item_fg_id' => $itemFgId,
             'notes' => $notes,
-            'is_active' => array_key_exists('is_active', $input) ? self::boolValue($input['is_active']) : true,
+            'is_active' => array_key_exists('is_active', $input) ? self::boolValue($input['is_active']) : ($old !== null ? self::boolValue($old['is_active']) : true),
             'levels' => $levels,
         ], array_values(array_unique($errors))];
     }

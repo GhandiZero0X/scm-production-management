@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Contracts\D2\InventoryAvailabilityServiceInterface;
+use App\Contracts\D2\SpbbQueryServiceInterface;
+use App\Contracts\D2\WhProdConsumptionServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D3\Exceptions\DomainValidationException;
 use App\Modules\D3\Repositories\WorkOrderRepositoryInterface;
@@ -76,6 +78,76 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         $this->assertSame('12.0000', $repo->snapshots[11]['qty_consumed']); // 112 - 100
         $this->assertSame('180000.00', $repo->workOrders[1]['hpp_material_snapshot']); // 10 * 18000
         $this->assertSame('18000.00', $repo->workOrders[1]['hpp_overhead_snapshot']);  // 12 * 1500
+    }
+
+    public function testExecuteRejectsWoQcAndNegativeQtyAndFutureDate(): void
+    {
+        $repo = new InMemoryWorkOrderRepository();
+        $repo->workOrders[1] = ['id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-QC', 'wo_type' => 'QC', 'status' => 'Released', 'qc_status' => 'PENDING', 'qty_target' => '100', 'qty_output' => '0', 'overhead_rate_snapshot' => '0'];
+        $service = new WorkOrderService($repo, $this->fakeAudit());
+        try {
+            $service->executeWorkOrder(1, ['submit_action' => 'complete', 'qty_output' => '100'], ['id' => 5, 'role_code' => 'production']);
+            $this->fail('WO-QC tidak boleh dieksekusi Production.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(403, $e->getHttpStatus());
+        }
+
+        $repo->workOrders[1]['wo_type'] = 'L1';
+        try {
+            $service->executeWorkOrder(1, ['submit_action' => 'complete', 'qty_output' => '-5'], ['id' => 5, 'role_code' => 'production']);
+            $this->fail('Qty negatif harus ditolak.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(422, $e->getHttpStatus());
+        }
+        try {
+            $service->executeWorkOrder(1, ['submit_action' => 'complete', 'qty_output' => '100', 'completed_at' => '2999-01-01 10:00'], ['id' => 5, 'role_code' => 'production']);
+            $this->fail('Tanggal masa depan harus ditolak.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(422, $e->getHttpStatus());
+        }
+    }
+
+    public function testQcGateFailSetsReworkAndPassConsumesWhProdOnce(): void
+    {
+        $repo = new InMemoryWorkOrderRepository();
+        $repo->workOrders[1] = ['id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-L1', 'wo_type' => 'L1', 'status' => 'Completed', 'qc_status' => 'PENDING', 'qty_target' => '100', 'qty_output' => '100', 'overhead_rate_snapshot' => '0', 'pro_number' => 'PRO-1'];
+        $repo->snapshots = [
+            10 => ['id' => 10, 'work_order_id' => 1, 'item_id' => 4, 'item_type_snapshot' => 'RM', 'qty_required' => '12.0000', 'qty_from_wh_prod' => '2.0000', 'qty_leftover' => '2.0000', 'qty_consumed' => '10.0000', 'standard_cost_snapshot' => '18000.00', 'subtotal_cost' => '180000.00'],
+        ];
+        $consume = new class implements WhProdConsumptionServiceInterface {
+            public array $calls = [];
+            public function consumeNet(array $payload, ?string $idempotencyKey = null): array
+            {
+                $this->calls[] = [$payload, $idempotencyKey];
+                return ['posted' => true];
+            }
+        };
+        $spbb = new class implements SpbbQueryServiceInterface {
+            public function listByWorkOrder(array $filter = []): array
+            {
+                return [['spbb_id' => 1, 'spbb_type' => 'AWAL', 'status' => 'Posted', 'items' => [['item_id' => 4, 'qty_issued' => '10.0000']]]];
+            }
+        };
+        $service = new WorkOrderService($repo, $this->fakeAudit(), null, null, $spbb, null, null, null, $consume);
+
+        try {
+            $service->updateQcStatus(1, ['qc_status' => 'LULUS', 'inspector_id' => 5, 'role_code' => 'production']);
+            $this->fail('Production tidak boleh meluluskan QC.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(403, $e->getHttpStatus());
+        }
+
+        $service->updateQcStatus(1, ['qc_status' => 'TIDAK_LULUS', 'notes' => 'Segel bocor', 'inspector_id' => 7, 'role_code' => 'qc_inspector', 'check_sequence' => 1]);
+        $this->assertSame('Rework', $repo->workOrders[1]['status']);
+        $this->assertSame([], $consume->calls);
+
+        $repo->workOrders[1]['status'] = 'Completed';
+        $repo->workOrders[1]['qc_status'] = 'PENDING';
+        $service->updateQcStatus(1, ['qc_status' => 'LULUS', 'inspector_id' => 7, 'role_code' => 'qc_inspector', 'check_sequence' => 2]);
+        $this->assertSame('Completed', $repo->workOrders[1]['status']);
+        $this->assertSame('LULUS', $repo->workOrders[1]['qc_status']);
+        $this->assertCount(1, $consume->calls);
+        $this->assertSame('prod-consume-wo-1', $consume->calls[0][1]);
     }
 
     private function fakeAudit(): AuditLogServiceInterface

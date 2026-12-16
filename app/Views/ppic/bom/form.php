@@ -7,7 +7,8 @@ $oldItems = $old['items'] ?? null;
 $oldLevels = $old['levels'] ?? null;
 $rowsForLevel = static function (int $levelNo) use ($oldItems, $detail): array {
     if (is_array($oldItems) && isset($oldItems[$levelNo]) && is_array($oldItems[$levelNo])) {
-        return array_values($oldItems[$levelNo]);
+        $rows = array_values($oldItems[$levelNo]);
+        return $rows === [] ? [['item_id' => '', 'qty_per_unit' => '']] : $rows;
     }
     if ($detail !== null) {
         foreach ($detail['levels'] as $level) {
@@ -33,18 +34,35 @@ $overheadForLevel = static function (int $levelNo) use ($oldLevels, $detail): mi
 };
 $componentOptions = static function (int $levelNo, mixed $selected) use ($components): string {
     $html = '<option value="">Pilih item</option>';
+    $selectedFound = (int) $selected <= 0;
     foreach ($components as $component) {
         $allowed = $levelNo === 4 ? $component['item_type'] === 'QC_CONSUMABLE' : in_array($component['item_type'], ['RM', 'JASA'], true);
         if (! $allowed) {
             continue;
+        }
+        if ((int) $selected === (int) $component['id']) {
+            $selectedFound = true;
         }
         $cost = $component['active_standard_cost'] === null ? '' : (string) $component['active_standard_cost'];
         $html .= '<option value="' . esc((string) $component['id'], 'attr') . '" data-cost="' . esc($cost, 'attr') . '" data-unit="' . esc($component['unit_code'], 'attr') . '" data-type="' . esc($component['item_type'], 'attr') . '"' . ((int) $selected === (int) $component['id'] ? ' selected' : '') . '>'
             . esc($component['code'] . ' - ' . $component['name'] . ' (' . $component['item_type'] . ', ' . $component['unit_code'] . ')')
             . '</option>';
     }
+    if (! $selectedFound) {
+        $html .= '<option value="' . esc((string) (int) $selected, 'attr') . '" data-cost="" data-unit="" data-type="" selected>Item terpilih #' . esc((string) (int) $selected) . ' (tidak tersedia)</option>';
+    }
     return $html;
 };
+$l4Items = [];
+$l4Total = 0.0;
+if ($detail !== null) {
+    foreach (($detail['levels'] ?? []) as $level) {
+        if ((int) ($level['level_no'] ?? 0) === 4) {
+            $l4Items = $level['items'] ?? [];
+            $l4Total = (float) ($level['estimated_cost_per_unit'] ?? 0);
+        }
+    }
+}
 ?>
 <div class="jfn-page-header">
   <div>
@@ -82,6 +100,7 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
 <form method="post" action="<?= $isEdit ? site_url('production/bom/' . $detail['id'] . '/update') : site_url('production/bom') ?>" id="bomForm" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
   <?= csrf_field() ?>
   <input type="hidden" name="levels[4][overhead_utility_rate]" value="0">
+  <?php if ($isEdit): ?><input type="hidden" name="preserve_level_4" value="1"><?php endif; ?>
   <div class="row g-3">
     <!-- Kolom Kiri: Panel Tahapan -->
     <div class="col-12 col-xl-8">
@@ -100,6 +119,7 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
             <label class="form-label jfn-label" for="item_fg_id">Produk Barang Jadi (FG) <span class="jfn-required">*</span></label>
             <select class="form-select" id="item_fg_id" name="item_fg_id" required>
               <option value="">Pilih produk</option>
+              <?php $selectedFgId = (int) ($old['item_fg_id'] ?? ($detail['item_fg_id'] ?? 0)); if ($selectedFgId > 0 && ! in_array($selectedFgId, array_map(static fn (array $product): int => (int) $product['id'], $products), true)): ?><option value="<?= $selectedFgId ?>" selected>Produk terpilih #<?= $selectedFgId ?> (tidak tersedia)</option><?php endif; ?>
               <?php foreach ($products as $product): $selected = (int) ($old['item_fg_id'] ?? ($detail['item_fg_id'] ?? 0)) === (int) $product['id']; ?>
                 <option value="<?= esc((string) $product['id']) ?>" <?= $selected ? 'selected' : '' ?>><?= esc($product['code'] . ' - ' . $product['name']) ?></option>
               <?php endforeach; ?>
@@ -112,7 +132,7 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
           </div>
           <div class="col-12">
             <div class="p-3 rounded-3 border bg-light-subtle d-flex align-items-start gap-2">
-              <input class="form-check-input mt-1" type="checkbox" id="is_active" name="is_active" value="1" <?= ($old['is_active'] ?? ($detail['is_active'] ?? true)) ? 'checked' : '' ?>>
+              <input type="hidden" name="is_active" value="0"><input class="form-check-input mt-1" type="checkbox" id="is_active" name="is_active" value="1" <?= ($old['is_active'] ?? ($detail['is_active'] ?? true)) ? 'checked' : '' ?>>
               <div>
                 <label class="form-check-label fw-semibold" for="is_active">Aktifkan versi BOM ini</label>
                 <p class="jfn-caption mb-0">Satu produk hanya memiliki satu BOM aktif. Versi aktif sebelumnya otomatis dinonaktifkan saat disimpan.</p>
@@ -149,7 +169,7 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
           <div class="row g-3 align-items-end mb-3">
             <div class="col-12 col-md-6">
               <label class="form-label jfn-label" for="overhead_<?= $levelNo ?>">Tarif Overhead Utilitas Preset (Rp / PCS)</label>
-              <input class="form-control" id="overhead_<?= $levelNo ?>" name="levels[<?= $levelNo ?>][overhead_utility_rate]" type="number" min="0" step="0.01" value="<?= esc((string) $overheadForLevel($levelNo)) ?>" <?= $levelNo === 4 ? 'readonly' : '' ?>>
+              <input class="form-control" id="overhead_<?= $levelNo ?>" name="levels[<?= $levelNo ?>][overhead_utility_rate]" data-overhead-rate type="number" min="0" step="0.01" value="<?= esc((string) $overheadForLevel($levelNo)) ?>" <?= $levelNo === 4 ? 'readonly' : '' ?>>
             </div>
             <div class="col-12 col-md-6 text-md-end">
               <button class="btn-jfn-secondary" type="button" data-add-row>+ Tambah Baris Item</button>
@@ -204,7 +224,7 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
               <div class="fw-semibold small mb-2">Ringkasan Sebelum Simpan Master BOM</div>
               <div class="row g-2 small">
                 <div class="col-12 col-md-5"><span class="jfn-caption">Produk FG:</span><div class="fw-semibold" id="preSubFg">Belum dipilih</div></div>
-                <div class="col-12 col-md-4"><span class="jfn-caption">Komponen Terisi:</span><div class="fw-semibold" id="preSubCounts">L1: 0 | L2: 0 | L3: 0</div></div>
+                <div class="col-12 col-md-4"><span class="jfn-caption">Komponen Terisi:</span><div class="fw-semibold" id="preSubCounts">L1: 0 | L2: 0 | L3: 0 | L4: <?= count($l4Items) ?> item</div></div>
                 <div class="col-12 col-md-3"><span class="jfn-caption">Estimasi HPP/PCS:</span><div class="fw-bold text-dark" id="preSubHpp">Rp 0,00</div></div>
               </div>
             </div>
@@ -247,7 +267,7 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
         </div>
         <div class="d-flex justify-content-between py-2 border-bottom">
           <span class="jfn-caption">L4 WO-QC</span>
-          <span class="jfn-caption">Diisi QC Inspector (API-29)</span>
+          <strong class="small" data-summary-level="4" data-l4-total="<?= esc((string) $l4Total, 'attr') ?>" data-l4-count="<?= count($l4Items) ?>"><?= $l4Items === [] ? 'Diisi QC Inspector (API-29)' : 'Rp ' . esc(number_format($l4Total, 2, ',', '.')) . ' / PCS (' . count($l4Items) . ' item, dipertahankan)' ?></strong>
         </div>
         <div class="d-flex justify-content-between align-items-center pt-3 pb-2">
           <span class="fw-semibold">Estimasi HPP / PCS</span>
@@ -353,20 +373,47 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
           });
           return c;
         };
-        preCounts.textContent = 'L1: ' + countLvl(1) + ' | L2: ' + countLvl(2) + ' | L3: ' + countLvl(3) + ' item';
+        const l4Count = document.querySelector('[data-l4-count]')?.dataset.l4Count || '0';
+        preCounts.textContent = 'L1: ' + countLvl(1) + ' | L2: ' + countLvl(2) + ' | L3: ' + countLvl(3) + ' | L4: ' + l4Count + ' item';
       }
       if (preHpp && unitEl) {
         preHpp.textContent = unitEl.textContent;
       }
     };
 
+    const recalcEstimate = () => {
+      let grand = parseFloat(document.querySelector('[data-l4-total]')?.dataset.l4Total || '0') || 0;
+      document.querySelectorAll('.ppic-bom-level').forEach((sec) => {
+        let levelTotal = 0;
+        let hasJasa = false;
+        sec.querySelectorAll('[data-row]').forEach((row) => {
+          const select = row.querySelector('[data-item-select]');
+          const qty = row.querySelector('[data-qty]');
+          const opt = select?.options[select.selectedIndex];
+          if (opt?.value && opt.dataset.type === 'JASA') hasJasa = true;
+          const cost = parseFloat(opt?.dataset.cost || '0') || 0;
+          const amount = parseFloat(qty?.value || '0') || 0;
+          levelTotal += cost * amount;
+        });
+        const overhead = parseFloat(sec.querySelector('[data-overhead-rate]')?.value || '0') || 0;
+        if (!hasJasa && overhead > 0) levelTotal += overhead;
+        const label = sec.querySelector('[data-level-total]');
+        if (label) label.textContent = 'Rp ' + levelTotal.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' / PCS';
+        grand += levelTotal;
+      });
+      if (unitEl) unitEl.textContent = 'Rp ' + grand.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      syncSummary();
+    };
+    form?.addEventListener('input', recalcEstimate);
+    form?.addEventListener('change', recalcEstimate);
+    form?.addEventListener('click', () => setTimeout(recalcEstimate, 0));
     qtyEl?.addEventListener('input', syncSummary);
     if (unitEl) {
       new MutationObserver(syncSummary).observe(unitEl, { childList: true, characterData: true, subtree: true });
     }
     form?.addEventListener('input', syncSummary);
     form?.addEventListener('change', syncSummary);
-    setTimeout(syncSummary, 80);
+    setTimeout(recalcEstimate, 80);
 
     // Auto-save draft catatan & info dasar di sessionStorage agar aman saat timeout
     if (form && !<?= $isEdit ? 'true' : 'false' ?>) {

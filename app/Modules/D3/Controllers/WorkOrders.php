@@ -25,11 +25,12 @@ class WorkOrders extends BaseController
     {
         $filters = $this->filters();
         $result  = $this->service->listWorkOrders($filters);
+        $kpis    = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? $result['kpis'] : $this->service->listWorkOrders([])['kpis'];
 
         return view('d3/wo/index', $this->viewData('Daftar Work Order (L1-L3 & WO-QC)') + [
             'filters' => $filters,
             'rows'    => $result['rows'],
-            'kpis'    => $result['kpis'],
+            'kpis'    => $kpis,
         ]);
     }
 
@@ -42,6 +43,7 @@ class WorkOrders extends BaseController
 
         return view('d3/wo/detail', $this->viewData('Work Order ' . $detail['wo']['wo_number']) + [
             'detail' => $detail,
+            'old'    => session()->getFlashdata('old') ?? [],
             'errors' => session()->getFlashdata('errors') ?? [],
         ]);
     }
@@ -69,7 +71,8 @@ class WorkOrders extends BaseController
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
 
             return redirect()->back()->withInput()
-                ->with('errors', is_array($errors) ? $errors : [$e->getMessage()]);
+                ->with('errors', is_array($errors) ? $errors : [$e->getMessage()])
+                ->with('old', $this->request->getPost());
         }
     }
 
@@ -162,12 +165,20 @@ class WorkOrders extends BaseController
     /** @return array<string, string> */
     private function filters(): array
     {
+        $woType = (string) $this->request->getGet('wo_type');
+        $status = (string) $this->request->getGet('status');
+        $qcStatus = (string) $this->request->getGet('qc_status');
         return [
             'q'         => trim((string) $this->request->getGet('q')),
-            'wo_type'   => (string) $this->request->getGet('wo_type'),
-            'status'    => (string) $this->request->getGet('status'),
-            'qc_status' => (string) $this->request->getGet('qc_status'),
+            'wo_type'   => in_array($woType, ['L1', 'L2', 'L3', 'QC'], true) ? $woType : '',
+            'status'    => in_array($status, ['Draft', 'Pending Material', 'Released', 'In Progress', 'Rework', 'Completed'], true) ? $status : '',
+            'qc_status' => in_array($qcStatus, ['PENDING', 'LULUS', 'TIDAK_LULUS'], true) ? $qcStatus : '',
         ];
+    }
+
+    private function hasPermission(string ...$codes): bool
+    {
+        return array_intersect($codes, session()->get('permissions') ?? []) !== [];
     }
 
     /** @return array<string, mixed> */
@@ -183,7 +194,10 @@ class WorkOrders extends BaseController
             'userRole'    => session()->get('role_name'),
             'domainCode'  => 'D3',
             'activeMenu'  => 'd3_wo',
-            'canManage'   => in_array('d3.production.manage', session()->get('permissions') ?? [], true),
+            'canManage'   => $this->hasPermission('d3.production.manage'),
+            'canQcInspect' => $this->hasPermission('d4.qc.inspect'),
+            'canExport'   => $this->hasPermission('d3.production.manage', 'd3.ppic.manage'),
+            'canView'     => $this->hasPermission('d3.production.manage', 'd3.ppic.manage', 'd4.qc.inspect'),
             'success'     => session()->getFlashdata('success'),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [

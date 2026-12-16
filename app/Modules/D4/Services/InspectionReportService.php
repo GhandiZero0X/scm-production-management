@@ -297,6 +297,7 @@ class InspectionReportService
      */
     public function createIr(array $payload, array $actor, array $requestMeta = []): array
     {
+        $this->requireQcInspector($actor);
         $proResultId = (int) ($payload['pro_result_id'] ?? 0);
         if ($proResultId <= 0) {
             throw new QcValidationException('VAL-002', 'Hasil PRO wajib dipilih.', [
@@ -478,6 +479,7 @@ class InspectionReportService
      */
     public function resolveHold(int $irId, array $payload, array $actor, array $requestMeta = []): array
     {
+        $this->requireQcInspector($actor);
         $row = $this->irModel->find($irId);
         if ($row === null) {
             throw DomainValidationException::notFound('VAL-004', 'Laporan Inspeksi (IR) tidak ditemukan.');
@@ -799,4 +801,14 @@ class InspectionReportService
 
         return number_format((float) $str, self::SCALE, '.', '');
     }
+
+    /** @param array<string, mixed> $actor */
+    private function requireQcInspector(array $actor): void
+    {
+        $actorId = (int) ($actor['user_id'] ?? $actor['id'] ?? 0);
+        if ($actorId <= 0 || (string) ($actor['role_code'] ?? '') !== 'qc_inspector') {
+            throw QcValidationException::forbidden('Hanya QC Inspector yang dapat membuat Inspection Report dan menyelesaikan Hold. Production dan PPIC hanya dapat melihat hasilnya.');
+        }
+    }
+
 }

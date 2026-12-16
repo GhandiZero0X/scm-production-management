@@ -30,7 +30,9 @@
       const lengthSelect = document.createElement('select');
       lengthSelect.className = 'form-select form-select-sm';
       lengthSelect.setAttribute('data-jfn-native', 'true');
-      [10, 25, 50, 100].forEach(function (n) {
+      const pageOptions = [10, 25, 50, 100];
+      if (!pageOptions.includes(pageLength)) pageOptions.push(pageLength);
+      pageOptions.sort(function (a, b) { return a - b; }).forEach(function (n) {
         const opt = document.createElement('option');
         opt.value = String(n);
         opt.textContent = String(n);
@@ -69,10 +71,19 @@
       wrap.parentNode.insertBefore(footer, wrap.nextSibling);
 
       const parseCellVal = function (cell) {
-        const raw = (cell ? cell.textContent : '').trim();
-        const numClean = raw.replace(/^Rp\s*/i, '').replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '');
-        if (numClean !== '' && !Number.isNaN(Number(numClean)) && /\d/.test(raw)) {
-          return { type: 'num', val: Number(numClean), text: raw.toLowerCase() };
+        const order = cell && cell.dataset ? cell.dataset.order : undefined;
+        const raw = (order !== undefined && order !== '' ? String(order) : (cell ? cell.textContent : '')).trim();
+        if (/^-?\d+(?:\.\d+)?$/.test(raw)) {
+          return { type: 'num', val: Number(raw), text: raw };
+        }
+        if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
+          return { type: 'str', val: raw, text: raw };
+        }
+        if (order === undefined || order === '') {
+          const numClean = raw.replace(/^Rp\s*/i, '').replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '');
+          if (numClean !== '' && !Number.isNaN(Number(numClean)) && /\d/.test(raw) && /^[Rp\s\d.,-]+$/i.test(raw)) {
+            return { type: 'num', val: Number(numClean), text: raw.toLowerCase() };
+          }
         }
         return { type: 'str', val: raw.toLowerCase(), text: raw.toLowerCase() };
       };
@@ -114,8 +125,9 @@
           let cmp = 0;
           if (ca.type === 'num' && cb.type === 'num') {
             cmp = ca.val - cb.val;
+            if (cmp === 0) cmp = ca.text.localeCompare(cb.text, 'id', { numeric: true });
           } else {
-            cmp = ca.text.localeCompare(cb.text, 'id');
+            cmp = ca.text.localeCompare(cb.text, 'id', { numeric: true });
           }
           return sortDir === 'desc' ? -cmp : cmp;
         });

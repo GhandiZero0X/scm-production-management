@@ -24,6 +24,41 @@ final class PpicMasterServiceTest extends CIUnitTestCase
         $this->assertSame('198000.00', $result['subtotal']);
     }
 
+    public function testParseMoneyKeepsDecimalAndIndonesianFormats(): void
+    {
+        $this->assertSame('15000.50', PpicMasterService::parseMoney('15000.50'));
+        $this->assertSame('500.00', PpicMasterService::parseMoney('500.00'));
+        $this->assertSame('15000.50', PpicMasterService::parseMoney('15.000,50'));
+        $this->assertSame('15000.50', PpicMasterService::parseMoney(15000.5));
+        $this->assertNull(PpicMasterService::parseMoney('bukan angka'));
+        $this->assertNull(PpicMasterService::parseMoney(''));
+    }
+
+    public function testCalculateLineSubtotalMatchesProSnapshotRounding(): void
+    {
+        $result = PpicMasterService::calculateLine('0.1234', '10.00', '100.0000');
+        $this->assertSame('12.3400', $result['qty_required']);
+        $this->assertSame('123.40', $result['subtotal']);
+    }
+
+    public function testPreservedBomLevelItemsKeepsWoQcRows(): void
+    {
+        $old = ['levels' => [
+            ['level_no' => 3, 'items' => [['item_id' => 10, 'qty_per_unit' => '1.0000']]],
+            ['level_no' => 4, 'items' => [
+                ['item_id' => 20, 'qty_per_unit' => '0.0100'],
+                ['item_id' => 21, 'qty_per_unit' => '0.0200'],
+                ['item_id' => 0, 'qty_per_unit' => '1.0000'],
+            ]],
+        ]];
+
+        $this->assertSame([
+            ['item_id' => 20, 'qty_per_unit' => '0.0100'],
+            ['item_id' => 21, 'qty_per_unit' => '0.0200'],
+        ], PpicMasterService::preservedBomLevelItems($old, 4));
+        $this->assertSame([], PpicMasterService::preservedBomLevelItems(null, 4));
+    }
+
     public function testBoolValueAcceptsPostgresBooleanForms(): void
     {
         $this->assertTrue(PpicMasterService::boolValue('t'));

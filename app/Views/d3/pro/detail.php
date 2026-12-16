@@ -20,7 +20,7 @@ foreach ($workOrders as $w) {
         break;
     }
 }
-$canInputResult = $allWosPassed && ($pro['status'] ?? '') !== 'Completed' && ($roleCode ?? session('role_code')) === 'production';
+$canInputResult = $allWosPassed && ($pro['status'] ?? '') !== 'Completed' && ! empty($canManage);
 
 $woStatusLabel = static fn (string $s): string => match ($s) {
     'Draft'            => 'Belum Dirilis',
@@ -49,7 +49,9 @@ if (($pro['status'] ?? '') === 'Completed') {
         $qs = (string) ($w['qc_status'] ?? '');
         $wl = ($w['wo_type'] ?? '') . ' - ' . ($w['level_name'] ?? '');
         if ($ws === 'Rework' || $qs === 'TIDAK_LULUS') {
-            $nextActionBanner = ['class' => 'jfn-alert-danger', 'text' => "Perhatian: {$wl} tidak lulus QC. Production Staff perlu melakukan perbaikan (Rework) memakai bahan cadangan."];
+            $nextActionBanner = ($w['wo_type'] ?? '') === 'QC'
+                ? ['class' => 'jfn-alert-danger', 'text' => "Perhatian: {$wl} tidak lulus. QC Inspector melakukan inspeksi ulang WO-QC, Production dan PPIC hanya memantau kebutuhan dan status."]
+                : ['class' => 'jfn-alert-danger', 'text' => "Perhatian: {$wl} tidak lulus QC. Production Staff melakukan perbaikan (Rework) memakai bahan cadangan, lalu QC Inspector menentukan hasil inspeksi ulang."];
             break;
         }
         if ($ws === 'Pending Material') {
@@ -57,12 +59,18 @@ if (($pro['status'] ?? '') === 'Completed') {
             break;
         }
         if ($ws === 'Completed' && $qs === 'PENDING') {
-            $nextActionBanner = ['class' => 'jfn-alert-warning', 'text' => "Menunggu QC Inspector (D4): {$wl} sudah selesai dikerjakan dan menunggu inspeksi mutu."];
+            $nextActionBanner = ['class' => 'jfn-alert-warning', 'text' => "Menunggu QC Inspector (D4): {$wl} menunggu pengisian inspeksi dan keputusan lulus atau tidak lulus. Production dan PPIC hanya memantau."];
             break;
         }
         if (in_array($ws, ['Draft', 'Released', 'In Progress'], true)) {
-            $aksi = $ws === 'Draft' ? 'merilis WO' : 'mengerjakan dan menyelesaikan WO';
-            $nextActionBanner = ['class' => 'jfn-alert-info', 'text' => "Langkah Berikutnya (Produksi): {$wl} menunggu Production Staff untuk {$aksi}."];
+            if (($w['wo_type'] ?? '') === 'QC') {
+                $nextActionBanner = $ws === 'Draft'
+                    ? ['class' => 'jfn-alert-info', 'text' => "Langkah Berikutnya: QC Inspector mengisi kebutuhan consumable {$wl}, lalu Production Staff merilis WO-QC. Hasil inspeksi tetap diisi QC Inspector."]
+                    : ['class' => 'jfn-alert-warning', 'text' => "Menunggu QC Inspector (D4): {$wl} sudah dirilis Production dan menunggu pengisian inspeksi QC. Production dan PPIC hanya memantau kebutuhan dan status."];
+            } else {
+                $aksi = $ws === 'Draft' ? 'merilis WO' : 'mengerjakan dan menyelesaikan WO lalu mengirimnya ke QC';
+                $nextActionBanner = ['class' => 'jfn-alert-info', 'text' => "Langkah Berikutnya (Production): {$wl} menunggu Production Staff untuk {$aksi}."];
+            }
             break;
         }
     }
@@ -95,6 +103,7 @@ if (($pro['status'] ?? '') === 'Completed') {
     </p>
   </div>
   <div class="jfn-page-actions">
+    <?php if ($canExport ?? false): ?>
     <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('production/orders/export.csv?q=' . urlencode((string) $pro['pro_number'])) ?>">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span>Export CSV</span>
@@ -103,6 +112,7 @@ if (($pro['status'] ?? '') === 'Completed') {
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
       <span>Unduh PDF</span>
     </a>
+    <?php endif; ?>
     <?php if ($canInputResult): ?>
       <a class="btn-jfn-primary" href="<?= site_url('production/results/create?pro_id=' . (int) $pro['id']) ?>">Input PRO Result</a>
     <?php endif; ?>
@@ -140,10 +150,10 @@ $proPct = (int) round(($passedCount / $totalWoCount) * 100);
     $isDone = ($w['status'] ?? '') === 'Completed' && ($w['qc_status'] ?? '') === 'LULUS';
     $isFail = ($w['status'] ?? '') === 'Rework' || ($w['qc_status'] ?? '') === 'TIDAK_LULUS';
     ?>
-    <a href="<?= site_url('production/work-orders/' . (int) $w['id']) ?>" class="wo-step-card <?= $isDone ? 'border-success' : ($isFail ? 'border-danger' : '') ?>">
+    <?php if ($canView ?? false): ?><a href="<?= site_url('production/work-orders/' . (int) $w['id']) ?>" class="wo-step-card <?= $isDone ? 'border-success' : ($isFail ? 'border-danger' : '') ?>"><?php else: ?><div class="wo-step-card <?= $isDone ? 'border-success' : ($isFail ? 'border-danger' : '') ?>"><?php endif; ?>
       <div class="fw-bold small"><?= esc($w['wo_type'] . ' - ' . $w['level_name']) ?></div>
-      <div class="jfn-caption"><?= esc($woStatusLabel((string) $w['status'])) ?> &bull; <?= esc($qcStatusLabel((string) $w['qc_status'])) ?></div>
-    </a>
+      <div class="jfn-caption"><?= esc($woStatusLabel((string) $w['status'])) ?> &bull; <?= esc($qcStatusLabel((string) $w['qc_status'])) ?><?= ($w['wo_type'] ?? '') === 'QC' ? ' &bull; QC Inspector' : '' ?></div>
+    <?php if ($canView ?? false): ?></a><?php else: ?></div><?php endif; ?>
   <?php endforeach; ?>
   <div class="wo-step-card <?= ($pro['status'] ?? '') === 'Completed' ? 'border-success' : ($allWosPassed ? 'is-current' : '') ?>">
     <div class="fw-bold small">PRO Result</div>
@@ -184,13 +194,26 @@ $proPct = (int) round(($passedCount / $totalWoCount) * 100);
 <section class="jfn-info-card mb-3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Daftar Work Order (WO L1-L3 &amp; WO-QC)</h2>
-    <span class="jfn-caption">WO berikutnya terkunci sampai WO sebelumnya Completed &amp; Lulus QC</span>
+    <span class="jfn-caption">WO berikutnya terkunci sampai WO sebelumnya Completed &amp; Lulus QC oleh QC Inspector</span>
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
       <thead><tr><th>No. WO</th><th>Tahap</th><th class="jfn-num">Target</th><th class="jfn-num">Output</th><th>Status WO</th><th>Status QC</th><th class="jfn-num">HPP Level</th><th>Aksi</th></tr></thead>
       <tbody>
       <?php foreach ($workOrders as $wo): ?>
+        <?php
+        $isQcWo = ($wo['wo_type'] ?? '') === 'QC';
+        $canInspectWo = ! empty($canQcInspect) && ($wo['qc_status'] ?? '') !== 'LULUS' && (
+            ($isQcWo && in_array($wo['status'], ['Released', 'In Progress', 'Rework', 'Completed'], true))
+            || (! $isQcWo && $wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'PENDING')
+        );
+        $woActionLabel = $canInspectWo
+            ? ($isQcWo ? 'Isi Inspeksi WO-QC' : 'Isi QC In-Process')
+            : ($isQcWo
+                ? (in_array($wo['status'], ['Draft', 'Pending Material'], true) && ! empty($canManage) ? 'Rilis WO-QC' : 'Lihat WO-QC')
+                : (! empty($canManage) && $wo['status'] === 'Rework' ? 'Perbaiki' : (! empty($canManage) && in_array($wo['status'], ['Released', 'In Progress'], true) ? 'Kerjakan' : 'Buka WO')));
+        $woActionUrl = $canInspectWo ? site_url('qc/line-inspections/inspect/' . (int) $wo['id']) : site_url('production/work-orders/' . (int) $wo['id']);
+        ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['wo_number']) ?></span></td>
           <td><strong><?= esc($wo['wo_type']) ?></strong> - <?= esc($wo['level_name']) ?></td>
@@ -199,7 +222,7 @@ $proPct = (int) round(($passedCount / $totalWoCount) * 100);
           <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-gray') ?>"><?= esc($woStatusLabel((string) $wo['status'])) ?></span></td>
           <td><span class="jfn-chip <?= $wo['qc_status'] === 'LULUS' ? 'jfn-chip-green' : ($wo['qc_status'] === 'TIDAK_LULUS' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'])) ?></span></td>
           <td class="jfn-num"><?= esc($fmtRp($wo['hpp_level_total'])) ?></td>
-          <td><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders/' . (int) $wo['id']) ?>">Buka WO</a></td>
+          <td><?php if ($canView ?? false): ?><a class="<?= $canInspectWo ? 'btn-jfn-primary' : 'btn-jfn-secondary' ?> btn-jfn-sm" href="<?= esc($woActionUrl, 'attr') ?>"><?= esc($woActionLabel) ?></a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -221,11 +244,11 @@ $proPct = (int) round(($passedCount / $totalWoCount) * 100);
         <tr>
           <td><?= esc($snap['wo_type'] . ' - ' . $snap['level_name']) ?></td>
           <td><strong><?= esc($snap['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($snap['item_name']) ?></span></td>
-          <td><span class="jfn-chip <?= $snap['item_type_snapshot'] === 'JASA' ? 'jfn-chip-blue' : 'jfn-chip-amber' ?>"><?= esc($snap['item_type_snapshot']) ?></span></td>
-          <td class="jfn-num"><?= esc($fmtNum($snap['qty_per_unit_snapshot'], 4)) ?> <?= esc($snap['unit_code']) ?></td>
-          <td class="jfn-num"><?= esc($fmtNum($snap['qty_required'], 4)) ?> <?= esc($snap['unit_code']) ?></td>
-          <td class="jfn-num"><?= esc($fmtRp($snap['standard_cost_snapshot'])) ?></td>
-          <td class="jfn-num fw-semibold"><?= esc($fmtRp($snap['subtotal_cost'])) ?></td>
+          <td><span class="jfn-chip <?= $snap['item_type_snapshot'] === 'JASA' ? 'jfn-chip-blue' : ($snap['item_type_snapshot'] === 'QC_CONSUMABLE' ? 'jfn-chip-green' : 'jfn-chip-amber') ?>"><?= esc(match ($snap['item_type_snapshot']) { 'RM' => 'Bahan Baku', 'JASA' => 'Jasa Utilitas', 'QC_CONSUMABLE' => 'Bahan QC', default => (string) $snap['item_type_snapshot'] }) ?></span></td>
+          <td class="jfn-num" data-order="<?= esc((string) $snap['qty_per_unit_snapshot'], 'attr') ?>"><?= esc($fmtNum($snap['qty_per_unit_snapshot'], 4)) ?> <?= esc($snap['unit_code']) ?></td>
+          <td class="jfn-num" data-order="<?= esc((string) $snap['qty_required'], 'attr') ?>"><?= esc($fmtNum($snap['qty_required'], 4)) ?> <?= esc($snap['unit_code']) ?></td>
+          <td class="jfn-num" data-order="<?= esc((string) $snap['standard_cost_snapshot'], 'attr') ?>"><?= esc($fmtRp($snap['standard_cost_snapshot'])) ?></td>
+          <td class="jfn-num fw-semibold" data-order="<?= esc((string) $snap['subtotal_cost'], 'attr') ?>"><?= esc($fmtRp($snap['subtotal_cost'])) ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

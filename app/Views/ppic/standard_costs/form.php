@@ -47,16 +47,17 @@ foreach ($errors ?? [] as $errMsg) {
             <label class="form-label jfn-label" for="item_id">Item <span class="jfn-required">*</span></label>
             <select class="form-select <?= $errItem !== null ? 'is-invalid' : '' ?>" id="item_id" name="item_id" required>
               <option value="">Pilih item...</option>
+              <?php $selectedItemId = (int) $value('item_id', $detail['item_id'] ?? 0); if ($selectedItemId > 0 && ! in_array($selectedItemId, array_map(static fn (array $item): int => (int) $item['id'], $items), true)): ?><option value="<?= $selectedItemId ?>" data-unit="" data-code="" data-name="Item terpilih #<?= $selectedItemId ?>" data-type="" data-active-raw="" data-active-cost="" data-active-date="" selected>Item terpilih #<?= $selectedItemId ?> (tidak tersedia)</option><?php endif; ?>
               <?php foreach ($items as $item):
                 $itemId = (int) $item['id'];
                 $selected = (int) $value('item_id', $detail['item_id'] ?? 0) === $itemId;
                 $cur = $activeCosts[$itemId] ?? null;
               ?>
                 <option value="<?= esc((string) $itemId) ?>"
-                  data-unit="<?= esc($item['unit_code']) ?>"
-                  data-code="<?= esc($item['code']) ?>"
-                  data-name="<?= esc($item['name']) ?>"
-                  data-type="<?= esc($item['item_type']) ?>"
+                  data-unit="<?= esc($item['unit_code'], 'attr') ?>"
+                  data-code="<?= esc($item['code'], 'attr') ?>"
+                  data-name="<?= esc($item['name'], 'attr') ?>"
+                  data-type="<?= esc($item['item_type'], 'attr') ?>"
                   data-active-raw="<?= esc($cur ? (string) (float) $cur['standard_cost'] : '') ?>"
                   data-active-cost="<?= esc($cur ? number_format((float) $cur['standard_cost'], 2, ',', '.') : '') ?>"
                   data-active-date="<?= esc($cur ? date('d/m/Y', strtotime((string) $cur['effective_date'])) : '') ?>"
@@ -110,7 +111,7 @@ foreach ($errors ?? [] as $errMsg) {
           <div class="col-12 col-md-6">
             <label class="form-label jfn-label">Status Pengaktifan</label>
             <div class="p-3 rounded-3 border bg-light-subtle d-flex align-items-start gap-2">
-              <input class="form-check-input mt-1" type="checkbox" id="is_active" name="is_active" value="1" <?= $value('is_active', $detail['is_active'] ?? true) ? 'checked' : '' ?>>
+              <input type="hidden" name="is_active" value="0"><input class="form-check-input mt-1" type="checkbox" id="is_active" name="is_active" value="1" <?= $value('is_active', $detail['is_active'] ?? true) ? 'checked' : '' ?>>
               <div>
                 <label class="form-check-label fw-semibold" for="is_active">Aktifkan harga ini</label>
                 <p class="jfn-caption mb-0">Harga aktif sebelumnya otomatis masuk riwayat.</p>
@@ -202,11 +203,22 @@ foreach ($errors ?? [] as $errMsg) {
         }
       }
 
+      const setDelta = (text, cls) => {
+        if (!deltaPill) return;
+        const span = document.createElement('span');
+        span.className = cls;
+        span.textContent = text;
+        deltaPill.replaceChildren(span);
+      };
+
       if (!opt || !opt.value) {
         badge.textContent = 'Referensi';
         if (unitSuffix) unitSuffix.textContent = '/ satuan';
-        if (deltaPill) deltaPill.innerHTML = '<span class="jfn-caption">-</span>';
-        body.innerHTML = '<p class="jfn-caption mb-0">Pilih item di Langkah 1 untuk melihat perbandingan harga aktif vs harga baru.</p>';
+        setDelta('-', 'jfn-caption');
+        const empty = document.createElement('p');
+        empty.className = 'jfn-caption mb-0';
+        empty.textContent = 'Pilih item di Langkah 1 untuk melihat perbandingan harga aktif vs harga baru.';
+        body.replaceChildren(empty);
         return;
       }
 
@@ -221,26 +233,46 @@ foreach ($errors ?? [] as $errMsg) {
       if (unitSuffix) unitSuffix.textContent = unit ? '/ ' + unit : '/ satuan';
       badge.textContent = cost ? 'Ada Harga Aktif' : 'Belum Ada';
 
-      if (deltaPill) {
-        if (hasNew && Number.isFinite(rawOld) && rawOld > 0) {
-          const diff = newVal - rawOld;
-          const pct = (diff / rawOld) * 100;
-          const sign = diff > 0 ? '+' : '';
-          const cls = diff > 0 ? 'text-danger' : (diff < 0 ? 'text-success' : 'text-muted');
-          deltaPill.innerHTML = '<span class="' + cls + '">' + sign + fmtRp(diff) + ' (' + sign + pct.toFixed(1) + '%)</span>';
-        } else if (hasNew) {
-          deltaPill.innerHTML = '<span class="text-primary">Harga Baru</span>';
-        } else {
-          deltaPill.innerHTML = '<span class="jfn-caption">-</span>';
-        }
+      if (hasNew && Number.isFinite(rawOld) && rawOld > 0) {
+        const diff = newVal - rawOld;
+        const pct = (diff / rawOld) * 100;
+        const sign = diff > 0 ? '+' : '';
+        const cls = diff > 0 ? 'text-danger' : (diff < 0 ? 'text-success' : 'text-muted');
+        setDelta(sign + fmtRp(diff) + ' (' + sign + pct.toFixed(1) + '%)', cls);
+      } else if (hasNew) {
+        setDelta('Harga Baru', 'text-primary');
+      } else {
+        setDelta('-', 'jfn-caption');
       }
 
-      body.innerHTML =
-        '<div class="fw-bold mb-1">' + code + ' - ' + name + '</div>' +
-        '<div class="jfn-caption mb-2">Jenis: ' + type + ' | Satuan: ' + unit + '</div>' +
-        (cost
-          ? '<div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Harga Aktif Saat Ini</div><div class="fs-5 fw-bold text-dark">Rp ' + cost + '</div><div class="jfn-caption">Berlaku mulai: ' + dt + '</div></div>'
-          : '<div class="jfn-caption">Item ini belum memiliki harga standar aktif.</div>');
+      const title = document.createElement('div');
+      title.className = 'fw-bold mb-1';
+      title.textContent = code + ' - ' + name;
+      const meta = document.createElement('div');
+      meta.className = 'jfn-caption mb-2';
+      meta.textContent = 'Jenis: ' + type + ' | Satuan: ' + unit;
+      const children = [title, meta];
+      if (cost) {
+        const box = document.createElement('div');
+        box.className = 'p-2 rounded-3 bg-light border';
+        const label = document.createElement('div');
+        label.className = 'jfn-caption';
+        label.textContent = 'Harga Aktif Saat Ini';
+        const amount = document.createElement('div');
+        amount.className = 'fs-5 fw-bold text-dark';
+        amount.textContent = 'Rp ' + cost;
+        const date = document.createElement('div');
+        date.className = 'jfn-caption';
+        date.textContent = 'Berlaku mulai: ' + dt;
+        box.append(label, amount, date);
+        children.push(box);
+      } else {
+        const none = document.createElement('div');
+        none.className = 'jfn-caption';
+        none.textContent = 'Item ini belum memiliki harga standar aktif.';
+        children.push(none);
+      }
+      body.replaceChildren(...children);
     };
 
     sel.addEventListener('change', render);
