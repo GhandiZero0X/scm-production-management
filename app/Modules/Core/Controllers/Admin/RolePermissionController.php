@@ -101,32 +101,6 @@ class RolePermissionController extends BaseController
 
     public function exportCsv()
     {
-        $q       = trim((string) $this->request->getGet('q'));
-        $rows    = $this->repo->getRolesWithSummary($q);
-        $csvRows = array_map(static fn(array $r): array => [
-            (int) $r['id'],
-            (string) $r['code'],
-            (string) $r['name'],
-            (string) ($r['description'] ?? '-'),
-            (int) $r['user_count'],
-            (int) $r['perm_count'],
-        ], $rows);
-
-        try {
-            $csv = $this->csvExport->buildCsv(
-                'roles',
-                'Export CSV Master Level & Hak Akses',
-                'master_roles',
-                ['ID', 'Kode Peran', 'Nama Peran', 'Deskripsi', 'Jumlah Pengguna', 'Jumlah Hak Akses Aktif'],
-                $csvRows
-            );
-
-            return $this->response
-                ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
-                ->setHeader('Content-Disposition', 'attachment; filename="' . $csv['filename'] . '"')
-                ->setBody($csv['content']);
-        } catch (\Throwable $e) {
-            return redirect()->back()->with('error', $e->getMessage());
-        }
+        return (new MasterDataExportController())->export('roles');
     }
 }

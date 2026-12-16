@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Modules\D4\Controllers\Api\DeliveryOrderApiController;
 use App\Modules\D4\Controllers\Api\QcApiController;
+use App\Modules\D4\Controllers\DeliveryOrderController;
 use App\Modules\D4\Controllers\InspectionReportController;
 use App\Modules\D4\Controllers\QcLineInspectionController;
+use App\Modules\D4\Controllers\QcParameters;
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
@@ -46,4 +49,68 @@ $routes->group('api/v1/qc', static function (RouteCollection $routes): void {
     $routes->post('inspection-reports/(:num)/resolve-hold', [QcApiController::class, 'resolveInspectionReportHold/$1'], ['filter' => 'auth:d4.qc.inspect']);
     $routes->get('return-inspections', [QcApiController::class, 'returnInspections'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create']);
     $routes->get('return-inspections/(:num)', [QcApiController::class, 'returnInspectionDetail/$1'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create']);
+});
+
+// Web UI — Logistics Delivery Order (Surat Jalan)
+$routes->group('logistics/delivery-orders', static function (RouteCollection $routes): void {
+    $routes->get('/', [DeliveryOrderController::class, 'index']);
+    $routes->get('create', [DeliveryOrderController::class, 'create']);
+    $routes->get('confirm', [DeliveryOrderController::class, 'confirm']);
+    $routes->get('data', [DeliveryOrderController::class, 'data']);
+    $routes->post('/', [DeliveryOrderController::class, 'store']);
+    $routes->post('(:num)/confirm-received', [DeliveryOrderController::class, 'confirmReceived/$1']);
+    $routes->get('(:num)/print', [DeliveryOrderController::class, 'printSuratJalan/$1']);
+    $routes->get('export/csv', [DeliveryOrderController::class, 'exportCsv']);
+    $routes->get('export/pdf', [DeliveryOrderController::class, 'exportPdf']);
+});
+
+// REST API v1 — Delivery Orders (API-32 & API-33)
+$routes->group('api/v1/delivery-orders', static function (RouteCollection $routes): void {
+    $routes->get('/', [DeliveryOrderApiController::class, 'index']);
+    $routes->get('(:num)', [DeliveryOrderApiController::class, 'show/$1']);
+    $routes->post('/', [DeliveryOrderApiController::class, 'store']);
+    $routes->patch('(:num)/status', [DeliveryOrderApiController::class, 'updateStatus/$1']);
+    $routes->post('(:num)/confirm-received', [DeliveryOrderApiController::class, 'confirmReceived/$1']);
+});
+
+// Master Parameter QC (UC-31 / FR-D4-14* / VAL-135)
+$qcpReadFilter       = 'd4_qc_parameter_rbac:err=VAL-135,admin_master,qc_inspector,ppic_manager,production';
+$qcpWriteFilter      = 'd4_qc_parameter_rbac:err=VAL-135,admin_master,qc_inspector';
+$qcpDeactivateFilter = 'd4_qc_parameter_rbac:err=VAL-135,admin_master';
+$qcpCsvFilter        = 'd4_qc_parameter_rbac:err=VAL-135,admin_master,qc_inspector';
+$qcpPdfFilter        = 'd4_qc_parameter_rbac:err=VAL-135,qc_inspector';
+
+$routes->group('qc/parameters', static function (RouteCollection $routes) use (
+    $qcpReadFilter,
+    $qcpWriteFilter,
+    $qcpDeactivateFilter,
+    $qcpCsvFilter,
+    $qcpPdfFilter
+): void {
+    $routes->get('/', [QcParameters::class, 'index'], ['filter' => $qcpReadFilter]);
+    $routes->get('create', [QcParameters::class, 'create'], ['filter' => $qcpWriteFilter]);
+    $routes->post('/', [QcParameters::class, 'store'], ['filter' => $qcpWriteFilter]);
+    $routes->get('export.csv', [QcParameters::class, 'exportCsv'], ['filter' => $qcpCsvFilter]);
+    $routes->get('export-csv', [QcParameters::class, 'exportCsv'], ['filter' => $qcpCsvFilter]);
+    $routes->get('export.pdf', [QcParameters::class, 'exportPdf'], ['filter' => $qcpPdfFilter]);
+    $routes->get('(:num)/edit', [QcParameters::class, 'edit/$1'], ['filter' => $qcpWriteFilter]);
+    $routes->post('(:num)/update', [QcParameters::class, 'update/$1'], ['filter' => $qcpWriteFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)', [QcParameters::class, 'update/$1'], ['filter' => $qcpWriteFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)/toggle-status', [QcParameters::class, 'toggleStatus/$1'], ['filter' => $qcpDeactivateFilter]);
+    $routes->match(['post', 'put', 'patch', 'delete'], '(:num)/deactivate', [QcParameters::class, 'deactivate/$1'], ['filter' => $qcpDeactivateFilter]);
+    $routes->delete('(:num)', [QcParameters::class, 'deactivate/$1'], ['filter' => $qcpDeactivateFilter]);
+});
+
+$routes->group('api/v1/qc/parameters', static function (RouteCollection $routes) use (
+    $qcpReadFilter,
+    $qcpWriteFilter,
+    $qcpDeactivateFilter
+): void {
+    $routes->get('/', [QcParameters::class, 'index'], ['filter' => $qcpReadFilter]);
+    $routes->get('(:num)', [QcParameters::class, 'show/$1'], ['filter' => $qcpReadFilter]);
+    $routes->post('/', [QcParameters::class, 'store'], ['filter' => $qcpWriteFilter]);
+    $routes->put('(:num)', [QcParameters::class, 'update/$1'], ['filter' => $qcpWriteFilter]);
+    $routes->patch('(:num)', [QcParameters::class, 'update/$1'], ['filter' => $qcpWriteFilter]);
+    $routes->patch('(:num)/toggle-status', [QcParameters::class, 'toggleStatus/$1'], ['filter' => $qcpDeactivateFilter]);
+    $routes->delete('(:num)', [QcParameters::class, 'deactivate/$1'], ['filter' => $qcpDeactivateFilter]);
 });

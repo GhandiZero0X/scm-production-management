@@ -179,6 +179,7 @@ $lulusHistoryCount = count(array_filter(
         <tbody id="wo-list-table-body"></tbody>
       </table>
     </div>
+    <div id="wo-list-pagination" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3"></div>
   </div>
 
   <!-- TAB PANEL 2: Perlu Inspeksi Ulang -->
@@ -260,6 +261,7 @@ $lulusHistoryCount = count(array_filter(
         <tbody id="history-table-body"></tbody>
       </table>
     </div>
+    <div id="history-pagination" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3"></div>
   </div>
 </section>
 

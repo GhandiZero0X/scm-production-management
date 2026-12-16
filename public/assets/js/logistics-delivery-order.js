@@ -1,0 +1,775 @@
+/**
+ * D4 · Logistics — Surat Jalan / Delivery Order (DO)
+ */
+(function () {
+  'use strict';
+
+  const bootEl = document.getElementById('doBootData');
+  if (!bootEl) return;
+
+  let boot = {};
+  try {
+    boot = JSON.parse(bootEl.textContent || '{}');
+  } catch (e) {
+    console.error('Gagal membaca data awal DO:', e);
+    return;
+  }
+
+  const state = {
+    activeTab: boot.activeTab || 'list',
+    canManageDo: Boolean(boot.canManageDo),
+    kpis: boot.kpis || {},
+    doList: Array.isArray(boot.doList) ? boot.doList : [],
+    openSalesOrders: Array.isArray(boot.openSalesOrders) ? boot.openSalesOrders : [],
+    approvedReturns: Array.isArray(boot.approvedReturns) ? boot.approvedReturns : [],
+    selectedSoId: 0,
+    selectedConfirmDoId: 0,
+    doPage: 1,
+    perPage: 10,
+    urls: boot.urls || {},
+  };
+
+  // DOM References
+  const tabBtns = document.querySelectorAll('[data-do-tab]');
+  const tabPanels = document.querySelectorAll('[data-do-panel]');
+
+  const kpiTotalAll = document.getElementById('kpiDoTotalAll');
+  const kpiReadyCount = document.getElementById('kpiDoReadyCount');
+  const kpiTransitCount = document.getElementById('kpiDoTransitCount');
+  const kpiReceivedCount = document.getElementById('kpiDoReceivedCount');
+  const tabConfirmBadge = document.getElementById('tabConfirmBadge');
+  const tabOpenSoBadge = document.getElementById('tabOpenSoBadge');
+
+  // List & Filter Elements
+  const openSoTableBody = document.getElementById('doOpenSoTableBody');
+  const filterSearch = document.getElementById('doFilterSearch');
+  const filterType = document.getElementById('doFilterType');
+  const filterStatus = document.getElementById('doFilterStatus');
+  const filterBillable = document.getElementById('doFilterBillable');
+  const doTableBody = document.getElementById('doTableBody');
+  const doTableCount = document.getElementById('doTableCount');
+  const doTablePagination = document.getElementById('doTablePagination');
+  const btnExportCsv = document.getElementById('btnDoExportCsv');
+  const btnExportPdf = document.getElementById('btnDoExportPdf');
+
+  // Create Form Elements
+  const btnBackToDoList = document.getElementById('btnBackToDoList');
+  const selectedSoCard = document.getElementById('doSelectedSoCard');
+  const selectedSoNumber = document.getElementById('doSelectedSoNumber');
+  const selectedSoCustomer = document.getElementById('doSelectedSoCustomer');
+  const selectedSoTypeChip = document.getElementById('doSelectedSoTypeChip');
+  const inputDoType = document.getElementById('doInputType');
+  const inputSrRef = document.getElementById('doInputSrRef');
+  const inputAddress = document.getElementById('doInputAddress');
+  const inputNotes = document.getElementById('doInputNotes');
+  const createItemsBody = document.getElementById('doCreateItemsBody');
+  const btnResetCreate = document.getElementById('btnResetDoCreate');
+  const btnSubmitCreate = document.getElementById('btnSubmitDoCreate');
+
+  // Confirm Tab Elements
+  const confirmListSection = document.getElementById('doConfirmListSection');
+  const confirmDetailSection = document.getElementById('doConfirmDetailSection');
+  const confirmEmptyState = document.getElementById('doConfirmEmptyState');
+  const confirmTableWrap = document.getElementById('doConfirmTableWrap');
+  const confirmTableBody = document.getElementById('doConfirmTableBody');
+  const btnBackToConfirmList = document.getElementById('btnBackToConfirmList');
+  const confirmTargetBadge = document.getElementById('doConfirmTargetBadge');
+  const confirmTargetCustomer = document.getElementById('doConfirmTargetCustomer');
+  const confirmTargetAddress = document.getElementById('doConfirmTargetAddress');
+  const confirmItemsBody = document.getElementById('doConfirmItemsBody');
+  const confirmDispatcher = document.getElementById('doConfirmDispatcher');
+  const confirmDispatchedAt = document.getElementById('doConfirmDispatchedAt');
+  const confirmReceiverName = document.getElementById('doConfirmReceiverName');
+  const confirmReceivedAt = document.getElementById('doConfirmReceivedAt');
+  const confirmNotes = document.getElementById('doConfirmNotes');
+  const btnSubmitConfirm = document.getElementById('btnSubmitDoConfirm');
+
+  // Detail Modal
+  const detailModalEl = document.getElementById('doDetailModal');
+  const detailModalTitle = document.getElementById('doDetailModalTitle');
+  const detailModalBody = document.getElementById('doDetailModalBody');
+  const detailPrintBtn = document.getElementById('doDetailPrintBtn');
+
+  function escapeHtml(val) {
+    if (window.JfnERP && typeof window.JfnERP.escapeHtml === 'function') {
+      return window.JfnERP.escapeHtml(String(val ?? ''));
+    }
+    const div = document.createElement('div');
+    div.textContent = String(val ?? '');
+    return div.innerHTML;
+  }
+
+  function formatNumber(num, decimals) {
+    if (window.JfnERP && typeof window.JfnERP.formatNumber === 'function') {
+      return window.JfnERP.formatNumber(num, decimals);
+    }
+    return Number(num || 0).toLocaleString('id-ID', {
+      minimumFractionDigits: decimals ?? 0,
+      maximumFractionDigits: decimals ?? 0,
+    });
+  }
+
+  function formatDateTime(iso) {
+    if (!iso) return '-';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function isTruthy(v) {
+    return v === true || v === 't' || v === 1 || v === '1';
+  }
+
+  function showToast(msg, type) {
+    if (window.JfnERP && typeof window.JfnERP.toast === 'function') {
+      window.JfnERP.toast(msg, type || 'info');
+      return;
+    }
+    alert(msg);
+  }
+
+  // --------------------------------------------------------------------------
+  // Tab Navigation
+  // --------------------------------------------------------------------------
+  function switchTab(tabName) {
+    if (!['list', 'create', 'confirm'].includes(tabName)) tabName = 'list';
+    if (tabName === 'create' && !getSelectedSo()) {
+      tabName = 'list';
+    }
+    state.activeTab = tabName;
+
+    const activeTabBtnKey = tabName === 'create' ? 'list' : tabName;
+    tabBtns.forEach((btn) => {
+      const isMatch = btn.getAttribute('data-do-tab') === activeTabBtnKey;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+    });
+
+    tabPanels.forEach((panel) => {
+      const isMatch = panel.getAttribute('data-do-panel') === tabName;
+      panel.hidden = !isMatch;
+      panel.classList.toggle('d-none', !isMatch);
+    });
+
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', tabName === 'create' ? 'list' : tabName);
+      window.history.replaceState({}, '', url.toString());
+    } catch (_) {
+      // ignore
+    }
+  }
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.getAttribute('data-do-tab')));
+  });
+
+  // --------------------------------------------------------------------------
+  // KPIs
+  // --------------------------------------------------------------------------
+  function renderKpis() {
+    if (kpiTotalAll) kpiTotalAll.textContent = `${formatNumber(state.kpis.total_all || 0, 0)} DO`;
+    if (kpiReadyCount) kpiReadyCount.textContent = `${formatNumber(state.kpis.ready_count || 0, 0)} DO`;
+    if (kpiTransitCount) kpiTransitCount.textContent = `${formatNumber(state.kpis.transit_count || 0, 0)} DO`;
+    if (kpiReceivedCount) kpiReceivedCount.textContent = `${formatNumber(state.kpis.received_count || 0, 0)} DO`;
+
+    const transitList = state.doList.filter((d) => d.status === 'Kirim');
+    if (tabConfirmBadge) {
+      tabConfirmBadge.textContent = String(transitList.length);
+      tabConfirmBadge.hidden = transitList.length === 0;
+    }
+    if (tabOpenSoBadge) {
+      tabOpenSoBadge.textContent = String(state.openSalesOrders.length);
+      tabOpenSoBadge.hidden = state.openSalesOrders.length === 0;
+    }
+  }
+
+  function renderOpenSoTable() {
+    if (!openSoTableBody) return;
+
+    if (state.openSalesOrders.length === 0) {
+      openSoTableBody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-muted">Tidak ada Sales Order terbuka yang siap dibuatkan Surat Jalan.</td></tr>';
+      return;
+    }
+
+    openSoTableBody.innerHTML = state.openSalesOrders.map((so) => `
+      <tr data-open-so-row="${so.sales_order_id}" style="cursor:pointer;">
+        <td><span class="jfn-doc-pill">${escapeHtml(so.so_number)}</span></td>
+        <td>${typeChip(so.so_type || 'REGULER')}</td>
+        <td class="fw-medium text-dark">${escapeHtml(so.customer_name || '-')}</td>
+        <td class="small text-muted text-truncate" style="max-width:240px;">${escapeHtml(so.shipping_address || '-')}</td>
+        <td><span class="jfn-chip-info">${escapeHtml(so.status || 'Approved')}</span></td>
+        <td class="text-end">
+          <button type="button" class="btn-jfn-primary btn-sm" data-create-do-so="${so.sales_order_id}">Buat DO</button>
+        </td>
+      </tr>
+    `).join('');
+
+    openSoTableBody.querySelectorAll('[data-open-so-row]').forEach((row) => {
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        selectSoForCreate(Number(row.getAttribute('data-open-so-row')));
+      });
+    });
+
+    openSoTableBody.querySelectorAll('[data-create-do-so]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectSoForCreate(Number(btn.getAttribute('data-create-do-so')));
+      });
+    });
+  }
+
+  function selectSoForCreate(soId) {
+    state.selectedSoId = Number(soId);
+    const so = getSelectedSo();
+    if (!so) return;
+
+    if (inputDoType) {
+      inputDoType.value = (so.so_type === 'REJECT') ? 'REJECT' : 'REGULER';
+    }
+    onDoTypeChanged();
+    onSoChanged();
+    switchTab('create');
+  }
+
+  // --------------------------------------------------------------------------
+  // Tab 1: Daftar & Status DO
+  // --------------------------------------------------------------------------
+  function getFilteredDos() {
+    const q = (filterSearch ? filterSearch.value : '').trim().toLowerCase();
+    const type = filterType ? filterType.value : 'ALL';
+    const st = filterStatus ? filterStatus.value : 'ALL';
+    const bill = filterBillable ? filterBillable.value : 'ALL';
+
+    return state.doList.filter((d) => {
+      if (type !== 'ALL' && d.do_type !== type) return false;
+      if (st !== 'ALL' && d.status !== st) return false;
+      const isBill = isTruthy(d.is_billable);
+      if (bill === 'TRUE' && !isBill) return false;
+      if (bill === 'FALSE' && isBill) return false;
+
+      if (q) {
+        const hay = [
+          d.do_number,
+          d.so_number,
+          d.return_number,
+          d.customer_name,
+          d.shipping_address,
+        ].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function updateExportLinks() {
+    const params = new URLSearchParams();
+    if (filterStatus && filterStatus.value !== 'ALL') params.set('status', filterStatus.value);
+    if (filterType && filterType.value !== 'ALL') params.set('do_type', filterType.value);
+    if (filterSearch && filterSearch.value.trim()) params.set('q', filterSearch.value.trim());
+
+    const qs = params.toString();
+    if (btnExportCsv && state.urls.exportCsv) {
+      btnExportCsv.href = state.urls.exportCsv + (qs ? '?' + qs : '');
+    }
+    if (btnExportPdf && state.urls.exportPdf) {
+      btnExportPdf.href = state.urls.exportPdf + (qs ? '?' + qs : '');
+    }
+  }
+
+  function typeChip(type) {
+    if (type === 'REJECT') return '<span class="jfn-chip-danger">REJECT</span>';
+    if (type === 'PENGGANTI') return '<span class="jfn-chip-info">PENGGANTI</span>';
+    return '<span class="jfn-chip-success">REGULER</span>';
+  }
+
+  function statusChip(st) {
+    if (st === 'Diterima') return '<span class="jfn-chip-success">Diterima</span>';
+    if (st === 'Kirim') return '<span class="jfn-chip-info">Kirim</span>';
+    return '<span class="jfn-chip-warning">Siap Kirim</span>';
+  }
+
+  function renderDoTable() {
+    if (!doTableBody) return;
+    updateExportLinks();
+
+    const rows = getFilteredDos();
+    if (doTableCount) {
+      doTableCount.textContent = `Menampilkan ${rows.length} dari ${state.doList.length} Surat Jalan`;
+    }
+
+    const pg = window.JfnERP && typeof window.JfnERP.renderPagination === 'function'
+      ? window.JfnERP.renderPagination(doTablePagination, {
+          page: state.doPage,
+          perPage: state.perPage,
+          total: rows.length,
+          itemLabel: 'Surat Jalan',
+          onPageChange: (next) => {
+            state.doPage = next;
+            renderDoTable();
+          },
+        })
+      : { page: 1, startIndex: 0, endIndex: rows.length };
+    state.doPage = pg.page;
+
+    if (rows.length === 0) {
+      doTableBody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Tidak ada Surat Jalan yang sesuai filter.</td></tr>';
+      return;
+    }
+
+    doTableBody.innerHTML = rows.slice(pg.startIndex, pg.endIndex).map((d) => {
+      const id = Number(d.id || d.delivery_order_id);
+      const isBill = isTruthy(d.is_billable);
+      const billHtml = isBill
+        ? '<span class="jfn-chip-neutral">Ditagihkan</span>'
+        : '<span class="jfn-chip-warning">Gratis (Non-Tagih)</span>';
+
+      const confirmBtn = d.status === 'Kirim'
+        ? `<button type="button" class="btn-jfn-primary btn-sm" data-goto-confirm="${id}">Konfirmasi</button>`
+        : '';
+
+      const refHtml = d.return_number
+        ? `<div class="fw-semibold">${escapeHtml(d.so_number)}</div><div class="small text-muted">Retur: ${escapeHtml(d.return_number)}</div>`
+        : `<div class="fw-semibold">${escapeHtml(d.so_number || '-')}</div>`;
+
+      return `
+        <tr>
+          <td><span class="jfn-doc-pill">${escapeHtml(d.do_number)}</span></td>
+          <td>${typeChip(d.do_type)}</td>
+          <td>${refHtml}</td>
+          <td>
+            <div class="fw-medium text-dark">${escapeHtml(d.customer_name || '-')}</div>
+            <div class="text-muted small text-truncate" style="max-width:200px;">${escapeHtml(d.shipping_address || '')}</div>
+          </td>
+          <td>${billHtml}</td>
+          <td class="small text-muted">${escapeHtml(formatDateTime(d.dispatched_at))}</td>
+          <td class="small text-muted">${escapeHtml(formatDateTime(d.received_at))}</td>
+          <td>${statusChip(d.status)}</td>
+          <td class="text-end">
+            <div class="d-inline-flex gap-1 align-items-center">
+              ${confirmBtn}
+              <button type="button" class="btn-jfn-ghost btn-sm" data-view-do="${id}">Detail</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    doTableBody.querySelectorAll('[data-view-do]').forEach((btn) => {
+      btn.addEventListener('click', () => openDetailModal(Number(btn.getAttribute('data-view-do'))));
+    });
+
+    doTableBody.querySelectorAll('[data-goto-confirm]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openConfirmDetail(Number(btn.getAttribute('data-goto-confirm')));
+        switchTab('confirm');
+      });
+    });
+  }
+
+  if (filterSearch) filterSearch.addEventListener('input', () => { state.doPage = 1; renderDoTable(); });
+  if (filterType) filterType.addEventListener('change', () => { state.doPage = 1; renderDoTable(); });
+  if (filterStatus) filterStatus.addEventListener('change', () => { state.doPage = 1; renderDoTable(); });
+  if (filterBillable) filterBillable.addEventListener('change', () => { state.doPage = 1; renderDoTable(); });
+
+  // --------------------------------------------------------------------------
+  // Tab 2: Buat DO Baru (dari klik list SO)
+  // --------------------------------------------------------------------------
+  function populateReturnOptions() {
+    if (!inputSrRef) return;
+    inputSrRef.innerHTML = '<option value="">-- Pilih Retur Penjualan (Approved) --</option>';
+    state.approvedReturns.forEach((sr) => {
+      const opt = document.createElement('option');
+      opt.value = String(sr.id || sr.sales_return_id);
+      opt.textContent = `${sr.return_number} — ${sr.customer_name || ''}`;
+      inputSrRef.appendChild(opt);
+    });
+  }
+
+  function onDoTypeChanged() {
+    if (!inputDoType) return;
+    const isPengganti = inputDoType.value === 'PENGGANTI';
+    if (inputSrRef) {
+      inputSrRef.disabled = !isPengganti;
+      if (!isPengganti) inputSrRef.value = '';
+    }
+    validateCreateForm();
+  }
+
+  function getSelectedSo() {
+    if (!state.selectedSoId) return null;
+    return state.openSalesOrders.find((so) => Number(so.sales_order_id) === Number(state.selectedSoId)) || null;
+  }
+
+  function onSoChanged() {
+    const so = getSelectedSo();
+    if (selectedSoCard) selectedSoCard.hidden = !so;
+    if (selectedSoNumber) selectedSoNumber.textContent = so ? so.so_number : '-';
+    if (selectedSoCustomer) selectedSoCustomer.textContent = so ? so.customer_name : '-';
+    if (selectedSoTypeChip) {
+      selectedSoTypeChip.textContent = so ? (so.so_type || 'REGULER') : '-';
+      selectedSoTypeChip.className = so && so.so_type === 'REJECT' ? 'jfn-chip-danger' : 'jfn-chip-info';
+    }
+    if (inputAddress) {
+      inputAddress.value = so ? (so.shipping_address || '') : '';
+    }
+    renderCreateItems(so ? (so.items || []) : []);
+  }
+
+  function renderCreateItems(items) {
+    if (!createItemsBody) return;
+    if (!items || items.length === 0) {
+      createItemsBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Pilih Sales Order untuk memuat daftar item pengiriman.</td></tr>';
+      if (btnSubmitCreate) btnSubmitCreate.disabled = true;
+      return;
+    }
+
+    createItemsBody.innerHTML = items.map((it) => {
+      const rem = Number(it.qty_remaining ?? 0);
+      return `
+        <tr data-so-item-row="${it.sales_order_item_id}">
+          <td class="text-center">
+            <input type="checkbox" class="form-check-input do-item-check" value="${it.sales_order_item_id}" ${rem > 0 ? 'checked' : ''}>
+          </td>
+          <td>
+            <div class="font-monospace small text-muted">${escapeHtml(it.item_code)}</div>
+            <div class="fw-semibold text-dark">${escapeHtml(it.item_name)}</div>
+          </td>
+          <td class="text-end font-monospace text-muted">${formatNumber(it.qty_ordered, 2)}</td>
+          <td class="text-end font-monospace fw-semibold">${formatNumber(rem, 2)}</td>
+          <td class="text-end" style="width:130px;">
+            <input type="number" step="0.01" min="0" value="${rem > 0 ? rem : 0}" data-max="${rem}" class="form-control form-control-sm text-end font-monospace do-item-qty">
+          </td>
+          <td class="small text-muted">${escapeHtml(it.unit_code || 'PCS')}</td>
+          <td><span class="jfn-chip-success do-item-valid">Sesuai Batas</span></td>
+        </tr>
+      `;
+    }).join('');
+
+    createItemsBody.querySelectorAll('.do-item-check, .do-item-qty').forEach((el) => {
+      el.addEventListener('change', validateCreateForm);
+      el.addEventListener('input', validateCreateForm);
+    });
+
+    validateCreateForm();
+  }
+
+  function validateCreateForm() {
+    if (!createItemsBody) return;
+    const isPengganti = inputDoType && inputDoType.value === 'PENGGANTI';
+    let hasSelected = false;
+    let allValid = true;
+
+    createItemsBody.querySelectorAll('[data-so-item-row]').forEach((row) => {
+      const chk = row.querySelector('.do-item-check');
+      const qtyEl = row.querySelector('.do-item-qty');
+      const badge = row.querySelector('.do-item-valid');
+      const qty = Number(qtyEl ? qtyEl.value : 0);
+      const max = Number(qtyEl ? qtyEl.getAttribute('data-max') : 0);
+
+      if (!chk || !chk.checked) {
+        if (badge) {
+          badge.textContent = 'Tidak Dipilih';
+          badge.className = 'jfn-chip-neutral do-item-valid';
+        }
+        return;
+      }
+
+      hasSelected = true;
+      if (qty <= 0) {
+        allValid = false;
+        if (badge) {
+          badge.textContent = 'Qty Wajib > 0';
+          badge.className = 'jfn-chip-danger do-item-valid';
+        }
+      } else if (!isPengganti && qty > max + 0.0001) {
+        allValid = false;
+        if (badge) {
+          badge.textContent = 'Melebihi Sisa SO';
+          badge.className = 'jfn-chip-danger do-item-valid';
+        }
+      } else {
+        if (badge) {
+          badge.textContent = 'Sesuai Batas';
+          badge.className = 'jfn-chip-success do-item-valid';
+        }
+      }
+    });
+
+    const so = getSelectedSo();
+    const srValid = !isPengganti || (inputSrRef && inputSrRef.value !== '');
+    if (btnSubmitCreate) {
+      btnSubmitCreate.disabled = !state.canManageDo || !so || !srValid || !hasSelected || !allValid;
+    }
+  }
+
+  if (btnBackToDoList) btnBackToDoList.addEventListener('click', () => {
+    state.selectedSoId = 0;
+    switchTab('list');
+  });
+  if (inputDoType) inputDoType.addEventListener('change', onDoTypeChanged);
+  if (inputSrRef) inputSrRef.addEventListener('change', validateCreateForm);
+  if (btnResetCreate) btnResetCreate.addEventListener('click', onSoChanged);
+
+  if (btnSubmitCreate) {
+    btnSubmitCreate.addEventListener('click', async () => {
+      const so = getSelectedSo();
+      if (!so) return;
+
+      const items = [];
+      createItemsBody.querySelectorAll('[data-so-item-row]').forEach((row) => {
+        const chk = row.querySelector('.do-item-check');
+        const qtyEl = row.querySelector('.do-item-qty');
+        if (chk && chk.checked) {
+          items.push({
+            sales_order_item_id: Number(chk.value),
+            qty_delivered: Number(qtyEl ? qtyEl.value : 0),
+          });
+        }
+      });
+
+      const payload = {
+        do_type: inputDoType.value,
+        sales_order_id: Number(so.sales_order_id),
+        sales_return_id: inputSrRef && !inputSrRef.disabled ? Number(inputSrRef.value || 0) : null,
+        shipping_address: inputAddress ? inputAddress.value.trim() : '',
+        delivery_notes: inputNotes ? inputNotes.value.trim() : '',
+        items,
+      };
+
+      if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
+        window.JfnERP.setButtonLoading(btnSubmitCreate, true, 'Menyimpan...');
+      }
+
+      try {
+        const res = await window.JfnERP.apiFetch(state.urls.store, {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+
+        state.kpis = res.kpis || state.kpis;
+        state.doList = Array.isArray(res.doList) ? res.doList : state.doList;
+        state.openSalesOrders = Array.isArray(res.openSalesOrders) ? res.openSalesOrders : state.openSalesOrders;
+
+        state.selectedSoId = 0;
+        showToast(res.message || 'Surat Jalan berhasil dibuat.', 'success');
+        renderKpis();
+        renderOpenSoTable();
+        renderDoTable();
+        renderConfirmQueue();
+        onSoChanged();
+        switchTab('list');
+      } catch (err) {
+        showToast(err.message || 'Gagal membuat Surat Jalan.', 'danger');
+      } finally {
+        if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
+          window.JfnERP.setButtonLoading(btnSubmitCreate, false);
+        }
+      }
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // Tab 3: Konfirmasi Diterima (List Antrean -> Detail Konfirmasi)
+  // --------------------------------------------------------------------------
+  function renderConfirmQueue() {
+    if (!confirmTableBody) return;
+    const transitList = state.doList.filter((d) => d.status === 'Kirim');
+
+    if (confirmListSection) confirmListSection.hidden = false;
+    if (confirmDetailSection) confirmDetailSection.hidden = true;
+
+    if (transitList.length === 0) {
+      confirmTableBody.innerHTML = '';
+      if (confirmEmptyState) confirmEmptyState.hidden = false;
+      if (confirmTableWrap) confirmTableWrap.hidden = true;
+      return;
+    }
+
+    if (confirmEmptyState) confirmEmptyState.hidden = true;
+    if (confirmTableWrap) confirmTableWrap.hidden = false;
+
+    confirmTableBody.innerHTML = transitList.map((d) => {
+      const id = Number(d.id || d.delivery_order_id);
+      return `
+        <tr data-confirm-row="${id}" style="cursor:pointer;">
+          <td><span class="jfn-doc-pill">${escapeHtml(d.do_number)}</span></td>
+          <td>${typeChip(d.do_type)}</td>
+          <td class="fw-semibold">${escapeHtml(d.so_number || '-')}</td>
+          <td>
+            <div class="fw-medium text-dark">${escapeHtml(d.customer_name || '-')}</div>
+            <div class="text-muted small text-truncate" style="max-width:240px;">${escapeHtml(d.shipping_address || '-')}</div>
+          </td>
+          <td class="small text-muted">${escapeHtml(formatDateTime(d.dispatched_at))}</td>
+          <td>${statusChip(d.status)}</td>
+          <td class="text-end">
+            <button type="button" class="btn-jfn-primary btn-sm" data-open-confirm="${id}">Detail Konfirmasi</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    confirmTableBody.querySelectorAll('[data-confirm-row]').forEach((row) => {
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        openConfirmDetail(Number(row.getAttribute('data-confirm-row')));
+      });
+    });
+
+    confirmTableBody.querySelectorAll('[data-open-confirm]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openConfirmDetail(Number(btn.getAttribute('data-open-confirm')));
+      });
+    });
+  }
+
+  function openConfirmDetail(doId) {
+    const target = state.doList.find((d) => Number(d.id || d.delivery_order_id) === Number(doId));
+    if (!target) return;
+
+    state.selectedConfirmDoId = Number(doId);
+    if (confirmListSection) confirmListSection.hidden = true;
+    if (confirmDetailSection) confirmDetailSection.hidden = false;
+
+    if (confirmTargetBadge) confirmTargetBadge.textContent = target.do_number;
+    if (confirmTargetCustomer) confirmTargetCustomer.textContent = `${target.so_number || '-'} · ${target.customer_name || '-'}`;
+    if (confirmTargetAddress) confirmTargetAddress.textContent = target.shipping_address || '-';
+    if (confirmDispatcher) confirmDispatcher.value = target.dispatched_by_name || 'Staf Gudang';
+    if (confirmDispatchedAt) confirmDispatchedAt.value = formatDateTime(target.dispatched_at);
+    if (confirmReceiverName) confirmReceiverName.value = '';
+    if (confirmNotes) confirmNotes.value = '';
+
+    if (confirmReceivedAt) {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      confirmReceivedAt.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
+    if (confirmItemsBody) {
+      const items = Array.isArray(target.items) ? target.items : [];
+      confirmItemsBody.innerHTML = items.length > 0
+        ? items.map((it, idx) => `
+            <tr>
+              <td class="text-center">${idx + 1}</td>
+              <td><code>${escapeHtml(it.item_code || '')}</code> ${escapeHtml(it.item_name || '')}</td>
+              <td class="text-end fw-semibold">${formatNumber(it.qty_delivered, 2)}</td>
+              <td>${escapeHtml(it.unit_code || 'PCS')}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="4" class="text-center text-muted">Tidak ada item.</td></tr>';
+    }
+  }
+
+  if (btnBackToConfirmList) {
+    btnBackToConfirmList.addEventListener('click', renderConfirmQueue);
+  }
+
+  if (btnSubmitConfirm) {
+    btnSubmitConfirm.addEventListener('click', async () => {
+      if (!state.selectedConfirmDoId) return;
+      const recName = confirmReceiverName ? confirmReceiverName.value.trim() : '';
+      if (!recName) {
+        showToast('Nama Penerima wajib diisi sebelum konfirmasi Diterima.', 'warning');
+        if (confirmReceiverName) confirmReceiverName.focus();
+        return;
+      }
+
+      const url = (state.urls.confirmBase || '').replace('__ID__', String(state.selectedConfirmDoId));
+      const payload = {
+        receiver_name: recName,
+        received_at: confirmReceivedAt ? confirmReceivedAt.value : '',
+        notes: confirmNotes ? confirmNotes.value.trim() : '',
+      };
+
+      if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
+        window.JfnERP.setButtonLoading(btnSubmitConfirm, true, 'Menyimpan...');
+      }
+
+      try {
+        const res = await window.JfnERP.apiFetch(url, {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+
+        state.kpis = res.kpis || state.kpis;
+        state.doList = Array.isArray(res.doList) ? res.doList : state.doList;
+
+        showToast(res.message || 'Surat Jalan berhasil dikonfirmasi Diterima (batas retur 24 jam aktif).', 'success');
+        renderKpis();
+        renderDoTable();
+        renderConfirmQueue();
+      } catch (err) {
+        showToast(err.message || 'Gagal mengonfirmasi penerimaan DO.', 'danger');
+      } finally {
+        if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
+          window.JfnERP.setButtonLoading(btnSubmitConfirm, false);
+        }
+      }
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // Detail Modal
+  // --------------------------------------------------------------------------
+  function openDetailModal(doId) {
+    const d = state.doList.find((r) => Number(r.id || r.delivery_order_id) === doId);
+    if (!d || !detailModalEl || !detailModalBody) return;
+
+    if (detailModalTitle) detailModalTitle.textContent = `Detail Surat Jalan · ${d.do_number}`;
+    if (detailPrintBtn && state.urls.printBase) {
+      detailPrintBtn.href = state.urls.printBase.replace('__ID__', String(doId));
+    }
+
+    const itemsHtml = Array.isArray(d.items) && d.items.length > 0
+      ? d.items.map((it, idx) => `
+          <tr>
+            <td class="text-center">${idx + 1}</td>
+            <td><code>${escapeHtml(it.item_code || '')}</code> ${escapeHtml(it.item_name || '')}</td>
+            <td class="text-end fw-semibold">${formatNumber(it.qty_delivered, 2)}</td>
+            <td>${escapeHtml(it.unit_code || 'PCS')}</td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="4" class="text-center text-muted">Tidak ada item.</td></tr>';
+
+    detailModalBody.innerHTML = `
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <div class="p-3 rounded border bg-light">
+            <div class="text-muted small">Pelanggan &amp; Alamat</div>
+            <div class="fw-bold">${escapeHtml(d.customer_name || '-')}</div>
+            <div class="small text-muted">${escapeHtml(d.shipping_address || '-')}</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 rounded border bg-light">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="text-muted small">Status &amp; Tipe</span>
+              ${statusChip(d.status)}
+            </div>
+            <div class="small">SO: <strong>${escapeHtml(d.so_number || '-')}</strong></div>
+            <div class="small text-muted">Kirim: ${escapeHtml(formatDateTime(d.dispatched_at))} · Diterima: ${escapeHtml(formatDateTime(d.received_at))}</div>
+          </div>
+        </div>
+      </div>
+      ${d.delivery_notes ? `<div class="jfn-alert-info mb-3"><strong>Catatan:</strong> ${escapeHtml(d.delivery_notes)}</div>` : ''}
+      <div class="jfn-table-wrap">
+        <table class="jfn-table">
+          <thead><tr><th class="text-center">No</th><th>Barang</th><th class="text-end">Qty Kirim</th><th>Satuan</th></tr></thead>
+          <tbody>${itemsHtml}</tbody>
+        </table>
+      </div>
+    `;
+
+    bootstrap.Modal.getOrCreateInstance(detailModalEl).show();
+  }
+
+  // Initialize
+  renderKpis();
+  renderOpenSoTable();
+  renderDoTable();
+  populateReturnOptions();
+  onSoChanged();
+  renderConfirmQueue();
+  switchTab(state.activeTab);
+})();

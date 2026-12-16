@@ -64,6 +64,15 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     $routes->post('unit-conversions/(:num)/toggle-status', '\Modules\Core\Controllers\Admin\UnitConversionController::toggleStatus/$1', ['as' => 'admin.unit_conversions.toggle']);
     $routes->get('unit-conversions/export-csv', '\Modules\Core\Controllers\Admin\UnitConversionController::exportCsv', ['as' => 'admin.unit_conversions.export']);
     $routes->get('conversions', static fn() => redirect()->to(site_url('admin/unit-conversions')));
+
+    // UC-29: Layanan Export CSV Master Data Terpadu (Admin Master Data)
+    $routes->get('export/(:segment)', '\Modules\Core\Controllers\Admin\MasterDataExportController::export/$1', ['as' => 'admin.master.export']);
+    $routes->get('export/(:segment)/(:segment)', '\Modules\Core\Controllers\Admin\MasterDataExportController::exportWithFormat/$1/$2', ['as' => 'admin.master.export.format']);
+});
+
+$routes->group('master/export', ['filter' => 'auth'], static function (RouteCollection $routes) {
+    $routes->get('(:segment)', '\Modules\Core\Controllers\Admin\MasterDataExportController::export/$1', ['as' => 'master.export']);
+    $routes->get('(:segment)/(:segment)', '\Modules\Core\Controllers\Admin\MasterDataExportController::exportWithFormat/$1/$2', ['as' => 'master.export.format']);
 });
 
 $routes->group('audit', ['filter' => 'auth'], static function (RouteCollection $routes) {

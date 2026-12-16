@@ -430,6 +430,17 @@
 
         form.dataset.jfnSubmitting = 'true';
         const submitBtn = e.submitter || form.querySelector('button[type="submit"]');
+        if (submitBtn && submitBtn.name) {
+          let hiddenSubmit = form.querySelector(`input[type="hidden"][data-jfn-submit-mirror="${CSS.escape(submitBtn.name)}"]`);
+          if (!hiddenSubmit) {
+            hiddenSubmit = document.createElement('input');
+            hiddenSubmit.type = 'hidden';
+            hiddenSubmit.name = submitBtn.name;
+            hiddenSubmit.dataset.jfnSubmitMirror = submitBtn.name;
+            form.appendChild(hiddenSubmit);
+          }
+          hiddenSubmit.value = submitBtn.value;
+        }
         this.setButtonLoading(submitBtn, true, submitBtn?.dataset.jfnLoadingText || 'Menyimpan...');
       });
 
@@ -944,6 +955,51 @@
       }
 
       refreshCounters();
+    },
+
+    /* ------------------------------------------------------------------------
+     * 11b. CLIENT-SIDE TABLE PAGINATION (Selaras gaya D2)
+     * ------------------------------------------------------------------------ */
+    renderPagination(containerEl, opts = {}) {
+      const total = Math.max(0, Number(opts.total || 0));
+      const perPage = Math.max(1, Number(opts.perPage || 10));
+      const totalPages = total === 0 ? 0 : Math.ceil(total / perPage);
+      const page = totalPages === 0 ? 1 : Math.min(Math.max(1, Number(opts.page || 1)), totalPages);
+      const itemLabel = opts.itemLabel || 'data';
+      const onPageChange = typeof opts.onPageChange === 'function' ? opts.onPageChange : () => {};
+
+      const startIndex = total === 0 ? 0 : (page - 1) * perPage;
+      const endIndex = total === 0 ? 0 : Math.min(startIndex + perPage, total);
+      const fromRow = total === 0 ? 0 : startIndex + 1;
+      const toRow = endIndex;
+
+      if (containerEl) {
+        let buttonsHtml = '';
+        if (totalPages > 1) {
+          buttonsHtml += `<button type="button" class="btn-jfn-secondary btn-jfn-sm" data-jfn-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>Sebelumnya</button>`;
+          for (let p = 1; p <= totalPages; p += 1) {
+            const cls = p === page ? 'btn-jfn-primary btn-jfn-sm' : 'btn-jfn-secondary btn-jfn-sm';
+            buttonsHtml += `<button type="button" class="${cls}" data-jfn-page="${p}">${p}</button>`;
+          }
+          buttonsHtml += `<button type="button" class="btn-jfn-secondary btn-jfn-sm" data-jfn-page="${page + 1}" ${page >= totalPages ? 'disabled' : ''}>Berikutnya</button>`;
+        }
+
+        containerEl.innerHTML = `
+          <span class="jfn-caption">Menampilkan ${fromRow}&ndash;${toRow} dari ${total} ${this.escapeHtml(itemLabel)}</span>
+          ${buttonsHtml ? `<div class="d-flex align-items-center gap-1 flex-wrap">${buttonsHtml}</div>` : ''}
+        `;
+
+        containerEl.querySelectorAll('[data-jfn-page]:not([disabled])').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextPage = Number(btn.getAttribute('data-jfn-page'));
+            if (nextPage >= 1 && nextPage <= totalPages && nextPage !== page) {
+              onPageChange(nextPage);
+            }
+          });
+        });
+      }
+
+      return { page, totalPages, startIndex, endIndex };
     },
 
     /* ------------------------------------------------------------------------

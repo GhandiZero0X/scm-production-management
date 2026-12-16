@@ -89,6 +89,27 @@ class Services extends BaseService
         return new \Modules\Core\Services\CoreCsvExportService(static::auditLog());
     }
 
+    public static function masterDataExport(bool $getShared = true): \Modules\Core\Services\MasterDataExportService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('masterDataExport');
+        }
+
+        return new \Modules\Core\Services\MasterDataExportService(
+            new \Modules\Core\Repositories\PgMasterDataExportRepository(),
+            static::auditLog()
+        );
+    }
+
+    public static function adminDashboard(bool $getShared = true): \Modules\Core\Services\AdminDashboardService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('adminDashboard');
+        }
+
+        return new \Modules\Core\Services\AdminDashboardService(null, static::hppEstimate());
+    }
+
     public static function coreNotification(bool $getShared = true): \Modules\Core\Services\NotificationService
     {
         if ($getShared) {
@@ -694,6 +715,18 @@ class Services extends BaseService
         return new \App\Modules\D4\Services\InspectionReportService();
     }
 
+    public static function qcParameter(bool $getShared = true): \App\Modules\D4\Services\QcParameterService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('qcParameter');
+        }
+
+        return new \App\Modules\D4\Services\QcParameterService(
+            new \App\Modules\D4\Repositories\PgQcParameterRepository(),
+            static::auditLog()
+        );
+    }
+
     public static function woQcRequirement(bool $getShared = true): \App\Contracts\D4\WoQcRequirementServiceInterface
     {
         if ($getShared) {
@@ -746,5 +779,14 @@ class Services extends BaseService
         }
 
         return new \App\Services\Bridge\D4\BridgeDeliveryOrderDispatchService(null, static::auditLog());
+    }
+
+    public static function deliveryOrder(bool $getShared = true): \App\Modules\D4\Services\DeliveryOrderService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('deliveryOrder');
+        }
+
+        return new \App\Modules\D4\Services\DeliveryOrderService();
     }
 }

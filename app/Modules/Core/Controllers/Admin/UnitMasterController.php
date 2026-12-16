@@ -152,36 +152,6 @@ class UnitMasterController extends BaseController
 
     public function exportCsv()
     {
-        $filters = [
-            'q'      => trim((string) $this->request->getGet('q')),
-            'status' => trim((string) $this->request->getGet('status')),
-        ];
-
-        $rows    = $this->repo->searchUnits($filters);
-        $csvRows = array_map(static fn(array $r): array => [
-            (int) $r['id'],
-            (string) $r['code'],
-            (string) $r['name'],
-            (string) ($r['description'] ?? '-'),
-            (int) $r['item_count'],
-            $r['is_active'] ? 'Aktif' : 'Nonaktif',
-        ], $rows);
-
-        try {
-            $csv = $this->csvExport->buildCsv(
-                'units',
-                'Export CSV Master Satuan',
-                'master_units',
-                ['ID', 'Kode Satuan', 'Nama Satuan', 'Keterangan', 'Jumlah Item Terkait', 'Status'],
-                $csvRows
-            );
-
-            return $this->response
-                ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
-                ->setHeader('Content-Disposition', 'attachment; filename="' . $csv['filename'] . '"')
-                ->setBody($csv['content']);
-        } catch (\Throwable $e) {
-            return redirect()->back()->with('error', $e->getMessage());
-        }
+        return (new MasterDataExportController())->export('units');
     }
 }

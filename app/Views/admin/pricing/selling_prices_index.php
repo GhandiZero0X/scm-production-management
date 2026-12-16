@@ -20,7 +20,7 @@ $status   = $filters['status'] ?? 'active';
     </div>
     <div class="jfn-page-actions">
         <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
-        <a href="<?= site_url('master/selling-prices/export-csv') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
+        <a href="<?= site_url('master/export/selling_prices') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
             <i class="bi bi-download"></i> Export CSV
         </a>
         <?php if ($canWrite): ?>

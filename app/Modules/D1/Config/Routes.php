@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 use App\Modules\D1\Controllers\DiscountSchemeController;
 use App\Modules\D1\Controllers\RejectPriceController;
+use App\Modules\D1\Controllers\SalesOrderController;
+use App\Modules\D1\Controllers\SalesOrderRejectController;
+use App\Modules\D1\Controllers\SalesReturnController;
 use App\Modules\D1\Controllers\SellingPriceController;
+use App\Modules\D1\Controllers\SoApprovalController;
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
@@ -82,17 +86,23 @@ $routes->get('sales/master/discount-schemes', static fn() => redirect()->to(site
 $routes->get('sales/master/reject-prices', static fn() => redirect()->to(site_url('master/reject-prices')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so,sales']);
 
 // -----------------------------------------------------------------------------
-// Sales Order & Approval (dari main)
+// Sales Order, SO Reject (SO-REJ), Retur (RET) & Approval
 // -----------------------------------------------------------------------------
 $routes->group('sales', ['namespace' => 'App\Modules\D1\Controllers'], static function (RouteCollection $routes): void {
     $routes->get('orders', 'SalesOrderController::index');
     $routes->get('orders/create', 'SalesOrderController::create');
     $routes->post('orders', 'SalesOrderController::store');
+    $routes->get('orders/reject/create', 'SalesOrderRejectController::create');
+    $routes->post('orders/reject', 'SalesOrderRejectController::store');
     $routes->get('orders/export-csv', 'SalesOrderController::exportCsv');
     $routes->get('orders/(:num)', 'SalesOrderController::show/$1');
     $routes->get('orders/(:num)/edit', 'SalesOrderController::edit/$1');
     $routes->post('orders/(:num)/update', 'SalesOrderController::update/$1');
     $routes->post('orders/(:num)/submit', 'SalesOrderController::submit/$1');
+
+    $routes->get('returns', 'SalesReturnController::index');
+    $routes->get('returns/create', 'SalesReturnController::create');
+    $routes->post('returns', 'SalesReturnController::store');
 });
 
 $routes->group('manager-so', ['namespace' => 'App\Modules\D1\Controllers'], static function (RouteCollection $routes): void {
@@ -100,6 +110,9 @@ $routes->group('manager-so', ['namespace' => 'App\Modules\D1\Controllers'], stat
     $routes->get('so-approval', 'SoApprovalController::index');
     $routes->get('so-approval/(:num)', 'SalesOrderController::show/$1');
     $routes->post('so-approval/(:num)/decide', 'SoApprovalController::decide/$1');
+
+    $routes->get('return-approval', 'SalesReturnController::approvalQueue');
+    $routes->post('return-approval/(:num)/approve', 'SalesReturnController::approve/$1');
 });
 
 $routes->group('api/v1', ['namespace' => 'App\Modules\D1\Controllers\Api'], static function (RouteCollection $routes): void {

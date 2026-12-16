@@ -182,40 +182,6 @@ class UserMasterController extends BaseController
 
     public function exportCsv()
     {
-        $filters = [
-            'q'       => trim((string) $this->request->getGet('q')),
-            'role_id' => trim((string) $this->request->getGet('role_id')),
-            'status'  => trim((string) $this->request->getGet('status')),
-        ];
-
-        $rows = $this->repo->searchUsers($filters);
-        $csvRows = array_map(static fn(array $r): array => [
-            (int) $r['id'],
-            (string) $r['full_name'],
-            (string) $r['username'],
-            (string) $r['email'],
-            (string) $r['role_code'],
-            (string) $r['role_name'],
-            $r['mfa_enabled'] ? 'Aktif' : 'Belum Set PIN',
-            $r['is_active'] ? 'Aktif' : 'Nonaktif',
-            (string) ($r['last_login_at'] ?? '-'),
-        ], $rows);
-
-        try {
-            $csv = $this->csvExport->buildCsv(
-                'users',
-                'Export CSV Master Pengguna',
-                'master_users',
-                ['ID', 'Nama Lengkap', 'Username', 'Email Aktif', 'Kode Peran', 'Nama Peran', 'MFA Aktif', 'Status Akun', 'Login Terakhir'],
-                $csvRows
-            );
-
-            return $this->response
-                ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
-                ->setHeader('Content-Disposition', 'attachment; filename="' . $csv['filename'] . '"')
-                ->setBody($csv['content']);
-        } catch (\Throwable $e) {
-            return redirect()->back()->with('error', $e->getMessage());
-        }
+        return (new MasterDataExportController())->export('users');
     }
 }
