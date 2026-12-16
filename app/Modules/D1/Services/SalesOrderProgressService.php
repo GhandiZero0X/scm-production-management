@@ -7,23 +7,34 @@ namespace App\Modules\D1\Services;
 use App\Contracts\D1\SalesOrderProgressServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D1\Exceptions\DomainValidationException;
+use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 
 class SalesOrderProgressService implements SalesOrderProgressServiceInterface
 {
     public function __construct(
-        private readonly ?AuditLogServiceInterface $audit = null
+        private readonly ?BaseConnection $db = null,
+        private readonly ?AuditLogServiceInterface $audit = null,
+        private readonly mixed $idempotency = null
     ) {}
+
+    private function conn(): BaseConnection
+    {
+        return $this->db ?? Database::connect();
+    }
 
     private function auditService(): AuditLogServiceInterface
     {
         return $this->audit ?? \Config\Services::auditLog();
     }
 
+    /**
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
     public function adjustProgress(int $soId, array $payload, ?string $idempotencyKey = ''): array
     {
-        $idempotencyKey = (string) ($idempotencyKey ?? '');
-        $db = Database::connect();
+        $db = $this->conn();
         $db->transBegin();
 
         try {
@@ -32,11 +43,12 @@ class SalesOrderProgressService implements SalesOrderProgressServiceInterface
                 throw DomainValidationException::unprocessable('VAL-049', 'Parameter direction wajib INCREASE atau DECREASE.');
             }
 
-            if ($idempotencyKey !== '') {
+            $idemKey = trim((string) ($idempotencyKey ?? ''));
+            if ($idemKey !== '') {
                 $dup = $db->table('master_log_activities')
                     ->where('entity_type', 'sales_orders')
                     ->where('entity_id', $soId)
-                    ->like('payload', $idempotencyKey)
+                    ->like('payload', $idemKey)
                     ->get()
                     ->getRowArray();
 
@@ -50,7 +62,7 @@ class SalesOrderProgressService implements SalesOrderProgressServiceInterface
                 throw DomainValidationException::notFound();
             }
 
-            if (in_array((string) $so['status'], ['Draft', 'Draft - Perlu Revisi', 'Submitted', 'Pending Approval', 'Cancelled'], true)) {
+            if (in_array((string) $so['status'], ['Draft', 'Submitted', 'Pending Approval'], true)) {
                 throw DomainValidationException::unprocessable(
                     'VAL-050',
                     'Status SO belum Approved sehingga progres pengiriman tidak dapat diperbarui.'
@@ -123,7 +135,7 @@ class SalesOrderProgressService implements SalesOrderProgressServiceInterface
             $this->auditService()->record([
                 'event_category'  => 'TRANSACTION',
                 'domain_code'     => 'D1',
-                'action'          => 'ADJUST_SO_DELIVERY_PROGRESS',
+                'action'          => 'POST',
                 'status'          => 'SUCCESS',
                 'entity_type'     => 'sales_orders',
                 'entity_id'       => $soId,
@@ -132,7 +144,7 @@ class SalesOrderProgressService implements SalesOrderProgressServiceInterface
                 'old_values'      => ['status' => $prevStatus],
                 'new_values'      => ['status' => $newStatus],
                 'payload'         => [
-                    'idempotency_key'  => $idempotencyKey,
+                    'idempotency_key'  => $idemKey,
                     'direction'        => $direction,
                     'reference_type'   => $payload['reference_type'] ?? null,
                     'reference_id'     => $payload['reference_id'] ?? null,

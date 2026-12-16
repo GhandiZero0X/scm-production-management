@@ -1,13 +1,14 @@
 <?php
 $mode    = $mode ?? 'create';
 $order   = isset($order) && is_array($order) ? $order : [];
-$catalog = $catalog ?? ['customers' => [], 'items' => [], 'units' => [], 'conversions' => [], 'margins' => [], 'tiers' => []];
+$catalog = $catalog ?? ['customers' => [], 'items' => [], 'units' => [], 'conversions' => [], 'margins' => [], 'tiers' => [], 'hppMap' => []];
 $isEdit  = $mode === 'edit' && is_array($order);
 
-$actionUrl = $isEdit ? site_url('sales/orders/' . $order['id'] . '/update') : site_url('sales/orders');
+$actionUrl          = $isEdit ? site_url('sales/orders/' . $order['id'] . '/update') : site_url('sales/orders');
 $selectedCustomerId = (string) old('customer_id', (string) ($order['customer_id'] ?? ''));
+$soDateValue        = (string) old('so_date', (string) ($order['so_date'] ?? $order['order_date'] ?? date('Y-m-d')));
 ?>
-<?php $this->extend('layouts/admin_shell'); ?>
+<?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
 
 <link href="<?= base_url('assets/css/sales.css') ?>" rel="stylesheet">
@@ -24,8 +25,8 @@ $selectedCustomerId = (string) old('customer_id', (string) ($order['customer_id'
                 <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Sales Order Draft' : 'Buat Sales Order Reguler' ?></h1>
                 <?php if ($isEdit): ?>
                     <span class="jfn-doc-pill jfn-doc-so"><?= esc((string) $order['so_number']) ?></span>
-                    <span class="jfn-chip <?= $order['status'] === 'Draft - Perlu Revisi' ? 'jfn-chip-amber' : 'jfn-chip-gray' ?>">
-                        <?= esc((string) $order['status']) ?>
+                    <span class="jfn-chip <?= ($order['status'] ?? '') === 'Draft' ? 'jfn-chip-amber' : 'jfn-chip-gray' ?>">
+                        <?= esc((string) ($order['status'] ?? 'Draft')) ?>
                     </span>
                 <?php endif; ?>
             </div>
@@ -65,7 +66,7 @@ $selectedCustomerId = (string) old('customer_id', (string) ($order['customer_id'
                 </div>
                 <div class="col-md-4">
                     <label class="form-label jfn-label jfn-required">Tanggal SO</label>
-                    <input type="date" name="order_date" class="form-control" value="<?= esc((string) old('order_date', (string) ($order['order_date'] ?? date('Y-m-d')))) ?>" required>
+                    <input type="date" name="so_date" class="form-control" value="<?= esc($soDateValue) ?>" required>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label jfn-label">Tipe SO <?= $isEdit ? '(Terkunci)' : '' ?></label>
@@ -83,13 +84,17 @@ $selectedCustomerId = (string) old('customer_id', (string) ($order['customer_id'
                     <select name="customer_id" id="soCustomerSelect" class="form-select" required>
                         <option value="">Pilih Customer...</option>
                         <?php foreach ($catalog['customers'] as $c): ?>
+                            <?php
+                            $addrVal    = (string) ($c['shipping_address'] ?? $c['address'] ?? '');
+                            $contactVal = (string) ($c['contact_info'] ?? $c['phone'] ?? '');
+                            ?>
                             <option
                                 value="<?= esc((string) $c['id']) ?>"
-                                data-code="<?= esc((string) $c['code']) ?>"
-                                data-address="<?= esc((string) ($c['address'] ?? '')) ?>"
-                                data-phone="<?= esc((string) ($c['phone'] ?? '')) ?>"
+                                data-code="<?= esc((string) ($c['code'] ?? '')) ?>"
+                                data-address="<?= esc($addrVal) ?>"
+                                data-contact="<?= esc($contactVal) ?>"
                                 <?= (string) $c['id'] === $selectedCustomerId ? 'selected' : '' ?>>
-                                <?= esc((string) $c['code']) ?> — <?= esc((string) $c['name']) ?>
+                                <?= esc((string) ($c['code'] ?? '')) ?> — <?= esc((string) ($c['name'] ?? '')) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -100,7 +105,7 @@ $selectedCustomerId = (string) old('customer_id', (string) ($order['customer_id'
                 </div>
                 <div class="col-md-3">
                     <label class="form-label jfn-label">Kontak</label>
-                    <input type="text" id="soCustomerPhone" class="form-control" value="<?= esc((string) ($order['customer_phone'] ?? '')) ?>" readonly>
+                    <input type="text" name="customer_contact" id="soCustomerContact" class="form-control" value="<?= esc((string) old('customer_contact', (string) ($order['customer_contact'] ?? $order['customer_phone'] ?? ''))) ?>" placeholder="Kontak customer" readonly>
                 </div>
             </div>
         </div>

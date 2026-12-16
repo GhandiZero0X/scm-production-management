@@ -17,6 +17,11 @@ class InspectionReportModel extends Model
     protected $allowedFields    = [
         'ir_number',
         'pro_result_id',
+        'seal_integrity',
+        'net_weight_gram',
+        'net_weight_status',
+        'packaging_gas_integrity',
+        'packaging_gas_integrity_notes',
         'qty_inspected',
         'qty_accepted',
         'qty_hold',

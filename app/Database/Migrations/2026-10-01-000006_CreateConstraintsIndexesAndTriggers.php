@@ -119,10 +119,16 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['wo_qc_inspections', 'chk_wo_qci_seq', 'check_sequence >= 1'],
         ['wo_qc_inspections', 'chk_wo_qci_res', "result_status IN ('LULUS','TIDAK_LULUS')"],
         ['wo_qc_inspections', 'chk_wo_qci_fail_notes', "result_status <> 'TIDAK_LULUS' OR notes IS NOT NULL"],
+        ['inspection_reports', 'chk_ir_seal', "seal_integrity IN ('LULUS','BOCOR')"],
+        ['inspection_reports', 'chk_ir_weight', 'net_weight_gram > 0'],
+        ['inspection_reports', 'chk_ir_weight_status', "net_weight_status IN ('MEMENUHI_STANDAR','DI_BAWAH_STANDAR')"],
+        ['inspection_reports', 'chk_ir_weight_sync', "(net_weight_gram >= 100 AND net_weight_status = 'MEMENUHI_STANDAR') OR (net_weight_gram < 100 AND net_weight_status = 'DI_BAWAH_STANDAR')"],
+        ['inspection_reports', 'chk_ir_gas', "packaging_gas_integrity IN ('OK','TIDAK_OK')"],
         ['inspection_reports', 'chk_ir_qty_nonneg', 'qty_accepted >= 0 AND qty_hold >= 0 AND qty_rejected >= 0'],
         ['inspection_reports', 'chk_ir_qty_balance', 'qty_accepted + qty_hold + qty_rejected = qty_inspected'],
         ['inspection_reports', 'chk_ir_hold_rem', 'qty_hold_remaining >= 0 AND qty_hold_remaining <= qty_hold'],
         ['inspection_reports', 'chk_ir_hold_notes_req', 'qty_hold = 0 OR hold_notes IS NOT NULL'],
+        ['inspection_reports', 'chk_ir_accept_rule', "qty_accepted = 0 OR (seal_integrity = 'LULUS' AND net_weight_gram >= 100 AND net_weight_status = 'MEMENUHI_STANDAR' AND packaging_gas_integrity = 'OK')"],
         ['inspection_reports', 'chk_ir_status', "status IN ('Posted','Hold Pending','Closed')"],
         ['ir_hold_resolutions', 'chk_hold_res_type', "resolution_type IN ('RELEASE_ACCEPTED','CONFIRM_REJECTED')"],
         ['ir_hold_resolutions', 'chk_hold_res_qty', 'qty_resolved > 0'],
@@ -204,52 +210,11 @@ class CreateConstraintsIndexesAndTriggers extends Migration
 
         $this->db->query('CREATE TRIGGER trg_master_log_activities_append_only BEFORE UPDATE OR DELETE ON master_log_activities FOR EACH ROW EXECUTE FUNCTION fn_prevent_append_only_mutation()');
         $this->db->query('CREATE TRIGGER trg_stock_ledger_append_only BEFORE UPDATE OR DELETE ON stock_ledger FOR EACH ROW EXECUTE FUNCTION fn_prevent_append_only_mutation()');
-
-        // Trigger validasi IR: jika ada parameter ir_parameter_results yang gagal, qty_accepted awal harus 0
-        $this->db->query(<<<'SQL'
-            CREATE OR REPLACE FUNCTION fn_validate_ir_param_accepted()
-            RETURNS trigger AS $$
-            DECLARE
-                v_ir_id INTEGER;
-                v_qty_accepted NUMERIC(15,4);
-                v_has_fail BOOLEAN;
-                v_has_resolution BOOLEAN;
-            BEGIN
-                IF TG_TABLE_NAME = 'ir_parameter_results' THEN
-                    v_ir_id := NEW.inspection_report_id;
-                    SELECT qty_accepted INTO v_qty_accepted FROM inspection_reports WHERE id = v_ir_id;
-                    SELECT EXISTS (
-                        SELECT 1 FROM ir_hold_resolutions WHERE inspection_report_id = v_ir_id
-                    ) INTO v_has_resolution;
-                    IF NEW.is_passed = FALSE AND COALESCE(v_qty_accepted, 0) > 0 AND NOT v_has_resolution THEN
-                        RAISE EXCEPTION 'Qty Accepted awal harus 0 jika terdapat parameter QC yang tidak memenuhi standar.';
-                    END IF;
-                ELSIF TG_TABLE_NAME = 'inspection_reports' THEN
-                    v_ir_id := NEW.id;
-                    SELECT EXISTS (
-                        SELECT 1 FROM ir_parameter_results WHERE inspection_report_id = v_ir_id AND is_passed = FALSE
-                    ) INTO v_has_fail;
-                    SELECT EXISTS (
-                        SELECT 1 FROM ir_hold_resolutions WHERE inspection_report_id = v_ir_id
-                    ) INTO v_has_resolution;
-                    IF NEW.qty_accepted > 0 AND v_has_fail AND NOT v_has_resolution THEN
-                        RAISE EXCEPTION 'Qty Accepted awal harus 0 jika terdapat parameter QC yang tidak memenuhi standar.';
-                    END IF;
-                END IF;
-                RETURN NEW;
-            END;
-            $$ LANGUAGE plpgsql;
-        SQL);
-        $this->db->query('CREATE TRIGGER trg_ir_param_res_validate_accepted AFTER INSERT OR UPDATE OF is_passed ON ir_parameter_results FOR EACH ROW EXECUTE FUNCTION fn_validate_ir_param_accepted()');
-        $this->db->query('CREATE TRIGGER trg_ir_validate_accepted BEFORE UPDATE OF qty_accepted ON inspection_reports FOR EACH ROW EXECUTE FUNCTION fn_validate_ir_param_accepted()');
     }
 
     public function down()
     {
         // 5. Drop Triggers & Function
-        $this->db->query('DROP TRIGGER IF EXISTS trg_ir_validate_accepted ON inspection_reports');
-        $this->db->query('DROP TRIGGER IF EXISTS trg_ir_param_res_validate_accepted ON ir_parameter_results');
-        $this->db->query('DROP FUNCTION IF EXISTS fn_validate_ir_param_accepted()');
         $this->db->query('DROP TRIGGER IF EXISTS trg_item_standard_costs_item_type ON item_standard_costs');
         $this->db->query('DROP TRIGGER IF EXISTS trg_bom_items_item_type ON bom_items');
         $this->db->query('DROP FUNCTION IF EXISTS fn_validate_d3_item_type()');

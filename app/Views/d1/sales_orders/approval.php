@@ -1,4 +1,9 @@
-<?php $this->extend('layouts/admin_shell'); ?>
+<?php
+$orders   = isset($orders) && is_array($orders) ? $orders : [];
+$filters  = isset($filters) && is_array($filters) ? $filters : [];
+$roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_so');
+?>
+<?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
 
 <link href="<?= base_url('assets/css/sales.css') ?>" rel="stylesheet">
@@ -6,53 +11,88 @@
 <div class="jfn-page-header">
     <div>
         <h1 class="jfn-h1">Antrean Approval Sales Order</h1>
-        <p class="jfn-caption mt-1 mb-0">Tinjau pengajuan Sales Order (termasuk Zona Peringatan) sebelum diteruskan ke produksi D3 atau pengiriman D4.</p>
-    </div>
-    <div class="jfn-page-actions">
-        <a href="<?= site_url('manager-so/sales-orders') ?>" class="btn-jfn-secondary">Semua Sales Order</a>
+        <p class="jfn-caption mt-1 mb-0">Tinjau Sales Order berstatus Submitted / Pending Approval (Zona Peringatan) untuk disetujui atau dikembalikan ke Draft dengan catatan revisi[cite: 7].</p>
     </div>
 </div>
 
-<div class="jfn-card">
+<form method="get" action="<?= site_url('manager-so/so-approval') ?>" class="jfn-card mt-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label jfn-label">Pencarian No. SO / Customer</label>
+            <input type="text" name="q" class="form-control" value="<?= esc((string) ($filters['q'] ?? '')) ?>" placeholder="SO-202612-... atau nama customer">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label jfn-label">Dari Tanggal</label>
+            <input type="date" name="start_date" class="form-control" value="<?= esc((string) ($filters['start_date'] ?? '')) ?>">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label jfn-label">Sampai Tanggal</label>
+            <input type="date" name="end_date" class="form-control" value="<?= esc((string) ($filters['end_date'] ?? '')) ?>">
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn-jfn-primary w-100">Filter</button>
+            <a href="<?= site_url('manager-so/so-approval') ?>" class="btn-jfn-ghost">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="jfn-card mt-3">
     <div class="jfn-table-wrap">
         <table class="jfn-table">
             <thead>
                 <tr>
                     <th>No. SO</th>
-                    <th>Tanggal</th>
+                    <th>Tanggal SO</th>
                     <th>Customer</th>
+                    <th>Tipe</th>
+                    <th>Status</th>
                     <th>Zona HPP</th>
                     <th class="jfn-num">Total Netto</th>
-                    <th class="text-end">Tindakan</th>
+                    <th class="text-end">Aksi</th>
                 </tr>
             </thead>
             <tbody>
-                <?php if (empty($orders)): ?>
+                <?php if ($orders === []): ?>
                     <tr>
-                        <td colspan="6" class="jfn-empty-state">Tidak ada Sales Order menunggu persetujuan.</td>
+                        <td colspan="8" class="text-center text-muted py-4">Tidak ada Sales Order pada antrean approval.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($orders as $ord): ?>
-                        <?php $zone = (string) ($ord['hpp_zone_status'] ?? 'ZONA_PERINGATAN'); ?>
+                        <?php
+                        $soType    = strtoupper((string) ($ord['so_type'] ?? 'REGULER'));
+                        $soDateVal = (string) ($ord['so_date'] ?? $ord['order_date'] ?? '');
+                        $rawZone   = strtoupper((string) ($ord['hpp_zone'] ?? $ord['hpp_zone_status'] ?? 'AMAN'));
+                        $zone      = match ($rawZone) {
+                            'BAHAYA', 'ZONA_BAHAYA'         => 'BAHAYA',
+                            'PERINGATAN', 'ZONA_PERINGATAN' => 'PERINGATAN',
+                            default                         => 'AMAN',
+                        };
+                        $netAmt    = (float) ($ord['net_amount'] ?? $ord['total_amount'] ?? 0);
+                        $detailUrl = site_url('manager-so/so-approval/' . $ord['id']);
+                        ?>
                         <tr>
                             <td class="jfn-nowrap">
-                                <a href="<?= site_url('manager-so/so-approval/' . $ord['id']) ?>" class="jfn-doc-pill jfn-doc-so"><?= esc((string) $ord['so_number']) ?></a>
+                                <a href="<?= $detailUrl ?>" class="jfn-doc-pill jfn-doc-so"><?= esc((string) ($ord['so_number'] ?? '-')) ?></a>
                             </td>
-                            <td class="jfn-mono jfn-nowrap"><?= date('d/m/Y', strtotime((string) $ord['order_date'])) ?></td>
+                            <td class="jfn-mono jfn-nowrap"><?= $soDateVal !== '' ? date('d/m/Y', strtotime($soDateVal)) : '—' ?></td>
                             <td>
-                                <span class="jfn-doc-pill jfn-doc-code me-1"><?= esc((string) ($ord['customer_code'] ?? '-')) ?></span>
-                                <?= esc((string) ($ord['customer_name'] ?? '-')) ?>
+                                <span class="jfn-doc-pill jfn-doc-code mb-1"><?= esc((string) ($ord['customer_code'] ?? '-')) ?></span>
+                                <div class="fw-semibold"><?= esc((string) ($ord['customer_name'] ?? '-')) ?></div>
                             </td>
-                            <td class="jfn-nowrap">
-                                <span class="jfn-chip <?= $zone === 'ZONA_PERINGATAN' ? 'jfn-chip-amber' : 'jfn-chip-green' ?>">
-                                    <?= esc(str_replace('_', ' ', ucwords(strtolower($zone), '_'))) ?>
-                                </span>
+                            <td><span class="jfn-chip jfn-chip-gray"><?= esc(ucfirst(strtolower($soType))) ?></span></td>
+                            <td><span class="jfn-chip jfn-chip-amber"><?= esc((string) ($ord['status'] ?? 'Pending Approval')) ?></span></td>
+                            <td>
+                                <?php if ($soType === 'REJECT'): ?>
+                                    <span class="jfn-chip jfn-chip-gray">—</span>
+                                <?php else: ?>
+                                    <span class="jfn-chip <?= $zone === 'PERINGATAN' ? 'jfn-chip-amber' : ($zone === 'BAHAYA' ? 'jfn-chip-red' : 'jfn-chip-green') ?>">
+                                        Zona <?= esc(ucfirst(strtolower($zone))) ?>
+                                    </span>
+                                <?php endif; ?>
                             </td>
-                            <td class="jfn-num fw-bold jfn-mono">Rp <?= number_format((float) ($ord['total_amount'] ?? 0), 0, ',', '.') ?></td>
+                            <td class="jfn-num fw-bold jfn-mono">Rp <?= number_format($netAmt, 0, ',', '.') ?></td>
                             <td class="text-end jfn-nowrap">
-                                <a href="<?= site_url('manager-so/so-approval/' . $ord['id']) ?>" class="btn-jfn-primary btn-jfn-sm">
-                                    Tinjau &amp; Putuskan
-                                </a>
+                                <a href="<?= $detailUrl ?>" class="btn-jfn-secondary btn-jfn-sm">Tinjau</a>
                             </td>
                         </tr>
                     <?php endforeach; ?>

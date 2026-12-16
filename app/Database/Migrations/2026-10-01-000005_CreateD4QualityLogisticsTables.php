@@ -89,22 +89,27 @@ class CreateD4QualityLogisticsTables extends Migration
         $this->forge->addForeignKey('qc_parameter_id', 'qc_parameters', 'id', '', 'RESTRICT', 'fk_wo_qci_det_param');
         $this->forge->createTable('wo_qc_inspection_details');
 
-        // 5. inspection_reports (parameter mutu diambil dinamis dari qc_parameters tahap WO_QC via ir_parameter_results)
+        // 5. inspection_reports
         $this->forge->addField([
-            'id'                 => ['type' => 'INTEGER', 'auto_increment' => true],
-            'ir_number'          => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => false, 'unique' => true],
-            'pro_result_id'      => ['type' => 'INTEGER', 'null' => false, 'unique' => true],
-            'qty_inspected'      => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false],
-            'qty_accepted'       => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
-            'qty_hold'           => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
-            'hold_notes'         => ['type' => 'TEXT', 'null' => true],
-            'qty_rejected'       => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
-            'qty_hold_remaining' => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
-            'status'             => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false, 'default' => 'Posted'],
-            'inspector_id'       => ['type' => 'INTEGER', 'null' => false],
-            'inspected_at'       => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
-            'created_at'         => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
-            'updated_at'         => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'id'                            => ['type' => 'INTEGER', 'auto_increment' => true],
+            'ir_number'                     => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => false, 'unique' => true],
+            'pro_result_id'                 => ['type' => 'INTEGER', 'null' => false, 'unique' => true],
+            'seal_integrity'                => ['type' => 'VARCHAR', 'constraint' => 10, 'null' => false],
+            'net_weight_gram'               => ['type' => 'NUMERIC', 'constraint' => '10,2', 'null' => false],
+            'net_weight_status'             => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false],
+            'packaging_gas_integrity'       => ['type' => 'VARCHAR', 'constraint' => 10, 'null' => false],
+            'packaging_gas_integrity_notes' => ['type' => 'TEXT', 'null' => true],
+            'qty_inspected'                 => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false],
+            'qty_accepted'                  => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'qty_hold'                      => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'hold_notes'                    => ['type' => 'TEXT', 'null' => true],
+            'qty_rejected'                  => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'qty_hold_remaining'            => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'status'                        => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false, 'default' => 'Posted'],
+            'inspector_id'                  => ['type' => 'INTEGER', 'null' => false],
+            'inspected_at'                  => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'created_at'                    => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'updated_at'                    => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addKey('status');

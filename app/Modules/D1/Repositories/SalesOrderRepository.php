@@ -26,7 +26,7 @@ class SalesOrderRepository
     {
         $db = $this->conn();
         $builder = $db->table('sales_orders so')
-            ->select('so.*, c.code AS customer_code, c.name AS customer_name')
+            ->select('so.*, c.code AS customer_code, c.name AS customer_name, c.contact_info AS customer_contact, c.shipping_address')
             ->join('customers c', 'c.id = so.customer_id', 'left');
 
         if (($filters['q'] ?? '') !== '') {
@@ -44,7 +44,7 @@ class SalesOrderRepository
 
         if (($filters['status'] ?? '') !== '') {
             if ($filters['status'] === 'DRAFT_REVISI') {
-                $builder->whereIn('so.status', ['Draft', 'Draft - Perlu Revisi']);
+                $builder->where('so.status', 'Draft');
             } else {
                 $builder->where('so.status', $filters['status']);
             }
@@ -55,11 +55,11 @@ class SalesOrderRepository
         }
 
         if (($filters['start_date'] ?? '') !== '') {
-            $builder->where('so.order_date >=', $filters['start_date']);
+            $builder->where('so.so_date >=', $filters['start_date']);
         }
 
         if (($filters['end_date'] ?? '') !== '') {
-            $builder->where('so.order_date <=', $filters['end_date']);
+            $builder->where('so.so_date <=', $filters['end_date']);
         }
 
         $orders = $builder->orderBy('so.id', 'DESC')->get()->getResultArray();
@@ -86,12 +86,7 @@ class SalesOrderRepository
                     'ordered_unit'   => '0.0000',
                     'delivered_unit' => '0.0000',
                     'unit_code'      => (string) ($row['unit_code'] ?? 'PCS'),
-                    'multi_unit'     => false,
                 ];
-            } else {
-                if ($grouped[$sid]['unit_code'] !== (string) ($row['unit_code'] ?? 'PCS')) {
-                    $grouped[$sid]['multi_unit'] = true;
-                }
             }
 
             $grouped[$sid]['ordered_base']   = bcadd($grouped[$sid]['ordered_base'], (string) ($row['qty_ordered_base'] ?? '0'), 4);
@@ -108,7 +103,6 @@ class SalesOrderRepository
                 'ordered_unit'   => '0.0000',
                 'delivered_unit' => '0.0000',
                 'unit_code'      => 'PCS',
-                'multi_unit'     => false,
             ];
         }
         unset($ord);
@@ -123,7 +117,7 @@ class SalesOrderRepository
     {
         $db = $this->conn();
         $rows = $db->table('sales_orders')
-            ->select('status, total_amount')
+            ->select('status, net_amount')
             ->get()
             ->getResultArray();
 
@@ -134,7 +128,7 @@ class SalesOrderRepository
 
         foreach ($rows as $r) {
             $st = (string) ($r['status'] ?? '');
-            if (in_array($st, ['Draft', 'Draft - Perlu Revisi'], true)) {
+            if ($st === 'Draft') {
                 $draft++;
             } elseif (in_array($st, ['Submitted', 'Pending Approval'], true)) {
                 $pending++;
@@ -142,9 +136,7 @@ class SalesOrderRepository
                 $inProgress++;
             }
 
-            if ($st !== 'Cancelled') {
-                $totalActive = bcadd($totalActive, (string) ($r['total_amount'] ?? '0.00'), 2);
-            }
+            $totalActive = bcadd($totalActive, (string) ($r['net_amount'] ?? '0.00'), 2);
         }
 
         return [
@@ -162,7 +154,7 @@ class SalesOrderRepository
     {
         $db = $this->conn();
         $so = $db->table('sales_orders so')
-            ->select('so.*, c.code AS customer_code, c.name AS customer_name, c.phone AS customer_phone, c.address AS customer_address, uc.full_name AS created_by_name, ua.full_name AS approved_by_name')
+            ->select('so.*, c.code AS customer_code, c.name AS customer_name, c.contact_info AS customer_contact, c.shipping_address, uc.full_name AS created_by_name, ua.full_name AS approved_by_name')
             ->join('customers c', 'c.id = so.customer_id', 'left')
             ->join('users uc', 'uc.id = so.created_by', 'left')
             ->join('users ua', 'ua.id = so.approved_by', 'left')
@@ -175,7 +167,7 @@ class SalesOrderRepository
         }
 
         $items = $db->table('sales_order_items soi')
-            ->select('soi.*, i.sku AS item_sku, i.name AS item_name, u.code AS unit_code, u.name AS unit_name')
+            ->select('soi.*, i.code AS item_code, i.name AS item_name, u.code AS unit_code, u.name AS unit_name')
             ->join('items i', 'i.id = soi.item_id', 'left')
             ->join('units u', 'u.id = soi.unit_id', 'left')
             ->where('soi.sales_order_id', $soId)
@@ -253,7 +245,11 @@ class SalesOrderRepository
             ->get()
             ->getResultArray();
 
-        $units = $db->table('units')->orderBy('id', 'ASC')->get()->getResultArray();
+        $units = $db->table('units')
+            ->where('is_active', true)
+            ->orderBy('id', 'ASC')
+            ->get()
+            ->getResultArray();
 
         $conversions = [];
         if ($db->tableExists('item_unit_conversions')) {
@@ -274,11 +270,11 @@ class SalesOrderRepository
                 ->getResultArray();
         }
 
-        $tiers = [];
+        $schemes = [];
         if ($db->tableExists('discount_schemes')) {
-            $tiers = $db->table('discount_schemes')
+            $schemes = $db->table('discount_schemes')
                 ->where('is_active', true)
-                ->orderBy('min_qty_base', 'ASC')
+                ->orderBy('id', 'ASC')
                 ->get()
                 ->getResultArray();
         }
@@ -289,7 +285,7 @@ class SalesOrderRepository
             'units'       => $units,
             'conversions' => $conversions,
             'margins'     => $margins,
-            'tiers'       => $tiers,
+            'schemes'     => $schemes,
         ];
     }
 }

@@ -13,7 +13,7 @@ foreach ($items as $it) {
     $totalBaseQty = bcadd($totalBaseQty, (string) ($it['qty_ordered_base'] ?? '0'), 4);
 }
 ?>
-<?php $this->extend('layouts/admin_shell'); ?>
+<?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
 
 <link href="<?= base_url('assets/css/sales.css') ?>" rel="stylesheet">

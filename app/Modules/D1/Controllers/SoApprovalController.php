@@ -42,16 +42,21 @@ class SoApprovalController extends BaseController
         }
 
         try {
-            $managerId = (int) (session()->get('user_id') ?? 0);
-            $decision = (string) $this->request->getPost('decision');
-            $notes = (string) $this->request->getPost('notes');
+            $managerId   = (int) (session()->get('user_id') ?? 0);
+            $rawDecision = strtoupper(trim((string) ($this->request->getPost('decision') ?? $this->request->getPost('action') ?? '')));
+            $decision    = match ($rawDecision) {
+                'APPROVE', 'SETUJUI', 'APPROVED'       => 'APPROVE',
+                'REVISE', 'REVISI', 'RETURN_REVISION' => 'REVISE',
+                default                               => $rawDecision,
+            };
+            $notes = trim((string) $this->request->getPost('notes'));
 
             $newStatus = $this->approval->decide($id, $decision, $notes, $managerId);
 
             return redirect()->to(site_url('manager-so/so-approval'))
                 ->with('success', "Status Sales Order berhasil diperbarui menjadi {$newStatus}.");
         } catch (\Throwable $e) {
-            return redirect()->back()->with('error', $e->getMessage());
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
     }
 }

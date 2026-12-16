@@ -5,7 +5,7 @@ $orders    = $orders ?? [];
 $customers = $customers ?? [];
 $roleCode  = $roleCode ?? 'sales';
 ?>
-<?php $this->extend('layouts/admin_shell'); ?>
+<?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
 
 <link href="<?= base_url('assets/css/sales.css') ?>" rel="stylesheet">
@@ -139,7 +139,7 @@ $roleCode  = $roleCode ?? 'sales';
                             <td class="jfn-nowrap">
                                 <a href="<?= $detailUrl ?>" class="jfn-doc-pill jfn-doc-so"><?= esc((string) $ord['so_number']) ?></a>
                             </td>
-                            <td class="jfn-mono jfn-nowrap"><?= date('d/m/Y', strtotime((string) $ord['order_date'])) ?></td>
+                            <td class="jfn-mono jfn-nowrap"><?= ! empty($ord['so_date']) ? date('d/m/Y', strtotime((string) $ord['so_date'])) : '—' ?></td>
                             <td>
                                 <span class="jfn-doc-pill jfn-doc-code mb-1"><?= esc((string) ($ord['customer_code'] ?? '-')) ?></span>
                                 <div class="fw-semibold"><?= esc((string) ($ord['customer_name'] ?? '-')) ?></div>

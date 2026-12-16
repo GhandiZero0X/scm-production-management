@@ -65,21 +65,18 @@ class SalesOrderService
             $now = date('Y-m-d H:i:sP');
 
             $soData = [
-                'so_number'        => $soNumber,
-                'so_type'          => 'REGULER',
-                'customer_id'      => $customerId,
-                'shipping_address' => trim((string) ($input['shipping_address'] ?? $customer['address'] ?? '')),
-                'order_date'       => (string) ($input['order_date'] ?? date('Y-m-d')),
-                'status'           => $status,
-                'hpp_zone_status'  => $eval['document_zone'],
-                'subtotal_amount'  => $eval['subtotal_gross'],
-                'discount_amount'  => $eval['total_discount'],
-                'total_amount'     => $eval['total_net'],
-                'notes'            => trim((string) ($input['notes'] ?? '')),
-                'created_by'       => $actorId,
-                'submitted_at'     => $submitNow ? $now : null,
-                'approved_by'      => ($submitNow && $status === 'Approved') ? $actorId : null,
-                'approved_at'      => ($submitNow && $status === 'Approved') ? $now : null,
+                'so_number'             => $soNumber,
+                'so_type'               => 'REGULER',
+                'customer_id'           => $customerId,
+                'so_date'               => (string) ($input['so_date'] ?? date('Y-m-d')),
+                'status'                => $status,
+                'hpp_zone'              => $eval['hpp_zone'],
+                'gross_amount'          => $eval['gross_amount'],
+                'total_discount_amount' => $eval['total_discount_amount'],
+                'net_amount'            => $eval['net_amount'],
+                'created_by'            => $actorId,
+                'approved_by'           => ($submitNow && $status === 'Approved') ? $actorId : null,
+                'approved_at'           => ($submitNow && $status === 'Approved') ? $now : null,
             ];
 
             $soId = (int) $this->soModel->insert($soData, true);
@@ -88,7 +85,7 @@ class SalesOrderService
             $this->auditService()->record([
                 'event_category'  => 'TRANSACTION',
                 'domain_code'     => 'D1',
-                'action'          => $submitNow ? 'SUBMIT_SO_REGULER' : 'CREATE_SO_DRAFT',
+                'action'          => $submitNow ? 'APPROVE' : 'CREATE',
                 'status'          => 'SUCCESS',
                 'entity_type'     => 'sales_orders',
                 'entity_id'       => $soId,
@@ -96,15 +93,15 @@ class SalesOrderService
                 'document_number' => $soNumber,
                 'user_id'         => $actorId,
                 'new_values'      => [
-                    'so_number'       => $soNumber,
-                    'status'          => $status,
-                    'hpp_zone_status' => $eval['document_zone'],
-                    'total_amount'    => $eval['total_net'],
+                    'so_number'  => $soNumber,
+                    'status'     => $status,
+                    'hpp_zone'   => $eval['hpp_zone'],
+                    'net_amount' => $eval['net_amount'],
                 ],
             ]);
 
             $db->transCommit();
-            return ['id' => $soId, 'so_number' => $soNumber, 'status' => $status, 'zone' => $eval['document_zone']];
+            return ['id' => $soId, 'so_number' => $soNumber, 'status' => $status, 'hpp_zone' => $eval['hpp_zone']];
         } catch (\Throwable $e) {
             $db->transRollback();
             throw $e;
@@ -126,10 +123,10 @@ class SalesOrderService
                 throw DomainValidationException::notFound('Data Sales Order tidak ditemukan.');
             }
 
-            if (! in_array((string) $so['status'], ['Draft', 'Draft - Perlu Revisi'], true)) {
+            if ((string) $so['status'] !== 'Draft') {
                 throw DomainValidationException::conflict(
                     'VAL-043',
-                    'Hanya Sales Order berstatus Draft atau Perlu Revisi yang dapat diubah.'
+                    'Hanya Sales Order berstatus Draft yang dapat diubah.'
                 );
             }
 
@@ -153,18 +150,15 @@ class SalesOrderService
             $now = date('Y-m-d H:i:sP');
 
             $this->soModel->update($soId, [
-                'customer_id'      => $customerId,
-                'shipping_address' => trim((string) ($input['shipping_address'] ?? $customer['address'] ?? '')),
-                'order_date'       => (string) ($input['order_date'] ?? $so['order_date']),
-                'status'           => $newStatus,
-                'hpp_zone_status'  => $eval['document_zone'],
-                'subtotal_amount'  => $eval['subtotal_gross'],
-                'discount_amount'  => $eval['total_discount'],
-                'total_amount'     => $eval['total_net'],
-                'notes'            => trim((string) ($input['notes'] ?? '')),
-                'submitted_at'     => $submitNow ? $now : $so['submitted_at'],
-                'approved_by'      => ($submitNow && $newStatus === 'Approved') ? $actorId : $so['approved_by'],
-                'approved_at'      => ($submitNow && $newStatus === 'Approved') ? $now : $so['approved_at'],
+                'customer_id'           => $customerId,
+                'so_date'               => (string) ($input['so_date'] ?? $so['so_date']),
+                'status'                => $newStatus,
+                'hpp_zone'              => $eval['hpp_zone'],
+                'gross_amount'          => $eval['gross_amount'],
+                'total_discount_amount' => $eval['total_discount_amount'],
+                'net_amount'            => $eval['net_amount'],
+                'approved_by'           => ($submitNow && $newStatus === 'Approved') ? $actorId : $so['approved_by'],
+                'approved_at'           => ($submitNow && $newStatus === 'Approved') ? $now : $so['approved_at'],
             ]);
 
             $db->table('sales_order_items')->where('sales_order_id', $soId)->delete();
@@ -173,15 +167,15 @@ class SalesOrderService
             $this->auditService()->record([
                 'event_category'  => 'TRANSACTION',
                 'domain_code'     => 'D1',
-                'action'          => $submitNow ? 'RESUBMIT_SO_REGULER' : 'UPDATE_SO_DRAFT',
+                'action'          => 'UPDATE',
                 'status'          => 'SUCCESS',
                 'entity_type'     => 'sales_orders',
                 'entity_id'       => $soId,
                 'entity_label'    => (string) $so['so_number'],
                 'document_number' => (string) $so['so_number'],
                 'user_id'         => $actorId,
-                'old_values'      => ['status' => $so['status'], 'total_amount' => $so['total_amount']],
-                'new_values'      => ['status' => $newStatus, 'total_amount' => $eval['total_net']],
+                'old_values'      => ['status' => $so['status'], 'net_amount' => $so['net_amount']],
+                'new_values'      => ['status' => $newStatus, 'net_amount' => $eval['net_amount']],
             ]);
 
             $db->transCommit();
@@ -207,26 +201,26 @@ class SalesOrderService
     {
         foreach ($items as $it) {
             $this->soiModel->insert([
-                'sales_order_id'              => $soId,
-                'item_id'                     => $it['item_id'],
-                'unit_id'                     => $it['unit_id'],
-                'conversion_factor_snapshot'  => $it['conversion_factor_snapshot'],
-                'qty_ordered'                 => $it['qty_ordered'],
-                'qty_ordered_base'            => $it['qty_ordered_base'],
-                'qty_delivered'               => '0.0000',
-                'qty_delivered_base'          => '0.0000',
-                'hpp_unit_snapshot'           => $it['hpp_unit_snapshot'],
-                'margin_pct_snapshot'         => $it['margin_pct_snapshot'],
-                'floor_price_unit_snapshot'   => $it['floor_price_unit_snapshot'],
-                'normal_price_unit_snapshot'  => $it['normal_price_unit_snapshot'],
-                'discount_tier_amount'        => $it['discount_tier_amount'],
-                'discount_autocap_adjustment' => $it['discount_autocap_adjustment'],
-                'discount_final_amount'       => $it['discount_final_amount'],
-                'net_unit_price'              => $it['net_unit_price'],
-                'line_subtotal_gross'         => $it['line_subtotal_gross'],
-                'line_subtotal_net'           => $it['line_subtotal_net'],
-                'item_zone'                   => $it['item_zone'],
-                'discount_breakdown_json'     => json_encode($it['breakdown'], JSON_UNESCAPED_UNICODE),
+                'sales_order_id'               => $soId,
+                'item_id'                      => $it['item_id'],
+                'unit_id'                      => $it['unit_id'],
+                'conversion_factor_snapshot'   => $it['conversion_factor_snapshot'],
+                'qty_ordered'                  => $it['qty_ordered'],
+                'qty_ordered_base'             => $it['qty_ordered_base'],
+                'qty_delivered'                => '0.0000',
+                'qty_delivered_base'           => '0.0000',
+                'base_unit_price'              => $it['base_unit_price'],
+                'standard_margin_pct_snapshot' => $it['standard_margin_pct_snapshot'],
+                'tiered_discount_amount'       => $it['tiered_discount_amount'],
+                'auto_cap_adjustment'          => $it['auto_cap_adjustment'],
+                'net_unit_price'               => $it['net_unit_price'],
+                'subtotal_net'                 => $it['subtotal_net'],
+                'estimated_hpp_unit_snapshot'  => $it['estimated_hpp_unit_snapshot'],
+                'floor_price_snapshot'         => $it['floor_price_snapshot'],
+                'hpp_zone'                     => $it['hpp_zone'],
+                'selling_price_id'             => $it['selling_price_id'],
+                'discount_scheme_id'           => $it['discount_scheme_id'],
+                'reject_price_scheme_id'       => $it['reject_price_scheme_id'],
             ]);
         }
     }

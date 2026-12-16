@@ -9,21 +9,18 @@ use Config\Database;
 
 class SalesOrderPricingService
 {
-    private const MIN_FLOOR_MARGIN_RATIO = '1.1500'; // Margin min. 15% untuk Floor Price
-    private const DEFAULT_NORMAL_MARGIN  = '0.4000'; // Margin standar 40% jika master margin belum diatur
-
     /**
-     * Menghitung harga normal, diskon bertingkat progresif berbasis PCS,
-     * pengaman Auto-Cap (VAL-040), Zona Peringatan (VAL-038), & Hard Block Zona Bahaya (VAL-039).
+     * Evaluasi harga, diskon otomatis (PROGRESIF / ALL_UNIT dari discount_schemes.tiers),
+     * dan Pengaman HPP 3 Zona sesuai SRS v11 (UC-07, FR-D1-05..07, VAL-034..040).
      *
      * @param array<int, array<string, mixed>> $rawLines
      * @return array{
      *   items: array<int, array<string, mixed>>,
-     *   subtotal_gross: string,
-     *   total_discount: string,
-     *   total_net: string,
+     *   gross_amount: string,
+     *   total_discount_amount: string,
+     *   net_amount: string,
      *   total_qty_base: string,
-     *   document_zone: string,
+     *   hpp_zone: string,
      *   has_autocap: bool,
      *   has_warning: bool,
      *   has_danger: bool
@@ -32,14 +29,14 @@ class SalesOrderPricingService
     public function evaluateRegulerOrder(array $rawLines): array
     {
         if ($rawLines === []) {
-            throw DomainValidationException::unprocessable('VAL-035', 'Minimal satu item Finished Goods (FG) wajib diisi.');
+            throw DomainValidationException::unprocessable('VAL-035', 'SO harus memiliki minimal satu item.');
         }
 
         $db = Database::connect();
         $evaluated = [];
-        $subtotalGross = '0.00';
+        $grossAmount = '0.00';
         $totalDiscount = '0.00';
-        $totalNet = '0.00';
+        $netAmount = '0.00';
         $totalQtyBase = '0.0000';
 
         $hasAutocap = false;
@@ -51,139 +48,170 @@ class SalesOrderPricingService
             $unitId = (int) ($line['unit_id'] ?? 0);
             $qtyOrdered = $this->normalizeDecimal((string) ($line['qty_ordered'] ?? '0'), 4);
 
-            if ($itemId <= 0 || $unitId <= 0 || bccomp($qtyOrdered, '0.0000', 4) <= 0) {
+            if ($itemId <= 0 || bccomp($qtyOrdered, '0.0000', 4) <= 0) {
                 throw DomainValidationException::unprocessable(
                     'VAL-036',
-                    'Item FG, satuan jual, dan kuantitas (> 0) wajib diisi dengan benar.',
-                    ["items.{$idx}.qty_ordered" => ['Kuantitas harus lebih dari 0.']]
+                    'Qty harus berupa angka lebih dari 0.',
+                    ["items.{$idx}.qty_ordered" => ['Qty harus berupa angka lebih dari 0.']]
                 );
             }
 
-            $item = $db->table('items')->where('id', $itemId)->where('item_type', 'FG')->get()->getRowArray();
+            $item = $db->table('items')
+                ->where('id', $itemId)
+                ->where('item_type', 'FG')
+                ->where('is_active', true)
+                ->get()
+                ->getRowArray();
+
             if ($item === null) {
-                throw DomainValidationException::unprocessable('VAL-036', 'Item yang dipilih bukan Finished Goods (FG) aktif.');
+                throw DomainValidationException::unprocessable('VAL-036', 'Item FG tidak ditemukan atau tidak aktif.');
             }
 
-            $convFactor = $this->resolveConversionFactor($db, $itemId, $unitId);
+            // VAL-036: Satuan pesanan wajib terdaftar aktif pada item_unit_conversions
+            $convRow = $db->table('item_unit_conversions')
+                ->where('item_id', $itemId)
+                ->where('unit_id', $unitId)
+                ->where('is_active', true)
+                ->get()
+                ->getRowArray();
+
+            if ($convRow === null || bccomp((string) $convRow['conversion_factor'], '0.0000', 4) <= 0) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-036',
+                    'Satuan pesanan tidak terdaftar atau tidak aktif untuk item ini.'
+                );
+            }
+
+            $convFactor = $this->normalizeDecimal((string) $convRow['conversion_factor'], 4);
             $qtyBase = bcmul($qtyOrdered, $convFactor, 4);
 
-            // API-19: Estimasi HPP per 1 satuan dasar (PCS) dari D3
+            // FR-D1-05 & FR-D3-11: Ambil Estimasi HPP per 1 satuan dasar (PCS) dari D3
             $hppPerBaseUnit = $this->fetchLatestUnitHppFromD3($itemId);
             $hppPerSaleUnit = bcmul($hppPerBaseUnit, $convFactor, 2);
 
-            $marginRatio = $this->resolveStandardMarginRatio($db, $itemId);
-            $normalMultiplier = bcadd('1.0000', $marginRatio, 4);
+            // Ambil Margin Jual Standar aktif dari item_selling_prices
+            $sellPriceRow = $db->table('item_selling_prices')
+                ->where('item_id', $itemId)
+                ->where('is_active', true)
+                ->orderBy('effective_date', 'DESC')
+                ->orderBy('id', 'DESC')
+                ->get()
+                ->getRowArray();
 
-            // Harga Jual Normal = (Estimasi HPP dasar x Konversi Satuan) x (1 + Margin Standar)
-            $normalPriceBase = bcmul($hppPerBaseUnit, $normalMultiplier, 2);
-            $normalPriceSaleUnit = bcmul($normalPriceBase, $convFactor, 2);
+            $marginPct = $sellPriceRow !== null
+                ? $this->normalizeDecimal((string) $sellPriceRow['standard_margin_pct'], 2)
+                : '40.00';
 
-            // Floor Price (Margin Min. 15%)
-            $floorPriceBase = bcmul($hppPerBaseUnit, self::MIN_FLOOR_MARGIN_RATIO, 2);
-            $floorPriceSaleUnit = bcmul($floorPriceBase, $convFactor, 2);
-
-            $lineGross = bcmul($qtyOrdered, $normalPriceSaleUnit, 2);
-
-            // Diskon bertingkat progresif berbasis total PCS + promo manual opsional
-            $tierCalc = $this->calculateProgressiveTierDiscount($db, $qtyBase, $normalPriceBase);
-            $manualDiscount = $this->normalizeDecimal((string) ($line['manual_discount'] ?? '0'), 2);
-            if (bccomp($manualDiscount, '0.00', 2) < 0) {
-                $manualDiscount = '0.00';
+            if (bccomp($marginPct, '0.00', 2) <= 0) {
+                throw DomainValidationException::unprocessable('VAL-037', 'Harga harus berupa angka lebih dari 0.');
             }
 
-            $rawDiscount = bcadd($tierCalc['total_discount'], $manualDiscount, 2);
-            if (bccomp($rawDiscount, $lineGross, 2) > 0) {
-                $rawDiscount = $lineGross;
+            // Ambil Skema Diskon aktif (khusus item FG atau global item_id IS NULL)
+            $schemeRow = $this->resolveActiveDiscountScheme($db, $itemId);
+            $minMarginPct = $schemeRow !== null
+                ? $this->normalizeDecimal((string) $schemeRow['min_margin_pct'], 2)
+                : '15.00';
+            $dangerAction = strtoupper((string) ($schemeRow['danger_zone_action'] ?? 'AUTO_CAP'));
+
+            // Harga Jual Normal per satuan pesanan = (Estimasi HPP dasar × conversion_factor) × (1 + Margin Standar)
+            $normalMultiplier = bcadd('1.0000', bcdiv($marginPct, '100', 4), 4);
+            $baseUnitPrice = bcmul($hppPerSaleUnit, $normalMultiplier, 2);
+
+            if (bccomp($baseUnitPrice, '0.00', 2) <= 0) {
+                throw DomainValidationException::unprocessable('VAL-037', 'Harga harus berupa angka lebih dari 0.');
             }
 
-            $autoCapEnabled = ! empty($line['auto_cap_enabled']);
-            $maxSafeDiscount = bcsub($lineGross, bcmul($qtyOrdered, $floorPriceSaleUnit, 2), 2);
-            if (bccomp($maxSafeDiscount, '0.00', 2) < 0) {
-                $maxSafeDiscount = '0.00';
-            }
+            // Floor Price per satuan pesanan = estimated_hpp_unit_snapshot × (1 + Margin Minimum)
+            $floorMultiplier = bcadd('1.0000', bcdiv($minMarginPct, '100', 4), 4);
+            $floorPriceUnit = bcmul($hppPerSaleUnit, $floorMultiplier, 2);
 
-            $autocapAdjustment = '0.00';
+            $lineGross = bcmul($qtyOrdered, $baseUnitPrice, 2);
+
+            // Hitung Diskon Otomatis dari discount_schemes.tiers berdasarkan qty_ordered_base (PCS)
+            $tierCalc = $this->calculateSchemeDiscount($schemeRow, $qtyBase, $baseUnitPrice, $convFactor);
+            $rawDiscount = bccomp($tierCalc['total_discount'], $lineGross, 2) > 0
+                ? $lineGross
+                : $tierCalc['total_discount'];
+
+            $rawNet = bcsub($lineGross, $rawDiscount, 2);
+            $rawNetUnit = bcdiv($rawNet, $qtyOrdered, 2);
+
+            $autocapAdj = '0.00';
             $finalDiscount = $rawDiscount;
 
-            if ($autoCapEnabled && bccomp($rawDiscount, $maxSafeDiscount, 2) > 0) {
-                $autocapAdjustment = bcsub($rawDiscount, $maxSafeDiscount, 2);
-                $finalDiscount = $maxSafeDiscount;
-                $hasAutocap = true;
+            // Validasi Pengaman HPP 3 Zona (BR-16, VAL-038, VAL-039, VAL-040)
+            if (bccomp($rawNetUnit, $hppPerSaleUnit, 2) < 0) {
+                if ($dangerAction === 'AUTO_CAP') {
+                    // VAL-040: Pangkas diskon otomatis ke Diskon Maksimal Aman (Floor Price)
+                    $maxSafeDiscount = bcsub($lineGross, bcmul($qtyOrdered, $floorPriceUnit, 2), 2);
+                    if (bccomp($maxSafeDiscount, '0.00', 2) < 0) {
+                        $maxSafeDiscount = '0.00';
+                    }
+                    $autocapAdj = bcsub($rawDiscount, $maxSafeDiscount, 2);
+                    $finalDiscount = $maxSafeDiscount;
+                    $hasAutocap = true;
+                } else {
+                    // VAL-039: Hard Block — ditolak
+                    $hasDanger = true;
+                }
             }
 
             $lineNet = bcsub($lineGross, $finalDiscount, 2);
-            $netPriceSaleUnit = bcdiv($lineNet, $qtyOrdered, 2);
-            $netPriceBaseUnit = bcdiv($lineNet, $qtyBase, 2);
+            $netUnitPrice = bcdiv($lineNet, $qtyOrdered, 2);
 
-            // Klasifikasi 3 Zona HPP
-            if (bccomp($netPriceBaseUnit, $hppPerBaseUnit, 2) < 0) {
-                $itemZone = 'ZONA_BAHAYA';
+            if (bccomp($netUnitPrice, $hppPerSaleUnit, 2) < 0) {
+                $itemZone = 'BAHAYA';
                 $hasDanger = true;
-            } elseif (bccomp($netPriceBaseUnit, $floorPriceBase, 2) < 0) {
-                $itemZone = 'ZONA_PERINGATAN';
+            } elseif (bccomp($netUnitPrice, $floorPriceUnit, 2) < 0) {
+                $itemZone = 'PERINGATAN';
                 $hasWarning = true;
             } else {
-                $itemZone = $autocapAdjustment !== '0.00' ? 'AUTO_CAP_AKTIF' : 'ZONA_AMAN';
+                $itemZone = 'AMAN';
             }
 
-            $subtotalGross = bcadd($subtotalGross, $lineGross, 2);
+            $grossAmount = bcadd($grossAmount, $lineGross, 2);
             $totalDiscount = bcadd($totalDiscount, $finalDiscount, 2);
-            $totalNet = bcadd($totalNet, $lineNet, 2);
+            $netAmount = bcadd($netAmount, $lineNet, 2);
             $totalQtyBase = bcadd($totalQtyBase, $qtyBase, 4);
 
             $evaluated[] = [
-                'item_id'                     => $itemId,
-                'item_sku'                    => (string) $item['sku'],
-                'item_name'                   => (string) $item['name'],
-                'unit_id'                     => $unitId,
-                'conversion_factor_snapshot'  => $convFactor,
-                'qty_ordered'                 => $qtyOrdered,
-                'qty_ordered_base'            => $qtyBase,
-                'hpp_unit_snapshot'           => $hppPerBaseUnit,
-                'hpp_sale_unit'               => $hppPerSaleUnit,
-                'margin_pct_snapshot'         => bcmul($marginRatio, '100', 2),
-                'floor_price_unit_snapshot'   => $floorPriceBase,
-                'floor_price_sale_unit'       => $floorPriceSaleUnit,
-                'normal_price_unit_snapshot'  => $normalPriceBase,
-                'normal_price_sale_unit'      => $normalPriceSaleUnit,
-                'discount_tier_amount'        => $rawDiscount,
-                'discount_autocap_adjustment' => $autocapAdjustment,
-                'discount_final_amount'       => $finalDiscount,
-                'net_unit_price'              => $netPriceSaleUnit,
-                'net_base_price'              => $netPriceBaseUnit,
-                'line_subtotal_gross'         => $lineGross,
-                'line_subtotal_net'           => $lineNet,
-                'item_zone'                   => $itemZone,
-                'breakdown'                   => [
-                    'tiers'              => $tierCalc['tiers'],
-                    'raw_discount'       => $rawDiscount,
-                    'autocap_adjustment' => $autocapAdjustment,
-                    'max_safe_discount'  => $maxSafeDiscount,
-                    'final_discount'     => $finalDiscount,
-                ],
+                'item_id'                      => $itemId,
+                'item_code'                    => (string) $item['code'],
+                'item_name'                    => (string) $item['name'],
+                'unit_id'                      => $unitId,
+                'conversion_factor_snapshot'   => $convFactor,
+                'qty_ordered'                  => $qtyOrdered,
+                'qty_ordered_base'             => $qtyBase,
+                'base_unit_price'              => $baseUnitPrice,
+                'standard_margin_pct_snapshot' => $marginPct,
+                'tiered_discount_amount'       => $finalDiscount,
+                'auto_cap_adjustment'          => $autocapAdj,
+                'net_unit_price'               => $netUnitPrice,
+                'subtotal_net'                 => $lineNet,
+                'estimated_hpp_unit_snapshot'  => $hppPerSaleUnit,
+                'floor_price_snapshot'         => $floorPriceUnit,
+                'hpp_zone'                     => $itemZone,
+                'selling_price_id'             => $sellPriceRow !== null ? (int) $sellPriceRow['id'] : null,
+                'discount_scheme_id'           => $schemeRow !== null ? (int) $schemeRow['id'] : null,
+                'reject_price_scheme_id'       => null,
             ];
         }
 
-        $docZone = $hasDanger
-            ? 'ZONA_BAHAYA'
-            : ($hasWarning ? 'ZONA_PERINGATAN' : ($hasAutocap ? 'AUTO_CAP_AKTIF' : 'ZONA_AMAN'));
+        $docZone = $hasDanger ? 'BAHAYA' : ($hasWarning ? 'PERINGATAN' : 'AMAN');
 
         return [
-            'items'          => $evaluated,
-            'subtotal_gross' => $subtotalGross,
-            'total_discount' => $totalDiscount,
-            'total_net'      => $totalNet,
-            'total_qty_base' => $totalQtyBase,
-            'document_zone'  => $docZone,
-            'has_autocap'    => $hasAutocap,
-            'has_warning'    => $hasWarning,
-            'has_danger'     => $hasDanger,
+            'items'                 => $evaluated,
+            'gross_amount'          => $grossAmount,
+            'total_discount_amount' => $totalDiscount,
+            'net_amount'            => $netAmount,
+            'total_qty_base'        => $totalQtyBase,
+            'hpp_zone'              => $docZone,
+            'has_autocap'           => $hasAutocap,
+            'has_warning'           => $hasWarning,
+            'has_danger'            => $hasDanger,
         ];
     }
 
-    /**
-     * API-19: Mengambil Estimasi HPP Terbaru real-time per 1 satuan dasar (PCS) dari D3.
-     */
     public function fetchLatestUnitHppFromD3(int $itemFgId): string
     {
         if (method_exists(\Config\Services::class, 'hppEstimate')) {
@@ -194,13 +222,6 @@ class SalesOrderPricingService
         }
 
         $db = Database::connect();
-        if (! $db->tableExists('bom_headers') || ! $db->tableExists('bom_items') || ! $db->tableExists('item_standard_costs')) {
-            throw DomainValidationException::unprocessable(
-                'VAL-056',
-                'FG belum memiliki Master BOM aktif atau estimasi HPP dari D3 belum tersedia.'
-            );
-        }
-
         $bom = $db->table('bom_headers')
             ->where('item_fg_id', $itemFgId)
             ->where('is_active', true)
@@ -209,7 +230,7 @@ class SalesOrderPricingService
             ->getRowArray();
 
         if ($bom === null) {
-            throw DomainValidationException::unprocessable('VAL-056', 'FG belum memiliki Master BOM aktif.');
+            throw DomainValidationException::unprocessable('VAL-056', 'Master BOM atau Preset Overhead untuk item ini belum tersedia.');
         }
 
         $lines = $db->table('bom_items bi')
@@ -220,7 +241,7 @@ class SalesOrderPricingService
             ->getResultArray();
 
         if ($lines === []) {
-            throw DomainValidationException::unprocessable('VAL-056', 'Detail komponen Master BOM aktif masih kosong.');
+            throw DomainValidationException::unprocessable('VAL-056', 'Master BOM atau Preset Overhead untuk item ini belum tersedia.');
         }
 
         $totalHpp = '0.0000';
@@ -235,109 +256,110 @@ class SalesOrderPricingService
             if ($costRow === null) {
                 throw DomainValidationException::unprocessable(
                     'VAL-032b',
-                    'Ada komponen RM/JASA pada Master BOM yang belum memiliki harga standar aktif.'
+                    'Komponen BOM tidak aktif atau belum memiliki harga/tarif standar aktif.'
                 );
             }
 
-            $lineCost = bcmul((string) $l['qty_per_unit'], (string) $costRow['standard_cost'], 4);
-            $totalHpp = bcadd($totalHpp, $lineCost, 4);
+            $totalHpp = bcadd($totalHpp, bcmul((string) $l['qty_per_unit'], (string) $costRow['standard_cost'], 4), 4);
         }
 
         return bcadd($totalHpp, '0.00', 2);
     }
 
-    private function resolveConversionFactor($db, int $itemId, int $unitId): string
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function resolveActiveDiscountScheme($db, int $itemId): ?array
     {
-        if ($db->tableExists('item_unit_conversions')) {
-            $row = $db->table('item_unit_conversions')
-                ->where('item_id', $itemId)
-                ->where('unit_id', $unitId)
-                ->where('is_active', true)
-                ->get()
-                ->getRowArray();
-
-            if ($row !== null && bccomp((string) $row['conversion_factor'], '0', 4) > 0) {
-                return $this->normalizeDecimal((string) $row['conversion_factor'], 4);
-            }
+        if (! $db->tableExists('discount_schemes')) {
+            return null;
         }
 
-        return '1.0000';
-    }
+        $specific = $db->table('discount_schemes')
+            ->where('item_id', $itemId)
+            ->where('is_active', true)
+            ->orderBy('id', 'ASC')
+            ->get()
+            ->getRowArray();
 
-    private function resolveStandardMarginRatio($db, int $itemId): string
-    {
-        if ($db->tableExists('item_selling_prices')) {
-            $row = $db->table('item_selling_prices')
-                ->where('item_id', $itemId)
-                ->where('is_active', true)
-                ->orderBy('id', 'DESC')
-                ->get()
-                ->getRowArray();
-
-            if ($row !== null && isset($row['margin_pct'])) {
-                return bcdiv((string) $row['margin_pct'], '100', 4);
-            }
+        if ($specific !== null) {
+            return $specific;
         }
 
-        return self::DEFAULT_NORMAL_MARGIN;
+        return $db->table('discount_schemes')
+            ->where('item_id IS NULL', null, false)
+            ->where('is_active', true)
+            ->orderBy('id', 'ASC')
+            ->get()
+            ->getRowArray();
     }
 
     /**
-     * @return array{tiers: array<int, array<string, string>>, total_discount: string}
+     * @param array<string, mixed>|null $schemeRow
+     * @return array{total_discount: string}
      */
-    private function calculateProgressiveTierDiscount($db, string $qtyBase, string $normalPriceBase): array
+    private function calculateSchemeDiscount(?array $schemeRow, string $qtyBase, string $baseUnitPrice, string $convFactor): array
     {
-        $schemes = [];
-        if ($db->tableExists('discount_schemes')) {
-            $schemes = $db->table('discount_schemes')
-                ->where('is_active', true)
-                ->orderBy('min_qty_base', 'ASC')
-                ->get()
-                ->getResultArray();
-        }
-
-        if ($schemes === []) {
-            $schemes = [
-                ['label' => 'Tier 1 (0–1.000 PCS)', 'min_qty_base' => '0.0000', 'max_qty_base' => '1000.0000', 'discount_pct' => '0.00'],
-                ['label' => 'Tier 2 (1.001–2.000 PCS)', 'min_qty_base' => '1000.0000', 'max_qty_base' => '2000.0000', 'discount_pct' => '3.00'],
-                ['label' => 'Tier 3 (> 2.000 PCS)', 'min_qty_base' => '2000.0000', 'max_qty_base' => null, 'discount_pct' => '5.00'],
-            ];
-        }
-
         $tiers = [];
+        $method = strtoupper((string) ($schemeRow['method'] ?? 'PROGRESIF'));
+
+        if ($schemeRow !== null && isset($schemeRow['tiers'])) {
+            $decoded = is_array($schemeRow['tiers'])
+                ? $schemeRow['tiers']
+                : (json_decode((string) $schemeRow['tiers'], true) ?: []);
+            if (is_array($decoded)) {
+                $tiers = $decoded;
+            }
+        }
+
+        if ($tiers === []) {
+            return ['total_discount' => '0.00'];
+        }
+
+        $unitPriceBase = bcdiv($baseUnitPrice, $convFactor, 4);
         $totalDiscount = '0.00';
 
-        foreach ($schemes as $sc) {
-            $min = $this->normalizeDecimal((string) ($sc['min_qty_base'] ?? '0'), 4);
-            $max = isset($sc['max_qty_base']) && $sc['max_qty_base'] !== '' && $sc['max_qty_base'] !== null
-                ? $this->normalizeDecimal((string) $sc['max_qty_base'], 4)
-                : null;
-            $pct = $this->normalizeDecimal((string) ($sc['discount_pct'] ?? '0'), 2);
+        // ALL_UNIT (Flat Volume): 1 persentase berlaku untuk seluruh unit
+        if ($method === 'ALL_UNIT') {
+            $matchedPct = '0.00';
+            foreach ($tiers as $t) {
+                $min = $this->normalizeDecimal((string) ($t['min_qty'] ?? $t['min_qty_base'] ?? '0'), 4);
+                $maxRaw = $t['max_qty'] ?? $t['max_qty_base'] ?? null;
+                $max = ($maxRaw !== null && $maxRaw !== '') ? $this->normalizeDecimal((string) $maxRaw, 4) : null;
+                $pct = $this->normalizeDecimal((string) ($t['discount_pct'] ?? '0'), 2);
 
-            if (bccomp($qtyBase, $min, 4) <= 0) {
+                if (bccomp($qtyBase, $min, 4) >= 0 && ($max === null || bccomp($qtyBase, $max, 4) <= 0)) {
+                    $matchedPct = $pct;
+                }
+            }
+            $totalDiscount = bcmul(bcmul($qtyBase, $unitPriceBase, 4), bcdiv($matchedPct, '100', 4), 2);
+            return ['total_discount' => $totalDiscount];
+        }
+
+        // PROGRESIF (Graduated Tier): berlaku bertingkat pada unit di tiap lapisan tier
+        foreach ($tiers as $t) {
+            $min = $this->normalizeDecimal((string) ($t['min_qty'] ?? $t['min_qty_base'] ?? '0'), 4);
+            $maxRaw = $t['max_qty'] ?? $t['max_qty_base'] ?? null;
+            $max = ($maxRaw !== null && $maxRaw !== '') ? $this->normalizeDecimal((string) $maxRaw, 4) : null;
+            $pct = $this->normalizeDecimal((string) ($t['discount_pct'] ?? '0'), 2);
+
+            $lowerBound = bccomp($min, '0.0000', 4) > 0 ? bcsub($min, '1.0000', 4) : '0.0000';
+            if (bccomp($qtyBase, $lowerBound, 4) <= 0) {
                 continue;
             }
 
             $upper = ($max !== null && bccomp($qtyBase, $max, 4) > 0) ? $max : $qtyBase;
-            $sliceQty = bcsub($upper, $min, 4);
+            $sliceQty = bcsub($upper, $lowerBound, 4);
             if (bccomp($sliceQty, '0.0000', 4) <= 0) {
                 continue;
             }
 
-            $sliceGross = bcmul($sliceQty, $normalPriceBase, 4);
+            $sliceGross = bcmul($sliceQty, $unitPriceBase, 4);
             $sliceDisc = bcmul($sliceGross, bcdiv($pct, '100', 4), 2);
             $totalDiscount = bcadd($totalDiscount, $sliceDisc, 2);
-
-            $tiers[] = [
-                'label'        => (string) ($sc['label'] ?? $sc['name'] ?? 'Tier Diskon'),
-                'pct'          => $pct,
-                'slice_qty'    => $sliceQty,
-                'unit_price'   => $normalPriceBase,
-                'discount_amt' => $sliceDisc,
-            ];
         }
 
-        return ['tiers' => $tiers, 'total_discount' => $totalDiscount];
+        return ['total_discount' => $totalDiscount];
     }
 
     private function normalizeDecimal(string $value, int $scale): string
