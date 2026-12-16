@@ -57,7 +57,7 @@ $fmtDate = static function (?string $ymd): string {
 
 $irTabs = [
     'ir_queue'   => ['label' => 'Antrean IR Receipt', 'count' => (int) ($irKpiData['pending_total'] ?? 0)],
-    'ir_history' => ['label' => 'Riwayat IR Receipt', 'count' => null],
+    'ir_history' => ['label' => 'Riwayat IR Receipt', 'count' => (int) ($irKpiData['posted_total_docs'] ?? 0)],
 ];
 
 $returnTabs = [
