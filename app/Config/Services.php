@@ -413,6 +413,18 @@ class Services extends BaseService
         );
     }
 
+    public static function itemStandardCost(bool $getShared = true): \App\Modules\D3\Services\ItemStandardCostService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('itemStandardCost');
+        }
+
+        return new \App\Modules\D3\Services\ItemStandardCostService(
+            new \App\Modules\D3\Repositories\PgItemStandardCostRepository(),
+            static::auditLog()
+        );
+    }
+
     public static function hppEstimate(bool $getShared = true): \App\Contracts\D3\HppEstimateServiceInterface
     {
         if ($getShared) {
