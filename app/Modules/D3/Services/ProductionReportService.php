@@ -163,6 +163,7 @@ class ProductionReportService implements HppReportServiceInterface
         $rows     = $this->db->query(
             <<<SQL
             SELECT wbs.*, wo.wo_number, wo.wo_type, wo.level_name,
+                   COALESCE(wo.completed_at, wo.started_at, po.created_at) AS wo_date,
                    po.pro_number, po.created_at AS pro_date,
                    fg.code AS fg_code, fg.name AS fg_name,
                    i.code AS item_code, i.name AS item_name, u.code AS unit_code

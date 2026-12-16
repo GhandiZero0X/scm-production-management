@@ -29,7 +29,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
   <!-- Global Stylesheet Kolaborasi D1–D4 -->
-  <link href="<?= base_url('assets/css/main.css') ?>" rel="stylesheet">
+  <link href="<?= base_url('assets/css/main.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/main.css') ?: '1') ?>" rel="stylesheet">
   <link href="<?= base_url('assets/css/admin.css') ?>" rel="stylesheet">
 
   <?= $this->renderSection('styles') ?>
@@ -300,7 +300,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
 
   <!-- Global JS Kolaborasi D1–D4 -->
-  <script src="<?= base_url('assets/js/main.js') ?>"></script>
+  <script src="<?= base_url('assets/js/main.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/main.js') ?: '1') ?>"></script>
 
   <?php
   $flashSuccess = session()->getFlashdata('success');
