@@ -33,7 +33,7 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
   <div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $err): ?><li><?= esc($err) ?></li><?php endforeach; ?></ul></div></div>
 <?php endif; ?>
 
-<?php if ($products === []): ?>
+<?php if ($activeBoms === []): ?>
   <div class="jfn-alert jfn-alert-warning mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
     <span><strong>Belum ada Master BOM aktif.</strong> Hubungi PPIC Manager untuk mengaktifkan resep Master BOM sebelum membuat PRO.</span>
     <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/bom') ?>">Lihat Master BOM</a>
@@ -71,7 +71,7 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
               data-hpp="<?= esc((string) ($bom['estimated_hpp_per_unit'] ?? '0')) ?>"
               data-bom="v<?= esc((string) $bom['version']) ?>"
               <?= $selectedFgId === (int) $bom['item_fg_id'] ? 'selected' : '' ?>>
-              <?= esc($bom['item_code'] . ' - ' . $bom['item_name'] . ' (BOM v' . $bom['version'] . ' | Est. Rp ' . number_format((float) $bom['estimated_hpp_per_unit'], 2, ',', '.') . '/pcs)') ?>
+              <?= esc($bom['item_code'] . ' - ' . $bom['item_name'] . ' (BOM v' . $bom['version'] . ')') ?>
             </option>
           <?php endforeach; ?>
         </select>
