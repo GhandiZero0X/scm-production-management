@@ -171,7 +171,7 @@ class StandardCosts extends BaseController
             'title' => $title . ' - PT Jatim Food Nusantara',
             'userName' => session()->get('full_name'), 'roleCode' => session()->get('role_code'),
             'userRole' => session()->get('role_name'), 'domainCode' => 'D3',
-            'activeMenu' => 'd3_standard_costs',
+            'activeMenu' => 'ppic_costs',
             'canManage' => in_array('d3.ppic.manage', session()->get('permissions') ?? [], true),
             'success' => session()->getFlashdata('success'), 'error' => session()->getFlashdata('error'),
             'breadcrumbs' => [
