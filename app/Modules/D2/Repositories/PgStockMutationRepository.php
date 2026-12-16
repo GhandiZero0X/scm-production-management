@@ -171,7 +171,7 @@ class PgStockMutationRepository implements StockMutationRepositoryInterface
 
         return [
             'id'          => (int) $row['id'],
-            'qty_on_hand' => number_format((float) $row['qty_on_hand'], 4, '.', ''),
+            'qty_on_hand' => bcadd((string) $row['qty_on_hand'], '0', 4),
         ];
     }
 

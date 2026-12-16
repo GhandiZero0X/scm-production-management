@@ -10,6 +10,7 @@ use App\Modules\D2\Exceptions\DomainValidationException;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use DateTimeImmutable;
+use DateTimeInterface;
 use DateTimeZone;
 use Throwable;
 
@@ -64,7 +65,11 @@ class BatchDispositionService implements BatchDispositionServiceInterface
         }
 
         if ($dispositionType === '' && $rejectDispInput === '') {
-            $dispositionType = 'DIJUAL_KEMBALI';
+            throw DomainValidationException::unprocessable(
+                'VAL-104',
+                'Disposisi tindak lanjut barang Rejected wajib dipilih.',
+                ['disposition_type' => ['Nilai wajib diisi DIJUAL_KEMBALI.']]
+            );
         }
 
         $actorId = (int) ($payload['decided_by'] ?? $payload['actor_id'] ?? 0);
@@ -73,7 +78,7 @@ class BatchDispositionService implements BatchDispositionServiceInterface
         }
 
         $reason = trim((string) ($payload['disposition_notes'] ?? $payload['reason'] ?? 'Disposisi batch defect menjadi SIAP_JUAL_REJECT'));
-        $now    = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
+        $now    = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format(DateTimeInterface::ATOM);
 
         $this->db->transBegin();
 
@@ -128,6 +133,22 @@ class BatchDispositionService implements BatchDispositionServiceInterface
                 ['SIAP_JUAL_REJECT', $now, $batchId]
             );
 
+            $auditPayload = [
+                'reject_disposition_id' => $payload['reject_disposition_id'] ?? null,
+                'source_type'           => $payload['source_type'] ?? null,
+                'disposition_type'      => $dispositionType !== '' ? $dispositionType : 'DIJUAL_KEMBALI',
+                'reason'                => $reason,
+                'qty_in_wh_defect'      => $qtyInDefect,
+                'idempotency_key'       => $cleanKey,
+            ];
+            if (! empty($payload['_request_domain'])) {
+                $auditPayload['request_domain'] = (string) $payload['_request_domain'];
+            }
+            if (! empty($payload['_correlation_id'])) {
+                $auditPayload['correlation_id'] = (string) $payload['_correlation_id'];
+            }
+            $auditSource = ! empty($payload['_source']) ? (string) $payload['_source'] : 'app';
+
             $this->auditLog->record([
                 'event_category'  => 'TRANSACTION',
                 'domain_code'     => 'D2',
@@ -140,14 +161,8 @@ class BatchDispositionService implements BatchDispositionServiceInterface
                 'user_id'         => $actorId,
                 'old_values'      => ['reject_disposition' => $batch['reject_disposition'] ?? null],
                 'new_values'      => ['reject_disposition' => 'SIAP_JUAL_REJECT'],
-                'payload'         => [
-                    'reject_disposition_id' => $payload['reject_disposition_id'] ?? null,
-                    'source_type'           => $payload['source_type'] ?? null,
-                    'disposition_type'      => $dispositionType !== '' ? $dispositionType : 'DIJUAL_KEMBALI',
-                    'reason'                => $reason,
-                    'qty_in_wh_defect'      => $qtyInDefect,
-                    'idempotency_key'       => $cleanKey,
-                ],
+                'payload'         => $auditPayload,
+                'source'          => $auditSource,
             ]);
 
             $this->db->transCommit();

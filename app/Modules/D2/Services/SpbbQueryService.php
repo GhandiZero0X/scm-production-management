@@ -8,6 +8,9 @@ use App\Contracts\D2\SpbbQueryServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
+use DateTimeImmutable;
+use DateTimeInterface;
+use DateTimeZone;
 
 /**
  * API-11: Lists SPBB documents and their items by pro_id, wo_id, spbb_type, and status.
@@ -88,7 +91,7 @@ class SpbbQueryService implements SpbbQueryServiceInterface
             ];
         }
 
-        return array_map(static function (array $doc) use ($itemsBySpbb): array {
+        return array_map(function (array $doc) use ($itemsBySpbb): array {
             $id = (int) $doc['id'];
 
             return [
@@ -100,9 +103,24 @@ class SpbbQueryService implements SpbbQueryServiceInterface
                 'parent_spbb_id' => $doc['parent_spbb_id'] !== null ? (int) $doc['parent_spbb_id'] : null,
                 'status'         => (string) $doc['status'],
                 'request_notes'  => $doc['request_notes'],
-                'posted_at'      => $doc['posted_at'],
+                'posted_at'      => $this->formatIsoWib($doc['posted_at'] !== null ? (string) $doc['posted_at'] : null),
                 'items'          => $itemsBySpbb[$id] ?? [],
             ];
         }, $docs);
+    }
+
+    private function formatIsoWib(?string $timestamp): ?string
+    {
+        if ($timestamp === null || trim($timestamp) === '') {
+            return null;
+        }
+
+        try {
+            return (new DateTimeImmutable($timestamp, new DateTimeZone('Asia/Jakarta')))
+                ->setTimezone(new DateTimeZone('Asia/Jakarta'))
+                ->format(DateTimeInterface::ATOM);
+        } catch (\Throwable) {
+            return $timestamp;
+        }
     }
 }

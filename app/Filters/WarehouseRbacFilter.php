@@ -64,6 +64,21 @@ class WarehouseRbacFilter implements FilterInterface
             return redirect()->to(site_url('login'));
         }
 
+        $lastActivity = (int) ($session->get('last_activity') ?? 0);
+        if ($lastActivity > 0 && (time() - $lastActivity) > 1800) {
+            $session->destroy();
+            if ($isJson) {
+                return $this->jsonError(
+                    401,
+                    'VAL-009',
+                    'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+                );
+            }
+
+            return redirect()->to(site_url('login'));
+        }
+        $session->set('last_activity', time());
+
         $errCode = 'VAL-003';
         $allowed = [];
 
@@ -114,7 +129,7 @@ class WarehouseRbacFilter implements FilterInterface
     private function wantsJson(RequestInterface $request): bool
     {
         $path = trim($request->getUri()->getPath(), '/');
-        if (str_starts_with($path, 'api/v1/')) {
+        if (str_starts_with($path, 'api/v1/') || str_starts_with($path, 'index.php/api/v1/')) {
             return true;
         }
 

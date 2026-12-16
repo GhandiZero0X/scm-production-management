@@ -92,10 +92,8 @@ class WarehouseDashboardController extends BaseController
                         'domain'    => 'D2',
                     ],
                 ]);
-        } catch (DomainValidationException $e) {
-            return $this->failDomain($e);
         } catch (Throwable $e) {
-            return $this->failUnexpected($e);
+            return $this->apiFromException($e);
         }
     }
 }

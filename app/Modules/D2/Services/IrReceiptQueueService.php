@@ -107,7 +107,23 @@ class IrReceiptQueueService implements IrReceiptQueueServiceInterface
 
         $actorId = (int) ($payload['actor_id'] ?? $payload['user_id'] ?? 0);
         if ($actorId > 0) {
-            $irNumber = trim((string) ($payload['ir_number'] ?? "IR#{$irId}"));
+            $irNumber     = trim((string) ($payload['ir_number'] ?? "IR#{$irId}"));
+            $auditPayload = [
+                'hold_resolution_id' => $holdResolutionId,
+                'resolution_type'    => $resolutionType,
+                'postable_accepted'  => $qtyAccepted,
+                'postable_rejected'  => $qtyRejected,
+                'quarantined_hold'   => $qtyHold,
+                'idempotency_key'    => $cleanKey,
+            ];
+            if (! empty($payload['_request_domain'])) {
+                $auditPayload['request_domain'] = (string) $payload['_request_domain'];
+            }
+            if (! empty($payload['_correlation_id'])) {
+                $auditPayload['correlation_id'] = (string) $payload['_correlation_id'];
+            }
+            $auditSource = ! empty($payload['_source']) ? (string) $payload['_source'] : 'app';
+
             $this->auditLog->record([
                 'event_category'  => 'API',
                 'domain_code'     => 'D2',
@@ -118,14 +134,8 @@ class IrReceiptQueueService implements IrReceiptQueueServiceInterface
                 'entity_label'    => $irNumber,
                 'document_number' => $irNumber,
                 'user_id'         => $actorId,
-                'payload'         => [
-                    'hold_resolution_id' => $holdResolutionId,
-                    'resolution_type'    => $resolutionType,
-                    'postable_accepted'  => $qtyAccepted,
-                    'postable_rejected'  => $qtyRejected,
-                    'quarantined_hold'   => $qtyHold,
-                    'idempotency_key'    => $cleanKey,
-                ],
+                'payload'         => $auditPayload,
+                'source'          => $auditSource,
             ]);
         }
 
