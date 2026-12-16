@@ -91,12 +91,35 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?php if (! empty($errors)): ?><div class="jfn-alert jfn-alert-danger mb-3"><div><ul class="mb-0"><?php foreach ($errors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div><?php endif; ?>
 
 <!-- Stepper 4 Tahap WO -->
+<?php
+$siblingByType = [];
+foreach ($siblings as $s) {
+    $siblingByType[(string) ($s['wo_type'] ?? '')] = $s;
+}
+?>
 <div class="wo-stepper mb-3">
   <?php foreach ($siblings as $sib): ?>
-    <?php if ($canView ?? false): ?><a href="<?= site_url('production/work-orders/' . $sib['id']) ?>" class="wo-step-card <?= (int) $sib['id'] === (int) $wo['id'] ? 'is-current' : '' ?>"><?php else: ?><div class="wo-step-card <?= (int) $sib['id'] === (int) $wo['id'] ? 'is-current' : '' ?>"><?php endif; ?>
+    <?php
+    $sibType = (string) ($sib['wo_type'] ?? '');
+    $prevType = match ($sibType) {
+        'L2' => 'L1',
+        'L3' => 'L2',
+        default => null,
+    };
+    $prevSib = $prevType !== null ? ($siblingByType[$prevType] ?? null) : null;
+    $isLocked = ($sib['status'] ?? '') === 'Draft'
+        && $prevSib !== null
+        && ! (($prevSib['status'] ?? '') === 'Completed' && ($prevSib['qc_status'] ?? '') === 'LULUS');
+    $isCurrent = (int) $sib['id'] === (int) $wo['id'];
+    ?>
+    <?php if (! $isLocked && ($canView ?? false)): ?>
+      <a href="<?= site_url('production/work-orders/' . $sib['id']) ?>" class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?>">
+    <?php else: ?>
+      <div class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?> <?= $isLocked ? 'is-locked' : '' ?>" <?= $isLocked ? 'title="Menunggu ' . esc($prevType, 'attr') . ' selesai dan lulus QC"' : '' ?>>
+    <?php endif; ?>
       <div class="fw-bold small"><?= esc($sib['wo_type'] . ' - ' . $sib['level_name']) ?></div>
-      <div class="jfn-caption"><?= esc($woStatusLabel((string) $sib['status'])) ?> | <?= esc($qcStatusLabel((string) $sib['qc_status'])) ?></div>
-    <?php if ($canView ?? false): ?></a><?php else: ?></div><?php endif; ?>
+      <div class="jfn-caption"><?= $isLocked ? 'Terkunci &bull; Menunggu ' . esc($prevType) : esc($woStatusLabel((string) $sib['status'])) . ' | ' . esc($qcStatusLabel((string) $sib['qc_status'])) ?></div>
+    <?php if (! $isLocked && ($canView ?? false)): ?></a><?php else: ?></div><?php endif; ?>
   <?php endforeach; ?>
 </div>
 

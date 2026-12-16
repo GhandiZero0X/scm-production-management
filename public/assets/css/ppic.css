@@ -22,6 +22,7 @@
 .ppic-wizard-step:hover{border-color:#d4a017;background:#fffdf7}
 .ppic-wizard-step.is-active{border-color:#d4a017;background:#fff8e6;box-shadow:0 0 0 2px rgba(212,160,23,.16)}
 .ppic-wizard-step.is-done .ppic-step-num{background:#16a34a;color:#fff;border-color:#16a34a}
+.ppic-wizard-step.is-locked,.wo-step-card.is-locked{opacity:.55;cursor:not-allowed;background:#f8fafc;transform:none!important}
 .ppic-step-num{width:1.75rem;height:1.75rem;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;border:1px solid var(--jfn-border);background:#f8fafc;color:var(--jfn-text-primary);flex-shrink:0}
 .ppic-wizard-step.is-active .ppic-step-num{background:var(--jfn-gold-gradient);color:var(--jfn-gold-text);border-color:transparent}
 .ppic-step-meta{min-width:0}

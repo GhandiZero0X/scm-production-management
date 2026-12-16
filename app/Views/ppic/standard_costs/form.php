@@ -23,7 +23,6 @@ foreach ($errors ?? [] as $errMsg) {
   <div>
     <a class="jfn-back-link" href="<?= site_url('master/standard-costs') ?>">Kembali ke Daftar Harga Standar</a>
     <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Harga Standar Item' : 'Tambah Harga Standar Item' ?></h1>
-    <p class="jfn-caption mt-1 mb-0">Atur harga acuan HPP per item secara bertahap. Harga aktif sebelumnya otomatis tersimpan sebagai riwayat.</p>
   </div>
   <span class="jfn-chip jfn-chip-amber">Khusus PPIC Manager</span>
 </div>
@@ -87,7 +86,6 @@ foreach ($errors ?? [] as $errMsg) {
               <span class="input-group-text" id="costUnitSuffix">/ satuan</span>
             </div>
             <?php if ($errCost !== null): ?><div class="invalid-feedback d-block"><?= esc($errCost) ?></div><?php endif; ?>
-            <p class="jfn-caption mt-1 mb-0">Masukkan harga per 1 satuan dasar item (wajib lebih besar dari 0).</p>
           </div>
           <div class="col-12 col-md-4">
             <div class="p-2 rounded-3 border bg-light text-center">

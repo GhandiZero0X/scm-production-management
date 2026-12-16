@@ -144,16 +144,42 @@ $proPct = (int) round(($passedCount / $totalWoCount) * 100);
 </div>
 
 <!-- Visual Pipeline PRO (L1 -> L2 -> L3 -> WO-QC -> PRO Result) -->
+<?php
+$woByType = [];
+foreach ($workOrders as $item) {
+    $woByType[(string) ($item['wo_type'] ?? '')] = $item;
+}
+$woLockedBy = static function (array $w) use ($woByType): ?string {
+    $prevType = match ((string) ($w['wo_type'] ?? '')) {
+        'L2' => 'L1',
+        'L3' => 'L2',
+        default => null,
+    };
+    if ($prevType === null || ($w['status'] ?? '') !== 'Draft') {
+        return null;
+    }
+    $prev = $woByType[$prevType] ?? null;
+    if ($prev !== null && ($prev['status'] ?? '') === 'Completed' && ($prev['qc_status'] ?? '') === 'LULUS') {
+        return null;
+    }
+    return $prevType;
+};
+?>
 <div class="wo-stepper wo-stepper--5 mb-3">
   <?php foreach ($workOrders as $w): ?>
     <?php
     $isDone = ($w['status'] ?? '') === 'Completed' && ($w['qc_status'] ?? '') === 'LULUS';
     $isFail = ($w['status'] ?? '') === 'Rework' || ($w['qc_status'] ?? '') === 'TIDAK_LULUS';
+    $lockedBy = $woLockedBy($w);
     ?>
-    <?php if ($canView ?? false): ?><a href="<?= site_url('production/work-orders/' . (int) $w['id']) ?>" class="wo-step-card <?= $isDone ? 'border-success' : ($isFail ? 'border-danger' : '') ?>"><?php else: ?><div class="wo-step-card <?= $isDone ? 'border-success' : ($isFail ? 'border-danger' : '') ?>"><?php endif; ?>
+    <?php if ($lockedBy === null && ($canView ?? false)): ?>
+      <a href="<?= site_url('production/work-orders/' . (int) $w['id']) ?>" class="wo-step-card <?= $isDone ? 'border-success' : ($isFail ? 'border-danger' : '') ?>">
+    <?php else: ?>
+      <div class="wo-step-card <?= $lockedBy !== null ? 'is-locked' : ($isDone ? 'border-success' : ($isFail ? 'border-danger' : '')) ?>" <?= $lockedBy !== null ? 'title="Menunggu ' . esc($lockedBy, 'attr') . ' selesai dan lulus QC"' : '' ?>>
+    <?php endif; ?>
       <div class="fw-bold small"><?= esc($w['wo_type'] . ' - ' . $w['level_name']) ?></div>
-      <div class="jfn-caption"><?= esc($woStatusLabel((string) $w['status'])) ?> &bull; <?= esc($qcStatusLabel((string) $w['qc_status'])) ?><?= ($w['wo_type'] ?? '') === 'QC' ? ' &bull; QC Inspector' : '' ?></div>
-    <?php if ($canView ?? false): ?></a><?php else: ?></div><?php endif; ?>
+      <div class="jfn-caption"><?= $lockedBy !== null ? 'Terkunci &bull; Menunggu ' . esc($lockedBy) : esc($woStatusLabel((string) $w['status'])) . ' &bull; ' . esc($qcStatusLabel((string) $w['qc_status'])) . (($w['wo_type'] ?? '') === 'QC' ? ' &bull; QC Inspector' : '') ?></div>
+    <?php if ($lockedBy === null && ($canView ?? false)): ?></a><?php else: ?></div><?php endif; ?>
   <?php endforeach; ?>
   <div class="wo-step-card <?= ($pro['status'] ?? '') === 'Completed' ? 'border-success' : ($allWosPassed ? 'is-current' : '') ?>">
     <div class="fw-bold small">PRO Result</div>
@@ -194,7 +220,6 @@ $proPct = (int) round(($passedCount / $totalWoCount) * 100);
 <section class="jfn-info-card mb-3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Daftar Work Order (WO L1-L3 &amp; WO-QC)</h2>
-    <span class="jfn-caption">L1 bisa langsung jalan. L2 menunggu L1 lulus QC, L3 menunggu L2 lulus QC. WO-QC jalur paralel dan wajib lulus sebelum PRO Result.</span>
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
@@ -202,6 +227,7 @@ $proPct = (int) round(($passedCount / $totalWoCount) * 100);
       <tbody>
       <?php foreach ($workOrders as $wo): ?>
         <?php
+        $lockedBy = $woLockedBy($wo);
         $isQcWo = ($wo['wo_type'] ?? '') === 'QC';
         $canInspectWo = ! empty($canQcInspect) && ($wo['qc_status'] ?? '') !== 'LULUS' && (
             ($isQcWo && in_array($wo['status'], ['Released', 'In Progress', 'Rework', 'Completed'], true))
@@ -222,7 +248,13 @@ $proPct = (int) round(($passedCount / $totalWoCount) * 100);
           <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-gray') ?>"><?= esc($woStatusLabel((string) $wo['status'])) ?></span></td>
           <td><span class="jfn-chip <?= $wo['qc_status'] === 'LULUS' ? 'jfn-chip-green' : ($wo['qc_status'] === 'TIDAK_LULUS' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'])) ?></span></td>
           <td class="jfn-num"><?= esc($fmtRp($wo['hpp_level_total'])) ?></td>
-          <td><?php if ($canView ?? false): ?><a class="<?= $canInspectWo ? 'btn-jfn-primary' : 'btn-jfn-secondary' ?> btn-jfn-sm" href="<?= esc($woActionUrl, 'attr') ?>"><?= esc($woActionLabel) ?></a><?php endif; ?></td>
+          <td>
+            <?php if ($lockedBy !== null): ?>
+              <span class="jfn-chip jfn-chip-gray">Terkunci</span>
+            <?php elseif ($canView ?? false): ?>
+              <a class="<?= $canInspectWo ? 'btn-jfn-primary' : 'btn-jfn-secondary' ?> btn-jfn-sm" href="<?= esc($woActionUrl, 'attr') ?>"><?= esc($woActionLabel) ?></a>
+            <?php endif; ?>
+          </td>
         </tr>
       <?php endforeach; ?>
       </tbody>
