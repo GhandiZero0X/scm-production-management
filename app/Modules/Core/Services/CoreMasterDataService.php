@@ -1,0 +1,641 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Core\Services;
+
+use App\Contracts\Sys\AuditLogServiceInterface;
+use CodeIgniter\Database\BaseConnection;
+use Config\Services;
+use Modules\Core\Exceptions\DomainValidationException;
+use Modules\Core\Repositories\CoreMasterDataRepository;
+use Modules\Core\Traits\TransactionalServiceTrait;
+
+class CoreMasterDataService
+{
+    use TransactionalServiceTrait;
+
+    private CoreMasterDataRepository $repo;
+    private AuditLogServiceInterface $audit;
+    private BaseConnection $db;
+
+    public function __construct(
+        ?CoreMasterDataRepository $repo = null,
+        ?AuditLogServiceInterface $audit = null,
+        ?BaseConnection $db = null
+    ) {
+        $this->repo  = $repo ?? new CoreMasterDataRepository($db);
+        $this->db    = $db ?? $this->repo->connection();
+        $this->audit = $audit ?? Services::auditLog();
+    }
+
+    /**
+     * Normalisasi angka desimal ke skala 4 menggunakan bcmath (tanpa float).
+     */
+    public static function normalizeDecimalScale4(mixed $raw): string
+    {
+        $str = str_replace(',', '.', trim((string) $raw));
+        if ($str === '' || preg_match('/^[+-]?\d+(?:\.\d+)?$/', $str) !== 1) {
+            throw DomainValidationException::unprocessable(
+                'VAL-018b',
+                'Faktor konversi satuan jual harus lebih dari 0 dan kombinasi item-satuan tidak boleh duplikat.'
+            );
+        }
+
+        $normalized = bcadd($str, '0', 4);
+        if (bccomp($normalized, '0.0000', 4) <= 0) {
+            throw DomainValidationException::unprocessable(
+                'VAL-018b',
+                'Faktor konversi satuan jual harus lebih dari 0 dan kombinasi item-satuan tidak boleh duplikat.'
+            );
+        }
+
+        return $normalized;
+    }
+
+    // =========================================================================
+    // 1. MASTER SATUAN (units)
+    // =========================================================================
+
+    /**
+     * @param array<string, mixed>      $input
+     * @param array<string, mixed>|null $actor
+     */
+    public function createUnit(array $input, ?array $actor = null): int
+    {
+        $code        = strtoupper(trim((string) ($input['code'] ?? '')));
+        $name        = trim((string) ($input['name'] ?? ''));
+        $description = trim((string) ($input['description'] ?? ''));
+        $isActive    = $this->toBool($input['is_active'] ?? true);
+
+        if ($code === '') {
+            throw DomainValidationException::unprocessable('VAL-018b', 'Kode satuan wajib diisi.');
+        }
+        if ($name === '') {
+            throw DomainValidationException::unprocessable('VAL-016', 'Nama wajib diisi.');
+        }
+
+        return $this->runInTransaction(function (BaseConnection $db) use ($code, $name, $description, $isActive, $actor): int {
+            $dup = $db->query('SELECT id FROM units WHERE LOWER(code) = LOWER(?) LIMIT 1', [$code])->getRowArray();
+            if ($dup !== null) {
+                throw DomainValidationException::unprocessable('VAL-018b', "Kode satuan '{$code}' sudah terdaftar.");
+            }
+
+            $now = date('Y-m-d H:i:sP');
+            $row = $db->query(
+                'INSERT INTO units (code, name, description, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id',
+                [$code, $name, $description !== '' ? $description : null, $isActive, $now, $now]
+            )->getRowArray();
+
+            $id = (int) ($row['id'] ?? 0);
+            $this->recordAudit('CREATE', 'units', $id, "{$code} - {$name}", null, [
+                'code'        => $code,
+                'name'        => $name,
+                'description' => $description !== '' ? $description : null,
+                'is_active'   => $isActive,
+            ], $actor);
+
+            return $id;
+        }, $this->db);
+    }
+
+    /**
+     * @param array<string, mixed>      $input
+     * @param array<string, mixed>|null $actor
+     */
+    public function updateUnit(int $id, array $input, ?array $actor = null): void
+    {
+        $existing = $this->repo->findUnit($id);
+        if ($existing === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Data satuan tidak ditemukan.');
+        }
+
+        $code        = strtoupper(trim((string) ($input['code'] ?? '')));
+        $name        = trim((string) ($input['name'] ?? ''));
+        $description = trim((string) ($input['description'] ?? ''));
+        $isActive    = $this->toBool($input['is_active'] ?? true);
+
+        if ($code === '') {
+            throw DomainValidationException::unprocessable('VAL-018b', 'Kode satuan wajib diisi.');
+        }
+        if ($name === '') {
+            throw DomainValidationException::unprocessable('VAL-016', 'Nama wajib diisi.');
+        }
+
+        $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $code, $name, $description, $isActive, $actor): void {
+            $dup = $db->query('SELECT id FROM units WHERE LOWER(code) = LOWER(?) AND id <> ? LIMIT 1', [$code, $id])->getRowArray();
+            if ($dup !== null) {
+                throw DomainValidationException::unprocessable('VAL-018b', "Kode satuan '{$code}' sudah digunakan satuan lain.");
+            }
+
+            $db->query(
+                'UPDATE units SET code = ?, name = ?, description = ?, is_active = ?, updated_at = ? WHERE id = ?',
+                [$code, $name, $description !== '' ? $description : null, $isActive, date('Y-m-d H:i:sP'), $id]
+            );
+
+            $this->recordAudit('UPDATE', 'units', $id, "{$code} - {$name}", [
+                'code'        => $existing['code'],
+                'name'        => $existing['name'],
+                'description' => $existing['description'],
+                'is_active'   => $this->toBool($existing['is_active']),
+            ], [
+                'code'        => $code,
+                'name'        => $name,
+                'description' => $description !== '' ? $description : null,
+                'is_active'   => $isActive,
+            ], $actor);
+        }, $this->db);
+    }
+
+    /**
+     * @param array<string, mixed>|null $actor
+     */
+    public function toggleUnit(int $id, ?array $actor = null): bool
+    {
+        $existing = $this->repo->findUnit($id);
+        if ($existing === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Data satuan tidak ditemukan.');
+        }
+
+        $currentlyActive = $this->toBool($existing['is_active']);
+        $newStatus       = ! $currentlyActive;
+
+        return $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $currentlyActive, $newStatus, $actor): bool {
+            $db->query('UPDATE units SET is_active = ?, updated_at = ? WHERE id = ?', [$newStatus, date('Y-m-d H:i:sP'), $id]);
+
+            $this->recordAudit(
+                $newStatus ? 'UPDATE' : 'DEACTIVATE',
+                'units',
+                $id,
+                "{$existing['code']} - {$existing['name']}",
+                ['is_active' => $currentlyActive],
+                ['is_active' => $newStatus],
+                $actor
+            );
+
+            return $newStatus;
+        }, $this->db);
+    }
+
+    // =========================================================================
+    // 2. MASTER CUSTOMER (customers)
+    // =========================================================================
+
+    /**
+     * @param array<string, mixed>      $input
+     * @param array<string, mixed>|null $actor
+     */
+    public function createCustomer(array $input, ?array $actor = null): int
+    {
+        $code            = strtoupper(trim((string) ($input['code'] ?? '')));
+        $name            = trim((string) ($input['name'] ?? ''));
+        $contactInfo     = trim((string) ($input['contact_info'] ?? ''));
+        $shippingAddress = trim((string) ($input['shipping_address'] ?? ''));
+        $isActive        = $this->toBool($input['is_active'] ?? true);
+
+        if ($name === '') {
+            throw DomainValidationException::unprocessable('VAL-016', 'Nama wajib diisi.');
+        }
+        if ($shippingAddress === '' || $contactInfo === '') {
+            throw DomainValidationException::unprocessable('VAL-017', 'Alamat pengiriman dan kontak wajib diisi.');
+        }
+
+        return $this->runInTransaction(function (BaseConnection $db) use ($code, $name, $contactInfo, $shippingAddress, $isActive, $actor): int {
+            $finalCode = $code !== '' ? $code : $this->repo->nextCustomerCode();
+            if ($finalCode === '') {
+                throw DomainValidationException::unprocessable('VAL-015', 'Kode sudah digunakan atau belum diisi.');
+            }
+
+            $dup = $db->query('SELECT id FROM customers WHERE LOWER(code) = LOWER(?) LIMIT 1', [$finalCode])->getRowArray();
+            if ($dup !== null) {
+                throw DomainValidationException::unprocessable('VAL-015', 'Kode sudah digunakan atau belum diisi.');
+            }
+
+            $now = date('Y-m-d H:i:sP');
+            $row = $db->query(
+                'INSERT INTO customers (code, name, shipping_address, contact_info, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
+                [$finalCode, $name, $shippingAddress, $contactInfo, $isActive, $now, $now]
+            )->getRowArray();
+
+            $id = (int) ($row['id'] ?? 0);
+            $this->recordAudit('CREATE', 'customers', $id, "{$finalCode} - {$name}", null, [
+                'code'             => $finalCode,
+                'name'             => $name,
+                'contact_info'     => $contactInfo,
+                'shipping_address' => $shippingAddress,
+                'is_active'        => $isActive,
+            ], $actor);
+
+            return $id;
+        }, $this->db);
+    }
+
+    /**
+     * @param array<string, mixed>      $input
+     * @param array<string, mixed>|null $actor
+     */
+    public function updateCustomer(int $id, array $input, ?array $actor = null): void
+    {
+        $existing = $this->repo->findCustomer($id);
+        if ($existing === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Data customer tidak ditemukan.');
+        }
+
+        $name            = trim((string) ($input['name'] ?? ''));
+        $contactInfo     = trim((string) ($input['contact_info'] ?? ''));
+        $shippingAddress = trim((string) ($input['shipping_address'] ?? ''));
+        $isActive        = $this->toBool($input['is_active'] ?? true);
+
+        if ($name === '') {
+            throw DomainValidationException::unprocessable('VAL-016', 'Nama wajib diisi.');
+        }
+        if ($shippingAddress === '' || $contactInfo === '') {
+            throw DomainValidationException::unprocessable('VAL-017', 'Alamat pengiriman dan kontak wajib diisi.');
+        }
+
+        $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $name, $contactInfo, $shippingAddress, $isActive, $actor): void {
+            $db->query(
+                'UPDATE customers SET name = ?, shipping_address = ?, contact_info = ?, is_active = ?, updated_at = ? WHERE id = ?',
+                [$name, $shippingAddress, $contactInfo, $isActive, date('Y-m-d H:i:sP'), $id]
+            );
+
+            $this->recordAudit('UPDATE', 'customers', $id, "{$existing['code']} - {$name}", [
+                'name'             => $existing['name'],
+                'contact_info'     => $existing['contact_info'],
+                'shipping_address' => $existing['shipping_address'],
+                'is_active'        => $this->toBool($existing['is_active']),
+            ], [
+                'name'             => $name,
+                'contact_info'     => $contactInfo,
+                'shipping_address' => $shippingAddress,
+                'is_active'        => $isActive,
+            ], $actor);
+        }, $this->db);
+    }
+
+    /**
+     * @param array<string, mixed>|null $actor
+     */
+    public function toggleCustomer(int $id, ?array $actor = null): bool
+    {
+        $existing = $this->repo->findCustomer($id);
+        if ($existing === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Data customer tidak ditemukan.');
+        }
+
+        $currentlyActive = $this->toBool($existing['is_active']);
+        $newStatus       = ! $currentlyActive;
+
+        return $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $currentlyActive, $newStatus, $actor): bool {
+            $db->query('UPDATE customers SET is_active = ?, updated_at = ? WHERE id = ?', [$newStatus, date('Y-m-d H:i:sP'), $id]);
+
+            $this->recordAudit(
+                $newStatus ? 'UPDATE' : 'DEACTIVATE',
+                'customers',
+                $id,
+                "{$existing['code']} - {$existing['name']}",
+                ['is_active' => $currentlyActive],
+                ['is_active' => $newStatus],
+                $actor
+            );
+
+            return $newStatus;
+        }, $this->db);
+    }
+
+    // =========================================================================
+    // 3. MASTER ITEM (items)
+    // =========================================================================
+
+    /**
+     * @param array<string, mixed>      $input
+     * @param array<string, mixed>|null $actor
+     */
+    public function createItem(array $input, ?array $actor = null): int
+    {
+        $itemType = strtoupper(trim((string) ($input['item_type'] ?? '')));
+        $code     = strtoupper(trim((string) ($input['code'] ?? '')));
+        $name     = trim((string) ($input['name'] ?? ''));
+        $unitId   = (int) ($input['unit_id'] ?? 0);
+        $isActive = $this->toBool($input['is_active'] ?? true);
+
+        if (! in_array($itemType, ['FG', 'RM', 'JASA', 'QC_CONSUMABLE'], true)) {
+            throw DomainValidationException::unprocessable('VAL-002', 'Tipe item tidak valid.');
+        }
+        if ($name === '') {
+            throw DomainValidationException::unprocessable('VAL-016', 'Nama wajib diisi.');
+        }
+
+        $this->assertActiveUnit($unitId);
+
+        return $this->runInTransaction(function (BaseConnection $db) use ($itemType, $code, $name, $unitId, $isActive, $actor): int {
+            $finalCode = $code !== '' ? $code : $this->repo->nextItemCode($itemType);
+            if ($finalCode === '') {
+                throw DomainValidationException::unprocessable('VAL-015', 'Kode sudah digunakan atau belum diisi.');
+            }
+
+            $dup = $db->query('SELECT id FROM items WHERE LOWER(code) = LOWER(?) LIMIT 1', [$finalCode])->getRowArray();
+            if ($dup !== null) {
+                throw DomainValidationException::unprocessable('VAL-015', 'Kode sudah digunakan atau belum diisi.');
+            }
+
+            $now = date('Y-m-d H:i:sP');
+            $row = $db->query(
+                'INSERT INTO items (code, name, item_type, unit_id, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
+                [$finalCode, $name, $itemType, $unitId, $isActive, $now, $now]
+            )->getRowArray();
+
+            $id = (int) ($row['id'] ?? 0);
+            $this->recordAudit('CREATE', 'items', $id, "{$finalCode} - {$name}", null, [
+                'code'      => $finalCode,
+                'name'      => $name,
+                'item_type' => $itemType,
+                'unit_id'   => $unitId,
+                'is_active' => $isActive,
+            ], $actor);
+
+            return $id;
+        }, $this->db);
+    }
+
+    /**
+     * @param array<string, mixed>      $input
+     * @param array<string, mixed>|null $actor
+     */
+    public function updateItem(int $id, array $input, ?array $actor = null): void
+    {
+        $existing = $this->repo->findItem($id);
+        if ($existing === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Data item tidak ditemukan.');
+        }
+
+        $name     = trim((string) ($input['name'] ?? ''));
+        $itemType = strtoupper(trim((string) ($input['item_type'] ?? (string) $existing['item_type'])));
+        $unitId   = (int) ($input['unit_id'] ?? $existing['unit_id']);
+        $isActive = $this->toBool($input['is_active'] ?? true);
+
+        if (! in_array($itemType, ['FG', 'RM', 'JASA', 'QC_CONSUMABLE'], true)) {
+            throw DomainValidationException::unprocessable('VAL-002', 'Tipe item tidak valid.');
+        }
+        if ($name === '') {
+            throw DomainValidationException::unprocessable('VAL-016', 'Nama wajib diisi.');
+        }
+
+        $this->assertActiveUnit($unitId);
+
+        $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $name, $itemType, $unitId, $isActive, $actor): void {
+            $db->query(
+                'UPDATE items SET name = ?, item_type = ?, unit_id = ?, is_active = ?, updated_at = ? WHERE id = ?',
+                [$name, $itemType, $unitId, $isActive, date('Y-m-d H:i:sP'), $id]
+            );
+
+            $this->recordAudit('UPDATE', 'items', $id, "{$existing['code']} - {$name}", [
+                'name'      => $existing['name'],
+                'item_type' => $existing['item_type'],
+                'unit_id'   => (int) $existing['unit_id'],
+                'is_active' => $this->toBool($existing['is_active']),
+            ], [
+                'name'      => $name,
+                'item_type' => $itemType,
+                'unit_id'   => $unitId,
+                'is_active' => $isActive,
+            ], $actor);
+        }, $this->db);
+    }
+
+    /**
+     * @param array<string, mixed>|null $actor
+     */
+    public function toggleItem(int $id, ?array $actor = null): bool
+    {
+        $existing = $this->repo->findItem($id);
+        if ($existing === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Data item tidak ditemukan.');
+        }
+
+        $currentlyActive = $this->toBool($existing['is_active']);
+        $newStatus       = ! $currentlyActive;
+
+        return $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $currentlyActive, $newStatus, $actor): bool {
+            $db->query('UPDATE items SET is_active = ?, updated_at = ? WHERE id = ?', [$newStatus, date('Y-m-d H:i:sP'), $id]);
+
+            $this->recordAudit(
+                $newStatus ? 'UPDATE' : 'DEACTIVATE',
+                'items',
+                $id,
+                "{$existing['code']} - {$existing['name']}",
+                ['is_active' => $currentlyActive],
+                ['is_active' => $newStatus],
+                $actor
+            );
+
+            return $newStatus;
+        }, $this->db);
+    }
+
+    // =========================================================================
+    // 4. KONVERSI SATUAN JUAL (item_unit_conversions)
+    // =========================================================================
+
+    /**
+     * @param array<string, mixed>      $input
+     * @param array<string, mixed>|null $actor
+     */
+    public function createConversion(array $input, ?array $actor = null): int
+    {
+        $itemId         = (int) ($input['item_id'] ?? 0);
+        $unitId         = (int) ($input['unit_id'] ?? 0);
+        $factor         = self::normalizeDecimalScale4($input['conversion_factor'] ?? '');
+        $isDefaultSales = $this->toBool($input['is_default_sales'] ?? false);
+        $isActive       = $this->toBool($input['is_active'] ?? true);
+
+        $item = $this->repo->findItem($itemId);
+        if ($item === null || $item['item_type'] !== 'FG') {
+            throw DomainValidationException::unprocessable(
+                'VAL-018b',
+                'Konversi satuan jual hanya berlaku untuk item Barang Jadi (FG).'
+            );
+        }
+
+        $this->assertActiveUnit($unitId);
+
+        return $this->runInTransaction(function (BaseConnection $db) use ($itemId, $unitId, $factor, $isDefaultSales, $isActive, $item, $actor): int {
+            $dup = $db->query('SELECT id FROM item_unit_conversions WHERE item_id = ? AND unit_id = ? LIMIT 1', [$itemId, $unitId])->getRowArray();
+            if ($dup !== null) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-018b',
+                    'Faktor konversi satuan jual harus lebih dari 0 dan kombinasi item-satuan tidak boleh duplikat.'
+                );
+            }
+
+            $now = date('Y-m-d H:i:sP');
+            if ($isDefaultSales) {
+                $db->query('UPDATE item_unit_conversions SET is_default_sales = FALSE, updated_at = ? WHERE item_id = ?', [$now, $itemId]);
+            }
+
+            $row = $db->query(
+                'INSERT INTO item_unit_conversions (item_id, unit_id, conversion_factor, is_default_sales, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
+                [$itemId, $unitId, $factor, $isDefaultSales, $isActive, $now, $now]
+            )->getRowArray();
+
+            $id = (int) ($row['id'] ?? 0);
+            $this->recordAudit('CREATE', 'item_unit_conversions', $id, "{$item['code']} - {$item['name']}", null, [
+                'item_id'           => $itemId,
+                'unit_id'           => $unitId,
+                'conversion_factor' => $factor,
+                'is_default_sales'  => $isDefaultSales,
+                'is_active'         => $isActive,
+            ], $actor);
+
+            return $id;
+        }, $this->db);
+    }
+
+    /**
+     * @param array<string, mixed>      $input
+     * @param array<string, mixed>|null $actor
+     */
+    public function updateConversion(int $id, array $input, ?array $actor = null): void
+    {
+        $existing = $this->repo->findConversion($id);
+        if ($existing === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Data konversi satuan jual tidak ditemukan.');
+        }
+
+        $unitId         = (int) ($input['unit_id'] ?? $existing['unit_id']);
+        $factor         = self::normalizeDecimalScale4($input['conversion_factor'] ?? '');
+        $isDefaultSales = $this->toBool($input['is_default_sales'] ?? false);
+        $isActive       = $this->toBool($input['is_active'] ?? true);
+
+        $this->assertActiveUnit($unitId);
+
+        $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $unitId, $factor, $isDefaultSales, $isActive, $actor): void {
+            $itemId = (int) $existing['item_id'];
+            $dup    = $db->query('SELECT id FROM item_unit_conversions WHERE item_id = ? AND unit_id = ? AND id <> ? LIMIT 1', [$itemId, $unitId, $id])->getRowArray();
+            if ($dup !== null) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-018b',
+                    'Faktor konversi satuan jual harus lebih dari 0 dan kombinasi item-satuan tidak boleh duplikat.'
+                );
+            }
+
+            $now = date('Y-m-d H:i:sP');
+            if ($isDefaultSales) {
+                $db->query('UPDATE item_unit_conversions SET is_default_sales = FALSE, updated_at = ? WHERE item_id = ? AND id <> ?', [$now, $itemId, $id]);
+            }
+
+            $db->query(
+                'UPDATE item_unit_conversions SET unit_id = ?, conversion_factor = ?, is_default_sales = ?, is_active = ?, updated_at = ? WHERE id = ?',
+                [$unitId, $factor, $isDefaultSales, $isActive, $now, $id]
+            );
+
+            $this->recordAudit('UPDATE', 'item_unit_conversions', $id, "{$existing['item_code']} ({$existing['sales_unit_code']})", [
+                'unit_id'           => (int) $existing['unit_id'],
+                'conversion_factor' => bcadd((string) $existing['conversion_factor'], '0', 4),
+                'is_default_sales'  => $this->toBool($existing['is_default_sales']),
+                'is_active'         => $this->toBool($existing['is_active']),
+            ], [
+                'unit_id'           => $unitId,
+                'conversion_factor' => $factor,
+                'is_default_sales'  => $isDefaultSales,
+                'is_active'         => $isActive,
+            ], $actor);
+        }, $this->db);
+    }
+
+    /**
+     * @param array<string, mixed>|null $actor
+     */
+    public function toggleConversion(int $id, ?array $actor = null): bool
+    {
+        $existing = $this->repo->findConversion($id);
+        if ($existing === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Data konversi satuan jual tidak ditemukan.');
+        }
+
+        $currentlyActive = $this->toBool($existing['is_active']);
+        $newStatus       = ! $currentlyActive;
+
+        return $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $currentlyActive, $newStatus, $actor): bool {
+            $db->query('UPDATE item_unit_conversions SET is_active = ?, updated_at = ? WHERE id = ?', [$newStatus, date('Y-m-d H:i:sP'), $id]);
+
+            $this->recordAudit(
+                $newStatus ? 'UPDATE' : 'DEACTIVATE',
+                'item_unit_conversions',
+                $id,
+                "{$existing['item_code']} ({$existing['sales_unit_code']})",
+                ['is_active' => $currentlyActive],
+                ['is_active' => $newStatus],
+                $actor
+            );
+
+            return $newStatus;
+        }, $this->db);
+    }
+
+    private function assertActiveUnit(int $unitId): void
+    {
+        if ($unitId <= 0) {
+            throw DomainValidationException::unprocessable('VAL-018b', 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.');
+        }
+
+        $unit = $this->repo->findUnit($unitId);
+        if ($unit === null || ! $this->toBool($unit['is_active'] ?? false)) {
+            throw DomainValidationException::unprocessable('VAL-018b', 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.');
+        }
+    }
+
+    private function toBool(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        return in_array(strtolower(trim((string) $value)), ['1', 't', 'true', 'y', 'on', 'yes'], true);
+    }
+
+    /**
+     * @param array<string, mixed>|null $oldValues
+     * @param array<string, mixed>|null $newValues
+     * @param array<string, mixed>|null $actor
+     */
+    private function recordAudit(
+        string $action,
+        string $entityType,
+        int $entityId,
+        string $entityLabel,
+        ?array $oldValues,
+        ?array $newValues,
+        ?array $actor = null
+    ): void {
+        $userId   = $actor['user_id'] ?? null;
+        $username = $actor['actor_username'] ?? null;
+        $roleCode = $actor['role_code'] ?? null;
+
+        if ($userId === null) {
+            try {
+                $session  = session();
+                $userId   = $session->get('user_id');
+                $username = $session->get('username');
+                $roleCode = $session->get('role_code');
+            } catch (\Throwable) {
+                // CLI or isolated test context
+            }
+        }
+
+        $this->audit->record([
+            'event_category' => 'MASTER',
+            'domain_code'    => 'SYS',
+            'action'         => $action,
+            'status'         => 'SUCCESS',
+            'entity_type'    => $entityType,
+            'entity_id'      => $entityId,
+            'entity_label'   => $entityLabel,
+            'old_values'     => $oldValues,
+            'new_values'     => $newValues,
+            'user_id'        => $userId,
+            'actor_username' => $username,
+            'role_code'      => $roleCode,
+        ]);
+    }
+}

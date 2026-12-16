@@ -1,0 +1,334 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\D4\Controllers;
+
+use App\Controllers\BaseController;
+use App\Models\D4\QcParameterModel;
+use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D4\Exceptions\QcValidationException;
+use App\Modules\D4\Services\QcLineInspectionService;
+use CodeIgniter\HTTP\ResponseInterface;
+use Config\Services;
+use DateTimeImmutable;
+use DateTimeZone;
+use InvalidArgumentException;
+use Throwable;
+
+class QcLineInspectionController extends BaseController
+{
+    private QcParameterModel $qcParameterModel;
+    private QcLineInspectionService $qcLineService;
+
+    public function __construct()
+    {
+        $this->qcParameterModel = new QcParameterModel();
+        $this->qcLineService    = Services::qcLineInspection();
+    }
+
+    /**
+     * Halaman daftar Work Order siap inspeksi, antrean inspeksi ulang, & riwayat QCI (D4).
+     */
+    public function index(): string
+    {
+        $actor             = $this->resolveActor();
+        $workOrders        = $this->qcLineService->getPendingWorkOrders();
+        $recheckQueue      = $this->qcLineService->getRecheckQueue();
+        $historyList       = $this->qcLineService->getHistoryList();
+        $pendingBadgeCount = $this->qcLineService->countPendingBadge();
+
+        $activeTab = (string) ($this->request->getGet('tab') ?? 'list-wo');
+        if (! in_array($activeTab, ['list-wo', 'recheck-qci', 'history-qci'], true)) {
+            $activeTab = 'list-wo';
+        }
+
+        return view('qc/line_inspections/index', [
+            'title'             => 'Inspeksi QC Lini Work Order — Snack Kentang ERP',
+            'domainCode'        => 'D4',
+            'activeMenu'        => 'qc_line',
+            'roleCode'          => $actor['role_code'],
+            'userName'          => $actor['full_name'],
+            'canInspect'        => $this->canPerformInspection($actor['role_code']),
+            'notifCount'        => count($recheckQueue),
+            'badges'            => [
+                'pending_qc_line' => $pendingBadgeCount,
+            ],
+            'breadcrumbs'       => [
+                ['label' => 'D4 · Quality & Logistics', 'url' => null],
+                ['label' => 'Inspeksi QC Lini Work Order', 'url' => null],
+            ],
+            'activeTab'         => $activeTab,
+            'workOrders'        => $workOrders,
+            'recheckQueue'      => $recheckQueue,
+            'historyList'       => $historyList,
+            'pendingBadgeCount' => $pendingBadgeCount,
+        ]);
+    }
+
+    /**
+     * Halaman Form Input Inspeksi QC untuk Work Order tertentu yang dipilih dari List.
+     */
+    public function inspect(int $workOrderId): string|ResponseInterface
+    {
+        $actor      = $this->resolveActor();
+        $selectedWo = $this->qcLineService->getWorkOrderForInspection($workOrderId);
+
+        if ($selectedWo === null) {
+            return redirect()->to(site_url('qc/line-inspections'))
+                ->with('error', 'Work Order lini (L1/L2/L3) tidak ditemukan.');
+        }
+
+        if ($selectedWo['qc_status'] === 'LULUS') {
+            return redirect()->to(site_url('qc/line-inspections?tab=history-qci'))
+                ->with('error', "Work Order {$selectedWo['wo_number']} sudah berstatus LULUS (Completed) dan tidak dapat diubah lagi.");
+        }
+
+        $stageParams       = $this->qcParameterModel->getActiveGroupedByLineStage();
+        $recheckQueue      = $this->qcLineService->getRecheckQueue();
+        $nextQciNumber     = $this->qcLineService->previewNextQciNumber();
+        $pendingBadgeCount = $this->qcLineService->countPendingBadge();
+        $nowWib            = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
+
+        return view('qc/line_inspections/inspect', [
+            'title'          => 'Input Inspeksi ' . $selectedWo['wo_number'] . ' — Snack Kentang ERP',
+            'domainCode'     => 'D4',
+            'activeMenu'     => 'qc_line',
+            'roleCode'       => $actor['role_code'],
+            'userName'       => $actor['full_name'],
+            'canInspect'     => $this->canPerformInspection($actor['role_code']),
+            'notifCount'     => count($recheckQueue),
+            'badges'         => [
+                'pending_qc_line' => $pendingBadgeCount,
+            ],
+            'breadcrumbs'    => [
+                ['label' => 'D4 · Quality & Logistics', 'url' => null],
+                ['label' => 'Inspeksi QC Lini Work Order', 'url' => site_url('qc/line-inspections')],
+                ['label' => $selectedWo['wo_number'], 'url' => null],
+            ],
+            'selectedWo'     => $selectedWo,
+            'stageParams'    => $stageParams[$selectedWo['wo_type']] ?? [],
+            'nextQciNumber'  => $nextQciNumber,
+            'currentTimeFmt' => $nowWib->format('d/m/Y H:i'),
+        ]);
+    }
+
+    /**
+     * Endpoint JSON untuk menyegarkan daftar WO, antrean inspeksi ulang, dan riwayat QCI.
+     */
+    public function data(): ResponseInterface
+    {
+        $filters = [
+            'wo_type'       => (string) ($this->request->getGet('wo_type') ?? ''),
+            'result_status' => (string) ($this->request->getGet('result_status') ?? ''),
+            'search'        => (string) ($this->request->getGet('search') ?? ''),
+        ];
+
+        return $this->response->setJSON([
+            'status'              => 'success',
+            'work_orders'         => $this->qcLineService->getPendingWorkOrders(),
+            'recheck_queue'       => $this->qcLineService->getRecheckQueue(),
+            'history_list'        => $this->qcLineService->getHistoryList($filters),
+            'next_qci_number'     => $this->qcLineService->previewNextQciNumber(),
+            'pending_badge_count' => $this->qcLineService->countPendingBadge(),
+            'csrf_hash'           => csrf_hash(),
+        ]);
+    }
+
+    /**
+     * Posting hasil inspeksi QC lini Work Order (L1/L2/L3).
+     */
+    public function store(): ResponseInterface
+    {
+        $actor = $this->resolveActor();
+        if (! $this->canPerformInspection($actor['role_code'])) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'    => 'error',
+                'message'   => 'Anda tidak memiliki hak akses untuk memposting Inspeksi QC Lini WO.',
+                'csrf_hash' => csrf_hash(),
+            ]);
+        }
+
+        $payload = $this->request->getJSON(true);
+        if (! is_array($payload)) {
+            $payload = $this->request->getPost();
+        }
+
+        try {
+            $created = $this->qcLineService->postInspection(
+                $payload,
+                $actor,
+                [
+                    'ip_address' => $this->request->getIPAddress(),
+                    'user_agent' => (string) $this->request->getUserAgent(),
+                ]
+            );
+
+            $statusLabel = $created['result_status'] === 'LULUS' ? 'LULUS' : 'TIDAK LULUS (Rework)';
+
+            return $this->response->setStatusCode(201)->setJSON([
+                'status'              => 'success',
+                'message'             => "Inspeksi {$created['inspection_number']} berhasil diposting dengan status {$statusLabel}.",
+                'data'                => $created,
+                'work_orders'         => $this->qcLineService->getPendingWorkOrders(),
+                'recheck_queue'       => $this->qcLineService->getRecheckQueue(),
+                'history_list'        => $this->qcLineService->getHistoryList(),
+                'next_qci_number'     => $this->qcLineService->previewNextQciNumber(),
+                'pending_badge_count' => $this->qcLineService->countPendingBadge(),
+                'csrf_hash'           => csrf_hash(),
+            ]);
+        } catch (QcValidationException $e) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status'    => 'error',
+                'message'   => $e->getMessage(),
+                'errors'    => $e->getErrors(),
+                'csrf_hash' => csrf_hash(),
+            ]);
+        } catch (DomainValidationException $e) {
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
+                'status'     => 'error',
+                'error_code' => $e->getErrorCode(),
+                'message'    => $e->getMessage(),
+                'errors'     => $e->getErrors(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        } catch (InvalidArgumentException $e) {
+            return $this->response->setStatusCode(400)->setJSON([
+                'status'    => 'error',
+                'message'   => $e->getMessage(),
+                'csrf_hash' => csrf_hash(),
+            ]);
+        } catch (Throwable $e) {
+            log_message('error', '[QcLineInspectionController::store] ' . $e->getMessage());
+
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'    => 'error',
+                'message'   => 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.',
+                'csrf_hash' => csrf_hash(),
+            ]);
+        }
+    }
+
+    /**
+     * Ekspor Riwayat Inspeksi QC Lini WO ke format CSV.
+     */
+    public function exportCsv(): ResponseInterface
+    {
+        $filters = [
+            'wo_type'       => (string) ($this->request->getGet('wo_type') ?? ''),
+            'result_status' => (string) ($this->request->getGet('result_status') ?? ''),
+            'search'        => (string) ($this->request->getGet('search') ?? ''),
+        ];
+
+        $historyList = $this->qcLineService->getHistoryList($filters);
+        $actor       = $this->resolveActor();
+        $this->qcLineService->recordExportLog('CSV', $filters, count($historyList), $actor, [
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string) $this->request->getUserAgent(),
+        ]);
+
+        $handle = fopen('php://temp', 'r+');
+        fwrite($handle, "\xEF\xBB\xBF");
+
+        fputcsv($handle, [
+            'Nomor QCI',
+            'Nomor WO',
+            'Tahap Lini',
+            'Nomor PRO',
+            'Produk Jadi',
+            'Urutan Cek',
+            'Status Hasil',
+            'Ringkasan Parameter',
+            'Catatan Temuan',
+            'Inspektur',
+            'Waktu Inspeksi',
+        ]);
+
+        foreach ($historyList as $row) {
+            fputcsv($handle, [
+                $row['inspection_number'],
+                $row['wo_number'],
+                $row['wo_type'] . ' - ' . $row['level_name'],
+                $row['pro_number'],
+                $row['fg_code'] . ' - ' . $row['fg_name'],
+                'Cek ke-' . $row['check_sequence'],
+                $row['result_status'],
+                $row['param_summary'],
+                $row['notes'] !== '' ? $row['notes'] : '-',
+                $row['inspector_name'],
+                $row['inspected_at_fmt'],
+            ]);
+        }
+
+        rewind($handle);
+        $csvContent = (string) stream_get_contents($handle);
+        fclose($handle);
+
+        $filename = 'riwayat_inspeksi_qc_lini_wo_' . date('Ymd_His') . '.csv';
+
+        return $this->response
+            ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+            ->setBody($csvContent);
+    }
+
+    /**
+     * Halaman cetak / simpan PDF ramah-cetak untuk Riwayat Inspeksi QC Lini WO.
+     */
+    public function exportPdf(): string
+    {
+        $filters = [
+            'wo_type'       => (string) ($this->request->getGet('wo_type') ?? ''),
+            'result_status' => (string) ($this->request->getGet('result_status') ?? ''),
+            'search'        => (string) ($this->request->getGet('search') ?? ''),
+        ];
+
+        $historyList = $this->qcLineService->getHistoryList($filters);
+        $actor       = $this->resolveActor();
+        $this->qcLineService->recordExportLog('PDF', $filters, count($historyList), $actor, [
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string) $this->request->getUserAgent(),
+        ]);
+
+        $nowWib = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
+
+        return view('qc/line_inspections/print', [
+            'title'       => 'Laporan Inspeksi QC Lini Work Order — PT Jatim Food Nusantara',
+            'historyList' => $historyList,
+            'filters'     => $filters,
+            'printedBy'   => $actor['full_name'],
+            'printedAt'   => $nowWib->format('d/m/Y H:i') . ' WIB',
+        ]);
+    }
+
+    /**
+     * Ambil identitas pengguna aktif dari session (fallback dev QC Inspector jika login belum aktif).
+     *
+     * @return array{id: int, username: string, full_name: string, role_code: string}
+     */
+    private function resolveActor(): array
+    {
+        $sessionUserId = (int) (session('user_id') ?? 0);
+        if ($sessionUserId > 0) {
+            return [
+                'id'        => $sessionUserId,
+                'username'  => (string) (session('username') ?? 'qc_jfn'),
+                'full_name' => (string) (session('full_name') ?? 'Rina QC'),
+                'role_code' => (string) (session('role_code') ?? 'qc_inspector'),
+            ];
+        }
+
+        return [
+            'id'        => 7,
+            'username'  => 'qc_jfn',
+            'full_name' => 'Rina QC',
+            'role_code' => 'qc_inspector',
+        ];
+    }
+
+    private function canPerformInspection(string $roleCode): bool
+    {
+        return in_array($roleCode, ['qc_inspector', 'admin_master'], true);
+    }
+}

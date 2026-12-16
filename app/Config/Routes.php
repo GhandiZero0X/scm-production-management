@@ -1,19 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
 $routes->get('/', 'Home::index');
 
-<<<<<<< Updated upstream
 $routes->view('preview-ui', 'layouts/main');
-=======
-$routes->view('preview-ui', 'layouts/main');
-
-
-
-/** @var RouteCollection $routes */
-$routes->get('/', static fn() => redirect()->to('/admin'));
 
 if (is_file(APPPATH . 'Modules/Core/Config/Routes.php')) {
     require APPPATH . 'Modules/Core/Config/Routes.php';
@@ -58,9 +52,3 @@ if (is_file(APPPATH . 'Modules/D4/Config/Routes.php')) {
     require APPPATH . 'Modules/D4/Config/Routes.php';
 }
 
-
-// Domain D1 (Sales and Procurement) 
-if (is_file(APPPATH . 'Modules/D1/Config/Routes.php')) {
-    require APPPATH . 'Modules/D1/Config/Routes.php';
-}
->>>>>>> Stashed changes

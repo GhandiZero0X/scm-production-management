@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,18 +9,28 @@
   <meta name="csrf-token" content="<?= esc(csrf_token()) ?>">
   <meta name="csrf-hash" content="<?= esc(csrf_hash()) ?>">
 
-  <title><?= esc($title ?? 'SCM & Production Management — PT Jatim Food Nusantara') ?></title>
+  <?php
+  $resolvedTitle = $title
+      ?? (isset($pageTitle) && $pageTitle !== ''
+          ? $pageTitle . ' — PT Jatim Food Nusantara'
+          : 'SCM & Production Management — PT Jatim Food Nusantara');
+  ?>
+  <title><?= esc($resolvedTitle) ?></title>
+  <link rel="icon" type="image/png" href="<?= base_url('assets/img/maskot.png') ?>">
+  <link rel="apple-touch-icon" href="<?= base_url('assets/img/maskot.png') ?>">
 
   <!-- Fonts: Plus Jakarta Sans + Spline Sans Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
 
-  <!-- Bootstrap 5.3.9 CSS -->
+  <!-- Bootstrap 5.3.9 CSS & Bootstrap Icons -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
   <!-- Global Stylesheet Kolaborasi D1–D4 -->
-  <link href="<?= base_url('assets/css/jfn-erp.css') ?>" rel="stylesheet">
+  <link href="<?= base_url('assets/css/main.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/main.css') ?: '1') ?>" rel="stylesheet">
+  <link href="<?= base_url('assets/css/admin.css') ?>" rel="stylesheet">
 
   <?= $this->renderSection('styles') ?>
 </head>
@@ -42,6 +53,9 @@
 
         <?php if ($pageContent !== ''): ?>
           <?= $pageContent ?>
+          <footer class="jfn-caption pt-3 border-top mt-2">
+            PT Jatim Food Nusantara &bull; Sistem SCM &amp; Production
+          </footer>
         <?php else: ?>
           <!-- ===============================================================
                UI STYLE GUIDE & COMPONENT SHOWCASE (Tampil saat preview-ui)
@@ -49,7 +63,13 @@
                =============================================================== -->
           <div class="jfn-page-header">
             <div>
-              <a href="<?= site_url('dashboard') ?>" class="jfn-back-link">← Kembali ke Dashboard</a>
+              <a href="<?= site_url('dashboard') ?>" class="jfn-back-link">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="19" y1="12" x2="5" y2="12" />
+                  <polyline points="12 19 5 12 12 5" />
+                </svg>
+                <span>Kembali ke Dashboard</span>
+              </a>
               <div class="d-flex flex-wrap align-items-center gap-2">
                 <h1 class="jfn-h1">UI Style Guide &amp; Komponen Global (D1–D4)</h1>
                 <span class="jfn-doc-pill jfn-doc-so">SO-202612-0001</span>
@@ -280,26 +300,53 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
 
   <!-- Global JS Kolaborasi D1–D4 -->
-  <script src="<?= base_url('assets/js/jfn-erp.js') ?>"></script>
+  <script src="<?= base_url('assets/js/main.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/main.js') ?: '1') ?>"></script>
+
+  <?php
+  $flashSuccess = session()->getFlashdata('success');
+  $flashError   = session()->getFlashdata('error');
+  $flashWarning = session()->getFlashdata('warning');
+  $flashInfo    = session()->getFlashdata('info');
+  ?>
+  <?php if ($flashSuccess || $flashError || $flashWarning || $flashInfo): ?>
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        if (!window.JfnERP || typeof window.JfnERP.toast !== 'function') return;
+        <?php if ($flashSuccess): ?>
+          window.JfnERP.toast(<?= json_encode((string) $flashSuccess, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, 'success');
+        <?php endif; ?>
+        <?php if ($flashError): ?>
+          window.JfnERP.toast(<?= json_encode((string) $flashError, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, 'danger');
+        <?php endif; ?>
+        <?php if ($flashWarning): ?>
+          window.JfnERP.toast(<?= json_encode((string) $flashWarning, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, 'warning');
+        <?php endif; ?>
+        <?php if ($flashInfo): ?>
+          window.JfnERP.toast(<?= json_encode((string) $flashInfo, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, 'info');
+        <?php endif; ?>
+      });
+    </script>
+  <?php endif; ?>
 
   <?php if ($pageContent === ''): ?>
-  <script>
-    document.getElementById('demoToastBtn')?.addEventListener('click', () => {
-      JfnERP.toast('Contoh notifikasi berhasil untuk modul D1–D4.', 'success');
-    });
-
-    document.getElementById('demoConfirmBtn')?.addEventListener('click', async () => {
-      const ok = await JfnERP.confirm({
-        title: 'Setujui Dokumen?',
-        message: 'Dokumen yang disetujui bersifat final dan tercatat di Master Log Activity.',
-        confirmText: 'Ya, Setujui',
-        variant: 'primary',
+    <script>
+      document.getElementById('demoToastBtn')?.addEventListener('click', () => {
+        JfnERP.toast('Contoh notifikasi berhasil untuk modul D1–D4.', 'success');
       });
-      if (ok) JfnERP.toast('Tindakan dikonfirmasi.', 'success');
-    });
-  </script>
+
+      document.getElementById('demoConfirmBtn')?.addEventListener('click', async () => {
+        const ok = await JfnERP.confirm({
+          title: 'Setujui Dokumen?',
+          message: 'Dokumen yang disetujui bersifat final dan tercatat di Master Log Activity.',
+          confirmText: 'Ya, Setujui',
+          variant: 'primary',
+        });
+        if (ok) JfnERP.toast('Tindakan dikonfirmasi.', 'success');
+      });
+    </script>
   <?php endif; ?>
 
   <?= $this->renderSection('scripts') ?>
 </body>
+
 </html>

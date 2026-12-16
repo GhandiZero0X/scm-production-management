@@ -1,0 +1,119 @@
+<?php
+/**
+ * @var \CodeIgniter\View\View $this
+ * @var list<array<string, mixed>> $customers
+ * @var array<string, string> $filters
+ */
+$customers = $customers ?? [];
+$filters   = $filters ?? ['q' => '', 'status' => ''];
+?>
+<?php $this->extend('layouts/main'); ?>
+<?php $this->section('content'); ?>
+
+<div class="jfn-page-header">
+    <div>
+        <h1 class="jfn-h1">Master Data Customer</h1>
+        <p class="jfn-caption mt-1 mb-0">Daftar pelanggan resmi untuk kebutuhan pemesanan Sales Order dan pengiriman Delivery Order</p>
+    </div>
+    <div class="jfn-page-actions">
+        <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
+        <a href="<?= site_url('admin/customers/export-csv') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
+            <i class="bi bi-download"></i> Export CSV
+        </a>
+        <a href="<?= site_url('admin/customers/create') ?>" class="btn-jfn-primary">
+            <i class="bi bi-plus-lg"></i> Tambah Customer
+        </a>
+    </div>
+</div>
+
+<div class="jfn-card">
+    <form method="get" action="<?= site_url('admin/customers') ?>" class="row g-2 mb-3">
+        <div class="col-lg-8">
+            <input type="text" name="q" class="form-control" value="<?= esc((string) ($filters['q'] ?? '')) ?>" placeholder="Cari kode, nama customer, atau kota...">
+        </div>
+        <div class="col-lg-3">
+            <select name="status" class="form-select">
+                <option value="">Semua Status</option>
+                <option value="active" <?= ($filters['status'] ?? '') === 'active' ? 'selected' : '' ?>>Aktif</option>
+                <option value="inactive" <?= ($filters['status'] ?? '') === 'inactive' ? 'selected' : '' ?>>Nonaktif</option>
+            </select>
+        </div>
+        <div class="col-lg-1 d-grid">
+            <button type="submit" class="btn-jfn-primary">Filter</button>
+        </div>
+    </form>
+
+    <div class="jfn-table-wrap">
+        <table class="jfn-table">
+            <thead>
+                <tr>
+                    <th>Kode Customer</th>
+                    <th>Nama Customer</th>
+                    <th>Kontak / Telepon</th>
+                    <th>Alamat Pengiriman</th>
+                    <th>Status</th>
+                    <th class="text-end">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if ($customers === []): ?>
+                    <tr>
+                        <td colspan="6" class="jfn-empty-state">Tidak ada data customer sesuai filter.</td>
+                    </tr>
+                <?php else: ?>
+                    <?php foreach ($customers as $c): ?>
+                        <?php $isActive = (bool) ($c['is_active'] ?? false); ?>
+                        <tr>
+                            <td><span class="jfn-doc-pill jfn-doc-code"><?= esc((string) $c['code']) ?></span></td>
+                            <td class="fw-semibold"><?= esc((string) $c['name']) ?></td>
+                            <td class="jfn-mono jfn-nowrap"><?= esc((string) $c['contact_info']) ?></td>
+                            <td><?= esc((string) $c['shipping_address']) ?></td>
+                            <td>
+                                <?php if ($isActive): ?>
+                                    <span class="jfn-chip jfn-chip-green">Aktif</span>
+                                <?php else: ?>
+                                    <span class="jfn-chip jfn-chip-gray">Nonaktif</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-end jfn-nowrap">
+                                <div class="d-inline-flex gap-1">
+                                    <a href="<?= site_url('admin/customers/' . $c['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">Ubah</a>
+                                    <form method="post" action="<?= site_url('admin/customers/' . $c['id'] . '/toggle-status') ?>" class="d-inline js-confirm-form"
+                                        data-confirm-title="<?= $isActive ? 'Nonaktifkan Customer' : 'Aktifkan Customer' ?>"
+                                        data-confirm-msg="Yakin ingin <?= $isActive ? 'menonaktifkan' : 'mengaktifkan' ?> customer <?= esc((string) $c['name']) ?>?">
+                                        <?= csrf_field() ?>
+                                        <?php if ($isActive): ?>
+                                            <button type="submit" class="btn-jfn-danger-outline btn-jfn-sm">Nonaktifkan</button>
+                                        <?php else: ?>
+                                            <button type="submit" class="btn-jfn-secondary btn-jfn-sm">Aktifkan</button>
+                                        <?php endif; ?>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+    <div class="jfn-caption mt-3">Menampilkan <?= count($customers) ?> customer</div>
+</div>
+
+<?php $this->endSection(); ?>
+
+<?php $this->section('scripts'); ?>
+<script>
+    document.querySelectorAll('.js-confirm-form').forEach((form) => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const ok = await JfnERP.confirm({
+                title: form.dataset.confirmTitle,
+                message: form.dataset.confirmMsg,
+                confirmText: 'Ya, Lanjutkan',
+                variant: 'danger'
+            });
+            if (ok) form.submit();
+        });
+    });
+</script>
+<?php $this->endSection(); ?>

@@ -1,0 +1,971 @@
+/*!
+ * ============================================================================
+ * PT JATIM FOOD NUSANTARA — "Snack Kentang"
+ * Global ERP JavaScript Utilities (D1, D2, D3, D4 + Core SYS)
+ * Stack Baseline: Bootstrap 5.3.9 + CodeIgniter 4 + Vanilla JS
+ *
+ * Fitur wajib sesuai Panduan Magang & SRS v11:
+ *  1. Anti-XSS output escaping (JfnERP.escapeHtml)
+ *  2. Wrapper fetch AJAX dengan CSRF CI4 auto-sync + Idempotency-Key (anti double-post)
+ *  3. Global HTTP Error Handler aman (400/401/403/404/409/422/500 — tanpa stack trace)
+ *  4. Guard double-submit form & validasi angka positif (> 0)
+ *  5. Session Idle Timeout 30 menit + modal peringatan baku (VAL-009, NFR-SEC-02)
+ *  6. Format Rupiah & Tanggal Indonesia (DD/MM/YYYY & DD/MM/YYYY HH:mm)
+ *  7. Toast, Confirm Modal, Sidebar Drawer, Floating Popover, Custom Dropdown,
+ *     Confirm Forms, & Role Permission Matrix
+ * ============================================================================
+ */
+(function (window, document) {
+  'use strict';
+
+  const DEFAULT_IDLE_MS = 30 * 60 * 1000; // 30 menit (NFR-SEC-02 / VAL-009)
+
+  const JfnERP = {
+    config: {
+      domain: 'SYS',            // Override per halaman: 'D1' | 'D2' | 'D3' | 'D4'
+      csrfHeader: 'X-CSRF-TOKEN',
+      csrfMetaName: 'csrf-token',
+      csrfHashMetaName: 'csrf-hash',
+      loginUrl: '/login',
+      logoutUrl: '/logout',
+      idleTimeoutMs: DEFAULT_IDLE_MS,
+    },
+
+    /* ------------------------------------------------------------------------
+     * 1. ANTI-XSS ESCAPING (Wajib pakai setiap render teks dari server/API)
+     * ------------------------------------------------------------------------ */
+    escapeHtml(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    },
+
+    /* ------------------------------------------------------------------------
+     * 2. FORMATTERS INDONESIA (Rupiah, Angka, Tanggal DD/MM/YYYY)
+     * ------------------------------------------------------------------------ */
+    formatNumber(val, maxFractionDigits = 2) {
+      const num = Number(val);
+      if (!Number.isFinite(num)) return '0';
+      return new Intl.NumberFormat('id-ID', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: maxFractionDigits,
+      }).format(num);
+    },
+
+    formatRupiah(val, withPrefix = true) {
+      const num = Number(val);
+      if (!Number.isFinite(num)) return withPrefix ? 'Rp 0' : '0';
+      const isNegative = num < 0;
+      const formatted = new Intl.NumberFormat('id-ID', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      }).format(Math.abs(num));
+      const prefix = withPrefix ? 'Rp ' : '';
+      return isNegative ? `- ${prefix}${formatted}` : `${prefix}${formatted}`;
+    },
+
+    formatDate(input, withTime = false) {
+      if (!input) return '—';
+      const d = input instanceof Date ? input : new Date(input);
+      if (Number.isNaN(d.getTime())) return String(input);
+      const pad = (n) => String(n).padStart(2, '0');
+      const dateStr = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+      if (!withTime) return dateStr;
+      return `${dateStr} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    },
+
+    /* ------------------------------------------------------------------------
+     * 3. UUID v4 GENERATOR (Idempotency-Key anti double-posting — NFR-INT-02)
+     * ------------------------------------------------------------------------ */
+    generateIdempotencyKey() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+        const r = (Math.random() * 16) | 0;
+        const v = c === 'x' ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+      });
+    },
+
+    /* ------------------------------------------------------------------------
+     * 4. CODEIGNITER 4 CSRF TOKEN SYNC
+     * ------------------------------------------------------------------------ */
+    getCsrfToken() {
+      const meta =
+        document.querySelector(`meta[name="${this.config.csrfHashMetaName}"]`) ||
+        document.querySelector(`meta[name="${this.config.csrfMetaName}"]`);
+      if (meta && meta.content) return meta.content;
+      const hidden = document.querySelector('input[name="csrf_test_name"], input[data-jfn-csrf]');
+      return hidden ? hidden.value : '';
+    },
+
+    updateCsrfToken(newToken) {
+      if (!newToken) return;
+      const meta =
+        document.querySelector(`meta[name="${this.config.csrfHashMetaName}"]`) ||
+        document.querySelector(`meta[name="${this.config.csrfMetaName}"]`);
+      if (meta) meta.setAttribute('content', newToken);
+      document
+        .querySelectorAll('input[name="csrf_test_name"], input[data-jfn-csrf]')
+        .forEach((el) => {
+          el.value = newToken;
+        });
+    },
+
+    /* ------------------------------------------------------------------------
+     * 5. UNIFIED AJAX / REST API v1 CLIENT (CSRF + Idempotency + Error Handling)
+     * ------------------------------------------------------------------------ */
+    async apiFetch(url, options = {}) {
+      const method = (options.method || 'GET').toUpperCase();
+      const isWrite = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method);
+
+      const headers = new Headers(options.headers || {});
+      headers.set('Accept', 'application/json');
+      headers.set('X-Requested-With', 'XMLHttpRequest');
+      headers.set('X-Request-Domain', options.domain || this.config.domain);
+
+      if (isWrite) {
+        const csrf = this.getCsrfToken();
+        if (csrf) headers.set(this.config.csrfHeader, csrf);
+        if (!headers.has('Idempotency-Key')) {
+          headers.set('Idempotency-Key', options.idempotencyKey || this.generateIdempotencyKey());
+        }
+        if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
+          headers.set('Content-Type', 'application/json');
+        }
+      }
+
+      const fetchOpts = {
+        ...options,
+        method,
+        headers,
+        credentials: 'same-origin',
+      };
+
+      if (options.body && typeof options.body === 'object' && !(options.body instanceof FormData)) {
+        fetchOpts.body = JSON.stringify(options.body);
+      }
+
+      let response;
+      try {
+        response = await fetch(url, fetchOpts);
+      } catch (networkErr) {
+        const msg = 'Koneksi ke server terputus. Transaksi tidak diproses, silakan coba kembali.';
+        if (!options.silentError) this.toast(msg, 'danger');
+        throw { status: 0, message: msg, errors: {} };
+      }
+
+      const rotatedHeader = response.headers.get(this.config.csrfHeader);
+      if (rotatedHeader) this.updateCsrfToken(rotatedHeader);
+
+      let payload = null;
+      const contentType = response.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        try {
+          payload = await response.json();
+        } catch (_) {
+          payload = null;
+        }
+      }
+
+      if (payload && payload.csrf_hash) {
+        this.updateCsrfToken(payload.csrf_hash);
+      }
+
+      if (!response.ok) {
+        const fallbackMessages = {
+          400: 'Permintaan atau filter tidak valid. Periksa kembali input Anda.',
+          401: 'Sesi berakhir karena tidak aktif. Silakan login kembali.',
+          403: 'Anda tidak memiliki hak akses untuk aksi ini.',
+          404: 'Data dokumen atau referensi yang diminta tidak ditemukan.',
+          409: 'Dokumen atau transaksi ini sudah diproses sebelumnya.',
+          422: 'Validasi data gagal. Periksa kembali kolom yang ditandai merah.',
+          500: 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.',
+        };
+
+        const message =
+          (payload && payload.message) ||
+          fallbackMessages[response.status] ||
+          fallbackMessages[500];
+
+        if (response.status === 401) {
+          this.showSessionExpiredModal(message);
+        } else if (!options.silentError) {
+          this.toast(message, response.status === 422 ? 'warning' : 'danger');
+        }
+
+        const errObj = {
+          status: response.status,
+          error_code: payload && payload.error_code ? payload.error_code : null,
+          message,
+          errors: (payload && payload.errors) || {},
+          payload,
+        };
+
+        if (options.form && errObj.errors) {
+          this.renderFieldErrors(options.form, errObj.errors);
+        }
+
+        throw errObj;
+      }
+
+      return payload;
+    },
+
+    /* ------------------------------------------------------------------------
+     * 6. FORM VALIDATION FEEDBACK & DOUBLE-SUBMIT GUARD
+     * ------------------------------------------------------------------------ */
+    clearFieldErrors(formEl) {
+      if (!formEl) return;
+      formEl.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+      formEl.querySelectorAll('[data-jfn-dynamic-error]').forEach((el) => el.remove());
+    },
+
+    renderFieldErrors(formEl, errors) {
+      if (!formEl || !errors || typeof errors !== 'object') return;
+      this.clearFieldErrors(formEl);
+
+      Object.entries(errors).forEach(([fieldName, messages]) => {
+        const msg = Array.isArray(messages) ? messages[0] : String(messages);
+        const input =
+          formEl.querySelector(`[name="${CSS.escape(fieldName)}"]`) ||
+          formEl.querySelector(`[data-field="${CSS.escape(fieldName)}"]`);
+        if (!input) return;
+
+        input.classList.add('is-invalid');
+        const wrap = input.closest('.jfn-select-wrap');
+        if (wrap) wrap.classList.add('is-invalid');
+
+        const feedback = document.createElement('div');
+        feedback.className = 'invalid-feedback d-block';
+        feedback.setAttribute('data-jfn-dynamic-error', 'true');
+        feedback.textContent = msg;
+        (wrap || input).insertAdjacentElement('afterend', feedback);
+      });
+    },
+
+    setButtonLoading(btn, isLoading, loadingText = 'Memproses...') {
+      if (!btn) return;
+      if (isLoading) {
+        if (!btn.dataset.jfnOriginalHtml) {
+          btn.dataset.jfnOriginalHtml = btn.innerHTML;
+        }
+        btn.disabled = true;
+        btn.innerHTML =
+          `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> ` +
+          this.escapeHtml(loadingText);
+      } else {
+        btn.disabled = false;
+        if (btn.dataset.jfnOriginalHtml) {
+          btn.innerHTML = btn.dataset.jfnOriginalHtml;
+          delete btn.dataset.jfnOriginalHtml;
+        }
+      }
+    },
+
+    initFormGuards() {
+      // Reset tombol submit bila halaman dimuat ulang dari bfcache (tombol Back browser)
+      window.addEventListener('pageshow', () => {
+        document.querySelectorAll('form[data-jfn-lock-submit]').forEach((form) => {
+          delete form.dataset.jfnSubmitting;
+          delete form.dataset.jfnDirty;
+          form.querySelectorAll('button[type="submit"], button[data-original-html]').forEach((btn) => {
+            if (btn.dataset.originalHtml) {
+              this.setButtonLoading(btn, false);
+            }
+          });
+        });
+      });
+
+      // Peringatan keluar halaman bila form panjang punya perubahan belum disimpan
+      const markDirty = (e) => {
+        const form = e.target && e.target.closest ? e.target.closest('form[data-jfn-dirty-warn]') : null;
+        if (form) form.dataset.jfnDirty = 'true';
+      };
+      document.addEventListener('input', markDirty);
+      document.addEventListener('change', markDirty);
+      window.addEventListener('beforeunload', (e) => {
+        const dirtyForm = document.querySelector('form[data-jfn-dirty-warn][data-jfn-dirty="true"]:not([data-jfn-submitting="true"])');
+        if (dirtyForm) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
+
+      // Cegah tombol Enter di kolom input agar tidak men-submit form panjang sebelum selesai
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const inp = e.target;
+        if (!inp || inp.tagName !== 'INPUT') return;
+        if (['submit', 'button', 'reset'].includes((inp.type || '').toLowerCase())) return;
+        const form = inp.closest('form[data-jfn-no-enter-submit]');
+        if (form) e.preventDefault();
+      });
+
+      // Auto-trim filter pencarian GET sebelum dikirim
+      document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!form || !(form instanceof HTMLFormElement)) return;
+        if ((form.method || 'get').toLowerCase() === 'get') {
+          form.querySelectorAll('input[type="text"], input[type="search"]').forEach((inp) => {
+            if (!inp.disabled && inp.value) inp.value = inp.value.trim();
+          });
+        }
+      }, true);
+
+      // Blokir huruf e/E/+/- pada input angka non-negatif
+      document.addEventListener('keydown', (e) => {
+        const inp = e.target;
+        if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number') return;
+        const minAttr = inp.getAttribute('min');
+        const nonNegative = inp.hasAttribute('data-jfn-positive') || (minAttr !== null && Number(minAttr) >= 0);
+        if (!nonNegative) return;
+        if (['e', 'E', '+', '-'].includes(e.key)) {
+          e.preventDefault();
+        }
+      });
+
+      // Bersihkan paste format "Rp 15.000,50" pada input angka
+      document.addEventListener('paste', (e) => {
+        const inp = e.target;
+        if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number') return;
+        const raw = (e.clipboardData || window.clipboardData)?.getData('text');
+        if (!raw) return;
+        if (/rp/i.test(raw) || /\s/.test(raw) || /\.\d{3}/.test(raw)) {
+          e.preventDefault();
+          let cleaned = raw.replace(/rp/gi, '').replace(/\s+/g, '');
+          if (/,\d{1,4}$/.test(cleaned)) {
+            cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+          } else {
+            cleaned = cleaned.replace(/,/g, '');
+          }
+          cleaned = cleaned.replace(/[^0-9.]/g, '');
+          if (cleaned !== '' && Number.isFinite(Number(cleaned))) {
+            inp.value = cleaned;
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }
+      });
+
+      // Auto-scroll & sorot merah pada field invalid HTML5
+      document.addEventListener('invalid', (e) => {
+        const target = e.target;
+        if (target && target.classList) {
+          target.classList.add('is-invalid');
+          if (typeof target.scrollIntoView === 'function') {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      }, true);
+
+      // Live character counter untuk textarea yang punya maxlength
+      document.querySelectorAll('textarea[maxlength]').forEach((ta) => {
+        if (ta.dataset.jfnCounterBound === 'true') return;
+        ta.dataset.jfnCounterBound = 'true';
+        const max = parseInt(ta.getAttribute('maxlength') || '0', 10);
+        if (max <= 0) return;
+        const counter = document.createElement('div');
+        counter.className = 'jfn-caption text-end mt-1';
+        const updateCounter = () => {
+          const len = ta.value.length;
+          counter.textContent = `${len} / ${max} karakter`;
+          counter.classList.toggle('text-danger', len >= max);
+          counter.classList.toggle('text-warning', len >= Math.floor(max * 0.8) && len < max);
+        };
+        ta.insertAdjacentElement('afterend', counter);
+        ta.addEventListener('input', updateCounter);
+        updateCounter();
+      });
+
+      document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!form || !form.matches('form[data-jfn-lock-submit]')) return;
+
+        if (form.dataset.jfnSubmitting === 'true') {
+          e.preventDefault();
+          return;
+        }
+
+        // Blokir input teks/textarea wajib yang hanya berisi spasi
+        let firstEmptyText = null;
+        form.querySelectorAll('input[required]:not([type="hidden"]):not([type="number"]):not([type="date"]), textarea[required]').forEach((el) => {
+          if (!el.disabled && el.value.trim() === '') {
+            el.classList.add('is-invalid');
+            if (!firstEmptyText) firstEmptyText = el;
+          }
+        });
+        if (firstEmptyText) {
+          e.preventDefault();
+          firstEmptyText.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstEmptyText.focus();
+          this.toast('Isian wajib tidak boleh kosong atau hanya berisi spasi.', 'warning');
+          return;
+        }
+
+        let firstInvalidPositive = null;
+        form.querySelectorAll('input[data-jfn-positive]').forEach((inp) => {
+          const val = Number(inp.value);
+          if (!inp.disabled && (inp.value === '' || !Number.isFinite(val) || val <= 0)) {
+            inp.classList.add('is-invalid');
+            if (!firstInvalidPositive) firstInvalidPositive = inp;
+          }
+        });
+        if (firstInvalidPositive) {
+          e.preventDefault();
+          firstInvalidPositive.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstInvalidPositive.focus();
+          this.toast('Qty dan nilai numerik harus berupa angka lebih dari 0.', 'warning');
+          return;
+        }
+
+        const idemInput = form.querySelector('input[name="idempotency_key"]');
+        if (idemInput && !idemInput.value) {
+          idemInput.value = this.generateIdempotencyKey();
+        }
+
+        form.dataset.jfnSubmitting = 'true';
+        const submitBtn = e.submitter || form.querySelector('button[type="submit"]');
+        this.setButtonLoading(submitBtn, true, submitBtn?.dataset.jfnLoadingText || 'Menyimpan...');
+      });
+
+      document.addEventListener('input', (e) => {
+        const target = e.target;
+        if (target && target.classList && target.classList.contains('is-invalid')) {
+          target.classList.remove('is-invalid');
+          const next = target.nextElementSibling;
+          if (next && next.hasAttribute('data-jfn-dynamic-error')) {
+            next.remove();
+          }
+        }
+      });
+    },
+
+    /* ------------------------------------------------------------------------
+     * 7. TOAST NOTIFICATIONS (TOP-RIGHT)
+     * ------------------------------------------------------------------------ */
+    toast(message, type = 'info', durationMs = 4500) {
+      let container = document.getElementById('jfnToastContainer');
+      if (!container) {
+        container = document.createElement('div');
+        container.id = 'jfnToastContainer';
+        container.className = 'jfn-toast-container';
+        container.setAttribute('aria-live', 'polite');
+        document.body.appendChild(container);
+      }
+
+      const item = document.createElement('div');
+      item.className = `jfn-toast jfn-toast--${type}`;
+      item.setAttribute('role', 'status');
+
+      const textSpan = document.createElement('span');
+      textSpan.textContent = message;
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'btn-close btn-sm';
+      closeBtn.setAttribute('aria-label', 'Tutup');
+      closeBtn.addEventListener('click', () => item.remove());
+
+      item.appendChild(textSpan);
+      item.appendChild(closeBtn);
+      container.appendChild(item);
+
+      if (durationMs > 0) {
+        setTimeout(() => {
+          if (item.parentNode) item.remove();
+        }, durationMs);
+      }
+    },
+
+    /* ------------------------------------------------------------------------
+     * 8. CONFIRMATION MODAL (Bootstrap 5.3.9 — Approve / Nonaktifkan / Posting)
+     * ------------------------------------------------------------------------ */
+    confirm({
+      title = 'Konfirmasi Tindakan',
+      message = 'Apakah Anda yakin ingin melanjutkan?',
+      confirmText = 'Lanjutkan',
+      cancelText = 'Batal',
+      variant = 'primary',
+    } = {}) {
+      return new Promise((resolve) => {
+        let modalEl = document.getElementById('jfnGlobalConfirmModal');
+        if (!modalEl) {
+          modalEl = document.createElement('div');
+          modalEl.id = 'jfnGlobalConfirmModal';
+          modalEl.className = 'modal fade';
+          modalEl.tabIndex = -1;
+          modalEl.innerHTML = `
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content jfn-modal">
+                <div class="modal-header">
+                  <h2 class="jfn-h3 modal-title" id="jfnConfirmTitle"></h2>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body" id="jfnConfirmBody"></div>
+                <div class="modal-footer">
+                  <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal" id="jfnConfirmCancel"></button>
+                  <button type="button" id="jfnConfirmOk"></button>
+                </div>
+              </div>
+            </div>`;
+          document.body.appendChild(modalEl);
+        }
+
+        const titleEl = modalEl.querySelector('#jfnConfirmTitle');
+        const bodyEl = modalEl.querySelector('#jfnConfirmBody');
+        const cancelBtn = modalEl.querySelector('#jfnConfirmCancel');
+        const okBtn = modalEl.querySelector('#jfnConfirmOk');
+
+        titleEl.textContent = title;
+        bodyEl.textContent = message;
+        cancelBtn.textContent = cancelText;
+        okBtn.textContent = confirmText;
+        okBtn.className = variant === 'danger' ? 'btn-jfn-danger' : 'btn-jfn-primary';
+
+        const bsModal = window.bootstrap
+          ? window.bootstrap.Modal.getOrCreateInstance(modalEl)
+          : null;
+
+        let settled = false;
+        const cleanup = (result) => {
+          if (settled) return;
+          settled = true;
+          okBtn.removeEventListener('click', onOk);
+          modalEl.removeEventListener('hidden.bs.modal', onHidden);
+          resolve(result);
+        };
+
+        const onOk = () => {
+          if (bsModal) bsModal.hide();
+          cleanup(true);
+        };
+        const onHidden = () => cleanup(false);
+
+        okBtn.addEventListener('click', onOk);
+        modalEl.addEventListener('hidden.bs.modal', onHidden);
+
+        if (bsModal) {
+          bsModal.show();
+        } else {
+          cleanup(window.confirm(`${title}\n\n${message}`));
+        }
+      });
+    },
+
+    /* ------------------------------------------------------------------------
+     * 9. SESSION IDLE TIMEOUT 30 MENIT (VAL-009 / NFR-SEC-02)
+     * ------------------------------------------------------------------------ */
+    _idleTimerId: null,
+
+    showSessionExpiredModal(
+      message = 'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+    ) {
+      let modalEl = document.getElementById('jfnSessionExpiredModal');
+      if (!modalEl) {
+        modalEl = document.createElement('div');
+        modalEl.id = 'jfnSessionExpiredModal';
+        modalEl.className = 'modal fade';
+        modalEl.setAttribute('data-bs-backdrop', 'static');
+        modalEl.setAttribute('data-bs-keyboard', 'false');
+        modalEl.innerHTML = `
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content jfn-modal">
+              <div class="modal-header">
+                <h2 class="jfn-h3 modal-title">Sesi Berakhir</h2>
+              </div>
+              <div class="modal-body" id="jfnSessionExpiredMsg"></div>
+              <div class="modal-footer">
+                <a class="btn-jfn-primary" id="jfnSessionLoginBtn">Login Kembali</a>
+              </div>
+            </div>
+          </div>`;
+        document.body.appendChild(modalEl);
+      }
+
+      modalEl.querySelector('#jfnSessionExpiredMsg').textContent = message;
+      modalEl.querySelector('#jfnSessionLoginBtn').setAttribute('href', this.config.loginUrl);
+
+      if (window.bootstrap) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      } else {
+        window.location.href = this.config.loginUrl;
+      }
+    },
+
+    initIdleTimer() {
+      if (!this.config.idleTimeoutMs || this.config.idleTimeoutMs <= 0) return;
+
+      const resetTimer = () => {
+        if (this._idleTimerId) clearTimeout(this._idleTimerId);
+        this._idleTimerId = setTimeout(() => {
+          this.showSessionExpiredModal();
+        }, this.config.idleTimeoutMs);
+      };
+
+      ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach((evt) => {
+        window.addEventListener(evt, resetTimer, { passive: true });
+      });
+      resetTimer();
+    },
+
+    /* ------------------------------------------------------------------------
+     * 10. SIDEBAR RESPONSIVE DRAWER, FLOATING POPOVER, & CUSTOM DROPDOWN
+     * ------------------------------------------------------------------------ */
+    initSidebar() {
+      const sidebar = document.querySelector('.jfn-sidebar');
+      const backdrop = document.querySelector('.jfn-sidebar-backdrop');
+      const toggleBtns = document.querySelectorAll('[data-jfn-sidebar-toggle]');
+      if (!sidebar) return;
+
+      const closeSidebar = () => {
+        sidebar.classList.remove('is-open');
+        if (backdrop) backdrop.classList.remove('is-open');
+      };
+
+      toggleBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sidebar.classList.toggle('is-open');
+          if (backdrop) backdrop.classList.toggle('is-open');
+        });
+      });
+
+      if (backdrop) {
+        backdrop.addEventListener('click', closeSidebar);
+      }
+    },
+
+    _positionFloating(triggerEl, panelEl, alignRight = false, matchTriggerWidth = false) {
+      const rect = triggerEl.getBoundingClientRect();
+      const gap = 5;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      if (matchTriggerWidth) {
+        panelEl.style.width = `${rect.width}px`;
+      }
+
+      panelEl.style.visibility = 'hidden';
+      panelEl.classList.add('is-open');
+      const panelRect = panelEl.getBoundingClientRect();
+
+      let left = alignRight ? rect.right - panelRect.width : rect.left;
+      left = Math.max(12, Math.min(left, vw - panelRect.width - 12));
+
+      const spaceBelow = vh - rect.bottom - gap;
+      const spaceAbove = rect.top - gap;
+      let top = rect.bottom + gap;
+
+      if (spaceBelow < panelRect.height && spaceAbove > spaceBelow) {
+        top = Math.max(12, rect.top - panelRect.height - gap);
+      }
+
+      panelEl.style.left = `${left}px`;
+      panelEl.style.top = `${top}px`;
+      panelEl.style.visibility = 'visible';
+    },
+
+    _closeAllFloating() {
+      document.querySelectorAll('.jfn-popover-panel.is-open').forEach((p) => p.classList.remove('is-open'));
+      document.querySelectorAll('.jfn-select-menu.is-open').forEach((m) => m.classList.remove('is-open'));
+      document.querySelectorAll('.jfn-select-wrap.is-open').forEach((w) => w.classList.remove('is-open'));
+    },
+
+    initPopovers(root = document) {
+      root.querySelectorAll('[data-jfn-popover-target]').forEach((trigger) => {
+        if (trigger.dataset.jfnPopoverBound === 'true') return;
+        trigger.dataset.jfnPopoverBound = 'true';
+
+        trigger.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+
+          const targetId = trigger.getAttribute('data-jfn-popover-target');
+          const panel = document.getElementById(targetId);
+          if (!panel) return;
+
+          const wasOpen = panel.classList.contains('is-open');
+          JfnERP._closeAllFloating();
+
+          if (!wasOpen) {
+            if (panel.parentElement !== document.body) {
+              document.body.appendChild(panel);
+            }
+            JfnERP._positionFloating(trigger, panel, true, false);
+          }
+        });
+      });
+
+      if (!window._jfnPopoverOutsideBound) {
+        window._jfnPopoverOutsideBound = true;
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('.jfn-popover-panel') && !e.target.closest('[data-jfn-popover-target]')) {
+            document.querySelectorAll('.jfn-popover-panel.is-open').forEach((p) => p.classList.remove('is-open'));
+          }
+        });
+      }
+    },
+
+    initCustomSelects(root = document) {
+      root.querySelectorAll('select.form-select:not([data-jfn-native])').forEach((selectEl) => {
+        if (selectEl.dataset.jfnEnhanced === 'true') return;
+        selectEl.dataset.jfnEnhanced = 'true';
+
+        const isSmall = selectEl.classList.contains('form-select-sm');
+        const isSearchable = selectEl.hasAttribute('data-jfn-searchable') || selectEl.options.length > 7;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'jfn-select-wrap' + (isSmall ? ' jfn-select-wrap--sm' : '');
+        if (selectEl.classList.contains('is-invalid')) wrap.classList.add('is-invalid');
+
+        selectEl.parentNode.insertBefore(wrap, selectEl);
+        selectEl.classList.add('jfn-select-native');
+        wrap.appendChild(selectEl);
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'jfn-select-trigger';
+        trigger.disabled = selectEl.disabled;
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'text-truncate';
+        trigger.appendChild(labelSpan);
+
+        const menu = document.createElement('div');
+        menu.className = 'jfn-select-menu';
+        menu.setAttribute('role', 'listbox');
+
+        let searchInput = null;
+        if (isSearchable) {
+          searchInput = document.createElement('input');
+          searchInput.type = 'text';
+          searchInput.className = 'jfn-select-search';
+          searchInput.placeholder = 'Cari pilihan...';
+          searchInput.addEventListener('click', (e) => e.stopPropagation());
+          searchInput.addEventListener('input', () => {
+            const q = searchInput.value.trim().toLowerCase();
+            menu.querySelectorAll('.jfn-select-option').forEach((optBtn) => {
+              optBtn.style.display = optBtn.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
+            });
+          });
+          menu.appendChild(searchInput);
+        }
+
+        const closeMenu = () => {
+          wrap.classList.remove('is-open');
+          menu.classList.remove('is-open');
+        };
+
+        const syncOptions = () => {
+          menu.querySelectorAll('.jfn-select-option').forEach((el) => el.remove());
+          const selectedOpt = selectEl.options[selectEl.selectedIndex];
+          labelSpan.textContent = selectedOpt ? selectedOpt.textContent : 'Pilih...';
+
+          Array.from(selectEl.options).forEach((opt, idx) => {
+            const itemBtn = document.createElement('button');
+            itemBtn.type = 'button';
+            itemBtn.className = 'jfn-select-option' + (idx === selectEl.selectedIndex ? ' is-selected' : '');
+            itemBtn.textContent = opt.textContent;
+            itemBtn.disabled = opt.disabled;
+
+            itemBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              selectEl.selectedIndex = idx;
+              selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+              closeMenu();
+              syncOptions();
+            });
+
+            menu.appendChild(itemBtn);
+          });
+        };
+
+        syncOptions();
+        selectEl.addEventListener('change', syncOptions);
+
+        trigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (selectEl.disabled) return;
+          const willOpen = !menu.classList.contains('is-open');
+          this._closeAllFloating();
+
+          if (willOpen) {
+            if (menu.parentElement !== document.body) {
+              document.body.appendChild(menu);
+            }
+            wrap.classList.add('is-open');
+            this._positionFloating(trigger, menu, false, true);
+
+            if (searchInput) {
+              searchInput.value = '';
+              menu.querySelectorAll('.jfn-select-option').forEach((b) => (b.style.display = 'flex'));
+              setTimeout(() => searchInput.focus(), 10);
+            }
+          }
+        });
+
+        wrap.appendChild(trigger);
+      });
+
+      if (!window._jfnSelectOutsideBound) {
+        window._jfnSelectOutsideBound = true;
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('.jfn-select-menu')) {
+            this._closeAllFloating();
+          }
+        });
+        window.addEventListener('resize', () => this._closeAllFloating());
+        window.addEventListener(
+          'scroll',
+          (e) => {
+            if (e.target && e.target.closest && e.target.closest('.jfn-select-menu')) return;
+            this._closeAllFloating();
+          },
+          true
+        );
+      }
+    },
+
+    /* ------------------------------------------------------------------------
+     * 11. ADMIN CONFIRM FORMS & ROLE PERMISSION MATRIX HELPERS
+     * ------------------------------------------------------------------------ */
+    initConfirmForms(root = document) {
+      root.querySelectorAll('form.js-confirm-form').forEach((form) => {
+        if (form.dataset.jfnConfirmBound === 'true') return;
+        form.dataset.jfnConfirmBound = 'true';
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const ok = await this.confirm({
+            title: form.dataset.confirmTitle || 'Konfirmasi Tindakan',
+            message: form.dataset.confirmMsg || 'Apakah Anda yakin ingin melanjutkan?',
+            confirmText: form.dataset.confirmOk || 'Ya, Lanjutkan',
+            cancelText: form.dataset.confirmCancel || 'Batal',
+            variant: form.dataset.confirmVariant || 'danger',
+          });
+          if (ok) {
+            delete form.dataset.jfnDirty;
+            form.dataset.jfnSubmitting = 'true';
+            form.submit();
+          } else {
+            delete form.dataset.jfnSubmitting;
+            form.querySelectorAll('button[data-original-html]').forEach((btn) => this.setButtonLoading(btn, false));
+          }
+        });
+      });
+    },
+
+    initPermissionMatrix() {
+      const root = document.querySelector('[data-jfn-perm-matrix]');
+      if (!root) return;
+
+      const totalPerms = Number(root.dataset.totalPerms || 0);
+      const globalBadge = root.querySelector('#selectedCountBadge');
+      const searchInput = root.querySelector('#permSearchInput');
+      const btnSelectAll = root.querySelector('#btnSelectAllPerms');
+      const btnClearAll = root.querySelector('#btnClearAllPerms');
+
+      const refreshCounters = () => {
+        let totalChecked = 0;
+
+        root.querySelectorAll('.js-perm-group').forEach((group) => {
+          const boxes = Array.from(group.querySelectorAll('.js-perm-checkbox'));
+          const checkedBoxes = boxes.filter((cb) => cb.checked);
+          totalChecked += checkedBoxes.length;
+
+          const counterEl = group.querySelector('.js-group-counter');
+          if (counterEl) {
+            counterEl.textContent = `${checkedBoxes.length} / ${boxes.length} dipilih`;
+          }
+
+          const groupToggle = group.querySelector('.js-group-select-all');
+          if (groupToggle) {
+            groupToggle.checked = boxes.length > 0 && checkedBoxes.length === boxes.length;
+          }
+
+          boxes.forEach((cb) => {
+            const card = cb.closest('.js-perm-card');
+            if (card) {
+              card.classList.toggle('is-checked', cb.checked);
+            }
+          });
+        });
+
+        if (globalBadge) {
+          globalBadge.textContent = `${totalChecked} dari ${totalPerms} Hak Akses Dipilih`;
+        }
+      };
+
+      root.querySelectorAll('.js-perm-checkbox').forEach((cb) => {
+        cb.addEventListener('change', refreshCounters);
+      });
+
+      root.querySelectorAll('.js-group-select-all').forEach((toggle) => {
+        toggle.addEventListener('change', function () {
+          const group = this.closest('.js-perm-group');
+          if (!group) return;
+          group.querySelectorAll('.js-perm-checkbox').forEach((cb) => {
+            cb.checked = this.checked;
+          });
+          refreshCounters();
+        });
+      });
+
+      if (btnSelectAll) {
+        btnSelectAll.addEventListener('click', () => {
+          root.querySelectorAll('.js-perm-checkbox').forEach((cb) => {
+            cb.checked = true;
+          });
+          refreshCounters();
+        });
+      }
+
+      if (btnClearAll) {
+        btnClearAll.addEventListener('click', () => {
+          root.querySelectorAll('.js-perm-checkbox').forEach((cb) => {
+            cb.checked = false;
+          });
+          refreshCounters();
+        });
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          const q = this.value.trim().toLowerCase();
+          root.querySelectorAll('.js-perm-card-wrap').forEach((wrap) => {
+            const hay = (wrap.dataset.search || '').toLowerCase();
+            wrap.style.display = hay.includes(q) ? '' : 'none';
+          });
+        });
+      }
+
+      refreshCounters();
+    },
+
+    /* ------------------------------------------------------------------------
+     * 12. AUTO-INIT
+     * ------------------------------------------------------------------------ */
+    init(userConfig = {}) {
+      this.config = { ...this.config, ...userConfig };
+      this.initSidebar();
+      this.initPopovers();
+      this.initCustomSelects();
+      this.initFormGuards();
+      this.initConfirmForms();
+      this.initPermissionMatrix();
+      this.initIdleTimer();
+    },
+  };
+
+  window.JfnERP = JfnERP;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const bodyDomain = document.body?.dataset?.jfnDomain || 'SYS';
+    const loginUrl = document.body?.dataset?.jfnLoginUrl || '/login';
+    JfnERP.init({ domain: bodyDomain, loginUrl });
+  });
+})(window, document);

@@ -1,0 +1,210 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\D3\Controllers;
+
+use App\Controllers\BaseController;
+use App\Modules\D3\Exceptions\DomainValidationException;
+use App\Modules\D3\Services\PpicMasterService;
+use App\Modules\D3\Services\SimplePdfBuilder;
+use Config\Services;
+use CodeIgniter\Exceptions\PageNotFoundException;
+
+class Bom extends BaseController
+{
+    private PpicMasterService $service;
+
+    public function __construct()
+    {
+        $this->service = Services::ppicMaster();
+    }
+
+    public function index()
+    {
+        $filters = $this->filters();
+        return view('ppic/bom/index', $this->viewData('Master BOM') + [
+            'filters' => $filters,
+            'result' => $this->service->listBom($filters, 1, 10, true),
+        ]);
+    }
+
+    public function detail(int $id)
+    {
+        $qty = (string) ($this->request->getGet('qty') ?: '1.0000');
+        $detail = $this->service->bomDetail($id, $qty);
+        if ($detail === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+        return view('ppic/bom/detail', $this->viewData('Detail Master BOM') + ['detail' => $detail]);
+    }
+
+    public function create()
+    {
+        return view('ppic/bom/form', $this->viewData('Tambah Master BOM') + $this->formData(null));
+    }
+
+    public function store()
+    {
+        try {
+            $detail = $this->service->createBom($this->request->getPost(), $this->actor(), 'web');
+            return redirect()->to(site_url('production/bom/' . $detail['id']))
+                ->with('success', 'Master BOM versi ' . $detail['version'] . ' berhasil dibuat.');
+        } catch (DomainValidationException $e) {
+            return redirect()->back()->withInput()->with('errors', $this->errors($e))->with('old', $this->request->getPost());
+        }
+    }
+
+    public function edit(int $id)
+    {
+        $detail = $this->service->bomDetail($id);
+        if ($detail === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+        return view('ppic/bom/form', $this->viewData('Ubah Master BOM') + $this->formData($detail));
+    }
+
+    public function update(int $id)
+    {
+        try {
+            $detail = $this->service->updateBom($id, $this->request->getPost(), $this->actor(), 'web');
+            $message = ! empty($detail['created_new_version'])
+                ? 'Perubahan disimpan sebagai Master BOM versi ' . $detail['version'] . '. Versi lama dan snapshot transaksi tidak berubah.'
+                : 'Master BOM berhasil diubah.';
+            return redirect()->to(site_url('production/bom/' . $detail['id']))->with('success', $message);
+        } catch (DomainValidationException $e) {
+            return redirect()->back()->withInput()->with('errors', $this->errors($e))->with('old', $this->request->getPost());
+        }
+    }
+
+    public function toggle(int $id)
+    {
+        try {
+            $active = PpicMasterService::boolValue($this->request->getPost('is_active'));
+            $detail = $this->service->toggleBom($id, $active, $this->actor(), 'web');
+            return redirect()->to(site_url('production/bom/' . $detail['id']))
+                ->with('success', $active ? 'Master BOM diaktifkan. Versi aktif lain untuk produk ini dinonaktifkan.' : 'Master BOM dinonaktifkan.');
+        } catch (DomainValidationException $e) {
+            return redirect()->back()->with('error', implode(' ', $this->errors($e)));
+        }
+    }
+
+    public function exportCsv()
+    {
+        $result = $this->service->listBom($this->filters(), 1, 10, true);
+        $lines = [['Kode Produk', 'Nama Produk', 'Versi', 'Status', 'Jumlah Level', 'Jumlah Item', 'Estimasi HPP per PCS', 'Keterangan']];
+        foreach ($result['rows'] as $row) {
+            $lines[] = [$row['item_code'], $row['item_name'], 'v' . $row['version'], $row['is_active'] ? 'Aktif' : 'Nonaktif', (string) $row['level_count'], (string) $row['item_count'], PpicMasterService::decimal($row['estimated_hpp_per_unit'], 2), (string) ($row['notes'] ?? '')];
+        }
+        $this->recordExportAudit('EXPORT_CSV', 'Master BOM CSV (' . count($result['rows']) . ' baris)');
+        $handle = fopen('php://temp', 'r+');
+        fwrite($handle, "\xEF\xBB\xBF");
+        foreach ($lines as $line) {
+            fputcsv($handle, $line, ';');
+        }
+        rewind($handle);
+        $content = stream_get_contents($handle);
+        fclose($handle);
+        return $this->response->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="master-bom.csv"')
+            ->setBody($content);
+    }
+
+    public function exportPdf()
+    {
+        $result = $this->service->listBom($this->filters(), 1, 10, true);
+        $rows = [];
+        foreach ($result['rows'] as $row) {
+            $rows[] = [
+                (string) $row['item_code'],
+                (string) $row['item_name'],
+                'v' . $row['version'],
+                $row['is_active'] ? 'Aktif' : 'Nonaktif',
+                $row['level_count'] . ' lvl / ' . $row['item_count'] . ' item',
+                'Rp ' . number_format((float) $row['estimated_hpp_per_unit'], 2, ',', '.'),
+            ];
+        }
+        $this->recordExportAudit('EXPORT_PDF', 'Master BOM PDF (' . count($rows) . ' baris)');
+        $pdf = SimplePdfBuilder::buildTablePdf(
+            'Daftar Master BOM - PT Jatim Food Nusantara',
+            'Takaran bahan fisik sudah dilebihkan sebagai cadangan perbaikan QC.',
+            ['Kode FG', 'Nama Produk', 'Versi', 'Status', 'Komposisi', 'Estimasi HPP/PCS'],
+            $rows,
+            [14, 32, 8, 12, 16, 18],
+            ['Total data: ' . count($rows)]
+        );
+        return $this->response->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'attachment; filename="master-bom.pdf"')
+            ->setBody($pdf);
+    }
+
+    private function recordExportAudit(string $action, string $label): void
+    {
+        $actor = $this->actor();
+        if (($actor['id'] ?? 0) <= 0) {
+            return;
+        }
+        Services::auditLog()->record([
+            'event_category' => 'EXPORT',
+            'domain_code' => 'D3',
+            'action' => $action,
+            'status' => 'SUCCESS',
+            'entity_type' => 'bom_headers',
+            'entity_label' => $label,
+            'user_id' => $actor['id'],
+            'username' => $actor['username'],
+            'role_code' => $actor['role_code'],
+            'ip_address' => $actor['ip'],
+            'user_agent' => $actor['user_agent'],
+        ]);
+    }
+
+    private function formData(?array $detail): array
+    {
+        return [
+            'detail' => $detail,
+            'products' => $this->service->bomProducts($detail === null),
+            'components' => $this->service->bomComponentItems(),
+            'levelNames' => PpicMasterService::LEVEL_NAMES,
+            'old' => session()->getFlashdata('old') ?? [],
+            'errors' => session()->getFlashdata('errors') ?? [],
+        ];
+    }
+
+    private function filters(): array
+    {
+        return [
+            'q' => trim((string) $this->request->getGet('q')),
+            'status' => (string) $this->request->getGet('status'),
+            'version' => (string) $this->request->getGet('version'),
+        ];
+    }
+
+    private function viewData(string $title): array
+    {
+        return [
+            'title' => $title . ' - PT Jatim Food Nusantara',
+            'userName' => session()->get('full_name'), 'roleCode' => session()->get('role_code'),
+            'userRole' => session()->get('role_name'), 'domainCode' => 'D3',
+            'activeMenu' => 'ppic_bom',
+            'canManage' => in_array('d3.ppic.manage', session()->get('permissions') ?? [], true),
+            'success' => session()->getFlashdata('success'), 'error' => session()->getFlashdata('error'),
+            'breadcrumbs' => [
+                ['label' => 'PPIC', 'url' => site_url('dashboard/ppic')],
+                ['label' => 'Master BOM', 'url' => site_url('production/bom')],
+                ['label' => $title, 'url' => null],
+            ],
+        ];
+    }
+
+    private function actor(): array
+    {
+        return ['id' => (int) session()->get('user_id'), 'username' => session()->get('username'), 'role_code' => session()->get('role_code'), 'ip' => $this->request->getIPAddress(), 'user_agent' => $this->request->getUserAgent()->getAgentString()];
+    }
+
+    private function errors(DomainValidationException $e): array
+    {
+        $errors = $e->getErrors()['validation'] ?? [];
+        return is_array($errors) && $errors !== [] ? $errors : [$e->getMessage()];
+    }
+}

@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Contracts\Sys\AuditLogServiceInterface;
+use App\Modules\D2\Services\IdempotencyGuard;
+use App\Modules\D3\Exceptions\DomainValidationException;
+use App\Modules\D3\Repositories\ProResultRepositoryInterface;
+use App\Modules\D3\Services\ProResultService;
+use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Test\CIUnitTestCase;
+
+final class ProResultServiceTest extends CIUnitTestCase
+{
+    public function testRecordResultBlocksWhenAnyWorkOrderNotCompletedAndLulusQc(): void
+    {
+        $repo = new InMemoryProResultRepository();
+        $repo->pro = ['id' => 1, 'pro_number' => 'PRO-1', 'item_fg_id' => 1, 'total_hpp_material' => '1000.00', 'total_hpp_overhead' => '200.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '0.00'];
+        $repo->workOrders = [
+            ['wo_number' => 'WO-1-L1', 'status' => 'Completed', 'qc_status' => 'LULUS'],
+            ['wo_number' => 'WO-1-L2', 'status' => 'Rework', 'qc_status' => 'TIDAK_LULUS'],
+        ];
+
+        $svc = new ProResultService($repo, $this->fakeAudit(), $this->fakeIdemp());
+        $this->expectException(DomainValidationException::class);
+        $svc->recordResult(['pro_id' => 1, 'qty_produced' => '100'], ['id' => 5]);
+    }
+
+    public function testRecordResultLocksSnapshotHppAndMarksProCompleted(): void
+    {
+        $repo = new InMemoryProResultRepository();
+        $repo->pro = [
+            'id' => 1, 'pro_number' => 'PRO-1', 'item_fg_id' => 1,
+            'total_hpp_material' => '1000000.00', 'total_hpp_overhead' => '200000.00',
+            'total_hpp_spbb_lanjutan' => '50000.00', 'total_hpp_leftover_deduction' => '50000.00',
+        ];
+        $repo->workOrders = [
+            ['wo_number' => 'WO-1-L1', 'status' => 'Completed', 'qc_status' => 'LULUS'],
+            ['wo_number' => 'WO-1-L2', 'status' => 'Completed', 'qc_status' => 'LULUS'],
+            ['wo_number' => 'WO-1-L3', 'status' => 'Completed', 'qc_status' => 'LULUS'],
+            ['wo_number' => 'WO-1-QC', 'status' => 'Completed', 'qc_status' => 'LULUS'],
+        ];
+
+        $svc = new ProResultService($repo, $this->fakeAudit(), $this->fakeIdemp());
+        $res = $svc->recordResult(['pro_id' => 1, 'qty_produced' => '1000'], ['id' => 5, 'username' => 'prod_jfn', 'role_code' => 'production']);
+
+        $this->assertSame('Pending QC', $res['result']['status']);
+        $this->assertSame('1200000.00', $res['result']['total_hpp_snapshot']);
+        $this->assertSame('1200.00', $res['result']['hpp_per_unit_snapshot']);
+        $this->assertSame('Completed', $repo->pro['status']);
+    }
+
+    private function fakeAudit(): AuditLogServiceInterface
+    {
+        return new class implements AuditLogServiceInterface {
+            public function record(array $dto): array { return ['id' => 1]; }
+            public function search(array $filter = []): array { return []; }
+        };
+    }
+
+    private function fakeIdemp(): IdempotencyGuard
+    {
+        return new class extends IdempotencyGuard {
+            public function __construct() {}
+            public function requireKey(?string $key): string { return (string) $key; }
+            public function assertUniqueInAuditLog(string $domainCode, string $action, ?string $key, string $errorCode = 'VAL-086', ?string $message = null): void {}
+        };
+    }
+}
+
+final class InMemoryProResultRepository implements ProResultRepositoryInterface
+{
+    public array $pro = [];
+    public array $workOrders = [];
+    public array $results = [];
+
+    public function connection(): BaseConnection
+    {
+        return new class extends BaseConnection {
+            public function __construct() { parent::__construct(['database' => 'fake', 'DBDriver' => 'Postgre']); }
+            public function initialize(): bool { return true; }
+            public function connect(bool $persistent = false) { return true; }
+            public function reconnect(): bool { return true; }
+            public function setDatabase(string $databaseName): bool { return true; }
+            public function getVersion(): string { return '18.0'; }
+            public function _close(): void {}
+            public function affectedRows(): int { return 0; }
+            public function error(): array { return ['code' => 0, 'message' => '']; }
+            public function insertID() { return 0; }
+            public function transBegin(bool $testMode = false): bool { return true; }
+            public function transCommit(): bool { return true; }
+            public function transRollback(): bool { return true; }
+            public function transStatus(): bool { return true; }
+            protected function execute(string $sql) { return true; }
+            protected function prepQuery(string $sql) { return $sql; }
+            protected function _transBegin(): bool { return true; }
+            protected function _transCommit(): bool { return true; }
+            protected function _transRollback(): bool { return true; }
+            protected function _listTables(bool $constrainByPrefix = false, ?string $tableName = null): array|string { return []; }
+            protected function _listColumns($table = ''): array|string { return []; }
+            protected function _fieldData(string $table): array { return []; }
+            protected function _indexData(string $table): array { return []; }
+            protected function _foreignKeyData(string $table): array { return []; }
+        };
+    }
+
+    public function listResults(array $filters = []): array { return array_values($this->results); }
+    public function listReadyPros(): array { return []; }
+    public function findResult(int $id): ?array { return $this->results[$id] ?? null; }
+    public function lockPro(int $proId): ?array { return $this->pro ?: null; }
+    public function findProWorkOrders(int $proId): array { return $this->workOrders; }
+    public function hasResultForPro(int $proId): bool { return $this->results !== []; }
+    public function insertResult(array $data): int { $id = count($this->results) + 1; $data['id'] = $id; $this->results[$id] = $data; return $id; }
+    public function updatePro(int $proId, array $data): void { $this->pro = array_merge($this->pro, $data); }
+    public function updateResult(int $id, array $data): void { $this->results[$id] = array_merge($this->results[$id], $data); }
+}

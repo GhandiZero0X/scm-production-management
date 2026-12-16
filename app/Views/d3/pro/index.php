@@ -1,0 +1,185 @@
+<?= $this->extend('layouts/main') ?>
+<?= $this->section('styles') ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
+<?= $this->include('d3/partials/datatables_styles') ?>
+<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<?php
+$queryStr = http_build_query($filters);
+$fmtNum   = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
+$fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
+?>
+<div class="jfn-page-header">
+  <div>
+    <h1 class="jfn-h1">Daftar Production Order (PRO) <?php if (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Read-Only</span><?php endif; ?></h1>
+    <p class="jfn-caption mt-1 mb-0">
+      Pembuatan PRO khusus Production Staff (PPIC Manager hanya memantau). Saat PRO dibuat, 4 Work Order (L1, L2, L3, WO-QC) &amp; snapshot BOM dikunci otomatis.
+    </p>
+  </div>
+  <div class="jfn-page-actions ppic-actions">
+    <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('production/orders/export.csv' . ($queryStr !== '' ? '?' . $queryStr : '')) ?>">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Export CSV</span>
+    </a>
+    <a class="btn-jfn-danger-outline d-inline-flex align-items-center gap-2" href="<?= site_url('production/orders/export.pdf' . ($queryStr !== '' ? '?' . $queryStr : '')) ?>">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span>Unduh PDF</span>
+    </a>
+    <?php if ($canManage): ?>
+      <a class="btn-jfn-primary" href="<?= site_url('production/orders/create') ?>">+ Buat PRO Baru</a>
+    <?php endif; ?>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--blue">
+      <div class="jfn-kpi-title">Total PRO</div>
+      <div class="jfn-kpi-value"><?= esc((string) ($kpis['total'] ?? 0)) ?> PRO</div>
+      <div class="jfn-kpi-caption">Target dalam satuan dasar PCS</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--gold">
+      <div class="jfn-kpi-title">PRO Draft / Siap Rilis</div>
+      <div class="jfn-kpi-value"><?= esc((string) ($kpis['draft'] ?? 0)) ?> PRO</div>
+      <div class="jfn-kpi-caption">Menunggu rilis WO L1</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--amber">
+      <div class="jfn-kpi-title">PRO Berjalan</div>
+      <div class="jfn-kpi-value"><?= esc((string) ($kpis['in_progress'] ?? 0)) ?> PRO</div>
+      <div class="jfn-kpi-caption">Sedang eksekusi WO L1-L3 / WO-QC</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--green">
+      <div class="jfn-kpi-title">Siap Input PRO Result</div>
+      <div class="jfn-kpi-value"><?= esc((string) ($kpis['ready_res'] ?? 0)) ?> PRO</div>
+      <div class="jfn-kpi-caption">Semua WO L1-L3 &amp; WO-QC lulus QC</div>
+    </div>
+  </div>
+</div>
+
+<div class="jfn-alert jfn-alert-info mb-3">
+  <span><strong>Info SPBB &amp; Rework:</strong> Takaran bahan di Master BOM sudah dilebihkan sebagai cadangan perbaikan QC dan diterbitkan sejak SPBB Awal (netto setelah stok sisa FEFO WH-PROD). Bila WO tidak lulus QC, status menjadi <strong>Rework</strong> dan diperbaiki memakai bahan cadangan sampai lulus QC.</span>
+</div>
+
+<section class="jfn-info-card">
+  <form method="get" class="ppic-filter-grid ppic-filter-grid--bom">
+    <div>
+      <label class="form-label jfn-label" for="q">Cari PRO atau Produk</label>
+      <input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="No. PRO, kode atau nama FG">
+    </div>
+    <div>
+      <label class="form-label jfn-label" for="pro_type">Tipe PRO</label>
+      <select class="form-select" id="pro_type" name="pro_type">
+        <option value="">Semua tipe</option>
+        <option value="TUNGGAL" <?= $filters['pro_type'] === 'TUNGGAL' ? 'selected' : '' ?>>Tunggal</option>
+        <option value="KONSOLIDASI" <?= $filters['pro_type'] === 'KONSOLIDASI' ? 'selected' : '' ?>>Konsolidasi</option>
+        <option value="TAMBAHAN_RETUR" <?= $filters['pro_type'] === 'TAMBAHAN_RETUR' ? 'selected' : '' ?>>Tambahan Retur</option>
+      </select>
+    </div>
+    <div>
+      <label class="form-label jfn-label" for="status">Status PRO</label>
+      <select class="form-select" id="status" name="status">
+        <option value="">Semua status</option>
+        <option value="Draft" <?= $filters['status'] === 'Draft' ? 'selected' : '' ?>>Draft</option>
+        <option value="In Progress" <?= $filters['status'] === 'In Progress' ? 'selected' : '' ?>>In Progress</option>
+        <option value="Completed" <?= $filters['status'] === 'Completed' ? 'selected' : '' ?>>Completed</option>
+      </select>
+    </div>
+    <div class="ppic-filter-actions">
+      <button class="btn-jfn-primary" type="submit">Filter</button>
+      <a class="btn-jfn-secondary" href="<?= site_url('production/orders') ?>">Reset</a>
+    </div>
+  </form>
+</section>
+
+<section class="jfn-info-card mt-3">
+  <div class="jfn-card-header">
+    <h2 class="jfn-h3">Daftar Production Order</h2>
+    <span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data</span>
+  </div>
+  <div class="jfn-table-wrap ppic-table-wrap">
+    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="desc">
+      <thead>
+        <tr>
+          <th>No. PRO</th>
+          <th>Tipe</th>
+          <th>Produk Jadi (FG)</th>
+          <th class="jfn-num">Target (PCS)</th>
+          <th>Progres WO</th>
+          <th>Status</th>
+          <th class="jfn-num">Estimasi / HPP Unit</th>
+          <th class="no-sort">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+      <?php foreach ($rows as $row): ?>
+        <?php
+        $typeChip = match ($row['pro_type']) {
+            'TAMBAHAN_RETUR' => 'jfn-chip-red',
+            'KONSOLIDASI'    => 'jfn-chip-blue',
+            default          => 'jfn-chip-gray',
+        };
+        $typeLabel = match ($row['pro_type']) {
+            'TAMBAHAN_RETUR' => 'Tambahan Retur',
+            'KONSOLIDASI'    => 'Konsolidasi SO',
+            'TUNGGAL'        => 'PRO Tunggal',
+            default          => (string) $row['pro_type'],
+        };
+        $stChip = match ($row['status']) {
+            'Completed'   => 'jfn-chip-green',
+            'In Progress' => 'jfn-chip-blue',
+            default       => 'jfn-chip-gray',
+        };
+        $stLabel = match ($row['status']) {
+            'Draft'       => 'Belum Dirilis',
+            'In Progress' => 'Sedang Berjalan',
+            'Completed'   => 'Selesai',
+            default       => (string) $row['status'],
+        };
+        ?>
+        <tr>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span></td>
+          <td><span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span></td>
+          <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?> (BOM v<?= esc((string) $row['bom_version']) ?>)</span></td>
+          <td class="jfn-num" data-order="<?= esc((string) $row['qty_target']) ?>"><?= esc($fmtNum($row['qty_target'])) ?></td>
+          <td>
+            <?php
+            $woPassed = (int) ($row['wo_passed_count'] ?? 0);
+            $woTotal  = max(1, (int) ($row['wo_total_count'] ?? 4));
+            $woPct    = (int) round(($woPassed / $woTotal) * 100);
+            $barCls   = ($row['has_rework'] ?? 0) > 0
+                ? 'bg-danger'
+                : (($row['has_pending_material'] ?? 0) > 0
+                    ? 'bg-warning'
+                    : ($woPassed >= $woTotal ? 'bg-success' : 'bg-primary'));
+            ?>
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="fw-semibold"><?= esc((string) $woPassed) ?> / <?= esc((string) $woTotal) ?> Lulus</span>
+              <span class="jfn-caption"><?= $woPct ?>%</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+              <div class="progress-bar <?= $barCls ?>" role="progressbar" style="width: <?= $woPct ?>%;" aria-valuenow="<?= $woPct ?>" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+            <?php if ((int) ($row['has_rework'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-red mt-1">Perbaikan (Rework)</span><?php endif; ?>
+            <?php if ((int) ($row['has_pending_material'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-amber mt-1">Menunggu Bahan</span><?php endif; ?>
+          </td>
+          <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
+          <td class="jfn-num" data-order="<?= esc((string) $row['hpp_per_unit']) ?>"><?= esc($fmtRp($row['hpp_per_unit'])) ?></td>
+          <td><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . $row['id']) ?>">Detail</a></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<?= $this->include('d3/partials/datatables_scripts') ?>
+<?= $this->endSection() ?>

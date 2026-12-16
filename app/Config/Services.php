@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Config;
 
 use CodeIgniter\Config\BaseService;
@@ -19,7 +21,6 @@ use CodeIgniter\Config\BaseService;
  */
 class Services extends BaseService
 {
-<<<<<<< Updated upstream
     /*
      * public static function example($getShared = true)
      * {
@@ -30,7 +31,6 @@ class Services extends BaseService
      *     return new \CodeIgniter\Example();
      * }
      */
-=======
     // -------------------------------------------------------------------------
     // Core / SYS & D2 Engine
     // -------------------------------------------------------------------------
@@ -605,5 +605,4 @@ class Services extends BaseService
 
         return new \App\Services\Bridge\D4\BridgeDeliveryOrderDispatchService(null, static::auditLog());
     }
->>>>>>> Stashed changes
 }

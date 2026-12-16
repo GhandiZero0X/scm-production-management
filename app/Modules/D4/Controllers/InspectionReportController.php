@@ -1,0 +1,384 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\D4\Controllers;
+
+use App\Controllers\BaseController;
+use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D4\Exceptions\QcValidationException;
+use App\Modules\D4\Services\InspectionReportService;
+use CodeIgniter\HTTP\ResponseInterface;
+use Config\Services;
+use DateTimeImmutable;
+use DateTimeZone;
+use Throwable;
+
+class InspectionReportController extends BaseController
+{
+    private InspectionReportService $irService;
+
+    public function __construct()
+    {
+        $this->irService = Services::inspectionReport();
+    }
+
+    /**
+     * Halaman utama Laporan Inspeksi (IR) dengan 3 tab: Input IR Baru, Penyelesaian Hold, Daftar & Status IR.
+     */
+    public function index(): string
+    {
+        $activeTab = (string) ($this->request->getGet('tab') ?? 'list');
+        if (! in_array($activeTab, ['create', 'hold', 'list'], true)) {
+            $activeTab = 'list';
+        }
+
+        $selectedHoldIrId = (int) ($this->request->getGet('ir_id') ?? 0);
+        $selectedProId    = (int) ($this->request->getGet('pro_result_id') ?? 0);
+
+        return $this->renderWorkspace($activeTab, $selectedHoldIrId, $selectedProId);
+    }
+
+    public function create(): string
+    {
+        $selectedProId = (int) ($this->request->getGet('pro_result_id') ?? 0);
+
+        return $this->renderWorkspace('create', 0, $selectedProId);
+    }
+
+    public function hold(?int $irId = null): string
+    {
+        return $this->renderWorkspace('hold', (int) ($irId ?? 0), 0);
+    }
+
+    /**
+     * Endpoint JSON untuk memuat ulang KPI, daftar IR, antrean Hold, & PRO Result Pending QC.
+     */
+    public function data(): ResponseInterface
+    {
+        $filters = [
+            'status'    => (string) ($this->request->getGet('status') ?? ''),
+            'search'    => (string) ($this->request->getGet('search') ?? ''),
+            'date_from' => (string) ($this->request->getGet('date_from') ?? ''),
+            'date_to'   => (string) ($this->request->getGet('date_to') ?? ''),
+            'limit'     => (int) ($this->request->getGet('limit') ?? 100),
+        ];
+
+        return $this->response->setJSON([
+            'status'             => 'ok',
+            'kpis'               => $this->irService->getDashboardKpis(),
+            'irList'             => $this->irService->getIrList($filters),
+            'holdPendingIrs'     => $this->irService->getHoldPendingIrs(),
+            'pendingProResults'  => $this->irService->getPendingProResults(),
+            'csrf_hash'          => csrf_hash(),
+        ]);
+    }
+
+    /**
+     * Posting Laporan Inspeksi (IR) baru (POST /qc/inspection-reports).
+     */
+    public function store(): ResponseInterface
+    {
+        $actor = $this->resolveActor();
+        if (! $this->canManageIr($actor['role_code'])) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'     => 'error',
+                'error_code' => 'AUTH-003',
+                'message'    => 'Akses ditolak. Hanya QC Inspector yang dapat memposting Laporan Inspeksi.',
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $payload = $this->readRequestPayload();
+
+        try {
+            $created = $this->irService->createIr($payload, $actor, [
+                'ip_address'      => (string) $this->request->getIPAddress(),
+                'user_agent'      => (string) $this->request->getUserAgent()->getAgentString(),
+                'idempotency_key' => $this->request->getHeaderLine('Idempotency-Key') ?: null,
+            ]);
+
+            return $this->response->setStatusCode(201)->setJSON([
+                'status'            => 'ok',
+                'message'           => 'Laporan Inspeksi ' . ($created['ir_number'] ?? '') . ' berhasil diposting.',
+                'data'              => $created,
+                'kpis'              => $this->irService->getDashboardKpis(),
+                'irList'            => $this->irService->getIrList(),
+                'holdPendingIrs'    => $this->irService->getHoldPendingIrs(),
+                'pendingProResults' => $this->irService->getPendingProResults(),
+                'csrf_hash'         => csrf_hash(),
+            ]);
+        } catch (QcValidationException $e) {
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
+                'status'     => 'error',
+                'error_code' => $e->getErrorCode(),
+                'message'    => $e->getMessage(),
+                'errors'     => $e->getErrors(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        } catch (DomainValidationException $e) {
+            return $this->response->setStatusCode($e->getStatusCode())->setJSON([
+                'status'     => 'error',
+                'error_code' => $e->getErrorCode(),
+                'message'    => $e->getMessage(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        } catch (Throwable $e) {
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'     => 'error',
+                'error_code' => 'SYS-500',
+                'message'    => 'Terjadi kesalahan saat memposting Laporan Inspeksi: ' . $e->getMessage(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+    }
+
+    /**
+     * Penyelesaian stok Hold (POST /qc/inspection-reports/{id}/resolve-hold).
+     */
+    public function resolveHold(int $irId): ResponseInterface
+    {
+        $actor = $this->resolveActor();
+        if (! $this->canManageIr($actor['role_code'])) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'     => 'error',
+                'error_code' => 'AUTH-003',
+                'message'    => 'Akses ditolak. Hanya QC Inspector yang dapat menyelesaikan status Hold.',
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $payload = $this->readRequestPayload();
+
+        try {
+            $updated = $this->irService->resolveHold($irId, $payload, $actor, [
+                'ip_address'      => (string) $this->request->getIPAddress(),
+                'user_agent'      => (string) $this->request->getUserAgent()->getAgentString(),
+                'idempotency_key' => $this->request->getHeaderLine('Idempotency-Key') ?: null,
+            ]);
+
+            return $this->response->setStatusCode(200)->setJSON([
+                'status'         => 'ok',
+                'message'        => 'Penyelesaian Hold untuk ' . ($updated['ir_number'] ?? '') . ' berhasil disimpan.',
+                'data'           => $updated,
+                'kpis'           => $this->irService->getDashboardKpis(),
+                'irList'         => $this->irService->getIrList(),
+                'holdPendingIrs' => $this->irService->getHoldPendingIrs(),
+                'csrf_hash'      => csrf_hash(),
+            ]);
+        } catch (QcValidationException $e) {
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
+                'status'     => 'error',
+                'error_code' => $e->getErrorCode(),
+                'message'    => $e->getMessage(),
+                'errors'     => $e->getErrors(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        } catch (DomainValidationException $e) {
+            return $this->response->setStatusCode($e->getStatusCode())->setJSON([
+                'status'     => 'error',
+                'error_code' => $e->getErrorCode(),
+                'message'    => $e->getMessage(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        } catch (Throwable $e) {
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'     => 'error',
+                'error_code' => 'SYS-500',
+                'message'    => 'Terjadi kesalahan saat menyimpan penyelesaian Hold: ' . $e->getMessage(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+    }
+
+    /**
+     * Ekspor Laporan Inspeksi ke CSV (UTF-8 BOM untuk Excel).
+     */
+    public function exportCsv(): ResponseInterface
+    {
+        $actor   = $this->resolveActor();
+        $filters = [
+            'status'    => (string) ($this->request->getGet('status') ?? ''),
+            'search'    => (string) ($this->request->getGet('search') ?? ''),
+            'date_from' => (string) ($this->request->getGet('date_from') ?? ''),
+            'date_to'   => (string) ($this->request->getGet('date_to') ?? ''),
+            'limit'     => 200,
+        ];
+
+        $rows = $this->irService->getIrList($filters);
+
+        $this->irService->recordExportLog('CSV', $filters, count($rows), $actor, [
+            'ip_address' => (string) $this->request->getIPAddress(),
+            'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
+        ]);
+
+        $handle = fopen('php://temp', 'r+');
+        fwrite($handle, "\xEF\xBB\xBF");
+        fputcsv($handle, [
+            'Nomor IR',
+            'Nomor PRO',
+            'Kode Produk',
+            'Nama Produk',
+            'Qty Diinspeksi',
+            'Qty Accepted',
+            'Qty Hold Awal',
+            'Sisa Hold',
+            'Qty Rejected',
+            'Parameter QC (WO_QC)',
+            'Status IR',
+            'Inspektur',
+            'Waktu Inspeksi',
+            'Catatan Hold',
+        ]);
+
+        foreach ($rows as $r) {
+            $paramSummary = implode('; ', array_map(
+                static fn (array $p): string => ($p['param_name'] ?? $p['param_code']) . ': ' . ($p['recorded_value_text'] ?: '-'),
+                $r['parameters'] ?? []
+            ));
+
+            fputcsv($handle, [
+                $r['ir_number'],
+                $r['pro_number'],
+                $r['item_code'],
+                $r['item_name'],
+                $r['qty_inspected'],
+                $r['qty_accepted'],
+                $r['qty_hold'],
+                $r['qty_hold_remaining'],
+                $r['qty_rejected'],
+                $paramSummary !== '' ? $paramSummary : '-',
+                $r['status'],
+                $r['inspector_name'],
+                $r['inspected_at'],
+                $r['hold_notes'] ?? '',
+            ]);
+        }
+
+        rewind($handle);
+        $csvContent = (string) stream_get_contents($handle);
+        fclose($handle);
+
+        $filename = 'laporan_inspeksi_ir_' . date('Ymd_His') . '.csv';
+
+        return $this->response
+            ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setBody($csvContent);
+    }
+
+    /**
+     * Halaman cetak / ekspor PDF Laporan Inspeksi (IR).
+     */
+    public function exportPdf(): string
+    {
+        $actor   = $this->resolveActor();
+        $filters = [
+            'status'    => (string) ($this->request->getGet('status') ?? ''),
+            'search'    => (string) ($this->request->getGet('search') ?? ''),
+            'date_from' => (string) ($this->request->getGet('date_from') ?? ''),
+            'date_to'   => (string) ($this->request->getGet('date_to') ?? ''),
+            'limit'     => 200,
+        ];
+
+        $rows = $this->irService->getIrList($filters);
+        $kpis = $this->irService->getDashboardKpis();
+
+        $this->irService->recordExportLog('PDF', $filters, count($rows), $actor, [
+            'ip_address' => (string) $this->request->getIPAddress(),
+            'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
+        ]);
+
+        $nowWib = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i') . ' WIB';
+
+        return view('qc/inspection_reports/print', [
+            'title'       => 'Cetak Laporan Inspeksi (IR) — Snack Kentang ERP',
+            'rows'        => $rows,
+            'kpis'        => $kpis,
+            'filters'     => $filters,
+            'printedBy'   => $actor['full_name'],
+            'printedAt'   => $nowWib,
+        ]);
+    }
+
+    private function renderWorkspace(string $activeTab, int $selectedHoldIrId = 0, int $selectedProId = 0): string
+    {
+        $actor             = $this->resolveActor();
+        $kpis              = $this->irService->getDashboardKpis();
+        $irList            = $this->irService->getIrList();
+        $holdPendingIrs    = $this->irService->getHoldPendingIrs();
+        $pendingProResults = $this->irService->getPendingProResults();
+        $woQcParameters    = $this->irService->getWoQcParameters();
+        $holdCheckParams   = $this->irService->getHoldCheckParameters();
+
+        return view('qc/inspection_reports/index', [
+            'title'             => 'Laporan Inspeksi (IR) — Snack Kentang ERP',
+            'domainCode'        => 'D4',
+            'activeMenu'        => 'qc_ir',
+            'roleCode'          => $actor['role_code'],
+            'userName'          => $actor['full_name'],
+            'canManageIr'       => $this->canManageIr($actor['role_code']),
+            'notifCount'        => count($holdPendingIrs),
+            'badges'            => [
+                'pending_ir' => count($pendingProResults) + count($holdPendingIrs),
+            ],
+            'breadcrumbs'       => [
+                ['label' => 'D4 · Quality & Logistics', 'url' => null],
+                ['label' => 'Laporan Inspeksi (IR)', 'url' => null],
+            ],
+            'activeTab'         => $activeTab,
+            'selectedHoldIrId'  => $selectedHoldIrId,
+            'selectedProId'     => $selectedProId,
+            'kpis'              => $kpis,
+            'irList'            => $irList,
+            'holdPendingIrs'    => $holdPendingIrs,
+            'pendingProResults' => $pendingProResults,
+            'woQcParameters'    => $woQcParameters,
+            'holdCheckParams'   => $holdCheckParams,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function readRequestPayload(): array
+    {
+        $json = $this->request->getJSON(true);
+        if (is_array($json) && $json !== []) {
+            return $json;
+        }
+
+        $post = $this->request->getPost();
+        return is_array($post) ? $post : [];
+    }
+
+    /**
+     * @return array{user_id: int, full_name: string, role_code: string}
+     */
+    private function resolveActor(): array
+    {
+        $session = session();
+
+        $userId   = (int) ($session->get('user_id') ?? 1);
+        $fullName = trim((string) ($session->get('full_name') ?? ''));
+        $roleCode = trim((string) ($session->get('role_code') ?? ''));
+
+        if ($roleCode === '') {
+            $roleCode = 'qc_inspector';
+        }
+        if ($fullName === '') {
+            $fullName = 'Rina QC';
+        }
+
+        return [
+            'user_id'   => $userId > 0 ? $userId : 1,
+            'full_name' => $fullName,
+            'role_code' => $roleCode,
+        ];
+    }
+
+    private function canManageIr(string $roleCode): bool
+    {
+        return in_array($roleCode, ['qc_inspector', 'admin', 'superadmin'], true);
+    }
+}

@@ -74,7 +74,8 @@ class CreateConstraintsIndexesAndTriggers extends Migration
 
         // D3 Production
         ['item_standard_costs', 'chk_item_std_cost_nonneg', 'standard_cost >= 0'],
-        ['bom_levels', 'chk_bom_level_no', 'level_no IN (1, 2, 3)'],
+        ['bom_levels', 'chk_bom_level_no', 'level_no IN (1, 2, 3, 4)'],
+        ['bom_levels', 'chk_bom_qc_zero_overhead', 'level_no <> 4 OR overhead_utility_rate = 0'],
         ['bom_levels', 'chk_bom_overhead_nonneg', 'overhead_utility_rate >= 0'],
         ['bom_items', 'chk_bom_item_qty', 'qty_per_unit > 0'],
         ['production_orders', 'chk_pro_type', "pro_type IN ('TUNGGAL','KONSOLIDASI','TAMBAHAN_RETUR')"],
@@ -93,11 +94,15 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['work_orders', 'chk_wo_time', 'completed_at IS NULL OR started_at IS NULL OR completed_at >= started_at'],
         ['work_orders', 'chk_wo_qc_zero_overhead', "wo_type <> 'QC' OR overhead_rate_snapshot = 0"],
         ['work_orders', 'chk_wo_hpp_nonneg', 'overhead_rate_snapshot >= 0 AND hpp_material_snapshot >= 0 AND hpp_overhead_snapshot >= 0 AND hpp_level_total >= 0'],
-        ['wo_bom_snapshots', 'chk_wo_snap_type', "item_type_snapshot IN ('RM','JASA')"],
-        ['wo_bom_snapshots', 'chk_wo_snap_qty', 'qty_per_unit_snapshot > 0 AND qty_required > 0'],
+        ['wo_bom_snapshots', 'chk_wo_snap_type', "item_type_snapshot IN ('RM','JASA','QC_CONSUMABLE')"],
+        ['wo_bom_snapshots', 'chk_wo_snap_qty_nonneg', 'qty_per_unit_snapshot >= 0 AND qty_required >= 0'],
+        ['wo_bom_snapshots', 'chk_wo_snap_qty_pos_non_jasa', "item_type_snapshot = 'JASA' OR (qty_per_unit_snapshot > 0 AND qty_required > 0)"],
         ['wo_bom_snapshots', 'chk_wo_snap_wh_prod', 'qty_from_wh_prod >= 0 AND qty_from_wh_prod <= qty_required'],
         ['wo_bom_snapshots', 'chk_wo_snap_usage', 'qty_leftover >= 0 AND qty_consumed >= 0'],
-        ['wo_bom_snapshots', 'chk_wo_snap_jasa_no_wh', "item_type_snapshot <> 'JASA' OR (qty_from_wh_prod = 0 AND qty_leftover = 0)"],
+        ['wo_bom_snapshots', 'chk_wo_snap_jasa_no_wh', "item_type_snapshot NOT IN ('JASA','QC_CONSUMABLE') OR (qty_from_wh_prod = 0 AND qty_leftover = 0)"],
+        ['wo_bom_snapshots', 'chk_wo_snap_meter_jasa_only', "item_type_snapshot = 'JASA' OR (meter_start IS NULL AND meter_end IS NULL)"],
+        ['wo_bom_snapshots', 'chk_wo_snap_meter_nonneg', '(meter_start IS NULL OR meter_start >= 0) AND (meter_end IS NULL OR meter_end >= 0)'],
+        ['wo_bom_snapshots', 'chk_wo_snap_meter_range', 'meter_start IS NULL OR meter_end IS NULL OR meter_end >= meter_start'],
         ['wo_bom_snapshots', 'chk_wo_snap_cost', 'standard_cost_snapshot >= 0 AND subtotal_cost >= 0'],
         ['pro_results', 'chk_pro_res_status', "status IN ('Pending QC','Inspected')"],
         ['pro_results', 'chk_pro_res_qty', 'qty_produced > 0'],
@@ -114,16 +119,10 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['wo_qc_inspections', 'chk_wo_qci_seq', 'check_sequence >= 1'],
         ['wo_qc_inspections', 'chk_wo_qci_res', "result_status IN ('LULUS','TIDAK_LULUS')"],
         ['wo_qc_inspections', 'chk_wo_qci_fail_notes', "result_status <> 'TIDAK_LULUS' OR notes IS NOT NULL"],
-        ['inspection_reports', 'chk_ir_seal', "seal_integrity IN ('LULUS','BOCOR')"],
-        ['inspection_reports', 'chk_ir_weight', 'net_weight_gram > 0'],
-        ['inspection_reports', 'chk_ir_weight_status', "net_weight_status IN ('MEMENUHI_STANDAR','DI_BAWAH_STANDAR')"],
-        ['inspection_reports', 'chk_ir_weight_sync', "(net_weight_gram >= 100 AND net_weight_status = 'MEMENUHI_STANDAR') OR (net_weight_gram < 100 AND net_weight_status = 'DI_BAWAH_STANDAR')"],
-        ['inspection_reports', 'chk_ir_gas', "packaging_gas_integrity IN ('OK','TIDAK_OK')"],
         ['inspection_reports', 'chk_ir_qty_nonneg', 'qty_accepted >= 0 AND qty_hold >= 0 AND qty_rejected >= 0'],
         ['inspection_reports', 'chk_ir_qty_balance', 'qty_accepted + qty_hold + qty_rejected = qty_inspected'],
         ['inspection_reports', 'chk_ir_hold_rem', 'qty_hold_remaining >= 0 AND qty_hold_remaining <= qty_hold'],
         ['inspection_reports', 'chk_ir_hold_notes_req', 'qty_hold = 0 OR hold_notes IS NOT NULL'],
-        ['inspection_reports', 'chk_ir_accept_rule', "qty_accepted = 0 OR (seal_integrity = 'LULUS' AND net_weight_gram >= 100 AND net_weight_status = 'MEMENUHI_STANDAR' AND packaging_gas_integrity = 'OK')"],
         ['inspection_reports', 'chk_ir_status', "status IN ('Posted','Hold Pending','Closed')"],
         ['ir_hold_resolutions', 'chk_hold_res_type', "resolution_type IN ('RELEASE_ACCEPTED','CONFIRM_REJECTED')"],
         ['ir_hold_resolutions', 'chk_hold_res_qty', 'qty_resolved > 0'],
@@ -180,10 +179,18 @@ class CreateConstraintsIndexesAndTriggers extends Migration
             RETURNS TRIGGER AS $$
             DECLARE
                 v_item_type varchar;
+                v_level_no smallint;
             BEGIN
                 SELECT item_type INTO v_item_type FROM items WHERE id = NEW.item_id;
-                IF TG_TABLE_NAME = 'bom_items' AND v_item_type NOT IN ('RM', 'JASA') THEN
-                    RAISE EXCEPTION 'Item FG atau QC consumable tidak boleh masuk Master BOM.';
+                IF TG_TABLE_NAME = 'bom_items' THEN
+                    SELECT level_no INTO v_level_no FROM bom_levels WHERE id = NEW.bom_level_id;
+                    IF v_level_no = 4 THEN
+                        IF v_item_type <> 'QC_CONSUMABLE' THEN
+                            RAISE EXCEPTION 'Level 4 (WO-QC) pada Master BOM hanya boleh menggunakan item bertipe QC_CONSUMABLE.';
+                        END IF;
+                    ELSIF v_item_type NOT IN ('RM', 'JASA') THEN
+                        RAISE EXCEPTION 'Level 1-3 pada Master BOM hanya boleh menggunakan item bertipe RM atau JASA.';
+                    END IF;
                 END IF;
                 IF TG_TABLE_NAME = 'item_standard_costs' AND v_item_type = 'FG' THEN
                     RAISE EXCEPTION 'Item FG tidak boleh memiliki harga standar D3.';
@@ -192,16 +199,57 @@ class CreateConstraintsIndexesAndTriggers extends Migration
             END;
             $$ LANGUAGE plpgsql;
         SQL);
-        $this->db->query('CREATE TRIGGER trg_bom_items_item_type BEFORE INSERT OR UPDATE OF item_id ON bom_items FOR EACH ROW EXECUTE FUNCTION fn_validate_d3_item_type()');
+        $this->db->query('CREATE TRIGGER trg_bom_items_item_type BEFORE INSERT OR UPDATE OF item_id, bom_level_id ON bom_items FOR EACH ROW EXECUTE FUNCTION fn_validate_d3_item_type()');
         $this->db->query('CREATE TRIGGER trg_item_standard_costs_item_type BEFORE INSERT OR UPDATE OF item_id ON item_standard_costs FOR EACH ROW EXECUTE FUNCTION fn_validate_d3_item_type()');
 
         $this->db->query('CREATE TRIGGER trg_master_log_activities_append_only BEFORE UPDATE OR DELETE ON master_log_activities FOR EACH ROW EXECUTE FUNCTION fn_prevent_append_only_mutation()');
         $this->db->query('CREATE TRIGGER trg_stock_ledger_append_only BEFORE UPDATE OR DELETE ON stock_ledger FOR EACH ROW EXECUTE FUNCTION fn_prevent_append_only_mutation()');
+
+        // Trigger validasi IR: jika ada parameter ir_parameter_results yang gagal, qty_accepted awal harus 0
+        $this->db->query(<<<'SQL'
+            CREATE OR REPLACE FUNCTION fn_validate_ir_param_accepted()
+            RETURNS trigger AS $$
+            DECLARE
+                v_ir_id INTEGER;
+                v_qty_accepted NUMERIC(15,4);
+                v_has_fail BOOLEAN;
+                v_has_resolution BOOLEAN;
+            BEGIN
+                IF TG_TABLE_NAME = 'ir_parameter_results' THEN
+                    v_ir_id := NEW.inspection_report_id;
+                    SELECT qty_accepted INTO v_qty_accepted FROM inspection_reports WHERE id = v_ir_id;
+                    SELECT EXISTS (
+                        SELECT 1 FROM ir_hold_resolutions WHERE inspection_report_id = v_ir_id
+                    ) INTO v_has_resolution;
+                    IF NEW.is_passed = FALSE AND COALESCE(v_qty_accepted, 0) > 0 AND NOT v_has_resolution THEN
+                        RAISE EXCEPTION 'Qty Accepted awal harus 0 jika terdapat parameter QC yang tidak memenuhi standar.';
+                    END IF;
+                ELSIF TG_TABLE_NAME = 'inspection_reports' THEN
+                    v_ir_id := NEW.id;
+                    SELECT EXISTS (
+                        SELECT 1 FROM ir_parameter_results WHERE inspection_report_id = v_ir_id AND is_passed = FALSE
+                    ) INTO v_has_fail;
+                    SELECT EXISTS (
+                        SELECT 1 FROM ir_hold_resolutions WHERE inspection_report_id = v_ir_id
+                    ) INTO v_has_resolution;
+                    IF NEW.qty_accepted > 0 AND v_has_fail AND NOT v_has_resolution THEN
+                        RAISE EXCEPTION 'Qty Accepted awal harus 0 jika terdapat parameter QC yang tidak memenuhi standar.';
+                    END IF;
+                END IF;
+                RETURN NEW;
+            END;
+            $$ LANGUAGE plpgsql;
+        SQL);
+        $this->db->query('CREATE TRIGGER trg_ir_param_res_validate_accepted AFTER INSERT OR UPDATE OF is_passed ON ir_parameter_results FOR EACH ROW EXECUTE FUNCTION fn_validate_ir_param_accepted()');
+        $this->db->query('CREATE TRIGGER trg_ir_validate_accepted BEFORE UPDATE OF qty_accepted ON inspection_reports FOR EACH ROW EXECUTE FUNCTION fn_validate_ir_param_accepted()');
     }
 
     public function down()
     {
         // 5. Drop Triggers & Function
+        $this->db->query('DROP TRIGGER IF EXISTS trg_ir_validate_accepted ON inspection_reports');
+        $this->db->query('DROP TRIGGER IF EXISTS trg_ir_param_res_validate_accepted ON ir_parameter_results');
+        $this->db->query('DROP FUNCTION IF EXISTS fn_validate_ir_param_accepted()');
         $this->db->query('DROP TRIGGER IF EXISTS trg_item_standard_costs_item_type ON item_standard_costs');
         $this->db->query('DROP TRIGGER IF EXISTS trg_bom_items_item_type ON bom_items');
         $this->db->query('DROP FUNCTION IF EXISTS fn_validate_d3_item_type()');

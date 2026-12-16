@@ -1,0 +1,105 @@
+/* ============================================================================
+ * D4 · Quality Control — Dashboard QC & Monitoring Mutu Produksi
+ * ============================================================================ */
+
+.qcd-tabs-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background-color: var(--jfn-table-header);
+  padding: 3px;
+  border-radius: 8px;
+}
+
+.qcd-tab-pill-btn {
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--jfn-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.qcd-tab-pill-btn:hover {
+  color: var(--jfn-text-primary);
+}
+
+.qcd-tab-pill-btn.is-active {
+  background-color: var(--jfn-surface);
+  border-color: var(--jfn-gold-solid);
+  color: var(--jfn-text-primary);
+  font-weight: 700;
+}
+
+.qcd-legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.qcd-legend-dot--circle {
+  border-radius: 999px;
+}
+
+.qcd-stacked-bar {
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  background-color: var(--jfn-table-header);
+}
+
+.qcd-queue-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--jfn-border);
+  background-color: var(--jfn-surface);
+  color: var(--jfn-text-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.qcd-queue-link:hover {
+  background-color: var(--jfn-surface-hover);
+  border-color: var(--jfn-border-strong);
+  color: var(--jfn-text-primary);
+}
+
+.qcd-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--jfn-table-header);
+  overflow: hidden;
+}
+
+.qcd-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.qcd-summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--jfn-border);
+  background-color: var(--jfn-table-header);
+  font-size: 12px;
+}

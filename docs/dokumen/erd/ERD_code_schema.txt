@@ -3,7 +3,7 @@
 // Make-to-Order (MTO) Snack Kentang | Modular Monolith (D1-D4)
 // Database: PostgreSQL 18 | Dibuat untuk dbdiagram.io
 // Acuan: SRS v11 (FR-SYS, FR-D1..D4, BR-01..22d, BR-S01..S13*, NFR)
-// Revisi: 53 Tabel | Production-Ready (Hasil Review Mentor + 10 Parameter QC Lini WO):
+// Revisi: 53 Tabel | Production-Ready (Hasil Review Mentor + 10 Parameter QC Lini WO + Meteran Utilitas):
 //   + D4 QC Master & Gatekeeper Semua Lini WO (L1, L2, L3, QC): qc_parameters
 //     (+ max_value, NUMERIC_MIN/MAX/RANGE, stage WO_QC), wo_qc_inspections (L1/L2/L3/QC),
 //     wo_qc_inspection_details, ir_parameter_results + work_orders.qc_status (PENDING/LULUS/TIDAK_LULUS)
@@ -11,7 +11,7 @@
 //     (MEMENUHI_STANDAR/DI_BAWAH_STANDAR), packaging_gas_integrity (OK/TIDAK_OK) + hold_notes
 //   ~ Core & D3 Unified Item/Cost/BOM: items.item_type tambah 'JASA' (listrik/air/gas non-inventori),
 //     rm_standard_prices -> item_standard_costs (RM & JASA), bom_items & wo_bom_snapshots
-//     menampung RM & JASA
+//     menampung RM & JASA (+ meter_start & meter_end pada wo_bom_snapshots serta dukungan JASA non-BOM bernilai 0)
 //   ~ D1 Unified Discount: discount_tiers digabung ke discount_schemes.tiers (jsonb)
 //   ~ Multi-UoM Sales: item_unit_conversions + unit_id/conversion_factor_snapshot/*_base pada SO/DO/Retur
 // ============================================================
@@ -23,10 +23,10 @@ Project scm_production_jfn {
 - Arsitektur 4 Domain (D1-D4) + Core System (12 Core, 7 D1, 14 D2, 9 D3, 11 D4).
 - Komunikasi lintas domain internal monolith menggunakan Service Contract / Interface dalam 1 DB Transaction (hindari self-HTTP call ke localhost); REST API v1 diekspos untuk integrasi eksternal/API Contract (FR-SYS-04).
 - MFA Hybrid (Online & Offline): Akun baru dibuat dengan mfa_enabled = false; saat login pertama kali user wajib mengatur PIN sandi 6 digit (pin_hash), lalu sistem mengisi first_login_completed_at & menyalakan mfa_enabled = true. Login berikutnya memakai Email OTP (online via SMTP) atau PIN sandi (offline); failed_login_count & locked_until mencakup gagal password, OTP, dan PIN.
-- Master Item Terpadu (items): item_type mencakup FG, RM, JASA (Listrik, Air, Gas — non-inventori), dan QC_CONSUMABLE. Item bertipe JASA tidak pernah masuk gudang WH-RM/WH-PROD, tidak memiliki batch/expiry, tidak memicu SPBB/stock_ledger, dan langsung masuk perhitungan HPP melalui item_standard_costs, bom_items, dan wo_bom_snapshots.
+- Master Item Terpadu (items): item_type mencakup FG, RM, JASA (Listrik, Air, Gas — non-inventori), dan QC_CONSUMABLE. Item bertipe JASA tidak pernah masuk gudang WH-RM/WH-PROD, tidak memiliki batch/expiry, tidak memicu SPBB/stock_ledger, dan langsung masuk perhitungan HPP melalui item_standard_costs, bom_items, dan wo_bom_snapshots (termasuk pencatatan meteran awal/akhir & pemakaian aktual di level WO).
 - Multi-Satuan Jual (Pack/Dus/Karton/Pallet) & Konversi Satuan Dasar: Master satuan ukur pada units dan konversi per item pada item_unit_conversions (mis. 1 Pack = 10 PCS, 1 Dus/Karton = 40 PCS, 1 Pallet = 800 PCS). Customer memesan & membayar dalam satuan pilihannya di D1/D4, tier diskon dievaluasi terhadap qty_ordered_base (PCS), sementara D3 (PRO/BOM/HPP), D4 (QC), dan D2 (Stock Balances & Stock Ledger) berjalan 100% dalam satuan dasar (PCS).
 - Skema Diskon 1 Tabel (D1): discount_schemes menyimpan konfigurasi skema sekaligus seluruh lapisan tier pada kolom tiers (jsonb) dalam satuan dasar (PCS).
-- QC Master Parameter & Pengecekan Setiap Lini WO (D4): Master parameter QC dikelola pada qc_parameters (mendukung BOOLEAN_STATUS, NUMERIC_MIN, NUMERIC_MAX, dan NUMERIC_RANGE). Setiap lini WO (L1 Penggorengan, L2 Pembumbuan, L3 Pengemasan, dan WO-QC) wajib lulus seluruh parameter wajib pada wo_qc_inspections & wo_qc_inspection_details (work_orders.qc_status = 'LULUS') sebelum berlanjut ke WO selanjutnya maupun PRO Result; bila >= 1 parameter gagal, result_status otomatis TIDAK_LULUS, WO masuk Rework, diperbaiki memakai bahan yang sudah dilebihkan, lalu cek ulang (check_sequence + 1) sampai lulus. QC akhir (inspection_reports & ir_parameter_results) mengecek 3 parameter baku: Kerapatan Segel (Lulus/Bocor), Berat per Pak >= 100g (Memenuhi Standar/Di Bawah Standar), dan Visual Kemasan & Integritas Gas (OK/Tidak OK); barang Hold wajib disertai hold_notes.
+- QC Master Parameter & Pengecekan Setiap Lini WO (D4): Master parameter QC dikelola pada qc_parameters (mendukung BOOLEAN_STATUS, NUMERIC_MIN, NUMERIC_MAX, dan NUMERIC_RANGE). Setiap lini WO (L1 Penggorengan, L2 Pembumbuan, L3 Pengemasan, dan WO-QC) wajib lulus seluruh parameter wajib pada wo_qc_inspections & wo_qc_inspection_details (work_orders.qc_status = 'LULUS') sebelum berlanjut ke WO selanjutnya maupun PRO Result; bila >= 1 parameter gagal, result_status otomatis TIDAK_LULUS, WO masuk Rework, diperbaiki memakai bahan yang sudah dilebihkan, lalu cek ulang (check_sequence + 1) sampai lulus. QC akhir (inspection_reports & ir_parameter_results) menarik parameter aktif tahap WO_QC secara dinamis dari qc_parameters (tanpa kolom parameter statis di inspection_reports); jika ada parameter gagal, qty_accepted awal wajib 0 (dijaga service & trigger DB) dan barang Hold wajib disertai hold_notes.
 - Anti Race Condition Stok: stock_balances dikunci via SELECT ... FOR UPDATE (UNIQUE NULLS NOT DISTINCT & CHECK qty_on_hand >= 0) sebelum menulis mutasi append-only ke stock_ledger.
 - Sisa Bahan Baku di WH-PROD: Setelah WO Completed dan lulus QC, PROD_CONSUME hanya memotong qty_consumed (khusus item RM) secara FEFO sehingga qty_leftover tetap menjadi saldo aktif bebas di WH-PROD dengan batch_id & expired_date asli; nilainya mengurangi HPP PRO (total_hpp_leftover_deduction) sebelum PRO Result dikunci dan otomatis memotong kebutuhan SPBB PRO berikutnya (FEFO, blokir Expired).
 - Traceability DO & Retur: Picking batch & lokasi rak saat DO dicatat pada do_dispatch_allocations (D2), dan Return Receipt mereferensikan source_batch_id + expired_date.
@@ -805,7 +805,7 @@ Table stock_ledger {
 
 Table item_standard_costs {
   id integer [pk, increment]
-  item_id integer [not null, note: 'Item bahan baku (item_type = RM) maupun item jasa/utilitas (item_type = JASA: listrik, air, gas) dari tabel items']
+  item_id integer [not null, note: 'Item bahan baku (item_type = RM), utilitas/jasa (item_type = JASA: listrik, air, gas), maupun consumable QC (item_type = QC_CONSUMABLE) dari tabel items']
   standard_cost numeric(15,2) [not null, note: 'Harga/tarif standar per 1 satuan dasar item untuk rumus HPP & Estimasi HPP D3 (UC-06, FR-D3-08)']
   effective_date date [not null, default: `current_date`]
   is_active boolean [not null, default: true, note: 'Hanya 1 harga standar aktif per item (partial unique index di migration)']
@@ -823,7 +823,7 @@ Table item_standard_costs {
     `standard_cost >= 0` [name: 'chk_item_std_cost_nonneg']
   }
 
-  Note: 'Pengganti rm_standard_prices: menyimpan master harga standar untuk bahan baku (RM) sekaligus utilitas/jasa (JASA: listrik, air, gas) secara terpisah dari tabel items. PPIC Manager tambah, ubah, lihat tanpa hapus; Production Staff hanya lihat. Item FG ditolak trigger fn_validate_d3_item_type.'
+  Note: 'Pengganti rm_standard_prices: menyimpan master harga standar untuk bahan baku (RM), utilitas/jasa (JASA: listrik, air, gas), sekaligus consumable QC (QC_CONSUMABLE) secara terpisah dari tabel items. PPIC Manager tambah, ubah, lihat tanpa hapus; Production Staff hanya lihat. Item FG ditolak trigger fn_validate_d3_item_type.'
 }
 
 Table bom_headers {
@@ -848,16 +848,17 @@ Table bom_headers {
 Table bom_levels {
   id integer [pk, increment]
   bom_header_id integer [not null]
-  level_no smallint [not null, note: '1 = Penggorengan, 2 = Pembumbuan, 3 = Pengemasan']
+  level_no smallint [not null, note: '1 = Penggorengan, 2 = Pembumbuan, 3 = Pengemasan, 4 = Inspeksi Mutu (WO-QC)']
   level_name varchar(50) [not null]
-  overhead_utility_rate numeric(15,2) [not null, default: 0, note: 'Total tarif Overhead Utilitas per unit dasar FG pada level ini = SUM(bom_items[item_type=JASA].qty_per_unit x item_standard_costs.standard_cost); tanpa tenaga kerja (FR-D3-02)']
+  overhead_utility_rate numeric(15,2) [not null, default: 0, note: 'Total tarif Overhead Utilitas per unit dasar FG pada level ini = SUM(bom_items[item_type=JASA].qty_per_unit x item_standard_costs.standard_cost); tanpa tenaga kerja (FR-D3-02); wajib 0 pada level 4 (WO-QC)']
 
   indexes {
     (bom_header_id, level_no) [unique, name: 'uq_bom_level_no']
   }
 
   checks {
-    `level_no IN (1, 2, 3)` [name: 'chk_bom_level_no']
+    `level_no IN (1, 2, 3, 4)` [name: 'chk_bom_level_no']
+    `level_no <> 4 OR overhead_utility_rate = 0` [name: 'chk_bom_qc_zero_overhead']
     `overhead_utility_rate >= 0` [name: 'chk_bom_overhead_nonneg']
   }
 }
@@ -865,8 +866,8 @@ Table bom_levels {
 Table bom_items {
   id integer [pk, increment]
   bom_level_id integer [not null]
-  item_id integer [not null, note: 'Komponen resep dari tabel items: item_type = RM (bahan baku fisik -> cek stok & SPBB) atau item_type = JASA (listrik/air/gas -> langsung masuk HPP tanpa gudang/SPBB)']
-  qty_per_unit numeric(15,4) [not null, note: 'Takaran RM yang sudah dilebihkan sebagai cadangan perbaikan QC atau pemakaian JASA per 1 unit dasar FG (> 0, VAL-030)']
+  item_id integer [not null, note: 'Komponen resep dari tabel items: Level 1-3 memakai item_type = RM (bahan baku fisik -> cek stok & SPBB) atau item_type = JASA (listrik/air/gas -> langsung masuk HPP tanpa gudang/SPBB); Level 4 (WO-QC) khusus item_type = QC_CONSUMABLE']
+  qty_per_unit numeric(15,4) [not null, note: 'Takaran RM yang sudah dilebihkan sebagai cadangan perbaikan QC, pemakaian JASA, atau kebutuhan QC_CONSUMABLE per 1 unit dasar FG (> 0, VAL-030)']
 
   indexes {
     (bom_level_id, item_id) [unique, name: 'uq_bom_level_item']
@@ -876,7 +877,7 @@ Table bom_items {
     `qty_per_unit > 0` [name: 'chk_bom_item_qty']
   }
 
-  Note: 'Menampung bahan baku fisik (RM) sekaligus utilitas/jasa (JASA) pada satu tabel BOM; sistem membedakan perlakuan gudang vs overhead berdasarkan items.item_type. Item FG dan QC consumable ditolak trigger fn_validate_d3_item_type.'
+  Note: 'Menampung bahan baku fisik (RM) dan utilitas/jasa (JASA) pada Level 1-3 serta QC_CONSUMABLE pada Level 4 (WO-QC) dalam satu tabel BOM; sistem membedakan perlakuan gudang vs overhead berdasarkan items.item_type. Validasi per level ditegakkan oleh trigger fn_validate_d3_item_type.'
 }
 
 Table production_orders {
@@ -983,16 +984,18 @@ Table work_orders {
 Table wo_bom_snapshots {
   id integer [pk, increment]
   work_order_id integer [not null]
-  item_id integer [not null, note: 'Komponen RM atau JASA dari tabel items']
-  item_type_snapshot varchar(20) [not null, note: 'RM (bahan baku fisik -> SPBB & sisa WH-PROD) | JASA (listrik/air/gas -> non-inventori, langsung HPP)']
+  item_id integer [not null, note: 'Komponen RM, JASA, atau QC_CONSUMABLE dari tabel items']
+  item_type_snapshot varchar(20) [not null, note: 'RM (bahan baku fisik -> SPBB & sisa WH-PROD) | JASA (listrik/air/gas -> non-inventori, langsung HPP) | QC_CONSUMABLE (consumable WO-QC -> SPBB WO_QC)']
   item_standard_cost_id integer [note: 'Ref ke item_standard_costs aktif saat PRO dibuat']
-  qty_per_unit_snapshot numeric(15,4) [not null, note: 'Snapshot takaran bom_items.qty_per_unit saat PRO dibuat (BR-18g)']
-  qty_required numeric(15,4) [not null, note: 'qty_per_unit_snapshot x wo.qty_target']
-  qty_from_wh_prod numeric(15,4) [not null, default: 0, note: 'Khusus RM: porsi kebutuhan yang dipenuhi dari saldo sisa aktif WH-PROD (FEFO, belum Expired) saat WO dirilis; selalu 0 untuk JASA']
-  qty_leftover numeric(15,4) [not null, default: 0, note: 'Khusus RM: qty sisa bahan baku layak pakai di WH-PROD saat WO selesai (sebelum PRO Result dikunci); selalu 0 untuk JASA']
-  qty_consumed numeric(15,4) [not null, default: 0, note: 'Qty terpakai aktual. RM dari stok WH-PROD dan SPBB dikurangi sisa, PROD_CONSUME diposting setelah WO Completed dan lulus QC. JASA mencatat pemakaian utilitas aktual termasuk selama Rework']
-  standard_cost_snapshot numeric(15,2) [not null, note: 'Snapshot harga standar RM atau tarif standar JASA saat PRO dibuat (NFR-INT-05)']
-  subtotal_cost numeric(15,2) [not null, note: 'Biaya snapshot kebutuhan, diperbarui dari qty terpakai akhir untuk HPP aktual']
+  qty_per_unit_snapshot numeric(15,4) [not null, default: 0, note: 'Snapshot takaran bom_items.qty_per_unit saat PRO dibuat (0 diperbolehkan khusus JASA non-BOM pada level WO terkait, BR-18g)']
+  qty_required numeric(15,4) [not null, default: 0, note: 'qty_per_unit_snapshot x wo.qty_target (0 diperbolehkan khusus JASA non-BOM pada level WO terkait)']
+  qty_from_wh_prod numeric(15,4) [not null, default: 0, note: 'Khusus RM: porsi kebutuhan yang dipenuhi dari saldo sisa aktif WH-PROD (FEFO, belum Expired) saat WO dirilis; selalu 0 untuk JASA & QC_CONSUMABLE']
+  qty_leftover numeric(15,4) [not null, default: 0, note: 'Khusus RM: qty sisa bahan baku layak pakai di WH-PROD saat WO selesai (sebelum PRO Result dikunci); selalu 0 untuk JASA & QC_CONSUMABLE']
+  meter_start numeric(15,4) [note: 'Khusus JASA: angka meteran awal sebelum eksekusi WO (NULL untuk RM & QC_CONSUMABLE)']
+  meter_end numeric(15,4) [note: 'Khusus JASA: angka meteran akhir setelah eksekusi WO; selisih meter_end - meter_start menjadi pemakaian aktual (NULL untuk RM & QC_CONSUMABLE)']
+  qty_consumed numeric(15,4) [not null, default: 0, note: 'Qty terpakai aktual. RM dari stok WH-PROD dan SPBB dikurangi sisa, PROD_CONSUME diposting setelah WO Completed dan lulus QC. JASA mencatat pemakaian utilitas aktual (dari meter_end - meter_start termasuk selama Rework); QC_CONSUMABLE mencatat pemakaian uji mutu WO-QC']
+  standard_cost_snapshot numeric(15,2) [not null, note: 'Snapshot harga standar RM, tarif standar JASA, atau harga standar QC_CONSUMABLE saat PRO dibuat (NFR-INT-05)']
+  subtotal_cost numeric(15,2) [not null, note: 'Biaya snapshot kebutuhan, diperbarui dari qty_consumed akhir x standard_cost_snapshot untuk HPP aktual']
 
   indexes {
     (work_order_id, item_id) [unique, name: 'uq_wo_bom_snap']
@@ -1000,15 +1003,19 @@ Table wo_bom_snapshots {
   }
 
   checks {
-    `item_type_snapshot IN ('RM','JASA')` [name: 'chk_wo_snap_type']
-    `qty_per_unit_snapshot > 0 AND qty_required > 0` [name: 'chk_wo_snap_qty']
+    `item_type_snapshot IN ('RM','JASA','QC_CONSUMABLE')` [name: 'chk_wo_snap_type']
+    `qty_per_unit_snapshot >= 0 AND qty_required >= 0` [name: 'chk_wo_snap_qty_nonneg']
+    `item_type_snapshot = 'JASA' OR (qty_per_unit_snapshot > 0 AND qty_required > 0)` [name: 'chk_wo_snap_qty_pos_non_jasa']
     `qty_from_wh_prod >= 0 AND qty_from_wh_prod <= qty_required` [name: 'chk_wo_snap_wh_prod']
     `qty_leftover >= 0 AND qty_consumed >= 0` [name: 'chk_wo_snap_usage']
-    `item_type_snapshot <> 'JASA' OR (qty_from_wh_prod = 0 AND qty_leftover = 0)` [name: 'chk_wo_snap_jasa_no_wh']
+    `item_type_snapshot NOT IN ('JASA','QC_CONSUMABLE') OR (qty_from_wh_prod = 0 AND qty_leftover = 0)` [name: 'chk_wo_snap_jasa_no_wh']
+    `item_type_snapshot = 'JASA' OR (meter_start IS NULL AND meter_end IS NULL)` [name: 'chk_wo_snap_meter_jasa_only']
+    `(meter_start IS NULL OR meter_start >= 0) AND (meter_end IS NULL OR meter_end >= 0)` [name: 'chk_wo_snap_meter_nonneg']
+    `meter_start IS NULL OR meter_end IS NULL OR meter_end >= meter_start` [name: 'chk_wo_snap_meter_range']
     `standard_cost_snapshot >= 0 AND subtotal_cost >= 0` [name: 'chk_wo_snap_cost']
   }
 
-  Note: 'Pengganti wo_material_snapshots & wo_overhead_snapshots: mengunci snapshot takaran dan harga standar RM maupun JASA (listrik, air, gas) saat PRO dibuat. JASA tidak memicu mutasi gudang, tetapi qty_consumed mencatat pemakaian utilitas aktual termasuk selama Rework dan masuk HPP.'
+  Note: 'Pengganti wo_material_snapshots & wo_overhead_snapshots: mengunci snapshot takaran dan harga standar RM, JASA (listrik, air, gas), maupun QC_CONSUMABLE saat PRO dibuat. Untuk JASA, meter_start & meter_end mencatat angka meteran awal/akhir di form eksekusi WO (termasuk item JASA non-BOM yang bernilai 0 pada level terkait), tanpa memicu mutasi gudang, dan langsung masuk HPP.'
 }
 
 Table pro_results {
@@ -1139,11 +1146,6 @@ Table inspection_reports {
   id integer [pk, increment]
   ir_number varchar(30) [not null, unique, note: 'IR-YYYYMM-XXXX']
   pro_result_id integer [not null, unique, note: 'Ref lintas domain ke D3 pro_results; 1 PRO Result = 1 IR aktif (BR-S05)']
-  seal_integrity varchar(10) [not null, note: 'Parameter 1 - Kerapatan Segel: LULUS | BOCOR (FR-D4-01)']
-  net_weight_gram numeric(10,2) [not null, note: 'Parameter 2 - Berat per Pak (gram): minimal 100.00 gram untuk Memenuhi Standar (VAL-101)']
-  net_weight_status varchar(20) [not null, note: 'Parameter 2 - Hasil Berat per Pak: MEMENUHI_STANDAR (>= 100g) | DI_BAWAH_STANDAR (< 100g)']
-  packaging_gas_integrity varchar(10) [not null, note: 'Parameter 3 - Visual Kemasan & Integritas Gas: OK | TIDAK_OK (kemasan utuh, tidak penyok, gas nitrogen terisi baik)']
-  packaging_gas_integrity_notes text [note: 'Catatan hasil pemeriksaan visual kemasan & integritas gas']
   qty_inspected numeric(15,4) [not null, note: 'Sama dengan pro_results.qty_produced (satuan dasar PCS)']
   qty_accepted numeric(15,4) [not null, default: 0]
   qty_hold numeric(15,4) [not null, default: 0]
@@ -1162,20 +1164,14 @@ Table inspection_reports {
   }
 
   checks {
-    `seal_integrity IN ('LULUS','BOCOR')` [name: 'chk_ir_seal']
-    `net_weight_gram > 0` [name: 'chk_ir_weight']
-    `net_weight_status IN ('MEMENUHI_STANDAR','DI_BAWAH_STANDAR')` [name: 'chk_ir_weight_status']
-    `(net_weight_gram >= 100 AND net_weight_status = 'MEMENUHI_STANDAR') OR (net_weight_gram < 100 AND net_weight_status = 'DI_BAWAH_STANDAR')` [name: 'chk_ir_weight_sync']
-    `packaging_gas_integrity IN ('OK','TIDAK_OK')` [name: 'chk_ir_gas']
     `qty_accepted >= 0 AND qty_hold >= 0 AND qty_rejected >= 0` [name: 'chk_ir_qty_nonneg']
     `qty_accepted + qty_hold + qty_rejected = qty_inspected` [name: 'chk_ir_qty_balance']
     `qty_hold_remaining >= 0 AND qty_hold_remaining <= qty_hold` [name: 'chk_ir_hold_rem']
     `qty_hold = 0 OR hold_notes IS NOT NULL` [name: 'chk_ir_hold_notes_req']
-    `qty_accepted = 0 OR (seal_integrity = 'LULUS' AND net_weight_gram >= 100 AND net_weight_status = 'MEMENUHI_STANDAR' AND packaging_gas_integrity = 'OK')` [name: 'chk_ir_accept_rule']
     `status IN ('Posted','Hold Pending','Closed')` [name: 'chk_ir_status']
   }
 
-  Note: 'QC Akhir PRO Result dengan 3 parameter baku: (1) Kerapatan Segel (Lulus/Bocor), (2) Berat per Pak >= 100g (Memenuhi Standar/Di Bawah Standar), (3) Visual Kemasan & Integritas Gas (OK/Tidak OK). Rincian terhubung ke master qc_parameters melalui ir_parameter_results.'
+  Note: 'QC Akhir PRO Result yang menarik parameter aktif tahap WO_QC secara dinamis dari master qc_parameters melalui ir_parameter_results. Aturan qty_accepted awal = 0 saat ada parameter gagal dijaga oleh trigger fn_validate_ir_param_accepted().'
 }
 
 Table ir_parameter_results {
@@ -1700,7 +1696,7 @@ Records units(id, code, name, description, is_active) {
   10, 'PALLET', 'Pallet', 'Satuan muatan pallet pengiriman', true
 }
 
-// Item 1-5: fisik inventori; Item 6-8: JASA (Listrik, Air, Gas -> non-inventori, langsung HPP)
+// Item 1-5 & 9: fisik inventori; Item 6-8: JASA (Listrik, Air, Gas -> non-inventori, langsung HPP)
 Records items(id, code, name, item_type, unit_id, is_active) {
   1, 'FG-KTG-ORI', 'Keripik Kentang Original 100g', 'FG', 1, true
   2, 'RM-KTG-01', 'Kentang Dieng Segar', 'RM', 3, true
@@ -1868,7 +1864,7 @@ Records stock_ledger(id, movement_type, item_id, warehouse_id, location_id, batc
 
 // --- 3. DOMAIN D3: PRODUCTION (9 TABEL) ---
 
-// Harga standar terpadu: item 2-4 (RM) & item 6-8 (JASA: Listrik, Air, Gas)
+// Harga standar terpadu: item 2-4 & 9 (RM) & item 6-8 (JASA: Listrik, Air, Gas)
 Records item_standard_costs(id, item_id, standard_cost, effective_date, is_active, created_by) {
   1, 2, 16000.00, '2026-12-01', true, 4
   2, 3, 50000.00, '2026-12-01', true, 4
@@ -1920,22 +1916,25 @@ Records work_orders(id, pro_id, wo_number, wo_type, level_name, status, qc_statu
   5, 2, 'WO-202612-0002-L1', 'L1', 'Penggorengan', 'Completed', 'LULUS', 20, 20, 500.00, 100000.00, 10000.00, 110000.00, '2026-12-07 08:30:00+07', '2026-12-07 09:30:00+07', 'Budi Produksi', 5, '2026-12-07 08:00:00+07'
 }
 
-// Snapshot terpadu RM & JASA (kolom gudang selalu 0 untuk JASA)
-Records wo_bom_snapshots(id, work_order_id, item_id, item_type_snapshot, item_standard_cost_id, qty_per_unit_snapshot, qty_required, qty_from_wh_prod, qty_leftover, qty_consumed, standard_cost_snapshot, subtotal_cost) {
-  1, 1, 2, 'RM', 1, 0.2500, 250.0000, 0.0000, 2.0000, 253.0000, 16000.00, 4000000.00
-  2, 1, 6, 'JASA', 4, 0.0500, 50.0000, 0.0000, 0.0000, 50.0000, 2000.00, 100000.00
-  3, 1, 7, 'JASA', 5, 0.0100, 10.0000, 0.0000, 0.0000, 10.0000, 10000.00, 100000.00
-  4, 1, 8, 'JASA', 6, 0.0150, 15.0000, 0.0000, 0.0000, 15.0000, 20000.00, 300000.00
-  5, 2, 3, 'RM', 2, 0.0200, 20.0000, 0.0000, 0.0000, 20.0000, 50000.00, 1000000.00
-  6, 2, 6, 'JASA', 4, 0.1500, 150.0000, 0.0000, 0.0000, 150.0000, 2000.00, 300000.00
-  7, 3, 4, 'RM', 3, 1.0000, 1000.0000, 0.0000, 0.0000, 1000.0000, 1000.00, 1000000.00
-  8, 3, 6, 'JASA', 4, 0.1000, 100.0000, 0.0000, 0.0000, 100.0000, 2000.00, 200000.00
-  9, 5, 2, 'RM', 1, 0.2500, 5.0000, 2.0000, 0.0000, 5.0000, 16000.00, 80000.00
-  10, 5, 6, 'JASA', 4, 0.0500, 1.0000, 0.0000, 0.0000, 1.0000, 2000.00, 2000.00
-  11, 5, 7, 'JASA', 5, 0.0100, 0.2000, 0.0000, 0.0000, 0.2000, 10000.00, 2000.00
-  12, 5, 8, 'JASA', 6, 0.0150, 0.3000, 0.0000, 0.0000, 0.3000, 20000.00, 6000.00
-  13, 1, 9, 'RM', 7, 0.0500, 50.0000, 0.0000, 0.0000, 50.0000, 20000.00, 1000000.00
-  14, 5, 9, 'RM', 7, 0.0500, 1.0000, 0.0000, 0.0000, 1.0000, 20000.00, 20000.00
+// Snapshot terpadu RM & JASA (kolom gudang selalu 0 untuk JASA; meter_start/meter_end khusus JASA)
+// Baris 15-16 mencontohkan JASA non-BOM (Air & Gas LPG) pada WO L3 dengan pemakaian 0 (meter_start = meter_end)
+Records wo_bom_snapshots(id, work_order_id, item_id, item_type_snapshot, item_standard_cost_id, qty_per_unit_snapshot, qty_required, qty_from_wh_prod, qty_leftover, meter_start, meter_end, qty_consumed, standard_cost_snapshot, subtotal_cost) {
+  1, 1, 2, 'RM', 1, 0.2500, 250.0000, 0.0000, 2.0000, null, null, 253.0000, 16000.00, 4000000.00
+  2, 1, 6, 'JASA', 4, 0.0500, 50.0000, 0.0000, 0.0000, 1000.0000, 1050.0000, 50.0000, 2000.00, 100000.00
+  3, 1, 7, 'JASA', 5, 0.0100, 10.0000, 0.0000, 0.0000, 300.0000, 310.0000, 10.0000, 10000.00, 100000.00
+  4, 1, 8, 'JASA', 6, 0.0150, 15.0000, 0.0000, 0.0000, 50.0000, 65.0000, 15.0000, 20000.00, 300000.00
+  5, 2, 3, 'RM', 2, 0.0200, 20.0000, 0.0000, 0.0000, null, null, 20.0000, 50000.00, 1000000.00
+  6, 2, 6, 'JASA', 4, 0.1500, 150.0000, 0.0000, 0.0000, 1050.0000, 1200.0000, 150.0000, 2000.00, 300000.00
+  7, 3, 4, 'RM', 3, 1.0000, 1000.0000, 0.0000, 0.0000, null, null, 1000.0000, 1000.00, 1000000.00
+  8, 3, 6, 'JASA', 4, 0.1000, 100.0000, 0.0000, 0.0000, 1200.0000, 1300.0000, 100.0000, 2000.00, 200000.00
+  9, 5, 2, 'RM', 1, 0.2500, 5.0000, 2.0000, 0.0000, null, null, 5.0000, 16000.00, 80000.00
+  10, 5, 6, 'JASA', 4, 0.0500, 1.0000, 0.0000, 0.0000, 1300.0000, 1301.0000, 1.0000, 2000.00, 2000.00
+  11, 5, 7, 'JASA', 5, 0.0100, 0.2000, 0.0000, 0.0000, 310.0000, 310.2000, 0.2000, 10000.00, 2000.00
+  12, 5, 8, 'JASA', 6, 0.0150, 0.3000, 0.0000, 0.0000, 65.0000, 65.3000, 0.3000, 20000.00, 6000.00
+  13, 1, 9, 'RM', 7, 0.0500, 50.0000, 0.0000, 0.0000, null, null, 50.0000, 20000.00, 1000000.00
+  14, 5, 9, 'RM', 7, 0.0500, 1.0000, 0.0000, 0.0000, null, null, 1.0000, 20000.00, 20000.00
+  15, 3, 7, 'JASA', 5, 0.0000, 0.0000, 0.0000, 0.0000, 310.0000, 310.0000, 0.0000, 10000.00, 0.00
+  16, 3, 8, 'JASA', 6, 0.0000, 0.0000, 0.0000, 0.0000, 65.0000, 65.0000, 0.0000, 20000.00, 0.00
 }
 
 Records pro_results(id, pro_id, qty_produced, status, total_hpp_snapshot, hpp_per_unit_snapshot, created_by) {
@@ -1991,18 +1990,16 @@ Records wo_qc_inspection_details(id, wo_qc_inspection_id, qc_parameter_id, measu
   13, 5, 3, null, 'OK', true, 'Warna & kematangan PRO Tambahan baik'
 }
 
-Records inspection_reports(id, ir_number, pro_result_id, seal_integrity, net_weight_gram, net_weight_status, packaging_gas_integrity, packaging_gas_integrity_notes, qty_inspected, qty_accepted, qty_hold, hold_notes, qty_rejected, qty_hold_remaining, status, inspector_id) {
-  1, 'IR-202612-0001', 1, 'LULUS', 102.50, 'MEMENUHI_STANDAR', 'OK', 'Kemasan utuh, tidak penyok, dan gas nitrogen terisi dengan baik', 1000, 910, 50, '50 pcs terindikasi tekanan gas kurang kencang, perlu uji ulang visual kemasan & integritas gas', 40, 0, 'Closed', 7
-  2, 'IR-202612-0002', 2, 'LULUS', 101.00, 'MEMENUHI_STANDAR', 'OK', 'Kemasan PRO Tambahan utuh & integritas gas normal', 20, 20, 0, null, 0, 0, 'Closed', 7
+Records inspection_reports(id, ir_number, pro_result_id, qty_inspected, qty_accepted, qty_hold, hold_notes, qty_rejected, qty_hold_remaining, status, inspector_id) {
+  1, 'IR-202612-0001', 1, 1000, 910, 50, '50 pcs terindikasi label kode produksi kurang jelas, perlu uji ulang QC', 40, 0, 'Closed', 7
+  2, 'IR-202612-0002', 2, 20, 20, 0, null, 0, 0, 'Closed', 7
 }
 
 Records ir_parameter_results(id, inspection_report_id, qc_parameter_id, measured_value, result_label, is_passed, notes) {
-  1, 1, 11, null, 'Lulus', true, 'Kemasan tertutup rapat dan tidak bocor'
-  2, 1, 12, 102.50, 'Memenuhi Standar', true, 'Rata-rata berat 102,50 gram >= 100,00 gram'
-  3, 1, 13, null, 'OK', true, 'Kemasan utuh, tidak penyok, gas nitrogen baik'
-  4, 2, 11, null, 'Lulus', true, 'Segel rapat'
-  5, 2, 12, 101.00, 'Memenuhi Standar', true, 'Berat 101,00 gram >= 100,00 gram'
-  6, 2, 13, null, 'OK', true, 'Visual & gas nitrogen OK'
+  1, 1, 9, null, 'Sesuai', true, 'Kode batch, tanggal kedaluwarsa, dan label tercetak jelas'
+  2, 1, 10, null, 'Lulus', true, 'Bebas kontaminan logam / benda asing (Metal Detector OK)'
+  3, 2, 9, null, 'Sesuai', true, 'Kode produksi & label kemasan sesuai'
+  4, 2, 10, null, 'Lulus', true, 'Deteksi benda asing lulus'
 }
 
 Records ir_hold_resolutions(id, inspection_report_id, resolution_type, qty_resolved, notes, resolved_by) {
