@@ -7,7 +7,7 @@
 <?= $this->section('content') ?>
 <?php
 $queryStr = http_build_query($filters);
-$fmtNum   = static fn (mixed $v, int $dec = 2): string => number_format((float) ($v ?? 0), $dec, ',', '.');
+$fmtNum   = static fn (mixed $v, int $dec = 2): string => rtrim(rtrim(number_format((float) ($v ?? 0), $dec, ',', '.'), '0'), ',');
 $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 ?>
 <div class="jfn-page-header">
