@@ -25,6 +25,8 @@
     woQcParameters: Array.isArray(boot.woQcParameters) ? boot.woQcParameters : [],
     selectedHoldIrId: Number(boot.selectedHoldIrId || 0),
     selectedProId: Number(boot.selectedProId || 0),
+    irPage: 1,
+    perPage: 10,
     urls: boot.urls || {},
     woQcResults: {},
     holdRecheck: {},
@@ -89,6 +91,7 @@
   const filterSearch = document.getElementById('irFilterSearch');
   const irTableBody = document.getElementById('irTableBody');
   const irTableCount = document.getElementById('irTableCount');
+  const irTablePagination = document.getElementById('irTablePagination');
   const btnExportCsv = document.getElementById('btnIrExportCsv');
   const btnExportPdf = document.getElementById('btnIrExportPdf');
 
@@ -747,6 +750,20 @@
       irTableCount.textContent = `Menampilkan ${rows.length} dari ${state.irList.length} Laporan Inspeksi`;
     }
 
+    const pg = window.JfnERP && typeof window.JfnERP.renderPagination === 'function'
+      ? window.JfnERP.renderPagination(irTablePagination, {
+          page: state.irPage,
+          perPage: state.perPage,
+          total: rows.length,
+          itemLabel: 'Laporan Inspeksi',
+          onPageChange: (next) => {
+            state.irPage = next;
+            renderIrTable();
+          },
+        })
+      : { page: 1, startIndex: 0, endIndex: rows.length };
+    state.irPage = pg.page;
+
     if (rows.length === 0) {
       irTableBody.innerHTML = `
         <tr>
@@ -758,7 +775,7 @@
       return;
     }
 
-    irTableBody.innerHTML = rows
+    irTableBody.innerHTML = rows.slice(pg.startIndex, pg.endIndex)
       .map((ir) => {
         const holdBtn = ir.status === 'Hold Pending' && Number(ir.qty_hold_remaining) > 0
           ? `<button type="button" class="btn-jfn-primary btn-sm" data-goto-hold="${ir.id}">Selesaikan Hold</button>`
@@ -766,7 +783,7 @@
 
         const paramSummaryHtml = Array.isArray(ir.parameters) && ir.parameters.length > 0
           ? ir.parameters.map((p) => `<div class="ir-param-mini-item">${escapeHtml(p.param_name)}: <strong>${escapeHtml(p.recorded_value_text || '-')}</strong></div>`).join('')
-          : '<div class="ir-param-mini-item text-muted">-</div>';
+          : `<div class="ir-param-mini-item text-muted">-</div>`;
 
         return `
           <tr>
@@ -822,10 +839,10 @@
     });
   }
 
-  if (filterStatus) filterStatus.addEventListener('change', renderIrTable);
-  if (filterDateFrom) filterDateFrom.addEventListener('change', renderIrTable);
-  if (filterDateTo) filterDateTo.addEventListener('change', renderIrTable);
-  if (filterSearch) filterSearch.addEventListener('input', renderIrTable);
+  if (filterStatus) filterStatus.addEventListener('change', () => { state.irPage = 1; renderIrTable(); });
+  if (filterDateFrom) filterDateFrom.addEventListener('change', () => { state.irPage = 1; renderIrTable(); });
+  if (filterDateTo) filterDateTo.addEventListener('change', () => { state.irPage = 1; renderIrTable(); });
+  if (filterSearch) filterSearch.addEventListener('input', () => { state.irPage = 1; renderIrTable(); });
 
   // --------------------------------------------------------------------------
   // Modals (Detail & Konfirmasi)

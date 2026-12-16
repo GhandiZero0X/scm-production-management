@@ -104,17 +104,31 @@ $qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
   </div>
 
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <?php $receiptParams = is_array($receipt['parameters'] ?? null) ? $receipt['parameters'] : []; ?>
     <div class="d-flex flex-wrap gap-2">
-      <?php if (! empty($receipt['parameters'])): ?>
-        <?php foreach ($receipt['parameters'] as $param): ?>
-          <?php $passed = ! empty($param['is_passed']); ?>
-          <span class="jfn-chip <?= $passed ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
-            <?= esc((string) ($param['param_name'] ?? $param['param_code'] ?? 'Parameter')) ?>:
-            <?= esc((string) ($param['result_label'] ?? '-')) ?>
+      <?php if ($receiptParams !== []): ?>
+        <?php foreach ($receiptParams as $p): ?>
+          <?php
+            $isPassed   = ($p['is_passed'] ?? false) === true || ($p['is_passed'] ?? '') === 't' || ($p['is_passed'] ?? '') === '1' || ($p['is_passed'] ?? 0) === 1;
+            $paramLabel = (string) ($p['param_name'] ?? $p['param_code'] ?? 'Parameter QC');
+            $resLabel   = trim((string) ($p['result_label'] ?? ''));
+            $measured   = $p['measured_value'] ?? null;
+            $unitLbl    = trim((string) ($p['unit_label'] ?? ''));
+            if ($measured !== null && $measured !== '') {
+                $valText = number_format((float) $measured, 2, ',', '.') . ($unitLbl !== '' ? ' ' . $unitLbl : '');
+                if ($resLabel !== '') {
+                    $valText .= ' (' . $resLabel . ')';
+                }
+            } else {
+                $valText = $resLabel !== '' ? $resLabel : '-';
+            }
+          ?>
+          <span class="jfn-chip <?= $isPassed ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
+            <?= esc($paramLabel) ?>: <?= esc($valText) ?>
           </span>
         <?php endforeach; ?>
       <?php else: ?>
-        <span class="jfn-chip jfn-chip-neutral">Parameter QC (WO_QC) terverifikasi pada dokumen IR</span>
+        <span class="jfn-caption text-muted">Tidak ada rincian parameter QC</span>
       <?php endif; ?>
     </div>
     <span class="jfn-caption">Inspector: <strong class="text-dark"><?= esc((string) ($receipt['inspector_name'] ?? '-')) ?></strong></span>

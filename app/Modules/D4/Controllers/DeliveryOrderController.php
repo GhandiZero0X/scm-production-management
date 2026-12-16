@@ -357,6 +357,6 @@ class DeliveryOrderController extends BaseController
 
     private function canManageDo(string $roleCode): bool
     {
-        return in_array($roleCode, ['logistics', 'admin_master', 'admin', 'superadmin'], true);
+        return in_array($roleCode, ['logistics', 'qc_inspector', 'admin_master', 'admin', 'superadmin'], true);
     }
 }

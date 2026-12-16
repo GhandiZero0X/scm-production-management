@@ -90,7 +90,7 @@ $printedAt = $printedAt ?? date('d/m/Y H:i') . ' WIB';
                     <div><?= esc($p['param_name']) ?>: <strong><?= esc($p['recorded_value_text'] ?: '-') ?></strong></div>
                   <?php endforeach; ?>
                 <?php else : ?>
-                  <span style="color:#6b7280;">-</span>
+                  <span style="color:#64748b;">-</span>
                 <?php endif; ?>
               </td>
               <td class="text-right"><?= number_format((float) $r['qty_inspected'], 0, ',', '.') ?></td>

@@ -356,15 +356,6 @@ class InspectionReportService
             ];
         }
 
-        // Sinkronkan kolom ringkasan inspection_reports agar memenuhi CHECK constraint DB
-        $qc01Passed = $evaluatedParams[0]['is_passed'] ?? $allParamsPass;
-        $qc02Passed = $evaluatedParams[1]['is_passed'] ?? $allParamsPass;
-
-        $sealIntegrity   = $qc01Passed ? 'LULUS' : 'BOCOR';
-        $gasIntegrity    = $qc02Passed ? 'OK' : 'TIDAK_OK';
-        $netWeightRaw    = '100.00';
-        $netWeightStatus = 'MEMENUHI_STANDAR';
-
         $qtyProduced = $this->normalizeDecimal($proResult['qty_produced'] ?? '0') ?? '0.0000';
         $qtyAccepted = $this->normalizeDecimal($payload['qty_accepted'] ?? '0') ?? '0.0000';
         $qtyHold     = $this->normalizeDecimal($payload['qty_hold'] ?? '0') ?? '0.0000';
@@ -413,21 +404,17 @@ class InspectionReportService
         $irNumber = $this->sequence->generateNext('IR');
 
         $irData = [
-            'ir_number'               => $irNumber,
-            'pro_result_id'           => $proResultId,
-            'seal_integrity'          => $sealIntegrity,
-            'net_weight_gram'         => number_format((float) $netWeightRaw, 2, '.', ''),
-            'net_weight_status'       => $netWeightStatus,
-            'packaging_gas_integrity' => $gasIntegrity,
-            'qty_inspected'           => $qtyProduced,
-            'qty_accepted'            => $qtyAccepted,
-            'qty_hold'                => $qtyHold,
-            'qty_hold_remaining'      => $qtyHold,
-            'qty_rejected'            => $qtyRejected,
-            'hold_notes'              => $holdNotes !== '' ? $holdNotes : null,
-            'status'                  => $status,
-            'inspector_id'            => $inspectedBy,
-            'inspected_at'            => $nowIso,
+            'ir_number'          => $irNumber,
+            'pro_result_id'      => $proResultId,
+            'qty_inspected'      => $qtyProduced,
+            'qty_accepted'       => $qtyAccepted,
+            'qty_hold'           => $qtyHold,
+            'qty_hold_remaining' => $qtyHold,
+            'qty_rejected'       => $qtyRejected,
+            'hold_notes'         => $holdNotes !== '' ? $holdNotes : null,
+            'status'             => $status,
+            'inspector_id'       => $inspectedBy,
+            'inspected_at'       => $nowIso,
         ];
 
         $this->irModel->insert($irData);
@@ -780,13 +767,9 @@ class InspectionReportService
             'pro_result_id'           => (int) $row['pro_result_id'],
             'pro_id'                  => (int) ($pro['pro_id'] ?? 0),
             'pro_number'              => (string) ($pro['pro_number'] ?? ('PRO-RES-' . $row['pro_result_id'])),
-            'item_code'               => (string) ($pro['item_code'] ?? ''),
-            'item_name'               => (string) ($pro['item_name'] ?? 'Produk Finish Good'),
-            'seal_integrity'          => (string) $row['seal_integrity'],
-            'net_weight_gram'         => (float) $row['net_weight_gram'],
-            'net_weight_status'       => (string) $row['net_weight_status'],
-            'packaging_gas_integrity' => (string) $row['packaging_gas_integrity'],
-            'qty_inspected'           => (float) $row['qty_inspected'],
+            'item_code'          => (string) ($pro['item_code'] ?? ''),
+            'item_name'          => (string) ($pro['item_name'] ?? 'Produk Finish Good'),
+            'qty_inspected'      => (float) $row['qty_inspected'],
             'qty_accepted'            => (float) $row['qty_accepted'],
             'qty_hold'                => (float) $row['qty_hold'],
             'qty_hold_remaining'      => (float) $row['qty_hold_remaining'],

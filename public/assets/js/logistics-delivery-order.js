@@ -24,6 +24,8 @@
     approvedReturns: Array.isArray(boot.approvedReturns) ? boot.approvedReturns : [],
     selectedSoId: 0,
     selectedConfirmDoId: 0,
+    doPage: 1,
+    perPage: 10,
     urls: boot.urls || {},
   };
 
@@ -46,6 +48,7 @@
   const filterBillable = document.getElementById('doFilterBillable');
   const doTableBody = document.getElementById('doTableBody');
   const doTableCount = document.getElementById('doTableCount');
+  const doTablePagination = document.getElementById('doTablePagination');
   const btnExportCsv = document.getElementById('btnDoExportCsv');
   const btnExportPdf = document.getElementById('btnDoExportPdf');
 
@@ -296,12 +299,26 @@
       doTableCount.textContent = `Menampilkan ${rows.length} dari ${state.doList.length} Surat Jalan`;
     }
 
+    const pg = window.JfnERP && typeof window.JfnERP.renderPagination === 'function'
+      ? window.JfnERP.renderPagination(doTablePagination, {
+          page: state.doPage,
+          perPage: state.perPage,
+          total: rows.length,
+          itemLabel: 'Surat Jalan',
+          onPageChange: (next) => {
+            state.doPage = next;
+            renderDoTable();
+          },
+        })
+      : { page: 1, startIndex: 0, endIndex: rows.length };
+    state.doPage = pg.page;
+
     if (rows.length === 0) {
       doTableBody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Tidak ada Surat Jalan yang sesuai filter.</td></tr>';
       return;
     }
 
-    doTableBody.innerHTML = rows.map((d) => {
+    doTableBody.innerHTML = rows.slice(pg.startIndex, pg.endIndex).map((d) => {
       const id = Number(d.id || d.delivery_order_id);
       const isBill = isTruthy(d.is_billable);
       const billHtml = isBill
@@ -351,10 +368,10 @@
     });
   }
 
-  if (filterSearch) filterSearch.addEventListener('input', renderDoTable);
-  if (filterType) filterType.addEventListener('change', renderDoTable);
-  if (filterStatus) filterStatus.addEventListener('change', renderDoTable);
-  if (filterBillable) filterBillable.addEventListener('change', renderDoTable);
+  if (filterSearch) filterSearch.addEventListener('input', () => { state.doPage = 1; renderDoTable(); });
+  if (filterType) filterType.addEventListener('change', () => { state.doPage = 1; renderDoTable(); });
+  if (filterStatus) filterStatus.addEventListener('change', () => { state.doPage = 1; renderDoTable(); });
+  if (filterBillable) filterBillable.addEventListener('change', () => { state.doPage = 1; renderDoTable(); });
 
   // --------------------------------------------------------------------------
   // Tab 2: Buat DO Baru (dari klik list SO)

@@ -224,10 +224,7 @@ class InspectionReportController extends BaseController
             'Qty Hold Awal',
             'Sisa Hold',
             'Qty Rejected',
-            'Kerapatan Segel',
-            'Berat per Pak (g)',
-            'Status Berat',
-            'Visual & Gas',
+            'Parameter QC (WO_QC)',
             'Status IR',
             'Inspektur',
             'Waktu Inspeksi',
@@ -235,6 +232,11 @@ class InspectionReportController extends BaseController
         ]);
 
         foreach ($rows as $r) {
+            $paramSummary = implode('; ', array_map(
+                static fn (array $p): string => ($p['param_name'] ?? $p['param_code']) . ': ' . ($p['recorded_value_text'] ?: '-'),
+                $r['parameters'] ?? []
+            ));
+
             fputcsv($handle, [
                 $r['ir_number'],
                 $r['pro_number'],
@@ -245,10 +247,7 @@ class InspectionReportController extends BaseController
                 $r['qty_hold'],
                 $r['qty_hold_remaining'],
                 $r['qty_rejected'],
-                $r['seal_integrity'],
-                $r['net_weight_gram'],
-                $r['net_weight_status'],
-                $r['packaging_gas_integrity'],
+                $paramSummary !== '' ? $paramSummary : '-',
                 $r['status'],
                 $r['inspector_name'],
                 $r['inspected_at'],

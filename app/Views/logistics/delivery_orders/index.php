@@ -183,6 +183,7 @@ $bootData = [
         <tbody id="doTableBody"></tbody>
       </table>
     </div>
+    <div id="doTablePagination" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3"></div>
   </section>
 
   <!-- PANEL 2: BUAT DO BARU (Muncul saat pilih SO dari daftar) -->
