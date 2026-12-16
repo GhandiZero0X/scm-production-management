@@ -1,0 +1,128 @@
+/* ============================================================================
+ * PT JATIM FOOD NUSANTARA — Domain D1 (Sales & Procurement) Stylesheet
+ * Melengkapi main.css tanpa duplikasi token desain global.
+ * ============================================================================ */
+
+.jfn-so-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.jfn-so-banner-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    border-radius: var(--jfn-radius-control);
+    background-color: var(--jfn-amber-bg);
+    border: 1px solid var(--jfn-amber-border);
+    color: var(--jfn-amber-text);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.jfn-so-lock-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 38px;
+    padding: 6px 12px;
+    border-radius: var(--jfn-radius-control);
+    background-color: var(--jfn-table-header);
+    border: 1px solid var(--jfn-border);
+    color: var(--jfn-text-secondary);
+    font-size: 13.5px;
+}
+
+.jfn-so-submeta {
+    display: block;
+    margin-top: 3px;
+    font-size: 11.5px;
+    color: var(--jfn-text-secondary);
+    font-family: var(--jfn-font-mono);
+}
+
+.jfn-so-unit-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background-color: var(--jfn-table-header);
+    border: 1px solid var(--jfn-border);
+    font-family: var(--jfn-font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--jfn-text-primary);
+}
+
+.jfn-so-zone-box {
+    padding: 16px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--jfn-green-border);
+    background-color: var(--jfn-green-bg);
+    color: var(--jfn-green-text);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.jfn-so-zone-box.is-warning {
+    border-color: var(--jfn-amber-border);
+    background-color: var(--jfn-amber-bg);
+    color: var(--jfn-amber-text);
+}
+
+.jfn-so-zone-box.is-danger {
+    border-color: var(--jfn-red-border);
+    background-color: var(--jfn-red-bg);
+    color: var(--jfn-red-soft-text);
+}
+
+.jfn-so-totals-box {
+    border: 1px solid var(--jfn-border);
+    border-radius: 10px;
+    overflow: hidden;
+    background-color: var(--jfn-surface);
+}
+
+.jfn-so-totals-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--jfn-border);
+    font-size: 13.5px;
+}
+
+.jfn-so-totals-row:last-child {
+    border-bottom: none;
+}
+
+.jfn-so-totals-row.is-grand {
+    background-color: var(--jfn-row-selected);
+    font-weight: 700;
+    color: var(--jfn-text-primary);
+}
+
+.jfn-so-totals-row.is-blocked {
+    background-color: var(--jfn-red-bg);
+    color: var(--jfn-red-soft-text);
+}
+
+.jfn-so-tier-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 12px;
+    border-bottom: 1px dashed var(--jfn-border);
+}
+
+.jfn-so-tier-line:last-child {
+    border-bottom: none;
+}
