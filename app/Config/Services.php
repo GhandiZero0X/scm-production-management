@@ -533,6 +533,15 @@ class Services extends BaseService
         return static::proResult(false);
     }
 
+    public static function inspectionReport(bool $getShared = true): \App\Modules\D4\Services\InspectionReportService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('inspectionReport');
+        }
+
+        return new \App\Modules\D4\Services\InspectionReportService();
+    }
+
     public static function woQcRequirement(bool $getShared = true): \App\Contracts\D4\WoQcRequirementServiceInterface
     {
         if ($getShared) {
@@ -540,6 +549,24 @@ class Services extends BaseService
         }
 
         return new \App\Services\Bridge\D4\BridgeWoQcRequirementService();
+    }
+
+    public static function qcQueue(bool $getShared = true): \App\Contracts\D4\QcQueueServiceInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('qcQueue');
+        }
+
+        return new \App\Services\Bridge\D4\BridgeQcQueueService(null, static::auditLog());
+    }
+
+    public static function woQcInspectionQuery(bool $getShared = true): \App\Contracts\D4\WoQcInspectionQueryServiceInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('woQcInspectionQuery');
+        }
+
+        return new \App\Services\Bridge\D4\BridgeWoQcInspectionQueryService();
     }
 
     public static function inspectionReportQuery(bool $getShared = true): \App\Contracts\D4\InspectionReportQueryServiceInterface

@@ -34,14 +34,12 @@ class BridgeProResultQueryService implements ProResultQueryServiceInterface
         $status = trim((string) ($filter['status'] ?? 'Pending QC'));
         $limit  = min(100, max(1, (int) ($filter['limit'] ?? 50)));
 
-        $rows = $this->db->query(
-            'SELECT pr.id, pr.pro_id, po.pro_number, po.pro_type, po.item_fg_id,
-                    i.code AS item_code, i.name AS item_name, u.code AS unit_base,
+        return $this->db->query(
+            'SELECT pr.id, pr.pro_id, po.pro_number, po.item_fg_id AS item_id, i.code AS item_code, i.name AS item_name,
                     pr.qty_produced, pr.status, pr.total_hpp_snapshot, pr.hpp_per_unit_snapshot, pr.created_at
              FROM pro_results pr
              INNER JOIN production_orders po ON po.id = pr.pro_id
              INNER JOIN items i ON i.id = po.item_fg_id
-             INNER JOIN units u ON u.id = i.unit_id
              WHERE pr.status = ?
              ORDER BY pr.id DESC
              LIMIT ?',
@@ -57,13 +55,11 @@ class BridgeProResultQueryService implements ProResultQueryServiceInterface
     public function getById(int $proResultId): array
     {
         $row = $this->db->query(
-            'SELECT pr.id, pr.pro_id, po.pro_number, po.pro_type, po.item_fg_id,
-                    i.code AS item_code, i.name AS item_name, u.code AS unit_base,
+            'SELECT pr.id, pr.pro_id, po.pro_number, po.item_fg_id AS item_id, i.code AS item_code, i.name AS item_name,
                     pr.qty_produced, pr.status, pr.total_hpp_snapshot, pr.hpp_per_unit_snapshot, pr.created_at
              FROM pro_results pr
              INNER JOIN production_orders po ON po.id = pr.pro_id
              INNER JOIN items i ON i.id = po.item_fg_id
-             INNER JOIN units u ON u.id = i.unit_id
              WHERE pr.id = ?
              LIMIT 1',
             [$proResultId]

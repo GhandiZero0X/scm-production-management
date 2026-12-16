@@ -172,3 +172,37 @@
 .qci-clickable-row:hover td {
   background-color: var(--jfn-row-selected) !important;
 }
+
+/* Filter Bar Horizontal (mengatasi .jfn-select-wrap width: 100%) */
+.qci-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.qci-filter-item {
+  flex: 0 0 auto;
+  width: 165px;
+}
+
+.qci-filter-item--search {
+  flex: 0 0 auto;
+  width: 240px;
+}
+
+.qci-filter-item .jfn-select-wrap {
+  width: 100%;
+}
+
+@media (max-width: 767.98px) {
+  .qci-filter-bar {
+    width: 100%;
+  }
+
+  .qci-filter-item,
+  .qci-filter-item--search {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
