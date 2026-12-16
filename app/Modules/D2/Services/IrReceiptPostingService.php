@@ -121,6 +121,10 @@ class IrReceiptPostingService
             [$monthStart, $monthEnd]
         )->getRowArray();
 
+        $totalPostedRow = $this->db->query(
+            'SELECT COUNT(*) AS docs FROM ir_receipts'
+        )->getRowArray();
+
         $qtyRow = $this->db->query(
             <<<'SQL'
             SELECT
@@ -141,6 +145,7 @@ class IrReceiptPostingService
             'pending_hold_count'    => $holdCount,
             'pending_total'         => $initCount + $holdCount,
             'posted_month_docs'     => (int) ($postedRow['docs'] ?? 0),
+            'posted_total_docs'     => (int) ($totalPostedRow['docs'] ?? 0),
             'posted_month_fg_qty'   => bcadd((string) ($qtyRow['fg_qty'] ?? '0'), '0', 4),
             'posted_month_def_qty'  => bcadd((string) ($qtyRow['defect_qty'] ?? '0'), '0', 4),
             'period_label'          => $monthLabel,
