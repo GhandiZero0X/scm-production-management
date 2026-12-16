@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models\D4;
 
 use CodeIgniter\Model;
@@ -220,9 +222,9 @@ class QcParameterModel extends Model
         $unit   = trim((string) ($row['unit_label'] ?? ''));
 
         $ruleLabel = match ($row['data_type']) {
-            'NUMERIC_MIN'   => 'Minimal: ≥ ' . $this->formatIdDecimal($minVal ?? 0) . ($unit !== '' ? ' ' . $unit : ''),
-            'NUMERIC_MAX'   => 'Maksimal: ≤ ' . $this->formatIdDecimal($maxVal ?? 0) . ($unit !== '' ? ' ' . $unit : ''),
-            'NUMERIC_RANGE' => 'Rentang: ' . $this->formatIdDecimal($minVal ?? 0) . ' – ' . $this->formatIdDecimal($maxVal ?? 0) . ($unit !== '' ? ' ' . $unit : ''),
+            'NUMERIC_MIN'   => 'Minimal: ≥ ' . $this->formatIdDecimal($minVal ?? 0.0) . ($unit !== '' ? ' ' . $unit : ''),
+            'NUMERIC_MAX'   => 'Maksimal: ≤ ' . $this->formatIdDecimal($maxVal ?? 0.0) . ($unit !== '' ? ' ' . $unit : ''),
+            'NUMERIC_RANGE' => 'Rentang: ' . $this->formatIdDecimal($minVal ?? 0.0) . ' – ' . $this->formatIdDecimal($maxVal ?? 0.0) . ($unit !== '' ? ' ' . $unit : ''),
             default         => $row['pass_label'] . ' / ' . $row['fail_label'],
         };
 
