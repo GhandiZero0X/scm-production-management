@@ -41,12 +41,28 @@ class ProductionOrders extends BaseController
         $boms       = $this->ppicService->listBom(['status' => 'active'], 1, 100, true)['rows'] ?? [];
         $openOrders = $this->service->getOpenSalesOrdersForForm();
         $returns    = $this->service->getEligibleReturnsForForm();
+        $old        = session()->getFlashdata('old') ?? [];
+        $preselectedSoItemId = 0;
+        if ($old === [] && $openOrders !== []) {
+            $requestedSoItemId = (int) $this->request->getGet('sales_order_item_id');
+            if ($requestedSoItemId > 0) {
+                foreach ($openOrders as $order) {
+                    if ((int) $order['sales_order_item_id'] === $requestedSoItemId) {
+                        $preselectedSoItemId = $requestedSoItemId;
+                        break;
+                    }
+                }
+            } elseif ((string) $this->request->getGet('latest_so') === '1') {
+                $preselectedSoItemId = (int) $openOrders[0]['sales_order_item_id'];
+            }
+        }
 
         return view('d3/pro/create', $this->viewData('Buat Production Order (PRO) Baru') + [
             'activeBoms' => $boms,
             'openOrders' => $openOrders,
             'returns'    => $returns,
-            'old'        => session()->getFlashdata('old') ?? [],
+            'old'        => $old,
+            'preselectedSoItemId' => $preselectedSoItemId,
             'errors'     => session()->getFlashdata('errors') ?? [],
         ]);
     }

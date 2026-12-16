@@ -1003,7 +1003,8 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
     /** @param list<array<string, mixed>> $siblings */
     private function canReleaseGatekeeper(array $wo, array $siblings): bool
     {
-        $prevMap = ['L2' => 'L1', 'L3' => 'L2', 'QC' => 'L3'];
+        // L1 bebas mulai. WO-QC jalur paralel kebutuhan inspeksi, tidak menahan L1-L3.
+        $prevMap = ['L2' => 'L1', 'L3' => 'L2'];
         $type    = (string) ($wo['wo_type'] ?? '');
         if (! isset($prevMap[$type])) {
             return true;

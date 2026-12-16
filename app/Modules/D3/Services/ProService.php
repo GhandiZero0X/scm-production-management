@@ -144,14 +144,15 @@ class ProService implements ProAllocationServiceInterface
                     'item_name' => (string) ($item['item_name'] ?? ''),
                     'status' => (string) ($order['status'] ?? ''),
                     'qty_unallocated_base' => $unallocated,
+                    'unit_code' => (string) ($item['unit_code'] ?? 'PCS'),
+                    'qty_remaining' => bcadd((string) ($item['qty_remaining'] ?? '0'), '0', 4),
                 ];
-                if (count($out) >= 100) {
-                    return $out;
-                }
             }
         }
 
-        return $out;
+        usort($out, static fn (array $a, array $b): int => [$b['sales_order_id'], $b['sales_order_item_id']] <=> [$a['sales_order_id'], $a['sales_order_item_id']]);
+
+        return array_slice($out, 0, 100);
     }
 
     /** @return list<array<string, mixed>> */
