@@ -202,27 +202,36 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
 </section>
 
 <!-- Modal Lihat Lapisan Tier -->
-<div class="modal fade" id="tiersDetailModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
+<div class="modal fade" id="tiersDetailModal" tabindex="-1" aria-labelledby="tiersModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content jfn-modal">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="tiersModalTitle">Rincian Lapisan Tier</h5>
+                <div>
+                    <h2 class="jfn-h3 modal-title" id="tiersModalTitle">Rincian Lapisan Tier</h2>
+                    <div class="jfn-caption" id="tiersModalSub">Evaluasi kuantitas terhadap satuan dasar (PCS)</div>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
             <div class="modal-body">
-                <div class="table-responsive">
-                    <table class="table table-sm table-bordered mb-0">
-                        <thead class="table-light">
+                <div id="tiersModalEmpty" class="jfn-empty-state d-none">
+                    <p class="mb-0 fw-semibold">Belum ada lapisan tier pada skema diskon ini.</p>
+                </div>
+                <div class="jfn-table-wrap" id="tiersModalTableWrap">
+                    <table class="jfn-table">
+                        <thead>
                             <tr>
                                 <th>Urutan</th>
-                                <th class="text-end">Min Qty (PCS)</th>
-                                <th class="text-end">Max Qty (PCS)</th>
-                                <th class="text-end">Diskon (%)</th>
+                                <th class="jfn-num">Min Qty (PCS)</th>
+                                <th class="jfn-num">Max Qty (PCS)</th>
+                                <th class="jfn-num">Diskon (%)</th>
                             </tr>
                         </thead>
                         <tbody id="tiersModalBody"></tbody>
                     </table>
                 </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-jfn-secondary" data-bs-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>
@@ -239,25 +248,38 @@ document.querySelectorAll('#discountFilterForm .js-auto-submit').forEach((sel) =
 
 document.querySelectorAll('.js-view-tiers').forEach((btn) => {
     btn.addEventListener('click', () => {
-        const title = document.getElementById('tiersModalTitle');
-        const body  = document.getElementById('tiersModalBody');
-        title.textContent = 'Lapisan Tier — ' + (btn.dataset.name || '');
+        const title     = document.getElementById('tiersModalTitle');
+        const sub       = document.getElementById('tiersModalSub');
+        const body      = document.getElementById('tiersModalBody');
+        const emptyEl   = document.getElementById('tiersModalEmpty');
+        const tableWrap = document.getElementById('tiersModalTableWrap');
 
         let tiers = [];
         try { tiers = JSON.parse(btn.dataset.tiers || '[]'); } catch (_) {}
 
-        body.innerHTML = tiers.map((t, idx) => {
-            const order = JfnERP.escapeHtml(t.tier_order ?? (idx + 1));
-            const minQ  = JfnERP.formatNumber(t.min_qty ?? 0, 4);
-            const maxQ  = (t.max_qty === null || t.max_qty === undefined || t.max_qty === '') ? 'Tanpa Batas' : JfnERP.formatNumber(t.max_qty, 4);
-            const disc  = JfnERP.formatNumber(t.discount_pct ?? 0, 2) + '%';
-            return `<tr>
-                <td>Tier ${order}</td>
-                <td class="text-end jfn-mono">${minQ}</td>
-                <td class="text-end jfn-mono">${JfnERP.escapeHtml(maxQ)}</td>
-                <td class="text-end fw-semibold">${disc}</td>
-            </tr>`;
-        }).join('');
+        title.textContent = 'Lapisan Tier — ' + (btn.dataset.name || '');
+        sub.textContent   = `${tiers.length} lapisan tier dievaluasi terhadap kuantitas dasar (PCS)`;
+
+        if (!tiers.length) {
+            body.innerHTML = '';
+            tableWrap.classList.add('d-none');
+            emptyEl.classList.remove('d-none');
+        } else {
+            emptyEl.classList.add('d-none');
+            tableWrap.classList.remove('d-none');
+            body.innerHTML = tiers.map((t, idx) => {
+                const order = JfnERP.escapeHtml(t.tier_order ?? (idx + 1));
+                const minQ  = JfnERP.formatNumber(t.min_qty ?? 0, 4);
+                const maxQ  = (t.max_qty === null || t.max_qty === undefined || t.max_qty === '') ? 'Tanpa Batas' : JfnERP.formatNumber(t.max_qty, 4);
+                const disc  = JfnERP.formatNumber(t.discount_pct ?? 0, 2) + '%';
+                return `<tr>
+                    <td><span class="jfn-chip jfn-chip-gold">Tier ${order}</span></td>
+                    <td class="jfn-num jfn-mono">${minQ}</td>
+                    <td class="jfn-num jfn-mono">${JfnERP.escapeHtml(maxQ)}</td>
+                    <td class="jfn-num fw-semibold">${disc}</td>
+                </tr>`;
+            }).join('');
+        }
 
         bootstrap.Modal.getOrCreateInstance(document.getElementById('tiersDetailModal')).show();
     });
