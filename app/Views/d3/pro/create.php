@@ -40,7 +40,7 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
   </div>
 <?php endif; ?>
 
-<form method="post" action="<?= site_url('production/orders') ?>" id="createProForm" data-jfn-lock-submit>
+<form method="post" action="<?= site_url('production/orders') ?>" id="createProForm" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="Buat Production Order?" data-confirm-msg="Sistem akan mengunci snapshot Master BOM &amp; Harga Standar aktif lalu membuat 4 Work Order (L1-L3 &amp; WO-QC) secara otomatis." data-confirm-ok="Ya, Buat PRO" data-confirm-variant="primary">
   <?= csrf_field() ?>
   <input type="hidden" name="pro_type" id="proTypeInput" value="<?= esc($selectedType) ?>">
 
