@@ -46,7 +46,7 @@ class QcLineInspectionController extends BaseController
         return view('qc/line_inspections/index', [
             'title'             => 'Inspeksi QC Lini Work Order — Snack Kentang ERP',
             'domainCode'        => 'D4',
-            'activeMenu'        => 'qc_line',
+            'activeMenu'        => 'd4_qc_line',
             'roleCode'          => $actor['role_code'],
             'userName'          => $actor['full_name'],
             'canInspect'        => $this->canPerformInspection($actor['role_code']),
@@ -93,7 +93,7 @@ class QcLineInspectionController extends BaseController
         return view('qc/line_inspections/inspect', [
             'title'          => 'Input Inspeksi ' . $selectedWo['wo_number'] . ' — Snack Kentang ERP',
             'domainCode'     => 'D4',
-            'activeMenu'     => 'qc_line',
+            'activeMenu'     => 'd4_qc_line',
             'roleCode'       => $actor['role_code'],
             'userName'       => $actor['full_name'],
             'canInspect'     => $this->canPerformInspection($actor['role_code']),

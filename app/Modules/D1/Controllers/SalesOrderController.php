@@ -178,14 +178,14 @@ class SalesOrderController extends BaseController
 
         foreach ($rows as $r) {
             fputcsv($out, [
-                $r['so_number'],
-                $r['order_date'],
+                $r['so_number'] ?? '',
+                $r['so_date'] ?? $r['order_date'] ?? '',
                 $r['customer_code'] ?? '',
                 $r['customer_name'] ?? '',
-                $r['so_type'],
-                $r['hpp_zone_status'] ?? 'ZONA_AMAN',
-                $r['total_amount'],
-                $r['status'],
+                $r['so_type'] ?? '',
+                $r['hpp_zone'] ?? $r['hpp_zone_status'] ?? 'AMAN',
+                $r['net_amount'] ?? $r['total_amount'] ?? '0.00',
+                $r['status'] ?? '',
             ]);
         }
         fclose($out);
