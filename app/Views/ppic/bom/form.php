@@ -79,7 +79,7 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
   <?php endforeach; ?>
 </div>
 
-<form method="post" action="<?= $isEdit ? site_url('production/bom/' . $detail['id'] . '/update') : site_url('production/bom') ?>" id="bomForm" data-jfn-lock-submit>
+<form method="post" action="<?= $isEdit ? site_url('production/bom/' . $detail['id'] . '/update') : site_url('production/bom') ?>" id="bomForm" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
   <?= csrf_field() ?>
   <input type="hidden" name="levels[4][overhead_utility_rate]" value="0">
   <div class="row g-3">

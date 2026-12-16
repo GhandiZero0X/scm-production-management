@@ -269,6 +269,44 @@
     },
 
     initFormGuards() {
+      // Reset tombol submit bila halaman dimuat ulang dari bfcache (tombol Back browser)
+      window.addEventListener('pageshow', () => {
+        document.querySelectorAll('form[data-jfn-lock-submit]').forEach((form) => {
+          delete form.dataset.jfnSubmitting;
+          delete form.dataset.jfnDirty;
+          form.querySelectorAll('button[type="submit"], button[data-original-html]').forEach((btn) => {
+            if (btn.dataset.originalHtml) {
+              this.setButtonLoading(btn, false);
+            }
+          });
+        });
+      });
+
+      // Peringatan keluar halaman bila form panjang punya perubahan belum disimpan
+      const markDirty = (e) => {
+        const form = e.target && e.target.closest ? e.target.closest('form[data-jfn-dirty-warn]') : null;
+        if (form) form.dataset.jfnDirty = 'true';
+      };
+      document.addEventListener('input', markDirty);
+      document.addEventListener('change', markDirty);
+      window.addEventListener('beforeunload', (e) => {
+        const dirtyForm = document.querySelector('form[data-jfn-dirty-warn][data-jfn-dirty="true"]:not([data-jfn-submitting="true"])');
+        if (dirtyForm) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
+
+      // Cegah tombol Enter di kolom input agar tidak men-submit form panjang sebelum selesai
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const inp = e.target;
+        if (!inp || inp.tagName !== 'INPUT') return;
+        if (['submit', 'button', 'reset'].includes((inp.type || '').toLowerCase())) return;
+        const form = inp.closest('form[data-jfn-no-enter-submit]');
+        if (form) e.preventDefault();
+      });
+
       // Auto-trim filter pencarian GET sebelum dikirim
       document.addEventListener('submit', (e) => {
         const form = e.target;
@@ -809,7 +847,14 @@
             cancelText: form.dataset.confirmCancel || 'Batal',
             variant: form.dataset.confirmVariant || 'danger',
           });
-          if (ok) form.submit();
+          if (ok) {
+            delete form.dataset.jfnDirty;
+            form.dataset.jfnSubmitting = 'true';
+            form.submit();
+          } else {
+            delete form.dataset.jfnSubmitting;
+            form.querySelectorAll('button[data-original-html]').forEach((btn) => this.setButtonLoading(btn, false));
+          }
         });
       });
     },

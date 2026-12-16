@@ -108,7 +108,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </section>
 <?php endif; ?>
 
-<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" data-jfn-lock-submit>
+<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
   <?= csrf_field() ?>
   <input type="hidden" name="submit_action" id="woSubmitAction" value="save_progress">
 
@@ -396,6 +396,8 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
         : window.confirm('Selesaikan Work Order dan kirim ke QC Inspector?');
       if (!ok) return;
       actionInput.value = 'complete';
+      delete execForm.dataset.jfnDirty;
+      execForm.dataset.jfnSubmitting = 'true';
       try { sessionStorage.removeItem('jfn_wo_draft_<?= (int) $wo['id'] ?>'); } catch (_) {}
       execForm.submit();
     });
