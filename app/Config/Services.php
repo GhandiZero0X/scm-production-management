@@ -614,7 +614,7 @@ class Services extends BaseService
             return static::getSharedInstance('salesReturnQuery');
         }
 
-        return new \App\Services\Bridge\D1\BridgeSalesReturnQueryService();
+        return new \App\Modules\D1\Services\SalesReturnQueryService();
     }
 
     public static function salesOrderQuery(bool $getShared = true): \App\Contracts\D1\SalesOrderQueryServiceInterface
@@ -632,10 +632,10 @@ class Services extends BaseService
             return static::getSharedInstance('salesReturnState');
         }
 
-        return new \App\Services\Bridge\D1\BridgeSalesReturnStateService(
+        return new \App\Modules\D1\Services\SalesReturnStateService(
             null,
-            static::auditLog(),
-            static::idempotencyGuard()
+            null,
+            static::auditLog()
         );
     }
 
