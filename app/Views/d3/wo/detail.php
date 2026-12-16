@@ -269,7 +269,7 @@ foreach ($siblings as $s) {
       <section class="jfn-info-card h-100">
         <div class="jfn-card-header">
           <h2 class="jfn-h3">Pemakaian Jasa Utilitas (Meter Awal &amp; Akhir)</h2>
-          <span class="jfn-caption">Non-gudang &amp; non-SPBB</span>
+          <span class="jfn-caption">Meteran kumulatif (Akhir &ge; Awal) &bull; Pemakaian = Akhir - Awal</span>
         </div>
         <div class="jfn-table-wrap">
           <table class="jfn-table">
@@ -568,7 +568,10 @@ foreach ($siblings as $s) {
           const data = JSON.parse(saved);
           Object.entries(data).forEach(([k, v]) => {
             const el = execForm.querySelector(`[name="${CSS.escape(k)}"]`);
-            if (el && !el.readOnly && !el.disabled && el.type !== 'hidden') el.value = v;
+            if (el && !el.readOnly && !el.disabled && el.type !== 'hidden') {
+              el.value = v;
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+            }
           });
         }
       } catch (_) {}
