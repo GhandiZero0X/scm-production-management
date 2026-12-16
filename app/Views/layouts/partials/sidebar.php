@@ -133,7 +133,7 @@ $menuGroups = [
         'items' => [
             ['key' => 'admin_warehouses',    'icon' => 'warehouse', 'label' => 'Gudang & Lokasi',              'url' => 'master/warehouses',     'available' => true, 'roles' => ['admin_master']],
             ['key' => 'admin_standard_cost', 'icon' => 'tag',       'label' => 'Harga Standar Item (RM & Jasa)', 'url' => 'master/standard-costs', 'available' => true, 'roles' => ['admin_master']],
-            ['key' => 'admin_qc_params',     'icon' => 'sliders',   'label' => 'Master Parameter QC',          'url' => 'admin/qc-parameters',   'available' => true, 'roles' => ['admin_master']],
+            ['key' => 'admin_qc_params',     'icon' => 'sliders',   'label' => 'Master Parameter QC',          'url' => 'qc/parameters',         'available' => true, 'roles' => ['admin_master']],
         ],
     ],
 
