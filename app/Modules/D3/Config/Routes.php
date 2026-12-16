@@ -52,3 +52,11 @@ $routes->get('api/v1/production/orders/(:num)', '\App\Modules\D3\Controllers\Api
 $routes->post('api/v1/production/orders', '\App\Modules\D3\Controllers\Api\ProController::store', ['filter' => 'auth:d3.production.manage']);
 $routes->get('api/v1/production/pro/(:num)/so-allocations', '\App\Modules\D3\Controllers\Api\ProController::allocations/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d2.inventory.post']);
 $routes->patch('api/v1/production/pro/(:num)/so-allocations/fulfillment', '\App\Modules\D3\Controllers\Api\ProController::recordFulfillment/$1', ['filter' => 'auth:any,d3.production.manage,d2.inventory.post']);
+
+// Work Order (WO) Web Routes
+$routes->get('production/work-orders', '\App\Modules\D3\Controllers\WorkOrders::index', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
+$routes->get('production/work-orders/export.csv', '\App\Modules\D3\Controllers\WorkOrders::exportCsv', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
+$routes->get('production/work-orders/export.pdf', '\App\Modules\D3\Controllers\WorkOrders::exportPdf', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
+$routes->get('production/work-orders/(:num)', '\App\Modules\D3\Controllers\WorkOrders::detail/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
+$routes->post('production/work-orders/(:num)/release', '\App\Modules\D3\Controllers\WorkOrders::release/$1', ['filter' => 'auth:d3.production.manage']);
+$routes->post('production/work-orders/(:num)/execute', '\App\Modules\D3\Controllers\WorkOrders::execute/$1', ['filter' => 'auth:d3.production.manage']);

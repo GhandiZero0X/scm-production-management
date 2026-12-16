@@ -360,6 +360,18 @@ class Services extends BaseService
         );
     }
 
+    public static function workOrderService(bool $getShared = true): \App\Modules\D3\Services\WorkOrderService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('workOrderService');
+        }
+
+        return new \App\Modules\D3\Services\WorkOrderService(
+            new \App\Modules\D3\Repositories\PgWorkOrderRepository(),
+            static::auditLog()
+        );
+    }
+
     // -------------------------------------------------------------------------
     // Cross-Domain Bridge Adapters (Swap when D1/D3/D4 modules are ready)
     // -------------------------------------------------------------------------
