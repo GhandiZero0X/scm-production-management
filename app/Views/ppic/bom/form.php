@@ -46,77 +46,289 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
     return $html;
 };
 ?>
-<div class="jfn-page-header"><div><a class="jfn-back-link" href="<?= site_url('production/bom') ?>">Kembali ke daftar</a><h1 class="jfn-h1"><?= $isEdit ? 'Ubah Master BOM' : 'Tambah Master BOM' ?></h1><p class="jfn-caption mt-1 mb-0">Versi dibuat otomatis. BOM aktif atau yang sudah dipakai PRO disimpan sebagai versi baru, snapshot lama tidak berubah.</p></div><div class="ppic-estimate-total"><span>Estimasi HPP per PCS</span><strong id="bomEstimateTotal">Rp 0</strong></div></div>
-<?php if (! empty($errors)): ?><div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $error): ?><li><?= esc($error) ?></li><?php endforeach; ?></ul></div></div><?php endif; ?>
-<form method="post" action="<?= $isEdit ? site_url('production/bom/' . $detail['id'] . '/update') : site_url('production/bom') ?>" id="bomForm" data-jfn-lock-submit>
-<?= csrf_field() ?>
-<section class="jfn-info-card"><div class="ppic-form-grid">
-<div class="ppic-span-2"><label class="form-label jfn-label" for="item_fg_id">Produk Barang Jadi <span class="jfn-required">*</span></label><select class="form-select" id="item_fg_id" name="item_fg_id" required><option value="">Pilih produk</option><?php foreach ($products as $product): $selected = (int) ($old['item_fg_id'] ?? ($detail['item_fg_id'] ?? 0)) === (int) $product['id']; ?><option value="<?= esc((string) $product['id']) ?>" <?= $selected ? 'selected' : '' ?>><?= esc($product['code'] . ' - ' . $product['name']) ?></option><?php endforeach; ?></select></div>
-<div class="ppic-check"><input class="form-check-input" type="checkbox" id="is_active" name="is_active" value="1" <?= ($old['is_active'] ?? ($detail['is_active'] ?? true)) ? 'checked' : '' ?>><label class="form-check-label" for="is_active">Aktifkan versi BOM ini</label><p class="jfn-caption mb-0">Satu BOM aktif per produk. Versi aktif lain menjadi nonaktif.</p></div>
-<div class="ppic-span-2"><label class="form-label jfn-label" for="notes">Keterangan</label><textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Takaran bahan fisik sudah dilebihkan sebagai cadangan perbaikan QC."><?= esc((string) ($old['notes'] ?? ($detail['notes'] ?? ''))) ?></textarea></div>
-<div>
-  <label class="form-label jfn-label" for="simBatchQty">Simulasi Qty Batch (PCS)</label>
-  <input class="form-control" id="simBatchQty" type="number" min="1" step="1" value="1000">
-  <p class="jfn-caption mt-1 mb-0">Hanya simulasi tampilan; takaran tetap disimpan per 1 PCS.</p>
-</div>
-<div>
-  <label class="form-label jfn-label">Estimasi HPP per Batch</label>
-  <input class="form-control fw-bold" id="bomBatchEstimateTotal" value="Rp 0" readonly>
-</div>
-</div></section>
-<?php foreach ($levelNames as $levelNo => $levelName): ?>
-<section class="jfn-info-card mt-3 ppic-bom-level" data-level="<?= $levelNo ?>">
-  <div class="jfn-card-header"><h2 class="jfn-h3">L<?= $levelNo ?> <?= esc($levelName) ?><?= $levelNo === 4 ? ' (WO-QC)' : '' ?></h2><span class="jfn-chip jfn-chip-green" data-level-total>Rp 0 / PCS</span></div>
-  <p class="jfn-caption"><?= $levelNo === 4 ? 'Hanya bahan QC untuk kebutuhan inspeksi WO-QC.' : 'Bahan baku masuk kebutuhan SPBB. Jasa utilitas listrik, air, dan gas masuk HPP tanpa SPBB.' ?></p>
-  <div class="ppic-overhead"><label class="form-label jfn-label" for="overhead_<?= $levelNo ?>">Tarif Overhead Utilitas Preset (Rp)</label><input class="form-control" id="overhead_<?= $levelNo ?>" name="levels[<?= $levelNo ?>][overhead_utility_rate]" type="number" min="0" step="0.01" value="<?= esc((string) $overheadForLevel($levelNo)) ?>" <?= $levelNo === 4 ? 'readonly' : '' ?>></div>
-  <div class="ppic-bom-rows" data-rows>
-  <?php foreach ($rowsForLevel($levelNo) as $index => $row): ?>
-    <div class="ppic-bom-row" data-row>
-      <div><label class="form-label jfn-label">Item</label><select class="form-select" name="items[<?= $levelNo ?>][<?= $index ?>][item_id]" data-item-select required><?= $componentOptions($levelNo, $row['item_id'] ?? '') ?></select></div>
-      <div><label class="form-label jfn-label">Takaran per PCS</label><input class="form-control" name="items[<?= $levelNo ?>][<?= $index ?>][qty_per_unit]" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value="<?= esc((string) ($row['qty_per_unit'] ?? '')) ?>"></div>
-      <div><label class="form-label jfn-label">Satuan</label><input class="form-control" data-unit-display readonly value=""></div>
-      <div><label class="form-label jfn-label">Subtotal</label><input class="form-control" data-subtotal readonly value="Rp 0"></div>
-      <button class="btn-jfn-danger-outline" type="button" data-remove-row>Hapus Baris</button>
-    </div>
-  <?php endforeach; ?>
+<div class="jfn-page-header">
+  <div>
+    <a class="jfn-back-link" href="<?= site_url('production/bom') ?>">Kembali ke Daftar Master BOM</a>
+    <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Master BOM' : 'Tambah Master BOM' ?></h1>
+    <p class="jfn-caption mt-1 mb-0">Susun resep produksi secara bertahap. BOM aktif atau yang sudah dipakai PRO otomatis disimpan sebagai versi baru.</p>
   </div>
-  <button class="btn-jfn-secondary mt-2" type="button" data-add-row>Tambah Baris Item</button>
-  <template data-row-template>
-    <div class="ppic-bom-row" data-row>
-      <div><label class="form-label jfn-label">Item</label><select class="form-select" data-item-select required><?= $componentOptions($levelNo, '') ?></select></div>
-      <div><label class="form-label jfn-label">Takaran per PCS</label><input class="form-control" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value=""></div>
-      <div><label class="form-label jfn-label">Satuan</label><input class="form-control" data-unit-display readonly value=""></div>
-      <div><label class="form-label jfn-label">Subtotal</label><input class="form-control" data-subtotal readonly value="Rp 0"></div>
-      <button class="btn-jfn-danger-outline" type="button" data-remove-row>Hapus Baris</button>
+  <span class="jfn-chip jfn-chip-amber">Khusus PPIC Manager</span>
+</div>
+
+<?php if (! empty($errors)): ?>
+  <div class="jfn-alert jfn-alert-danger mb-3">
+    <div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $error): ?><li><?= esc($error) ?></li><?php endforeach; ?></ul></div>
+  </div>
+<?php endif; ?>
+
+<!-- Wizard Stepper 5 Tahap -->
+<div class="ppic-wizard-steps" id="bomWizardNav" role="tablist">
+  <button type="button" class="ppic-wizard-step is-active" data-step-target="0">
+    <span class="ppic-step-num">1</span>
+    <span class="ppic-step-meta"><div class="ppic-step-title">Produk &amp; Batch</div><div class="ppic-step-sub">Info dasar BOM</div></span>
+  </button>
+  <?php foreach ($levelNames as $levelNo => $levelName): ?>
+    <button type="button" class="ppic-wizard-step" data-step-target="<?= (int) $levelNo ?>">
+      <span class="ppic-step-num"><?= (int) $levelNo + 1 ?></span>
+      <span class="ppic-step-meta">
+        <div class="ppic-step-title">L<?= (int) $levelNo ?> <?= esc($levelName) ?></div>
+        <div class="ppic-step-sub"><?= $levelNo === 4 ? 'Bahan WO-QC &amp; Simpan' : 'Bahan fisik &amp; jasa' ?></div>
+      </span>
+    </button>
+  <?php endforeach; ?>
+</div>
+
+<form method="post" action="<?= $isEdit ? site_url('production/bom/' . $detail['id'] . '/update') : site_url('production/bom') ?>" id="bomForm" data-jfn-lock-submit>
+  <?= csrf_field() ?>
+  <div class="row g-3">
+    <!-- Kolom Kiri: Panel Tahapan -->
+    <div class="col-12 col-xl-8">
+      <!-- Tahap 1: Info Produk & Batch -->
+      <section class="jfn-info-card ppic-wizard-panel" data-step-panel="0">
+        <div class="jfn-card-header">
+          <div>
+            <h2 class="jfn-h3">Tahap 1: Informasi Produk Jadi &amp; Simulasi Batch</h2>
+            <p class="jfn-caption mb-0">Pilih produk jadi (FG) dan atur status aktif resep Master BOM.</p>
+          </div>
+          <span class="jfn-chip jfn-chip-gold">Langkah 1 / 5</span>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-12 col-md-8">
+            <label class="form-label jfn-label" for="item_fg_id">Produk Barang Jadi (FG) <span class="jfn-required">*</span></label>
+            <select class="form-select" id="item_fg_id" name="item_fg_id" required>
+              <option value="">Pilih produk</option>
+              <?php foreach ($products as $product): $selected = (int) ($old['item_fg_id'] ?? ($detail['item_fg_id'] ?? 0)) === (int) $product['id']; ?>
+                <option value="<?= esc((string) $product['id']) ?>" <?= $selected ? 'selected' : '' ?>><?= esc($product['code'] . ' - ' . $product['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label jfn-label" for="simBatchQty">Simulasi Qty Batch (PCS)</label>
+            <input class="form-control" id="simBatchQty" type="number" min="1" step="1" value="1000">
+            <p class="jfn-caption mt-1 mb-0">Hanya simulasi; takaran disimpan per 1 PCS.</p>
+          </div>
+          <div class="col-12">
+            <div class="p-3 rounded-3 border bg-light-subtle d-flex align-items-start gap-2">
+              <input class="form-check-input mt-1" type="checkbox" id="is_active" name="is_active" value="1" <?= ($old['is_active'] ?? ($detail['is_active'] ?? true)) ? 'checked' : '' ?>>
+              <div>
+                <label class="form-check-label fw-semibold" for="is_active">Aktifkan versi BOM ini</label>
+                <p class="jfn-caption mb-0">Satu produk hanya memiliki satu BOM aktif. Versi aktif sebelumnya otomatis dinonaktifkan saat disimpan.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label jfn-label" for="notes">Catatan Resep / Keterangan Cadangan QC</label>
+            <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Contoh: Takaran bahan fisik sudah dilebihkan sebagai cadangan perbaikan QC (Rework)."><?= esc((string) ($old['notes'] ?? ($detail['notes'] ?? ''))) ?></textarea>
+          </div>
+        </div>
+
+        <div class="jfn-card-footer d-flex justify-content-between mt-3">
+          <a class="btn-jfn-secondary" href="<?= site_url('production/bom') ?>">Batal</a>
+          <button type="button" class="btn-jfn-primary" data-step-next>Lanjut ke L1 Penggorengan &rarr;</button>
+        </div>
+      </section>
+
+      <!-- Tahap 2-5: L1..L4 -->
+      <?php foreach ($levelNames as $levelNo => $levelName): ?>
+        <?php $stepIdx = (int) $levelNo; $isLast = $stepIdx === 4; ?>
+        <section class="jfn-info-card ppic-bom-level ppic-wizard-panel d-none" data-level="<?= $levelNo ?>" data-step-panel="<?= $stepIdx ?>">
+          <div class="jfn-card-header">
+            <div>
+              <h2 class="jfn-h3">Tahap <?= $stepIdx + 1 ?>: L<?= $levelNo ?> <?= esc($levelName) ?><?= $levelNo === 4 ? ' (WO-QC)' : '' ?></h2>
+              <p class="jfn-caption mb-0">
+                <?= $levelNo === 4
+                    ? 'Pilih bahan habis pakai khusus pengujian mutu WO-QC (plastik sampel, label karantina, sarung tangan).'
+                    : 'Bahan fisik (RM) akan memicu SPBB ke gudang. Jasa utilitas (listrik, air, gas) masuk HPP tanpa SPBB.' ?>
+              </p>
+            </div>
+            <span class="jfn-chip jfn-chip-green" data-level-total>Rp 0 / PCS</span>
+          </div>
+
+          <div class="row g-3 align-items-end mb-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label jfn-label" for="overhead_<?= $levelNo ?>">Tarif Overhead Utilitas Preset (Rp / PCS)</label>
+              <input class="form-control" id="overhead_<?= $levelNo ?>" name="levels[<?= $levelNo ?>][overhead_utility_rate]" type="number" min="0" step="0.01" value="<?= esc((string) $overheadForLevel($levelNo)) ?>" <?= $levelNo === 4 ? 'readonly' : '' ?>>
+            </div>
+            <div class="col-12 col-md-6 text-md-end">
+              <button class="btn-jfn-secondary" type="button" data-add-row>+ Tambah Baris Item</button>
+            </div>
+          </div>
+
+          <div class="jfn-table-wrap">
+            <table class="jfn-table">
+              <thead>
+                <tr>
+                  <th style="min-width: 240px;">Item &amp; Jenis</th>
+                  <th style="width: 150px;">Takaran / PCS</th>
+                  <th style="width: 90px;">Satuan</th>
+                  <th style="width: 150px;">Subtotal / PCS</th>
+                  <th style="width: 80px;" class="text-end">Aksi</th>
+                </tr>
+              </thead>
+              <tbody data-rows>
+                <?php foreach ($rowsForLevel($levelNo) as $index => $row): ?>
+                  <tr data-row>
+                    <td>
+                      <select class="form-select form-select-sm" name="items[<?= $levelNo ?>][<?= $index ?>][item_id]" data-item-select required>
+                        <?= $componentOptions($levelNo, $row['item_id'] ?? '') ?>
+                      </select>
+                    </td>
+                    <td>
+                      <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][qty_per_unit]" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value="<?= esc((string) ($row['qty_per_unit'] ?? '')) ?>" placeholder="0.0000">
+                    </td>
+                    <td><input class="form-control form-control-sm text-center" data-unit-display readonly value=""></td>
+                    <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly value="Rp 0"></td>
+                    <td class="text-end">
+                      <button class="btn-jfn-danger-outline btn-jfn-sm" type="button" data-remove-row title="Hapus Baris">Hapus</button>
+                    </td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+
+          <template data-row-template>
+            <tr data-row>
+              <td><select class="form-select form-select-sm" data-item-select required><?= $componentOptions($levelNo, '') ?></select></td>
+              <td><input class="form-control form-control-sm text-end" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value="" placeholder="0.0000"></td>
+              <td><input class="form-control form-control-sm text-center" data-unit-display readonly value=""></td>
+              <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly value="Rp 0"></td>
+              <td class="text-end"><button class="btn-jfn-danger-outline btn-jfn-sm" type="button" data-remove-row title="Hapus Baris">Hapus</button></td>
+            </tr>
+          </template>
+
+          <div class="jfn-card-footer d-flex justify-content-between mt-3">
+            <button type="button" class="btn-jfn-secondary" data-step-prev>&larr; Sebelumnya</button>
+            <?php if (! $isLast): ?>
+              <button type="button" class="btn-jfn-primary" data-step-next>Lanjut ke Tahap Berikutnya &rarr;</button>
+            <?php else: ?>
+              <button class="btn-jfn-primary" type="submit"><?= $isEdit ? 'Simpan Perubahan Master BOM' : 'Simpan &amp; Buat Master BOM' ?></button>
+            <?php endif; ?>
+          </div>
+        </section>
+      <?php endforeach; ?>
     </div>
-  </template>
-</section>
-<?php endforeach; ?>
-<div class="ppic-form-actions mt-3"><a class="btn-jfn-secondary" href="<?= site_url('production/bom') ?>">Batal</a><button class="btn-jfn-primary" type="submit"><?= $isEdit ? 'Simpan Master BOM' : 'Buat Master BOM' ?></button></div>
+
+    <!-- Kolom Kanan: Ringkasan HPP Live Sticky -->
+    <div class="col-12 col-xl-4">
+      <section class="jfn-info-card ppic-sticky-summary">
+        <div class="jfn-card-header">
+          <h2 class="jfn-h3">Ringkasan Estimasi HPP</h2>
+          <span class="jfn-chip jfn-chip-gold">Live</span>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="jfn-caption">L1 Penggorengan</span>
+          <strong class="small" data-summary-level="1">Rp 0 / PCS</strong>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="jfn-caption">L2 Pembumbuan</span>
+          <strong class="small" data-summary-level="2">Rp 0 / PCS</strong>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="jfn-caption">L3 Pengemasan</span>
+          <strong class="small" data-summary-level="3">Rp 0 / PCS</strong>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="jfn-caption">L4 WO-QC</span>
+          <strong class="small" data-summary-level="4">Rp 0 / PCS</strong>
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-3 pb-2">
+          <span class="fw-semibold">Estimasi HPP / PCS</span>
+          <strong class="fs-5 text-dark" id="bomEstimateTotal">Rp 0,00</strong>
+        </div>
+        <div class="p-2 rounded-3 bg-light border d-flex justify-content-between align-items-center">
+          <span class="jfn-caption">Total per Batch (<span id="simBatchLabel">1.000</span> pcs)</span>
+          <input class="form-control-plaintext text-end fw-bold p-0 w-auto" id="bomBatchEstimateTotal" value="Rp 0,00" readonly>
+        </div>
+        <p class="jfn-caption mt-3 mb-0">
+          Takaran bahan baku fisik di Master BOM sudah dilebihkan sebagai cadangan perbaikan (Rework) agar tidak perlu SPBB lanjutan.
+        </p>
+      </section>
+    </div>
+  </div>
 </form>
 <?= $this->endSection() ?>
+
 <?= $this->section('scripts') ?>
 <script src="<?= base_url('assets/js/ppic.js') ?>"></script>
 <script>
   (function () {
+    const form = document.getElementById('bomForm');
+    const stepBtns = Array.from(document.querySelectorAll('[data-step-target]'));
+    const panels = Array.from(document.querySelectorAll('[data-step-panel]'));
+    let activeStep = 0;
+
+    const showStep = (idx) => {
+      activeStep = Math.max(0, Math.min(panels.length - 1, idx));
+      panels.forEach((p) => {
+        const s = parseInt(p.getAttribute('data-step-panel') || '0', 10);
+        p.classList.toggle('d-none', s !== activeStep);
+      });
+      stepBtns.forEach((b) => {
+        const s = parseInt(b.getAttribute('data-step-target') || '0', 10);
+        b.classList.toggle('is-active', s === activeStep);
+        b.classList.toggle('is-done', s < activeStep);
+      });
+    };
+
+    stepBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        showStep(parseInt(btn.getAttribute('data-step-target') || '0', 10));
+      });
+    });
+
+    document.querySelectorAll('[data-step-next]').forEach((btn) => {
+      btn.addEventListener('click', () => showStep(activeStep + 1));
+    });
+    document.querySelectorAll('[data-step-prev]').forEach((btn) => {
+      btn.addEventListener('click', () => showStep(activeStep - 1));
+    });
+
+    if (form) {
+      form.addEventListener('invalid', (e) => {
+        const panel = e.target && e.target.closest ? e.target.closest('[data-step-panel]') : null;
+        if (panel) {
+          const stepIdx = parseInt(panel.getAttribute('data-step-panel') || '0', 10);
+          if (stepIdx !== activeStep) showStep(stepIdx);
+          if (e.target.classList) e.target.classList.add('is-invalid');
+        }
+      }, true);
+    }
+
     const unitEl = document.getElementById('bomEstimateTotal');
     const qtyEl  = document.getElementById('simBatchQty');
+    const lblEl  = document.getElementById('simBatchLabel');
     const outEl  = document.getElementById('bomBatchEstimateTotal');
-    if (!unitEl || !qtyEl || !outEl) return;
+
     const parseRp = (txt) => {
       const cleaned = String(txt || '').replace(/[^0-9,.-]/g, '').replace(/\./g, '').replace(',', '.');
       const num = parseFloat(cleaned);
       return Number.isFinite(num) ? num : 0;
     };
-    const updateBatch = () => {
-      const unitVal = parseRp(unitEl.textContent);
-      const qty = Math.max(1, parseFloat(qtyEl.value || '1000') || 1000);
-      const total = unitVal * qty;
-      outEl.value = 'Rp ' + total.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    const syncSummary = () => {
+      document.querySelectorAll('.ppic-bom-level').forEach((sec) => {
+        const lvl = sec.getAttribute('data-level');
+        const lvlLabel = sec.querySelector('[data-level-total]');
+        const sumEl = document.querySelector('[data-summary-level="' + lvl + '"]');
+        if (lvlLabel && sumEl) sumEl.textContent = lvlLabel.textContent;
+      });
+      if (unitEl && qtyEl && outEl) {
+        const unitVal = parseRp(unitEl.textContent);
+        const qty = Math.max(1, parseFloat(qtyEl.value || '1000') || 1000);
+        if (lblEl) lblEl.textContent = qty.toLocaleString('id-ID');
+        outEl.value = 'Rp ' + (unitVal * qty).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
     };
-    qtyEl.addEventListener('input', updateBatch);
-    new MutationObserver(updateBatch).observe(unitEl, { childList: true, characterData: true, subtree: true });
-    setTimeout(updateBatch, 60);
+
+    qtyEl?.addEventListener('input', syncSummary);
+    if (unitEl) {
+      new MutationObserver(syncSummary).observe(unitEl, { childList: true, characterData: true, subtree: true });
+    }
+    form?.addEventListener('input', syncSummary);
+    form?.addEventListener('change', syncSummary);
+    setTimeout(syncSummary, 80);
   })();
 </script>
 <?= $this->endSection() ?>
