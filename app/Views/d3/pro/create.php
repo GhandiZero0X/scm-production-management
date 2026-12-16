@@ -118,7 +118,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   <section class="jfn-info-card mb-3" id="soSection">
     <div class="jfn-card-header">
       <h2 class="jfn-h3" id="soSectionTitle">2. Pilih Sales Order (Status: Approved / Partially Delivered)</h2>
-      <span class="jfn-caption">SO terbaru di atas. Urutan prioritas (1 = pertama) menentukan jatah stok FG<?= count($openOrders) >= 100 ? ' | Menampilkan 100 SO terbaru' : '' ?></span>
+      <span class="jfn-caption" id="soSectionHint">SO terbaru di atas. Pilih 1 Sales Order untuk dibuatkan PRO.<?= count($openOrders) >= 100 ? ' | Menampilkan 100 SO terbaru' : '' ?></span>
     </div>
     <div class="jfn-table-wrap">
       <table class="jfn-table" id="soTable">
@@ -130,7 +130,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
             <th>Produk FG</th>
             <th>Status SO</th>
             <th class="jfn-num">Sisa Belum Terpenuhi (PCS)</th>
-            <th>Prioritas</th>
+            <th class="so-prio-col">Prioritas</th>
             <th class="jfn-num">Qty Alokasi (PCS)</th>
           </tr>
         </thead>
@@ -151,7 +151,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
             <td><strong><?= esc($so['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($so['item_name']) ?></span></td>
             <td><span class="jfn-chip jfn-chip-green"><?= esc($so['status']) ?></span></td>
             <td class="jfn-num"><?= esc(number_format((float) $so['qty_unallocated_base'], 0, ',', '.')) ?> pcs<?php if (! empty($so['unit_code']) && strtoupper((string) $so['unit_code']) !== 'PCS'): ?><br><span class="jfn-caption">sisa <?= esc(number_format((float) ($so['qty_remaining'] ?? 0), 0, ',', '.')) ?> <?= esc($so['unit_code']) ?></span><?php endif; ?></td>
-            <td style="width:90px;"><input type="number" class="form-control form-control-sm so-prio" min="1" value="<?= esc((string) ($oldAllocation['priority_order'] ?? ($idx + 1)), 'attr') ?>" disabled></td>
+            <td class="so-prio-col" style="width:90px;"><input type="number" class="form-control form-control-sm so-prio" min="1" value="<?= esc((string) ($oldAllocation['priority_order'] ?? ($idx + 1)), 'attr') ?>" disabled></td>
             <td style="width:140px;"><input type="number" class="form-control form-control-sm text-end so-qty" min="1" step="1" max="<?= esc((string) (int) floor((float) $so['qty_unallocated_base'])) ?>" value="<?= esc((string) ($oldAllocation['qty_allocated'] ?? (int) floor((float) $so['qty_unallocated_base'])), 'attr') ?>" disabled></td>
           </tr>
         <?php endforeach; ?>
@@ -231,8 +231,18 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
       el.classList.toggle('is-selected', el.dataset.typeCard === mode);
     });
     const isRetur = mode === 'TAMBAHAN_RETUR';
+    const isKonsolidasi = mode === 'KONSOLIDASI';
     soSection.classList.toggle('d-none', isRetur);
     retSection.classList.toggle('d-none', !isRetur);
+    document.querySelectorAll('.so-prio-col').forEach(el => {
+      el.classList.toggle('d-none', !isKonsolidasi);
+    });
+    const hintEl = document.getElementById('soSectionHint');
+    if (hintEl) {
+      hintEl.textContent = isKonsolidasi
+        ? 'SO terbaru di atas. Urutan prioritas (1 = pertama) menentukan jatah stok FG bila hasil produksi kurang dari target.'
+        : 'SO terbaru di atas. Pilih 1 Sales Order untuk dibuatkan PRO.';
+    }
     filterRowsByFg();
     recalc();
   };
@@ -301,15 +311,43 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
     recalc();
   };
 
+  const resequencePriorities = () => {
+    let nextPrio = 1;
+    document.querySelectorAll('#soTable tbody tr').forEach(tr => {
+      const chk = tr.querySelector('.so-check');
+      const prioEl = tr.querySelector('.so-prio');
+      if (!chk || !prioEl) return;
+      if (chk.checked) {
+        if (!prioEl.dataset.manualEdited) {
+          prioEl.value = String(nextPrio);
+        }
+        nextPrio++;
+      } else {
+        delete prioEl.dataset.manualEdited;
+      }
+    });
+  };
+
   document.querySelectorAll('.so-check').forEach(chk => {
     chk.addEventListener('change', () => {
       const row = chk.closest('tr');
       if (chk.checked) {
         selectSoRow(row, false);
+        resequencePriorities();
       } else {
         chk.dataset.oldChecked = '0';
+        const prioEl = row?.querySelector('.so-prio');
+        if (prioEl) delete prioEl.dataset.manualEdited;
+        resequencePriorities();
         recalc();
       }
+    });
+  });
+
+  document.querySelectorAll('.so-prio').forEach(el => {
+    el.addEventListener('input', () => {
+      el.dataset.manualEdited = '1';
+      validatePriorities();
     });
   });
 
@@ -343,11 +381,10 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   };
 
   document.querySelectorAll('.ret-check, .so-qty, .ret-qty').forEach(el => el.addEventListener('change', recalc));
-  document.querySelectorAll('.so-prio').forEach(el => el.addEventListener('input', validatePriorities));
   fgSelect.addEventListener('change', () => { filterRowsByFg(); recalc(); });
 
   form.addEventListener('submit', (e) => {
-    const dupPrio = validatePriorities();
+    const dupPrio = typeInput.value === 'KONSOLIDASI' ? validatePriorities() : null;
     if (dupPrio) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -384,7 +421,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
         if (chk && chk.checked) {
           addHidden(`allocations[${idx}][sales_order_id]`, tr.querySelector('.so-id').value);
           addHidden(`allocations[${idx}][sales_order_item_id]`, tr.querySelector('.so-item-id').value);
-          addHidden(`allocations[${idx}][priority_order]`, tr.querySelector('.so-prio').value);
+          addHidden(`allocations[${idx}][priority_order]`, typeInput.value === 'TUNGGAL' ? '1' : tr.querySelector('.so-prio').value);
           addHidden(`allocations[${idx}][qty_allocated]`, tr.querySelector('.so-qty').value);
           idx++;
         }
