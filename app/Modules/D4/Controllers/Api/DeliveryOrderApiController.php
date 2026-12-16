@@ -27,6 +27,7 @@ class DeliveryOrderApiController extends BaseController
     {
         $filter = [
             'status'         => (string) ($this->request->getGet('status') ?? ''),
+            'within_24h'     => $this->request->getGet('within_24h'),
             'sales_order_id' => (int) ($this->request->getGet('sales_order_id') ?? 0),
             'do_type'        => (string) ($this->request->getGet('do_type') ?? ''),
             'warehouse_code' => (string) ($this->request->getGet('warehouse_code') ?? ''),
@@ -36,12 +37,18 @@ class DeliveryOrderApiController extends BaseController
             'limit'          => (int) ($this->request->getGet('limit') ?? 50),
         ];
 
-        $rows = Services::deliveryOrderQuery()->listByStatus($filter);
+        try {
+            $rows = Services::deliveryOrderQuery()->listByStatus($filter);
 
-        return $this->response->setJSON([
-            'status' => 'ok',
-            'data'   => $rows,
-        ]);
+            return $this->response->setJSON([
+                'status' => 'ok',
+                'data'   => $rows,
+            ]);
+        } catch (DomainValidationException $e) {
+            return $this->errorJson($e->getStatusCode(), $e->getErrorCode(), $e->getMessage());
+        } catch (Throwable $e) {
+            return $this->errorJson(500, 'SYS-500', $e->getMessage());
+        }
     }
 
     /**
@@ -103,17 +110,8 @@ class DeliveryOrderApiController extends BaseController
             $payload['actor_id'] = $actor['user_id'];
         }
 
-        $targetStatus = trim((string) ($payload['target_status'] ?? 'Kirim'));
-
         try {
-            if ($targetStatus === 'Diterima') {
-                $updated = Services::deliveryOrder()->confirmReceived($id, $payload, $actor, [
-                    'ip_address' => (string) $this->request->getIPAddress(),
-                    'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
-                ]);
-            } else {
-                $updated = Services::deliveryOrderDispatch()->markDispatched($id, $payload, $idemKey);
-            }
+            $updated = Services::deliveryOrderDispatch()->markDispatched($id, $payload, $idemKey);
 
             return $this->response->setJSON([
                 'status' => 'ok',

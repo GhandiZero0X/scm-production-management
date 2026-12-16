@@ -34,11 +34,30 @@ $woStatusLabel = static fn (string $status): string => match ($status) {
     'Completed'        => 'Selesai',
     default            => $status,
 };
-$qcStatusLabel = static fn (string $status): string => match ($status) {
-    'PENDING'     => 'Menunggu QC',
-    'LULUS'       => 'Lulus QC',
-    'TIDAK_LULUS' => 'Tidak Lulus QC',
-    default       => $status,
+$qcStatusLabel = static function (string $status, string $woStatus = '', bool $isQc = false): string {
+    if ($status === 'PENDING') {
+        $readyForQc = $isQc
+            ? in_array($woStatus, ['Released', 'In Progress', 'Rework', 'Completed'], true)
+            : $woStatus === 'Completed';
+        return $readyForQc ? 'Menunggu QC' : 'Belum Diinspeksi';
+    }
+    return match ($status) {
+        'LULUS'       => 'Lulus QC',
+        'TIDAK_LULUS' => 'Tidak Lulus QC',
+        default       => $status,
+    };
+};
+$qcChipClass = static function (string $status, string $woStatus = '', bool $isQc = false): string {
+    if ($status === 'LULUS') {
+        return 'jfn-chip-green';
+    }
+    if ($status === 'TIDAK_LULUS') {
+        return 'jfn-chip-red';
+    }
+    $readyForQc = $isQc
+        ? in_array($woStatus, ['Released', 'In Progress', 'Rework', 'Completed'], true)
+        : $woStatus === 'Completed';
+    return $readyForQc ? 'jfn-chip-amber' : 'jfn-chip-gray';
 };
 $old           = is_array($old ?? null) ? $old : [];
 $oldJasa       = is_array($old['jasa'] ?? null) ? $old['jasa'] : [];
@@ -64,8 +83,8 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       <h1 class="jfn-h1 mb-0"><?= esc($wo['wo_number']) ?></h1>
       <span class="jfn-chip jfn-chip-blue"><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></span>
       <span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woStatusLabel((string) $wo['status'])) ?></span>
-      <span class="jfn-chip <?= $wo['qc_status'] === 'LULUS' ? 'jfn-chip-green' : ($wo['qc_status'] === 'TIDAK_LULUS' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'])) ?></span>
-      <?php if ($isQcWo): ?><span class="jfn-chip jfn-chip-blue">Diisi QC Inspector</span><?php elseif ($wo['status'] === 'Rework'): ?><span class="jfn-chip jfn-chip-red">Perbaikan Production</span><?php elseif ($wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'PENDING'): ?><span class="jfn-chip jfn-chip-amber">Menunggu QC Inspector</span><?php endif; ?>
+      <span class="jfn-chip <?= $qcChipClass((string) $wo['qc_status'], (string) $wo['status'], $isQcWo) ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'], (string) $wo['status'], $isQcWo)) ?></span>
+      <?php if ($isQcWo): ?><span class="jfn-chip jfn-chip-blue">Diisi QC Inspector</span><?php elseif ($wo['status'] === 'Rework'): ?><span class="jfn-chip jfn-chip-red">Perbaikan Production</span><?php endif; ?>
     </div>
     <p class="jfn-caption mt-1 mb-0">
       PRO: <?php if ($canView ?? false): ?><a href="<?= site_url('production/orders/' . $wo['pro_id']) ?>"><?= esc($wo['pro_number']) ?></a><?php else: ?><?= esc($wo['pro_number']) ?><?php endif; ?> |
@@ -91,12 +110,35 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?php if (! empty($errors)): ?><div class="jfn-alert jfn-alert-danger mb-3"><div><ul class="mb-0"><?php foreach ($errors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div><?php endif; ?>
 
 <!-- Stepper 4 Tahap WO -->
+<?php
+$siblingByType = [];
+foreach ($siblings as $s) {
+    $siblingByType[(string) ($s['wo_type'] ?? '')] = $s;
+}
+?>
 <div class="wo-stepper mb-3">
   <?php foreach ($siblings as $sib): ?>
-    <?php if ($canView ?? false): ?><a href="<?= site_url('production/work-orders/' . $sib['id']) ?>" class="wo-step-card <?= (int) $sib['id'] === (int) $wo['id'] ? 'is-current' : '' ?>"><?php else: ?><div class="wo-step-card <?= (int) $sib['id'] === (int) $wo['id'] ? 'is-current' : '' ?>"><?php endif; ?>
+    <?php
+    $sibType = (string) ($sib['wo_type'] ?? '');
+    $prevType = match ($sibType) {
+        'L2' => 'L1',
+        'L3' => 'L2',
+        default => null,
+    };
+    $prevSib = $prevType !== null ? ($siblingByType[$prevType] ?? null) : null;
+    $isLocked = ($sib['status'] ?? '') === 'Draft'
+        && $prevSib !== null
+        && ! (($prevSib['status'] ?? '') === 'Completed' && ($prevSib['qc_status'] ?? '') === 'LULUS');
+    $isCurrent = (int) $sib['id'] === (int) $wo['id'];
+    ?>
+    <?php if (! $isLocked && ($canView ?? false)): ?>
+      <a href="<?= site_url('production/work-orders/' . $sib['id']) ?>" class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?>">
+    <?php else: ?>
+      <div class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?> <?= $isLocked ? 'is-locked' : '' ?>" <?= $isLocked ? 'title="Menunggu ' . esc($prevType, 'attr') . ' selesai dan lulus QC"' : '' ?>>
+    <?php endif; ?>
       <div class="fw-bold small"><?= esc($sib['wo_type'] . ' - ' . $sib['level_name']) ?></div>
-      <div class="jfn-caption"><?= esc($woStatusLabel((string) $sib['status'])) ?> | <?= esc($qcStatusLabel((string) $sib['qc_status'])) ?></div>
-    <?php if ($canView ?? false): ?></a><?php else: ?></div><?php endif; ?>
+      <div class="jfn-caption"><?= $isLocked ? 'Terkunci &bull; Menunggu ' . esc($prevType) : esc($woStatusLabel((string) $sib['status'])) . ' | ' . esc($qcStatusLabel((string) $sib['qc_status'], (string) $sib['status'], $sibType === 'QC')) ?></div>
+    <?php if (! $isLocked && ($canView ?? false)): ?></a><?php else: ?></div><?php endif; ?>
   <?php endforeach; ?>
 </div>
 
@@ -163,7 +205,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     </div>
     <div class="row g-2 small">
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Status WO-QC</div><div class="fw-semibold"><?= esc($woStatusLabel((string) $wo['status'])) ?></div></div></div>
-      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Hasil QC</div><div class="fw-semibold"><?= esc($qcStatusLabel((string) $wo['qc_status'])) ?></div></div></div>
+      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Hasil QC</div><div class="fw-semibold"><?= esc($qcStatusLabel((string) $wo['qc_status'], (string) $wo['status'], $isQcWo)) ?></div></div></div>
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Target Inspeksi</div><div class="fw-semibold"><?= esc($fmtNum($wo['qty_target'])) ?> pcs</div></div></div>
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Kebutuhan Consumable</div><div class="fw-semibold"><?= count($qcReqs) ?> item</div></div></div>
     </div>
@@ -227,7 +269,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       <section class="jfn-info-card h-100">
         <div class="jfn-card-header">
           <h2 class="jfn-h3">Pemakaian Jasa Utilitas (Meter Awal &amp; Akhir)</h2>
-          <span class="jfn-caption">Non-gudang &amp; non-SPBB</span>
+          <span class="jfn-caption">Meteran kumulatif (Akhir &ge; Awal) &bull; Pemakaian = Akhir - Awal</span>
         </div>
         <div class="jfn-table-wrap">
           <table class="jfn-table">
@@ -246,13 +288,20 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
               <tr><td colspan="6" class="text-center jfn-caption">Tidak ada komponen jasa utilitas pada tahap ini.</td></tr>
             <?php endif; ?>
             <?php foreach ($jasaItems as $j): ?>
-              <tr data-jasa-row data-std-cost="<?= esc((string) $j['standard_cost_snapshot']) ?>">
+              <?php
+              $mStart = $oldJasa[$j['id']]['meter_start'] ?? ($j['meter_start'] ?? '');
+              $mEnd   = $oldJasa[$j['id']]['meter_end'] ?? ($j['meter_end'] ?? '');
+              $hasMeters = $mStart !== '' && $mStart !== null && $mEnd !== '' && $mEnd !== null;
+              $initUsed  = $hasMeters ? max(0, (float) $mEnd - (float) $mStart) : 0.0;
+              $initSub   = $hasMeters ? $initUsed * (float) $j['standard_cost_snapshot'] : 0.0;
+              ?>
+              <tr data-jasa-row data-std-cost="<?= esc((string) $j['standard_cost_snapshot']) ?>" data-unit="<?= esc((string) $j['unit_code']) ?>">
                 <td><strong><?= esc($j['item_name']) ?></strong><br><span class="jfn-caption"><?= esc($j['item_code']) ?> (<?= esc($j['unit_code']) ?>)</span></td>
-                <td style="width:110px;"><input class="form-control form-control-sm meter-start" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.0001" value="<?= esc((string) ($oldJasa[$j['id']]['meter_start'] ?? ($j['meter_start'] ?? '')), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
-                <td style="width:110px;"><input class="form-control form-control-sm meter-end" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.0001" value="<?= esc((string) ($oldJasa[$j['id']]['meter_end'] ?? ($j['meter_end'] ?? '')), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
-                <td class="jfn-num jasa-used"><?= esc($fmtNum($j['qty_consumed'], 2)) ?> <?= esc($j['unit_code']) ?></td>
+                <td style="width:110px;"><input class="form-control form-control-sm meter-start" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.0001" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
+                <td style="width:110px;"><input class="form-control form-control-sm meter-end" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.0001" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
+                <td class="jfn-num jasa-used"><?= esc($fmtNum($initUsed, 2)) ?> <?= esc($j['unit_code']) ?></td>
                 <td class="jfn-num"><?= esc($fmtRp($j['standard_cost_snapshot'])) ?></td>
-                <td class="jfn-num fw-semibold jasa-sub"><?= esc($fmtRp($j['subtotal_cost'])) ?></td>
+                <td class="jfn-num fw-semibold jasa-sub"><?= esc($fmtRp($initSub)) ?></td>
               </tr>
             <?php endforeach; ?>
             </tbody>
@@ -285,13 +334,13 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
           <tr><td colspan="6" class="text-center jfn-caption"><?= $wo['wo_type'] === 'QC' ? 'Lihat daftar Kebutuhan Consumable WO-QC di bawah.' : 'Tidak ada bahan fisik pada tahap ini.' ?></td></tr>
         <?php endif; ?>
         <?php foreach ($rmItems as $rm): ?>
-          <tr>
+          <tr data-rm-row data-qty-req="<?= esc((string) ($rm['qty_required'] ?? '0')) ?>" data-std-cost="<?= esc((string) ($rm['standard_cost_snapshot'] ?? '0')) ?>">
             <td><strong><?= esc($rm['item_code']) ?></strong> - <?= esc($rm['item_name']) ?> (<?= esc($rm['unit_code']) ?>)</td>
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_required'], 4)) ?></td>
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_from_wh_prod'], 4)) ?></td>
             <td style="width:150px;"><input class="form-control form-control-sm text-end wo-leftover-input" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="0.0001" data-max-leftover="<?= esc((string) ($rm['qty_required'] ?? '0.0000')) ?>" value="<?= esc((string) ($oldRm[$rm['id']]['qty_leftover'] ?? $rm['qty_leftover']), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
-            <td class="jfn-num"><?= esc($fmtNum($rm['qty_consumed'], 4)) ?></td>
-            <td class="jfn-num fw-semibold"><?= esc($fmtRp($rm['subtotal_cost'])) ?></td>
+            <td class="jfn-num rm-used"><?= esc($fmtNum($rm['qty_consumed'], 4)) ?></td>
+            <td class="jfn-num fw-semibold rm-sub"><?= esc($fmtRp($rm['subtotal_cost'])) ?></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
@@ -332,19 +381,17 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </section>
 <?php endif; ?>
 
+<?php if ($woBatches !== []): ?>
 <!-- Info Batch Sisa WH-PROD (Tampilkan Expired Date & Blokir Expired) -->
 <section class="jfn-card">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Saldo Batch Item WO Ini di WH-PROD (FEFO)</h2>
-    <span class="jfn-caption">Hanya batch untuk item pada WO ini. Bahan berstatus EXPIRED diblokir otomatis dari pemakaian produksi.<?= count($whProdBatches) >= 50 ? ' Data service dibatasi 50 batch pertama sebelum difilter.' : '' ?></span>
+    <span class="jfn-caption">Bahan berstatus EXPIRED diblokir otomatis dari pemakaian produksi.</span>
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
       <thead><tr><th>Item</th><th>Batch</th><th>Tgl Kedaluwarsa</th><th>Status Umur</th><th class="jfn-num">Saldo</th></tr></thead>
       <tbody>
-      <?php if ($woBatches === []): ?>
-        <tr><td colspan="5" class="text-center jfn-caption">Belum ada saldo batch WH-PROD untuk item WO ini.</td></tr>
-      <?php endif; ?>
       <?php foreach ($woBatches as $b): ?>
         <?php $age = (string) ($b['age_status'] ?? 'AKTIF'); ?>
         <tr>
@@ -359,6 +406,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     </table>
   </div>
 </section>
+<?php endif; ?>
 
 <!-- Timeline Kronologis WO -->
 <section class="jfn-info-card mt-3">
@@ -404,6 +452,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     const usedEl = tr.querySelector('.jasa-used');
     const subEl = tr.querySelector('.jasa-sub');
     const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
+    const unit = tr.dataset.unit || '';
     const recalc = () => {
       const s = parseFloat(startEl?.value || '');
       const e = parseFloat(endEl?.value || '');
@@ -411,20 +460,37 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       if (hasBoth && e < s) {
         endEl?.classList.add('is-invalid');
         if (usedEl) usedEl.innerHTML = '<span class="text-danger small fw-semibold">Meter akhir &lt; awal</span>';
-        if (subEl) subEl.textContent = '-';
+        if (subEl) subEl.textContent = 'Rp 0,00';
       } else {
         endEl?.classList.remove('is-invalid');
-        if (hasBoth && e >= s) {
-          const used = e - s;
-          const sub = used * stdCost;
-          if (usedEl) usedEl.textContent = used.toLocaleString('id-ID', { maximumFractionDigits: 2 });
-          if (subEl) subEl.textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        }
+        const used = hasBoth && e >= s ? (e - s) : 0;
+        const sub = used * stdCost;
+        if (usedEl) usedEl.textContent = used.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (unit ? ' ' + unit : '');
+        if (subEl) subEl.textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
     };
     startEl?.addEventListener('input', recalc);
+    startEl?.addEventListener('change', recalc);
     endEl?.addEventListener('input', recalc);
+    endEl?.addEventListener('change', recalc);
     recalc();
+  });
+
+  document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
+    const qtyReq = parseFloat(tr.dataset.qtyReq || '0') || 0;
+    const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
+    const inp = tr.querySelector('.wo-leftover-input');
+    const usedEl = tr.querySelector('.rm-used');
+    const subEl = tr.querySelector('.rm-sub');
+    const recalcRm = () => {
+      const leftover = Math.max(0, parseFloat(inp?.value || '0') || 0);
+      const consumed = Math.max(0, qtyReq - leftover);
+      const sub = consumed * stdCost;
+      if (usedEl) usedEl.textContent = consumed.toLocaleString('id-ID', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+      if (subEl) subEl.textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+    inp?.addEventListener('input', recalcRm);
+    inp?.addEventListener('change', recalcRm);
   });
 
   const completeBtn = document.getElementById('btnCompleteWo');
@@ -501,7 +567,10 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
           const data = JSON.parse(saved);
           Object.entries(data).forEach(([k, v]) => {
             const el = execForm.querySelector(`[name="${CSS.escape(k)}"]`);
-            if (el && !el.readOnly && !el.disabled && el.type !== 'hidden') el.value = v;
+            if (el && !el.readOnly && !el.disabled && el.type !== 'hidden') {
+              el.value = v;
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+            }
           });
         }
       } catch (_) {}

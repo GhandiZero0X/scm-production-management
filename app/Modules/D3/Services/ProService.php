@@ -138,6 +138,7 @@ class ProService implements ProAllocationServiceInterface
                     'sales_order_id' => (int) ($order['sales_order_id'] ?? 0),
                     'sales_order_item_id' => $soItemId,
                     'so_number' => (string) ($order['so_number'] ?? ''),
+                    'so_date' => (string) ($order['so_date'] ?? ''),
                     'customer_name' => (string) ($order['customer_name'] ?? ''),
                     'item_fg_id' => (int) ($item['item_id'] ?? 0),
                     'item_code' => (string) ($item['item_code'] ?? ''),

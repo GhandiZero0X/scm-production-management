@@ -109,7 +109,6 @@ if ($detail !== null) {
         <div class="jfn-card-header">
           <div>
             <h2 class="jfn-h3">Tahap 1: Informasi Produk Jadi &amp; Simulasi Batch</h2>
-            <p class="jfn-caption mb-0">Pilih produk jadi (FG) dan atur status aktif resep Master BOM.</p>
           </div>
           <span class="jfn-chip jfn-chip-gold">Langkah 1 / 4</span>
         </div>
@@ -128,14 +127,12 @@ if ($detail !== null) {
           <div class="col-12 col-md-4">
             <label class="form-label jfn-label" for="simBatchQty">Simulasi Qty Batch (PCS)</label>
             <input class="form-control" id="simBatchQty" type="number" min="1" step="1" value="1000">
-            <p class="jfn-caption mt-1 mb-0">Hanya simulasi; takaran disimpan per 1 PCS.</p>
           </div>
           <div class="col-12">
             <div class="p-3 rounded-3 border bg-light-subtle d-flex align-items-start gap-2">
               <input type="hidden" name="is_active" value="0"><input class="form-check-input mt-1" type="checkbox" id="is_active" name="is_active" value="1" <?= ($old['is_active'] ?? ($detail['is_active'] ?? true)) ? 'checked' : '' ?>>
               <div>
                 <label class="form-check-label fw-semibold" for="is_active">Aktifkan versi BOM ini</label>
-                <p class="jfn-caption mb-0">Satu produk hanya memiliki satu BOM aktif. Versi aktif sebelumnya otomatis dinonaktifkan saat disimpan.</p>
               </div>
             </div>
           </div>
@@ -159,9 +156,6 @@ if ($detail !== null) {
           <div class="jfn-card-header">
             <div>
               <h2 class="jfn-h3">Tahap <?= $stepIdx + 1 ?>: L<?= $levelNo ?> <?= esc($levelName) ?></h2>
-              <p class="jfn-caption mb-0">
-                Bahan fisik (RM) akan memicu SPBB ke gudang. Jasa utilitas (listrik, air, gas) masuk HPP tanpa SPBB.
-              </p>
             </div>
             <span class="jfn-chip jfn-chip-green" data-level-total>Rp 0 / PCS</span>
           </div>
@@ -294,9 +288,68 @@ if ($detail !== null) {
     const stepBtns = Array.from(document.querySelectorAll('[data-step-target]'));
     const panels = Array.from(document.querySelectorAll('[data-step-panel]'));
     let activeStep = 0;
+    const isEditMode = <?= $isEdit ? 'true' : 'false' ?>;
+    let maxUnlockedStep = isEditMode ? Math.max(0, panels.length - 1) : 0;
+
+    const notifyStepBlocked = (msg, targetEl) => {
+      if (targetEl) {
+        targetEl.classList.add('is-invalid');
+        targetEl.focus({ preventScroll: true });
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      if (window.JfnERP && typeof window.JfnERP.toast === 'function') {
+        window.JfnERP.toast(msg, 'warning');
+      }
+    };
+
+    const validateStep = (stepIdx) => {
+      const panel = panels.find((p) => parseInt(p.getAttribute('data-step-panel') || '0', 10) === stepIdx);
+      if (!panel) return true;
+      if (stepIdx === 0) {
+        const fgSel = document.getElementById('item_fg_id');
+        if (fgSel && !fgSel.value) {
+          notifyStepBlocked('Pilih Produk Barang Jadi (FG) terlebih dahulu sebelum lanjut.', fgSel);
+          return false;
+        }
+        fgSel?.classList.remove('is-invalid');
+        return true;
+      }
+      const rows = Array.from(panel.querySelectorAll('[data-row]'));
+      if (rows.length === 0) {
+        notifyStepBlocked('Tambahkan minimal 1 komponen item pada tahap ini.', panel.querySelector('[data-add-row]'));
+        return false;
+      }
+      for (const row of rows) {
+        const sel = row.querySelector('[data-item-select]');
+        const qty = row.querySelector('[data-qty]');
+        if (sel && !sel.value) {
+          notifyStepBlocked('Pilih item komponen pada setiap baris sebelum lanjut.', sel);
+          return false;
+        }
+        sel?.classList.remove('is-invalid');
+        const val = parseFloat(qty?.value || '0');
+        if (!qty || !Number.isFinite(val) || val <= 0) {
+          notifyStepBlocked('Isi takaran / PCS lebih dari 0 pada setiap baris.', qty);
+          return false;
+        }
+        qty.classList.remove('is-invalid');
+      }
+      return true;
+    };
 
     const showStep = (idx) => {
-      activeStep = Math.max(0, Math.min(panels.length - 1, idx));
+      const target = Math.max(0, Math.min(panels.length - 1, idx));
+      if (target > activeStep) {
+        if (!isEditMode && target > maxUnlockedStep + 1) {
+          notifyStepBlocked('Selesaikan tahap sebelumnya terlebih dahulu.');
+          return;
+        }
+        for (let s = activeStep; s < target; s++) {
+          if (!validateStep(s)) return;
+        }
+      }
+      activeStep = target;
+      maxUnlockedStep = Math.max(maxUnlockedStep, activeStep);
       panels.forEach((p) => {
         const s = parseInt(p.getAttribute('data-step-panel') || '0', 10);
         p.classList.toggle('d-none', s !== activeStep);
@@ -305,6 +358,7 @@ if ($detail !== null) {
         const s = parseInt(b.getAttribute('data-step-target') || '0', 10);
         b.classList.toggle('is-active', s === activeStep);
         b.classList.toggle('is-done', s < activeStep);
+        b.classList.toggle('is-locked', !isEditMode && s > maxUnlockedStep + 1);
       });
     };
 
@@ -313,6 +367,7 @@ if ($detail !== null) {
         showStep(parseInt(btn.getAttribute('data-step-target') || '0', 10));
       });
     });
+    showStep(0);
 
     document.querySelectorAll('[data-step-next]').forEach((btn) => {
       btn.addEventListener('click', () => showStep(activeStep + 1));

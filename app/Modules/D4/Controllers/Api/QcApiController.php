@@ -149,6 +149,11 @@ class QcApiController extends BaseController
 
     public function woInspections(): ResponseInterface
     {
+        $sessionRole = trim((string) (session()->get('role_code') ?? ''));
+        if ($sessionRole !== '' && ! in_array($sessionRole, ['qc_inspector', 'ppic_manager', 'production', 'admin_master', 'admin', 'superadmin'], true)) {
+            return $this->errorJson(403, 'VAL-003', 'Akses ditolak. Hanya QC Inspector, PPIC Manager, dan Production Staff yang berwenang membaca riwayat QCI.');
+        }
+
         $filter = [
             'work_order_id' => (int) ($this->request->getGet('work_order_id') ?? 0),
             'pro_id'        => (int) ($this->request->getGet('pro_id') ?? 0),

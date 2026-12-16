@@ -83,7 +83,7 @@ class RoleDashboardService
             'slug' => 'qc', 'label' => 'QC Inspector', 'domain' => 'D4',
             'description' => 'Melakukan inspeksi QC lini, IR akhir, hold, dan disposisi reject.',
             'menus' => [
-                ['Master Parameter QC', 'Kelola parameter inspeksi tiap lini.', 'Kelola'],
+                ['Master Parameter QC', 'Kelola parameter inspeksi tiap lini.', 'Kelola', 'qc/parameters'],
                 ['Kebutuhan Inspeksi WO-QC', 'Pantau kebutuhan barang untuk inspeksi.', 'Lihat dan inspeksi'],
                 ['Inspeksi QC Lini WO', 'Inspeksi WO L1, L2, L3, dan WO-QC.', 'Inspeksi'],
                 ['Inspection Report', 'Catat hasil akhir Accepted, Hold, dan Rejected.', 'Inspeksi'],

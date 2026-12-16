@@ -9,6 +9,7 @@
 $queryStr = http_build_query($filters);
 $fmtNum   = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
 $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
+$openOrders = $openOrders ?? [];
 ?>
 <div class="jfn-page-header">
   <div>
@@ -29,7 +30,6 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     </a>
     <?php endif; ?>
     <?php if ($canManage): ?>
-      <a class="btn-jfn-secondary" href="<?= site_url('production/orders/create?latest_so=1') ?>">Buat PRO dari SO Terbaru</a>
       <a class="btn-jfn-primary" href="<?= site_url('production/orders/create') ?>">+ Buat PRO Baru</a>
     <?php endif; ?>
   </div>
@@ -101,6 +101,21 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
   </form>
 </section>
 
+<ul class="nav nav-tabs mt-3" id="proIndexTabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active fw-semibold" id="tab-pro-list-btn" data-bs-toggle="tab" data-bs-target="#tab-pro-list" type="button" role="tab">
+      Daftar Production Order (<?= count($rows) ?>)
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link fw-semibold" id="tab-so-open-btn" data-bs-toggle="tab" data-bs-target="#tab-so-open" type="button" role="tab">
+      Sales Order Approved Siap Produksi (<?= count($openOrders) ?>)
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+<div class="tab-pane fade show active" id="tab-pro-list" role="tabpanel">
 <section class="jfn-info-card mt-3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Daftar Production Order</h2>
@@ -181,6 +196,58 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     </table>
   </div>
 </section>
+</div>
+
+<div class="tab-pane fade" id="tab-so-open" role="tabpanel">
+<section class="jfn-info-card mt-3">
+  <div class="jfn-card-header">
+    <div>
+      <h2 class="jfn-h3">Sales Order Approved &amp; Partially Delivered</h2>
+      <span class="jfn-caption">Diurutkan dari SO terbaru. Klik Buat PRO untuk langsung mengisi Produk Jadi &amp; Qty Target otomatis.</span>
+    </div>
+    <span class="jfn-chip jfn-chip-blue"><?= count($openOrders) ?> item SO terbuka</span>
+  </div>
+  <div class="jfn-table-wrap ppic-table-wrap">
+    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+      <thead>
+        <tr>
+          <th>No. SO</th>
+          <th>Tanggal SO</th>
+          <th>Customer</th>
+          <th>Produk Jadi (FG)</th>
+          <th>Status SO</th>
+          <th class="jfn-num">Sisa Belum Terpenuhi (PCS)</th>
+          <th class="no-sort">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+      <?php if ($openOrders === []): ?>
+        <tr><td colspan="7" class="text-center jfn-caption py-3">Tidak ada Sales Order Approved yang belum dibuatkan PRO.</td></tr>
+      <?php endif; ?>
+      <?php foreach ($openOrders as $so): ?>
+        <?php $soDate = ! empty($so['so_date']) ? date('d/m/Y', strtotime((string) $so['so_date'])) : '-'; ?>
+        <tr>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-so"><?= esc($so['so_number']) ?></span></td>
+          <td class="jfn-nowrap"><?= esc($soDate) ?></td>
+          <td><?= esc($so['customer_name']) ?></td>
+          <td><?= esc($so['item_name']) ?></td>
+          <td><span class="jfn-chip jfn-chip-green"><?= esc($so['status']) ?></span></td>
+          <td class="jfn-num fw-semibold"><?= esc($fmtNum($so['qty_unallocated_base'])) ?> pcs</td>
+          <td>
+            <?php if ($canManage): ?>
+              <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/orders/create?sales_order_item_id=' . (int) $so['sales_order_item_id']) ?>">Buat PRO</a>
+            <?php else: ?>
+              <span class="jfn-caption">Read-Only</span>
+            <?php endif; ?>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
+</div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>

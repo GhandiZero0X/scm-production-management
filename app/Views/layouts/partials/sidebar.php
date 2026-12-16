@@ -133,7 +133,7 @@ $menuGroups = [
         'items' => [
             ['key' => 'admin_warehouses',    'icon' => 'warehouse', 'label' => 'Gudang & Lokasi',              'url' => 'master/warehouses',     'available' => true, 'roles' => ['admin_master']],
             ['key' => 'admin_standard_cost', 'icon' => 'tag',       'label' => 'Harga Standar Item (RM & Jasa)', 'url' => 'master/standard-costs', 'available' => true, 'roles' => ['admin_master']],
-            ['key' => 'admin_qc_params',     'icon' => 'sliders',   'label' => 'Master Parameter QC',          'url' => 'admin/qc-parameters',   'roles' => ['admin_master']],
+            ['key' => 'admin_qc_params',     'icon' => 'sliders',   'label' => 'Master Parameter QC',          'url' => 'qc/parameters',         'available' => true, 'roles' => ['admin_master']],
         ],
     ],
 
@@ -236,7 +236,8 @@ $menuGroups = [
     [
         'label' => 'Pengendalian Mutu',
         'items' => [
-            ['key' => 'qc_wo_req', 'icon' => 'box',     'label' => 'Kebutuhan WO-QC',       'url' => 'qc/wo-requirements',    'roles' => ['qc_inspector']],
+            ['key' => 'd4_qc_params', 'icon' => 'sliders', 'label' => 'Master Parameter QC',   'url' => 'qc/parameters',         'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_wo_req',    'icon' => 'box',     'label' => 'Kebutuhan WO-QC',       'url' => 'qc/wo-requirements',    'roles' => ['qc_inspector']],
             ['key' => 'qc_line',   'icon' => 'sliders', 'label' => 'Inspeksi QC Lini WO',   'url' => 'qc/line-inspections',  'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_ir',     'icon' => 'approve', 'label' => 'Laporan Inspeksi (IR)', 'url' => 'qc/inspection-reports',  'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_irr',    'icon' => 'receipt', 'label' => 'Inspeksi Retur (IRR)',  'url' => 'qc/return-inspections', 'roles' => ['qc_inspector']],
@@ -302,6 +303,8 @@ $menuGroups = [
                                     : in_array($item['key'], ['wh_stock_card', 'd3_stock_card'], true);
                             } elseif ($activeMenu === 'd3_standard_costs') {
                                 $isActive = in_array($item['key'], ['admin_standard_cost', 'ppic_costs'], true);
+                            } elseif ($activeMenu === 'd4_qc_params') {
+                                $isActive = in_array($item['key'], ['admin_qc_params', 'd4_qc_params'], true);
                             } else {
                                 $isActive = ($activeMenu === $item['key'])
                                     || ($activeMenu === 'dashboard' && str_starts_with($item['key'], 'dash_'));

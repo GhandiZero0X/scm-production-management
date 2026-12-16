@@ -694,6 +694,18 @@ class Services extends BaseService
         return new \App\Modules\D4\Services\InspectionReportService();
     }
 
+    public static function qcParameter(bool $getShared = true): \App\Modules\D4\Services\QcParameterService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('qcParameter');
+        }
+
+        return new \App\Modules\D4\Services\QcParameterService(
+            new \App\Modules\D4\Repositories\PgQcParameterRepository(),
+            static::auditLog()
+        );
+    }
+
     public static function woQcRequirement(bool $getShared = true): \App\Contracts\D4\WoQcRequirementServiceInterface
     {
         if ($getShared) {

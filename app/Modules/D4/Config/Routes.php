@@ -7,6 +7,7 @@ use App\Modules\D4\Controllers\Api\QcApiController;
 use App\Modules\D4\Controllers\DeliveryOrderController;
 use App\Modules\D4\Controllers\InspectionReportController;
 use App\Modules\D4\Controllers\QcLineInspectionController;
+use App\Modules\D4\Controllers\QcParameters;
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
@@ -70,4 +71,46 @@ $routes->group('api/v1/delivery-orders', static function (RouteCollection $route
     $routes->post('/', [DeliveryOrderApiController::class, 'store']);
     $routes->patch('(:num)/status', [DeliveryOrderApiController::class, 'updateStatus/$1']);
     $routes->post('(:num)/confirm-received', [DeliveryOrderApiController::class, 'confirmReceived/$1']);
+});
+
+// Master Parameter QC (UC-31 / FR-D4-14* / VAL-135)
+$qcpReadFilter       = 'd4_qc_parameter_rbac:err=VAL-135,admin_master,qc_inspector,ppic_manager,production';
+$qcpWriteFilter      = 'd4_qc_parameter_rbac:err=VAL-135,admin_master,qc_inspector';
+$qcpDeactivateFilter = 'd4_qc_parameter_rbac:err=VAL-135,admin_master';
+$qcpCsvFilter        = 'd4_qc_parameter_rbac:err=VAL-135,admin_master,qc_inspector';
+$qcpPdfFilter        = 'd4_qc_parameter_rbac:err=VAL-135,qc_inspector';
+
+$routes->group('qc/parameters', static function (RouteCollection $routes) use (
+    $qcpReadFilter,
+    $qcpWriteFilter,
+    $qcpDeactivateFilter,
+    $qcpCsvFilter,
+    $qcpPdfFilter
+): void {
+    $routes->get('/', [QcParameters::class, 'index'], ['filter' => $qcpReadFilter]);
+    $routes->get('create', [QcParameters::class, 'create'], ['filter' => $qcpWriteFilter]);
+    $routes->post('/', [QcParameters::class, 'store'], ['filter' => $qcpWriteFilter]);
+    $routes->get('export.csv', [QcParameters::class, 'exportCsv'], ['filter' => $qcpCsvFilter]);
+    $routes->get('export-csv', [QcParameters::class, 'exportCsv'], ['filter' => $qcpCsvFilter]);
+    $routes->get('export.pdf', [QcParameters::class, 'exportPdf'], ['filter' => $qcpPdfFilter]);
+    $routes->get('(:num)/edit', [QcParameters::class, 'edit/$1'], ['filter' => $qcpWriteFilter]);
+    $routes->post('(:num)/update', [QcParameters::class, 'update/$1'], ['filter' => $qcpWriteFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)', [QcParameters::class, 'update/$1'], ['filter' => $qcpWriteFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)/toggle-status', [QcParameters::class, 'toggleStatus/$1'], ['filter' => $qcpDeactivateFilter]);
+    $routes->match(['post', 'put', 'patch', 'delete'], '(:num)/deactivate', [QcParameters::class, 'deactivate/$1'], ['filter' => $qcpDeactivateFilter]);
+    $routes->delete('(:num)', [QcParameters::class, 'deactivate/$1'], ['filter' => $qcpDeactivateFilter]);
+});
+
+$routes->group('api/v1/qc/parameters', static function (RouteCollection $routes) use (
+    $qcpReadFilter,
+    $qcpWriteFilter,
+    $qcpDeactivateFilter
+): void {
+    $routes->get('/', [QcParameters::class, 'index'], ['filter' => $qcpReadFilter]);
+    $routes->get('(:num)', [QcParameters::class, 'show/$1'], ['filter' => $qcpReadFilter]);
+    $routes->post('/', [QcParameters::class, 'store'], ['filter' => $qcpWriteFilter]);
+    $routes->put('(:num)', [QcParameters::class, 'update/$1'], ['filter' => $qcpWriteFilter]);
+    $routes->patch('(:num)', [QcParameters::class, 'update/$1'], ['filter' => $qcpWriteFilter]);
+    $routes->patch('(:num)/toggle-status', [QcParameters::class, 'toggleStatus/$1'], ['filter' => $qcpDeactivateFilter]);
+    $routes->delete('(:num)', [QcParameters::class, 'deactivate/$1'], ['filter' => $qcpDeactivateFilter]);
 });

@@ -30,9 +30,10 @@ class ProductionOrders extends BaseController
         $kpis    = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? $result['kpis'] : $this->service->listPros([])['kpis'];
 
         return view('d3/pro/index', $this->viewData('Daftar Production Order (PRO)') + [
-            'filters' => $filters,
-            'rows'    => $result['rows'],
-            'kpis'    => $kpis,
+            'filters'    => $filters,
+            'rows'       => $result['rows'],
+            'kpis'       => $kpis,
+            'openOrders' => $this->service->getOpenSalesOrdersForForm(),
         ]);
     }
 
