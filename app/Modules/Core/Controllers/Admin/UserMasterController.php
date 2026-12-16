@@ -29,7 +29,10 @@ class UserMasterController extends BaseController
         ];
 
         return view('admin/users/index', [
+            'title'       => 'Master Pengguna — PT Jatim Food Nusantara',
             'pageTitle'   => 'Master Pengguna',
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_users',
             'breadcrumbs' => [
                 ['label' => 'Akses & Pengguna', 'url' => site_url('admin/users')],
                 ['label' => 'Master Pengguna'],
@@ -44,7 +47,10 @@ class UserMasterController extends BaseController
     public function create()
     {
         return view('admin/users/form', [
+            'title'       => 'Tambah Pengguna Baru — PT Jatim Food Nusantara',
             'pageTitle'   => 'Tambah Pengguna Baru',
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_users',
             'breadcrumbs' => [
                 ['label' => 'Akses & Pengguna', 'url' => site_url('admin/users')],
                 ['label' => 'Master Pengguna', 'url' => site_url('admin/users')],
@@ -98,7 +104,10 @@ class UserMasterController extends BaseController
         }
 
         return view('admin/users/form', [
+            'title'       => 'Ubah Pengguna — ' . $user['full_name'] . ' — PT Jatim Food Nusantara',
             'pageTitle'   => 'Ubah Pengguna — ' . $user['full_name'],
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_users',
             'breadcrumbs' => [
                 ['label' => 'Akses & Pengguna', 'url' => site_url('admin/users')],
                 ['label' => 'Master Pengguna', 'url' => site_url('admin/users')],

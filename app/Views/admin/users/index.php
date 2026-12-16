@@ -11,7 +11,7 @@ $filters = $filters ?? ['q' => '', 'role_id' => '', 'status' => ''];
 $roles   = $roles ?? [];
 $users   = $users ?? [];
 ?>
-<?php $this->extend('layouts/admin_shell'); ?>
+<?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">

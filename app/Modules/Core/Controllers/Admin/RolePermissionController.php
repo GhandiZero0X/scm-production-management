@@ -26,7 +26,10 @@ class RolePermissionController extends BaseController
         $allPerms = $this->repo->getAllPermissions();
 
         return view('admin/roles/index', [
+            'title'            => 'Level & Hak Akses — PT Jatim Food Nusantara',
             'pageTitle'        => 'Level & Hak Akses',
+            'domainCode'       => 'SYS',
+            'activeMenu'       => 'admin_roles',
             'breadcrumbs'      => [
                 ['label' => 'Akses & Pengguna', 'url' => site_url('admin/users')],
                 ['label' => 'Level & Hak Akses'],
@@ -61,7 +64,10 @@ class RolePermissionController extends BaseController
         }
 
         return view('admin/roles/permissions', [
+            'title'       => 'Atur Hak Akses — ' . $role['name'] . ' — PT Jatim Food Nusantara',
             'pageTitle'   => 'Atur Hak Akses — ' . $role['name'],
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_roles',
             'breadcrumbs' => [
                 ['label' => 'Akses & Pengguna', 'url' => site_url('admin/users')],
                 ['label' => 'Level & Hak Akses', 'url' => site_url('admin/roles')],

@@ -31,23 +31,21 @@ $dashboardSlugs = [
     'manajemen'    => 'manajemen',
 ];
 
-$defaultDashboardUrl = ($roleCode === 'admin_master')
-    ? 'admin'
-    : 'dashboard/' . ($dashboardSlugs[$roleCode] ?? '');
+$defaultDashboardUrl = 'dashboard/' . ($dashboardSlugs[$roleCode] ?? '');
 $dashboardUrl = (string) ($dashboardUrl ?? $defaultDashboardUrl);
 
 $roleSubtitles = [
-    'sales'        => 'PT Jatim Food Nusantara',
-    'manajemen'    => 'PT Jatim Food Nusantara',
-    'manager_so'   => 'PT Jatim Food Nusantara',
+    'sales'        => 'Sales & Penjualan',
+    'manajemen'    => 'Manajemen / Pimpinan',
+    'manager_so'   => 'Approval & Sales',
     'warehouse'    => 'Gudang & Inventaris',
     'ppic_manager' => 'SCM & Production',
     'admin_master' => 'Admin Master Data',
-    'qc_inspector' => 'PT Jatim Food Nusantara',
-    'logistics'    => 'PT Jatim Food Nusantara',
+    'qc_inspector' => 'Quality Control',
+    'logistics'    => 'Logistik & Pengiriman',
     'production'   => 'SCM & Production',
 ];
-$sidebarSubtitle = $roleSubtitles[$roleCode] ?? 'PT Jatim Food Nusantara';
+$sidebarSubtitle = $roleSubtitles[$roleCode] ?? 'SCM & Production';
 
 $embeddedLogoDataUri = 'data:image/png;base64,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';
 $externalLogoPath    = defined('FCPATH') ? FCPATH . 'assets/img/logo-snack-kentang.png' : '';
@@ -61,6 +59,7 @@ $svgIcons = [
     'users'        => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
     'shield'       => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
     'units'        => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H3"/><path d="M21 12H3"/><path d="M21 18H3"/><path d="M7 6v4"/><path d="M12 12v4"/><path d="M17 6v4"/></svg>',
+    'exchange'     => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>',
     'customer'     => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9h.01"/><path d="M9 13h.01"/><path d="M9 17h.01"/></svg>',
     'box'          => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
     'warehouse'    => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
@@ -99,7 +98,7 @@ $menuGroups = [
             ['key' => 'dash_warehouse',  'icon' => 'dashboard', 'label' => 'Dashboard Gudang',     'url' => 'dashboard/warehouse',  'available' => true, 'roles' => ['warehouse']],
             ['key' => 'dash_ppic',       'icon' => 'dashboard', 'label' => 'Dashboard PPIC',       'url' => 'dashboard/ppic',       'available' => true, 'roles' => ['ppic_manager']],
             ['key' => 'dash_production', 'icon' => 'dashboard', 'label' => 'Dashboard Produksi',   'url' => 'dashboard/production', 'available' => true, 'roles' => ['production']],
-            ['key' => 'dash_admin',      'icon' => 'dashboard', 'label' => 'Dashboard Admin',      'url' => 'admin',                'available' => true, 'roles' => ['admin_master']],
+            ['key' => 'dash_admin',      'icon' => 'dashboard', 'label' => 'Dashboard Admin',      'url' => 'dashboard/admin',      'available' => true, 'roles' => ['admin_master']],
         ],
     ],
 
@@ -114,10 +113,10 @@ $menuGroups = [
     [
         'label' => 'Master Data Inti',
         'items' => [
-            ['key' => 'admin_units',       'icon' => 'units',    'label' => 'Master Satuan',        'url' => 'admin/units',       'roles' => ['admin_master']],
-            ['key' => 'admin_customers',   'icon' => 'customer', 'label' => 'Master Customer',      'url' => 'admin/customers',   'roles' => ['admin_master']],
-            ['key' => 'admin_items',       'icon' => 'box',      'label' => 'Master Item',          'url' => 'admin/items',       'roles' => ['admin_master']],
-            ['key' => 'admin_conversions', 'icon' => 'units',    'label' => 'Konversi Satuan Jual', 'url' => 'admin/conversions', 'roles' => ['admin_master']],
+            ['key' => 'admin_units',       'icon' => 'units',    'label' => 'Master Satuan',        'url' => 'admin/units',            'available' => true, 'roles' => ['admin_master']],
+            ['key' => 'admin_customers',   'icon' => 'customer', 'label' => 'Master Customer',      'url' => 'admin/customers',        'available' => true, 'roles' => ['admin_master']],
+            ['key' => 'admin_items',       'icon' => 'box',      'label' => 'Master Item',          'url' => 'admin/items',            'available' => true, 'roles' => ['admin_master']],
+            ['key' => 'admin_conversions', 'icon' => 'exchange', 'label' => 'Konversi Satuan Jual', 'url' => 'admin/unit-conversions', 'available' => true, 'roles' => ['admin_master']],
         ],
     ],
     [
@@ -259,8 +258,8 @@ $menuGroups = [
     [
         'label' => 'Audit & Pengawasan',
         'items' => [
-            ['key' => 'audit_log_mgmt',  'icon' => 'history', 'label' => 'Master Log Activity', 'url' => 'audit/logs', 'roles' => ['manajemen', 'manager_so']],
-            ['key' => 'audit_log_admin', 'icon' => 'history', 'label' => 'Master Log Activity', 'url' => 'admin/logs', 'locked' => true, 'roles' => ['admin_master']],
+            ['key' => 'audit_log_mgmt',  'icon' => 'history', 'label' => 'Master Log Activity', 'url' => 'audit/logs', 'available' => true, 'roles' => ['manajemen', 'manager_so']],
+            ['key' => 'audit_log_admin', 'icon' => 'history', 'label' => 'Master Log Activity', 'url' => 'admin/logs', 'available' => true, 'locked' => true, 'roles' => ['admin_master']],
         ],
     ],
 ];
@@ -270,7 +269,7 @@ $menuGroups = [
     <a href="<?= site_url($dashboardUrl) ?>" class="jfn-sidebar-brand">
         <img src="<?= $logoSrc ?>" alt="Logo Snack Kentang" width="44" height="44" style="width:44px;height:44px;object-fit:contain;flex-shrink:0;">
         <div>
-            <div class="jfn-brand-title">Snack Kentang</div>
+            <div class="jfn-brand-title">PT Jatim Food Nusantara</div>
             <div class="jfn-brand-subtitle"><?= esc($sidebarSubtitle) ?></div>
         </div>
     </a>
@@ -306,7 +305,9 @@ $menuGroups = [
                                 $isActive = ($activeMenu === $item['key'])
                                     || ($activeMenu === 'dashboard' && str_starts_with($item['key'], 'dash_'));
                             }
-                        } elseif ($item['key'] === 'dash_admin' && ($currentUri === '' || $currentUri === 'admin')) {
+                        } elseif ($item['key'] === 'dash_admin' && $currentUri === 'dashboard/admin') {
+                            $isActive = true;
+                        } elseif ($item['key'] === 'admin_users' && ($currentUri === 'admin' || $currentUri === 'admin/users' || str_starts_with($currentUri, 'admin/users/'))) {
                             $isActive = true;
                         } else {
                             $isActive = ($currentUri === $itemUrl || str_starts_with($currentUri, $itemUrl . '/'));

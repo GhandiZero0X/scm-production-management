@@ -18,7 +18,7 @@ $typeLabels = [
     'JASA'          => ['JASA (Non-Inventori)', 'jfn-chip-bluegray'],
 ];
 ?>
-<?php $this->extend('layouts/admin_shell'); ?>
+<?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">

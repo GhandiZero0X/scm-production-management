@@ -26,7 +26,7 @@ $oldIsActive = old('is_active') !== null
         ? (bool) $user['is_active']
         : in_array(strtolower(trim((string) ($user['is_active'] ?? '1'))), ['1', 't', 'true', 'y', 'yes', 'on'], true));
 ?>
-<?php $this->extend('layouts/admin_shell'); ?>
+<?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">

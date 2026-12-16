@@ -11,7 +11,7 @@ $assignedIds = $assignedIds ?? [];
 $totalPerms  = $totalPerms ?? 0;
 $grouped     = $grouped ?? [];
 ?>
-<?php $this->extend('layouts/admin_shell'); ?>
+<?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">

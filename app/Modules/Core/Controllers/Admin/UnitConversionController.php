@@ -29,7 +29,10 @@ class UnitConversionController extends BaseController
         ];
 
         return view('admin/unit_conversions/index', [
+            'title'       => 'Konversi Satuan Jual — PT Jatim Food Nusantara',
             'pageTitle'   => 'Konversi Satuan Jual',
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_conversions',
             'breadcrumbs' => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Konversi Satuan Jual'],
@@ -44,7 +47,10 @@ class UnitConversionController extends BaseController
     public function create()
     {
         return view('admin/unit_conversions/form', [
+            'title'       => 'Tambah Konversi Satuan Jual — PT Jatim Food Nusantara',
             'pageTitle'   => 'Tambah Konversi Satuan Jual',
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_conversions',
             'breadcrumbs' => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Konversi Satuan Jual', 'url' => site_url('admin/unit-conversions')],
@@ -86,7 +92,10 @@ class UnitConversionController extends BaseController
         }
 
         return view('admin/unit_conversions/form', [
+            'title'       => 'Ubah Konversi — ' . $conversion['item_code'] . ' — PT Jatim Food Nusantara',
             'pageTitle'   => 'Ubah Konversi — ' . $conversion['item_code'],
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_conversions',
             'breadcrumbs' => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Konversi Satuan Jual', 'url' => site_url('admin/unit-conversions')],
