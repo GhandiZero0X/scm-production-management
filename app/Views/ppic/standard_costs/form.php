@@ -1,283 +1,380 @@
-<?= $this->extend('layouts/main') ?>
-<?= $this->section('styles') ?><link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>"><?= $this->endSection() ?>
-<?= $this->section('content') ?>
 <?php
-$isEdit      = $detail !== null;
-$value       = static fn (string $key, mixed $fallback = ''): mixed => $old[$key] ?? $fallback;
-$activeCosts = $activeCosts ?? [];
-$errItem     = null;
-$errCost     = null;
-$errDate     = null;
-foreach ($errors ?? [] as $errMsg) {
-    $low = strtolower((string) $errMsg);
-    if ($errItem === null && str_contains($low, 'item')) {
-        $errItem = (string) $errMsg;
-    } elseif ($errCost === null && (str_contains($low, 'harga') || str_contains($low, 'cost'))) {
-        $errCost = (string) $errMsg;
-    } elseif ($errDate === null && (str_contains($low, 'tanggal') || str_contains($low, 'date'))) {
-        $errDate = (string) $errMsg;
-    }
-}
+/**
+ * @var \CodeIgniter\View\View $this
+ * @var string $mode
+ * @var list<array<string, mixed>> $items
+ * @var array<string, mixed>|null $detail
+ * @var array<string, mixed> $old
+ * @var list<string> $errors
+ * @var bool $canDelete
+ */
+$mode      = $mode ?? 'create';
+$items     = $items ?? [];
+$detail    = $detail ?? null;
+$old       = $old ?? [];
+$errors    = $errors ?? [];
+$canDelete = $canDelete ?? false;
+$isEdit    = ($mode === 'edit' && is_array($detail));
+
+$actionUrl = $isEdit
+    ? site_url('master/standard-costs/' . ($detail['id'] ?? 0))
+    : site_url('master/standard-costs');
+$method    = $isEdit ? 'PUT' : 'POST';
+
+$rmItems   = array_values(array_filter($items, static fn (array $i): bool => ($i['item_type'] ?? '') === 'RM'));
+$jasaItems = array_values(array_filter($items, static fn (array $i): bool => ($i['item_type'] ?? '') === 'JASA'));
+
+$selectedItemId = (string) ($old['item_id'] ?? ($detail['item_id'] ?? ($items[0]['id'] ?? '')));
+$costValue      = (string) ($old['standard_cost'] ?? ($detail['standard_cost'] ?? '0.00'));
+$effectiveDate  = (string) ($old['effective_date'] ?? ($detail['effective_date'] ?? date('Y-m-d')));
+$isActive       = array_key_exists('is_active', $old)
+    ? (bool) $old['is_active']
+    : ($isEdit ? ! empty($detail['is_active']) : true);
+$lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
 ?>
+<?php $this->extend('layouts/main'); ?>
+<?php $this->section('content'); ?>
+
 <div class="jfn-page-header">
-  <div>
-    <a class="jfn-back-link" href="<?= site_url('master/standard-costs') ?>">Kembali ke Daftar Harga Standar</a>
-    <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Harga Standar Item' : 'Tambah Harga Standar Item' ?></h1>
-  </div>
-  <span class="jfn-chip jfn-chip-amber">Khusus PPIC Manager</span>
+    <div>
+        <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Harga / Tarif Standar Item (RM &amp; Jasa)' : 'Atur Harga / Tarif Standar Item (RM &amp; Jasa)' ?></h1>
+        <p class="jfn-caption mt-1 mb-0">
+            Tetapkan harga standar per satuan dasar untuk bahan baku (RM) atau tarif utilitas (Jasa) sebagai acuan HPP produksi
+        </p>
+    </div>
+    <div class="jfn-page-actions">
+        <a href="<?= site_url('master/standard-costs') ?>" class="btn-jfn-secondary">
+            <i class="bi bi-arrow-left"></i> Kembali ke Daftar
+        </a>
+    </div>
 </div>
 
-<?php if (! empty($errors)): ?>
-  <div class="jfn-alert jfn-alert-danger mb-3">
-    <div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $error): ?><li><?= esc($error) ?></li><?php endforeach; ?></ul></div>
-  </div>
+<?php if ($errors !== []): ?>
+    <div class="jfn-alert jfn-alert-danger mb-3">
+        <div>
+            <strong>Periksa kembali input Anda:</strong>
+            <ul class="mb-0 mt-1">
+                <?php foreach ($errors as $error): ?>
+                    <li><?= esc((string) $error) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    </div>
 <?php endif; ?>
 
-<form method="post" action="<?= $isEdit ? site_url('master/standard-costs/' . $detail['id'] . '/update') : site_url('master/standard-costs') ?>" id="standardCostForm" data-jfn-lock-submit>
-  <?= csrf_field() ?>
-  <div class="row g-3">
-    <!-- Kolom Kiri: 3 Langkah Terstruktur -->
-    <div class="col-12 col-lg-8">
-      <!-- Langkah 1: Pilih Item -->
-      <section class="ppic-step-section">
-        <div class="ppic-step-badge"><span>1</span> Pilih Item (Bahan Baku / Jasa / QC)</div>
-        <div class="row g-3 align-items-end">
-          <div class="col-12 col-md-9">
-            <label class="form-label jfn-label" for="item_id">Item <span class="jfn-required">*</span></label>
-            <select class="form-select <?= $errItem !== null ? 'is-invalid' : '' ?>" id="item_id" name="item_id" required>
-              <option value="">Pilih item...</option>
-              <?php $selectedItemId = (int) $value('item_id', $detail['item_id'] ?? 0); if ($selectedItemId > 0 && ! in_array($selectedItemId, array_map(static fn (array $item): int => (int) $item['id'], $items), true)): ?><option value="<?= $selectedItemId ?>" data-unit="" data-code="" data-name="Item terpilih #<?= $selectedItemId ?>" data-type="" data-active-raw="" data-active-cost="" data-active-date="" selected>Item terpilih #<?= $selectedItemId ?> (tidak tersedia)</option><?php endif; ?>
-              <?php foreach ($items as $item):
-                $itemId = (int) $item['id'];
-                $selected = (int) $value('item_id', $detail['item_id'] ?? 0) === $itemId;
-                $cur = $activeCosts[$itemId] ?? null;
-              ?>
-                <option value="<?= esc((string) $itemId) ?>"
-                  data-unit="<?= esc($item['unit_code'], 'attr') ?>"
-                  data-code="<?= esc($item['code'], 'attr') ?>"
-                  data-name="<?= esc($item['name'], 'attr') ?>"
-                  data-type="<?= esc($item['item_type'], 'attr') ?>"
-                  data-active-raw="<?= esc($cur ? (string) (float) $cur['standard_cost'] : '') ?>"
-                  data-active-cost="<?= esc($cur ? number_format((float) $cur['standard_cost'], 2, ',', '.') : '') ?>"
-                  data-active-date="<?= esc($cur ? date('d/m/Y', strtotime((string) $cur['effective_date'])) : '') ?>"
-                  <?= $selected ? 'selected' : '' ?>>
-                  <?= esc($item['code'] . ' - ' . $item['name'] . ' (' . $item['item_type'] . ')') ?>
-                </option>
-              <?php endforeach; ?>
-            </select>
-            <?php if ($errItem !== null): ?><div class="invalid-feedback d-block"><?= esc($errItem) ?></div><?php endif; ?>
-          </div>
-          <div class="col-12 col-md-3">
-            <label class="form-label jfn-label" for="unit_display">Satuan Dasar</label>
-            <input class="form-control text-center fw-semibold" id="unit_display" value="<?= esc($detail['unit_code'] ?? '') ?>" readonly placeholder="-">
-          </div>
-        </div>
-      </section>
+<form id="standardCostForm" method="post" action="<?= $actionUrl ?>" class="d-flex flex-column gap-3">
+    <?= csrf_field() ?>
 
-      <!-- Langkah 2: Tetapkan Harga Baru -->
-      <section class="ppic-step-section">
-        <div class="ppic-step-badge"><span>2</span> Tetapkan Harga Standar Baru</div>
-        <div class="row g-3 align-items-end">
-          <div class="col-12 col-md-8">
-            <label class="form-label jfn-label" for="standard_cost">Nominal Harga Standar <span class="jfn-required">*</span></label>
-            <div class="input-group">
-              <span class="input-group-text fw-semibold">Rp</span>
-              <input class="form-control <?= $errCost !== null ? 'is-invalid' : '' ?>" id="standard_cost" name="standard_cost" type="number" min="0.01" step="0.01" inputmode="decimal" data-jfn-positive required value="<?= esc((string) $value('standard_cost', $detail['standard_cost'] ?? '')) ?>" placeholder="0.00">
-              <span class="input-group-text" id="costUnitSuffix">/ satuan</span>
-            </div>
-            <?php if ($errCost !== null): ?><div class="invalid-feedback d-block"><?= esc($errCost) ?></div><?php endif; ?>
-          </div>
-          <div class="col-12 col-md-4">
-            <div class="p-2 rounded-3 border bg-light text-center">
-              <div class="jfn-caption">Perubahan Harga</div>
-              <div class="fw-bold" id="priceDeltaPill">-</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Langkah 3: Jadwal Berlaku & Aktivasi -->
-      <section class="ppic-step-section">
-        <div class="ppic-step-badge"><span>3</span> Jadwal Berlaku &amp; Aktivasi</div>
-        <div class="row g-3">
-          <div class="col-12 col-md-6">
-            <label class="form-label jfn-label" for="effective_date">Tanggal Mulai Berlaku <span class="jfn-required">*</span></label>
-            <input class="form-control <?= $errDate !== null ? 'is-invalid' : '' ?>" id="effective_date" name="effective_date" type="date" required value="<?= esc((string) $value('effective_date', $detail['effective_date'] ?? date('Y-m-d'))) ?>">
-            <?php if ($errDate !== null): ?><div class="invalid-feedback d-block"><?= esc($errDate) ?></div><?php endif; ?>
-            <p class="jfn-caption mt-1 mb-0">Tanggal sesudah hari ini disimpan sebagai harga terjadwal (belum aktif).</p>
-          </div>
-          <div class="col-12 col-md-6">
-            <label class="form-label jfn-label">Status Pengaktifan</label>
-            <div class="p-3 rounded-3 border bg-light-subtle d-flex align-items-start gap-2">
-              <input type="hidden" name="is_active" value="0"><input class="form-check-input mt-1" type="checkbox" id="is_active" name="is_active" value="1" <?= $value('is_active', $detail['is_active'] ?? true) ? 'checked' : '' ?>>
-              <div>
-                <label class="form-check-label fw-semibold" for="is_active">Aktifkan harga ini</label>
-                <p class="jfn-caption mb-0">Harga aktif sebelumnya otomatis masuk riwayat.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="jfn-card-footer d-flex justify-content-between mt-3">
-          <a class="btn-jfn-secondary" href="<?= site_url('master/standard-costs') ?>">Batal</a>
-          <button class="btn-jfn-primary" type="submit"><?= $isEdit ? 'Simpan Perubahan Harga' : 'Simpan Harga Standar' ?></button>
-        </div>
-      </section>
-    </div>
-
-    <!-- Kolom Kanan: Perbandingan Harga Live -->
-    <div class="col-12 col-lg-4">
-      <section class="jfn-info-card ppic-sticky-summary mb-3">
+    <section class="jfn-info-card">
         <div class="jfn-card-header">
-          <h2 class="jfn-h3">Perbandingan Harga Item</h2>
-          <span class="jfn-chip jfn-chip-green" id="activeSummaryBadge">Referensi</span>
+            <div>
+                <h2 class="jfn-h3 mb-0">Informasi Harga / Tarif Standar</h2>
+                <div class="jfn-caption">Pilih item bahan baku (RM) atau utilitas non-inventori (Jasa) untuk menetapkan tarif standar aktif per satuan dasarnya</div>
+            </div>
         </div>
-        <div id="activeSummaryBody" class="small">
-          <p class="jfn-caption mb-0">Pilih item di Langkah 1 untuk melihat perbandingan harga aktif vs harga baru.</p>
-        </div>
-        <div class="mt-3 pt-3 border-top">
-          <div class="d-flex justify-content-between align-items-center mb-1">
-            <span class="jfn-caption">Harga Baru Diajukan</span>
-            <strong class="fs-6 text-dark" id="previewNewCost">Rp 0,00</strong>
-          </div>
-          <div class="d-flex justify-content-between align-items-center">
-            <span class="jfn-caption">Status Berlaku</span>
-            <span class="jfn-chip jfn-chip-blue" id="previewScheduleChip">Langsung Aktif</span>
-          </div>
-        </div>
-      </section>
 
-      <section class="jfn-info-card">
-        <div class="jfn-card-header">
-          <h2 class="jfn-h3">Aturan Validasi &amp; Snapshot</h2>
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label for="sc_item_id" class="form-label jfn-label jfn-required">Item (RM / Jasa)</label>
+                <select id="sc_item_id" name="item_id" class="form-select" <?= $isEdit ? 'disabled' : 'required' ?>>
+                    <?php
+                    $renderOption = static function (array $item) use ($selectedItemId): void {
+                        $id        = (string) $item['id'];
+                        $type      = (string) ($item['item_type'] ?? '');
+                        $unitCode  = (string) ($item['unit_code'] ?? '');
+                        $unitName  = (string) ($item['unit_name'] ?? '');
+                        $actCost   = $item['active_standard_cost'] ?? null;
+                        $actDate   = (string) ($item['active_effective_date'] ?? '');
+                        ?>
+                        <option value="<?= esc($id) ?>"
+                                data-type="<?= esc($type, 'attr') ?>"
+                                data-unit-code="<?= esc($unitCode, 'attr') ?>"
+                                data-unit-name="<?= esc($unitName, 'attr') ?>"
+                                data-active-cost="<?= esc($actCost !== null ? (string) $actCost : '', 'attr') ?>"
+                                data-active-date="<?= esc($actDate, 'attr') ?>"
+                                <?= $id === $selectedItemId ? 'selected' : '' ?>>
+                            <?= esc((string) $item['code'] . ' — ' . (string) $item['name'] . ' (' . $type . ' • ' . $unitCode . ')') ?>
+                        </option>
+                        <?php
+                    };
+                    ?>
+                    <?php if ($rmItems !== []): ?>
+                        <optgroup label="Bahan Baku (RM)">
+                            <?php foreach ($rmItems as $item): $renderOption($item); endforeach; ?>
+                        </optgroup>
+                    <?php endif; ?>
+                    <?php if ($jasaItems !== []): ?>
+                        <optgroup label="Jasa / Utilitas (Non-Inventori)">
+                            <?php foreach ($jasaItems as $item): $renderOption($item); endforeach; ?>
+                        </optgroup>
+                    <?php endif; ?>
+                </select>
+                <?php if ($isEdit): ?>
+                    <input type="hidden" name="item_id" value="<?= esc($selectedItemId) ?>">
+                <?php endif; ?>
+            </div>
+
+            <div class="col-md-6">
+                <label for="sc_type_unit_display" class="form-label jfn-label">Tipe &amp; Satuan Dasar</label>
+                <input type="text" id="sc_type_unit_display" class="form-control" readonly value="">
+            </div>
+
+            <div class="col-md-6">
+                <label for="sc_standard_cost" class="form-label jfn-label jfn-required">Harga / Tarif Standar per Satuan Dasar (Rp)</label>
+                <div class="input-group">
+                    <span class="input-group-text fw-semibold">Rp</span>
+                    <input type="number"
+                           step="0.01"
+                           min="0"
+                           id="sc_standard_cost"
+                           name="standard_cost"
+                           class="form-control jfn-num fw-semibold"
+                           value="<?= esc($costValue) ?>"
+                           required>
+                    <span class="input-group-text jfn-mono" id="sc_unit_suffix">/ —</span>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label for="sc_effective_date" class="form-label jfn-label jfn-required">Tanggal Berlaku</label>
+                <input type="date"
+                       id="sc_effective_date"
+                       name="effective_date"
+                       class="form-control jfn-num"
+                       value="<?= esc($effectiveDate) ?>"
+                       required>
+            </div>
         </div>
-        <ul class="jfn-caption ps-3 mb-0">
-          <li>Harga standar wajib lebih besar dari Rp 0.</li>
-          <li>Satu item hanya memiliki satu harga aktif pada satu waktu.</li>
-          <li>PRO yang sudah berjalan memakai snapshot harga saat PRO dibuat dan tidak berubah.</li>
-        </ul>
-      </section>
-    </div>
-  </div>
+
+        <!-- Read-Only Comparison Strip -->
+        <div class="p-3 jfn-detail-box mb-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-3 small">
+                    <span class="text-muted">Tarif Aktif Saat Ini: <strong class="text-dark jfn-num" id="cmpActiveCost">—</strong></span>
+                    <span class="text-muted d-none d-sm-inline">|</span>
+                    <span class="text-muted">Berlaku Sejak: <strong class="text-dark jfn-num" id="cmpActiveDate">—</strong></span>
+                </div>
+                <div class="d-flex align-items-center gap-2 small">
+                    <span class="text-muted">Dampak Transaksi Lama:</span>
+                    <span class="jfn-chip jfn-chip-green">Snapshot HPP Historis Aman</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Toggle Box -->
+        <div class="p-3 jfn-switch-box d-flex align-items-center justify-content-between gap-3">
+            <div>
+                <div class="fw-semibold">Aktifkan Harga / Tarif Ini</div>
+                <div class="jfn-caption">
+                    <?= $lockToggleOn
+                        ? 'Menonaktifkan tarif aktif hanya dapat dilakukan oleh Admin Master Data. Simpan tarif baru untuk mengganti harga aktif.'
+                        : 'Mengaktifkan tarif baru otomatis menonaktifkan tarif sebelumnya untuk item yang sama' ?>
+                </div>
+            </div>
+            <div class="d-inline-flex align-items-center gap-2 shrink-0">
+                <div class="form-check form-switch m-0">
+                    <input class="form-check-input"
+                           type="checkbox"
+                           role="switch"
+                           id="sc_is_active"
+                           name="is_active"
+                           value="1"
+                           <?= $isActive ? 'checked' : '' ?>
+                           <?= $lockToggleOn ? 'disabled' : '' ?>>
+                    <?php if ($lockToggleOn): ?>
+                        <input type="hidden" name="is_active" value="1">
+                    <?php endif; ?>
+                </div>
+                <span id="sc_status_label" class="jfn-toggle-status <?= $isActive ? 'is-active' : 'is-inactive' ?>">
+                    <?= $isActive ? 'Aktif' : 'Nonaktif' ?>
+                </span>
+            </div>
+        </div>
+
+        <div class="jfn-card-footer">
+            <a href="<?= site_url('master/standard-costs') ?>" class="btn-jfn-secondary">Batal</a>
+            <button type="submit" class="btn-jfn-primary" id="btnSaveStandardCost">
+                <i class="bi bi-check2-circle"></i> Simpan Harga Standar
+            </button>
+        </div>
+    </section>
 </form>
-<?= $this->endSection() ?>
 
-<?= $this->section('scripts') ?>
-<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
+<!-- Riwayat Perubahan Tarif Item -->
+<section class="jfn-card mt-3">
+    <div class="jfn-card-header">
+        <div>
+            <h2 class="jfn-h3 mb-0">Riwayat Perubahan Tarif Item</h2>
+            <div class="jfn-caption" id="historyItemCaption">Menampilkan riwayat tarif untuk item terpilih</div>
+        </div>
+    </div>
+    <div class="jfn-table-wrap">
+        <table class="jfn-table">
+            <thead>
+                <tr>
+                    <th>Tanggal Berlaku</th>
+                    <th class="jfn-num">Harga / Tarif Standar</th>
+                    <th>Diperbarui Oleh</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="itemHistoryBody">
+                <tr><td colspan="4" class="jfn-empty-state">Memuat riwayat tarif...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<?php $this->endSection(); ?>
+
+<?php $this->section('scripts'); ?>
 <script>
-  (function () {
-    const sel = document.getElementById('item_id');
-    const costInput = document.getElementById('standard_cost');
-    const dateInput = document.getElementById('effective_date');
-    const activeCheck = document.getElementById('is_active');
-    const unitSuffix = document.getElementById('costUnitSuffix');
-    const deltaPill = document.getElementById('priceDeltaPill');
-    const previewNew = document.getElementById('previewNewCost');
-    const previewSched = document.getElementById('previewScheduleChip');
-    const body = document.getElementById('activeSummaryBody');
-    const badge = document.getElementById('activeSummaryBadge');
-    if (!sel || !body || !badge) return;
+(function () {
+    const form         = document.getElementById('standardCostForm');
+    const itemSelect   = document.getElementById('sc_item_id');
+    const typeUnitEl   = document.getElementById('sc_type_unit_display');
+    const unitSuffixEl = document.getElementById('sc_unit_suffix');
+    const costInput    = document.getElementById('sc_standard_cost');
+    const dateInput    = document.getElementById('sc_effective_date');
+    const activeInput  = document.getElementById('sc_is_active');
+    const statusLabel  = document.getElementById('sc_status_label');
+    const cmpCostEl    = document.getElementById('cmpActiveCost');
+    const cmpDateEl    = document.getElementById('cmpActiveDate');
+    const historyBody  = document.getElementById('itemHistoryBody');
+    const historyCap   = document.getElementById('historyItemCaption');
+    const saveBtn      = document.getElementById('btnSaveStandardCost');
 
-    const fmtRp = (val) => 'Rp ' + Number(val || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (!itemSelect || !form) return;
 
-    const render = () => {
-      const opt = sel.options[sel.selectedIndex];
-      const newVal = parseFloat(costInput?.value || '');
-      const hasNew = Number.isFinite(newVal) && newVal > 0;
-      if (previewNew) previewNew.textContent = hasNew ? fmtRp(newVal) : 'Rp 0,00';
+    function syncStatusLabel() {
+        if (!activeInput || !statusLabel) return;
+        const on = activeInput.checked;
+        statusLabel.textContent = on ? 'Aktif' : 'Nonaktif';
+        statusLabel.className = 'jfn-toggle-status ' + (on ? 'is-active' : 'is-inactive');
+    }
 
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const effDate = dateInput?.value || todayStr;
-      if (previewSched) {
-        if (!activeCheck?.checked) {
-          previewSched.className = 'jfn-chip jfn-chip-gray';
-          previewSched.textContent = 'Nonaktif (Arsip)';
-        } else if (effDate > todayStr) {
-          previewSched.className = 'jfn-chip jfn-chip-amber';
-          previewSched.textContent = 'Terjadwal (' + effDate + ')';
-        } else {
-          previewSched.className = 'jfn-chip jfn-chip-green';
-          previewSched.textContent = 'Langsung Aktif';
+    function createCell(text, cls) {
+        const td = document.createElement('td');
+        if (cls) td.className = cls;
+        td.textContent = text;
+        return td;
+    }
+
+    async function loadItemHistory(itemId) {
+        if (!historyBody || !itemId) return;
+        const url = '<?= site_url('master/standard-costs/item/') ?>' + encodeURIComponent(itemId) + '/history';
+
+        try {
+            const res = await JfnERP.apiFetch(url, { method: 'GET', domain: 'D3', silentError: true });
+            const rows = (res.data && Array.isArray(res.data.history)) ? res.data.history : [];
+            if (rows.length === 0) {
+                const tr = document.createElement('tr');
+                const td = createCell('Belum ada riwayat tarif untuk item ini.', 'jfn-empty-state');
+                td.colSpan = 4;
+                tr.appendChild(td);
+                historyBody.replaceChildren(tr);
+                return;
+            }
+
+            const frag = document.createDocumentFragment();
+            rows.forEach((r) => {
+                const tr = document.createElement('tr');
+                const unit = r.unit_code ? ' / ' + r.unit_code : '';
+                tr.appendChild(createCell(JfnERP.formatDate(r.effective_date), 'jfn-num jfn-nowrap'));
+                tr.appendChild(createCell(JfnERP.formatRupiah(r.standard_cost) + unit, 'jfn-num fw-bold jfn-nowrap'));
+                tr.appendChild(createCell(r.actor_name || '-', 'jfn-nowrap'));
+
+                const statusTd = document.createElement('td');
+                statusTd.className = 'jfn-nowrap';
+                const chip = document.createElement('span');
+                chip.className = r.is_active ? 'jfn-chip jfn-chip-green' : 'jfn-chip jfn-chip-gray';
+                chip.textContent = r.is_active ? 'Aktif' : 'Riwayat';
+                statusTd.appendChild(chip);
+                tr.appendChild(statusTd);
+
+                frag.appendChild(tr);
+            });
+            historyBody.replaceChildren(frag);
+        } catch (_) {
+            const tr = document.createElement('tr');
+            const td = createCell('Tidak dapat memuat riwayat tarif.', 'jfn-empty-state');
+            td.colSpan = 4;
+            tr.appendChild(td);
+            historyBody.replaceChildren(tr);
         }
-      }
+    }
 
-      const setDelta = (text, cls) => {
-        if (!deltaPill) return;
-        const span = document.createElement('span');
-        span.className = cls;
-        span.textContent = text;
-        deltaPill.replaceChildren(span);
-      };
+    function syncSelectedItem() {
+        const opt = itemSelect.options[itemSelect.selectedIndex];
+        if (!opt || !opt.value) {
+            if (typeUnitEl) typeUnitEl.value = '';
+            if (unitSuffixEl) unitSuffixEl.textContent = '/ —';
+            if (cmpCostEl) cmpCostEl.textContent = '—';
+            if (cmpDateEl) cmpDateEl.textContent = '—';
+            return;
+        }
 
-      if (!opt || !opt.value) {
-        badge.textContent = 'Referensi';
-        if (unitSuffix) unitSuffix.textContent = '/ satuan';
-        setDelta('-', 'jfn-caption');
-        const empty = document.createElement('p');
-        empty.className = 'jfn-caption mb-0';
-        empty.textContent = 'Pilih item di Langkah 1 untuk melihat perbandingan harga aktif vs harga baru.';
-        body.replaceChildren(empty);
-        return;
-      }
+        const type     = opt.dataset.type || '';
+        const unitCode = opt.dataset.unitCode || '';
+        const unitName = opt.dataset.unitName || '';
+        const actCost  = opt.dataset.activeCost || '';
+        const actDate  = opt.dataset.activeDate || '';
 
-      const code = opt.dataset.code || '';
-      const name = opt.dataset.name || '';
-      const type = opt.dataset.type || '';
-      const unit = opt.dataset.unit || '';
-      const rawOld = parseFloat(opt.dataset.activeRaw || '');
-      const cost = opt.dataset.activeCost || '';
-      const dt   = opt.dataset.activeDate || '';
+        const typeDesc = type === 'JASA' ? 'JASA (Non-Inventori)' : 'RM (Bahan Baku)';
+        if (typeUnitEl) {
+            typeUnitEl.value = typeDesc + ' • ' + unitCode + (unitName ? ' — ' + unitName : '');
+        }
+        if (unitSuffixEl) {
+            unitSuffixEl.textContent = unitCode ? '/ ' + unitCode : '/ —';
+        }
+        if (cmpCostEl) {
+            cmpCostEl.textContent = actCost !== '' ? JfnERP.formatRupiah(actCost) + ' / ' + unitCode : 'Belum ada tarif aktif';
+        }
+        if (cmpDateEl) {
+            cmpDateEl.textContent = actDate !== '' ? JfnERP.formatDate(actDate) : '—';
+        }
+        if (historyCap) {
+            historyCap.textContent = 'Menampilkan riwayat tarif untuk ' + opt.textContent.trim();
+        }
 
-      if (unitSuffix) unitSuffix.textContent = unit ? '/ ' + unit : '/ satuan';
-      badge.textContent = cost ? 'Ada Harga Aktif' : 'Belum Ada';
+        loadItemHistory(opt.value);
+    }
 
-      if (hasNew && Number.isFinite(rawOld) && rawOld > 0) {
-        const diff = newVal - rawOld;
-        const pct = (diff / rawOld) * 100;
-        const sign = diff > 0 ? '+' : '';
-        const cls = diff > 0 ? 'text-danger' : (diff < 0 ? 'text-success' : 'text-muted');
-        setDelta(sign + fmtRp(diff) + ' (' + sign + pct.toFixed(1) + '%)', cls);
-      } else if (hasNew) {
-        setDelta('Harga Baru', 'text-primary');
-      } else {
-        setDelta('-', 'jfn-caption');
-      }
+    if (activeInput) {
+        activeInput.addEventListener('change', syncStatusLabel);
+    }
+    syncStatusLabel();
 
-      const title = document.createElement('div');
-      title.className = 'fw-bold mb-1';
-      title.textContent = code + ' - ' + name;
-      const meta = document.createElement('div');
-      meta.className = 'jfn-caption mb-2';
-      meta.textContent = 'Jenis: ' + type + ' | Satuan: ' + unit;
-      const children = [title, meta];
-      if (cost) {
-        const box = document.createElement('div');
-        box.className = 'p-2 rounded-3 bg-light border';
-        const label = document.createElement('div');
-        label.className = 'jfn-caption';
-        label.textContent = 'Harga Aktif Saat Ini';
-        const amount = document.createElement('div');
-        amount.className = 'fs-5 fw-bold text-dark';
-        amount.textContent = 'Rp ' + cost;
-        const date = document.createElement('div');
-        date.className = 'jfn-caption';
-        date.textContent = 'Berlaku mulai: ' + dt;
-        box.append(label, amount, date);
-        children.push(box);
-      } else {
-        const none = document.createElement('div');
-        none.className = 'jfn-caption';
-        none.textContent = 'Item ini belum memiliki harga standar aktif.';
-        children.push(none);
-      }
-      body.replaceChildren(...children);
-    };
+    itemSelect.addEventListener('change', syncSelectedItem);
+    syncSelectedItem();
 
-    sel.addEventListener('change', render);
-    costInput?.addEventListener('input', render);
-    dateInput?.addEventListener('change', render);
-    activeCheck?.addEventListener('change', render);
-    render();
-  })();
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (saveBtn) saveBtn.disabled = true;
+
+        try {
+            const payload = {
+                item_id: itemSelect.value,
+                standard_cost: costInput ? costInput.value : '0',
+                effective_date: dateInput ? dateInput.value : '',
+                is_active: activeInput ? (activeInput.checked ? 1 : 0) : 1,
+            };
+
+            const res = await JfnERP.apiFetch('<?= $actionUrl ?>', {
+                method: '<?= $method ?>',
+                domain: 'D3',
+                body: payload,
+                form,
+            });
+
+            JfnERP.toast(res.message || 'Harga standar item berhasil disimpan.', 'success');
+            setTimeout(() => {
+                window.location.href = (res.meta && res.meta.redirect_url) || '<?= site_url('master/standard-costs') ?>';
+            }, 400);
+        } catch (_) {
+            if (saveBtn) saveBtn.disabled = false;
+        }
+    });
+})();
 </script>
-<?= $this->endSection() ?>
+<?php $this->endSection(); ?>

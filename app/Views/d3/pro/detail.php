@@ -87,7 +87,7 @@ if (($pro['status'] ?? '') === 'Completed') {
                     ? ['class' => 'jfn-alert-info', 'text' => "WO-QC jalur paralel: QC Inspector mengisi kebutuhan consumable {$wl}, lalu Production Staff merilis WO-QC. Ini tidak menahan WO L1 sampai L3. Hasil inspeksi tetap diisi QC Inspector."]
                     : ['class' => 'jfn-alert-warning', 'text' => "Menunggu QC Inspector (D4): {$wl} sudah dirilis Production dan menunggu pengisian inspeksi QC. Production dan PPIC hanya memantau kebutuhan dan status."];
             } else {
-                $aksi = $ws === 'Draft' ? 'merilis WO' : 'mengerjakan dan menyelesaikan WO lalu mengirimnya ke QC';
+                $aksi = $ws === 'Draft' ? 'merilis WO (mengirim permintaan bahan/SPBB ke Gudang)' : 'mengerjakan dan menyelesaikan WO lalu mengirimnya ke QC';
                 $nextActionBanner = ['class' => 'jfn-alert-info', 'text' => "Langkah Berikutnya (Production): {$wl} menunggu Production Staff untuk {$aksi}."];
             }
             break;

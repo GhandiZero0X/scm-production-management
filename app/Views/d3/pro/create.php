@@ -38,7 +38,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/orders') ?>">Kembali ke Daftar PRO</a>
     <h1 class="jfn-h1">Buat Production Order (PRO) Baru</h1>
-    <p class="jfn-caption mt-1 mb-0">Pilih tipe PRO, Produk Jadi (FG) dengan BOM aktif, lalu centang Sales Order atau referensi Retur. Snapshot BOM &amp; 4 WO dibuat otomatis.</p>
+    <p class="jfn-caption mt-1 mb-0">Pilih tipe PRO dan Produk Jadi (FG), lalu centang Sales Order atau Retur yang akan diproduksi.</p>
   </div>
   <span class="jfn-chip jfn-chip-amber">Khusus Production Staff</span>
 </div>
@@ -60,7 +60,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   </div>
 <?php endif; ?>
 
-<form method="post" action="<?= site_url('production/orders') ?>" id="createProForm" class="js-confirm-form" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Buat Production Order?" data-confirm-msg="Sistem akan mengunci snapshot Master BOM &amp; Harga Standar aktif lalu membuat 4 Work Order (L1-L3 &amp; WO-QC) secara otomatis." data-confirm-ok="Ya, Buat PRO" data-confirm-variant="primary">
+<form method="post" action="<?= site_url('production/orders') ?>" id="createProForm" class="js-confirm-form" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Buat Production Order?" data-confirm-msg="Sistem akan membuat PRO dan 4 Work Order (L1-L3 &amp; WO-QC) otomatis. Setelah PRO dibuat, rilis WO L1 untuk mengirim permintaan bahan (SPBB) ke Gudang." data-confirm-ok="Ya, Buat PRO" data-confirm-variant="primary">
   <?= csrf_field() ?>
   <input type="hidden" name="pro_type" id="proTypeInput" value="<?= esc($selectedType) ?>">
 
@@ -69,15 +69,15 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
     <div class="pro-type-grid mb-3">
       <label class="pro-type-card <?= $selectedType === 'TUNGGAL' ? 'is-selected' : '' ?>" data-type-card="TUNGGAL">
         <div class="fw-bold">PRO Tunggal</div>
-        <div class="jfn-caption">Buat PRO dari 1 Sales Order berstatus Approved / Partially Delivered.</div>
+        <div class="jfn-caption">Produksi untuk 1 Sales Order.</div>
       </label>
       <label class="pro-type-card <?= $selectedType === 'KONSOLIDASI' ? 'is-selected' : '' ?>" data-type-card="KONSOLIDASI">
-        <div class="fw-bold">Konsolidasi SO Parsial</div>
-        <div class="jfn-caption">Gabungkan 2+ SO dengan item FG sama beserta urutan prioritas alokasi.</div>
+        <div class="fw-bold">PRO Konsolidasi</div>
+        <div class="jfn-caption">Gabungkan 2+ SO dengan produk sama sesuai urutan prioritas.</div>
       </label>
       <label class="pro-type-card <?= $selectedType === 'TAMBAHAN_RETUR' ? 'is-selected' : '' ?>" data-type-card="TAMBAHAN_RETUR">
         <div class="fw-bold">PRO Tambahan (Retur)</div>
-        <div class="jfn-caption">Produksi pengganti dari 1 referensi retur barang defect yang disetujui.</div>
+        <div class="jfn-caption">Produksi pengganti untuk 1 dokumen Retur barang rusak.</div>
       </label>
     </div>
 

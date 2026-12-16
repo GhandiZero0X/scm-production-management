@@ -965,9 +965,10 @@ class IrReceiptPostingService
             return null;
         }
 
-        $header['parameters'] = $this->db->query(
+        $paramRows = $this->db->query(
             <<<'SQL'
-            SELECT ipr.*, qp.code AS param_code, qp.name AS param_name
+            SELECT ipr.*, qp.code AS param_code, qp.name AS param_name,
+                   qp.data_type, qp.unit_label
             FROM ir_parameter_results ipr
             INNER JOIN qc_parameters qp ON qp.id = ipr.qc_parameter_id
             WHERE ipr.inspection_report_id = ?
@@ -975,6 +976,13 @@ class IrReceiptPostingService
             SQL,
             [(int) $header['inspection_report_id']]
         )->getResultArray();
+
+        foreach ($paramRows as &$pRow) {
+            $pRow['is_passed'] = $pRow['is_passed'] === true || $pRow['is_passed'] === 't' || $pRow['is_passed'] === '1' || $pRow['is_passed'] === 1;
+        }
+        unset($pRow);
+
+        $header['parameters'] = $paramRows;
 
         $items = $this->db->query(
             <<<'SQL'

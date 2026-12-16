@@ -32,24 +32,25 @@ class SalesOrderApprovalService
                 throw DomainValidationException::notFound('Sales Order tidak ditemukan.');
             }
 
-            if ((string) $so['status'] !== 'Pending Approval') {
+            $currentStatus = (string) ($so['status'] ?? '');
+            if (! in_array($currentStatus, ['Pending Approval', 'Submitted'], true)) {
                 throw DomainValidationException::conflict(
                     'VAL-044',
-                    'Hanya Sales Order berstatus Pending Approval yang dapat diproses.'
+                    'Hanya Sales Order berstatus Submitted atau Pending Approval yang dapat diproses.'
                 );
             }
 
-            if ((string) ($so['hpp_zone_status'] ?? '') === 'ZONA_BAHAYA') {
+            if ((string) ($so['hpp_zone'] ?? '') === 'BAHAYA') {
                 throw DomainValidationException::unprocessable(
                     'VAL-039',
                     'Sales Order Zona Bahaya (di bawah HPP) tidak dapat disetujui.'
                 );
             }
 
-            $decision = strtoupper(trim($decision));
+            $normalizedDecision = strtoupper(trim($decision));
             $now = date('Y-m-d H:i:sP');
 
-            if ($decision === 'APPROVE') {
+            if ($normalizedDecision === 'APPROVE') {
                 $newStatus = 'Approved';
                 $this->soModel->update($soId, [
                     'status'         => $newStatus,
@@ -57,20 +58,20 @@ class SalesOrderApprovalService
                     'approved_at'    => $now,
                     'revision_notes' => null,
                 ]);
-                $action = 'APPROVE_SO';
-            } elseif ($decision === 'REVISE') {
+                $action = 'APPROVE';
+            } elseif ($normalizedDecision === 'REVISE') {
                 if (trim($notes) === '') {
                     throw DomainValidationException::unprocessable(
                         'VAL-045',
-                        'Catatan revisi Manager SO wajib diisi saat mengembalikan pesanan.'
+                        'Catatan revisi Manager SO wajib diisi saat mengembalikan pesanan ke Draft.'
                     );
                 }
-                $newStatus = 'Draft - Perlu Revisi';
+                $newStatus = 'Draft';
                 $this->soModel->update($soId, [
                     'status'         => $newStatus,
                     'revision_notes' => trim($notes),
                 ]);
-                $action = 'RETURN_SO_REVISION';
+                $action = 'RETURN_REVISION';
             } else {
                 throw DomainValidationException::badRequest('VAL-046', 'Keputusan approval tidak valid.');
             }
@@ -85,7 +86,7 @@ class SalesOrderApprovalService
                 'entity_label'    => (string) $so['so_number'],
                 'document_number' => (string) $so['so_number'],
                 'user_id'         => $managerId,
-                'old_values'      => ['status' => 'Pending Approval'],
+                'old_values'      => ['status' => $currentStatus],
                 'new_values'      => ['status' => $newStatus],
                 'payload'         => ['notes' => trim($notes)],
             ]);

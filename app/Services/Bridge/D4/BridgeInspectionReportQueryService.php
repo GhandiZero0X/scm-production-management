@@ -126,17 +126,8 @@ class BridgeInspectionReportQueryService implements InspectionReportQueryService
 
         $row['inspection_report_id'] = (int) $row['id'];
 
-        $row['parameters'] = $this->db->query(
-            <<<'SQL'
-            SELECT ipr.*, qp.code AS param_code, qp.name AS param_name,
-                   qp.data_type, qp.unit_label
-            FROM ir_parameter_results ipr
-            INNER JOIN qc_parameters qp ON qp.id = ipr.qc_parameter_id
-            WHERE ipr.inspection_report_id = ?
-            ORDER BY ipr.id ASC
-            SQL,
-            [$irId]
-        )->getResultArray();
+        $paramsByIr         = $this->loadParametersByIr([$irId]);
+        $row['parameters']  = $paramsByIr[$irId] ?? [];
 
         $resByIr                  = $this->loadHoldResolutionsByIr([$irId]);
         $row['hold_resolutions']  = $resByIr[$irId] ?? [];
