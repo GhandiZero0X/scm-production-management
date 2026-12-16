@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Libraries\AuthService;
 use App\Libraries\RoleDashboardService;
 use App\Modules\D2\Controllers\WarehouseDashboardController;
+use App\Modules\D3\Controllers\D3DashboardController;
 use CodeIgniter\Exceptions\PageNotFoundException;
 
 class Dashboard extends BaseController
@@ -21,6 +22,12 @@ class Dashboard extends BaseController
         $roleCode = (string) session()->get('role_code');
         if ($roleCode === 'warehouse') {
             return WarehouseDashboardController::renderDashboardView($this->request->getGet('age_filter'));
+        }
+        if ($roleCode === 'ppic_manager') {
+            return D3DashboardController::renderPpicDashboard();
+        }
+        if ($roleCode === 'production') {
+            return D3DashboardController::renderProductionDashboard();
         }
 
         return redirect()->to($this->dashboards->urlForRole($roleCode));
@@ -54,6 +61,12 @@ class Dashboard extends BaseController
 
         if ($roleCode === 'warehouse') {
             return WarehouseDashboardController::renderDashboardView($this->request->getGet('age_filter'));
+        }
+        if ($roleCode === 'ppic_manager') {
+            return D3DashboardController::renderPpicDashboard();
+        }
+        if ($roleCode === 'production') {
+            return D3DashboardController::renderProductionDashboard();
         }
 
         $definition = $this->dashboards->definitionForRole($roleCode);

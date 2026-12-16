@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\D3\Controllers;
+
+use App\Controllers\BaseController;
+use App\Modules\D3\Exceptions\DomainValidationException;
+use App\Modules\D3\Services\PpicMasterService;
+use App\Modules\D3\Services\ProService;
+use App\Modules\D3\Services\SimplePdfBuilder;
+use CodeIgniter\Exceptions\PageNotFoundException;
+use Config\Services;
+
+class ProductionOrders extends BaseController
+{
+    private ProService $service;
+    private PpicMasterService $ppicService;
+
+    public function __construct()
+    {
+        $this->service     = Services::proService();
+        $this->ppicService = Services::ppicMaster();
+    }
+
+    public function index(): string
+    {
+        $filters = $this->filters();
+        $result  = $this->service->listPros($filters);
+
+        return view('d3/pro/index', $this->viewData('Daftar Production Order (PRO)') + [
+            'filters' => $filters,
+            'rows'    => $result['rows'],
+            'kpis'    => $result['kpis'],
+        ]);
+    }
+
+    public function create(): string
+    {
+        $boms       = $this->ppicService->listBom(['status' => 'active'], 1, 100, true)['rows'] ?? [];
+        $openOrders = $this->service->getOpenSalesOrdersForForm();
+        $returns    = $this->service->getEligibleReturnsForForm();
+
+        return view('d3/pro/create', $this->viewData('Buat Production Order (PRO) Baru') + [
+            'activeBoms' => $boms,
+            'openOrders' => $openOrders,
+            'returns'    => $returns,
+            'old'        => session()->getFlashdata('old') ?? [],
+            'errors'     => session()->getFlashdata('errors') ?? [],
+        ]);
+    }
+
+    public function store()
+    {
+        try {
+            $detail = $this->service->createPro($this->request->getPost(), $this->actor(), 'web');
+            $proId  = (int) ($detail['pro']['id'] ?? 0);
+
+            return redirect()->to(site_url('production/orders/' . $proId))
+                ->with('success', 'Production Order ' . ($detail['pro']['pro_number'] ?? '') . ' berhasil dibuat beserta 4 Work Order dan snapshot BOM.');
+        } catch (DomainValidationException $e) {
+            $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
+
+            return redirect()->back()->withInput()
+                ->with('errors', is_array($errors) ? $errors : [$e->getMessage()])
+                ->with('old', $this->request->getPost());
+        }
+    }
+
+    public function detail(int $id): string
+    {
+        $detail = $this->service->getProDetail($id);
+        if ($detail === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        return view('d3/pro/detail', $this->viewData('Detail ' . $detail['pro']['pro_number']) + [
+            'detail' => $detail,
+        ]);
+    }
+
+    public function exportCsv()
+    {
+        $result = $this->service->listPros($this->filters());
+        $lines  = [['No. PRO', 'Tipe', 'Kode FG', 'Produk Jadi', 'Qty Target (PCS)', 'Progres WO', 'Status', 'Total HPP', 'HPP / Unit']];
+        foreach ($result['rows'] as $row) {
+            $lines[] = [
+                (string) $row['pro_number'],
+                (string) $row['pro_type'],
+                (string) $row['item_code'],
+                (string) $row['item_name'],
+                PpicMasterService::decimal($row['qty_target'], 4),
+                $row['wo_passed_count'] . '/' . $row['wo_total_count'] . ' WO',
+                (string) $row['status'],
+                PpicMasterService::decimal($row['total_hpp'], 2),
+                PpicMasterService::decimal($row['hpp_per_unit'], 2),
+            ];
+        }
+
+        $this->recordExportAudit('EXPORT_CSV', 'Daftar PRO CSV (' . count($result['rows']) . ' baris)');
+        $handle = fopen('php://temp', 'r+');
+        fwrite($handle, "\xEF\xBB\xBF");
+        foreach ($lines as $line) {
+            fputcsv($handle, $line, ';');
+        }
+        rewind($handle);
+        $content = stream_get_contents($handle);
+        fclose($handle);
+
+        return $this->response->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="daftar-pro.csv"')
+            ->setBody((string) $content);
+    }
+
+    public function exportPdf()
+    {
+        $result = $this->service->listPros($this->filters());
+        $rows   = [];
+        foreach ($result['rows'] as $row) {
+            $rows[] = [
+                (string) $row['pro_number'],
+                (string) $row['pro_type'],
+                $row['item_code'] . ' - ' . $row['item_name'],
+                number_format((float) $row['qty_target'], 0, ',', '.') . ' pcs',
+                $row['wo_passed_count'] . '/' . $row['wo_total_count'] . ' Lulus',
+                (string) $row['status'],
+                'Rp ' . number_format((float) $row['hpp_per_unit'], 2, ',', '.'),
+            ];
+        }
+
+        $this->recordExportAudit('EXPORT_PDF', 'Daftar PRO PDF (' . count($rows) . ' baris)');
+        $pdf = SimplePdfBuilder::buildTablePdf(
+            'Daftar Production Order (PRO) - PT Jatim Food Nusantara',
+            'Rekap Production Order dan status penyelesaian Work Order L1-L3 serta WO-QC.',
+            ['No. PRO', 'Tipe', 'Produk Jadi (FG)', 'Target', 'Progres WO', 'Status', 'HPP / Unit'],
+            $rows,
+            [16, 13, 27, 11, 12, 10, 11],
+            ['Total PRO: ' . count($rows)]
+        );
+
+        return $this->response->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'attachment; filename="daftar-pro.pdf"')
+            ->setBody($pdf);
+    }
+
+    private function recordExportAudit(string $action, string $label): void
+    {
+        $actor = $this->actor();
+        if (($actor['id'] ?? 0) <= 0) {
+            return;
+        }
+        Services::auditLog()->record([
+            'event_category' => 'EXPORT',
+            'domain_code'    => 'D3',
+            'action'         => $action,
+            'status'         => 'SUCCESS',
+            'entity_type'    => 'production_orders',
+            'entity_label'   => $label,
+            'user_id'        => $actor['id'],
+            'username'       => $actor['username'],
+            'role_code'      => $actor['role_code'],
+            'ip_address'     => $actor['ip'],
+            'user_agent'     => $actor['user_agent'],
+        ]);
+    }
+
+    /** @return array<string, string> */
+    private function filters(): array
+    {
+        return [
+            'q'        => trim((string) $this->request->getGet('q')),
+            'pro_type' => (string) $this->request->getGet('pro_type'),
+            'status'   => (string) $this->request->getGet('status'),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function viewData(string $title): array
+    {
+        $roleCode = (string) session()->get('role_code');
+        $dashUrl  = $roleCode === 'ppic_manager' ? site_url('dashboard/ppic') : site_url('dashboard/production');
+
+        return [
+            'title'       => $title . ' - PT Jatim Food Nusantara',
+            'userName'    => session()->get('full_name'),
+            'roleCode'    => $roleCode,
+            'userRole'    => session()->get('role_name'),
+            'domainCode'  => 'D3',
+            'activeMenu'  => $roleCode === 'ppic_manager' ? 'ppic_pro_wo' : 'd3_pro',
+            'canManage'   => in_array('d3.production.manage', session()->get('permissions') ?? [], true),
+            'success'     => session()->getFlashdata('success'),
+            'error'       => session()->getFlashdata('error'),
+            'breadcrumbs' => [
+                ['label' => $roleCode === 'ppic_manager' ? 'PPIC' : 'Production', 'url' => $dashUrl],
+                ['label' => 'Production Order (PRO)', 'url' => site_url('production/orders')],
+                ['label' => $title, 'url' => null],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function actor(): array
+    {
+        return [
+            'id'         => (int) session()->get('user_id'),
+            'username'   => (string) session()->get('username'),
+            'role_code'  => (string) session()->get('role_code'),
+            'ip'         => $this->request->getIPAddress(),
+            'user_agent' => $this->request->getUserAgent()->getAgentString(),
+        ];
+    }
+}

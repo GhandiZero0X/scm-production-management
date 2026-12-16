@@ -47,13 +47,22 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
 };
 ?>
 <div class="jfn-page-header"><div><a class="jfn-back-link" href="<?= site_url('production/bom') ?>">Kembali ke daftar</a><h1 class="jfn-h1"><?= $isEdit ? 'Ubah Master BOM' : 'Tambah Master BOM' ?></h1><p class="jfn-caption mt-1 mb-0">Versi dibuat otomatis. BOM aktif atau yang sudah dipakai PRO disimpan sebagai versi baru, snapshot lama tidak berubah.</p></div><div class="ppic-estimate-total"><span>Estimasi HPP per PCS</span><strong id="bomEstimateTotal">Rp 0</strong></div></div>
-<?php if (! empty($errors)): ?><div class="alert alert-danger"><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $error): ?><li><?= esc($error) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
-<form method="post" action="<?= $isEdit ? site_url('production/bom/' . $detail['id'] . '/update') : site_url('production/bom') ?>" id="bomForm">
+<?php if (! empty($errors)): ?><div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $error): ?><li><?= esc($error) ?></li><?php endforeach; ?></ul></div></div><?php endif; ?>
+<form method="post" action="<?= $isEdit ? site_url('production/bom/' . $detail['id'] . '/update') : site_url('production/bom') ?>" id="bomForm" data-jfn-lock-submit>
 <?= csrf_field() ?>
 <section class="jfn-info-card"><div class="ppic-form-grid">
 <div class="ppic-span-2"><label class="form-label jfn-label" for="item_fg_id">Produk Barang Jadi <span class="jfn-required">*</span></label><select class="form-select" id="item_fg_id" name="item_fg_id" required><option value="">Pilih produk</option><?php foreach ($products as $product): $selected = (int) ($old['item_fg_id'] ?? ($detail['item_fg_id'] ?? 0)) === (int) $product['id']; ?><option value="<?= esc((string) $product['id']) ?>" <?= $selected ? 'selected' : '' ?>><?= esc($product['code'] . ' - ' . $product['name']) ?></option><?php endforeach; ?></select></div>
 <div class="ppic-check"><input class="form-check-input" type="checkbox" id="is_active" name="is_active" value="1" <?= ($old['is_active'] ?? ($detail['is_active'] ?? true)) ? 'checked' : '' ?>><label class="form-check-label" for="is_active">Aktifkan versi BOM ini</label><p class="jfn-caption mb-0">Satu BOM aktif per produk. Versi aktif lain menjadi nonaktif.</p></div>
 <div class="ppic-span-2"><label class="form-label jfn-label" for="notes">Keterangan</label><textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Takaran bahan fisik sudah dilebihkan sebagai cadangan perbaikan QC."><?= esc((string) ($old['notes'] ?? ($detail['notes'] ?? ''))) ?></textarea></div>
+<div>
+  <label class="form-label jfn-label" for="simBatchQty">Simulasi Qty Batch (PCS)</label>
+  <input class="form-control" id="simBatchQty" type="number" min="1" step="1" value="1000">
+  <p class="jfn-caption mt-1 mb-0">Hanya simulasi tampilan; takaran tetap disimpan per 1 PCS.</p>
+</div>
+<div>
+  <label class="form-label jfn-label">Estimasi HPP per Batch</label>
+  <input class="form-control fw-bold" id="bomBatchEstimateTotal" value="Rp 0" readonly>
+</div>
 </div></section>
 <?php foreach ($levelNames as $levelNo => $levelName): ?>
 <section class="jfn-info-card mt-3 ppic-bom-level" data-level="<?= $levelNo ?>">
@@ -86,4 +95,28 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
 <div class="ppic-form-actions mt-3"><a class="btn-jfn-secondary" href="<?= site_url('production/bom') ?>">Batal</a><button class="btn-jfn-primary" type="submit"><?= $isEdit ? 'Simpan Master BOM' : 'Buat Master BOM' ?></button></div>
 </form>
 <?= $this->endSection() ?>
-<?= $this->section('scripts') ?><script src="<?= base_url('assets/js/ppic.js') ?>"></script><?= $this->endSection() ?>
+<?= $this->section('scripts') ?>
+<script src="<?= base_url('assets/js/ppic.js') ?>"></script>
+<script>
+  (function () {
+    const unitEl = document.getElementById('bomEstimateTotal');
+    const qtyEl  = document.getElementById('simBatchQty');
+    const outEl  = document.getElementById('bomBatchEstimateTotal');
+    if (!unitEl || !qtyEl || !outEl) return;
+    const parseRp = (txt) => {
+      const cleaned = String(txt || '').replace(/[^0-9,.-]/g, '').replace(/\./g, '').replace(',', '.');
+      const num = parseFloat(cleaned);
+      return Number.isFinite(num) ? num : 0;
+    };
+    const updateBatch = () => {
+      const unitVal = parseRp(unitEl.textContent);
+      const qty = Math.max(1, parseFloat(qtyEl.value || '1000') || 1000);
+      const total = unitVal * qty;
+      outEl.value = 'Rp ' + total.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+    qtyEl.addEventListener('input', updateBatch);
+    new MutationObserver(updateBatch).observe(unitEl, { childList: true, characterData: true, subtree: true });
+    setTimeout(updateBatch, 60);
+  })();
+</script>
+<?= $this->endSection() ?>

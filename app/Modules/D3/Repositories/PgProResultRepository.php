@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\D3\Repositories;
+
+use CodeIgniter\Database\BaseConnection;
+use Config\Database;
+
+class PgProResultRepository implements ProResultRepositoryInterface
+{
+    private BaseConnection $db;
+
+    public function __construct(?BaseConnection $db = null)
+    {
+        $this->db = $db ?? Database::connect();
+    }
+
+    public function connection(): BaseConnection
+    {
+        return $this->db;
+    }
+
+    public function listResults(array $filters = []): array
+    {
+        $where  = ['1=1'];
+        $params = [];
+
+        if (! empty($filters['q'])) {
+            $like     = '%' . trim((string) $filters['q']) . '%';
+            $where[]  = '(po.pro_number ILIKE ? OR i.code ILIKE ? OR i.name ILIKE ?)';
+            $params[] = $like;
+            $params[] = $like;
+            $params[] = $like;
+        }
+
+        if (! empty($filters['status'])) {
+            $where[]  = 'pr.status = ?';
+            $params[] = trim((string) $filters['status']);
+        }
+
+        $whereSql = implode(' AND ', $where);
+
+        return $this->db->query(
+            <<<SQL
+            SELECT pr.*, po.pro_number, po.pro_type, po.qty_target,
+                   po.total_hpp_material, po.total_hpp_overhead,
+                   po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
+                   i.code AS item_code, i.name AS item_name, un.code AS unit_code,
+                   u.full_name AS created_by_name
+            FROM pro_results pr
+            INNER JOIN production_orders po ON po.id = pr.pro_id
+            INNER JOIN items i ON i.id = po.item_fg_id
+            INNER JOIN units un ON un.id = i.unit_id
+            LEFT JOIN users u ON u.id = pr.created_by
+            WHERE {$whereSql}
+            ORDER BY pr.created_at DESC, pr.id DESC
+            SQL,
+            $params
+        )->getResultArray();
+    }
+
+    public function listReadyPros(): array
+    {
+        return $this->db->query(
+            <<<'SQL'
+            SELECT po.id, po.pro_number, po.pro_type, po.qty_target,
+                   po.total_hpp_material, po.total_hpp_overhead,
+                   po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
+                   po.total_hpp, po.hpp_per_unit,
+                   i.code AS item_code, i.name AS item_name, un.code AS unit_code
+            FROM production_orders po
+            INNER JOIN items i ON i.id = po.item_fg_id
+            INNER JOIN units un ON un.id = i.unit_id
+            WHERE NOT EXISTS (SELECT 1 FROM pro_results pr WHERE pr.pro_id = po.id)
+              AND EXISTS (SELECT 1 FROM work_orders wo WHERE wo.pro_id = po.id)
+              AND NOT EXISTS (
+                  SELECT 1 FROM work_orders wo
+                  WHERE wo.pro_id = po.id
+                    AND (wo.status <> 'Completed' OR wo.qc_status <> 'LULUS')
+              )
+            ORDER BY po.created_at DESC
+            SQL
+        )->getResultArray();
+    }
+
+    public function findResult(int $id): ?array
+    {
+        $row = $this->db->query(
+            <<<'SQL'
+            SELECT pr.*, po.pro_number, po.pro_type, po.qty_target,
+                   po.total_hpp_material, po.total_hpp_overhead,
+                   po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
+                   i.code AS item_code, i.name AS item_name, un.code AS unit_code,
+                   u.full_name AS created_by_name
+            FROM pro_results pr
+            INNER JOIN production_orders po ON po.id = pr.pro_id
+            INNER JOIN items i ON i.id = po.item_fg_id
+            INNER JOIN units un ON un.id = i.unit_id
+            LEFT JOIN users u ON u.id = pr.created_by
+            WHERE pr.id = ?
+            LIMIT 1
+            SQL,
+            [$id]
+        )->getRowArray();
+
+        return $row ?: null;
+    }
+
+    public function lockPro(int $proId): ?array
+    {
+        $row = $this->db->query('SELECT * FROM production_orders WHERE id = ? FOR UPDATE', [$proId])->getRowArray();
+
+        return $row ?: null;
+    }
+
+    public function findProWorkOrders(int $proId): array
+    {
+        return $this->db->query(
+            <<<'SQL'
+            SELECT *
+            FROM work_orders
+            WHERE pro_id = ?
+            ORDER BY CASE wo_type WHEN 'L1' THEN 1 WHEN 'L2' THEN 2 WHEN 'L3' THEN 3 ELSE 4 END ASC
+            SQL,
+            [$proId]
+        )->getResultArray();
+    }
+
+    public function hasResultForPro(int $proId): bool
+    {
+        $row = $this->db->query('SELECT 1 FROM pro_results WHERE pro_id = ? LIMIT 1', [$proId])->getRowArray();
+
+        return $row !== null;
+    }
+
+    public function insertResult(array $data): int
+    {
+        $this->db->table('pro_results')->insert($data);
+
+        return (int) $this->db->insertID();
+    }
+
+    public function updatePro(int $proId, array $data): void
+    {
+        $this->db->table('production_orders')->where('id', $proId)->update($data);
+    }
+
+    public function updateResult(int $id, array $data): void
+    {
+        $this->db->table('pro_results')->where('id', $id)->update($data);
+    }
+}

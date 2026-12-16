@@ -337,6 +337,89 @@ class Services extends BaseService
         return static::ppicMaster(false);
     }
 
+    public static function d3Dashboard(bool $getShared = true): \App\Modules\D3\Services\D3DashboardService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('d3Dashboard');
+        }
+
+        return new \App\Modules\D3\Services\D3DashboardService();
+    }
+
+    public static function proService(bool $getShared = true): \App\Modules\D3\Services\ProService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('proService');
+        }
+
+        return new \App\Modules\D3\Services\ProService(
+            new \App\Modules\D3\Repositories\PgProRepository(),
+            static::documentSequence(),
+            static::auditLog(),
+            static::idempotencyGuard(),
+            static::salesOrderQuery(),
+            static::salesReturnQuery()
+        );
+    }
+
+    public static function workOrderService(bool $getShared = true): \App\Modules\D3\Services\WorkOrderService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('workOrderService');
+        }
+
+        return new \App\Modules\D3\Services\WorkOrderService(
+            new \App\Modules\D3\Repositories\PgWorkOrderRepository(),
+            static::auditLog()
+        );
+    }
+
+    public static function spbbLanjutan(bool $getShared = true): \App\Modules\D3\Services\SpbbLanjutanService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('spbbLanjutan');
+        }
+
+        return new \App\Modules\D3\Services\SpbbLanjutanService(
+            null,
+            static::spbbRequest(),
+            static::spbbQuery(),
+            static::stockBalanceQuery(),
+            static::auditLog()
+        );
+    }
+
+    public static function proResult(bool $getShared = true): \App\Modules\D3\Services\ProResultService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('proResult');
+        }
+
+        return new \App\Modules\D3\Services\ProResultService(
+            new \App\Modules\D3\Repositories\PgProResultRepository(),
+            static::auditLog(),
+            static::idempotencyGuard()
+        );
+    }
+
+    public static function productionReport(bool $getShared = true): \App\Modules\D3\Services\ProductionReportService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('productionReport');
+        }
+
+        return new \App\Modules\D3\Services\ProductionReportService();
+    }
+
+    public static function hppReport(bool $getShared = true): \App\Contracts\D3\HppReportServiceInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('hppReport');
+        }
+
+        return static::productionReport(false);
+    }
+
     // -------------------------------------------------------------------------
     // Cross-Domain Bridge Adapters (Swap when D1/D3/D4 modules are ready)
     // -------------------------------------------------------------------------
@@ -361,6 +444,15 @@ class Services extends BaseService
         }
 
         return new \App\Services\Bridge\D1\BridgeSalesReturnQueryService();
+    }
+
+    public static function salesOrderQuery(bool $getShared = true): \App\Contracts\D1\SalesOrderQueryServiceInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('salesOrderQuery');
+        }
+
+        return new \App\Services\Bridge\D1\BridgeSalesOrderQueryService();
     }
 
     public static function salesReturnState(bool $getShared = true): \App\Contracts\D1\SalesReturnStateServiceInterface
@@ -429,11 +521,7 @@ class Services extends BaseService
             return static::getSharedInstance('proAllocation');
         }
 
-        return new \App\Services\Bridge\D3\BridgeProAllocationService(
-            null,
-            static::auditLog(),
-            static::idempotencyGuard()
-        );
+        return static::proService(false);
     }
 
     public static function proResultQuery(bool $getShared = true): \App\Contracts\D3\ProResultQueryServiceInterface
@@ -442,7 +530,7 @@ class Services extends BaseService
             return static::getSharedInstance('proResultQuery');
         }
 
-        return new \App\Services\Bridge\D3\BridgeProResultQueryService();
+        return static::proResult(false);
     }
 
     public static function woQcRequirement(bool $getShared = true): \App\Contracts\D4\WoQcRequirementServiceInterface
