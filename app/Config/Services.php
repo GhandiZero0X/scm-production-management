@@ -21,6 +21,16 @@ use CodeIgniter\Config\BaseService;
  */
 class Services extends BaseService
 {
+    /*
+     * public static function example($getShared = true)
+     * {
+     *     if ($getShared) {
+     *         return static::getSharedInstance('example');
+     *     }
+     *
+     *     return new \CodeIgniter\Example();
+     * }
+     */
     // -------------------------------------------------------------------------
     // Core / SYS & D2 Engine
     // -------------------------------------------------------------------------
@@ -31,70 +41,7 @@ class Services extends BaseService
             return static::getSharedInstance('auditLog');
         }
 
-        return new \Modules\Core\Services\AuditLogService();
-    }
-
-    public static function rbacService(bool $getShared = true): \App\Contracts\Sys\RbacServiceInterface
-    {
-        if ($getShared) {
-            return static::getSharedInstance('rbacService');
-        }
-
-        return new \Modules\Core\Services\RolePermissionService(
-            new \Modules\Core\Repositories\RolePermissionRepository(),
-            static::auditLog()
-        );
-    }
-
-    public static function userMaster(bool $getShared = true): \Modules\Core\Services\UserMasterService
-    {
-        if ($getShared) {
-            return static::getSharedInstance('userMaster');
-        }
-
-        return new \Modules\Core\Services\UserMasterService(
-            new \Modules\Core\Repositories\UserRepository(),
-            static::auditLog()
-        );
-    }
-
-    public static function coreMasterData(bool $getShared = true): \Modules\Core\Services\CoreMasterDataService
-    {
-        if ($getShared) {
-            return static::getSharedInstance('coreMasterData');
-        }
-
-        return new \Modules\Core\Services\CoreMasterDataService(
-            new \Modules\Core\Repositories\CoreMasterDataRepository(),
-            static::auditLog()
-        );
-    }
-
-    public static function coreCsvExport(bool $getShared = true): \Modules\Core\Services\CoreCsvExportService
-    {
-        if ($getShared) {
-            return static::getSharedInstance('coreCsvExport');
-        }
-
-        return new \Modules\Core\Services\CoreCsvExportService(static::auditLog());
-    }
-
-    public static function coreNotification(bool $getShared = true): \Modules\Core\Services\NotificationService
-    {
-        if ($getShared) {
-            return static::getSharedInstance('coreNotification');
-        }
-
-        return new \Modules\Core\Services\NotificationService();
-    }
-
-    public static function coreIdempotencyGuard(bool $getShared = true): \Modules\Core\Services\IdempotencyGuard
-    {
-        if ($getShared) {
-            return static::getSharedInstance('coreIdempotencyGuard');
-        }
-
-        return new \Modules\Core\Services\IdempotencyGuard();
+        return new \App\Modules\D2\Services\AuditLogService();
     }
 
     public static function documentSequence(bool $getShared = true): \App\Contracts\Sys\DocumentSequenceServiceInterface
@@ -493,7 +440,7 @@ class Services extends BaseService
             return static::getSharedInstance('salesOrderProgress');
         }
 
-        return new \App\Services\Bridge\D1\BridgeSalesOrderProgressService(
+        return new \App\Modules\D1\Services\SalesOrderProgressService(
             null,
             static::auditLog(),
             static::idempotencyGuard()
@@ -515,7 +462,7 @@ class Services extends BaseService
             return static::getSharedInstance('salesOrderQuery');
         }
 
-        return new \App\Services\Bridge\D1\BridgeSalesOrderQueryService();
+        return new \App\Modules\D1\Services\SalesOrderQueryService();
     }
 
     public static function salesReturnState(bool $getShared = true): \App\Contracts\D1\SalesReturnStateServiceInterface
