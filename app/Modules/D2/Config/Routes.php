@@ -19,7 +19,7 @@ use CodeIgniter\Router\RouteCollection;
 /** @var RouteCollection $routes */
 
 // -----------------------------------------------------------------------------
-// REST API v1 — Domain D2 Read Endpoints (API-08, 09, 11, 15, 16, 17, 18)
+// REST API v1 — Domain D2 Read Endpoints (API-08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18)
 // -----------------------------------------------------------------------------
 $routes->group('api/v1/inventory', static function (RouteCollection $routes): void {
     $routes->get('warehouses', [InventoryQueryController::class, 'warehouses'], [

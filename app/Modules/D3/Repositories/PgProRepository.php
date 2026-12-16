@@ -1,0 +1,203 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\D3\Repositories;
+
+use App\Modules\D3\Services\PpicMasterService;
+use CodeIgniter\Database\BaseConnection;
+use Config\Database;
+
+class PgProRepository implements ProRepositoryInterface
+{
+    private BaseConnection $db;
+
+    public function __construct(?BaseConnection $db = null)
+    {
+        $this->db = $db ?? Database::connect();
+    }
+
+    public function connection(): BaseConnection
+    {
+        return $this->db;
+    }
+
+    public function listPros(array $filters = []): array
+    {
+        $where  = ['1=1'];
+        $params = [];
+
+        if (! empty($filters['q'])) {
+            $like     = '%' . trim((string) $filters['q']) . '%';
+            $where[]  = '(po.pro_number ILIKE ? OR i.code ILIKE ? OR i.name ILIKE ?)';
+            $params[] = $like;
+            $params[] = $like;
+            $params[] = $like;
+        }
+
+        if (! empty($filters['pro_type'])) {
+            $where[]  = 'po.pro_type = ?';
+            $params[] = trim((string) $filters['pro_type']);
+        }
+
+        if (! empty($filters['status'])) {
+            $where[]  = 'po.status = ?';
+            $params[] = trim((string) $filters['status']);
+        }
+
+        $whereSql = implode(' AND ', $where);
+
+        return $this->db->query(
+            <<<SQL
+            SELECT po.id, po.pro_number, po.pro_type, po.item_fg_id, po.bom_header_id,
+                   po.qty_target, po.status, po.total_hpp_material, po.total_hpp_overhead,
+                   po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
+                   po.total_hpp, po.hpp_per_unit, po.created_by, po.created_at,
+                   i.code AS item_code, i.name AS item_name,
+                   bh.version AS bom_version,
+                   u.full_name AS created_by_name,
+                   COUNT(wo.id) AS wo_total_count,
+                   COALESCE(SUM(CASE WHEN wo.status = 'Completed' AND wo.qc_status = 'LULUS' THEN 1 ELSE 0 END), 0) AS wo_passed_count,
+                   COALESCE(MAX(CASE WHEN wo.status = 'Rework' THEN 1 ELSE 0 END), 0) AS has_rework,
+                   COALESCE(MAX(CASE WHEN wo.status = 'Pending Material' THEN 1 ELSE 0 END), 0) AS has_pending_material,
+                   (SELECT COUNT(*) FROM pro_results pr WHERE pr.pro_id = po.id) AS has_result
+            FROM production_orders po
+            INNER JOIN items i ON i.id = po.item_fg_id
+            INNER JOIN bom_headers bh ON bh.id = po.bom_header_id
+            LEFT JOIN users u ON u.id = po.created_by
+            LEFT JOIN work_orders wo ON wo.pro_id = po.id
+            WHERE {$whereSql}
+            GROUP BY po.id, i.code, i.name, bh.version, u.full_name
+            ORDER BY po.created_at DESC, po.id DESC
+            SQL,
+            $params
+        )->getResultArray();
+    }
+
+    public function findProHeader(int $proId): ?array
+    {
+        $row = $this->db->query(
+            <<<'SQL'
+            SELECT po.*,
+                   i.code AS item_code, i.name AS item_name,
+                   un.code AS unit_code,
+                   bh.version AS bom_version,
+                   u.full_name AS created_by_name
+            FROM production_orders po
+            INNER JOIN items i ON i.id = po.item_fg_id
+            INNER JOIN units un ON un.id = i.unit_id
+            INNER JOIN bom_headers bh ON bh.id = po.bom_header_id
+            LEFT JOIN users u ON u.id = po.created_by
+            WHERE po.id = ?
+            LIMIT 1
+            SQL,
+            [$proId]
+        )->getRowArray();
+
+        return $row ?: null;
+    }
+
+    public function findProAllocations(int $proId): array
+    {
+        return $this->db->query(
+            <<<'SQL'
+            SELECT psa.*,
+                   so.so_number, so.status AS so_status,
+                   c.name AS customer_name,
+                   soi.qty_ordered, soi.qty_ordered_base, soi.qty_delivered_base,
+                   soi.conversion_factor_snapshot,
+                   u.code AS so_unit_code,
+                   sr.return_number
+            FROM pro_so_allocations psa
+            INNER JOIN sales_orders so ON so.id = psa.sales_order_id
+            INNER JOIN customers c ON c.id = so.customer_id
+            INNER JOIN sales_order_items soi ON soi.id = psa.sales_order_item_id
+            INNER JOIN units u ON u.id = soi.unit_id
+            LEFT JOIN sales_returns sr ON sr.id = psa.sales_return_id
+            WHERE psa.pro_id = ?
+            ORDER BY psa.priority_order ASC, psa.id ASC
+            SQL,
+            [$proId]
+        )->getResultArray();
+    }
+
+    public function findProWorkOrders(int $proId): array
+    {
+        return $this->db->query(
+            <<<'SQL'
+            SELECT wo.*, u.full_name AS released_by_name
+            FROM work_orders wo
+            LEFT JOIN users u ON u.id = wo.released_by
+            WHERE wo.pro_id = ?
+            ORDER BY CASE wo.wo_type
+                WHEN 'L1' THEN 1
+                WHEN 'L2' THEN 2
+                WHEN 'L3' THEN 3
+                ELSE 4
+            END ASC
+            SQL,
+            [$proId]
+        )->getResultArray();
+    }
+
+    public function findWoSnapshots(int $proId): array
+    {
+        return $this->db->query(
+            <<<'SQL'
+            SELECT wbs.*, wo.wo_type, wo.wo_number, wo.level_name,
+                   i.code AS item_code, i.name AS item_name, u.code AS unit_code
+            FROM wo_bom_snapshots wbs
+            INNER JOIN work_orders wo ON wo.id = wbs.work_order_id
+            INNER JOIN items i ON i.id = wbs.item_id
+            INNER JOIN units u ON u.id = i.unit_id
+            WHERE wo.pro_id = ?
+            ORDER BY CASE wo.wo_type WHEN 'L1' THEN 1 WHEN 'L2' THEN 2 WHEN 'L3' THEN 3 ELSE 4 END ASC,
+                     wbs.item_type_snapshot ASC,
+                     i.code ASC
+            SQL,
+            [$proId]
+        )->getResultArray();
+    }
+
+    public function findActiveBomForProduct(int $itemFgId): ?array
+    {
+        return (new PpicMasterService())->activeBomForProduct($itemFgId, '1.0000');
+    }
+
+    public function lockSalesOrderItems(array $salesOrderItemIds): void
+    {
+        if ($salesOrderItemIds === []) {
+            return;
+        }
+        $placeholders = implode(',', array_fill(0, count($salesOrderItemIds), '?'));
+        $this->db->query("SELECT id FROM sales_order_items WHERE id IN ({$placeholders}) FOR UPDATE", array_values($salesOrderItemIds));
+    }
+
+    public function insertPro(array $data): int
+    {
+        $this->db->table('production_orders')->insert($data);
+
+        return (int) $this->db->insertID();
+    }
+
+    public function insertAllocation(array $data): int
+    {
+        $this->db->table('pro_so_allocations')->insert($data);
+
+        return (int) $this->db->insertID();
+    }
+
+    public function insertWorkOrder(array $data): int
+    {
+        $this->db->table('work_orders')->insert($data);
+
+        return (int) $this->db->insertID();
+    }
+
+    public function insertWoSnapshot(array $data): int
+    {
+        $this->db->table('wo_bom_snapshots')->insert($data);
+
+        return (int) $this->db->insertID();
+    }
+}

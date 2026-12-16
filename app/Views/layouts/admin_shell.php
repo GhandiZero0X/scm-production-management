@@ -153,18 +153,6 @@ $isActive = static fn(string $prefix): string => str_starts_with(trim($uri, '/')
             </header>
 
             <main class="jfn-main">
-                <?php if (session()->getFlashdata('success')): ?>
-                    <div class="jfn-alert jfn-alert-success">
-                        <div><i class="bi bi-check-circle-fill me-2"></i><?= esc(session()->getFlashdata('success')) ?></div>
-                    </div>
-                <?php endif; ?>
-
-                <?php if (session()->getFlashdata('error')): ?>
-                    <div class="jfn-alert jfn-alert-danger">
-                        <div><i class="bi bi-exclamation-triangle-fill me-2"></i><?= esc(session()->getFlashdata('error')) ?></div>
-                    </div>
-                <?php endif; ?>
-
                 <?= $this->renderSection('content') ?>
 
                 <footer class="jfn-caption pt-3 border-top mt-2">
@@ -229,14 +217,21 @@ $isActive = static fn(string $prefix): string => str_starts_with(trim($uri, '/')
             }
         });
     </script>
-    <?php if ($flashSuccess = session()->getFlashdata('success')): ?>
+    <?php
+    $flashSuccess = session()->getFlashdata('success');
+    $flashError   = session()->getFlashdata('error');
+    ?>
+    <?php if ($flashSuccess || $flashError): ?>
         <script>
-            document.addEventListener('DOMContentLoaded', () => JfnERP.toast(<?= json_encode((string) $flashSuccess) ?>, 'success'));
-        </script>
-    <?php endif; ?>
-    <?php if ($flashError = session()->getFlashdata('error')): ?>
-        <script>
-            document.addEventListener('DOMContentLoaded', () => JfnERP.toast(<?= json_encode((string) $flashError) ?>, 'danger'));
+            document.addEventListener('DOMContentLoaded', function () {
+                if (!window.JfnERP || typeof window.JfnERP.toast !== 'function') return;
+                <?php if ($flashSuccess): ?>
+                    window.JfnERP.toast(<?= json_encode((string) $flashSuccess, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, 'success');
+                <?php endif; ?>
+                <?php if ($flashError): ?>
+                    window.JfnERP.toast(<?= json_encode((string) $flashError, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, 'danger');
+                <?php endif; ?>
+            });
         </script>
     <?php endif; ?>
     <?= $this->renderSection('scripts') ?>
