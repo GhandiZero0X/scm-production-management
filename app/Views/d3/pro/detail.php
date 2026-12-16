@@ -11,7 +11,10 @@ $allocations = $detail['allocations'] ?? [];
 $workOrders  = $detail['work_orders'] ?? [];
 $snapshots   = $detail['snapshots'] ?? [];
 
-$fmtNum = static fn (mixed $v, int $dec = 0): string => number_format((float) ($v ?? 0), $dec, ',', '.');
+$fmtNum = static function (mixed $v, int $dec = 0): string {
+    $formatted = number_format((float) ($v ?? 0), $dec, ',', '.');
+    return $dec > 0 ? rtrim(rtrim($formatted, '0'), ',') : $formatted;
+};
 $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 $allWosPassed = count($workOrders) === 4;
 foreach ($workOrders as $w) {

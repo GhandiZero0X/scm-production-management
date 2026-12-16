@@ -75,7 +75,10 @@ $woBatches = array_values(array_filter($whProdBatches, static function (array $b
         || (! empty($batch['item_code']) && in_array((string) $batch['item_code'], $woItemCodes, true));
 }));
 
-$fmtNum = static fn (mixed $v, int $dec = 0): string => number_format((float) ($v ?? 0), $dec, ',', '.');
+$fmtNum = static function (mixed $v, int $dec = 0): string {
+    $formatted = number_format((float) ($v ?? 0), $dec, ',', '.');
+    return $dec > 0 ? rtrim(rtrim($formatted, '0'), ',') : $formatted;
+};
 $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 ?>
 <div class="jfn-page-header">
@@ -486,7 +489,7 @@ foreach ($siblings as $s) {
         endEl?.classList.toggle('is-invalid', halfFilled && rawE === '');
         const used = hasBoth && e >= s ? (e - s) : 0;
         const sub = used * stdCost;
-        if (usedEl) usedEl.textContent = used.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (unit ? ' ' + unit : '');
+        if (usedEl) usedEl.textContent = used.toLocaleString('id-ID', { maximumFractionDigits: 4 }) + (unit ? ' ' + unit : '');
         if (subEl) subEl.textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
     };
@@ -507,7 +510,7 @@ foreach ($siblings as $s) {
       const leftover = Math.max(0, parseFloat(inp?.value || '0') || 0);
       const consumed = Math.max(0, qtyReq - leftover);
       const sub = consumed * stdCost;
-      if (usedEl) usedEl.textContent = consumed.toLocaleString('id-ID', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+      if (usedEl) usedEl.textContent = consumed.toLocaleString('id-ID', { maximumFractionDigits: 4 });
       if (subEl) subEl.textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     };
     inp?.addEventListener('input', recalcRm);
