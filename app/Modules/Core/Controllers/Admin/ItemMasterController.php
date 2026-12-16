@@ -169,38 +169,6 @@ class ItemMasterController extends BaseController
 
     public function exportCsv()
     {
-        $filters = [
-            'q'         => trim((string) $this->request->getGet('q')),
-            'item_type' => trim((string) $this->request->getGet('item_type')),
-            'unit_id'   => trim((string) $this->request->getGet('unit_id')),
-            'status'    => trim((string) $this->request->getGet('status')),
-        ];
-
-        $rows    = $this->repo->searchItems($filters);
-        $csvRows = array_map(static fn(array $r): array => [
-            (int) $r['id'],
-            (string) $r['code'],
-            (string) $r['name'],
-            (string) $r['item_type'],
-            (string) $r['unit_code'],
-            $r['is_active'] ? 'Aktif' : 'Nonaktif',
-        ], $rows);
-
-        try {
-            $csv = $this->csvExport->buildCsv(
-                'items',
-                'Export CSV Master Item',
-                'master_items',
-                ['ID', 'Kode Item', 'Nama Item', 'Tipe Item', 'Satuan Dasar', 'Status'],
-                $csvRows
-            );
-
-            return $this->response
-                ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
-                ->setHeader('Content-Disposition', 'attachment; filename="' . $csv['filename'] . '"')
-                ->setBody($csv['content']);
-        } catch (\Throwable $e) {
-            return redirect()->back()->with('error', $e->getMessage());
-        }
+        return (new MasterDataExportController())->export('items');
     }
 }

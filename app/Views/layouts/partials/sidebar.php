@@ -309,7 +309,7 @@ $menuGroups = [
                                 $isActive = ($activeMenu === $item['key'])
                                     || ($activeMenu === 'dashboard' && str_starts_with($item['key'], 'dash_'));
                             }
-                        } elseif ($item['key'] === 'dash_admin' && $currentUri === 'dashboard/admin') {
+                        } elseif ($item['key'] === 'dash_admin' && ($currentUri === 'dashboard/admin' || $currentUri === 'dashboard')) {
                             $isActive = true;
                         } elseif ($item['key'] === 'admin_users' && ($currentUri === 'admin' || $currentUri === 'admin/users' || str_starts_with($currentUri, 'admin/users/'))) {
                             $isActive = true;

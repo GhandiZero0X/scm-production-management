@@ -46,7 +46,8 @@ $locations = $selectedWarehouse['locations'] ?? [];
   </div>
   <div class="jfn-page-actions">
     <?php if (in_array($roleCode ?? '', ['admin_master', 'warehouse', 'ppic_manager'], true)): ?>
-      <a href="<?= site_url('master/warehouses/export/csv') ?>" class="btn-jfn-secondary">
+      <?php $whCsvUrl = ($roleCode ?? '') === 'admin_master' ? site_url('admin/export/warehouses') : site_url('master/warehouses/export/csv'); ?>
+      <a href="<?= $whCsvUrl ?>" class="btn-jfn-secondary">
         <i class="bi bi-download"></i> Export CSV
       </a>
     <?php endif; ?>
