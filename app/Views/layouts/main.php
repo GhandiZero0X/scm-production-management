@@ -9,7 +9,13 @@
   <meta name="csrf-token" content="<?= esc(csrf_token()) ?>">
   <meta name="csrf-hash" content="<?= esc(csrf_hash()) ?>">
 
-  <title><?= esc($title ?? 'SCM & Production Management — PT Jatim Food Nusantara') ?></title>
+  <?php
+  $resolvedTitle = $title
+      ?? (isset($pageTitle) && $pageTitle !== ''
+          ? $pageTitle . ' — PT Jatim Food Nusantara'
+          : 'SCM & Production Management — PT Jatim Food Nusantara');
+  ?>
+  <title><?= esc($resolvedTitle) ?></title>
   <link rel="icon" type="image/png" href="<?= base_url('assets/img/maskot.png') ?>">
   <link rel="apple-touch-icon" href="<?= base_url('assets/img/maskot.png') ?>">
 
@@ -18,11 +24,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
 
-  <!-- Bootstrap 5.3.9 CSS -->
+  <!-- Bootstrap 5.3.9 CSS & Bootstrap Icons -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
   <!-- Global Stylesheet Kolaborasi D1–D4 -->
   <link href="<?= base_url('assets/css/main.css') ?>" rel="stylesheet">
+  <link href="<?= base_url('assets/css/admin.css') ?>" rel="stylesheet">
 
   <?= $this->renderSection('styles') ?>
 </head>
@@ -45,6 +53,9 @@
 
         <?php if ($pageContent !== ''): ?>
           <?= $pageContent ?>
+          <footer class="jfn-caption pt-3 border-top mt-2">
+            PT Jatim Food Nusantara &bull; Sistem SCM &amp; Production
+          </footer>
         <?php else: ?>
           <!-- ===============================================================
                UI STYLE GUIDE & COMPONENT SHOWCASE (Tampil saat preview-ui)

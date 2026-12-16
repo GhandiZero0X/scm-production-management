@@ -22,7 +22,7 @@ $oldContact = (string) old('contact_info', $customer['contact_info'] ?? '');
 $oldAddress = (string) old('shipping_address', $customer['shipping_address'] ?? '');
 $oldAct     = old('is_active') !== null ? (bool) old('is_active') : (bool) ($customer['is_active'] ?? true);
 ?>
-<?php $this->extend('layouts/admin_shell'); ?>
+<?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">

@@ -9,7 +9,7 @@ $actors     = $actors ?? [];
 $apiBaseUrl = $apiBaseUrl ?? site_url('api/v1/logs/activities');
 $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
 ?>
-<?php $this->extend('layouts/admin_shell'); ?>
+<?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">
@@ -663,12 +663,50 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
 
         document.getElementById('logFilterForm').addEventListener('submit', (e) => {
             e.preventDefault();
-            loadLogs(1);
+            const urlParams = new URLSearchParams(window.location.search);
+        const filterFieldMap = {
+            start_date: 'filterStartDate',
+            end_date: 'filterEndDate',
+            domain_code: 'filterDomain',
+            event_category: 'filterCategory',
+            status: 'filterStatus',
+            q: 'filterQuery',
+            user_id: 'filterUser',
+        };
+        Object.entries(filterFieldMap).forEach(([paramKey, elId]) => {
+            const val = urlParams.get(paramKey);
+            const el = document.getElementById(elId);
+            if (val !== null && val !== '' && el) {
+                el.value = val;
+                el.dispatchEvent(new Event('change'));
+            }
+        });
+
+        loadLogs(1);
         });
 
         document.getElementById('btnResetFilter').addEventListener('click', () => {
             document.getElementById('logFilterForm').reset();
-            loadLogs(1);
+            const urlParams = new URLSearchParams(window.location.search);
+        const filterFieldMap = {
+            start_date: 'filterStartDate',
+            end_date: 'filterEndDate',
+            domain_code: 'filterDomain',
+            event_category: 'filterCategory',
+            status: 'filterStatus',
+            q: 'filterQuery',
+            user_id: 'filterUser',
+        };
+        Object.entries(filterFieldMap).forEach(([paramKey, elId]) => {
+            const val = urlParams.get(paramKey);
+            const el = document.getElementById(elId);
+            if (val !== null && val !== '' && el) {
+                el.value = val;
+                el.dispatchEvent(new Event('change'));
+            }
+        });
+
+        loadLogs(1);
         });
 
         document.getElementById('btnRefreshLogs').addEventListener('click', () => loadLogs(currentPage));
@@ -695,6 +733,25 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
                 if (window.JfnERP?.toast) JfnERP.toast('Ringkasan log disalin ke clipboard.', 'success');
             } catch (e) {
                 if (window.JfnERP?.toast) JfnERP.toast('Gagal menyalin ringkasan.', 'warning');
+            }
+        });
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const filterFieldMap = {
+            start_date: 'filterStartDate',
+            end_date: 'filterEndDate',
+            domain_code: 'filterDomain',
+            event_category: 'filterCategory',
+            status: 'filterStatus',
+            q: 'filterQuery',
+            user_id: 'filterUser',
+        };
+        Object.entries(filterFieldMap).forEach(([paramKey, elId]) => {
+            const val = urlParams.get(paramKey);
+            const el = document.getElementById(elId);
+            if (val !== null && val !== '' && el) {
+                el.value = val;
+                el.dispatchEvent(new Event('change'));
             }
         });
 

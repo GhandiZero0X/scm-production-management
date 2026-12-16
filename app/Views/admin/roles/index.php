@@ -9,7 +9,7 @@ $filters          = $filters ?? ['q' => ''];
 $roles            = $roles ?? [];
 $totalPermissions = $totalPermissions ?? 0;
 ?>
-<?php $this->extend('layouts/admin_shell'); ?>
+<?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">

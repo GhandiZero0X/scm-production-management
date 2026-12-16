@@ -19,7 +19,7 @@ $oldName = (string) old('name', $unit['name'] ?? '');
 $oldDesc = (string) old('description', $unit['description'] ?? '');
 $oldAct  = old('is_active') !== null ? (bool) old('is_active') : (bool) ($unit['is_active'] ?? true);
 ?>
-<?php $this->extend('layouts/admin_shell'); ?>
+<?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">
