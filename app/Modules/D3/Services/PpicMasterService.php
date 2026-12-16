@@ -631,7 +631,7 @@ class PpicMasterService implements HppEstimateServiceInterface
                 }
                 $cleanRows[] = ['item_id' => $itemId, 'qty_per_unit' => self::decimal($qtyRaw, 4)];
             }
-            if ($cleanRows === []) {
+            if ($levelNo < 4 && $cleanRows === []) {
                 $errors[] = 'Level ' . $levelNo . ' ' . $levelName . ' wajib punya minimal satu item.';
             }
             $levels[$levelNo] = ['overhead_utility_rate' => self::decimal($overheadRaw, 2), 'items' => $cleanRows];

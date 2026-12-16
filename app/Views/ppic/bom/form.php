@@ -61,18 +61,19 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
   </div>
 <?php endif; ?>
 
-<!-- Wizard Stepper 5 Tahap -->
+<!-- Wizard Stepper 4 Tahap -->
 <div class="ppic-wizard-steps" id="bomWizardNav" role="tablist">
   <button type="button" class="ppic-wizard-step is-active" data-step-target="0">
     <span class="ppic-step-num">1</span>
     <span class="ppic-step-meta"><div class="ppic-step-title">Produk &amp; Batch</div><div class="ppic-step-sub">Info dasar BOM</div></span>
   </button>
   <?php foreach ($levelNames as $levelNo => $levelName): ?>
+    <?php if ((int) $levelNo === 4) continue; ?>
     <button type="button" class="ppic-wizard-step" data-step-target="<?= (int) $levelNo ?>">
       <span class="ppic-step-num"><?= (int) $levelNo + 1 ?></span>
       <span class="ppic-step-meta">
         <div class="ppic-step-title">L<?= (int) $levelNo ?> <?= esc($levelName) ?></div>
-        <div class="ppic-step-sub"><?= $levelNo === 4 ? 'Bahan WO-QC &amp; Simpan' : 'Bahan fisik &amp; jasa' ?></div>
+        <div class="ppic-step-sub"><?= (int) $levelNo === 3 ? 'Bahan fisik, jasa &amp; simpan' : 'Bahan fisik &amp; jasa' ?></div>
       </span>
     </button>
   <?php endforeach; ?>
@@ -80,6 +81,7 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
 
 <form method="post" action="<?= $isEdit ? site_url('production/bom/' . $detail['id'] . '/update') : site_url('production/bom') ?>" id="bomForm" data-jfn-lock-submit>
   <?= csrf_field() ?>
+  <input type="hidden" name="levels[4][overhead_utility_rate]" value="0">
   <div class="row g-3">
     <!-- Kolom Kiri: Panel Tahapan -->
     <div class="col-12 col-xl-8">
@@ -90,7 +92,7 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
             <h2 class="jfn-h3">Tahap 1: Informasi Produk Jadi &amp; Simulasi Batch</h2>
             <p class="jfn-caption mb-0">Pilih produk jadi (FG) dan atur status aktif resep Master BOM.</p>
           </div>
-          <span class="jfn-chip jfn-chip-gold">Langkah 1 / 5</span>
+          <span class="jfn-chip jfn-chip-gold">Langkah 1 / 4</span>
         </div>
 
         <div class="row g-3">
@@ -129,17 +131,16 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
         </div>
       </section>
 
-      <!-- Tahap 2-5: L1..L4 -->
+      <!-- Tahap 2-4: L1..L3 (L4 WO-QC diisi oleh QC Inspector melalui menu Kebutuhan WO-QC / API-29) -->
       <?php foreach ($levelNames as $levelNo => $levelName): ?>
-        <?php $stepIdx = (int) $levelNo; $isLast = $stepIdx === 4; ?>
+        <?php if ((int) $levelNo === 4) continue; ?>
+        <?php $stepIdx = (int) $levelNo; $isLast = $stepIdx === 3; ?>
         <section class="jfn-info-card ppic-bom-level ppic-wizard-panel d-none" data-level="<?= $levelNo ?>" data-step-panel="<?= $stepIdx ?>">
           <div class="jfn-card-header">
             <div>
-              <h2 class="jfn-h3">Tahap <?= $stepIdx + 1 ?>: L<?= $levelNo ?> <?= esc($levelName) ?><?= $levelNo === 4 ? ' (WO-QC)' : '' ?></h2>
+              <h2 class="jfn-h3">Tahap <?= $stepIdx + 1 ?>: L<?= $levelNo ?> <?= esc($levelName) ?></h2>
               <p class="jfn-caption mb-0">
-                <?= $levelNo === 4
-                    ? 'Pilih bahan habis pakai khusus pengujian mutu WO-QC (plastik sampel, label karantina, sarung tangan).'
-                    : 'Bahan fisik (RM) akan memicu SPBB ke gudang. Jasa utilitas (listrik, air, gas) masuk HPP tanpa SPBB.' ?>
+                Bahan fisik (RM) akan memicu SPBB ke gudang. Jasa utilitas (listrik, air, gas) masuk HPP tanpa SPBB.
               </p>
             </div>
             <span class="jfn-chip jfn-chip-green" data-level-total>Rp 0 / PCS</span>
@@ -198,6 +199,10 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
             </tr>
           </template>
 
+          <div class="jfn-alert jfn-alert-info mt-3 mb-0">
+            <span><strong>Catatan WO-QC:</strong> Kebutuhan consumable pengujian mutu (plastik sampel, label karantina, dll.) diisi oleh QC Inspector melalui menu <em>Kebutuhan WO-QC</em> (API-29) saat WO-QC berstatus Draft.</span>
+          </div>
+
           <div class="jfn-card-footer d-flex justify-content-between mt-3">
             <button type="button" class="btn-jfn-secondary" data-step-prev>&larr; Sebelumnya</button>
             <?php if (! $isLast): ?>
@@ -231,7 +236,7 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
         </div>
         <div class="d-flex justify-content-between py-2 border-bottom">
           <span class="jfn-caption">L4 WO-QC</span>
-          <strong class="small" data-summary-level="4">Rp 0 / PCS</strong>
+          <span class="jfn-caption">Diisi QC Inspector (API-29)</span>
         </div>
         <div class="d-flex justify-content-between align-items-center pt-3 pb-2">
           <span class="fw-semibold">Estimasi HPP / PCS</span>
