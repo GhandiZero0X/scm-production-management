@@ -1090,9 +1090,9 @@ class TransactionHistorySeeder extends Seeder
         $prId      = 1;
         $weights   = [1 => '102.40', 2 => '101.80', 3 => '103.00', 4 => '102.00', 5 => '101.50', 6 => '102.10', 7 => '101.20'];
         foreach ($weights as $irId => $w) {
-            $paramRows[] = ['id' => $prId++, 'inspection_report_id' => $irId, 'qc_parameter_id' => 11, 'measured_value' => null, 'result_label' => 'Lulus', 'is_passed' => true, 'notes' => 'Segel rapat'];
-            $paramRows[] = ['id' => $prId++, 'inspection_report_id' => $irId, 'qc_parameter_id' => 12, 'measured_value' => $w, 'result_label' => 'Memenuhi Standar', 'is_passed' => true, 'notes' => "Berat {$w}g >= 100g"];
-            $paramRows[] = ['id' => $prId++, 'inspection_report_id' => $irId, 'qc_parameter_id' => 13, 'measured_value' => null, 'result_label' => 'OK', 'is_passed' => true, 'notes' => 'Visual & gas OK'];
+            $paramRows[] = ['id' => $prId++, 'inspection_report_id' => $irId, 'qc_parameter_id' => 6, 'measured_value' => null, 'result_label' => 'Lulus', 'is_passed' => true, 'notes' => 'Segel rapat'];
+            $paramRows[] = ['id' => $prId++, 'inspection_report_id' => $irId, 'qc_parameter_id' => 7, 'measured_value' => $w, 'result_label' => 'Memenuhi Standar', 'is_passed' => true, 'notes' => "Berat {$w}g >= 100g"];
+            $paramRows[] = ['id' => $prId++, 'inspection_report_id' => $irId, 'qc_parameter_id' => 8, 'measured_value' => null, 'result_label' => 'OK', 'is_passed' => true, 'notes' => 'Visual & gas OK'];
         }
         $this->db->table('ir_parameter_results')->insertBatch($paramRows);
 
