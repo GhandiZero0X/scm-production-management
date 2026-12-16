@@ -45,12 +45,10 @@ class SalesOrderProgressService implements SalesOrderProgressServiceInterface
 
             $idemKey = trim((string) ($idempotencyKey ?? ''));
             if ($idemKey !== '') {
-                $dup = $db->table('master_log_activities')
-                    ->where('entity_type', 'sales_orders')
-                    ->where('entity_id', $soId)
-                    ->like('payload', $idemKey)
-                    ->get()
-                    ->getRowArray();
+                $dup = $db->query(
+                    "SELECT id FROM master_log_activities WHERE entity_type = 'sales_orders' AND entity_id = ? AND status = 'SUCCESS' AND payload->>'idempotency_key' = ? LIMIT 1",
+                    [$soId, $idemKey]
+                )->getRowArray();
 
                 if ($dup !== null) {
                     throw DomainValidationException::conflict('VAL-086', 'Idempotency-Key sudah pernah diproses sebelumnya.');
