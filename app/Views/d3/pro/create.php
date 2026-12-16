@@ -193,7 +193,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
             <td><?= esc($ret['customer_name']) ?></td>
             <td><strong><?= esc($ret['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($ret['item_name']) ?></span></td>
             <td class="jfn-num"><?= esc(number_format((float) $ret['qty_returned_base'], 0, ',', '.')) ?> pcs</td>
-            <td style="width:140px;"><input type="number" class="form-control form-control-sm text-end ret-qty" min="1" step="1" value="<?= esc((string) ($isOldReturn ? ($oldAllocation['qty_allocated'] ?? 1) : max(1, (int) floor((float) $ret['qty_returned_base']))), 'attr') ?>" disabled></td>
+            <td style="width:140px;"><input type="number" class="form-control form-control-sm text-end ret-qty" min="1" max="99999999" step="1" value="<?= esc((string) ($isOldReturn ? ($oldAllocation['qty_allocated'] ?? 1) : max(1, (int) floor((float) $ret['qty_returned_base']))), 'attr') ?>" disabled></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
@@ -367,7 +367,37 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
     return dupInput;
   };
 
-  document.querySelectorAll('.ret-check, .so-qty, .ret-qty').forEach(el => el.addEventListener('change', recalc));
+  const validateAllocQty = () => {
+    let invalidEl = null;
+    if (typeInput.value === 'TAMBAHAN_RETUR') {
+      document.querySelectorAll('#retTable tbody tr').forEach(tr => {
+        const chk = tr.querySelector('.ret-check');
+        const qEl = tr.querySelector('.ret-qty');
+        if (!qEl) return;
+        const val = parseFloat(qEl.value || '0');
+        const bad = chk && chk.checked && (!Number.isFinite(val) || val < 1 || val > 99999999);
+        qEl.classList.toggle('is-invalid', bad);
+        if (bad && !invalidEl) invalidEl = qEl;
+      });
+    } else {
+      document.querySelectorAll('#soTable tbody tr').forEach(tr => {
+        const chk = tr.querySelector('.so-check');
+        const qEl = tr.querySelector('.so-qty');
+        if (!qEl) return;
+        const maxVal = parseFloat(qEl.getAttribute('max') || '99999999');
+        const val = parseFloat(qEl.value || '0');
+        const bad = chk && chk.checked && (!Number.isFinite(val) || val < 1 || (Number.isFinite(maxVal) && maxVal > 0 && val > maxVal));
+        qEl.classList.toggle('is-invalid', bad);
+        if (bad && !invalidEl) invalidEl = qEl;
+      });
+    }
+    return invalidEl;
+  };
+
+  document.querySelectorAll('.ret-check, .so-qty, .ret-qty').forEach(el => {
+    el.addEventListener('change', () => { validateAllocQty(); recalc(); });
+    el.addEventListener('input', () => { validateAllocQty(); recalc(); });
+  });
   fgSelect.addEventListener('change', () => { filterRowsByFg(); recalc(); });
 
   form.addEventListener('submit', (e) => {
@@ -378,6 +408,15 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
       dupPrio.scrollIntoView({ behavior: 'smooth', block: 'center' });
       dupPrio.focus();
       window.JfnERP?.toast?.('Urutan prioritas alokasi SO tidak boleh sama (duplikat).', 'warning');
+      return;
+    }
+    const badQty = validateAllocQty();
+    if (badQty) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      badQty.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      badQty.focus();
+      window.JfnERP?.toast?.('Qty alokasi harus >= 1 dan tidak boleh melebihi sisa SO.', 'warning');
       return;
     }
     hiddenBox.innerHTML = '';

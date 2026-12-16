@@ -79,9 +79,10 @@ foreach ($errors ?? [] as $errMsg) {
           <div class="col-md-6">
             <label class="form-label jfn-label" for="qty_produced">Qty Hasil Produksi Aktual <span class="jfn-required">*</span></label>
             <div class="input-group">
-              <input class="form-control <?= $errQty !== null ? 'is-invalid' : '' ?>" id="qty_produced" name="qty_produced" type="number" min="1" step="1" data-jfn-positive required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
+              <input class="form-control <?= $errQty !== null ? 'is-invalid' : '' ?>" id="qty_produced" name="qty_produced" type="number" min="1" max="99999999" step="1" data-jfn-positive required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
               <span class="input-group-text">pcs</span>
             </div>
+            <div class="invalid-feedback d-block d-none" id="qtyProducedErr"></div>
             <?php if ($errQty !== null): ?><div class="invalid-feedback d-block"><?= esc($errQty) ?></div><?php endif; ?>
           </div>
         </div>
@@ -129,7 +130,19 @@ foreach ($errors ?? [] as $errMsg) {
     document.getElementById('qtyTargetDisp').value = parseInt(target, 10).toLocaleString('id-ID');
     if (!qtyInp.value) qtyInp.value = target;
     const net = parseFloat(opt.dataset.net || '0') || 0;
-    const produced = Math.max(1, parseFloat(qtyInp.value || '0') || 1);
+    const rawQty = qtyInp.value.trim();
+    const rawNum = parseFloat(rawQty);
+    const qtyErrEl = document.getElementById('qtyProducedErr');
+    let qtyErr = '';
+    if (rawQty !== '' && (!Number.isFinite(rawNum) || rawNum < 1)) {
+      qtyErr = 'Qty hasil produksi minimal 1 pcs.';
+    } else if (Number.isFinite(rawNum) && rawNum > 99999999) {
+      qtyErr = 'Qty hasil produksi maksimal 99.999.999 pcs.';
+    }
+    qtyInp.classList.toggle('is-invalid', qtyErr !== '');
+    if (qtyErrEl) { qtyErrEl.textContent = qtyErr; qtyErrEl.classList.toggle('d-none', qtyErr === ''); }
+
+    const produced = Math.max(1, Number.isFinite(rawNum) ? rawNum : 1);
     document.getElementById('pvMat').textContent = fmt(opt.dataset.mat);
     document.getElementById('pvOvh').textContent = fmt(opt.dataset.ovh);
     document.getElementById('pvSpbb').textContent = fmt(opt.dataset.spbb);

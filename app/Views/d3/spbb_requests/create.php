@@ -114,8 +114,11 @@ foreach ($errors ?? [] as $errMsg) {
     let total = 0;
     tbody.querySelectorAll('tr[data-cost]').forEach(tr => {
       const cost = parseFloat(tr.dataset.cost || '0') || 0;
-      const qty = parseFloat(tr.querySelector('.rm-qty')?.value || '0') || 0;
-      const sub = cost * qty;
+      const qtyEl = tr.querySelector('.rm-qty');
+      const qty = parseFloat(qtyEl?.value || '0') || 0;
+      const invalid = qty < 0 || qty > 99999999;
+      qtyEl?.classList.toggle('is-invalid', invalid);
+      const sub = !invalid ? cost * qty : 0;
       total += sub;
       tr.querySelector('.rm-sub').textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     });
@@ -177,6 +180,7 @@ foreach ($errors ?? [] as $errMsg) {
       const qty = document.createElement('input');
       qty.type = 'number';
       qty.min = '0';
+      qty.max = '99999999';
       qty.step = '0.0001';
       qty.className = 'form-control form-control-sm text-end rm-qty';
       qty.name = 'items[' + idx + '][qty_required]';
@@ -197,6 +201,14 @@ foreach ($errors ?? [] as $errMsg) {
 
   woSel.addEventListener('change', renderRows);
   renderRows();
+
+  const notesEl = document.getElementById('request_notes');
+  notesEl?.addEventListener('blur', () => {
+    notesEl.classList.toggle('is-invalid', notesEl.value.trim() === '');
+  });
+  notesEl?.addEventListener('input', () => {
+    if (notesEl.value.trim() !== '') notesEl.classList.remove('is-invalid');
+  });
 })();
 </script>
 <?= $this->endSection() ?>
