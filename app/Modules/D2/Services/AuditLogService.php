@@ -170,8 +170,12 @@ class AuditLogService implements AuditLogServiceInterface
         }
         $payloadJson = json_encode($payloadData, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
-        $ipAddress = isset($dto['ip_address']) ? substr(trim((string) $dto['ip_address']), 0, 45) : null;
-        $userAgent = isset($dto['user_agent']) ? substr(trim((string) $dto['user_agent']), 0, 255) : null;
+        $ipAddress = isset($dto['ip_address']) && trim((string) $dto['ip_address']) !== ''
+            ? substr(trim((string) $dto['ip_address']), 0, 45)
+            : $this->resolveRealIp();
+        $userAgent = isset($dto['user_agent']) && trim((string) $dto['user_agent']) !== ''
+            ? substr(trim((string) $dto['user_agent']), 0, 255)
+            : (function_exists('service') ? substr((string) service('request')->getUserAgent(), 0, 255) : null);
 
         $row = $this->db->query(
             <<<'SQL'
@@ -338,5 +342,39 @@ class AuditLogService implements AuditLogServiceInterface
         } catch (\Throwable) {
             return $timestamp;
         }
+    }
+
+    private function resolveRealIp(): ?string
+    {
+        $candidates = [];
+        if (function_exists('service')) {
+            $request = service('request');
+            if (method_exists($request, 'getServer')) {
+                foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_REAL_IP', 'HTTP_X_FORWARDED_FOR'] as $header) {
+                    $val = (string) $request->getServer($header);
+                    if ($val !== '') {
+                        foreach (explode(',', $val) as $part) {
+                            $candidates[] = trim($part);
+                        }
+                    }
+                }
+            }
+            if (method_exists($request, 'getIPAddress')) {
+                $candidates[] = (string) $request->getIPAddress();
+            }
+        }
+
+        foreach ($candidates as $ip) {
+            if (filter_var($ip, FILTER_VALIDATE_IP) && ! in_array($ip, ['127.0.0.1', '::1', '0.0.0.0'], true)) {
+                return substr($ip, 0, 45);
+            }
+        }
+
+        $hostIp = gethostbyname((string) gethostname());
+        if (filter_var($hostIp, FILTER_VALIDATE_IP) && $hostIp !== '127.0.0.1') {
+            return substr($hostIp, 0, 45);
+        }
+
+        return isset($candidates[0]) && $candidates[0] !== '' ? substr($candidates[0], 0, 45) : null;
     }
 }

@@ -81,7 +81,7 @@ class UserMasterService
                 'full_name' => trim($input['full_name']),
                 'email'     => strtolower(trim($input['email'])),
                 'role_id'   => (int) $input['role_id'],
-                'is_active' => (bool) ($input['is_active'] ?? true),
+                'is_active' => $this->toBool($input['is_active'] ?? true),
             ];
 
             if (!empty($input['password'])) {
@@ -120,11 +120,12 @@ class UserMasterService
             throw new DomainException('Data pengguna tidak ditemukan.', 'VAL-004', 404);
         }
 
-        if ((int) session()->get('user_id') === $id && $user['is_active']) {
+        $currentlyActive = $this->toBool($user['is_active'] ?? false);
+        if ((int) session()->get('user_id') === $id && $currentlyActive) {
             throw new DomainException('Anda tidak dapat menonaktifkan akun Anda sendiri yang sedang aktif.', 'VAL-014', 422);
         }
 
-        $newStatus = !$user['is_active'];
+        $newStatus = ! $currentlyActive;
 
         return $this->runInTransaction(function () use ($id, $user, $newStatus) {
             $this->userModel->update($id, ['is_active' => $newStatus]);
@@ -167,5 +168,14 @@ class UserMasterService
                 'payload'        => ['event' => 'ADMIN_UNLOCK_ACCOUNT'],
             ]);
         });
+    }
+
+    private function toBool(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        return in_array(strtolower(trim((string) $value)), ['1', 't', 'true', 'y', 'yes', 'on'], true);
     }
 }

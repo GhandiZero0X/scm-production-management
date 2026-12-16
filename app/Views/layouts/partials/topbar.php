@@ -56,11 +56,9 @@ $initials = mb_strtoupper(
   <div class="jfn-topbar-right">
     <span class="jfn-doc-pill jfn-doc-code d-none d-md-inline-flex"><?= esc($domainCode) ?></span>
 
-    <button type="button" class="btn-jfn-ghost btn-jfn-sm px-2 position-relative" title="Notifikasi" aria-label="Notifikasi">
+    <button type="button" id="jfnNotifBtn" class="btn-jfn-ghost btn-jfn-sm px-2 position-relative" data-jfn-popover-target="jfnNotifPopover" title="Notifikasi" aria-label="Notifikasi">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-      <?php if ($notifCount > 0): ?>
-        <span class="jfn-nav-badge ms-1"><?= $notifCount ?></span>
-      <?php endif; ?>
+      <span id="jfnNotifBadge" class="jfn-nav-badge ms-1 <?= $notifCount > 0 ? '' : 'd-none' ?>"><?= $notifCount ?></span>
     </button>
 
     <div class="jfn-user-chip">
@@ -80,3 +78,58 @@ $initials = mb_strtoupper(
     </form>
   </div>
 </header>
+
+<div id="jfnNotifPopover" class="jfn-popover-panel p-0" style="width: 320px;" aria-label="Daftar Notifikasi">
+  <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+    <span class="fw-semibold small">Notifikasi</span>
+    <span class="jfn-caption" id="jfnNotifHeaderCount">Memuat...</span>
+  </div>
+  <div id="jfnNotifList" class="p-2" style="max-height: 300px; overflow-y: auto;">
+    <div class="jfn-caption text-center py-3">Memuat notifikasi...</div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', async () => {
+    const badge = document.getElementById('jfnNotifBadge');
+    const listEl = document.getElementById('jfnNotifList');
+    const countEl = document.getElementById('jfnNotifHeaderCount');
+    if (!badge || !listEl || !countEl) return;
+
+    try {
+      const res = await fetch('<?= site_url('api/v1/notifications') ?>', {
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      if (!res.ok) return;
+      const json = await res.json();
+      const items = json?.data?.items || [];
+      const count = Number(json?.data?.count || 0);
+
+      if (count > 0) {
+        badge.textContent = String(count);
+        badge.classList.remove('d-none');
+      } else {
+        badge.classList.add('d-none');
+      }
+      countEl.textContent = `${count} item`;
+
+      if (items.length === 0) {
+        listEl.innerHTML = '<div class="jfn-caption text-center py-3">Tidak ada notifikasi baru.</div>';
+        return;
+      }
+
+      const chipMap = { danger: 'jfn-chip-red', amber: 'jfn-chip-amber', info: 'jfn-chip-blue' };
+      listEl.innerHTML = items.map((it) => `
+        <a href="${it.url}" class="d-block p-2 rounded text-decoration-none text-reset mb-1" style="border: 1px solid var(--jfn-border);">
+          <div class="d-flex align-items-center justify-content-between gap-2">
+            <span class="fw-semibold small">${it.title}</span>
+            <span class="jfn-chip ${chipMap[it.type] || 'jfn-chip-gray'}">${it.type === 'danger' ? 'Penting' : 'Info'}</span>
+          </div>
+          <div class="jfn-caption mt-1">${it.message}</div>
+        </a>
+      `).join('');
+    } catch (e) {
+      countEl.textContent = '0 item';
+    }
+  });
+</script>

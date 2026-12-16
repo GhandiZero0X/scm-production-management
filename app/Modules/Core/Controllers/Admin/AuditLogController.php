@@ -73,6 +73,7 @@ class AuditLogController extends BaseController
             return redirect()->back()->with('error', 'Data log tidak ditemukan untuk filter yang dipilih sehingga berkas ekspor tidak dapat dibuat.');
         }
 
+        $session = session();
         Services::auditLog()->record([
             'event_category' => 'EXPORT',
             'domain_code'    => 'SYS',
@@ -80,6 +81,9 @@ class AuditLogController extends BaseController
             'status'         => 'SUCCESS',
             'entity_type'    => 'master_log_activities',
             'entity_label'   => 'Export CSV Master Log Activity',
+            'user_id'        => $session->get('user_id'),
+            'actor_username' => $session->get('username'),
+            'role_code'      => $session->get('role_code'),
             'payload'        => ['format' => 'CSV', 'row_count' => count($rows)],
         ]);
 
