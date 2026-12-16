@@ -15,5 +15,5 @@ interface SalesOrderProgressServiceInterface
      *
      * @return array<string, mixed>
      */
-    public function adjustProgress(int $soId, array $payload, ?string $idempotencyKey = null): array;
+    public function adjustProgress(int $soId, array $payload, ?string $idempotencyKey = ''): array;
 }
