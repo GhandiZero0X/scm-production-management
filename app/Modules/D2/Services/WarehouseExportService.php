@@ -372,12 +372,13 @@ class WarehouseExportService
         $candidates = [];
         if ($this->logoPath !== null && $this->logoPath !== '') {
             $candidates[] = $this->logoPath;
-        }
-        if (defined('FCPATH')) {
-            $candidates[] = rtrim((string) FCPATH, '/\\') . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'logo-snack-kentang.png';
-        }
-        if (defined('ROOTPATH')) {
-            $candidates[] = rtrim((string) ROOTPATH, '/\\') . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'logo-snack-kentang.png';
+        } else {
+            if (defined('FCPATH')) {
+                $candidates[] = rtrim((string) FCPATH, '/\\') . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'logo-snack-kentang.png';
+            }
+            if (defined('ROOTPATH')) {
+                $candidates[] = rtrim((string) ROOTPATH, '/\\') . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'logo-snack-kentang.png';
+            }
         }
 
         foreach ($candidates as $path) {

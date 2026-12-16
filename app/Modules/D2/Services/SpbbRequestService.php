@@ -248,6 +248,18 @@ class SpbbRequestService implements SpbbRequestServiceInterface
                 );
             }
 
+            $auditPayload = [
+                'items_count'     => count($validatedItems),
+                'idempotency_key' => $idempotencyKey,
+            ];
+            if (! empty($payload['_request_domain'])) {
+                $auditPayload['request_domain'] = (string) $payload['_request_domain'];
+            }
+            if (! empty($payload['_correlation_id'])) {
+                $auditPayload['correlation_id'] = (string) $payload['_correlation_id'];
+            }
+            $auditSource = ! empty($payload['_source']) ? (string) $payload['_source'] : 'app';
+
             $this->auditLog->record([
                 'event_category'  => 'TRANSACTION',
                 'domain_code'     => 'D2',
@@ -264,11 +276,8 @@ class SpbbRequestService implements SpbbRequestServiceInterface
                     'wo_id'     => $woId,
                     'status'    => 'Requested',
                 ],
-                'payload'         => [
-                    'items_count'     => count($validatedItems),
-                    'idempotency_key' => $idempotencyKey,
-                ],
-                'source'          => 'app',
+                'payload'         => $auditPayload,
+                'source'          => $auditSource,
                 'user_id'         => $requestedBy,
             ]);
 

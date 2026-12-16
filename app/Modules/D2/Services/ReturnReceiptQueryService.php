@@ -33,6 +33,13 @@ class ReturnReceiptQueryService implements ReturnReceiptQueryServiceInterface
         $startDate = trim((string) ($filter['start_date'] ?? $filter['date_from'] ?? ''));
         $endDate   = trim((string) ($filter['end_date'] ?? $filter['date_to'] ?? ''));
 
+        if ($startDate !== '') {
+            $this->assertValidDate($startDate, 'start_date');
+        }
+        if ($endDate !== '') {
+            $this->assertValidDate($endDate, 'end_date');
+        }
+
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
             throw DomainValidationException::unprocessable(
                 'VAL-091',
@@ -152,6 +159,26 @@ class ReturnReceiptQueryService implements ReturnReceiptQueryServiceInterface
         }
 
         return $result;
+    }
+
+    private function assertValidDate(string $date, string $field): void
+    {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            throw DomainValidationException::badRequest(
+                'VAL-091',
+                "Format {$field} tidak valid (wajib YYYY-MM-DD).",
+                [$field => ['Format tanggal wajib YYYY-MM-DD.']]
+            );
+        }
+
+        $dt = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if ($dt === false || $dt->format('Y-m-d') !== $date) {
+            throw DomainValidationException::badRequest(
+                'VAL-091',
+                "Tanggal {$field} tidak valid.",
+                [$field => ['Tanggal tidak valid.']]
+            );
+        }
     }
 
     private function formatIsoWib(string $timestamp): string

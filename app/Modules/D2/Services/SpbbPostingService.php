@@ -573,16 +573,38 @@ class SpbbPostingService
         $from       = $totalPros === 0 ? 0 : $offset + 1;
         $to         = $totalPros === 0 ? 0 : min($totalPros, $offset + count($pagedPros));
 
-        // PRO dropdown options across all Posted SPBBs
-        $proOptions = $this->db->query(
+        // PRO dropdown options across all Posted SPBBs (resolved via D3 woQuery to respect Modular Monolith)
+        $postedProRows = $this->db->query(
             <<<'SQL'
-            SELECT DISTINCT sd.pro_id, po.pro_number
+            SELECT DISTINCT sd.pro_id, sd.wo_id
             FROM spbb_documents sd
-            INNER JOIN production_orders po ON po.id = sd.pro_id
             WHERE sd.status = 'Posted'
             ORDER BY sd.pro_id DESC
             SQL
         )->getResultArray();
+
+        $proOptionsMap = [];
+        foreach ($postedProRows as $pr) {
+            $pId = (int) $pr['pro_id'];
+            if (isset($proOptionsMap[$pId])) {
+                continue;
+            }
+            $wId       = (int) ($pr['wo_id'] ?? 0);
+            $proNumber = $woMap[$wId]['pro_number'] ?? null;
+            if ($proNumber === null && $wId > 0) {
+                try {
+                    $fetched   = $this->woQuery->getById($wId);
+                    $proNumber = $fetched['pro_number'] ?? null;
+                } catch (Throwable) {
+                    $proNumber = null;
+                }
+            }
+            $proOptionsMap[$pId] = [
+                'pro_id'     => $pId,
+                'pro_number' => (string) ($proNumber ?: "PRO#{$pId}"),
+            ];
+        }
+        $proOptions = array_values($proOptionsMap);
 
         return [
             'pro_groups'      => $pagedPros,
@@ -595,10 +617,7 @@ class SpbbPostingService
                 'from'        => $from,
                 'to'          => $to,
             ],
-            'pro_options'     => array_map(static fn (array $r): array => [
-                'pro_id'     => (int) $r['pro_id'],
-                'pro_number' => (string) $r['pro_number'],
-            ], $proOptions),
+            'pro_options'     => $proOptions,
             'kpi'             => $this->getKpiSummary(),
         ];
     }
