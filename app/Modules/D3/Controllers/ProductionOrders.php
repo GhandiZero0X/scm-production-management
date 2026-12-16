@@ -30,10 +30,11 @@ class ProductionOrders extends BaseController
         $kpis    = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? $result['kpis'] : $this->service->listPros([])['kpis'];
 
         return view('d3/pro/index', $this->viewData('Daftar Production Order (PRO)') + [
-            'filters'    => $filters,
-            'rows'       => $result['rows'],
-            'kpis'       => $kpis,
-            'openOrders' => $this->service->getOpenSalesOrdersForForm(),
+            'filters'     => $filters,
+            'rows'        => $result['rows'],
+            'kpis'        => $kpis,
+            'openOrders'  => $this->service->getOpenSalesOrdersForForm(),
+            'openReturns' => $this->service->getEligibleReturnsForForm(),
         ]);
     }
 
@@ -44,27 +45,39 @@ class ProductionOrders extends BaseController
         $returns    = $this->service->getEligibleReturnsForForm();
         $old        = session()->getFlashdata('old') ?? [];
         $preselectedSoItemId = 0;
-        if ($old === [] && $openOrders !== []) {
-            $requestedSoItemId = (int) $this->request->getGet('sales_order_item_id');
-            if ($requestedSoItemId > 0) {
-                foreach ($openOrders as $order) {
-                    if ((int) $order['sales_order_item_id'] === $requestedSoItemId) {
-                        $preselectedSoItemId = $requestedSoItemId;
+        $preselectedReturnId = 0;
+        if ($old === []) {
+            $requestedReturnId = (int) $this->request->getGet('sales_return_id');
+            if ($requestedReturnId > 0 && $returns !== []) {
+                foreach ($returns as $ret) {
+                    if ((int) ($ret['sales_return_id'] ?? 0) === $requestedReturnId) {
+                        $preselectedReturnId = $requestedReturnId;
                         break;
                     }
                 }
-            } elseif ((string) $this->request->getGet('latest_so') === '1') {
-                $preselectedSoItemId = (int) $openOrders[0]['sales_order_item_id'];
+            } elseif ($openOrders !== []) {
+                $requestedSoItemId = (int) $this->request->getGet('sales_order_item_id');
+                if ($requestedSoItemId > 0) {
+                    foreach ($openOrders as $order) {
+                        if ((int) $order['sales_order_item_id'] === $requestedSoItemId) {
+                            $preselectedSoItemId = $requestedSoItemId;
+                            break;
+                        }
+                    }
+                } elseif ((string) $this->request->getGet('latest_so') === '1') {
+                    $preselectedSoItemId = (int) $openOrders[0]['sales_order_item_id'];
+                }
             }
         }
 
         return view('d3/pro/create', $this->viewData('Buat Production Order (PRO) Baru') + [
-            'activeBoms' => $boms,
-            'openOrders' => $openOrders,
-            'returns'    => $returns,
-            'old'        => $old,
+            'activeBoms'          => $boms,
+            'openOrders'          => $openOrders,
+            'returns'             => $returns,
+            'old'                 => $old,
             'preselectedSoItemId' => $preselectedSoItemId,
-            'errors'     => session()->getFlashdata('errors') ?? [],
+            'preselectedReturnId' => $preselectedReturnId,
+            'errors'              => session()->getFlashdata('errors') ?? [],
         ]);
     }
 
@@ -95,6 +108,22 @@ class ProductionOrders extends BaseController
         return view('d3/pro/detail', $this->viewData('Detail ' . $detail['pro']['pro_number']) + [
             'detail' => $detail,
         ]);
+    }
+
+    public function releaseAll(int $id)
+    {
+        try {
+            $res = Services::workOrder()->releaseAllForPro($id, $this->actor());
+            $msg = $res['released_count'] . ' WO berhasil dirilis & diterbitkan SPBB ke Gudang.';
+            if ($res['pending_count'] > 0) {
+                $msg .= ' ' . $res['pending_count'] . ' WO berstatus Pending Material karena stok kurang.';
+            }
+
+            return redirect()->to(site_url('production/orders/' . $id))
+                ->with($res['pending_count'] > 0 && $res['released_count'] === 0 ? 'error' : 'success', $msg);
+        } catch (DomainValidationException $e) {
+            return redirect()->to(site_url('production/orders/' . $id))->with('error', $e->getMessage());
+        }
     }
 
     public function exportCsv()

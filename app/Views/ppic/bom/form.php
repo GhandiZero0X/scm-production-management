@@ -130,9 +130,10 @@ if ($detail !== null) {
           </div>
           <div class="col-12">
             <div class="p-3 rounded-3 border bg-light-subtle d-flex align-items-start gap-2">
-              <input type="hidden" name="is_active" value="0"><input class="form-check-input mt-1" type="checkbox" id="is_active" name="is_active" value="1" <?= ($old['is_active'] ?? ($detail['is_active'] ?? true)) ? 'checked' : '' ?>>
+              <input type="hidden" name="is_active" value="0"><input class="form-check-input mt-1" type="checkbox" id="is_active" name="is_active" value="1" <?= ($old['is_active'] ?? ($isEdit ? ($detail['is_active'] ?? false) : false)) ? 'checked' : '' ?>>
               <div>
-                <label class="form-check-label fw-semibold" for="is_active">Aktifkan versi BOM ini</label>
+                <label class="form-check-label fw-semibold" for="is_active">Langsung aktifkan versi BOM ini (lewati tunggu QC)</label>
+                <p class="jfn-caption mb-0">Biarkan tidak dicentang agar BOM berstatus <strong>Menunggu QC</strong> sampai QC Inspector mengisi kebutuhan Level 4.</p>
               </div>
             </div>
           </div>

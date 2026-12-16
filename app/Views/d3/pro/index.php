@@ -112,6 +112,11 @@ $openOrders = $openOrders ?? [];
       Sales Order Approved Siap Produksi (<?= count($openOrders) ?>)
     </button>
   </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link fw-semibold" id="tab-ret-open-btn" data-bs-toggle="tab" data-bs-target="#tab-ret-open" type="button" role="tab">
+      Retur Approved Siap Produksi (<?= count($openReturns ?? []) ?>)
+    </button>
+  </li>
 </ul>
 
 <div class="tab-content">
@@ -247,9 +252,83 @@ $openOrders = $openOrders ?? [];
   </div>
 </section>
 </div>
+
+<div class="tab-pane fade" id="tab-ret-open" role="tabpanel">
+<section class="jfn-info-card mt-3">
+  <div class="jfn-card-header">
+    <div>
+      <h2 class="jfn-h3">Retur Defect Approved Siap Produksi Pengganti</h2>
+      <span class="jfn-caption">Klik Buat PRO Retur untuk langsung membuat PRO Tambahan (Retur) dengan produk dan qty otomatis.</span>
+    </div>
+    <span class="jfn-chip jfn-chip-amber"><?= count($openReturns ?? []) ?> retur terbuka</span>
+  </div>
+  <div class="jfn-table-wrap ppic-table-wrap">
+    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+      <thead>
+        <tr>
+          <th>No. Retur</th>
+          <th>No. SO</th>
+          <th>Customer</th>
+          <th>Produk Jadi (FG)</th>
+          <th class="jfn-num">Qty Retur (PCS)</th>
+          <th class="no-sort">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+      <?php if (empty($openReturns)): ?>
+        <tr><td colspan="6" class="text-center jfn-caption py-3">Tidak ada dokumen Retur Approved yang belum dibuatkan PRO pengganti.</td></tr>
+      <?php endif; ?>
+      <?php foreach (($openReturns ?? []) as $ret): ?>
+        <tr>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-ret"><?= esc($ret['return_number']) ?></span></td>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-so"><?= esc($ret['so_number']) ?></span></td>
+          <td><?= esc($ret['customer_name']) ?></td>
+          <td><?= esc(($ret['item_code'] ?? '') . ' - ' . ($ret['item_name'] ?? '')) ?></td>
+          <td class="jfn-num fw-semibold"><?= esc($fmtNum($ret['qty_returned_base'] ?? 0)) ?> pcs</td>
+          <td>
+            <?php if ($canManage): ?>
+              <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/orders/create?sales_return_id=' . (int) $ret['sales_return_id']) ?>">Buat PRO Retur</a>
+            <?php else: ?>
+              <span class="jfn-caption">Read-Only</span>
+            <?php endif; ?>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
 </div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
 <?= $this->include('d3/partials/datatables_scripts') ?>
+<script>
+(function () {
+  const storageKey = 'jfn_pro_index_active_tab';
+  const tabsEl = document.getElementById('proIndexTabs');
+  if (!tabsEl || typeof bootstrap === 'undefined') return;
+
+  const activateTarget = (target) => {
+    if (!target) return;
+    const btn = tabsEl.querySelector('[data-bs-target="' + target + '"]');
+    if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
+  };
+
+  const initialTarget = window.location.hash || sessionStorage.getItem(storageKey);
+  if (initialTarget && tabsEl.querySelector('[data-bs-target="' + initialTarget + '"]')) {
+    activateTarget(initialTarget);
+  }
+
+  tabsEl.querySelectorAll('[data-bs-toggle="tab"]').forEach((btn) => {
+    btn.addEventListener('shown.bs.tab', (e) => {
+      const target = e.target.getAttribute('data-bs-target');
+      if (!target) return;
+      try { sessionStorage.setItem(storageKey, target); } catch (_) {}
+      if (history.replaceState) history.replaceState(null, '', target);
+    });
+  });
+})();
+</script>
 <?= $this->endSection() ?>
