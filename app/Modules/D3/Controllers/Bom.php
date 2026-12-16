@@ -23,9 +23,17 @@ class Bom extends BaseController
     public function index()
     {
         $filters = $this->filters();
+        $result = $this->service->listBom($filters, 1, 10, true);
+        $allRows = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? ($result['rows'] ?? []) : ($this->service->listBom([], 1, 10, true)['rows'] ?? []);
+        $activeCount = count(array_filter($allRows, static fn (array $r): bool => ! empty($r['is_active'])));
         return view('ppic/bom/index', $this->viewData('Master BOM') + [
             'filters' => $filters,
-            'result' => $this->service->listBom($filters, 1, 10, true),
+            'result' => $result,
+            'kpis' => [
+                'active' => $activeCount,
+                'inactive' => count($allRows) - $activeCount,
+                'products' => count(array_unique(array_map(static fn (array $r): int => (int) ($r['item_fg_id'] ?? 0), $allRows))),
+            ],
         ]);
     }
 
@@ -173,11 +181,18 @@ class Bom extends BaseController
 
     private function filters(): array
     {
+        $status = (string) $this->request->getGet('status');
+        $version = (int) $this->request->getGet('version');
         return [
             'q' => trim((string) $this->request->getGet('q')),
-            'status' => (string) $this->request->getGet('status'),
-            'version' => (string) $this->request->getGet('version'),
+            'status' => in_array($status, ['active', 'inactive'], true) ? $status : '',
+            'version' => $version > 0 ? (string) $version : '',
         ];
+    }
+
+    private function hasPermission(string ...$codes): bool
+    {
+        return array_intersect($codes, session()->get('permissions') ?? []) !== [];
     }
 
     private function viewData(string $title): array
@@ -187,7 +202,9 @@ class Bom extends BaseController
             'userName' => session()->get('full_name'), 'roleCode' => session()->get('role_code'),
             'userRole' => session()->get('role_name'), 'domainCode' => 'D3',
             'activeMenu' => 'ppic_bom',
-            'canManage' => in_array('d3.ppic.manage', session()->get('permissions') ?? [], true),
+            'canManage' => $this->hasPermission('d3.ppic.manage'),
+            'canExport' => $this->hasPermission('d3.ppic.manage', 'd3.production.manage'),
+            'canView' => $this->hasPermission('d3.ppic.manage', 'd3.production.manage'),
             'success' => session()->getFlashdata('success'), 'error' => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 ['label' => 'PPIC', 'url' => site_url('dashboard/ppic')],

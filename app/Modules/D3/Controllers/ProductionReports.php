@@ -5,13 +5,22 @@ declare(strict_types=1);
 namespace App\Modules\D3\Controllers;
 
 use App\Controllers\BaseController;
+use App\Modules\D3\Exceptions\DomainValidationException;
 use App\Modules\D3\Services\PpicMasterService;
 use App\Modules\D3\Services\ProductionReportService;
 use App\Modules\D3\Services\SimplePdfBuilder;
+use App\Modules\D3\Traits\ApiResponseTrait;
+use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
+use DateTimeImmutable;
+use DateTimeZone;
+use Throwable;
 
 class ProductionReports extends BaseController
 {
+    use ApiResponseTrait;
+
     private ProductionReportService $service;
 
     public function __construct()
@@ -19,22 +28,32 @@ class ProductionReports extends BaseController
         $this->service = Services::productionReport();
     }
 
-    public function productionHpp(): string
+    public function productionHpp(): string|RedirectResponse
     {
         $filters = $this->hppFilters();
-        $data    = $this->service->getProductionHppReport($filters);
+        try {
+            $data = $this->service->getProductionHppReport($filters);
+        } catch (DomainValidationException $e) {
+            return redirect()->to(site_url('reports/production-hpp'))->with('error', $e->getMessage());
+        }
 
         return view('d3/reports/production_hpp', $this->viewData('Laporan Produksi & Rekap HPP', 'rep_prod_hpp') + [
-            'filters' => $filters,
-            'kpis'    => $data['kpis'],
-            'rows'    => $data['pro_rows'],
-            'fgItems' => $data['fg_items'],
+            'filters'   => $filters,
+            'kpis'      => $data['kpis'],
+            'rows'      => $data['pro_rows'],
+            'fgItems'   => $data['fg_items'],
+            'truncated' => $data['truncated'],
+            'rowLimit'  => $data['row_limit'],
         ]);
     }
 
-    public function exportProductionHppCsv()
+    public function exportProductionHppCsv(): ResponseInterface
     {
-        $data  = $this->service->getProductionHppReport($this->hppFilters());
+        try {
+            $data = $this->service->getProductionHppReport($this->hppFilters());
+        } catch (DomainValidationException $e) {
+            return $this->apiError($e->getErrorCode(), $e->getMessage(), $e->getHttpStatus(), $e->getErrors());
+        }
         $lines = [['No. PRO', 'Tipe', 'Kode FG', 'Produk Jadi', 'Target', 'Output', 'Bahan Fisik', 'Jasa Utilitas', 'SPBB Lanjutan', 'Pengurang Sisa', 'Total HPP', 'HPP/Unit']];
         foreach ($data['pro_rows'] as $r) {
             $lines[] = [
@@ -53,64 +72,84 @@ class ProductionReports extends BaseController
             ];
         }
 
-        $this->recordAudit('EXPORT_CSV', 'Laporan Produksi & HPP CSV (' . count($data['pro_rows']) . ' baris)');
+        $content = self::buildCsv($lines);
+        $this->recordAudit('EXPORT_CSV', 'Laporan Produksi & HPP CSV (' . count($data['pro_rows']) . ' baris' . self::truncatedNote($data) . ')');
 
-        return $this->csvResponse('laporan-produksi-hpp.csv', $lines);
+        return $this->downloadResponse('laporan-produksi-hpp.csv', 'text/csv; charset=UTF-8', $content);
     }
 
-    public function exportProductionHppPdf()
+    public function exportProductionHppPdf(): ResponseInterface
     {
-        $data = $this->service->getProductionHppReport($this->hppFilters());
+        try {
+            $data = $this->service->getProductionHppReport($this->hppFilters());
+        } catch (DomainValidationException $e) {
+            return $this->apiError($e->getErrorCode(), $e->getMessage(), $e->getHttpStatus(), $e->getErrors());
+        }
         $rows = [];
         foreach ($data['pro_rows'] as $r) {
+            $output = bccomp(PpicMasterService::decimal($r['qty_produced'] ?? '0', 4), '0.0000', 4) > 0
+                ? $r['qty_produced']
+                : $r['qty_target'];
             $rows[] = [
                 (string) $r['pro_number'],
-                ! empty($r['created_at']) ? date('d/m/Y', strtotime((string) $r['created_at'])) : '-',
+                self::formatDateWib($r['created_at'] ?? null),
                 (string) $r['pro_type'],
                 (string) $r['item_name'],
-                number_format((float) ($r['qty_produced'] > 0 ? $r['qty_produced'] : $r['qty_target']), 0, ',', '.') . ' pcs',
-                'Rp ' . number_format((float) $r['total_hpp_material'], 0, ',', '.'),
-                'Rp ' . number_format((float) $r['total_hpp_overhead'], 0, ',', '.'),
-                'Rp ' . number_format((float) $r['effective_total_hpp'], 0, ',', '.'),
-                'Rp ' . number_format((float) $r['effective_hpp_per_unit'], 2, ',', '.'),
+                self::formatDecimal($output, 0) . ' pcs',
+                'Rp ' . self::formatDecimal($r['total_hpp_material'], 0),
+                'Rp ' . self::formatDecimal($r['total_hpp_overhead'], 0),
+                'Rp ' . self::formatDecimal($r['effective_total_hpp'], 0),
+                'Rp ' . self::formatDecimal($r['effective_hpp_per_unit'], 2),
             ];
         }
 
-        $kpis = $data['kpis'];
-        $this->recordAudit('EXPORT_PDF', 'Laporan Produksi & HPP PDF (' . count($rows) . ' baris)');
+        $kpis    = $data['kpis'];
+        $summary = [
+            'Total PRO: ' . $kpis['total_pro'],
+            'Total HPP: Rp ' . self::formatDecimal($kpis['total_hpp'], 2),
+            'Rata-rata HPP/Unit: Rp ' . self::formatDecimal($kpis['avg_hpp_per_unit'], 2),
+        ];
+        if ($data['truncated']) {
+            $summary[] = 'Menampilkan ' . $data['row_limit'] . ' baris pertama, persempit filter untuk data lengkap.';
+        }
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Laporan Produksi & Rekap HPP - PT Jatim Food Nusantara',
             'Rekapitulasi berbasis snapshot historis: Bahan Fisik, Jasa Utilitas, SPBB Lanjutan, dan Pengurang Sisa WH-PROD.',
             ['No. PRO', 'Tanggal', 'Tipe', 'Produk Jadi', 'Output', 'Bahan Fisik', 'Utilitas', 'Total HPP', 'HPP/Unit'],
             $rows,
             [13, 9, 10, 21, 8, 10, 9, 10, 10],
-            [
-                'Total PRO: ' . $kpis['total_pro'],
-                'Total HPP: Rp ' . number_format((float) $kpis['total_hpp'], 2, ',', '.'),
-                'Rata-rata HPP/Unit: Rp ' . number_format((float) $kpis['avg_hpp_per_unit'], 2, ',', '.'),
-            ]
+            $summary
         );
+        $this->recordAudit('EXPORT_PDF', 'Laporan Produksi & HPP PDF (' . count($rows) . ' baris' . self::truncatedNote($data) . ')');
 
-        return $this->response->setHeader('Content-Type', 'application/pdf')
-            ->setHeader('Content-Disposition', 'attachment; filename="laporan-produksi-hpp.pdf"')
-            ->setBody($pdf);
+        return $this->downloadResponse('laporan-produksi-hpp.pdf', 'application/pdf', $pdf);
     }
 
-    public function materialUsage(): string
+    public function materialUsage(): string|RedirectResponse
     {
         $filters = $this->usageFilters();
-        $data    = $this->service->getMaterialUsageReport($filters);
+        try {
+            $data = $this->service->getMaterialUsageReport($filters);
+        } catch (DomainValidationException $e) {
+            return redirect()->to(site_url('reports/material-usage'))->with('error', $e->getMessage());
+        }
 
         return view('d3/reports/material_usage', $this->viewData('Laporan Pemakaian Bahan & Utilitas', 'rep_mat_usage') + [
-            'filters' => $filters,
-            'kpis'    => $data['kpis'],
-            'rows'    => $data['rows'],
+            'filters'   => $filters,
+            'kpis'      => $data['kpis'],
+            'rows'      => $data['rows'],
+            'truncated' => $data['truncated'],
+            'rowLimit'  => $data['row_limit'],
         ]);
     }
 
-    public function exportMaterialUsageCsv()
+    public function exportMaterialUsageCsv(): ResponseInterface
     {
-        $data  = $this->service->getMaterialUsageReport($this->usageFilters());
+        try {
+            $data = $this->service->getMaterialUsageReport($this->usageFilters());
+        } catch (DomainValidationException $e) {
+            return $this->apiError($e->getErrorCode(), $e->getMessage(), $e->getHttpStatus(), $e->getErrors());
+        }
         $lines = [['No. WO', 'No. PRO', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Resep', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai', 'Subtotal Biaya']];
         foreach ($data['rows'] as $r) {
             $lines[] = [
@@ -124,56 +163,115 @@ class ProductionReports extends BaseController
                 PpicMasterService::decimal($r['qty_required'], 4),
                 PpicMasterService::decimal($r['qty_from_wh_prod'], 4),
                 PpicMasterService::decimal($r['qty_leftover'], 4),
-                (string) ($r['meter_start'] ?? ''),
-                (string) ($r['meter_end'] ?? ''),
+                $r['meter_start'] !== null ? PpicMasterService::decimal($r['meter_start'], 4) : '',
+                $r['meter_end'] !== null ? PpicMasterService::decimal($r['meter_end'], 4) : '',
                 PpicMasterService::decimal($r['qty_consumed'], 4),
                 PpicMasterService::decimal($r['subtotal_cost'], 2),
             ];
         }
 
-        $this->recordAudit('EXPORT_CSV', 'Laporan Pemakaian Bahan CSV (' . count($data['rows']) . ' baris)');
+        $content = self::buildCsv($lines);
+        $this->recordAudit('EXPORT_CSV', 'Laporan Pemakaian Bahan CSV (' . count($data['rows']) . ' baris' . self::truncatedNote($data) . ')');
 
-        return $this->csvResponse('laporan-pemakaian-bahan.csv', $lines);
+        return $this->downloadResponse('laporan-pemakaian-bahan.csv', 'text/csv; charset=UTF-8', $content);
     }
 
-    public function exportMaterialUsagePdf()
+    public function exportMaterialUsagePdf(): ResponseInterface
     {
-        $data = $this->service->getMaterialUsageReport($this->usageFilters());
+        try {
+            $data = $this->service->getMaterialUsageReport($this->usageFilters());
+        } catch (DomainValidationException $e) {
+            return $this->apiError($e->getErrorCode(), $e->getMessage(), $e->getHttpStatus(), $e->getErrors());
+        }
         $rows = [];
         foreach ($data['rows'] as $r) {
             $isJasa = ($r['item_type_snapshot'] ?? '') === 'JASA';
-            $woDate = ! empty($r['wo_date'] ?? $r['pro_date'] ?? null) ? date('d/m/Y', strtotime((string) ($r['wo_date'] ?? $r['pro_date']))) : '-';
             $rows[] = [
                 (string) $r['wo_number'],
-                $woDate,
+                self::formatDateWib($r['wo_date'] ?? $r['pro_date'] ?? null),
                 (string) $r['item_name'],
                 (string) $r['item_type_snapshot'],
-                number_format((float) $r['qty_required'], 2, ',', '.') . ' ' . $r['unit_code'],
-                $isJasa && $r['meter_start'] !== null ? number_format((float) $r['meter_start'], 2, ',', '.') : '0',
-                $isJasa && $r['meter_end'] !== null ? number_format((float) $r['meter_end'], 2, ',', '.') : '0',
-                ! $isJasa ? number_format((float) $r['qty_leftover'], 2, ',', '.') . ' ' . $r['unit_code'] : '0',
-                number_format((float) $r['qty_consumed'], 2, ',', '.') . ' ' . $r['unit_code'],
-                'Rp ' . number_format((float) $r['subtotal_cost'], 0, ',', '.'),
+                self::formatDecimal($r['qty_required'], 2) . ' ' . $r['unit_code'],
+                $isJasa && $r['meter_start'] !== null ? self::formatDecimal($r['meter_start'], 2) : '0',
+                $isJasa && $r['meter_end'] !== null ? self::formatDecimal($r['meter_end'], 2) : '0',
+                ! $isJasa ? self::formatDecimal($r['qty_leftover'], 2) . ' ' . $r['unit_code'] : '0',
+                self::formatDecimal($r['qty_consumed'], 2) . ' ' . $r['unit_code'],
+                'Rp ' . self::formatDecimal($r['subtotal_cost'], 0),
             ];
         }
 
-        $kpis = $data['kpis'];
-        $this->recordAudit('EXPORT_PDF', 'Laporan Pemakaian Bahan PDF (' . count($rows) . ' baris)');
+        $kpis    = $data['kpis'];
+        $summary = [
+            'Total Biaya Bahan (RM): Rp ' . self::formatDecimal($kpis['total_rm_cost'], 2),
+            'Total Biaya Utilitas (JASA): Rp ' . self::formatDecimal($kpis['total_jasa_cost'], 2),
+            'Total Biaya Bahan QC: Rp ' . self::formatDecimal($kpis['total_qc_cost'], 2),
+        ];
+        if ($data['truncated']) {
+            $summary[] = 'Menampilkan ' . $data['row_limit'] . ' baris pertama, persempit filter untuk data lengkap.';
+        }
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Laporan Pemakaian Bahan & Utilitas - PT Jatim Food Nusantara',
-            'Rincian pemakaian bahan fisik (RM) dan meter utilitas (JASA) per Work Order berdasarkan snapshot harga standar.',
+            'Rincian pemakaian bahan fisik (RM), bahan QC, dan meter utilitas (JASA) per Work Order berdasarkan snapshot harga standar.',
             ['No. WO', 'Tanggal', 'Nama Bahan / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa Akhir', 'Terpakai', 'Biaya'],
             $rows,
             [13, 8, 20, 8, 9, 8, 8, 8, 9, 9],
-            [
-                'Total Biaya Bahan (RM): Rp ' . number_format((float) $kpis['total_rm_cost'], 2, ',', '.'),
-                'Total Biaya Utilitas (JASA): Rp ' . number_format((float) $kpis['total_jasa_cost'], 2, ',', '.'),
-            ]
+            $summary
         );
+        $this->recordAudit('EXPORT_PDF', 'Laporan Pemakaian Bahan PDF (' . count($rows) . ' baris' . self::truncatedNote($data) . ')');
 
-        return $this->response->setHeader('Content-Type', 'application/pdf')
-            ->setHeader('Content-Disposition', 'attachment; filename="laporan-pemakaian-bahan.pdf"')
-            ->setBody($pdf);
+        return $this->downloadResponse('laporan-pemakaian-bahan.pdf', 'application/pdf', $pdf);
+    }
+
+    /** @param array<string, mixed> $data */
+    private static function truncatedNote(array $data): string
+    {
+        return ! empty($data['truncated']) ? ', terpotong pada batas ' . (int) $data['row_limit'] . ' baris' : '';
+    }
+
+    /**
+     * Format desimal Indonesia (ribuan titik, desimal koma) murni string
+     * bcmath dengan pembulatan setengah menjauhi nol, tanpa float.
+     */
+    private static function formatDecimal(mixed $value, int $scale): string
+    {
+        $normalized = str_replace(',', '.', trim((string) ($value ?? '0')));
+        if (! is_numeric($normalized)) {
+            $normalized = '0';
+        }
+        $half    = '0.' . str_repeat('0', $scale) . '5';
+        $rounded = bccomp($normalized, '0', 10) < 0
+            ? bcsub($normalized, $half, $scale)
+            : bcadd($normalized, $half, $scale);
+
+        $negative = str_starts_with($rounded, '-');
+        $digits   = $negative ? substr($rounded, 1) : $rounded;
+        [$intPart, $fracPart] = array_pad(explode('.', $digits, 2), 2, '');
+        $grouped = '';
+        while (strlen($intPart) > 3) {
+            $grouped = '.' . substr($intPart, -3) . $grouped;
+            $intPart = substr($intPart, 0, -3);
+        }
+        $grouped = $intPart . $grouped;
+
+        return ($negative ? '-' : '') . $grouped . ($scale > 0 ? ',' . str_pad($fracPart, $scale, '0') : '');
+    }
+
+    /** Tanggal tampil dalam WIB; timestamp tanpa zona dianggap UTC. */
+    private static function formatDateWib(mixed $value): string
+    {
+        $text = trim((string) ($value ?? ''));
+        if ($text === '') {
+            return '-';
+        }
+        try {
+            $hasZone = preg_match('/(?:Z|[+-]\d{2}:?\d{2})$/i', $text) === 1;
+            $date    = $hasZone
+                ? new DateTimeImmutable($text)
+                : new DateTimeImmutable($text, new DateTimeZone('UTC'));
+        } catch (Throwable) {
+            return '-';
+        }
+        return $date->setTimezone(new DateTimeZone('Asia/Jakarta'))->format('d/m/Y');
     }
 
     /** @return array<string, string> */
@@ -200,20 +298,49 @@ class ProductionReports extends BaseController
         ];
     }
 
-    private function csvResponse(string $filename, array $lines)
+    /**
+     * Sel teks yang diawali karakter formula spreadsheet (=, +, -, @, tab,
+     * carriage return, termasuk sesudah spasi) diberi awalan apostrof agar
+     * tidak dieksekusi sebagai formula saat dibuka di Excel/Sheets. Nilai
+     * numerik murni, termasuk negatif, dibiarkan apa adanya.
+     */
+    private function hasPermission(string ...$codes): bool
+    {
+        return array_intersect($codes, session()->get('permissions') ?? []) !== [];
+    }
+
+    private static function csvCell(string $value): string
+    {
+        if (is_numeric(trim($value))) {
+            return $value;
+        }
+        $stripped = ltrim($value, " \t\r\n");
+        if ($stripped !== '' && in_array($stripped[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $value;
+        }
+        return $value;
+    }
+
+    /** @param list<list<string>> $lines */
+    private static function buildCsv(array $lines): string
     {
         $handle = fopen('php://temp', 'r+');
         fwrite($handle, "\xEF\xBB\xBF");
         foreach ($lines as $line) {
-            fputcsv($handle, $line, ';');
+            fputcsv($handle, array_map(static fn (string $cell): string => self::csvCell($cell), $line), ';');
         }
         rewind($handle);
         $content = stream_get_contents($handle);
         fclose($handle);
 
-        return $this->response->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+        return (string) $content;
+    }
+
+    private function downloadResponse(string $filename, string $contentType, string $content): ResponseInterface
+    {
+        return $this->response->setHeader('Content-Type', $contentType)
             ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
-            ->setBody((string) $content);
+            ->setBody($content);
     }
 
     private function recordAudit(string $action, string $label): void
@@ -250,6 +377,9 @@ class ProductionReports extends BaseController
             'userRole'    => session()->get('role_name'),
             'domainCode'  => 'D3',
             'activeMenu'  => $activeMenu,
+            'canExportHpp' => $this->hasPermission('d3.ppic.manage', 'd3.production.manage', 'd1.so.approve', 'd1.report.laba_rugi'),
+            'canExportMaterial' => $this->hasPermission('d3.ppic.manage', 'd3.production.manage'),
+            'canViewPro' => $this->hasPermission('d3.ppic.manage', 'd3.production.manage'),
             'breadcrumbs' => [
                 ['label' => 'Laporan', 'url' => $dashUrl],
                 ['label' => $title, 'url' => null],

@@ -58,13 +58,15 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   <div>
     <h1 class="jfn-h1">Dashboard Perencanaan &amp; Pengendalian Produksi (PPIC)</h1>
     <p class="jfn-caption mt-1 mb-0">
-      Kelola Master BOM &amp; Master Harga Standar Item, pantau progres PRO, Work Order, QC In-Process, dan notifikasi material.
+      Kelola Master BOM &amp; Master Harga Standar Item, pantau progres PRO, Work Order, hasil QC In-Process dan WO-QC, serta notifikasi material. Pengisian QC dilakukan QC Inspector.
     </p>
   </div>
+  <?php if (! empty($canPpicManage)): ?>
   <div class="jfn-page-actions">
     <a href="<?= site_url('master/standard-costs/create') ?>" class="btn-jfn-secondary">+ Harga Standar</a>
     <a href="<?= site_url('production/bom/create') ?>" class="btn-jfn-primary">+ Buat Master BOM</a>
   </div>
+  <?php endif; ?>
 </div>
 
 <?php if (! empty($error)): ?>
@@ -109,7 +111,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <section class="jfn-info-card mb-3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Status QC In-Process (WO L1-L3 &amp; WO-QC)</h2>
-    <span class="jfn-caption">Ringkasan mutu seluruh Work Order tercatat</span>
+    <span class="jfn-caption">PPIC hanya memantau. Keputusan lulus atau tidak lulus diisi QC Inspector.</span>
   </div>
   <div class="d3-qc-strip">
     <div class="d3-qc-box">
@@ -144,7 +146,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 </section>
 
 <div class="jfn-alert jfn-alert-info mb-3">
-  <span><strong>Info PPIC:</strong> Takaran bahan di Master BOM sudah dilebihkan sebagai cadangan perbaikan QC agar Rework tidak perlu SPBB baru. PPIC hanya memantau PRO, WO, dan HPP (tidak membuat atau mengubah PRO).</span>
+  <span><strong>Info PPIC:</strong> Takaran bahan di Master BOM sudah dilebihkan sebagai cadangan perbaikan QC agar Rework L1-L3 tidak perlu SPBB baru. PPIC hanya memantau PRO, WO, WO-QC, hasil QC, dan HPP. Production merilis WO, QC Inspector mengisi hasil QC.</span>
 </div>
 
 <!-- 3. Peringatan Prioritas PPIC & Ringkasan Master BOM -->
@@ -177,7 +179,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <section class="jfn-info-card h-100">
       <div class="jfn-card-header">
         <h2 class="jfn-h3">Ringkasan Master BOM</h2>
-        <a href="<?= site_url('production/bom') ?>" class="btn-jfn-ghost btn-jfn-sm">Kelola BOM</a>
+        <?php if (! empty($canPpicManage)): ?><a href="<?= site_url('production/bom') ?>" class="btn-jfn-ghost btn-jfn-sm">Kelola BOM</a><?php elseif (! empty($canViewBom)): ?><a href="<?= site_url('production/bom') ?>" class="btn-jfn-ghost btn-jfn-sm">Lihat BOM</a><?php endif; ?>
       </div>
       <?php if ($recentBoms === []): ?>
         <p class="jfn-caption mb-0">Belum ada data Master BOM.</p>
@@ -192,14 +194,14 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
               <span class="jfn-chip <?= $bom['is_active'] ? 'jfn-chip-green' : 'jfn-chip-gray' ?>">
                 <?= $bom['is_active'] ? 'Aktif' : 'Nonaktif' ?>
               </span>
-              <a href="<?= site_url('production/bom/' . $bom['id']) ?>" class="btn-jfn-secondary btn-jfn-sm">Detail</a>
+              <?php if (! empty($canViewBom)): ?><a href="<?= site_url('production/bom/' . $bom['id']) ?>" class="btn-jfn-secondary btn-jfn-sm">Detail</a><?php endif; ?>
             </div>
           </div>
         <?php endforeach; ?>
       <?php endif; ?>
       <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
-        <a href="<?= site_url('master/standard-costs') ?>" class="jfn-back-link mb-0">Kelola Harga Standar Item</a>
-        <a href="<?= site_url('production/bom') ?>" class="jfn-back-link mb-0">Lihat Semua BOM</a>
+        <?php if (! empty($canViewStandardCosts)): ?><a href="<?= site_url('master/standard-costs') ?>" class="jfn-back-link mb-0"><?= ! empty($canPpicManage) ? 'Kelola Harga Standar Item' : 'Lihat Harga Standar Item' ?></a><?php endif; ?>
+        <?php if (! empty($canViewBom)): ?><a href="<?= site_url('production/bom') ?>" class="jfn-back-link mb-0">Lihat Semua BOM</a><?php endif; ?>
       </div>
     </section>
   </div>
@@ -210,7 +212,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h3">Monitoring Progres PRO &amp; Work Order (Read-Only)</h2>
-      <div class="jfn-caption">Pemantauan status produksi dan HPP. Pembuatan PRO serta eksekusi WO dilakukan oleh Production Staff.</div>
+      <div class="jfn-caption">Pemantauan status produksi dan HPP. Production membuat PRO, mengeksekusi L1-L3, dan merilis WO-QC. QC Inspector mengisi WO-QC dan hasil QC In-Process.</div>
     </div>
     <span class="jfn-chip jfn-chip-gray">Hanya Pantau</span>
   </div>
@@ -225,6 +227,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
           <th>Progres WO</th>
           <th>Status PRO</th>
           <th class="jfn-num">HPP / Unit</th>
+          <th class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -252,6 +255,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
           </td>
           <td><span class="jfn-chip <?= $statusChip ?>"><?= esc($pro['status']) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $pro['hpp_per_unit']) ?>"><?= esc($fmtRp($pro['hpp_per_unit'])) ?></td>
+          <td><?php if (! empty($canPpicManage)): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . (int) $pro['id']) ?>">Pantau PRO</a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

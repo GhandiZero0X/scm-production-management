@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\D3\Traits;
 
-use App\Modules\D2\Exceptions\DomainValidationException as D2DomainValidationException;
-use App\Modules\D3\Exceptions\DomainValidationException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use DateTimeImmutable;
@@ -77,12 +75,12 @@ trait ApiResponseTrait
 
     protected function apiFromException(Throwable $e): ResponseInterface
     {
-        if ($e instanceof DomainValidationException || $e instanceof D2DomainValidationException) {
+        if (method_exists($e, 'getErrorCode') && method_exists($e, 'getHttpStatus')) {
             return $this->apiError(
-                $e->getErrorCode(),
+                (string) $e->getErrorCode(),
                 $e->getMessage(),
-                $e->getHttpStatus(),
-                $e->getErrors()
+                (int) $e->getHttpStatus(),
+                method_exists($e, 'getErrors') ? (array) $e->getErrors() : []
             );
         }
 

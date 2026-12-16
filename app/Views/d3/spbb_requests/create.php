@@ -9,7 +9,7 @@
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/spbb-requests') ?>">Kembali ke Daftar Request SPBB Lanjutan</a>
     <h1 class="jfn-h1">Ajukan Request SPBB Lanjutan</h1>
-    <p class="jfn-caption mt-1 mb-0">Hanya bahan fisik (RM) sesuai BOM tahap WO terpilih yang dapat diajukan. Jasa utilitas tidak dapat diajukan.</p>
+    <p class="jfn-caption mt-1 mb-0">Hanya bahan fisik (RM) WO produksi L1-L3 yang dapat diajukan Production. WO-QC tidak diajukan lewat form ini, jasa utilitas juga tidak dapat diajukan.</p>
   </div>
   <span class="jfn-chip jfn-chip-amber">Pengecualian Wajib Alasan</span>
 </div>
@@ -20,7 +20,7 @@
 
 <?php if ($eligibleWos === []): ?>
   <div class="jfn-alert jfn-alert-warning mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span><strong>Belum ada Work Order aktif.</strong> Request SPBB Lanjutan hanya bisa diajukan untuk WO yang berstatus Siap Dikerjakan, Sedang Dikerjakan, atau Rework.</span>
+    <span><strong>Belum ada Work Order aktif.</strong> Request SPBB Lanjutan hanya bisa diajukan untuk WO L1-L3 yang berstatus Siap Dikerjakan, Sedang Dikerjakan, atau Rework.</span>
     <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders') ?>">Buka Daftar Work Order</a>
   </div>
 <?php endif; ?>
@@ -46,14 +46,15 @@ foreach ($errors ?? [] as $errMsg) {
     <div class="jfn-card-header"><h2 class="jfn-h3">1. Pilih Work Order Aktif &amp; Acuan SPBB Awal</h2></div>
     <div class="row g-3">
       <div class="col-md-8">
-        <label class="form-label jfn-label" for="wo_id">Work Order (Status: Released / In Progress / Rework) <span class="jfn-required">*</span></label>
+        <label class="form-label jfn-label" for="wo_id">Work Order L1-L3 (Status: Siap Dikerjakan / Sedang Dikerjakan / Rework) <span class="jfn-required">*</span></label>
         <select class="form-select <?= $errWo !== null ? 'is-invalid' : '' ?>" id="wo_id" name="wo_id" required>
           <option value="">Pilih Work Order</option>
+          <?php if ($selWoId > 0 && ! in_array($selWoId, array_map(static fn (array $wo): int => (int) $wo['id'], $eligibleWos), true)): ?><option value="<?= $selWoId ?>" data-parent-id="<?= esc((string) ($old['parent_spbb_id'] ?? ''), 'attr') ?>" data-parent-no="" data-items="[]" selected>Work Order terpilih #<?= $selWoId ?> (tidak tersedia)</option><?php endif; ?>
           <?php foreach ($eligibleWos as $wo): ?>
             <option value="<?= esc((string) $wo['id']) ?>"
               data-parent-id="<?= esc((string) ($wo['parent_spbb_id'] ?? '')) ?>"
               data-parent-no="<?= esc((string) ($wo['parent_spbb_number'] ?? 'Belum ada SPBB Awal')) ?>"
-              data-items="<?= esc(json_encode($wo['rm_items'], JSON_HEX_APOS | JSON_HEX_QUOT)) ?>"
+              data-items="<?= esc(json_encode($wo['rm_items'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT), 'attr') ?>"
               <?= $selWoId === (int) $wo['id'] ? 'selected' : '' ?>>
               <?= esc($wo['wo_number'] . ' (' . $wo['status'] . ') - ' . $wo['pro_number'] . ' - ' . $wo['item_name']) ?>
             </option>
@@ -106,6 +107,8 @@ foreach ($errors ?? [] as $errMsg) {
   const parentDisp = document.getElementById('parentSpbbDisplay');
   const tbody = document.getElementById('rmItemsBody');
   const estEl = document.getElementById('estAddHpp');
+  const oldWoId = <?= (int) ($old['wo_id'] ?? 0) ?>;
+  const oldQtyByItem = <?= json_encode(array_reduce(is_array($old['items'] ?? null) ? $old['items'] : [], static function (array $carry, mixed $item): array { if (is_array($item) && ! empty($item['item_id'])) { $carry[(string) (int) $item['item_id']] = (string) ($item['qty_required'] ?? '0'); } return $carry; }, []), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 
   const recalc = () => {
     let total = 0;
@@ -119,12 +122,22 @@ foreach ($errors ?? [] as $errMsg) {
     estEl.textContent = 'Rp ' + total.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
+  const emptyRow = (text) => {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 5;
+    td.className = 'text-center jfn-caption';
+    td.textContent = text;
+    tr.appendChild(td);
+    tbody.replaceChildren(tr);
+  };
+
   const renderRows = () => {
     const opt = woSel.options[woSel.selectedIndex];
     if (!opt || !opt.value) {
       parentIdInp.value = '';
       parentDisp.value = '-';
-      tbody.innerHTML = '<tr><td colspan="5" class="text-center jfn-caption">Pilih Work Order terlebih dahulu.</td></tr>';
+      emptyRow('Pilih Work Order terlebih dahulu.');
       recalc();
       return;
     }
@@ -133,26 +146,52 @@ foreach ($errors ?? [] as $errMsg) {
 
     let items = [];
     try { items = JSON.parse(opt.dataset.items || '[]'); } catch (e) {}
-    if (!items.length) {
-      tbody.innerHTML = '<tr><td colspan="5" class="text-center jfn-caption">Tidak ada bahan fisik (RM) pada BOM WO ini.</td></tr>';
+    if (!Array.isArray(items) || !items.length) {
+      emptyRow('Tidak ada bahan fisik (RM) pada BOM WO ini.');
       recalc();
       return;
     }
 
-    tbody.innerHTML = items.map((it, idx) => `
-      <tr data-cost="${it.standard_cost_snapshot}">
-        <td>
-          <strong>${it.item_code}</strong> - ${it.item_name}
-          <input type="hidden" name="items[${idx}][item_id]" value="${it.item_id}">
-        </td>
-        <td>${it.unit_code}</td>
-        <td class="jfn-num">Rp ${parseFloat(it.standard_cost_snapshot).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-        <td style="width:150px;"><input type="number" min="0" step="0.0001" class="form-control form-control-sm text-end rm-qty" name="items[${idx}][qty_required]" value="0"></td>
-        <td class="jfn-num fw-semibold rm-sub">Rp 0,00</td>
-      </tr>
-    `).join('');
+    const rows = items.map((it, idx) => {
+      const tr = document.createElement('tr');
+      tr.dataset.cost = String(parseFloat(it.standard_cost_snapshot || '0') || 0);
 
-    tbody.querySelectorAll('.rm-qty').forEach(inp => inp.addEventListener('input', recalc));
+      const itemTd = document.createElement('td');
+      const strong = document.createElement('strong');
+      strong.textContent = String(it.item_code || '');
+      const hidden = document.createElement('input');
+      hidden.type = 'hidden';
+      hidden.name = 'items[' + idx + '][item_id]';
+      hidden.value = String(it.item_id || '');
+      itemTd.append(strong, document.createTextNode(' - ' + String(it.item_name || '')), hidden);
+
+      const unitTd = document.createElement('td');
+      unitTd.textContent = String(it.unit_code || '');
+
+      const costTd = document.createElement('td');
+      costTd.className = 'jfn-num';
+      costTd.textContent = 'Rp ' + (parseFloat(it.standard_cost_snapshot || '0') || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      const qtyTd = document.createElement('td');
+      qtyTd.style.width = '150px';
+      const qty = document.createElement('input');
+      qty.type = 'number';
+      qty.min = '0';
+      qty.step = '0.0001';
+      qty.className = 'form-control form-control-sm text-end rm-qty';
+      qty.name = 'items[' + idx + '][qty_required]';
+      qty.value = String(opt.value) === String(oldWoId) ? (oldQtyByItem[String(it.item_id || '')] ?? '0') : '0';
+      qty.addEventListener('input', recalc);
+      qtyTd.appendChild(qty);
+
+      const subTd = document.createElement('td');
+      subTd.className = 'jfn-num fw-semibold rm-sub';
+      subTd.textContent = 'Rp 0,00';
+
+      tr.append(itemTd, unitTd, costTd, qtyTd, subTd);
+      return tr;
+    });
+    tbody.replaceChildren(...rows);
     recalc();
   };
 

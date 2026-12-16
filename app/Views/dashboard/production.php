@@ -70,12 +70,12 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   <div>
     <h1 class="jfn-h1">Dashboard Produksi</h1>
     <p class="jfn-caption mt-1 mb-0">
-      Ringkasan Production Order (PRO), eksekusi Work Order (L1-L3 &amp; WO-QC), Rework, sisa bahan WH-PROD, dan kesiapan PRO Result.
+      Ringkasan Production Order (PRO), eksekusi Work Order L1-L3, rilis dan pantau WO-QC, Rework, sisa bahan WH-PROD, dan kesiapan PRO Result. Hasil QC ditentukan QC Inspector.
     </p>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('production/bom') ?>" class="btn-jfn-secondary">Lihat Master BOM</a>
-    <a href="<?= site_url('master/standard-costs') ?>" class="btn-jfn-ghost">Lihat Harga Standar</a>
+    <?php if (! empty($canViewBom)): ?><a href="<?= site_url('production/bom') ?>" class="btn-jfn-secondary">Lihat Master BOM</a><?php endif; ?>
+    <?php if (! empty($canViewStandardCosts)): ?><a href="<?= site_url('master/standard-costs') ?>" class="btn-jfn-ghost">Lihat Harga Standar</a><?php endif; ?>
   </div>
 </div>
 
@@ -103,14 +103,14 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <div class="jfn-kpi-card jfn-kpi-card--amber">
       <div class="jfn-kpi-title">WO Rework</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['wo_rework'] ?? 0)) ?> WO</div>
-      <div class="jfn-kpi-caption">Perbaikan memakai bahan cadangan BOM</div>
+      <div class="jfn-kpi-caption">L1-L3 diperbaiki Production, WO-QC diinspeksi ulang QC</div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--green">
       <div class="jfn-kpi-title">Siap Input PRO Result</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['ready_pro_result'] ?? 0)) ?> PRO</div>
-      <div class="jfn-kpi-caption">Semua WO L1-L3 &amp; WO-QC lulus QC</div>
+      <div class="jfn-kpi-caption">Semua WO L1-L3 &amp; WO-QC lulus oleh QC Inspector</div>
     </div>
   </div>
 </div>
@@ -119,7 +119,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <section class="jfn-info-card mb-3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Status QC In-Process (QCI)</h2>
-    <span class="jfn-caption">WO tahap berikutnya terkunci hingga tahap sebelumnya Completed &amp; Lulus QC</span>
+    <span class="jfn-caption">Production hanya memantau hasil QC. Keputusan lulus atau tidak lulus diisi QC Inspector, WO berikutnya terkunci hingga tahap sebelumnya Completed &amp; Lulus QC.</span>
   </div>
   <div class="d3-qc-strip">
     <div class="d3-qc-box">
@@ -162,18 +162,37 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
               'Released'         => 'jfn-chip-green',
               default            => 'jfn-chip-gray',
           };
+          $isQcWo = ($wo['wo_type'] ?? '') === 'QC';
+          $woStatusLabel = match ($wo['status']) {
+              'Draft' => 'Belum Dirilis', 'Pending Material' => 'Menunggu Bahan Gudang', 'Released' => 'Siap Dikerjakan',
+              'In Progress' => 'Sedang Dikerjakan', 'Rework' => 'Perbaikan (Rework)', 'Completed' => 'Selesai', default => (string) $wo['status'],
+          };
+          $qcStatusLabel = match ($wo['qc_status']) {
+              'PENDING' => 'Menunggu QC', 'LULUS' => 'Lulus QC', 'TIDAK_LULUS' => 'Tidak Lulus QC', default => (string) $wo['qc_status'],
+          };
+          $woActionLabel = $isQcWo
+              ? (in_array($wo['status'], ['Draft', 'Pending Material'], true) ? 'Rilis WO-QC' : 'Pantau WO-QC')
+              : match ($wo['status']) {
+                  'Draft', 'Pending Material' => 'Rilis WO',
+                  'Released', 'In Progress' => 'Kerjakan',
+                  'Rework' => 'Perbaiki',
+                  default => 'Lihat WO',
+              };
           ?>
           <div class="d3-queue-row">
             <div>
               <div class="fw-semibold">
                 <span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['pro_number']) ?></span>
-                <span class="ms-1"><?= esc($wo['wo_number']) ?></span> - <?= esc($wo['level_name']) ?>
+                <span class="ms-1"><?= esc($wo['wo_number']) ?></span> - <?= esc(($wo['wo_type'] ?? '') . ' ' . $wo['level_name']) ?><?= $isQcWo ? ' <span class="jfn-chip jfn-chip-blue ms-1">QC Inspector</span>' : '' ?>
               </div>
               <div class="jfn-caption">
-                <?= esc($wo['item_name']) ?> - Target <?= esc($fmtNum($wo['qty_target'])) ?> pcs - QC: <?= esc($wo['qc_status']) ?>
+                <?= esc($wo['item_name']) ?> - Target <?= esc($fmtNum($wo['qty_target'])) ?> pcs - <?= esc($qcStatusLabel) ?>
               </div>
             </div>
-            <span class="jfn-chip <?= $woChip ?>"><?= esc($wo['status']) ?></span>
+            <div class="d-flex align-items-center gap-2">
+              <span class="jfn-chip <?= $woChip ?>"><?= esc($woStatusLabel) ?></span>
+              <?php if (! empty($canProductionManage)): ?><a class="<?= $isQcWo && ! in_array($wo['status'], ['Draft', 'Pending Material'], true) ? 'btn-jfn-secondary' : 'btn-jfn-primary' ?> btn-jfn-sm" href="<?= site_url('production/work-orders/' . (int) $wo['id']) ?>"><?= esc($woActionLabel) ?></a><?php endif; ?>
+            </div>
           </div>
         <?php endforeach; ?>
 
@@ -226,9 +245,9 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h3">Daftar Production Order (PRO) Terkini</h2>
-      <div class="jfn-caption">Menu transaksi PRO, eksekusi WO, Request SPBB Lanjutan, dan PRO Result akan aktif setelah pembaruan database selesai.</div>
+      <div class="jfn-caption">Production membuat PRO, mengeksekusi WO L1-L3, merilis WO-QC, dan menginput PRO Result setelah QC Inspector meluluskan semua tahap.</div>
     </div>
-    <span class="jfn-chip jfn-chip-amber">Menyusul</span>
+    <?php if (! empty($canProductionManage)): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders') ?>">Daftar PRO</a><?php endif; ?>
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
@@ -241,6 +260,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
           <th>Progres WO</th>
           <th>Status PRO</th>
           <th class="jfn-num">Estimasi / HPP Unit</th>
+          <th class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -265,6 +285,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
           </td>
           <td><span class="jfn-chip <?= $statusChip ?>"><?= esc($pro['status']) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $pro['hpp_per_unit']) ?>"><?= esc($fmtRp($pro['hpp_per_unit'])) ?></td>
+          <td><?php if (! empty($canProductionManage)): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . (int) $pro['id']) ?>">Detail PRO</a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -282,7 +303,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <span class="jfn-chip <?= $spbbLanjutan !== [] ? 'jfn-chip-amber' : 'jfn-chip-green' ?>"><?= count($spbbLanjutan) ?> dokumen</span>
   </div>
   <div class="jfn-alert jfn-alert-info mb-3">
-    <span><strong>Info SPBB:</strong> SPBB Awal sudah mencakup bahan cadangan dari Master BOM agar perbaikan (Rework) tidak perlu SPBB lanjutan. SPBB Lanjutan hanya pengecualian wajib alasan dan mengirim notifikasi ke PPIC Manager.</span>
+    <span><strong>Info SPBB:</strong> SPBB Awal sudah mencakup bahan cadangan dari Master BOM agar perbaikan Rework L1-L3 tidak perlu SPBB lanjutan. SPBB Lanjutan hanya pengecualian wajib alasan dan mengirim notifikasi ke PPIC Manager.</span>
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">

@@ -27,11 +27,12 @@ class ProductionOrders extends BaseController
     {
         $filters = $this->filters();
         $result  = $this->service->listPros($filters);
+        $kpis    = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? $result['kpis'] : $this->service->listPros([])['kpis'];
 
         return view('d3/pro/index', $this->viewData('Daftar Production Order (PRO)') + [
             'filters' => $filters,
             'rows'    => $result['rows'],
-            'kpis'    => $result['kpis'],
+            'kpis'    => $kpis,
         ]);
     }
 
@@ -167,11 +168,18 @@ class ProductionOrders extends BaseController
     /** @return array<string, string> */
     private function filters(): array
     {
+        $proType = (string) $this->request->getGet('pro_type');
+        $status = (string) $this->request->getGet('status');
         return [
             'q'        => trim((string) $this->request->getGet('q')),
-            'pro_type' => (string) $this->request->getGet('pro_type'),
-            'status'   => (string) $this->request->getGet('status'),
+            'pro_type' => in_array($proType, ['TUNGGAL', 'KONSOLIDASI', 'TAMBAHAN_RETUR'], true) ? $proType : '',
+            'status'   => in_array($status, ['Draft', 'In Progress', 'Completed'], true) ? $status : '',
         ];
+    }
+
+    private function hasPermission(string ...$codes): bool
+    {
+        return array_intersect($codes, session()->get('permissions') ?? []) !== [];
     }
 
     /** @return array<string, mixed> */
@@ -187,7 +195,11 @@ class ProductionOrders extends BaseController
             'userRole'    => session()->get('role_name'),
             'domainCode'  => 'D3',
             'activeMenu'  => $roleCode === 'ppic_manager' ? 'ppic_pro_wo' : 'd3_pro',
-            'canManage'   => in_array('d3.production.manage', session()->get('permissions') ?? [], true),
+            'canManage'   => $this->hasPermission('d3.production.manage'),
+            'canQcInspect' => $this->hasPermission('d4.qc.inspect'),
+            'canExport'   => $this->hasPermission('d3.production.manage', 'd3.ppic.manage'),
+            'canView'     => $this->hasPermission('d3.production.manage', 'd3.ppic.manage', 'd4.qc.inspect'),
+            'canViewBom'  => $this->hasPermission('d3.production.manage', 'd3.ppic.manage'),
             'success'     => session()->getFlashdata('success'),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\D3\Services;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 
@@ -17,7 +19,7 @@ class SimplePdfBuilder
      * @param string             $subtitle
      * @param list<string>       $headers
      * @param list<list<string>> $rows
-     * @param list<float>|null   $colWidths
+     * @param list<int|float>|null   $colWidths
      * @param list<string>       $summaryLines
      */
     public static function buildTablePdf(
@@ -52,7 +54,7 @@ class SimplePdfBuilder
     /**
      * @param list<string>       $headers
      * @param list<list<string>> $rows
-     * @param list<float>|null   $colWidths
+     * @param list<int|float>|null   $colWidths
      * @param list<string>       $summaryLines
      */
     private static function renderTableHtml(
@@ -65,12 +67,18 @@ class SimplePdfBuilder
     ): string {
         $esc = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-        $totalWeight = ($colWidths !== null && count($colWidths) === count($headers)) ? array_sum($colWidths) : 0.0;
+        $totalWeight = '0.0000';
+        if ($colWidths !== null && count($colWidths) === count($headers)) {
+            foreach ($colWidths as $weight) {
+                $totalWeight = bcadd($totalWeight, is_numeric($weight) ? (string) $weight : '0', 4);
+            }
+        }
         $ths = '';
         foreach ($headers as $idx => $head) {
             $widthAttr = '';
-            if ($totalWeight > 0) {
-                $pct = round(($colWidths[$idx] / $totalWeight) * 100, 2);
+            if (bccomp($totalWeight, '0.0000', 4) > 0) {
+                $weight = is_numeric($colWidths[$idx]) ? (string) $colWidths[$idx] : '0';
+                $pct    = bcdiv(bcmul($weight, '100', 4), $totalWeight, 2);
                 $widthAttr = ' style="width:' . $pct . '%"';
             }
             $ths .= '<th' . $widthAttr . '>' . $esc($head) . '</th>';
@@ -94,7 +102,7 @@ class SimplePdfBuilder
             $summaryHtml = '<div class="summary">' . implode(' &nbsp;|&nbsp; ', array_map($esc, $summaryLines)) . '</div>';
         }
 
-        $printedAt = date('d/m/Y H:i') . ' WIB';
+        $printedAt = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i') . ' WIB';
 
         return <<<HTML
 <!DOCTYPE html>

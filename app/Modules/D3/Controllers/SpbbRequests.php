@@ -60,7 +60,7 @@ class SpbbRequests extends BaseController
 
         return view('d3/notifications/index', $this->viewData('Notifikasi Produksi (PPIC)', 'd3_ppic_notif') + [
             'notifData'  => $data,
-            'notifCount' => (int) ($data['total_count'] ?? 0),
+            'notifCount' => count($data['pending_material'] ?? []) + count($data['spbb_lanjutan'] ?? []) + count($data['near_expiry'] ?? []),
         ]);
     }
 
@@ -77,6 +77,8 @@ class SpbbRequests extends BaseController
             'userRole'    => session()->get('role_name'),
             'domainCode'  => 'D3',
             'activeMenu'  => $activeMenu,
+            'canManage'   => $this->hasPermission('d3.production.manage'),
+            'canViewWo'   => $this->hasPermission('d3.production.manage', 'd3.ppic.manage'),
             'success'     => session()->getFlashdata('success'),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
@@ -84,6 +86,11 @@ class SpbbRequests extends BaseController
                 ['label' => $title, 'url' => null],
             ],
         ];
+    }
+
+    private function hasPermission(string ...$codes): bool
+    {
+        return array_intersect($codes, session()->get('permissions') ?? []) !== [];
     }
 
     /** @return array<string, mixed> */

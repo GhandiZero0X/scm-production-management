@@ -62,11 +62,13 @@ final class ProServiceTest extends CIUnitTestCase
         $this->assertCount(4, $repo->workOrders);
         $this->assertSame('QC', $repo->workOrders[3]['wo_type']);
         $this->assertSame('0.00', $repo->workOrders[3]['overhead_rate_snapshot']);
-        $this->assertCount(4, $repo->snapshots); // 3 RM + 1 JASA across L1..L3
-        $this->assertSame('520000.00', $detail['pro']['total_hpp']); // (2000+1500+1000)*100 + 700*100 = 520000
-        $this->assertSame('5200.00', $detail['pro']['hpp_per_unit']);
+        $this->assertCount(5, $repo->snapshots); // 3 RM + 1 JASA L1..L3 + 1 QC_CONSUMABLE WO-QC
+        $this->assertSame('522500.00', $detail['pro']['total_hpp']); // (2000+1500+1000+25)*100 + 700*100 = 522500
+        $this->assertSame('5225.00', $detail['pro']['hpp_per_unit']);
         $this->assertCount(1, $audit->records);
         $this->assertSame('CREATE_PRO', $audit->records[0]['action']);
+        $this->assertSame('prod_jfn', $audit->records[0]['actor_username']);
+        $this->assertSame('PRO-202612-0099', $audit->records[0]['document_number']);
     }
 
     public function testCreateTunggalProRejectsMultipleAllocations(): void
@@ -149,6 +151,21 @@ final class InMemoryProRepository implements ProRepositoryInterface
     public function findWoSnapshots(int $proId): array { return $this->snapshots; }
     public function lockSalesOrderItems(array $salesOrderItemIds): void {}
 
+    public function findSalesOrderItemForAllocation(int $salesOrderItemId): ?array
+    {
+        return [
+            'so_status' => 'Approved', 'so_type' => 'REGULER',
+            'sales_order_id' => $salesOrderItemId === 101 ? 10 : 11,
+            'item_id' => 1, 'qty_ordered_base' => '1000.0000',
+            'qty_delivered_base' => '0.0000', 'qty_already_allocated' => '0.0000',
+        ];
+    }
+
+    public function findReturnItemForAllocation(int $salesReturnId, int $salesOrderItemId): ?array
+    {
+        return null;
+    }
+
     public function findActiveBomForProduct(int $itemFgId): ?array
     {
         if ($itemFgId !== 1) {
@@ -158,14 +175,17 @@ final class InMemoryProRepository implements ProRepositoryInterface
             'id' => 1,
             'levels' => [
                 ['level_no' => 1, 'level_name' => 'Penggorengan', 'overhead_utility_rate' => '700.00', 'items' => [
-                    ['item_id' => 4, 'item_code' => 'RM-KTG-01', 'item_type' => 'RM', 'qty_per_unit' => '0.1000', 'standard_cost' => '20000.00', 'item_standard_cost_id' => 1],
-                    ['item_id' => 9, 'item_code' => 'JSA-LST-01', 'item_type' => 'JASA', 'qty_per_unit' => '0.5000', 'standard_cost' => '1400.00', 'item_standard_cost_id' => 2],
+                    ['item_id' => 4, 'item_code' => 'RM-KTG-01', 'item_type' => 'RM', 'qty_per_unit' => '0.1000', 'active_standard_cost' => '20000.00', 'standard_cost_id' => 1],
+                    ['item_id' => 9, 'item_code' => 'JSA-LST-01', 'item_type' => 'JASA', 'qty_per_unit' => '0.5000', 'active_standard_cost' => '1400.00', 'standard_cost_id' => 2],
                 ]],
                 ['level_no' => 2, 'level_name' => 'Pembumbuan', 'overhead_utility_rate' => '0.00', 'items' => [
-                    ['item_id' => 6, 'item_code' => 'RM-BMB-ORI', 'item_type' => 'RM', 'qty_per_unit' => '0.0500', 'standard_cost' => '30000.00', 'item_standard_cost_id' => 3],
+                    ['item_id' => 6, 'item_code' => 'RM-BMB-ORI', 'item_type' => 'RM', 'qty_per_unit' => '0.0500', 'active_standard_cost' => '30000.00', 'standard_cost_id' => 3],
                 ]],
                 ['level_no' => 3, 'level_name' => 'Pengemasan', 'overhead_utility_rate' => '0.00', 'items' => [
-                    ['item_id' => 8, 'item_code' => 'RM-KMS-01', 'item_type' => 'RM', 'qty_per_unit' => '1.0000', 'standard_cost' => '1000.00', 'item_standard_cost_id' => 4],
+                    ['item_id' => 8, 'item_code' => 'RM-KMS-01', 'item_type' => 'RM', 'qty_per_unit' => '1.0000', 'active_standard_cost' => '1000.00', 'standard_cost_id' => 4],
+                ]],
+                ['level_no' => 4, 'level_name' => 'Inspeksi Mutu', 'overhead_utility_rate' => '0.00', 'items' => [
+                    ['item_id' => 12, 'item_code' => 'QC-SGL-01', 'item_type' => 'QC_CONSUMABLE', 'qty_per_unit' => '0.0500', 'active_standard_cost' => '500.00', 'standard_cost_id' => 5],
                 ]],
             ],
         ];

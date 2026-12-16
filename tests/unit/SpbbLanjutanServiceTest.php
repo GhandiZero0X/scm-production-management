@@ -32,7 +32,7 @@ final class SpbbLanjutanServiceTest extends CIUnitTestCase
     {
         $db = new FakeSpbbLanjutanDb([
             'FROM work_orders' => [['id' => 1, 'pro_id' => 10, 'wo_number' => 'WO-1-L1', 'status' => 'Rework']],
-            'FROM wo_bom_snapshots' => [['item_id' => 4]],
+            'FROM wo_bom_snapshots' => [['item_id' => 4, 'qty_leftover' => '0.0000', 'standard_cost_snapshot' => '18000.00']],
         ]);
         $reqSpy = new class implements SpbbRequestServiceInterface {
             public array $lastPayload = [];
@@ -63,6 +63,45 @@ final class SpbbLanjutanServiceTest extends CIUnitTestCase
         $this->assertSame('REQUEST_SPBB_LANJUTAN', $auditSpy->records[0]['action']);
     }
 
+    public function testSubmitRequestRejectsReleasedWorkOrder(): void
+    {
+        $db = new FakeSpbbLanjutanDb([
+            'FROM work_orders' => [['id' => 1, 'pro_id' => 10, 'wo_number' => 'WO-1-L1', 'status' => 'Released']],
+            'FROM wo_bom_snapshots' => [['item_id' => 4, 'qty_leftover' => '0.0000', 'standard_cost_snapshot' => '18000.00']],
+        ]);
+        $svc = new SpbbLanjutanService($db, $this->fakeSpbbReq(), $this->fakeSpbbQuery(), $this->fakeBal(), $this->fakeAudit());
+        $this->expectException(DomainValidationException::class);
+        $svc->submitRequest([
+            'wo_id' => 1, 'parent_spbb_id' => 15, 'request_notes' => 'Cadangan habis',
+            'items' => [['item_id' => 4, 'qty_required' => '5.0000']],
+        ], ['id' => 5, 'role_code' => 'production']);
+    }
+
+    public function testSubmitRequestRejectsWhileReserveLeftoverRemains(): void
+    {
+        $db = new FakeSpbbLanjutanDb([
+            'FROM work_orders' => [['id' => 1, 'pro_id' => 10, 'wo_number' => 'WO-1-L1', 'status' => 'Rework']],
+            'FROM wo_bom_snapshots' => [['item_id' => 4, 'qty_leftover' => '2.0000', 'standard_cost_snapshot' => '18000.00']],
+        ]);
+        $svc = new SpbbLanjutanService($db, $this->fakeSpbbReq(), $this->fakeSpbbQuery(), $this->fakeBal(), $this->fakeAudit());
+        $this->expectException(DomainValidationException::class);
+        $svc->submitRequest([
+            'wo_id' => 1, 'parent_spbb_id' => 15, 'request_notes' => 'Minta lagi',
+            'items' => [['item_id' => 4, 'qty_required' => '5.0000']],
+        ], ['id' => 5, 'role_code' => 'production']);
+    }
+
+    public function testSubmitRequestRejectsPpicActor(): void
+    {
+        $svc = new SpbbLanjutanService(new FakeSpbbLanjutanDb([]), $this->fakeSpbbReq(), $this->fakeSpbbQuery(), $this->fakeBal(), $this->fakeAudit());
+        try {
+            $svc->submitRequest(['wo_id' => 1, 'request_notes' => 'x', 'items' => [['item_id' => 4, 'qty_required' => '1']]], ['id' => 4, 'role_code' => 'ppic_manager']);
+            $this->fail('PPIC harus ditolak mengajukan SPBB Lanjutan.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(403, $e->getHttpStatus());
+        }
+    }
+
     private function fakeSpbbReq(): SpbbRequestServiceInterface
     {
         return new class implements SpbbRequestServiceInterface {
@@ -73,14 +112,20 @@ final class SpbbLanjutanServiceTest extends CIUnitTestCase
     private function fakeSpbbQuery(): SpbbQueryServiceInterface
     {
         return new class implements SpbbQueryServiceInterface {
-            public function listByWorkOrder(array $filter = []): array { return ['documents' => []]; }
+            public function listByWorkOrder(array $filter = []): array
+            {
+                if (($filter['spbb_type'] ?? '') === 'AWAL') {
+                    return [['spbb_id' => 15, 'spbb_number' => 'SPBB-AWAL-1', 'spbb_type' => 'AWAL', 'status' => 'Posted', 'wo_id' => 1, 'items' => []]];
+                }
+                return [];
+            }
         };
     }
 
     private function fakeBal(): StockBalanceQueryServiceInterface
     {
         return new class implements StockBalanceQueryServiceInterface {
-            public function getAvailableBalances(array $filter = []): array { return ['details' => []]; }
+            public function getAvailableBalances(array $filter = []): array { return ['details' => [], 'pagination' => ['total' => 0]]; }
         };
     }
 

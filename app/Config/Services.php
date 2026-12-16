@@ -443,7 +443,15 @@ class Services extends BaseService
 
         return new \App\Modules\D3\Services\WorkOrderService(
             new \App\Modules\D3\Repositories\PgWorkOrderRepository(),
-            static::auditLog()
+            static::auditLog(),
+            static::inventoryAvailability(),
+            static::spbbRequest(),
+            static::spbbQuery(),
+            static::stockBalanceQuery(),
+            static::woQcRequirement(),
+            static::woQcInspectionQuery(),
+            static::whProdConsumption(),
+            static::idempotencyGuard()
         );
     }
 
@@ -458,7 +466,8 @@ class Services extends BaseService
             static::spbbRequest(),
             static::spbbQuery(),
             static::stockBalanceQuery(),
-            static::auditLog()
+            static::auditLog(),
+            static::idempotencyGuard()
         );
     }
 
@@ -471,7 +480,9 @@ class Services extends BaseService
         return new \App\Modules\D3\Services\ProResultService(
             new \App\Modules\D3\Repositories\PgProResultRepository(),
             static::auditLog(),
-            static::idempotencyGuard()
+            static::idempotencyGuard(),
+            static::qcQueue(),
+            static::inspectionReportQuery()
         );
     }
 
@@ -598,7 +609,9 @@ class Services extends BaseService
             return static::getSharedInstance('workOrderQcGate');
         }
 
-        return new \App\Services\Bridge\D3\BridgeWorkOrderQcGateService(null, static::auditLog());
+        // Modul D3 asli: gate QC sekaligus memposting konsumsi WH-PROD
+        // sesudah lulus QC, menggantikan BridgeWorkOrderQcGateService.
+        return static::workOrderService(false);
     }
 
     public static function qcLineInspection(bool $getShared = true): \App\Modules\D4\Services\QcLineInspectionService

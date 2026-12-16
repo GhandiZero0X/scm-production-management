@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+use CodeIgniter\Test\CIUnitTestCase;
+
+final class D3UiAuditTest extends CIUnitTestCase
+{
+    private function source(string $path): string
+    {
+        $source = file_get_contents(dirname(__DIR__, 2) . '/' . $path);
+        $this->assertIsString($source);
+
+        return $source;
+    }
+
+    public function testStoredValuesAreNotRenderedWithInnerHtmlInStandardCostAndSpbbForms(): void
+    {
+        $this->assertStringNotContainsString('innerHTML', $this->source('app/Views/ppic/standard_costs/form.php'));
+        $this->assertStringNotContainsString('innerHTML', $this->source('app/Views/d3/spbb_requests/create.php'));
+        $this->assertStringContainsString('textContent', $this->source('app/Views/ppic/standard_costs/form.php'));
+        $this->assertStringContainsString('oldQtyByItem', $this->source('app/Views/d3/spbb_requests/create.php'));
+    }
+
+    public function testBomFormPreservesLevelFourAndCountsOverheadWithoutJasa(): void
+    {
+        $form = $this->source('app/Views/ppic/bom/form.php');
+
+        $this->assertStringContainsString('name="preserve_level_4"', $form);
+        $this->assertStringContainsString('data-l4-total', $form);
+        $this->assertStringContainsString("opt.dataset.type === 'JASA'", $form);
+        $this->assertStringContainsString('if (!hasJasa && overhead > 0)', $form);
+    }
+
+    public function testPermissionGatesAndFiltersArePresent(): void
+    {
+        $proDetail = $this->source('app/Views/d3/pro/detail.php');
+        $this->assertStringContainsString('! empty($canManage)', $proDetail);
+        $this->assertStringNotContainsString("=== 'production'", $proDetail);
+
+        $proResults = $this->source('app/Views/d3/pro_results/index.php');
+        $this->assertStringContainsString('name="status"', $proResults);
+        $this->assertStringContainsString('value="Pending QC"', $proResults);
+        $this->assertStringContainsString('$canExport', $proResults);
+        $this->assertStringContainsString('$canView', $proResults);
+
+        $materialUsage = $this->source('app/Views/d3/reports/material_usage.php');
+        $this->assertStringContainsString('value="QC"', $materialUsage);
+        $this->assertStringContainsString('value="QC_CONSUMABLE"', $materialUsage);
+        $this->assertStringContainsString('$canExportMaterial', $materialUsage);
+    }
+
+    public function testNotificationsRenderNearExpiryAndIncludeItInTotal(): void
+    {
+        $notifications = $this->source('app/Views/d3/notifications/index.php');
+
+        $this->assertStringContainsString('count($pendingWos) + count($spbbLanjutan) + count($nearExpiry)', $notifications);
+        $this->assertStringContainsString('Sisa Bahan WH-PROD Mendekati Kedaluwarsa', $notifications);
+        $this->assertStringContainsString("\$batch['batch_number']", $notifications);
+    }
+
+    public function testDataTableSortUsesDataOrderAndWoBatchPanelIsFiltered(): void
+    {
+        $this->assertStringContainsString('cell.dataset.order', $this->source('app/Views/d3/partials/datatables_scripts.php'));
+
+        $woDetail = $this->source('app/Views/d3/wo/detail.php');
+        $this->assertStringContainsString('$woBatches = array_values(array_filter($whProdBatches', $woDetail);
+        $this->assertStringContainsString('foreach ($woBatches as $b)', $woDetail);
+        $this->assertStringContainsString("\$old['qty_output']", $woDetail);
+    }
+
+    public function testOldAllocationsAreRestoredInProForm(): void
+    {
+        $proForm = $this->source('app/Views/d3/pro/create.php');
+
+        $this->assertStringContainsString('$oldAllocations', $proForm);
+        $this->assertStringContainsString("\$oldAllocation['priority_order']", $proForm);
+        $this->assertStringContainsString("\$oldAllocation['qty_allocated']", $proForm);
+        $this->assertStringContainsString("\$oldAllocation['sales_return_id']", $proForm);
+    }
+
+    public function testWoQcExecutionFormIsSeparatedFromProductionAndPpic(): void
+    {
+        $detail = $this->source('app/Views/d3/wo/detail.php');
+        $this->assertStringContainsString('$canExecute', $detail);
+        $this->assertStringContainsString('<?php if ($isQcWo): ?>', $detail);
+        $this->assertStringContainsString('Status WO-QC (Hanya Pantau untuk Production &amp; PPIC)', $detail);
+        $this->assertStringContainsString('Production hanya merilis WO-QC', $detail);
+        $this->assertStringContainsString('PPIC hanya memantau kebutuhan', $detail);
+        $this->assertStringContainsString('$canInspectNow', $detail);
+        $this->assertStringContainsString("site_url('qc/line-inspections/inspect/'", $detail);
+        $this->assertStringContainsString('Isi Inspeksi WO-QC', $detail);
+        $this->assertStringContainsString('Isi QC In-Process', $detail);
+
+        $controller = $this->source('app/Modules/D3/Controllers/WorkOrders.php');
+        $this->assertStringContainsString('d4.qc.inspect', $controller);
+    }
+
+    public function testDashboardWoAndProResultButtonsFollowQcOwnership(): void
+    {
+        $woIndex = $this->source('app/Views/d3/wo/index.php');
+        $this->assertStringContainsString("'Pantau WO-QC'", $woIndex);
+        $this->assertStringContainsString("'Pantau Rework QC'", $woIndex);
+        $this->assertStringContainsString("'Isi Inspeksi WO-QC'", $woIndex);
+
+        $productionDashboard = $this->source('app/Views/dashboard/production.php');
+        $this->assertStringContainsString("'Pantau WO-QC'", $productionDashboard);
+        $this->assertStringContainsString('Hasil QC ditentukan QC Inspector', $productionDashboard);
+
+        $ppicDashboard = $this->source('app/Views/dashboard/ppic.php');
+        $this->assertStringContainsString('PPIC hanya memantau', $ppicDashboard);
+        $this->assertStringContainsString('Pantau PRO', $ppicDashboard);
+
+        $proResult = $this->source('app/Views/d3/pro_results/detail.php');
+        $this->assertStringContainsString('canQcInspect', $proResult);
+        $this->assertStringContainsString('Isi IR QC Akhir', $proResult);
+        $this->assertStringContainsString('Production dan PPIC hanya memantau', $proResult);
+    }
+}
