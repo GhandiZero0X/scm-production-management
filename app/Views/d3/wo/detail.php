@@ -110,7 +110,15 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </div>
 <?php elseif ($canDoRelease && ! $canRelease): ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
-    <span><strong>Terkunci Gatekeeper QC:</strong> WO ini baru dapat dirilis Production setelah WO tahap sebelumnya berstatus <strong>Selesai</strong> dan <strong>Lulus QC</strong> oleh QC Inspector.<?= $isQcWo ? ' Kebutuhan consumable WO-QC diisi QC Inspector sebelum rilis.' : '' ?></span>
+    <span><strong>Menunggu tahap sebelumnya lulus QC:</strong> WO ini baru dapat dirilis Production setelah WO tahap sebelumnya selesai dikerjakan dan dinyatakan <strong>Lulus QC</strong> oleh QC Inspector.</span>
+  </div>
+<?php elseif ($canDoRelease && ($wo['wo_type'] ?? '') === 'L1'): ?>
+  <div class="jfn-alert jfn-alert-info mb-3">
+    <span><strong>WO L1 bisa langsung dirilis dan dikerjakan.</strong> Production tidak perlu menunggu QC Inspector mengisi WO-QC. Sesudah hasil L1 selesai, QC Inspector mengeceknya. Lulus QC L1 membuka WO L2.</span>
+  </div>
+<?php elseif ($canDoRelease && $isQcWo): ?>
+  <div class="jfn-alert jfn-alert-info mb-3">
+    <span><strong>WO-QC jalur paralel.</strong> QC Inspector mengisi kebutuhan consumable, lalu Production merilis WO-QC. WO-QC tidak menahan WO L1, L2, atau L3. Hasil inspeksi WO-QC tetap diisi QC Inspector dan wajib lulus sebelum PRO Result.</span>
   </div>
 <?php elseif ($wo['status'] === 'Pending Material'): ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
