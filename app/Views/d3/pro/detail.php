@@ -189,7 +189,7 @@ $woLockedBy = static function (array $w) use ($woByType): ?string {
         'L3' => 'L2',
         default => null,
     };
-    if ($prevType === null || ($w['status'] ?? '') !== 'Draft') {
+    if ($prevType === null) {
         return null;
     }
     $prev = $woByType[$prevType] ?? null;

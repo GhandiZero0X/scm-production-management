@@ -128,8 +128,7 @@ foreach ($siblings as $s) {
         default => null,
     };
     $prevSib = $prevType !== null ? ($siblingByType[$prevType] ?? null) : null;
-    $isLocked = ($sib['status'] ?? '') === 'Draft'
-        && $prevSib !== null
+    $isLocked = $prevSib !== null
         && ! (($prevSib['status'] ?? '') === 'Completed' && ($prevSib['qc_status'] ?? '') === 'LULUS');
     $isCurrent = (int) $sib['id'] === (int) $wo['id'];
     ?>
