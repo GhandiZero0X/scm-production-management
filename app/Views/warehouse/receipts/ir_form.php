@@ -133,16 +133,17 @@ $formConfig = [
     </div>
 
     <div class="d-flex flex-wrap gap-2 mb-3">
-      <span class="jfn-chip <?= ($ir['seal_integrity'] ?? '') === 'LULUS' ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
-        Kerapatan Segel: <?= esc(($ir['seal_integrity'] ?? '') === 'LULUS' ? 'Lulus' : 'Bocor') ?>
-      </span>
-      <span class="jfn-chip <?= ($ir['net_weight_status'] ?? '') === 'MEMENUHI_STANDAR' ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
-        Berat per Pak: <?= esc(number_format((float) ($ir['net_weight_gram'] ?? 0), 2, ',', '.')) ?> g
-        (<?= esc(($ir['net_weight_status'] ?? '') === 'MEMENUHI_STANDAR' ? 'Memenuhi Standar' : 'Di Bawah Standar') ?>)
-      </span>
-      <span class="jfn-chip <?= ($ir['packaging_gas_integrity'] ?? '') === 'OK' ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
-        Visual Kemasan &amp; Integritas Gas: <?= esc(($ir['packaging_gas_integrity'] ?? '') === 'OK' ? 'OK' : 'Tidak OK') ?>
-      </span>
+      <?php if (! empty($ir['parameters'])): ?>
+        <?php foreach ($ir['parameters'] as $param): ?>
+          <?php $passed = ! empty($param['is_passed']); ?>
+          <span class="jfn-chip <?= $passed ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
+            <?= esc((string) ($param['param_name'] ?? $param['param_code'] ?? 'Parameter')) ?>:
+            <?= esc((string) ($param['result_label'] ?? '-')) ?>
+          </span>
+        <?php endforeach; ?>
+      <?php else: ?>
+        <span class="jfn-chip jfn-chip-neutral">Parameter WO_QC terlampir pada dokumen IR</span>
+      <?php endif; ?>
     </div>
 
     <?php if ($isHoldPost): ?>

@@ -766,9 +766,7 @@
 
         const paramSummaryHtml = Array.isArray(ir.parameters) && ir.parameters.length > 0
           ? ir.parameters.map((p) => `<div class="ir-param-mini-item">${escapeHtml(p.param_name)}: <strong>${escapeHtml(p.recorded_value_text || '-')}</strong></div>`).join('')
-          : `<div class="ir-param-mini-item">Segel: <strong>${escapeHtml(ir.seal_integrity)}</strong></div>
-             <div class="ir-param-mini-item">Berat: <strong>${formatNumber(ir.net_weight_gram, 2)} g</strong></div>
-             <div class="ir-param-mini-item">Gas/Kemasan: <strong>${escapeHtml(ir.packaging_gas_integrity)}</strong></div>`;
+          : '<div class="ir-param-mini-item text-muted">-</div>';
 
         return `
           <tr>

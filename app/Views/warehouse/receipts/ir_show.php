@@ -105,16 +105,17 @@ $qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
 
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <div class="d-flex flex-wrap gap-2">
-      <span class="jfn-chip <?= ($receipt['seal_integrity'] ?? '') === 'LULUS' ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
-        Kerapatan Segel: <?= esc(($receipt['seal_integrity'] ?? '') === 'LULUS' ? 'Lulus' : 'Bocor') ?>
-      </span>
-      <span class="jfn-chip <?= ($receipt['net_weight_status'] ?? '') === 'MEMENUHI_STANDAR' ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
-        Berat per Pak: <?= esc(number_format((float) ($receipt['net_weight_gram'] ?? 0), 2, ',', '.')) ?> g
-        (<?= esc(($receipt['net_weight_status'] ?? '') === 'MEMENUHI_STANDAR' ? 'Memenuhi Standar' : 'Di Bawah Standar') ?>)
-      </span>
-      <span class="jfn-chip <?= ($receipt['packaging_gas_integrity'] ?? '') === 'OK' ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
-        Visual Kemasan &amp; Integritas Gas: <?= esc(($receipt['packaging_gas_integrity'] ?? '') === 'OK' ? 'OK' : 'Tidak OK') ?>
-      </span>
+      <?php if (! empty($receipt['parameters'])): ?>
+        <?php foreach ($receipt['parameters'] as $param): ?>
+          <?php $passed = ! empty($param['is_passed']); ?>
+          <span class="jfn-chip <?= $passed ? 'jfn-chip-green' : 'jfn-chip-red' ?>">
+            <?= esc((string) ($param['param_name'] ?? $param['param_code'] ?? 'Parameter')) ?>:
+            <?= esc((string) ($param['result_label'] ?? '-')) ?>
+          </span>
+        <?php endforeach; ?>
+      <?php else: ?>
+        <span class="jfn-chip jfn-chip-neutral">Parameter QC (WO_QC) terverifikasi pada dokumen IR</span>
+      <?php endif; ?>
     </div>
     <span class="jfn-caption">Inspector: <strong class="text-dark"><?= esc((string) ($receipt['inspector_name'] ?? '-')) ?></strong></span>
   </div>
