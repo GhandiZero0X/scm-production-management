@@ -95,6 +95,36 @@ class QcParameterModel extends Model
         return $result;
     }
 
+    /**
+     * Ambil parameter QC aktif berdasarkan inspection_stage (misal: 'FINAL_IR', 'WO_QC').
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getActiveByInspectionStage(string $stage): array
+    {
+        $rows = $this->where('inspection_stage', strtoupper(trim($stage)))
+            ->where('is_active', true)
+            ->orderBy('id', 'ASC')
+            ->findAll();
+
+        $result = [];
+        foreach ($rows as $idx => $row) {
+            $result[] = $this->normalizeRow($row, $idx + 1);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Ambil parameter QC aktif untuk tahap FINAL_IR.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getActiveFinalIr(): array
+    {
+        return $this->getActiveByInspectionStage('FINAL_IR');
+    }
+
     public function mapWoTypeToStage(string $woType): ?string
     {
         return match (strtoupper(trim($woType))) {

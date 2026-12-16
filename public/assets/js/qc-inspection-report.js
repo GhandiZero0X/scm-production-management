@@ -1,0 +1,906 @@
+/**
+ * D4 · Quality Control — Laporan Inspeksi (IR) & Penyelesaian Hold
+ */
+(function () {
+  'use strict';
+
+  const bootEl = document.getElementById('irBootData');
+  if (!bootEl) return;
+
+  let boot = {};
+  try {
+    boot = JSON.parse(bootEl.textContent || '{}');
+  } catch (e) {
+    console.error('Gagal membaca data awal IR:', e);
+    return;
+  }
+
+  const state = {
+    activeTab: boot.activeTab || 'list',
+    canManageIr: Boolean(boot.canManageIr),
+    kpis: boot.kpis || {},
+    irList: Array.isArray(boot.irList) ? boot.irList : [],
+    holdPendingIrs: Array.isArray(boot.holdPendingIrs) ? boot.holdPendingIrs : [],
+    pendingProResults: Array.isArray(boot.pendingProResults) ? boot.pendingProResults : [],
+    woQcParameters: Array.isArray(boot.woQcParameters) ? boot.woQcParameters : [],
+    selectedHoldIrId: Number(boot.selectedHoldIrId || 0),
+    selectedProId: Number(boot.selectedProId || 0),
+    urls: boot.urls || {},
+    woQcResults: {},
+    holdRecheck: {},
+  };
+
+  state.woQcParameters.forEach((wp) => {
+    if (wp && wp.code) {
+      state.woQcResults[wp.code] = 'PASS';
+    }
+  });
+
+  // DOM References
+  const tabBtns = document.querySelectorAll('[data-ir-tab]');
+  const tabPanels = document.querySelectorAll('[data-ir-panel]');
+
+  const kpiTotalMonth = document.getElementById('kpiTotalMonth');
+  const kpiPostedCount = document.getElementById('kpiPostedCount');
+  const kpiHoldPendingCount = document.getElementById('kpiHoldPendingCount');
+  const kpiClosedCount = document.getElementById('kpiClosedCount');
+  const tabHoldBadge = document.getElementById('tabHoldBadge');
+  const tabCreateBadge = document.getElementById('tabCreateBadge');
+
+  // Create Form Elements
+  const proResultSelect = document.getElementById('irProResultSelect');
+  const proSummaryCard = document.getElementById('irProSummaryCard');
+  const proSummaryNumber = document.getElementById('irProSummaryNumber');
+  const proSummaryItem = document.getElementById('irProSummaryItem');
+  const proSummaryQty = document.getElementById('irProSummaryQty');
+  const qtyAcceptedInput = document.getElementById('irQtyAccepted');
+  const qtyHoldInput = document.getElementById('irQtyHold');
+  const qtyRejectedInput = document.getElementById('irQtyRejected');
+  const qtyBalanceBar = document.getElementById('irQtyBalanceBar');
+  const qtyBalanceText = document.getElementById('irQtyBalanceText');
+  const qtyFailLockAlert = document.getElementById('irQtyFailLockAlert');
+  const holdNotesGroup = document.getElementById('irHoldNotesGroup');
+  const holdNotesInput = document.getElementById('irHoldNotes');
+  const btnResetCreate = document.getElementById('btnResetIrCreate');
+  const btnSubmitCreate = document.getElementById('btnSubmitIrCreate');
+
+  // Hold Resolution Elements
+  const holdQueueContainer = document.getElementById('irHoldQueueContainer');
+  const holdEmptyState = document.getElementById('irHoldEmptyState');
+  const holdFormContainer = document.getElementById('irHoldFormContainer');
+  const holdTargetIrBadge = document.getElementById('irHoldTargetBadge');
+  const holdTargetProText = document.getElementById('irHoldTargetProText');
+  const holdTargetReason = document.getElementById('irHoldTargetReason');
+  const holdQtyInitial = document.getElementById('irHoldQtyInitial');
+  const holdQtyRemaining = document.getElementById('irHoldQtyRemaining');
+  const holdQtyReleaseInput = document.getElementById('irHoldQtyRelease');
+  const holdQtyRejectInput = document.getElementById('irHoldQtyReject');
+  const holdPreviewRemaining = document.getElementById('irHoldPreviewRemaining');
+  const holdResolutionNotes = document.getElementById('irHoldResolutionNotes');
+  const holdPastTimeline = document.getElementById('irHoldPastTimeline');
+  const btnResetHold = document.getElementById('btnResetIrHold');
+  const btnSubmitHold = document.getElementById('btnSubmitIrHold');
+
+  // List & Filter Elements
+  const filterStatus = document.getElementById('irFilterStatus');
+  const filterDateFrom = document.getElementById('irFilterDateFrom');
+  const filterDateTo = document.getElementById('irFilterDateTo');
+  const filterSearch = document.getElementById('irFilterSearch');
+  const irTableBody = document.getElementById('irTableBody');
+  const irTableCount = document.getElementById('irTableCount');
+  const btnExportCsv = document.getElementById('btnIrExportCsv');
+  const btnExportPdf = document.getElementById('btnIrExportPdf');
+
+  // Modals
+  const detailModalEl = document.getElementById('irDetailModal');
+  const detailModalBody = document.getElementById('irDetailModalBody');
+  const detailModalTitle = document.getElementById('irDetailModalTitle');
+  const confirmModalEl = document.getElementById('irConfirmModal');
+  const confirmModalTitle = document.getElementById('irConfirmModalTitle');
+  const confirmModalBody = document.getElementById('irConfirmModalBody');
+  const btnConfirmProceed = document.getElementById('btnIrConfirmProceed');
+
+  let pendingConfirmAction = null;
+
+  function escapeHtml(val) {
+    if (window.JfnERP && typeof window.JfnERP.escapeHtml === 'function') {
+      return window.JfnERP.escapeHtml(String(val ?? ''));
+    }
+    const div = document.createElement('div');
+    div.textContent = String(val ?? '');
+    return div.innerHTML;
+  }
+
+  function formatNumber(num, decimals) {
+    if (window.JfnERP && typeof window.JfnERP.formatNumber === 'function') {
+      return window.JfnERP.formatNumber(num, decimals);
+    }
+    return Number(num || 0).toLocaleString('id-ID', {
+      minimumFractionDigits: decimals ?? 0,
+      maximumFractionDigits: decimals ?? 0,
+    });
+  }
+
+  function formatDateTime(iso) {
+    if (!iso) return '-';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function showToast(message, type) {
+    if (window.JfnERP && typeof window.JfnERP.toast === 'function') {
+      window.JfnERP.toast(message, type || 'info');
+      return;
+    }
+    if (window.JfnERP && typeof window.JfnERP.showToast === 'function') {
+      window.JfnERP.showToast(message, type || 'info');
+      return;
+    }
+    alert(message);
+  }
+
+  // --------------------------------------------------------------------------
+  // Tab Management
+  // --------------------------------------------------------------------------
+  function switchTab(tabName) {
+    if (!['create', 'hold', 'list'].includes(tabName)) tabName = 'list';
+    state.activeTab = tabName;
+
+    tabBtns.forEach((btn) => {
+      const isMatch = btn.getAttribute('data-ir-tab') === tabName;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+    });
+
+    tabPanels.forEach((panel) => {
+      const isMatch = panel.getAttribute('data-ir-panel') === tabName;
+      panel.hidden = !isMatch;
+      panel.classList.toggle('d-none', !isMatch);
+    });
+
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', tabName);
+      window.history.replaceState({}, '', url.toString());
+    } catch (_) {
+      // ignore history errors
+    }
+  }
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      switchTab(btn.getAttribute('data-ir-tab'));
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // KPI & Badges
+  // --------------------------------------------------------------------------
+  function renderKpis() {
+    if (kpiTotalMonth) kpiTotalMonth.textContent = formatNumber(state.kpis.total_month || 0, 0);
+    if (kpiPostedCount) kpiPostedCount.textContent = formatNumber(state.kpis.posted_count || 0, 0);
+    if (kpiHoldPendingCount) kpiHoldPendingCount.textContent = formatNumber(state.kpis.hold_pending_count || 0, 0);
+    if (kpiClosedCount) kpiClosedCount.textContent = formatNumber(state.kpis.closed_count || 0, 0);
+
+    if (tabHoldBadge) {
+      const holdCount = state.holdPendingIrs.length;
+      tabHoldBadge.textContent = String(holdCount);
+      tabHoldBadge.hidden = holdCount === 0;
+    }
+
+    if (tabCreateBadge) {
+      const pendingCount = state.pendingProResults.length;
+      tabCreateBadge.textContent = String(pendingCount);
+      tabCreateBadge.hidden = pendingCount === 0;
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Tab 1: Input IR Baru
+  // --------------------------------------------------------------------------
+  function populatePendingProSelect() {
+    if (!proResultSelect) return;
+    const currentVal = proResultSelect.value || (state.selectedProId ? String(state.selectedProId) : '');
+    proResultSelect.innerHTML = '<option value="">-- Pilih Hasil PRO (Pending QC) --</option>';
+
+    state.pendingProResults.forEach((pr) => {
+      const opt = document.createElement('option');
+      opt.value = String(pr.id);
+      opt.textContent = `${pr.pro_number} · ${pr.item_name} (${formatNumber(pr.qty_produced, 0)} pack)`;
+      proResultSelect.appendChild(opt);
+    });
+
+    if (currentVal && state.pendingProResults.some((p) => String(p.id) === currentVal)) {
+      proResultSelect.value = currentVal;
+    } else if (state.pendingProResults.length > 0 && !currentVal) {
+      proResultSelect.value = String(state.pendingProResults[0].id);
+    }
+
+    onProResultChanged();
+  }
+
+  function getSelectedProResult() {
+    if (!proResultSelect || !proResultSelect.value) return null;
+    const id = Number(proResultSelect.value);
+    return state.pendingProResults.find((p) => Number(p.id) === id) || null;
+  }
+
+  function onProResultChanged() {
+    const pro = getSelectedProResult();
+    if (!pro) {
+      if (proSummaryCard) proSummaryCard.hidden = true;
+      if (qtyAcceptedInput) qtyAcceptedInput.value = '0';
+      if (qtyHoldInput) qtyHoldInput.value = '0';
+      if (qtyRejectedInput) qtyRejectedInput.value = '0';
+      evaluateCreateFormState();
+      return;
+    }
+
+    if (proSummaryCard) proSummaryCard.hidden = false;
+    if (proSummaryNumber) proSummaryNumber.textContent = pro.pro_number;
+    if (proSummaryItem) proSummaryItem.textContent = `${pro.item_code ? pro.item_code + ' · ' : ''}${pro.item_name}`;
+    if (proSummaryQty) proSummaryQty.textContent = `${formatNumber(pro.qty_produced, 0)} pack`;
+
+    const qty = Number(pro.qty_produced || 0);
+    if (isAllCreateParamsPass()) {
+      if (qtyAcceptedInput) qtyAcceptedInput.value = String(qty);
+      if (qtyHoldInput) qtyHoldInput.value = '0';
+      if (qtyRejectedInput) qtyRejectedInput.value = '0';
+    } else {
+      if (qtyAcceptedInput) qtyAcceptedInput.value = '0';
+      if (qtyHoldInput) qtyHoldInput.value = String(qty);
+      if (qtyRejectedInput) qtyRejectedInput.value = '0';
+    }
+
+    evaluateCreateFormState();
+  }
+
+  function isAllCreateParamsPass() {
+    const vals = Object.values(state.woQcResults);
+    if (vals.length === 0) return true;
+    return vals.every((v) => v === 'PASS');
+  }
+
+  function evaluateCreateFormState() {
+    const allPass = isAllCreateParamsPass();
+    if (qtyFailLockAlert) qtyFailLockAlert.hidden = allPass;
+    if (qtyAcceptedInput) {
+      qtyAcceptedInput.readOnly = !allPass;
+      if (!allPass && Number(qtyAcceptedInput.value || 0) > 0) {
+        qtyAcceptedInput.value = '0';
+      }
+    }
+
+    const acc = Math.max(0, Number(qtyAcceptedInput ? qtyAcceptedInput.value : 0));
+    const hold = Math.max(0, Number(qtyHoldInput ? qtyHoldInput.value : 0));
+    const rej = Math.max(0, Number(qtyRejectedInput ? qtyRejectedInput.value : 0));
+    const totalAlloc = acc + hold + rej;
+
+    if (holdNotesGroup) {
+      holdNotesGroup.hidden = hold <= 0;
+    }
+
+    const pro = getSelectedProResult();
+    const targetQty = pro ? Number(pro.qty_produced || 0) : 0;
+    const isBalanced = pro !== null && Math.abs(totalAlloc - targetQty) < 0.0001;
+
+    if (qtyBalanceBar && qtyBalanceText) {
+      qtyBalanceBar.classList.toggle('is-balanced', isBalanced);
+      qtyBalanceBar.classList.toggle('is-mismatch', !isBalanced);
+      if (!pro) {
+        qtyBalanceText.textContent = 'Pilih Hasil PRO terlebih dahulu.';
+      } else if (isBalanced) {
+        qtyBalanceText.textContent = `Seimbang: ${formatNumber(totalAlloc, 0)} / ${formatNumber(targetQty, 0)} pack teralokasi.`;
+      } else {
+        const diff = targetQty - totalAlloc;
+        qtyBalanceText.textContent = `Total alokasi ${formatNumber(totalAlloc, 0)} pack (Target PRO: ${formatNumber(targetQty, 0)} pack · Selisih: ${formatNumber(diff, 0)} pack).`;
+      }
+    }
+
+    if (btnSubmitCreate) {
+      btnSubmitCreate.disabled = !state.canManageIr || !pro || !isBalanced;
+    }
+  }
+
+  document.querySelectorAll('[data-ir-woqc]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.getAttribute('data-ir-woqc');
+      const val = btn.getAttribute('data-value');
+      state.woQcResults[code] = val;
+
+      document.querySelectorAll(`[data-ir-woqc="${code}"]`).forEach((sibling) => {
+        const sVal = sibling.getAttribute('data-value');
+        sibling.classList.remove('is-pass', 'is-fail');
+        if (sVal === val) {
+          sibling.classList.add(val === 'PASS' ? 'is-pass' : 'is-fail');
+        }
+      });
+
+      evaluateCreateFormState();
+    });
+  });
+
+  if (proResultSelect) proResultSelect.addEventListener('change', onProResultChanged);
+  if (qtyAcceptedInput) qtyAcceptedInput.addEventListener('input', evaluateCreateFormState);
+  if (qtyHoldInput) qtyHoldInput.addEventListener('input', evaluateCreateFormState);
+  if (qtyRejectedInput) qtyRejectedInput.addEventListener('input', evaluateCreateFormState);
+
+  if (btnResetCreate) {
+    btnResetCreate.addEventListener('click', () => {
+      Object.keys(state.woQcResults).forEach((k) => {
+        state.woQcResults[k] = 'PASS';
+      });
+      document.querySelectorAll('[data-ir-woqc]').forEach((btn) => {
+        const val = btn.getAttribute('data-value');
+        btn.classList.remove('is-pass', 'is-fail');
+        if (val === 'PASS') btn.classList.add('is-pass');
+      });
+      if (holdNotesInput) holdNotesInput.value = '';
+      document.querySelectorAll('[data-ir-param-note]').forEach((inp) => { inp.value = ''; });
+      onProResultChanged();
+    });
+  }
+
+  if (btnSubmitCreate) {
+    btnSubmitCreate.addEventListener('click', () => {
+      const pro = getSelectedProResult();
+      if (!pro) return;
+
+      const acc = Number(qtyAcceptedInput.value || 0);
+      const hold = Number(qtyHoldInput.value || 0);
+      const rej = Number(qtyRejectedInput.value || 0);
+
+      if (hold > 0 && (!holdNotesInput || !holdNotesInput.value.trim())) {
+        showToast('Catatan alasan Hold wajib diisi apabila Qty Hold > 0.', 'warning');
+        if (holdNotesInput) holdNotesInput.focus();
+        return;
+      }
+
+      const statusLabel = hold > 0 ? 'Hold Pending' : 'Posted';
+      openConfirmModal(
+        'Konfirmasi Posting Laporan Inspeksi (IR)',
+        `<p class="mb-2">Anda akan memposting Laporan Inspeksi untuk <strong>${escapeHtml(pro.pro_number)}</strong> (${escapeHtml(pro.item_name)}):</p>
+         <ul class="mb-2 ps-3">
+           <li>Qty Accepted: <strong>${formatNumber(acc, 0)} pack</strong></li>
+           <li>Qty Hold: <strong>${formatNumber(hold, 0)} pack</strong></li>
+           <li>Qty Rejected: <strong>${formatNumber(rej, 0)} pack</strong></li>
+           <li>Status Awal IR: <strong>${statusLabel}</strong></li>
+         </ul>
+         <p class="mb-0 text-muted small">Status PRO Result akan otomatis berubah menjadi <strong>Inspected</strong>.</p>`,
+        submitCreateIr
+      );
+    });
+  }
+
+  async function submitCreateIr() {
+    const pro = getSelectedProResult();
+    if (!pro) return;
+
+    const paramNotes = {};
+    document.querySelectorAll('[data-ir-param-note]').forEach((inp) => {
+      paramNotes[inp.getAttribute('data-ir-param-note')] = inp.value.trim();
+    });
+
+    const payload = {
+      pro_result_id: Number(pro.id),
+      wo_qc_results: state.woQcResults,
+      qty_accepted: Number(qtyAcceptedInput.value || 0),
+      qty_hold: Number(qtyHoldInput.value || 0),
+      qty_rejected: Number(qtyRejectedInput.value || 0),
+      hold_notes: holdNotesInput ? holdNotesInput.value.trim() : '',
+      parameter_notes: paramNotes,
+    };
+
+    if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
+      window.JfnERP.setButtonLoading(btnConfirmProceed, true, 'Menyimpan...');
+    }
+
+    try {
+      const res = await window.JfnERP.apiFetch(state.urls.store, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      state.kpis = res.kpis || state.kpis;
+      state.irList = Array.isArray(res.irList) ? res.irList : state.irList;
+      state.holdPendingIrs = Array.isArray(res.holdPendingIrs) ? res.holdPendingIrs : state.holdPendingIrs;
+      state.pendingProResults = Array.isArray(res.pendingProResults) ? res.pendingProResults : state.pendingProResults;
+
+      hideConfirmModal();
+      showToast(res.message || 'Laporan Inspeksi berhasil diposting.', 'success');
+
+      renderKpis();
+      populatePendingProSelect();
+      renderHoldQueue();
+      renderIrTable();
+      switchTab('list');
+    } catch (err) {
+      showToast(err.message || 'Gagal memposting Laporan Inspeksi.', 'danger');
+    } finally {
+      if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
+        window.JfnERP.setButtonLoading(btnConfirmProceed, false);
+      }
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Tab 2: Penyelesaian Hold
+  // --------------------------------------------------------------------------
+  function getSelectedHoldIr() {
+    return state.holdPendingIrs.find((ir) => Number(ir.id) === Number(state.selectedHoldIrId)) || null;
+  }
+
+  function renderHoldQueue() {
+    if (!holdQueueContainer) return;
+
+    if (state.holdPendingIrs.length === 0) {
+      holdQueueContainer.innerHTML = '';
+      if (holdEmptyState) holdEmptyState.hidden = false;
+      if (holdFormContainer) holdFormContainer.hidden = true;
+      return;
+    }
+
+    if (holdEmptyState) holdEmptyState.hidden = true;
+    if (holdFormContainer) holdFormContainer.hidden = false;
+
+    if (!getSelectedHoldIr()) {
+      state.selectedHoldIrId = Number(state.holdPendingIrs[0].id);
+    }
+
+    holdQueueContainer.innerHTML = state.holdPendingIrs
+      .map((ir) => {
+        const isSel = Number(ir.id) === Number(state.selectedHoldIrId);
+        return `
+          <button type="button" class="ir-hold-queue-item ${isSel ? 'is-selected' : ''}" data-select-hold-ir="${ir.id}">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <span class="jfn-doc-pill jfn-doc-ir">${escapeHtml(ir.ir_number)}</span>
+              <span class="jfn-chip-warning">${formatNumber(ir.qty_hold_remaining, 0)} pack sisa</span>
+            </div>
+            <div class="fw-semibold small text-dark">${escapeHtml(ir.pro_number)} · ${escapeHtml(ir.item_name)}</div>
+            <div class="text-muted" style="font-size:11.5px;">${escapeHtml(ir.hold_notes || 'Menunggu verifikasi ulang QC')}</div>
+          </button>
+        `;
+      })
+      .join('');
+
+    holdQueueContainer.querySelectorAll('[data-select-hold-ir]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedHoldIrId = Number(btn.getAttribute('data-select-hold-ir'));
+        renderHoldQueue();
+        populateHoldForm();
+      });
+    });
+
+    populateHoldForm();
+  }
+
+  function populateHoldForm() {
+    const ir = getSelectedHoldIr();
+    if (!ir) return;
+
+    if (holdTargetIrBadge) holdTargetIrBadge.textContent = ir.ir_number;
+    if (holdTargetProText) holdTargetProText.textContent = `${ir.pro_number} · ${ir.item_name}`;
+    if (holdTargetReason) holdTargetReason.textContent = ir.hold_notes || '-';
+    if (holdQtyInitial) holdQtyInitial.textContent = `${formatNumber(ir.qty_hold, 0)} pack`;
+    if (holdQtyRemaining) holdQtyRemaining.textContent = `${formatNumber(ir.qty_hold_remaining, 0)} pack`;
+
+    if (holdQtyReleaseInput) {
+      holdQtyReleaseInput.max = String(ir.qty_hold_remaining);
+      holdQtyReleaseInput.value = String(ir.qty_hold_remaining);
+    }
+    if (holdQtyRejectInput) {
+      holdQtyRejectInput.max = String(ir.qty_hold_remaining);
+      holdQtyRejectInput.value = '0';
+    }
+    if (holdResolutionNotes) holdResolutionNotes.value = '';
+
+    if (holdPastTimeline) {
+      const resolutions = Array.isArray(ir.resolutions) ? ir.resolutions : [];
+      if (resolutions.length === 0) {
+        holdPastTimeline.innerHTML = '<div class="text-muted small">Belum ada riwayat penyelesaian parsial sebelumnya.</div>';
+      } else {
+        holdPastTimeline.innerHTML = resolutions
+          .map((r) => {
+            const chip = r.resolution_type === 'RELEASE_ACCEPTED'
+              ? '<span class="jfn-chip-success">Release Accepted</span>'
+              : '<span class="jfn-chip-danger">Confirm Rejected</span>';
+            return `
+              <div class="ir-timeline-item">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  ${chip}
+                  <span class="text-muted" style="font-size:11px;">${escapeHtml(formatDateTime(r.resolved_at))} · ${escapeHtml(r.resolved_by_name)}</span>
+                </div>
+                <div class="fw-semibold">${formatNumber(r.qty_resolved, 0)} pack</div>
+                <div class="text-muted">${escapeHtml(r.notes)}</div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    evaluateHoldFormState();
+  }
+
+  function evaluateHoldFormState() {
+    const ir = getSelectedHoldIr();
+    if (!ir) return;
+
+    const remaining = Number(ir.qty_hold_remaining || 0);
+    const rel = Math.max(0, Number(holdQtyReleaseInput ? holdQtyReleaseInput.value : 0));
+    const rej = Math.max(0, Number(holdQtyRejectInput ? holdQtyRejectInput.value : 0));
+    const total = rel + rej;
+    const afterRemaining = remaining - total;
+
+    if (holdPreviewRemaining) {
+      if (afterRemaining < -0.0001) {
+        holdPreviewRemaining.textContent = `Melebihi sisa Hold (${formatNumber(total, 0)} > ${formatNumber(remaining, 0)} pack)`;
+        holdPreviewRemaining.className = 'text-danger fw-semibold small';
+      } else if (Math.abs(afterRemaining) < 0.0001) {
+        holdPreviewRemaining.textContent = 'Sisa Hold menjadi 0 pack — Status IR akan otomatis menjadi Closed.';
+        holdPreviewRemaining.className = 'text-success fw-semibold small';
+      } else {
+        holdPreviewRemaining.textContent = `Sisa Hold setelah disimpan: ${formatNumber(afterRemaining, 0)} pack (Status tetap Hold Pending).`;
+        holdPreviewRemaining.className = 'text-warning fw-semibold small';
+      }
+    }
+
+    if (btnSubmitHold) {
+      btnSubmitHold.disabled = !state.canManageIr || total <= 0 || afterRemaining < -0.0001;
+    }
+  }
+
+  document.querySelectorAll('[data-hold-recheck]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.getAttribute('data-hold-recheck');
+      const val = btn.getAttribute('data-value');
+      const isPass = btn.getAttribute('data-is-pass') === '1';
+      state.holdRecheck[code] = `${btn.getAttribute('data-label')}: ${val}`;
+
+      document.querySelectorAll(`[data-hold-recheck="${code}"]`).forEach((sibling) => {
+        sibling.classList.remove('is-pass', 'is-fail');
+      });
+      btn.classList.add(isPass ? 'is-pass' : 'is-fail');
+    });
+  });
+
+  if (holdQtyReleaseInput) holdQtyReleaseInput.addEventListener('input', evaluateHoldFormState);
+  if (holdQtyRejectInput) holdQtyRejectInput.addEventListener('input', evaluateHoldFormState);
+  if (btnResetHold) btnResetHold.addEventListener('click', populateHoldForm);
+
+  if (btnSubmitHold) {
+    btnSubmitHold.addEventListener('click', () => {
+      const ir = getSelectedHoldIr();
+      if (!ir) return;
+
+      const rel = Number(holdQtyReleaseInput.value || 0);
+      const rej = Number(holdQtyRejectInput.value || 0);
+      const notes = holdResolutionNotes ? holdResolutionNotes.value.trim() : '';
+
+      if (!notes) {
+        showToast('Catatan hasil verifikasi ulang Hold wajib diisi.', 'warning');
+        if (holdResolutionNotes) holdResolutionNotes.focus();
+        return;
+      }
+
+      const afterRem = Number(ir.qty_hold_remaining) - (rel + rej);
+      const nextStatus = Math.abs(afterRem) < 0.0001 ? 'Closed' : 'Hold Pending';
+
+      openConfirmModal(
+        'Konfirmasi Penyelesaian Hold IR',
+        `<p class="mb-2">Anda akan menyimpan keputusan penyelesaian Hold untuk <strong>${escapeHtml(ir.ir_number)}</strong>:</p>
+         <ul class="mb-2 ps-3">
+           <li>Release Accepted: <strong>${formatNumber(rel, 0)} pack</strong></li>
+           <li>Confirm Rejected: <strong>${formatNumber(rej, 0)} pack</strong></li>
+           <li>Sisa Hold Setelah Simpan: <strong>${formatNumber(Math.max(0, afterRem), 0)} pack</strong></li>
+           <li>Status IR Berikutnya: <strong>${nextStatus}</strong></li>
+         </ul>`,
+        submitResolveHold
+      );
+    });
+  }
+
+  async function submitResolveHold() {
+    const ir = getSelectedHoldIr();
+    if (!ir) return;
+
+    const recheckSummary = Object.values(state.holdRecheck).join(' · ');
+    const payload = {
+      qty_release: Number(holdQtyReleaseInput.value || 0),
+      qty_reject: Number(holdQtyRejectInput.value || 0),
+      notes: holdResolutionNotes ? holdResolutionNotes.value.trim() : '',
+      recheck_summary: recheckSummary,
+    };
+
+    const url = (state.urls.resolveHoldBase || '').replace('__ID__', String(ir.id));
+
+    if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
+      window.JfnERP.setButtonLoading(btnConfirmProceed, true, 'Menyimpan...');
+    }
+
+    try {
+      const res = await window.JfnERP.apiFetch(url, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      state.kpis = res.kpis || state.kpis;
+      state.irList = Array.isArray(res.irList) ? res.irList : state.irList;
+      state.holdPendingIrs = Array.isArray(res.holdPendingIrs) ? res.holdPendingIrs : state.holdPendingIrs;
+
+      hideConfirmModal();
+      showToast(res.message || 'Penyelesaian Hold berhasil disimpan.', 'success');
+
+      renderKpis();
+      renderHoldQueue();
+      renderIrTable();
+    } catch (err) {
+      showToast(err.message || 'Gagal menyimpan penyelesaian Hold.', 'danger');
+    } finally {
+      if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
+        window.JfnERP.setButtonLoading(btnConfirmProceed, false);
+      }
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Tab 3: Daftar & Status IR
+  // --------------------------------------------------------------------------
+  function getFilteredIrs() {
+    const st = filterStatus ? filterStatus.value : '';
+    const df = filterDateFrom ? filterDateFrom.value : '';
+    const dt = filterDateTo ? filterDateTo.value : '';
+    const q = (filterSearch ? filterSearch.value : '').trim().toLowerCase();
+
+    return state.irList.filter((item) => {
+      if (st && item.status !== st) return false;
+      const datePart = String(item.inspected_at || '').slice(0, 10);
+      if (df && datePart && datePart < df) return false;
+      if (dt && datePart && datePart > dt) return false;
+      if (q) {
+        const hay = [
+          item.ir_number,
+          item.pro_number,
+          item.item_code,
+          item.item_name,
+          item.inspector_name,
+          item.status,
+          item.hold_notes || '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function updateExportLinks() {
+    const params = new URLSearchParams();
+    if (filterStatus && filterStatus.value) params.set('status', filterStatus.value);
+    if (filterDateFrom && filterDateFrom.value) params.set('date_from', filterDateFrom.value);
+    if (filterDateTo && filterDateTo.value) params.set('date_to', filterDateTo.value);
+    if (filterSearch && filterSearch.value.trim()) params.set('search', filterSearch.value.trim());
+
+    const qs = params.toString();
+    if (btnExportCsv && state.urls.exportCsv) {
+      btnExportCsv.href = state.urls.exportCsv + (qs ? '?' + qs : '');
+    }
+    if (btnExportPdf && state.urls.exportPdf) {
+      btnExportPdf.href = state.urls.exportPdf + (qs ? '?' + qs : '');
+    }
+  }
+
+  function statusChipHtml(status) {
+    if (status === 'Posted') return '<span class="jfn-chip-success">Posted</span>';
+    if (status === 'Hold Pending') return '<span class="jfn-chip-warning">Hold Pending</span>';
+    return '<span class="jfn-chip-info">Closed</span>';
+  }
+
+  function renderIrTable() {
+    if (!irTableBody) return;
+    updateExportLinks();
+
+    const rows = getFilteredIrs();
+    if (irTableCount) {
+      irTableCount.textContent = `Menampilkan ${rows.length} dari ${state.irList.length} Laporan Inspeksi`;
+    }
+
+    if (rows.length === 0) {
+      irTableBody.innerHTML = `
+        <tr>
+          <td colspan="7" class="text-center py-4 text-muted">
+            Tidak ada Laporan Inspeksi yang sesuai filter.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    irTableBody.innerHTML = rows
+      .map((ir) => {
+        const holdBtn = ir.status === 'Hold Pending' && Number(ir.qty_hold_remaining) > 0
+          ? `<button type="button" class="btn-jfn-primary btn-sm" data-goto-hold="${ir.id}">Selesaikan Hold</button>`
+          : '';
+
+        const paramSummaryHtml = Array.isArray(ir.parameters) && ir.parameters.length > 0
+          ? ir.parameters.map((p) => `<div class="ir-param-mini-item">${escapeHtml(p.param_name)}: <strong>${escapeHtml(p.recorded_value_text || '-')}</strong></div>`).join('')
+          : `<div class="ir-param-mini-item">Segel: <strong>${escapeHtml(ir.seal_integrity)}</strong></div>
+             <div class="ir-param-mini-item">Berat: <strong>${formatNumber(ir.net_weight_gram, 2)} g</strong></div>
+             <div class="ir-param-mini-item">Gas/Kemasan: <strong>${escapeHtml(ir.packaging_gas_integrity)}</strong></div>`;
+
+        return `
+          <tr>
+            <td>
+              <span class="jfn-doc-pill jfn-doc-ir">${escapeHtml(ir.ir_number)}</span>
+            </td>
+            <td>
+              <div class="fw-semibold text-dark">${escapeHtml(ir.pro_number)}</div>
+              <div class="text-muted small">${escapeHtml(ir.item_name)}</div>
+              <div class="text-muted" style="font-size:11px;">Qty PRO: ${formatNumber(ir.qty_inspected, 0)} pack</div>
+            </td>
+            <td>
+              <div class="ir-param-mini-grid">
+                ${paramSummaryHtml}
+              </div>
+            </td>
+            <td>
+              <div class="ir-param-mini-grid">
+                <div>Accepted: <strong class="text-success">${formatNumber(ir.qty_accepted, 0)}</strong></div>
+                <div>Sisa Hold: <strong class="text-warning">${formatNumber(ir.qty_hold_remaining, 0)}</strong> <span class="text-muted">(Awal ${formatNumber(ir.qty_hold, 0)})</span></div>
+                <div>Rejected: <strong class="text-danger">${formatNumber(ir.qty_rejected, 0)}</strong></div>
+              </div>
+            </td>
+            <td>
+              <div class="fw-medium text-dark">${escapeHtml(ir.inspector_name)}</div>
+              <div class="text-muted small">${escapeHtml(formatDateTime(ir.inspected_at))}</div>
+            </td>
+            <td>${statusChipHtml(ir.status)}</td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-2 align-items-center">
+                ${holdBtn}
+                <button type="button" class="btn-jfn-ghost btn-sm" data-view-ir="${ir.id}">Detail</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    irTableBody.querySelectorAll('[data-view-ir]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.getAttribute('data-view-ir'));
+        openDetailModal(id);
+      });
+    });
+
+    irTableBody.querySelectorAll('[data-goto-hold]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedHoldIrId = Number(btn.getAttribute('data-goto-hold'));
+        renderHoldQueue();
+        switchTab('hold');
+      });
+    });
+  }
+
+  if (filterStatus) filterStatus.addEventListener('change', renderIrTable);
+  if (filterDateFrom) filterDateFrom.addEventListener('change', renderIrTable);
+  if (filterDateTo) filterDateTo.addEventListener('change', renderIrTable);
+  if (filterSearch) filterSearch.addEventListener('input', renderIrTable);
+
+  // --------------------------------------------------------------------------
+  // Modals (Detail & Konfirmasi)
+  // --------------------------------------------------------------------------
+  function openDetailModal(irId) {
+    const ir = state.irList.find((r) => Number(r.id) === irId);
+    if (!ir || !detailModalBody || !detailModalEl) return;
+
+    if (detailModalTitle) {
+      detailModalTitle.textContent = `Detail Laporan Inspeksi · ${ir.ir_number}`;
+    }
+
+    const paramsHtml = (ir.parameters || []).length > 0
+      ? ir.parameters.map((p) => `
+          <tr>
+            <td><code>${escapeHtml(p.param_code)}</code> ${escapeHtml(p.param_name)}</td>
+            <td><strong>${escapeHtml(p.recorded_value_text || p.recorded_value_num || '-')}</strong></td>
+            <td>${p.is_passed ? '<span class="jfn-chip-success">Memenuhi</span>' : '<span class="jfn-chip-danger">Gagal</span>'}</td>
+            <td class="text-muted">${escapeHtml(p.notes || '-')}</td>
+          </tr>
+        `).join('')
+      : '<tr><td colspan="4" class="text-muted text-center">Detail parameter tidak tersedia.</td></tr>';
+
+    const resHtml = (ir.resolutions || []).length > 0
+      ? ir.resolutions.map((r) => `
+          <div class="ir-timeline-item">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              ${r.resolution_type === 'RELEASE_ACCEPTED'
+                ? '<span class="jfn-chip-success">Release Accepted</span>'
+                : '<span class="jfn-chip-danger">Confirm Rejected</span>'}
+              <span class="text-muted small">${escapeHtml(formatDateTime(r.resolved_at))} · ${escapeHtml(r.resolved_by_name)}</span>
+            </div>
+            <div class="fw-semibold">${formatNumber(r.qty_resolved, 0)} pack</div>
+            <div class="text-muted small">${escapeHtml(r.notes)}</div>
+          </div>
+        `).join('')
+      : '<div class="text-muted small">Belum ada riwayat penyelesaian Hold.</div>';
+
+    detailModalBody.innerHTML = `
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <div class="p-3 rounded border bg-light">
+            <div class="text-muted small">Nomor PRO & Produk</div>
+            <div class="fw-bold">${escapeHtml(ir.pro_number)}</div>
+            <div class="small">${escapeHtml(ir.item_name)}</div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 rounded border bg-light d-flex justify-content-between align-items-center">
+            <div>
+              <div class="text-muted small">Inspektur & Waktu</div>
+              <div class="fw-semibold">${escapeHtml(ir.inspector_name)}</div>
+              <div class="small text-muted">${escapeHtml(formatDateTime(ir.inspected_at))}</div>
+            </div>
+            <div>${statusChipHtml(ir.status)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-2 mb-3 text-center">
+        <div class="col-3"><div class="p-2 border rounded"><div class="small text-muted">Diinspeksi</div><div class="fw-bold">${formatNumber(ir.qty_inspected, 0)}</div></div></div>
+        <div class="col-3"><div class="p-2 border rounded"><div class="small text-success">Accepted</div><div class="fw-bold text-success">${formatNumber(ir.qty_accepted, 0)}</div></div></div>
+        <div class="col-3"><div class="p-2 border rounded"><div class="small text-warning">Sisa Hold</div><div class="fw-bold text-warning">${formatNumber(ir.qty_hold_remaining, 0)}</div></div></div>
+        <div class="col-3"><div class="p-2 border rounded"><div class="small text-danger">Rejected</div><div class="fw-bold text-danger">${formatNumber(ir.qty_rejected, 0)}</div></div></div>
+      </div>
+
+      ${ir.hold_notes ? `<div class="jfn-alert-warning mb-3"><strong>Catatan Hold:</strong> ${escapeHtml(ir.hold_notes)}</div>` : ''}
+
+      <h6 class="fw-bold mb-2">Hasil Parameter Mutu (WO_QC)</h6>
+      <div class="jfn-table-wrap mb-3">
+        <table class="jfn-table">
+          <thead>
+            <tr><th>Parameter</th><th>Nilai</th><th>Status</th><th>Catatan</th></tr>
+          </thead>
+          <tbody>${paramsHtml}</tbody>
+        </table>
+      </div>
+
+      <h6 class="fw-bold mb-2">Riwayat Penyelesaian Hold</h6>
+      <div class="ir-timeline">${resHtml}</div>
+    `;
+
+    bootstrap.Modal.getOrCreateInstance(detailModalEl).show();
+  }
+
+  function openConfirmModal(title, htmlBody, onConfirm) {
+    if (!confirmModalEl) return;
+    if (confirmModalTitle) confirmModalTitle.textContent = title;
+    if (confirmModalBody) confirmModalBody.innerHTML = htmlBody;
+    pendingConfirmAction = onConfirm;
+    bootstrap.Modal.getOrCreateInstance(confirmModalEl).show();
+  }
+
+  function hideConfirmModal() {
+    if (!confirmModalEl) return;
+    const modal = bootstrap.Modal.getInstance(confirmModalEl);
+    if (modal) modal.hide();
+    pendingConfirmAction = null;
+  }
+
+  if (btnConfirmProceed) {
+    btnConfirmProceed.addEventListener('click', () => {
+      if (typeof pendingConfirmAction === 'function') {
+        pendingConfirmAction();
+      }
+    });
+  }
+
+  // Initialize
+  renderKpis();
+  populatePendingProSelect();
+  renderHoldQueue();
+  renderIrTable();
+  switchTab(state.activeTab);
+})();

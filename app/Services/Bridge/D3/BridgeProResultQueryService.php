@@ -32,11 +32,11 @@ class BridgeProResultQueryService implements ProResultQueryServiceInterface
         $limit    = min(100, max(1, (int) ($filter['limit'] ?? 50)));
 
         return $this->db->query(
-            'SELECT pr.id, pr.pro_id, po.pro_number, po.item_id, i.code AS item_code, i.name AS item_name,
+            'SELECT pr.id, pr.pro_id, po.pro_number, po.item_fg_id AS item_id, i.code AS item_code, i.name AS item_name,
                     pr.qty_produced, pr.status, pr.total_hpp_snapshot, pr.hpp_per_unit_snapshot, pr.created_at
              FROM pro_results pr
              INNER JOIN production_orders po ON po.id = pr.pro_id
-             INNER JOIN items i ON i.id = po.item_id
+             INNER JOIN items i ON i.id = po.item_fg_id
              WHERE pr.status = ?
              ORDER BY pr.id DESC
              LIMIT ?',
@@ -50,11 +50,11 @@ class BridgeProResultQueryService implements ProResultQueryServiceInterface
     public function getById(int $proResultId): array
     {
         $row = $this->db->query(
-            'SELECT pr.id, pr.pro_id, po.pro_number, po.item_id, i.code AS item_code, i.name AS item_name,
+            'SELECT pr.id, pr.pro_id, po.pro_number, po.item_fg_id AS item_id, i.code AS item_code, i.name AS item_name,
                     pr.qty_produced, pr.status, pr.total_hpp_snapshot, pr.hpp_per_unit_snapshot, pr.created_at
              FROM pro_results pr
              INNER JOIN production_orders po ON po.id = pr.pro_id
-             INNER JOIN items i ON i.id = po.item_id
+             INNER JOIN items i ON i.id = po.item_fg_id
              WHERE pr.id = ?
              LIMIT 1',
             [$proResultId]

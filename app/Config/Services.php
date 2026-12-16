@@ -443,6 +443,24 @@ class Services extends BaseService
         return new \App\Services\Bridge\D3\BridgeProResultQueryService();
     }
 
+    public static function proResult(bool $getShared = true): \App\Contracts\D3\ProResultServiceInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('proResult');
+        }
+
+        return new \App\Services\Bridge\D3\BridgeProResultService(null, static::auditLog());
+    }
+
+    public static function inspectionReport(bool $getShared = true): \App\Modules\D4\Services\InspectionReportService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('inspectionReport');
+        }
+
+        return new \App\Modules\D4\Services\InspectionReportService();
+    }
+
     public static function woQcRequirement(bool $getShared = true): \App\Contracts\D4\WoQcRequirementServiceInterface
     {
         if ($getShared) {
