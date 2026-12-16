@@ -65,8 +65,9 @@ class ProductionReports extends BaseController
         foreach ($data['pro_rows'] as $r) {
             $rows[] = [
                 (string) $r['pro_number'],
+                ! empty($r['created_at']) ? date('d/m/Y', strtotime((string) $r['created_at'])) : '-',
                 (string) $r['pro_type'],
-                $r['item_code'] . ' - ' . $r['item_name'],
+                (string) $r['item_name'],
                 number_format((float) ($r['qty_produced'] > 0 ? $r['qty_produced'] : $r['qty_target']), 0, ',', '.') . ' pcs',
                 'Rp ' . number_format((float) $r['total_hpp_material'], 0, ',', '.'),
                 'Rp ' . number_format((float) $r['total_hpp_overhead'], 0, ',', '.'),
@@ -80,9 +81,9 @@ class ProductionReports extends BaseController
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Laporan Produksi & Rekap HPP - PT Jatim Food Nusantara',
             'Rekapitulasi berbasis snapshot historis: Bahan Fisik, Jasa Utilitas, SPBB Lanjutan, dan Pengurang Sisa WH-PROD.',
-            ['No. PRO', 'Tipe', 'Produk Jadi', 'Output', 'Bahan Fisik', 'Utilitas', 'Total HPP', 'HPP/Unit'],
+            ['No. PRO', 'Tanggal', 'Tipe', 'Produk Jadi', 'Output', 'Bahan Fisik', 'Utilitas', 'Total HPP', 'HPP/Unit'],
             $rows,
-            [14, 11, 24, 9, 11, 10, 11, 10],
+            [13, 9, 10, 21, 8, 10, 9, 10, 10],
             [
                 'Total PRO: ' . $kpis['total_pro'],
                 'Total HPP: Rp ' . number_format((float) $kpis['total_hpp'], 2, ',', '.'),
@@ -140,16 +141,17 @@ class ProductionReports extends BaseController
         $data = $this->service->getMaterialUsageReport($this->usageFilters());
         $rows = [];
         foreach ($data['rows'] as $r) {
-            $meterInfo = $r['item_type_snapshot'] === 'JASA' && $r['meter_start'] !== null
-                ? number_format((float) $r['meter_start'], 2, ',', '.') . ' -> ' . number_format((float) $r['meter_end'], 2, ',', '.')
-                : number_format((float) $r['qty_leftover'], 2, ',', '.') . ' sisa';
+            $isJasa = ($r['item_type_snapshot'] ?? '') === 'JASA';
+            $woDate = ! empty($r['wo_date'] ?? $r['pro_date'] ?? null) ? date('d/m/Y', strtotime((string) ($r['wo_date'] ?? $r['pro_date']))) : '-';
             $rows[] = [
                 (string) $r['wo_number'],
-                (string) $r['wo_type'],
-                $r['item_code'] . ' - ' . $r['item_name'],
+                $woDate,
+                (string) $r['item_name'],
                 (string) $r['item_type_snapshot'],
                 number_format((float) $r['qty_required'], 2, ',', '.') . ' ' . $r['unit_code'],
-                $meterInfo,
+                $isJasa && $r['meter_start'] !== null ? number_format((float) $r['meter_start'], 2, ',', '.') : '-',
+                $isJasa && $r['meter_end'] !== null ? number_format((float) $r['meter_end'], 2, ',', '.') : '-',
+                ! $isJasa ? number_format((float) $r['qty_leftover'], 2, ',', '.') . ' ' . $r['unit_code'] : '-',
                 number_format((float) $r['qty_consumed'], 2, ',', '.') . ' ' . $r['unit_code'],
                 'Rp ' . number_format((float) $r['subtotal_cost'], 0, ',', '.'),
             ];
@@ -160,9 +162,9 @@ class ProductionReports extends BaseController
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Laporan Pemakaian Bahan & Utilitas - PT Jatim Food Nusantara',
             'Rincian pemakaian bahan fisik (RM) dan meter utilitas (JASA) per Work Order berdasarkan snapshot harga standar.',
-            ['No. WO', 'Tahap', 'Item', 'Jenis', 'Resep', 'Sisa / Meter', 'Terpakai', 'Biaya'],
+            ['No. WO', 'Tanggal', 'Nama Bahan / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa Akhir', 'Terpakai', 'Biaya'],
             $rows,
-            [15, 7, 25, 8, 11, 13, 11, 10],
+            [13, 8, 20, 8, 9, 8, 8, 8, 9, 9],
             [
                 'Total Biaya Bahan (RM): Rp ' . number_format((float) $kpis['total_rm_cost'], 2, ',', '.'),
                 'Total Biaya Utilitas (JASA): Rp ' . number_format((float) $kpis['total_jasa_cost'], 2, ',', '.'),

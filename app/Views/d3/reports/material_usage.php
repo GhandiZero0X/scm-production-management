@@ -54,30 +54,44 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
       <thead>
         <tr>
           <th>No. WO</th>
-          <th>Tahap</th>
-          <th>Item</th>
+          <th>Tanggal</th>
+          <th>Nama Bahan / Utilitas</th>
           <th>Jenis</th>
           <th class="jfn-num">Resep</th>
-          <th class="jfn-num">Sisa / Meter</th>
+          <th class="jfn-num">Meter Awal</th>
+          <th class="jfn-num">Meter Akhir</th>
+          <th class="jfn-num">Sisa Akhir</th>
           <th class="jfn-num">Terpakai</th>
           <th class="jfn-num">Biaya Terpakai</th>
         </tr>
       </thead>
       <tbody>
       <?php foreach ($rows as $r): ?>
+        <?php
+        $woDate = ! empty($r['wo_date'] ?? $r['pro_date'] ?? null) ? date('d/m/Y', strtotime((string) ($r['wo_date'] ?? $r['pro_date']))) : '-';
+        $typeStr = (string) ($r['item_type_snapshot'] ?? '');
+        $typeLabel = match ($typeStr) {
+            'RM'            => 'Bahan Baku',
+            'JASA'          => 'Jasa Utilitas',
+            'QC_CONSUMABLE' => 'Bahan QC',
+            default         => $typeStr,
+        };
+        $typeChip = match ($typeStr) {
+            'JASA'          => 'jfn-chip-blue',
+            'QC_CONSUMABLE' => 'jfn-chip-green',
+            default         => 'jfn-chip-amber',
+        };
+        $isJasa = $typeStr === 'JASA';
+        ?>
         <tr>
-          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($r['wo_number']) ?></span><br><span class="jfn-caption"><?= esc($r['pro_number']) ?></span></td>
-          <td><?= esc($r['wo_type'] . ' - ' . $r['level_name']) ?></td>
-          <td><strong><?= esc($r['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($r['item_name']) ?></span></td>
-          <td><span class="jfn-chip <?= $r['item_type_snapshot'] === 'JASA' ? 'jfn-chip-blue' : 'jfn-chip-amber' ?>"><?= esc($r['item_type_snapshot']) ?></span></td>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($r['wo_number']) ?></span></td>
+          <td class="jfn-nowrap"><?= esc($woDate) ?></td>
+          <td><?= esc($r['item_name']) ?></td>
+          <td><span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span></td>
           <td class="jfn-num"><?= esc($fmtNum($r['qty_required'], 2)) ?> <?= esc($r['unit_code']) ?></td>
-          <td class="jfn-num">
-            <?php if ($r['item_type_snapshot'] === 'JASA' && $r['meter_start'] !== null): ?>
-              <?= esc($fmtNum($r['meter_start'], 2)) ?> -&gt; <?= esc($fmtNum($r['meter_end'], 2)) ?>
-            <?php else: ?>
-              <?= esc($fmtNum($r['qty_leftover'], 2)) ?> <?= esc($r['unit_code']) ?>
-            <?php endif; ?>
-          </td>
+          <td class="jfn-num"><?= $isJasa && $r['meter_start'] !== null ? esc($fmtNum($r['meter_start'], 2)) : '-' ?></td>
+          <td class="jfn-num"><?= $isJasa && $r['meter_end'] !== null ? esc($fmtNum($r['meter_end'], 2)) : '-' ?></td>
+          <td class="jfn-num"><?= ! $isJasa ? esc($fmtNum($r['qty_leftover'], 2)) . ' ' . esc($r['unit_code']) : '-' ?></td>
           <td class="jfn-num fw-semibold"><?= esc($fmtNum($r['qty_consumed'], 2)) ?> <?= esc($r['unit_code']) ?></td>
           <td class="jfn-num fw-semibold"><?= esc($fmtRp($r['subtotal_cost'])) ?></td>
         </tr>
