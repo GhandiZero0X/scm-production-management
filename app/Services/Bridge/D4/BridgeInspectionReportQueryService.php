@@ -50,9 +50,8 @@ class BridgeInspectionReportQueryService implements InspectionReportQueryService
 
         $rows = $this->db->query(
             <<<SQL
-            SELECT ir.id, ir.ir_number, ir.pro_result_id, ir.seal_integrity,
-                   ir.net_weight_gram, ir.net_weight_status, ir.packaging_gas_integrity,
-                   ir.packaging_gas_integrity_notes, ir.qty_inspected, ir.qty_accepted,
+            SELECT ir.id, ir.ir_number, ir.pro_result_id,
+                   ir.qty_inspected, ir.qty_accepted,
                    ir.qty_hold, ir.hold_notes, ir.qty_rejected, ir.qty_hold_remaining,
                    ir.status, ir.inspector_id, u_ins.full_name AS inspector_name,
                    ir.inspected_at,
@@ -79,10 +78,12 @@ class BridgeInspectionReportQueryService implements InspectionReportQueryService
 
         $irIds       = array_map(static fn (array $r): int => (int) $r['id'], $rows);
         $resByIr     = $this->loadHoldResolutionsByIr($irIds);
+        $paramsByIr  = $this->loadParametersByIr($irIds);
 
         foreach ($rows as &$row) {
-            $irId                       = (int) $row['id'];
+            $irId                        = (int) $row['id'];
             $row['inspection_report_id'] = $irId;
+            $row['parameters']           = $paramsByIr[$irId] ?? [];
             $row['hold_resolutions']     = $resByIr[$irId] ?? [];
         }
         unset($row);
@@ -170,11 +171,6 @@ class BridgeInspectionReportQueryService implements InspectionReportQueryService
                    ir.pro_result_id,
                    NULL::integer AS hold_resolution_id,
                    NULL::varchar AS resolution_type,
-                   ir.seal_integrity,
-                   ir.net_weight_gram,
-                   ir.net_weight_status,
-                   ir.packaging_gas_integrity,
-                   ir.packaging_gas_integrity_notes,
                    ir.qty_inspected,
                    ir.qty_accepted,
                    ir.qty_hold,
@@ -227,11 +223,6 @@ class BridgeInspectionReportQueryService implements InspectionReportQueryService
                    ir.pro_result_id,
                    ihr.id AS hold_resolution_id,
                    ihr.resolution_type,
-                   ir.seal_integrity,
-                   ir.net_weight_gram,
-                   ir.net_weight_status,
-                   ir.packaging_gas_integrity,
-                   ir.packaging_gas_integrity_notes,
                    ir.qty_inspected,
                    ir.qty_accepted,
                    ir.qty_hold,
@@ -286,7 +277,55 @@ class BridgeInspectionReportQueryService implements InspectionReportQueryService
             return (int) ($b['inspection_report_id'] ?? 0) <=> (int) ($a['inspection_report_id'] ?? 0);
         });
 
-        return array_slice($combined, 0, $limit);
+        $sliced = array_slice($combined, 0, $limit);
+        $irIds  = array_values(array_unique(array_map(
+            static fn (array $r): int => (int) ($r['inspection_report_id'] ?? $r['id'] ?? 0),
+            $sliced
+        )));
+        $paramsByIr = $this->loadParametersByIr($irIds);
+
+        foreach ($sliced as &$item) {
+            $irId               = (int) ($item['inspection_report_id'] ?? $item['id'] ?? 0);
+            $item['parameters'] = $paramsByIr[$irId] ?? [];
+        }
+        unset($item);
+
+        return $sliced;
+    }
+
+    /**
+     * @param list<int> $irIds
+     *
+     * @return array<int, list<array<string, mixed>>>
+     */
+    private function loadParametersByIr(array $irIds): array
+    {
+        $irIds = array_values(array_filter($irIds, static fn (int $id): bool => $id > 0));
+        if ($irIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($irIds), '?'));
+        $rows = $this->db->query(
+            <<<SQL
+            SELECT ipr.*, qp.code AS param_code, qp.name AS param_name,
+                   qp.data_type, qp.unit_label
+            FROM ir_parameter_results ipr
+            INNER JOIN qc_parameters qp ON qp.id = ipr.qc_parameter_id
+            WHERE ipr.inspection_report_id IN ({$placeholders})
+            ORDER BY ipr.id ASC
+            SQL,
+            $irIds
+        )->getResultArray();
+
+        $grouped = [];
+        foreach ($rows as $row) {
+            $irId             = (int) $row['inspection_report_id'];
+            $row['is_passed'] = $row['is_passed'] === true || $row['is_passed'] === 't' || $row['is_passed'] === '1' || $row['is_passed'] === 1;
+            $grouped[$irId][] = $row;
+        }
+
+        return $grouped;
     }
 
     /**
