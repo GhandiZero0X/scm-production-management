@@ -212,9 +212,16 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     </div>
 
     <?php if ($canExecute): ?>
-      <div class="jfn-card-footer">
-        <button type="submit" name="submit_action" value="save_progress" class="btn-jfn-secondary">Simpan Progres</button>
-        <button type="submit" name="submit_action" value="complete" class="btn-jfn-primary">Selesaikan WO (Menunggu QC)</button>
+      <div class="jfn-card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <?php if ($wo['wo_type'] !== 'QC'): ?>
+          <a href="<?= site_url('production/spbb-requests/create?wo_id=' . (int) $wo['id']) ?>" class="btn-jfn-danger-outline btn-jfn-sm">+ Ajukan SPBB Lanjutan</a>
+        <?php else: ?>
+          <span></span>
+        <?php endif; ?>
+        <div class="d-flex gap-2">
+          <button type="submit" name="submit_action" value="save_progress" class="btn-jfn-secondary">Simpan Progres</button>
+          <button type="submit" name="submit_action" value="complete" class="btn-jfn-primary">Selesaikan WO (Menunggu QC)</button>
+        </div>
       </div>
     <?php endif; ?>
   </section>

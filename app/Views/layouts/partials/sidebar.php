@@ -220,6 +220,8 @@ $menuGroups = [
             ['key' => 'd3_pro',           'icon' => 'gear',     'label' => 'Production Order (PRO)',    'url' => 'production/orders',        'available' => true, 'roles' => ['production']],
             ['key' => 'ppic_pro_wo',      'icon' => 'wrench',   'label' => 'Monitoring PRO & WO',       'url' => 'production/orders',        'available' => true, 'roles' => ['ppic_manager']],
             ['key' => 'd3_wo',            'icon' => 'wrench',   'label' => 'Work Order (L1-L3 & QC)',   'url' => 'production/work-orders',   'available' => true, 'roles' => ['production', 'ppic_manager']],
+            ['key' => 'd3_spbb_lanjutan', 'icon' => 'plus_doc', 'label' => 'Request SPBB Lanjutan',     'url' => 'production/spbb-requests', 'available' => true, 'roles' => ['production']],
+            ['key' => 'd3_ppic_notif',    'icon' => 'alert',    'label' => 'Notifikasi Produksi',       'url' => 'production/notifications', 'badge_key' => 'ppic_notifications', 'badge_type' => 'danger', 'available' => true, 'roles' => ['ppic_manager']],
             ['key' => 'd3_stock_card',    'icon' => 'plus_doc', 'label' => 'Kartu Stok & Umur Batch',   'url' => 'warehouse/stock-card',     'available' => true, 'roles' => ['ppic_manager', 'production']],
             ['key' => 'd3_batch_balance', 'icon' => 'stock',    'label' => 'Rekap Saldo Batch',         'url' => 'warehouse/batch-balances', 'available' => true, 'roles' => ['ppic_manager', 'production']],
         ],

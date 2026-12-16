@@ -372,6 +372,21 @@ class Services extends BaseService
         );
     }
 
+    public static function spbbLanjutan(bool $getShared = true): \App\Modules\D3\Services\SpbbLanjutanService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('spbbLanjutan');
+        }
+
+        return new \App\Modules\D3\Services\SpbbLanjutanService(
+            null,
+            static::spbbRequest(),
+            static::spbbQuery(),
+            static::stockBalanceQuery(),
+            static::auditLog()
+        );
+    }
+
     // -------------------------------------------------------------------------
     // Cross-Domain Bridge Adapters (Swap when D1/D3/D4 modules are ready)
     // -------------------------------------------------------------------------
