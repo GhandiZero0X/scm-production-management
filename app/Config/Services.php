@@ -474,6 +474,48 @@ class Services extends BaseService
         return new \App\Modules\D3\Services\ProductionReportService();
     }
 
+    // -------------------------------------------------------------------------
+    // Domain D1 Services (Master Harga & Diskon)
+    // -------------------------------------------------------------------------
+
+    public static function itemSellingPrice(bool $getShared = true): \App\Modules\D1\Services\ItemSellingPriceService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('itemSellingPrice');
+        }
+
+        return new \App\Modules\D1\Services\ItemSellingPriceService(
+            new \App\Modules\D1\Repositories\PgItemSellingPriceRepository(),
+            static::hppEstimate(),
+            static::auditLog()
+        );
+    }
+
+    public static function rejectPriceScheme(bool $getShared = true): \App\Modules\D1\Services\RejectPriceSchemeService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('rejectPriceScheme');
+        }
+
+        return new \App\Modules\D1\Services\RejectPriceSchemeService(
+            new \App\Modules\D1\Repositories\PgRejectPriceSchemeRepository(),
+            static::auditLog()
+        );
+    }
+
+    public static function discountScheme(bool $getShared = true): \App\Modules\D1\Services\DiscountSchemeService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('discountScheme');
+        }
+
+        return new \App\Modules\D1\Services\DiscountSchemeService(
+            new \App\Modules\D1\Repositories\PgDiscountSchemeRepository(),
+            static::hppEstimate(),
+            static::auditLog()
+        );
+    }
+
     public static function hppReport(bool $getShared = true): \App\Contracts\D3\HppReportServiceInterface
     {
         if ($getShared) {

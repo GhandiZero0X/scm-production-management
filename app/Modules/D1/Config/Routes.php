@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\D1\Controllers\DiscountSchemeController;
+use App\Modules\D1\Controllers\RejectPriceController;
+use App\Modules\D1\Controllers\SellingPriceController;
+use CodeIgniter\Router\RouteCollection;
+
+/** @var RouteCollection $routes */
+
+// -----------------------------------------------------------------------------
+// Master Margin Jual Standar (UC-03 / FR-D1-01)
+// RBAC: Tulis hanya admin_master; Baca sesuai SRS Tabel 2.3 (VAL-019)
+// -----------------------------------------------------------------------------
+$routes->group('master/selling-prices', static function (RouteCollection $routes): void {
+    $readFilter  = 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics';
+    $writeFilter = 'd1_pricing_rbac:err=VAL-019,admin_master';
+
+    $routes->get('/', [SellingPriceController::class, 'index'], ['filter' => $readFilter]);
+    $routes->get('preview', [SellingPriceController::class, 'preview'], ['filter' => $readFilter]);
+    $routes->get('export-csv', [SellingPriceController::class, 'exportCsv'], ['filter' => $readFilter]);
+    $routes->get('create', [SellingPriceController::class, 'create'], ['filter' => $writeFilter]);
+    $routes->post('/', [SellingPriceController::class, 'store'], ['filter' => $writeFilter]);
+    $routes->get('(:num)/edit', [SellingPriceController::class, 'edit/$1'], ['filter' => $writeFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)', [SellingPriceController::class, 'update/$1'], ['filter' => $writeFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)/toggle-status', [SellingPriceController::class, 'toggleStatus/$1'], ['filter' => $writeFilter]);
+    $routes->delete('(:num)', [SellingPriceController::class, 'deactivate/$1'], ['filter' => $writeFilter]);
+});
+
+// -----------------------------------------------------------------------------
+// Master Harga Khusus Reject (UC-05 / FR-D1-04)
+// RBAC: admin_master (CRUD), manager_so (CRU), sales (R) (VAL-029)
+// -----------------------------------------------------------------------------
+$routes->group('master/reject-prices', static function (RouteCollection $routes): void {
+    $readFilter   = 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so,sales';
+    $writeFilter  = 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so';
+    $deleteFilter = 'd1_pricing_rbac:err=VAL-029,admin_master';
+
+    $routes->get('/', [RejectPriceController::class, 'index'], ['filter' => $readFilter]);
+    $routes->get('export-csv', [RejectPriceController::class, 'exportCsv'], ['filter' => $readFilter]);
+    $routes->get('create', [RejectPriceController::class, 'create'], ['filter' => $writeFilter]);
+    $routes->post('/', [RejectPriceController::class, 'store'], ['filter' => $writeFilter]);
+    $routes->get('(:num)/edit', [RejectPriceController::class, 'edit/$1'], ['filter' => $writeFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)', [RejectPriceController::class, 'update/$1'], ['filter' => $writeFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)/toggle-status', [RejectPriceController::class, 'toggleStatus/$1'], ['filter' => $deleteFilter]);
+    $routes->delete('(:num)', [RejectPriceController::class, 'delete/$1'], ['filter' => $deleteFilter]);
+});
+
+// -----------------------------------------------------------------------------
+// Master Skema Diskon Bertingkat (UC-05 / FR-D1-02)
+// RBAC: admin_master (CRUD), manager_so (CRU), sales (R) (VAL-029)
+// -----------------------------------------------------------------------------
+$routes->group('master/discount-schemes', static function (RouteCollection $routes): void {
+    $readFilter   = 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so,sales';
+    $writeFilter  = 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so';
+    $deleteFilter = 'd1_pricing_rbac:err=VAL-029,admin_master';
+
+    $routes->get('/', [DiscountSchemeController::class, 'index'], ['filter' => $readFilter]);
+    $routes->match(['get', 'post'], 'simulate', [DiscountSchemeController::class, 'simulate'], ['filter' => $readFilter]);
+    $routes->get('export-csv', [DiscountSchemeController::class, 'exportCsv'], ['filter' => $readFilter]);
+    $routes->get('create', [DiscountSchemeController::class, 'create'], ['filter' => $writeFilter]);
+    $routes->post('/', [DiscountSchemeController::class, 'store'], ['filter' => $writeFilter]);
+    $routes->get('(:num)', [DiscountSchemeController::class, 'show/$1'], ['filter' => $readFilter]);
+    $routes->get('(:num)/edit', [DiscountSchemeController::class, 'edit/$1'], ['filter' => $writeFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)', [DiscountSchemeController::class, 'update/$1'], ['filter' => $writeFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)/toggle-status', [DiscountSchemeController::class, 'toggleStatus/$1'], ['filter' => $deleteFilter]);
+    $routes->delete('(:num)', [DiscountSchemeController::class, 'delete/$1'], ['filter' => $deleteFilter]);
+});
+
+// -----------------------------------------------------------------------------
+// Alias Rute Lintas Peran (Sinkronisasi sidebar.php)
+// -----------------------------------------------------------------------------
+$routes->get('admin/selling-prices', static fn() => redirect()->to(site_url('master/selling-prices')), ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master']);
+$routes->get('admin/reject-prices', static fn() => redirect()->to(site_url('master/reject-prices')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master']);
+$routes->get('admin/discount-schemes', static fn() => redirect()->to(site_url('master/discount-schemes')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master']);
+
+$routes->get('manager-so/discount-schemes', static fn() => redirect()->to(site_url('master/discount-schemes')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so']);
+$routes->get('manager-so/reject-prices', static fn() => redirect()->to(site_url('master/reject-prices')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so']);
+
+$routes->get('sales/master/discount-schemes', static fn() => redirect()->to(site_url('master/discount-schemes')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so,sales']);
+$routes->get('sales/master/reject-prices', static fn() => redirect()->to(site_url('master/reject-prices')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so,sales']);
