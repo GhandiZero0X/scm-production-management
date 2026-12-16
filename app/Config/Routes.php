@@ -32,6 +32,11 @@ $routes->get('auth/google', 'Auth::google');
 $routes->get('auth/google/callback', 'Auth::googleCallback');
 $routes->get('auth/remember', 'Auth::rememberLogin');
 
+// Domain D1 (Sales & Procurement — Master Harga & Diskon) modular routes
+if (is_file(APPPATH . 'Modules/D1/Config/Routes.php')) {
+    require APPPATH . 'Modules/D1/Config/Routes.php';
+}
+
 // Domain D3 (Production) modular routes
 if (is_file(APPPATH . 'Modules/D3/Config/Routes.php')) {
     require APPPATH . 'Modules/D3/Config/Routes.php';

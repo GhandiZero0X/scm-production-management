@@ -38,6 +38,7 @@ class Filters extends BaseFilters
         'performance'    => PerformanceMetrics::class,
         'warehouse_rbac' => \App\Filters\WarehouseRbacFilter::class,
         'admin_master'  => \App\Filters\AdminMasterFilter::class,
+        'd1_pricing_rbac' => \App\Filters\D1PricingRbacFilter::class,
     ];
 
     /**
