@@ -73,8 +73,22 @@ if (($pro['status'] ?? '') === 'Completed') {
     <a class="jfn-back-link" href="<?= site_url('production/orders') ?>">Kembali ke Daftar PRO</a>
     <div class="d-flex flex-wrap align-items-center gap-2">
       <h1 class="jfn-h1 mb-0"><?= esc($pro['pro_number']) ?></h1>
-      <span class="jfn-chip jfn-chip-blue"><?= esc($pro['pro_type']) ?></span>
-      <span class="jfn-chip <?= $pro['status'] === 'Completed' ? 'jfn-chip-green' : ($pro['status'] === 'In Progress' ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>"><?= esc($pro['status']) ?></span>
+      <?php
+      $proTypeLabel = match ($pro['pro_type'] ?? '') {
+          'TAMBAHAN_RETUR' => 'Tambahan Retur',
+          'KONSOLIDASI'    => 'Konsolidasi SO',
+          'TUNGGAL'        => 'PRO Tunggal',
+          default          => (string) ($pro['pro_type'] ?? ''),
+      };
+      $proStatusLabel = match ($pro['status'] ?? '') {
+          'Draft'       => 'Belum Dirilis',
+          'In Progress' => 'Sedang Berjalan',
+          'Completed'   => 'Selesai',
+          default       => (string) ($pro['status'] ?? ''),
+      };
+      ?>
+      <span class="jfn-chip jfn-chip-blue"><?= esc($proTypeLabel) ?></span>
+      <span class="jfn-chip <?= $pro['status'] === 'Completed' ? 'jfn-chip-green' : ($pro['status'] === 'In Progress' ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>"><?= esc($proStatusLabel) ?></span>
     </div>
     <p class="jfn-caption mt-1 mb-0">
       Produk: <strong><?= esc($pro['item_code'] . ' - ' . $pro['item_name']) ?></strong> (BOM v<?= esc((string) $pro['bom_version']) ?>) | Target: <strong><?= esc($fmtNum($pro['qty_target'])) ?> pcs</strong>
@@ -120,7 +134,7 @@ $proPct = (int) round(($passedCount / $totalWoCount) * 100);
 </div>
 
 <!-- Visual Pipeline PRO (L1 -> L2 -> L3 -> WO-QC -> PRO Result) -->
-<div class="wo-stepper mb-3">
+<div class="wo-stepper wo-stepper--5 mb-3">
   <?php foreach ($workOrders as $w): ?>
     <?php
     $isDone = ($w['status'] ?? '') === 'Completed' && ($w['qc_status'] ?? '') === 'LULUS';

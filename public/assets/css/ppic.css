@@ -30,6 +30,13 @@
 .ppic-step-section{padding:1.15rem 1.25rem;border:1px solid var(--jfn-border);border-radius:.75rem;background:#fff;margin-bottom:1rem}
 .ppic-step-badge{display:inline-flex;align-items:center;gap:.45rem;font-weight:700;font-size:.92rem;color:var(--jfn-text-primary);margin-bottom:.75rem}
 .ppic-step-badge span{width:1.55rem;height:1.55rem;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:.78rem;background:var(--jfn-gold-gradient);color:var(--jfn-gold-text)}
+.wo-stepper{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem}
+.wo-stepper--5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.wo-step-card{border:1px solid var(--jfn-border);border-radius:var(--jfn-radius-control,.65rem);padding:.7rem .85rem;background:#fff;display:block;text-decoration:none;color:inherit}
+.wo-step-card:hover{border-color:#d4a017;color:inherit}
+.wo-step-card.is-current{border-color:#E07A15;background:#FFF9F0}
+@media (max-width:991.98px){.wo-stepper,.wo-stepper--5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:575.98px){.wo-stepper,.wo-stepper--5{grid-template-columns:1fr}}
 @keyframes jfnStepFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .ppic-wizard-panel:not(.d-none),.tab-pane.active{animation:jfnStepFade .18s ease}
 .btn-jfn-primary,.wo-step-card,.ppic-wizard-step{transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease}
