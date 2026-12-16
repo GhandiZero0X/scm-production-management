@@ -149,9 +149,9 @@ class ProductionReports extends BaseController
                 (string) $r['item_name'],
                 (string) $r['item_type_snapshot'],
                 number_format((float) $r['qty_required'], 2, ',', '.') . ' ' . $r['unit_code'],
-                $isJasa && $r['meter_start'] !== null ? number_format((float) $r['meter_start'], 2, ',', '.') : '-',
-                $isJasa && $r['meter_end'] !== null ? number_format((float) $r['meter_end'], 2, ',', '.') : '-',
-                ! $isJasa ? number_format((float) $r['qty_leftover'], 2, ',', '.') . ' ' . $r['unit_code'] : '-',
+                $isJasa && $r['meter_start'] !== null ? number_format((float) $r['meter_start'], 2, ',', '.') : '0',
+                $isJasa && $r['meter_end'] !== null ? number_format((float) $r['meter_end'], 2, ',', '.') : '0',
+                ! $isJasa ? number_format((float) $r['qty_leftover'], 2, ',', '.') . ' ' . $r['unit_code'] : '0',
                 number_format((float) $r['qty_consumed'], 2, ',', '.') . ' ' . $r['unit_code'],
                 'Rp ' . number_format((float) $r['subtotal_cost'], 0, ',', '.'),
             ];

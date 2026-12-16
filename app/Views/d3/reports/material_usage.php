@@ -89,9 +89,9 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <td><?= esc($r['item_name']) ?></td>
           <td><span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span></td>
           <td class="jfn-num"><?= esc($fmtNum($r['qty_required'], 2)) ?> <?= esc($r['unit_code']) ?></td>
-          <td class="jfn-num"><?= $isJasa && $r['meter_start'] !== null ? esc($fmtNum($r['meter_start'], 2)) : '-' ?></td>
-          <td class="jfn-num"><?= $isJasa && $r['meter_end'] !== null ? esc($fmtNum($r['meter_end'], 2)) : '-' ?></td>
-          <td class="jfn-num"><?= ! $isJasa ? esc($fmtNum($r['qty_leftover'], 2)) . ' ' . esc($r['unit_code']) : '-' ?></td>
+          <td class="jfn-num"><?= $isJasa && $r['meter_start'] !== null ? esc($fmtNum($r['meter_start'], 2)) : '0' ?></td>
+          <td class="jfn-num"><?= $isJasa && $r['meter_end'] !== null ? esc($fmtNum($r['meter_end'], 2)) : '0' ?></td>
+          <td class="jfn-num"><?= ! $isJasa ? esc($fmtNum($r['qty_leftover'], 2)) . ' ' . esc($r['unit_code']) : '0' ?></td>
           <td class="jfn-num fw-semibold"><?= esc($fmtNum($r['qty_consumed'], 2)) ?> <?= esc($r['unit_code']) ?></td>
           <td class="jfn-num fw-semibold"><?= esc($fmtRp($r['subtotal_cost'])) ?></td>
         </tr>
