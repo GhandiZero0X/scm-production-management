@@ -96,8 +96,9 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </section>
 <?php endif; ?>
 
-<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>">
+<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" data-jfn-lock-submit>
   <?= csrf_field() ?>
+  <input type="hidden" name="submit_action" id="woSubmitAction" value="save_progress">
 
   <div class="row g-3 mb-3">
     <!-- Realisasi Output & Operator -->
@@ -217,8 +218,8 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
           <span></span>
         <?php endif; ?>
         <div class="d-flex gap-2">
-          <button type="submit" name="submit_action" value="save_progress" class="btn-jfn-secondary">Simpan Progres</button>
-          <button type="submit" name="submit_action" value="complete" class="btn-jfn-primary">Selesaikan WO (Menunggu QC)</button>
+          <button type="submit" name="submit_action" value="save_progress" class="btn-jfn-secondary" onclick="document.getElementById('woSubmitAction').value='save_progress'">Simpan Progres</button>
+          <button type="button" id="btnCompleteWo" class="btn-jfn-primary">Selesaikan WO (Kirim ke QC)</button>
         </div>
       </div>
     <?php endif; ?>
@@ -292,6 +293,27 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     startEl?.addEventListener('input', recalc);
     endEl?.addEventListener('input', recalc);
   });
+
+  const completeBtn = document.getElementById('btnCompleteWo');
+  const execForm = document.getElementById('woExecuteForm');
+  const actionInput = document.getElementById('woSubmitAction');
+  if (completeBtn && execForm && actionInput) {
+    completeBtn.addEventListener('click', async () => {
+      if (!execForm.reportValidity()) return;
+      const ok = window.JfnERP?.confirm
+        ? await window.JfnERP.confirm({
+            title: 'Selesaikan Work Order?',
+            message: 'WO akan ditandai selesai dan dikirim ke QC Inspector untuk pemeriksaan mutu.',
+            confirmText: 'Ya, Selesaikan WO',
+            cancelText: 'Periksa Lagi',
+            variant: 'primary',
+          })
+        : window.confirm('Selesaikan Work Order dan kirim ke QC Inspector?');
+      if (!ok) return;
+      actionInput.value = 'complete';
+      execForm.submit();
+    });
+  }
 })();
 </script>
 <?= $this->endSection() ?>

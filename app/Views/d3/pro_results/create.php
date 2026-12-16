@@ -56,7 +56,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           </div>
           <div class="col-md-6">
             <label class="form-label jfn-label" for="qty_produced">Qty Hasil Produksi Aktual (PCS) <span class="jfn-required">*</span></label>
-            <input class="form-control" id="qty_produced" name="qty_produced" type="number" min="1" step="1" required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
+            <input class="form-control" id="qty_produced" name="qty_produced" type="number" min="1" step="1" data-jfn-positive required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
           </div>
         </div>
 
