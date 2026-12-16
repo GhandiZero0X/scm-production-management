@@ -418,6 +418,27 @@ body {
   gap: 8px;
 }
 
+.jfn-so-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.jfn-so-badge-number {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-family: var(--jfn-font-mono);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  background-color: var(--jfn-green-bg);
+  color: var(--jfn-green-text);
+  border: 1px solid var(--jfn-green-border);
+}
+
 .jfn-back-link {
   display: inline-flex;
   align-items: center;
@@ -668,6 +689,33 @@ body {
   color: var(--jfn-text-primary);
   overflow-wrap: break-word;
   word-break: normal;
+}
+
+.jfn-so-totals-box {
+  border: 1px solid var(--jfn-border);
+  border-radius: 10px;
+  background-color: var(--jfn-surface-subtle);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jfn-so-totals-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+}
+
+.jfn-so-totals-row.is-grand {
+  margin-top: 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: var(--jfn-row-selected);
+  font-weight: 700;
+  color: var(--jfn-text-primary);
 }
 
 /* ============================================================================

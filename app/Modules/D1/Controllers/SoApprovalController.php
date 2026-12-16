@@ -21,7 +21,7 @@ class SoApprovalController extends BaseController
             return redirect()->to(site_url('sales/orders'))->with('error', 'VAL-003: Halaman khusus Manager SO.');
         }
 
-        $queue = $this->repo->searchOrders(['status' => 'Pending Approval']);
+        $queue = $this->repo->searchOrders(['status' => ['Submitted', 'Pending Approval']]);
 
         return view('D1/sales_orders/approval', [
             'pageTitle'   => 'Antrean Approval Sales Order',
