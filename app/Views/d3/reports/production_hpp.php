@@ -7,8 +7,45 @@
 <?= $this->section('content') ?>
 <?php
 $queryStr = http_build_query($filters);
-$fmtNum   = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
-$fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
+$fmtDec   = static function (mixed $v, int $scale, bool $trimZeros = false): string {
+    $normalized = str_replace(',', '.', trim((string) ($v ?? '0')));
+    if (! is_numeric($normalized)) {
+        $normalized = '0';
+    }
+    $half    = '0.' . str_repeat('0', $scale) . '5';
+    $rounded = bccomp($normalized, '0', 10) < 0 ? bcsub($normalized, $half, $scale) : bcadd($normalized, $half, $scale);
+    $negative = str_starts_with($rounded, '-');
+    [$intPart, $fracPart] = array_pad(explode('.', $negative ? substr($rounded, 1) : $rounded, 2), 2, '');
+    $grouped = '';
+    while (strlen($intPart) > 3) {
+        $grouped = '.' . substr($intPart, -3) . $grouped;
+        $intPart = substr($intPart, 0, -3);
+    }
+    $result = ($negative ? '-' : '') . $intPart . $grouped;
+    if ($scale > 0) {
+        $frac = str_pad($fracPart, $scale, '0');
+        if ($trimZeros) {
+            $frac = rtrim($frac, '0');
+        }
+        $result .= $frac !== '' ? ',' . $frac : '';
+    }
+    return $result;
+};
+$fmtDateWib = static function (mixed $v): string {
+    $text = trim((string) ($v ?? ''));
+    if ($text === '') {
+        return '-';
+    }
+    try {
+        $hasZone = preg_match('/(?:Z|[+-]\d{2}:?\d{2})$/i', $text) === 1;
+        $date    = $hasZone ? new DateTimeImmutable($text) : new DateTimeImmutable($text, new DateTimeZone('UTC'));
+    } catch (Throwable) {
+        return '-';
+    }
+    return $date->setTimezone(new DateTimeZone('Asia/Jakarta'))->format('d/m/Y');
+};
+$fmtNum   = static fn (mixed $v): string => $fmtDec($v, 0);
+$fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 ?>
 <div class="jfn-page-header">
   <div>
@@ -18,6 +55,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     </p>
   </div>
   <div class="jfn-page-actions ppic-actions">
+    <?php if ($canExportHpp ?? false): ?>
     <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('reports/production-hpp/export.csv' . ($queryStr !== '' ? '?' . $queryStr : '')) ?>">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span>Export CSV</span>
@@ -26,6 +64,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
       <span>Unduh PDF</span>
     </a>
+    <?php endif; ?>
   </div>
 </div>
 
@@ -48,7 +87,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 </section>
 
 <section class="jfn-info-card mt-3">
-  <div class="jfn-card-header"><h2 class="jfn-h3">Rekap HPP Historis per PRO</h2><span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data</span></div>
+  <div class="jfn-card-header"><h2 class="jfn-h3">Rekap HPP Historis per PRO</h2><span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span><?php if (! empty($truncated)): ?><span class="jfn-chip jfn-chip-amber">Menampilkan <?= esc((string) $rowLimit) ?> baris pertama, persempit filter untuk data lengkap</span><?php endif; ?></div>
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
@@ -74,19 +113,19 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             'TUNGGAL'        => 'PRO Tunggal',
             default          => (string) $r['pro_type'],
         };
-        $proDate = ! empty($r['created_at']) ? date('d/m/Y', strtotime((string) $r['created_at'])) : '-';
+        $proDate = $fmtDateWib($r['created_at'] ?? null);
         ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($r['pro_number']) ?></span></td>
-          <td class="jfn-nowrap"><?= esc($proDate) ?></td>
+          <td class="jfn-nowrap" data-order="<?= esc((string) ($r['created_at'] ?? ''), 'attr') ?>"><?= esc($proDate) ?></td>
           <td><?= esc($typeLabel) ?></td>
           <td><?= esc($r['item_name']) ?></td>
-          <td class="jfn-num"><?= esc($fmtNum($r['qty_produced'] > 0 ? $r['qty_produced'] : $r['qty_target'])) ?> pcs</td>
-          <td class="jfn-num"><?= esc($fmtRp($r['total_hpp_material'])) ?></td>
-          <td class="jfn-num"><?= esc($fmtRp($r['total_hpp_overhead'])) ?></td>
-          <td class="jfn-num fw-semibold"><?= esc($fmtRp($r['effective_total_hpp'])) ?></td>
-          <td class="jfn-num fw-semibold"><?= esc($fmtRp($r['effective_hpp_per_unit'])) ?></td>
-          <td><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . $r['id']) ?>">Detail PRO</a></td>
+          <td class="jfn-num" data-order="<?= esc((string) ($r['qty_produced'] > 0 ? $r['qty_produced'] : $r['qty_target']), 'attr') ?>"><?= esc($fmtNum($r['qty_produced'] > 0 ? $r['qty_produced'] : $r['qty_target'])) ?> pcs</td>
+          <td class="jfn-num" data-order="<?= esc((string) $r['total_hpp_material'], 'attr') ?>"><?= esc($fmtRp($r['total_hpp_material'])) ?></td>
+          <td class="jfn-num" data-order="<?= esc((string) $r['total_hpp_overhead'], 'attr') ?>"><?= esc($fmtRp($r['total_hpp_overhead'])) ?></td>
+          <td class="jfn-num fw-semibold" data-order="<?= esc((string) $r['effective_total_hpp'], 'attr') ?>"><?= esc($fmtRp($r['effective_total_hpp'])) ?></td>
+          <td class="jfn-num fw-semibold" data-order="<?= esc((string) $r['effective_hpp_per_unit'], 'attr') ?>"><?= esc($fmtRp($r['effective_hpp_per_unit'])) ?></td>
+          <td><?php if ($canViewPro ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . $r['id']) ?>">Detail PRO</a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

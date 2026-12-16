@@ -53,3 +53,193 @@
 .jfn-diff-val--new {
   color: var(--jfn-green-text);
 }
+
+/* ============================================================================
+ * Master Harga & Diskon (D1) UI Utilities
+ * ============================================================================ */
+
+.jfn-input-icon-wrap {
+  position: relative;
+}
+
+.jfn-input-icon-left {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--jfn-text-secondary);
+  pointer-events: none;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.jfn-input-with-icon {
+  padding-left: 38px !important;
+}
+
+.jfn-input-affix-wrap {
+  position: relative;
+}
+
+.jfn-affix-left {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--jfn-text-secondary);
+  pointer-events: none;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.jfn-affix-right {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--jfn-text-secondary);
+  pointer-events: none;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.jfn-input-has-prefix {
+  padding-left: 38px !important;
+}
+
+.jfn-input-has-suffix {
+  padding-right: 34px !important;
+}
+
+.jfn-radio-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--jfn-radius-control);
+  border: 1px solid var(--jfn-border);
+  background-color: var(--jfn-surface);
+  cursor: pointer;
+  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+  margin: 0;
+}
+
+.jfn-radio-card:hover {
+  background-color: var(--jfn-row-hover);
+}
+
+.jfn-radio-card.is-selected {
+  border: 2px solid var(--jfn-gold-light);
+  background-color: var(--jfn-row-selected);
+  padding: 9px 11px;
+}
+
+.jfn-radio-card input[type="radio"] {
+  accent-color: var(--jfn-gold-solid);
+  flex-shrink: 0;
+}
+
+.jfn-toggle-status {
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 52px;
+}
+
+.jfn-toggle-status.is-active {
+  color: #15803d;
+}
+
+.jfn-toggle-status.is-inactive {
+  color: var(--jfn-text-secondary);
+}
+
+.jfn-sim-strip {
+  background-color: var(--jfn-row-selected);
+  border: 1px solid var(--jfn-gold-light);
+  border-radius: var(--jfn-radius-control);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--jfn-text-primary);
+  font-size: 13px;
+}
+
+.jfn-sim-strip__icon {
+  color: var(--jfn-gold-solid);
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.jfn-pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.jfn-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  min-width: 32px;
+  padding: 0 12px;
+  border-radius: var(--jfn-radius-control);
+  border: 1px solid var(--jfn-border);
+  background-color: var(--jfn-surface);
+  color: var(--jfn-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 120ms ease-out;
+}
+
+.jfn-page-btn:hover:not(.is-disabled) {
+  background-color: var(--jfn-row-hover);
+  color: var(--jfn-text-primary);
+}
+
+.jfn-page-btn.is-active {
+  background-color: var(--jfn-row-selected);
+  border-color: var(--jfn-gold-light);
+  color: var(--jfn-text-primary);
+  padding: 0;
+}
+
+.jfn-page-btn.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.jfn-chip-indigo {
+  background-color: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+}
+
+.jfn-chip-gold {
+  background-color: #fff8e6;
+  color: #92400e;
+  border: 1px solid rgba(249, 177, 21, 0.45);
+}
+
+.jfn-btn-icon-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--jfn-radius-control);
+  border: 1px solid var(--jfn-border);
+  background-color: var(--jfn-surface);
+  color: #b91c1c;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.jfn-btn-icon-danger:hover {
+  background-color: var(--jfn-red-bg);
+}

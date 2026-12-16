@@ -1226,10 +1226,6 @@ Table return_inspections {
   ir_return_number varchar(30) [not null, unique, note: 'IRR-YYYYMM-XXXX']
   sales_return_id integer [not null, note: 'Ref lintas domain ke D1 sales_returns']
   return_receipt_id integer [not null, unique, note: 'Ref lintas domain ke D2 return_receipts; wajib ada sebelum IR Retur (FR-D4-10, VAL-108)']
-  seal_integrity varchar(10) [not null, note: 'Parameter 1 - Kerapatan Segel: LULUS | BOCOR']
-  net_weight_gram numeric(10,2) [not null, note: 'Parameter 2 - Berat per Pak (gram)']
-  net_weight_status varchar(20) [not null, note: 'Parameter 2 - Hasil Berat per Pak: MEMENUHI_STANDAR | DI_BAWAH_STANDAR']
-  packaging_gas_integrity varchar(10) [not null, note: 'Parameter 3 - Visual Kemasan & Integritas Gas: OK | TIDAK_OK']
   defect_classification varchar(100) [not null, note: 'Wajib diisi (VAL-107)']
   physical_condition_notes text [not null]
   inspector_id integer [not null]
@@ -1240,14 +1236,7 @@ Table return_inspections {
     sales_return_id
   }
 
-  checks {
-    `seal_integrity IN ('LULUS','BOCOR')` [name: 'chk_ret_ir_seal']
-    `net_weight_gram > 0` [name: 'chk_ret_ir_weight']
-    `net_weight_status IN ('MEMENUHI_STANDAR','DI_BAWAH_STANDAR')` [name: 'chk_ret_ir_weight_st']
-    `packaging_gas_integrity IN ('OK','TIDAK_OK')` [name: 'chk_ret_ir_gas']
-  }
-
-  Note: 'IR Fisik Retur setelah Return Receipt di WH-DEFECT dengan 3 parameter baku (Kerapatan Segel, Berat per Pak, Visual Kemasan & Integritas Gas) untuk klasifikasi kerusakan dan dasar disposisi lanjutan (FR-D4-10, UC-23).'
+  Note: 'IR Fisik Retur setelah Return Receipt di WH-DEFECT dengan acuan parameter mutu dari master qc_parameters untuk klasifikasi kerusakan dan dasar disposisi lanjutan (FR-D4-10, UC-23).'
 }
 
 Table reject_dispositions {
@@ -2019,8 +2008,8 @@ Records ir_hold_resolutions(id, inspection_report_id, resolution_type, qty_resol
   1, 1, 'RELEASE_ACCEPTED', 50, 'Uji ulang kerapatan segel, berat per pak, & integritas gas dinyatakan lulus', 7
 }
 
-Records return_inspections(id, ir_return_number, sales_return_id, return_receipt_id, seal_integrity, net_weight_gram, net_weight_status, packaging_gas_integrity, defect_classification, physical_condition_notes, inspector_id) {
-  1, 'IRR-202612-0001', 1, 1, 'BOCOR', 96.00, 'DI_BAWAH_STANDAR', 'TIDAK_OK', 'Kemasan Bocor & Kempis (Gas Hilang)', '20 pcs segel terbuka dan kemasan kempis (gas nitrogen keluar) saat diterima di WH-DEFECT', 7
+Records return_inspections(id, ir_return_number, sales_return_id, return_receipt_id, defect_classification, physical_condition_notes, inspector_id) {
+  1, 'IRR-202612-0001', 1, 1, 'Kemasan Bocor & Kempis (Gas Hilang)', '20 pcs segel terbuka dan kemasan kempis (gas nitrogen keluar) saat diterima di WH-DEFECT', 7
 }
 
 Records reject_dispositions(id, inspection_report_id, return_inspection_id, batch_id, item_id, qty_disposed, disposition_type, disposition_notes, decided_by) {

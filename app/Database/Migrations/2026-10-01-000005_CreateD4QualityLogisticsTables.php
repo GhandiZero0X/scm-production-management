@@ -150,16 +150,12 @@ class CreateD4QualityLogisticsTables extends Migration
         $this->forge->addForeignKey('resolved_by', 'users', 'id', '', 'RESTRICT', 'fk_hold_res_user');
         $this->forge->createTable('ir_hold_resolutions');
 
-        // 8. return_inspections
+        // 8. return_inspections (parameter mutu mengacu ke master qc_parameters)
         $this->forge->addField([
             'id'                       => ['type' => 'INTEGER', 'auto_increment' => true],
             'ir_return_number'         => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => false, 'unique' => true],
             'sales_return_id'          => ['type' => 'INTEGER', 'null' => false],
             'return_receipt_id'        => ['type' => 'INTEGER', 'null' => false, 'unique' => true],
-            'seal_integrity'           => ['type' => 'VARCHAR', 'constraint' => 10, 'null' => false],
-            'net_weight_gram'          => ['type' => 'NUMERIC', 'constraint' => '10,2', 'null' => false],
-            'net_weight_status'        => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false],
-            'packaging_gas_integrity'  => ['type' => 'VARCHAR', 'constraint' => 10, 'null' => false],
             'defect_classification'    => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => false],
             'physical_condition_notes' => ['type' => 'TEXT', 'null' => false],
             'inspector_id'             => ['type' => 'INTEGER', 'null' => false],

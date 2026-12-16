@@ -22,7 +22,7 @@ foreach ($errors ?? [] as $errMsg) {
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/results') ?>">Kembali ke Daftar PRO Result</a>
     <h1 class="jfn-h1">Input PRO Result &amp; Kunci Snapshot HPP</h1>
-    <p class="jfn-caption mt-1 mb-0">Hanya PRO yang seluruh Work Order-nya (L1-L3 &amp; WO-QC) sudah Completed &amp; Lulus QC yang tampil di sini.</p>
+    <p class="jfn-caption mt-1 mb-0">Production menginput hasil akhir hanya untuk PRO yang seluruh Work Order-nya (L1-L3 &amp; WO-QC) sudah Completed &amp; Lulus QC oleh QC Inspector.</p>
   </div>
   <span class="jfn-chip jfn-chip-green">Semua WO Lulus QC</span>
 </div>
@@ -48,6 +48,7 @@ foreach ($errors ?? [] as $errMsg) {
           <label class="form-label jfn-label" for="pro_id">Pilih PRO Siap Input Result <span class="jfn-required">*</span></label>
           <select class="form-select <?= $errPro !== null ? 'is-invalid' : '' ?>" id="pro_id" name="pro_id" required>
             <option value="">Pilih Production Order</option>
+            <?php if ($selProId > 0 && ! in_array($selProId, array_map(static fn (array $pro): int => (int) $pro['id'], $readyPros), true)): ?><option value="<?= $selProId ?>" data-target="0" data-mat="0" data-ovh="0" data-spbb="0" data-left="0" data-net="0" selected>PRO terpilih #<?= $selProId ?> (tidak siap / tidak tersedia)</option><?php endif; ?>
             <?php foreach ($readyPros as $p): ?>
               <?php
               $net = max(0.0, (float) $p['total_hpp_material'] + (float) $p['total_hpp_overhead'] + (float) $p['total_hpp_spbb_lanjutan'] - (float) $p['total_hpp_leftover_deduction']);

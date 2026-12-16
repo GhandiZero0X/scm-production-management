@@ -303,32 +303,23 @@ class QcLineInspectionController extends BaseController
     }
 
     /**
-     * Ambil identitas pengguna aktif dari session (fallback dev QC Inspector jika login belum aktif).
+     * Identitas pengguna aktif dari session. Tanpa sesi tidak ada fallback
+     * QC Inspector; route filter menolak lebih dulu.
      *
      * @return array{id: int, username: string, full_name: string, role_code: string}
      */
     private function resolveActor(): array
     {
-        $sessionUserId = (int) (session('user_id') ?? 0);
-        if ($sessionUserId > 0) {
-            return [
-                'id'        => $sessionUserId,
-                'username'  => (string) (session('username') ?? 'qc_jfn'),
-                'full_name' => (string) (session('full_name') ?? 'Rina QC'),
-                'role_code' => (string) (session('role_code') ?? 'qc_inspector'),
-            ];
-        }
-
         return [
-            'id'        => 7,
-            'username'  => 'qc_jfn',
-            'full_name' => 'Rina QC',
-            'role_code' => 'qc_inspector',
+            'id'        => (int) (session('user_id') ?? 0),
+            'username'  => (string) (session('username') ?? ''),
+            'full_name' => (string) (session('full_name') ?? ''),
+            'role_code' => (string) (session('role_code') ?? ''),
         ];
     }
 
     private function canPerformInspection(string $roleCode): bool
     {
-        return in_array($roleCode, ['qc_inspector', 'admin_master'], true);
+        return $roleCode === 'qc_inspector';
     }
 }

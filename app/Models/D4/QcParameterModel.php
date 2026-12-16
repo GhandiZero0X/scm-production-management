@@ -131,6 +131,7 @@ class QcParameterModel extends Model
             'L1'    => 'WO_L1',
             'L2'    => 'WO_L2',
             'L3'    => 'WO_L3',
+            'QC'    => 'WO_QC',
             default => null,
         };
     }

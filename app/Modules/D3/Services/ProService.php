@@ -102,7 +102,56 @@ class ProService implements ProAllocationServiceInterface
             $filter['item_fg_id'] = $itemFgId;
         }
 
-        return $this->soQuery->getOpenOrders($filter);
+        $orders = $this->soQuery->getOpenOrders($filter);
+        $itemIds = [];
+        foreach ($orders as $order) {
+            foreach (($order['items'] ?? []) as $item) {
+                $itemIds[] = (int) ($item['sales_order_item_id'] ?? 0);
+            }
+        }
+        $allocated = [];
+        $itemIds = array_values(array_filter(array_unique($itemIds)));
+        if ($itemIds !== []) {
+            $placeholders = implode(',', array_fill(0, count($itemIds), '?'));
+            $rows = $this->db->query(
+                "SELECT sales_order_item_id, COALESCE(SUM(qty_allocated), 0) AS qty_allocated
+                 FROM pro_so_allocations
+                 WHERE sales_return_id IS NULL AND sales_order_item_id IN ({$placeholders})
+                 GROUP BY sales_order_item_id",
+                $itemIds
+            )->getResultArray();
+            foreach ($rows as $row) {
+                $allocated[(int) $row['sales_order_item_id']] = bcadd((string) $row['qty_allocated'], '0', 4);
+            }
+        }
+
+        $out = [];
+        foreach ($orders as $order) {
+            foreach (($order['items'] ?? []) as $item) {
+                $soItemId = (int) ($item['sales_order_item_id'] ?? 0);
+                $remaining = bcadd((string) ($item['qty_remaining_base'] ?? '0'), '0', 4);
+                $unallocated = bcsub($remaining, $allocated[$soItemId] ?? '0.0000', 4);
+                if ($soItemId <= 0 || bccomp($unallocated, '0.0000', 4) <= 0) {
+                    continue;
+                }
+                $out[] = [
+                    'sales_order_id' => (int) ($order['sales_order_id'] ?? 0),
+                    'sales_order_item_id' => $soItemId,
+                    'so_number' => (string) ($order['so_number'] ?? ''),
+                    'customer_name' => (string) ($order['customer_name'] ?? ''),
+                    'item_fg_id' => (int) ($item['item_id'] ?? 0),
+                    'item_code' => (string) ($item['item_code'] ?? ''),
+                    'item_name' => (string) ($item['item_name'] ?? ''),
+                    'status' => (string) ($order['status'] ?? ''),
+                    'qty_unallocated_base' => $unallocated,
+                ];
+                if (count($out) >= 100) {
+                    return $out;
+                }
+            }
+        }
+
+        return $out;
     }
 
     /** @return list<array<string, mixed>> */
@@ -128,7 +177,7 @@ class ProService implements ProAllocationServiceInterface
                     'item_code'           => $item['item_code'] ?? '',
                     'item_name'           => $item['item_name'] ?? '',
                     'unit_code'           => $item['unit_code'] ?? 'PCS',
-                    'qty_returned_base'   => $item['qty_returned_base'] ?? $item['qty_returned'] ?? '0.0000',
+                    'qty_returned_base'   => $item['qty_return_base'] ?? $item['qty_returned_base'] ?? $item['qty_return'] ?? '0.0000',
                 ];
             }
         }
@@ -144,6 +193,10 @@ class ProService implements ProAllocationServiceInterface
      */
     public function createPro(array $input, array $actor, string $source = 'web', ?string $idempotencyKey = null): array
     {
+        $role = trim((string) ($actor['role_code'] ?? ''));
+        if ($role !== '' && $role !== 'production') {
+            throw DomainValidationException::forbidden('VAL-003', 'Hanya Production Staff yang dapat membuat Production Order. PPIC hanya memantau.');
+        }
         if ($source === 'api') {
             $key = $this->idempotency->requireKey($idempotencyKey);
             $this->idempotency->assertUniqueInAuditLog('D3', 'CREATE_PRO', $key);
@@ -208,28 +261,29 @@ class ProService implements ProAllocationServiceInterface
         $totalOverhead = '0.00';
         $woPrepared    = [];
 
-        foreach ([1 => 'L1', 2 => 'L2', 3 => 'L3'] as $lvlNo => $woType) {
-            $lvl          = $levelMap[$lvlNo];
+        foreach ([1 => 'L1', 2 => 'L2', 3 => 'L3', 4 => 'QC'] as $lvlNo => $woType) {
+            $lvl          = $levelMap[$lvlNo] ?? ['level_name' => 'Inspeksi Mutu', 'overhead_utility_rate' => '0.00', 'items' => []];
             $lvlMat       = '0.00';
             $lvlOverhead  = '0.00';
             $snapshots    = [];
             $overheadRate = PpicMasterService::decimal($lvl['overhead_utility_rate'] ?? '0', 2);
 
             foreach (($lvl['items'] ?? []) as $item) {
-                if ($item['standard_cost'] === null) {
+                $activeCost = $item['active_standard_cost'] ?? null;
+                if ($activeCost === null) {
                     throw DomainValidationException::unprocessable('VAL-002', 'Komponen BOM ' . ($item['item_code'] ?? '') . ' belum memiliki harga standar aktif.', [
                         'validation' => ['Komponen BOM ' . ($item['item_code'] ?? '') . ' belum memiliki harga standar aktif.'],
                     ]);
                 }
                 $qtyPerUnit   = PpicMasterService::decimal($item['qty_per_unit'], 4);
-                $stdCost      = PpicMasterService::decimal($item['standard_cost'], 2);
+                $stdCost      = PpicMasterService::decimal($activeCost, 2);
                 $qtyRequired  = bcmul($qtyPerUnit, $qtyTarget, 4);
                 $subtotalCost = bcmul($qtyRequired, $stdCost, 2);
 
                 $snapshots[] = [
                     'item_id'                => (int) $item['item_id'],
                     'item_type_snapshot'     => (string) $item['item_type'],
-                    'item_standard_cost_id'  => isset($item['item_standard_cost_id']) ? (int) $item['item_standard_cost_id'] : null,
+                    'item_standard_cost_id'  => isset($item['standard_cost_id']) && $item['standard_cost_id'] !== null ? (int) $item['standard_cost_id'] : null,
                     'qty_per_unit_snapshot'  => $qtyPerUnit,
                     'qty_required'           => $qtyRequired,
                     'qty_from_wh_prod'       => '0.0000',
@@ -266,23 +320,18 @@ class ProService implements ProAllocationServiceInterface
             ];
         }
 
-        // Level 4 / WO-QC
-        $woPrepared[] = [
-            'wo_type'                => 'QC',
-            'level_name'             => 'Inspeksi Mutu',
-            'overhead_rate_snapshot' => '0.00',
-            'hpp_material_snapshot'  => '0.00',
-            'hpp_overhead_snapshot'  => '0.00',
-            'hpp_level_total'        => '0.00',
-            'snapshots'              => [],
-        ];
-
         $totalHpp   = bcadd($totalMaterial, $totalOverhead, 2);
         $hppPerUnit = bccomp($qtyTarget, '0.0000', 4) > 0 ? bcdiv($totalHpp, $qtyTarget, 2) : '0.00';
+
+        $actorId = (int) ($actor['id'] ?? 0);
+        if ($actorId <= 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'Pengguna pembuat PRO tidak valid.');
+        }
 
         $this->db->transBegin();
         try {
             $this->repo->lockSalesOrderItems($soItemIds);
+            $this->validateAllocationsAgainstDatabase($proType, $itemFgId, $allocations);
             $seq       = $this->sequences->generateNext('PRO');
             $proNumber = (string) ($seq['document_number'] ?? $seq);
             $now       = date('Y-m-d H:i:sP');
@@ -300,7 +349,7 @@ class ProService implements ProAllocationServiceInterface
                 'total_hpp_leftover_deduction' => '0.00',
                 'total_hpp'                    => $totalHpp,
                 'hpp_per_unit'                 => $hppPerUnit,
-                'created_by'                   => (int) ($actor['id'] ?? 1),
+                'created_by'                   => $actorId,
                 'created_at'                   => $now,
                 'updated_at'                   => $now,
             ]);
@@ -350,13 +399,21 @@ class ProService implements ProAllocationServiceInterface
                 'entity_type'     => 'production_orders',
                 'entity_id'       => $proId,
                 'entity_label'    => $proNumber,
-                'user_id'         => (int) ($actor['id'] ?? 1),
-                'username'        => (string) ($actor['username'] ?? 'production'),
+                'document_number' => $proNumber,
+                'old_values'      => null,
+                'new_values'      => ['pro_type' => $proType, 'qty_target' => $qtyTarget, 'hpp_per_unit' => $hppPerUnit],
+                'payload'         => array_filter([
+                    'source'          => $source,
+                    'idempotency_key' => $idempotencyKey,
+                    'pro_type'        => $proType,
+                    'qty_target'      => $qtyTarget,
+                ], static fn ($value): bool => $value !== null),
+                'source'          => $source === 'api' ? 'api' : 'app',
+                'user_id'         => $actorId,
+                'actor_username'  => (string) ($actor['username'] ?? ''),
                 'role_code'       => (string) ($actor['role_code'] ?? 'production'),
                 'ip_address'      => (string) ($actor['ip'] ?? '127.0.0.1'),
                 'user_agent'      => (string) ($actor['user_agent'] ?? 'cli'),
-                'idempotency_key' => $idempotencyKey,
-                'metadata'        => ['pro_type' => $proType, 'qty_target' => $qtyTarget, 'hpp_per_unit' => $hppPerUnit],
             ]);
 
             if ($this->db->transStatus() === false) {
@@ -379,8 +436,15 @@ class ProService implements ProAllocationServiceInterface
 
     public function recordFulfillment(int $proId, array $payload, ?string $idempotencyKey = null): array
     {
+        // Idempotency-Key wajib untuk mutasi fulfillment (API-25); pemanggil
+        // internal D2 sudah meneruskan kunci turunannya.
+        $key = $this->idempotency->requireKey($idempotencyKey);
+        if ((int) ($payload['actor_id'] ?? 0) <= 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'actor_id wajib diisi dari sesi pengguna yang sah.');
+        }
+
         return (new \App\Services\Bridge\D3\BridgeProAllocationService($this->db, $this->auditLog, $this->idempotency))
-            ->recordFulfillment($proId, $payload, $idempotencyKey);
+            ->recordFulfillment($proId, $payload, $key);
     }
 
     /**
@@ -395,7 +459,7 @@ class ProService implements ProAllocationServiceInterface
 
         foreach ($rawAlloc as $idx => $row) {
             if (! is_array($row)) {
-                continue;
+                throw DomainValidationException::unprocessable('VAL-002', 'Baris alokasi Sales Order tidak valid.');
             }
             $soId     = (int) ($row['sales_order_id'] ?? 0);
             $soItemId = (int) ($row['sales_order_item_id'] ?? 0);
@@ -403,7 +467,7 @@ class ProService implements ProAllocationServiceInterface
             $prio     = (int) ($row['priority_order'] ?? ($idx + 1));
             $qty      = PpicMasterService::decimal($row['qty_allocated'] ?? '0', 4);
 
-            if ($soId <= 0 || $soItemId <= 0 || bccomp($qty, '0.0000', 4) <= 0 || $prio < 1) {
+            if ($soId <= 0 || $soItemId <= 0 || bccomp($qty, '0.0000', 4) <= 0 || $prio < 1 || $prio > 32767) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Setiap alokasi SO harus memiliki SO, item, prioritas >= 1, dan qty > 0.');
             }
             if ($proType === 'TAMBAHAN_RETUR' && $retId === null) {
@@ -427,8 +491,69 @@ class ProService implements ProAllocationServiceInterface
             ];
         }
 
+        if ($normalized === []) {
+            throw DomainValidationException::unprocessable('VAL-002', 'Minimal 1 alokasi Sales Order wajib dipilih.');
+        }
+        if ($proType === 'KONSOLIDASI' && count(array_unique(array_column($normalized, 'sales_order_id'))) < 2) {
+            throw DomainValidationException::unprocessable('VAL-002', 'PRO Konsolidasi minimal menggabungkan 2 Sales Order berbeda.');
+        }
+
         usort($normalized, static fn (array $a, array $b): int => $a['priority_order'] <=> $b['priority_order']);
 
         return $normalized;
+    }
+
+    /**
+     * Validasi hubungan SO, item, FG, status, dan sisa qty di dalam transaksi.
+     * Baris sales_order_items sudah dikunci FOR UPDATE oleh repository,
+     * jadi dua PRO bersamaan tidak bisa mengalokasikan sisa yang sama.
+     *
+     * @param list<array<string, mixed>> $allocations
+     */
+    private function validateAllocationsAgainstDatabase(string $proType, int $itemFgId, array $allocations): void
+    {
+        foreach ($allocations as $alloc) {
+            $row = $this->repo->findSalesOrderItemForAllocation((int) $alloc['sales_order_item_id']);
+
+            if ($row === null || (int) $row['sales_order_id'] !== (int) $alloc['sales_order_id']) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Item Sales Order tidak ditemukan atau bukan milik Sales Order yang dipilih.');
+            }
+            if ((int) $row['item_id'] !== $itemFgId) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Produk item Sales Order tidak sama dengan Produk Jadi PRO.');
+            }
+
+            if ($proType === 'TAMBAHAN_RETUR') {
+                $ret = $this->repo->findReturnItemForAllocation((int) $alloc['sales_return_id'], (int) $alloc['sales_order_item_id']);
+
+                if ($ret === null
+                    || (int) $ret['sales_order_id'] !== (int) $alloc['sales_order_id']
+                    || (int) $ret['item_id'] !== $itemFgId
+                ) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Referensi retur tidak ditemukan atau tidak cocok dengan Sales Order dan produk PRO.');
+                }
+                if ((string) $ret['status'] !== 'Approved') {
+                    throw DomainValidationException::unprocessable('VAL-002', 'PRO Tambahan Retur hanya bisa dibuat dari retur berstatus Approved.');
+                }
+                $remaining = bcsub(
+                    bcsub((string) $ret['qty_return_base'], (string) $ret['qty_replaced_base'], 4),
+                    (string) $ret['qty_already_allocated'],
+                    4
+                );
+                if (bccomp($alloc['qty_allocated'], $remaining, 4) > 0) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Qty alokasi melebihi sisa retur yang belum diganti (' . $remaining . ' pcs).');
+                }
+                continue;
+            }
+
+            if (! in_array((string) $row['so_status'], ['Approved', 'Partially Delivered'], true) || (string) $row['so_type'] !== 'REGULER') {
+                throw DomainValidationException::unprocessable('VAL-002', 'Sales Order harus berstatus Approved atau Partially Delivered dan bertipe Reguler.');
+            }
+            $unallocated = bcsub((string) $row['qty_ordered_base'], (string) $row['qty_already_allocated'], 4);
+            $undelivered = bcsub((string) $row['qty_ordered_base'], (string) $row['qty_delivered_base'], 4);
+            $remaining   = bccomp($unallocated, $undelivered, 4) > 0 ? $undelivered : $unallocated;
+            if (bccomp($alloc['qty_allocated'], $remaining, 4) > 0) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Qty alokasi melebihi sisa Sales Order yang belum dialokasikan (' . $remaining . ' pcs).');
+            }
+        }
     }
 }

@@ -114,6 +114,22 @@ class PgProResultRepository implements ProResultRepositoryInterface
         return $row ?: null;
     }
 
+    public function lockResult(int $id): ?array
+    {
+        $row = $this->db->query(
+            <<<'SQL'
+            SELECT pr.*, po.pro_number
+            FROM pro_results pr
+            INNER JOIN production_orders po ON po.id = pr.pro_id
+            WHERE pr.id = ?
+            FOR UPDATE OF pr
+            SQL,
+            [$id]
+        )->getRowArray();
+
+        return $row ?: null;
+    }
+
     public function findProWorkOrders(int $proId): array
     {
         return $this->db->query(

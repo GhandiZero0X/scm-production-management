@@ -5,46 +5,93 @@ declare(strict_types=1);
 namespace App\Modules\D1\Exceptions;
 
 use RuntimeException;
+use Throwable;
 
+/**
+ * Structured business/validation exception mapped to Kontrak_API_v3.docx Tabel C.2.
+ */
 class DomainValidationException extends RuntimeException
 {
+    protected string $errorCode;
+
+    protected int $httpStatus;
+
     /**
-     * @param array<string, array<int, string>> $errors
+     * @var array<string, list<string>|string>
+     */
+    protected array $errors;
+
+    /**
+     * @param array<string, list<string>|string> $errors
      */
     public function __construct(
-        private readonly string $errorCode,
+        string $errorCode,
         string $message,
-        private readonly int $httpStatus = 422,
-        private readonly array $errors = []
+        int $httpStatus = 422,
+        array $errors = [],
+        ?Throwable $previous = null
     ) {
-        parent::__construct($message, $httpStatus);
+        parent::__construct($message, $httpStatus, $previous);
+        $this->errorCode  = $errorCode;
+        $this->httpStatus = $httpStatus;
+        $this->errors     = $errors;
     }
 
+    /**
+     * @param array<string, list<string>|string> $errors
+     */
     public static function badRequest(string $code, string $message, array $errors = []): self
     {
         return new self($code, $message, 400, $errors);
     }
 
-    public static function unauthorized(string $code, string $message): self
+    /**
+     * @param array<string, list<string>|string> $errors
+     */
+    public static function unauthorized(string $code, string $message, array $errors = []): self
     {
-        return new self($code, $message, 401);
+        return new self($code, $message, 401, $errors);
     }
 
-    public static function forbidden(string $code, string $message): self
+    /**
+     * @param array<string, list<string>|string> $errors
+     */
+    public static function forbidden(string $code, string $message, array $errors = []): self
     {
-        return new self($code, $message, 403);
+        return new self($code, $message, 403, $errors);
     }
 
-    public static function notFound(string $message = 'Data dokumen atau referensi yang diminta tidak ditemukan.'): self
-    {
-        return new self('VAL-404', $message, 404);
+    /**
+     * Kompatibel dengan pemanggilan:
+     * - notFound()
+     * - notFound('Pesan error')
+     * - notFound('VAL-004', 'Pesan error', $errors)
+     *
+     * @param array<string, list<string>|string> $errors
+     */
+    public static function notFound(
+        string $codeOrMessage = 'Data dokumen atau referensi yang diminta tidak ditemukan.',
+        ?string $message = null,
+        array $errors = []
+    ): self {
+        if ($message === null) {
+            return new self('VAL-404', $codeOrMessage, 404, $errors);
+        }
+
+        return new self($codeOrMessage, $message, 404, $errors);
     }
 
-    public static function conflict(string $code, string $message): self
+    /**
+     * @param array<string, list<string>|string> $errors
+     */
+    public static function conflict(string $code, string $message, array $errors = []): self
     {
-        return new self($code, $message, 409);
+        return new self($code, $message, 409, $errors);
     }
 
+    /**
+     * @param array<string, list<string>|string> $errors
+     */
     public static function unprocessable(string $code, string $message, array $errors = []): self
     {
         return new self($code, $message, 422, $errors);
@@ -61,10 +108,23 @@ class DomainValidationException extends RuntimeException
     }
 
     /**
-     * @return array<string, array<int, string>>
+     * @return array<string, list<string>|string>
      */
     public function getErrors(): array
     {
         return $this->errors;
+    }
+
+    /**
+     * @return array{status: string, error_code: string, message: string, errors: object|array<string, list<string>|string>}
+     */
+    public function toArray(): array
+    {
+        return [
+            'status'     => 'error',
+            'error_code' => $this->errorCode,
+            'message'    => $this->getMessage(),
+            'errors'     => $this->errors === [] ? (object) [] : $this->errors,
+        ];
     }
 }

@@ -41,7 +41,70 @@ class Services extends BaseService
             return static::getSharedInstance('auditLog');
         }
 
-        return new \App\Modules\D2\Services\AuditLogService();
+        return new \Modules\Core\Services\AuditLogService();
+    }
+
+    public static function rbacService(bool $getShared = true): \App\Contracts\Sys\RbacServiceInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('rbacService');
+        }
+
+        return new \Modules\Core\Services\RolePermissionService(
+            new \Modules\Core\Repositories\RolePermissionRepository(),
+            static::auditLog()
+        );
+    }
+
+    public static function userMaster(bool $getShared = true): \Modules\Core\Services\UserMasterService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('userMaster');
+        }
+
+        return new \Modules\Core\Services\UserMasterService(
+            new \Modules\Core\Repositories\UserRepository(),
+            static::auditLog()
+        );
+    }
+
+    public static function coreMasterData(bool $getShared = true): \Modules\Core\Services\CoreMasterDataService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('coreMasterData');
+        }
+
+        return new \Modules\Core\Services\CoreMasterDataService(
+            new \Modules\Core\Repositories\CoreMasterDataRepository(),
+            static::auditLog()
+        );
+    }
+
+    public static function coreCsvExport(bool $getShared = true): \Modules\Core\Services\CoreCsvExportService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('coreCsvExport');
+        }
+
+        return new \Modules\Core\Services\CoreCsvExportService(static::auditLog());
+    }
+
+    public static function coreNotification(bool $getShared = true): \Modules\Core\Services\NotificationService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('coreNotification');
+        }
+
+        return new \Modules\Core\Services\NotificationService();
+    }
+
+    public static function coreIdempotencyGuard(bool $getShared = true): \Modules\Core\Services\IdempotencyGuard
+    {
+        if ($getShared) {
+            return static::getSharedInstance('coreIdempotencyGuard');
+        }
+
+        return new \Modules\Core\Services\IdempotencyGuard();
     }
 
     public static function documentSequence(bool $getShared = true): \App\Contracts\Sys\DocumentSequenceServiceInterface
@@ -380,7 +443,15 @@ class Services extends BaseService
 
         return new \App\Modules\D3\Services\WorkOrderService(
             new \App\Modules\D3\Repositories\PgWorkOrderRepository(),
-            static::auditLog()
+            static::auditLog(),
+            static::inventoryAvailability(),
+            static::spbbRequest(),
+            static::spbbQuery(),
+            static::stockBalanceQuery(),
+            static::woQcRequirement(),
+            static::woQcInspectionQuery(),
+            static::whProdConsumption(),
+            static::idempotencyGuard()
         );
     }
 
@@ -395,7 +466,8 @@ class Services extends BaseService
             static::spbbRequest(),
             static::spbbQuery(),
             static::stockBalanceQuery(),
-            static::auditLog()
+            static::auditLog(),
+            static::idempotencyGuard()
         );
     }
 
@@ -408,7 +480,9 @@ class Services extends BaseService
         return new \App\Modules\D3\Services\ProResultService(
             new \App\Modules\D3\Repositories\PgProResultRepository(),
             static::auditLog(),
-            static::idempotencyGuard()
+            static::idempotencyGuard(),
+            static::qcQueue(),
+            static::inspectionReportQuery()
         );
     }
 
@@ -419,6 +493,48 @@ class Services extends BaseService
         }
 
         return new \App\Modules\D3\Services\ProductionReportService();
+    }
+
+    // -------------------------------------------------------------------------
+    // Domain D1 Services (Master Harga & Diskon)
+    // -------------------------------------------------------------------------
+
+    public static function itemSellingPrice(bool $getShared = true): \App\Modules\D1\Services\ItemSellingPriceService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('itemSellingPrice');
+        }
+
+        return new \App\Modules\D1\Services\ItemSellingPriceService(
+            new \App\Modules\D1\Repositories\PgItemSellingPriceRepository(),
+            static::hppEstimate(),
+            static::auditLog()
+        );
+    }
+
+    public static function rejectPriceScheme(bool $getShared = true): \App\Modules\D1\Services\RejectPriceSchemeService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('rejectPriceScheme');
+        }
+
+        return new \App\Modules\D1\Services\RejectPriceSchemeService(
+            new \App\Modules\D1\Repositories\PgRejectPriceSchemeRepository(),
+            static::auditLog()
+        );
+    }
+
+    public static function discountScheme(bool $getShared = true): \App\Modules\D1\Services\DiscountSchemeService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('discountScheme');
+        }
+
+        return new \App\Modules\D1\Services\DiscountSchemeService(
+            new \App\Modules\D1\Repositories\PgDiscountSchemeRepository(),
+            static::hppEstimate(),
+            static::auditLog()
+        );
     }
 
     public static function hppReport(bool $getShared = true): \App\Contracts\D3\HppReportServiceInterface
@@ -493,7 +609,9 @@ class Services extends BaseService
             return static::getSharedInstance('workOrderQcGate');
         }
 
-        return new \App\Services\Bridge\D3\BridgeWorkOrderQcGateService(null, static::auditLog());
+        // Modul D3 asli: gate QC sekaligus memposting konsumsi WH-PROD
+        // sesudah lulus QC, menggantikan BridgeWorkOrderQcGateService.
+        return static::workOrderService(false);
     }
 
     public static function qcLineInspection(bool $getShared = true): \App\Modules\D4\Services\QcLineInspectionService

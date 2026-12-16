@@ -37,10 +37,14 @@ class BridgeQcQueueService implements QcQueueServiceInterface
     public function registerProResult(array $payload, ?string $idempotencyKey = null): array
     {
         $proResultId = (int) ($payload['pro_result_id'] ?? 0);
-        $qtyProduced = (float) ($payload['qty_produced'] ?? 0);
+        $qtyRaw      = $payload['qty_produced'] ?? null;
+        $qtyProduced = is_scalar($qtyRaw) && preg_match('/^\d+(\.\d+)?$/', trim((string) $qtyRaw))
+            ? bcadd(trim((string) $qtyRaw), '0', 4)
+            : '0.0000';
+        $actorId     = (int) ($payload['created_by'] ?? $payload['actor_id'] ?? $payload['user_id'] ?? 0);
 
-        if ($proResultId <= 0 || $qtyProduced <= 0) {
-            throw new DomainValidationException('VAL-070', 'pro_result_id dan qty_produced (> 0) wajib valid.', 422);
+        if ($proResultId <= 0 || bccomp($qtyProduced, '0.0000', 4) <= 0 || $actorId <= 0) {
+            throw new DomainValidationException('VAL-070', 'pro_result_id, qty_produced (> 0), dan pengguna pendaftar wajib valid.', 422);
         }
 
         $existingIr = $this->db->table('inspection_reports')
@@ -67,15 +71,15 @@ class BridgeQcQueueService implements QcQueueServiceInterface
             'entity_type'    => 'pro_results',
             'entity_id'      => $proResultId,
             'entity_label'   => $proNumber,
-            'actor_id'       => (int) ($payload['created_by'] ?? 1),
+            'user_id'        => $actorId,
             'source'         => 'api',
-            'payload_after'  => [
+            'payload'        => [
                 'pro_result_id'   => $proResultId,
                 'pro_id'          => (int) ($payload['pro_id'] ?? 0),
                 'pro_number'      => $proNumber,
                 'pro_type'        => (string) ($payload['pro_type'] ?? 'TUNGGAL'),
                 'item_fg_id'      => (int) ($payload['item_fg_id'] ?? 0),
-                'qty_produced'    => number_format($qtyProduced, 4, '.', ''),
+                'qty_produced'    => $qtyProduced,
                 'qc_queue_status' => 'Pending QC',
                 'idempotency_key' => $idempotencyKey,
             ],

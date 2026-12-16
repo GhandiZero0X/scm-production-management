@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Modules\D3\Controllers\ProductionReports;
+use App\Modules\D3\Exceptions\DomainValidationException;
 use App\Modules\D3\Services\ProductionReportService;
+use App\Modules\D3\Services\SimplePdfBuilder;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\BaseResult;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -12,7 +15,12 @@ final class ProductionReportServiceTest extends CIUnitTestCase
     public function testGetPeriodSummaryAggregatesHppAndAveragePerUnit(): void
     {
         $db = new FakeProductionReportDb([
-            'FROM production_orders po' => [
+            'AS total_pro_count' => [[
+                'total_pro_count' => 1, 'total_material' => '4000000.00', 'total_overhead' => '1000000.00',
+                'total_spbb_lanjutan' => '100000.00', 'total_leftover_deduction' => '100000.00',
+                'total_output' => '1000.0000',
+            ]],
+            'AS wo_total' => [
                 [
                     'id' => 1, 'pro_number' => 'PRO-1', 'pro_type' => 'TUNGGAL', 'qty_target' => '1000.0000',
                     'status' => 'Completed', 'total_hpp_material' => '4000000.00', 'total_hpp_overhead' => '1000000.00',
@@ -31,29 +39,152 @@ final class ProductionReportServiceTest extends CIUnitTestCase
         $this->assertSame(1, $res['summary']['total_pro']);
         $this->assertSame('5000000.00', $res['summary']['total_hpp']);
         $this->assertSame('5000.00', $res['summary']['avg_hpp_per_unit']);
+        // Komponen KPI harus menjumlah tepat ke total HPP.
+        $components = bcsub(
+            bcadd(bcadd($res['summary']['total_material'], $res['summary']['total_overhead'], 2), $res['summary']['total_spbb_lanjutan'], 2),
+            $res['summary']['total_leftover_deduction'],
+            2
+        );
+        $this->assertSame($res['summary']['total_hpp'], $components);
+        $this->assertFalse($res['truncated']);
     }
 
-    public function testGetMaterialUsageReportAggregatesRmAndJasaCosts(): void
+    public function testGetMaterialUsageReportAggregatesRmJasaAndQcCosts(): void
     {
         $db = new FakeProductionReportDb([
-            'FROM wo_bom_snapshots wbs' => [
+            'AS total_rows_count' => [[
+                'total_rows_count' => 3, 'total_rm_cost' => '180000.00', 'total_jasa_cost' => '30000.00',
+                'total_qc_cost' => '12000.00', 'total_wh_prod' => '2.0000', 'total_leftover' => '1.0000',
+            ]],
+            'AS wo_date' => [
                 ['item_type_snapshot' => 'RM', 'qty_from_wh_prod' => '2.0000', 'qty_leftover' => '1.0000', 'subtotal_cost' => '180000.00'],
                 ['item_type_snapshot' => 'JASA', 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'subtotal_cost' => '30000.00'],
+                ['item_type_snapshot' => 'QC_CONSUMABLE', 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'subtotal_cost' => '12000.00'],
             ],
         ]);
 
         $svc = new ProductionReportService($db);
         $res = $svc->getMaterialUsageReport();
 
-        $this->assertSame(2, $res['kpis']['total_rows']);
+        $this->assertSame(3, $res['kpis']['total_rows']);
         $this->assertSame('180000.00', $res['kpis']['total_rm_cost']);
         $this->assertSame('30000.00', $res['kpis']['total_jasa_cost']);
+        $this->assertSame('12000.00', $res['kpis']['total_qc_cost']);
         $this->assertSame('1.0000', $res['kpis']['total_leftover']);
+    }
+
+    public function testMaterialUsageFiltersUseWoDateEscapedIlikeAndQcFilters(): void
+    {
+        $db  = new FakeProductionReportDb([
+            'AS total_rows_count' => [['total_rows_count' => 0]],
+            'AS wo_date'          => [],
+        ]);
+        $svc = new ProductionReportService($db);
+        $svc->getMaterialUsageReport([
+            'q'         => '100%_x\\',
+            'date_from' => '2026-12-01',
+            'date_to'   => '2026-12-31',
+            'wo_type'   => 'QC',
+            'item_type' => 'QC_CONSUMABLE',
+        ]);
+
+        $rowsQuery = $db->queries[0];
+        $this->assertStringContainsString('COALESCE(wo.completed_at, wo.started_at, wo.created_at)', $rowsQuery['sql']);
+        $this->assertStringContainsString("AT TIME ZONE 'Asia/Jakarta'", $rowsQuery['sql']);
+        $this->assertStringNotContainsString('(po.created_at AT TIME ZONE', $rowsQuery['sql']);
+        $this->assertStringContainsString("ESCAPE '\\'", $rowsQuery['sql']);
+        $this->assertStringContainsString('LIMIT ' . (ProductionReportService::MAX_REPORT_ROWS + 1), $rowsQuery['sql']);
+        $this->assertContains('%100\\%\\_x\\\\%', $rowsQuery['binds']);
+        $this->assertContains('QC', $rowsQuery['binds']);
+        $this->assertContains('QC_CONSUMABLE', $rowsQuery['binds']);
+    }
+
+    public function testMaterialUsageRowsAreBoundedAndFlaggedTruncated(): void
+    {
+        $many = array_fill(0, ProductionReportService::MAX_REPORT_ROWS + 1, ['item_type_snapshot' => 'RM']);
+        $db   = new FakeProductionReportDb([
+            'AS total_rows_count' => [['total_rows_count' => count($many)]],
+            'AS wo_date'          => $many,
+        ]);
+
+        $res = (new ProductionReportService($db))->getMaterialUsageReport();
+
+        $this->assertTrue($res['truncated']);
+        $this->assertCount(ProductionReportService::MAX_REPORT_ROWS, $res['rows']);
+        $this->assertSame(ProductionReportService::MAX_REPORT_ROWS + 1, $res['kpis']['total_rows']);
+    }
+
+    public function testInvalidReportDatesAndFiltersThrowValidationError(): void
+    {
+        $svc = new ProductionReportService(new FakeProductionReportDb([]));
+
+        foreach ([
+            static fn () => $svc->getProductionHppReport(['date_from' => '2026-02-30']),
+            static fn () => $svc->getMaterialUsageReport(['date_from' => '31-12-2026']),
+            static fn () => $svc->getMaterialUsageReport(['date_from' => '2026-12-31', 'date_to' => '2026-12-01']),
+            static fn () => $svc->getMaterialUsageReport(['wo_type' => 'L4']),
+            static fn () => $svc->getMaterialUsageReport(['item_type' => 'FG']),
+            static fn () => $svc->getProductionHppReport(['pro_type' => 'LAIN']),
+            static fn () => $svc->getProductionHppReport(['item_fg_id' => 'abc']),
+            static fn () => $svc->getPeriodSummary('bukan-tanggal', '2026-12-31'),
+        ] as $call) {
+            try {
+                $call();
+                $this->fail('Filter tidak valid harus melempar DomainValidationException.');
+            } catch (DomainValidationException $e) {
+                $this->assertSame('VAL-002', $e->getErrorCode());
+                $this->assertSame(422, $e->getHttpStatus());
+            }
+        }
+    }
+
+    public function testCsvCellsNeutralizeSpreadsheetFormulas(): void
+    {
+        $csvCell = new ReflectionMethod(ProductionReports::class, 'csvCell');
+
+        $this->assertSame("'=2+5+cmd|' /C calc'!A0", $csvCell->invoke(null, "=2+5+cmd|' /C calc'!A0"));
+        $this->assertSame("'+SUM(A1:A9)", $csvCell->invoke(null, '+SUM(A1:A9)'));
+        $this->assertSame("'-2+3", $csvCell->invoke(null, '-2+3'));
+        $this->assertSame("'@SUM(A1:A9)", $csvCell->invoke(null, '@SUM(A1:A9)'));
+        $this->assertSame("'  =HYPERLINK(\"x\")", $csvCell->invoke(null, '  =HYPERLINK("x")'));
+        $this->assertSame("'\t=cmd", $csvCell->invoke(null, "\t=cmd"));
+        // Angka murni dan teks biasa tidak diubah.
+        $this->assertSame('-100000.00', $csvCell->invoke(null, '-100000.00'));
+        $this->assertSame('Keripik Original', $csvCell->invoke(null, 'Keripik Original'));
+    }
+
+    public function testPdfDecimalFormattingUsesStringMath(): void
+    {
+        $format = new ReflectionMethod(ProductionReports::class, 'formatDecimal');
+
+        $this->assertSame('5.000.000,00', $format->invoke(null, '5000000.00', 2));
+        $this->assertSame('1.235', $format->invoke(null, '1234.5', 0));
+        $this->assertSame('-1.235', $format->invoke(null, '-1234.5', 0));
+        $this->assertSame('9.007.199.254.740.993,00', $format->invoke(null, '9007199254740993.00', 2));
+        $this->assertSame('0,01', $format->invoke(null, '0.005', 2));
+    }
+
+    public function testPdfDatesAndPrintedAtUseWib(): void
+    {
+        $formatDate = new ReflectionMethod(ProductionReports::class, 'formatDateWib');
+        // 17:30 UTC = 00:30 WIB keesokan hari.
+        $this->assertSame('02/12/2026', $formatDate->invoke(null, '2026-12-01 17:30:00+00'));
+        $this->assertSame('01/12/2026', $formatDate->invoke(null, '2026-12-01 10:00:00+07'));
+        $this->assertSame('-', $formatDate->invoke(null, null));
+
+        $render = new ReflectionMethod(SimplePdfBuilder::class, 'renderTableHtml');
+        $before = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i') . ' WIB';
+        $html   = $render->invoke(null, 'Judul', 'Sub', ['A'], [['1']], [10], []);
+        $after  = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i') . ' WIB';
+        $this->assertTrue(str_contains($html, $before) || str_contains($html, $after));
     }
 }
 
 final class FakeProductionReportDb extends BaseConnection
 {
+    /** @var list<array{sql: string, binds: array}> */
+    public array $queries = [];
+
     public function __construct(private array $fixtures)
     {
         parent::__construct(['database' => 'fake', 'DBDriver' => 'Postgre']);
@@ -80,6 +211,7 @@ final class FakeProductionReportDb extends BaseConnection
 
     public function query(string $sql, $binds = null, bool $setEscapeFlags = true, string $queryClass = '')
     {
+        $this->queries[] = ['sql' => $sql, 'binds' => is_array($binds) ? $binds : []];
         $rows = [];
         foreach ($this->fixtures as $needle => $fixtureRows) {
             if (str_contains($sql, $needle)) {

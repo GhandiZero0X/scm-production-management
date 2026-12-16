@@ -360,26 +360,15 @@ class InspectionReportController extends BaseController
     {
         $session = session();
 
-        $userId   = (int) ($session->get('user_id') ?? 1);
-        $fullName = trim((string) ($session->get('full_name') ?? ''));
-        $roleCode = trim((string) ($session->get('role_code') ?? ''));
-
-        if ($roleCode === '') {
-            $roleCode = 'qc_inspector';
-        }
-        if ($fullName === '') {
-            $fullName = 'Rina QC';
-        }
-
         return [
-            'user_id'   => $userId > 0 ? $userId : 1,
-            'full_name' => $fullName,
-            'role_code' => $roleCode,
+            'user_id'   => (int) ($session->get('user_id') ?? 0),
+            'full_name' => trim((string) ($session->get('full_name') ?? '')),
+            'role_code' => trim((string) ($session->get('role_code') ?? '')),
         ];
     }
 
     private function canManageIr(string $roleCode): bool
     {
-        return in_array($roleCode, ['qc_inspector', 'admin', 'superadmin'], true);
+        return $roleCode === 'qc_inspector';
     }
 }

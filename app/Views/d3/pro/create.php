@@ -19,6 +19,12 @@ if (! in_array($selectedType, ['TUNGGAL', 'KONSOLIDASI', 'TAMBAHAN_RETUR'], true
     $selectedType = 'TUNGGAL';
 }
 $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0));
+$oldAllocations = [];
+foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $allocation) {
+    if (is_array($allocation)) {
+        $oldAllocations[(int) ($allocation['sales_order_item_id'] ?? 0)] = $allocation;
+    }
+}
 ?>
 <div class="jfn-page-header">
   <div>
@@ -36,7 +42,7 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
 <?php if ($activeBoms === []): ?>
   <div class="jfn-alert jfn-alert-warning mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
     <span><strong>Belum ada Master BOM aktif.</strong> Hubungi PPIC Manager untuk mengaktifkan resep Master BOM sebelum membuat PRO.</span>
-    <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/bom') ?>">Lihat Master BOM</a>
+    <?php if ($canViewBom ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/bom') ?>">Lihat Master BOM</a><?php endif; ?>
   </div>
 <?php endif; ?>
 
@@ -66,6 +72,7 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
         <label class="form-label jfn-label" for="item_fg_id">Produk Jadi (FG) dengan BOM Aktif <span class="jfn-required">*</span></label>
         <select class="form-select" id="item_fg_id" name="item_fg_id" required>
           <option value="">Pilih Produk Jadi</option>
+          <?php if ($selectedFgId > 0 && ! in_array($selectedFgId, array_map(static fn (array $bom): int => (int) $bom['item_fg_id'], $activeBoms), true)): ?><option value="<?= $selectedFgId ?>" data-hpp="0" data-bom="" selected>Produk terpilih #<?= $selectedFgId ?> (BOM aktif tidak tersedia)</option><?php endif; ?>
           <?php foreach ($activeBoms as $bom): ?>
             <option value="<?= esc((string) $bom['item_fg_id']) ?>"
               data-hpp="<?= esc((string) ($bom['estimated_hpp_per_unit'] ?? '0')) ?>"
@@ -88,7 +95,7 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
   <section class="jfn-info-card mb-3" id="soSection">
     <div class="jfn-card-header">
       <h2 class="jfn-h3" id="soSectionTitle">2. Pilih Sales Order (Status: Approved / Partially Delivered)</h2>
-      <span class="jfn-caption">Urutan prioritas (1 = pertama) menentukan jatah stok FG</span>
+      <span class="jfn-caption">Urutan prioritas (1 = pertama) menentukan jatah stok FG<?= count($openOrders) >= 100 ? ' | Menampilkan 100 SO pertama dari service' : '' ?></span>
     </div>
     <div class="jfn-table-wrap">
       <table class="jfn-table" id="soTable">
@@ -109,9 +116,10 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
           <tr><td colspan="8" class="text-center jfn-caption py-3">Belum ada Sales Order berstatus Approved atau Partially Delivered. Pastikan Sales/Manager SO sudah menyetujui SO terlebih dahulu.</td></tr>
         <?php endif; ?>
         <?php foreach ($openOrders as $idx => $so): ?>
+          <?php $oldAllocation = $oldAllocations[(int) $so['sales_order_item_id']] ?? null; ?>
           <tr data-fg-id="<?= esc((string) $so['item_fg_id']) ?>">
             <td>
-              <input type="checkbox" class="form-check-input so-check" data-row-idx="<?= $idx ?>">
+              <input type="checkbox" class="form-check-input so-check" data-row-idx="<?= $idx ?>" <?= $oldAllocation !== null && empty($oldAllocation['sales_return_id']) ? 'checked' : '' ?>>
               <input type="hidden" class="so-id" value="<?= esc((string) $so['sales_order_id']) ?>">
               <input type="hidden" class="so-item-id" value="<?= esc((string) $so['sales_order_item_id']) ?>">
             </td>
@@ -120,8 +128,8 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
             <td><strong><?= esc($so['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($so['item_name']) ?></span></td>
             <td><span class="jfn-chip jfn-chip-green"><?= esc($so['status']) ?></span></td>
             <td class="jfn-num"><?= esc(number_format((float) $so['qty_unallocated_base'], 0, ',', '.')) ?> pcs</td>
-            <td style="width:90px;"><input type="number" class="form-control form-control-sm so-prio" min="1" value="<?= $idx + 1 ?>" disabled></td>
-            <td style="width:140px;"><input type="number" class="form-control form-control-sm text-end so-qty" min="1" step="1" max="<?= esc((string) (int) floor((float) $so['qty_unallocated_base'])) ?>" value="<?= esc((string) (int) floor((float) $so['qty_unallocated_base'])) ?>" disabled></td>
+            <td style="width:90px;"><input type="number" class="form-control form-control-sm so-prio" min="1" value="<?= esc((string) ($oldAllocation['priority_order'] ?? ($idx + 1)), 'attr') ?>" disabled></td>
+            <td style="width:140px;"><input type="number" class="form-control form-control-sm text-end so-qty" min="1" step="1" max="<?= esc((string) (int) floor((float) $so['qty_unallocated_base'])) ?>" value="<?= esc((string) ($oldAllocation['qty_allocated'] ?? (int) floor((float) $so['qty_unallocated_base'])), 'attr') ?>" disabled></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
@@ -133,7 +141,7 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
   <section class="jfn-info-card mb-3 d-none" id="returnSection">
     <div class="jfn-card-header">
       <h2 class="jfn-h3">2. Pilih Referensi Retur Defect (Approved)</h2>
-      <span class="jfn-caption">HPP PRO Tambahan mengalir ke Laporan Laba Rugi D1</span>
+      <span class="jfn-caption">HPP PRO Tambahan mengalir ke Laporan Laba Rugi D1<?= count($returns) >= 50 ? ' | Menampilkan 50 retur pertama dari service' : '' ?></span>
     </div>
     <div class="jfn-table-wrap">
       <table class="jfn-table" id="retTable">
@@ -153,9 +161,10 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
           <tr><td colspan="7" class="text-center jfn-caption">Tidak ada dokumen Retur Approved yang tersedia.</td></tr>
         <?php endif; ?>
         <?php foreach ($returns as $idx => $ret): ?>
+          <?php $oldAllocation = $oldAllocations[(int) $ret['sales_order_item_id']] ?? null; $isOldReturn = $oldAllocation !== null && (int) ($oldAllocation['sales_return_id'] ?? 0) === (int) $ret['sales_return_id']; ?>
           <tr data-fg-id="<?= esc((string) $ret['item_fg_id']) ?>">
             <td>
-              <input type="radio" name="ret_pick" class="form-check-input ret-check" data-row-idx="<?= $idx ?>">
+              <input type="radio" name="ret_pick" class="form-check-input ret-check" data-row-idx="<?= $idx ?>" <?= $isOldReturn ? 'checked' : '' ?>>
               <input type="hidden" class="ret-id" value="<?= esc((string) $ret['sales_return_id']) ?>">
               <input type="hidden" class="ret-so-id" value="<?= esc((string) $ret['sales_order_id']) ?>">
               <input type="hidden" class="ret-so-item-id" value="<?= esc((string) $ret['sales_order_item_id']) ?>">
@@ -165,7 +174,7 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
             <td><?= esc($ret['customer_name']) ?></td>
             <td><strong><?= esc($ret['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($ret['item_name']) ?></span></td>
             <td class="jfn-num"><?= esc(number_format((float) $ret['qty_returned_base'], 0, ',', '.')) ?> pcs</td>
-            <td style="width:140px;"><input type="number" class="form-control form-control-sm text-end ret-qty" min="1" step="1" value="<?= esc((string) max(1, (int) floor((float) $ret['qty_returned_base']))) ?>" disabled></td>
+            <td style="width:140px;"><input type="number" class="form-control form-control-sm text-end ret-qty" min="1" step="1" value="<?= esc((string) ($isOldReturn ? ($oldAllocation['qty_allocated'] ?? 1) : max(1, (int) floor((float) $ret['qty_returned_base']))), 'attr') ?>" disabled></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
@@ -209,10 +218,10 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
     document.querySelectorAll('#soTable tbody tr[data-fg-id], #retTable tbody tr[data-fg-id]').forEach(tr => {
       const match = !fgId || tr.dataset.fgId === fgId;
       tr.classList.toggle('d-none', !match);
-      if (!match) {
-        const chk = tr.querySelector('.so-check, .ret-check');
-        if (chk) chk.checked = false;
-      }
+      const chk = tr.querySelector('.so-check, .ret-check');
+      if (chk && chk.dataset.oldChecked === undefined) chk.dataset.oldChecked = chk.checked ? '1' : '0';
+      if (!match && chk) chk.checked = false;
+      if (match && chk) chk.checked = chk.dataset.oldChecked === '1';
     });
   };
 
@@ -253,6 +262,7 @@ $selectedFgId = (int) ($old['item_fg_id'] ?? ($activeBoms[0]['item_fg_id'] ?? 0)
     });
   });
 
+  document.querySelectorAll('.so-check, .ret-check').forEach(chk => chk.addEventListener('change', () => { chk.dataset.oldChecked = chk.checked ? '1' : '0'; }));
   document.querySelectorAll('.so-check').forEach(chk => {
     chk.addEventListener('change', () => {
       if (typeInput.value === 'TUNGGAL' && chk.checked) {

@@ -173,6 +173,45 @@ class PgProRepository implements ProRepositoryInterface
         $this->db->query("SELECT id FROM sales_order_items WHERE id IN ({$placeholders}) FOR UPDATE", array_values($salesOrderItemIds));
     }
 
+    public function findSalesOrderItemForAllocation(int $salesOrderItemId): ?array
+    {
+        return $this->db->query(
+            <<<'SQL'
+            SELECT so.status AS so_status, so.so_type,
+                   soi.sales_order_id, soi.item_id,
+                   soi.qty_ordered_base, soi.qty_delivered_base,
+                   COALESCE((
+                       SELECT SUM(psa.qty_allocated) FROM pro_so_allocations psa
+                       WHERE psa.sales_order_item_id = soi.id AND psa.sales_return_id IS NULL
+                   ), 0) AS qty_already_allocated
+            FROM sales_order_items soi
+            INNER JOIN sales_orders so ON so.id = soi.sales_order_id
+            WHERE soi.id = ?
+            SQL,
+            [$salesOrderItemId]
+        )->getRowArray();
+    }
+
+    public function findReturnItemForAllocation(int $salesReturnId, int $salesOrderItemId): ?array
+    {
+        return $this->db->query(
+            <<<'SQL'
+            SELECT sr.status, sr.sales_order_id,
+                   sri.sales_order_item_id, sri.item_id,
+                   sri.qty_return_base, sri.qty_replaced_base,
+                   COALESCE((
+                       SELECT SUM(psa.qty_allocated) FROM pro_so_allocations psa
+                       WHERE psa.sales_return_id = sr.id
+                   ), 0) AS qty_already_allocated
+            FROM sales_returns sr
+            INNER JOIN sales_return_items sri ON sri.sales_return_id = sr.id
+            WHERE sr.id = ? AND sri.sales_order_item_id = ?
+            FOR UPDATE OF sr, sri
+            SQL,
+            [$salesReturnId, $salesOrderItemId]
+        )->getRowArray();
+    }
+
     public function insertPro(array $data): int
     {
         $this->db->table('production_orders')->insert($data);

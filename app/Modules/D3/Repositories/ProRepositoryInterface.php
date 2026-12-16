@@ -30,6 +30,12 @@ interface ProRepositoryInterface
 
     public function lockSalesOrderItems(array $salesOrderItemIds): void;
 
+    /** @return array<string, mixed>|null */
+    public function findSalesOrderItemForAllocation(int $salesOrderItemId): ?array;
+
+    /** @return array<string, mixed>|null */
+    public function findReturnItemForAllocation(int $salesReturnId, int $salesOrderItemId): ?array;
+
     /** @param array<string, mixed> $data */
     public function insertPro(array $data): int;
 
