@@ -113,7 +113,7 @@ class ProductionOrders extends BaseController
     public function releaseAll(int $id)
     {
         try {
-            $res = Services::workOrder()->releaseAllForPro($id, $this->actor());
+            $res = Services::workOrderService()->releaseAllForPro($id, $this->actor());
             $msg = $res['released_count'] . ' WO berhasil dirilis & diterbitkan SPBB ke Gudang.';
             if ($res['pending_count'] > 0) {
                 $msg .= ' ' . $res['pending_count'] . ' WO berstatus Pending Material karena stok kurang.';

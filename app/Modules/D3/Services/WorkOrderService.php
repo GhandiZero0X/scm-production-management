@@ -111,6 +111,30 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             }
         }
 
+        $woOrder = ['L1' => 1, 'L2' => 2, 'L3' => 3, 'QC' => 4];
+        $curRank = $woOrder[(string) ($wo['wo_type'] ?? '')] ?? 0;
+        if ($jasaItems !== [] && $curRank > 1 && $curRank <= 3) {
+            $prevMeterEndByItem = [];
+            foreach ($siblings as $sib) {
+                $sibRank = $woOrder[(string) ($sib['wo_type'] ?? '')] ?? 99;
+                if ($sibRank >= $curRank) {
+                    continue;
+                }
+                foreach ($this->repo->findWoSnapshots((int) $sib['id']) as $prevSnap) {
+                    if (($prevSnap['item_type_snapshot'] ?? '') === 'JASA' && ($prevSnap['meter_end'] ?? null) !== null) {
+                        $prevMeterEndByItem[(int) $prevSnap['item_id']] = $prevSnap['meter_end'];
+                    }
+                }
+            }
+            foreach ($jasaItems as &$jItem) {
+                $iid = (int) ($jItem['item_id'] ?? 0);
+                if (($jItem['meter_start'] ?? null) === null && isset($prevMeterEndByItem[$iid])) {
+                    $jItem['suggested_meter_start'] = $prevMeterEndByItem[$iid];
+                }
+            }
+            unset($jItem);
+        }
+
         // Kontrak D2 API-11: filter wo_id, return list polos dokumen.
         $spbbDocs = $this->fetchSpbbDocs($woId);
 

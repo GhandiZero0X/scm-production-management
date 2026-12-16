@@ -15,6 +15,7 @@ $typeChip = static fn (string $t): string => match ($t) {
     default         => 'jfn-chip-gray',
 };
 $totalItemsCount = count($detail['requirements'] ?? []);
+$fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v ?? 0), 4, ',', '.'), '0'), ',');
 ?>
 <div class="jfn-page-header">
   <div>
@@ -118,7 +119,7 @@ $totalItemsCount = count($detail['requirements'] ?? []);
             <tr>
               <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
               <td><span class="jfn-chip <?= $typeChip((string) $row['item_type']) ?>"><?= esc($typeLabel((string) $row['item_type'])) ?></span></td>
-              <td class="jfn-num"><?= esc(number_format($row['qty_required'], 4, ',', '.')) ?> <?= esc($row['unit_code']) ?></td>
+              <td class="jfn-num"><?= esc($fmtQty($row['qty_required'])) ?> <?= esc($row['unit_code']) ?></td>
               <td class="jfn-num fw-semibold">Rp <?= esc(number_format($row['subtotal'], 2, ',', '.')) ?></td>
               <td><?= $row['needs_spbb'] ? '<span class="jfn-chip jfn-chip-amber">Ya (SPBB)</span>' : '<span class="jfn-chip jfn-chip-gray">Non-Gudang (Utilitas)</span>' ?></td>
             </tr>
@@ -155,8 +156,8 @@ $totalItemsCount = count($detail['requirements'] ?? []);
               <tr>
                 <td><strong><?= esc($item['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($item['item_name']) ?></span></td>
                 <td><span class="jfn-chip <?= $typeChip((string) $item['item_type']) ?>"><?= esc($typeLabel((string) $item['item_type'])) ?></span></td>
-                <td class="jfn-num"><?= esc(number_format($item['qty_per_unit'], 4, ',', '.')) ?> <?= esc($item['unit_code']) ?></td>
-                <td class="jfn-num"><?= esc(number_format($item['qty_required'], 4, ',', '.')) ?> <?= esc($item['unit_code']) ?></td>
+                <td class="jfn-num"><?= esc($fmtQty($item['qty_per_unit'])) ?> <?= esc($item['unit_code']) ?></td>
+                <td class="jfn-num"><?= esc($fmtQty($item['qty_required'])) ?> <?= esc($item['unit_code']) ?></td>
                 <td class="jfn-num"><?= $item['active_standard_cost'] === null ? '<span class="text-danger">Belum ada harga aktif</span>' : 'Rp ' . esc(number_format($item['active_standard_cost'], 2, ',', '.')) ?></td>
                 <td class="jfn-num fw-semibold"><?= $item['subtotal_per_unit'] === null ? '-' : 'Rp ' . esc(number_format($item['subtotal_per_unit'], 2, ',', '.')) ?></td>
                 <td><?= esc($item['spbb_note']) ?></td>

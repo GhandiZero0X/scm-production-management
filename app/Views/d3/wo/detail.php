@@ -75,7 +75,10 @@ $woBatches = array_values(array_filter($whProdBatches, static function (array $b
         || (! empty($batch['item_code']) && in_array((string) $batch['item_code'], $woItemCodes, true));
 }));
 
-$fmtNum = static fn (mixed $v, int $dec = 0): string => number_format((float) ($v ?? 0), $dec, ',', '.');
+$fmtNum = static function (mixed $v, int $dec = 0): string {
+    $formatted = number_format((float) ($v ?? 0), $dec, ',', '.');
+    return $dec > 0 ? rtrim(rtrim($formatted, '0'), ',') : $formatted;
+};
 $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 ?>
 <div class="jfn-page-header">
@@ -96,10 +99,10 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </div>
   <div class="jfn-page-actions">
     <?php if ($canDoRelease): ?>
-      <form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/release') ?>" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="<?= $isQcWo ? 'Rilis WO-QC?' : 'Rilis Work Order?' ?>" data-confirm-msg="<?= $isQcWo ? 'Production hanya merilis WO-QC. Sistem mengecek kebutuhan consumable QC dan stok gudang, lalu QC Inspector yang mengisi hasil inspeksi.' : 'Sistem akan mengecek ketersediaan stok bahan baku di gudang dan menerbitkan SPBB bila mencukupi.' ?>" data-confirm-ok="<?= $isQcWo ? 'Ya, Rilis WO-QC' : 'Ya, Rilis WO' ?>" data-confirm-variant="primary">
+      <form method="post" action="<?= site_url('production/orders/' . (int) $wo['pro_id'] . '/release-all') ?>" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="Rilis Semua SPBB (L1-L3 &amp; WO-QC)?" data-confirm-msg="Sistem akan mengecek ketersediaan stok bahan baku di gudang dan menerbitkan SPBB L1-L3 serta WO-QC sekaligus ke Gudang (D2)." data-confirm-ok="Ya, Rilis Semua" data-confirm-variant="primary">
         <?= csrf_field() ?>
-        <button type="submit" class="btn-jfn-primary" <?= $canRelease ? '' : 'disabled title="WO tahap sebelumnya harus Completed & Lulus QC"' ?>>
-          <?= $isQcWo ? 'Rilis WO-QC &amp; Cek Kebutuhan' : 'Rilis WO &amp; Cek Stok' ?>
+        <button type="submit" class="btn-jfn-primary">
+          Rilis Semua SPBB (L1-L4)
         </button>
       </form>
     <?php endif; ?>
@@ -128,8 +131,7 @@ foreach ($siblings as $s) {
         default => null,
     };
     $prevSib = $prevType !== null ? ($siblingByType[$prevType] ?? null) : null;
-    $isLocked = ($sib['status'] ?? '') === 'Draft'
-        && $prevSib !== null
+    $isLocked = $prevSib !== null
         && ! (($prevSib['status'] ?? '') === 'Completed' && ($prevSib['qc_status'] ?? '') === 'LULUS');
     $isCurrent = (int) $sib['id'] === (int) $wo['id'];
     ?>
@@ -304,7 +306,7 @@ foreach ($siblings as $s) {
             <?php endif; ?>
             <?php foreach ($jasaItems as $j): ?>
               <?php
-              $mStart = $oldJasa[$j['id']]['meter_start'] ?? ($j['meter_start'] ?? '');
+              $mStart = $oldJasa[$j['id']]['meter_start'] ?? ($j['meter_start'] ?? ($j['suggested_meter_start'] ?? ''));
               $mEnd   = $oldJasa[$j['id']]['meter_end'] ?? ($j['meter_end'] ?? '');
               $hasMeters = $mStart !== '' && $mStart !== null && $mEnd !== '' && $mEnd !== null;
               $initUsed  = $hasMeters ? max(0, (float) $mEnd - (float) $mStart) : 0.0;
@@ -487,7 +489,7 @@ foreach ($siblings as $s) {
         endEl?.classList.toggle('is-invalid', halfFilled && rawE === '');
         const used = hasBoth && e >= s ? (e - s) : 0;
         const sub = used * stdCost;
-        if (usedEl) usedEl.textContent = used.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (unit ? ' ' + unit : '');
+        if (usedEl) usedEl.textContent = used.toLocaleString('id-ID', { maximumFractionDigits: 4 }) + (unit ? ' ' + unit : '');
         if (subEl) subEl.textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
     };
@@ -508,7 +510,7 @@ foreach ($siblings as $s) {
       const leftover = Math.max(0, parseFloat(inp?.value || '0') || 0);
       const consumed = Math.max(0, qtyReq - leftover);
       const sub = consumed * stdCost;
-      if (usedEl) usedEl.textContent = consumed.toLocaleString('id-ID', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+      if (usedEl) usedEl.textContent = consumed.toLocaleString('id-ID', { maximumFractionDigits: 4 });
       if (subEl) subEl.textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     };
     inp?.addEventListener('input', recalcRm);
