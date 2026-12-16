@@ -1,0 +1,55 @@
+/*!
+ * ============================================================================
+ * PT JATIM FOOD NUSANTARA — Admin Master Data Stylesheet
+ * Melengkapi public/assets/css/main.css untuk modul Admin & Master Log Activity
+ * ============================================================================
+ */
+
+.jfn-switch-box,
+.jfn-detail-box {
+  background-color: var(--jfn-surface-subtle);
+  border: 1px solid var(--jfn-border);
+  border-radius: var(--jfn-radius-control);
+}
+
+.jfn-diff-summary {
+  background-color: var(--jfn-row-selected);
+  border: 1px solid var(--jfn-amber-border);
+  border-radius: var(--jfn-radius-control);
+}
+
+.jfn-diff-card--old {
+  border: 1px solid #fecaca;
+  border-radius: var(--jfn-radius-control);
+  overflow: hidden;
+}
+
+.jfn-diff-card--old-head {
+  background-color: var(--jfn-red-bg);
+  color: var(--jfn-red-soft-text);
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 8px 12px;
+}
+
+.jfn-diff-card--new {
+  border: 1px solid var(--jfn-green-border);
+  border-radius: var(--jfn-radius-control);
+  overflow: hidden;
+}
+
+.jfn-diff-card--new-head {
+  background-color: var(--jfn-green-bg);
+  color: var(--jfn-green-text);
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 8px 12px;
+}
+
+.jfn-diff-val--old {
+  color: var(--jfn-red-soft-text);
+}
+
+.jfn-diff-val--new {
+  color: var(--jfn-green-text);
+}

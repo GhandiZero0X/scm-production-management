@@ -136,8 +136,21 @@ class AuditLogRepository
             SQL;
 
         $row = $this->db->query($sql, [$id])->getRowArray();
+        if ($row === null) {
+            return null;
+        }
 
-        return $row !== null ? $this->formatRow($row) : null;
+        $formatted            = $this->formatRow($row);
+        $formatted['changes'] = $this->buildChanges($formatted['old_values'], $formatted['new_values']);
+
+        if (in_array($formatted['ip_address'], ['::1', '127.0.0.1', null, ''], true)) {
+            $hostIp = gethostbyname((string) gethostname());
+            if (filter_var($hostIp, FILTER_VALIDATE_IP) && $hostIp !== '127.0.0.1') {
+                $formatted['ip_address'] = $hostIp;
+            }
+        }
+
+        return $formatted;
     }
 
     /**
@@ -230,5 +243,141 @@ class AuditLogRepository
             'user_agent'      => $row['user_agent'],
             'created_at'      => (string) $row['created_at'],
         ];
+    }
+
+    /**
+     * @param array<string, mixed>|null $oldValues
+     * @param array<string, mixed>|null $newValues
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function buildChanges(?array $oldValues, ?array $newValues): array
+    {
+        if ($oldValues === null && $newValues === null) {
+            return [];
+        }
+
+        $old = $oldValues ?? [];
+        $new = $newValues ?? [];
+        $keys = array_values(array_unique(array_merge(array_keys($old), array_keys($new))));
+
+        $labels = [
+            'permission_ids' => 'Hak Akses (Permissions)',
+            'role_id'        => 'Peran / Level',
+            'full_name'      => 'Nama Lengkap',
+            'username'       => 'Username',
+            'email'          => 'Email Aktif',
+            'is_active'      => 'Status Akun',
+            'status'         => 'Status Dokumen',
+            'qc_status'      => 'Status QC',
+            'result_status'  => 'Hasil Inspeksi',
+            'standard_cost'  => 'Harga Standar',
+            'selling_price'  => 'Harga Jual',
+            'margin_percent' => 'Margin Jual Standar',
+            'effective_date' => 'Tanggal Berlaku',
+            'net_amount'     => 'Total Netto',
+            'qty_leftover'   => 'Sisa Bahan (Leftover)',
+            'qty_consumed'   => 'Bahan Terpakai',
+            'hpp_deduction'  => 'Pengurang HPP',
+            'version'        => 'Versi BOM',
+            'spbb_type'      => 'Tipe SPBB',
+            'is_billable'    => 'Ditagihkan ke Customer',
+            'check_sequence' => 'Urutan Cek QC',
+        ];
+
+        $permMap = [];
+        if (in_array('permission_ids', $keys, true)) {
+            $permRows = $this->db->query('SELECT id, code, description FROM permissions ORDER BY id ASC')->getResultArray();
+            foreach ($permRows as $pr) {
+                $permMap[(int) $pr['id']] = $pr['code'] . ' — ' . $pr['description'];
+            }
+        }
+
+        $roleMap = [];
+        if (in_array('role_id', $keys, true)) {
+            $roleRows = $this->db->query('SELECT id, code, name FROM roles ORDER BY id ASC')->getResultArray();
+            foreach ($roleRows as $rr) {
+                $roleMap[(int) $rr['id']] = $rr['name'] . ' (' . $rr['code'] . ')';
+            }
+        }
+
+        $changes = [];
+        foreach ($keys as $key) {
+            $hasOld = array_key_exists($key, $old);
+            $hasNew = array_key_exists($key, $new);
+            $rawOld = $hasOld ? $old[$key] : null;
+            $rawNew = $hasNew ? $new[$key] : null;
+            $label  = $labels[$key] ?? ucwords(str_replace('_', ' ', (string) $key));
+
+            if ($key === 'permission_ids') {
+                $oldIds = is_array($rawOld) ? array_map('intval', $rawOld) : [];
+                $newIds = is_array($rawNew) ? array_map('intval', $rawNew) : [];
+
+                $addedIds   = array_values(array_diff($newIds, $oldIds));
+                $removedIds = array_values(array_diff($oldIds, $newIds));
+
+                $formatPerms = static fn(array $ids): array => array_map(
+                    static fn(int $pid): string => $permMap[$pid] ?? ('Permission #' . $pid),
+                    $ids
+                );
+
+                $changes[] = [
+                    'field'   => $key,
+                    'label'   => $label,
+                    'type'    => 'list_diff',
+                    'before'  => $formatPerms($oldIds),
+                    'after'   => $formatPerms($newIds),
+                    'added'   => $formatPerms($addedIds),
+                    'removed' => $formatPerms($removedIds),
+                    'changed' => $addedIds !== [] || $removedIds !== [],
+                ];
+                continue;
+            }
+
+            $fmtOld = $this->formatFieldValue((string) $key, $rawOld, $roleMap);
+            $fmtNew = $this->formatFieldValue((string) $key, $rawNew, $roleMap);
+
+            $changes[] = [
+                'field'   => $key,
+                'label'   => $label,
+                'type'    => 'scalar',
+                'before'  => $hasOld ? $fmtOld : '—',
+                'after'   => $hasNew ? $fmtNew : '—',
+                'changed' => $rawOld !== $rawNew,
+            ];
+        }
+
+        return $changes;
+    }
+
+    /**
+     * @param array<int, string> $roleMap
+     */
+    private function formatFieldValue(string $key, mixed $value, array $roleMap): string
+    {
+        if ($value === null) {
+            return '—';
+        }
+        if ($key === 'role_id') {
+            return $roleMap[(int) $value] ?? ('Role #' . $value);
+        }
+        if (is_bool($value)) {
+            if ($key === 'is_active') {
+                return $value ? 'Aktif' : 'Nonaktif';
+            }
+
+            return $value ? 'Ya' : 'Tidak';
+        }
+        if (in_array($key, ['standard_cost', 'selling_price', 'net_amount', 'hpp_deduction'], true) && is_numeric($value)) {
+            return 'Rp ' . number_format((float) $value, 0, ',', '.');
+        }
+        if ($key === 'margin_percent' && is_numeric($value)) {
+            return number_format((float) $value, 2, ',', '.') . '%';
+        }
+        if (is_array($value)) {
+            return implode(', ', array_map(static fn($v): string => is_scalar($v) ? (string) $v : (string) json_encode($v), $value));
+        }
+
+        return (string) $value;
     }
 }

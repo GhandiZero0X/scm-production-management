@@ -25,6 +25,43 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     // UC-28/UC-29: Master Log Activity
     $routes->get('logs', '\Modules\Core\Controllers\Admin\AuditLogController::index', ['as' => 'admin.logs.index']);
     $routes->get('logs/export-csv', '\Modules\Core\Controllers\Admin\AuditLogController::exportCsv', ['as' => 'admin.logs.export']);
+
+    // UC-03: Master Satuan
+    $routes->get('units', '\Modules\Core\Controllers\Admin\UnitMasterController::index', ['as' => 'admin.units.index']);
+    $routes->get('units/create', '\Modules\Core\Controllers\Admin\UnitMasterController::create', ['as' => 'admin.units.create']);
+    $routes->post('units', '\Modules\Core\Controllers\Admin\UnitMasterController::store', ['as' => 'admin.units.store']);
+    $routes->get('units/(:num)/edit', '\Modules\Core\Controllers\Admin\UnitMasterController::edit/$1', ['as' => 'admin.units.edit']);
+    $routes->post('units/(:num)', '\Modules\Core\Controllers\Admin\UnitMasterController::update/$1', ['as' => 'admin.units.update']);
+    $routes->post('units/(:num)/toggle-status', '\Modules\Core\Controllers\Admin\UnitMasterController::toggleStatus/$1', ['as' => 'admin.units.toggle']);
+    $routes->get('units/export-csv', '\Modules\Core\Controllers\Admin\UnitMasterController::exportCsv', ['as' => 'admin.units.export']);
+
+    // UC-03: Master Customer
+    $routes->get('customers', '\Modules\Core\Controllers\Admin\CustomerMasterController::index', ['as' => 'admin.customers.index']);
+    $routes->get('customers/create', '\Modules\Core\Controllers\Admin\CustomerMasterController::create', ['as' => 'admin.customers.create']);
+    $routes->post('customers', '\Modules\Core\Controllers\Admin\CustomerMasterController::store', ['as' => 'admin.customers.store']);
+    $routes->get('customers/(:num)/edit', '\Modules\Core\Controllers\Admin\CustomerMasterController::edit/$1', ['as' => 'admin.customers.edit']);
+    $routes->post('customers/(:num)', '\Modules\Core\Controllers\Admin\CustomerMasterController::update/$1', ['as' => 'admin.customers.update']);
+    $routes->post('customers/(:num)/toggle-status', '\Modules\Core\Controllers\Admin\CustomerMasterController::toggleStatus/$1', ['as' => 'admin.customers.toggle']);
+    $routes->get('customers/export-csv', '\Modules\Core\Controllers\Admin\CustomerMasterController::exportCsv', ['as' => 'admin.customers.export']);
+
+    // UC-03: Master Item
+    $routes->get('items', '\Modules\Core\Controllers\Admin\ItemMasterController::index', ['as' => 'admin.items.index']);
+    $routes->get('items/create', '\Modules\Core\Controllers\Admin\ItemMasterController::create', ['as' => 'admin.items.create']);
+    $routes->post('items', '\Modules\Core\Controllers\Admin\ItemMasterController::store', ['as' => 'admin.items.store']);
+    $routes->get('items/(:num)/edit', '\Modules\Core\Controllers\Admin\ItemMasterController::edit/$1', ['as' => 'admin.items.edit']);
+    $routes->post('items/(:num)', '\Modules\Core\Controllers\Admin\ItemMasterController::update/$1', ['as' => 'admin.items.update']);
+    $routes->post('items/(:num)/toggle-status', '\Modules\Core\Controllers\Admin\ItemMasterController::toggleStatus/$1', ['as' => 'admin.items.toggle']);
+    $routes->get('items/export-csv', '\Modules\Core\Controllers\Admin\ItemMasterController::exportCsv', ['as' => 'admin.items.export']);
+
+    // UC-03: Konversi Satuan Jual
+    $routes->get('unit-conversions', '\Modules\Core\Controllers\Admin\UnitConversionController::index', ['as' => 'admin.unit_conversions.index']);
+    $routes->get('unit-conversions/create', '\Modules\Core\Controllers\Admin\UnitConversionController::create', ['as' => 'admin.unit_conversions.create']);
+    $routes->post('unit-conversions', '\Modules\Core\Controllers\Admin\UnitConversionController::store', ['as' => 'admin.unit_conversions.store']);
+    $routes->get('unit-conversions/(:num)/edit', '\Modules\Core\Controllers\Admin\UnitConversionController::edit/$1', ['as' => 'admin.unit_conversions.edit']);
+    $routes->post('unit-conversions/(:num)', '\Modules\Core\Controllers\Admin\UnitConversionController::update/$1', ['as' => 'admin.unit_conversions.update']);
+    $routes->post('unit-conversions/(:num)/toggle-status', '\Modules\Core\Controllers\Admin\UnitConversionController::toggleStatus/$1', ['as' => 'admin.unit_conversions.toggle']);
+    $routes->get('unit-conversions/export-csv', '\Modules\Core\Controllers\Admin\UnitConversionController::exportCsv', ['as' => 'admin.unit_conversions.export']);
+    $routes->get('conversions', static fn() => redirect()->to(site_url('admin/unit-conversions')));
 });
 
 $routes->group('audit', ['filter' => 'auth'], static function (RouteCollection $routes) {
@@ -42,4 +79,7 @@ $routes->group('api/v1', ['filter' => 'auth'], static function (RouteCollection 
     $routes->get('logs/activities', '\Modules\Core\Controllers\Api\V1\AuditLogApiController::index');
     $routes->get('logs/activities/(:num)', '\Modules\Core\Controllers\Api\V1\AuditLogApiController::show/$1');
     $routes->post('logs/activities', '\Modules\Core\Controllers\Api\V1\AuditLogApiController::store');
+
+    // Notifikasi real lintas peran
+    $routes->get('notifications', '\Modules\Core\Controllers\Api\V1\NotificationApiController::index');
 });
