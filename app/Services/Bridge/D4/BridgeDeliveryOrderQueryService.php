@@ -40,6 +40,16 @@ class BridgeDeliveryOrderQueryService implements DeliveryOrderQueryServiceInterf
                 $rawStatuses
             ), static fn (string $v): bool => $v !== ''));
 
+            $allowedStatuses = ['Siap Kirim', 'Kirim', 'Diterima'];
+            foreach ($statuses as $st) {
+                if (! in_array($st, $allowedStatuses, true)) {
+                    throw DomainValidationException::badRequest(
+                        'VAL-002',
+                        "Nilai status '{$st}' tidak valid. Gunakan: Siap Kirim, Kirim, atau Diterima."
+                    );
+                }
+            }
+
             if (count($statuses) === 1) {
                 $where[]  = 'do_hdr.status = ?';
                 $params[] = $statuses[0];
@@ -77,6 +87,10 @@ class BridgeDeliveryOrderQueryService implements DeliveryOrderQueryServiceInterf
         if (! empty($filter['end_date'])) {
             $where[]  = "(do_hdr.dispatched_at AT TIME ZONE 'Asia/Jakarta')::date <= ?";
             $params[] = trim((string) $filter['end_date']);
+        }
+
+        if (isset($filter['within_24h']) && filter_var($filter['within_24h'], FILTER_VALIDATE_BOOLEAN)) {
+            $where[] = "do_hdr.received_at IS NOT NULL AND do_hdr.received_at >= NOW() - INTERVAL '24 hours'";
         }
 
         if (! empty($filter['q'])) {

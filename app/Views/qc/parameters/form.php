@@ -90,7 +90,6 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
                     <option value="WO_L2" <?= $selectedStage === 'WO_L2' ? 'selected' : '' ?>>WO L2 — Pembumbuan</option>
                     <option value="WO_L3" <?= $selectedStage === 'WO_L3' ? 'selected' : '' ?>>WO L3 — Pengemasan</option>
                     <option value="WO_QC" <?= $selectedStage === 'WO_QC' ? 'selected' : '' ?>>WO-QC — Inspeksi Mutu</option>
-                    <option value="FINAL_IR" <?= $selectedStage === 'FINAL_IR' ? 'selected' : '' ?>>QC Akhir / Final IR</option>
                 </select>
             </div>
 

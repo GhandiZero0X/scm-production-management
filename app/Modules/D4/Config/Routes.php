@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Modules\D4\Controllers\Api\DeliveryOrderApiController;
 use App\Modules\D4\Controllers\Api\QcApiController;
+use App\Modules\D4\Controllers\DeliveryOrderController;
 use App\Modules\D4\Controllers\InspectionReportController;
 use App\Modules\D4\Controllers\QcLineInspectionController;
 use App\Modules\D4\Controllers\QcParameters;
@@ -47,6 +49,28 @@ $routes->group('api/v1/qc', static function (RouteCollection $routes): void {
     $routes->post('inspection-reports/(:num)/resolve-hold', [QcApiController::class, 'resolveInspectionReportHold/$1'], ['filter' => 'auth:d4.qc.inspect']);
     $routes->get('return-inspections', [QcApiController::class, 'returnInspections'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create']);
     $routes->get('return-inspections/(:num)', [QcApiController::class, 'returnInspectionDetail/$1'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create']);
+});
+
+// Web UI — Logistics Delivery Order (Surat Jalan)
+$routes->group('logistics/delivery-orders', static function (RouteCollection $routes): void {
+    $routes->get('/', [DeliveryOrderController::class, 'index']);
+    $routes->get('create', [DeliveryOrderController::class, 'create']);
+    $routes->get('confirm', [DeliveryOrderController::class, 'confirm']);
+    $routes->get('data', [DeliveryOrderController::class, 'data']);
+    $routes->post('/', [DeliveryOrderController::class, 'store']);
+    $routes->post('(:num)/confirm-received', [DeliveryOrderController::class, 'confirmReceived/$1']);
+    $routes->get('(:num)/print', [DeliveryOrderController::class, 'printSuratJalan/$1']);
+    $routes->get('export/csv', [DeliveryOrderController::class, 'exportCsv']);
+    $routes->get('export/pdf', [DeliveryOrderController::class, 'exportPdf']);
+});
+
+// REST API v1 — Delivery Orders (API-32 & API-33)
+$routes->group('api/v1/delivery-orders', static function (RouteCollection $routes): void {
+    $routes->get('/', [DeliveryOrderApiController::class, 'index']);
+    $routes->get('(:num)', [DeliveryOrderApiController::class, 'show/$1']);
+    $routes->post('/', [DeliveryOrderApiController::class, 'store']);
+    $routes->patch('(:num)/status', [DeliveryOrderApiController::class, 'updateStatus/$1']);
+    $routes->post('(:num)/confirm-received', [DeliveryOrderApiController::class, 'confirmReceived/$1']);
 });
 
 // Master Parameter QC (UC-31 / FR-D4-14* / VAL-135)

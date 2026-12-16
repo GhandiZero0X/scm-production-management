@@ -205,6 +205,7 @@ $bootData = [
         </tbody>
       </table>
     </div>
+    <div id="irTablePagination" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3"></div>
   </section>
 
   <!-- ====================================================================== -->

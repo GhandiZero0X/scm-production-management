@@ -780,4 +780,13 @@ class Services extends BaseService
 
         return new \App\Services\Bridge\D4\BridgeDeliveryOrderDispatchService(null, static::auditLog());
     }
+
+    public static function deliveryOrder(bool $getShared = true): \App\Modules\D4\Services\DeliveryOrderService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('deliveryOrder');
+        }
+
+        return new \App\Modules\D4\Services\DeliveryOrderService();
+    }
 }

@@ -230,7 +230,7 @@ $menuGroups = [
     [
         'label' => 'Penjualan',
         'items' => [
-            ['key' => 'do_surat_jalan', 'icon' => 'truck', 'label' => 'Surat Jalan (DO)', 'url' => 'logistics/delivery-orders', 'roles' => ['logistics']],
+            ['key' => 'do_surat_jalan', 'icon' => 'truck', 'label' => 'Surat Jalan (DO)', 'url' => 'logistics/delivery-orders', 'available' => true, 'roles' => ['logistics']],
         ],
     ],
     [
