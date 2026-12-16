@@ -27,7 +27,10 @@ class CustomerMasterController extends BaseController
         ];
 
         return view('admin/customers/index', [
+            'title'       => 'Master Data Customer — PT Jatim Food Nusantara',
             'pageTitle'   => 'Master Data Customer',
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_customers',
             'breadcrumbs' => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Master Customer'],
@@ -40,7 +43,10 @@ class CustomerMasterController extends BaseController
     public function create()
     {
         return view('admin/customers/form', [
+            'title'       => 'Tambah Customer Baru — PT Jatim Food Nusantara',
             'pageTitle'   => 'Tambah Customer Baru',
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_customers',
             'breadcrumbs' => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Master Customer', 'url' => site_url('admin/customers')],
@@ -81,7 +87,10 @@ class CustomerMasterController extends BaseController
         }
 
         return view('admin/customers/form', [
+            'title'       => 'Ubah Customer — ' . $customer['name'] . ' — PT Jatim Food Nusantara',
             'pageTitle'   => 'Ubah Customer — ' . $customer['name'],
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_customers',
             'breadcrumbs' => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Master Customer', 'url' => site_url('admin/customers')],

@@ -29,7 +29,10 @@ class ItemMasterController extends BaseController
         ];
 
         return view('admin/items/index', [
+            'title'       => 'Master Item — PT Jatim Food Nusantara',
             'pageTitle'   => 'Master Item',
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_items',
             'breadcrumbs' => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Master Item'],
@@ -51,7 +54,10 @@ class ItemMasterController extends BaseController
         ];
 
         return view('admin/items/form', [
+            'title'       => 'Tambah Item Baru — PT Jatim Food Nusantara',
             'pageTitle'   => 'Tambah Item Baru',
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_items',
             'breadcrumbs' => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Master Item', 'url' => site_url('admin/items')],
@@ -93,7 +99,10 @@ class ItemMasterController extends BaseController
         }
 
         return view('admin/items/form', [
+            'title'       => 'Ubah Item — ' . $item['code'] . ' — PT Jatim Food Nusantara',
             'pageTitle'   => 'Ubah Item — ' . $item['code'],
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_items',
             'breadcrumbs' => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Master Item', 'url' => site_url('admin/items')],

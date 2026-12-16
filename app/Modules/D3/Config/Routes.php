@@ -8,12 +8,12 @@ use CodeIgniter\Router\RouteCollection;
 $routes->get('dashboard/ppic', 'Dashboard::role/ppic', ['filter' => 'auth']);
 $routes->get('dashboard/production', 'Dashboard::role/production', ['filter' => 'auth']);
 
-$routes->get('master/standard-costs', '\App\Modules\D3\Controllers\StandardCosts::index', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
+$routes->get('master/standard-costs', '\App\Modules\D3\Controllers\StandardCosts::index', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,sys.master.manage']);
 $routes->get('master/standard-costs/create', '\App\Modules\D3\Controllers\StandardCosts::create', ['filter' => 'auth:d3.ppic.manage']);
 $routes->post('master/standard-costs', '\App\Modules\D3\Controllers\StandardCosts::store', ['filter' => 'auth:d3.ppic.manage']);
 $routes->get('master/standard-costs/export.csv', '\App\Modules\D3\Controllers\StandardCosts::exportCsv', ['filter' => 'auth:d3.ppic.manage']);
 $routes->get('master/standard-costs/export.pdf', '\App\Modules\D3\Controllers\StandardCosts::exportPdf', ['filter' => 'auth:d3.ppic.manage']);
-$routes->get('master/standard-costs/(:num)', '\App\Modules\D3\Controllers\StandardCosts::detail/$1', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
+$routes->get('master/standard-costs/(:num)', '\App\Modules\D3\Controllers\StandardCosts::detail/$1', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,sys.master.manage']);
 $routes->get('master/standard-costs/(:num)/edit', '\App\Modules\D3\Controllers\StandardCosts::edit/$1', ['filter' => 'auth:d3.ppic.manage']);
 $routes->post('master/standard-costs/(:num)/update', '\App\Modules\D3\Controllers\StandardCosts::update/$1', ['filter' => 'auth:d3.ppic.manage']);
 

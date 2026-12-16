@@ -27,7 +27,10 @@ class UnitMasterController extends BaseController
         ];
 
         return view('admin/units/index', [
+            'title'       => 'Master Satuan Ukur — PT Jatim Food Nusantara',
             'pageTitle'   => 'Master Satuan Ukur',
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_units',
             'breadcrumbs' => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Master Satuan'],
@@ -40,7 +43,10 @@ class UnitMasterController extends BaseController
     public function create()
     {
         return view('admin/units/form', [
+            'title'       => 'Tambah Satuan Baru — PT Jatim Food Nusantara',
             'pageTitle'   => 'Tambah Satuan Baru',
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_units',
             'breadcrumbs' => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Master Satuan', 'url' => site_url('admin/units')],
@@ -80,7 +86,10 @@ class UnitMasterController extends BaseController
         }
 
         return view('admin/units/form', [
+            'title'       => 'Ubah Satuan — ' . $unit['code'] . ' — PT Jatim Food Nusantara',
             'pageTitle'   => 'Ubah Satuan — ' . $unit['code'],
+            'domainCode'  => 'SYS',
+            'activeMenu'  => 'admin_units',
             'breadcrumbs' => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Master Satuan', 'url' => site_url('admin/units')],
