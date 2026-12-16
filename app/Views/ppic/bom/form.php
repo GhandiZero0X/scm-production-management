@@ -199,9 +199,20 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
             </tr>
           </template>
 
-          <div class="jfn-alert jfn-alert-info mt-3 mb-0">
-            <span><strong>Catatan WO-QC:</strong> Kebutuhan consumable pengujian mutu (plastik sampel, label karantina, dll.) diisi oleh QC Inspector melalui menu <em>Kebutuhan WO-QC</em> (API-29) saat WO-QC berstatus Draft.</span>
-          </div>
+          <?php if ($isLast): ?>
+            <div class="p-3 rounded-3 border bg-light mt-3" id="bomPreSubmitSummary">
+              <div class="fw-semibold small mb-2">Ringkasan Sebelum Simpan Master BOM</div>
+              <div class="row g-2 small">
+                <div class="col-12 col-md-5"><span class="jfn-caption">Produk FG:</span><div class="fw-semibold" id="preSubFg">Belum dipilih</div></div>
+                <div class="col-12 col-md-4"><span class="jfn-caption">Komponen Terisi:</span><div class="fw-semibold" id="preSubCounts">L1: 0 | L2: 0 | L3: 0</div></div>
+                <div class="col-12 col-md-3"><span class="jfn-caption">Estimasi HPP/PCS:</span><div class="fw-bold text-dark" id="preSubHpp">Rp 0,00</div></div>
+              </div>
+            </div>
+          <?php else: ?>
+            <div class="jfn-alert jfn-alert-info mt-3 mb-0">
+              <span><strong>Catatan WO-QC:</strong> Kebutuhan consumable pengujian mutu (plastik sampel, label karantina, dll.) diisi oleh QC Inspector melalui menu <em>Kebutuhan WO-QC</em> (API-29) saat WO-QC berstatus Draft.</span>
+            </div>
+          <?php endif; ?>
 
           <div class="jfn-card-footer d-flex justify-content-between mt-3">
             <button type="button" class="btn-jfn-secondary" data-step-prev>&larr; Sebelumnya</button>
@@ -324,6 +335,28 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
         const qty = Math.max(1, parseFloat(qtyEl.value || '1000') || 1000);
         if (lblEl) lblEl.textContent = qty.toLocaleString('id-ID');
         outEl.value = 'Rp ' + (unitVal * qty).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      const preFg = document.getElementById('preSubFg');
+      const preCounts = document.getElementById('preSubCounts');
+      const preHpp = document.getElementById('preSubHpp');
+      const fgSel = document.getElementById('item_fg_id');
+      if (preFg && fgSel) {
+        const fgOpt = fgSel.options[fgSel.selectedIndex];
+        preFg.textContent = (fgOpt && fgOpt.value) ? fgOpt.textContent : 'Belum dipilih';
+      }
+      if (preCounts) {
+        const countLvl = (n) => {
+          let c = 0;
+          document.querySelectorAll('.ppic-bom-level[data-level="' + n + '"] [data-item-select]').forEach((s) => {
+            if (s.value) c++;
+          });
+          return c;
+        };
+        preCounts.textContent = 'L1: ' + countLvl(1) + ' | L2: ' + countLvl(2) + ' | L3: ' + countLvl(3) + ' item';
+      }
+      if (preHpp && unitEl) {
+        preHpp.textContent = unitEl.textContent;
       }
     };
 

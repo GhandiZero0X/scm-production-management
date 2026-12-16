@@ -99,6 +99,26 @@ if (($pro['status'] ?? '') === 'Completed') {
   <span><strong>Status Alur:</strong> <?= esc($nextActionBanner['text']) ?></span>
 </div>
 
+<?php
+$passedCount = 0;
+foreach ($workOrders as $w) {
+    if (($w['status'] ?? '') === 'Completed' && ($w['qc_status'] ?? '') === 'LULUS') {
+        $passedCount++;
+    }
+}
+$totalWoCount = max(1, count($workOrders));
+$proPct = (int) round(($passedCount / $totalWoCount) * 100);
+?>
+<div class="jfn-info-card mb-3 py-2 px-3">
+  <div class="d-flex justify-content-between align-items-center mb-1 small">
+    <span class="fw-semibold">Progres Penyelesaian Work Order</span>
+    <span class="fw-bold"><?= $passedCount ?> / <?= $totalWoCount ?> Tahap Lulus QC (<?= $proPct ?>%)</span>
+  </div>
+  <div class="progress" style="height: 8px;">
+    <div class="progress-bar <?= $proPct === 100 ? 'bg-success' : 'bg-primary' ?>" role="progressbar" style="width: <?= $proPct ?>%;" aria-valuenow="<?= $proPct ?>" aria-valuemin="0" aria-valuemax="100"></div>
+  </div>
+</div>
+
 <!-- Visual Pipeline PRO (L1 -> L2 -> L3 -> WO-QC -> PRO Result) -->
 <div class="wo-stepper mb-3">
   <?php foreach ($workOrders as $w): ?>

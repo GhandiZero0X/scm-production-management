@@ -149,9 +149,25 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?> (BOM v<?= esc((string) $row['bom_version']) ?>)</span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['qty_target']) ?>"><?= esc($fmtNum($row['qty_target'])) ?></td>
           <td>
-            <?= esc((string) $row['wo_passed_count']) ?> / <?= esc((string) $row['wo_total_count']) ?> Lulus
-            <?php if ((int) ($row['has_rework'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-red ms-1">Perbaikan (Rework)</span><?php endif; ?>
-            <?php if ((int) ($row['has_pending_material'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-amber ms-1">Menunggu Bahan</span><?php endif; ?>
+            <?php
+            $woPassed = (int) ($row['wo_passed_count'] ?? 0);
+            $woTotal  = max(1, (int) ($row['wo_total_count'] ?? 4));
+            $woPct    = (int) round(($woPassed / $woTotal) * 100);
+            $barCls   = ($row['has_rework'] ?? 0) > 0
+                ? 'bg-danger'
+                : (($row['has_pending_material'] ?? 0) > 0
+                    ? 'bg-warning'
+                    : ($woPassed >= $woTotal ? 'bg-success' : 'bg-primary'));
+            ?>
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="fw-semibold"><?= esc((string) $woPassed) ?> / <?= esc((string) $woTotal) ?> Lulus</span>
+              <span class="jfn-caption"><?= $woPct ?>%</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+              <div class="progress-bar <?= $barCls ?>" role="progressbar" style="width: <?= $woPct ?>%;" aria-valuenow="<?= $woPct ?>" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+            <?php if ((int) ($row['has_rework'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-red mt-1">Perbaikan (Rework)</span><?php endif; ?>
+            <?php if ((int) ($row['has_pending_material'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-amber mt-1">Menunggu Bahan</span><?php endif; ?>
           </td>
           <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['hpp_per_unit']) ?>"><?= esc($fmtRp($row['hpp_per_unit'])) ?></td>
