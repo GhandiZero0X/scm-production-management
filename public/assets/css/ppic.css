@@ -35,8 +35,11 @@
 .btn-jfn-primary,.wo-step-card,.ppic-wizard-step{transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease}
 .btn-jfn-primary:hover:not(:disabled),.wo-step-card:hover,.ppic-wizard-step:hover{transform:translateY(-1px)}
 .btn-jfn-primary:active:not(:disabled){transform:scale(.99)}
+.jfn-table th,.jfn-table td{vertical-align:middle;line-height:1.45}
+.jfn-num,.jfn-kpi-value,.ppic-estimate-total strong{font-variant-numeric:tabular-nums}
 .jfn-table tbody tr{transition:background-color .12s ease}
-.jfn-table tbody tr:hover{background-color:rgba(212,160,23,.06)}
+.jfn-table tbody tr:nth-child(even){background-color:rgba(15,23,42,.018)}
+.jfn-table tbody tr:hover{background-color:rgba(212,160,23,.08)}
 .jfn-kpi-card{transition:transform .16s ease,box-shadow .16s ease}
 .jfn-kpi-card:hover{transform:translateY(-2px)}
 @media (max-width:1100px){.ppic-filter-grid{grid-template-columns:1fr 1fr 1fr}.ppic-bom-row{grid-template-columns:1fr 1fr}.ppic-bom-row>div:first-child{grid-column:span 2}.ppic-wizard-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.ppic-sticky-summary{position:static}}
