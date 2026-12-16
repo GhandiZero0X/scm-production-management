@@ -219,7 +219,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
             <td><strong><?= esc($rm['item_code']) ?></strong> - <?= esc($rm['item_name']) ?> (<?= esc($rm['unit_code']) ?>)</td>
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_required'], 4)) ?></td>
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_from_wh_prod'], 4)) ?></td>
-            <td style="width:150px;"><input class="form-control form-control-sm text-end" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="0.0001" value="<?= esc((string) $rm['qty_leftover']) ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
+            <td style="width:150px;"><input class="form-control form-control-sm text-end wo-leftover-input" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="0.0001" data-max-leftover="<?= esc((string) ((float) ($rm['qty_required'] ?? 0) + (float) ($rm['qty_from_wh_prod'] ?? 0))) ?>" value="<?= esc((string) $rm['qty_leftover']) ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_consumed'], 4)) ?></td>
             <td class="jfn-num fw-semibold"><?= esc($fmtRp($rm['subtotal_cost'])) ?></td>
           </tr>
@@ -287,6 +287,40 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     </table>
   </div>
 </section>
+
+<!-- Timeline Kronologis WO -->
+<section class="jfn-info-card mt-3">
+  <div class="jfn-card-header">
+    <h2 class="jfn-h3">Kronologi Work Order</h2>
+    <span class="jfn-caption">Jejak waktu eksekusi &amp; pemeriksaan QC</span>
+  </div>
+  <div class="row g-2 small">
+    <div class="col-6 col-md-3">
+      <div class="p-2 rounded-3 bg-light border">
+        <div class="jfn-caption">Dirilis</div>
+        <div class="fw-semibold"><?= ! empty($wo['released_at']) ? esc(date('d/m/Y H:i', strtotime((string) $wo['released_at']))) : 'Belum dirilis' ?></div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="p-2 rounded-3 bg-light border">
+        <div class="jfn-caption">Mulai Dikerjakan</div>
+        <div class="fw-semibold"><?= ! empty($wo['started_at']) ? esc(date('d/m/Y H:i', strtotime((string) $wo['started_at']))) : '-' ?></div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="p-2 rounded-3 bg-light border">
+        <div class="jfn-caption">Selesai Dikerjakan</div>
+        <div class="fw-semibold"><?= ! empty($wo['completed_at']) ? esc(date('d/m/Y H:i', strtotime((string) $wo['completed_at']))) : '-' ?></div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="p-2 rounded-3 bg-light border">
+        <div class="jfn-caption">Pelaksana</div>
+        <div class="fw-semibold"><?= esc((string) ($wo['operator_name'] ?: '-')) ?></div>
+      </div>
+    </div>
+  </div>
+</section>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
@@ -327,6 +361,8 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 
   const hasInvalidMeters = () => {
     let invalidEl = null;
+    let errToast = 'Meter akhir tidak boleh lebih kecil dari meter awal.';
+
     document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
       const s = parseFloat(tr.querySelector('.meter-start')?.value || '');
       const eEl = tr.querySelector('.meter-end');
@@ -336,14 +372,53 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
         if (!invalidEl) invalidEl = eEl;
       }
     });
+
+    const startTimeEl = document.getElementById('started_at');
+    const endTimeEl = document.getElementById('completed_at');
+    if (startTimeEl?.value && endTimeEl?.value && endTimeEl.value < startTimeEl.value) {
+      endTimeEl.classList.add('is-invalid');
+      if (!invalidEl) {
+        invalidEl = endTimeEl;
+        errToast = 'Waktu selesai tidak boleh lebih awal dari waktu mulai.';
+      }
+    }
+
+    document.querySelectorAll('.wo-leftover-input').forEach(inp => {
+      const maxVal = parseFloat(inp.getAttribute('data-max-leftover') || '0');
+      const curVal = parseFloat(inp.value || '0');
+      if (Number.isFinite(maxVal) && maxVal > 0 && Number.isFinite(curVal) && curVal > maxVal) {
+        inp.classList.add('is-invalid');
+        if (!invalidEl) {
+          invalidEl = inp;
+          errToast = 'Sisa akhir layak pakai tidak boleh melebihi total bahan keluar.';
+        }
+      }
+    });
+
     if (invalidEl) {
       invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       invalidEl.focus();
-      window.JfnERP?.toast?.('Meter akhir tidak boleh lebih kecil dari meter awal.', 'warning');
+      window.JfnERP?.toast?.(errToast, 'warning');
       return true;
     }
     return false;
   };
+
+  document.getElementById('started_at')?.addEventListener('change', () => document.getElementById('completed_at')?.classList.remove('is-invalid'));
+  document.getElementById('completed_at')?.addEventListener('change', () => {
+    const s = document.getElementById('started_at')?.value;
+    const eEl = document.getElementById('completed_at');
+    if (s && eEl?.value && eEl.value < s) eEl.classList.add('is-invalid');
+    else eEl?.classList.remove('is-invalid');
+  });
+  document.querySelectorAll('.wo-leftover-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const maxVal = parseFloat(inp.getAttribute('data-max-leftover') || '0');
+      const curVal = parseFloat(inp.value || '0');
+      if (Number.isFinite(maxVal) && maxVal > 0 && Number.isFinite(curVal) && curVal > maxVal) inp.classList.add('is-invalid');
+      else inp.classList.remove('is-invalid');
+    });
+  });
 
   if (execForm) {
     const draftKey = 'jfn_wo_draft_<?= (int) $wo['id'] ?>';

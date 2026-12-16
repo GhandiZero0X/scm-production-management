@@ -93,6 +93,16 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             'TIDAK_LULUS' => 'Tidak Lulus (Rework)',
             default       => (string) $row['qc_status'],
         };
+        $btnLabel = 'Detail';
+        $btnClass = 'btn-jfn-secondary';
+        if ($canManage) {
+            [$btnLabel, $btnClass] = match ($row['status']) {
+                'Draft'                       => ['Rilis WO', 'btn-jfn-primary'],
+                'Released', 'In Progress'     => ['Kerjakan', 'btn-jfn-primary'],
+                'Rework'                      => ['Perbaiki', 'btn-jfn-danger-outline'],
+                default                       => ['Lihat', 'btn-jfn-secondary'],
+            };
+        }
         ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['wo_number']) ?></span></td>
@@ -103,7 +113,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
           <td><span class="jfn-chip <?= $qcChip ?>"><?= esc($qcLabel) ?></span></td>
           <td class="jfn-num"><?= esc($fmtRp($row['hpp_level_total'])) ?></td>
-          <td><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders/' . $row['id']) ?>"><?= $canManage ? 'Buka / Eksekusi' : 'Detail' ?></a></td>
+          <td><a class="<?= $btnClass ?> btn-jfn-sm" href="<?= site_url('production/work-orders/' . $row['id']) ?>"><?= esc($btnLabel) ?></a></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
