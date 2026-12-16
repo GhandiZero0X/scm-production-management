@@ -1,0 +1,433 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tambah Parameter QC Baru — PT Jatim Food Nusantara</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#F9B115',
+        'on-primary': '#3E2723',
+        'primary-end': '#E07A15',
+        'primary-soft': '#FFF8E6',
+        'danger': '#B71C1C',
+        'on-danger': '#FFFFFF',
+        'danger-start': '#E53935',
+        'danger-end': '#B71C1C',
+        'page-bg': '#FAFAF8',
+        'surface': '#FFFFFF',
+        'on-surface': '#2B2622',
+        'text-secondary': '#6B645C',
+        'border': '#E9E6E0',
+        'table-header': '#F6F4EF',
+        'hover-row': '#FBF9F4',
+        'selected-row': '#FFF8E6',
+        'disabled': '#D9D5CE',
+        'on-disabled': '#625C55',
+        'status-green-bg': '#ECFDF3',
+        'status-green-text': '#15803D',
+        'status-green-border': '#BBF7D0',
+        'status-amber-bg': '#FFFBEB',
+        'status-amber-text': '#B45309',
+        'status-amber-border': '#FDE68A',
+        'status-red-bg': '#FEF2F2',
+        'status-red-text': '#B91C1C',
+        'status-red-border': '#FECACA',
+        'status-blue-bg': '#EFF6FF',
+        'status-blue-text': '#1D4ED8',
+        'status-blue-border': '#BFDBFE',
+        'status-slate-bg': '#F1F5F9',
+        'status-slate-text': '#334155',
+        'status-slate-border': '#CBD5E1',
+        'status-gray-bg': '#F4F4F5',
+        'status-gray-text': '#52525B',
+        'status-gray-border': '#E4E4E7',
+        'badge-amber-bg': '#FEF3DC',
+        'badge-amber-text': '#924C00',
+        'badge-blue-bg': '#E8F2FF',
+        'badge-blue-text': '#1D4ED8',
+        'badge-green-bg': '#E6F5EC',
+        'badge-green-text': '#15803D',
+        'badge-gray-bg': '#EEF1F4',
+        'badge-gray-text': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'card-pad': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'sidebar': '260px',
+      },
+      fontFamily: {
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex items-stretch bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left Sidebar -->
+    <aside class="w-sidebar shrink-0 self-stretch bg-surface border-r border-border flex flex-col">
+      <div class="h-16 px-lg border-b border-border flex items-center gap-md shrink-0">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCl8jJAaAu2YxC0KZv052qt9yHIpiuXnRKZaDboI8WW1CmBG3S9monJ9sVO3w9VpIx1Gj77mqbr1aMPV4z31atWAJwuYgtg9jEbTnAuQMugM0ETyy8Z0j0ePQyV40Wc8xpZjjuEJZXCaFF87VExi7vAIzeskpH9uNNbr3RGmdjk2Z_uxozU9xOVFRuJ0yQXx-6ijsYE11C2InILyMTwLBW8WgsFx1UfxJgjTq5C_vyNIgvz6jVI8lehTg" alt="Logo PT Jatim Food Nusantara" class="w-10 h-10 object-contain p-0 shrink-0">
+        <div class="min-w-0">
+          <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">PT Jatim Food Nusantara</p>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary truncate">Admin Master Data</p>
+        </div>
+      </div>
+
+      <nav aria-label="Navigasi Admin Master Data" class="flex-1 px-3 py-4 flex flex-col gap-4">
+        <div class="flex flex-col gap-0.5">
+          <p class="px-3 mb-1 font-label uppercase text-text-secondary" style="font-size: 11px; font-weight: 600; letter-spacing: 0.05em;">Utama</p>
+          <a href="#" class="flex items-center gap-3 rounded text-body-md font-body text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change" style="padding: 9px 12px;">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="body-md">Dashboard Admin</span>
+          </a>
+        </div>
+
+        <div class="flex flex-col gap-0.5">
+          <p class="px-3 mb-1 font-label uppercase text-text-secondary" style="font-size: 11px; font-weight: 600; letter-spacing: 0.05em;">Akses &amp; Pengguna</p>
+          <a href="#" class="flex items-center gap-3 rounded text-body-md font-body text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change" style="padding: 9px 12px;">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">manage_accounts</span>
+            <span data-design-text-token="body-md">Master Pengguna</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 rounded text-body-md font-body text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change" style="padding: 9px 12px;">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">admin_panel_settings</span>
+            <span data-design-text-token="body-md">Level &amp; Hak Akses</span>
+          </a>
+        </div>
+
+        <div class="flex flex-col gap-0.5">
+          <p class="px-3 mb-1 font-label uppercase text-text-secondary" style="font-size: 11px; font-weight: 600; letter-spacing: 0.05em;">Master Data Inti</p>
+          <a href="#" class="flex items-center gap-3 rounded text-body-md font-body text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change" style="padding: 9px 12px;">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">straighten</span>
+            <span data-design-text-token="body-md">Master Satuan</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 rounded text-body-md font-body text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change" style="padding: 9px 12px;">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">storefront</span>
+            <span data-design-text-token="body-md">Master Customer</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 rounded text-body-md font-body text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change" style="padding: 9px 12px;">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">inventory_2</span>
+            <span data-design-text-token="body-md">Master Item</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 rounded text-body-md font-body text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change" style="padding: 9px 12px;">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">compare_arrows</span>
+            <span data-design-text-token="body-md">Konversi Satuan Jual</span>
+          </a>
+        </div>
+
+        <div class="flex flex-col gap-0.5">
+          <p class="px-3 mb-1 font-label uppercase text-text-secondary" style="font-size: 11px; font-weight: 600; letter-spacing: 0.05em;">Master Harga &amp; Diskon</p>
+          <a href="#" class="flex items-center gap-3 rounded text-body-md font-body text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change" style="padding: 9px 12px;">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">trending_up</span>
+            <span data-design-text-token="body-md">Margin Jual Standar</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 rounded text-body-md font-body text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change" style="padding: 9px 12px;">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">sell</span>
+            <span data-design-text-token="body-md">Harga Khusus Reject</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 rounded text-body-md font-body text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change" style="padding: 9px 12px;">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">percent</span>
+            <span data-design-text-token="body-md">Skema Diskon</span>
+          </a>
+        </div>
+
+        <div class="flex flex-col gap-0.5">
+          <p class="px-3 mb-1 font-label uppercase text-text-secondary" style="font-size: 11px; font-weight: 600; letter-spacing: 0.05em;">Master Operasional</p>
+          <a href="#" class="flex items-center gap-3 rounded text-body-md font-body text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change" style="padding: 9px 12px;">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">warehouse</span>
+            <span data-design-text-token="body-md">Gudang &amp; Lokasi</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 rounded text-body-md font-body text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change" style="padding: 9px 12px;">
+            <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">payments</span>
+            <span data-design-text-token="body-md">Harga Standar Item (RM &amp; Jasa)</span>
+          </a>
+          <a href="#" class="relative flex items-center gap-3 rounded bg-primary-soft text-on-surface font-label text-label-lg" style="padding: 9px 12px;">
+            <span aria-hidden="true" style="position: absolute; left: 0; top: 4px; bottom: 4px; width: 3.5px; border-radius: 0 4px 4px 0; background: linear-gradient(180deg, #F9B115 0%, #E07A15 100%);"></span>
+            <span class="material-symbols-outlined text-[18px]" style="color: #D97706;" aria-hidden="true">fact_check</span>
+            <span data-design-text-token="label-lg">Master Parameter QC</span>
+          </a>
+        </div>
+
+        <div class="flex flex-col gap-0.5">
+          <p class="px-3 mb-1 font-label uppercase text-text-secondary" style="font-size: 11px; font-weight: 600; letter-spacing: 0.05em;">Audit &amp; Monitoring</p>
+          <a href="#" class="flex items-center justify-between rounded text-body-md font-body text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change" style="padding: 9px 12px;">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[18px] text-text-secondary" aria-hidden="true">history</span>
+              <span data-design-text-token="body-md">Master Log Activity</span>
+            </span>
+            <span class="material-symbols-outlined text-[15px] text-text-secondary" aria-hidden="true">lock</span>
+          </a>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Right Column -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-lg shrink-0 sticky top-0 z-20">
+        <div class="flex items-center gap-xs text-body-sm text-text-secondary whitespace-nowrap">
+          <span data-design-text-token="body-sm">Master Operasional</span>
+          <span>/</span>
+          <span data-design-text-token="body-sm">Master Parameter QC</span>
+          <span>/</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Tambah Parameter QC</span>
+        </div>
+
+        <div class="relative flex-1 max-w-md">
+          <span class="material-symbols-outlined text-[18px] text-text-secondary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" placeholder="Cari pengguna, item, customer, atau lokasi..." class="h-10 w-full pl-10 pr-md rounded border border-border bg-page-bg text-body-md text-on-surface placeholder:text-text-secondary focus:outline-none focus:border-primary-end focus-visible:ring-2 focus-visible:ring-primary">
+        </div>
+
+        <div class="flex items-center gap-md shrink-0">
+          <button type="button" aria-label="Notifikasi" class="h-10 px-md inline-flex items-center gap-sm rounded border border-border bg-surface hover:bg-hover-row transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px] text-text-secondary" aria-hidden="true">notifications</span>
+            <span class="min-w-6 h-6 px-1.5 rounded-full inline-flex items-center justify-center font-label text-label-sm leading-none bg-badge-amber-bg text-badge-amber-text">4</span>
+          </button>
+          <div class="flex items-center gap-sm">
+            <div class="w-9 h-9 rounded-full bg-primary-soft border border-primary flex items-center justify-center font-label text-label-md text-on-primary">AP</div>
+            <div class="leading-tight">
+              <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Andi Pratama</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Admin Master Data</p>
+            </div>
+          </div>
+          <div class="h-6 w-px bg-border"></div>
+          <button type="button" aria-label="Keluar" class="h-9 w-9 inline-flex items-center justify-center rounded border border-border bg-surface text-text-secondary hover:bg-hover-row hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-xl bg-surface flex flex-col gap-lg">
+        <!-- Page Header -->
+        <div class="flex flex-wrap items-center justify-between gap-lg">
+          <div class="flex flex-col gap-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Tambah Parameter QC Baru</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary">
+              Definisikan parameter pengujian mutu, batas standar numerik atau status, serta label kelulusan untuk tahap inspeksi terkait
+            </p>
+          </div>
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="h-10 px-lg inline-flex items-center justify-center gap-sm rounded bg-surface border border-border text-on-primary hover:bg-hover-row transition-colors duration-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">← Kembali ke daftar</span>
+          </button>
+        </div>
+
+        <form class="flex flex-col gap-lg">
+          <!-- Card 1 (Header): Identitas & Tahap Inspeksi -->
+          <section class="bg-surface border border-border rounded-md p-card-pad shadow-sm flex flex-col gap-lg" style="border-left: 3.5px solid #E07A15;">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Identitas &amp; Tahap Inspeksi</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+              <!-- Top-Left: Tahap Inspeksi -->
+              <div class="flex flex-col gap-xs">
+                <label for="tahap-inspeksi" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                  Tahap Inspeksi <span class="text-danger">*</span>
+                </label>
+                <select id="tahap-inspeksi" class="h-10 w-full px-md rounded border border-border bg-surface text-body-md text-on-surface focus:outline-none focus:border-primary-end focus-visible:ring-2 focus-visible:ring-primary">
+                  <option selected>WO L1 — Penggorengan</option>
+                  <option>WO L2 — Pembumbuan</option>
+                  <option>WO L3 — Pengemasan</option>
+                  <option>WO-QC — Inspeksi Mutu</option>
+                  <option>QC Akhir (Inspection Report)</option>
+                </select>
+              </div>
+
+              <!-- Top-Right: Kode Parameter (Auto-Generated Locked) -->
+              <div class="flex flex-col gap-xs">
+                <label data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Kode Parameter</label>
+                <div class="h-10 px-3 rounded border border-border bg-table-header flex items-center justify-between cursor-not-allowed">
+                  <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[16px] text-text-secondary shrink-0" aria-hidden="true">lock</span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md font-semibold text-on-surface">QCP-L1-04</span>
+                  </div>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-soft text-badge-amber-text border border-primary font-label text-label-sm">Otomatis</span>
+                </div>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Terbuat otomatis berurutan mengikuti tahap inspeksi yang dipilih.</p>
+              </div>
+
+              <!-- Bottom-Left: Nama Parameter Mutu -->
+              <div class="flex flex-col gap-xs">
+                <label for="nama-parameter" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                  Nama Parameter Mutu <span class="text-danger">*</span>
+                </label>
+                <input id="nama-parameter" type="text" value="Suhu Minyak Penggorengan" placeholder="Contoh: Suhu Minyak Penggorengan, Kadar Air Keripik (%)" class="h-10 w-full px-md rounded border border-border bg-surface text-body-md text-on-surface placeholder:text-text-secondary focus:outline-none focus:border-primary-end focus-visible:ring-2 focus-visible:ring-primary">
+              </div>
+
+              <!-- Bottom-Right: Tipe Pengujian -->
+              <div class="flex flex-col gap-xs">
+                <label for="tipe-pengujian" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                  Tipe Pengujian <span class="text-danger">*</span>
+                </label>
+                <select id="tipe-pengujian" class="h-10 w-full px-md rounded border border-border bg-surface text-body-md text-on-surface focus:outline-none focus:border-primary-end focus-visible:ring-2 focus-visible:ring-primary">
+                  <option selected>Rentang Numerik (Min – Maks)</option>
+                  <option>Batas Minimal (≥ Min)</option>
+                  <option>Batas Maksimal (≤ Maks)</option>
+                  <option>Status Lulus / Gagal (Boolean)</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 2 (Detail): Standar Batas & Label Hasil Uji -->
+          <section class="bg-surface border border-border rounded-md p-card-pad shadow-sm flex flex-col gap-lg">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Standar Batas &amp; Label Hasil Uji</h2>
+
+            <!-- Row 1: 3-Column Numeric Standards Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+              <div class="flex flex-col gap-xs">
+                <label for="batas-min" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                  Batas Minimum <span class="text-danger">*</span>
+                </label>
+                <input id="batas-min" type="text" value="160,00" class="h-10 w-full px-md rounded border border-border bg-surface text-right font-body text-body-md font-semibold tabular-nums text-on-surface focus:outline-none focus:border-primary-end focus-visible:ring-2 focus-visible:ring-primary">
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Wajib untuk tipe Minimal &amp; Rentang</p>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="batas-maks" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                  Batas Maksimum <span class="text-danger">*</span>
+                </label>
+                <input id="batas-maks" type="text" value="180,00" class="h-10 w-full px-md rounded border border-border bg-surface text-right font-body text-body-md font-semibold tabular-nums text-on-surface focus:outline-none focus:border-primary-end focus-visible:ring-2 focus-visible:ring-primary">
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Harus ≥ Batas Minimum</p>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="satuan-ukur" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Satuan Pengukuran</label>
+                <input id="satuan-ukur" type="text" value="°C" placeholder="Contoh: °C, %, gram" class="h-10 w-full px-md rounded border border-border bg-surface text-body-md text-on-surface placeholder:text-text-secondary focus:outline-none focus:border-primary-end focus-visible:ring-2 focus-visible:ring-primary">
+              </div>
+            </div>
+
+            <!-- Row 2: 2-Column Result Labels Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+              <div class="flex flex-col gap-xs">
+                <div class="flex items-center justify-between gap-sm">
+                  <label for="label-lulus" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                    Label Hasil Lulus <span class="text-danger">*</span>
+                  </label>
+                  <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-status-green-bg text-status-green-text border border-status-green-border font-label text-label-sm">
+                    <span class="w-1.5 h-1.5 rounded-full bg-status-green-text"></span>
+                    <span>Memenuhi Standar</span>
+                  </span>
+                </div>
+                <input id="label-lulus" type="text" value="Memenuhi Standar" class="h-10 w-full px-md rounded border border-border bg-surface text-body-md text-on-surface focus:outline-none focus:border-primary-end focus-visible:ring-2 focus-visible:ring-primary">
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <div class="flex items-center justify-between gap-sm">
+                  <label for="label-gagal" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                    Label Hasil Gagal <span class="text-danger">*</span>
+                  </label>
+                  <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-status-red-bg text-status-red-text border border-status-red-border font-label text-label-sm">
+                    <span class="w-1.5 h-1.5 rounded-full bg-status-red-text"></span>
+                    <span>Di Luar Standar</span>
+                  </span>
+                </div>
+                <input id="label-gagal" type="text" value="Di Luar Standar" class="h-10 w-full px-md rounded border border-border bg-surface text-body-md text-on-surface focus:outline-none focus:border-primary-end focus-visible:ring-2 focus-visible:ring-primary">
+              </div>
+            </div>
+
+            <!-- Row 3: Full-Width Textarea -->
+            <div class="flex flex-col gap-xs">
+              <label for="deskripsi-sop" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Deskripsi Standar Operasional (Opsional)</label>
+              <textarea id="deskripsi-sop" rows="2" class="w-full px-md py-sm rounded border border-border bg-surface text-body-md text-on-surface focus:outline-none focus:border-primary-end focus-visible:ring-2 focus-visible:ring-primary">Memastikan suhu minyak penggorengan berada pada rentang standar 160,00 – 180,00 °C selama proses penggorengan.</textarea>
+            </div>
+
+            <!-- Row 4: Two Toggle Switches -->
+            <div class="flex flex-col gap-2.5">
+              <!-- Toggle 1 -->
+              <div class="bg-page-bg border border-border rounded px-4 py-3 flex justify-between items-center gap-lg">
+                <div class="flex flex-col gap-0.5">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Parameter Wajib Lulus (Gatekeeper)</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Jika parameter wajib ini gagal saat inspeksi lini WO, sistem otomatis menetapkan Tidak Lulus dan menahan lanjut ke WO berikutnya hingga cek ulang lulus</span>
+                </div>
+                <div class="flex items-center gap-sm shrink-0">
+                  <button type="button" role="switch" aria-checked="true" aria-label="Parameter Wajib Lulus" class="w-11 h-6 rounded-full bg-gradient-to-r from-primary to-primary-end p-0.5 flex items-center justify-end transition-colors duration-state-change">
+                    <span class="w-5 h-5 rounded-full bg-surface shadow-sm"></span>
+                  </button>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-badge-amber-text">Wajib</span>
+                </div>
+              </div>
+
+              <!-- Toggle 2 -->
+              <div class="bg-page-bg border border-border rounded px-4 py-3 flex justify-between items-center gap-lg">
+                <div class="flex flex-col gap-0.5">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Status Parameter Aktif</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Parameter yang sudah dipakai pada histori inspeksi tidak dapat dihapus, hanya dinonaktifkan</span>
+                </div>
+                <div class="flex items-center gap-sm shrink-0">
+                  <button type="button" role="switch" aria-checked="true" aria-label="Status Parameter Aktif" class="w-11 h-6 rounded-full bg-gradient-to-r from-primary to-primary-end p-0.5 flex items-center justify-end transition-colors duration-state-change">
+                    <span class="w-5 h-5 rounded-full bg-surface shadow-sm"></span>
+                  </button>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-status-green-text">Aktif</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Inline Card Footer -->
+            <div class="border-t border-border pt-lg flex justify-end items-center gap-md">
+              <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="h-10 px-lg inline-flex items-center justify-center rounded bg-surface border border-border text-on-primary hover:bg-hover-row transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Batal</span>
+              </button>
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="h-10 px-lg inline-flex items-center justify-center rounded bg-gradient-to-br from-primary to-primary-end text-on-primary shadow-sm hover:brightness-95 transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Simpan Parameter QC</span>
+              </button>
+            </div>
+          </section>
+        </form>
+      </main>
+
+      <footer class="px-xl py-md border-t border-border bg-surface text-body-sm text-text-secondary">
+        <span data-design-text-token="body-sm">PT Jatim Food Nusantara • Sistem SCM &amp; Production</span>
+      </footer>
+    </div>
+  </div>
+
+
+</body></html>
