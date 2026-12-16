@@ -936,8 +936,7 @@ class IrReceiptPostingService
         $header = $this->db->query(
             <<<'SQL'
             SELECT irr.*,
-                   ir.ir_number, ir.pro_result_id, ir.seal_integrity, ir.net_weight_gram,
-                   ir.net_weight_status, ir.packaging_gas_integrity, ir.packaging_gas_integrity_notes,
+                   ir.ir_number, ir.pro_result_id,
                    ir.qty_inspected, ir.qty_accepted, ir.qty_hold, ir.hold_notes, ir.qty_rejected,
                    ir.qty_hold_remaining, ir.status AS ir_status, ir.inspected_at,
                    u_ins.full_name AS inspector_name,
@@ -965,6 +964,17 @@ class IrReceiptPostingService
         if ($header === null) {
             return null;
         }
+
+        $header['parameters'] = $this->db->query(
+            <<<'SQL'
+            SELECT ipr.*, qp.code AS param_code, qp.name AS param_name
+            FROM ir_parameter_results ipr
+            INNER JOIN qc_parameters qp ON qp.id = ipr.qc_parameter_id
+            WHERE ipr.inspection_report_id = ?
+            ORDER BY ipr.id ASC
+            SQL,
+            [(int) $header['inspection_report_id']]
+        )->getResultArray();
 
         $items = $this->db->query(
             <<<'SQL'

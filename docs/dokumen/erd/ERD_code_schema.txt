@@ -26,7 +26,7 @@ Project scm_production_jfn {
 - Master Item Terpadu (items): item_type mencakup FG, RM, JASA (Listrik, Air, Gas — non-inventori), dan QC_CONSUMABLE. Item bertipe JASA tidak pernah masuk gudang WH-RM/WH-PROD, tidak memiliki batch/expiry, tidak memicu SPBB/stock_ledger, dan langsung masuk perhitungan HPP melalui item_standard_costs, bom_items, dan wo_bom_snapshots (termasuk pencatatan meteran awal/akhir & pemakaian aktual di level WO).
 - Multi-Satuan Jual (Pack/Dus/Karton/Pallet) & Konversi Satuan Dasar: Master satuan ukur pada units dan konversi per item pada item_unit_conversions (mis. 1 Pack = 10 PCS, 1 Dus/Karton = 40 PCS, 1 Pallet = 800 PCS). Customer memesan & membayar dalam satuan pilihannya di D1/D4, tier diskon dievaluasi terhadap qty_ordered_base (PCS), sementara D3 (PRO/BOM/HPP), D4 (QC), dan D2 (Stock Balances & Stock Ledger) berjalan 100% dalam satuan dasar (PCS).
 - Skema Diskon 1 Tabel (D1): discount_schemes menyimpan konfigurasi skema sekaligus seluruh lapisan tier pada kolom tiers (jsonb) dalam satuan dasar (PCS).
-- QC Master Parameter & Pengecekan Setiap Lini WO (D4): Master parameter QC dikelola pada qc_parameters (mendukung BOOLEAN_STATUS, NUMERIC_MIN, NUMERIC_MAX, dan NUMERIC_RANGE). Setiap lini WO (L1 Penggorengan, L2 Pembumbuan, L3 Pengemasan, dan WO-QC) wajib lulus seluruh parameter wajib pada wo_qc_inspections & wo_qc_inspection_details (work_orders.qc_status = 'LULUS') sebelum berlanjut ke WO selanjutnya maupun PRO Result; bila >= 1 parameter gagal, result_status otomatis TIDAK_LULUS, WO masuk Rework, diperbaiki memakai bahan yang sudah dilebihkan, lalu cek ulang (check_sequence + 1) sampai lulus. QC akhir (inspection_reports & ir_parameter_results) mengecek 3 parameter baku: Kerapatan Segel (Lulus/Bocor), Berat per Pak >= 100g (Memenuhi Standar/Di Bawah Standar), dan Visual Kemasan & Integritas Gas (OK/Tidak OK); barang Hold wajib disertai hold_notes.
+- QC Master Parameter & Pengecekan Setiap Lini WO (D4): Master parameter QC dikelola pada qc_parameters (mendukung BOOLEAN_STATUS, NUMERIC_MIN, NUMERIC_MAX, dan NUMERIC_RANGE). Setiap lini WO (L1 Penggorengan, L2 Pembumbuan, L3 Pengemasan, dan WO-QC) wajib lulus seluruh parameter wajib pada wo_qc_inspections & wo_qc_inspection_details (work_orders.qc_status = 'LULUS') sebelum berlanjut ke WO selanjutnya maupun PRO Result; bila >= 1 parameter gagal, result_status otomatis TIDAK_LULUS, WO masuk Rework, diperbaiki memakai bahan yang sudah dilebihkan, lalu cek ulang (check_sequence + 1) sampai lulus. QC akhir (inspection_reports & ir_parameter_results) menarik parameter aktif tahap WO_QC secara dinamis dari qc_parameters (tanpa kolom parameter statis di inspection_reports); jika ada parameter gagal, qty_accepted awal wajib 0 (dijaga service & trigger DB) dan barang Hold wajib disertai hold_notes.
 - Anti Race Condition Stok: stock_balances dikunci via SELECT ... FOR UPDATE (UNIQUE NULLS NOT DISTINCT & CHECK qty_on_hand >= 0) sebelum menulis mutasi append-only ke stock_ledger.
 - Sisa Bahan Baku di WH-PROD: Setelah WO Completed dan lulus QC, PROD_CONSUME hanya memotong qty_consumed (khusus item RM) secara FEFO sehingga qty_leftover tetap menjadi saldo aktif bebas di WH-PROD dengan batch_id & expired_date asli; nilainya mengurangi HPP PRO (total_hpp_leftover_deduction) sebelum PRO Result dikunci dan otomatis memotong kebutuhan SPBB PRO berikutnya (FEFO, blokir Expired).
 - Traceability DO & Retur: Picking batch & lokasi rak saat DO dicatat pada do_dispatch_allocations (D2), dan Return Receipt mereferensikan source_batch_id + expired_date.
@@ -1146,11 +1146,6 @@ Table inspection_reports {
   id integer [pk, increment]
   ir_number varchar(30) [not null, unique, note: 'IR-YYYYMM-XXXX']
   pro_result_id integer [not null, unique, note: 'Ref lintas domain ke D3 pro_results; 1 PRO Result = 1 IR aktif (BR-S05)']
-  seal_integrity varchar(10) [not null, note: 'Parameter 1 - Kerapatan Segel: LULUS | BOCOR (FR-D4-01)']
-  net_weight_gram numeric(10,2) [not null, note: 'Parameter 2 - Berat per Pak (gram): minimal 100.00 gram untuk Memenuhi Standar (VAL-101)']
-  net_weight_status varchar(20) [not null, note: 'Parameter 2 - Hasil Berat per Pak: MEMENUHI_STANDAR (>= 100g) | DI_BAWAH_STANDAR (< 100g)']
-  packaging_gas_integrity varchar(10) [not null, note: 'Parameter 3 - Visual Kemasan & Integritas Gas: OK | TIDAK_OK (kemasan utuh, tidak penyok, gas nitrogen terisi baik)']
-  packaging_gas_integrity_notes text [note: 'Catatan hasil pemeriksaan visual kemasan & integritas gas']
   qty_inspected numeric(15,4) [not null, note: 'Sama dengan pro_results.qty_produced (satuan dasar PCS)']
   qty_accepted numeric(15,4) [not null, default: 0]
   qty_hold numeric(15,4) [not null, default: 0]
@@ -1169,20 +1164,14 @@ Table inspection_reports {
   }
 
   checks {
-    `seal_integrity IN ('LULUS','BOCOR')` [name: 'chk_ir_seal']
-    `net_weight_gram > 0` [name: 'chk_ir_weight']
-    `net_weight_status IN ('MEMENUHI_STANDAR','DI_BAWAH_STANDAR')` [name: 'chk_ir_weight_status']
-    `(net_weight_gram >= 100 AND net_weight_status = 'MEMENUHI_STANDAR') OR (net_weight_gram < 100 AND net_weight_status = 'DI_BAWAH_STANDAR')` [name: 'chk_ir_weight_sync']
-    `packaging_gas_integrity IN ('OK','TIDAK_OK')` [name: 'chk_ir_gas']
     `qty_accepted >= 0 AND qty_hold >= 0 AND qty_rejected >= 0` [name: 'chk_ir_qty_nonneg']
     `qty_accepted + qty_hold + qty_rejected = qty_inspected` [name: 'chk_ir_qty_balance']
     `qty_hold_remaining >= 0 AND qty_hold_remaining <= qty_hold` [name: 'chk_ir_hold_rem']
     `qty_hold = 0 OR hold_notes IS NOT NULL` [name: 'chk_ir_hold_notes_req']
-    `qty_accepted = 0 OR (seal_integrity = 'LULUS' AND net_weight_gram >= 100 AND net_weight_status = 'MEMENUHI_STANDAR' AND packaging_gas_integrity = 'OK')` [name: 'chk_ir_accept_rule']
     `status IN ('Posted','Hold Pending','Closed')` [name: 'chk_ir_status']
   }
 
-  Note: 'QC Akhir PRO Result dengan 3 parameter baku: (1) Kerapatan Segel (Lulus/Bocor), (2) Berat per Pak >= 100g (Memenuhi Standar/Di Bawah Standar), (3) Visual Kemasan & Integritas Gas (OK/Tidak OK). Rincian terhubung ke master qc_parameters melalui ir_parameter_results.'
+  Note: 'QC Akhir PRO Result yang menarik parameter aktif tahap WO_QC secara dinamis dari master qc_parameters melalui ir_parameter_results. Aturan qty_accepted awal = 0 saat ada parameter gagal dijaga oleh trigger fn_validate_ir_param_accepted().'
 }
 
 Table ir_parameter_results {
@@ -2001,18 +1990,16 @@ Records wo_qc_inspection_details(id, wo_qc_inspection_id, qc_parameter_id, measu
   13, 5, 3, null, 'OK', true, 'Warna & kematangan PRO Tambahan baik'
 }
 
-Records inspection_reports(id, ir_number, pro_result_id, seal_integrity, net_weight_gram, net_weight_status, packaging_gas_integrity, packaging_gas_integrity_notes, qty_inspected, qty_accepted, qty_hold, hold_notes, qty_rejected, qty_hold_remaining, status, inspector_id) {
-  1, 'IR-202612-0001', 1, 'LULUS', 102.50, 'MEMENUHI_STANDAR', 'OK', 'Kemasan utuh, tidak penyok, dan gas nitrogen terisi dengan baik', 1000, 910, 50, '50 pcs terindikasi tekanan gas kurang kencang, perlu uji ulang visual kemasan & integritas gas', 40, 0, 'Closed', 7
-  2, 'IR-202612-0002', 2, 'LULUS', 101.00, 'MEMENUHI_STANDAR', 'OK', 'Kemasan PRO Tambahan utuh & integritas gas normal', 20, 20, 0, null, 0, 0, 'Closed', 7
+Records inspection_reports(id, ir_number, pro_result_id, qty_inspected, qty_accepted, qty_hold, hold_notes, qty_rejected, qty_hold_remaining, status, inspector_id) {
+  1, 'IR-202612-0001', 1, 1000, 910, 50, '50 pcs terindikasi label kode produksi kurang jelas, perlu uji ulang QC', 40, 0, 'Closed', 7
+  2, 'IR-202612-0002', 2, 20, 20, 0, null, 0, 0, 'Closed', 7
 }
 
 Records ir_parameter_results(id, inspection_report_id, qc_parameter_id, measured_value, result_label, is_passed, notes) {
-  1, 1, 11, null, 'Lulus', true, 'Kemasan tertutup rapat dan tidak bocor'
-  2, 1, 12, 102.50, 'Memenuhi Standar', true, 'Rata-rata berat 102,50 gram >= 100,00 gram'
-  3, 1, 13, null, 'OK', true, 'Kemasan utuh, tidak penyok, gas nitrogen baik'
-  4, 2, 11, null, 'Lulus', true, 'Segel rapat'
-  5, 2, 12, 101.00, 'Memenuhi Standar', true, 'Berat 101,00 gram >= 100,00 gram'
-  6, 2, 13, null, 'OK', true, 'Visual & gas nitrogen OK'
+  1, 1, 9, null, 'Sesuai', true, 'Kode batch, tanggal kedaluwarsa, dan label tercetak jelas'
+  2, 1, 10, null, 'Lulus', true, 'Bebas kontaminan logam / benda asing (Metal Detector OK)'
+  3, 2, 9, null, 'Sesuai', true, 'Kode produksi & label kemasan sesuai'
+  4, 2, 10, null, 'Lulus', true, 'Deteksi benda asing lulus'
 }
 
 Records ir_hold_resolutions(id, inspection_report_id, resolution_type, qty_resolved, notes, resolved_by) {
