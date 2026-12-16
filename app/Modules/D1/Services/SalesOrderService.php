@@ -191,7 +191,7 @@ class SalesOrderService
         if (! $submitNow) {
             return 'Draft';
         }
-        return $hasWarning ? 'Pending Approval' : 'Approved';
+        return $hasWarning ? 'Pending Approval' : 'Submitted';
     }
 
     /**

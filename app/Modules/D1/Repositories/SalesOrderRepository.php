@@ -42,8 +42,10 @@ class SalesOrderRepository
             $builder->where('so.so_type', strtoupper($filters['so_type']));
         }
 
-        if (($filters['status'] ?? '') !== '') {
-            if ($filters['status'] === 'DRAFT_REVISI') {
+        if (! empty($filters['status'])) {
+            if (is_array($filters['status'])) {
+                $builder->whereIn('so.status', $filters['status']);
+            } elseif ($filters['status'] === 'DRAFT_REVISI') {
                 $builder->where('so.status', 'Draft');
             } else {
                 $builder->where('so.status', $filters['status']);

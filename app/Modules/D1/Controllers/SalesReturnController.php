@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\D1\Controllers;
+
+use App\Controllers\BaseController;
+use App\Modules\D1\Services\SalesReturnService;
+use Config\Database;
+
+class SalesReturnController extends BaseController
+{
+    public function __construct(
+        private readonly SalesReturnService $service = new SalesReturnService()
+    ) {}
+
+    public function index()
+    {
+        $role = (string) (session()->get('role_code') ?? 'sales');
+        $db = Database::connect();
+
+        $returns = $db->table('sales_returns sr')
+            ->select('sr.*, d.do_number, so.so_number, c.code AS customer_code, c.name AS customer_name')
+            ->join('delivery_orders d', 'd.id = sr.delivery_order_id', 'left')
+            ->join('sales_orders so', 'so.id = sr.sales_order_id', 'left')
+            ->join('customers c', 'c.id = so.customer_id', 'left')
+            ->orderBy('sr.id', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        return view('D1/sales_returns/index', [
+            'pageTitle'   => 'Daftar Retur Penjualan',
+            'roleCode'    => $role,
+            'activeMenu'  => $role === 'manager_so' ? 'mso_return_list' : 'sales_return',
+            'breadcrumbs' => [
+                ['label' => $role === 'manager_so' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_so' ? 'dashboard/manager-so' : 'dashboard/sales')],
+                ['label' => 'Retur Penjualan'],
+            ],
+            'returns'     => $returns,
+        ]);
+    }
+
+    public function create()
+    {
+        if ((string) session()->get('role_code') !== 'sales') {
+            return redirect()->to(site_url('sales/returns'))->with('error', 'VAL-051: Pengajuan retur hanya oleh Sales Staff.');
+        }
+
+        $db = Database::connect();
+        // DO berstatus Diterima dengan received_at <= 24 jam
+        $cutoff = date('Y-m-d H:i:sP', time() - 86400);
+        $eligibleDos = $db->table('delivery_orders d')
+            ->select('d.id, d.do_number, d.sales_order_id, d.received_at, so.so_number, c.code AS customer_code, c.name AS customer_name')
+            ->join('sales_orders so', 'so.id = d.sales_order_id', 'inner')
+            ->join('customers c', 'c.id = so.customer_id', 'inner')
+            ->where('d.status', 'Diterima')
+            ->where('d.received_at >=', $cutoff)
+            ->orderBy('d.received_at', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        $doItemsMap = [];
+        foreach ($eligibleDos as $do) {
+            $doId = (int) $do['id'];
+            $doItemsMap[$doId] = $db->table('delivery_order_items doi')
+                ->select('doi.*, i.code AS item_code, i.name AS item_name, u.code AS unit_code')
+                ->join('items i', 'i.id = doi.item_id', 'inner')
+                ->join('units u', 'u.id = doi.unit_id', 'inner')
+                ->where('doi.delivery_order_id', $doId)
+                ->get()
+                ->getResultArray();
+        }
+
+        return view('D1/sales_returns/form', [
+            'pageTitle'   => 'Ajukan Retur Penjualan (<= 24 Jam)',
+            'roleCode'    => 'sales',
+            'activeMenu'  => 'sales_return',
+            'breadcrumbs' => [
+                ['label' => 'Sales', 'url' => site_url('dashboard/sales')],
+                ['label' => 'Retur Penjualan', 'url' => site_url('sales/returns')],
+                ['label' => 'Ajukan Retur'],
+            ],
+            'eligibleDos' => $eligibleDos,
+            'doItemsMap'  => $doItemsMap,
+        ]);
+    }
+
+    public function store()
+    {
+        if ((string) session()->get('role_code') !== 'sales') {
+            return redirect()->to(site_url('sales/returns'))->with('error', 'VAL-051: Anda tidak memiliki hak akses untuk aksi ini.');
+        }
+
+        try {
+            $actorId = (int) (session()->get('user_id') ?? 0);
+            $created = $this->service->submitReturn($this->request->getPost(), $actorId);
+
+            return redirect()->to(site_url('sales/returns'))
+                ->with('success', "Pengajuan Retur {$created['return_number']} berhasil disimpan ({$created['status']}).");
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
+    }
+
+    public function approvalQueue()
+    {
+        if ((string) session()->get('role_code') !== 'manager_so') {
+            return redirect()->to(site_url('sales/returns'))->with('error', 'VAL-052: Hanya Manager SO yang dapat menyetujui retur.');
+        }
+
+        $db = Database::connect();
+        $queue = $db->table('sales_returns sr')
+            ->select('sr.*, d.do_number, so.so_number, c.code AS customer_code, c.name AS customer_name')
+            ->join('delivery_orders d', 'd.id = sr.delivery_order_id', 'left')
+            ->join('sales_orders so', 'so.id = sr.sales_order_id', 'left')
+            ->join('customers c', 'c.id = so.customer_id', 'left')
+            ->where('sr.status', 'Verified Defect')
+            ->orderBy('sr.id', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        return view('D1/sales_returns/approval', [
+            'pageTitle'   => 'Antrean Approval Retur Verified Defect',
+            'roleCode'    => 'manager_so',
+            'activeMenu'  => 'mso_return_approval',
+            'breadcrumbs' => [
+                ['label' => 'Manager SO', 'url' => site_url('dashboard/manager-so')],
+                ['label' => 'Antrean Approval Retur'],
+            ],
+            'returns'     => $queue,
+        ]);
+    }
+
+    public function approve(int $id)
+    {
+        if ((string) session()->get('role_code') !== 'manager_so') {
+            return redirect()->to(site_url('sales/returns'))->with('error', 'VAL-052: Anda tidak memiliki hak akses untuk menyetujui retur.');
+        }
+
+        try {
+            $managerId = (int) (session()->get('user_id') ?? 0);
+            $this->service->approveVerifiedDefect($id, $managerId);
+
+            return redirect()->to(site_url('manager-so/return-approval'))
+                ->with('success', 'Dokumen Retur Verified Defect berhasil di-ACC (Approved) untuk Return Receipt Gudang.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+    }
+}

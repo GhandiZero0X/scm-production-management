@@ -133,7 +133,7 @@ $menuGroups = [
         'items' => [
             ['key' => 'admin_warehouses',    'icon' => 'warehouse', 'label' => 'Gudang & Lokasi',              'url' => 'master/warehouses',     'available' => true, 'roles' => ['admin_master']],
             ['key' => 'admin_standard_cost', 'icon' => 'tag',       'label' => 'Harga Standar Item (RM & Jasa)', 'url' => 'master/standard-costs', 'available' => true, 'roles' => ['admin_master']],
-            ['key' => 'admin_qc_params',     'icon' => 'sliders',   'label' => 'Master Parameter QC',          'url' => 'admin/qc-parameters',   'roles' => ['admin_master']],
+            ['key' => 'admin_qc_params',     'icon' => 'sliders',   'label' => 'Master Parameter QC',          'url' => 'admin/qc-parameters',   'available' => true, 'roles' => ['admin_master']],
         ],
     ],
 
@@ -152,7 +152,7 @@ $menuGroups = [
         'label' => 'Sales',
         'items' => [
             ['key' => 'sales_so',      'icon' => 'so',    'label' => 'Daftar SO',       'url' => 'sales/orders',  'available' => true, 'roles' => ['sales']],
-            ['key' => 'sales_returns', 'icon' => 'retur', 'label' => 'Retur Penjualan', 'url' => 'sales/returns', 'roles' => ['sales']],
+            ['key' => 'sales_returns', 'icon' => 'retur', 'label' => 'Retur Penjualan', 'url' => 'sales/returns', 'available' => true, 'roles' => ['sales']],
         ],
     ],
 
@@ -162,8 +162,8 @@ $menuGroups = [
         'items' => [
             ['key' => 'mso_so_approval',  'icon' => 'approve', 'label' => 'Antrean Approval SO',    'url' => 'manager-so/so-approval',     'badge_key' => 'approval_so',    'available' => true, 'roles' => ['manager_so']],
             ['key' => 'mso_so_list',      'icon' => 'so',      'label' => 'Daftar Sales Order',     'url' => 'manager-so/sales-orders',    'available' => true, 'roles' => ['manager_so']],
-            ['key' => 'mso_ret_approval', 'icon' => 'retur',   'label' => 'Antrean Approval Retur', 'url' => 'manager-so/return-approval', 'badge_key' => 'approval_retur', 'badge_type' => 'danger', 'roles' => ['manager_so']],
-            ['key' => 'mso_ret_list',     'icon' => 'receipt', 'label' => 'Daftar Retur Penjualan', 'url' => 'manager-so/returns',         'roles' => ['manager_so']],
+            ['key' => 'mso_ret_approval', 'icon' => 'retur',   'label' => 'Antrean Approval Retur', 'url' => 'manager-so/return-approval', 'badge_key' => 'approval_retur', 'badge_type' => 'danger', 'available' => true, 'roles' => ['manager_so']],
+            ['key' => 'mso_ret_list',     'icon' => 'receipt', 'label' => 'Daftar Retur Penjualan', 'url' => 'manager-so/return-approval', 'available' => true, 'roles' => ['manager_so']],
         ],
     ],
     [
@@ -239,7 +239,7 @@ $menuGroups = [
             ['key' => 'qc_wo_req', 'icon' => 'box',     'label' => 'Kebutuhan WO-QC',       'url' => 'qc/wo-requirements',    'roles' => ['qc_inspector']],
             ['key' => 'qc_line',   'icon' => 'sliders', 'label' => 'Inspeksi QC Lini WO',   'url' => 'qc/line-inspections',  'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_ir',     'icon' => 'approve', 'label' => 'Laporan Inspeksi (IR)', 'url' => 'qc/inspection-reports',  'available' => true, 'roles' => ['qc_inspector']],
-            ['key' => 'qc_irr',    'icon' => 'receipt', 'label' => 'Inspeksi Retur (IRR)',  'url' => 'qc/return-inspections', 'roles' => ['qc_inspector']],
+            ['key' => 'qc_irr',    'icon' => 'receipt', 'label' => 'Inspeksi Retur (IRR)',  'url' => 'qc/return-inspections', 'available' => true, 'roles' => ['qc_inspector']],
         ],
     ],
 
@@ -249,7 +249,7 @@ $menuGroups = [
         'items' => [
             ['key' => 'rep_sales',       'icon' => 'chart_bar',  'label' => 'Laporan Penjualan',       'url' => 'reports/sales',          'available' => true, 'roles' => ['sales', 'manajemen', 'manager_so']],
             ['key' => 'rep_so_status',   'icon' => 'receipt',    'label' => 'Status & Pemenuhan SO',   'url' => 'reports/so-status',      'available' => true, 'roles' => ['sales', 'manajemen', 'manager_so']],
-            ['key' => 'rep_profit_loss', 'icon' => 'customer',   'label' => 'Laporan Laba Rugi',       'url' => 'reports/profit-loss',    'roles' => ['manajemen', 'manager_so']],
+            ['key' => 'rep_profit_loss', 'icon' => 'customer',   'label' => 'Laporan Laba Rugi',       'url' => 'reports/profit-loss',    'available' => true, 'roles' => ['manajemen', 'manager_so']],
             ['key' => 'rep_mat_usage',   'icon' => 'chart_bar',  'label' => 'Laporan Pemakaian Bahan', 'url' => 'reports/material-usage', 'available' => true, 'roles' => ['ppic_manager', 'production']],
             ['key' => 'rep_prod_hpp',    'icon' => 'chart_line', 'label' => 'Laporan Produksi & HPP',  'url' => 'reports/production-hpp', 'available' => true, 'roles' => ['manajemen', 'manager_so', 'ppic_manager', 'production']],
         ],
