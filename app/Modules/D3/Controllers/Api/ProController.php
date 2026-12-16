@@ -86,4 +86,18 @@ class ProController extends BaseController
             return $this->apiFromException($e);
         }
     }
+
+    public function hppSummary(): ResponseInterface
+    {
+        $startDate = (string) ($this->request->getGet('start_date') ?: date('Y-m-01'));
+        $endDate   = (string) ($this->request->getGet('end_date') ?: date('Y-m-d'));
+        $fgId      = $this->request->getGet('item_fg_id') ? (int) $this->request->getGet('item_fg_id') : null;
+
+        return $this->apiSuccess(
+            Services::hppReport()->getPeriodSummary($startDate, $endDate, $fgId),
+            'Rekap HPP periode berhasil diambil.',
+            200,
+            'D3'
+        );
+    }
 }

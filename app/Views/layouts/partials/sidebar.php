@@ -252,8 +252,8 @@ $menuGroups = [
             ['key' => 'rep_sales',       'icon' => 'chart_bar',  'label' => 'Laporan Penjualan',       'url' => 'reports/sales',          'roles' => ['sales', 'manajemen', 'manager_so']],
             ['key' => 'rep_so_status',   'icon' => 'receipt',    'label' => 'Status & Pemenuhan SO',   'url' => 'reports/so-status',      'roles' => ['sales', 'manajemen', 'manager_so']],
             ['key' => 'rep_profit_loss', 'icon' => 'customer',   'label' => 'Laporan Laba Rugi',       'url' => 'reports/profit-loss',    'roles' => ['manajemen', 'manager_so']],
-            ['key' => 'rep_mat_usage',   'icon' => 'chart_bar',  'label' => 'Laporan Pemakaian Bahan', 'url' => 'reports/material-usage', 'roles' => ['ppic_manager']],
-            ['key' => 'rep_prod_hpp',    'icon' => 'chart_line', 'label' => 'Laporan Produksi & HPP',  'url' => 'reports/production-hpp', 'roles' => ['manajemen', 'manager_so', 'ppic_manager']],
+            ['key' => 'rep_mat_usage',   'icon' => 'chart_bar',  'label' => 'Laporan Pemakaian Bahan', 'url' => 'reports/material-usage', 'available' => true, 'roles' => ['ppic_manager', 'production']],
+            ['key' => 'rep_prod_hpp',    'icon' => 'chart_line', 'label' => 'Laporan Produksi & HPP',  'url' => 'reports/production-hpp', 'available' => true, 'roles' => ['manajemen', 'manager_so', 'ppic_manager', 'production']],
         ],
     ],
     [

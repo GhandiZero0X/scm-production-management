@@ -400,6 +400,24 @@ class Services extends BaseService
         );
     }
 
+    public static function productionReport(bool $getShared = true): \App\Modules\D3\Services\ProductionReportService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('productionReport');
+        }
+
+        return new \App\Modules\D3\Services\ProductionReportService();
+    }
+
+    public static function hppReport(bool $getShared = true): \App\Contracts\D3\HppReportServiceInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('hppReport');
+        }
+
+        return static::productionReport(false);
+    }
+
     // -------------------------------------------------------------------------
     // Cross-Domain Bridge Adapters (Swap when D1/D3/D4 modules are ready)
     // -------------------------------------------------------------------------
