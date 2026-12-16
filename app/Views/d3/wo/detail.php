@@ -354,7 +354,7 @@ foreach ($siblings as $s) {
 
     <?php if ($canExecute): ?>
       <div class="jfn-card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <?php if ($wo['wo_type'] !== 'QC'): ?>
+        <?php if ($wo['wo_type'] !== 'QC' && in_array($wo['status'], ['In Progress', 'Rework'], true)): ?>
           <a href="<?= site_url('production/spbb-requests/create?wo_id=' . (int) $wo['id']) ?>" class="btn-jfn-danger-outline btn-jfn-sm">+ Ajukan SPBB Lanjutan</a>
         <?php else: ?>
           <span></span>
