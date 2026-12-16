@@ -2,11 +2,11 @@
 
 namespace App\Libraries;
 
-use App\Models\EmailOtpModel;
-use App\Models\MasterLogActivityModel;
-use App\Models\PermissionModel;
-use App\Models\UserAuthTokenModel;
-use App\Models\UserRecoveryCodeModel;
+use App\Models\Core\EmailOtpModel;
+use App\Models\Core\MasterLogActivityModel;
+use App\Models\Core\PermissionModel;
+use App\Models\Core\UserAuthTokenModel;
+use App\Models\Core\UserRecoveryCodeModel;
 use Config\Services;
 
 class AuthService

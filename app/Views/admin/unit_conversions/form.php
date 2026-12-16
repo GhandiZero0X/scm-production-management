@@ -21,8 +21,14 @@ $actionUrl = $isEdit
 $oldItemId  = (string) old('item_id', (string) ($conversion['item_id'] ?? ($fgItems[0]['id'] ?? '')));
 $oldUnitId  = (string) old('unit_id', (string) ($conversion['unit_id'] ?? ''));
 $oldFactor  = (string) old('conversion_factor', isset($conversion['conversion_factor']) ? rtrim(rtrim((string) $conversion['conversion_factor'], '0'), '.') : '40');
-$oldDefault = old('is_default_sales') !== null ? (bool) old('is_default_sales') : (bool) ($conversion['is_default_sales'] ?? false);
-$oldAct     = old('is_active') !== null ? (bool) old('is_active') : (bool) ($conversion['is_active'] ?? true);
+$oldDefaultRaw = old('is_default_sales') !== null ? old('is_default_sales') : ($conversion['is_default_sales'] ?? false);
+$oldDefault    = is_bool($oldDefaultRaw)
+    ? $oldDefaultRaw
+    : in_array(strtolower(trim((string) $oldDefaultRaw)), ['1', 't', 'true', 'y', 'yes', 'on'], true);
+$oldActRaw = old('is_active') !== null ? old('is_active') : ($conversion['is_active'] ?? true);
+$oldAct    = is_bool($oldActRaw)
+    ? $oldActRaw
+    : in_array(strtolower(trim((string) $oldActRaw)), ['1', 't', 'true', 'y', 'yes', 'on'], true);
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>

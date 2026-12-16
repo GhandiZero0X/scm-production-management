@@ -1,30 +1,33 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\Core\Traits;
 
+use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use Modules\Core\Exceptions\DomainException;
 
 trait TransactionalServiceTrait
 {
-    protected function runInTransaction(callable $callback): mixed
+    protected function runInTransaction(callable $callback, ?BaseConnection $db = null): mixed
     {
-        $db = Database::connect();
-        $db->transBegin();
+        $conn = $db ?? Database::connect();
+        $conn->transBegin();
 
         try {
-            $result = $callback($db);
-            if ($db->transStatus() === false) {
+            $result = $callback($conn);
+            if ($conn->transStatus() === false) {
                 throw new DomainException(
                     'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.',
                     'VAL-004',
                     500
                 );
             }
-            $db->transCommit();
+            $conn->transCommit();
             return $result;
         } catch (\Throwable $e) {
-            $db->transRollback();
+            $conn->transRollback();
             throw $e;
         }
     }

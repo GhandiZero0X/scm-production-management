@@ -7,17 +7,24 @@ namespace Modules\Core\Controllers\Admin;
 use App\Controllers\BaseController;
 use Config\Services;
 use Modules\Core\Repositories\CoreMasterDataRepository;
+use Modules\Core\Services\CoreCsvExportService;
 use Modules\Core\Services\CoreMasterDataService;
-use Modules\Core\Traits\CsvSanitizerTrait;
 
 class ItemMasterController extends BaseController
 {
-    use CsvSanitizerTrait;
+    private CoreMasterDataRepository $repo;
+    private CoreMasterDataService $service;
+    private CoreCsvExportService $csvExport;
 
     public function __construct(
-        private readonly CoreMasterDataRepository $repo = new CoreMasterDataRepository(),
-        private readonly CoreMasterDataService $service = new CoreMasterDataService()
-    ) {}
+        ?CoreMasterDataRepository $repo = null,
+        ?CoreMasterDataService $service = null,
+        ?CoreCsvExportService $csvExport = null
+    ) {
+        $this->repo      = $repo ?? new CoreMasterDataRepository();
+        $this->service   = $service ?? Services::coreMasterData();
+        $this->csvExport = $csvExport ?? Services::coreCsvExport();
+    }
 
     public function index()
     {
@@ -78,7 +85,13 @@ class ItemMasterController extends BaseController
             'unit_id'   => 'required|is_not_unique[units.id]',
         ];
 
-        if (! $this->validate($rules)) {
+        $messages = [
+            'item_type' => ['required' => 'Tipe item wajib dipilih.', 'in_list' => 'Tipe item tidak valid.'],
+            'name'      => ['required' => 'Nama wajib diisi.'],
+            'unit_id'   => ['required' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.', 'is_not_unique' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.'],
+        ];
+
+        if (! $this->validate($rules, $messages)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
@@ -123,7 +136,13 @@ class ItemMasterController extends BaseController
             'unit_id'   => 'required|is_not_unique[units.id]',
         ];
 
-        if (! $this->validate($rules)) {
+        $messages = [
+            'item_type' => ['required' => 'Tipe item wajib dipilih.', 'in_list' => 'Tipe item tidak valid.'],
+            'name'      => ['required' => 'Nama wajib diisi.'],
+            'unit_id'   => ['required' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.', 'is_not_unique' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.'],
+        ];
+
+        if (! $this->validate($rules, $messages)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
@@ -150,44 +169,38 @@ class ItemMasterController extends BaseController
 
     public function exportCsv()
     {
-        $rows = $this->repo->searchItems([]);
-        if ($rows === []) {
-            return redirect()->back()->with('error', 'Data item kosong sehingga berkas ekspor tidak dapat dibuat.');
+        $filters = [
+            'q'         => trim((string) $this->request->getGet('q')),
+            'item_type' => trim((string) $this->request->getGet('item_type')),
+            'unit_id'   => trim((string) $this->request->getGet('unit_id')),
+            'status'    => trim((string) $this->request->getGet('status')),
+        ];
+
+        $rows    = $this->repo->searchItems($filters);
+        $csvRows = array_map(static fn(array $r): array => [
+            (int) $r['id'],
+            (string) $r['code'],
+            (string) $r['name'],
+            (string) $r['item_type'],
+            (string) $r['unit_code'],
+            $r['is_active'] ? 'Aktif' : 'Nonaktif',
+        ], $rows);
+
+        try {
+            $csv = $this->csvExport->buildCsv(
+                'items',
+                'Export CSV Master Item',
+                'master_items',
+                ['ID', 'Kode Item', 'Nama Item', 'Tipe Item', 'Satuan Dasar', 'Status'],
+                $csvRows
+            );
+
+            return $this->response
+                ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+                ->setHeader('Content-Disposition', 'attachment; filename="' . $csv['filename'] . '"')
+                ->setBody($csv['content']);
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', $e->getMessage());
         }
-
-        $session = session();
-        Services::auditLog()->record([
-            'event_category' => 'EXPORT',
-            'domain_code'    => 'SYS',
-            'action'         => 'EXPORT',
-            'status'         => 'SUCCESS',
-            'entity_type'    => 'items',
-            'entity_label'   => 'Export CSV Master Item',
-            'user_id'        => $session->get('user_id'),
-            'actor_username' => $session->get('username'),
-            'role_code'      => $session->get('role_code'),
-            'payload'        => ['format' => 'CSV', 'row_count' => count($rows)],
-        ]);
-
-        header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="master_items_' . date('Ymd_His') . '.csv"');
-
-        $out = fopen('php://output', 'w');
-        if ($out !== false) {
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['ID', 'Kode Item', 'Nama Item', 'Tipe Item', 'Satuan Dasar', 'Status']);
-            foreach ($rows as $r) {
-                fputcsv($out, [
-                    $r['id'],
-                    $this->sanitizeCsvValue((string) $r['code']),
-                    $this->sanitizeCsvValue((string) $r['name']),
-                    $this->sanitizeCsvValue((string) $r['item_type']),
-                    $this->sanitizeCsvValue((string) $r['unit_code']),
-                    $r['is_active'] ? 'Aktif' : 'Nonaktif',
-                ]);
-            }
-            fclose($out);
-        }
-        exit;
     }
 }

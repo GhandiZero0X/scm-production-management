@@ -17,7 +17,10 @@ $actionUrl = $isEdit
 $oldCode = (string) old('code', $unit['code'] ?? '');
 $oldName = (string) old('name', $unit['name'] ?? '');
 $oldDesc = (string) old('description', $unit['description'] ?? '');
-$oldAct  = old('is_active') !== null ? (bool) old('is_active') : (bool) ($unit['is_active'] ?? true);
+$oldActRaw = old('is_active') !== null ? old('is_active') : ($unit['is_active'] ?? true);
+$oldAct    = is_bool($oldActRaw)
+    ? $oldActRaw
+    : in_array(strtolower(trim((string) $oldActRaw)), ['1', 't', 'true', 'y', 'yes', 'on'], true);
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>

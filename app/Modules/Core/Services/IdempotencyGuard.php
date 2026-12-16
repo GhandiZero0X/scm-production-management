@@ -26,8 +26,8 @@ class IdempotencyGuard
         $key = trim($idempotencyKey);
         if ($key === '') {
             throw DomainValidationException::badRequest(
-                'Header Idempotency-Key wajib disertakan pada operasi tulis.',
                 'VAL-001',
+                'Header Idempotency-Key wajib disertakan pada operasi tulis.',
                 ['Idempotency-Key' => ['Wajib diisi.']]
             );
         }
@@ -35,8 +35,8 @@ class IdempotencyGuard
         $cacheKey = 'idemp_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $scope) . '_' . hash('sha256', $key);
         if ($this->store()->get($cacheKey)) {
             throw DomainValidationException::conflict(
-                'Dokumen atau transaksi ini sudah diproses sebelumnya.',
-                'VAL-086'
+                'VAL-086',
+                'Dokumen atau transaksi ini sudah diproses sebelumnya.'
             );
         }
 

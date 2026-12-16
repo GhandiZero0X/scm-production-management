@@ -1,108 +1,62 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\Core\Controllers\Api\V1;
 
+use App\Contracts\Sys\RbacServiceInterface;
 use App\Controllers\BaseController;
-use App\Contracts\Admin\RbacContractInterface;
-use Modules\Core\Exceptions\DomainException;
-use Modules\Core\Services\RolePermissionService;
+use CodeIgniter\HTTP\ResponseInterface;
+use Config\Services;
+use Modules\Core\Services\IdempotencyGuard;
+use Modules\Core\Traits\ApiResponseTrait;
 
 class RbacApiController extends BaseController
 {
-    public function __construct(
-        private readonly RbacContractInterface $rbac = new RolePermissionService()
-    ) {}
+    use ApiResponseTrait;
 
-    public function rolePermissions(int $roleId)
+    private RbacServiceInterface $rbac;
+    private IdempotencyGuard $idempotencyGuard;
+
+    public function __construct(
+        ?RbacServiceInterface $rbac = null,
+        ?IdempotencyGuard $idempotencyGuard = null
+    ) {
+        $this->rbac             = $rbac ?? Services::rbacService();
+        $this->idempotencyGuard = $idempotencyGuard ?? Services::coreIdempotencyGuard();
+    }
+
+    public function rolePermissions(int $roleId): ResponseInterface
     {
         try {
             $items = $this->rbac->getPermissionsByRole($roleId);
 
-            return $this->response->setStatusCode(200)->setJSON([
-                'status'  => 'success',
-                'message' => 'Daftar hak akses peran berhasil dimuat.',
-                'data'    => [
-                    'role_id'     => $roleId,
-                    'permissions' => $items,
-                ],
-                'meta'    => [
-                    'timestamp' => date('c'),
-                    'domain'    => 'SYS',
-                ],
-            ]);
-        } catch (DomainException $e) {
-            return $this->response->setStatusCode($e->httpStatus)->setJSON([
-                'status'     => 'error',
-                'error_code' => $e->errorCode,
-                'message'    => $e->getMessage(),
-                'errors'     => [],
-            ]);
-        } catch (\Throwable) {
-            return $this->response->setStatusCode(500)->setJSON([
-                'status'     => 'error',
-                'error_code' => 'VAL-004',
-                'message'    => 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.',
-                'errors'     => [],
-            ]);
+            return $this->jsonSuccess([
+                'role_id'     => $roleId,
+                'permissions' => $items,
+            ], 'Daftar hak akses peran berhasil dimuat.', 200, 'SYS');
+        } catch (\Throwable $e) {
+            return $this->handleApiException($e);
         }
     }
 
-    public function syncRolePermissions(int $roleId)
+    public function syncRolePermissions(int $roleId): ResponseInterface
     {
-        $idempotencyKey = trim((string) $this->request->getHeaderLine('Idempotency-Key'));
-        if ($idempotencyKey === '') {
-            return $this->response->setStatusCode(400)->setJSON([
-                'status'     => 'error',
-                'error_code' => 'VAL-001',
-                'message'    => 'Header Idempotency-Key wajib disertakan pada operasi tulis.',
-                'errors'     => ['Idempotency-Key' => ['Wajib diisi.']],
-            ]);
-        }
-
-        $cache    = cache();
-        $cacheKey = 'idem_rbac_sync_' . hash('sha256', $roleId . '_' . $idempotencyKey);
-        if ($cache->get($cacheKey)) {
-            return $this->response->setStatusCode(409)->setJSON([
-                'status'     => 'error',
-                'error_code' => 'VAL-086',
-                'message'    => 'Permintaan duplikat ditolak (Idempotency-Key sudah diproses).',
-                'errors'     => [],
-            ]);
-        }
-
-        $body          = $this->request->getJSON(true) ?? $this->request->getPost();
-        $permissionIds = $body['permission_ids'] ?? [];
-
         try {
-            $this->rbac->syncRolePermissions($roleId, (array) $permissionIds);
-            $cache->save($cacheKey, 1, 300);
+            $idempotencyKey = (string) $this->request->getHeaderLine('Idempotency-Key');
+            $this->idempotencyGuard->ensureUnique('rbac_sync_' . $roleId, $idempotencyKey);
 
-            return $this->response->setStatusCode(200)->setJSON([
-                'status'  => 'success',
-                'message' => 'Pembagian hak akses berhasil diperbarui.',
-                'data'    => [
-                    'role_id'        => $roleId,
-                    'permission_ids' => array_map('intval', (array) $permissionIds),
-                ],
-                'meta'    => [
-                    'timestamp' => date('c'),
-                    'domain'    => 'SYS',
-                ],
-            ]);
-        } catch (DomainException $e) {
-            return $this->response->setStatusCode($e->httpStatus)->setJSON([
-                'status'     => 'error',
-                'error_code' => $e->errorCode,
-                'message'    => $e->getMessage(),
-                'errors'     => [],
-            ]);
-        } catch (\Throwable) {
-            return $this->response->setStatusCode(500)->setJSON([
-                'status'     => 'error',
-                'error_code' => 'VAL-004',
-                'message'    => 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.',
-                'errors'     => [],
-            ]);
+            $body          = $this->request->getJSON(true) ?? $this->request->getPost();
+            $permissionIds = is_array($body) ? (array) ($body['permission_ids'] ?? []) : [];
+
+            $this->rbac->syncRolePermissions($roleId, $permissionIds);
+
+            return $this->jsonSuccess([
+                'role_id'        => $roleId,
+                'permission_ids' => array_map('intval', $permissionIds),
+            ], 'Pembagian hak akses berhasil diperbarui.', 200, 'SYS');
+        } catch (\Throwable $e) {
+            return $this->handleApiException($e);
         }
     }
 }

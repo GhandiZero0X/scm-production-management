@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
@@ -75,10 +77,12 @@ $routes->group('api/v1', ['filter' => 'admin_master'], static function (RouteCol
 });
 
 $routes->group('api/v1', ['filter' => 'auth'], static function (RouteCollection $routes) {
-    // API-01 & API-02: Master Log Activity
+    // API-01 & API-02: Master Log Activity (Append-Only)
     $routes->get('logs/activities', '\Modules\Core\Controllers\Api\V1\AuditLogApiController::index');
     $routes->get('logs/activities/(:num)', '\Modules\Core\Controllers\Api\V1\AuditLogApiController::show/$1');
     $routes->post('logs/activities', '\Modules\Core\Controllers\Api\V1\AuditLogApiController::store');
+    $routes->match(['put', 'patch', 'delete'], 'logs/activities', '\Modules\Core\Controllers\Api\V1\AuditLogApiController::mutationForbidden');
+    $routes->match(['put', 'patch', 'delete'], 'logs/activities/(:num)', '\Modules\Core\Controllers\Api\V1\AuditLogApiController::mutationForbidden/$1');
 
     // Notifikasi real lintas peran
     $routes->get('notifications', '\Modules\Core\Controllers\Api\V1\NotificationApiController::index');

@@ -663,50 +663,23 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
 
         document.getElementById('logFilterForm').addEventListener('submit', (e) => {
             e.preventDefault();
-            const urlParams = new URLSearchParams(window.location.search);
-        const filterFieldMap = {
-            start_date: 'filterStartDate',
-            end_date: 'filterEndDate',
-            domain_code: 'filterDomain',
-            event_category: 'filterCategory',
-            status: 'filterStatus',
-            q: 'filterQuery',
-            user_id: 'filterUser',
-        };
-        Object.entries(filterFieldMap).forEach(([paramKey, elId]) => {
-            const val = urlParams.get(paramKey);
-            const el = document.getElementById(elId);
-            if (val !== null && val !== '' && el) {
-                el.value = val;
-                el.dispatchEvent(new Event('change'));
+            const startDate = document.getElementById('filterStartDate').value.trim();
+            const endDate = document.getElementById('filterEndDate').value.trim();
+            if (startDate !== '' && endDate !== '' && startDate > endDate) {
+                if (window.JfnERP?.toast) {
+                    JfnERP.toast('Tanggal mulai tidak boleh lebih besar dari tanggal selesai.', 'danger');
+                }
+                return;
             }
-        });
-
-        loadLogs(1);
+            loadLogs(1);
         });
 
         document.getElementById('btnResetFilter').addEventListener('click', () => {
             document.getElementById('logFilterForm').reset();
-            const urlParams = new URLSearchParams(window.location.search);
-        const filterFieldMap = {
-            start_date: 'filterStartDate',
-            end_date: 'filterEndDate',
-            domain_code: 'filterDomain',
-            event_category: 'filterCategory',
-            status: 'filterStatus',
-            q: 'filterQuery',
-            user_id: 'filterUser',
-        };
-        Object.entries(filterFieldMap).forEach(([paramKey, elId]) => {
-            const val = urlParams.get(paramKey);
-            const el = document.getElementById(elId);
-            if (val !== null && val !== '' && el) {
-                el.value = val;
-                el.dispatchEvent(new Event('change'));
+            if (window.history && typeof window.history.replaceState === 'function') {
+                window.history.replaceState({}, '', window.location.pathname);
             }
-        });
-
-        loadLogs(1);
+            loadLogs(1);
         });
 
         document.getElementById('btnRefreshLogs').addEventListener('click', () => loadLogs(currentPage));

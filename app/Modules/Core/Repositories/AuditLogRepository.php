@@ -6,6 +6,10 @@ namespace Modules\Core\Repositories;
 
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
+use DateTimeImmutable;
+use DateTimeInterface;
+use DateTimeZone;
+use Modules\Core\Exceptions\DomainValidationException;
 
 class AuditLogRepository
 {
@@ -14,6 +18,11 @@ class AuditLogRepository
     public function __construct(?BaseConnection $db = null)
     {
         $this->db = $db ?? Database::connect();
+    }
+
+    public function connection(): BaseConnection
+    {
+        return $this->db;
     }
 
     /**
@@ -25,67 +34,28 @@ class AuditLogRepository
      *     summary: array{total_logs: int, today_total: int, master_changes: int, auth_total: int, auth_success: int, auth_failed: int, failed_total: int}
      * }
      */
-    public function searchWithActors(array $filter = []): array
+    public function searchWithActors(array $filter = [], int $maxPerPage = 200): array
     {
-        $conditions = [];
-        $params     = [];
-
         $startDate = trim((string) ($filter['start_date'] ?? ''));
         $endDate   = trim((string) ($filter['end_date'] ?? ''));
 
-        if ($startDate !== '') {
-            $conditions[] = "l.created_at >= (? || ' 00:00:00+07')::timestamptz";
-            $params[]     = $startDate;
-        }
-        if ($endDate !== '') {
-            $conditions[] = "l.created_at <= (? || ' 23:59:59+07')::timestamptz";
-            $params[]     = $endDate;
-        }
-        if (! empty($filter['domain_code'])) {
-            $conditions[] = 'l.domain_code = ?';
-            $params[]     = strtoupper(trim((string) $filter['domain_code']));
-        }
-        if (! empty($filter['event_category'])) {
-            $conditions[] = 'l.event_category = ?';
-            $params[]     = strtoupper(trim((string) $filter['event_category']));
-        }
-        if (! empty($filter['status'])) {
-            $conditions[] = 'l.status = ?';
-            $params[]     = strtoupper(trim((string) $filter['status']));
-        }
-        if (! empty($filter['user_id'])) {
-            $conditions[] = 'l.user_id = ?';
-            $params[]     = (int) $filter['user_id'];
-        }
-        if (! empty($filter['role_code'])) {
-            $conditions[] = 'l.role_code = ?';
-            $params[]     = trim((string) $filter['role_code']);
-        }
-        if (! empty($filter['document_number'])) {
-            $conditions[] = 'l.document_number = ?';
-            $params[]     = trim((string) $filter['document_number']);
-        }
-        if (! empty($filter['parent_spbb_id'])) {
-            $conditions[] = 'l.parent_spbb_id = ?';
-            $params[]     = (int) $filter['parent_spbb_id'];
+        if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
+            throw DomainValidationException::unprocessable(
+                'VAL-120',
+                'Tanggal mulai tidak boleh lebih besar dari tanggal selesai.',
+                ['start_date' => ['Rentang tanggal filter tidak valid.']]
+            );
         }
 
-        $q = trim((string) ($filter['q'] ?? ''));
-        if ($q !== '') {
-            $like         = '%' . strtolower($q) . '%';
-            $conditions[] = '(LOWER(COALESCE(l.document_number, \'\')) LIKE ? OR LOWER(l.entity_label) LIKE ? OR LOWER(COALESCE(l.actor_username, \'\')) LIKE ? OR LOWER(COALESCE(u.full_name, \'\')) LIKE ? OR LOWER(l.action) LIKE ? OR LOWER(l.entity_type) LIKE ?)';
-            array_push($params, $like, $like, $like, $like, $like, $like);
-        }
-
-        $whereSql = $conditions === [] ? '' : 'WHERE ' . implode(' AND ', $conditions);
-
-        $baseJoin = 'FROM master_log_activities l LEFT JOIN users u ON u.id = l.user_id LEFT JOIN roles r ON r.code = l.role_code';
+        [$conditions, $params] = $this->buildWhere($filter);
+        $whereSql              = $conditions === [] ? '' : 'WHERE ' . implode(' AND ', $conditions);
+        $baseJoin              = 'FROM master_log_activities l LEFT JOIN users u ON u.id = l.user_id LEFT JOIN roles r ON r.code = l.role_code';
 
         $countRow = $this->db->query("SELECT COUNT(*) AS cnt {$baseJoin} {$whereSql}", $params)->getRowArray();
         $total    = (int) ($countRow['cnt'] ?? 0);
 
         $page    = max(1, (int) ($filter['page'] ?? 1));
-        $perPage = min(200, max(1, (int) ($filter['per_page'] ?? 15)));
+        $perPage = min($maxPerPage, max(1, (int) ($filter['per_page'] ?? 50)));
         $offset  = ($page - 1) * $perPage;
 
         $sql = <<<SQL
@@ -115,6 +85,28 @@ class AuditLogRepository
             ],
             'summary'    => $this->getSummary($conditions, $params, $baseJoin),
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $filter
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function searchForExport(array $filter = []): array
+    {
+        $result = $this->searchWithActors(array_merge($filter, [
+            'page'     => 1,
+            'per_page' => 10001,
+        ]), 10001);
+
+        if ($result['pagination']['total'] > 10000 || count($result['items']) > 10000) {
+            throw DomainValidationException::unprocessable(
+                'VAL-127',
+                'Jumlah data melebihi batas maksimum ekspor. Persempit rentang tanggal atau filter terlebih dahulu.'
+            );
+        }
+
+        return $result['items'];
     }
 
     public function findById(int $id): ?array
@@ -169,6 +161,66 @@ class AuditLogRepository
             'role_code' => (string) $r['role_code'],
             'role_name' => (string) $r['role_name'],
         ], $rows);
+    }
+
+    /**
+     * @param array<string, mixed> $filter
+     *
+     * @return array{0: list<string>, 1: list<mixed>}
+     */
+    private function buildWhere(array $filter): array
+    {
+        $conditions = [];
+        $params     = [];
+
+        $startDate = trim((string) ($filter['start_date'] ?? ''));
+        $endDate   = trim((string) ($filter['end_date'] ?? ''));
+
+        if ($startDate !== '') {
+            $conditions[] = "l.created_at >= (? || ' 00:00:00+07')::timestamptz";
+            $params[]     = $startDate;
+        }
+        if ($endDate !== '') {
+            $conditions[] = "l.created_at <= (? || ' 23:59:59+07')::timestamptz";
+            $params[]     = $endDate;
+        }
+        if (! empty($filter['domain_code'])) {
+            $conditions[] = 'l.domain_code = ?';
+            $params[]     = strtoupper(trim((string) $filter['domain_code']));
+        }
+        if (! empty($filter['event_category'])) {
+            $conditions[] = 'l.event_category = ?';
+            $params[]     = strtoupper(trim((string) $filter['event_category']));
+        }
+        if (! empty($filter['status'])) {
+            $conditions[] = 'l.status = ?';
+            $params[]     = strtoupper(trim((string) $filter['status']));
+        }
+        if (! empty($filter['user_id'])) {
+            $conditions[] = 'l.user_id = ?';
+            $params[]     = (int) $filter['user_id'];
+        }
+        if (! empty($filter['role_code'])) {
+            $conditions[] = 'l.role_code = ?';
+            $params[]     = trim((string) $filter['role_code']);
+        }
+        if (! empty($filter['document_number'])) {
+            $conditions[] = 'l.document_number = ?';
+            $params[]     = trim((string) $filter['document_number']);
+        }
+        if (! empty($filter['parent_spbb_id'])) {
+            $conditions[] = 'l.parent_spbb_id = ?';
+            $params[]     = (int) $filter['parent_spbb_id'];
+        }
+
+        $q = trim((string) ($filter['q'] ?? ''));
+        if ($q !== '') {
+            $like         = '%' . strtolower($q) . '%';
+            $conditions[] = '(LOWER(COALESCE(l.document_number, \'\')) LIKE ? OR LOWER(l.entity_label) LIKE ? OR LOWER(COALESCE(l.actor_username, \'\')) LIKE ? OR LOWER(COALESCE(u.full_name, \'\')) LIKE ? OR LOWER(l.action) LIKE ? OR LOWER(l.entity_type) LIKE ?)';
+            array_push($params, $like, $like, $like, $like, $like, $like);
+        }
+
+        return [$conditions, $params];
     }
 
     /**
@@ -241,8 +293,19 @@ class AuditLogRepository
             'role_name'       => $row['role_name'] ?? ($row['role_code'] ?: 'Sistem'),
             'ip_address'      => $row['ip_address'],
             'user_agent'      => $row['user_agent'],
-            'created_at'      => (string) $row['created_at'],
+            'created_at'      => $this->formatIsoWib((string) $row['created_at']),
         ];
+    }
+
+    private function formatIsoWib(string $timestamp): string
+    {
+        try {
+            return (new DateTimeImmutable($timestamp, new DateTimeZone('Asia/Jakarta')))
+                ->setTimezone(new DateTimeZone('Asia/Jakarta'))
+                ->format(DateTimeInterface::ATOM);
+        } catch (\Throwable) {
+            return $timestamp;
+        }
     }
 
     /**
@@ -257,8 +320,8 @@ class AuditLogRepository
             return [];
         }
 
-        $old = $oldValues ?? [];
-        $new = $newValues ?? [];
+        $old  = $oldValues ?? [];
+        $new  = $newValues ?? [];
         $keys = array_values(array_unique(array_merge(array_keys($old), array_keys($new))));
 
         $labels = [
@@ -368,16 +431,31 @@ class AuditLogRepository
 
             return $value ? 'Ya' : 'Tidak';
         }
-        if (in_array($key, ['standard_cost', 'selling_price', 'net_amount', 'hpp_deduction'], true) && is_numeric($value)) {
-            return 'Rp ' . number_format((float) $value, 0, ',', '.');
+        if (in_array($key, ['standard_cost', 'selling_price', 'net_amount', 'hpp_deduction'], true) && is_numeric((string) $value)) {
+            return 'Rp ' . $this->formatDecimal((string) $value, 2);
         }
-        if ($key === 'margin_percent' && is_numeric($value)) {
-            return number_format((float) $value, 2, ',', '.') . '%';
+        if ($key === 'margin_percent' && is_numeric((string) $value)) {
+            return $this->formatDecimal((string) $value, 2) . '%';
         }
         if (is_array($value)) {
             return implode(', ', array_map(static fn($v): string => is_scalar($v) ? (string) $v : (string) json_encode($v), $value));
         }
 
         return (string) $value;
+    }
+
+    private function formatDecimal(string $raw, int $scale): string
+    {
+        $normalized = bcadd(str_replace(',', '.', trim($raw)), '0', $scale);
+        [$intPart, $decPart] = array_pad(explode('.', $normalized, 2), 2, '');
+        $sign = '';
+        if (str_starts_with($intPart, '-')) {
+            $sign    = '-';
+            $intPart = substr($intPart, 1);
+        }
+        $groupedInt = implode('.', str_split(strrev($intPart), 3));
+        $groupedInt = strrev($groupedInt);
+
+        return $scale > 0 ? "{$sign}{$groupedInt},{$decPart}" : "{$sign}{$groupedInt}";
     }
 }

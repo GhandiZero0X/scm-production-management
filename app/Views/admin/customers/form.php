@@ -20,7 +20,10 @@ $oldCode    = (string) old('code', $customer['code'] ?? $nextCode);
 $oldName    = (string) old('name', $customer['name'] ?? '');
 $oldContact = (string) old('contact_info', $customer['contact_info'] ?? '');
 $oldAddress = (string) old('shipping_address', $customer['shipping_address'] ?? '');
-$oldAct     = old('is_active') !== null ? (bool) old('is_active') : (bool) ($customer['is_active'] ?? true);
+$oldActRaw = old('is_active') !== null ? old('is_active') : ($customer['is_active'] ?? true);
+$oldAct    = is_bool($oldActRaw)
+    ? $oldActRaw
+    : in_array(strtolower(trim((string) $oldActRaw)), ['1', 't', 'true', 'y', 'yes', 'on'], true);
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
@@ -59,8 +62,8 @@ $oldAct     = old('is_active') !== null ? (bool) old('is_active') : (bool) ($cus
                     <label for="code" class="form-label jfn-label">Kode Customer</label>
                     <?php if (! $isEdit): ?><span class="jfn-chip jfn-chip-gray">Otomatis</span><?php endif; ?>
                 </div>
-                <input type="text" id="code" name="code" class="form-control jfn-mono" value="<?= esc($oldCode) ?>" readonly>
-                <div class="form-text">Kode dibuat otomatis oleh sistem saat data disimpan.</div>
+                <input type="text" id="code" name="code" class="form-control jfn-mono" value="<?= esc($oldCode) ?>" <?= $isEdit ? 'readonly' : '' ?> maxlength="30">
+                <div class="form-text">Otomatis dibuat sistem jika dikosongkan.</div>
             </div>
             <div class="col-md-6">
                 <label for="name" class="form-label jfn-label">Nama Customer <span class="text-danger">*</span></label>

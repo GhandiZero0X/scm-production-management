@@ -22,7 +22,10 @@ $oldType = (string) old('item_type', $item['item_type'] ?? 'FG');
 $oldCode = (string) old('code', $item['code'] ?? ($nextCodes[$oldType] ?? 'FG-0001'));
 $oldName = (string) old('name', $item['name'] ?? '');
 $oldUnit = (string) old('unit_id', (string) ($item['unit_id'] ?? ''));
-$oldAct  = old('is_active') !== null ? (bool) old('is_active') : (bool) ($item['is_active'] ?? true);
+$oldActRaw = old('is_active') !== null ? old('is_active') : ($item['is_active'] ?? true);
+$oldAct    = is_bool($oldActRaw)
+    ? $oldActRaw
+    : in_array(strtolower(trim((string) $oldActRaw)), ['1', 't', 'true', 'y', 'yes', 'on'], true);
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
