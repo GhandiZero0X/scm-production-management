@@ -62,13 +62,42 @@ class SalesReturnController extends BaseController
         $doItemsMap = [];
         foreach ($eligibleDos as $do) {
             $doId = (int) $do['id'];
-            $doItemsMap[$doId] = $db->table('delivery_order_items doi')
-                ->select('doi.*, i.code AS item_code, i.name AS item_name, u.code AS unit_code')
+            $items = $db->table('delivery_order_items doi')
+                ->select('doi.*, i.code AS item_code, i.name AS item_name, i.unit_id AS base_unit_id, u.code AS unit_code')
                 ->join('items i', 'i.id = doi.item_id', 'inner')
                 ->join('units u', 'u.id = doi.unit_id', 'inner')
                 ->where('doi.delivery_order_id', $doId)
                 ->get()
                 ->getResultArray();
+
+            $returnedRows = $db->table('sales_return_items sri')
+                ->select('sri.delivery_order_item_id, SUM(sri.qty_return_base) AS total_returned_base')
+                ->join('sales_returns sr', 'sr.id = sri.sales_return_id', 'inner')
+                ->where('sr.delivery_order_id', $doId)
+                ->groupBy('sri.delivery_order_item_id')
+                ->get()
+                ->getResultArray();
+
+            $returnedMap = [];
+            foreach ($returnedRows as $rr) {
+                $returnedMap[(int) $rr['delivery_order_item_id']] = (float) $rr['total_returned_base'];
+            }
+
+            $filtered = [];
+            foreach ($items as $it) {
+                $doiId        = (int) $it['id'];
+                $delBase      = (float) ($it['qty_delivered_base'] ?? 0);
+                $returnedBase = $returnedMap[$doiId] ?? 0.0;
+                $remBase      = max(0.0, $delBase - $returnedBase);
+                if ($remBase <= 0.0) {
+                    continue;
+                }
+                $conv = max(1.0, (float) ($it['conversion_factor_snapshot'] ?? 1));
+                $it['qty_delivered_base'] = $remBase;
+                $it['qty_delivered']      = $remBase / $conv;
+                $filtered[]               = $it;
+            }
+            $doItemsMap[$doId] = $filtered;
         }
 
         return view('D1/sales_returns/form', [
