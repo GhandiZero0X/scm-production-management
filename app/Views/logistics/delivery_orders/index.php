@@ -129,9 +129,9 @@ $bootData = [
       </div>
     </div>
 
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
-      <div>
-        <h2 class="h6 fw-bold mb-1">Daftar &amp; Status Surat Jalan (DO)</h2>
+    <div class="d-flex flex-column gap-2 mb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 fw-bold mb-0">Daftar &amp; Status Surat Jalan (DO)</h2>
         <div class="text-muted small" id="doTableCount">Menampilkan <?= count($doList) ?> Surat Jalan</div>
       </div>
 

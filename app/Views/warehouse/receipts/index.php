@@ -525,7 +525,8 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
                 </td>
                 <td class="text-end jfn-nowrap">
                   <?php if ($canPost): ?>
-                    <a href="<?= site_url('warehouse/receipts/return/' . (int) $row['id'] . '/form') ?>" class="btn-jfn-primary btn-jfn-sm">Proses Terima &rarr;</a>
+                    <?php $retId = (int) ($row['sales_return_id'] ?? $row['id'] ?? 0); ?>
+                    <a href="<?= site_url('warehouse/receipts/return/' . $retId . '/form') ?>" class="btn-jfn-primary btn-jfn-sm">Proses Terima &rarr;</a>
                   <?php else: ?>
                     <span class="jfn-chip jfn-chip-gray">Khusus Gudang</span>
                   <?php endif; ?>

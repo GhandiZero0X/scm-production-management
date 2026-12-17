@@ -1,0 +1,336 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\D4\Controllers;
+
+use App\Controllers\BaseController;
+use App\Modules\D1\Exceptions\DomainValidationException as D1DomainValidationException;
+use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D4\Exceptions\QcValidationException;
+use App\Modules\D4\Services\ReturnInspectionService;
+use CodeIgniter\HTTP\ResponseInterface;
+use Config\Services;
+use DateTimeImmutable;
+use DateTimeZone;
+use Modules\Core\Exceptions\DomainValidationException as CoreDomainValidationException;
+use Throwable;
+
+class ReturnInspectionController extends BaseController
+{
+    private ReturnInspectionService $irrService;
+
+    public function __construct()
+    {
+        $this->irrService = Services::returnInspection();
+    }
+
+    /**
+     * Halaman utama Daftar & Form Inspeksi Retur (IRR).
+     */
+    public function index(): string
+    {
+        $activeTab = (string) ($this->request->getGet('tab') ?? 'list');
+        if (! in_array($activeTab, ['list', 'stage1', 'stage2'], true)) {
+            $activeTab = 'list';
+        }
+
+        $selectedReturnId = (int) ($this->request->getGet('sales_return_id') ?? 0);
+
+        return $this->renderWorkspace($activeTab, $selectedReturnId);
+    }
+
+    /**
+     * Endpoint JSON untuk memuat ulang data IRR.
+     */
+    public function data(): ResponseInterface
+    {
+        $dashboard = $this->irrService->getDashboardData();
+
+        return $this->response->setJSON([
+            'status'    => 'ok',
+            'data'      => $dashboard,
+            'csrf_hash' => csrf_hash(),
+        ]);
+    }
+
+    /**
+     * Tahap 1: Verifikasi IR Historis (POST /qc/return-inspections/stage-1/{salesReturnId}).
+     */
+    public function verifyStage1(int $salesReturnId): ResponseInterface
+    {
+        $actor = $this->resolveActor();
+        if (! $this->canManageIrr($actor['role_code'])) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'     => 'error',
+                'error_code' => 'VAL-003',
+                'message'    => 'Akses ditolak. Hanya QC Inspector yang berwenang memverifikasi Retur.',
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $payload = $this->readRequestPayload();
+
+        try {
+            $updated = $this->irrService->verifyStage1($salesReturnId, $payload, $actor, [
+                'ip_address'      => (string) $this->request->getIPAddress(),
+                'user_agent'      => (string) $this->request->getUserAgent()->getAgentString(),
+                'idempotency_key' => $this->request->getHeaderLine('Idempotency-Key') ?: null,
+            ]);
+
+            $dashboard = $this->irrService->getDashboardData();
+
+            return $this->response->setStatusCode(200)->setJSON([
+                'status'    => 'ok',
+                'message'   => 'Verifikasi Tahap 1 untuk ' . ($updated['return_number'] ?? '') . ' berhasil disimpan (' . ($updated['new_status'] ?? '') . ').',
+                'data'      => $updated,
+                'dashboard' => $dashboard,
+                'csrf_hash' => csrf_hash(),
+            ]);
+        } catch (QcValidationException $e) {
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
+                'status'     => 'error',
+                'error_code' => $e->getErrorCode(),
+                'message'    => $e->getMessage(),
+                'errors'     => $e->getErrors(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        } catch (DomainValidationException | D1DomainValidationException | CoreDomainValidationException $e) {
+            return $this->response->setStatusCode($e->getStatusCode())->setJSON([
+                'status'     => 'error',
+                'error_code' => $e->getErrorCode(),
+                'message'    => $e->getMessage(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        } catch (Throwable $e) {
+            log_message('error', '[ReturnInspectionController::verifyStage1] ' . $e->getMessage());
+
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'     => 'error',
+                'error_code' => 'SYS-500',
+                'message'    => 'Terjadi kesalahan saat menyimpan verifikasi Tahap 1.',
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+    }
+
+    /**
+     * Tahap 2: Simpan Pemeriksaan Fisik Retur IRR (POST /qc/return-inspections).
+     */
+    public function store(): ResponseInterface
+    {
+        $actor = $this->resolveActor();
+        if (! $this->canManageIrr($actor['role_code'])) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'     => 'error',
+                'error_code' => 'VAL-003',
+                'message'    => 'Akses ditolak. Hanya QC Inspector yang dapat membuat Inspeksi Retur (IRR).',
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $payload = $this->readRequestPayload();
+
+        try {
+            $created   = $this->irrService->createReturnInspection($payload, $actor, [
+                'ip_address'      => (string) $this->request->getIPAddress(),
+                'user_agent'      => (string) $this->request->getUserAgent()->getAgentString(),
+                'idempotency_key' => $this->request->getHeaderLine('Idempotency-Key') ?: null,
+            ]);
+            $dashboard = $this->irrService->getDashboardData();
+
+            return $this->response->setStatusCode(201)->setJSON([
+                'status'    => 'ok',
+                'message'   => 'Inspeksi Retur ' . ($created['ir_return_number'] ?? '') . ' berhasil disimpan.',
+                'data'      => $created,
+                'dashboard' => $dashboard,
+                'csrf_hash' => csrf_hash(),
+            ]);
+        } catch (QcValidationException $e) {
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
+                'status'     => 'error',
+                'error_code' => $e->getErrorCode(),
+                'message'    => $e->getMessage(),
+                'errors'     => $e->getErrors(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        } catch (DomainValidationException | D1DomainValidationException | CoreDomainValidationException $e) {
+            return $this->response->setStatusCode($e->getStatusCode())->setJSON([
+                'status'     => 'error',
+                'error_code' => $e->getErrorCode(),
+                'message'    => $e->getMessage(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        } catch (Throwable $e) {
+            log_message('error', '[ReturnInspectionController::store] ' . $e->getMessage());
+
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'     => 'error',
+                'error_code' => 'SYS-500',
+                'message'    => 'Terjadi kesalahan saat menyimpan Inspeksi Retur (IRR).',
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+    }
+
+    /**
+     * Ekspor CSV Daftar & Status Inspeksi Retur (IRR).
+     */
+    public function exportCsv(): ResponseInterface
+    {
+        $dashboard = $this->irrService->getDashboardData();
+        $rows      = $dashboard['rows'] ?? [];
+        $actor     = $this->resolveActor();
+
+        $fh = fopen('php://temp', 'r+');
+        fputcsv($fh, [
+            'No. Retur',
+            'No. IRR',
+            'Pelanggan',
+            'Produk',
+            'Qty Retur',
+            'No. Tanda Terima (RR)',
+            'Status Retur',
+            'Disposisi',
+            'Klasifikasi Cacat',
+            'Catatan Kondisi Fisik',
+            'Inspektur QC',
+            'Waktu Inspeksi',
+        ]);
+
+        foreach ($rows as $r) {
+            $rr  = $r['return_receipt'] ?? null;
+            $irr = $r['return_inspection'] ?? null;
+
+            fputcsv($fh, [
+                $r['return_number'] ?? '',
+                $irr['ir_return_number'] ?? '-',
+                $r['customer_name'] ?? '',
+                ($r['item_code'] ?? '') . ' - ' . ($r['item_name'] ?? ''),
+                number_format((float) ($r['qty_return_total'] ?? 0), 0, '.', ''),
+                $rr['rr_number'] ?? 'Belum tiba di gudang',
+                $r['status'] ?? '',
+                $r['disposition_label'] ?? 'Belum Ada Disposisi',
+                $irr['defect_classification'] ?? '-',
+                $irr['physical_condition_notes'] ?? '-',
+                $irr['inspector_name'] ?? '-',
+                $irr['inspected_at'] ?? '-',
+            ]);
+        }
+
+        rewind($fh);
+        $csv = (string) stream_get_contents($fh);
+        fclose($fh);
+
+        $this->recordExportLog('EXPORT_IRR_CSV', $actor, ['row_count' => count($rows)]);
+
+        $filename = 'inspeksi_retur_irr_' . date('Ymd_His') . '.csv';
+
+        return $this->response
+            ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setBody("\xEF\xBB\xBF" . $csv);
+    }
+
+    /**
+     * Halaman Cetak / Unduh PDF Daftar Inspeksi Retur (IRR).
+     */
+    public function exportPdf(): string
+    {
+        $dashboard = $this->irrService->getDashboardData();
+        $actor     = $this->resolveActor();
+
+        $this->recordExportLog('EXPORT_IRR_PDF', $actor, ['row_count' => count($dashboard['rows'] ?? [])]);
+
+        return view('qc/return_inspections/print', [
+            'rows'        => $dashboard['rows'] ?? [],
+            'kpis'        => $dashboard['kpis'] ?? [],
+            'generatedAt' => (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i'),
+            'actor'       => $actor,
+        ]);
+    }
+
+    private function renderWorkspace(string $activeTab, int $selectedReturnId): string
+    {
+        $actor     = $this->resolveActor();
+        $dashboard = $this->irrService->getDashboardData();
+
+        $kpis = $dashboard['kpis'] ?? [];
+
+        return view('qc/return_inspections/index', [
+            'title'             => 'Inspeksi Retur (IRR) — QC',
+            'pageTitle'         => 'Daftar & Status Inspeksi Retur (IRR)',
+            'breadcrumbs'       => [
+                ['label' => 'D4 · Quality & Logistics', 'url' => null],
+                ['label' => 'Inspeksi Retur (IRR)', 'url' => null],
+            ],
+            'domainCode'        => 'D4',
+            'activeMenu'        => 'qc_irr',
+            'roleCode'          => $actor['role_code'],
+            'userName'          => $actor['full_name'],
+            'canManageIrr'      => $this->canManageIrr($actor['role_code']),
+            'notifCount'        => (int) ($kpis['pending_stage1'] ?? 0) + (int) ($kpis['ready_stage2'] ?? 0),
+            'activeTab'         => $activeTab,
+            'selectedReturnId'  => $selectedReturnId,
+            'kpis'              => $kpis,
+            'rows'              => $dashboard['rows'] ?? [],
+            'finalIrParameters' => $dashboard['finalIrParameters'] ?? [],
+            'actor'             => $actor,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function resolveActor(): array
+    {
+        return [
+            'user_id'   => (int) (session('user_id') ?? 7),
+            'full_name' => (string) (session('full_name') ?? 'Rina QC'),
+            'role_code' => (string) (session('role_code') ?? 'qc_inspector'),
+        ];
+    }
+
+    private function canManageIrr(string $roleCode): bool
+    {
+        return strtolower(trim($roleCode)) === 'qc_inspector';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function readRequestPayload(): array
+    {
+        $json = $this->request->getJSON(true);
+        if (is_array($json) && $json !== []) {
+            return $json;
+        }
+
+        return (array) $this->request->getPost();
+    }
+
+    /**
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $meta
+     */
+    private function recordExportLog(string $action, array $actor, array $meta): void
+    {
+        try {
+            Services::auditLog()->record([
+                'event_category' => 'EXPORT',
+                'domain_code'    => 'D4',
+                'action'         => $action,
+                'status'         => 'SUCCESS',
+                'entity_type'    => 'return_inspections',
+                'entity_label'   => 'Inspeksi Retur (IRR)',
+                'user_id'        => (int) ($actor['user_id'] ?? 1),
+                'role_code'      => (string) ($actor['role_code'] ?? 'qc_inspector'),
+                'ip_address'     => (string) $this->request->getIPAddress(),
+                'user_agent'     => (string) $this->request->getUserAgent()->getAgentString(),
+                'source'         => 'app',
+                'new_values'     => $meta,
+            ]);
+        } catch (Throwable) {
+        }
+    }
+}

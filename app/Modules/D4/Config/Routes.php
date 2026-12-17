@@ -8,6 +8,7 @@ use App\Modules\D4\Controllers\DeliveryOrderController;
 use App\Modules\D4\Controllers\InspectionReportController;
 use App\Modules\D4\Controllers\QcLineInspectionController;
 use App\Modules\D4\Controllers\QcParameters;
+use App\Modules\D4\Controllers\ReturnInspectionController;
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
@@ -35,6 +36,16 @@ $routes->group('qc/inspection-reports', static function (RouteCollection $routes
     $routes->get('export/pdf', [InspectionReportController::class, 'exportPdf'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d2.inventory.post']);
 });
 
+// Inspeksi Retur (UC-23): baca Sales/Warehouse/QC, tulis QC Inspector.
+$routes->group('qc/return-inspections', static function (RouteCollection $routes): void {
+    $routes->get('/', [ReturnInspectionController::class, 'index'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create,d2.inventory.post']);
+    $routes->get('data', [ReturnInspectionController::class, 'data'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create,d2.inventory.post']);
+    $routes->post('stage-1/(:num)', [ReturnInspectionController::class, 'verifyStage1/$1'], ['filter' => 'auth:d4.qc.inspect']);
+    $routes->post('/', [ReturnInspectionController::class, 'store'], ['filter' => 'auth:d4.qc.inspect']);
+    $routes->get('export/csv', [ReturnInspectionController::class, 'exportCsv'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create,d2.inventory.post']);
+    $routes->get('export/pdf', [ReturnInspectionController::class, 'exportPdf'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create,d2.inventory.post']);
+});
+
 // REST API v1 — Domain D4 (QC)
 $routes->group('api/v1/qc', static function (RouteCollection $routes): void {
     $routes->get('dashboard', [QcApiController::class, 'dashboard'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
@@ -49,6 +60,8 @@ $routes->group('api/v1/qc', static function (RouteCollection $routes): void {
     $routes->post('inspection-reports/(:num)/resolve-hold', [QcApiController::class, 'resolveInspectionReportHold/$1'], ['filter' => 'auth:d4.qc.inspect']);
     $routes->get('return-inspections', [QcApiController::class, 'returnInspections'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create']);
     $routes->get('return-inspections/(:num)', [QcApiController::class, 'returnInspectionDetail/$1'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create']);
+    $routes->post('return-inspections/stage-1/(:num)', [QcApiController::class, 'verifyReturnStage1/$1'], ['filter' => 'auth:d4.qc.inspect']);
+    $routes->post('return-inspections', [QcApiController::class, 'createReturnInspection'], ['filter' => 'auth:d4.qc.inspect']);
 });
 
 // Web UI — Logistics Delivery Order (Surat Jalan)

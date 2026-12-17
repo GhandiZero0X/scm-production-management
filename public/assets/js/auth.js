@@ -42,3 +42,49 @@ document.querySelectorAll('[data-digits]').forEach(function (group) {
   if (form) form.addEventListener('submit', sync);
   sync();
 });
+
+var copyBtn = document.querySelector('[data-copy-recovery-codes]');
+if (copyBtn) {
+  copyBtn.addEventListener('click', function () {
+    var codes = Array.prototype.slice.call(document.querySelectorAll('#recoveryCodesList code'))
+      .map(function (el) { return el.textContent.trim(); })
+      .join('\n');
+    if (!codes) return;
+
+    var markCopied = function () {
+      var label = copyBtn.querySelector('span');
+      if (label) label.textContent = 'Berhasil Disalin';
+      setTimeout(function () { if (label) label.textContent = 'Salin Semua Kode'; }, 2000);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(codes).then(markCopied).catch(function () {});
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = codes;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); markCopied(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  });
+}
+
+var confirmCheckbox = document.querySelector('[data-confirm-recovery-checkbox]');
+var continueLink = document.querySelector('[data-recovery-continue]');
+if (confirmCheckbox && continueLink) {
+  var toggleContinue = function () {
+    var checked = confirmCheckbox.checked;
+    continueLink.classList.toggle('is-disabled', !checked);
+    continueLink.setAttribute('aria-disabled', checked ? 'false' : 'true');
+    if (checked) {
+      continueLink.removeAttribute('tabindex');
+    } else {
+      continueLink.setAttribute('tabindex', '-1');
+    }
+  };
+  confirmCheckbox.addEventListener('change', toggleContinue);
+  toggleContinue();
+}

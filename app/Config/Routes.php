@@ -24,6 +24,8 @@ $routes->post('auth/resend-otp', 'Auth::resendOtp');
 $routes->get('auth/create-pin', 'Auth::createPin');
 $routes->post('auth/create-pin', 'Auth::createPin');
 $routes->get('auth/recovery-code', 'Auth::recoveryCode');
+$routes->post('auth/recovery-code', 'Auth::recoveryCode');
+$routes->post('auth/cancel', 'Auth::cancelPending');
 $routes->get('auth/forgot-password', 'Auth::forgotPassword');
 $routes->post('auth/forgot-password', 'Auth::forgotPassword');
 $routes->get('auth/reset-password/(:segment)', 'Auth::resetPassword/$1');
@@ -45,6 +47,10 @@ if (is_file(APPPATH . 'Modules/D3/Config/Routes.php')) {
 $routes->get('dashboard', 'Dashboard::index', ['filter' => 'auth']);
 $routes->get('dashboard/(:segment)', 'Dashboard::role/$1', ['filter' => 'auth']);
 
+$routes->post('api/v1/auth/login', 'Api\AuthController::login');
+$routes->post('api/v1/auth/setup-pin', 'Api\AuthController::setupPin');
+$routes->post('api/v1/auth/verify', 'Api\AuthController::verify');
+$routes->post('api/v1/auth/logout', 'Api\AuthController::logout', ['filter' => 'auth']);
 $routes->get('api/v1/auth/me', 'Api\AuthController::me', ['filter' => 'auth']);
 
 // Domain D2 (Warehouse & Inventory) modular API routes

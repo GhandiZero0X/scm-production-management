@@ -8,6 +8,9 @@
 
 <form method="post" action="<?= site_url('login') ?>" autocomplete="on">
   <?= csrf_field() ?>
+  <?php if (! empty($redirectTarget)): ?>
+    <input type="hidden" name="redirect" value="<?= esc($redirectTarget) ?>">
+  <?php endif ?>
   <label for="identity">Username atau Email</label>
   <div class="auth-field">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
@@ -26,13 +29,12 @@
   </div>
 
   <div class="auth-row">
-    <label class="auth-check"><input type="checkbox" name="remember" value="1"> Ingat saya</label>
+    <label class="auth-check"><input type="checkbox" name="remember" value="1" <?= ! empty($rememberChecked) ? 'checked' : '' ?>> Ingat saya</label>
     <a href="<?= site_url('auth/forgot-password') ?>">Lupa kata sandi?</a>
   </div>
 
   <button class="auth-primary" type="submit">Masuk</button>
 </form>
-
 
 <p class="auth-note">Sesi otomatis berakhir setelah 30 menit tidak aktif.</p>
 <p class="auth-footer">Belum punya akun atau akun terkunci? <strong>Hubungi Admin Master Data</strong></p>

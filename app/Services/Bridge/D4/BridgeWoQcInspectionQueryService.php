@@ -76,13 +76,14 @@ class BridgeWoQcInspectionQueryService implements WoQcInspectionQueryServiceInte
             $inspId = (int) $d['wo_qc_inspection_id'];
             $isPassed = $d['is_passed'] === true || $d['is_passed'] === 't' || $d['is_passed'] === '1' || $d['is_passed'] === 1;
             $detailMap[$inspId][] = [
-                'parameter_code' => (string) ($d['parameter_code'] ?? ''),
-                'parameter_name' => (string) ($d['parameter_name'] ?? ''),
-                'measured_value' => $d['measured_value'] !== null ? (string) $d['measured_value'] : null,
-                'unit_label'     => (string) ($d['unit_label'] ?? ''),
-                'result_label'   => (string) ($d['result_label'] ?? ''),
-                'is_passed'      => $isPassed,
-                'notes'          => $d['notes'] !== null ? (string) $d['notes'] : null,
+                'qc_parameter_id' => (int) ($d['qc_parameter_id'] ?? 0),
+                'parameter_code'  => (string) ($d['parameter_code'] ?? ''),
+                'parameter_name'  => (string) ($d['parameter_name'] ?? ''),
+                'measured_value'  => $d['measured_value'] !== null ? (string) $d['measured_value'] : null,
+                'unit_label'      => (string) ($d['unit_label'] ?? ''),
+                'result_label'    => (string) ($d['result_label'] ?? ''),
+                'is_passed'       => $isPassed,
+                'notes'           => $d['notes'] !== null ? (string) $d['notes'] : null,
             ];
         }
 
