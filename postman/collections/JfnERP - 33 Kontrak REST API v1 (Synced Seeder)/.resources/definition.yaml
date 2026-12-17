@@ -1,0 +1,2 @@
+$kind: collection
+description: Koleksi verifikasi untuk seluruh 33 kontrak REST API v1 (API-01 s.d. API-33) + Auth Session/MFA, tersinkron dengan MasterDataSeeder & TransactionHistorySeeder.

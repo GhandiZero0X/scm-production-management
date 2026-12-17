@@ -1,0 +1,22 @@
+$kind: http-request
+name: API-21 GET /api/v1/production/work-orders
+description: "Akun: wh_jfn, qc_jfn, ppic_jfn, prod_jfn."
+url: "{{base_url}}/api/v1/production/work-orders?status=In%20Progress"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D3
+  X-Correlation-Id: "{{$guid}}"
+queryParams:
+  status: In Progress
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 3000

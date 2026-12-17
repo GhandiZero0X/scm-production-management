@@ -1,28 +1,30 @@
-name: JfnERP Local
+name: JfnERP Local (Synced Seeder)
 values:
   - key: base_url
     value: 'http://localhost:8080'
   - key: username
     value: admin_jfn
   - key: password
-    value: JfnAdmin#2026
+    value: Password123!
   - key: pin
     value: '123456'
   - key: so_id
-    value: '1'
+    value: '11'
   - key: ret_id
     value: '1'
   - key: pro_id
-    value: '1'
+    value: '8'
   - key: wo_id
-    value: '1'
+    value: '30'
   - key: pro_result_id
-    value: '1'
+    value: '6'
+  - key: ir_id
+    value: '6'
   - key: do_id
-    value: '1'
+    value: '8'
   - key: batch_id
-    value: '1'
+    value: '22'
   - key: item_fg_id
     value: '1'
   - key: item_rm_id
-    value: '2'
+    value: '4'
