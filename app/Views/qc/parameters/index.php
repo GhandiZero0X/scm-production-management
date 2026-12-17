@@ -104,32 +104,39 @@ $stageChipClasses = [
 </div>
 
 <section class="jfn-card">
-    <form method="get" action="<?= site_url('qc/parameters') ?>" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <form method="get" action="<?= site_url('qc/parameters') ?>" class="row g-2 mb-3">
         <?php if ($activeStage !== ''): ?>
             <input type="hidden" name="stage" value="<?= esc($activeStage) ?>">
         <?php endif; ?>
-        <div class="jfn-input-icon-wrap flex-grow-1" style="min-width: 220px;">
-            <i class="bi bi-search jfn-input-icon-left" aria-hidden="true"></i>
+        <div class="col-lg-5">
             <input type="search"
                    name="q"
-                   class="form-control jfn-input-with-icon"
+                   class="form-control"
                    value="<?= esc((string) ($filters['q'] ?? '')) ?>"
                    placeholder="Cari kode atau nama parameter mutu...">
         </div>
-        <select name="data_type" aria-label="Filter Tipe Uji" class="form-select" style="width: auto; min-width: 190px;">
-            <option value="" <?= $dataType === '' ? 'selected' : '' ?>>Semua Tipe Uji</option>
-            <option value="BOOLEAN_STATUS" <?= $dataType === 'BOOLEAN_STATUS' ? 'selected' : '' ?>>Status Lulus/Gagal</option>
-            <option value="NUMERIC_MIN" <?= $dataType === 'NUMERIC_MIN' ? 'selected' : '' ?>>Batas Minimal</option>
-            <option value="NUMERIC_MAX" <?= $dataType === 'NUMERIC_MAX' ? 'selected' : '' ?>>Batas Maksimal</option>
-            <option value="NUMERIC_RANGE" <?= $dataType === 'NUMERIC_RANGE' ? 'selected' : '' ?>>Rentang Numerik</option>
-        </select>
-        <select name="status" aria-label="Filter Status" class="form-select" style="width: auto; min-width: 160px;">
-            <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>Aktif</option>
-            <option value="inactive" <?= $status === 'inactive' ? 'selected' : '' ?>>Nonaktif</option>
-            <option value="all" <?= $status === 'all' ? 'selected' : '' ?>>Semua Status</option>
-        </select>
-        <button type="submit" class="btn-jfn-primary">Filter</button>
-        <a href="<?= site_url('qc/parameters') ?>" class="btn-jfn-secondary">Reset</a>
+        <div class="col-lg-3">
+            <select name="data_type" aria-label="Filter Tipe Uji" class="form-select">
+                <option value="" <?= $dataType === '' ? 'selected' : '' ?>>Semua Tipe Uji</option>
+                <option value="BOOLEAN_STATUS" <?= $dataType === 'BOOLEAN_STATUS' ? 'selected' : '' ?>>Status Lulus/Gagal</option>
+                <option value="NUMERIC_MIN" <?= $dataType === 'NUMERIC_MIN' ? 'selected' : '' ?>>Batas Minimal</option>
+                <option value="NUMERIC_MAX" <?= $dataType === 'NUMERIC_MAX' ? 'selected' : '' ?>>Batas Maksimal</option>
+                <option value="NUMERIC_RANGE" <?= $dataType === 'NUMERIC_RANGE' ? 'selected' : '' ?>>Rentang Numerik</option>
+            </select>
+        </div>
+        <div class="col-lg-2">
+            <select name="status" aria-label="Filter Status" class="form-select">
+                <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>Aktif</option>
+                <option value="inactive" <?= $status === 'inactive' ? 'selected' : '' ?>>Nonaktif</option>
+                <option value="all" <?= $status === 'all' ? 'selected' : '' ?>>Semua Status</option>
+            </select>
+        </div>
+        <div class="col-lg-1 d-grid">
+            <button type="submit" class="btn-jfn-primary">Filter</button>
+        </div>
+        <div class="col-lg-1 d-grid">
+            <a href="<?= site_url('qc/parameters') ?>" class="btn-jfn-secondary text-center">Reset</a>
+        </div>
     </form>
 
     <div class="jfn-table-wrap">

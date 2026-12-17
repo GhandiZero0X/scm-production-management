@@ -1003,7 +1003,122 @@
     },
 
     /* ------------------------------------------------------------------------
-     * 12. AUTO-INIT
+     * 12. REALTIME QUEUE POLLING (AJAX)
+     * ------------------------------------------------------------------------ */
+    initRealtimeQueue() {
+      const root = document.querySelector('[data-jfn-realtime-queue]');
+      if (!root) return;
+
+      const intervalMs = Math.max(2000, Number(root.getAttribute('data-jfn-realtime-queue')) || 5000);
+      let isFetching = false;
+      let stopped = false;
+      let timerId = null;
+
+      const getCollapsedKeys = (container) => {
+        const keys = new Set();
+        container.querySelectorAll('.jfn-pro-group.is-collapsed').forEach((grp, idx) => {
+          const btn = grp.querySelector('.js-pro-accordion-toggle');
+          const key = grp.getAttribute('data-pro-id') || btn?.getAttribute('aria-controls') || btn?.textContent?.trim() || String(idx);
+          keys.add(key);
+        });
+        return keys;
+      };
+
+      const restoreCollapsedKeys = (container, keys) => {
+        if (!keys.size) return;
+        container.querySelectorAll('.jfn-pro-group').forEach((grp, idx) => {
+          const btn = grp.querySelector('.js-pro-accordion-toggle');
+          const key = grp.getAttribute('data-pro-id') || btn?.getAttribute('aria-controls') || btn?.textContent?.trim() || String(idx);
+          if (keys.has(key)) {
+            grp.classList.add('is-collapsed');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      };
+
+      const refreshQueue = async (manual = false) => {
+        if (stopped || isFetching) return;
+        if (!manual && document.visibilityState === 'hidden') return;
+        if (!manual && document.querySelector('.modal.show')) return;
+
+        isFetching = true;
+        const refreshBtn = document.querySelector('[data-jfn-realtime-refresh]');
+        const svg = refreshBtn ? refreshBtn.querySelector('svg') : null;
+        if (manual && refreshBtn) {
+          refreshBtn.classList.add('disabled');
+          if (svg) svg.style.transition = 'transform 0.5s ease';
+          if (svg) svg.style.transform = 'rotate(360deg)';
+        }
+
+        try {
+          const res = await fetch(window.location.href, {
+            method: 'GET',
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              Accept: 'text/html',
+            },
+            credentials: 'same-origin',
+            cache: 'no-store',
+          });
+
+          if (res.redirected && res.url && res.url.includes('/login')) {
+            stopped = true;
+            return;
+          }
+          if (!res.ok) return;
+
+          const html = await res.text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+
+          document.querySelectorAll('[data-jfn-realtime-section]').forEach((currentEl) => {
+            const sectionName = currentEl.getAttribute('data-jfn-realtime-section');
+            if (!sectionName) return;
+            const nextEl = doc.querySelector(`[data-jfn-realtime-section="${CSS.escape(sectionName)}"]`);
+            if (!nextEl) return;
+
+            if (currentEl.innerHTML !== nextEl.innerHTML) {
+              const collapsedKeys = sectionName === 'list' ? getCollapsedKeys(currentEl) : new Set();
+              currentEl.innerHTML = nextEl.innerHTML;
+              if (sectionName === 'list') {
+                restoreCollapsedKeys(currentEl, collapsedKeys);
+              }
+            }
+          });
+        } catch (_) {
+          // Abaikan error jaringan sementara; polling akan mencoba lagi pada siklus berikutnya.
+        } finally {
+          isFetching = false;
+          if (manual && refreshBtn) {
+            refreshBtn.classList.remove('disabled');
+            if (svg) svg.style.transform = '';
+          }
+        }
+      };
+
+      const scheduleNext = () => {
+        if (timerId) clearInterval(timerId);
+        timerId = setInterval(() => refreshQueue(false), intervalMs);
+      };
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          refreshQueue(false);
+        }
+      });
+
+      const refreshBtn = document.querySelector('[data-jfn-realtime-refresh]');
+      if (refreshBtn) {
+        refreshBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          refreshQueue(true);
+        });
+      }
+
+      scheduleNext();
+    },
+
+    /* ------------------------------------------------------------------------
+     * 13. AUTO-INIT
      * ------------------------------------------------------------------------ */
     init(userConfig = {}) {
       this.config = { ...this.config, ...userConfig };
@@ -1014,6 +1129,7 @@
       this.initConfirmForms();
       this.initPermissionMatrix();
       this.initIdleTimer();
+      this.initRealtimeQueue();
     },
   };
 

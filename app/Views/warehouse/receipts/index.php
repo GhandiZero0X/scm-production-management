@@ -108,7 +108,11 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
     </p>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('warehouse/receipts?' . http_build_query(['tab' => $activeTab])) ?>" class="btn-jfn-secondary">
+    <span class="jfn-chip jfn-chip-green d-inline-flex align-items-center gap-1" title="Antrean diperbarui otomatis setiap 5 detik">
+      <span class="spinner-grow spinner-grow-sm" style="width: 0.45rem; height: 0.45rem;" aria-hidden="true"></span>
+      <span>Live</span>
+    </span>
+    <a href="<?= site_url('warehouse/receipts?' . http_build_query(['tab' => $activeTab])) ?>" class="btn-jfn-secondary" data-jfn-realtime-refresh>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
       </svg>
@@ -130,6 +134,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
 <?php endif; ?>
 
 <!-- 2. Row 1 — KPI Cards -->
+<div data-jfn-realtime-section="kpi">
 <?php if ($isReturnTab): ?>
   <section aria-label="Ringkasan Antrean Return Receipt">
     <div class="row g-3">
@@ -193,11 +198,12 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
     </div>
   </section>
 <?php endif; ?>
+</div>
 
 <!-- 3. Main Tabbed Card -->
-<section class="jfn-card" aria-label="<?= $isReturnTab ? 'Antrean dan Daftar Return Receipt' : 'Daftar Antrean dan Riwayat IR Receipt' ?>">
+<section class="jfn-card" aria-label="<?= $isReturnTab ? 'Antrean dan Daftar Return Receipt' : 'Daftar Antrean dan Riwayat IR Receipt' ?>" data-jfn-realtime-queue="5000">
   <!-- Segmented Tabs (+ Return Status Filter Pills on return_history) -->
-  <div class="jfn-receipt-tabs justify-content-between">
+  <div class="jfn-receipt-tabs justify-content-between" data-jfn-realtime-section="tabs">
     <div class="d-flex flex-wrap align-items-center gap-2" role="tablist" aria-label="<?= $isReturnTab ? 'Tab Return Receipt' : 'Tab IR Receipt' ?>">
       <?php foreach ($tabs as $tabKey => $tabMeta): ?>
         <a href="<?= site_url('warehouse/receipts?tab=' . urlencode($tabKey)) ?>"
@@ -308,6 +314,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
     </div>
   </form>
 
+  <div data-jfn-realtime-section="list">
   <!-- TAB 1: ANTREAN IR RECEIPT -->
   <?php if ($activeTab === 'ir_queue'): ?>
     <?php $rows = $data['rows'] ?? []; ?>
@@ -646,6 +653,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
       </div>
     </div>
   <?php endif; ?>
+  </div>
 </section>
 <?= $this->endSection() ?>
 
