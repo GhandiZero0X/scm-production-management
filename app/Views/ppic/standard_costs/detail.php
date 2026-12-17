@@ -15,7 +15,7 @@ $typeChip  = $typeCode === 'JASA' ? 'jfn-chip-indigo' : 'jfn-chip-blue';
 $isActive  = ! empty($detail['is_active']);
 ?>
 <?php $this->extend('layouts/main'); ?>
-<?php $this->section('styles'); ?><link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>"><?php $this->endSection(); ?>
+<?php $this->section('styles'); ?><link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>"><?php $this->endSection(); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">
@@ -143,23 +143,5 @@ $isActive  = ! empty($detail['is_active']);
 <?php $this->endSection(); ?>
 
 <?php $this->section('scripts'); ?>
-<script>
-document.querySelectorAll('.js-toggle-detail-cost').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-        const ok = await JfnERP.confirm({
-            title: btn.dataset.title,
-            message: btn.dataset.msg,
-            confirmText: 'Ya, Lanjutkan',
-            variant: 'danger',
-        });
-        if (!ok) return;
-
-        try {
-            const res = await JfnERP.apiFetch(btn.dataset.url, { method: 'PATCH', domain: 'D3' });
-            JfnERP.toast(res.message || 'Status harga standar berhasil diperbarui.', 'success');
-            setTimeout(() => window.location.reload(), 400);
-        } catch (_) {}
-    });
-});
-</script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-standard-cost-detail.js') ?>"></script>
 <?php $this->endSection(); ?>

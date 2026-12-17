@@ -1,6 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
-<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
+<link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>">
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -68,10 +68,10 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 </div>
 
 <div class="row g-3 mb-3">
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--blue"><div class="jfn-kpi-title">Total Baris Pemakaian</div><div class="jfn-kpi-value"><?= esc((string) ($kpis['total_rows'] ?? 0)) ?> Baris</div><div class="jfn-kpi-caption">Snapshot per komponen WO</div></div></div>
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">Total Biaya Bahan (RM)</div><div class="jfn-kpi-value"><?= esc($fmtRp($kpis['total_rm_cost'] ?? 0)) ?></div><div class="jfn-kpi-caption">Bahan QC: <?= esc($fmtRp($kpis['total_qc_cost'] ?? 0)) ?></div></div></div>
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--amber"><div class="jfn-kpi-title">Total Biaya Utilitas (JASA)</div><div class="jfn-kpi-value"><?= esc($fmtRp($kpis['total_jasa_cost'] ?? 0)) ?></div><div class="jfn-kpi-caption">Listrik, air &amp; gas</div></div></div>
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--green"><div class="jfn-kpi-title">Sisa Bahan WH-PROD</div><div class="jfn-kpi-value"><?= esc($fmtNum($kpis['total_leftover'] ?? 0, 2)) ?></div><div class="jfn-kpi-caption">Pakai saldo sisa: <?= esc($fmtNum($kpis['total_wh_prod'] ?? 0, 2)) ?></div></div></div>
+  <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Total Baris Pemakaian', 'value' => ($kpis['total_rows'] ?? 0) . ' Baris', 'caption' => 'Snapshot per komponen WO', 'tone' => 'blue']) ?></div>
+  <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Total Biaya Bahan (RM)', 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_rm_cost'] ?? 0), 'caption' => 'Bahan QC: ' . \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_qc_cost'] ?? 0), 'tone' => 'gold']) ?></div>
+  <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Total Biaya Utilitas (JASA)', 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_jasa_cost'] ?? 0), 'caption' => 'Listrik, air dan gas', 'tone' => 'amber']) ?></div>
+  <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Sisa Bahan WH-PROD', 'value' => \App\Modules\D3\Support\D3Presenter::qty($kpis['total_leftover'] ?? 0, 2), 'caption' => 'Pakai saldo sisa: ' . \App\Modules\D3\Support\D3Presenter::qty($kpis['total_wh_prod'] ?? 0, 2), 'tone' => 'green']) ?></div>
 </div>
 
 <section class="jfn-card">
@@ -81,7 +81,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
     <div><label class="form-label jfn-label" for="item_type">Jenis Item</label><select class="form-select" id="item_type" name="item_type"><option value="">Semua jenis</option><option value="RM" <?= $filters['item_type'] === 'RM' ? 'selected' : '' ?>>Bahan Baku (RM)</option><option value="JASA" <?= $filters['item_type'] === 'JASA' ? 'selected' : '' ?>>Jasa Utilitas (JASA)</option><option value="QC_CONSUMABLE" <?= $filters['item_type'] === 'QC_CONSUMABLE' ? 'selected' : '' ?>>Bahan QC</option></select></div>
     <div><label class="form-label jfn-label" for="date_from">Dari Tanggal</label><input class="form-control" id="date_from" name="date_from" type="date" value="<?= esc($filters['date_from']) ?>"></div>
     <div><label class="form-label jfn-label" for="date_to">Sampai Tanggal</label><input class="form-control" id="date_to" name="date_to" type="date" value="<?= esc($filters['date_to']) ?>"></div>
-    <div class="ppic-filter-actions"><button class="btn-jfn-primary" type="submit">Terapkan</button><a class="btn-jfn-secondary" href="<?= site_url('reports/material-usage') ?>">Reset</a></div>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('reports/material-usage')]) ?>
   </form>
 </section>
 
@@ -141,5 +141,5 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<?= $this->include('d3/partials/datatables_scripts') ?>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
 <?= $this->endSection() ?>

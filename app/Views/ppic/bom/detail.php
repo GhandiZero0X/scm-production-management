@@ -1,5 +1,5 @@
 <?= $this->extend('layouts/main') ?>
-<?= $this->section('styles') ?><link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>"><?= $this->endSection() ?>
+<?= $this->section('styles') ?><link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>"><?= $this->endSection() ?>
 <?= $this->section('content') ?>
 <?php
 $typeLabel = static fn (string $t): string => match ($t) {
@@ -246,7 +246,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
                 </select>
               </td>
               <td>
-                <input class="form-control form-control-sm text-end" name="items[<?= $idx ?>][qty_per_unit]" type="number" min="0.0001" step="0.0001" required value="<?= esc((string) ($l4Row['qty_per_unit'] ?? ''), 'attr') ?>" placeholder="0.00">
+                <input class="form-control form-control-sm text-end" name="items[<?= $idx ?>][qty_per_unit]" type="number" min="0.0001" step="0.0001" data-d3-decimals="4" required value="<?= esc((string) ($l4Row['qty_per_unit'] ?? ''), 'attr') ?>" placeholder="0.00">
               </td>
               <td class="text-end">
                 <button type="button" class="btn-jfn-danger-outline btn-jfn-sm" data-qc-l4-remove>Hapus</button>
@@ -266,40 +266,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
 <?= $this->endSection() ?>
 <?php if (! empty($canQcBom)): ?>
 <?= $this->section('scripts') ?>
-<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
-<script>
-(function () {
-  const tbody = document.getElementById('qcL4Rows');
-  const addBtn = document.getElementById('btnAddQcL4Row');
-  if (!tbody || !addBtn) return;
-  const reindex = () => {
-    tbody.querySelectorAll('[data-qc-l4-row]').forEach((tr, i) => {
-      const sel = tr.querySelector('select');
-      const qty = tr.querySelector('input[type="number"]');
-      if (sel) sel.name = 'items[' + i + '][item_id]';
-      if (qty) qty.name = 'items[' + i + '][qty_per_unit]';
-    });
-  };
-  addBtn.addEventListener('click', () => {
-    const first = tbody.querySelector('[data-qc-l4-row]');
-    if (!first) return;
-    const clone = first.cloneNode(true);
-    const sel = clone.querySelector('select');
-    const qty = clone.querySelector('input[type="number"]');
-    if (sel) sel.value = '';
-    if (qty) qty.value = '';
-    tbody.appendChild(clone);
-    reindex();
-  });
-  tbody.addEventListener('click', (e) => {
-    const rm = e.target.closest('[data-qc-l4-remove]');
-    if (!rm) return;
-    if (tbody.querySelectorAll('[data-qc-l4-row]').length <= 1) return;
-    rm.closest('[data-qc-l4-row]')?.remove();
-    reindex();
-  });
-})();
-</script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-forms.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-bom-detail.js') ?>"></script>
 <?= $this->endSection() ?>
 <?php endif; ?>
-<?php if (empty($canQcBom)): ?><?= $this->section('scripts') ?><script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script><?= $this->endSection() ?><?php endif; ?>

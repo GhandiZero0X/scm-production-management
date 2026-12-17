@@ -1,6 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
-<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
+<link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>">
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -56,10 +56,7 @@ $openOrders = $openOrders ?? [];
         <option value="Completed" <?= $filters['status'] === 'Completed' ? 'selected' : '' ?>>Selesai</option>
       </select>
     </div>
-    <div class="ppic-filter-actions">
-      <button class="btn-jfn-primary" type="submit">Filter</button>
-      <a class="btn-jfn-secondary" href="<?= site_url('production/orders') ?>">Reset</a>
-    </div>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/orders'), 'submitLabel' => 'Terapkan']) ?>
   </form>
 </section>
 
@@ -89,7 +86,7 @@ $openOrders = $openOrders ?? [];
     <span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span>
   </div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
           <th>No. PRO</th>
@@ -265,33 +262,7 @@ $openOrders = $openOrders ?? [];
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
-<?= $this->include('d3/partials/datatables_scripts') ?>
-<script>
-(function () {
-  const storageKey = 'jfn_pro_index_active_tab';
-  const tabsEl = document.getElementById('proIndexTabs');
-  if (!tabsEl || typeof bootstrap === 'undefined') return;
-
-  const activateTarget = (target) => {
-    if (!target) return;
-    const btn = tabsEl.querySelector('[data-bs-target="' + target + '"]');
-    if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
-  };
-
-  const initialTarget = window.location.hash || sessionStorage.getItem(storageKey);
-  if (initialTarget && tabsEl.querySelector('[data-bs-target="' + initialTarget + '"]')) {
-    activateTarget(initialTarget);
-  }
-
-  tabsEl.querySelectorAll('[data-bs-toggle="tab"]').forEach((btn) => {
-    btn.addEventListener('shown.bs.tab', (e) => {
-      const target = e.target.getAttribute('data-bs-target');
-      if (!target) return;
-      try { sessionStorage.setItem(storageKey, target); } catch (_) {}
-      if (history.replaceState) history.replaceState(null, '', target);
-    });
-  });
-})();
-</script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-pro-index.js') ?>"></script>
 <?= $this->endSection() ?>

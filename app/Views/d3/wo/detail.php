@@ -1,6 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
-<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
+<link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>">
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -277,7 +277,7 @@ foreach ($siblings as $s) {
     </p>
   </section>
 <?php else: ?>
-<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" class="<?= $canExecute ? '' : 'ppic-readonly-mode' ?>" data-has-old="<?= $old === [] ? '0' : '1' ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
+<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" class="<?= $canExecute ? '' : 'ppic-readonly-mode' ?>" data-d3-validate data-wo-id="<?= (int) $wo['id'] ?>" data-can-execute="<?= $canExecute ? 'true' : 'false' ?>" data-csrf-name="<?= esc(csrf_token(), 'attr') ?>" data-has-old="<?= $old === [] ? '0' : '1' ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
   <?= csrf_field() ?>
   <input type="hidden" name="submit_action" id="woSubmitAction" value="<?= esc((string) ($old['submit_action'] ?? 'save_progress'), 'attr') ?>">
 
@@ -387,8 +387,8 @@ foreach ($siblings as $s) {
               ?>
               <tr data-jasa-row data-snapshot-id="<?= (int) $j['id'] ?>" data-std-cost="<?= esc((string) $j['standard_cost_snapshot']) ?>" data-unit="<?= esc((string) $j['unit_code']) ?>">
                 <td><strong><?= esc($j['item_name']) ?></strong><br><span class="jfn-caption"><?= esc($j['item_code']) ?> (<?= esc($j['unit_code']) ?>)</span></td>
-                <td class="d3-col-110"><input class="form-control form-control-sm meter-start" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.01" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
-                <td class="d3-col-110"><input class="form-control form-control-sm meter-end" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.01" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
+                <td class="d3-col-110"><input class="form-control form-control-sm meter-start" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
+                <td class="d3-col-110"><input class="form-control form-control-sm meter-end" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
                 <td class="jfn-num jasa-used"><?= esc($fmtNum($initUsed, 2)) ?> <?= esc($j['unit_code']) ?></td>
                 <td class="jfn-num"><?= esc($fmtRp($j['standard_cost_snapshot'])) ?></td>
                 <td class="jfn-num fw-semibold jasa-sub"><?= esc($fmtRp($initSub)) ?></td>
@@ -476,13 +476,13 @@ foreach ($siblings as $s) {
           Bahan <strong id="woLiveRmCost">Rp 0,00</strong> + Utilitas <strong id="woLiveJasaCost">Rp 0,00</strong> = <strong class="text-dark" id="woLiveTotalCost">Rp 0,00</strong>
         </div>
       </div>
-      <div class="jfn-card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="d3-action-bar">
         <?php if ($wo['wo_type'] !== 'QC' && in_array($wo['status'], ['In Progress', 'Rework'], true)): ?>
           <a href="<?= site_url('production/spbb-requests/create?wo_id=' . (int) $wo['id']) ?>" class="btn-jfn-danger-outline btn-jfn-sm">+ Ajukan SPBB Lanjutan</a>
         <?php else: ?>
           <span></span>
         <?php endif; ?>
-        <div class="d-flex gap-2">
+        <div class="d3-action-bar__group">
           <button type="submit" name="submit_action" value="save_progress" class="btn-jfn-secondary" data-set-submit-action="save_progress">Simpan Progres</button>
           <button type="button" id="btnCompleteWo" class="btn-jfn-primary">Selesaikan WO (Kirim ke QC)</button>
         </div>
@@ -537,391 +537,11 @@ foreach ($siblings as $s) {
 </section>
 <?php endif; ?>
 
-<?php if ($qcInspections !== []): ?>
-  <section class="jfn-card mb-3">
-    <div class="jfn-card-header"><h2 class="jfn-h3">Riwayat &amp; Catatan Temuan QC In-Process</h2></div>
-    <div class="jfn-table-wrap">
-      <table class="jfn-table">
-        <thead><tr><th>No. QCI</th><th>Urutan</th><th>Hasil</th><th>Catatan / Temuan QC</th></tr></thead>
-        <tbody>
-        <?php foreach ($qcInspections as $qci): ?>
-          <tr>
-            <td><span class="jfn-doc-pill jfn-doc-qc"><?= esc($qci['inspection_number'] ?? $qci['qci_number'] ?? '-') ?></span></td>
-            <td>#<?= esc((string) ($qci['check_sequence'] ?? 1)) ?></td>
-            <td><span class="jfn-chip <?= ($qci['result_status'] ?? '') === 'LULUS' ? 'jfn-chip-green' : 'jfn-chip-red' ?>"><?= esc($qci['result_status'] ?? '-') ?></span></td>
-            <td><?= esc($qci['notes'] ?? $qci['findings'] ?? '-') ?></td>
-          </tr>
-        <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
-  </section>
-<?php endif; ?>
-
-<!-- Timeline Kronologis WO -->
-<section class="jfn-card mt-3">
-  <div class="jfn-card-header">
-    <h2 class="jfn-h3">Kronologi Work Order</h2>
-    <span class="jfn-caption">Jejak waktu eksekusi &amp; pemeriksaan QC</span>
-  </div>
-  <div class="row g-2 small">
-    <div class="col-6 col-md-3">
-      <div class="p-2 rounded-3 bg-light border">
-        <div class="jfn-caption">Dirilis</div>
-        <div class="fw-semibold"><?= ! empty($wo['released_at']) ? esc(date('d/m/Y H:i', strtotime((string) $wo['released_at']))) : 'Belum dirilis' ?></div>
-      </div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="p-2 rounded-3 bg-light border">
-        <div class="jfn-caption">Mulai Dikerjakan</div>
-        <div class="fw-semibold"><?= ! empty($wo['started_at']) ? esc(date('d/m/Y H:i', strtotime((string) $wo['started_at']))) : '-' ?></div>
-      </div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="p-2 rounded-3 bg-light border">
-        <div class="jfn-caption">Selesai Dikerjakan</div>
-        <div class="fw-semibold"><?= ! empty($wo['completed_at']) ? esc(date('d/m/Y H:i', strtotime((string) $wo['completed_at']))) : '-' ?></div>
-      </div>
-    </div>
-    <div class="col-6 col-md-3">
-      <div class="p-2 rounded-3 bg-light border">
-        <div class="jfn-caption"><?= $isQcWo ? 'Pelaksana QC Tercatat' : 'Operator Production' ?></div>
-        <div class="fw-semibold"><?= esc((string) ($wo['operator_name'] ?: '-')) ?></div>
-      </div>
-    </div>
-  </div>
-</section>
+<?= view('d3/wo/_history', ['qcInspections' => $qcInspections, 'wo' => $wo, 'isQcWo' => $isQcWo]) ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
-<script>
-(function () {
-  const updateLiveTotals = () => {
-    let rmTotal = 0;
-    document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
-      const qtyReq = parseFloat(tr.dataset.qtyReq || '0') || 0;
-      const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
-      const leftover = Math.max(0, parseFloat(tr.querySelector('.wo-leftover-input')?.value || '0') || 0);
-      rmTotal += Math.max(0, qtyReq - leftover) * stdCost;
-    });
-    let jasaTotal = 0;
-    document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
-      const rawS = tr.querySelector('.meter-start')?.value.trim() ?? '';
-      const rawE = tr.querySelector('.meter-end')?.value.trim() ?? '';
-      const s = parseFloat(rawS);
-      const e = parseFloat(rawE);
-      const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
-      if (rawS !== '' && rawE !== '' && Number.isFinite(s) && Number.isFinite(e) && e >= s) {
-        jasaTotal += (e - s) * stdCost;
-      }
-    });
-    const fmtRpJs = (n) => 'Rp ' + n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const rmEl = document.getElementById('woLiveRmCost');
-    const jasaEl = document.getElementById('woLiveJasaCost');
-    const totEl = document.getElementById('woLiveTotalCost');
-    const flashText = (el, txt) => {
-      if (!el || el.textContent === txt) return;
-      el.textContent = txt;
-      el.classList.remove('is-live-updated');
-      void el.offsetWidth;
-      el.classList.add('is-live-updated');
-    };
-    flashText(rmEl, fmtRpJs(rmTotal));
-    flashText(jasaEl, fmtRpJs(jasaTotal));
-    flashText(totEl, fmtRpJs(rmTotal + jasaTotal));
-  };
-
-  document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
-    const startEl = tr.querySelector('.meter-start');
-    const endEl = tr.querySelector('.meter-end');
-    const usedEl = tr.querySelector('.jasa-used');
-    const subEl = tr.querySelector('.jasa-sub');
-    const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
-    const unit = tr.dataset.unit || '';
-    const recalc = () => {
-      const rawS = startEl?.value.trim() ?? '';
-      const rawE = endEl?.value.trim() ?? '';
-      const s = parseFloat(rawS);
-      const e = parseFloat(rawE);
-      const hasBoth = rawS !== '' && rawE !== '' && Number.isFinite(s) && Number.isFinite(e);
-      const halfFilled = (rawS !== '') !== (rawE !== '');
-      startEl?.classList.toggle('is-invalid', rawS === '' && rawE !== '');
-      if (hasBoth && e < s) {
-        endEl?.classList.add('is-invalid');
-        if (usedEl) usedEl.innerHTML = '<span class="text-danger small fw-semibold">Meter akhir &lt; awal</span>';
-        if (subEl) subEl.textContent = 'Rp 0,00';
-      } else {
-        endEl?.classList.toggle('is-invalid', halfFilled && rawE === '');
-        const used = hasBoth && e >= s ? (e - s) : 0;
-        const sub = used * stdCost;
-        if (usedEl) usedEl.textContent = used.toLocaleString('id-ID', { maximumFractionDigits: 4 }) + (unit ? ' ' + unit : '');
-        if (subEl) subEl.textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      }
-      updateLiveTotals();
-    };
-    startEl?.addEventListener('input', recalc);
-    startEl?.addEventListener('change', recalc);
-    endEl?.addEventListener('input', recalc);
-    endEl?.addEventListener('change', recalc);
-    recalc();
-  });
-
-  document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
-    const qtyReq = parseFloat(tr.dataset.qtyReq || '0') || 0;
-    const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
-    const inp = tr.querySelector('.wo-leftover-input');
-    const usedEl = tr.querySelector('.rm-used');
-    const subEl = tr.querySelector('.rm-sub');
-    const recalcRm = () => {
-      const leftover = Math.max(0, parseFloat(inp?.value || '0') || 0);
-      const consumed = Math.max(0, qtyReq - leftover);
-      const sub = consumed * stdCost;
-      if (usedEl) usedEl.textContent = consumed.toLocaleString('id-ID', { maximumFractionDigits: 4 });
-      if (subEl) subEl.textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      updateLiveTotals();
-    };
-    inp?.addEventListener('input', recalcRm);
-    inp?.addEventListener('change', recalcRm);
-    recalcRm();
-  });
-  updateLiveTotals();
-
-  const completeBtn = document.getElementById('btnCompleteWo');
-  const execForm = document.getElementById('woExecuteForm');
-  const actionInput = document.getElementById('woSubmitAction');
-
-  const qtyOutputEl = document.getElementById('qty_output');
-  const qtyOutputErr = document.getElementById('qtyOutputErr');
-  const qtyOutputWarn = document.getElementById('qtyOutputWarn');
-  const startTimeEl = document.getElementById('started_at');
-  const endTimeEl = document.getElementById('completed_at');
-  const startedAtErr = document.getElementById('startedAtErr');
-  const completedAtErr = document.getElementById('completedAtErr');
-
-  const getNowWibString = () => {
-    const parts = new Intl.DateTimeFormat('sv-SE', {
-      timeZone: 'Asia/Jakarta',
-      year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', hour12: false,
-    }).formatToParts(new Date());
-    const map = {};
-    parts.forEach(p => { map[p.type] = p.value; });
-    return `${map.year}-${map.month}-${map.day}T${map.hour}:${map.minute}`;
-  };
-
-  const validateQtyOutput = () => {
-    if (!qtyOutputEl || qtyOutputEl.readOnly) return true;
-    const raw = qtyOutputEl.value.trim();
-    const val = parseFloat(raw);
-    const target = parseFloat(qtyOutputEl.dataset.qtyTarget || '0') || 0;
-    let err = '';
-    let warn = '';
-    const uomLabel = qtyOutputEl.dataset.uom || 'pcs';
-    if (raw === '' || !Number.isFinite(val) || val < 0) {
-      err = 'Qty output tidak boleh negatif.';
-    } else if (val > 99999999) {
-      err = 'Qty output maksimal 99.999.999 ' + uomLabel + '.';
-    } else if (target > 0 && val > target) {
-      warn = `Melebihi target (${target.toLocaleString('id-ID')} ${uomLabel}). Pastikan bukan salah ketik.`;
-    }
-    qtyOutputEl.classList.toggle('is-invalid', err !== '');
-    if (qtyOutputErr) {
-      qtyOutputErr.textContent = err;
-      qtyOutputErr.classList.toggle('d-none', err === '');
-    }
-    if (qtyOutputWarn) {
-      qtyOutputWarn.textContent = warn;
-      qtyOutputWarn.classList.toggle('d-none', warn === '' || err !== '');
-    }
-    return err === '';
-  };
-
-  const validateTimes = () => {
-    if (!startTimeEl || !endTimeEl || startTimeEl.readOnly) return true;
-    const nowWib = getNowWibString();
-    let sErr = '';
-    let eErr = '';
-    if (startTimeEl.value && startTimeEl.value > nowWib) {
-      sErr = 'Waktu mulai tidak boleh di masa depan.';
-    }
-    if (endTimeEl.value && endTimeEl.value > nowWib) {
-      eErr = 'Waktu selesai tidak boleh di masa depan.';
-    } else if (startTimeEl.value && endTimeEl.value && endTimeEl.value < startTimeEl.value) {
-      eErr = 'Waktu selesai < waktu mulai.';
-    }
-    startTimeEl.classList.toggle('is-invalid', sErr !== '');
-    endTimeEl.classList.toggle('is-invalid', eErr !== '');
-    if (startedAtErr) { startedAtErr.textContent = sErr; startedAtErr.classList.toggle('d-none', sErr === ''); }
-    if (completedAtErr) { completedAtErr.textContent = eErr; completedAtErr.classList.toggle('d-none', eErr === ''); }
-    return sErr === '' && eErr === '';
-  };
-
-  const validateLeftover = (inp) => {
-    const maxVal = parseFloat(inp.getAttribute('data-max-leftover') || '0');
-    const curVal = parseFloat(inp.value || '0');
-    const errEl = inp.parentElement?.querySelector('.rm-leftover-err');
-    let err = '';
-    if (Number.isFinite(curVal) && curVal < 0) {
-      err = 'Tidak boleh negatif.';
-    } else if (Number.isFinite(maxVal) && maxVal > 0 && Number.isFinite(curVal) && curVal > maxVal) {
-      err = 'Maks. ' + maxVal.toLocaleString('id-ID', { maximumFractionDigits: 4 });
-    }
-    inp.classList.toggle('is-invalid', err !== '');
-    if (errEl) {
-      errEl.textContent = err;
-      errEl.classList.toggle('d-none', err === '');
-    }
-    return err === '';
-  };
-
-  qtyOutputEl?.addEventListener('input', validateQtyOutput);
-  qtyOutputEl?.addEventListener('change', validateQtyOutput);
-  startTimeEl?.addEventListener('input', validateTimes);
-  startTimeEl?.addEventListener('change', validateTimes);
-  endTimeEl?.addEventListener('input', validateTimes);
-  endTimeEl?.addEventListener('change', validateTimes);
-  document.querySelectorAll('.wo-leftover-input').forEach(inp => {
-    inp.addEventListener('input', () => validateLeftover(inp));
-    inp.addEventListener('change', () => validateLeftover(inp));
-  });
-
-  const hasInvalidMeters = (requireMeters = false) => {
-    let invalidEl = null;
-    let errToast = 'Meter akhir tidak boleh lebih kecil dari meter awal.';
-
-    if (!validateQtyOutput()) {
-      invalidEl = qtyOutputEl;
-      errToast = qtyOutputErr?.textContent || 'Qty output tidak valid.';
-    }
-
-  document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
-      const sEl = tr.querySelector('.meter-start');
-      const eEl = tr.querySelector('.meter-end');
-      const rawS = sEl?.value.trim() ?? '';
-      const rawE = eEl?.value.trim() ?? '';
-      const s = parseFloat(rawS);
-      const e = parseFloat(rawE);
-      if ((rawS === '') !== (rawE === '')) {
-        const missingEl = rawS === '' ? sEl : eEl;
-        missingEl?.classList.add('is-invalid');
-        if (!invalidEl) {
-          invalidEl = missingEl;
-          errToast = 'Meter awal dan meter akhir utilitas harus diisi berpasangan.';
-        }
-      } else if (requireMeters && (rawS === '' || rawE === '')) {
-        const missingEl = rawS === '' ? sEl : eEl;
-        sEl?.classList.toggle('is-invalid', rawS === '');
-        eEl?.classList.toggle('is-invalid', rawE === '');
-        if (!invalidEl) {
-          invalidEl = missingEl;
-          errToast = 'Meter awal dan meter akhir utilitas wajib diisi sebelum menyelesaikan WO.';
-        }
-      } else if (rawS !== '' && rawE !== '' && Number.isFinite(s) && Number.isFinite(e) && e < s) {
-        eEl?.classList.add('is-invalid');
-        if (!invalidEl) invalidEl = eEl;
-      }
-    });
-
-    if (!validateTimes() && !invalidEl) {
-      invalidEl = startTimeEl?.classList.contains('is-invalid') ? startTimeEl : endTimeEl;
-      errToast = (startedAtErr?.textContent || completedAtErr?.textContent || 'Waktu eksekusi tidak valid.');
-    }
-
-    document.querySelectorAll('.wo-leftover-input').forEach(inp => {
-      if (!validateLeftover(inp) && !invalidEl) {
-        invalidEl = inp;
-        errToast = 'Sisa akhir layak pakai tidak boleh melebihi total bahan keluar.';
-      }
-    });
-
-    if (invalidEl) {
-      invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      invalidEl.focus();
-      window.JfnERP?.toast?.(errToast, 'warning');
-      return true;
-    }
-    return false;
-  };
-
-  if (execForm) {
-    const draftKey = 'jfn_wo_draft_<?= (int) $wo['id'] ?>';
-    if (<?= $canExecute ? 'true' : 'false' ?>) {
-      try {
-        const saved = execForm.dataset.hasOld === '1' ? null : sessionStorage.getItem(draftKey);
-        if (saved) {
-          const data = JSON.parse(saved);
-          Object.entries(data).forEach(([k, v]) => {
-            const el = execForm.querySelector(`[name="${CSS.escape(k)}"]`);
-            if (el && !el.readOnly && !el.disabled && el.type !== 'hidden') {
-              el.value = v;
-              el.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-          });
-        }
-      } catch (_) {}
-
-      execForm.addEventListener('input', () => {
-        try {
-          const payload = {};
-          execForm.querySelectorAll('input[name], textarea[name]').forEach(el => {
-            if (!el.readOnly && !el.disabled && el.type !== 'hidden' && el.name !== '<?= esc(csrf_token()) ?>') {
-              payload[el.name] = el.value;
-            }
-          });
-          sessionStorage.setItem(draftKey, JSON.stringify(payload));
-        } catch (_) {}
-      });
-    }
-
-    execForm.addEventListener('submit', (e) => {
-      if (hasInvalidMeters()) {
-        e.preventDefault();
-        execForm.dataset.jfnSubmitting = 'false';
-        return;
-      }
-      try { sessionStorage.removeItem(draftKey); } catch (_) {}
-    });
-  }
-
-  document.getElementById('btnKeepReserve')?.addEventListener('click', () => {
-    document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
-      const inp = tr.querySelector('.wo-leftover-input');
-      if (!inp || inp.readOnly) return;
-      const res = parseFloat(tr.dataset.qtyReserve || '0') || 0;
-      inp.value = String(parseFloat(res.toFixed(4)));
-      inp.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-  });
-  document.getElementById('btnUseAllReserve')?.addEventListener('click', () => {
-    document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
-      const inp = tr.querySelector('.wo-leftover-input');
-      if (!inp || inp.readOnly) return;
-      inp.value = '0';
-      inp.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-  });
-
-  if (completeBtn && execForm && actionInput) {
-    completeBtn.addEventListener('click', async () => {
-      if (hasInvalidMeters(true) || !execForm.reportValidity()) return;
-      const ok = window.JfnERP?.confirm
-        ? await window.JfnERP.confirm({
-            title: 'Selesaikan Work Order?',
-            message: 'WO akan ditandai selesai dan dikirim ke QC Inspector untuk pemeriksaan mutu.',
-            confirmText: 'Ya, Selesaikan WO',
-            cancelText: 'Periksa Lagi',
-            variant: 'primary',
-          })
-        : window.confirm('Selesaikan Work Order dan kirim ke QC Inspector?');
-      if (!ok) return;
-      actionInput.value = 'complete';
-      delete execForm.dataset.jfnDirty;
-      execForm.dataset.jfnSubmitting = 'true';
-      try { sessionStorage.removeItem('jfn_wo_draft_<?= (int) $wo['id'] ?>'); } catch (_) {}
-      execForm.submit();
-    });
-  }
-})();
-</script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-format.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-forms.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-wo-detail.js') ?>"></script>
 <?= $this->endSection() ?>

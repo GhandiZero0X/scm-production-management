@@ -21,7 +21,7 @@ $itemType     = $filters['item_type'] ?? '';
 $qs           = http_build_query(array_filter($filters, static fn (string $v): bool => $v !== ''));
 ?>
 <?php $this->extend('layouts/main'); ?>
-<?php $this->section('styles'); ?><link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>"><?php $this->endSection(); ?>
+<?php $this->section('styles'); ?><link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>"><?php $this->endSection(); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">
@@ -228,7 +228,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                             </tr>
                         </thead>
                         <tbody id="historyModalBody">
-                            <tr><td colspan="4" class="jfn-empty-state">Memuat riwayat...</td></tr>
+                            <tr><td colspan="4"><div class="d3-skeleton" role="status" aria-label="Memuat riwayat"><div class="d3-skeleton__row"></div><div class="d3-skeleton__row"></div><div class="d3-skeleton__row"></div></div></td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -243,90 +243,6 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
 <?php $this->endSection(); ?>
 
 <?php $this->section('scripts'); ?>
-<script>
-(function () {
-    document.querySelectorAll('.js-toggle-standard-cost').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-            const ok = await JfnERP.confirm({
-                title: btn.dataset.title,
-                message: btn.dataset.msg,
-                confirmText: 'Ya, Lanjutkan',
-                variant: btn.dataset.variant || 'danger',
-            });
-            if (!ok) return;
-
-            try {
-                const res = await JfnERP.apiFetch(btn.dataset.url, { method: 'PATCH', domain: 'D3' });
-                JfnERP.toast(res.message || 'Status harga standar berhasil diperbarui.', 'success');
-                setTimeout(() => window.location.reload(), 400);
-            } catch (_) {}
-        });
-    });
-
-    const modalEl = document.getElementById('historyModal');
-    const modalSubtitle = document.getElementById('historyModalSubtitle');
-    const modalBody = document.getElementById('historyModalBody');
-    const bsModal = modalEl && window.bootstrap ? new window.bootstrap.Modal(modalEl) : null;
-
-    function createCell(text, cls) {
-        const td = document.createElement('td');
-        if (cls) td.className = cls;
-        td.textContent = text;
-        return td;
-    }
-
-    document.querySelectorAll('.js-item-history').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-            if (!bsModal || !modalBody) return;
-            if (modalSubtitle) modalSubtitle.textContent = btn.dataset.itemLabel || '-';
-
-            const loadingTr = document.createElement('tr');
-            const loadingTd = createCell('Memuat riwayat perubahan tarif...', 'jfn-empty-state');
-            loadingTd.colSpan = 4;
-            loadingTr.appendChild(loadingTd);
-            modalBody.replaceChildren(loadingTr);
-            bsModal.show();
-
-            try {
-                const res = await JfnERP.apiFetch(btn.dataset.url, { method: 'GET', domain: 'D3' });
-                const rows = (res.data && Array.isArray(res.data.history)) ? res.data.history : [];
-                if (rows.length === 0) {
-                    const emptyTr = document.createElement('tr');
-                    const emptyTd = createCell('Belum ada riwayat perubahan tarif untuk item ini.', 'jfn-empty-state');
-                    emptyTd.colSpan = 4;
-                    emptyTr.appendChild(emptyTd);
-                    modalBody.replaceChildren(emptyTr);
-                    return;
-                }
-
-                const frag = document.createDocumentFragment();
-                rows.forEach((r) => {
-                    const tr = document.createElement('tr');
-                    const unit = r.unit_code ? ' / ' + r.unit_code : '';
-                    tr.appendChild(createCell(JfnERP.formatDate(r.effective_date), 'jfn-num jfn-nowrap'));
-                    tr.appendChild(createCell(JfnERP.formatRupiah(r.standard_cost) + unit, 'jfn-num fw-bold jfn-nowrap'));
-                    tr.appendChild(createCell(r.actor_name || '-', 'jfn-nowrap'));
-
-                    const statusTd = document.createElement('td');
-                    statusTd.className = 'jfn-nowrap';
-                    const chip = document.createElement('span');
-                    chip.className = r.is_active ? 'jfn-chip jfn-chip-green' : 'jfn-chip jfn-chip-gray';
-                    chip.textContent = r.is_active ? 'Aktif' : 'Riwayat';
-                    statusTd.appendChild(chip);
-                    tr.appendChild(statusTd);
-
-                    frag.appendChild(tr);
-                });
-                modalBody.replaceChildren(frag);
-            } catch (_) {
-                const errTr = document.createElement('tr');
-                const errTd = createCell('Gagal memuat riwayat tarif item.', 'jfn-empty-state text-danger');
-                errTd.colSpan = 4;
-                errTr.appendChild(errTd);
-                modalBody.replaceChildren(errTr);
-            }
-        });
-    });
-})();
-</script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-format.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-standard-cost-index.js') ?>"></script>
 <?php $this->endSection(); ?>

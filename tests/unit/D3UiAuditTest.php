@@ -18,8 +18,8 @@ final class D3UiAuditTest extends CIUnitTestCase
     {
         $this->assertStringNotContainsString('innerHTML', $this->source('app/Views/ppic/standard_costs/form.php'));
         $this->assertStringNotContainsString('innerHTML', $this->source('app/Views/d3/spbb_requests/create.php'));
-        $this->assertStringContainsString('textContent', $this->source('app/Views/ppic/standard_costs/form.php'));
-        $this->assertStringContainsString('oldQtyByItem', $this->source('app/Views/d3/spbb_requests/create.php'));
+        $this->assertStringContainsString('textContent', $this->source('public/assets/js/d3/d3-standard-cost-form.js'));
+        $this->assertStringContainsString('oldQtyByItem', $this->source('public/assets/js/d3/d3-spbb-create.js'));
     }
 
     public function testBomFormPreservesLevelFourAndCountsOverheadWithoutJasa(): void
@@ -28,8 +28,9 @@ final class D3UiAuditTest extends CIUnitTestCase
 
         $this->assertStringContainsString('name="preserve_level_4"', $form);
         $this->assertStringContainsString('data-l4-total', $form);
-        $this->assertStringContainsString("opt.dataset.type === 'JASA'", $form);
-        $this->assertStringContainsString('if (!hasJasa && overhead > 0)', $form);
+        $bomScript = $this->source('public/assets/js/d3/d3-bom-form.js');
+        $this->assertStringContainsString("opt.dataset.type === 'JASA'", $bomScript);
+        $this->assertStringContainsString('if (!hasJasa && overhead > 0)', $bomScript);
     }
 
     public function testPermissionGatesAndFiltersArePresent(): void
@@ -61,7 +62,7 @@ final class D3UiAuditTest extends CIUnitTestCase
 
     public function testDataTableSortUsesDataOrderAndWoBatchPanelIsFiltered(): void
     {
-        $this->assertStringContainsString('cell.dataset.order', $this->source('app/Views/d3/partials/datatables_scripts.php'));
+        $this->assertStringContainsString('cell.dataset.order', $this->source('public/assets/js/d3/d3-table.js'));
 
         $woDetail = $this->source('app/Views/d3/wo/detail.php');
         $this->assertStringContainsString('$woBatches = array_values(array_filter($whProdBatches', $woDetail);
@@ -111,7 +112,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringNotContainsString('id="latest_so_picker"', $proForm);
         $this->assertStringContainsString('so-prio-col', $proForm);
         $this->assertStringContainsString('Tanggal SO', $proForm);
-        $this->assertStringContainsString('fgSelect.value = row.dataset.fgId', $proForm);
+        $this->assertStringContainsString('fgSelect.value = row.dataset.fgId', $this->source('public/assets/js/d3/d3-pro-create.js'));
         $this->assertStringContainsString('data-so-item-id', $proForm);
 
         $woDetail = $this->source('app/Views/d3/wo/detail.php');
