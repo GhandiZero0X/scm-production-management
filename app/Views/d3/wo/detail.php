@@ -79,6 +79,16 @@ $fmtNum = static function (mixed $v, int $dec = 0): string {
     $formatted = number_format((float) ($v ?? 0), $dec, ',', '.');
     return $dec > 0 ? rtrim(rtrim($formatted, '0'), ',') : $formatted;
 };
+$fmtInput = static function (mixed $v): string {
+    if ($v === null || $v === '') {
+        return '';
+    }
+    $s = trim((string) $v);
+    if (! is_numeric($s)) {
+        return $s;
+    }
+    return str_contains($s, '.') ? rtrim(rtrim($s, '0'), '.') : $s;
+};
 $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 ?>
 <div class="jfn-page-header">
@@ -356,8 +366,8 @@ foreach ($siblings as $s) {
             <?php endif; ?>
             <?php foreach ($jasaItems as $j): ?>
               <?php
-              $mStart = $oldJasa[$j['id']]['meter_start'] ?? ($j['meter_start'] ?? ($j['suggested_meter_start'] ?? ''));
-              $mEnd   = $oldJasa[$j['id']]['meter_end'] ?? ($j['meter_end'] ?? '');
+              $mStart = $fmtInput($oldJasa[$j['id']]['meter_start'] ?? ($j['meter_start'] ?? ($j['suggested_meter_start'] ?? '')));
+              $mEnd   = $fmtInput($oldJasa[$j['id']]['meter_end'] ?? ($j['meter_end'] ?? ''));
               $hasMeters = $mStart !== '' && $mStart !== null && $mEnd !== '' && $mEnd !== null;
               $initUsed  = $hasMeters ? max(0, (float) $mEnd - (float) $mStart) : 0.0;
               $initSub   = $hasMeters ? $initUsed * (float) $j['standard_cost_snapshot'] : 0.0;
@@ -406,7 +416,7 @@ foreach ($siblings as $s) {
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_required'], 4)) ?></td>
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_from_wh_prod'], 4)) ?></td>
             <td style="width:165px;">
-              <input class="form-control form-control-sm text-end wo-leftover-input" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="0.0001" data-max-leftover="<?= esc((string) ($rm['qty_required'] ?? '0.0000')) ?>" value="<?= esc((string) ($oldRm[$rm['id']]['qty_leftover'] ?? $rm['qty_leftover']), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+              <input class="form-control form-control-sm text-end wo-leftover-input" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="0.0001" data-max-leftover="<?= esc((string) ($rm['qty_required'] ?? '0.0000')) ?>" value="<?= esc($fmtInput($oldRm[$rm['id']]['qty_leftover'] ?? $rm['qty_leftover']), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
               <div class="invalid-feedback d-block d-none rm-leftover-err"></div>
             </td>
             <td class="jfn-num rm-used"><?= esc($fmtNum($rm['qty_consumed'], 4)) ?></td>

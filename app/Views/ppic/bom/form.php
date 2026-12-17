@@ -197,7 +197,8 @@ if ($detail !== null) {
                       </select>
                     </td>
                     <td>
-                      <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][qty_per_unit]" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value="<?= esc((string) ($row['qty_per_unit'] ?? '')) ?>" placeholder="0.0000">
+                      <?php $qtyRaw = (string) ($row['qty_per_unit'] ?? ''); $qtyDisp = ($qtyRaw !== '' && is_numeric($qtyRaw) && str_contains($qtyRaw, '.')) ? rtrim(rtrim($qtyRaw, '0'), '.') : $qtyRaw; ?>
+                      <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][qty_per_unit]" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value="<?= esc($qtyDisp) ?>" placeholder="0">
                     </td>
                     <td><input class="form-control form-control-sm text-center" data-unit-display readonly value=""></td>
                     <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly value="Rp 0"></td>
