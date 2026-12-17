@@ -1564,3 +1564,16 @@ button.jfn-chip:hover {
 .jfn-perm-search-input {
   max-width: 260px;
 }
+
+/* Garis aksen di dalam kartu, melengkung mengikuti sudut */
+.jfn-info-card::before,
+.jfn-kpi-card::before {
+  inset: 0;
+  width: auto;
+  padding-left: 4px;
+  border-radius: calc(var(--jfn-radius-card) - 1px);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
