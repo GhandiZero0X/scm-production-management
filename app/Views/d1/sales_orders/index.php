@@ -128,7 +128,8 @@ $roleCode  = $roleCode ?? 'sales';
                         <?php
                         $qs = $ord['qty_summary'] ?? [];
                         $ordBase = (float) ($qs['ordered_base'] ?? 0);
-                        $delBase = (float) ($qs['delivered_base'] ?? 0);
+                        $delUnit = (float) ($qs['delivered_unit'] ?? 0);
+                        $delBase = $delUnit <= 0 ? 0.0 : (float) ($qs['delivered_base'] ?? 0);
                         $pct = $ordBase > 0 ? min(100, round(($delBase / $ordBase) * 100)) : 0;
                         $zone = (string) ($ord['hpp_zone_status'] ?? 'ZONA_AMAN');
                         $status = (string) ($ord['status'] ?? 'Draft');
@@ -149,7 +150,7 @@ $roleCode  = $roleCode ?? 'sales';
                                 <div class="fw-semibold"><?= number_format((float) ($qs['ordered_unit'] ?? 0), 0, ',', '.') ?> <?= esc((string) ($qs['unit_code'] ?? 'PCS')) ?></div>
                                 <span class="jfn-so-submeta"><?= number_format($ordBase, 0, ',', '.') ?> PCS</span>
                             </td>
-                            <td class="jfn-num fw-bold jfn-mono">Rp <?= number_format((float) ($ord['total_amount'] ?? 0), 0, ',', '.') ?></td>
+                            <td class="jfn-num fw-bold jfn-mono">Rp <?= number_format((float) ($ord['net_amount'] ?? $ord['total_amount'] ?? 0), 0, ',', '.') ?></td>
                             <td class="jfn-nowrap">
                                 <?php if ($ord['so_type'] === 'REJECT'): ?>
                                     <span class="text-muted">—</span>
@@ -166,8 +167,10 @@ $roleCode  = $roleCode ?? 'sales';
                             <td class="jfn-nowrap">
                                 <?php
                                 $stClass = match ($status) {
-                                    'Approved', 'Fully Delivered' => 'jfn-chip-green',
-                                    'Pending Approval', 'Submitted', 'Draft - Perlu Revisi' => 'jfn-chip-amber',
+                                    'Approved' => 'jfn-chip-green',
+                                    'Fully Delivered' => 'jfn-chip-green-outline',
+                                    'Pending Approval', 'Draft - Perlu Revisi' => 'jfn-chip-amber',
+                                    'Submitted' => 'jfn-chip-bluegray',
                                     'Partially Delivered' => 'jfn-chip-blue',
                                     'Cancelled' => 'jfn-chip-red',
                                     default => 'jfn-chip-gray',
