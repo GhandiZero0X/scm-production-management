@@ -197,7 +197,8 @@ if ($detail !== null) {
                       </select>
                     </td>
                     <td>
-                      <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][qty_per_unit]" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value="<?= esc((string) ($row['qty_per_unit'] ?? '')) ?>" placeholder="0.0000">
+                      <?php $qtyRaw = (string) ($row['qty_per_unit'] ?? ''); $qtyDisp = ($qtyRaw !== '' && is_numeric($qtyRaw) && str_contains($qtyRaw, '.')) ? rtrim(rtrim($qtyRaw, '0'), '.') : $qtyRaw; ?>
+                      <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][qty_per_unit]" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value="<?= esc($qtyDisp) ?>" placeholder="0">
                     </td>
                     <td><input class="form-control form-control-sm text-center" data-unit-display readonly value=""></td>
                     <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly value="Rp 0"></td>
@@ -228,10 +229,6 @@ if ($detail !== null) {
                 <div class="col-12 col-md-4"><span class="jfn-caption">Komponen Terisi:</span><div class="fw-semibold" id="preSubCounts">L1: 0 | L2: 0 | L3: 0 | L4: <?= count($l4Items) ?> item</div></div>
                 <div class="col-12 col-md-3"><span class="jfn-caption">Estimasi HPP/PCS:</span><div class="fw-bold text-dark" id="preSubHpp">Rp 0,00</div></div>
               </div>
-            </div>
-          <?php else: ?>
-            <div class="jfn-alert jfn-alert-info mt-3 mb-0">
-              <span><strong>Catatan WO-QC:</strong> Kebutuhan consumable pengujian mutu (plastik sampel, label karantina, dll.) diisi oleh QC Inspector melalui menu <em>Kebutuhan WO-QC</em> (API-29) saat WO-QC berstatus Draft.</span>
             </div>
           <?php endif; ?>
 

@@ -79,6 +79,16 @@ $fmtNum = static function (mixed $v, int $dec = 0): string {
     $formatted = number_format((float) ($v ?? 0), $dec, ',', '.');
     return $dec > 0 ? rtrim(rtrim($formatted, '0'), ',') : $formatted;
 };
+$fmtInput = static function (mixed $v): string {
+    if ($v === null || $v === '') {
+        return '';
+    }
+    $s = trim((string) $v);
+    if (! is_numeric($s)) {
+        return $s;
+    }
+    return str_contains($s, '.') ? rtrim(rtrim($s, '0'), '.') : $s;
+};
 $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 ?>
 <div class="jfn-page-header">
@@ -210,8 +220,30 @@ foreach ($siblings as $s) {
     <span><strong>Menunggu QC Inspector (D4):</strong> <?= $canQcInspect ? 'Silakan isi form inspeksi QC untuk menentukan lulus atau tidak lulus.' : 'Production dan PPIC hanya memantau sampai QC Inspector mengisi hasil inspeksi dan menentukan lulus atau tidak lulus.' ?></span>
   </div>
 <?php elseif ($wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'LULUS'): ?>
-  <div class="jfn-alert jfn-alert-success mb-3">
-    <span><strong>WO Selesai &amp; Lulus QC:</strong> Hasil lulus ditentukan QC Inspector. Tahap ini sudah tuntas dan membuka kunci untuk tahap Work Order berikutnya.</span>
+  <?php
+  $nextType = match ((string) ($wo['wo_type'] ?? '')) {
+      'L1' => 'L2',
+      'L2' => 'L3',
+      default => null,
+  };
+  $nextWo = null;
+  $allSiblingsPassed = $siblings !== [];
+  foreach ($siblings as $sItem) {
+      if ((string) ($sItem['wo_type'] ?? '') === $nextType) {
+          $nextWo = $sItem;
+      }
+      if (! ((string) ($sItem['status'] ?? '') === 'Completed' && (string) ($sItem['qc_status'] ?? '') === 'LULUS')) {
+          $allSiblingsPassed = false;
+      }
+  }
+  ?>
+  <div class="jfn-alert jfn-alert-success mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span><strong>WO Selesai &amp; Lulus QC:</strong> Hasil lulus ditentukan QC Inspector. Tahap ini sudah tuntas.</span>
+    <?php if ($allSiblingsPassed && $canProductionManage): ?>
+      <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/results/create?pro_id=' . (int) $wo['pro_id']) ?>">Input PRO Result &rarr;</a>
+    <?php elseif ($nextWo !== null && ($canView ?? false)): ?>
+      <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/work-orders/' . (int) $nextWo['id']) ?>">Lanjut ke <?= esc($nextWo['wo_type'] . ' - ' . $nextWo['level_name']) ?> &rarr;</a>
+    <?php endif; ?>
   </div>
 <?php endif; ?>
 
@@ -334,8 +366,8 @@ foreach ($siblings as $s) {
             <?php endif; ?>
             <?php foreach ($jasaItems as $j): ?>
               <?php
-              $mStart = $oldJasa[$j['id']]['meter_start'] ?? ($j['meter_start'] ?? ($j['suggested_meter_start'] ?? ''));
-              $mEnd   = $oldJasa[$j['id']]['meter_end'] ?? ($j['meter_end'] ?? '');
+              $mStart = $fmtInput($oldJasa[$j['id']]['meter_start'] ?? ($j['meter_start'] ?? ($j['suggested_meter_start'] ?? '')));
+              $mEnd   = $fmtInput($oldJasa[$j['id']]['meter_end'] ?? ($j['meter_end'] ?? ''));
               $hasMeters = $mStart !== '' && $mStart !== null && $mEnd !== '' && $mEnd !== null;
               $initUsed  = $hasMeters ? max(0, (float) $mEnd - (float) $mStart) : 0.0;
               $initSub   = $hasMeters ? $initUsed * (float) $j['standard_cost_snapshot'] : 0.0;
@@ -384,7 +416,7 @@ foreach ($siblings as $s) {
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_required'], 4)) ?></td>
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_from_wh_prod'], 4)) ?></td>
             <td style="width:165px;">
-              <input class="form-control form-control-sm text-end wo-leftover-input" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="0.0001" data-max-leftover="<?= esc((string) ($rm['qty_required'] ?? '0.0000')) ?>" value="<?= esc((string) ($oldRm[$rm['id']]['qty_leftover'] ?? $rm['qty_leftover']), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+              <input class="form-control form-control-sm text-end wo-leftover-input" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="0.0001" data-max-leftover="<?= esc((string) ($rm['qty_required'] ?? '0.0000')) ?>" value="<?= esc($fmtInput($oldRm[$rm['id']]['qty_leftover'] ?? $rm['qty_leftover']), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
               <div class="invalid-feedback d-block d-none rm-leftover-err"></div>
             </td>
             <td class="jfn-num rm-used"><?= esc($fmtNum($rm['qty_consumed'], 4)) ?></td>
@@ -396,6 +428,12 @@ foreach ($siblings as $s) {
     </div>
 
     <?php if ($canExecute): ?>
+      <div class="px-3 py-2 bg-light border-top d-flex justify-content-between align-items-center flex-wrap gap-2 small">
+        <span class="jfn-caption mb-0">Estimasi HPP Tahap Ini (Live):</span>
+        <div>
+          Bahan <strong id="woLiveRmCost">Rp 0,00</strong> + Utilitas <strong id="woLiveJasaCost">Rp 0,00</strong> = <strong class="text-dark" id="woLiveTotalCost">Rp 0,00</strong>
+        </div>
+      </div>
       <div class="jfn-card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
         <?php if ($wo['wo_type'] !== 'QC' && in_array($wo['status'], ['In Progress', 'Rework'], true)): ?>
           <a href="<?= site_url('production/spbb-requests/create?wo_id=' . (int) $wo['id']) ?>" class="btn-jfn-danger-outline btn-jfn-sm">+ Ajukan SPBB Lanjutan</a>
@@ -495,6 +533,34 @@ foreach ($siblings as $s) {
 <?= $this->section('scripts') ?>
 <script>
 (function () {
+  const updateLiveTotals = () => {
+    let rmTotal = 0;
+    document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
+      const qtyReq = parseFloat(tr.dataset.qtyReq || '0') || 0;
+      const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
+      const leftover = Math.max(0, parseFloat(tr.querySelector('.wo-leftover-input')?.value || '0') || 0);
+      rmTotal += Math.max(0, qtyReq - leftover) * stdCost;
+    });
+    let jasaTotal = 0;
+    document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
+      const rawS = tr.querySelector('.meter-start')?.value.trim() ?? '';
+      const rawE = tr.querySelector('.meter-end')?.value.trim() ?? '';
+      const s = parseFloat(rawS);
+      const e = parseFloat(rawE);
+      const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
+      if (rawS !== '' && rawE !== '' && Number.isFinite(s) && Number.isFinite(e) && e >= s) {
+        jasaTotal += (e - s) * stdCost;
+      }
+    });
+    const fmtRpJs = (n) => 'Rp ' + n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const rmEl = document.getElementById('woLiveRmCost');
+    const jasaEl = document.getElementById('woLiveJasaCost');
+    const totEl = document.getElementById('woLiveTotalCost');
+    if (rmEl) rmEl.textContent = fmtRpJs(rmTotal);
+    if (jasaEl) jasaEl.textContent = fmtRpJs(jasaTotal);
+    if (totEl) totEl.textContent = fmtRpJs(rmTotal + jasaTotal);
+  };
+
   document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
     const startEl = tr.querySelector('.meter-start');
     const endEl = tr.querySelector('.meter-end');
@@ -521,6 +587,7 @@ foreach ($siblings as $s) {
         if (usedEl) usedEl.textContent = used.toLocaleString('id-ID', { maximumFractionDigits: 4 }) + (unit ? ' ' + unit : '');
         if (subEl) subEl.textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
+      updateLiveTotals();
     };
     startEl?.addEventListener('input', recalc);
     startEl?.addEventListener('change', recalc);
@@ -541,8 +608,13 @@ foreach ($siblings as $s) {
       const sub = consumed * stdCost;
       if (usedEl) usedEl.textContent = consumed.toLocaleString('id-ID', { maximumFractionDigits: 4 });
       if (subEl) subEl.textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      updateLiveTotals();
     };
     inp?.addEventListener('input', recalcRm);
+    inp?.addEventListener('change', recalcRm);
+    recalcRm();
+  });
+  updateLiveTotals();
     inp?.addEventListener('change', recalcRm);
   });
 
@@ -653,7 +725,35 @@ foreach ($siblings as $s) {
       errToast = qtyOutputErr?.textContent || 'Qty output tidak valid.';
     }
 
+    const updateLiveTotals = () => {
+    let rmTotal = 0;
+    document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
+      const qtyReq = parseFloat(tr.dataset.qtyReq || '0') || 0;
+      const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
+      const leftover = Math.max(0, parseFloat(tr.querySelector('.wo-leftover-input')?.value || '0') || 0);
+      rmTotal += Math.max(0, qtyReq - leftover) * stdCost;
+    });
+    let jasaTotal = 0;
     document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
+      const rawS = tr.querySelector('.meter-start')?.value.trim() ?? '';
+      const rawE = tr.querySelector('.meter-end')?.value.trim() ?? '';
+      const s = parseFloat(rawS);
+      const e = parseFloat(rawE);
+      const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
+      if (rawS !== '' && rawE !== '' && Number.isFinite(s) && Number.isFinite(e) && e >= s) {
+        jasaTotal += (e - s) * stdCost;
+      }
+    });
+    const fmtRpJs = (n) => 'Rp ' + n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const rmEl = document.getElementById('woLiveRmCost');
+    const jasaEl = document.getElementById('woLiveJasaCost');
+    const totEl = document.getElementById('woLiveTotalCost');
+    if (rmEl) rmEl.textContent = fmtRpJs(rmTotal);
+    if (jasaEl) jasaEl.textContent = fmtRpJs(jasaTotal);
+    if (totEl) totEl.textContent = fmtRpJs(rmTotal + jasaTotal);
+  };
+
+  document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
       const sEl = tr.querySelector('.meter-start');
       const eEl = tr.querySelector('.meter-end');
       const rawS = sEl?.value.trim() ?? '';
