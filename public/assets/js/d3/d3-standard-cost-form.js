@@ -93,9 +93,9 @@
         const opt = itemSelect.options[itemSelect.selectedIndex];
         if (!opt || !opt.value) {
             if (typeUnitEl) typeUnitEl.value = '';
-            if (unitSuffixEl) unitSuffixEl.textContent = '/ —';
-            if (cmpCostEl) cmpCostEl.textContent = '—';
-            if (cmpDateEl) cmpDateEl.textContent = '—';
+            if (unitSuffixEl) unitSuffixEl.textContent = '/ -';
+            if (cmpCostEl) cmpCostEl.textContent = '-';
+            if (cmpDateEl) cmpDateEl.textContent = '-';
             return;
         }
 
@@ -107,16 +107,16 @@
 
         const typeDesc = type === 'JASA' ? 'JASA (Non-Inventori)' : 'RM (Bahan Baku)';
         if (typeUnitEl) {
-            typeUnitEl.value = typeDesc + ' • ' + unitCode + (unitName ? ' — ' + unitName : '');
+            typeUnitEl.value = typeDesc + ' • ' + unitCode + (unitName ? ' - ' + unitName : '');
         }
         if (unitSuffixEl) {
-            unitSuffixEl.textContent = unitCode ? '/ ' + unitCode : '/ —';
+            unitSuffixEl.textContent = unitCode ? '/ ' + unitCode : '/ -';
         }
         if (cmpCostEl) {
             cmpCostEl.textContent = actCost !== '' ? window.D3Format.rupiah(actCost) + ' / ' + unitCode : 'Belum ada tarif aktif';
         }
         if (cmpDateEl) {
-            cmpDateEl.textContent = actDate !== '' ? JfnERP.formatDate(actDate) : '—';
+            cmpDateEl.textContent = actDate !== '' ? JfnERP.formatDate(actDate) : '-';
         }
         if (historyCap) {
             historyCap.textContent = 'Menampilkan riwayat tarif untuk ' + opt.textContent.trim();

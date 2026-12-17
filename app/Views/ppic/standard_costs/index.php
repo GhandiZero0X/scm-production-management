@@ -113,7 +113,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                         $typeCode   = (string) ($row['item_type'] ?? '');
                         $typeChip   = $typeCode === 'JASA' ? 'jfn-chip-indigo' : 'jfn-chip-blue';
                         $effDateRaw = (string) ($row['effective_date'] ?? '');
-                        $effDateFmt = $effDateRaw !== '' ? date('d/m/Y', strtotime($effDateRaw)) : '—';
+                        $effDateFmt = $effDateRaw !== '' ? date('d/m/Y', strtotime($effDateRaw)) : '-';
                         $costFmt    = 'Rp ' . number_format((float) ($row['standard_cost'] ?? 0), 2, ',', '.');
                         ?>
                         <tr>
@@ -142,7 +142,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                                     <button type="button"
                                             class="btn-jfn-ghost btn-jfn-sm js-item-history"
                                             data-url="<?= site_url('master/standard-costs/item/' . $row['item_id'] . '/history') ?>"
-                                            data-item-label="<?= esc((string) $row['item_code'] . ' — ' . (string) $row['item_name']) ?>">
+                                            data-item-label="<?= esc((string) $row['item_code'] . ' - ' . (string) $row['item_name']) ?>">
                                         Riwayat
                                     </button>
                                     <?php if ($canWrite): ?>

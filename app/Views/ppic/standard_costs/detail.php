@@ -110,7 +110,7 @@ $isActive  = ! empty($detail['is_active']);
                     <?php foreach ($history as $idx => $row): ?>
                         <?php
                         $prevRow   = $history[$idx + 1] ?? null;
-                        $deltaHtml = '<span class="jfn-caption">—</span>';
+                        $deltaHtml = '<span class="jfn-caption">-</span>';
                         if ($prevRow !== null && (float) $prevRow['standard_cost'] > 0) {
                             $diff      = (float) $row['standard_cost'] - (float) $prevRow['standard_cost'];
                             $pct       = ($diff / (float) $prevRow['standard_cost']) * 100;

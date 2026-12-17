@@ -94,7 +94,7 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
                                 data-active-cost="<?= esc($actCost !== null ? (string) $actCost : '', 'attr') ?>"
                                 data-active-date="<?= esc($actDate, 'attr') ?>"
                                 <?= $id === $selectedItemId ? 'selected' : '' ?>>
-                            <?= esc((string) $item['code'] . ' — ' . (string) $item['name'] . ' (' . $type . ' • ' . $unitCode . ')') ?>
+                            <?= esc((string) $item['code'] . ' - ' . (string) $item['name'] . ' (' . $type . ' • ' . $unitCode . ')') ?>
                         </option>
                         <?php
                     };
@@ -132,7 +132,7 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
                            class="form-control jfn-num fw-semibold"
                            value="<?= esc($costValue) ?>"
                            required>
-                    <span class="input-group-text jfn-mono" id="sc_unit_suffix">/ —</span>
+                    <span class="input-group-text jfn-mono" id="sc_unit_suffix">/ -</span>
                 </div>
             </div>
 
@@ -151,9 +151,9 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
         <div class="p-3 jfn-detail-box mb-3">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="d-flex flex-wrap align-items-center gap-3 small">
-                    <span class="text-muted">Tarif Aktif Saat Ini: <strong class="text-dark jfn-num" id="cmpActiveCost">—</strong></span>
+                    <span class="text-muted">Tarif Aktif Saat Ini: <strong class="text-dark jfn-num" id="cmpActiveCost">-</strong></span>
                     <span class="text-muted d-none d-sm-inline">|</span>
-                    <span class="text-muted">Berlaku Sejak: <strong class="text-dark jfn-num" id="cmpActiveDate">—</strong></span>
+                    <span class="text-muted">Berlaku Sejak: <strong class="text-dark jfn-num" id="cmpActiveDate">-</strong></span>
                 </div>
                 <div class="d-flex align-items-center gap-2 small">
                     <span class="text-muted">Dampak Transaksi Lama:</span>

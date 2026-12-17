@@ -259,7 +259,7 @@ if ($detail !== null) {
         </section>
       <?php endforeach; ?>
 
-      <!-- Tahap 5: L4 Inspeksi Mutu (WO-QC) — Read-Only Terkunci untuk PPIC -->
+      <!-- Tahap 5: L4 Inspeksi Mutu (WO-QC) - Read-Only Terkunci untuk PPIC -->
       <section class="jfn-card ppic-wizard-panel d-none" data-step-panel="4">
         <div class="jfn-card-header">
           <div>
