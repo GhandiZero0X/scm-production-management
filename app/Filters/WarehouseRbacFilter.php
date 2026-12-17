@@ -9,6 +9,8 @@ use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
+use Modules\Core\Exceptions\DomainValidationException;
+use Modules\Core\Services\AuthService;
 
 /**
  * RBAC & Dev-Auth Filter for Domain D2 (API v1 & Web UI).
@@ -40,6 +42,32 @@ class WarehouseRbacFilter implements FilterInterface
     public function before(RequestInterface $request, $arguments = null)
     {
         $session = Services::session();
+        $isJson  = $this->wantsJson($request);
+
+        if (
+            (int) ($session->get('auth_pending_user_id') ?? 0) > 0
+            || $session->get('is_logged_in') === false
+            || $session->get('mfa_verified') === false
+        ) {
+            if ($isJson) {
+                return $this->jsonError(
+                    401,
+                    'VAL-009',
+                    'Verifikasi MFA belum selesai. Silakan selesaikan autentikasi terlebih dahulu.'
+                );
+            }
+
+            $stage = (string) ($session->get('auth_pending_stage') ?? '');
+            if ($stage === AuthService::STAGE_SETUP_PIN) {
+                return redirect()->to(site_url('auth/create-pin'));
+            }
+            if ($stage === AuthService::STAGE_MFA_VERIFY) {
+                return redirect()->to(site_url('auth/verify'));
+            }
+
+            return redirect()->to(site_url('login'))
+                ->with('error', 'Sesi berakhir karena tidak aktif. Silakan login kembali.');
+        }
 
         $userId   = (int) ($session->get('user_id') ?? 0);
         $roleCode = trim((string) ($session->get('role_code') ?? ''));
@@ -50,9 +78,14 @@ class WarehouseRbacFilter implements FilterInterface
             $roleCode = trim((string) $session->get('role_code'));
         }
 
-        $isJson = $this->wantsJson($request);
+        $isFullSession = $userId > 0 && $roleCode !== '';
+        if (ENVIRONMENT !== 'testing') {
+            $isFullSession = $isFullSession
+                && $session->get('is_logged_in') === true
+                && $session->get('mfa_verified') === true;
+        }
 
-        if ($userId <= 0 || $roleCode === '') {
+        if (! $isFullSession) {
             if ($isJson) {
                 return $this->jsonError(
                     401,
@@ -65,8 +98,21 @@ class WarehouseRbacFilter implements FilterInterface
         }
 
         $lastActivity = (int) ($session->get('last_activity') ?? 0);
-        if ($lastActivity > 0 && (time() - $lastActivity) > 1800) {
-            $session->destroy();
+        if ($lastActivity > 0 && (time() - $lastActivity) > AuthService::IDLE_TIMEOUT_SECONDS) {
+            try {
+                Services::authService()->checkIdleTimeout($lastActivity, [
+                    'user_id'   => $userId,
+                    'username'  => (string) ($session->get('username') ?? ''),
+                    'role_code' => $roleCode,
+                ], [
+                    'ip_address' => $request->getIPAddress(),
+                    'user_agent' => method_exists($request, 'getUserAgent') ? (string) $request->getUserAgent() : null,
+                ]);
+            } catch (DomainValidationException|\Throwable) {
+                // ignore
+            }
+            $session->remove(['user_id', 'full_name', 'username', 'email', 'role_id', 'role_code', 'role_name', 'domain_code', 'permissions', 'is_logged_in', 'mfa_verified', 'last_activity', 'is_dev_fallback']);
+            $session->regenerate(true);
             if ($isJson) {
                 return $this->jsonError(
                     401,
@@ -75,7 +121,8 @@ class WarehouseRbacFilter implements FilterInterface
                 );
             }
 
-            return redirect()->to(site_url('login'));
+            return redirect()->to(site_url('login'))
+                ->with('error', 'Sesi berakhir karena tidak aktif. Silakan login kembali.');
         }
         $session->set('last_activity', time());
 
@@ -194,6 +241,9 @@ class WarehouseRbacFilter implements FilterInterface
             'full_name'       => 'Agus Gudang',
             'role_id'         => 6,
             'role_code'       => 'warehouse',
+            'is_logged_in'    => true,
+            'mfa_verified'    => true,
+            'last_activity'   => time(),
             'is_dev_fallback' => true,
         ]);
     }

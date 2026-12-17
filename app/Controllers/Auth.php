@@ -1,309 +1,386 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
-use App\Libraries\AuthService;
 use App\Libraries\RoleDashboardService;
-use App\Models\Core\UserModel;
 use CodeIgniter\HTTP\RedirectResponse;
+use Config\Services;
+use Modules\Core\Exceptions\DomainValidationException;
+use Modules\Core\Services\AuthService;
 
 class Auth extends BaseController
 {
-    private UserModel $users;
     private AuthService $auth;
     private RoleDashboardService $dashboards;
 
-    public function __construct()
+    public function __construct(?AuthService $auth = null, ?RoleDashboardService $dashboards = null)
     {
-        $this->users = new UserModel();
-        $this->auth = new AuthService();
-        $this->dashboards = new RoleDashboardService();
+        $this->auth       = $auth ?? Services::authService();
+        $this->dashboards = $dashboards ?? new RoleDashboardService();
     }
 
     public function login()
     {
-        if (session()->get('user_id')) {
-            return redirect()->to($this->dashboards->urlForRole(session()->get('role_code')));
+        if ($this->isFullyLoggedIn()) {
+            return redirect()->to($this->dashboards->urlForRole((string) session()->get('role_code')));
+        }
+
+        if ($this->hasValidPendingStage()) {
+            return $this->redirectToPendingStage();
         }
 
         if ($this->request->getMethod() === 'POST') {
             return $this->attemptLogin();
         }
 
-        return view('auth/login', [
-            'title' => 'Masuk - PT Jatim Food Nusantara',
-            'error' => session()->getFlashdata('error'),
-            'success' => session()->getFlashdata('success'),
-            'oldIdentity' => session()->getFlashdata('old_identity') ?? '',
-        ]);
+        $oldIdentity     = (string) (session()->getFlashdata('old_identity') ?? '');
+        $rememberChecked = false;
+        $expireRemember  = false;
+
+        $rememberCookie = $this->request->getCookie('jfn_remember');
+        if ($oldIdentity === '' && is_string($rememberCookie) && $rememberCookie !== '') {
+            $rememberedUser = $this->auth->resolveRememberedUser($rememberCookie);
+            if ($rememberedUser !== null) {
+                $oldIdentity     = (string) ($rememberedUser['username'] ?? '');
+                $rememberChecked = true;
+            } else {
+                $expireRemember = true;
+            }
+        }
+
+        $redirectTarget = $this->auth->sanitizeRedirectPath($this->request->getGet('redirect'));
+
+        $response = $this->response->setBody(view('auth/login', [
+            'title'           => 'Masuk - PT Jatim Food Nusantara',
+            'error'           => session()->getFlashdata('error'),
+            'success'         => session()->getFlashdata('success'),
+            'oldIdentity'     => $oldIdentity,
+            'rememberChecked' => $rememberChecked,
+            'redirectTarget'  => $redirectTarget,
+        ]));
+
+        if ($expireRemember) {
+            $response->setCookie('jfn_remember', '', -3600, '', '/', '', $this->isHttps(), true, 'Lax');
+        }
+
+        return $response;
     }
 
     private function attemptLogin(): RedirectResponse
     {
-        $identity = trim((string) $this->request->getPost('identity'));
+        $identity = trim((string) ($this->request->getPost('identity') ?? $this->request->getPost('username') ?? ''));
         $password = (string) $this->request->getPost('password');
         $remember = $this->request->getPost('remember') === '1';
+        $redirect = $this->auth->sanitizeRedirectPath($this->request->getPost('redirect'));
 
-        if ($identity === '' || $password === '' || strlen($identity) > 120) {
-            return redirect()->back()->withInput()
-                ->with('error', 'Username atau email dan kata sandi wajib diisi.');
-        }
-
-        $user = $this->users->findByUsernameOrEmail($identity);
-
-        if ($user === null || ! $this->isActive($user) || ! password_verify($password, $user['password_hash'])) {
-            if ($user !== null && $this->isActive($user)) {
-                $this->registerFailedLogin($user);
-            }
-            $this->logActivity('LOGIN_FAILED', 'FAILED', $user, 'Login gagal');
+        try {
+            $result = $this->auth->attemptCredentialLogin($identity, $password, $remember, $this->requestContext());
+        } catch (DomainValidationException $e) {
             return redirect()->back()->withInput()
                 ->with('old_identity', $identity)
-                ->with('error', 'Username atau email atau kata sandi tidak sesuai.');
+                ->with('error', $e->getMessage());
         }
 
-        if ($this->isLocked($user)) {
-            $this->logActivity('LOGIN_LOCKED', 'FAILED', $user, 'Login ditolak akun terkunci sementara');
-            return redirect()->back()->withInput()
-                ->with('old_identity', $identity)
-                ->with('error', 'Akun terkunci sementara karena terlalu banyak percobaan. Coba lagi nanti atau hubungi Admin Master Data.');
+        $session = session();
+        $session->regenerate(true);
+        $session->set($result['pending_session']);
+        if ($redirect !== null) {
+            $session->set('auth_pending_redirect', $redirect);
+        } else {
+            $session->remove('auth_pending_redirect');
         }
 
-        return $this->startVerification($user, $remember);
-    }
-
-    private function startVerification(array $user, bool $remember = false): RedirectResponse
-    {
-        session()->regenerate(true);
-        session()->set([
-            'pending_user_id' => (int) $user['id'],
-            'pending_since' => time(),
-            'pending_remember' => $remember,
-            'verify_attempts' => 0,
-        ]);
-
-        if (empty($user['pin_hash']) || empty($user['first_login_completed_at'])) {
+        if ($result['stage'] === AuthService::STAGE_SETUP_PIN) {
             return redirect()->to(site_url('auth/create-pin'));
         }
-
-        $this->auth->sendOtp($user);
-        $this->logActivity('OTP_SENT', 'SUCCESS', $user, 'Kode OTP login dikirim');
 
         return redirect()->to(site_url('auth/verify'));
     }
 
-    public function verify()
+    public function createPin()
     {
-        $user = $this->pendingUser();
+        try {
+            $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_SETUP_PIN);
+        } catch (DomainValidationException $e) {
+            if ((string) session()->get('auth_pending_stage') === AuthService::STAGE_MFA_VERIFY) {
+                return redirect()->to(site_url('auth/verify'));
+            }
+            $this->clearPendingSession();
+
+            return redirect()->to(site_url('login'))->with('error', $e->getMessage());
+        }
+
+        $user = $this->auth->getPendingUser($userId);
         if ($user === null) {
-            return redirect()->to(site_url('login'))->with('error', 'Sesi verifikasi berakhir. Silakan masuk lagi.');
+            $this->clearPendingSession();
+
+            return redirect()->to(site_url('login'))
+                ->with('error', 'Sesi verifikasi berakhir. Silakan login kembali.');
         }
 
         if ($this->request->getMethod() === 'POST') {
-            return $this->attemptVerify($user);
+            $pin             = (string) $this->request->getPost('pin');
+            $pinConfirmation = (string) ($this->request->getPost('pin_confirmation') ?? $this->request->getPost('pin_confirm') ?? '');
+            $remember        = (bool) session()->get('auth_pending_remember');
+
+            try {
+                $result = $this->auth->completeFirstLoginPinSetup(
+                    $userId,
+                    $pin,
+                    $pinConfirmation,
+                    $remember,
+                    $this->requestContext()
+                );
+            } catch (DomainValidationException $e) {
+                return redirect()->back()->with('error', $e->getMessage());
+            }
+
+            $redirectTarget = $this->auth->sanitizeRedirectPath(session()->get('auth_pending_redirect'));
+            $this->finalizeFullSession($result['session_data']);
+
+            if ($result['recovery_codes'] !== []) {
+                session()->setTempdata('auth_setup_recovery_codes', $result['recovery_codes'], 600);
+                if ($redirectTarget !== null) {
+                    session()->setTempdata('auth_post_setup_redirect', $redirectTarget, 600);
+                }
+                $response = redirect()->to(site_url('auth/recovery-code'));
+            } else {
+                $targetUrl = $redirectTarget !== null
+                    ? site_url(ltrim($redirectTarget, '/'))
+                    : $this->dashboards->urlForRole((string) ($result['user']['role_code'] ?? ''));
+                $response  = redirect()->to($targetUrl);
+            }
+
+            if ($result['remember_token'] !== null) {
+                $response->setCookie(
+                    'jfn_remember',
+                    $result['remember_token'],
+                    AuthService::REMEMBER_TOKEN_TTL_SECONDS,
+                    '',
+                    '/',
+                    '',
+                    $this->isHttps(),
+                    true,
+                    'Lax'
+                );
+            }
+
+            return $response;
         }
 
-        $method = (string) ($this->request->getGet('method') ?? 'otp');
-        if (! in_array($method, ['otp', 'pin', 'recovery'], true)) {
-            $method = 'otp';
-        }
-
-        return view('auth/verify', [
-            'title' => 'Verifikasi Login - PT Jatim Food Nusantara',
-            'user' => $user,
-            'method' => $method,
-            'maskedEmail' => $this->maskEmail($user['email']),
+        return view('auth/create_pin', [
+            'title' => 'Buat PIN Sandi - PT Jatim Food Nusantara',
+            'user'  => $user,
             'error' => session()->getFlashdata('error'),
-            'success' => session()->getFlashdata('success'),
         ]);
     }
 
-    private function attemptVerify(array $user): RedirectResponse
+    public function verify()
     {
-        $method = (string) $this->request->getPost('method');
-        $code = trim((string) $this->request->getPost('code'));
-        $attempts = (int) session()->get('verify_attempts');
+        try {
+            $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_MFA_VERIFY);
+        } catch (DomainValidationException $e) {
+            if ((string) session()->get('auth_pending_stage') === AuthService::STAGE_SETUP_PIN) {
+                return redirect()->to(site_url('auth/create-pin'));
+            }
+            $this->clearPendingSession();
 
-        if ($attempts >= 5) {
-            session()->remove(['pending_user_id', 'pending_since', 'pending_remember', 'verify_attempts']);
-            $this->logActivity('VERIFY_LOCKED', 'FAILED', $user, 'Verifikasi login dihentikan batas percobaan');
+            return redirect()->to(site_url('login'))->with('error', $e->getMessage());
+        }
+
+        $user = $this->auth->getPendingUser($userId);
+        if ($user === null) {
+            $this->clearPendingSession();
+
             return redirect()->to(site_url('login'))
-                ->with('error', 'Terlalu banyak percobaan verifikasi. Silakan masuk lagi.');
+                ->with('error', 'Sesi verifikasi berakhir. Silakan login kembali.');
         }
 
-        $valid = false;
-        if ($method === 'otp' && preg_match('/^\d{6}$/', $code)) {
-            $valid = $this->auth->verifyOtp((int) $user['id'], $code);
-        } elseif ($method === 'pin' && preg_match('/^\d{6}$/', $code) && ! empty($user['pin_hash'])) {
-            $valid = password_verify($code, $user['pin_hash']);
-        } elseif ($method === 'recovery' && $code !== '') {
-            $valid = $this->auth->verifyRecoveryCode((int) $user['id'], strtoupper($code));
+        if ($this->request->getMethod() === 'POST') {
+            return $this->attemptVerify($userId);
         }
 
-        if (! $valid) {
-            session()->set('verify_attempts', $attempts + 1);
-            $this->logActivity('VERIFY_FAILED', 'FAILED', $user, 'Verifikasi login gagal metode ' . $method);
+        $method = strtolower((string) ($this->request->getGet('method') ?? 'pin'));
+        if (! in_array($method, ['pin', 'recovery', 'otp'], true)) {
+            $method = 'pin';
+        }
+
+        return view('auth/verify', [
+            'title'           => 'Verifikasi Login - PT Jatim Food Nusantara',
+            'user'            => $user,
+            'method'          => $method,
+            'emailOtpEnabled' => $this->auth->isEmailOtpEnabled(),
+            'maskedEmail'     => $this->auth->maskEmail((string) $user['email']),
+            'error'           => session()->getFlashdata('error'),
+            'success'         => session()->getFlashdata('success'),
+        ]);
+    }
+
+    private function attemptVerify(int $userId): RedirectResponse
+    {
+        $method   = strtolower((string) ($this->request->getPost('method') ?? 'pin'));
+        $code     = (string) ($this->request->getPost('code') ?? '');
+        $remember = (bool) session()->get('auth_pending_remember');
+
+        try {
+            $result = $this->auth->verifyMfa($userId, $method, $code, $remember, $this->requestContext());
+        } catch (DomainValidationException $e) {
+            if ($e->getErrorCode() === 'VAL-007c') {
+                $this->clearPendingSession();
+
+                return redirect()->to(site_url('login'))
+                    ->with('error', $e->getMessage());
+            }
+
             return redirect()->to(site_url('auth/verify?method=' . urlencode($method)))
-                ->with('error', 'Kode verifikasi tidak sesuai atau sudah kedaluwarsa.');
+                ->with('error', $e->getMessage());
         }
 
-        $remember = (bool) session()->get('pending_remember');
-        $response = $this->completeLogin($user, $remember);
-        $this->logActivity('LOGIN_SUCCESS', 'SUCCESS', $user, 'Login berhasil metode ' . $method);
+        $redirectTarget = $this->auth->sanitizeRedirectPath(session()->get('auth_pending_redirect'));
+        $this->finalizeFullSession($result['session_data']);
+
+        $targetUrl = $redirectTarget !== null
+            ? site_url(ltrim($redirectTarget, '/'))
+            : $this->dashboards->urlForRole((string) ($result['user']['role_code'] ?? ''));
+
+        $response = redirect()->to($targetUrl);
+        if ($result['remember_token'] !== null) {
+            $response->setCookie(
+                'jfn_remember',
+                $result['remember_token'],
+                AuthService::REMEMBER_TOKEN_TTL_SECONDS,
+                '',
+                '/',
+                '',
+                $this->isHttps(),
+                true,
+                'Lax'
+            );
+        }
 
         return $response;
     }
 
     public function resendOtp(): RedirectResponse
     {
-        $user = $this->pendingUser();
-        if ($user === null) {
-            return redirect()->to(site_url('login'))->with('error', 'Sesi verifikasi berakhir. Silakan masuk lagi.');
+        try {
+            $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_MFA_VERIFY);
+        } catch (DomainValidationException $e) {
+            $this->clearPendingSession();
+
+            return redirect()->to(site_url('login'))->with('error', $e->getMessage());
         }
 
-        $last = $this->auth->lastOtp((int) $user['id']);
-
-        if ($last && time() - strtotime($last['created_at']) < 60) {
-            return redirect()->to(site_url('auth/verify'))
-                ->with('error', 'Tunggu sebentar sebelum meminta kode baru.');
+        try {
+            $res = $this->auth->resendOtpForPendingUser($userId, $this->requestContext());
+        } catch (DomainValidationException $e) {
+            return redirect()->to(site_url('auth/verify?method=otp'))
+                ->with('error', $e->getMessage());
         }
 
-        $this->auth->sendOtp($user);
-        $this->logActivity('OTP_SENT', 'SUCCESS', $user, 'Kode OTP login dikirim');
+        $flashType = $res['sent'] ? 'success' : 'error';
 
-        return redirect()->to(site_url('auth/verify'))
-            ->with('success', 'Kode OTP baru sudah dikirim ke email Anda.');
-    }
-
-    public function createPin()
-    {
-        $user = $this->pendingUser();
-        if ($user === null) {
-            return redirect()->to(site_url('login'))->with('error', 'Sesi verifikasi berakhir. Silakan masuk lagi.');
-        }
-
-        if ($this->request->getMethod() === 'POST') {
-            $pin = (string) $this->request->getPost('pin');
-            $confirm = (string) $this->request->getPost('pin_confirm');
-
-            if (! preg_match('/^\d{6}$/', $pin) || $pin !== $confirm) {
-                return redirect()->back()->with('error', 'PIN harus 6 digit angka dan konfirmasi harus sama.');
-            }
-            if (in_array($pin, ['123456', '654321', '000000', '111111'], true)) {
-                return redirect()->back()->with('error', 'PIN terlalu mudah ditebak. Pilih kombinasi lain.');
-            }
-
-            $now = date('Y-m-d H:i:sP');
-            $this->users->update($user['id'], [
-                'pin_hash' => password_hash($pin, PASSWORD_BCRYPT),
-                'pin_set_at' => $now,
-                'first_login_completed_at' => $now,
-                'mfa_enabled' => true,
-            ]);
-
-            $recoveryCode = $this->auth->createRecoveryCode((int) $user['id']);
-
-            $user = $this->users->findWithRole((int) $user['id']);
-            $remember = (bool) session()->get('pending_remember');
-            $this->completeLogin($user, $remember, false);
-            session()->setTempdata('recovery_code', $recoveryCode, 600);
-            $this->logActivity('PIN_CREATED', 'SUCCESS', $user, 'PIN sandi login pertama dibuat');
-
-            return redirect()->to(site_url('auth/recovery-code'));
-        }
-
-        return view('auth/create_pin', [
-            'title' => 'Buat PIN Sandi - PT Jatim Food Nusantara',
-            'user' => $user,
-            'error' => session()->getFlashdata('error'),
-        ]);
+        return redirect()->to(site_url('auth/verify?method=otp'))
+            ->with($flashType, $res['message']);
     }
 
     public function recoveryCode()
     {
-        if (! session()->get('user_id')) {
-            return redirect()->to(site_url('login'));
-        }
-        $code = session()->getTempdata('recovery_code');
-        if (! $code) {
-            return redirect()->to($this->dashboards->urlForRole(session()->get('role_code')));
-        }
-        session()->removeTempdata('recovery_code');
+        if ($this->isFullyLoggedIn()) {
+            $codes = session()->getTempdata('auth_setup_recovery_codes');
+            if (! is_array($codes) || $codes === []) {
+                return redirect()->to($this->dashboards->urlForRole((string) session()->get('role_code')));
+            }
 
-        return view('auth/recovery_code', [
-            'title' => 'Kode Pemulihan - PT Jatim Food Nusantara',
-            'recoveryCode' => $code,
-        ]);
+            $postRedirect = $this->auth->sanitizeRedirectPath(session()->getTempdata('auth_post_setup_redirect'));
+            session()->removeTempdata('auth_setup_recovery_codes');
+            session()->removeTempdata('auth_post_setup_redirect');
+
+            $dashboardUrl = $postRedirect !== null
+                ? site_url(ltrim($postRedirect, '/'))
+                : $this->dashboards->urlForRole((string) session()->get('role_code'));
+
+            return view('auth/recovery_code', [
+                'title'         => 'Simpan Kode Pemulihan - PT Jatim Food Nusantara',
+                'recoveryCodes' => $codes,
+                'dashboardUrl'  => $dashboardUrl,
+            ]);
+        }
+
+        if ((string) session()->get('auth_pending_stage') === AuthService::STAGE_MFA_VERIFY) {
+            if ($this->request->getMethod() === 'POST') {
+                $userId = (int) session()->get('auth_pending_user_id');
+
+                return $this->attemptVerify($userId);
+            }
+
+            return redirect()->to(site_url('auth/verify?method=recovery'));
+        }
+
+        return redirect()->to(site_url('login'));
+    }
+
+    public function cancelPending(): RedirectResponse
+    {
+        $this->clearPendingSession();
+
+        return redirect()->to(site_url('login'));
     }
 
     public function forgotPassword()
     {
         if ($this->request->getMethod() === 'POST') {
             $identity = trim((string) $this->request->getPost('identity'));
-            $user = $identity !== '' ? $this->users->findByUsernameOrEmail($identity) : null;
-
-            if ($user !== null && $this->isActive($user)) {
-                $token = $this->auth->createToken((int) $user['id'], 'reset', 3600);
-                $link = site_url('auth/reset-password/' . $token);
-                $this->auth->sendMail(
-                    $user['email'],
-                    'Atur Ulang Kata Sandi SCM PT Jatim Food Nusantara',
-                    "Halo {$user['full_name']},\n\nBuka tautan berikut untuk mengatur ulang kata sandi. Tautan berlaku 1 jam dan hanya bisa dipakai sekali.\n\n{$link}\n\nAbaikan email ini bila Anda tidak meminta atur ulang kata sandi.",
-                    'Tautan reset kata sandi untuk ' . $user['email'] . ': ' . $link
-                );
-                $this->logActivity('PASSWORD_RESET_REQUESTED', 'SUCCESS', $user, 'Permintaan atur ulang kata sandi');
-            }
+            $result   = $this->auth->requestPasswordReset(
+                $identity,
+                site_url('auth/reset-password'),
+                $this->requestContext()
+            );
 
             return redirect()->to(site_url('auth/forgot-password'))
-                ->with('success', 'Bila akun ditemukan, tautan atur ulang kata sandi sudah dikirim ke email terdaftar.');
+                ->with('success', $result['message']);
         }
 
         return view('auth/forgot_password', [
-            'title' => 'Lupa Kata Sandi - PT Jatim Food Nusantara',
-            'error' => session()->getFlashdata('error'),
+            'title'   => 'Lupa Kata Sandi - PT Jatim Food Nusantara',
+            'error'   => session()->getFlashdata('error'),
             'success' => session()->getFlashdata('success'),
         ]);
     }
 
     public function resetPassword(string $token = '')
     {
-        $row = $this->auth->findToken($token, 'reset');
+        $row = $this->auth->validateResetToken($token);
         if ($row === null) {
             return view('auth/reset_password', [
-                'title' => 'Atur Ulang Kata Sandi - PT Jatim Food Nusantara',
-                'token' => '',
+                'title'   => 'Atur Ulang Kata Sandi - PT Jatim Food Nusantara',
+                'token'   => '',
                 'invalid' => true,
-                'error' => 'Tautan atur ulang tidak berlaku atau sudah kedaluwarsa.',
+                'error'   => 'Tautan atur ulang tidak berlaku atau sudah kedaluwarsa.',
             ]);
         }
 
         if ($this->request->getMethod() === 'POST') {
-            $password = (string) $this->request->getPost('password');
-            $confirm = (string) $this->request->getPost('password_confirm');
+            $password             = (string) $this->request->getPost('password');
+            $passwordConfirmation = (string) ($this->request->getPost('password_confirmation') ?? $this->request->getPost('password_confirm') ?? '');
 
-            if (strlen($password) < 10 || $password !== $confirm) {
-                return redirect()->back()
-                    ->with('error', 'Kata sandi baru minimal 10 karakter dan konfirmasi harus sama.');
+            try {
+                $this->auth->resetPassword($token, $password, $passwordConfirmation, $this->requestContext());
+            } catch (DomainValidationException $e) {
+                return redirect()->back()->with('error', $e->getMessage());
             }
-
-            $user = $this->users->findWithRole((int) $row['user_id']);
-            $this->users->update($user['id'], [
-                'password_hash' => password_hash($password, PASSWORD_BCRYPT),
-                'failed_login_count' => 0,
-                'locked_until' => null,
-            ]);
-            $this->auth->markTokenUsed((int) $row['id']);
-            $this->auth->revokeTokens((int) $user['id'], 'remember');
-            $this->logActivity('PASSWORD_RESET', 'SUCCESS', $user, 'Kata sandi diatur ulang');
 
             return redirect()->to(site_url('login'))
                 ->with('success', 'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.');
         }
 
         return view('auth/reset_password', [
-            'title' => 'Atur Ulang Kata Sandi - PT Jatim Food Nusantara',
-            'token' => $token,
+            'title'   => 'Atur Ulang Kata Sandi - PT Jatim Food Nusantara',
+            'token'   => $token,
             'invalid' => false,
-            'error' => session()->getFlashdata('error'),
+            'error'   => session()->getFlashdata('error'),
         ]);
     }
 
@@ -319,15 +396,39 @@ class Auth extends BaseController
             ->with('error', 'Login Google belum dipakai. Silakan masuk dengan username atau email dan kata sandi.');
     }
 
+    public function rememberLogin(): RedirectResponse
+    {
+        if ($this->isFullyLoggedIn()) {
+            return redirect()->to($this->dashboards->urlForRole((string) session()->get('role_code')));
+        }
+
+        $cookie = $this->request->getCookie('jfn_remember');
+        $user   = $this->auth->resolveRememberedUser(is_string($cookie) ? $cookie : null);
+        if ($user === null) {
+            return redirect()->to(site_url('login'))
+                ->setCookie('jfn_remember', '', -3600, '', '/', '', $this->isHttps(), true, 'Lax');
+        }
+
+        $pending = $this->auth->createPendingSessionForRememberedUser($user);
+        session()->regenerate(true);
+        session()->set($pending);
+
+        if ($pending['auth_pending_stage'] === AuthService::STAGE_SETUP_PIN) {
+            return redirect()->to(site_url('auth/create-pin'));
+        }
+
+        return redirect()->to(site_url('auth/verify'));
+    }
+
     public function logoutGet(): RedirectResponse
     {
-        if (session()->get('user_id')) {
-            return redirect()->to($this->dashboards->urlForRole(session()->get('role_code')))
+        if ($this->isFullyLoggedIn()) {
+            return redirect()->to($this->dashboards->urlForRole((string) session()->get('role_code')))
                 ->with('error', 'Gunakan tombol Keluar di kanan atas untuk keluar dari sistem.');
         }
 
-        if (session()->get('pending_user_id')) {
-            return redirect()->to(site_url('auth/verify'))
+        if ($this->hasValidPendingStage()) {
+            return $this->redirectToPendingStage()
                 ->with('error', 'Selesaikan verifikasi login atau kembali ke halaman masuk.');
         }
 
@@ -336,142 +437,114 @@ class Auth extends BaseController
 
     public function logout(): RedirectResponse
     {
-        $userId = (int) session()->get('user_id');
-        $user = $userId > 0 ? $this->users->findWithRole($userId) : null;
+        $sessionUser = [
+            'user_id'   => (int) (session()->get('user_id') ?? 0),
+            'username'  => (string) (session()->get('username') ?? ''),
+            'role_code' => (string) (session()->get('role_code') ?? ''),
+        ];
+        $rememberCookie = $this->request->getCookie('jfn_remember');
 
-        $cookie = $this->request->getCookie('jfn_remember');
-        if (is_string($cookie) && $cookie !== '') {
-            $row = $this->auth->findToken($cookie, 'remember');
-            if ($row !== null) {
-                $this->auth->revokeToken((int) $row['id']);
-            }
-        }
+        $this->auth->logout(
+            $sessionUser['user_id'] > 0 ? $sessionUser : null,
+            is_string($rememberCookie) ? $rememberCookie : null,
+            $this->requestContext()
+        );
 
-        if ($user !== null) {
-            $this->auth->revokeTokens((int) $user['id'], 'remember');
-            $this->logActivity('LOGOUT', 'SUCCESS', $user, 'Logout');
-        }
-        $_SESSION = [];
-        session()->regenerate(true);
+        $sessionCookieName = config('Session')->cookieName;
+        $_SESSION          = [];
+        session()->destroy();
 
         return redirect()->to(site_url('login'))
             ->with('success', 'Anda berhasil keluar. Sampai jumpa lagi.')
-            ->setCookie('jfn_remember', '', -3600, '', '/', '', $this->isHttps(), true, 'Lax');
+            ->setCookie('jfn_remember', '', -3600, '', '/', '', $this->isHttps(), true, 'Lax')
+            ->setCookie($sessionCookieName, '', -3600, '', '/', '', $this->isHttps(), true, 'Lax');
     }
 
-    private function completeLogin(array $user, bool $remember, bool $redirect = true): RedirectResponse
+    private function isFullyLoggedIn(): bool
     {
-        $now = date('Y-m-d H:i:sP');
-        $this->users->update($user['id'], [
-            'failed_login_count' => 0,
-            'locked_until' => null,
-            'last_login_at' => $now,
-            'mfa_enabled' => true,
-        ]);
+        return (int) (session()->get('user_id') ?? 0) > 0
+            && session()->get('is_logged_in') === true
+            && session()->get('mfa_verified') === true;
+    }
 
+    private function hasValidPendingStage(): bool
+    {
+        $userId    = (int) (session()->get('auth_pending_user_id') ?? 0);
+        $stage     = (string) (session()->get('auth_pending_stage') ?? '');
+        $expiresAt = (int) (session()->get('auth_pending_expires_at') ?? 0);
+
+        return $userId > 0
+            && in_array($stage, [AuthService::STAGE_SETUP_PIN, AuthService::STAGE_MFA_VERIFY], true)
+            && $expiresAt > time();
+    }
+
+    private function redirectToPendingStage(): RedirectResponse
+    {
+        if ((string) session()->get('auth_pending_stage') === AuthService::STAGE_SETUP_PIN) {
+            return redirect()->to(site_url('auth/create-pin'));
+        }
+
+        return redirect()->to(site_url('auth/verify'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function pendingSessionArray(): array
+    {
+        return [
+            'auth_pending_user_id'    => session()->get('auth_pending_user_id'),
+            'auth_pending_stage'      => session()->get('auth_pending_stage'),
+            'auth_pending_expires_at' => session()->get('auth_pending_expires_at'),
+        ];
+    }
+
+    private function clearPendingSession(): void
+    {
+        session()->remove([
+            'auth_pending_user_id',
+            'auth_pending_stage',
+            'auth_pending_remember',
+            'auth_pending_expires_at',
+            'auth_pending_redirect',
+            'is_logged_in',
+            'mfa_verified',
+        ]);
         session()->regenerate(true);
-        session()->remove(['pending_user_id', 'pending_since', 'pending_remember', 'verify_attempts']);
-        session()->set([
-            'user_id' => (int) $user['id'],
-            'full_name' => $user['full_name'],
-            'username' => $user['username'],
-            'email' => $user['email'],
-            'role_code' => $user['role_code'],
-            'role_name' => $user['role_name'],
-            'domain_code' => $this->auth->domainForRole($user['role_code']),
-            'permissions' => $this->auth->permissionsForRole((int) $user['role_id']),
-            'last_activity' => time(),
+    }
+
+    /**
+     * @param array<string, mixed> $sessionData
+     */
+    private function finalizeFullSession(array $sessionData): void
+    {
+        $session = session();
+        $session->regenerate(true);
+        $session->remove([
+            'auth_pending_user_id',
+            'auth_pending_stage',
+            'auth_pending_remember',
+            'auth_pending_expires_at',
+            'auth_pending_redirect',
+            'is_dev_fallback',
         ]);
-
-        $response = redirect()->to($this->dashboards->urlForRole($user['role_code'] ?? null));
-        if ($remember) {
-            $token = $this->auth->createToken((int) $user['id'], 'remember', 30 * 24 * 3600);
-            $response->setCookie(
-                'jfn_remember', $token, 30 * 24 * 3600, '', '/', '',
-                $this->isHttps(), true, 'Lax'
-            );
-        }
-
-        return $response;
+        $session->set($sessionData);
     }
 
-    public function rememberLogin(): RedirectResponse
+    /**
+     * @return array<string, mixed>
+     */
+    private function requestContext(): array
     {
-        if (session()->get('user_id')) {
-            return redirect()->to($this->dashboards->urlForRole(session()->get('role_code')));
-        }
-        $cookie = $this->request->getCookie('jfn_remember');
-        if (! is_string($cookie) || $cookie === '') {
-            return redirect()->to(site_url('login'));
-        }
-        $row = $this->auth->findToken($cookie, 'remember');
-        if ($row === null) {
-            return redirect()->to(site_url('login'));
-        }
-        $user = $this->users->findWithRole((int) $row['user_id']);
-        if ($user === null || ! $this->isActive($user) || $this->isLocked($user)) {
-            return redirect()->to(site_url('login'));
-        }
-
-        return $this->startVerification($user, true);
-    }
-
-    private function pendingUser(): ?array
-    {
-        $userId = (int) session()->get('pending_user_id');
-        $since = (int) session()->get('pending_since');
-        if ($userId <= 0 || $since <= 0 || time() - $since > 900) {
-            return null;
-        }
-        $user = $this->users->findWithRole($userId);
-
-        return ($user !== null && $this->isActive($user)) ? $user : null;
-    }
-
-    private function registerFailedLogin(array $user): void
-    {
-        $count = (int) $user['failed_login_count'] + 1;
-        $data = ['failed_login_count' => $count];
-        if ($count >= 5) {
-            $data['locked_until'] = date('Y-m-d H:i:sP', time() + 900);
-        }
-        $this->users->update($user['id'], $data);
-    }
-
-    private function isActive(array $user): bool
-    {
-        return in_array($user['is_active'], [true, 1, '1', 't', 'true'], true);
-    }
-
-    private function isLocked(array $user): bool
-    {
-        return ! empty($user['locked_until']) && strtotime($user['locked_until']) > time();
+        return [
+            'ip_address' => $this->request->getIPAddress(),
+            'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
+        ];
     }
 
     private function isHttps(): bool
     {
         return $this->request->isSecure()
             || strtolower((string) $this->request->getHeaderLine('X-Forwarded-Proto')) === 'https';
-    }
-
-    private function maskEmail(string $email): string
-    {
-        $parts = explode('@', $email, 2);
-        if (count($parts) !== 2) {
-            return $email;
-        }
-        $name = $parts[0];
-        $visible = strlen($name) > 2 ? substr($name, 0, 2) : substr($name, 0, 1);
-
-        return $visible . str_repeat('*', max(3, strlen($name) - strlen($visible))) . '@' . $parts[1];
-    }
-
-    private function logActivity(string $action, string $status, ?array $user, string $label): void
-    {
-        $this->auth->log(
-            $action, $status, $user, $label,
-            $this->request->getIPAddress(),
-            $this->request->getUserAgent()->getAgentString()
-        );
     }
 }

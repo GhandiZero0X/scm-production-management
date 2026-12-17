@@ -318,25 +318,36 @@
         }
       }, true);
 
-      // Blokir huruf e/E/+/- pada input angka non-negatif
+      const isIntegerNumberInput = (inp) => {
+        if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number') return false;
+        return inp.hasAttribute('data-jfn-int')
+          || inp.getAttribute('step') === '1'
+          || inp.getAttribute('inputmode') === 'numeric';
+      };
+
+      // Blokir huruf e/E/+/- pada input angka non-negatif & blokir titik/koma pada input bilangan bulat
       document.addEventListener('keydown', (e) => {
         const inp = e.target;
         if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number') return;
         const minAttr = inp.getAttribute('min');
         const nonNegative = inp.hasAttribute('data-jfn-positive') || (minAttr !== null && Number(minAttr) >= 0);
-        if (!nonNegative) return;
-        if (['e', 'E', '+', '-'].includes(e.key)) {
+        if (nonNegative && ['e', 'E', '+', '-'].includes(e.key)) {
+          e.preventDefault();
+          return;
+        }
+        if (isIntegerNumberInput(inp) && (e.key === '.' || e.key === ',' || e.key === 'Decimal')) {
           e.preventDefault();
         }
       });
 
-      // Bersihkan paste format "Rp 15.000,50" pada input angka
+      // Bersihkan paste format "Rp 15.000,50" atau koma desimal pada input angka
       document.addEventListener('paste', (e) => {
         const inp = e.target;
         if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number') return;
         const raw = (e.clipboardData || window.clipboardData)?.getData('text');
         if (!raw) return;
-        if (/rp/i.test(raw) || /\s/.test(raw) || /\.\d{3}/.test(raw)) {
+        const isInt = isIntegerNumberInput(inp);
+        if (/rp/i.test(raw) || /\s/.test(raw) || /\.\d{3}/.test(raw) || (isInt && /[.,]/.test(raw))) {
           e.preventDefault();
           let cleaned = raw.replace(/rp/gi, '').replace(/\s+/g, '');
           if (/,\d{1,4}$/.test(cleaned)) {
@@ -345,9 +356,33 @@
             cleaned = cleaned.replace(/,/g, '');
           }
           cleaned = cleaned.replace(/[^0-9.]/g, '');
+          if (isInt && cleaned.includes('.')) {
+            cleaned = cleaned.split('.')[0];
+          }
           if (cleaned !== '' && Number.isFinite(Number(cleaned))) {
             inp.value = cleaned;
             inp.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }
+      });
+
+      // Jaga agar input bilangan bulat tidak menerima pecahan & input desimal mengikuti presisi step (default 2, maks 4 jika step 0.0001)
+      document.addEventListener('input', (e) => {
+        const inp = e.target;
+        if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number' || !inp.value) return;
+        if (isIntegerNumberInput(inp)) {
+          if (/[.,]/.test(inp.value)) {
+            inp.value = inp.value.split(/[.,]/)[0].replace(/[^0-9]/g, '');
+          }
+          return;
+        }
+        const stepAttr = inp.getAttribute('step') || '';
+        const decMatch = stepAttr.match(/\.(\d+)$/);
+        const maxDec = decMatch ? Math.min(4, decMatch[1].length) : 2;
+        if (inp.value.includes('.')) {
+          const [whole, frac] = inp.value.split('.');
+          if (frac.length > maxDec) {
+            inp.value = whole + '.' + frac.slice(0, maxDec);
           }
         }
       });

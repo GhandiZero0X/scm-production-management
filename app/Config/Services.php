@@ -128,6 +128,40 @@ class Services extends BaseService
         return new \Modules\Core\Services\IdempotencyGuard();
     }
 
+    public static function authRepository(bool $getShared = true): \Modules\Core\Repositories\AuthRepositoryInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('authRepository');
+        }
+
+        return new \Modules\Core\Repositories\PgAuthRepository();
+    }
+
+    public static function emailOtpService(bool $getShared = true): \Modules\Core\Services\EmailOtpService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('emailOtpService');
+        }
+
+        return new \Modules\Core\Services\EmailOtpService(
+            static::authRepository(),
+            static::auditLog()
+        );
+    }
+
+    public static function authService(bool $getShared = true): \Modules\Core\Services\AuthService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('authService');
+        }
+
+        return new \Modules\Core\Services\AuthService(
+            static::authRepository(),
+            static::auditLog(),
+            static::emailOtpService()
+        );
+    }
+
     public static function documentSequence(bool $getShared = true): \App\Contracts\Sys\DocumentSequenceServiceInterface
     {
         if ($getShared) {

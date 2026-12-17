@@ -77,6 +77,7 @@ $doItemsMap  = $doItemsMap ?? [];
             <table class="jfn-table">
                 <thead>
                     <tr>
+                        <th style="width: 44px;" class="text-center">Pilih</th>
                         <th>Item FG</th>
                         <th class="text-end">Qty Diterima pada DO</th>
                         <th>Satuan Retur</th>
@@ -85,7 +86,7 @@ $doItemsMap  = $doItemsMap ?? [];
                 </thead>
                 <tbody id="retItemsBody">
                     <tr>
-                        <td colspan="4" class="text-center text-muted py-4">Pilih No. DO terlebih dahulu untuk memuat daftar item.</td>
+                        <td colspan="5" class="text-center text-muted py-4">Pilih No. DO terlebih dahulu untuk memuat daftar item.</td>
                     </tr>
                 </tbody>
             </table>
@@ -139,7 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
             infoCustomer.value = '—';
             infoReceived.value = '—';
             infoSlaBadge.innerHTML = '<span class="text-muted">Pilih DO terlebih dahulu</span>';
-            retItemsBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Pilih No. DO terlebih dahulu untuk memuat daftar item.</td></tr>';
+            retItemsBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Pilih No. DO terlebih dahulu untuk memuat daftar item.</td></tr>';
             return;
         }
 
@@ -164,30 +165,48 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const items = doItemsMap[doId] || [];
         if (items.length === 0) {
-            retItemsBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Tidak ada item pada DO ini.</td></tr>';
+            retItemsBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Tidak ada item pada DO ini.</td></tr>';
             return;
         }
 
         retItemsBody.innerHTML = items.map((it, idx) => `
             <tr>
+                <td class="text-center">
+                    <input type="checkbox" class="form-check-input js-ret-check" data-idx="${idx}" data-max="${Number(it.qty_delivered)}">
+                </td>
                 <td>
                     <span class="jfn-doc-pill jfn-doc-code">${escHtml(it.item_code)}</span>
                     <div class="fw-semibold mt-1">${escHtml(it.item_name)}</div>
-                    <input type="hidden" name="items[${idx}][delivery_order_item_id]" value="${Number(it.id)}">
+                    <input type="hidden" name="items[${idx}][delivery_order_item_id]" value="${Number(it.id)}" disabled class="js-ret-field-${idx}">
                 </td>
                 <td class="text-end jfn-mono">
                     <div class="fw-semibold">${formatNum(it.qty_delivered)} ${escHtml(it.unit_code)}</div>
                     <div class="jfn-caption">${formatNum(it.qty_delivered_base)} PCS</div>
                 </td>
                 <td>
-                    <input type="hidden" name="items[${idx}][unit_id]" value="${Number(it.unit_id)}">
+                    <input type="hidden" name="items[${idx}][unit_id]" value="${Number(it.unit_id)}" disabled class="js-ret-field-${idx}">
                     <span class="jfn-chip jfn-chip-gray">${escHtml(it.unit_code)}</span>
                 </td>
                 <td>
-                    <input type="number" step="0.0001" min="0" max="${Number(it.qty_delivered)}" name="items[${idx}][qty_return]" class="form-control jfn-mono text-end" value="0" placeholder="0">
+                    <input type="number" step="any" min="0" max="${Number(it.qty_delivered)}" name="items[${idx}][qty_return]" class="form-control jfn-mono text-end js-ret-qty-${idx} js-ret-field-${idx}" value="" placeholder="0" disabled>
                 </td>
             </tr>
         `).join('');
+
+        retItemsBody.querySelectorAll('.js-ret-check').forEach((chk) => {
+            chk.addEventListener('change', () => {
+                const idx = chk.dataset.idx;
+                const maxQty = chk.dataset.max;
+                const qtyInput = retItemsBody.querySelector(`.js-ret-qty-${idx}`);
+                const fields = retItemsBody.querySelectorAll(`.js-ret-field-${idx}`);
+                fields.forEach((f) => { f.disabled = !chk.checked; });
+                if (chk.checked) {
+                    qtyInput.value = maxQty;
+                } else {
+                    qtyInput.value = '';
+                }
+            });
+        });
     };
 
     selectDo.addEventListener('change', (e) => renderDo(e.target.value));

@@ -91,6 +91,9 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
         if ($proId <= 0 || bccomp($qtyProduced, '0.0000', 4) <= 0) {
             throw DomainValidationException::unprocessable('VAL-002', 'PRO dan Qty Hasil Produksi (> 0) wajib diisi.');
         }
+        if (preg_match('/\.[0-9]*[1-9]/', $qtyProduced) === 1) {
+            throw DomainValidationException::unprocessable('VAL-002', 'Qty Hasil Produksi (PCS) harus berupa bilangan bulat tanpa koma/desimal.');
+        }
 
         $this->db->transBegin();
         try {

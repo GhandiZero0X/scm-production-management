@@ -79,7 +79,7 @@ foreach ($errors ?? [] as $errMsg) {
           <div class="col-md-6">
             <label class="form-label jfn-label" for="qty_produced">Qty Hasil Produksi Aktual <span class="jfn-required">*</span></label>
             <div class="input-group">
-              <input class="form-control <?= $errQty !== null ? 'is-invalid' : '' ?>" id="qty_produced" name="qty_produced" type="number" min="1" max="99999999" step="1" data-jfn-positive required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
+              <input class="form-control <?= $errQty !== null ? 'is-invalid' : '' ?>" id="qty_produced" name="qty_produced" type="number" min="1" max="99999999" step="1" inputmode="numeric" data-jfn-int="1" data-jfn-positive required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
               <span class="input-group-text">pcs</span>
             </div>
             <div class="form-text fw-semibold d-none" id="qtyDiffInfo"></div>

@@ -1,31 +1,40 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
 use App\Libraries\RoleDashboardService;
-use App\Models\Core\UserModel;
 use CodeIgniter\HTTP\RedirectResponse;
+use Config\Services;
+use Modules\Core\Services\AuthService;
 use Throwable;
 
 class Home extends BaseController
 {
     public function index(): RedirectResponse
     {
-        if (session()->get('user_id')) {
-            return redirect()->to((new RoleDashboardService())->urlForRole(session()->get('role_code')));
+        if (
+            (int) (session()->get('user_id') ?? 0) > 0
+            && session()->get('is_logged_in') === true
+            && session()->get('mfa_verified') === true
+        ) {
+            return redirect()->to((new RoleDashboardService())->urlForRole((string) session()->get('role_code')));
         }
 
-        $pendingUserId = (int) session()->get('pending_user_id');
-        $pendingSince = (int) session()->get('pending_since');
-        if ($pendingUserId > 0 && $pendingSince > 0 && time() - $pendingSince <= 900) {
+        $pendingUserId = (int) (session()->get('auth_pending_user_id') ?? 0);
+        $pendingStage  = (string) (session()->get('auth_pending_stage') ?? '');
+        $expiresAt     = (int) (session()->get('auth_pending_expires_at') ?? 0);
+
+        if ($pendingUserId > 0 && $expiresAt > time()) {
             try {
-                $user = (new UserModel())->findWithRole($pendingUserId);
+                $user = Services::authService()->getPendingUser($pendingUserId);
             } catch (Throwable) {
                 $user = null;
             }
 
-            if ($user !== null && in_array($user['is_active'], [true, 1, '1', 't', 'true'], true)) {
-                if (empty($user['pin_hash']) || empty($user['first_login_completed_at'])) {
+            if ($user !== null) {
+                if ($pendingStage === AuthService::STAGE_SETUP_PIN || Services::authService()->needsFirstLoginPinSetup($user)) {
                     return redirect()->to(site_url('auth/create-pin'));
                 }
 

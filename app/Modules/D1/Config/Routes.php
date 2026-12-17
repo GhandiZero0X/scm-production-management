@@ -90,6 +90,10 @@ $routes->get('sales/master/customers', '\Modules\Core\Controllers\Admin\Customer
 $routes->get('sales/master/items-fg', '\Modules\Core\Controllers\Admin\ItemMasterController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics']);
 $routes->get('sales/master/unit-conversions', '\Modules\Core\Controllers\Admin\UnitConversionController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics']);
 
+// Laporan Penjualan & Status Pemenuhan SO (UC-26 / FR-D1-10 & FR-D1-13)
+$routes->get('reports/sales', 'SalesReportController::sales', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_so,manajemen,admin_master']);
+$routes->get('reports/so-status', 'SalesReportController::soStatus', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_so,manajemen,admin_master']);
+
 // -----------------------------------------------------------------------------
 // Sales Order, SO Reject (SO-REJ), Retur (RET) & Approval
 // -----------------------------------------------------------------------------

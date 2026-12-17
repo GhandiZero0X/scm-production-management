@@ -176,9 +176,11 @@ class SpbbLanjutanService
             $parentSpbbId = $validParentId;
 
             $snapshotRows = $this->db->query(
-                "SELECT item_id, qty_required, qty_leftover, standard_cost_snapshot
-                 FROM wo_bom_snapshots
-                 WHERE work_order_id = ? AND item_type_snapshot = 'RM'",
+                "SELECT wbs.item_id, wbs.qty_required, wbs.qty_leftover, wbs.standard_cost_snapshot, u.code AS unit_code
+                 FROM wo_bom_snapshots wbs
+                 LEFT JOIN items i ON i.id = wbs.item_id
+                 LEFT JOIN units u ON u.id = i.unit_id
+                 WHERE wbs.work_order_id = ? AND wbs.item_type_snapshot = 'RM'",
                 [$woId]
             )->getResultArray();
             $snapByItem = [];
@@ -188,6 +190,7 @@ class SpbbLanjutanService
                     $snapByItem[$itemId] = [
                         'qty_leftover'           => '0.0000',
                         'standard_cost_snapshot' => PpicMasterService::decimal($row['standard_cost_snapshot'] ?? '0', 2),
+                        'unit_code'              => strtoupper(trim((string) ($row['unit_code'] ?? ''))),
                     ];
                 }
                 $snapByItem[$itemId]['qty_leftover'] = bcadd(
@@ -216,6 +219,13 @@ class SpbbLanjutanService
                 }
                 if (! isset($snapByItem[$itemId])) {
                     throw DomainValidationException::unprocessable('VAL-002', 'Item tidak terdaftar sebagai bahan fisik (RM) pada BOM level ini.');
+                }
+                $unitCode = $snapByItem[$itemId]['unit_code'] ?? '';
+                if (
+                    in_array($unitCode, ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'], true)
+                    && preg_match('/\.[0-9]*[1-9]/', $qty) === 1
+                ) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Qty item satuan ' . $unitCode . ' harus berupa bilangan bulat tanpa koma/desimal.');
                 }
                 // Cadangan takaran yang sudah dilebihkan harus habis dulu:
                 // sisa layak tercatat masih ada berarti bahan belum habis.

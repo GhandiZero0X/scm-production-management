@@ -8,7 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="<?= base_url('assets/css/auth.css') ?>" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="<?= base_url('assets/css/auth.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/auth.css') ?: '1') ?>" rel="stylesheet">
 </head>
 <body>
   <main class="auth-shell">
@@ -33,6 +35,6 @@
       </div>
     </section>
   </main>
-  <script src="<?= base_url('assets/js/auth.js') ?>"></script>
+  <script src="<?= base_url('assets/js/auth.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/auth.js') ?: '1') ?>"></script>
 </body>
 </html>

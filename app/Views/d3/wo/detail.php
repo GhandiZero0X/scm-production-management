@@ -89,6 +89,11 @@ $fmtInput = static function (mixed $v): string {
     }
     return str_contains($s, '.') ? rtrim(rtrim($s, '0'), '.') : $s;
 };
+$gramasiGrams = 0.0;
+if (in_array($wo['wo_type'] ?? '', ['L1', 'L2'], true) && preg_match('/(\d+(?:[.,]\d+)?)\s*(kg|gr|gram|g)\b/i', (string) ($wo['item_name'] ?? ''), $gm)) {
+    $val = (float) str_replace(',', '.', $gm[1]);
+    $gramasiGrams = strtolower($gm[2]) === 'kg' ? ($val * 1000.0) : $val;
+}
 $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 ?>
 <div class="jfn-page-header">
@@ -104,7 +109,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <p class="jfn-caption mt-1 mb-0">
       PRO: <?php if ($canView ?? false): ?><a href="<?= site_url('production/orders/' . $wo['pro_id']) ?>"><?= esc($wo['pro_number']) ?></a><?php else: ?><?= esc($wo['pro_number']) ?><?php endif; ?> |
       Produk: <strong><?= esc($wo['item_code'] . ' - ' . $wo['item_name']) ?></strong> |
-      Target: <strong><?= esc($fmtNum($wo['qty_target'])) ?> pcs</strong>
+      Target: <strong><?= esc($fmtNum($wo['qty_target'])) ?> pcs</strong><?php if ($gramasiGrams > 0): ?> <span class="text-muted">(setara &plusmn; <?= esc($fmtNum(((float) $wo['qty_target'] * $gramasiGrams) / 1000.0, 2)) ?> KG)</span><?php endif; ?>
     </p>
   </div>
   <div class="jfn-page-actions">
@@ -256,7 +261,7 @@ foreach ($siblings as $s) {
         <tbody>
         <?php foreach ($qcInspections as $qci): ?>
           <tr>
-            <td><span class="jfn-doc-pill jfn-doc-qc"><?= esc($qci['qci_number'] ?? '-') ?></span></td>
+            <td><span class="jfn-doc-pill jfn-doc-qc"><?= esc($qci['inspection_number'] ?? $qci['qci_number'] ?? '-') ?></span></td>
             <td>#<?= esc((string) ($qci['check_sequence'] ?? 1)) ?></td>
             <td><span class="jfn-chip <?= ($qci['result_status'] ?? '') === 'LULUS' ? 'jfn-chip-green' : 'jfn-chip-red' ?>"><?= esc($qci['result_status'] ?? '-') ?></span></td>
             <td><?= esc($qci['notes'] ?? $qci['findings'] ?? '-') ?></td>
@@ -312,12 +317,31 @@ foreach ($siblings as $s) {
           <div class="col-6">
             <label class="form-label jfn-label" for="qty_output">Qty Output Aktual</label>
             <div class="input-group">
-              <input class="form-control" id="qty_output" name="qty_output" type="number" min="0" max="99999999" step="1" data-qty-target="<?= esc((string) (int) (float) $wo['qty_target'], 'attr') ?>" value="<?= esc((string) ($old['qty_output'] ?? (int) (float) ($wo['qty_output'] ?: $wo['qty_target'])), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+              <input class="form-control" id="qty_output" name="qty_output" type="number" min="0" max="99999999" step="1" inputmode="numeric" data-jfn-int="1" data-qty-target="<?= esc((string) (int) (float) $wo['qty_target'], 'attr') ?>" value="<?= esc((string) ($old['qty_output'] ?? (int) (float) ($wo['qty_output'] ?: $wo['qty_target'])), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
               <span class="input-group-text">pcs</span>
             </div>
             <div class="invalid-feedback d-block d-none" id="qtyOutputErr"></div>
             <div class="form-text text-warning fw-semibold d-none" id="qtyOutputWarn"></div>
           </div>
+          <?php if ($gramasiGrams > 0): ?>
+            <?php
+            $curPcsForKg = (float) ($old['qty_output'] ?? ($wo['qty_output'] ?: $wo['qty_target']));
+            $curKgVal    = round(($curPcsForKg * $gramasiGrams) / 1000.0, 2);
+            ?>
+            <div class="col-12">
+              <div class="p-2 rounded-3 border bg-light-subtle d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="jfn-caption">
+                  <strong>Timbangan Lapangan (<?= esc($fmtNum($gramasiGrams, 0)) ?>g/pcs):</strong>
+                  Target &plusmn; <strong><?= esc($fmtNum(((float) $wo['qty_target'] * $gramasiGrams) / 1000.0, 2)) ?> KG</strong>. Isi KG untuk konversi otomatis ke ekuivalen PCS.
+                </div>
+                <div class="input-group input-group-sm" style="max-width: 230px;">
+                  <span class="input-group-text">Hasil Timbang</span>
+                  <input class="form-control text-end" id="qty_output_kg" type="number" min="0" step="0.01" inputmode="decimal" data-gramasi="<?= esc((string) $gramasiGrams, 'attr') ?>" value="<?= esc($fmtInput($curKgVal), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+                  <span class="input-group-text">KG</span>
+                </div>
+              </div>
+            </div>
+          <?php endif; ?>
           <?php $nowWib = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d\TH:i'); ?>
           <div class="col-6">
             <label class="form-label jfn-label" for="started_at">Waktu Mulai</label>
@@ -374,8 +398,8 @@ foreach ($siblings as $s) {
               ?>
               <tr data-jasa-row data-std-cost="<?= esc((string) $j['standard_cost_snapshot']) ?>" data-unit="<?= esc((string) $j['unit_code']) ?>">
                 <td><strong><?= esc($j['item_name']) ?></strong><br><span class="jfn-caption"><?= esc($j['item_code']) ?> (<?= esc($j['unit_code']) ?>)</span></td>
-                <td style="width:110px;"><input class="form-control form-control-sm meter-start" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.0001" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
-                <td style="width:110px;"><input class="form-control form-control-sm meter-end" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.0001" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
+                <td style="width:110px;"><input class="form-control form-control-sm meter-start" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.01" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
+                <td style="width:110px;"><input class="form-control form-control-sm meter-end" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.01" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
                 <td class="jfn-num jasa-used"><?= esc($fmtNum($initUsed, 2)) ?> <?= esc($j['unit_code']) ?></td>
                 <td class="jfn-num"><?= esc($fmtRp($j['standard_cost_snapshot'])) ?></td>
                 <td class="jfn-num fw-semibold jasa-sub"><?= esc($fmtRp($initSub)) ?></td>
@@ -416,7 +440,8 @@ foreach ($siblings as $s) {
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_required'], 4)) ?></td>
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_from_wh_prod'], 4)) ?></td>
             <td style="width:165px;">
-              <input class="form-control form-control-sm text-end wo-leftover-input" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="0.0001" data-max-leftover="<?= esc((string) ($rm['qty_required'] ?? '0.0000')) ?>" value="<?= esc($fmtInput($oldRm[$rm['id']]['qty_leftover'] ?? $rm['qty_leftover']), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+              <?php $rmIsInt = in_array(strtoupper(trim((string) ($rm['unit_code'] ?? ''))), ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'], true); ?>
+              <input class="form-control form-control-sm text-end wo-leftover-input" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="<?= $rmIsInt ? '1' : '0.01' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-max-leftover="<?= esc((string) ($rm['qty_required'] ?? '0.00')) ?>" value="<?= esc($fmtInput($oldRm[$rm['id']]['qty_leftover'] ?? $rm['qty_leftover']), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
               <div class="invalid-feedback d-block d-none rm-leftover-err"></div>
             </td>
             <td class="jfn-num rm-used"><?= esc($fmtNum($rm['qty_consumed'], 4)) ?></td>
@@ -615,8 +640,6 @@ foreach ($siblings as $s) {
     recalcRm();
   });
   updateLiveTotals();
-    inp?.addEventListener('change', recalcRm);
-  });
 
   const completeBtn = document.getElementById('btnCompleteWo');
   const execForm = document.getElementById('woExecuteForm');
@@ -707,6 +730,29 @@ foreach ($siblings as $s) {
 
   qtyOutputEl?.addEventListener('input', validateQtyOutput);
   qtyOutputEl?.addEventListener('change', validateQtyOutput);
+  const qtyOutputKgEl = document.getElementById('qty_output_kg');
+  if (qtyOutputKgEl && qtyOutputEl) {
+    const gramasi = parseFloat(qtyOutputKgEl.dataset.gramasi || '0') || 0;
+    if (gramasi > 0) {
+      const syncKgToPcs = () => {
+        const kg = parseFloat(qtyOutputKgEl.value || '0');
+        if (Number.isFinite(kg) && kg >= 0) {
+          qtyOutputEl.value = String(Math.round((kg * 1000) / gramasi));
+          validateQtyOutput();
+        }
+      };
+      const syncPcsToKg = () => {
+        const pcs = parseFloat(qtyOutputEl.value || '0');
+        if (Number.isFinite(pcs) && pcs >= 0) {
+          qtyOutputKgEl.value = String(Math.round(((pcs * gramasi) / 1000) * 100) / 100);
+        }
+      };
+      qtyOutputKgEl.addEventListener('input', syncKgToPcs);
+      qtyOutputKgEl.addEventListener('change', syncKgToPcs);
+      qtyOutputEl.addEventListener('input', syncPcsToKg);
+      qtyOutputEl.addEventListener('change', syncPcsToKg);
+    }
+  }
   startTimeEl?.addEventListener('input', validateTimes);
   startTimeEl?.addEventListener('change', validateTimes);
   endTimeEl?.addEventListener('input', validateTimes);
@@ -724,34 +770,6 @@ foreach ($siblings as $s) {
       invalidEl = qtyOutputEl;
       errToast = qtyOutputErr?.textContent || 'Qty output tidak valid.';
     }
-
-    const updateLiveTotals = () => {
-    let rmTotal = 0;
-    document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
-      const qtyReq = parseFloat(tr.dataset.qtyReq || '0') || 0;
-      const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
-      const leftover = Math.max(0, parseFloat(tr.querySelector('.wo-leftover-input')?.value || '0') || 0);
-      rmTotal += Math.max(0, qtyReq - leftover) * stdCost;
-    });
-    let jasaTotal = 0;
-    document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
-      const rawS = tr.querySelector('.meter-start')?.value.trim() ?? '';
-      const rawE = tr.querySelector('.meter-end')?.value.trim() ?? '';
-      const s = parseFloat(rawS);
-      const e = parseFloat(rawE);
-      const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
-      if (rawS !== '' && rawE !== '' && Number.isFinite(s) && Number.isFinite(e) && e >= s) {
-        jasaTotal += (e - s) * stdCost;
-      }
-    });
-    const fmtRpJs = (n) => 'Rp ' + n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const rmEl = document.getElementById('woLiveRmCost');
-    const jasaEl = document.getElementById('woLiveJasaCost');
-    const totEl = document.getElementById('woLiveTotalCost');
-    if (rmEl) rmEl.textContent = fmtRpJs(rmTotal);
-    if (jasaEl) jasaEl.textContent = fmtRpJs(jasaTotal);
-    if (totEl) totEl.textContent = fmtRpJs(rmTotal + jasaTotal);
-  };
 
   document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
       const sEl = tr.querySelector('.meter-start');
