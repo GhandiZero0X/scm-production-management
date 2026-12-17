@@ -47,8 +47,11 @@
             res.readOnly = false;
           }
         }
+        var modeEl = document.getElementById('qty_input_mode');
+        var batchEl = document.getElementById('simBatchQty');
+        var batchDiv = (modeEl && modeEl.value === 'batch') ? Math.max(1, parseFloat(batchEl ? batchEl.value : '1000') || 1) : 1;
         var cost = option && option.dataset.cost ? parseFloat(option.dataset.cost) : 0;
-        var amount = qty ? parseFloat(qty.value || '0') : 0;
+        var amount = (qty ? parseFloat(qty.value || '0') : 0) / batchDiv;
         var resPct = (!isJasa && res) ? (parseFloat(res.value || '0') || 0) : 0;
         var effectiveAmt = (isFinite(amount) ? amount : 0) * (1 + Math.max(0, Math.min(100, resPct)) / 100);
         var value = (isFinite(cost) ? cost : 0) * effectiveAmt;

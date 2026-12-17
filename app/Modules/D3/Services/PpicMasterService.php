@@ -404,7 +404,7 @@ class PpicMasterService implements HppEstimateServiceInterface
             $row['level_count'] = count($detail['levels'] ?? []);
             $row['item_count'] = array_sum(array_map(static fn (array $level): int => count($level['items']), $detail['levels'] ?? []));
             $row['l4_item_count'] = (int) ($detail['l4_item_count'] ?? 0);
-            $row['awaiting_qc'] = ! $row['is_active'] && $row['l4_item_count'] === 0;
+            $row['awaiting_qc'] = ! $row['is_active'] && self::boolValue($row['item_is_active'] ?? true);
         }
         return ['rows' => $rows, 'total' => $total, 'page' => $page, 'per_page' => $perPage, 'pages' => max(1, (int) ceil($total / max(1, $perPage)))];
     }
@@ -507,7 +507,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         $header['requirements'] = array_values($requirements);
         $header['used_by_pro'] = $this->db->table('production_orders')->where('bom_header_id', $id)->countAllResults();
         $header['l4_item_count'] = $l4ItemCount;
-        $header['awaiting_qc'] = ! $header['is_active'] && $l4ItemCount === 0;
+        $header['awaiting_qc'] = ! $header['is_active'] && self::boolValue($header['item_is_active'] ?? true);
         return $header;
     }
 
@@ -877,6 +877,15 @@ class PpicMasterService implements HppEstimateServiceInterface
                     continue;
                 }
                 $qtyDec = self::decimal($qtyRaw, 4);
+                $inputMode = (string) ($input['qty_input_mode'] ?? 'pcs');
+                $batchQty  = max(1, (int) ($input['batch_qty'] ?? 1));
+                if ($levelNo < 4 && $inputMode === 'batch' && $batchQty > 1) {
+                    $qtyDec = self::decimal((string) round(((float) $qtyRaw) / $batchQty, 4), 4);
+                    if (bccomp($qtyDec, '0.0000', 4) <= 0) {
+                        $errors[] = 'Takaran item ' . $item['code'] . ' per 1 PCS setelah dibagi Batch (' . $batchQty . ') terlalu kecil (< 0,0001).';
+                        continue;
+                    }
+                }
                 $resRaw = str_replace(',', '.', (string) ($row['reserve_pct'] ?? '0'));
                 $resPct = ($item['item_type'] === 'JASA' || ! is_numeric($resRaw) || bccomp($resRaw, '0', 2) < 0)
                     ? '0.00'
