@@ -88,11 +88,12 @@
 .jfn-page-header::after{content:"";position:absolute;right:-34px;top:-44px;width:150px;height:150px;border:18px solid rgba(212,160,23,.09);border-radius:48% 52% 55% 45%;transform:rotate(24deg);pointer-events:none}
 .jfn-card{border-radius:1rem}
 .jfn-kpi-card{position:relative;overflow:hidden;isolation:isolate;transform:perspective(900px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));transform-style:preserve-3d;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;will-change:transform}
-.jfn-kpi-card::before{content:"";position:absolute;inset:auto -12% -46% 42%;height:92px;z-index:0;background:repeating-linear-gradient(112deg,transparent 0 9px,rgba(212,160,23,.13) 9px 11px,transparent 11px 20px);clip-path:polygon(0 72%,14% 52%,28% 62%,42% 34%,57% 46%,72% 18%,86% 30%,100% 8%,100% 100%,0 100%);opacity:.85}
-.jfn-kpi-card::after{content:"";position:absolute;top:.85rem;right:.9rem;width:.55rem;height:.55rem;border-radius:50%;background:var(--d3-gold);box-shadow:0 0 0 4px rgba(212,160,23,.16),0 0 14px rgba(212,160,23,.55)}
-.jfn-kpi-card--green::after{background:var(--d3-green);box-shadow:0 0 0 4px rgba(22,163,74,.15),0 0 14px rgba(22,163,74,.5)}
-.jfn-kpi-card--blue::after{background:var(--d3-blue);box-shadow:0 0 0 4px rgba(37,99,235,.14),0 0 14px rgba(37,99,235,.45)}
-.jfn-kpi-card--amber::after,.jfn-kpi-card--red::after{background:var(--d3-orange);box-shadow:0 0 0 4px rgba(224,122,21,.16),0 0 14px rgba(224,122,21,.5)}
+.jfn-kpi-card::after{content:"";position:absolute;inset:auto -12% -46% 42%;height:92px;z-index:0;background:repeating-linear-gradient(112deg,transparent 0 9px,rgba(212,160,23,.13) 9px 11px,transparent 11px 20px);clip-path:polygon(0 72%,14% 52%,28% 62%,42% 34%,57% 46%,72% 18%,86% 30%,100% 8%,100% 100%,0 100%);opacity:.85;pointer-events:none}
+.jfn-kpi-card--green::after{background:repeating-linear-gradient(112deg,transparent 0 9px,rgba(22,163,74,.12) 9px 11px,transparent 11px 20px)}
+.jfn-kpi-card--blue::after{background:repeating-linear-gradient(112deg,transparent 0 9px,rgba(37,99,235,.11) 9px 11px,transparent 11px 20px)}
+.jfn-kpi-card--amber::after{background:repeating-linear-gradient(112deg,transparent 0 9px,rgba(224,122,21,.12) 9px 11px,transparent 11px 20px)}
+.jfn-kpi-card--red::after{background:repeating-linear-gradient(112deg,transparent 0 9px,rgba(220,38,38,.11) 9px 11px,transparent 11px 20px)}
+.jfn-kpi-card--slate::after{background:repeating-linear-gradient(112deg,transparent 0 9px,rgba(100,116,139,.11) 9px 11px,transparent 11px 20px)}
 .jfn-kpi-card:hover{transform:perspective(900px) translateY(-3px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));box-shadow:0 16px 34px rgba(15,23,42,.13)}
 .jfn-kpi-value{letter-spacing:-.02em}
 .wo-stepper{position:relative}
