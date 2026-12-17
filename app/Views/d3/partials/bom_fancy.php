@@ -50,9 +50,8 @@ if (! empty($previousDetail)) {
     }
 }
 ?>
-<div class="row g-3 mb-3">
-  <div class="col-12 col-xl-8">
-    <section class="jfn-card h-100">
+<div class="d3-bom-visual-grid">
+    <section class="jfn-card d3-bom-visual-card d3-bom-treemap-card">
       <div class="jfn-card-header">
         <div><h2 class="jfn-h3">Treemap Biaya Komponen</h2><span class="jfn-caption">Luas blok mengikuti subtotal simulasi <?= esc(number_format((float) $detail['qty'], 0, ',', '.')) ?> PCS.</span></div>
         <span class="jfn-chip jfn-chip-gold">Total Rp <?= esc(number_format($treemapTotal, 2, ',', '.')) ?></span>
@@ -62,8 +61,8 @@ if (! empty($previousDetail)) {
       <?php else: ?>
         <div class="d3-treemap">
           <?php foreach ($treemapRows as $index => $row): ?>
-            <?php $share = $treemapTotal > 0 ? (float) $row['subtotal'] / $treemapTotal * 100 : 0; ?>
-            <div class="d3-treemap__cell <?= esc($treemapTones[$index % count($treemapTones)], 'attr') ?>" style="--share: <?= esc((string) round(max(2.5, $share), 2), 'attr') ?>" title="<?= esc($row['item_code'] . ' - ' . $row['item_name'], 'attr') ?>">
+            <?php $share = $treemapTotal > 0 ? (float) $row['subtotal'] / $treemapTotal * 100 : 0; $span = max(3, min(6, (int) round($share / 100 * 12))); ?>
+            <div class="d3-treemap__cell <?= esc($treemapTones[$index % count($treemapTones)], 'attr') ?>" style="--span: <?= esc((string) $span, 'attr') ?>" title="<?= esc($row['item_code'] . ' - ' . $row['item_name'], 'attr') ?>">
               <strong><?= esc($row['item_code']) ?></strong>
               <span><?= esc($row['item_name']) ?></span>
               <small>Rp <?= esc(number_format((float) $row['subtotal'], 2, ',', '.')) ?> - <?= esc(rtrim(rtrim(number_format($share, 1, ',', '.'), '0'), ',')) ?>%</small>
@@ -72,9 +71,7 @@ if (! empty($previousDetail)) {
         </div>
       <?php endif; ?>
     </section>
-  </div>
-  <div class="col-12 col-xl-4">
-    <section class="jfn-card h-100">
+    <section class="jfn-card d3-bom-visual-card d3-bom-package-card">
       <div class="jfn-card-header"><h2 class="jfn-h3">Preview Kemasan</h2><span class="jfn-chip jfn-chip-blue">BOM v<?= esc((string) $detail['version']) ?></span></div>
       <?= view('d3/partials/package_preview', [
           'packageName' => $detail['item_name'] ?? 'Produk',
@@ -84,10 +81,9 @@ if (! empty($previousDetail)) {
           'packageMeta' => 'Plafon HPP Rp ' . number_format((float) $detail['estimated_hpp_per_unit'], 2, ',', '.') . ' per PCS',
       ]) ?>
     </section>
-  </div>
 </div>
 
-<section class="jfn-card mb-3">
+<section class="jfn-card d3-bom-compare-card mb-3">
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h3">Perbandingan Versi BOM</h2>
@@ -119,8 +115,8 @@ if (! empty($previousDetail)) {
     <?php if ($diffRows === []): ?>
       <p class="jfn-caption mt-2 mb-0">Tidak ada perubahan takaran, cadangan, atau harga standar aktif antara dua versi ini.</p>
     <?php else: ?>
-      <div class="jfn-table-wrap ppic-table-wrap mt-3">
-        <table class="jfn-table ppic-table">
+      <div class="jfn-table-wrap ppic-table-wrap d3-bom-diff-wrap mt-3">
+        <table class="jfn-table ppic-table d3-bom-diff-table">
           <thead><tr><th>Tahap</th><th>Item</th><th>Perubahan</th><th class="jfn-num">Takaran Lama</th><th class="jfn-num">Takaran Baru</th><th class="jfn-num">Cadangan Lama</th><th class="jfn-num">Cadangan Baru</th><th class="jfn-num">Harga Lama</th><th class="jfn-num">Harga Baru</th></tr></thead>
           <tbody>
           <?php foreach ($diffRows as $diff): ?>

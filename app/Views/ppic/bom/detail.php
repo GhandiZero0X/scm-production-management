@@ -51,8 +51,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
 <?php endif; ?>
 
 <!-- KPI Summary Cards -->
-<div class="row g-3 mb-3">
-  <div class="col-12 col-sm-6 col-xl-3">
+<div class="d3-bom-kpi-grid">
     <div class="jfn-kpi-card jfn-kpi-card--gold">
       <div class="jfn-kpi-title">Plafon HPP / PCS</div>
       <div class="jfn-kpi-value">Rp <?= esc(number_format($detail['estimated_hpp_per_unit'], 2, ',', '.')) ?></div>
@@ -65,28 +64,21 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
         <?php endif; ?>
       </div>
     </div>
-  </div>
-  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--blue">
       <div class="jfn-kpi-title">Estimasi <?= esc(number_format($detail['qty'], 0, ',', '.')) ?> PCS</div>
       <div class="jfn-kpi-value">Rp <?= esc(number_format($detail['estimated_hpp_total'], 2, ',', '.')) ?></div>
       <div class="jfn-kpi-caption">Hasil simulasi kebutuhan</div>
     </div>
-  </div>
-  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--green">
       <div class="jfn-kpi-title">Komponen Resep</div>
       <div class="jfn-kpi-value"><?= esc((string) $totalItemsCount) ?> Item</div>
       <div class="jfn-kpi-caption">Tersebar di 4 tahap WO (L1-L4)</div>
     </div>
-  </div>
-  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--amber">
       <div class="jfn-kpi-title">Pemakaian di PRO</div>
       <div class="jfn-kpi-value"><?= esc((string) $detail['used_by_pro']) ?> PRO</div>
       <div class="jfn-kpi-caption">Ubah BOM akan membuat versi baru</div>
     </div>
-  </div>
 </div>
 
 <?php $plafonHpp = max(0.0, (float) $detail['estimated_hpp_per_unit']); $recipeHpp = max(0.0, (float) ($detail['estimated_hpp_recipe_per_unit'] ?? $plafonHpp)); $recipePct = $plafonHpp > 0 ? min(100, $recipeHpp / $plafonHpp * 100) : 0; ?>
