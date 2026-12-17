@@ -233,19 +233,6 @@ $woLockedBy = static function (array $w) use ($woByType): ?string {
 </div>
 
 
-<?= view('d3/partials/pro_fancy', [
-    'pro' => $pro,
-    'allocations' => $allocations,
-    'workOrders' => $workOrders,
-    'snapshots' => $snapshots,
-    'unpostedSpbbByWo' => $unpostedSpbbByWo,
-    'allWosPassed' => $allWosPassed,
-    'canView' => $canView ?? false,
-    'fmtNum' => $fmtNum,
-    'fmtRp' => $fmtRp,
-    'woStatusLabel' => $woStatusLabel,
-    'qcStatusLabel' => $qcStatusLabel,
-]) ?>
 
 <?php $wipWos = array_values(array_filter($workOrders, static fn (array $w): bool => in_array($w['wo_type'] ?? '', ['L1', 'L2'], true))); ?>
 <?php if ($wipWos !== []): ?>
