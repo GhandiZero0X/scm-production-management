@@ -76,16 +76,17 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  width: 100%;
 }
 
 .do-filter-item--search {
-  flex: 1 1 220px;
+  flex: 1 1 240px;
   min-width: 200px;
 }
 
 .do-filter-item--select {
-  width: 175px;
-  flex: 0 0 175px;
+  width: 165px;
+  flex: 0 0 165px;
 }
 
 .do-confirm-queue-item {

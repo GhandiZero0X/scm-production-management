@@ -7,7 +7,7 @@ $kpis              = $kpis ?? [];
 $irList            = $irList ?? [];
 $holdPendingIrs    = $holdPendingIrs ?? [];
 $pendingProResults = $pendingProResults ?? [];
-$woQcParameters    = $woQcParameters ?? [];
+$finalIrParameters = $finalIrParameters ?? [];
 $holdCheckParams   = $holdCheckParams ?? [];
 
 $bootData = [
@@ -19,7 +19,7 @@ $bootData = [
     'irList'            => $irList,
     'holdPendingIrs'    => $holdPendingIrs,
     'pendingProResults' => $pendingProResults,
-    'woQcParameters'    => $woQcParameters,
+    'finalIrParameters' => $finalIrParameters,
     'urls'              => [
         'store'           => site_url('qc/inspection-reports'),
         'resolveHoldBase' => site_url('qc/inspection-reports/__ID__/resolve-hold'),
@@ -146,6 +146,7 @@ $bootData = [
           <thead>
             <tr>
               <th>Nomor PRO</th>
+              <th>Referensi WO-QC</th>
               <th>Produk Finish Good</th>
               <th class="text-end">Qty Produksi</th>
               <th>Status</th>
@@ -246,39 +247,79 @@ $bootData = [
       </div>
     </div>
 
-    <!-- Section 2: Parameter QC WO_QC -->
+    <!-- Section 2: Parameter QC FINAL_IR (Interaktif dari Master Parameter QC) -->
     <div class="mb-4">
-      <div class="d-flex align-items-center justify-content-between mb-2">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
         <div class="d-flex align-items-center gap-2">
           <span class="jfn-tag-neutral">Rincian</span>
-          <h2 class="h6 fw-bold mb-0">Parameter Inspeksi Mutu (WO_QC)</h2>
+          <h2 class="h6 fw-bold mb-0">Parameter Inspeksi Akhir (FINAL_IR)</h2>
         </div>
         <span class="text-muted small">Seluruh parameter wajib memenuhi standar agar stok dapat masuk ke <strong>Accepted</strong></span>
       </div>
 
-      <div class="row g-3">
-        <?php foreach ($woQcParameters as $idx => $wp) : ?>
+      <div class="row g-3" id="irFinalParamsGrid">
+        <?php foreach ($finalIrParameters as $idx => $fp) : ?>
           <?php
-            $code      = (string) ($wp['code'] ?? ('QCP-QC-0' . ($idx + 1)));
-            $name      = (string) ($wp['name'] ?? 'Parameter WO_QC');
-            $desc      = (string) ($wp['description'] ?? 'Pastikan kondisi produk sesuai standar WO_QC.');
-            $passLabel = (string) ($wp['pass_label'] ?? 'Lulus');
-            $failLabel = (string) ($wp['fail_label'] ?? 'Tidak Lulus');
+            $code      = (string) ($fp['code'] ?? ('QCP-FIN-0' . ($idx + 1)));
+            $name      = (string) ($fp['name'] ?? 'Parameter FINAL_IR');
+            $desc      = (string) ($fp['description'] ?? '');
+            $dataType  = (string) ($fp['data_type'] ?? 'BOOLEAN_STATUS');
+            $passLabel = (string) ($fp['pass_label'] ?? 'Lulus');
+            $failLabel = (string) ($fp['fail_label'] ?? 'Tidak Lulus');
+            $minVal    = $fp['min_value'] !== null ? (float) $fp['min_value'] : null;
+            $maxVal    = $fp['max_value'] !== null ? (float) $fp['max_value'] : null;
+            $unitLabel = (string) ($fp['unit_label'] ?? '');
+            $defaultNum = $minVal !== null ? number_format($minVal, 2, '.', '') : '0.00';
           ?>
-          <div class="col-md-6">
-            <div class="ir-param-card">
+          <div class="col-md-4">
+            <div class="ir-param-card" data-final-param-card="<?= esc($code) ?>">
               <div class="ir-param-header">
                 <div>
                   <span class="ir-param-code"><?= esc($code) ?></span>
                   <h3 class="ir-param-name"><?= ($idx + 1) . '. ' . esc($name) ?></h3>
-                  <p class="ir-param-desc"><?= esc($desc) ?></p>
+                  <?php if ($desc !== '') : ?>
+                    <p class="ir-param-desc"><?= esc($desc) ?></p>
+                  <?php endif; ?>
                 </div>
                 <span class="jfn-chip-warning">Wajib</span>
               </div>
-              <div class="ir-toggle-group">
-                <button type="button" class="ir-toggle-btn is-pass" data-ir-woqc="<?= esc($code) ?>" data-value="PASS"><?= esc($passLabel) ?></button>
-                <button type="button" class="ir-toggle-btn" data-ir-woqc="<?= esc($code) ?>" data-value="FAIL"><?= esc($failLabel) ?></button>
-              </div>
+
+              <?php if ($dataType === 'BOOLEAN_STATUS') : ?>
+                <div class="ir-toggle-group">
+                  <button type="button"
+                          class="ir-toggle-btn is-pass"
+                          data-ir-final-toggle="<?= esc($code) ?>"
+                          data-value="<?= esc($passLabel) ?>"
+                          data-is-pass="1"><?= esc($passLabel) ?></button>
+                  <button type="button"
+                          class="ir-toggle-btn"
+                          data-ir-final-toggle="<?= esc($code) ?>"
+                          data-value="<?= esc($failLabel) ?>"
+                          data-is-pass="0"><?= esc($failLabel) ?></button>
+                </div>
+              <?php else : ?>
+                <div class="d-flex justify-content-between align-items-center">
+                  <span class="text-muted small">Status Otomatis:</span>
+                  <span class="jfn-chip-success" data-ir-num-badge="<?= esc($code) ?>"><?= esc($passLabel) ?></span>
+                </div>
+                <div class="input-group input-group-sm">
+                  <input type="number"
+                         step="0.01"
+                         min="0.01"
+                         value="<?= esc($defaultNum) ?>"
+                         class="form-control fw-bold text-end"
+                         data-ir-final-num="<?= esc($code) ?>"
+                         data-dtype="<?= esc($dataType) ?>"
+                         data-min="<?= $minVal !== null ? esc((string) $minVal) : '' ?>"
+                         data-max="<?= $maxVal !== null ? esc((string) $maxVal) : '' ?>"
+                         data-pass-label="<?= esc($passLabel) ?>"
+                         data-fail-label="<?= esc($failLabel) ?>">
+                  <?php if ($unitLabel !== '') : ?>
+                    <span class="input-group-text"><?= esc($unitLabel) ?></span>
+                  <?php endif; ?>
+                </div>
+              <?php endif; ?>
+
               <input type="text" class="form-control form-control-sm" data-ir-param-note="<?= esc($code) ?>" placeholder="Catatan parameter (opsional)...">
             </div>
           </div>
@@ -387,36 +428,89 @@ $bootData = [
           </div>
         </div>
 
-        <!-- Verifikasi Ulang Parameter -->
+        <!-- Verifikasi Ulang Parameter FINAL_IR -->
         <div class="mb-3">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <span class="jfn-tag-neutral">Verifikasi Ulang</span>
-            <h3 class="h6 fw-bold mb-0">Pemeriksaan Fisik Ulang Batch Hold</h3>
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="jfn-tag-neutral">Verifikasi Ulang</span>
+              <h3 class="h6 fw-bold mb-0">Pemeriksaan Parameter Akhir Ulang (FINAL_IR)</h3>
+            </div>
+            <span class="text-muted small">Semua parameter wajib lulus agar stok dapat di-<strong>Release Accepted</strong></span>
           </div>
-          <div class="row g-3">
+          <div class="row g-3" id="irHoldParamsGrid">
             <?php foreach ($holdCheckParams as $idx => $hp) : ?>
               <?php
-                $code      = (string) ($hp['code'] ?? ('HOLD-' . ($idx + 1)));
-                $name      = (string) ($hp['name'] ?? 'Parameter Verifikasi');
-                $desc      = (string) ($hp['description'] ?? 'Pastikan kondisi kemasan dan mutu sesuai standar.');
-                $passLabel = (string) ($hp['pass_label'] ?? 'Lulus');
-                $failLabel = (string) ($hp['fail_label'] ?? 'Tidak Lulus');
+                $code       = (string) ($hp['code'] ?? ('HOLD-' . ($idx + 1)));
+                $name       = (string) ($hp['name'] ?? 'Parameter Verifikasi');
+                $desc       = (string) ($hp['description'] ?? 'Pastikan kondisi kemasan dan mutu sesuai standar.');
+                $dataType   = (string) ($hp['data_type'] ?? 'BOOLEAN_STATUS');
+                $passLabel  = (string) ($hp['pass_label'] ?? 'Lulus');
+                $failLabel  = (string) ($hp['fail_label'] ?? 'Tidak Lulus');
+                $minVal     = $hp['min_value'] !== null ? (float) $hp['min_value'] : null;
+                $maxVal     = $hp['max_value'] !== null ? (float) $hp['max_value'] : null;
+                $unitLabel  = (string) ($hp['unit_label'] ?? '');
+                $defaultNum = $minVal !== null ? number_format($minVal, 2, '.', '') : '0.00';
               ?>
               <div class="col-md-6">
                 <div class="ir-param-card">
-                  <div>
-                    <span class="ir-param-code"><?= esc($code) ?></span>
-                    <div class="ir-param-name"><?= esc($name) ?></div>
-                    <div class="ir-param-desc"><?= esc($desc) ?></div>
+                  <div class="ir-param-header">
+                    <div>
+                      <span class="ir-param-code"><?= esc($code) ?></span>
+                      <div class="ir-param-name"><?= ($idx + 1) . '. ' . esc($name) ?></div>
+                      <?php if ($desc !== '') : ?>
+                        <div class="ir-param-desc"><?= esc($desc) ?></div>
+                      <?php endif; ?>
+                    </div>
+                    <span class="jfn-chip-warning">Wajib</span>
                   </div>
-                  <div class="ir-toggle-group">
-                    <button type="button" class="ir-toggle-btn" data-hold-recheck="<?= esc($code) ?>" data-label="<?= esc($name) ?>" data-value="<?= esc($passLabel) ?>" data-is-pass="1"><?= esc($passLabel) ?></button>
-                    <button type="button" class="ir-toggle-btn" data-hold-recheck="<?= esc($code) ?>" data-label="<?= esc($name) ?>" data-value="<?= esc($failLabel) ?>" data-is-pass="0"><?= esc($failLabel) ?></button>
-                  </div>
+
+                  <?php if ($dataType === 'BOOLEAN_STATUS') : ?>
+                    <div class="ir-toggle-group">
+                      <button type="button"
+                              class="ir-toggle-btn is-pass"
+                              data-hold-recheck="<?= esc($code) ?>"
+                              data-label="<?= esc($name) ?>"
+                              data-value="<?= esc($passLabel) ?>"
+                              data-is-pass="1"><?= esc($passLabel) ?></button>
+                      <button type="button"
+                              class="ir-toggle-btn"
+                              data-hold-recheck="<?= esc($code) ?>"
+                              data-label="<?= esc($name) ?>"
+                              data-value="<?= esc($failLabel) ?>"
+                              data-is-pass="0"><?= esc($failLabel) ?></button>
+                    </div>
+                  <?php else : ?>
+                    <div class="d-flex justify-content-between align-items-center">
+                      <span class="text-muted small">Status Otomatis:</span>
+                      <span class="jfn-chip-success" data-hold-num-badge="<?= esc($code) ?>"><?= esc($passLabel) ?></span>
+                    </div>
+                    <div class="input-group input-group-sm">
+                      <input type="number"
+                             step="0.01"
+                             min="0.01"
+                             value="<?= esc($defaultNum) ?>"
+                             class="form-control fw-bold text-end"
+                             data-hold-final-num="<?= esc($code) ?>"
+                             data-label="<?= esc($name) ?>"
+                             data-dtype="<?= esc($dataType) ?>"
+                             data-min="<?= $minVal !== null ? esc((string) $minVal) : '' ?>"
+                             data-max="<?= $maxVal !== null ? esc((string) $maxVal) : '' ?>"
+                             data-unit="<?= esc($unitLabel) ?>"
+                             data-pass-label="<?= esc($passLabel) ?>"
+                             data-fail-label="<?= esc($failLabel) ?>">
+                      <?php if ($unitLabel !== '') : ?>
+                        <span class="input-group-text"><?= esc($unitLabel) ?></span>
+                      <?php endif; ?>
+                    </div>
+                  <?php endif; ?>
                 </div>
               </div>
             <?php endforeach; ?>
           </div>
+        </div>
+
+        <div id="irHoldFailLockAlert" class="jfn-alert-danger mb-3" hidden>
+          <strong>Parameter FINAL_IR Tidak Memenuhi Standar:</strong> <strong>Release Accepted</strong> dikunci ke <strong>0</strong>. Alokasikan kuantitas ke <strong>Confirm Rejected</strong>.
         </div>
 
         <!-- Keputusan Kuantitas -->

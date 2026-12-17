@@ -153,6 +153,7 @@ $lulusHistoryCount = count(array_filter(
             <option value="L1">L1 • Penggorengan</option>
             <option value="L2">L2 • Pembumbuan</option>
             <option value="L3">L3 • Pengemasan</option>
+            <option value="QC">QC • Inspeksi Mutu</option>
           </select>
         </div>
 
@@ -227,6 +228,7 @@ $lulusHistoryCount = count(array_filter(
             <option value="L1">L1 • Penggorengan</option>
             <option value="L2">L2 • Pembumbuan</option>
             <option value="L3">L3 • Pengemasan</option>
+            <option value="QC">QC • Inspeksi Mutu</option>
           </select>
         </div>
 

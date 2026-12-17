@@ -34,13 +34,13 @@ class QcParameterModel extends Model
     protected $useTimestamps = false;
 
     /**
-     * Ambil parameter QC aktif untuk lini WO L1, L2, dan L3 dikelompokkan per tahap ('L1', 'L2', 'L3').
+     * Ambil parameter QC aktif untuk lini WO L1, L2, L3, dan QC dikelompokkan per tahap ('L1', 'L2', 'L3', 'QC').
      *
      * @return array<string, list<array<string, mixed>>>
      */
     public function getActiveGroupedByLineStage(): array
     {
-        $rows = $this->whereIn('inspection_stage', ['WO_L1', 'WO_L2', 'WO_L3'])
+        $rows = $this->whereIn('inspection_stage', ['WO_L1', 'WO_L2', 'WO_L3', 'WO_QC'])
             ->where('is_active', true)
             ->orderBy('inspection_stage', 'ASC')
             ->orderBy('id', 'ASC')
@@ -50,15 +50,17 @@ class QcParameterModel extends Model
             'WO_L1' => 'L1',
             'WO_L2' => 'L2',
             'WO_L3' => 'L3',
+            'WO_QC' => 'QC',
         ];
 
         $grouped = [
             'L1' => [],
             'L2' => [],
             'L3' => [],
+            'QC' => [],
         ];
 
-        $orderCounter = ['L1' => 1, 'L2' => 1, 'L3' => 1];
+        $orderCounter = ['L1' => 1, 'L2' => 1, 'L3' => 1, 'QC' => 1];
 
         foreach ($rows as $row) {
             $woType = $stageMap[$row['inspection_stage']] ?? null;
