@@ -42,3 +42,106 @@ document.querySelectorAll('[data-digits]').forEach(function (group) {
   if (form) form.addEventListener('submit', sync);
   sync();
 });
+
+var copyBtn = document.querySelector('[data-copy-recovery-codes]');
+if (copyBtn) {
+  copyBtn.addEventListener('click', function () {
+    var codes = Array.prototype.slice.call(document.querySelectorAll('#recoveryCodesList code'))
+      .map(function (el) { return el.textContent.trim(); })
+      .join('\n');
+    if (!codes) return;
+
+    var markCopied = function () {
+      var label = copyBtn.querySelector('span');
+      if (label) label.textContent = 'Berhasil Disalin';
+      setTimeout(function () { if (label) label.textContent = 'Salin Semua Kode'; }, 2000);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(codes).then(markCopied).catch(function () { });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = codes;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); markCopied(); } catch (e) { }
+      document.body.removeChild(ta);
+    }
+  });
+}
+
+var confirmCheckbox = document.querySelector('[data-confirm-recovery-checkbox]');
+var continueLink = document.querySelector('[data-recovery-continue]');
+if (confirmCheckbox && continueLink) {
+  var toggleContinue = function () {
+    var checked = confirmCheckbox.checked;
+    continueLink.classList.toggle('is-disabled', !checked);
+    continueLink.setAttribute('aria-disabled', checked ? 'false' : 'true');
+    if (checked) {
+      continueLink.removeAttribute('tabindex');
+    } else {
+      continueLink.setAttribute('tabindex', '-1');
+    }
+  };
+  confirmCheckbox.addEventListener('change', toggleContinue);
+  toggleContinue();
+}
+
+(function () {
+  var shell = document.querySelector('[data-auth-shell]') || document.querySelector('.page-stage') || document.querySelector('.auth-shell');
+  var card = document.querySelector('.auth-card');
+  var mascot = document.getElementById('mascot') || document.querySelector('.mascot-peeker');
+  if (!shell) return;
+
+  function setStillWhileEditing(active) {
+    shell.classList.toggle('is-typing', active);
+    shell.classList.remove('is-shy');
+    if (mascot) {
+      mascot.classList.toggle('is-still', active);
+      mascot.classList.remove('state-curious', 'state-shy');
+      if (active) {
+        mascot.classList.remove('state-idle');
+      } else if (!mascot.classList.contains('state-hover')) {
+        mascot.classList.add('state-idle');
+      }
+    }
+  }
+
+  document.querySelectorAll('.auth-card input').forEach(function (input) {
+    input.addEventListener('focus', function () {
+      setStillWhileEditing(true);
+    });
+
+    input.addEventListener('input', function () {
+      setStillWhileEditing(true);
+    });
+
+    input.addEventListener('blur', function () {
+      setTimeout(function () {
+        if (!document.activeElement || !document.activeElement.closest('.auth-card input')) {
+          setStillWhileEditing(false);
+        }
+      }, 60);
+    });
+  });
+
+  document.querySelectorAll('.auth-card form').forEach(function (form) {
+    form.addEventListener('submit', function () {
+      shell.classList.remove('is-typing', 'is-shy');
+      if (mascot) mascot.classList.remove('is-still');
+      shell.classList.add('is-submitting');
+    });
+  });
+
+  var errorAlert = document.querySelector('.auth-alert-error');
+  if (errorAlert) {
+    shell.classList.add('is-error');
+    if (card) card.classList.add('is-error');
+    setTimeout(function () {
+      shell.classList.remove('is-error');
+      if (card) card.classList.remove('is-error');
+    }, 650);
+  }
+})();
