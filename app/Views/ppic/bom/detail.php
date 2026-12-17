@@ -99,6 +99,12 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   <p class="jfn-caption mt-2 mb-0">Bagian oranye bergaris adalah ruang cadangan Rework di atas resep murni.</p>
 </section>
 
+<?= view('d3/partials/bom_fancy', [
+    'detail' => $detail,
+    'previousDetail' => $previousDetail ?? null,
+    'fmtQty' => $fmtQty,
+]) ?>
+
 <!-- Simulasi Hitung Kebutuhan -->
 <section class="jfn-card mb-3">
   <form method="get" class="ppic-estimate-form">

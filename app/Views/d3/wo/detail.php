@@ -95,7 +95,7 @@ $woUomDec   = $woUom === 'KG' ? 2 : 0;
 $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 ?>
 <div class="jfn-page-header">
-  <?php if (($wo['qc_status'] ?? '') === 'LULUS'): ?><span class="d3-qc-stamp">LULUS QC</span><?php elseif (($wo['qc_status'] ?? '') === 'TIDAK_LULUS' || ($wo['status'] ?? '') === 'Rework'): ?><span class="d3-qc-stamp d3-qc-stamp--fail">REWORK</span><?php endif; ?>
+  <?php if (($wo['qc_status'] ?? '') === 'LULUS'): ?><span class="d3-qc-stamp">LULUS QC<span class="d3-chip-burst" aria-hidden="true"><?php for ($chipIndex = 0; $chipIndex < 10; $chipIndex++): ?><i style="--chip: <?= $chipIndex ?>"></i><?php endfor; ?></span></span><?php elseif (($wo['qc_status'] ?? '') === 'TIDAK_LULUS' || ($wo['status'] ?? '') === 'Rework'): ?><span class="d3-qc-stamp d3-qc-stamp--fail">REWORK</span><?php endif; ?>
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/work-orders') ?>">Kembali ke Daftar Work Order</a>
     <div class="d-flex flex-wrap align-items-center gap-2">
@@ -163,6 +163,25 @@ foreach ($siblings as $s) {
     <?php if (! $isLocked && ($canView ?? false)): ?></a><?php else: ?></div><?php endif; ?>
   <?php endforeach; ?>
 </div>
+
+<?= view('d3/partials/wo_cockpit', [
+    'wo' => $wo,
+    'rmItems' => $rmItems,
+    'spbbDocs' => $spbbDocs,
+    'woBatches' => $woBatches,
+    'qcInspections' => $qcInspections,
+    'isQcWo' => $isQcWo,
+    'canExecute' => $canExecute,
+    'canDoRelease' => $canDoRelease,
+    'canInspectNow' => $canInspectNow,
+    'fmtNum' => $fmtNum,
+    'fmtRp' => $fmtRp,
+    'woUomDec' => $woUomDec,
+    'woUomLower' => $woUomLower,
+    'woStatusLabel' => $woStatusLabel,
+    'qcStatusLabel' => $qcStatusLabel,
+    'qcChipClass' => $qcChipClass,
+]) ?>
 
 <?php if ($wo['status'] === 'Rework' && $isQcWo): ?>
   <div class="jfn-alert jfn-alert-danger d3-rework-alert mb-3">
@@ -256,7 +275,7 @@ foreach ($siblings as $s) {
 <?php endif; ?>
 
 <?php if ($qcInspections !== []): ?>
-  <section class="jfn-card mb-3">
+  <section class="jfn-card mb-3" data-focus-keep>
     <div class="jfn-card-header"><h2 class="jfn-h3">Riwayat &amp; Catatan Temuan QC In-Process</h2></div>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
@@ -300,7 +319,7 @@ foreach ($siblings as $s) {
     </p>
   </section>
 <?php else: ?>
-<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" class="<?= $canExecute ? '' : 'ppic-readonly-mode' ?>" data-has-old="<?= $old === [] ? '0' : '1' ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
+<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" data-focus-keep class="<?= $canExecute ? '' : 'ppic-readonly-mode' ?>" data-has-old="<?= $old === [] ? '0' : '1' ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
   <?= csrf_field() ?>
   <input type="hidden" name="submit_action" id="woSubmitAction" value="<?= esc((string) ($old['submit_action'] ?? 'save_progress'), 'attr') ?>">
 
@@ -367,6 +386,31 @@ foreach ($siblings as $s) {
           <h2 class="jfn-h3">Pemakaian Jasa Utilitas (Meter Awal &amp; Akhir)</h2>
           <span class="jfn-caption">Meteran kumulatif (Akhir &ge; Awal) &bull; Pemakaian = Akhir - Awal</span>
         </div>
+        <?php if ($jasaItems !== []): ?>
+        <div class="d3-utility-meters">
+          <?php foreach ($jasaItems as $meterItem): ?>
+            <?php
+            $meterStartValue = $oldJasa[$meterItem['id']]['meter_start'] ?? ($meterItem['meter_start'] ?? ($meterItem['suggested_meter_start'] ?? null));
+            $meterEndValue = $oldJasa[$meterItem['id']]['meter_end'] ?? ($meterItem['meter_end'] ?? null);
+            $meterUsedValue = $meterStartValue !== null && $meterStartValue !== '' && $meterEndValue !== null && $meterEndValue !== ''
+                ? max(0.0, (float) $meterEndValue - (float) $meterStartValue) : 0.0;
+            $meterExpected = max(0.0, (float) ($meterItem['qty_required'] ?? 0));
+            $meterPct = $meterExpected > 0 ? max(0.0, min(100.0, $meterUsedValue / $meterExpected * 100)) : 0.0;
+            $meterAngle = -80 + ($meterPct / 100 * 160);
+            ?>
+            <div class="d3-utility-meter" data-utility-meter="<?= (int) $meterItem['id'] ?>" data-expected="<?= esc((string) $meterExpected, 'attr') ?>" data-unit="<?= esc((string) $meterItem['unit_code'], 'attr') ?>">
+              <svg viewBox="0 0 120 76" role="img" aria-label="Meter <?= esc($meterItem['item_name'], 'attr') ?>">
+                <path class="d3-utility-meter__arc" d="M18 64a46 46 0 0 1 84 0"></path>
+                <path class="d3-utility-meter__arc is-hot" d="M82 27a46 46 0 0 1 20 37"></path>
+                <line class="d3-utility-meter__needle" data-meter-needle x1="60" y1="64" x2="60" y2="27" style="--angle: <?= esc((string) round($meterAngle, 2), 'attr') ?>deg"></line>
+                <circle class="d3-utility-meter__hub" cx="60" cy="64" r="6"></circle>
+              </svg>
+              <strong><?= esc($meterItem['item_name']) ?></strong>
+              <span data-meter-label><?= esc($fmtNum($meterUsedValue, 2)) ?> <?= esc($meterItem['unit_code']) ?> dari takaran <?= esc($fmtNum($meterExpected, 2)) ?> <?= esc($meterItem['unit_code']) ?></span>
+            </div>
+          <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
         <div class="jfn-table-wrap">
           <table class="jfn-table">
             <thead>
@@ -391,7 +435,7 @@ foreach ($siblings as $s) {
               $initUsed  = $hasMeters ? max(0, (float) $mEnd - (float) $mStart) : 0.0;
               $initSub   = $hasMeters ? $initUsed * (float) $j['standard_cost_snapshot'] : 0.0;
               ?>
-              <tr data-jasa-row data-std-cost="<?= esc((string) $j['standard_cost_snapshot']) ?>" data-unit="<?= esc((string) $j['unit_code']) ?>">
+              <tr data-jasa-row data-snapshot-id="<?= (int) $j['id'] ?>" data-std-cost="<?= esc((string) $j['standard_cost_snapshot']) ?>" data-unit="<?= esc((string) $j['unit_code']) ?>">
                 <td><strong><?= esc($j['item_name']) ?></strong><br><span class="jfn-caption"><?= esc($j['item_code']) ?> (<?= esc($j['unit_code']) ?>)</span></td>
                 <td style="width:110px;"><input class="form-control form-control-sm meter-start" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.01" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
                 <td style="width:110px;"><input class="form-control form-control-sm meter-end" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.01" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>

@@ -50,6 +50,7 @@ class Bom extends BaseController
         ));
         return view('ppic/bom/detail', $this->viewData('Detail Master BOM') + [
             'detail'        => $detail,
+            'previousDetail' => $this->service->previousBomDetail($detail, $qty),
             'canQcBom'      => $this->hasPermission('d4.qc.inspect'),
             'qcConsumables' => $qcConsumables,
             'errors'        => session()->getFlashdata('errors') ?? [],

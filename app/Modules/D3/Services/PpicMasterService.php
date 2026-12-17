@@ -517,6 +517,26 @@ class PpicMasterService implements HppEstimateServiceInterface
         return $header;
     }
 
+    /** Read-only lookup for the visual BOM version comparison. */
+    public function previousBomDetail(array $current, string|int $qty = '1.0000'): ?array
+    {
+        $itemFgId = (int) ($current['item_fg_id'] ?? 0);
+        $version = (int) ($current['version'] ?? 0);
+        if ($itemFgId <= 0 || $version <= 1) {
+            return null;
+        }
+
+        $row = $this->db->table('bom_headers')
+            ->select('id')
+            ->where('item_fg_id', $itemFgId)
+            ->where('version <', $version)
+            ->orderBy('version', 'DESC')
+            ->get()
+            ->getRowArray();
+
+        return $row === null ? null : $this->bomDetail((int) $row['id'], $qty);
+    }
+
     public function activeBomForProduct(int $itemFgId, string|int $qty = '1.0000'): ?array
     {
         $row = $this->db->table('bom_headers')->select('id')->where('item_fg_id', $itemFgId)->where('is_active', true)->get()->getRowArray();

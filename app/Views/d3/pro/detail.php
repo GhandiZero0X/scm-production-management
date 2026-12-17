@@ -1,7 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
 <link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
-<?= $this->include('d3/partials/datatables_styles') ?>
+<?= view('d3/partials/datatables_styles') ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -233,6 +233,20 @@ $woLockedBy = static function (array $w) use ($woByType): ?string {
 </div>
 
 
+<?= view('d3/partials/pro_fancy', [
+    'pro' => $pro,
+    'allocations' => $allocations,
+    'workOrders' => $workOrders,
+    'snapshots' => $snapshots,
+    'unpostedSpbbByWo' => $unpostedSpbbByWo,
+    'allWosPassed' => $allWosPassed,
+    'canView' => $canView ?? false,
+    'fmtNum' => $fmtNum,
+    'fmtRp' => $fmtRp,
+    'woStatusLabel' => $woStatusLabel,
+    'qcStatusLabel' => $qcStatusLabel,
+]) ?>
+
 <?php $wipWos = array_values(array_filter($workOrders, static fn (array $w): bool => in_array($w['wo_type'] ?? '', ['L1', 'L2'], true))); ?>
 <?php if ($wipWos !== []): ?>
 <div class="d3-wip-gauges">
@@ -383,5 +397,5 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
 
 <?= $this->section('scripts') ?>
 <script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
-<?= $this->include('d3/partials/datatables_scripts') ?>
+<?= view('d3/partials/datatables_scripts') ?>
 <?= $this->endSection() ?>
