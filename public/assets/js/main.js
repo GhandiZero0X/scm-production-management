@@ -366,7 +366,7 @@
         }
       });
 
-      // Jaga agar input bilangan bulat tidak menerima pecahan & input desimal maksimal 4 angka belakang koma
+      // Jaga agar input bilangan bulat tidak menerima pecahan & input desimal mengikuti presisi step (default 2, maks 4 jika step 0.0001)
       document.addEventListener('input', (e) => {
         const inp = e.target;
         if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number' || !inp.value) return;
@@ -374,9 +374,16 @@
           if (/[.,]/.test(inp.value)) {
             inp.value = inp.value.split(/[.,]/)[0].replace(/[^0-9]/g, '');
           }
-        } else if (/^\d+\.\d{5,}$/.test(inp.value)) {
+          return;
+        }
+        const stepAttr = inp.getAttribute('step') || '';
+        const decMatch = stepAttr.match(/\.(\d+)$/);
+        const maxDec = decMatch ? Math.min(4, decMatch[1].length) : 2;
+        if (inp.value.includes('.')) {
           const [whole, frac] = inp.value.split('.');
-          inp.value = whole + '.' + frac.slice(0, 4);
+          if (frac.length > maxDec) {
+            inp.value = whole + '.' + frac.slice(0, maxDec);
+          }
         }
       });
 

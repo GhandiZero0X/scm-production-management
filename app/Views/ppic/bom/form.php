@@ -214,7 +214,7 @@ if ($detail !== null) {
           <template data-row-template>
             <tr data-row>
               <td><select class="form-select form-select-sm" data-item-select required><?= $componentOptions($levelNo, '') ?></select></td>
-              <td><input class="form-control form-control-sm text-end" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value="" placeholder="0.0000"></td>
+              <td><input class="form-control form-control-sm text-end" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value="" placeholder="0.00"></td>
               <td><input class="form-control form-control-sm text-center" data-unit-display readonly value=""></td>
               <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly value="Rp 0"></td>
               <td class="text-end"><button class="btn-jfn-danger-outline btn-jfn-sm" type="button" data-remove-row title="Hapus Baris">Hapus</button></td>

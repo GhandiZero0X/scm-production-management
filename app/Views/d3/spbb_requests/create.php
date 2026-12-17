@@ -183,7 +183,7 @@ foreach ($errors ?? [] as $errMsg) {
       qty.type = 'number';
       qty.min = '0';
       qty.max = '99999999';
-      qty.step = isIntUnit ? '1' : '0.0001';
+      qty.step = isIntUnit ? '1' : '0.01';
       qty.inputMode = isIntUnit ? 'numeric' : 'decimal';
       if (isIntUnit) {
         qty.setAttribute('data-jfn-int', '1');

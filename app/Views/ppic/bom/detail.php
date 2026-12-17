@@ -87,7 +87,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   <form method="get" class="ppic-estimate-form">
     <div>
       <label class="form-label jfn-label" for="qty">Simulasi Jumlah Produksi (PCS)</label>
-      <input class="form-control" id="qty" name="qty" type="number" min="0.0001" step="0.0001" value="<?= esc((string) $detail['qty']) ?>">
+      <input class="form-control" id="qty" name="qty" type="number" min="1" step="1" inputmode="numeric" data-jfn-int="1" value="<?= esc((string) (int) (float) $detail['qty']) ?>">
     </div>
     <button class="btn-jfn-primary" type="submit">Hitung Kebutuhan</button>
     <div class="jfn-caption">Masukkan jumlah rencana produksi untuk melihat proyeksi kebutuhan bahan &amp; biaya per komponen di bawah.</div>
@@ -231,7 +231,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
                 </select>
               </td>
               <td>
-                <input class="form-control form-control-sm text-end" name="items[<?= $idx ?>][qty_per_unit]" type="number" min="0.0001" step="0.0001" required value="<?= esc((string) ($l4Row['qty_per_unit'] ?? ''), 'attr') ?>" placeholder="0.0000">
+                <input class="form-control form-control-sm text-end" name="items[<?= $idx ?>][qty_per_unit]" type="number" min="0.0001" step="0.0001" required value="<?= esc((string) ($l4Row['qty_per_unit'] ?? ''), 'attr') ?>" placeholder="0.00">
               </td>
               <td class="text-end">
                 <button type="button" class="btn-jfn-danger-outline btn-jfn-sm" data-qc-l4-remove>Hapus</button>
