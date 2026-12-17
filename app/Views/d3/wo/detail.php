@@ -277,7 +277,7 @@ foreach ($siblings as $s) {
     </p>
   </section>
 <?php else: ?>
-<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" class="<?= $canExecute ? '' : 'ppic-readonly-mode' ?>" data-d3-validate data-wo-id="<?= (int) $wo['id'] ?>" data-can-execute="<?= $canExecute ? 'true' : 'false' ?>" data-csrf-name="<?= esc(csrf_token(), 'attr') ?>" data-has-old="<?= $old === [] ? '0' : '1' ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
+<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" class="<?= $canExecute ? '' : 'ppic-readonly-mode' ?>" data-d3-validate data-d3-draft data-draft-scope="<?= esc(substr(hash('sha256', (string) (session()->get('user_id') ?? '') . '|' . (string) (session()->get('username') ?? '')), 0, 16), 'attr') ?>" data-wo-id="<?= (int) $wo['id'] ?>" data-can-execute="<?= $canExecute ? 'true' : 'false' ?>" data-csrf-name="<?= esc(csrf_token(), 'attr') ?>" data-has-old="<?= $old === [] ? '0' : '1' ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
   <?= csrf_field() ?>
   <input type="hidden" name="submit_action" id="woSubmitAction" value="<?= esc((string) ($old['submit_action'] ?? 'save_progress'), 'attr') ?>">
 
@@ -365,12 +365,12 @@ foreach ($siblings as $s) {
           <table class="jfn-table">
             <thead>
               <tr>
-                <th>Utilitas</th>
-                <th>Meter Awal</th>
-                <th>Meter Akhir</th>
-                <th class="jfn-num">Pemakaian</th>
-                <th class="jfn-num">Harga Std</th>
-                <th class="jfn-num">Subtotal</th>
+                <th scope="col">Utilitas</th>
+                <th scope="col">Meter Awal</th>
+                <th scope="col">Meter Akhir</th>
+                <th scope="col" class="jfn-num">Pemakaian</th>
+                <th scope="col" class="jfn-num">Harga Std</th>
+                <th scope="col" class="jfn-num">Subtotal</th>
               </tr>
             </thead>
             <tbody>
@@ -387,8 +387,8 @@ foreach ($siblings as $s) {
               ?>
               <tr data-jasa-row data-snapshot-id="<?= (int) $j['id'] ?>" data-std-cost="<?= esc((string) $j['standard_cost_snapshot']) ?>" data-unit="<?= esc((string) $j['unit_code']) ?>">
                 <td><strong><?= esc($j['item_name']) ?></strong><br><span class="jfn-caption"><?= esc($j['item_code']) ?> (<?= esc($j['unit_code']) ?>)</span></td>
-                <td class="d3-col-110"><input class="form-control form-control-sm meter-start" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
-                <td class="d3-col-110"><input class="form-control form-control-sm meter-end" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
+                <td class="d3-col-110"><input class="form-control form-control-sm meter-start" aria-label="Meter awal <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
+                <td class="d3-col-110"><input class="form-control form-control-sm meter-end" aria-label="Meter akhir <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
                 <td class="jfn-num jasa-used"><?= esc($fmtNum($initUsed, 2)) ?> <?= esc($j['unit_code']) ?></td>
                 <td class="jfn-num"><?= esc($fmtRp($j['standard_cost_snapshot'])) ?></td>
                 <td class="jfn-num fw-semibold jasa-sub"><?= esc($fmtRp($initSub)) ?></td>
@@ -431,14 +431,14 @@ foreach ($siblings as $s) {
       <table class="jfn-table">
         <thead>
           <tr>
-            <th>Bahan Baku</th>
-            <th class="jfn-num">Takaran Masak</th>
-            <th class="jfn-num">Cadangan Rework</th>
-            <th class="jfn-num">Total Dialokasikan</th>
-            <th class="jfn-num">Dari Sisa WH-PROD</th>
-            <th class="jfn-num">Sisa Akhir Layak Pakai</th>
-            <th class="jfn-num">Terpakai</th>
-            <th class="jfn-num">Subtotal Biaya</th>
+            <th scope="col">Bahan Baku</th>
+            <th scope="col" class="jfn-num">Takaran Masak</th>
+            <th scope="col" class="jfn-num">Cadangan Rework</th>
+            <th scope="col" class="jfn-num">Total Dialokasikan</th>
+            <th scope="col" class="jfn-num">Dari Sisa WH-PROD</th>
+            <th scope="col" class="jfn-num">Sisa Akhir Layak Pakai</th>
+            <th scope="col" class="jfn-num">Terpakai</th>
+            <th scope="col" class="jfn-num">Subtotal Biaya</th>
           </tr>
         </thead>
         <tbody>
@@ -458,7 +458,7 @@ foreach ($siblings as $s) {
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_from_wh_prod'], 2)) ?></td>
             <td class="d3-col-165">
               <?php $rmIsInt = in_array(strtoupper(trim((string) ($rm['unit_code'] ?? ''))), ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'], true); ?>
-              <input class="form-control form-control-sm text-end wo-leftover-input" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="<?= $rmIsInt ? '1' : '0.01' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-max-leftover="<?= esc((string) ($rm['qty_required'] ?? '0.00')) ?>" value="<?= esc($fmtInput($oldRm[$rm['id']]['qty_leftover'] ?? $rm['qty_leftover']), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+              <input class="form-control form-control-sm text-end wo-leftover-input" aria-label="Sisa akhir layak pakai <?= esc($rm['item_name'], 'attr') ?>" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="<?= $rmIsInt ? '1' : '0.01' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-max-leftover="<?= esc((string) ($rm['qty_required'] ?? '0.00')) ?>" value="<?= esc($fmtInput($oldRm[$rm['id']]['qty_leftover'] ?? $rm['qty_leftover']), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
               <div class="invalid-feedback d-block d-none rm-leftover-err"></div>
             </td>
             <td class="jfn-num rm-used"><?= esc($fmtNum($rm['qty_consumed'], 4)) ?></td>
@@ -476,6 +476,7 @@ foreach ($siblings as $s) {
           Bahan <strong id="woLiveRmCost">Rp 0,00</strong> + Utilitas <strong id="woLiveJasaCost">Rp 0,00</strong> = <strong class="text-dark" id="woLiveTotalCost">Rp 0,00</strong>
         </div>
       </div>
+      <p class="d3-draft-status mb-2" data-d3-draft-status aria-live="polite"></p>
       <div class="d3-action-bar">
         <?php if ($wo['wo_type'] !== 'QC' && in_array($wo['status'], ['In Progress', 'Rework'], true)): ?>
           <a href="<?= site_url('production/spbb-requests/create?wo_id=' . (int) $wo['id']) ?>" class="btn-jfn-danger-outline btn-jfn-sm">+ Ajukan SPBB Lanjutan</a>
@@ -498,7 +499,7 @@ foreach ($siblings as $s) {
     <div class="jfn-card-header"><h2 class="jfn-h3">Kebutuhan Consumable WO-QC (API-29)</h2><span class="jfn-caption">Diisi QC Inspector, Production dan PPIC hanya melihat</span></div>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
-        <thead><tr><th>Item</th><th class="jfn-num">Qty Dibutuhkan</th></tr></thead>
+        <thead><tr><th scope="col">Item</th><th scope="col" class="jfn-num">Qty Dibutuhkan</th></tr></thead>
         <tbody>
         <?php if ($displayQcReqs === []): ?><tr><td colspan="2" class="text-center jfn-caption">Kebutuhan consumable WO-QC belum diisi QC Inspector.</td></tr><?php endif; ?>
         <?php foreach ($displayQcReqs as $qr): ?>
@@ -519,7 +520,7 @@ foreach ($siblings as $s) {
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
-      <thead><tr><th>Item</th><th>Batch</th><th>Tgl Kedaluwarsa</th><th>Status Umur</th><th class="jfn-num">Saldo</th></tr></thead>
+      <thead><tr><th scope="col">Item</th><th scope="col">Batch</th><th scope="col">Tgl Kedaluwarsa</th><th scope="col">Status Umur</th><th scope="col" class="jfn-num">Saldo</th></tr></thead>
       <tbody>
       <?php foreach ($woBatches as $b): ?>
         <?php $age = (string) ($b['age_status'] ?? 'AKTIF'); ?>
@@ -543,5 +544,7 @@ foreach ($siblings as $s) {
 <?= $this->section('scripts') ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-format.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-forms.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-draft.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-wo-detail.js') ?>"></script>
 <?= $this->endSection() ?>

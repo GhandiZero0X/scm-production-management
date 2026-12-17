@@ -93,12 +93,12 @@ $isActive  = ! empty($detail['is_active']);
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>Tanggal Berlaku</th>
-                    <th class="jfn-num">Harga / Tarif Standar</th>
-                    <th class="jfn-num">Selisih vs Sebelumnya</th>
-                    <th>Diperbarui Oleh</th>
-                    <th>Status</th>
-                    <th class="text-end">Aksi</th>
+                    <th scope="col">Tanggal Berlaku</th>
+                    <th scope="col" class="jfn-num">Harga / Tarif Standar</th>
+                    <th scope="col" class="jfn-num">Selisih vs Sebelumnya</th>
+                    <th scope="col">Diperbarui Oleh</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end">Aksi</th>
                 </tr>
             </thead>
             <tbody>

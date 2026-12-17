@@ -100,7 +100,7 @@ if ($detail !== null) {
   <?php endforeach; ?>
 </div>
 
-<form method="post" action="<?= $isEdit ? site_url('production/bom/' . $detail['id'] . '/update') : site_url('production/bom') ?>" id="bomForm" data-d3-validate data-is-edit="<?= $isEdit ? 'true' : 'false' ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
+<form method="post" action="<?= $isEdit ? site_url('production/bom/' . $detail['id'] . '/update') : site_url('production/bom') ?>" id="bomForm" data-d3-validate data-d3-draft data-draft-scope="<?= esc(substr(hash('sha256', (string) (session()->get('user_id') ?? '') . '|' . (string) (session()->get('username') ?? '')), 0, 16), 'attr') ?>" data-draft-key="<?= $isEdit ? 'bom-edit-' . (int) $detail['id'] : 'bom-create' ?>" data-has-old="<?= ! empty($old) ? '1' : '0' ?>" data-is-edit="<?= $isEdit ? 'true' : 'false' ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
   <?= csrf_field() ?>
   <input type="hidden" name="levels[4][overhead_utility_rate]" value="0">
   <?php if ($isEdit): ?><input type="hidden" name="preserve_level_4" value="1"><?php endif; ?>
@@ -188,32 +188,32 @@ if ($detail !== null) {
             <table class="jfn-table">
               <thead>
                 <tr>
-                  <th class="d3-col-min-190">Item &amp; Jenis</th>
-                  <th class="d3-col-125" data-qty-col-header>Takaran Resep / PCS</th>
-                  <th class="d3-col-92">Cadangan (%)</th>
-                  <th class="d3-col-72">Satuan</th>
-                  <th class="d3-col-125">Subtotal / PCS</th>
-                  <th class="d3-col-68 text-end">Aksi</th>
+                  <th scope="col" class="d3-col-min-190">Item &amp; Jenis</th>
+                  <th scope="col" class="d3-col-125" data-qty-col-header>Takaran Resep / PCS</th>
+                  <th scope="col" class="d3-col-92">Cadangan (%)</th>
+                  <th scope="col" class="d3-col-72">Satuan</th>
+                  <th scope="col" class="d3-col-125">Subtotal / PCS</th>
+                  <th scope="col" class="d3-col-68 text-end">Aksi</th>
                 </tr>
               </thead>
               <tbody data-rows>
                 <?php foreach ($rowsForLevel($levelNo) as $index => $row): ?>
                   <tr data-row>
                     <td>
-                      <select class="form-select form-select-sm" name="items[<?= $levelNo ?>][<?= $index ?>][item_id]" data-item-select required>
+                      <select class="form-select form-select-sm" name="items[<?= $levelNo ?>][<?= $index ?>][item_id]" data-item-select required aria-label="Item komponen">
                         <?= $componentOptions($levelNo, $row['item_id'] ?? '') ?>
                       </select>
                     </td>
                     <td>
                       <?php $qtyRaw = (string) ($row['qty_per_unit'] ?? ''); $qtyDisp = ($qtyRaw !== '' && is_numeric($qtyRaw) && str_contains($qtyRaw, '.')) ? rtrim(rtrim($qtyRaw, '0'), '.') : $qtyRaw; ?>
-                      <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][qty_per_unit]" data-qty type="number" min="0.0001" step="0.0001" data-d3-decimals="4" inputmode="decimal" required value="<?= esc($qtyDisp) ?>" placeholder="0">
+                      <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][qty_per_unit]" data-qty type="number" aria-label="Takaran resep" min="0.0001" step="0.0001" data-d3-decimals="4" inputmode="decimal" required value="<?= esc($qtyDisp) ?>" placeholder="0">
                     </td>
                     <td>
                       <?php $resRaw = (string) ($row['reserve_pct'] ?? '0'); $resDisp = ($resRaw !== '' && is_numeric($resRaw) && str_contains($resRaw, '.')) ? rtrim(rtrim($resRaw, '0'), '.') : $resRaw; ?>
-                      <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][reserve_pct]" data-reserve type="number" min="0" max="100" step="0.01" data-d3-decimals="2" inputmode="decimal" value="<?= esc($resDisp ?: '0') ?>" placeholder="0">
+                      <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][reserve_pct]" data-reserve type="number" aria-label="Cadangan persen" min="0" max="100" step="0.01" data-d3-decimals="2" inputmode="decimal" value="<?= esc($resDisp ?: '0') ?>" placeholder="0">
                     </td>
-                    <td><input class="form-control form-control-sm text-center px-1" data-unit-display readonly value=""></td>
-                    <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly value="Rp 0"></td>
+                    <td><input class="form-control form-control-sm text-center px-1" data-unit-display readonly aria-label="Satuan" value=""></td>
+                    <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly aria-label="Subtotal per PCS" value="Rp 0"></td>
                     <td class="text-end">
                       <button class="btn-jfn-danger-outline btn-jfn-sm" type="button" data-remove-row title="Hapus Baris">Hapus</button>
                     </td>
@@ -225,11 +225,11 @@ if ($detail !== null) {
 
           <template data-row-template>
             <tr data-row>
-              <td><select class="form-select form-select-sm" data-item-select required><?= $componentOptions($levelNo, '') ?></select></td>
-              <td><input class="form-control form-control-sm text-end" data-qty type="number" min="0.0001" step="0.0001" data-d3-decimals="4" inputmode="decimal" required value="" placeholder="0.00"></td>
-              <td><input class="form-control form-control-sm text-end" data-reserve type="number" min="0" max="100" step="0.01" data-d3-decimals="2" inputmode="decimal" value="0" placeholder="0"></td>
-              <td><input class="form-control form-control-sm text-center px-1" data-unit-display readonly value=""></td>
-              <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly value="Rp 0"></td>
+              <td><select class="form-select form-select-sm" data-item-select required aria-label="Item komponen"><?= $componentOptions($levelNo, '') ?></select></td>
+              <td><input class="form-control form-control-sm text-end" data-qty type="number" aria-label="Takaran resep" min="0.0001" step="0.0001" data-d3-decimals="4" inputmode="decimal" required value="" placeholder="0.00"></td>
+              <td><input class="form-control form-control-sm text-end" data-reserve type="number" aria-label="Cadangan persen" min="0" max="100" step="0.01" data-d3-decimals="2" inputmode="decimal" value="0" placeholder="0"></td>
+              <td><input class="form-control form-control-sm text-center px-1" data-unit-display readonly aria-label="Satuan" value=""></td>
+              <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly aria-label="Subtotal per PCS" value="Rp 0"></td>
               <td class="text-end"><button class="btn-jfn-danger-outline btn-jfn-sm" type="button" data-remove-row title="Hapus Baris">Hapus</button></td>
             </tr>
           </template>
@@ -286,10 +286,10 @@ if ($detail !== null) {
           <table class="jfn-table">
             <thead>
               <tr>
-                <th>Item Consumable QC</th>
-                <th class="jfn-num">Takaran / PCS</th>
-                <th class="jfn-num">Harga Standar</th>
-                <th class="jfn-num">Subtotal / PCS</th>
+                <th scope="col">Item Consumable QC</th>
+                <th scope="col" class="jfn-num">Takaran / PCS</th>
+                <th scope="col" class="jfn-num">Harga Standar</th>
+                <th scope="col" class="jfn-num">Subtotal / PCS</th>
               </tr>
             </thead>
             <tbody>
@@ -329,5 +329,7 @@ if ($detail !== null) {
 <?= $this->section('scripts') ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-format.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-forms.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-draft.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-bom-form.js') ?>"></script>
 <?= $this->endSection() ?>

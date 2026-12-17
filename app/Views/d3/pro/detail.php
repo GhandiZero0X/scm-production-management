@@ -289,7 +289,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   <div class="jfn-card-header"><h2 class="jfn-h3">Alokasi Sales Order (Urutan Prioritas)</h2></div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
-      <thead><tr><th>Prioritas</th><th>No. SO</th><th>Customer</th><th>Ref. Retur</th><th class="jfn-num">Qty Alokasi (PCS)</th><th class="jfn-num">Qty Terpenuhi (PCS)</th></tr></thead>
+      <thead><tr><th scope="col">Prioritas</th><th scope="col">No. SO</th><th scope="col">Customer</th><th scope="col">Ref. Retur</th><th scope="col" class="jfn-num">Qty Alokasi (PCS)</th><th scope="col" class="jfn-num">Qty Terpenuhi (PCS)</th></tr></thead>
       <tbody>
       <?php foreach ($allocations as $alloc): ?>
         <tr>
@@ -313,7 +313,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
-      <thead><tr><th>No. WO</th><th>Tahap</th><th class="jfn-num">Target</th><th class="jfn-num">Output</th><th>Status WO</th><th>Status QC</th><th class="jfn-num">HPP Level</th><th class="d3-sticky-action">Aksi</th></tr></thead>
+      <thead><tr><th scope="col">No. WO</th><th scope="col">Tahap</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="jfn-num">Output</th><th scope="col">Status WO</th><th scope="col">Status QC</th><th scope="col" class="jfn-num">HPP Level</th><th scope="col" class="d3-sticky-action">Aksi</th></tr></thead>
       <tbody>
       <?php foreach ($workOrders as $wo): ?>
         <?php
@@ -362,7 +362,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="asc">
-      <thead><tr><th>Tahap WO</th><th>Item</th><th>Jenis</th><th class="jfn-num">Takaran / PCS</th><th class="jfn-num">Kebutuhan Total</th><th class="jfn-num">Harga Standar</th><th class="jfn-num">Subtotal</th></tr></thead>
+      <thead><tr><th scope="col">Tahap WO</th><th scope="col">Item</th><th scope="col">Jenis</th><th scope="col" class="jfn-num">Takaran / PCS</th><th scope="col" class="jfn-num">Kebutuhan Total</th><th scope="col" class="jfn-num">Harga Standar</th><th scope="col" class="jfn-num">Subtotal</th></tr></thead>
       <tbody>
       <?php foreach ($snapshots as $snap): ?>
         <tr>

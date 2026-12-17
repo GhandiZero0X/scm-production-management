@@ -47,7 +47,7 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
   <div class="jfn-card-header"><h2 class="jfn-h3">Rincian HPP per Work Order</h2></div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
-      <thead><tr><th>No. WO</th><th>Tahap</th><th>Status</th><th>QC</th><th class="jfn-num">HPP Bahan</th><th class="jfn-num">HPP Utilitas</th><th class="jfn-num">HPP Level</th></tr></thead>
+      <thead><tr><th scope="col">No. WO</th><th scope="col">Tahap</th><th scope="col">Status</th><th scope="col">QC</th><th scope="col" class="jfn-num">HPP Bahan</th><th scope="col" class="jfn-num">HPP Utilitas</th><th scope="col" class="jfn-num">HPP Level</th></tr></thead>
       <tbody>
       <?php foreach ($wos as $wo): ?>
         <tr>

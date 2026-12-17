@@ -146,10 +146,6 @@ body[data-jfn-domain="D3"] .jfn-main .btn-jfn-danger:hover:not(:disabled) {
 body[data-jfn-domain="D3"] .jfn-main .ppic-actions,
 body[data-jfn-domain="D3"] .jfn-main .ppic-row-actions,
 body[data-jfn-domain="D3"] .jfn-main .ppic-filter-actions,
-body[data-jfn-domain="D3"] .jfn-main .ppic-form-actions {
-  display: flex; flex-wrap: wrap; gap: var(--d3-space-2); align-items: center;
-}
-body[data-jfn-domain="D3"] .jfn-main .ppic-form-actions { justify-content: flex-end; }
 
 /* Status badges: one shape, semantic colors. */
 body[data-jfn-domain="D3"] .jfn-main .jfn-chip {
@@ -196,11 +192,6 @@ body[data-jfn-domain="D3"] .jfn-main .ppic-filter-grid {
 body[data-jfn-domain="D3"] .jfn-main .ppic-filter-grid--bom {
   grid-template-columns: minmax(12rem, 2fr) repeat(2, minmax(9rem, 1fr)) auto;
 }
-body[data-jfn-domain="D3"] .jfn-main .ppic-form-grid {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--d3-space-4);
-}
-body[data-jfn-domain="D3"] .jfn-main .ppic-span-2 { grid-column: span 2; }
-body[data-jfn-domain="D3"] .jfn-main .ppic-check { padding-top: 1.8rem; }
 body[data-jfn-domain="D3"] .jfn-main .form-control,
 body[data-jfn-domain="D3"] .jfn-main .form-select {
   min-height: var(--d3-control-height); border-color: var(--d3-border-strong);
@@ -285,19 +276,6 @@ body[data-jfn-domain="D3"] .jfn-main .d3-col-165 { width: 10.3125rem; }
 body[data-jfn-domain="D3"] .jfn-main .d3-col-180 { width: 11.25rem; }
 body[data-jfn-domain="D3"] .jfn-main .d3-col-min-190 { min-width: 11.875rem; }
 body[data-jfn-domain="D3"] .jfn-main .d3-reserve-helper { max-width: 15.3125rem; }
-body[data-jfn-domain="D3"] .jfn-main .ppic-pagination {
-  display: flex; flex-wrap: wrap; gap: var(--d3-space-1); margin-top: var(--d3-space-4);
-}
-body[data-jfn-domain="D3"] .jfn-main .ppic-pagination a {
-  display: inline-flex; min-width: 2.25rem; min-height: 2.25rem;
-  align-items: center; justify-content: center; padding: 0 var(--d3-space-2);
-  border: 1px solid var(--d3-border); border-radius: var(--d3-radius);
-  background: var(--d3-surface); color: var(--d3-text); text-decoration: none;
-}
-body[data-jfn-domain="D3"] .jfn-main .ppic-pagination a.active {
-  border-color: var(--d3-primary); background: var(--d3-primary);
-  color: #ffffff; font-weight: 700;
-}
 
 /* Flat progress, replacing liquid tanks and analog meters. */
 body[data-jfn-domain="D3"] .jfn-main .d3-progress,
@@ -408,20 +386,6 @@ body[data-jfn-domain="D3"] .jfn-main .wo-stepper {
 body[data-jfn-domain="D3"] .jfn-main .wo-stepper--5 {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
-body[data-jfn-domain="D3"] .jfn-main .ppic-step-section {
-  padding: var(--d3-space-4); margin-bottom: var(--d3-space-4);
-  border: 1px solid var(--d3-border); border-radius: var(--d3-radius);
-  background: var(--d3-surface);
-}
-body[data-jfn-domain="D3"] .jfn-main .ppic-step-badge {
-  display: inline-flex; align-items: center; gap: var(--d3-space-2);
-  margin-bottom: var(--d3-space-3); font-weight: 700;
-}
-body[data-jfn-domain="D3"] .jfn-main .ppic-step-badge span {
-  display: inline-flex; width: 1.5rem; height: 1.5rem;
-  align-items: center; justify-content: center; border-radius: 50%;
-  background: var(--d3-primary); color: #ffffff; font-size: 0.75rem;
-}
 
 /* Segmented pcs or batch control stays, without sliding decoration. */
 body[data-jfn-domain="D3"] .jfn-main .d3-segmented {
@@ -462,23 +426,6 @@ body[data-jfn-domain="D3"] .jfn-main .ppic-estimate-form {
   display: grid; grid-template-columns: minmax(11rem, 17.5rem) auto 1fr;
   gap: var(--d3-space-4); align-items: end;
 }
-body[data-jfn-domain="D3"] .jfn-main .ppic-estimate-total {
-  display: flex; flex-direction: column; align-items: flex-end;
-  gap: var(--d3-space-1); text-align: right;
-}
-body[data-jfn-domain="D3"] .jfn-main .ppic-estimate-total strong {
-  font-size: 1.25rem; font-variant-numeric: tabular-nums;
-}
-body[data-jfn-domain="D3"] .jfn-main .ppic-overhead {
-  max-width: 20rem; margin-bottom: var(--d3-space-4);
-}
-body[data-jfn-domain="D3"] .jfn-main .ppic-bom-row {
-  display: grid;
-  grid-template-columns: minmax(16rem, 2fr) minmax(8.75rem, 1fr) 6.875rem 9.375rem auto;
-  gap: var(--d3-space-3); align-items: end; padding: var(--d3-space-3) 0;
-  border-top: 1px solid var(--d3-border);
-}
-body[data-jfn-domain="D3"] .jfn-main .ppic-bom-row:first-child { border-top: 0; }
 
 /* Dashboard rows and QC summary, moved from inline style blocks. */
 body[data-jfn-domain="D3"] .jfn-main .d3-queue-row,
@@ -568,10 +515,6 @@ body[data-jfn-domain="D3"] .jfn-main :focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   body[data-jfn-domain="D3"] .jfn-main .ppic-sticky-summary { position: static; }
-  body[data-jfn-domain="D3"] .jfn-main .ppic-bom-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  body[data-jfn-domain="D3"] .jfn-main .ppic-bom-row > div:first-child { grid-column: span 2; }
 }
 @media (max-width: 767.98px) {
   body[data-jfn-domain="D3"] .jfn-main .jfn-page-header { padding-bottom: var(--d3-space-3); }
@@ -580,15 +523,9 @@ body[data-jfn-domain="D3"] .jfn-main :focus-visible {
   }
   body[data-jfn-domain="D3"] .jfn-main .ppic-filter-grid,
   body[data-jfn-domain="D3"] .jfn-main .ppic-filter-grid--bom,
-  body[data-jfn-domain="D3"] .jfn-main .ppic-form-grid,
   body[data-jfn-domain="D3"] .jfn-main .ppic-estimate-form,
   body[data-jfn-domain="D3"] .jfn-main .d3-wip-summary,
   body[data-jfn-domain="D3"] .jfn-main .pro-type-grid { grid-template-columns: 1fr; }
-  body[data-jfn-domain="D3"] .jfn-main .ppic-span-2 { grid-column: span 1; }
-  body[data-jfn-domain="D3"] .jfn-main .ppic-check { padding-top: 0; }
-  body[data-jfn-domain="D3"] .jfn-main .ppic-estimate-total {
-    align-items: flex-start; text-align: left;
-  }
   body[data-jfn-domain="D3"] .jfn-main .d3-queue-row,
   body[data-jfn-domain="D3"] .jfn-main .d3-alert-row {
     align-items: flex-start; flex-direction: column;
@@ -788,4 +725,28 @@ body[data-jfn-domain="D3"] .jfn-main .d3-skeleton__row:nth-child(3) { width: 64%
   body[data-jfn-domain="D3"] .jfn-main a {
     color: inherit; text-decoration: none;
   }
+}
+
+/* Stage 3: local draft notice and report column settings. */
+body[data-jfn-domain="D3"] .jfn-main .d3-draft-banner {
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: var(--d3-space-3);
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-draft-status {
+  color: var(--d3-muted); font-size: 0.75rem;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-report-tools {
+  position: relative; display: flex; justify-content: flex-end;
+  margin-bottom: var(--d3-space-3);
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-column-panel {
+  position: absolute; top: calc(100% + var(--d3-space-2)); right: 0; z-index: 30;
+  width: min(18rem, calc(100vw - 2rem)); max-height: 20rem; overflow: auto;
+  padding: var(--d3-space-3); border: 1px solid var(--d3-border);
+  border-radius: var(--d3-radius); background: var(--d3-surface);
+  box-shadow: 0 0.75rem 1.5rem rgba(16, 24, 40, 0.12);
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-column-option {
+  display: flex; align-items: center; gap: var(--d3-space-2);
+  padding: var(--d3-space-1) 0; font-size: 0.8125rem; cursor: pointer;
 }

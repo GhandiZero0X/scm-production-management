@@ -76,7 +76,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 
 <section class="jfn-card">
   <form method="get" class="ppic-filter-grid">
-    <div><label class="form-label jfn-label" for="q">Cari PRO / Produk</label><input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="No. PRO atau FG"></div>
+    <div><label class="form-label jfn-label" for="q">Cari PRO / Produk</label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="No. PRO atau FG"></div>
     <div><label class="form-label jfn-label" for="item_fg_id">Produk FG</label><select class="form-select" id="item_fg_id" name="item_fg_id"><option value="">Semua produk</option><?php foreach ($fgItems as $fg): ?><option value="<?= esc((string) $fg['id']) ?>" <?= (string) $filters['item_fg_id'] === (string) $fg['id'] ? 'selected' : '' ?>><?= esc($fg['code'] . ' - ' . $fg['name']) ?></option><?php endforeach; ?></select></div>
     <div><label class="form-label jfn-label" for="pro_type">Tipe PRO</label><select class="form-select" id="pro_type" name="pro_type"><option value="">Semua tipe</option><option value="TUNGGAL" <?= $filters['pro_type'] === 'TUNGGAL' ? 'selected' : '' ?>>Tunggal</option><option value="KONSOLIDASI" <?= $filters['pro_type'] === 'KONSOLIDASI' ? 'selected' : '' ?>>Konsolidasi</option><option value="TAMBAHAN_RETUR" <?= $filters['pro_type'] === 'TAMBAHAN_RETUR' ? 'selected' : '' ?>>Tambahan Retur</option></select></div>
     <div><label class="form-label jfn-label" for="date_from">Dari Tanggal</label><input class="form-control" id="date_from" name="date_from" type="date" value="<?= esc($filters['date_from']) ?>"></div>
@@ -87,20 +87,21 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 
 <section class="jfn-card mt-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">Rekap HPP Historis per PRO</h2><span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span><?php if (! empty($truncated)): ?><span class="jfn-chip jfn-chip-amber">Menampilkan <?= esc((string) $rowLimit) ?> baris pertama, persempit filter untuk data lengkap</span><?php endif; ?></div>
+  <div class="d3-report-tools d3-no-print" data-d3-column-settings data-report-key="production-hpp" data-target-table="productionHppTable"></div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table" id="productionHppTable" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th>No. PRO</th>
-          <th>Tanggal</th>
-          <th>Tipe</th>
-          <th>Produk FG</th>
-          <th class="jfn-num">Output</th>
-          <th class="jfn-num">Bahan Fisik</th>
-          <th class="jfn-num">Utilitas</th>
-          <th class="jfn-num">Total HPP</th>
-          <th class="jfn-num">HPP / Unit</th>
-          <th class="no-sort">Aksi</th>
+          <th scope="col">No. PRO</th>
+          <th scope="col">Tanggal</th>
+          <th scope="col">Tipe</th>
+          <th scope="col">Produk FG</th>
+          <th scope="col" class="jfn-num">Output</th>
+          <th scope="col" class="jfn-num">Bahan Fisik</th>
+          <th scope="col" class="jfn-num">Utilitas</th>
+          <th scope="col" class="jfn-num">Total HPP</th>
+          <th scope="col" class="jfn-num">HPP / Unit</th>
+          <th scope="col" class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -135,4 +136,6 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 
 <?= $this->section('scripts') ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-report-columns.js') ?>"></script>
 <?= $this->endSection() ?>

@@ -3,7 +3,7 @@
     <div class="jfn-card-header"><h2 class="jfn-h3">Riwayat &amp; Catatan Temuan QC In-Process</h2></div>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
-        <thead><tr><th>No. QCI</th><th>Urutan</th><th>Hasil</th><th>Catatan / Temuan QC</th></tr></thead>
+        <thead><tr><th scope="col">No. QCI</th><th scope="col">Urutan</th><th scope="col">Hasil</th><th scope="col">Catatan / Temuan QC</th></tr></thead>
         <tbody>
         <?php foreach ($qcInspections as $qci): ?>
           <tr>

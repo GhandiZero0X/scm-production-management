@@ -116,13 +116,13 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
         <table class="jfn-table ppic-table">
           <thead>
             <tr>
-              <th>Item</th>
-              <th>Jenis</th>
-              <th class="jfn-num">Resep Murni</th>
-              <th class="jfn-num">Cadangan Rework</th>
-              <th class="jfn-num">Total (<?= esc(number_format($detail['qty'], 0, ',', '.')) ?> PCS)</th>
-              <th class="jfn-num">Subtotal Biaya</th>
-              <th>Alur Gudang (SPBB)</th>
+              <th scope="col">Item</th>
+              <th scope="col">Jenis</th>
+              <th scope="col" class="jfn-num">Resep Murni</th>
+              <th scope="col" class="jfn-num">Cadangan Rework</th>
+              <th scope="col" class="jfn-num">Total (<?= esc(number_format($detail['qty'], 0, ',', '.')) ?> PCS)</th>
+              <th scope="col" class="jfn-num">Subtotal Biaya</th>
+              <th scope="col">Alur Gudang (SPBB)</th>
             </tr>
           </thead>
           <tbody>
@@ -153,14 +153,14 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
           <table class="jfn-table ppic-table">
             <thead>
               <tr>
-                <th>Item</th>
-                <th>Jenis</th>
-                <th class="jfn-num">Takaran Resep / PCS</th>
-                <th class="jfn-num">Cadangan Rework</th>
-                <th class="jfn-num">Kebutuhan Total</th>
-                <th class="jfn-num">Harga Standar</th>
-                <th class="jfn-num">Subtotal / PCS</th>
-                <th>Keterangan</th>
+                <th scope="col">Item</th>
+                <th scope="col">Jenis</th>
+                <th scope="col" class="jfn-num">Takaran Resep / PCS</th>
+                <th scope="col" class="jfn-num">Cadangan Rework</th>
+                <th scope="col" class="jfn-num">Kebutuhan Total</th>
+                <th scope="col" class="jfn-num">Harga Standar</th>
+                <th scope="col" class="jfn-num">Subtotal / PCS</th>
+                <th scope="col">Keterangan</th>
               </tr>
             </thead>
             <tbody>
@@ -227,9 +227,9 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
         <table class="jfn-table">
           <thead>
             <tr>
-              <th>Item Consumable QC</th>
-              <th class="d3-col-180">Takaran / PCS</th>
-              <th class="d3-col-80 text-end">Aksi</th>
+              <th scope="col">Item Consumable QC</th>
+              <th scope="col" class="d3-col-180">Takaran / PCS</th>
+              <th scope="col" class="d3-col-80 text-end">Aksi</th>
             </tr>
           </thead>
           <tbody id="qcL4Rows">

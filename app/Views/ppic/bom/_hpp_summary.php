@@ -21,7 +21,7 @@
         </div>
         <div class="d-flex justify-content-between align-items-center pt-3 pb-2">
           <span class="fw-semibold">Estimasi HPP / PCS</span>
-          <strong class="fs-5 text-dark" id="bomEstimateTotal">Rp 0,00</strong>
+          <strong class="fs-5 text-dark" id="bomEstimateTotal" aria-live="polite">Rp 0,00</strong>
         </div>
         <div class="d3-hpp-compare" aria-label="Perbandingan HPP resep murni dan plafon HPP">
           <div class="d3-hpp-compare__row"><span>HPP resep murni</span><strong data-hpp-recipe-text>Rp 0,00</strong></div>
@@ -34,4 +34,5 @@
         <p class="jfn-caption mt-3 mb-0">
           Takaran bahan baku fisik di Master BOM sudah dilebihkan sebagai cadangan perbaikan (Rework) agar tidak perlu SPBB lanjutan.
         </p>
+        <p class="d3-draft-status mt-2 mb-0" data-d3-draft-status aria-live="polite"></p>
       </section>

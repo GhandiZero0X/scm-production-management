@@ -127,15 +127,15 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
       <table class="jfn-table" id="soTable">
         <thead>
           <tr>
-            <th>Pilih</th>
-            <th>No. SO</th>
-            <th>Tanggal SO</th>
-            <th>Customer</th>
-            <th>Produk FG</th>
-            <th>Status SO</th>
-            <th class="jfn-num">Sisa Belum Terpenuhi (PCS)</th>
-            <th class="so-prio-col">Prioritas</th>
-            <th class="jfn-num">Qty Alokasi (PCS)</th>
+            <th scope="col">Pilih</th>
+            <th scope="col">No. SO</th>
+            <th scope="col">Tanggal SO</th>
+            <th scope="col">Customer</th>
+            <th scope="col">Produk FG</th>
+            <th scope="col">Status SO</th>
+            <th scope="col" class="jfn-num">Sisa Belum Terpenuhi (PCS)</th>
+            <th scope="col" class="so-prio-col">Prioritas</th>
+            <th scope="col" class="jfn-num">Qty Alokasi (PCS)</th>
           </tr>
         </thead>
         <tbody>
@@ -178,13 +178,13 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
       <table class="jfn-table" id="retTable">
         <thead>
           <tr>
-            <th>Pilih</th>
-            <th>No. Retur</th>
-            <th>No. SO</th>
-            <th>Customer</th>
-            <th>Produk FG</th>
-            <th class="jfn-num">Qty Retur (PCS)</th>
-            <th class="jfn-num">Target PRO (PCS)</th>
+            <th scope="col">Pilih</th>
+            <th scope="col">No. Retur</th>
+            <th scope="col">No. SO</th>
+            <th scope="col">Customer</th>
+            <th scope="col">Produk FG</th>
+            <th scope="col" class="jfn-num">Qty Retur (PCS)</th>
+            <th scope="col" class="jfn-num">Target PRO (PCS)</th>
           </tr>
         </thead>
         <tbody>

@@ -205,6 +205,8 @@
         b.classList.toggle('is-active', s === activeStep);
         b.classList.toggle('is-done', s < activeStep);
         b.classList.toggle('is-locked', !isEditMode && s > maxUnlockedStep + 1);
+        if (s === activeStep) b.setAttribute('aria-current', 'step');
+        else b.removeAttribute('aria-current');
       });
     };
 
@@ -344,34 +346,70 @@
     form?.addEventListener('change', syncSummary);
     setTimeout(recalcEstimate, 80);
 
-    // Auto-save draft catatan & info dasar di sessionStorage agar aman saat timeout
-    if (form && form.dataset.isEdit !== 'true') {
-      const draftKey = 'jfn_bom_create_draft';
-      try {
-        const saved = sessionStorage.getItem(draftKey);
-        if (saved) {
-          const d = JSON.parse(saved);
-          if (d.item_fg_id && document.getElementById('item_fg_id') && !document.getElementById('item_fg_id').value) {
-            document.getElementById('item_fg_id').value = d.item_fg_id;
+    // Local draft: explicit resume or discard, never applied silently.
+    let bomDraft = null;
+    if (form && window.D3Draft) {
+      bomDraft = window.D3Draft.attach(form, {
+        key: form.dataset.draftKey || 'bom-create',
+        serverDataPresent: form.dataset.hasOld === '1',
+        collect: () => ({
+          item_fg_id: document.getElementById('item_fg_id')?.value || '',
+          qty_input_mode: document.getElementById('qty_input_mode')?.value || 'pcs',
+          batch_qty: document.getElementById('simBatchQty')?.value || '',
+          notes: document.getElementById('notes')?.value || '',
+          rows: Array.from(form.querySelectorAll('.ppic-bom-level')).flatMap((section) =>
+            Array.from(section.querySelectorAll('[data-row]')).map((row) => ({
+              level: section.dataset.level,
+              item_id: row.querySelector('[data-item-select]')?.value || '',
+              qty: row.querySelector('[data-qty]')?.value || '',
+              reserve: row.querySelector('[data-reserve]')?.value || '0',
+            }))
+          ),
+        }),
+        apply: (data) => {
+          if (!data) return;
+          const setValue = (id, value) => {
+            const el = document.getElementById(id);
+            if (el && value !== undefined) el.value = value;
+          };
+          setValue('item_fg_id', data.item_fg_id);
+          setValue('simBatchQty', data.batch_qty);
+          setValue('notes', data.notes);
+          const modeEl = document.getElementById('qty_input_mode');
+          if (modeEl && data.qty_input_mode && modeEl.value !== data.qty_input_mode) {
+            modeEl.value = data.qty_input_mode;
+            modeEl.dispatchEvent(new Event('change', { bubbles: true }));
           }
-          if (d.notes && document.getElementById('notes') && !document.getElementById('notes').value) {
-            document.getElementById('notes').value = d.notes;
-            document.getElementById('notes').dispatchEvent(new Event('input'));
-          }
-        }
-      } catch (_) {}
-
-      const saveBomDraft = () => {
-        try {
-          sessionStorage.setItem(draftKey, JSON.stringify({
-            item_fg_id: document.getElementById('item_fg_id')?.value || '',
-            notes: document.getElementById('notes')?.value || '',
-          }));
-        } catch (_) {}
-      };
-      document.getElementById('item_fg_id')?.addEventListener('change', saveBomDraft);
-      document.getElementById('notes')?.addEventListener('input', saveBomDraft);
-      form.addEventListener('submit', () => { try { sessionStorage.removeItem(draftKey); } catch (_) {} });
+          const byLevel = {};
+          (data.rows || []).forEach((row) => {
+            byLevel[row.level] = byLevel[row.level] || [];
+            byLevel[row.level].push(row);
+          });
+          Object.entries(byLevel).forEach(([level, rows]) => {
+            const section = form.querySelector('.ppic-bom-level[data-level="' + level + '"]');
+            if (!section) return;
+            const container = section.querySelector('[data-rows]');
+            const template = section.querySelector('[data-row-template]');
+            while (container.querySelectorAll('[data-row]').length < rows.length && template) {
+              container.appendChild(template.content.cloneNode(true));
+            }
+            while (container.querySelectorAll('[data-row]').length > rows.length) {
+              container.lastElementChild?.remove();
+            }
+            container.querySelectorAll('[data-row]').forEach((rowEl, idx) => {
+              const saved = rows[idx] || {};
+              const select = rowEl.querySelector('[data-item-select]');
+              const qty = rowEl.querySelector('[data-qty]');
+              const reserve = rowEl.querySelector('[data-reserve]');
+              if (select) select.value = saved.item_id || '';
+              if (qty) qty.value = saved.qty || '';
+              if (reserve) reserve.value = saved.reserve || '0';
+            });
+          });
+          recalcEstimate();
+        },
+      });
+      form.addEventListener('submit', () => bomDraft?.clear());
     }
 
     document.querySelectorAll('[data-apply-reserve]').forEach((btn) => {

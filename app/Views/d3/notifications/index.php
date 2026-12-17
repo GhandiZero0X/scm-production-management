@@ -32,7 +32,7 @@ $canViewWo    = $canViewWo ?? false;
   <div class="jfn-card-header"><h2 class="jfn-h3">1. Work Order Tertahan (Pending Material)</h2></div>
   <div class="jfn-table-wrap">
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
-      <thead><tr><th>No. WO</th><th>No. PRO</th><th>Tahap</th><th>Produk FG</th><th class="jfn-num">Target</th><th class="no-sort">Aksi</th></tr></thead>
+      <thead><tr><th scope="col">No. WO</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col">Produk FG</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="no-sort">Aksi</th></tr></thead>
       <tbody>
       <?php if ($pendingWos === []): ?>
         <tr><td colspan="6" class="text-center jfn-caption">Tidak ada WO berstatus Pending Material.</td></tr>
@@ -57,7 +57,7 @@ $canViewWo    = $canViewWo ?? false;
   <div class="jfn-card-header"><h2 class="jfn-h3">2. Notifikasi Pengajuan SPBB Lanjutan (Evaluasi Takaran BOM)</h2></div>
   <div class="jfn-table-wrap">
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
-      <thead><tr><th>No. SPBB Lanjutan</th><th>Work Order</th><th>Acuan SPBB Awal</th><th>Alasan Bahan Habis</th><th>Status Gudang</th></tr></thead>
+      <thead><tr><th scope="col">No. SPBB Lanjutan</th><th scope="col">Work Order</th><th scope="col">Acuan SPBB Awal</th><th scope="col">Alasan Bahan Habis</th><th scope="col">Status Gudang</th></tr></thead>
       <tbody>
       <?php if ($spbbLanjutan === []): ?>
         <tr><td colspan="5" class="text-center jfn-caption">Tidak ada pengajuan SPBB Lanjutan.</td></tr>
@@ -86,7 +86,7 @@ $canViewWo    = $canViewWo ?? false;
   <?php if (count($nearExpiry) >= 25): ?><p class="jfn-caption">Menampilkan 25 batch pertama dari service stok. Prioritaskan batch dengan tanggal kedaluwarsa paling awal.</p><?php endif; ?>
   <div class="jfn-table-wrap">
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="2" data-dt-order-dir="asc">
-      <thead><tr><th>Item</th><th>Batch</th><th>Tgl Kedaluwarsa</th><th>Status Umur</th><th class="jfn-num">Saldo WH-PROD</th></tr></thead>
+      <thead><tr><th scope="col">Item</th><th scope="col">Batch</th><th scope="col">Tgl Kedaluwarsa</th><th scope="col">Status Umur</th><th scope="col" class="jfn-num">Saldo WH-PROD</th></tr></thead>
       <tbody>
       <?php if ($nearExpiry === []): ?>
         <tr><td colspan="5" class="text-center jfn-caption">Tidak ada batch WH-PROD yang mendekati kedaluwarsa.</td></tr>

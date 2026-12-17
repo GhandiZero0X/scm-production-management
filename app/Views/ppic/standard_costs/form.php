@@ -213,10 +213,10 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>Tanggal Berlaku</th>
-                    <th class="jfn-num">Harga / Tarif Standar</th>
-                    <th>Diperbarui Oleh</th>
-                    <th>Status</th>
+                    <th scope="col">Tanggal Berlaku</th>
+                    <th scope="col" class="jfn-num">Harga / Tarif Standar</th>
+                    <th scope="col">Diperbarui Oleh</th>
+                    <th scope="col">Status</th>
                 </tr>
             </thead>
             <tbody id="itemHistoryBody">

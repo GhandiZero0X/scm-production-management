@@ -188,14 +188,14 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <table class="jfn-table">
       <thead>
         <tr>
-          <th>No. PRO</th>
-          <th>Tipe</th>
-          <th>Produk Jadi</th>
-          <th class="jfn-num">Target (PCS)</th>
-          <th>Progres WO</th>
-          <th>Status PRO</th>
-          <th class="jfn-num">HPP / Unit</th>
-          <th class="no-sort">Aksi</th>
+          <th scope="col">No. PRO</th>
+          <th scope="col">Tipe</th>
+          <th scope="col">Produk Jadi</th>
+          <th scope="col" class="jfn-num">Target (PCS)</th>
+          <th scope="col">Progres WO</th>
+          <th scope="col">Status PRO</th>
+          <th scope="col" class="jfn-num">HPP / Unit</th>
+          <th scope="col" class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>

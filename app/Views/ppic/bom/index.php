@@ -27,7 +27,7 @@
 </div>
 <section class="jfn-card">
   <form method="get" class="ppic-filter-grid ppic-filter-grid--bom">
-    <div><label class="form-label jfn-label" for="q">Cari produk</label><input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="Kode atau nama produk"></div>
+    <div><label class="form-label jfn-label" for="q">Cari produk</label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="Kode atau nama produk"></div>
     <div><label class="form-label jfn-label" for="status">Status</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><option value="active" <?= $filters['status'] === 'active' ? 'selected' : '' ?>>Aktif</option><option value="inactive" <?= $filters['status'] === 'inactive' ? 'selected' : '' ?>>Nonaktif</option></select></div>
     <div><label class="form-label jfn-label" for="version">Versi</label><input class="form-control" id="version" name="version" type="number" min="1" value="<?= esc($filters['version']) ?>"></div>
     <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/bom'), 'submitLabel' => 'Terapkan']) ?>
@@ -37,7 +37,7 @@
   <div class="jfn-card-header"><h2 class="jfn-h3">Daftar Master BOM</h2><span class="jfn-chip jfn-chip-green"><?= esc((string) $result['total']) ?> data hasil filter</span></div>
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="asc">
-      <thead><tr><th>Produk</th><th>Versi</th><th>Status</th><th>Level / Item</th><th class="jfn-num">Estimasi HPP per PCS</th><th class="no-sort d3-sticky-action">Aksi</th></tr></thead>
+      <thead><tr><th scope="col">Produk</th><th scope="col">Versi</th><th scope="col">Status</th><th scope="col">Level / Item</th><th scope="col" class="jfn-num">Estimasi HPP per PCS</th><th scope="col" class="no-sort d3-sticky-action">Aksi</th></tr></thead>
       <tbody>
       <?php foreach ($result['rows'] as $row): ?>
         <tr data-status-rail="<?= $row['is_active'] ? 'done' : (! empty($row['awaiting_qc']) ? 'waiting' : 'active') ?>">
@@ -65,4 +65,5 @@
 <?= $this->endSection() ?>
 <?= $this->section('scripts') ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
 <?= $this->endSection() ?>

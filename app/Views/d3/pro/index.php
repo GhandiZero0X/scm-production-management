@@ -36,7 +36,7 @@ $openOrders = $openOrders ?? [];
   <form method="get" class="ppic-filter-grid ppic-filter-grid--bom">
     <div>
       <label class="form-label jfn-label" for="q">Cari PRO atau Produk</label>
-      <input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="No. PRO, kode atau nama FG">
+      <input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="No. PRO, kode atau nama FG">
     </div>
     <div>
       <label class="form-label jfn-label" for="pro_type">Tipe PRO</label>
@@ -89,14 +89,14 @@ $openOrders = $openOrders ?? [];
     <table class="jfn-table ppic-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th>No. PRO</th>
-          <th>Tipe</th>
-          <th>Produk Jadi (FG)</th>
-          <th class="jfn-num">Target (PCS)</th>
-          <th>Progres WO</th>
-          <th>Status</th>
-          <th class="jfn-num">Estimasi / HPP Unit</th>
-          <th class="no-sort">Aksi</th>
+          <th scope="col">No. PRO</th>
+          <th scope="col">Tipe</th>
+          <th scope="col">Produk Jadi (FG)</th>
+          <th scope="col" class="jfn-num">Target (PCS)</th>
+          <th scope="col">Progres WO</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="jfn-num">Estimasi / HPP Unit</th>
+          <th scope="col" class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -175,13 +175,13 @@ $openOrders = $openOrders ?? [];
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th>No. SO</th>
-          <th>Tanggal SO</th>
-          <th>Customer</th>
-          <th>Produk Jadi (FG)</th>
-          <th>Status SO</th>
-          <th class="jfn-num">Sisa Belum Terpenuhi (PCS)</th>
-          <th class="no-sort">Aksi</th>
+          <th scope="col">No. SO</th>
+          <th scope="col">Tanggal SO</th>
+          <th scope="col">Customer</th>
+          <th scope="col">Produk Jadi (FG)</th>
+          <th scope="col">Status SO</th>
+          <th scope="col" class="jfn-num">Sisa Belum Terpenuhi (PCS)</th>
+          <th scope="col" class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -225,12 +225,12 @@ $openOrders = $openOrders ?? [];
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th>No. Retur</th>
-          <th>No. SO</th>
-          <th>Customer</th>
-          <th>Produk Jadi (FG)</th>
-          <th class="jfn-num">Qty Retur (PCS)</th>
-          <th class="no-sort">Aksi</th>
+          <th scope="col">No. Retur</th>
+          <th scope="col">No. SO</th>
+          <th scope="col">Customer</th>
+          <th scope="col">Produk Jadi (FG)</th>
+          <th scope="col" class="jfn-num">Qty Retur (PCS)</th>
+          <th scope="col" class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -263,6 +263,8 @@ $openOrders = $openOrders ?? [];
 
 <?= $this->section('scripts') ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-pro-index.js') ?>"></script>
 <?= $this->endSection() ?>

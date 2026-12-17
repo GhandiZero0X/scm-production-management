@@ -59,7 +59,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
     <form method="get" action="<?= site_url('master/standard-costs') ?>" class="row g-2 mb-3">
         <div class="col-lg-5">
             <input type="search"
-                   name="q"
+                   name="q" data-d3-search
                    class="form-control"
                    value="<?= esc((string) ($filters['q'] ?? '')) ?>"
                    placeholder="Cari kode atau nama item RM / Jasa...">
@@ -90,15 +90,15 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>Kode Item</th>
-                    <th>Nama Item</th>
-                    <th>Tipe</th>
-                    <th>Satuan Dasar</th>
-                    <th class="jfn-num">Harga / Tarif Standar (Rp)</th>
-                    <th>Tgl Berlaku</th>
-                    <th>Diperbarui Oleh</th>
-                    <th>Status</th>
-                    <th class="text-end">Aksi</th>
+                    <th scope="col">Kode Item</th>
+                    <th scope="col">Nama Item</th>
+                    <th scope="col">Tipe</th>
+                    <th scope="col">Satuan Dasar</th>
+                    <th scope="col" class="jfn-num">Harga / Tarif Standar (Rp)</th>
+                    <th scope="col">Tgl Berlaku</th>
+                    <th scope="col">Diperbarui Oleh</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -211,7 +211,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
         <div class="modal-content">
             <div class="modal-header">
                 <div>
-                    <h5 class="modal-title fw-bold" id="historyModalLabel">Riwayat Perubahan Tarif Item</h5>
+                    <h2 class="modal-title fs-5 fw-bold" id="historyModalLabel">Riwayat Perubahan Tarif Item</h2>
                     <div class="jfn-caption" id="historyModalSubtitle">-</div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
@@ -221,10 +221,10 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                     <table class="jfn-table">
                         <thead>
                             <tr>
-                                <th>Tanggal Berlaku</th>
-                                <th class="jfn-num">Harga / Tarif Standar</th>
-                                <th>Diperbarui Oleh</th>
-                                <th>Status</th>
+                                <th scope="col">Tanggal Berlaku</th>
+                                <th scope="col" class="jfn-num">Harga / Tarif Standar</th>
+                                <th scope="col">Diperbarui Oleh</th>
+                                <th scope="col">Status</th>
                             </tr>
                         </thead>
                         <tbody id="historyModalBody">
@@ -245,4 +245,5 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
 <?php $this->section('scripts'); ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-format.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-standard-cost-index.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
 <?php $this->endSection(); ?>

@@ -25,11 +25,11 @@
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th>No. SPBB Lanjutan</th>
-          <th>Work Order</th>
-          <th>Acuan SPBB Awal</th>
-          <th>Alasan Bahan Habis</th>
-          <th>Status Gudang</th>
+          <th scope="col">No. SPBB Lanjutan</th>
+          <th scope="col">Work Order</th>
+          <th scope="col">Acuan SPBB Awal</th>
+          <th scope="col">Alasan Bahan Habis</th>
+          <th scope="col">Status Gudang</th>
         </tr>
       </thead>
       <tbody>

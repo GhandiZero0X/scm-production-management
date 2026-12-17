@@ -299,43 +299,39 @@
     return false;
   };
 
+  let woDraft = null;
+  if (execForm && execForm.dataset.canExecute === 'true' && window.D3Draft) {
+    woDraft = window.D3Draft.attach(execForm, {
+      key: 'wo-' + (execForm.dataset.woId || ''),
+      serverDataPresent: execForm.dataset.hasOld === '1',
+      collect: () => {
+        const payload = {};
+        execForm.querySelectorAll('input[name], textarea[name], select[name]').forEach((el) => {
+          if (!el.readOnly && !el.disabled && el.type !== 'hidden' && el.name !== execForm.dataset.csrfName) {
+            payload[el.name] = el.value;
+          }
+        });
+        return payload;
+      },
+      apply: (data) => {
+        Object.entries(data || {}).forEach(([name, value]) => {
+          const el = execForm.querySelector('[name="' + CSS.escape(name) + '"]');
+          if (el && !el.readOnly && !el.disabled && el.type !== 'hidden') {
+            el.value = value;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        });
+      },
+    });
+  }
   if (execForm) {
-    const draftKey = 'jfn_wo_draft_' + (execForm.dataset.woId || '');
-    if (execForm.dataset.canExecute === 'true') {
-      try {
-        const saved = execForm.dataset.hasOld === '1' ? null : sessionStorage.getItem(draftKey);
-        if (saved) {
-          const data = JSON.parse(saved);
-          Object.entries(data).forEach(([k, v]) => {
-            const el = execForm.querySelector(`[name="${CSS.escape(k)}"]`);
-            if (el && !el.readOnly && !el.disabled && el.type !== 'hidden') {
-              el.value = v;
-              el.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-          });
-        }
-      } catch (_) {}
-
-      execForm.addEventListener('input', () => {
-        try {
-          const payload = {};
-          execForm.querySelectorAll('input[name], textarea[name]').forEach(el => {
-            if (!el.readOnly && !el.disabled && el.type !== 'hidden' && el.name !== execForm.dataset.csrfName) {
-              payload[el.name] = el.value;
-            }
-          });
-          sessionStorage.setItem(draftKey, JSON.stringify(payload));
-        } catch (_) {}
-      });
-    }
-
     execForm.addEventListener('submit', (e) => {
       if (hasInvalidMeters()) {
         e.preventDefault();
         execForm.dataset.jfnSubmitting = 'false';
         return;
       }
-      try { sessionStorage.removeItem(draftKey); } catch (_) {}
+      woDraft?.clear();
     });
   }
 
@@ -373,7 +369,7 @@
       actionInput.value = 'complete';
       delete execForm.dataset.jfnDirty;
       execForm.dataset.jfnSubmitting = 'true';
-      try { sessionStorage.removeItem('jfn_wo_draft_' + (execForm.dataset.woId || '')); } catch (_) {}
+      woDraft?.clear();
       execForm.submit();
     });
   }

@@ -75,7 +75,7 @@ foreach ($errors ?? [] as $errMsg) {
     </div>
     <div class="jfn-table-wrap mb-3">
       <table class="jfn-table" id="rmItemsTable">
-        <thead><tr><th>Bahan Fisik (BOM)</th><th>Satuan</th><th class="jfn-num">Harga Std</th><th class="jfn-num">Qty Tambahan</th><th class="jfn-num">Tambahan HPP</th></tr></thead>
+        <thead><tr><th scope="col">Bahan Fisik (BOM)</th><th scope="col">Satuan</th><th scope="col" class="jfn-num">Harga Std</th><th scope="col" class="jfn-num">Qty Tambahan</th><th scope="col" class="jfn-num">Tambahan HPP</th></tr></thead>
         <tbody id="rmItemsBody">
           <tr><td colspan="5" class="text-center jfn-caption">Pilih Work Order terlebih dahulu untuk memuat daftar bahan fisik (RM).</td></tr>
         </tbody>
