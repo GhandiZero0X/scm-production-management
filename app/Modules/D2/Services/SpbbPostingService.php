@@ -11,7 +11,7 @@ use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Services\Bridge\D3\BridgeWorkOrderMaterialSyncService;
 use App\Services\Bridge\D3\BridgeWorkOrderQueryService;
-use App\Services\Bridge\D4\BridgeWoQcRequirementService;
+use App\Modules\D4\Services\WoQcRequirementService;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use DateTimeImmutable;
@@ -70,7 +70,7 @@ class SpbbPostingService
         $this->idempotency    = $idempotency ?? new IdempotencyGuard($this->db);
         $this->woQuery        = $woQuery ?? new BridgeWorkOrderQueryService($this->db);
         $this->woMaterialSync = $woMaterialSync ?? new BridgeWorkOrderMaterialSyncService($this->db, $this->auditLog, $this->idempotency);
-        $this->woQcReq        = $woQcReq ?? new BridgeWoQcRequirementService($this->db);
+        $this->woQcReq        = $woQcReq ?? new WoQcRequirementService($this->db);
         $this->clockDate      = $clockDate;
     }
 

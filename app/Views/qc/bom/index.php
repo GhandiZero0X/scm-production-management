@@ -1,0 +1,97 @@
+<?= $this->extend('layouts/main') ?>
+<?= $this->section('styles') ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
+<?= $this->include('d3/partials/datatables_styles') ?>
+<?= $this->endSection() ?>
+<?= $this->section('content') ?>
+<?php
+$filters  = $filters ?? ['q' => '', 'status' => '', 'version' => ''];
+$result   = $result ?? ['rows' => [], 'total' => 0];
+$canQcBom = $canQcBom ?? false;
+?>
+<div class="jfn-page-header">
+  <div>
+    <h1 class="jfn-h1">Master BOM (Isi Level 4 QC) <span class="jfn-chip jfn-chip-blue ms-2">Khusus QC Inspector</span></h1>
+    <p class="jfn-caption mt-1 mb-0">Pilih Master BOM untuk melihat resep PPIC (L1–L3) dan mengisi kebutuhan consumable Level 4 (WO-QC).</p>
+  </div>
+</div>
+
+<?php if (session()->getFlashdata('success')): ?>
+  <div class="jfn-alert jfn-alert-success mb-3"><?= esc((string) session()->getFlashdata('success')) ?></div>
+<?php endif; ?>
+
+<section class="jfn-card">
+  <form method="get" class="ppic-filter-grid ppic-filter-grid--bom">
+    <div>
+      <label class="form-label jfn-label" for="q">Cari produk</label>
+      <input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="Kode atau nama produk">
+    </div>
+    <div>
+      <label class="form-label jfn-label" for="status">Status</label>
+      <select class="form-select" id="status" name="status">
+        <option value="">Semua status</option>
+        <option value="active" <?= $filters['status'] === 'active' ? 'selected' : '' ?>>Aktif</option>
+        <option value="inactive" <?= $filters['status'] === 'inactive' ? 'selected' : '' ?>>Nonaktif / Menunggu QC</option>
+      </select>
+    </div>
+    <div>
+      <label class="form-label jfn-label" for="version">Versi</label>
+      <input class="form-control" id="version" name="version" type="number" min="1" value="<?= esc($filters['version']) ?>">
+    </div>
+    <div class="ppic-filter-actions">
+      <button class="btn-jfn-primary" type="submit">Filter</button>
+      <a class="btn-jfn-secondary" href="<?= site_url('qc/bom') ?>">Reset</a>
+    </div>
+  </form>
+</section>
+
+<section class="jfn-card mt-3">
+  <div class="jfn-card-header">
+    <h2 class="jfn-h3">Daftar Master BOM</h2>
+    <span class="jfn-chip jfn-chip-green"><?= esc((string) ($result['total'] ?? count($result['rows'] ?? []))) ?> data hasil filter</span>
+  </div>
+  <div class="jfn-table-wrap ppic-table-wrap">
+    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="asc">
+      <thead>
+        <tr>
+          <th>Produk</th>
+          <th>Versi</th>
+          <th>Status</th>
+          <th>Level / Item</th>
+          <th class="jfn-num">Estimasi HPP per PCS</th>
+          <th class="no-sort">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+      <?php foreach (($result['rows'] ?? []) as $row): ?>
+        <?php $awaitingQc = ! empty($row['awaiting_qc']); ?>
+        <tr>
+          <td>
+            <strong><?= esc($row['item_code']) ?></strong><br>
+            <span class="jfn-caption"><?= esc($row['item_name']) ?></span>
+          </td>
+          <td data-order="<?= esc((string) $row['version'], 'attr') ?>">v<?= esc((string) $row['version']) ?></td>
+          <td data-order="<?= $row['is_active'] ? '2' : ($awaitingQc ? '1' : '0') ?>">
+            <span class="jfn-chip <?= $row['is_active'] ? 'jfn-chip-green' : ($awaitingQc ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>">
+              <?= $row['is_active'] ? 'Aktif' : ($awaitingQc ? 'Menunggu QC' : 'Nonaktif') ?>
+            </span>
+          </td>
+          <td data-order="<?= esc((string) $row['item_count'], 'attr') ?>"><?= esc((string) $row['level_count']) ?> level / <?= esc((string) $row['item_count']) ?> item</td>
+          <td class="jfn-num" data-order="<?= esc((string) $row['estimated_hpp_per_unit']) ?>">Rp <?= esc(number_format((float) $row['estimated_hpp_per_unit'], 2, ',', '.')) ?></td>
+          <td>
+            <div class="ppic-row-actions">
+              <a class="<?= $awaitingQc ? 'btn-jfn-primary' : 'btn-jfn-secondary' ?> btn-jfn-sm" href="<?= site_url('qc/bom/' . (int) $row['id']) ?>">
+                <?= $awaitingQc ? 'Isi Kebutuhan QC (L4)' : 'Detail &amp; Ubah L4' ?>
+              </a>
+            </div>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+<?= $this->endSection() ?>
+<?= $this->section('scripts') ?>
+<?= $this->include('d3/partials/datatables_scripts') ?>
+<?= $this->endSection() ?>

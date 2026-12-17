@@ -133,7 +133,7 @@
   // Tab Navigation
   // --------------------------------------------------------------------------
   function switchTab(tabName) {
-    if (!['list', 'create', 'confirm'].includes(tabName)) tabName = 'list';
+    if (!['list', 'history', 'create', 'confirm'].includes(tabName)) tabName = 'list';
     if (tabName === 'create' && !getSelectedSo()) {
       tabName = 'list';
     }
@@ -295,6 +295,11 @@
     updateExportLinks();
 
     const rows = getFilteredDos();
+    const tabHistoryBadge = document.getElementById('tabHistoryDoBadge');
+    if (tabHistoryBadge) {
+      tabHistoryBadge.textContent = String(state.doList.length);
+      tabHistoryBadge.hidden = state.doList.length === 0;
+    }
     if (doTableCount) {
       doTableCount.textContent = `Menampilkan ${rows.length} dari ${state.doList.length} Surat Jalan`;
     }

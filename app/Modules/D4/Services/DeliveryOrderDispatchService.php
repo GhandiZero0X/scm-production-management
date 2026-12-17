@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Bridge\D4;
+namespace App\Modules\D4\Services;
 
 use App\Contracts\D4\DeliveryOrderDispatchServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
@@ -17,7 +17,7 @@ use Throwable;
 /**
  * Bridge adapter for API-33 (PATCH /api/v1/delivery-orders/{id}/status).
  */
-class BridgeDeliveryOrderDispatchService implements DeliveryOrderDispatchServiceInterface
+class DeliveryOrderDispatchService implements DeliveryOrderDispatchServiceInterface
 {
     private BaseConnection $db;
     private AuditLogServiceInterface $auditLog;

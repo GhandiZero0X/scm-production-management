@@ -26,9 +26,12 @@ foreach ($items as $it) {
 
   <div class="do-print-sheet">
     <div class="do-print-header">
-      <div>
-        <h1 class="do-print-title">PT JATIM FOOD NUSANTARA — SURAT JALAN (DO)</h1>
-        <p class="do-print-subtitle">Domain D4 · Quality &amp; Logistics — Dokumen Pengiriman Barang</p>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <img src="<?= base_url('assets/img/logo-snack-kentang.png') ?>" alt="Logo PT Jatim Food Nusantara" style="width:54px; height:54px; object-fit:contain; flex-shrink:0;">
+        <div>
+          <h1 class="do-print-title" style="margin:0; font-size:18px; letter-spacing:0.02em;">PT JATIM FOOD NUSANTARA</h1>
+          <p class="do-print-subtitle" style="margin:2px 0 0; font-size:12.5px; color:#6b7280;">Divisi Logistik &amp; Pengiriman &mdash; Surat Jalan (DO)</p>
+        </div>
       </div>
       <div style="text-align:right;">
         <div class="do-print-docno"><?= esc($do['do_number'] ?? '-') ?></div>

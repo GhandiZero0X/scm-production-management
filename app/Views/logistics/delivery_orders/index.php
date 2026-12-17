@@ -91,6 +91,14 @@ $bootData = [
       <span id="tabOpenSoBadge" class="jfn-chip-info" <?= empty($openSalesOrders) ? 'hidden' : '' ?>><?= count($openSalesOrders) ?></span>
     </button>
     <button type="button"
+            class="jfn-tab-btn <?= $activeTab === 'history' ? 'is-active' : '' ?>"
+            data-do-tab="history"
+            role="tab"
+            aria-selected="<?= $activeTab === 'history' ? 'true' : 'false' ?>">
+      Riwayat Surat Jalan
+      <span id="tabHistoryDoBadge" class="jfn-chip-neutral" <?= empty($doList) ? 'hidden' : '' ?>><?= count($doList) ?></span>
+    </button>
+    <button type="button"
             class="jfn-tab-btn <?= $activeTab === 'confirm' ? 'is-active' : '' ?>"
             data-do-tab="confirm"
             role="tab"
@@ -128,10 +136,13 @@ $bootData = [
         </table>
       </div>
     </div>
+  </section>
 
+  <!-- TAB 2: RIWAYAT SURAT JALAN (Daftar & Status DO) -->
+  <section data-do-panel="history" <?= $activeTab === 'history' ? '' : 'hidden class="d-none"' ?>>
     <div class="d-flex flex-column gap-2 mb-3">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h2 class="h6 fw-bold mb-0">Daftar &amp; Status Surat Jalan (DO)</h2>
+        <h2 class="h6 fw-bold mb-0">Riwayat Surat Jalan (DO)</h2>
         <div class="text-muted small" id="doTableCount">Menampilkan <?= count($doList) ?> Surat Jalan</div>
       </div>
 
