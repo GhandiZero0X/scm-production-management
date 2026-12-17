@@ -171,12 +171,39 @@ foreach ($siblings as $s) {
     <span><strong>Menunggu Tahap Sebelumnya Lulus QC:</strong> SPBB tahap ini sudah dapat diproses Gudang, namun eksekusi produksi baru dapat dilakukan setelah WO tahap sebelumnya selesai dan dinyatakan <strong>Lulus QC</strong>.</span>
   </div>
 <?php elseif ($hasUnpostedSpbbAwal && ! $isQcWo && in_array($wo['status'], ['Released', 'In Progress'], true)): ?>
+  <?php
+  $unpostedSpbbLabels = [];
+  foreach ($spbbDocs as $sd) {
+      if (strtoupper((string) ($sd['spbb_type'] ?? '')) === 'AWAL' && strtoupper((string) ($sd['status'] ?? '')) !== 'POSTED') {
+          $unpostedSpbbLabels[] = ($sd['spbb_number'] ?? 'SPBB') . ' (' . ($sd['status'] ?? 'Draft') . ')';
+      }
+  }
+  ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
-    <span><strong>Menunggu Gudang (D2) Posting SPBB:</strong> SPBB Awal sudah diterbitkan dan masih berstatus <em>Draft</em>. Tunggu Warehouse Staff memposting SPBB di menu <em>Warehouse &rarr; SPBB FEFO</em> sebelum Production mengeksekusi dan menyelesaikan WO ini.</span>
+    <span><strong>Menunggu Gudang (D2) Posting SPBB:</strong> <?= $unpostedSpbbLabels !== [] ? esc(implode(', ', $unpostedSpbbLabels)) : 'SPBB Awal' ?> sudah diterbitkan dan belum diposting. Tunggu Warehouse Staff memposting SPBB di menu <em>Warehouse &rarr; SPBB FEFO</em> sebelum Production mengeksekusi WO ini.</span>
   </div>
 <?php elseif ($wo['status'] === 'Pending Material'): ?>
+  <?php $shortageItems = $detail['shortage_items'] ?? []; ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
-    <span><strong>Menunggu Gudang (D2):</strong> WO sudah dirilis dan menunggu pemenuhan SPBB <?= $isQcWo ? 'kebutuhan consumable QC' : 'bahan baku' ?> oleh Warehouse Staff. <?= $isQcWo ? 'QC Inspector mengisi inspeksi setelah kebutuhan terpenuhi.' : 'Production belum bisa mengeksekusi sebelum SPBB diposting.' ?></span>
+    <div>
+      <div><strong>Stok Bahan Baku Kurang (Pending Material):</strong> SPBB untuk WO ini belum terbit karena stok gudang belum mencukupi. Minta Gudang (D2) restok bahan berikut, lalu klik <strong>Rilis Semua SPBB (L1-L4)</strong> lagi di kanan atas.</div>
+      <?php if ($shortageItems !== []): ?>
+        <ul class="mb-0 mt-1 small">
+          <?php foreach ($shortageItems as $sh): ?>
+            <?php
+            $availTotal = bcadd((string) ($sh['wh_prod_active_qty'] ?? '0'), (string) ($sh['wh_rm_active_qty'] ?? '0'), 4);
+            $unitLbl    = (string) ($sh['unit_base'] ?? '');
+            ?>
+            <li>
+              <strong><?= esc(($sh['item_code'] ?? '') . ' - ' . ($sh['item_name'] ?? '')) ?></strong>:
+              butuh <?= esc($fmtNum($sh['qty_required'] ?? 0, 4)) ?> <?= esc($unitLbl) ?>,
+              tersedia <?= esc($fmtNum($availTotal, 4)) ?> <?= esc($unitLbl) ?>,
+              <span class="text-danger fw-semibold">kurang <?= esc($fmtNum($sh['shortage_qty'] ?? 0, 4)) ?> <?= esc($unitLbl) ?></span>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      <?php endif; ?>
+    </div>
   </div>
 <?php elseif ($wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'PENDING'): ?>
   <div class="jfn-alert jfn-alert-info mb-3">
