@@ -164,24 +164,6 @@ foreach ($siblings as $s) {
   <?php endforeach; ?>
 </div>
 
-<?= view('d3/partials/wo_cockpit', [
-    'wo' => $wo,
-    'rmItems' => $rmItems,
-    'spbbDocs' => $spbbDocs,
-    'woBatches' => $woBatches,
-    'qcInspections' => $qcInspections,
-    'isQcWo' => $isQcWo,
-    'canExecute' => $canExecute,
-    'canDoRelease' => $canDoRelease,
-    'canInspectNow' => $canInspectNow,
-    'fmtNum' => $fmtNum,
-    'fmtRp' => $fmtRp,
-    'woUomDec' => $woUomDec,
-    'woUomLower' => $woUomLower,
-    'woStatusLabel' => $woStatusLabel,
-    'qcStatusLabel' => $qcStatusLabel,
-    'qcChipClass' => $qcChipClass,
-]) ?>
 
 <?php if ($wo['status'] === 'Rework' && $isQcWo): ?>
   <div class="jfn-alert jfn-alert-danger d3-rework-alert mb-3">
@@ -275,7 +257,7 @@ foreach ($siblings as $s) {
 <?php endif; ?>
 
 <?php if ($qcInspections !== []): ?>
-  <section class="jfn-card mb-3" data-focus-keep>
+  <section class="jfn-card mb-3">
     <div class="jfn-card-header"><h2 class="jfn-h3">Riwayat &amp; Catatan Temuan QC In-Process</h2></div>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
@@ -319,7 +301,7 @@ foreach ($siblings as $s) {
     </p>
   </section>
 <?php else: ?>
-<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" data-focus-keep class="<?= $canExecute ? '' : 'ppic-readonly-mode' ?>" data-has-old="<?= $old === [] ? '0' : '1' ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
+<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" class="<?= $canExecute ? '' : 'ppic-readonly-mode' ?>" data-has-old="<?= $old === [] ? '0' : '1' ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
   <?= csrf_field() ?>
   <input type="hidden" name="submit_action" id="woSubmitAction" value="<?= esc((string) ($old['submit_action'] ?? 'save_progress'), 'attr') ?>">
 
