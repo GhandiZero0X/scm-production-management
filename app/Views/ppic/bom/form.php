@@ -229,10 +229,6 @@ if ($detail !== null) {
                 <div class="col-12 col-md-3"><span class="jfn-caption">Estimasi HPP/PCS:</span><div class="fw-bold text-dark" id="preSubHpp">Rp 0,00</div></div>
               </div>
             </div>
-          <?php else: ?>
-            <div class="jfn-alert jfn-alert-info mt-3 mb-0">
-              <span><strong>Catatan WO-QC:</strong> Kebutuhan consumable pengujian mutu (plastik sampel, label karantina, dll.) diisi oleh QC Inspector melalui menu <em>Kebutuhan WO-QC</em> (API-29) saat WO-QC berstatus Draft.</span>
-            </div>
           <?php endif; ?>
 
           <div class="jfn-card-footer d-flex justify-content-between mt-3">

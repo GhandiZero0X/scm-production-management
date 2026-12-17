@@ -105,8 +105,30 @@ class ProductionOrders extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
+        $unpostedSpbbByWo = [];
+        try {
+            $spbbQuery = Services::spbbQuery();
+            foreach (($detail['work_orders'] ?? []) as $woRow) {
+                $woId = (int) ($woRow['id'] ?? 0);
+                if ($woId <= 0 || ! in_array((string) ($woRow['status'] ?? ''), ['Released', 'In Progress'], true)) {
+                    continue;
+                }
+                $docs = $spbbQuery->listByWorkOrder(['wo_id' => $woId]);
+                foreach ($docs as $doc) {
+                    if (is_array($doc)
+                        && in_array(strtoupper((string) ($doc['spbb_type'] ?? '')), ['AWAL', 'WO_QC'], true)
+                        && strtoupper((string) ($doc['status'] ?? '')) !== 'POSTED') {
+                        $unpostedSpbbByWo[$woId][] = (string) ($doc['spbb_number'] ?? 'SPBB') . ' (' . (string) ($doc['status'] ?? 'Requested') . ')';
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            $unpostedSpbbByWo = [];
+        }
+
         return view('d3/pro/detail', $this->viewData('Detail ' . $detail['pro']['pro_number']) + [
-            'detail' => $detail,
+            'detail'           => $detail,
+            'unpostedSpbbByWo' => $unpostedSpbbByWo,
         ]);
     }
 
