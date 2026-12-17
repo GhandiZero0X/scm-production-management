@@ -1,0 +1,183 @@
+<?php
+$filters   = $filters ?? [];
+$kpi       = $kpi ?? [];
+$rows      = $rows ?? [];
+$customers = $customers ?? [];
+?>
+<?php $this->extend('layouts/main'); ?>
+<?php $this->section('content'); ?>
+
+<link href="<?= base_url('assets/css/sales.css') ?>" rel="stylesheet">
+
+<div class="jfn-page-header">
+    <div>
+        <h1 class="jfn-h1">Laporan Status &amp; Pemenuhan Sales Order</h1>
+        <p class="jfn-caption mt-1 mb-0">Pemantauan kuantitas pesanan, pengiriman, dan sisa kewajiban pemenuhan SO.</p>
+    </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="jfn-card mt-3">
+    <form method="get" action="<?= site_url('reports/so-status') ?>" class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Periode Dari</label>
+            <input type="date" name="start_date" class="form-control" value="<?= esc((string) ($filters['start_date'] ?? '')) ?>">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Sampai</label>
+            <input type="date" name="end_date" class="form-control" value="<?= esc((string) ($filters['end_date'] ?? '')) ?>">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Customer</label>
+            <select name="customer_id" class="form-select">
+                <option value="0">Semua Customer</option>
+                <?php foreach ($customers as $c): ?>
+                    <option value="<?= (int) $c['id'] ?>" <?= (int) ($filters['customer_id'] ?? 0) === (int) $c['id'] ? 'selected' : '' ?>>
+                        <?= esc((string) $c['name']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Status SO</label>
+            <select name="status" class="form-select">
+                <option value="">Semua</option>
+                <?php foreach (['Draft', 'Submitted', 'Pending Approval', 'Approved', 'Partially Delivered', 'Fully Delivered'] as $stOpt): ?>
+                    <option value="<?= esc($stOpt) ?>" <?= ($filters['status'] ?? '') === $stOpt ? 'selected' : '' ?>><?= esc($stOpt) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="col-md-1">
+            <label class="form-label small fw-semibold mb-1">Tipe SO</label>
+            <select name="so_type" class="form-select">
+                <option value="">Semua</option>
+                <option value="REGULER" <?= ($filters['so_type'] ?? '') === 'REGULER' ? 'selected' : '' ?>>Reguler</option>
+                <option value="REJECT" <?= ($filters['so_type'] ?? '') === 'REJECT' ? 'selected' : '' ?>>Reject</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex justify-content-end">
+            <button type="submit" class="btn-jfn-primary w-100">Terapkan Filter</button>
+        </div>
+    </form>
+</div>
+
+<!-- 4 KPI Cards -->
+<div class="row g-3 mt-1">
+    <div class="col-md-3">
+        <div class="jfn-kpi-card jfn-kpi-card--blue">
+            <div class="jfn-kpi-label">Total Dipesan</div>
+            <div class="jfn-kpi-value"><?= number_format((float) ($kpi['ordered_base'] ?? 0), 0, ',', '.') ?> pcs</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="jfn-kpi-card jfn-kpi-card--green">
+            <div class="jfn-kpi-label">Total Terkirim</div>
+            <div class="jfn-kpi-value"><?= number_format((float) ($kpi['delivered_base'] ?? 0), 0, ',', '.') ?> pcs</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="jfn-kpi-card jfn-kpi-card--red">
+            <div class="jfn-kpi-label">Sisa Belum Kirim</div>
+            <div class="jfn-kpi-value"><?= number_format((float) ($kpi['remaining_base'] ?? 0), 0, ',', '.') ?> pcs</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="jfn-kpi-card jfn-kpi-card--gold">
+            <div class="jfn-kpi-label">Tingkat Pemenuhan</div>
+            <div class="jfn-kpi-value"><?= number_format((float) ($kpi['fulfillment_pct'] ?? 0), 1, ',', '.') ?>%</div>
+        </div>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="jfn-card mt-3">
+    <div class="jfn-card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="jfn-h2 mb-0">Rincian Pemenuhan per Item SO <span class="jfn-chip jfn-chip-gray ms-2"><?= count($rows) ?> Item SO</span></h2>
+        </div>
+        <span class="jfn-caption">Sumber: sales_orders + sales_order_items</span>
+    </div>
+    <div class="jfn-table-wrap">
+        <table class="jfn-table">
+            <thead>
+                <tr>
+                    <th>Nomor SO</th>
+                    <th>Tanggal SO</th>
+                    <th>Tipe</th>
+                    <th>Customer</th>
+                    <th>Item FG</th>
+                    <th class="text-end">Qty Dipesan</th>
+                    <th class="text-end">Qty Terkirim</th>
+                    <th class="text-end">Qty Sisa</th>
+                    <th style="min-width:130px;">Progress</th>
+                    <th>Status SO</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if ($rows === []): ?>
+                    <tr>
+                        <td colspan="10" class="text-center text-muted py-4">Tidak ada data item SO pada filter ini.</td>
+                    </tr>
+                <?php else: ?>
+                    <?php foreach ($rows as $r): ?>
+                        <?php
+                        $st = (string) ($r['status'] ?? 'Draft');
+                        $stClass = match ($st) {
+                            'Approved'            => 'jfn-chip-green',
+                            'Fully Delivered'     => 'jfn-chip-green-outline',
+                            'Partially Delivered' => 'jfn-chip-blue',
+                            'Pending Approval'    => 'jfn-chip-amber',
+                            'Submitted'           => 'jfn-chip-bluegray',
+                            default               => 'jfn-chip-gray',
+                        };
+                        ?>
+                        <tr>
+                            <td class="jfn-nowrap">
+                                <a href="<?= site_url('sales/orders/' . $r['sales_order_id']) ?>" class="jfn-doc-pill jfn-doc-so"><?= esc((string) $r['so_number']) ?></a>
+                            </td>
+                            <td class="jfn-mono jfn-nowrap"><?= date('d/m/Y', strtotime((string) $r['so_date'])) ?></td>
+                            <td><span class="jfn-chip jfn-chip-gray"><?= esc((string) $r['so_type']) ?></span></td>
+                            <td><?= esc((string) $r['customer_name']) ?></td>
+                            <td class="fw-semibold"><?= esc((string) $r['item_name']) ?></td>
+                            <td class="text-end jfn-mono">
+                                <div><?= number_format((float) $r['qty_ordered'], 0, ',', '.') ?> <?= esc((string) $r['unit_code']) ?></div>
+                                <div class="jfn-caption"><?= number_format((float) $r['qty_ordered_base'], 0, ',', '.') ?> PCS</div>
+                            </td>
+                            <td class="text-end jfn-mono">
+                                <div><?= number_format((float) $r['qty_delivered'], 0, ',', '.') ?> <?= esc((string) $r['unit_code']) ?></div>
+                                <div class="jfn-caption"><?= number_format((float) $r['qty_delivered_base_eff'], 0, ',', '.') ?> PCS</div>
+                            </td>
+                            <td class="text-end jfn-mono">
+                                <div><?= number_format((float) $r['qty_remaining_unit'], 0, ',', '.') ?> <?= esc((string) $r['unit_code']) ?></div>
+                                <div class="jfn-caption"><?= number_format((float) $r['qty_remaining_base'], 0, ',', '.') ?> PCS</div>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="jfn-progress flex-grow-1">
+                                        <div class="jfn-progress-bar" style="width:<?= (float) $r['progress_pct'] ?>%;"></div>
+                                    </div>
+                                    <span class="jfn-mono small"><?= number_format((float) $r['progress_pct'], 0) ?>%</span>
+                                </div>
+                            </td>
+                            <td class="jfn-nowrap"><span class="jfn-chip <?= $stClass ?>"><?= esc($st) ?></span></td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+            <?php if ($rows !== []): ?>
+                <tfoot>
+                    <tr class="fw-bold" style="background-color: var(--jfn-surface-subtle);">
+                        <td colspan="5">TOTAL (<?= count($rows) ?> Item SO)</td>
+                        <td class="text-end jfn-mono"><?= number_format((float) ($kpi['ordered_base'] ?? 0), 0, ',', '.') ?> PCS</td>
+                        <td class="text-end jfn-mono text-success"><?= number_format((float) ($kpi['delivered_base'] ?? 0), 0, ',', '.') ?> PCS</td>
+                        <td class="text-end jfn-mono text-danger"><?= number_format((float) ($kpi['remaining_base'] ?? 0), 0, ',', '.') ?> PCS</td>
+                        <td class="jfn-mono"><?= number_format((float) ($kpi['fulfillment_pct'] ?? 0), 1, ',', '.') ?>%</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            <?php endif; ?>
+        </table>
+    </div>
+</div>
+
+<?php $this->endSection(); ?>

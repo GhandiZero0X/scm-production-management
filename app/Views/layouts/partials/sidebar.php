@@ -176,8 +176,8 @@ $menuGroups = [
     [
         'label' => 'Referensi Data',
         'items' => [
-            ['key' => 'mso_customer', 'icon' => 'users', 'label' => 'Customer', 'url' => 'manager-so/customers', 'roles' => ['manager_so']],
-            ['key' => 'mso_item_fg',  'icon' => 'box',   'label' => 'Item FG',  'url' => 'manager-so/items-fg',  'roles' => ['manager_so']],
+            ['key' => 'mso_customer', 'icon' => 'users', 'label' => 'Customer', 'url' => 'sales/master/customers', 'available' => true, 'roles' => ['manager_so']],
+            ['key' => 'mso_item_fg',  'icon' => 'box',   'label' => 'Item FG',  'url' => 'sales/master/items-fg',  'available' => true, 'roles' => ['manager_so']],
         ],
     ],
 

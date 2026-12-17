@@ -141,7 +141,9 @@
   }
 
   function showToast(message, variant = 'success') {
-    if (window.JfnERP && typeof window.JfnERP.showToast === 'function') {
+    if (window.JfnERP && typeof window.JfnERP.toast === 'function') {
+      window.JfnERP.toast(message, variant);
+    } else if (window.JfnERP && typeof window.JfnERP.showToast === 'function') {
       window.JfnERP.showToast(message, variant);
     } else {
       alert(message);
@@ -525,7 +527,7 @@
           }
           renderKpis();
           renderListTable();
-          populateStage1Form();
+          switchTab('list');
           showToast(res.message || 'Verifikasi Tahap 1 berhasil disimpan.', 'success');
         } catch (err) {
           showToast(err.message || 'Gagal menyimpan verifikasi Tahap 1.', 'danger');
@@ -766,7 +768,7 @@
             }
             renderKpis();
             renderListTable();
-            populateStage2Form();
+            switchTab('list');
             showToast(res.message || 'Inspeksi Retur (IRR) berhasil disimpan.', 'success');
           } catch (err) {
             showToast(err.message || 'Gagal menyimpan Inspeksi Retur.', 'danger');

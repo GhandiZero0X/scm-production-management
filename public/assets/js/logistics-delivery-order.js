@@ -394,7 +394,12 @@
       inputSrRef.disabled = !isPengganti;
       if (!isPengganti) inputSrRef.value = '';
     }
-    validateCreateForm();
+    const so = getSelectedSo();
+    if (so) {
+      renderCreateItems(so.items || []);
+    } else {
+      validateCreateForm();
+    }
   }
 
   function getSelectedSo() {
@@ -420,13 +425,20 @@
   function renderCreateItems(items) {
     if (!createItemsBody) return;
     if (!items || items.length === 0) {
-      createItemsBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Pilih Sales Order untuk memuat daftar item pengiriman.</td></tr>';
+      createItemsBody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">Pilih Sales Order untuk memuat daftar item pengiriman.</td></tr>';
       if (btnSubmitCreate) btnSubmitCreate.disabled = true;
       return;
     }
 
+    const isRejectDo = inputDoType && inputDoType.value === 'REJECT';
+    const whLabel = isRejectDo ? 'WH-DEFECT' : 'WH-FG';
+
     createItemsBody.innerHTML = items.map((it) => {
       const rem = Number(it.qty_remaining ?? 0);
+      const unitCode = it.unit_code || 'PCS';
+      const availSo = isRejectDo ? Number(it.stock_defect ?? 0) : Number(it.stock_fg ?? 0);
+      const availBase = isRejectDo ? Number(it.stock_defect_base ?? 0) : Number(it.stock_fg_base ?? 0);
+      const availClass = availSo >= rem && availBase > 0 ? 'text-success' : (availBase > 0 ? 'text-warning' : 'text-danger');
       return `
         <tr data-so-item-row="${it.sales_order_item_id}">
           <td class="text-center">
@@ -436,12 +448,16 @@
             <div class="font-monospace small text-muted">${escapeHtml(it.item_code)}</div>
             <div class="fw-semibold text-dark">${escapeHtml(it.item_name)}</div>
           </td>
-          <td class="text-end font-monospace text-muted">${formatNumber(it.qty_ordered, 2)}</td>
-          <td class="text-end font-monospace fw-semibold">${formatNumber(rem, 2)}</td>
-          <td class="text-end" style="width:130px;">
-            <input type="number" step="0.01" min="0" value="${rem > 0 ? rem : 0}" data-max="${rem}" class="form-control form-control-sm text-end font-monospace do-item-qty">
+          <td class="text-end font-monospace text-muted">${formatNumber(it.qty_ordered, 2)} <span class="small">${escapeHtml(unitCode)}</span></td>
+          <td class="text-end font-monospace fw-semibold">${formatNumber(rem, 2)} <span class="small text-muted">${escapeHtml(unitCode)}</span></td>
+          <td class="text-end">
+            <div class="font-monospace fw-semibold ${availClass}">${formatNumber(availBase, 0)} PCS</div>
+            <div class="text-muted" style="font-size:11px;">${whLabel}</div>
           </td>
-          <td class="small text-muted">${escapeHtml(it.unit_code || 'PCS')}</td>
+          <td class="text-end" style="width:130px;">
+            <input type="number" step="0.01" min="0" value="${rem > 0 ? rem : 0}" data-max="${rem}" data-avail="${availSo}" class="form-control form-control-sm text-end font-monospace do-item-qty">
+          </td>
+          <td class="small text-muted">${escapeHtml(unitCode)}</td>
           <td><span class="jfn-chip-success do-item-valid">Sesuai Batas</span></td>
         </tr>
       `;
@@ -467,6 +483,7 @@
       const badge = row.querySelector('.do-item-valid');
       const qty = Number(qtyEl ? qtyEl.value : 0);
       const max = Number(qtyEl ? qtyEl.getAttribute('data-max') : 0);
+      const avail = Number(qtyEl ? qtyEl.getAttribute('data-avail') : 0);
 
       if (!chk || !chk.checked) {
         if (badge) {
@@ -488,6 +505,11 @@
         if (badge) {
           badge.textContent = 'Melebihi Sisa SO';
           badge.className = 'jfn-chip-danger do-item-valid';
+        }
+      } else if (qty > avail + 0.0001) {
+        if (badge) {
+          badge.textContent = 'Stok Kurang';
+          badge.className = 'jfn-chip-warning do-item-valid';
         }
       } else {
         if (badge) {
