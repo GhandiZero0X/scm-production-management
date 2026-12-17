@@ -44,12 +44,9 @@ $returns = $returns ?? [];
                             </td>
                             <td><?= esc((string) ($r['qc_verification_notes'] ?? '-')) ?></td>
                             <td class="text-end jfn-nowrap">
-                                <form method="post" action="<?= site_url('manager-so/return-approval/' . $r['id'] . '/approve') ?>" data-jfn-lock-submit class="d-inline">
-                                    <?= csrf_field() ?>
-                                    <button type="submit" class="btn-jfn-primary btn-jfn-sm">
-                                        <i class="bi bi-check2-circle"></i> ACC Retur
-                                    </button>
-                                </form>
+                                <a href="<?= site_url('sales/returns/' . $r['id']) ?>" class="btn-jfn-primary btn-jfn-sm">
+                                    <i class="bi bi-eye"></i> Tinjau &amp; ACC
+                                </a>
                             </td>
                         </tr>
                     <?php endforeach; ?>
