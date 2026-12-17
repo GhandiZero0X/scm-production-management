@@ -80,17 +80,23 @@ if ($detail !== null) {
 <?php endif; ?>
 
 <!-- Wizard Stepper 5 Tahap -->
-<div class="ppic-wizard-steps" id="bomWizardNav" role="tablist">
+<div class="ppic-wizard-steps ppic-wizard-steps--5" id="bomWizardNav" role="tablist">
   <button type="button" class="ppic-wizard-step is-active" data-step-target="0">
     <span class="ppic-step-num">1</span>
     <span class="ppic-step-meta"><div class="ppic-step-title">Produk &amp; Batch</div><div class="ppic-step-sub">Info dasar BOM</div></span>
   </button>
   <?php foreach ($levelNames as $levelNo => $levelName): ?>
     <button type="button" class="ppic-wizard-step" data-step-target="<?= (int) $levelNo ?>">
-      <span class="ppic-step-num"><?= (int) $levelNo + 1 ?></span>
+      <span class="ppic-step-num">
+        <?php if ((int) $levelNo === 4): ?>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <?php else: ?>
+          <?= (int) $levelNo + 1 ?>
+        <?php endif; ?>
+      </span>
       <span class="ppic-step-meta">
         <div class="ppic-step-title">L<?= (int) $levelNo ?> <?= esc($levelName) ?></div>
-        <div class="ppic-step-sub"><?= (int) $levelNo === 4 ? 'Diisi QC &amp; simpan' : 'Bahan fisik &amp; jasa' ?></div>
+        <div class="ppic-step-sub"><?= (int) $levelNo === 4 ? 'Read-only • Diisi QC' : ((int) $levelNo === 3 ? 'Bahan, jasa &amp; kirim QC' : 'Bahan fisik &amp; jasa') ?></div>
       </span>
     </button>
   <?php endforeach; ?>
@@ -180,12 +186,12 @@ if ($detail !== null) {
             <table class="jfn-table">
               <thead>
                 <tr>
-                  <th style="min-width: 220px;">Item &amp; Jenis</th>
-                  <th style="width: 155px;" data-qty-col-header>Takaran Resep / PCS</th>
-                  <th style="width: 110px;">Cadangan (%)</th>
-                  <th style="width: 85px;">Satuan</th>
-                  <th style="width: 140px;">Subtotal / PCS</th>
-                  <th style="width: 75px;" class="text-end">Aksi</th>
+                  <th style="min-width: 190px;">Item &amp; Jenis</th>
+                  <th style="width: 125px;" data-qty-col-header>Takaran Resep / PCS</th>
+                  <th style="width: 92px;">Cadangan (%)</th>
+                  <th style="width: 72px;">Satuan</th>
+                  <th style="width: 125px;">Subtotal / PCS</th>
+                  <th style="width: 68px;" class="text-end">Aksi</th>
                 </tr>
               </thead>
               <tbody data-rows>
@@ -204,7 +210,7 @@ if ($detail !== null) {
                       <?php $resRaw = (string) ($row['reserve_pct'] ?? '0'); $resDisp = ($resRaw !== '' && is_numeric($resRaw) && str_contains($resRaw, '.')) ? rtrim(rtrim($resRaw, '0'), '.') : $resRaw; ?>
                       <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][reserve_pct]" data-reserve type="number" min="0" max="100" step="0.01" inputmode="decimal" value="<?= esc($resDisp ?: '0') ?>" placeholder="0">
                     </td>
-                    <td><input class="form-control form-control-sm text-center" data-unit-display readonly value=""></td>
+                    <td><input class="form-control form-control-sm text-center px-1" data-unit-display readonly value=""></td>
                     <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly value="Rp 0"></td>
                     <td class="text-end">
                       <button class="btn-jfn-danger-outline btn-jfn-sm" type="button" data-remove-row title="Hapus Baris">Hapus</button>
@@ -220,27 +226,48 @@ if ($detail !== null) {
               <td><select class="form-select form-select-sm" data-item-select required><?= $componentOptions($levelNo, '') ?></select></td>
               <td><input class="form-control form-control-sm text-end" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value="" placeholder="0.00"></td>
               <td><input class="form-control form-control-sm text-end" data-reserve type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0" placeholder="0"></td>
-              <td><input class="form-control form-control-sm text-center" data-unit-display readonly value=""></td>
+              <td><input class="form-control form-control-sm text-center px-1" data-unit-display readonly value=""></td>
               <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly value="Rp 0"></td>
               <td class="text-end"><button class="btn-jfn-danger-outline btn-jfn-sm" type="button" data-remove-row title="Hapus Baris">Hapus</button></td>
             </tr>
           </template>
 
+          <?php if ($isLast): ?>
+            <div class="p-3 rounded-3 border bg-light mt-3" id="bomPreSubmitSummary">
+              <div class="fw-semibold small mb-2">Ringkasan Sebelum Simpan Master BOM</div>
+              <div class="row g-2 small">
+                <div class="col-12 col-md-5"><span class="jfn-caption">Produk FG:</span><div class="fw-semibold" id="preSubFg">Belum dipilih</div></div>
+                <div class="col-12 col-md-4"><span class="jfn-caption">Komponen Terisi:</span><div class="fw-semibold" id="preSubCounts">L1: 0 | L2: 0 | L3: 0 | L4: <?= count($l4Items) ?> item</div></div>
+                <div class="col-12 col-md-3"><span class="jfn-caption">Estimasi HPP/PCS:</span><div class="fw-bold text-dark" id="preSubHpp">Rp 0,00</div></div>
+              </div>
+            </div>
+          <?php endif; ?>
+
           <div class="jfn-card-footer d-flex justify-content-between mt-3">
             <button type="button" class="btn-jfn-secondary" data-step-prev>&larr; Sebelumnya</button>
-            <button type="button" class="btn-jfn-primary" data-step-next><?= $isLast ? 'Lanjut ke L4 WO-QC &rarr;' : 'Lanjut ke Tahap Berikutnya &rarr;' ?></button>
+            <?php if ($isLast): ?>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn-jfn-secondary" data-step-next>Lihat L4 WO-QC</button>
+                <button class="btn-jfn-primary" type="submit"><?= $isEdit ? 'Simpan Perubahan &amp; Kirim ke QC' : 'Simpan &amp; Kirim ke QC Inspector' ?></button>
+              </div>
+            <?php else: ?>
+              <button type="button" class="btn-jfn-primary" data-step-next>Lanjut ke Tahap Berikutnya &rarr;</button>
+            <?php endif; ?>
           </div>
         </section>
       <?php endforeach; ?>
 
-      <!-- Tahap 5: L4 Inspeksi Mutu (WO-QC) -->
+      <!-- Tahap 5: L4 Inspeksi Mutu (WO-QC) — Read-Only Terkunci untuk PPIC -->
       <section class="jfn-card ppic-wizard-panel d-none" data-step-panel="4">
         <div class="jfn-card-header">
           <div>
-            <h2 class="jfn-h3">Tahap 5: L4 Inspeksi Mutu (WO-QC)</h2>
+            <h2 class="jfn-h3 d-flex align-items-center gap-2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>Tahap 5: L4 Inspeksi Mutu (WO-QC)</span>
+            </h2>
           </div>
           <div class="d-flex align-items-center gap-2">
-            <span class="jfn-chip jfn-chip-blue">Diisi QC Inspector</span>
+            <span class="jfn-chip jfn-chip-gray">Read-Only • Diisi QC Inspector</span>
             <span class="jfn-chip jfn-chip-gold">Langkah 5 / 5</span>
           </div>
         </div>
@@ -282,17 +309,8 @@ if ($detail !== null) {
           </table>
         </div>
 
-        <div class="p-3 rounded-3 border bg-light mb-3" id="bomPreSubmitSummary">
-          <div class="fw-semibold small mb-2">Ringkasan Sebelum Simpan Master BOM</div>
-          <div class="row g-2 small">
-            <div class="col-12 col-md-5"><span class="jfn-caption">Produk FG:</span><div class="fw-semibold" id="preSubFg">Belum dipilih</div></div>
-            <div class="col-12 col-md-4"><span class="jfn-caption">Komponen Terisi:</span><div class="fw-semibold" id="preSubCounts">L1: 0 | L2: 0 | L3: 0 | L4: <?= count($l4Items) ?> item</div></div>
-            <div class="col-12 col-md-3"><span class="jfn-caption">Estimasi HPP/PCS:</span><div class="fw-bold text-dark" id="preSubHpp">Rp 0,00</div></div>
-          </div>
-        </div>
-
         <div class="jfn-card-footer d-flex justify-content-between mt-3">
-          <button type="button" class="btn-jfn-secondary" data-step-prev>&larr; Sebelumnya</button>
+          <button type="button" class="btn-jfn-secondary" data-step-prev>&larr; Kembali ke L3 Pengemasan</button>
           <button class="btn-jfn-primary" type="submit"><?= $isEdit ? 'Simpan Perubahan &amp; Kirim ke QC' : 'Simpan &amp; Kirim ke QC Inspector' ?></button>
         </div>
       </section>
