@@ -41,6 +41,9 @@ class QcLineInspectionService
     private WoQcInspectionModel $inspectionModel;
     private WoQcInspectionDetailModel $detailModel;
 
+    /** @var array<int, bool> */
+    private array $l3CompletedProCache = [];
+
     public function __construct(
         ?BaseConnection $db,
         WorkOrderQueryServiceInterface $workOrderQuery,
@@ -387,7 +390,7 @@ class QcLineInspectionService
         if (! $this->isInspectable($wo)) {
             throw new QcValidationException(
                 ((string) ($wo['wo_type'] ?? '') === 'QC'
-                    ? 'WO-QC hanya dapat diinspeksi setelah dirilis Production dan sebelum dinyatakan LULUS.'
+                    ? 'WO-QC hanya dapat diinspeksi setelah WO L3 pada PRO ini selesai (Completed) dan sebelum dinyatakan LULUS.'
                     : 'Inspeksi QC hanya dapat dilakukan setelah Work Order Completed dan menunggu QC, atau sesudah perbaikan Rework selesai.'),
                 ['work_order_id' => 'Status WO ' . ($wo['status'] ?? '-') . ' / QC ' . ($wo['qc_status'] ?? '-') . ' belum siap diinspeksi.']
             );
@@ -477,7 +480,7 @@ class QcLineInspectionService
 
         try {
             $lockedWo = $this->db->query(
-                'SELECT id, wo_type, status, qc_status FROM work_orders WHERE id = ? FOR UPDATE',
+                'SELECT id, pro_id, wo_type, status, qc_status FROM work_orders WHERE id = ? FOR UPDATE',
                 [$workOrderId]
             )->getRowArray();
             if ($lockedWo === null || ! $this->isInspectable($lockedWo)) {
@@ -719,13 +722,51 @@ class QcLineInspectionService
             return false;
         }
         if ($type === 'QC') {
-            return in_array($status, ['Released', 'In Progress', 'Rework'], true)
+            $isReadyStatus = in_array($status, ['Released', 'In Progress', 'Rework', 'Completed'], true)
                 && in_array($qcStatus, ['PENDING', 'TIDAK_LULUS'], true);
+
+            if (! $isReadyStatus) {
+                return false;
+            }
+
+            return $this->isL3CompletedForPro((int) ($wo['pro_id'] ?? 0));
         }
 
         return in_array($type, ['L1', 'L2', 'L3'], true)
             && $status === 'Completed'
             && $qcStatus === 'PENDING';
+    }
+
+    /**
+     * Memastikan WO L3 pada PRO yang sama sudah selesai (Completed) sebelum WO-QC muncul & dapat diinspeksi.
+     */
+    private function isL3CompletedForPro(int $proId): bool
+    {
+        if ($proId <= 0) {
+            return false;
+        }
+
+        if (array_key_exists($proId, $this->l3CompletedProCache)) {
+            return $this->l3CompletedProCache[$proId];
+        }
+
+        $l3Wos = $this->workOrderQuery->listByFilter([
+            'pro_id'   => $proId,
+            'wo_types' => ['L3'],
+            'limit'    => 10,
+        ]);
+
+        $completed = false;
+        foreach ($l3Wos as $l3) {
+            if ((string) ($l3['status'] ?? '') === 'Completed') {
+                $completed = true;
+                break;
+            }
+        }
+
+        $this->l3CompletedProCache[$proId] = $completed;
+
+        return $completed;
     }
 
     /**
