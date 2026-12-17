@@ -126,6 +126,9 @@ if (($pro['status'] ?? '') === 'Completed') {
     </div>
     <p class="jfn-caption mt-1 mb-0">
       Produk: <strong><?= esc($pro['item_code'] . ' - ' . $pro['item_name']) ?></strong> (BOM v<?= esc((string) $pro['bom_version']) ?>) | Target: <strong><?= esc($fmtNum($pro['qty_target'])) ?> pcs</strong>
+      <?php if ($allocations !== []): ?>
+        | Sumber SO: <strong><?= esc(implode(', ', array_map(static fn (array $a): string => (string) $a['so_number'] . (! empty($a['customer_name']) ? ' (' . $a['customer_name'] . ')' : ''), $allocations))) ?></strong>
+      <?php endif; ?>
     </p>
   </div>
   <div class="jfn-page-actions ppic-actions">
