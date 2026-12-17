@@ -616,8 +616,6 @@ foreach ($siblings as $s) {
     recalcRm();
   });
   updateLiveTotals();
-    inp?.addEventListener('change', recalcRm);
-  });
 
   const completeBtn = document.getElementById('btnCompleteWo');
   const execForm = document.getElementById('woExecuteForm');
@@ -725,34 +723,6 @@ foreach ($siblings as $s) {
       invalidEl = qtyOutputEl;
       errToast = qtyOutputErr?.textContent || 'Qty output tidak valid.';
     }
-
-    const updateLiveTotals = () => {
-    let rmTotal = 0;
-    document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
-      const qtyReq = parseFloat(tr.dataset.qtyReq || '0') || 0;
-      const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
-      const leftover = Math.max(0, parseFloat(tr.querySelector('.wo-leftover-input')?.value || '0') || 0);
-      rmTotal += Math.max(0, qtyReq - leftover) * stdCost;
-    });
-    let jasaTotal = 0;
-    document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
-      const rawS = tr.querySelector('.meter-start')?.value.trim() ?? '';
-      const rawE = tr.querySelector('.meter-end')?.value.trim() ?? '';
-      const s = parseFloat(rawS);
-      const e = parseFloat(rawE);
-      const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
-      if (rawS !== '' && rawE !== '' && Number.isFinite(s) && Number.isFinite(e) && e >= s) {
-        jasaTotal += (e - s) * stdCost;
-      }
-    });
-    const fmtRpJs = (n) => 'Rp ' + n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const rmEl = document.getElementById('woLiveRmCost');
-    const jasaEl = document.getElementById('woLiveJasaCost');
-    const totEl = document.getElementById('woLiveTotalCost');
-    if (rmEl) rmEl.textContent = fmtRpJs(rmTotal);
-    if (jasaEl) jasaEl.textContent = fmtRpJs(jasaTotal);
-    if (totEl) totEl.textContent = fmtRpJs(rmTotal + jasaTotal);
-  };
 
   document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
       const sEl = tr.querySelector('.meter-start');
