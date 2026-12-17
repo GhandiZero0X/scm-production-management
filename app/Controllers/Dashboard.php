@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
-use App\Libraries\AuthService;
 use App\Libraries\RoleDashboardService;
 use App\Modules\D2\Controllers\WarehouseDashboardController;
 use App\Modules\D3\Controllers\D3DashboardController;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use Config\Services;
 use Modules\Core\Controllers\Admin\AdminDashboardController;
 
 class Dashboard extends BaseController
@@ -49,18 +51,26 @@ class Dashboard extends BaseController
 
         $roleCode = (string) session()->get('role_code');
         if ($roleCode !== $targetRole) {
-            (new AuthService())->log(
-                'DASHBOARD_ACCESS_DENIED',
-                'FAILED',
-                [
-                    'id' => session()->get('user_id'),
-                    'username' => session()->get('username'),
-                    'role_code' => $roleCode,
-                ],
-                'Dashboard ' . $slug . ' ditolak untuk role ' . $roleCode,
-                $this->request->getIPAddress(),
-                $this->request->getUserAgent()->getAgentString()
-            );
+            try {
+                Services::auditLog()->record([
+                    'event_category' => 'SECURITY',
+                    'domain_code'    => 'SYS',
+                    'action'         => 'ACCESS_DENIED',
+                    'status'         => 'FAILED',
+                    'entity_type'    => 'dashboard',
+                    'entity_id'      => (int) session()->get('user_id') ?: null,
+                    'entity_label'   => 'Dashboard ' . $slug . ' ditolak untuk role ' . $roleCode,
+                    'payload'        => ['target_slug' => $slug, 'target_role' => $targetRole],
+                    'source'         => 'app',
+                    'user_id'        => (int) session()->get('user_id') ?: null,
+                    'actor_username' => (string) (session()->get('username') ?? ''),
+                    'role_code'      => $roleCode !== '' ? $roleCode : null,
+                    'ip_address'     => $this->request->getIPAddress(),
+                    'user_agent'     => substr((string) $this->request->getUserAgent()->getAgentString(), 0, 255),
+                ]);
+            } catch (\Throwable) {
+                // ignore
+            }
 
             return redirect()->to($this->dashboards->urlForRole($roleCode))
                 ->with('error', 'Dashboard itu bukan untuk peran Anda. Anda diarahkan ke dashboard peran Anda.');

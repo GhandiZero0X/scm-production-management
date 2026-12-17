@@ -8,15 +8,43 @@ use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\Services;
+use Modules\Core\Exceptions\DomainValidationException;
+use Modules\Core\Services\AuthService;
 
 class AdminMasterFilter implements FilterInterface
 {
     public function before(RequestInterface $request, $arguments = null)
     {
-        $session = session();
+        $session = Services::session();
         $isJson  = $this->wantsJson($request);
 
-        if (! $session->get('user_id')) {
+        if (
+            (int) ($session->get('auth_pending_user_id') ?? 0) > 0
+            || $session->get('is_logged_in') === false
+            || $session->get('mfa_verified') === false
+        ) {
+            if ($isJson) {
+                return $this->jsonError(
+                    401,
+                    'VAL-009',
+                    'Verifikasi MFA belum selesai. Silakan selesaikan autentikasi terlebih dahulu.'
+                );
+            }
+
+            $stage = (string) ($session->get('auth_pending_stage') ?? '');
+            if ($stage === AuthService::STAGE_SETUP_PIN) {
+                return redirect()->to(site_url('auth/create-pin'));
+            }
+            if ($stage === AuthService::STAGE_MFA_VERIFY) {
+                return redirect()->to(site_url('auth/verify'));
+            }
+
+            return redirect()->to(site_url('login'))
+                ->with('error', 'Sesi berakhir karena tidak aktif. Silakan login kembali.');
+        }
+
+        if (! $session->get('user_id') || (ENVIRONMENT !== 'testing' && ($session->get('is_logged_in') !== true || $session->get('mfa_verified') !== true))) {
             if ($isJson) {
                 return $this->jsonError(
                     401,
@@ -30,8 +58,21 @@ class AdminMasterFilter implements FilterInterface
         }
 
         $lastActivity = (int) ($session->get('last_activity') ?? 0);
-        if ($lastActivity > 0 && (time() - $lastActivity) > 1800) {
-            $session->destroy();
+        if ($lastActivity > 0 && (time() - $lastActivity) > AuthService::IDLE_TIMEOUT_SECONDS) {
+            try {
+                Services::authService()->checkIdleTimeout($lastActivity, [
+                    'user_id'   => (int) ($session->get('user_id') ?? 0),
+                    'username'  => (string) ($session->get('username') ?? ''),
+                    'role_code' => (string) ($session->get('role_code') ?? ''),
+                ], [
+                    'ip_address' => $request->getIPAddress(),
+                    'user_agent' => method_exists($request, 'getUserAgent') ? (string) $request->getUserAgent() : null,
+                ]);
+            } catch (DomainValidationException|\Throwable) {
+                // ignore
+            }
+            $session->remove(['user_id', 'full_name', 'username', 'email', 'role_id', 'role_code', 'role_name', 'domain_code', 'permissions', 'is_logged_in', 'mfa_verified', 'last_activity', 'is_dev_fallback']);
+            $session->regenerate(true);
             if ($isJson) {
                 return $this->jsonError(
                     401,

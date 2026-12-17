@@ -1,53 +1,57 @@
 #--------------------------------------------------------------------
-# Example Environment Configuration file
+# Example Environment Configuration file — PT Jatim Food Nusantara
 #
-# This file can be used as a starting point for your own
-# custom .env files, and contains most of the possible settings
-# available in a default install.
+# Salin file ini menjadi `.env` sebelum menjalankan aplikasi:
+#   cp env .env   (atau di PowerShell: Copy-Item env .env)
 #
-# By default, all of the settings are commented out. If you want
-# to override the setting, you must un-comment it by removing the '#'
-# at the beginning of the line.
+# Jangan pernah melakukan commit file `.env` ke repository!
 #--------------------------------------------------------------------
 
 #--------------------------------------------------------------------
 # ENVIRONMENT
 #--------------------------------------------------------------------
 
-# CI_ENVIRONMENT = production
+CI_ENVIRONMENT = development
 
 #--------------------------------------------------------------------
 # APP
 #--------------------------------------------------------------------
 
-# app.baseURL = ''
-# If you have trouble with `.`, you could also use `_`.
-# app_baseURL = ''
+app.baseURL = 'http://localhost:8080/'
 # app.forceGlobalSecureRequests = false
 # app.CSPEnabled = false
 
 #--------------------------------------------------------------------
-# DATABASE
+# AUTENTIKASI & KEAMANAN (CORE / SYS)
 #--------------------------------------------------------------------
 
-# database.default.hostname = localhost
-# database.default.database = ci4
-# database.default.username = root
-# database.default.password = root
-# database.default.DBDriver = MySQLi
-# database.default.DBPrefix =
-# database.default.port = 3306
+# Fallback auto-login dev (hanya aktif jika CI_ENVIRONMENT = development)
+# Set false untuk menguji alur login + MFA Hybrid secara penuh
+APP_DEV_AUTO_AUTH = false
 
-# If you use MySQLi as tests, first update the values of Config\Database::$tests.
+# Feature flag Email OTP mode online (set true jika SMTP sudah siap)
+AUTH_EMAIL_OTP_ENABLED = false
+
+#--------------------------------------------------------------------
+# DATABASE (PostgreSQL 18)
+#--------------------------------------------------------------------
+
+database.default.hostname = localhost
+database.default.database = scm_production_jfn
+database.default.username = postgres
+database.default.password =
+database.default.DBDriver = Postgre
+database.default.DBPrefix =
+database.default.port = 5432
+
+# Konfigurasi database testing (opsional)
 # database.tests.hostname = localhost
-# database.tests.database = ci4_test
-# database.tests.username = root
-# database.tests.password = root
-# database.tests.DBDriver = MySQLi
+# database.tests.database = scm_production_jfn_test
+# database.tests.username = postgres
+# database.tests.password =
+# database.tests.DBDriver = Postgre
 # database.tests.DBPrefix =
-# database.tests.charset = utf8mb4
-# database.tests.DBCollat = utf8mb4_general_ci
-# database.tests.port = 3306
+# database.tests.port = 5432
 
 #--------------------------------------------------------------------
 # ENCRYPTION
@@ -61,6 +65,7 @@
 
 # session.driver = 'CodeIgniter\Session\Handlers\FileHandler'
 # session.savePath = null
+# session.expiration = 1800
 
 #--------------------------------------------------------------------
 # LOGGER
@@ -69,8 +74,9 @@
 # logger.threshold = 4
 
 #--------------------------------------------------------------------
-# EMAIL OTP DAN RESET KATA SANDI
+# EMAIL OTP DAN RESET KATA SANDI (SMTP)
 #--------------------------------------------------------------------
+
 # email.fromEmail =
 # email.fromName = 'PT Jatim Food Nusantara'
 # email.protocol = smtp
@@ -84,3 +90,4 @@
 # LOGIN GOOGLE BELUM DIPAKAI
 # Tombol dan alur Google dimatikan untuk sementara sesuai keputusan tim.
 # Tidak perlu mengisi Client ID atau Client Secret.
+#--------------------------------------------------------------------

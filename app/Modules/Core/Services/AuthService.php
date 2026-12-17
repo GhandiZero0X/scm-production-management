@@ -1,0 +1,1010 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Core\Services;
+
+use App\Contracts\Sys\AuditLogServiceInterface;
+use Config\Services;
+use Modules\Core\Exceptions\DomainValidationException;
+use Modules\Core\Repositories\AuthRepositoryInterface;
+
+class AuthService
+{
+    public const MAX_FAILED_ATTEMPTS        = 5;
+    public const LOCKOUT_SECONDS            = 900;
+    public const PENDING_TTL_SECONDS        = 600;
+    public const IDLE_TIMEOUT_SECONDS       = 1800;
+    public const RESET_TOKEN_TTL_SECONDS    = 1800;
+    public const REMEMBER_TOKEN_TTL_SECONDS = 1209600;
+    public const RECOVERY_CODE_COUNT        = 8;
+
+    public const STAGE_SETUP_PIN  = 'SETUP_PIN';
+    public const STAGE_MFA_VERIFY = 'MFA_VERIFY';
+
+    private AuthRepositoryInterface $repo;
+    private AuditLogServiceInterface $audit;
+    private EmailOtpService $emailOtp;
+    /** @var callable(): int */
+    private $clock;
+
+    /**
+     * @param (callable(): int)|null $clock
+     */
+    public function __construct(
+        ?AuthRepositoryInterface $repo = null,
+        ?AuditLogServiceInterface $audit = null,
+        ?EmailOtpService $emailOtp = null,
+        ?callable $clock = null
+    ) {
+        $this->repo     = $repo ?? Services::authRepository();
+        $this->audit    = $audit ?? Services::auditLog();
+        $this->clock    = $clock ?? static fn (): int => time();
+        $this->emailOtp = $emailOtp ?? new EmailOtpService($this->repo, $this->audit, null, $this->clock);
+    }
+
+    public function isEmailOtpEnabled(): bool
+    {
+        return $this->emailOtp->isEnabled();
+    }
+
+    /**
+     * Stage 1: Credential authentication (username/email + password).
+     * Never creates a full login session; returns pending MFA/Setup-PIN state.
+     *
+     * @param array<string, mixed> $context
+     *
+     * @return array{
+     *     stage: string,
+     *     user: array<string, mixed>,
+     *     pending_session: array<string, mixed>,
+     *     email_otp_enabled: bool
+     * }
+     */
+    public function attemptCredentialLogin(
+        string $identity,
+        string $password,
+        bool $remember = false,
+        array $context = []
+    ): array {
+        $identity = trim($identity);
+        if ($identity === '' || $password === '' || strlen($identity) > 120) {
+            throw DomainValidationException::unprocessable(
+                'VAL-005',
+                'Username dan kata sandi wajib diisi.'
+            );
+        }
+
+        $nowTs  = ($this->clock)();
+        $nowStr = $this->formatTimestamp($nowTs);
+        $user   = $this->repo->findUserByIdentity($identity);
+
+        if ($user === null || ! $this->isUserActive($user)) {
+            $this->recordAuthAudit(
+                'AUTH',
+                'LOGIN_FAILED',
+                'FAILED',
+                'auth_session',
+                $user !== null ? (int) $user['id'] : null,
+                $user !== null ? (string) $user['username'] : $identity,
+                [
+                    'user_id'    => $user['id'] ?? null,
+                    'username'   => $user['username'] ?? $identity,
+                    'role_code'  => $user['role_code'] ?? null,
+                    'ip_address' => $context['ip_address'] ?? null,
+                    'user_agent' => $context['user_agent'] ?? null,
+                ],
+                ['reason' => $user === null ? 'USER_NOT_FOUND' : 'USER_INACTIVE']
+            );
+
+            throw DomainValidationException::unauthorized(
+                'VAL-006',
+                'Username atau kata sandi salah.'
+            );
+        }
+
+        if ($this->isUserLocked($user, $nowTs)) {
+            $this->recordAuthAudit(
+                'AUTH',
+                'LOGIN_FAILED',
+                'FAILED',
+                'auth_session',
+                (int) $user['id'],
+                (string) $user['username'],
+                $this->actorContext($user, $context),
+                ['reason' => 'ACCOUNT_LOCKED']
+            );
+
+            throw DomainValidationException::unauthorized(
+                'VAL-007c',
+                'Akun terkunci sementara karena terlalu banyak percobaan gagal. Coba lagi nanti atau hubungi Admin Master Data.'
+            );
+        }
+
+        if (! password_verify($password, (string) $user['password_hash'])) {
+            $this->repo->transaction(function () use ($user, $nowTs, $nowStr, $context): void {
+                $lockedUser = $this->repo->findUserByIdForUpdate((int) $user['id']);
+                if ($lockedUser === null) {
+                    return;
+                }
+
+                $newCount = (int) ($lockedUser['failed_login_count'] ?? 0) + 1;
+                $update   = ['failed_login_count' => $newCount];
+                $isLocked = $newCount >= self::MAX_FAILED_ATTEMPTS;
+                if ($isLocked) {
+                    $update['locked_until'] = $this->formatTimestamp($nowTs + self::LOCKOUT_SECONDS);
+                }
+
+                $this->repo->updateUser((int) $lockedUser['id'], $update);
+
+                $this->recordAuthAudit(
+                    'AUTH',
+                    'LOGIN_FAILED',
+                    'FAILED',
+                    'auth_session',
+                    (int) $lockedUser['id'],
+                    (string) $lockedUser['username'],
+                    $this->actorContext($lockedUser, $context),
+                    [
+                        'reason'             => 'INVALID_PASSWORD',
+                        'failed_login_count' => $newCount,
+                        'locked'             => $isLocked,
+                    ]
+                );
+            });
+
+            throw DomainValidationException::unauthorized(
+                'VAL-006',
+                'Username atau kata sandi salah.'
+            );
+        }
+
+        $stage = $this->needsFirstLoginPinSetup($user) ? self::STAGE_SETUP_PIN : self::STAGE_MFA_VERIFY;
+
+        return [
+            'stage'             => $stage,
+            'user'              => $user,
+            'pending_session'   => $this->buildPendingSession((int) $user['id'], $stage, $remember, $nowTs),
+            'email_otp_enabled' => $this->emailOtp->isEnabled(),
+        ];
+    }
+
+    /**
+     * Stage 2A: First-login mandatory 6-digit PIN setup + recovery code generation.
+     *
+     * @param array<string, mixed> $context
+     *
+     * @return array{
+     *     user: array<string, mixed>,
+     *     session_data: array<string, mixed>,
+     *     recovery_codes: list<string>,
+     *     remember_token: string|null
+     * }
+     */
+    public function completeFirstLoginPinSetup(
+        int $userId,
+        string $pin,
+        string $pinConfirmation,
+        bool $remember = false,
+        array $context = []
+    ): array {
+        if (preg_match('/^\d{6}$/', $pin) !== 1 || $pin !== $pinConfirmation) {
+            throw DomainValidationException::unprocessable(
+                'VAL-007b',
+                'PIN sandi wajib berupa 6 digit angka dan konfirmasi PIN harus sesuai.'
+            );
+        }
+
+        $nowTs  = ($this->clock)();
+        $nowStr = $this->formatTimestamp($nowTs);
+
+        return $this->repo->transaction(function () use ($userId, $pin, $remember, $nowTs, $nowStr, $context): array {
+            $user = $this->repo->findUserByIdForUpdate($userId);
+            if ($user === null || ! $this->isUserActive($user)) {
+                throw DomainValidationException::unauthorized(
+                    'VAL-009',
+                    'Sesi verifikasi berakhir. Silakan login kembali.'
+                );
+            }
+
+            if (! $this->needsFirstLoginPinSetup($user)) {
+                throw DomainValidationException::forbidden(
+                    'VAL-003',
+                    'Akun ini sudah menyelesaikan pengaturan PIN awal.'
+                );
+            }
+
+            $this->repo->updateUser($userId, [
+                'pin_hash'                 => password_hash($pin, PASSWORD_BCRYPT),
+                'pin_set_at'               => $nowStr,
+                'first_login_completed_at' => $nowStr,
+                'mfa_enabled'              => true,
+                'failed_login_count'       => 0,
+                'locked_until'             => null,
+                'last_login_at'            => $nowStr,
+            ]);
+
+            $plaintextCodes = [];
+            if ($this->repo->countActiveRecoveryCodes($userId) === 0) {
+                $hashes = [];
+                for ($i = 0; $i < self::RECOVERY_CODE_COUNT; $i++) {
+                    $plain            = 'JFN-' . strtoupper(bin2hex(random_bytes(2))) . '-' . strtoupper(bin2hex(random_bytes(2)));
+                    $plaintextCodes[] = $plain;
+                    $hashes[]         = password_hash($plain, PASSWORD_BCRYPT);
+                }
+                $this->repo->insertRecoveryCodes($userId, $hashes, $nowStr);
+            }
+
+            $freshUser = $this->repo->findUserById($userId) ?? $user;
+            $actor     = $this->actorContext($freshUser, $context);
+
+            $this->recordAuthAudit(
+                'AUTH',
+                'PIN_SETUP',
+                'SUCCESS',
+                'users',
+                $userId,
+                (string) $freshUser['username'],
+                $actor,
+                ['method' => 'FIRST_LOGIN', 'mfa_enabled' => true]
+            );
+
+            $this->recordAuthAudit(
+                'AUTH',
+                'LOGIN_SUCCESS',
+                'SUCCESS',
+                'auth_session',
+                $userId,
+                (string) $freshUser['username'],
+                $actor,
+                ['method' => 'FIRST_LOGIN']
+            );
+
+            $rememberToken = $remember ? $this->issueToken($userId, 'remember', self::REMEMBER_TOKEN_TTL_SECONDS, $nowTs, $nowStr) : null;
+
+            return [
+                'user'           => $freshUser,
+                'session_data'   => $this->buildFullSessionData($freshUser, $nowTs),
+                'recovery_codes' => $plaintextCodes,
+                'remember_token' => $rememberToken,
+            ];
+        });
+    }
+
+    /**
+     * Stage 2B: MFA Hybrid verification (Offline PIN, Recovery Code, or Email OTP).
+     *
+     * @param array<string, mixed> $context
+     *
+     * @return array{
+     *     user: array<string, mixed>,
+     *     session_data: array<string, mixed>,
+     *     remember_token: string|null,
+     *     method: string
+     * }
+     */
+    public function verifyMfa(
+        int $userId,
+        string $method,
+        string $code,
+        bool $remember = false,
+        array $context = []
+    ): array {
+        $method = strtolower(trim($method));
+        $code   = trim($code);
+
+        if (! in_array($method, ['pin', 'recovery', 'otp'], true)) {
+            throw DomainValidationException::unprocessable(
+                'VAL-007',
+                'Metode verifikasi tidak valid.'
+            );
+        }
+
+        if ($method === 'otp' && ! $this->emailOtp->isEnabled()) {
+            throw DomainValidationException::unprocessable(
+                'VAL-007',
+                'Fitur Email OTP sedang dalam tahap integrasi SMTP. Silakan gunakan PIN Sandi 6 digit atau Recovery Code.'
+            );
+        }
+
+        $nowTs  = ($this->clock)();
+        $nowStr = $this->formatTimestamp($nowTs);
+
+        $txResult = $this->repo->transaction(function () use ($userId, $method, $code, $remember, $nowTs, $nowStr, $context): array {
+            $user = $this->repo->findUserByIdForUpdate($userId);
+            if ($user === null || ! $this->isUserActive($user)) {
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::unauthorized(
+                        'VAL-009',
+                        'Sesi verifikasi berakhir. Silakan login kembali.'
+                    ),
+                ];
+            }
+
+            if ($this->isUserLocked($user, $nowTs)) {
+                $this->recordAuthAudit(
+                    'AUTH',
+                    'LOGIN_FAILED',
+                    'FAILED',
+                    'auth_session',
+                    $userId,
+                    (string) $user['username'],
+                    $this->actorContext($user, $context),
+                    ['reason' => 'ACCOUNT_LOCKED', 'method' => $method]
+                );
+
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::unauthorized(
+                        'VAL-007c',
+                        'Akun terkunci sementara karena terlalu banyak percobaan gagal. Coba lagi nanti atau hubungi Admin Master Data.'
+                    ),
+                ];
+            }
+
+            $valid = false;
+            if ($method === 'pin') {
+                $valid = preg_match('/^\d{6}$/', $code) === 1
+                    && ! empty($user['pin_hash'])
+                    && password_verify($code, (string) $user['pin_hash']);
+            } elseif ($method === 'recovery') {
+                if ($code !== '') {
+                    $normalizedCode = strtoupper($code);
+                    $codes          = $this->repo->findActiveRecoveryCodesForUpdate($userId);
+                    foreach ($codes as $row) {
+                        if (password_verify($normalizedCode, $row['code_hash'])) {
+                            $this->repo->markRecoveryCodeUsed($row['id'], $nowStr);
+                            $valid = true;
+                            break;
+                        }
+                    }
+                }
+            } else {
+                $valid = $this->emailOtp->verifyLocked($userId, $code, $nowStr);
+            }
+
+            $actor = $this->actorContext($user, $context);
+
+            if (! $valid) {
+                $newCount = (int) ($user['failed_login_count'] ?? 0) + 1;
+                $update   = ['failed_login_count' => $newCount];
+                $isLocked = $newCount >= self::MAX_FAILED_ATTEMPTS;
+                if ($isLocked) {
+                    $update['locked_until'] = $this->formatTimestamp($nowTs + self::LOCKOUT_SECONDS);
+                }
+                $this->repo->updateUser($userId, $update);
+
+                $failAction = $method === 'pin' ? 'PIN_FAILED' : 'OTP_FAILED';
+                $failMethod = match ($method) {
+                    'pin'      => 'OFFLINE_PIN',
+                    'recovery' => 'RECOVERY_CODE',
+                    default    => 'EMAIL_OTP',
+                };
+
+                $this->recordAuthAudit(
+                    'AUTH',
+                    $failAction,
+                    'FAILED',
+                    'auth_session',
+                    $userId,
+                    (string) $user['username'],
+                    $actor,
+                    [
+                        'method'             => $failMethod,
+                        'failed_login_count' => $newCount,
+                        'locked'             => $isLocked,
+                    ]
+                );
+
+                if ($isLocked) {
+                    return [
+                        'ok'        => false,
+                        'exception' => DomainValidationException::unauthorized(
+                            'VAL-007c',
+                            'Akun terkunci sementara karena terlalu banyak percobaan gagal. Coba lagi nanti atau hubungi Admin Master Data.'
+                        ),
+                    ];
+                }
+
+                $exception = match ($method) {
+                    'pin' => DomainValidationException::unprocessable(
+                        'VAL-007',
+                        'PIN sandi tidak valid. Silakan coba kembali.'
+                    ),
+                    'recovery' => DomainValidationException::unprocessable(
+                        'VAL-008',
+                        'Recovery code tidak valid atau sudah digunakan.'
+                    ),
+                    default => DomainValidationException::unprocessable(
+                        'VAL-007',
+                        'Kode OTP tidak valid, sudah kedaluwarsa, atau sudah digunakan.'
+                    ),
+                };
+
+                return [
+                    'ok'        => false,
+                    'exception' => $exception,
+                ];
+            }
+
+            $this->repo->updateUser($userId, [
+                'failed_login_count' => 0,
+                'locked_until'       => null,
+                'last_login_at'      => $nowStr,
+            ]);
+
+            $auditMethod = match ($method) {
+                'pin'      => 'OFFLINE_PIN',
+                'recovery' => 'RECOVERY_CODE',
+                default    => 'EMAIL_OTP',
+            };
+
+            $freshUser = $this->repo->findUserById($userId) ?? $user;
+
+            $this->recordAuthAudit(
+                'AUTH',
+                'LOGIN_SUCCESS',
+                'SUCCESS',
+                'auth_session',
+                $userId,
+                (string) $freshUser['username'],
+                $this->actorContext($freshUser, $context),
+                ['method' => $auditMethod]
+            );
+
+            $rememberToken = $remember ? $this->issueToken($userId, 'remember', self::REMEMBER_TOKEN_TTL_SECONDS, $nowTs, $nowStr) : null;
+
+            return [
+                'ok'             => true,
+                'user'           => $freshUser,
+                'session_data'   => $this->buildFullSessionData($freshUser, $nowTs),
+                'remember_token' => $rememberToken,
+                'method'         => $auditMethod,
+            ];
+        });
+
+        if (! $txResult['ok']) {
+            throw $txResult['exception'];
+        }
+
+        unset($txResult['ok']);
+
+        return $txResult;
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     *
+     * @return array{enabled: bool, sent: bool, message: string}
+     */
+    public function resendOtpForPendingUser(int $userId, array $context = []): array
+    {
+        $user = $this->getPendingUser($userId);
+        if ($user === null) {
+            throw DomainValidationException::unauthorized(
+                'VAL-009',
+                'Sesi verifikasi berakhir. Silakan login kembali.'
+            );
+        }
+
+        return $this->emailOtp->sendOtp($user, $context);
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     *
+     * @return array{message: string, processed: bool}
+     */
+    public function requestPasswordReset(string $identity, string $resetBaseUrl, array $context = []): array
+    {
+        $genericMessage = 'Jika akun terdaftar, instruksi reset kata sandi telah diproses.';
+        $identity       = trim($identity);
+        if ($identity === '') {
+            return ['message' => $genericMessage, 'processed' => false];
+        }
+
+        $user = $this->repo->findUserByIdentity($identity);
+        if ($user === null || ! $this->isUserActive($user)) {
+            return ['message' => $genericMessage, 'processed' => false];
+        }
+
+        $nowTs  = ($this->clock)();
+        $nowStr = $this->formatTimestamp($nowTs);
+        $userId = (int) $user['id'];
+
+        $rawToken = $this->repo->transaction(function () use ($userId, $user, $nowTs, $nowStr, $context): string {
+            $this->repo->revokeUserAuthTokens($userId, 'reset', $nowStr);
+            $token = $this->issueToken($userId, 'reset', self::RESET_TOKEN_TTL_SECONDS, $nowTs, $nowStr);
+
+            $this->recordAuthAudit(
+                'SECURITY',
+                'PASSWORD_RESET_REQUESTED',
+                'SUCCESS',
+                'users',
+                $userId,
+                (string) $user['username'],
+                $this->actorContext($user, $context),
+                ['channel' => 'forgot_password']
+            );
+
+            return $token;
+        });
+
+        $link = rtrim($resetBaseUrl, '/') . '/' . $rawToken;
+        $this->emailOtp->sendMailSafe(
+            (string) $user['email'],
+            'Atur Ulang Kata Sandi SCM PT Jatim Food Nusantara',
+            "Halo {$user['full_name']},\n\nBuka tautan berikut untuk mengatur ulang kata sandi. Tautan berlaku 30 menit dan hanya bisa dipakai sekali.\n\n{$link}\n\nAbaikan email ini bila Anda tidak meminta atur ulang kata sandi.",
+            'Tautan reset kata sandi untuk ' . $user['email'] . ': ' . $link
+        );
+
+        return ['message' => $genericMessage, 'processed' => true];
+    }
+
+    public function validateResetToken(string $rawToken): ?array
+    {
+        $parsed = $this->parseToken($rawToken);
+        if ($parsed === null) {
+            return null;
+        }
+
+        $nowStr = $this->formatTimestamp(($this->clock)());
+        $row    = $this->repo->findValidAuthToken($parsed['id'], 'reset', $nowStr);
+        if ($row === null || ! hash_equals((string) $row['token_hash'], hash('sha256', $parsed['secret']))) {
+            return null;
+        }
+
+        return $row;
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     *
+     * @return array{user_id: int, username: string}
+     */
+    public function resetPassword(
+        string $rawToken,
+        string $newPassword,
+        string $passwordConfirmation,
+        array $context = []
+    ): array {
+        if (! $this->isStrongPassword($newPassword) || $newPassword !== $passwordConfirmation) {
+            throw DomainValidationException::unprocessable(
+                'VAL-013',
+                'Kata sandi tidak memenuhi ketentuan.',
+                ['password' => ['Kata sandi baru minimal 8 karakter kombinasi huruf dan angka serta konfirmasi harus sesuai.']]
+            );
+        }
+
+        $parsed = $this->parseToken($rawToken);
+        if ($parsed === null) {
+            throw DomainValidationException::unprocessable(
+                'VAL-013',
+                'Tautan atur ulang kata sandi tidak valid atau sudah kedaluwarsa.'
+            );
+        }
+
+        $nowTs  = ($this->clock)();
+        $nowStr = $this->formatTimestamp($nowTs);
+
+        return $this->repo->transaction(function () use ($parsed, $newPassword, $nowStr, $context): array {
+            $row = $this->repo->findValidAuthTokenForUpdate($parsed['id'], 'reset', $nowStr);
+            if ($row === null || ! hash_equals((string) $row['token_hash'], hash('sha256', $parsed['secret']))) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-013',
+                    'Tautan atur ulang kata sandi tidak valid atau sudah kedaluwarsa.'
+                );
+            }
+
+            $userId = (int) $row['user_id'];
+            $user   = $this->repo->findUserByIdForUpdate($userId);
+            if ($user === null || ! $this->isUserActive($user)) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-013',
+                    'Akun pengguna tidak aktif atau tidak ditemukan.'
+                );
+            }
+
+            $this->repo->updateUser($userId, [
+                'password_hash'      => password_hash($newPassword, PASSWORD_BCRYPT),
+                'failed_login_count' => 0,
+                'locked_until'       => null,
+            ]);
+            $this->repo->markAuthTokenUsed((int) $row['id'], $nowStr);
+            $this->repo->revokeUserAuthTokens($userId, 'remember', $nowStr);
+
+            $this->recordAuthAudit(
+                'SECURITY',
+                'PASSWORD_RESET',
+                'SUCCESS',
+                'users',
+                $userId,
+                (string) $user['username'],
+                $this->actorContext($user, $context),
+                ['method' => 'RESET_TOKEN']
+            );
+
+            return [
+                'user_id'  => $userId,
+                'username' => (string) $user['username'],
+            ];
+        });
+    }
+
+    /**
+     * Checks 30-minute idle timeout. Records LOGOUT (IDLE_TIMEOUT) and throws VAL-009 on expiry.
+     *
+     * @param array<string, mixed>|null $sessionUser
+     * @param array<string, mixed>      $context
+     */
+    public function checkIdleTimeout(int $lastActivity, ?array $sessionUser = null, array $context = []): void
+    {
+        if ($lastActivity <= 0) {
+            return;
+        }
+
+        $nowTs = ($this->clock)();
+        if (($nowTs - $lastActivity) <= self::IDLE_TIMEOUT_SECONDS) {
+            return;
+        }
+
+        if ($sessionUser !== null && (int) ($sessionUser['user_id'] ?? 0) > 0) {
+            $this->recordAuthAudit(
+                'AUTH',
+                'LOGOUT',
+                'SUCCESS',
+                'auth_session',
+                (int) $sessionUser['user_id'],
+                (string) ($sessionUser['username'] ?? ''),
+                [
+                    'user_id'    => (int) $sessionUser['user_id'],
+                    'username'   => (string) ($sessionUser['username'] ?? ''),
+                    'role_code'  => (string) ($sessionUser['role_code'] ?? ''),
+                    'ip_address' => $context['ip_address'] ?? null,
+                    'user_agent' => $context['user_agent'] ?? null,
+                ],
+                ['reason' => 'IDLE_TIMEOUT']
+            );
+        }
+
+        throw DomainValidationException::unauthorized(
+            'VAL-009',
+            'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+        );
+    }
+
+    /**
+     * @param array<string, mixed>|null $sessionUser
+     * @param array<string, mixed>      $context
+     */
+    public function logout(?array $sessionUser, ?string $rememberCookie = null, array $context = []): void
+    {
+        $nowStr = $this->formatTimestamp(($this->clock)());
+
+        if (is_string($rememberCookie) && $rememberCookie !== '') {
+            $parsed = $this->parseToken($rememberCookie);
+            if ($parsed !== null) {
+                $row = $this->repo->findValidAuthToken($parsed['id'], 'remember', $nowStr);
+                if ($row !== null && hash_equals((string) $row['token_hash'], hash('sha256', $parsed['secret']))) {
+                    $this->repo->revokeAuthToken((int) $row['id'], $nowStr);
+                }
+            }
+        }
+
+        $userId = (int) ($sessionUser['user_id'] ?? 0);
+        if ($userId > 0) {
+            $this->repo->revokeUserAuthTokens($userId, 'remember', $nowStr);
+            $this->recordAuthAudit(
+                'AUTH',
+                'LOGOUT',
+                'SUCCESS',
+                'auth_session',
+                $userId,
+                (string) ($sessionUser['username'] ?? ''),
+                [
+                    'user_id'    => $userId,
+                    'username'   => (string) ($sessionUser['username'] ?? ''),
+                    'role_code'  => (string) ($sessionUser['role_code'] ?? ''),
+                    'ip_address' => $context['ip_address'] ?? null,
+                    'user_agent' => $context['user_agent'] ?? null,
+                ],
+                ['reason' => 'USER_LOGOUT']
+            );
+        }
+    }
+
+    /**
+     * Resolves a valid remember-me cookie WITHOUT bypassing MFA.
+     */
+    public function resolveRememberedUser(?string $rememberCookie): ?array
+    {
+        if (! is_string($rememberCookie) || $rememberCookie === '') {
+            return null;
+        }
+
+        $parsed = $this->parseToken($rememberCookie);
+        if ($parsed === null) {
+            return null;
+        }
+
+        $nowTs  = ($this->clock)();
+        $nowStr = $this->formatTimestamp($nowTs);
+        $row    = $this->repo->findValidAuthToken($parsed['id'], 'remember', $nowStr);
+        if ($row === null || ! hash_equals((string) $row['token_hash'], hash('sha256', $parsed['secret']))) {
+            return null;
+        }
+
+        $user = $this->repo->findUserById((int) $row['user_id']);
+        if ($user === null || ! $this->isUserActive($user) || $this->isUserLocked($user, $nowTs)) {
+            $this->repo->revokeAuthToken((int) $row['id'], $nowStr);
+
+            return null;
+        }
+
+        return $user;
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     *
+     * @return array<string, mixed>
+     */
+    public function createPendingSessionForRememberedUser(array $user): array
+    {
+        $nowTs = ($this->clock)();
+        $stage = $this->needsFirstLoginPinSetup($user) ? self::STAGE_SETUP_PIN : self::STAGE_MFA_VERIFY;
+
+        return $this->buildPendingSession((int) $user['id'], $stage, true, $nowTs);
+    }
+
+    /**
+     * @param array<string, mixed> $sessionData
+     */
+    public function assertPendingStage(array $sessionData, string $expectedStage): int
+    {
+        $userId    = (int) ($sessionData['auth_pending_user_id'] ?? 0);
+        $stage     = (string) ($sessionData['auth_pending_stage'] ?? '');
+        $expiresAt = (int) ($sessionData['auth_pending_expires_at'] ?? 0);
+        $nowTs     = ($this->clock)();
+
+        if ($userId <= 0 || $stage !== $expectedStage || $expiresAt <= $nowTs) {
+            throw DomainValidationException::unauthorized(
+                'VAL-009',
+                'Sesi verifikasi berakhir. Silakan login kembali.'
+            );
+        }
+
+        return $userId;
+    }
+
+    public function getPendingUser(int $userId): ?array
+    {
+        if ($userId <= 0) {
+            return null;
+        }
+
+        $user = $this->repo->findUserById($userId);
+
+        return ($user !== null && $this->isUserActive($user)) ? $user : null;
+    }
+
+    public function sanitizeRedirectPath(?string $target): ?string
+    {
+        if ($target === null) {
+            return null;
+        }
+
+        $target = trim($target);
+        if ($target === '' || preg_match('/[\r\n\x00-\x1f\\\\]/', $target) === 1) {
+            return null;
+        }
+
+        if (str_contains($target, '://') || str_starts_with($target, '//') || ! str_starts_with($target, '/')) {
+            return null;
+        }
+
+        $path = parse_url($target, PHP_URL_PATH);
+        if (! is_string($path) || $path === '' || str_starts_with($path, '//')) {
+            return null;
+        }
+
+        $trimmed = ltrim($path, '/');
+        if ($trimmed === 'login' || $trimmed === 'logout' || $trimmed === 'auth' || str_starts_with($trimmed, 'auth/')) {
+            return null;
+        }
+
+        return $target;
+    }
+
+    public function domainForRole(string $roleCode): string
+    {
+        return match ($roleCode) {
+            'sales', 'manager_so' => 'D1',
+            'warehouse' => 'D2',
+            'ppic_manager', 'production' => 'D3',
+            'qc_inspector', 'logistics' => 'D4',
+            default => 'SYS',
+        };
+    }
+
+    public function maskEmail(string $email): string
+    {
+        $parts = explode('@', $email, 2);
+        if (count($parts) !== 2) {
+            return $email;
+        }
+
+        $name    = $parts[0];
+        $visible = strlen($name) > 2 ? substr($name, 0, 2) : substr($name, 0, 1);
+
+        return $visible . str_repeat('*', max(3, strlen($name) - strlen($visible))) . '@' . $parts[1];
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    public function needsFirstLoginPinSetup(array $user): bool
+    {
+        $mfaEnabled = in_array($user['mfa_enabled'] ?? false, [true, 1, '1', 't', 'true'], true);
+
+        return ! $mfaEnabled
+            || empty($user['first_login_completed_at'])
+            || empty($user['pin_hash']);
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    private function isUserActive(array $user): bool
+    {
+        return in_array($user['is_active'] ?? false, [true, 1, '1', 't', 'true'], true);
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    private function isUserLocked(array $user, int $nowTs): bool
+    {
+        if (empty($user['locked_until'])) {
+            return false;
+        }
+
+        $lockedTs = strtotime((string) $user['locked_until']);
+
+        return $lockedTs !== false && $lockedTs > $nowTs;
+    }
+
+    private function isStrongPassword(string $password): bool
+    {
+        return mb_strlen($password) >= 8
+            && preg_match('/[A-Za-z]/', $password) === 1
+            && preg_match('/\d/', $password) === 1;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildPendingSession(int $userId, string $stage, bool $remember, int $nowTs): array
+    {
+        return [
+            'is_logged_in'            => false,
+            'mfa_verified'            => false,
+            'auth_pending_user_id'    => $userId,
+            'auth_pending_stage'      => $stage,
+            'auth_pending_remember'   => $remember,
+            'auth_pending_expires_at' => $nowTs + self::PENDING_TTL_SECONDS,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     *
+     * @return array<string, mixed>
+     */
+    private function buildFullSessionData(array $user, int $nowTs): array
+    {
+        $roleId   = (int) ($user['role_id'] ?? 0);
+        $roleCode = (string) ($user['role_code'] ?? '');
+
+        return [
+            'user_id'       => (int) $user['id'],
+            'full_name'     => (string) ($user['full_name'] ?? ''),
+            'username'      => (string) ($user['username'] ?? ''),
+            'email'         => (string) ($user['email'] ?? ''),
+            'role_id'       => $roleId,
+            'role_code'     => $roleCode,
+            'role_name'     => (string) ($user['role_name'] ?? ''),
+            'domain_code'   => $this->domainForRole($roleCode),
+            'permissions'   => $this->repo->getPermissionsForRole($roleId),
+            'is_logged_in'  => true,
+            'mfa_verified'  => true,
+            'last_activity' => $nowTs,
+        ];
+    }
+
+    private function issueToken(int $userId, string $type, int $ttlSeconds, int $nowTs, string $nowStr): string
+    {
+        $secret  = bin2hex(random_bytes(32));
+        $expires = $this->formatTimestamp($nowTs + $ttlSeconds);
+        $tokenId = $this->repo->insertAuthToken($userId, $type, hash('sha256', $secret), $expires, $nowStr);
+
+        return $tokenId . '.' . $secret;
+    }
+
+    /**
+     * @return array{id: int, secret: string}|null
+     */
+    private function parseToken(string $rawToken): ?array
+    {
+        if (preg_match('/^(\d+)\.([a-f0-9]{64})$/', trim($rawToken), $matches) !== 1) {
+            return null;
+        }
+
+        return [
+            'id'     => (int) $matches[1],
+            'secret' => $matches[2],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     * @param array<string, mixed> $context
+     *
+     * @return array<string, mixed>
+     */
+    private function actorContext(array $user, array $context): array
+    {
+        return [
+            'user_id'    => (int) $user['id'],
+            'username'   => (string) ($user['username'] ?? ''),
+            'role_code'  => (string) ($user['role_code'] ?? ''),
+            'ip_address' => $context['ip_address'] ?? null,
+            'user_agent' => $context['user_agent'] ?? null,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $payload
+     */
+    private function recordAuthAudit(
+        string $category,
+        string $action,
+        string $status,
+        string $entityType,
+        ?int $entityId,
+        string $entityLabel,
+        array $actor,
+        array $payload = []
+    ): void {
+        try {
+            $userId   = isset($actor['user_id']) && (int) $actor['user_id'] > 0 ? (int) $actor['user_id'] : null;
+            $roleCode = isset($actor['role_code']) && trim((string) $actor['role_code']) !== '' ? (string) $actor['role_code'] : null;
+
+            $this->audit->record([
+                'event_category' => $category,
+                'domain_code'    => 'SYS',
+                'action'         => $action,
+                'status'         => $status,
+                'entity_type'    => $entityType,
+                'entity_id'      => $entityId,
+                'entity_label'   => $entityLabel !== '' ? $entityLabel : 'unknown',
+                'payload'        => $payload,
+                'source'         => 'app',
+                'user_id'        => $userId,
+                'actor_username' => $actor['username'] ?? null,
+                'role_code'      => $roleCode,
+                'ip_address'     => $actor['ip_address'] ?? null,
+                'user_agent'     => $actor['user_agent'] ?? null,
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'Audit log auth gagal dicatat: {message}', ['message' => $e->getMessage()]);
+        }
+    }
+
+    private function formatTimestamp(int $timestamp): string
+    {
+        return date('Y-m-d H:i:sP', $timestamp);
+    }
+}
