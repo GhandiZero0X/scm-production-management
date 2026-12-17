@@ -31,12 +31,55 @@ class SalesReturnController extends BaseController
         return view('D1/sales_returns/index', [
             'pageTitle'   => 'Daftar Retur Penjualan',
             'roleCode'    => $role,
-            'activeMenu'  => $role === 'manager_so' ? 'mso_return_list' : 'sales_return',
+            'activeMenu'  => $role === 'manager_so' ? 'mso_ret_list' : 'sales_returns',
             'breadcrumbs' => [
                 ['label' => $role === 'manager_so' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_so' ? 'dashboard/manager-so' : 'dashboard/sales')],
                 ['label' => 'Retur Penjualan'],
             ],
             'returns'     => $returns,
+        ]);
+    }
+
+    public function show(int $id)
+    {
+        $role = (string) (session()->get('role_code') ?? 'sales');
+        $db   = Database::connect();
+
+        $return = $db->table('sales_returns sr')
+            ->select('sr.*, d.do_number, d.received_at, so.so_number, c.code AS customer_code, c.name AS customer_name, uc.full_name AS created_by_name, uq.full_name AS qc_verified_by_name, ua.full_name AS approved_by_name')
+            ->join('delivery_orders d', 'd.id = sr.delivery_order_id', 'left')
+            ->join('sales_orders so', 'so.id = sr.sales_order_id', 'left')
+            ->join('customers c', 'c.id = so.customer_id', 'left')
+            ->join('users uc', 'uc.id = sr.created_by', 'left')
+            ->join('users uq', 'uq.id = sr.qc_verified_by', 'left')
+            ->join('users ua', 'ua.id = sr.approved_by', 'left')
+            ->where('sr.id', $id)
+            ->get()
+            ->getRowArray();
+
+        if ($return === null) {
+            return redirect()->to(site_url('sales/returns'))->with('error', 'Data Retur Penjualan tidak ditemukan.');
+        }
+
+        $items = $db->table('sales_return_items sri')
+            ->select('sri.*, i.code AS item_code, i.name AS item_name, u.code AS unit_code')
+            ->join('items i', 'i.id = sri.item_id', 'inner')
+            ->join('units u', 'u.id = sri.unit_id', 'inner')
+            ->where('sri.sales_return_id', $id)
+            ->get()
+            ->getResultArray();
+
+        return view('D1/sales_returns/show', [
+            'pageTitle'   => $return['return_number'],
+            'roleCode'    => $role,
+            'activeMenu'  => $role === 'manager_so' ? 'mso_ret_list' : 'sales_returns',
+            'breadcrumbs' => [
+                ['label' => $role === 'manager_so' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_so' ? 'dashboard/manager-so' : 'dashboard/sales')],
+                ['label' => 'Retur Penjualan', 'url' => site_url('sales/returns')],
+                ['label' => $return['return_number']],
+            ],
+            'ret'         => $return,
+            'items'       => $items,
         ]);
     }
 
@@ -103,7 +146,7 @@ class SalesReturnController extends BaseController
         return view('D1/sales_returns/form', [
             'pageTitle'   => 'Ajukan Retur Penjualan (<= 24 Jam)',
             'roleCode'    => 'sales',
-            'activeMenu'  => 'sales_return',
+            'activeMenu'  => 'sales_returns',
             'breadcrumbs' => [
                 ['label' => 'Sales', 'url' => site_url('dashboard/sales')],
                 ['label' => 'Retur Penjualan', 'url' => site_url('sales/returns')],
