@@ -65,6 +65,14 @@ class DomainValidationException extends RuntimeException
     /**
      * @param array<string, list<string>|string> $errors
      */
+    public static function tooManyRequests(string $code, string $message, array $errors = []): self
+    {
+        return new self($code, $message, 429, $errors);
+    }
+
+    /**
+     * @param array<string, list<string>|string> $errors
+     */
     public static function unprocessable(string $code, string $message, array $errors = []): self
     {
         return new self($code, $message, 422, $errors);

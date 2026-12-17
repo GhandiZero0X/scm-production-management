@@ -137,6 +137,24 @@ class Services extends BaseService
         return new \Modules\Core\Repositories\PgAuthRepository();
     }
 
+    public static function emailOtpRepository(bool $getShared = true): \Modules\Core\Repositories\EmailOtpRepositoryInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('emailOtpRepository');
+        }
+
+        return new \Modules\Core\Repositories\PostgresEmailOtpRepository();
+    }
+
+    public static function otpMailer(bool $getShared = true): \Modules\Core\Services\Contracts\OtpMailerInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('otpMailer');
+        }
+
+        return new \Modules\Core\Services\Ci4SmtpOtpMailer();
+    }
+
     public static function emailOtpService(bool $getShared = true): \Modules\Core\Services\EmailOtpService
     {
         if ($getShared) {
@@ -144,7 +162,8 @@ class Services extends BaseService
         }
 
         return new \Modules\Core\Services\EmailOtpService(
-            static::authRepository(),
+            static::emailOtpRepository(),
+            static::otpMailer(),
             static::auditLog()
         );
     }

@@ -7,37 +7,45 @@ namespace Modules\Core\Services;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use Config\Services;
 use Modules\Core\Exceptions\DomainValidationException;
-use Modules\Core\Repositories\AuthRepositoryInterface;
+use Modules\Core\Exceptions\MailDeliveryException;
+use Modules\Core\Repositories\EmailOtpRepositoryInterface;
+use Modules\Core\Services\Contracts\OtpMailerInterface;
 
 class EmailOtpService
 {
-    public const OTP_TTL_SECONDS         = 300;
-    public const RESEND_COOLDOWN_SECONDS = 60;
+    public const DEFAULT_TTL_MINUTES      = 5;
+    public const DEFAULT_COOLDOWN_SECONDS = 60;
+    public const MAX_FAILED_ATTEMPTS      = 5;
+    public const LOCKOUT_SECONDS          = 900;
 
-    private AuthRepositoryInterface $repo;
+    private EmailOtpRepositoryInterface $repo;
+    private OtpMailerInterface $mailer;
     private AuditLogServiceInterface $audit;
     private ?bool $enabledOverride;
+    private ?int $ttlMinutesOverride;
+    private ?int $cooldownSecondsOverride;
     /** @var callable(): int */
     private $clock;
-    /** @var (callable(string, string, string): bool)|null */
-    private $mailSender;
 
     /**
-     * @param (callable(): int)|null                         $clock
-     * @param (callable(string, string, string): bool)|null $mailSender
+     * @param (callable(): int)|null $clock
      */
     public function __construct(
-        ?AuthRepositoryInterface $repo = null,
+        ?EmailOtpRepositoryInterface $repo = null,
+        ?OtpMailerInterface $mailer = null,
         ?AuditLogServiceInterface $audit = null,
         ?bool $enabled = null,
         ?callable $clock = null,
-        ?callable $mailSender = null
+        ?int $ttlMinutes = null,
+        ?int $cooldownSeconds = null
     ) {
-        $this->repo            = $repo ?? Services::authRepository();
-        $this->audit           = $audit ?? Services::auditLog();
-        $this->enabledOverride = $enabled;
-        $this->clock           = $clock ?? static fn (): int => time();
-        $this->mailSender      = $mailSender;
+        $this->repo                    = $repo ?? Services::emailOtpRepository();
+        $this->mailer                  = $mailer ?? Services::otpMailer();
+        $this->audit                   = $audit ?? Services::auditLog();
+        $this->enabledOverride         = $enabled;
+        $this->clock                   = $clock ?? static fn (): int => time();
+        $this->ttlMinutesOverride      = $ttlMinutes;
+        $this->cooldownSecondsOverride = $cooldownSeconds;
     }
 
     public function isEnabled(): bool
@@ -49,138 +57,457 @@ class EmailOtpService
         return filter_var(env('AUTH_EMAIL_OTP_ENABLED', false), FILTER_VALIDATE_BOOLEAN);
     }
 
+    public function getTtlMinutes(): int
+    {
+        if ($this->ttlMinutesOverride !== null) {
+            return max(1, $this->ttlMinutesOverride);
+        }
+
+        return max(1, (int) env('AUTH_EMAIL_OTP_TTL_MINUTES', self::DEFAULT_TTL_MINUTES));
+    }
+
+    public function getCooldownSeconds(): int
+    {
+        if ($this->cooldownSecondsOverride !== null) {
+            return max(1, $this->cooldownSecondsOverride);
+        }
+
+        return max(1, (int) env('AUTH_EMAIL_OTP_COOLDOWN_SECONDS', self::DEFAULT_COOLDOWN_SECONDS));
+    }
+
+    public function getRemainingCooldownSeconds(int $userId): int
+    {
+        if ($userId <= 0 || ! $this->isEnabled()) {
+            return 0;
+        }
+
+        $latest = $this->repo->findLatestByUserId($userId);
+        if ($latest === null || $latest['used_at'] !== null) {
+            return 0;
+        }
+
+        $createdTs = strtotime((string) ($latest['created_at'] ?? ''));
+        if ($createdTs === false) {
+            return 0;
+        }
+
+        $elapsed  = ($this->clock)() - $createdTs;
+        $cooldown = $this->getCooldownSeconds();
+
+        return $elapsed < $cooldown ? max(1, $cooldown - $elapsed) : 0;
+    }
+
+    public function maskEmail(string $email): string
+    {
+        $parts = explode('@', $email, 2);
+        if (count($parts) !== 2) {
+            return $email;
+        }
+
+        $name    = $parts[0];
+        $visible = strlen($name) > 2 ? substr($name, 0, 2) : substr($name, 0, 1);
+
+        return $visible . str_repeat('*', max(3, strlen($name) - strlen($visible))) . '@' . $parts[1];
+    }
+
     /**
-     * @param array<string, mixed> $user
-     * @param array<string, mixed> $context
-     *
-     * @return array{enabled: bool, sent: bool, message: string}
+     * @return array{
+     *     enabled: bool,
+     *     sent: bool,
+     *     smtp_failed: bool,
+     *     message: string,
+     *     masked_email: string,
+     *     expires_in_seconds: int,
+     *     cooldown_seconds: int,
+     *     retry_after_seconds: int
+     * }
      */
-    public function sendOtp(array $user, array $context = []): array
+    public function requestOtp(int $userId, string $ipAddress = '', string $userAgent = ''): array
     {
         if (! $this->isEnabled()) {
             return [
-                'enabled' => false,
-                'sent'    => false,
-                'message' => 'Fitur Email OTP online sedang dalam tahap integrasi SMTP. Silakan gunakan PIN Sandi 6 digit atau Recovery Code.',
+                'enabled'             => false,
+                'sent'                => false,
+                'smtp_failed'         => false,
+                'message'             => 'Mode Email OTP online belum diaktifkan. Silakan gunakan verifikasi PIN Sandi (Offline) atau Recovery Code.',
+                'masked_email'        => '',
+                'expires_in_seconds'  => 0,
+                'cooldown_seconds'    => 0,
+                'retry_after_seconds' => 0,
             ];
         }
 
-        $userId = (int) ($user['id'] ?? 0);
+        $user = $this->repo->findUserById($userId);
+        if ($user === null || ! $this->isUserActive($user)) {
+            throw DomainValidationException::unauthorized(
+                'VAL-009',
+                'Sesi verifikasi berakhir. Silakan login kembali.'
+            );
+        }
+
+        if (! $this->isMfaEnabled($user)) {
+            throw DomainValidationException::unprocessable(
+                'VAL-007',
+                'Akun belum mengaktifkan verifikasi MFA. Selesaikan pengaturan PIN terlebih dahulu.'
+            );
+        }
+
+        $email = trim((string) ($user['email'] ?? ''));
+        if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw DomainValidationException::unprocessable(
+                'VAL-007',
+                'Alamat email akun tidak valid untuk pengiriman kode OTP.'
+            );
+        }
+
         $nowTs  = ($this->clock)();
         $nowStr = $this->formatTimestamp($nowTs);
 
-        $latest = $this->repo->findLatestEmailOtp($userId);
-        if ($latest !== null) {
+        if ($this->isUserLocked($user, $nowTs)) {
+            $this->recordAudit(
+                'AUTH',
+                'OTP_SEND_FAILED',
+                'FAILED',
+                'email_otp_codes',
+                $userId,
+                $user,
+                $ipAddress,
+                $userAgent,
+                ['method' => 'EMAIL_OTP', 'reason' => 'ACCOUNT_LOCKED']
+            );
+
+            throw DomainValidationException::unauthorized(
+                'VAL-007c',
+                'Akun terkunci sementara karena terlalu banyak percobaan gagal. Coba lagi nanti atau hubungi Admin Master Data.'
+            );
+        }
+
+        $cooldownSeconds = $this->getCooldownSeconds();
+        $latest          = $this->repo->findLatestByUserId($userId);
+        if ($latest !== null && $latest['used_at'] === null) {
             $createdTs = strtotime((string) ($latest['created_at'] ?? ''));
-            if ($createdTs !== false && ($nowTs - $createdTs) < self::RESEND_COOLDOWN_SECONDS) {
-                throw DomainValidationException::unprocessable(
+            if ($createdTs !== false && ($nowTs - $createdTs) < $cooldownSeconds) {
+                $retryAfter = max(1, $cooldownSeconds - ($nowTs - $createdTs));
+
+                throw DomainValidationException::tooManyRequests(
                     'VAL-007',
-                    'Tunggu 60 detik sebelum meminta kode OTP baru.'
+                    "Mohon tunggu {$retryAfter} detik sebelum meminta kode OTP baru.",
+                    ['retry_after_seconds' => [(string) $retryAfter]]
                 );
             }
         }
 
-        $code    = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $otpHash = password_hash($code, PASSWORD_BCRYPT);
-        $expStr  = $this->formatTimestamp($nowTs + self::OTP_TTL_SECONDS);
+        $ttlMinutes = $this->getTtlMinutes();
+        $ttlSeconds = $ttlMinutes * 60;
+        $otpCode    = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $otpHash    = password_hash($otpCode, PASSWORD_BCRYPT);
+        $expiresAt  = $this->formatTimestamp($nowTs + $ttlSeconds);
 
-        $this->repo->transaction(function () use ($userId, $otpHash, $expStr, $nowStr, $user, $context): void {
-            $this->repo->invalidateUnusedEmailOtps($userId, $nowStr);
-            $this->repo->insertEmailOtp($userId, $otpHash, $expStr, $nowStr);
+        $otpId = (int) $this->repo->transaction(function () use ($userId, $otpHash, $expiresAt, $nowStr): int {
+            $this->repo->invalidateUnusedByUserId($userId, $nowStr);
 
-            $this->audit->record([
-                'event_category' => 'AUTH',
-                'domain_code'    => 'SYS',
-                'action'         => 'OTP_SENT',
-                'status'         => 'SUCCESS',
-                'entity_type'    => 'email_otp_codes',
-                'entity_id'      => $userId,
-                'entity_label'   => (string) ($user['username'] ?? ''),
-                'payload'        => ['method' => 'EMAIL_OTP'],
-                'source'         => 'app',
-                'user_id'        => $userId,
-                'actor_username' => (string) ($user['username'] ?? ''),
-                'role_code'      => (string) ($user['role_code'] ?? ''),
-                'ip_address'     => $context['ip_address'] ?? null,
-                'user_agent'     => $context['user_agent'] ?? null,
-            ]);
+            return $this->repo->insertOtp($userId, $otpHash, $expiresAt, $nowStr);
         });
 
-        $fullName = (string) ($user['full_name'] ?? $user['username'] ?? 'Pengguna');
-        $email    = (string) ($user['email'] ?? '');
-        $body     = "Halo {$fullName},\n\nKode OTP login Anda: {$code}\nKode berlaku 5 menit dan hanya bisa dipakai sekali.\n\nAbaikan email ini bila Anda tidak sedang masuk ke sistem.";
+        $fullName    = (string) ($user['full_name'] ?? $user['username'] ?? 'Pengguna');
+        $maskedEmail = $this->maskEmail($email);
 
-        $this->sendMailSafe(
-            $email,
-            'Kode OTP Login SCM PT Jatim Food Nusantara',
-            $body,
-            'Kode OTP login untuk ' . $email . ': ' . $code
+        try {
+            $this->mailer->sendOtpCode($email, $fullName, $otpCode, $ttlMinutes);
+        } catch (MailDeliveryException|\Throwable $e) {
+            $this->repo->markOtpUsed($otpId, $nowStr);
+
+            $this->recordAudit(
+                'AUTH',
+                'OTP_SEND_FAILED',
+                'FAILED',
+                'email_otp_codes',
+                $otpId,
+                $user,
+                $ipAddress,
+                $userAgent,
+                ['method' => 'EMAIL_OTP', 'reason' => 'SMTP_DELIVERY_FAILED']
+            );
+
+            return [
+                'enabled'             => true,
+                'sent'                => false,
+                'smtp_failed'         => true,
+                'message'             => 'Gagal mengirim kode OTP ke email. Periksa koneksi internet Anda atau gunakan verifikasi PIN Sandi (Offline).',
+                'masked_email'        => $maskedEmail,
+                'expires_in_seconds'  => 0,
+                'cooldown_seconds'    => 0,
+                'retry_after_seconds' => 0,
+            ];
+        }
+
+        $this->recordAudit(
+            'AUTH',
+            'OTP_SENT',
+            'SUCCESS',
+            'email_otp_codes',
+            $otpId,
+            $user,
+            $ipAddress,
+            $userAgent,
+            [
+                'method'       => 'EMAIL_OTP',
+                'masked_email' => $maskedEmail,
+                'ttl_minutes'  => $ttlMinutes,
+            ]
         );
 
         return [
-            'enabled' => true,
-            'sent'    => true,
-            'message' => 'Kode OTP baru sudah dikirim ke email Anda.',
+            'enabled'             => true,
+            'sent'                => true,
+            'smtp_failed'         => false,
+            'message'             => "Kode OTP 6 digit telah dikirim ke {$maskedEmail}.",
+            'masked_email'        => $maskedEmail,
+            'expires_in_seconds'  => $ttlSeconds,
+            'cooldown_seconds'    => $cooldownSeconds,
+            'retry_after_seconds' => $cooldownSeconds,
         ];
     }
 
     /**
-     * Must be called inside caller's DB transaction.
+     * @return array{
+     *     user: array<string, mixed>,
+     *     method: string,
+     *     verified_at: string
+     * }
      */
-    public function verifyLocked(int $userId, string $code, string $now): bool
+    public function verifyOtp(int $userId, string $inputOtp, string $ipAddress = '', string $userAgent = ''): array
     {
-        if (preg_match('/^\d{6}$/', $code) !== 1) {
-            return false;
+        if (! $this->isEnabled()) {
+            throw DomainValidationException::unprocessable(
+                'VAL-007',
+                'Fitur Email OTP online belum diaktifkan. Silakan gunakan PIN Sandi (Offline) atau Recovery Code.'
+            );
         }
 
-        $row = $this->repo->findActiveEmailOtpForUpdate($userId, $now);
-        if ($row === null || ! password_verify($code, (string) $row['otp_hash'])) {
-            return false;
+        $code   = trim($inputOtp);
+        $nowTs  = ($this->clock)();
+        $nowStr = $this->formatTimestamp($nowTs);
+
+        $txResult = $this->repo->transaction(function () use ($userId, $code, $nowTs, $nowStr, $ipAddress, $userAgent): array {
+            $user = $this->repo->findUserByIdForUpdate($userId);
+            if ($user === null || ! $this->isUserActive($user)) {
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::unauthorized(
+                        'VAL-009',
+                        'Sesi verifikasi berakhir. Silakan login kembali.'
+                    ),
+                ];
+            }
+
+            if ($this->isUserLocked($user, $nowTs)) {
+                $this->recordAudit(
+                    'AUTH',
+                    'LOGIN_FAILED',
+                    'FAILED',
+                    'auth_session',
+                    $userId,
+                    $user,
+                    $ipAddress,
+                    $userAgent,
+                    ['reason' => 'ACCOUNT_LOCKED', 'method' => 'EMAIL_OTP']
+                );
+
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::unauthorized(
+                        'VAL-007c',
+                        'Akun terkunci sementara karena terlalu banyak percobaan gagal. Coba lagi nanti atau hubungi Admin Master Data.'
+                    ),
+                ];
+            }
+
+            $row   = $this->repo->findLatestUnusedForUpdate($userId);
+            $valid = preg_match('/^\d{6}$/', $code) === 1
+                && $row !== null
+                && $this->isOtpUnexpired($row, $nowTs)
+                && password_verify($code, (string) $row['otp_hash']);
+
+            if (! $valid) {
+                $newCount = (int) ($user['failed_login_count'] ?? 0) + 1;
+                $update   = ['failed_login_count' => $newCount];
+                $isLocked = $newCount >= self::MAX_FAILED_ATTEMPTS;
+                if ($isLocked) {
+                    $update['locked_until'] = $this->formatTimestamp($nowTs + self::LOCKOUT_SECONDS);
+                }
+                $this->repo->updateUser($userId, $update);
+
+                $this->recordAudit(
+                    'AUTH',
+                    'OTP_FAILED',
+                    'FAILED',
+                    'auth_session',
+                    $userId,
+                    $user,
+                    $ipAddress,
+                    $userAgent,
+                    [
+                        'method'             => 'EMAIL_OTP',
+                        'failed_login_count' => $newCount,
+                        'locked'             => $isLocked,
+                    ]
+                );
+
+                if ($isLocked) {
+                    return [
+                        'ok'        => false,
+                        'exception' => DomainValidationException::unauthorized(
+                            'VAL-007c',
+                            'Akun terkunci sementara karena terlalu banyak percobaan gagal. Coba lagi nanti atau hubungi Admin Master Data.'
+                        ),
+                    ];
+                }
+
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::unprocessable(
+                        'VAL-007',
+                        'Kode OTP tidak valid, sudah kedaluwarsa, atau sudah digunakan.'
+                    ),
+                ];
+            }
+
+            $this->repo->markOtpUsed((int) $row['id'], $nowStr);
+            $this->repo->updateUser($userId, [
+                'failed_login_count' => 0,
+                'locked_until'       => null,
+                'last_login_at'      => $nowStr,
+            ]);
+
+            $freshUser = $this->repo->findUserById($userId) ?? $user;
+
+            $this->recordAudit(
+                'AUTH',
+                'LOGIN_SUCCESS',
+                'SUCCESS',
+                'auth_session',
+                $userId,
+                $freshUser,
+                $ipAddress,
+                $userAgent,
+                ['method' => 'EMAIL_OTP']
+            );
+
+            return [
+                'ok'          => true,
+                'user'        => $freshUser,
+                'method'      => 'EMAIL_OTP',
+                'verified_at' => $nowStr,
+            ];
+        });
+
+        if (! $txResult['ok']) {
+            throw $txResult['exception'];
         }
 
-        $this->repo->markEmailOtpUsed((int) $row['id'], $now);
+        unset($txResult['ok']);
 
-        return true;
+        return $txResult;
     }
 
-    public function sendMailSafe(string $to, string $subject, string $body, string $devLogMessage): bool
+    public function sendPasswordResetLink(string $toEmail, string $fullName, string $resetUrl, int $ttlMinutes = 30): bool
     {
-        if ($this->mailSender !== null) {
+        if ($this->isEnabled()) {
             try {
-                $sent = (bool) ($this->mailSender)($to, $subject, $body);
-                if ($sent) {
-                    return true;
-                }
-            } catch (\Throwable $e) {
-                log_message('error', 'Pengiriman email auth gagal: {message}', ['message' => $e->getMessage()]);
-            }
-        } else {
-            try {
-                $emailConfig = config('Email');
-                $configured  = $emailConfig->fromEmail !== ''
-                    && ($emailConfig->protocol !== 'smtp' || $emailConfig->SMTPHost !== '');
+                $this->mailer->sendPasswordResetLink($toEmail, $fullName, $resetUrl, $ttlMinutes);
 
-                if ($configured) {
-                    $email = Services::email();
-                    $email->setFrom($emailConfig->fromEmail, $emailConfig->fromName ?: 'PT Jatim Food Nusantara');
-                    $email->setTo($to);
-                    $email->setSubject($subject);
-                    $email->setMessage($body);
-                    if ($email->send()) {
-                        return true;
-                    }
-                    log_message('error', 'Email auth gagal dikirim ke {to}', ['to' => $to]);
-                }
-            } catch (\Throwable $e) {
-                log_message('error', 'SMTP auth gagal: {message}', ['message' => $e->getMessage()]);
+                return true;
+            } catch (MailDeliveryException|\Throwable $e) {
+                log_message('error', 'Gagal mengirim tautan reset kata sandi ke {email}', ['email' => $toEmail]);
             }
         }
 
         if (ENVIRONMENT === 'development') {
-            log_message('info', '[AUTH DEV MAIL] {message}', ['message' => $devLogMessage]);
+            log_message('info', '[AUTH DEV MAIL] Tautan reset kata sandi untuk {email}: {url}', [
+                'email' => $toEmail,
+                'url'   => $resetUrl,
+            ]);
         }
 
         return false;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function isOtpUnexpired(array $row, int $nowTs): bool
+    {
+        $expiresTs = strtotime((string) ($row['expires_at'] ?? ''));
+
+        return $expiresTs !== false && $expiresTs > $nowTs;
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    private function isUserActive(array $user): bool
+    {
+        return in_array($user['is_active'] ?? false, [true, 1, '1', 't', 'true'], true);
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    private function isMfaEnabled(array $user): bool
+    {
+        return in_array($user['mfa_enabled'] ?? false, [true, 1, '1', 't', 'true'], true);
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    private function isUserLocked(array $user, int $nowTs): bool
+    {
+        if (empty($user['locked_until'])) {
+            return false;
+        }
+
+        $lockedTs = strtotime((string) $user['locked_until']);
+
+        return $lockedTs !== false && $lockedTs > $nowTs;
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     * @param array<string, mixed> $payload
+     */
+    private function recordAudit(
+        string $category,
+        string $action,
+        string $status,
+        string $entityType,
+        int $entityId,
+        array $user,
+        string $ipAddress,
+        string $userAgent,
+        array $payload = []
+    ): void {
+        try {
+            $this->audit->record([
+                'event_category' => $category,
+                'domain_code'    => 'SYS',
+                'action'         => $action,
+                'status'         => $status,
+                'entity_type'    => $entityType,
+                'entity_id'      => $entityId,
+                'entity_label'   => (string) ($user['username'] ?? ''),
+                'payload'        => $payload,
+                'source'         => 'app',
+                'user_id'        => (int) ($user['id'] ?? 0) ?: null,
+                'actor_username' => (string) ($user['username'] ?? ''),
+                'role_code'      => (string) ($user['role_code'] ?? ''),
+                'ip_address'     => $ipAddress !== '' ? $ipAddress : null,
+                'user_agent'     => $userAgent !== '' ? $userAgent : null,
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'Audit log OTP gagal dicatat: {message}', ['message' => $e->getMessage()]);
+        }
     }
 
     private function formatTimestamp(int $timestamp): string
