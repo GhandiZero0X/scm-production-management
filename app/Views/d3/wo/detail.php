@@ -397,9 +397,29 @@ foreach ($siblings as $s) {
 
   <!-- Bahan Baku Fisik & Sisa Layak Pakai WH-PROD -->
   <section class="jfn-card mb-3">
-    <div class="jfn-card-header">
-      <h2 class="jfn-h3">Bahan Baku Fisik &amp; Sisa Layak Pakai (WH-PROD)</h2>
-      <span class="jfn-caption">Sisa layak pakai tetap di WH-PROD sebagai saldo FEFO dan mengurangi HPP</span>
+    <div class="jfn-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h2 class="jfn-h3">Bahan Baku Fisik &amp; Sisa Layak Pakai (WH-PROD)</h2>
+        <span class="jfn-caption">Sisa layak pakai tetap di WH-PROD sebagai saldo FEFO dan mengurangi HPP</span>
+      </div>
+      <?php
+      $hasAnyReserve = false;
+      foreach ($rmItems as $rmChk) {
+          if ((float) ($rmChk['qty_reserve'] ?? 0) > 0) {
+              $hasAnyReserve = true;
+              break;
+          }
+      }
+      ?>
+      <?php if ($canExecute && $rmItems !== []): ?>
+        <div class="d-flex flex-wrap gap-2">
+          <?php if ($wo['status'] === 'Rework'): ?>
+            <button type="button" class="btn-jfn-danger-outline btn-jfn-sm" id="btnUseAllReserve">Pakai Semua Cadangan (Sisa = 0)</button>
+          <?php elseif ($hasAnyReserve): ?>
+            <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnKeepReserve">Isi Sisa = Cadangan (Normal)</button>
+          <?php endif; ?>
+        </div>
+      <?php endif; ?>
     </div>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
@@ -424,7 +444,7 @@ foreach ($siblings as $s) {
           $rmRecipe  = (float) ($rm['qty_recipe'] ?? 0) > 0 ? $rm['qty_recipe'] : $rm['qty_required'];
           $rmReserve = (float) ($rm['qty_reserve'] ?? 0);
           ?>
-          <tr data-rm-row data-qty-req="<?= esc((string) ($rm['qty_required'] ?? '0')) ?>" data-std-cost="<?= esc((string) ($rm['standard_cost_snapshot'] ?? '0')) ?>">
+          <tr data-rm-row data-qty-req="<?= esc((string) ($rm['qty_required'] ?? '0')) ?>" data-qty-reserve="<?= esc((string) $rmReserve, 'attr') ?>" data-std-cost="<?= esc((string) ($rm['standard_cost_snapshot'] ?? '0')) ?>">
             <td><strong><?= esc($rm['item_code']) ?></strong> - <?= esc($rm['item_name']) ?> (<?= esc($rm['unit_code']) ?>)</td>
             <td class="jfn-num fw-semibold"><?= esc($fmtNum($rmRecipe, 2)) ?></td>
             <td class="jfn-num"><?= $rmReserve > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtNum($rmReserve, 2)) . '</span>' : '-' ?></td>
@@ -828,6 +848,24 @@ foreach ($siblings as $s) {
       try { sessionStorage.removeItem(draftKey); } catch (_) {}
     });
   }
+
+  document.getElementById('btnKeepReserve')?.addEventListener('click', () => {
+    document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
+      const inp = tr.querySelector('.wo-leftover-input');
+      if (!inp || inp.readOnly) return;
+      const res = parseFloat(tr.dataset.qtyReserve || '0') || 0;
+      inp.value = String(parseFloat(res.toFixed(4)));
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  });
+  document.getElementById('btnUseAllReserve')?.addEventListener('click', () => {
+    document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
+      const inp = tr.querySelector('.wo-leftover-input');
+      if (!inp || inp.readOnly) return;
+      inp.value = '0';
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  });
 
   if (completeBtn && execForm && actionInput) {
     completeBtn.addEventListener('click', async () => {
