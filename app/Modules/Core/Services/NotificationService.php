@@ -92,17 +92,21 @@ class NotificationService
                 $add('Antrean Work Order', "{$woDraft} Work Order siap diproses.", 'info', 'production/work-orders');
             }
         } elseif ($roleCode === 'warehouse') {
-            $spbbReq = $countQuery("SELECT COUNT(*) AS cnt FROM spbb_documents WHERE status = 'Requested'");
-            if ($spbbReq > 0) {
-                $add('Antrean SPBB (FEFO)', "{$spbbReq} dokumen SPBB menunggu pengeluaran gudang.", 'amber', 'warehouse/spbb');
+            $wh = $this->getWarehouseCounts();
+            if ($wh['pending_spbb'] > 0) {
+                $add('Antrean SPBB (FEFO)', "{$wh['pending_spbb']} dokumen SPBB menunggu pengeluaran gudang.", 'amber', 'warehouse/spbb');
             }
-            $doReady = $countQuery("SELECT COUNT(*) AS cnt FROM delivery_orders WHERE status = 'Siap Kirim'");
-            if ($doReady > 0) {
-                $add('Barang Keluar DO', "{$doReady} Delivery Order siap dikeluarkan.", 'info', 'warehouse/do-dispatch');
+            if ($wh['pending_ir_rcv'] > 0) {
+                $add('Antrean IR Receipt', "{$wh['pending_ir_rcv']} hasil QC menunggu penerimaan gudang.", 'info', 'warehouse/receipts?tab=ir_queue');
             }
-            $nearExp = $countQuery("SELECT COUNT(*) AS cnt FROM batches WHERE expired_date IS NOT NULL AND expired_date <= CURRENT_DATE + INTERVAL '14 days'");
-            if ($nearExp > 0) {
-                $add('Batch Mendekati Expired', "{$nearExp} batch mendekati tanggal kedaluwarsa.", 'danger', 'warehouse/stock-card');
+            if ($wh['ready_dispatch'] > 0) {
+                $add('Barang Keluar DO', "{$wh['ready_dispatch']} Delivery Order siap dikeluarkan.", 'info', 'warehouse/do-dispatch');
+            }
+            if ($wh['pending_rr'] > 0) {
+                $add('Antrean Return Receipt', "{$wh['pending_rr']} retur disetujui menunggu penerimaan fisik.", 'amber', 'warehouse/receipts?tab=return_queue');
+            }
+            if ($wh['near_expiry'] > 0) {
+                $add('Batch Mendekati Expired', "{$wh['near_expiry']} batch WH-RM mendekati tanggal kedaluwarsa.", 'danger', 'warehouse/batch-balances');
             }
         } elseif ($roleCode === 'qc_inspector') {
             $qcLine = $countQuery("SELECT COUNT(*) AS cnt FROM work_orders WHERE status = 'Completed' AND qc_status = 'PENDING'");
@@ -134,5 +138,96 @@ class NotificationService
         }
 
         return $items;
+    }
+
+    /**
+     * Live sidebar badge counts by role.
+     *
+     * @return array<string, int>
+     */
+    public function getBadgesForRole(string $roleCode): array
+    {
+        if ($roleCode === 'warehouse') {
+            return $this->getWarehouseCounts();
+        }
+
+        return [];
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function getWarehouseCounts(): array
+    {
+        $countQuery = function (string $sql): int {
+            try {
+                $row = $this->db->query($sql)->getRowArray();
+
+                return (int) ($row['cnt'] ?? 0);
+            } catch (\Throwable) {
+                return 0;
+            }
+        };
+
+        $pendingSpbb = $countQuery("SELECT COUNT(*) AS cnt FROM spbb_documents WHERE status = 'Requested'");
+        $pendingIr   = $countQuery(
+            <<<'SQL'
+            SELECT
+                (
+                    SELECT COUNT(*)
+                    FROM inspection_reports ir
+                    WHERE (ir.qty_accepted > 0 OR ir.qty_rejected > 0)
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM ir_receipts irr
+                          WHERE irr.inspection_report_id = ir.id
+                            AND irr.hold_resolution_id IS NULL
+                      )
+                ) + (
+                    SELECT COUNT(*)
+                    FROM ir_hold_resolutions ihr
+                    WHERE NOT EXISTS (
+                        SELECT 1
+                        FROM ir_receipts irr
+                        WHERE irr.hold_resolution_id = ihr.id
+                    )
+                ) AS cnt
+            SQL
+        );
+        $readyDispatch = $countQuery("SELECT COUNT(*) AS cnt FROM delivery_orders WHERE status = 'Siap Kirim'");
+        $pendingRr     = $countQuery(
+            <<<'SQL'
+            SELECT COUNT(*) AS cnt
+            FROM sales_returns sr
+            WHERE sr.status = 'Approved'
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM return_receipts rr
+                  WHERE rr.sales_return_id = sr.id
+              )
+            SQL
+        );
+        $nearExpiry = $countQuery(
+            <<<'SQL'
+            SELECT COUNT(DISTINCT sb.batch_id) AS cnt
+            FROM stock_balances sb
+            INNER JOIN warehouses w ON w.id = sb.warehouse_id
+            INNER JOIN batches b ON b.id = sb.batch_id
+            INNER JOIN items i ON i.id = sb.item_id
+            WHERE w.code = 'WH-RM'
+              AND sb.qty_on_hand > 0
+              AND i.item_type NOT IN ('FG', 'JASA')
+              AND b.expired_date > (NOW() AT TIME ZONE 'Asia/Jakarta')::date
+              AND b.expired_date <= ((NOW() AT TIME ZONE 'Asia/Jakarta')::date + INTERVAL '14 days')::date
+            SQL
+        );
+
+        return [
+            'pending_spbb'   => $pendingSpbb,
+            'pending_ir_rcv' => $pendingIr,
+            'ready_dispatch' => $readyDispatch,
+            'pending_rr'     => $pendingRr,
+            'near_expiry'    => $nearExpiry,
+        ];
     }
 }
