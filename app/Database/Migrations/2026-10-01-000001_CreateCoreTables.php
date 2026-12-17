@@ -54,6 +54,9 @@ class CreateCoreTables extends Migration
             'is_active'                => ['type' => 'BOOLEAN', 'null' => false, 'default' => true],
             'pin_hash'                 => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
             'pin_set_at'               => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'totp_secret_encrypted'    => ['type' => 'TEXT', 'null' => true],
+            'totp_enabled_at'          => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'totp_last_used_timestep'  => ['type' => 'BIGINT', 'null' => true],
             'first_login_completed_at' => ['type' => 'TIMESTAMPTZ', 'null' => true],
             'mfa_enabled'              => ['type' => 'BOOLEAN', 'null' => false, 'default' => false],
             'failed_login_count'       => ['type' => 'SMALLINT', 'null' => false, 'default' => 0],
@@ -66,6 +69,7 @@ class CreateCoreTables extends Migration
         $this->forge->addKey('role_id');
         $this->forge->addKey('is_active');
         $this->forge->addKey('mfa_enabled');
+        $this->forge->addKey('totp_enabled_at');
         $this->forge->addKey('locked_until');
         $this->forge->addForeignKey('role_id', 'roles', 'id', '', 'RESTRICT', 'fk_users_role');
         $this->forge->createTable('users');

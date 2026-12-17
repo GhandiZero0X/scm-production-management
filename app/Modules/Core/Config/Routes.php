@@ -16,6 +16,7 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     $routes->post('users/(:num)', '\Modules\Core\Controllers\Admin\UserMasterController::update/$1', ['as' => 'admin.users.update']);
     $routes->post('users/(:num)/toggle-status', '\Modules\Core\Controllers\Admin\UserMasterController::toggleStatus/$1', ['as' => 'admin.users.toggle']);
     $routes->post('users/(:num)/unlock', '\Modules\Core\Controllers\Admin\UserMasterController::unlock/$1', ['as' => 'admin.users.unlock']);
+    $routes->post('users/(:num)/reset-totp', '\Modules\Core\Controllers\Admin\UserMasterController::resetTotp/$1', ['as' => 'admin.users.reset_totp']);
     $routes->get('users/export-csv', '\Modules\Core\Controllers\Admin\UserMasterController::exportCsv', ['as' => 'admin.users.export']);
 
     // UC-02: Level & Hak Akses
@@ -70,6 +71,8 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     $routes->get('export/(:segment)/(:segment)', '\Modules\Core\Controllers\Admin\MasterDataExportController::exportWithFormat/$1/$2', ['as' => 'admin.master.export.format']);
 });
 
+$routes->post('master/users/(:num)/reset-totp', '\Modules\Core\Controllers\Admin\UserMasterController::resetTotp/$1', ['filter' => 'admin_master', 'as' => 'master.users.reset_totp']);
+
 $routes->group('master/export', ['filter' => 'auth'], static function (RouteCollection $routes) {
     $routes->get('(:segment)', '\Modules\Core\Controllers\Admin\MasterDataExportController::export/$1', ['as' => 'master.export']);
     $routes->get('(:segment)/(:segment)', '\Modules\Core\Controllers\Admin\MasterDataExportController::exportWithFormat/$1/$2', ['as' => 'master.export.format']);
@@ -92,6 +95,9 @@ $routes->group('api/v1', ['filter' => 'auth'], static function (RouteCollection 
     $routes->post('logs/activities', '\Modules\Core\Controllers\Api\V1\AuditLogApiController::store');
     $routes->match(['put', 'patch', 'delete'], 'logs/activities', '\Modules\Core\Controllers\Api\V1\AuditLogApiController::mutationForbidden');
     $routes->match(['put', 'patch', 'delete'], 'logs/activities/(:num)', '\Modules\Core\Controllers\Api\V1\AuditLogApiController::mutationForbidden/$1');
+
+    // API-03: Document Sequences
+    $routes->post('system/document-sequences/next', '\Modules\Core\Controllers\Api\V1\DocumentSequenceApiController::next');
 
     // Notifikasi real lintas peran
     $routes->get('notifications', '\Modules\Core\Controllers\Api\V1\NotificationApiController::index');

@@ -6,7 +6,7 @@
  * @var array<int, array<string, mixed>> $roles
  * @var array<int, array<string, mixed>> $users
  */
-$stats   = $stats ?? ['total' => 0, 'mfa_active' => 0, 'pending_pin' => 0, 'locked' => 0];
+$stats   = $stats ?? ['total' => 0, 'mfa_active' => 0, 'totp_active' => 0, 'pending_pin' => 0, 'locked' => 0];
 $filters = $filters ?? ['q' => '', 'role_id' => '', 'status' => ''];
 $roles   = $roles ?? [];
 $users   = $users ?? [];
@@ -54,7 +54,7 @@ $users   = $users ?? [];
     <div class="col-md-4">
         <div class="jfn-kpi-card jfn-kpi-card--green">
             <div class="jfn-kpi-title">MFA Hybrid Aktif</div>
-            <div class="jfn-kpi-value"><?= esc((string) ($stats['mfa_active'] ?? 0)) ?> Akun</div>
+            <div class="jfn-kpi-value"><?= esc((string) ($stats['mfa_active'] ?? 0)) ?> Aktif &bull; <?= esc((string) ($stats['totp_active'] ?? 0)) ?> TOTP</div>
             <div class="jfn-kpi-caption"><?= esc((string) ($stats['pending_pin'] ?? 0)) ?> menunggu login pertama</div>
         </div>
     </div>
@@ -85,10 +85,13 @@ $users   = $users ?? [];
         <div class="col-lg-3">
             <select name="status" class="form-select">
                 <option value="">Status MFA / Akun: Semua</option>
+                <option value="mfa_active" <?= $filters['status'] === 'mfa_active' ? 'selected' : '' ?>>MFA Aktif</option>
+                <option value="totp_active" <?= $filters['status'] === 'totp_active' ? 'selected' : '' ?>>TOTP Aktif</option>
+                <option value="totp_inactive" <?= $filters['status'] === 'totp_inactive' ? 'selected' : '' ?>>TOTP Belum Aktif</option>
+                <option value="pending_pin" <?= $filters['status'] === 'pending_pin' ? 'selected' : '' ?>>Belum Set PIN</option>
+                <option value="locked" <?= $filters['status'] === 'locked' ? 'selected' : '' ?>>Terkunci</option>
                 <option value="active" <?= $filters['status'] === 'active' ? 'selected' : '' ?>>Akun Aktif</option>
                 <option value="inactive" <?= $filters['status'] === 'inactive' ? 'selected' : '' ?>>Nonaktif</option>
-                <option value="pending_pin" <?= $filters['status'] === 'pending_pin' ? 'selected' : '' ?>>Belum Set PIN</option>
-                <option value="locked" <?= $filters['status'] === 'locked' ? 'selected' : '' ?>>Terkunci Sementara</option>
             </select>
         </div>
         <div class="col-lg-1 d-grid">
@@ -117,7 +120,11 @@ $users   = $users ?? [];
                     </tr>
                 <?php else: ?>
                     <?php foreach ($users as $u): ?>
-                        <?php $isLocked = !empty($u['locked_until']) && strtotime($u['locked_until']) > time(); ?>
+                        <?php
+                        $isLocked = ! empty($u['locked_until']) && strtotime($u['locked_until']) > time();
+                        $hasPin   = ! empty($u['has_pin']);
+                        $hasTotp  = ! empty($u['totp_enabled_at']);
+                        ?>
                         <tr class="<?= $isLocked ? 'is-danger-row' : '' ?>">
                             <td class="fw-semibold"><?= esc((string) $u['full_name']) ?></td>
                             <td><span class="jfn-mono"><?= esc((string) $u['username']) ?></span></td>
@@ -126,10 +133,14 @@ $users   = $users ?? [];
                             <td>
                                 <?php if ($isLocked): ?>
                                     <span class="jfn-chip jfn-chip-red">Terkunci</span>
-                                <?php elseif ($u['mfa_enabled']): ?>
-                                    <span class="jfn-chip jfn-chip-green">MFA Aktif</span>
-                                <?php else: ?>
+                                <?php elseif (! $u['mfa_enabled']): ?>
                                     <span class="jfn-chip jfn-chip-amber">Belum Set PIN</span>
+                                <?php elseif ($hasPin && $hasTotp): ?>
+                                    <span class="jfn-chip jfn-chip-green">PIN + TOTP</span>
+                                <?php elseif ($hasTotp): ?>
+                                    <span class="jfn-chip jfn-chip-green">TOTP Aktif</span>
+                                <?php else: ?>
+                                    <span class="jfn-chip jfn-chip-blue">PIN Aktif</span>
                                 <?php endif; ?>
                             </td>
                             <td class="jfn-mono jfn-nowrap">

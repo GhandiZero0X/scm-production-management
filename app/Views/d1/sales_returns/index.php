@@ -33,12 +33,13 @@ $roleCode = $roleCode ?? 'sales';
                     <th>Waktu Pengajuan</th>
                     <th>Catatan QC</th>
                     <th>Status</th>
+                    <th class="text-end">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($returns === []): ?>
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-4">Belum ada dokumen Retur Penjualan.</td>
+                        <td colspan="7" class="text-center text-muted py-4">Belum ada dokumen Retur Penjualan.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($returns as $r): ?>
@@ -56,7 +57,7 @@ $roleCode = $roleCode ?? 'sales';
                             : '';
                         ?>
                         <tr>
-                            <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-ret"><?= esc((string) $r['return_number']) ?></span></td>
+                            <td class="jfn-nowrap"><a href="<?= site_url('sales/returns/' . $r['id']) ?>" class="jfn-doc-pill jfn-doc-ret"><?= esc((string) $r['return_number']) ?></a></td>
                             <td class="jfn-nowrap">
                                 <div class="d-flex flex-column align-items-start gap-1">
                                     <span class="jfn-doc-pill jfn-doc-do"><?= esc((string) ($r['do_number'] ?? '-')) ?></span>
@@ -76,6 +77,11 @@ $roleCode = $roleCode ?? 'sales';
                             <td class="jfn-mono jfn-nowrap"><?= ! empty($r['submitted_at']) ? date('d/m/Y H:i', strtotime((string) $r['submitted_at'])) : '—' ?></td>
                             <td><?= esc((string) ($r['qc_verification_notes'] ?: $r['claim_notes'] ?: '-')) ?></td>
                             <td><span class="jfn-chip <?= $chipClass ?>"><?= esc($st) ?></span></td>
+                            <td class="text-end jfn-nowrap">
+                                <a href="<?= site_url('sales/returns/' . $r['id']) ?>" class="btn-jfn-secondary btn-jfn-sm" title="Detail Retur">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>

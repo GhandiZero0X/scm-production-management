@@ -112,6 +112,7 @@ $routes->group('sales', ['namespace' => 'App\Modules\D1\Controllers'], static fu
     $routes->get('returns', 'SalesReturnController::index');
     $routes->get('returns/create', 'SalesReturnController::create');
     $routes->post('returns', 'SalesReturnController::store');
+    $routes->get('returns/(:num)', 'SalesReturnController::show/$1');
 });
 
 $routes->group('manager-so', ['namespace' => 'App\Modules\D1\Controllers'], static function (RouteCollection $routes): void {

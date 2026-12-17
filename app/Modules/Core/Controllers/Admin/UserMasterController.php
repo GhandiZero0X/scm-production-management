@@ -180,6 +180,25 @@ class UserMasterController extends BaseController
         }
     }
 
+    public function resetTotp(int $id)
+    {
+        try {
+            $adminUserId = (int) (session()->get('user_id') ?? 0);
+            Services::totpService()->resetTotpByAdmin(
+                $id,
+                $adminUserId,
+                $this->request->getIPAddress(),
+                (string) $this->request->getUserAgent()->getAgentString()
+            );
+
+            return redirect()->to(site_url('admin/users/' . $id . '/edit'))
+                ->with('success', 'Authenticator (TOTP) pengguna berhasil direset.');
+        } catch (\Throwable $e) {
+            return redirect()->to(site_url('admin/users/' . $id . '/edit'))
+                ->with('error', $e->getMessage());
+        }
+    }
+
     public function exportCsv()
     {
         return (new MasterDataExportController())->export('users');

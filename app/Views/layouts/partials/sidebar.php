@@ -163,7 +163,7 @@ $menuGroups = [
             ['key' => 'mso_so_approval',  'icon' => 'approve', 'label' => 'Antrean Approval SO',    'url' => 'manager-so/so-approval',     'badge_key' => 'approval_so',    'available' => true, 'roles' => ['manager_so']],
             ['key' => 'mso_so_list',      'icon' => 'so',      'label' => 'Daftar Sales Order',     'url' => 'manager-so/sales-orders',    'available' => true, 'roles' => ['manager_so']],
             ['key' => 'mso_ret_approval', 'icon' => 'retur',   'label' => 'Antrean Approval Retur', 'url' => 'manager-so/return-approval', 'badge_key' => 'approval_retur', 'badge_type' => 'danger', 'available' => true, 'roles' => ['manager_so']],
-            ['key' => 'mso_ret_list',     'icon' => 'receipt', 'label' => 'Daftar Retur Penjualan', 'url' => 'manager-so/return-approval', 'available' => true, 'roles' => ['manager_so']],
+            ['key' => 'mso_ret_list',     'icon' => 'receipt', 'label' => 'Daftar Retur Penjualan', 'url' => 'sales/returns', 'available' => true, 'roles' => ['manager_so']],
         ],
     ],
     [
