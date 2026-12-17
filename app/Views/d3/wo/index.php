@@ -13,9 +13,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 <div class="jfn-page-header">
   <div>
     <h1 class="jfn-h1">Daftar Work Order (L1-L3 &amp; WO-QC) <?php if (! empty($canQcInspect)): ?><span class="jfn-chip jfn-chip-blue ms-2">QC Inspector</span><?php elseif (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Hanya Pantau</span><?php endif; ?></h1>
-    <p class="jfn-caption mt-1 mb-0">
-      Production merilis semua WO dan mengeksekusi L1-L3. WO-QC serta keputusan lulus atau tidak lulus QC In-Process diisi QC Inspector. PPIC Manager hanya memantau. KPI dihitung dari semua WO, tabel mengikuti filter.
-    </p>
+    <p class="jfn-caption mt-1 mb-0">Daftar Work Order L1-L3 (Production) dan WO-QC (QC Inspector).</p>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExport ?? false): ?>
@@ -29,13 +27,6 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     </a>
     <?php endif; ?>
   </div>
-</div>
-
-<div class="row g-3 mb-3">
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--blue"><div class="jfn-kpi-title">Total Work Order</div><div class="jfn-kpi-value"><?= esc((string) ($kpis['total'] ?? 0)) ?> WO</div><div class="jfn-kpi-caption">L1, L2, L3, dan WO-QC</div></div></div>
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--amber"><div class="jfn-kpi-title">Pending Material</div><div class="jfn-kpi-value"><?= esc((string) ($kpis['pending_material'] ?? 0)) ?> WO</div><div class="jfn-kpi-caption">Menunggu stok WH-PROD + WH-RM</div></div></div>
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">Berjalan / Rework</div><div class="jfn-kpi-value"><?= esc((string) ($kpis['in_progress'] ?? 0)) ?> / <?= esc((string) ($kpis['rework'] ?? 0)) ?></div><div class="jfn-kpi-caption">L1-L3 dikerjakan Production, WO-QC oleh QC Inspector</div></div></div>
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--green"><div class="jfn-kpi-title">Completed</div><div class="jfn-kpi-value"><?= esc((string) ($kpis['completed'] ?? 0)) ?> WO</div><div class="jfn-kpi-caption">Selesai tahap, hasil QC terpisah</div></div></div>
 </div>
 
 <section class="jfn-info-card">

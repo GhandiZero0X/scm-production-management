@@ -17,10 +17,6 @@
   </div>
 </div>
 
-<div class="jfn-alert jfn-alert-danger mb-3">
-  <span><strong>Peringatan Pengecualian SPBB Lanjutan:</strong> Perbaikan Rework WO L1-L3 wajib memakai bahan cadangan dari SPBB Awal selama masih tersedia di WH-PROD. WO-QC tidak diajukan lewat SPBB Lanjutan Production. Ajukan SPBB Lanjutan hanya jika bahan cadangan benar-benar habis.</span>
-</div>
-
 <section class="jfn-card">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Riwayat Pengajuan SPBB Lanjutan</h2>

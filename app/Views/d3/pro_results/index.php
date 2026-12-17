@@ -13,9 +13,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 <div class="jfn-page-header">
   <div>
     <h1 class="jfn-h1">PRO Result &amp; Rekap HPP <?php if (! empty($canQcInspect)): ?><span class="jfn-chip jfn-chip-blue ms-2">QC Inspector</span><?php elseif (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Hanya Pantau</span><?php endif; ?></h1>
-    <p class="jfn-caption mt-1 mb-0">
-      Production menginput hasil akhir hanya setelah seluruh WO (L1-L3 &amp; WO-QC) Completed &amp; Lulus QC oleh QC Inspector. Sesudah itu status Menunggu QC Akhir dan IR diisi QC Inspector.
-    </p>
+    <p class="jfn-caption mt-1 mb-0">Pencatatan hasil akhir produksi setelah seluruh WO L1-L3 &amp; WO-QC lulus QC.</p>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExport ?? false): ?>

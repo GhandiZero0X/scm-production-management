@@ -14,9 +14,7 @@ $openOrders = $openOrders ?? [];
 <div class="jfn-page-header">
   <div>
     <h1 class="jfn-h1">Daftar Production Order (PRO) <?php if (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Read-Only</span><?php endif; ?></h1>
-    <p class="jfn-caption mt-1 mb-0">
-      Pembuatan PRO khusus Production Staff (PPIC Manager hanya memantau). Saat PRO dibuat, 4 Work Order (L1, L2, L3, WO-QC) &amp; snapshot BOM dikunci otomatis. KPI dihitung dari semua PRO, tabel mengikuti filter.
-    </p>
+    <p class="jfn-caption mt-1 mb-0">Kelola Production Order, antrean Sales Order Approved, dan Retur Approved.</p>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExport ?? false): ?>
@@ -33,41 +31,6 @@ $openOrders = $openOrders ?? [];
       <a class="btn-jfn-primary" href="<?= site_url('production/orders/create') ?>">+ Buat PRO Baru</a>
     <?php endif; ?>
   </div>
-</div>
-
-<div class="row g-3 mb-3">
-  <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--blue">
-      <div class="jfn-kpi-title">Total PRO</div>
-      <div class="jfn-kpi-value"><?= esc((string) ($kpis['total'] ?? 0)) ?> PRO</div>
-      <div class="jfn-kpi-caption">Target dalam satuan dasar PCS</div>
-    </div>
-  </div>
-  <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--gold">
-      <div class="jfn-kpi-title">PRO Draft / Siap Rilis</div>
-      <div class="jfn-kpi-value"><?= esc((string) ($kpis['draft'] ?? 0)) ?> PRO</div>
-      <div class="jfn-kpi-caption">Menunggu rilis WO L1</div>
-    </div>
-  </div>
-  <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--amber">
-      <div class="jfn-kpi-title">PRO Berjalan</div>
-      <div class="jfn-kpi-value"><?= esc((string) ($kpis['in_progress'] ?? 0)) ?> PRO</div>
-      <div class="jfn-kpi-caption">Eksekusi L1-L3, WO-QC dipantau</div>
-    </div>
-  </div>
-  <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--green">
-      <div class="jfn-kpi-title">Siap Input PRO Result</div>
-      <div class="jfn-kpi-value"><?= esc((string) ($kpis['ready_res'] ?? 0)) ?> PRO</div>
-      <div class="jfn-kpi-caption">Semua WO L1-L3 &amp; WO-QC lulus oleh QC Inspector</div>
-    </div>
-  </div>
-</div>
-
-<div class="jfn-alert jfn-alert-info mb-3">
-  <span><strong>Info SPBB &amp; Rework:</strong> Takaran bahan di Master BOM sudah dilebihkan sebagai cadangan perbaikan QC dan diterbitkan sejak SPBB Awal (netto setelah stok sisa FEFO WH-PROD). Bila WO L1-L3 tidak lulus QC, status menjadi <strong>Rework</strong> dan Production memperbaiki memakai bahan cadangan. Bila WO-QC tidak lulus, QC Inspector yang melakukan inspeksi ulang. Keputusan lulus selalu oleh QC Inspector.</span>
 </div>
 
 <section class="jfn-info-card">
