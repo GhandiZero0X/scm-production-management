@@ -20,7 +20,7 @@
 
 <?php if ($eligibleWos === []): ?>
   <div class="jfn-alert jfn-alert-warning mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span><strong>Belum ada Work Order aktif.</strong> Request SPBB Lanjutan hanya bisa diajukan untuk WO L1-L3 yang berstatus Siap Dikerjakan, Sedang Dikerjakan, atau Rework.</span>
+    <span><strong>Belum ada Work Order aktif.</strong> Request SPBB Lanjutan hanya bisa diajukan untuk WO L1-L3 yang sedang dikerjakan (<em>Sedang Dikerjakan</em> atau <em>Rework</em>) dan sudah memiliki SPBB Awal.</span>
     <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders') ?>">Buka Daftar Work Order</a>
   </div>
 <?php endif; ?>
@@ -46,7 +46,7 @@ foreach ($errors ?? [] as $errMsg) {
     <div class="jfn-card-header"><h2 class="jfn-h3">1. Pilih Work Order Aktif &amp; Acuan SPBB Awal</h2></div>
     <div class="row g-3">
       <div class="col-md-8">
-        <label class="form-label jfn-label" for="wo_id">Work Order L1-L3 (Status: Siap Dikerjakan / Sedang Dikerjakan / Rework) <span class="jfn-required">*</span></label>
+        <label class="form-label jfn-label" for="wo_id">Work Order L1-L3 (Status: Sedang Dikerjakan / Rework) <span class="jfn-required">*</span></label>
         <select class="form-select <?= $errWo !== null ? 'is-invalid' : '' ?>" id="wo_id" name="wo_id" required>
           <option value="">Pilih Work Order</option>
           <?php if ($selWoId > 0 && ! in_array($selWoId, array_map(static fn (array $wo): int => (int) $wo['id'], $eligibleWos), true)): ?><option value="<?= $selWoId ?>" data-parent-id="<?= esc((string) ($old['parent_spbb_id'] ?? ''), 'attr') ?>" data-parent-no="" data-items="[]" selected>Work Order terpilih #<?= $selWoId ?> (tidak tersedia)</option><?php endif; ?>
@@ -92,7 +92,7 @@ foreach ($errors ?? [] as $errMsg) {
       <div>Estimasi Tambahan HPP: <strong id="estAddHpp">Rp 0,00</strong></div>
       <div class="d-flex gap-2">
         <a class="btn-jfn-secondary" href="<?= site_url('production/spbb-requests') ?>">Batal</a>
-        <button type="submit" class="btn-jfn-primary">Kirim Request SPBB Lanjutan ke Gudang</button>
+        <button type="submit" class="btn-jfn-primary" <?= $eligibleWos === [] ? 'disabled' : '' ?>>Kirim Request SPBB Lanjutan ke Gudang</button>
       </div>
     </div>
   </section>
