@@ -86,7 +86,11 @@ $tabs = [
     </p>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('warehouse/spbb?' . http_build_query(['tab' => $activeTab])) ?>" class="btn-jfn-secondary">
+    <span class="jfn-chip jfn-chip-green d-inline-flex align-items-center gap-1" title="Antrean diperbarui otomatis setiap 5 detik">
+      <span class="spinner-grow spinner-grow-sm" style="width: 0.45rem; height: 0.45rem;" aria-hidden="true"></span>
+      <span>Live</span>
+    </span>
+    <a href="<?= site_url('warehouse/spbb?' . http_build_query(['tab' => $activeTab])) ?>" class="btn-jfn-secondary" data-jfn-realtime-refresh>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
       </svg>
@@ -114,7 +118,7 @@ $tabs = [
 <?php endif; ?>
 
 <!-- 2. Row 1 — 4 KPI Cards -->
-<section aria-label="Ringkasan Antrean SPBB FEFO">
+<section aria-label="Ringkasan Antrean SPBB FEFO" data-jfn-realtime-section="kpi">
   <div class="row g-3">
     <div class="col-12 col-sm-6 col-xl-3">
       <div class="jfn-kpi-card jfn-kpi-card--gold">
@@ -153,9 +157,9 @@ $tabs = [
 </section>
 
 <!-- 3. Main Card: Segmented Tabs + Filters + PRO Group Accordions -->
-<section class="jfn-card" aria-label="Antrean & Daftar SPBB FEFO">
+<section class="jfn-card" aria-label="Antrean & Daftar SPBB FEFO" data-jfn-realtime-queue="5000">
   <!-- Segmented Tabs -->
-  <div class="jfn-spbb-tabs" role="tablist" aria-label="Filter Kategori Antrean SPBB">
+  <div class="jfn-spbb-tabs" role="tablist" aria-label="Filter Kategori Antrean SPBB" data-jfn-realtime-section="tabs">
     <?php foreach ($tabs as $tabKey => $tabLabel): ?>
       <a href="<?= site_url('warehouse/spbb?tab=' . urlencode($tabKey)) ?>"
          role="tab"
@@ -247,6 +251,7 @@ $tabs = [
     </div>
   </form>
 
+  <div data-jfn-realtime-section="list">
   <!-- PRO Group Accordions -->
   <?php if ($proGroups === []): ?>
     <div class="jfn-empty-state">
@@ -536,6 +541,7 @@ $tabs = [
       </div>
     <?php endif; ?>
   <?php endif; ?>
+  </div>
 </section>
 <?= $this->endSection() ?>
 

@@ -141,9 +141,9 @@ $menuGroups = [
     [
         'label' => 'Master Data',
         'items' => [
-            ['key' => 'sales_customer',  'icon' => 'users',   'label' => 'Customer',          'url' => 'sales/master/customers',        'roles' => ['sales']],
-            ['key' => 'sales_item_fg',   'icon' => 'box',     'label' => 'Item FG',           'url' => 'sales/master/items-fg',         'roles' => ['sales']],
-            ['key' => 'sales_unit_conv', 'icon' => 'units',   'label' => 'Satuan & Konversi', 'url' => 'sales/master/unit-conversions', 'roles' => ['sales']],
+            ['key' => 'sales_customer',  'icon' => 'users',   'label' => 'Customer',          'url' => 'sales/master/customers',  'available' => true,       'roles' => ['sales']],
+            ['key' => 'sales_item_fg',   'icon' => 'box',     'label' => 'Item FG',           'url' => 'sales/master/items-fg',   'available' => true,       'roles' => ['sales']],
+            ['key' => 'sales_unit_conv', 'icon' => 'units',   'label' => 'Satuan & Konversi', 'url' => 'sales/master/unit-conversions', 'available' => true, 'roles' => ['sales']],
             ['key' => 'sales_discount',  'icon' => 'percent', 'label' => 'Skema Diskon',      'url' => 'master/discount-schemes', 'available' => true, 'roles' => ['sales']],
             ['key' => 'sales_rej_price', 'icon' => 'tag',     'label' => 'Harga Reject',      'url' => 'master/reject-prices',    'available' => true, 'roles' => ['sales']],
         ],
@@ -200,8 +200,8 @@ $menuGroups = [
     [
         'label' => 'Stok & Referensi',
         'items' => [
-            ['key' => 'wh_stock_card',    'icon' => 'plus_doc',  'label' => 'Kartu Stok & Mutasi',  'url' => 'warehouse/stock-card',     'badge_key' => 'near_expiry', 'available' => true, 'roles' => ['warehouse']],
-            ['key' => 'wh_batch_balance', 'icon' => 'stock',     'label' => 'Rekap Saldo Batch',    'url' => 'warehouse/batch-balances', 'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'wh_stock_card',    'icon' => 'plus_doc',  'label' => 'Kartu Stok & Mutasi',  'url' => 'warehouse/stock-card',     'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'wh_batch_balance', 'icon' => 'stock',     'label' => 'Rekap Saldo Batch',    'url' => 'warehouse/batch-balances', 'badge_key' => 'near_expiry', 'available' => true, 'roles' => ['warehouse']],
             ['key' => 'wh_master_ref',    'icon' => 'warehouse', 'label' => 'Master Gudang & Item', 'url' => 'master/warehouses',        'available' => true, 'locked' => true, 'roles' => ['warehouse']],
         ],
     ],
@@ -341,8 +341,8 @@ $menuGroups = [
                                         <span class="jfn-svg-icon" aria-hidden="true"><?= $iconHtml ?></span>
                                         <span><?= esc($item['label']) ?></span>
                                     </span>
-                                    <?php if ($badgeCount > 0): ?>
-                                        <span class="<?= $badgeClass ?>"><?= $badgeCount ?></span>
+                                    <?php if (! empty($item['badge_key'])): ?>
+                                        <span class="<?= $badgeClass ?><?= $badgeCount > 0 ? '' : ' d-none' ?>" data-jfn-badge-key="<?= esc((string) $item['badge_key']) ?>"><?= $badgeCount ?></span>
                                     <?php endif; ?>
                                     <?php if (! empty($item['locked'])): ?>
                                         <i class="bi bi-lock text-muted small"></i>

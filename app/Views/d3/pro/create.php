@@ -75,13 +75,19 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   </div>
 <?php endif; ?>
 
-<form method="post" action="<?= site_url('production/orders') ?>" id="createProForm" class="js-confirm-form" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Buat Production Order?" data-confirm-msg="Sistem akan membuat PRO dan 4 Work Order (L1-L3 &amp; WO-QC) otomatis. Setelah PRO dibuat, rilis WO L1 untuk mengirim permintaan bahan (SPBB) ke Gudang." data-confirm-ok="Ya, Buat PRO" data-confirm-variant="primary">
+<form method="post" action="<?= site_url('production/orders') ?>" id="createProForm" class="js-confirm-form" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Buat Production Order?" data-confirm-msg="Sistem akan membuat PRO dan 4 Work Order (L1-L3 &amp; WO-QC) otomatis. Setelah PRO dibuat, klik Rilis Semua SPBB (L1-L4) untuk mengirim permintaan bahan ke Gudang." data-confirm-ok="Ya, Buat PRO" data-confirm-variant="primary">
   <?= csrf_field() ?>
   <input type="hidden" name="pro_type" id="proTypeInput" value="<?= esc($selectedType) ?>">
 
+  <?php $isFocusedCreate = ($preselectedSo !== null || $preselectedReturn !== null) && $old === []; ?>
   <section class="jfn-info-card mb-3">
-    <div class="jfn-card-header"><h2 class="jfn-h3">1. Tipe PRO &amp; Produk Jadi (FG)</h2></div>
-    <div class="pro-type-grid mb-3">
+    <div class="jfn-card-header">
+      <h2 class="jfn-h3">1. Tipe PRO &amp; Produk Jadi (FG)</h2>
+      <?php if ($isFocusedCreate): ?>
+        <button type="button" class="btn-jfn-ghost btn-jfn-sm" id="btnToggleProType">Ubah Tipe PRO</button>
+      <?php endif; ?>
+    </div>
+    <div class="pro-type-grid mb-3 <?= $isFocusedCreate ? 'd-none' : '' ?>" id="proTypeGrid">
       <label class="pro-type-card <?= $selectedType === 'TUNGGAL' ? 'is-selected' : '' ?>" data-type-card="TUNGGAL">
         <div class="fw-bold">PRO Tunggal</div>
         <div class="jfn-caption">Produksi untuk 1 Sales Order.</div>
@@ -298,6 +304,14 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
     document.getElementById('totalTargetLabel').textContent = totalQty.toLocaleString('id-ID') + ' pcs';
     document.getElementById('totalHppLabel').textContent = 'Rp ' + (totalQty * unitHpp).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
+
+  document.getElementById('btnToggleProType')?.addEventListener('click', (e) => {
+    const grid = document.getElementById('proTypeGrid');
+    if (grid) {
+      grid.classList.toggle('d-none');
+      e.currentTarget.textContent = grid.classList.contains('d-none') ? 'Ubah Tipe PRO' : 'Sembunyikan Tipe PRO';
+    }
+  });
 
   document.querySelectorAll('[data-type-card]').forEach(card => {
     card.addEventListener('click', () => {

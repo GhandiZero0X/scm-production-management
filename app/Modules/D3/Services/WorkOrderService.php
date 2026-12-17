@@ -202,6 +202,32 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
         $isWoQc = ($wo['wo_type'] ?? '') === 'QC';
         $hasUnpostedSpbbAwal = $this->hasUnpostedSpbbAwal($spbbDocs);
 
+        $shortageItems = [];
+        if (! $isWoQc && (string) ($wo['status'] ?? '') === 'Pending Material' && $rmItems !== []) {
+            try {
+                $rmCheck = [];
+                foreach ($rmItems as $rm) {
+                    if (($rm['item_type_snapshot'] ?? '') === 'RM') {
+                        $iid = (int) ($rm['item_id'] ?? 0);
+                        $req = PpicMasterService::decimal($rm['qty_required'] ?? '0', 4);
+                        $rmCheck[$iid] = isset($rmCheck[$iid])
+                            ? ['item_id' => $iid, 'qty_required' => bcadd($rmCheck[$iid]['qty_required'], $req, 4)]
+                            : ['item_id' => $iid, 'qty_required' => $req];
+                    }
+                }
+                if ($rmCheck !== []) {
+                    $avail = ($this->inventoryAvail ?? Services::inventoryAvailability())->checkRmStock(array_values($rmCheck));
+                    foreach (($avail['items'] ?? []) as $av) {
+                        if (bccomp((string) ($av['shortage_qty'] ?? '0'), '0.0000', 4) > 0) {
+                            $shortageItems[] = $av;
+                        }
+                    }
+                }
+            } catch (Throwable) {
+                $shortageItems = [];
+            }
+        }
+
         return [
             'wo'              => $wo,
             'siblings'        => $siblings,
@@ -214,6 +240,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             'can_release'     => $this->canReleaseGatekeeper($wo, $siblings),
             'can_execute_sequence' => $this->canReleaseGatekeeper($wo, $siblings),
             'has_unposted_spbb_awal' => $hasUnpostedSpbbAwal,
+            'shortage_items'  => $shortageItems,
             // WO-QC bukan WO produksi biasa: Production hanya merilis
             // kebutuhan/SPBB-nya, penyelesaian lewat inspeksi QC Inspector.
             'is_wo_qc'        => $isWoQc,

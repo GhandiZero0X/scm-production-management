@@ -30,7 +30,8 @@ class App extends BaseConfig
      * @var list<string>
      */
     public array $allowedHostnames = [
-        '127.0.0.1',
+        'app1.localhost',
+        'app2.localhost',
         'app3.localhost',
         'app4.localhost',
         'app5.localhost',

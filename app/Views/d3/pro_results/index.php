@@ -29,7 +29,11 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     </a>
     <?php endif; ?>
     <?php if ($canManage): ?>
-      <a class="btn-jfn-primary" href="<?= site_url('production/results/create') ?>">+ Input PRO Result (<?= count($readyPros) ?> Siap)</a>
+      <?php if (count($readyPros) > 0): ?>
+        <a class="btn-jfn-primary" href="<?= site_url('production/results/create') ?>">+ Input PRO Result (<?= count($readyPros) ?> Siap)</a>
+      <?php else: ?>
+        <button type="button" class="btn-jfn-secondary" disabled title="Belum ada PRO yang keempat WO-nya selesai &amp; lulus QC">Input PRO Result (0 Siap)</button>
+      <?php endif; ?>
     <?php endif; ?>
   </div>
 </div>

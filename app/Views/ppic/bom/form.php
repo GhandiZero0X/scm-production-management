@@ -166,7 +166,13 @@ if ($detail !== null) {
               <label class="form-label jfn-label" for="overhead_<?= $levelNo ?>">Tarif Overhead Utilitas Preset (Rp / PCS)</label>
               <input class="form-control" id="overhead_<?= $levelNo ?>" name="levels[<?= $levelNo ?>][overhead_utility_rate]" data-overhead-rate type="number" min="0" step="0.01" value="<?= esc((string) $overheadForLevel($levelNo)) ?>" <?= $levelNo === 4 ? 'readonly' : '' ?>>
             </div>
-            <div class="col-12 col-md-6 text-md-end">
+            <div class="col-12 col-md-6 d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
+              <div class="input-group input-group-sm" style="max-width: 245px;" title="Bantu tambah persentase cadangan Rework ke bahan baku (RM) di tahap ini">
+                <span class="input-group-text">Cadangan</span>
+                <input type="number" class="form-control text-end" min="1" max="100" step="1" value="10" data-reserve-pct>
+                <span class="input-group-text">%</span>
+                <button type="button" class="btn btn-outline-warning fw-semibold" data-apply-reserve>Tambah ke RM</button>
+              </div>
               <button class="btn-jfn-secondary" type="button" data-add-row>+ Tambah Baris Item</button>
             </div>
           </div>
@@ -191,7 +197,8 @@ if ($detail !== null) {
                       </select>
                     </td>
                     <td>
-                      <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][qty_per_unit]" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value="<?= esc((string) ($row['qty_per_unit'] ?? '')) ?>" placeholder="0.0000">
+                      <?php $qtyRaw = (string) ($row['qty_per_unit'] ?? ''); $qtyDisp = ($qtyRaw !== '' && is_numeric($qtyRaw) && str_contains($qtyRaw, '.')) ? rtrim(rtrim($qtyRaw, '0'), '.') : $qtyRaw; ?>
+                      <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][qty_per_unit]" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value="<?= esc($qtyDisp) ?>" placeholder="0">
                     </td>
                     <td><input class="form-control form-control-sm text-center" data-unit-display readonly value=""></td>
                     <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly value="Rp 0"></td>
@@ -222,10 +229,6 @@ if ($detail !== null) {
                 <div class="col-12 col-md-4"><span class="jfn-caption">Komponen Terisi:</span><div class="fw-semibold" id="preSubCounts">L1: 0 | L2: 0 | L3: 0 | L4: <?= count($l4Items) ?> item</div></div>
                 <div class="col-12 col-md-3"><span class="jfn-caption">Estimasi HPP/PCS:</span><div class="fw-bold text-dark" id="preSubHpp">Rp 0,00</div></div>
               </div>
-            </div>
-          <?php else: ?>
-            <div class="jfn-alert jfn-alert-info mt-3 mb-0">
-              <span><strong>Catatan WO-QC:</strong> Kebutuhan consumable pengujian mutu (plastik sampel, label karantina, dll.) diisi oleh QC Inspector melalui menu <em>Kebutuhan WO-QC</em> (API-29) saat WO-QC berstatus Draft.</span>
             </div>
           <?php endif; ?>
 
@@ -500,6 +503,36 @@ if ($detail !== null) {
       document.getElementById('notes')?.addEventListener('input', saveBomDraft);
       form.addEventListener('submit', () => { try { sessionStorage.removeItem(draftKey); } catch (_) {} });
     }
+
+    document.querySelectorAll('[data-apply-reserve]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sec = btn.closest('.ppic-bom-level');
+        if (!sec) return;
+        const pct = parseFloat(sec.querySelector('[data-reserve-pct]')?.value || '0');
+        if (!Number.isFinite(pct) || pct <= 0 || pct > 100) {
+          window.JfnERP?.toast?.('Persentase cadangan harus antara 1% sampai 100%.', 'warning');
+          return;
+        }
+        let updated = 0;
+        sec.querySelectorAll('[data-row]').forEach((row) => {
+          const sel = row.querySelector('[data-item-select]');
+          const qtyEl = row.querySelector('[data-qty]');
+          const opt = sel?.options[sel.selectedIndex];
+          const val = parseFloat(qtyEl?.value || '0');
+          if (opt?.value && opt.dataset.type !== 'JASA' && Number.isFinite(val) && val > 0) {
+            qtyEl.value = (val * (1 + pct / 100)).toFixed(4);
+            qtyEl.dispatchEvent(new Event('input', { bubbles: true }));
+            updated++;
+          }
+        });
+        if (updated === 0) {
+          window.JfnERP?.toast?.('Isi item bahan baku (RM) dan takaran > 0 terlebih dahulu.', 'warning');
+          return;
+        }
+        recalcEstimate();
+        window.JfnERP?.toast?.('Takaran ' + updated + ' bahan RM L' + (sec.dataset.level || '') + ' ditambah ' + pct + '% cadangan QC.', 'success');
+      });
+    });
   })();
 </script>
 <?= $this->endSection() ?>

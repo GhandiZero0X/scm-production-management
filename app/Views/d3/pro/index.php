@@ -89,9 +89,9 @@ $openOrders = $openOrders ?? [];
       <label class="form-label jfn-label" for="status">Status PRO</label>
       <select class="form-select" id="status" name="status">
         <option value="">Semua status</option>
-        <option value="Draft" <?= $filters['status'] === 'Draft' ? 'selected' : '' ?>>Draft</option>
-        <option value="In Progress" <?= $filters['status'] === 'In Progress' ? 'selected' : '' ?>>In Progress</option>
-        <option value="Completed" <?= $filters['status'] === 'Completed' ? 'selected' : '' ?>>Completed</option>
+        <option value="Draft" <?= $filters['status'] === 'Draft' ? 'selected' : '' ?>>Belum Dirilis</option>
+        <option value="In Progress" <?= $filters['status'] === 'In Progress' ? 'selected' : '' ?>>Sedang Berjalan</option>
+        <option value="Completed" <?= $filters['status'] === 'Completed' ? 'selected' : '' ?>>Selesai</option>
       </select>
     </div>
     <div class="ppic-filter-actions">
