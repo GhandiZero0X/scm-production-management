@@ -89,11 +89,9 @@ $fmtInput = static function (mixed $v): string {
     }
     return str_contains($s, '.') ? rtrim(rtrim($s, '0'), '.') : $s;
 };
-$gramasiGrams = 0.0;
-if (in_array($wo['wo_type'] ?? '', ['L1', 'L2'], true) && preg_match('/(\d+(?:[.,]\d+)?)\s*(kg|gr|gram|g)\b/i', (string) ($wo['item_name'] ?? ''), $gm)) {
-    $val = (float) str_replace(',', '.', $gm[1]);
-    $gramasiGrams = strtolower($gm[2]) === 'kg' ? ($val * 1000.0) : $val;
-}
+$woUom      = strtoupper(trim((string) ($wo['output_uom'] ?? 'PCS')));
+$woUomLower = strtolower($woUom);
+$woUomDec   = $woUom === 'KG' ? 2 : 0;
 $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 ?>
 <div class="jfn-page-header">
@@ -109,7 +107,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <p class="jfn-caption mt-1 mb-0">
       PRO: <?php if ($canView ?? false): ?><a href="<?= site_url('production/orders/' . $wo['pro_id']) ?>"><?= esc($wo['pro_number']) ?></a><?php else: ?><?= esc($wo['pro_number']) ?><?php endif; ?> |
       Produk: <strong><?= esc($wo['item_code'] . ' - ' . $wo['item_name']) ?></strong> |
-      Target: <strong><?= esc($fmtNum($wo['qty_target'])) ?> pcs</strong><?php if ($gramasiGrams > 0): ?> <span class="text-muted">(setara &plusmn; <?= esc($fmtNum(((float) $wo['qty_target'] * $gramasiGrams) / 1000.0, 2)) ?> KG)</span><?php endif; ?>
+      Target: <strong><?= esc($fmtNum($wo['qty_target'], $woUomDec)) ?> <?= esc($woUomLower) ?></strong><?php if (! empty($wo['output_item_name']) && $woUom === 'KG'): ?> <span class="text-muted">(<?= esc($wo['output_item_name']) ?>)</span><?php endif; ?>
     </p>
   </div>
   <div class="jfn-page-actions">
@@ -253,7 +251,7 @@ foreach ($siblings as $s) {
 <?php endif; ?>
 
 <?php if ($qcInspections !== []): ?>
-  <section class="jfn-info-card mb-3">
+  <section class="jfn-card mb-3">
     <div class="jfn-card-header"><h2 class="jfn-h3">Riwayat &amp; Catatan Temuan QC In-Process</h2></div>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
@@ -274,7 +272,7 @@ foreach ($siblings as $s) {
 <?php endif; ?>
 
 <?php if ($isQcWo): ?>
-  <section class="jfn-info-card mb-3">
+  <section class="jfn-card mb-3">
     <div class="jfn-card-header">
       <h2 class="jfn-h3">Status WO-QC (Hanya Pantau untuk Production &amp; PPIC)</h2>
       <span class="jfn-chip jfn-chip-blue">Form QC: QC Inspector</span>
@@ -304,44 +302,29 @@ foreach ($siblings as $s) {
   <div class="row g-3 mb-3">
     <!-- Realisasi Output & Operator -->
     <div class="col-12 col-lg-5">
-      <section class="jfn-info-card h-100">
+      <section class="jfn-card h-100">
         <div class="jfn-card-header"><h2 class="jfn-h3">Realisasi Eksekusi &amp; Operator Production</h2><?php if (! $canExecute): ?><span class="jfn-chip jfn-chip-gray">Hanya Pantau</span><?php endif; ?></div>
         <div class="row g-2">
           <div class="col-6">
-            <label class="form-label jfn-label">Qty Target</label>
+            <label class="form-label jfn-label">Qty Target <?= ! empty($wo['output_item_name']) && $woUom === 'KG' ? '(' . esc($wo['output_item_name']) . ')' : '' ?></label>
             <div class="input-group">
-              <input class="form-control" value="<?= esc($fmtNum($wo['qty_target'])) ?>" readonly>
-              <span class="input-group-text">pcs</span>
+              <input class="form-control" value="<?= esc($fmtNum($wo['qty_target'], $woUomDec)) ?>" readonly>
+              <span class="input-group-text"><?= esc($woUomLower) ?></span>
             </div>
           </div>
           <div class="col-6">
             <label class="form-label jfn-label" for="qty_output">Qty Output Aktual</label>
             <div class="input-group">
-              <input class="form-control" id="qty_output" name="qty_output" type="number" min="0" max="99999999" step="1" inputmode="numeric" data-jfn-int="1" data-qty-target="<?= esc((string) (int) (float) $wo['qty_target'], 'attr') ?>" value="<?= esc((string) ($old['qty_output'] ?? (int) (float) ($wo['qty_output'] ?: $wo['qty_target'])), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
-              <span class="input-group-text">pcs</span>
+              <?php
+              $defOutVal = $old['qty_output'] ?? ($wo['qty_output'] ?: $wo['qty_target']);
+              $dispOutVal = $woUom === 'KG' ? $fmtInput((float) $defOutVal) : (string) (int) (float) $defOutVal;
+              ?>
+              <input class="form-control" id="qty_output" name="qty_output" type="number" min="0" max="99999999" step="<?= $woUom === 'KG' ? '0.01' : '1' ?>" <?= $woUom === 'KG' ? 'inputmode="decimal"' : 'inputmode="numeric" data-jfn-int="1"' ?> data-qty-target="<?= esc((string) (float) $wo['qty_target'], 'attr') ?>" data-uom="<?= esc($woUomLower, 'attr') ?>" value="<?= esc($dispOutVal, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+              <span class="input-group-text"><?= esc($woUomLower) ?></span>
             </div>
             <div class="invalid-feedback d-block d-none" id="qtyOutputErr"></div>
             <div class="form-text text-warning fw-semibold d-none" id="qtyOutputWarn"></div>
           </div>
-          <?php if ($gramasiGrams > 0): ?>
-            <?php
-            $curPcsForKg = (float) ($old['qty_output'] ?? ($wo['qty_output'] ?: $wo['qty_target']));
-            $curKgVal    = round(($curPcsForKg * $gramasiGrams) / 1000.0, 2);
-            ?>
-            <div class="col-12">
-              <div class="p-2 rounded-3 border bg-light-subtle d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <div class="jfn-caption">
-                  <strong>Timbangan Lapangan (<?= esc($fmtNum($gramasiGrams, 0)) ?>g/pcs):</strong>
-                  Target &plusmn; <strong><?= esc($fmtNum(((float) $wo['qty_target'] * $gramasiGrams) / 1000.0, 2)) ?> KG</strong>. Isi KG untuk konversi otomatis ke ekuivalen PCS.
-                </div>
-                <div class="input-group input-group-sm" style="max-width: 230px;">
-                  <span class="input-group-text">Hasil Timbang</span>
-                  <input class="form-control text-end" id="qty_output_kg" type="number" min="0" step="0.01" inputmode="decimal" data-gramasi="<?= esc((string) $gramasiGrams, 'attr') ?>" value="<?= esc($fmtInput($curKgVal), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
-                  <span class="input-group-text">KG</span>
-                </div>
-              </div>
-            </div>
-          <?php endif; ?>
           <?php $nowWib = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d\TH:i'); ?>
           <div class="col-6">
             <label class="form-label jfn-label" for="started_at">Waktu Mulai</label>
@@ -367,7 +350,7 @@ foreach ($siblings as $s) {
 
     <!-- Pemakaian Jasa Utilitas (meter_start & meter_end) -->
     <div class="col-12 col-lg-7">
-      <section class="jfn-info-card h-100">
+      <section class="jfn-card h-100">
         <div class="jfn-card-header">
           <h2 class="jfn-h3">Pemakaian Jasa Utilitas (Meter Awal &amp; Akhir)</h2>
           <span class="jfn-caption">Meteran kumulatif (Akhir &ge; Awal) &bull; Pemakaian = Akhir - Awal</span>
@@ -413,7 +396,7 @@ foreach ($siblings as $s) {
   </div>
 
   <!-- Bahan Baku Fisik & Sisa Layak Pakai WH-PROD -->
-  <section class="jfn-info-card mb-3">
+  <section class="jfn-card mb-3">
     <div class="jfn-card-header">
       <h2 class="jfn-h3">Bahan Baku Fisik &amp; Sisa Layak Pakai (WH-PROD)</h2>
       <span class="jfn-caption">Sisa layak pakai tetap di WH-PROD sebagai saldo FEFO dan mengurangi HPP</span>
@@ -423,7 +406,9 @@ foreach ($siblings as $s) {
         <thead>
           <tr>
             <th>Bahan Baku</th>
-            <th class="jfn-num">Kebutuhan (Resep)</th>
+            <th class="jfn-num">Takaran Masak</th>
+            <th class="jfn-num">Cadangan Rework</th>
+            <th class="jfn-num">Total Dialokasikan</th>
             <th class="jfn-num">Dari Sisa WH-PROD</th>
             <th class="jfn-num">Sisa Akhir Layak Pakai</th>
             <th class="jfn-num">Terpakai</th>
@@ -432,13 +417,19 @@ foreach ($siblings as $s) {
         </thead>
         <tbody>
         <?php if ($rmItems === []): ?>
-          <tr><td colspan="6" class="text-center jfn-caption"><?= $wo['wo_type'] === 'QC' ? 'Lihat daftar Kebutuhan Consumable WO-QC di bawah.' : 'Tidak ada bahan fisik pada tahap ini.' ?></td></tr>
+          <tr><td colspan="8" class="text-center jfn-caption"><?= $wo['wo_type'] === 'QC' ? 'Lihat daftar Kebutuhan Consumable WO-QC di bawah.' : 'Tidak ada bahan fisik pada tahap ini.' ?></td></tr>
         <?php endif; ?>
         <?php foreach ($rmItems as $rm): ?>
+          <?php
+          $rmRecipe  = (float) ($rm['qty_recipe'] ?? 0) > 0 ? $rm['qty_recipe'] : $rm['qty_required'];
+          $rmReserve = (float) ($rm['qty_reserve'] ?? 0);
+          ?>
           <tr data-rm-row data-qty-req="<?= esc((string) ($rm['qty_required'] ?? '0')) ?>" data-std-cost="<?= esc((string) ($rm['standard_cost_snapshot'] ?? '0')) ?>">
             <td><strong><?= esc($rm['item_code']) ?></strong> - <?= esc($rm['item_name']) ?> (<?= esc($rm['unit_code']) ?>)</td>
-            <td class="jfn-num"><?= esc($fmtNum($rm['qty_required'], 4)) ?></td>
-            <td class="jfn-num"><?= esc($fmtNum($rm['qty_from_wh_prod'], 4)) ?></td>
+            <td class="jfn-num fw-semibold"><?= esc($fmtNum($rmRecipe, 2)) ?></td>
+            <td class="jfn-num"><?= $rmReserve > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtNum($rmReserve, 2)) . '</span>' : '-' ?></td>
+            <td class="jfn-num"><?= esc($fmtNum($rm['qty_required'], 2)) ?></td>
+            <td class="jfn-num"><?= esc($fmtNum($rm['qty_from_wh_prod'], 2)) ?></td>
             <td style="width:165px;">
               <?php $rmIsInt = in_array(strtoupper(trim((string) ($rm['unit_code'] ?? ''))), ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'], true); ?>
               <input class="form-control form-control-sm text-end wo-leftover-input" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="<?= $rmIsInt ? '1' : '0.01' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-max-leftover="<?= esc((string) ($rm['qty_required'] ?? '0.00')) ?>" value="<?= esc($fmtInput($oldRm[$rm['id']]['qty_leftover'] ?? $rm['qty_leftover']), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
@@ -477,7 +468,7 @@ foreach ($siblings as $s) {
 
 <?php $displayQcReqs = $displayQcReqs ?? ($qcReqs !== [] ? $qcReqs : ($isQcWo ? $rmItems : [])); ?>
 <?php if ($isQcWo || $displayQcReqs !== []): ?>
-  <section class="jfn-info-card mb-3">
+  <section class="jfn-card mb-3">
     <div class="jfn-card-header"><h2 class="jfn-h3">Kebutuhan Consumable WO-QC (API-29)</h2><span class="jfn-caption">Diisi QC Inspector, Production dan PPIC hanya melihat</span></div>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
@@ -521,7 +512,7 @@ foreach ($siblings as $s) {
 <?php endif; ?>
 
 <!-- Timeline Kronologis WO -->
-<section class="jfn-info-card mt-3">
+<section class="jfn-card mt-3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Kronologi Work Order</h2>
     <span class="jfn-caption">Jejak waktu eksekusi &amp; pemeriksaan QC</span>
@@ -671,12 +662,13 @@ foreach ($siblings as $s) {
     const target = parseFloat(qtyOutputEl.dataset.qtyTarget || '0') || 0;
     let err = '';
     let warn = '';
+    const uomLabel = qtyOutputEl.dataset.uom || 'pcs';
     if (raw === '' || !Number.isFinite(val) || val < 0) {
       err = 'Qty output tidak boleh negatif.';
     } else if (val > 99999999) {
-      err = 'Qty output maksimal 99.999.999 pcs.';
+      err = 'Qty output maksimal 99.999.999 ' + uomLabel + '.';
     } else if (target > 0 && val > target) {
-      warn = `Melebihi target (${target.toLocaleString('id-ID')} pcs). Pastikan bukan salah ketik.`;
+      warn = `Melebihi target (${target.toLocaleString('id-ID')} ${uomLabel}). Pastikan bukan salah ketik.`;
     }
     qtyOutputEl.classList.toggle('is-invalid', err !== '');
     if (qtyOutputErr) {
@@ -730,29 +722,6 @@ foreach ($siblings as $s) {
 
   qtyOutputEl?.addEventListener('input', validateQtyOutput);
   qtyOutputEl?.addEventListener('change', validateQtyOutput);
-  const qtyOutputKgEl = document.getElementById('qty_output_kg');
-  if (qtyOutputKgEl && qtyOutputEl) {
-    const gramasi = parseFloat(qtyOutputKgEl.dataset.gramasi || '0') || 0;
-    if (gramasi > 0) {
-      const syncKgToPcs = () => {
-        const kg = parseFloat(qtyOutputKgEl.value || '0');
-        if (Number.isFinite(kg) && kg >= 0) {
-          qtyOutputEl.value = String(Math.round((kg * 1000) / gramasi));
-          validateQtyOutput();
-        }
-      };
-      const syncPcsToKg = () => {
-        const pcs = parseFloat(qtyOutputEl.value || '0');
-        if (Number.isFinite(pcs) && pcs >= 0) {
-          qtyOutputKgEl.value = String(Math.round(((pcs * gramasi) / 1000) * 100) / 100);
-        }
-      };
-      qtyOutputKgEl.addEventListener('input', syncKgToPcs);
-      qtyOutputKgEl.addEventListener('change', syncKgToPcs);
-      qtyOutputEl.addEventListener('input', syncPcsToKg);
-      qtyOutputEl.addEventListener('change', syncPcsToKg);
-    }
-  }
   startTimeEl?.addEventListener('input', validateTimes);
   startTimeEl?.addEventListener('change', validateTimes);
   endTimeEl?.addEventListener('input', validateTimes);

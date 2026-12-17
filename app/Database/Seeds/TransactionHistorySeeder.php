@@ -451,6 +451,16 @@ class TransactionHistorySeeder extends Seeder
                 $ohSnap  = $ohRate * $qty;
                 $lvlTot  = $matSnap + $ohSnap;
 
+                $isWipKg    = in_array($type, ['L1', 'L2'], true);
+                $woUom      = $isWipKg ? 'KG' : 'PCS';
+                $woOutName  = match ($type) {
+                    'L1'    => 'WIP-L1 Keripik Kentang Tawar',
+                    'L2'    => 'WIP-L2 Keripik Kentang Berbumbu',
+                    default => null,
+                };
+                $woTargetVal = $isWipKg ? ($qty * 0.1) : $qty;
+                $woOutputVal = $isWipKg ? ($qtyOut * 0.1) : $qtyOut;
+
                 $woRows[] = [
                     'id'                     => $woId,
                     'pro_id'                 => $proId,
@@ -459,8 +469,10 @@ class TransactionHistorySeeder extends Seeder
                     'level_name'             => $lvlName,
                     'status'                 => $status,
                     'qc_status'              => $qcStatus,
-                    'qty_target'             => number_format($qty, 4, '.', ''),
-                    'qty_output'             => number_format($qtyOut, 4, '.', ''),
+                    'output_uom'             => $woUom,
+                    'output_item_name'       => $woOutName,
+                    'qty_target'             => number_format($woTargetVal, 4, '.', ''),
+                    'qty_output'             => number_format($woOutputVal, 4, '.', ''),
                     'overhead_rate_snapshot' => number_format($ohRate, 2, '.', ''),
                     'hpp_material_snapshot'  => number_format($matSnap, 2, '.', ''),
                     'hpp_overhead_snapshot'  => number_format($ohSnap, 2, '.', ''),
@@ -568,6 +580,12 @@ class TransactionHistorySeeder extends Seeder
                 $woId++;
             }
         }
+
+        foreach ($snapRows as &$snapRow) {
+            $snapRow['qty_recipe']  = $snapRow['qty_required'];
+            $snapRow['qty_reserve'] = '0.0000';
+        }
+        unset($snapRow);
 
         $this->db->table('work_orders')->insertBatch($woRows);
         $this->db->table('wo_bom_snapshots')->insertBatch($snapRows);

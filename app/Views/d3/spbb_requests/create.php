@@ -42,7 +42,7 @@ foreach ($errors ?? [] as $errMsg) {
   <?= csrf_field() ?>
   <input type="hidden" name="parent_spbb_id" id="parentSpbbIdInput" value="">
 
-  <section class="jfn-info-card mb-3">
+  <section class="jfn-card mb-3">
     <div class="jfn-card-header"><h2 class="jfn-h3">1. Pilih Work Order Aktif &amp; Acuan SPBB Awal</h2></div>
     <div class="row g-3">
       <div class="col-md-8">
@@ -69,7 +69,7 @@ foreach ($errors ?? [] as $errMsg) {
     </div>
   </section>
 
-  <section class="jfn-info-card mb-3">
+  <section class="jfn-card mb-3">
     <div class="jfn-card-header">
       <h2 class="jfn-h3">2. Rincian Bahan Fisik (RM) Tambahan &amp; Alasan</h2>
     </div>

@@ -80,7 +80,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   <input type="hidden" name="pro_type" id="proTypeInput" value="<?= esc($selectedType) ?>">
 
   <?php $isFocusedCreate = ($preselectedSo !== null || $preselectedReturn !== null) && $old === []; ?>
-  <section class="jfn-info-card mb-3">
+  <section class="jfn-card mb-3">
     <div class="jfn-card-header">
       <h2 class="jfn-h3">1. Tipe PRO &amp; Produk Jadi (FG)</h2>
       <?php if ($isFocusedCreate): ?>
@@ -127,7 +127,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   </section>
 
   <!-- Sales Order Selection (TUNGGAL / KONSOLIDASI) -->
-  <section class="jfn-info-card mb-3" id="soSection">
+  <section class="jfn-card mb-3" id="soSection">
     <div class="jfn-card-header">
       <h2 class="jfn-h3" id="soSectionTitle">2. Pilih Sales Order (Status: Approved / Partially Delivered)</h2>
       <span class="jfn-caption" id="soSectionHint">SO terbaru di atas. Pilih 1 Sales Order untuk dibuatkan PRO.<?= count($openOrders) >= 100 ? ' | Menampilkan 100 SO terbaru' : '' ?></span>
@@ -178,7 +178,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   </section>
 
   <!-- Return Selection (TAMBAHAN_RETUR) -->
-  <section class="jfn-info-card mb-3 d-none" id="returnSection">
+  <section class="jfn-card mb-3 d-none" id="returnSection">
     <div class="jfn-card-header">
       <h2 class="jfn-h3">2. Pilih Referensi Retur Defect (Approved)</h2>
       <span class="jfn-caption">HPP PRO Tambahan mengalir ke Laporan Laba Rugi D1<?= count($returns) >= 50 ? ' | Menampilkan 50 retur pertama dari service' : '' ?></span>

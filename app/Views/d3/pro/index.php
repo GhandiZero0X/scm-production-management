@@ -33,7 +33,7 @@ $openOrders = $openOrders ?? [];
   </div>
 </div>
 
-<section class="jfn-info-card">
+<section class="jfn-card">
   <form method="get" class="ppic-filter-grid ppic-filter-grid--bom">
     <div>
       <label class="form-label jfn-label" for="q">Cari PRO atau Produk</label>
@@ -84,7 +84,7 @@ $openOrders = $openOrders ?? [];
 
 <div class="tab-content">
 <div class="tab-pane fade show active" id="tab-pro-list" role="tabpanel">
-<section class="jfn-info-card mt-3">
+<section class="jfn-card mt-3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Daftar Production Order</h2>
     <span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span>
@@ -167,7 +167,7 @@ $openOrders = $openOrders ?? [];
 </div>
 
 <div class="tab-pane fade" id="tab-so-open" role="tabpanel">
-<section class="jfn-info-card mt-3">
+<section class="jfn-card mt-3">
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h3">Sales Order Approved &amp; Partially Delivered</h2>
@@ -217,7 +217,7 @@ $openOrders = $openOrders ?? [];
 </div>
 
 <div class="tab-pane fade" id="tab-ret-open" role="tabpanel">
-<section class="jfn-info-card mt-3">
+<section class="jfn-card mt-3">
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h3">Retur Defect Approved Siap Produksi Pengganti</h2>

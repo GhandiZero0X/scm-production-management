@@ -109,6 +109,10 @@ class NotificationService
                 $add('Batch Mendekati Expired', "{$wh['near_expiry']} batch WH-RM mendekati tanggal kedaluwarsa.", 'danger', 'warehouse/batch-balances');
             }
         } elseif ($roleCode === 'qc_inspector') {
+            $bomWait = $countQuery("SELECT COUNT(*) AS cnt FROM bom_headers bh INNER JOIN items i ON i.id = bh.item_fg_id WHERE bh.status = 'WAITING_QC' AND i.is_active = TRUE");
+            if ($bomWait > 0) {
+                $add('Master BOM Menunggu QC', "{$bomWait} versi Master BOM menunggu pengisian/konfirmasi Level 4 (WO-QC).", 'amber', 'production/bom?status=inactive');
+            }
             $qcLine = $countQuery("SELECT COUNT(*) AS cnt FROM work_orders WHERE status = 'Completed' AND qc_status = 'PENDING'");
             if ($qcLine > 0) {
                 $add('Inspeksi QC Lini WO', "{$qcLine} Work Order menunggu inspeksi QC.", 'amber', 'qc/line-inspections');

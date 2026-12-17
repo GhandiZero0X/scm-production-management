@@ -101,7 +101,7 @@ class MasterDataSeeder extends Seeder
         ]);
 
         // 7. items (14 FG, 11 RM, 4 JASA, 4 QC_CONSUMABLE = 33 items, termasuk nonaktif)
-        $this->db->table('items')->insertBatch([
+        $seedItems = [
             // FG (1-3 eksisting, 14-23 aktif baru, 24 nonaktif)
             ['id' => 1, 'code' => 'FG-KTG-ORI', 'name' => 'Keripik Kentang Original 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 2, 'code' => 'FG-KTG-BBQ', 'name' => 'Keripik Kentang BBQ 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
@@ -143,7 +143,12 @@ class MasterDataSeeder extends Seeder
             // QC_CONSUMABLE tambahan (32 aktif, 33 nonaktif)
             ['id' => 32, 'code' => 'QC-SGL-01', 'name' => 'Segel Stiker Lulus QC', 'item_type' => 'QC_CONSUMABLE', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 33, 'code' => 'QC-KRT-01', 'name' => 'Kartu Uji Manual Lama (Nonaktif)', 'item_type' => 'QC_CONSUMABLE', 'unit_id' => 1, 'is_active' => false, 'created_at' => '2026-08-01 08:00:00+07', 'updated_at' => $ts],
-        ]);
+        ];
+        foreach ($seedItems as &$si) {
+            $si['net_weight_grams'] = $si['item_type'] === 'FG' ? '100.00' : null;
+        }
+        unset($si);
+        $this->db->table('items')->insertBatch($seedItems);
 
         // 8. item_unit_conversions (for all FG items)
         $convRows = [];
@@ -267,6 +272,7 @@ class MasterDataSeeder extends Seeder
                 'item_fg_id' => $fgId,
                 'version'    => $version,
                 'is_active'  => $isActive,
+                'status'     => $isActive ? 'ACTIVE' : 'INACTIVE',
                 'notes'      => $notes,
                 'created_by' => $createdBy,
                 'updated_by' => $updatedBy,
@@ -284,21 +290,21 @@ class MasterDataSeeder extends Seeder
             $bomLevels[] = ['id' => $l3Id, 'bom_header_id' => $bomId, 'level_no' => 3, 'level_name' => 'Pengemasan', 'overhead_utility_rate' => '200.00'];
             $bomLevels[] = ['id' => $l4Id, 'bom_header_id' => $bomId, 'level_no' => 4, 'level_name' => 'Inspeksi Mutu', 'overhead_utility_rate' => '0.00'];
 
-            // L1 Penggorengan (RM + JASA)
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 4, 'qty_per_unit' => '0.2500'];
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 5, 'qty_per_unit' => '0.0500'];
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 9, 'qty_per_unit' => '0.0500'];
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 10, 'qty_per_unit' => '0.0100'];
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 11, 'qty_per_unit' => '0.0150'];
-            // L2 Pembumbuan (RM + JASA)
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => $bumbuId, 'qty_per_unit' => $bumbuQty];
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => 9, 'qty_per_unit' => '0.1500'];
+            // L1 Penggorengan (RM + JASA) — RM disertai cadangan rework 10% terpisah dari takaran masak
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 4, 'qty_per_unit' => '0.2500', 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => '0.0250'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 5, 'qty_per_unit' => '0.0500', 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => '0.0050'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 9, 'qty_per_unit' => '0.0500', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 10, 'qty_per_unit' => '0.0100', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 11, 'qty_per_unit' => '0.0150', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
+            // L2 Pembumbuan (RM + JASA) — RM disertai cadangan rework 10% terpisah
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => $bumbuId, 'qty_per_unit' => $bumbuQty, 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => bcmul((string) $bumbuQty, '0.10', 4)];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => 9, 'qty_per_unit' => '0.1500', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
             // L3 Pengemasan (RM + JASA)
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 8, 'qty_per_unit' => '1.0000'];
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 9, 'qty_per_unit' => '0.1000'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 8, 'qty_per_unit' => '1.0000', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 9, 'qty_per_unit' => '0.1000', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
             // L4 Inspeksi Mutu / WO-QC (QC_CONSUMABLE)
             foreach ($qcItems as [$qcItemId, $qcQty]) {
-                $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l4Id, 'item_id' => $qcItemId, 'qty_per_unit' => $qcQty];
+                $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l4Id, 'item_id' => $qcItemId, 'qty_per_unit' => $qcQty, 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
             }
         }
 

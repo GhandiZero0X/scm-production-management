@@ -42,7 +42,7 @@ foreach ($errors ?? [] as $errMsg) {
   <?= csrf_field() ?>
   <div class="row g-3">
     <div class="col-12 col-lg-7">
-      <section class="jfn-info-card">
+      <section class="jfn-card">
         <div class="jfn-card-header"><h2 class="jfn-h3">Form Pencatatan Hasil Akhir Produksi</h2></div>
         <div class="mb-3">
           <label class="form-label jfn-label" for="pro_id">Pilih PRO Siap Input Result <span class="jfn-required">*</span></label>
@@ -104,7 +104,7 @@ foreach ($errors ?? [] as $errMsg) {
     </div>
 
     <div class="col-12 col-lg-5">
-      <section class="jfn-info-card">
+      <section class="jfn-card">
         <div class="jfn-card-header"><h2 class="jfn-h3">Preview Rekap HPP Bersih</h2><span class="jfn-chip jfn-chip-gold">Snapshot</span></div>
         <div class="d-flex justify-content-between py-2 border-bottom"><span>Bahan Fisik (RM)</span><strong id="pvMat">Rp 0,00</strong></div>
         <div class="d-flex justify-content-between py-2 border-bottom"><span>Jasa Utilitas (L1-L3)</span><strong id="pvOvh">Rp 0,00</strong></div>

@@ -54,9 +54,16 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
 <div class="row g-3 mb-3">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--gold">
-      <div class="jfn-kpi-title">Estimasi HPP / PCS</div>
+      <div class="jfn-kpi-title">Plafon HPP / PCS</div>
       <div class="jfn-kpi-value">Rp <?= esc(number_format($detail['estimated_hpp_per_unit'], 2, ',', '.')) ?></div>
-      <div class="jfn-kpi-caption">Berdasarkan harga standar aktif</div>
+      <div class="jfn-kpi-caption">
+        <?php $recHpp = (float) ($detail['estimated_hpp_recipe_per_unit'] ?? $detail['estimated_hpp_per_unit']); ?>
+        <?php if ($recHpp < (float) $detail['estimated_hpp_per_unit']): ?>
+          Resep murni: <strong>Rp <?= esc(number_format($recHpp, 2, ',', '.')) ?></strong> / PCS
+        <?php else: ?>
+          Berdasarkan harga standar aktif
+        <?php endif; ?>
+      </div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
@@ -83,7 +90,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
 </div>
 
 <!-- Simulasi Hitung Kebutuhan -->
-<section class="jfn-info-card mb-3">
+<section class="jfn-card mb-3">
   <form method="get" class="ppic-estimate-form">
     <div>
       <label class="form-label jfn-label" for="qty">Simulasi Jumlah Produksi (PCS)</label>
@@ -119,7 +126,9 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
             <tr>
               <th>Item</th>
               <th>Jenis</th>
-              <th class="jfn-num">Kebutuhan Total (<?= esc(number_format($detail['qty'], 0, ',', '.')) ?> PCS)</th>
+              <th class="jfn-num">Resep Murni</th>
+              <th class="jfn-num">Cadangan Rework</th>
+              <th class="jfn-num">Total (<?= esc(number_format($detail['qty'], 0, ',', '.')) ?> PCS)</th>
               <th class="jfn-num">Subtotal Biaya</th>
               <th>Alur Gudang (SPBB)</th>
             </tr>
@@ -129,7 +138,9 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
             <tr>
               <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
               <td><span class="jfn-chip <?= $typeChip((string) $row['item_type']) ?>"><?= esc($typeLabel((string) $row['item_type'])) ?></span></td>
-              <td class="jfn-num"><?= esc($fmtQty($row['qty_required'])) ?> <?= esc($row['unit_code']) ?></td>
+              <td class="jfn-num"><?= esc($fmtQty($row['qty_recipe'] ?? $row['qty_required'])) ?> <?= esc($row['unit_code']) ?></td>
+              <td class="jfn-num"><?= (float) ($row['qty_reserve'] ?? 0) > 0 ? '<span class="text-warning-emphasis fw-semibold">+' . esc($fmtQty($row['qty_reserve'])) . ' ' . esc($row['unit_code']) . '</span>' : '-' ?></td>
+              <td class="jfn-num fw-semibold"><?= esc($fmtQty($row['qty_required'])) ?> <?= esc($row['unit_code']) ?></td>
               <td class="jfn-num fw-semibold">Rp <?= esc(number_format($row['subtotal'], 2, ',', '.')) ?></td>
               <td><?= $row['needs_spbb'] ? '<span class="jfn-chip jfn-chip-amber">Ya (SPBB)</span>' : '<span class="jfn-chip jfn-chip-gray">Non-Gudang (Utilitas)</span>' ?></td>
             </tr>
@@ -152,7 +163,8 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
               <tr>
                 <th>Item</th>
                 <th>Jenis</th>
-                <th class="jfn-num">Takaran / PCS</th>
+                <th class="jfn-num">Takaran Resep / PCS</th>
+                <th class="jfn-num">Cadangan Rework</th>
                 <th class="jfn-num">Kebutuhan Total</th>
                 <th class="jfn-num">Harga Standar</th>
                 <th class="jfn-num">Subtotal / PCS</th>
@@ -162,7 +174,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
             <tbody>
             <?php if (empty($level['items'])): ?>
               <tr>
-                <td colspan="7" class="text-center py-3 jfn-caption">
+                <td colspan="8" class="text-center py-3 jfn-caption">
                   <?php if ($lno === 4 && ! empty($detail['awaiting_qc'])): ?>
                     <strong>Menunggu QC Inspector:</strong> Kebutuhan consumable L4 (WO-QC) sedang menunggu diisi oleh QC Inspector untuk mengaktifkan Master BOM ini.
                   <?php elseif ($lno === 4): ?>
@@ -178,6 +190,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
                 <td><strong><?= esc($item['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($item['item_name']) ?></span></td>
                 <td><span class="jfn-chip <?= $typeChip((string) $item['item_type']) ?>"><?= esc($typeLabel((string) $item['item_type'])) ?></span></td>
                 <td class="jfn-num"><?= esc($fmtQty($item['qty_per_unit'])) ?> <?= esc($item['unit_code']) ?></td>
+                <td class="jfn-num"><?= (float) ($item['reserve_pct'] ?? 0) > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtQty($item['reserve_pct'])) . '% (' . esc($fmtQty($item['qty_reserve'])) . ' ' . esc($item['unit_code']) . ')</span>' : '-' ?></td>
                 <td class="jfn-num"><?= esc($fmtQty($item['qty_required'])) ?> <?= esc($item['unit_code']) ?></td>
                 <td class="jfn-num"><?= $item['active_standard_cost'] === null ? '<span class="text-danger">Belum ada harga aktif</span>' : 'Rp ' . esc(number_format($item['active_standard_cost'], 2, ',', '.')) ?></td>
                 <td class="jfn-num fw-semibold"><?= $item['subtotal_per_unit'] === null ? '-' : 'Rp ' . esc(number_format($item['subtotal_per_unit'], 2, ',', '.')) ?></td>
@@ -205,7 +218,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
       $l4Existing = [['item_id' => '', 'qty_per_unit' => '']];
   }
   ?>
-  <section class="jfn-info-card mt-3" id="qcBomL4Card">
+  <section class="jfn-card mt-3" id="qcBomL4Card">
     <div class="jfn-card-header">
       <div>
         <h2 class="jfn-h3">Tahap 2 (QC Inspector): Kebutuhan Consumable L4 (WO-QC)</h2>
