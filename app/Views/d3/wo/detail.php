@@ -311,7 +311,7 @@ foreach ($siblings as $s) {
         <div class="jfn-card-header"><h2 class="jfn-h3">Realisasi Eksekusi &amp; Operator Production</h2><?php if (! $canExecute): ?><span class="jfn-chip jfn-chip-gray">Hanya Pantau</span><?php endif; ?></div>
         <div class="row g-2">
           <div class="col-6">
-            <label class="form-label jfn-label">Qty Target <?= ! empty($wo['output_item_name']) && $woUom === 'KG' ? '(' . esc($wo['output_item_name']) . ')' : '' ?></label>
+            <label class="form-label jfn-label">Qty Target</label>
             <div class="input-group">
               <input class="form-control" value="<?= esc($fmtNum($wo['qty_target'], $woUomDec)) ?>" readonly>
               <span class="input-group-text"><?= esc($woUomLower) ?></span>
