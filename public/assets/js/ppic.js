@@ -65,7 +65,15 @@
       reindexLevel(section);
     });
     var total = document.getElementById('bomEstimateTotal');
-    if (total) total.textContent = money.format(grand);
+    if (total) {
+      var nextTxt = money.format(grand);
+      if (total.textContent !== nextTxt) {
+        total.textContent = nextTxt;
+        total.classList.remove('is-live-updated');
+        void total.offsetWidth;
+        total.classList.add('is-live-updated');
+      }
+    }
   }
 
   form.addEventListener('input', recalculate);
@@ -75,8 +83,12 @@
     if (add) {
       var section = add.closest('.ppic-bom-level');
       var template = section.querySelector('[data-row-template]');
-      section.querySelector('[data-rows]').appendChild(template.content.cloneNode(true));
+      var rowsContainer = section.querySelector('[data-rows]');
+      rowsContainer.appendChild(template.content.cloneNode(true));
       recalculate();
+      var addedRow = rowsContainer.lastElementChild;
+      var newSelect = addedRow ? addedRow.querySelector('[data-item-select]') : null;
+      if (newSelect) newSelect.focus();
       return;
     }
     var remove = event.target.closest('[data-remove-row]');

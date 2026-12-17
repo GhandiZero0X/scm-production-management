@@ -295,7 +295,7 @@ foreach ($siblings as $s) {
     </p>
   </section>
 <?php else: ?>
-<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" data-has-old="<?= $old === [] ? '0' : '1' ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
+<form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" class="<?= $canExecute ? '' : 'ppic-readonly-mode' ?>" data-has-old="<?= $old === [] ? '0' : '1' ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
   <?= csrf_field() ?>
   <input type="hidden" name="submit_action" id="woSubmitAction" value="<?= esc((string) ($old['submit_action'] ?? 'save_progress'), 'attr') ?>">
 
@@ -592,9 +592,16 @@ foreach ($siblings as $s) {
     const rmEl = document.getElementById('woLiveRmCost');
     const jasaEl = document.getElementById('woLiveJasaCost');
     const totEl = document.getElementById('woLiveTotalCost');
-    if (rmEl) rmEl.textContent = fmtRpJs(rmTotal);
-    if (jasaEl) jasaEl.textContent = fmtRpJs(jasaTotal);
-    if (totEl) totEl.textContent = fmtRpJs(rmTotal + jasaTotal);
+    const flashText = (el, txt) => {
+      if (!el || el.textContent === txt) return;
+      el.textContent = txt;
+      el.classList.remove('is-live-updated');
+      void el.offsetWidth;
+      el.classList.add('is-live-updated');
+    };
+    flashText(rmEl, fmtRpJs(rmTotal));
+    flashText(jasaEl, fmtRpJs(jasaTotal));
+    flashText(totEl, fmtRpJs(rmTotal + jasaTotal));
   };
 
   document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {

@@ -19,6 +19,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('styles') ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
 <?= $this->include('d3/partials/datatables_styles') ?>
 <style>
   .d3-queue-row {
@@ -70,7 +71,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   <div style="flex: 1 1 360px; min-width: 0;">
     <h1 class="jfn-h1">Dashboard Produksi</h1>
     <p class="jfn-caption mt-1 mb-0">
-      Ringkasan Production Order (PRO), eksekusi Work Order L1-L3, rilis dan pantau WO-QC, Rework, sisa bahan WH-PROD, dan kesiapan PRO Result. Hasil QC ditentukan QC Inspector.
+      Ringkasan PRO, Work Order L1-L3, pantau WO-QC, dan kesiapan PRO Result. Hasil QC ditentukan QC Inspector.
     </p>
   </div>
   <div class="jfn-page-actions ms-auto flex-shrink-0">
