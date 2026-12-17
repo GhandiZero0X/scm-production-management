@@ -39,6 +39,17 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   </div>
 </div>
 
+<?php if (! empty($detail['awaiting_qc'])): ?>
+  <div class="jfn-alert jfn-alert-warning mb-3">
+    <span>
+      <strong>Menunggu QC Inspector:</strong>
+      <?= ! empty($canQcBom)
+          ? 'Lengkapi kebutuhan consumable Level 4 (WO-QC) pada form di bagian bawah halaman ini untuk mengaktifkan Master BOM.'
+          : 'Master BOM ini belum aktif dan belum dapat dipakai untuk membuat PRO. Hubungi QC Inspector untuk mengisi kebutuhan Level 4 (WO-QC).' ?>
+    </span>
+  </div>
+<?php endif; ?>
+
 <!-- KPI Summary Cards -->
 <div class="row g-3 mb-3">
   <div class="col-12 col-sm-6 col-xl-3">

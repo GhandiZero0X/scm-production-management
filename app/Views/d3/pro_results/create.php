@@ -82,6 +82,7 @@ foreach ($errors ?? [] as $errMsg) {
               <input class="form-control <?= $errQty !== null ? 'is-invalid' : '' ?>" id="qty_produced" name="qty_produced" type="number" min="1" max="99999999" step="1" data-jfn-positive required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
               <span class="input-group-text">pcs</span>
             </div>
+            <div class="form-text fw-semibold d-none" id="qtyDiffInfo"></div>
             <div class="invalid-feedback d-block d-none" id="qtyProducedErr"></div>
             <?php if ($errQty !== null): ?><div class="invalid-feedback d-block"><?= esc($errQty) ?></div><?php endif; ?>
           </div>
@@ -151,6 +152,25 @@ foreach ($errors ?? [] as $errMsg) {
     document.getElementById('pvUnit').textContent = fmt(net / produced) + ' / pcs';
 
     const targetNum = parseFloat(target || '0') || 0;
+    const diffEl = document.getElementById('qtyDiffInfo');
+    if (diffEl) {
+      if (targetNum > 0 && rawQty !== '' && qtyErr === '' && Number.isFinite(rawNum)) {
+        const diff = rawNum - targetNum;
+        diffEl.classList.remove('d-none', 'text-success', 'text-warning', 'text-primary');
+        if (diff === 0) {
+          diffEl.textContent = 'Sesuai target PRO.';
+          diffEl.classList.add('text-success');
+        } else if (diff < 0) {
+          diffEl.textContent = 'Selisih: -' + Math.abs(diff).toLocaleString('id-ID') + ' pcs dari target.';
+          diffEl.classList.add('text-warning');
+        } else {
+          diffEl.textContent = 'Selisih: +' + diff.toLocaleString('id-ID') + ' pcs di atas target.';
+          diffEl.classList.add('text-primary');
+        }
+      } else {
+        diffEl.classList.add('d-none');
+      }
+    }
     const warnEl = document.getElementById('qtyVarianceWarn');
     const warnTxt = document.getElementById('qtyVarianceText');
     if (warnEl && warnTxt && targetNum > 0 && qtyInp.value !== '') {
