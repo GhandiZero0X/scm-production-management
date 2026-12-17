@@ -102,10 +102,9 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
     </li>
     <?php foreach ($detail['levels'] as $level): ?>
       <?php $lno = (int) $level['level_no']; ?>
-      <?php if ($lno === 4 && empty($level['items']) && (float) ($level['overhead_utility_rate'] ?? 0) <= 0) continue; ?>
       <li class="nav-item" role="presentation">
         <button class="nav-link fw-semibold" id="tab-lvl-<?= $lno ?>-btn" data-bs-toggle="tab" data-bs-target="#tab-lvl-<?= $lno ?>" type="button" role="tab">
-          L<?= $lno ?> <?= esc($level['level_name']) ?><?= $lno === 4 ? ' (WO-QC)' : '' ?>
+          L<?= $lno ?> <?= esc($level['level_name']) ?><?= $lno === 4 ? ' (WO-QC)' : '' ?><?= ($lno === 4 && ! empty($detail['awaiting_qc'])) ? ' <span class="badge bg-warning text-dark ms-1">Menunggu QC</span>' : '' ?>
         </button>
       </li>
     <?php endforeach; ?>
@@ -143,7 +142,6 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
     <!-- Tab Per Level L1-L4 -->
     <?php foreach ($detail['levels'] as $level): ?>
       <?php $lno = (int) $level['level_no']; ?>
-      <?php if ($lno === 4 && empty($level['items']) && (float) ($level['overhead_utility_rate'] ?? 0) <= 0) continue; ?>
       <div class="tab-pane fade" id="tab-lvl-<?= $lno ?>" role="tabpanel">
         <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
           <span class="jfn-chip jfn-chip-green">Biaya Tahap: Rp <?= esc(number_format($level['estimated_cost_per_unit'], 2, ',', '.')) ?> / PCS</span>
@@ -162,6 +160,19 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
               </tr>
             </thead>
             <tbody>
+            <?php if (empty($level['items'])): ?>
+              <tr>
+                <td colspan="7" class="text-center py-3 jfn-caption">
+                  <?php if ($lno === 4 && ! empty($detail['awaiting_qc'])): ?>
+                    <strong>Menunggu QC Inspector:</strong> Kebutuhan consumable L4 (WO-QC) sedang menunggu diisi oleh QC Inspector untuk mengaktifkan Master BOM ini.
+                  <?php elseif ($lno === 4): ?>
+                    Tidak ada consumable L4 (WO-QC) yang dibutuhkan pada versi BOM ini.
+                  <?php else: ?>
+                    Belum ada item pada tahap ini.
+                  <?php endif; ?>
+                </td>
+              </tr>
+            <?php endif; ?>
             <?php foreach ($level['items'] as $item): ?>
               <tr>
                 <td><strong><?= esc($item['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($item['item_name']) ?></span></td>
