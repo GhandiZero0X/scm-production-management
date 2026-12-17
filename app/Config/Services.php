@@ -807,7 +807,7 @@ class Services extends BaseService
             return static::getSharedInstance('woQcRequirement');
         }
 
-        return new \App\Services\Bridge\D4\BridgeWoQcRequirementService();
+        return new \App\Modules\D4\Services\WoQcRequirementService();
     }
 
     public static function qcQueue(bool $getShared = true): \App\Contracts\D4\QcQueueServiceInterface
@@ -816,7 +816,7 @@ class Services extends BaseService
             return static::getSharedInstance('qcQueue');
         }
 
-        return new \App\Services\Bridge\D4\BridgeQcQueueService(null, static::auditLog());
+        return new \App\Modules\D4\Services\QcQueueService(null, static::auditLog());
     }
 
     public static function woQcInspectionQuery(bool $getShared = true): \App\Contracts\D4\WoQcInspectionQueryServiceInterface
@@ -825,7 +825,7 @@ class Services extends BaseService
             return static::getSharedInstance('woQcInspectionQuery');
         }
 
-        return new \App\Services\Bridge\D4\BridgeWoQcInspectionQueryService();
+        return new \App\Modules\D4\Services\WoQcInspectionQueryService();
     }
 
     public static function inspectionReportQuery(bool $getShared = true): \App\Contracts\D4\InspectionReportQueryServiceInterface
@@ -834,7 +834,7 @@ class Services extends BaseService
             return static::getSharedInstance('inspectionReportQuery');
         }
 
-        return new \App\Services\Bridge\D4\BridgeInspectionReportQueryService();
+        return new \App\Modules\D4\Services\InspectionReportQueryService();
     }
 
     public static function deliveryOrderQuery(bool $getShared = true): \App\Contracts\D4\DeliveryOrderQueryServiceInterface
@@ -843,7 +843,7 @@ class Services extends BaseService
             return static::getSharedInstance('deliveryOrderQuery');
         }
 
-        return new \App\Services\Bridge\D4\BridgeDeliveryOrderQueryService();
+        return new \App\Modules\D4\Services\DeliveryOrderQueryService();
     }
 
     public static function deliveryOrderDispatch(bool $getShared = true): \App\Contracts\D4\DeliveryOrderDispatchServiceInterface
@@ -852,7 +852,7 @@ class Services extends BaseService
             return static::getSharedInstance('deliveryOrderDispatch');
         }
 
-        return new \App\Services\Bridge\D4\BridgeDeliveryOrderDispatchService(null, static::auditLog());
+        return new \App\Modules\D4\Services\DeliveryOrderDispatchService(null, static::auditLog());
     }
 
     public static function deliveryOrder(bool $getShared = true): \App\Modules\D4\Services\DeliveryOrderService

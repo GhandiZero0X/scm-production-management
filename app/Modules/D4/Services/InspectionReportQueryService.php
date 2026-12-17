@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Bridge\D4;
+namespace App\Modules\D4\Services;
 
 use App\Contracts\D4\InspectionReportQueryServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
@@ -12,7 +12,7 @@ use Config\Database;
 /**
  * Bridge adapter for API-31 (GET /api/v1/qc/inspection-reports & GET /api/v1/qc/inspection-reports/{id}).
  */
-class BridgeInspectionReportQueryService implements InspectionReportQueryServiceInterface
+class InspectionReportQueryService implements InspectionReportQueryServiceInterface
 {
     private BaseConnection $db;
 

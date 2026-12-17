@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Bridge\D4;
+namespace App\Modules\D4\Services;
 
 use App\Contracts\D4\WoQcRequirementServiceInterface;
 use CodeIgniter\Database\BaseConnection;
@@ -11,7 +11,7 @@ use Config\Database;
 /**
  * Bridge adapter for API-29 (GET /api/v1/qc/wo-requirements).
  */
-class BridgeWoQcRequirementService implements WoQcRequirementServiceInterface
+class WoQcRequirementService implements WoQcRequirementServiceInterface
 {
     private BaseConnection $db;
 

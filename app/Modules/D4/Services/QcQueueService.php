@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Bridge\D4;
+namespace App\Modules\D4\Services;
 
 use App\Contracts\D4\QcQueueServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
@@ -16,7 +16,7 @@ use DateTimeZone;
 /**
  * Bridge adapter for API-28 (POST /api/v1/qc/pro-results).
  */
-class BridgeQcQueueService implements QcQueueServiceInterface
+class QcQueueService implements QcQueueServiceInterface
 {
     private BaseConnection $db;
     private AuditLogServiceInterface $auditLog;
