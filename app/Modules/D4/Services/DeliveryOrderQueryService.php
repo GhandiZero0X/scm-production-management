@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Bridge\D4;
+namespace App\Modules\D4\Services;
 
 use App\Contracts\D4\DeliveryOrderQueryServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
@@ -12,7 +12,7 @@ use Config\Database;
 /**
  * Bridge adapter for API-32 (GET /api/v1/delivery-orders).
  */
-class BridgeDeliveryOrderQueryService implements DeliveryOrderQueryServiceInterface
+class DeliveryOrderQueryService implements DeliveryOrderQueryServiceInterface
 {
     private BaseConnection $db;
 

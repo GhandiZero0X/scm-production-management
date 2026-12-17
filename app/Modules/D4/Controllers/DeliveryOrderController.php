@@ -30,7 +30,7 @@ class DeliveryOrderController extends BaseController
     public function index(): string
     {
         $activeTab = (string) ($this->request->getGet('tab') ?? 'list');
-        if (! in_array($activeTab, ['list', 'create', 'confirm'], true)) {
+        if (! in_array($activeTab, ['list', 'history', 'create', 'confirm'], true)) {
             $activeTab = 'list';
         }
 
