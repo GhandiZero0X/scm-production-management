@@ -24,9 +24,11 @@ $filters     = $filters ?? ['q' => '', 'item_id' => '', 'unit_id' => '', 'status
         <a href="<?= site_url('admin/export/unit_conversions') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
             <i class="bi bi-download"></i> Export CSV
         </a>
-        <a href="<?= site_url('admin/unit-conversions/create') ?>" class="btn-jfn-primary">
-            <i class="bi bi-plus-lg"></i> Tambah Konversi
-        </a>
+        <?php if ((string) session()->get('role_code') === 'admin_master'): ?>
+            <a href="<?= site_url('admin/unit-conversions/create') ?>" class="btn-jfn-primary">
+                <i class="bi bi-plus-lg"></i> Tambah Konversi
+            </a>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -83,7 +85,9 @@ $filters     = $filters ?? ['q' => '', 'item_id' => '', 'unit_id' => '', 'status
                     <th>Satuan Dasar</th>
                     <th>Default Jual</th>
                     <th>Status</th>
-                    <th class="text-end">Aksi</th>
+                    <?php if ((string) session()->get('role_code') === 'admin_master'): ?>
+                        <th class="text-end">Aksi</th>
+                    <?php endif; ?>
                 </tr>
             </thead>
             <tbody>
@@ -118,21 +122,23 @@ $filters     = $filters ?? ['q' => '', 'item_id' => '', 'unit_id' => '', 'status
                                     <span class="jfn-chip jfn-chip-gray">Nonaktif</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="text-end jfn-nowrap">
-                                <div class="d-inline-flex gap-1">
-                                    <a href="<?= site_url('admin/unit-conversions/' . $cv['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">Ubah</a>
-                                    <form method="post" action="<?= site_url('admin/unit-conversions/' . $cv['id'] . '/toggle-status') ?>" class="d-inline js-confirm-form"
-                                        data-confirm-title="<?= $isActive ? 'Nonaktifkan Konversi' : 'Aktifkan Konversi' ?>"
-                                        data-confirm-msg="Yakin ingin <?= $isActive ? 'menonaktifkan' : 'mengaktifkan' ?> konversi <?= esc((string) $cv['item_code']) ?> (<?= esc((string) $cv['sales_unit_code']) ?>)?">
-                                        <?= csrf_field() ?>
-                                        <?php if ($isActive): ?>
-                                            <button type="submit" class="btn-jfn-danger-outline btn-jfn-sm">Nonaktifkan</button>
-                                        <?php else: ?>
-                                            <button type="submit" class="btn-jfn-secondary btn-jfn-sm">Aktifkan</button>
-                                        <?php endif; ?>
-                                    </form>
-                                </div>
-                            </td>
+                            <?php if ((string) session()->get('role_code') === 'admin_master'): ?>
+                                <td class="text-end jfn-nowrap">
+                                    <div class="d-inline-flex gap-1">
+                                        <a href="<?= site_url('admin/unit-conversions/' . $cv['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">Ubah</a>
+                                        <form method="post" action="<?= site_url('admin/unit-conversions/' . $cv['id'] . '/toggle-status') ?>" class="d-inline js-confirm-form"
+                                            data-confirm-title="<?= $isActive ? 'Nonaktifkan Konversi' : 'Aktifkan Konversi' ?>"
+                                            data-confirm-msg="Yakin ingin <?= $isActive ? 'menonaktifkan' : 'mengaktifkan' ?> konversi <?= esc((string) $cv['item_code']) ?> (<?= esc((string) $cv['sales_unit_code']) ?>)?">
+                                            <?= csrf_field() ?>
+                                            <?php if ($isActive): ?>
+                                                <button type="submit" class="btn-jfn-danger-outline btn-jfn-sm">Nonaktifkan</button>
+                                            <?php else: ?>
+                                                <button type="submit" class="btn-jfn-secondary btn-jfn-sm">Aktifkan</button>
+                                            <?php endif; ?>
+                                        </form>
+                                    </div>
+                                </td>
+                            <?php endif; ?>
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>

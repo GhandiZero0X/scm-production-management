@@ -141,9 +141,9 @@ $menuGroups = [
     [
         'label' => 'Master Data',
         'items' => [
-            ['key' => 'sales_customer',  'icon' => 'users',   'label' => 'Customer',          'url' => 'sales/master/customers',        'roles' => ['sales']],
-            ['key' => 'sales_item_fg',   'icon' => 'box',     'label' => 'Item FG',           'url' => 'sales/master/items-fg',         'roles' => ['sales']],
-            ['key' => 'sales_unit_conv', 'icon' => 'units',   'label' => 'Satuan & Konversi', 'url' => 'sales/master/unit-conversions', 'roles' => ['sales']],
+            ['key' => 'sales_customer',  'icon' => 'users',   'label' => 'Customer',          'url' => 'sales/master/customers',  'available' => true,       'roles' => ['sales']],
+            ['key' => 'sales_item_fg',   'icon' => 'box',     'label' => 'Item FG',           'url' => 'sales/master/items-fg',   'available' => true,       'roles' => ['sales']],
+            ['key' => 'sales_unit_conv', 'icon' => 'units',   'label' => 'Satuan & Konversi', 'url' => 'sales/master/unit-conversions', 'available' => true, 'roles' => ['sales']],
             ['key' => 'sales_discount',  'icon' => 'percent', 'label' => 'Skema Diskon',      'url' => 'master/discount-schemes', 'available' => true, 'roles' => ['sales']],
             ['key' => 'sales_rej_price', 'icon' => 'tag',     'label' => 'Harga Reject',      'url' => 'master/reject-prices',    'available' => true, 'roles' => ['sales']],
         ],
