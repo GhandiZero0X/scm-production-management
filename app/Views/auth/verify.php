@@ -6,20 +6,64 @@
 <?php if (! empty($error)): ?><div class="auth-alert auth-alert-error"><?= esc($error) ?></div><?php endif ?>
 <?php if (! empty($success)): ?><div class="auth-alert auth-alert-success"><?= esc($success) ?></div><?php endif ?>
 
-<?php if (! empty($emailOtpEnabled)): ?>
-  <nav class="auth-tabs auth-tabs-2" aria-label="Metode verifikasi">
-    <a class="<?= $method === 'email_otp' ? 'active' : '' ?>" href="<?= site_url('auth/verify?method=email_otp') ?>">Email OTP (Online)</a>
-    <a class="<?= $method === 'pin' ? 'active' : '' ?>" href="<?= site_url('auth/verify?method=pin') ?>">PIN Sandi (Offline)</a>
-  </nav>
-<?php else: ?>
-  <nav class="auth-tabs" aria-label="Metode verifikasi">
-    <a class="<?= $method === 'pin' ? 'active' : '' ?>" href="<?= site_url('auth/verify?method=pin') ?>">PIN Sandi (Offline)</a>
-    <a class="<?= $method === 'recovery' ? 'active' : '' ?>" href="<?= site_url('auth/verify?method=recovery') ?>">Recovery Code</a>
-    <a class="<?= $method === 'email_otp' ? 'active' : '' ?>" href="<?= site_url('auth/verify?method=email_otp') ?>">Email OTP</a>
-  </nav>
-<?php endif ?>
+<?php
+$totpEnabled     = ! empty($totpEnabled);
+$hasPin          = ! empty($hasPin);
+$emailOtpEnabled = ! empty($emailOtpEnabled);
 
-<?php if ($method === 'pin'): ?>
+$tabs = [];
+if ($totpEnabled) {
+    $tabs[] = ['key' => 'totp', 'label' => 'Authenticator'];
+}
+if ($emailOtpEnabled) {
+    $tabs[] = ['key' => 'email_otp', 'label' => 'Email OTP'];
+}
+if ($hasPin) {
+    $tabs[] = ['key' => 'pin', 'label' => 'PIN Sandi'];
+}
+if ($tabs === []) {
+    $tabs[] = ['key' => 'recovery', 'label' => 'Recovery Code'];
+}
+
+$tabCountClass = match (count($tabs)) {
+    1       => 'auth-tabs-1',
+    2       => 'auth-tabs-2',
+    default => '',
+};
+$defaultMethod = $tabs[0]['key'];
+?>
+
+<nav class="auth-tabs <?= esc($tabCountClass) ?>" aria-label="Metode verifikasi">
+  <?php foreach ($tabs as $tab): ?>
+    <a class="<?= $method === $tab['key'] ? 'active' : '' ?>" href="<?= site_url('auth/verify?method=' . $tab['key']) ?>">
+      <?= esc($tab['label']) ?>
+    </a>
+  <?php endforeach ?>
+</nav>
+
+<?php if ($method === 'totp' && $totpEnabled): ?>
+  <div class="auth-info">Buka aplikasi Authenticator di ponsel Anda dan masukkan kode 6 digit yang berubah setiap 30 detik.</div>
+  <form method="post" action="<?= site_url('auth/verify-totp') ?>">
+    <?= csrf_field() ?>
+    <label for="totpCode">Kode Authenticator (6 Digit Angka)</label>
+    <div class="mb-3">
+      <input
+        id="totpCode"
+        name="code"
+        type="text"
+        class="auth-otp-input"
+        inputmode="numeric"
+        pattern="[0-9]{6}"
+        maxlength="6"
+        autocomplete="one-time-code"
+        placeholder="000000"
+        autofocus
+        required
+      >
+    </div>
+    <button class="auth-primary" type="submit">Verifikasi &amp; Masuk</button>
+  </form>
+<?php elseif ($method === 'pin' && $hasPin): ?>
   <div class="auth-info">Masukkan PIN Sandi 6 digit yang dibuat saat login pertama (verifikasi mode offline).</div>
   <form method="post" action="<?= site_url('auth/verify') ?>">
     <?= csrf_field() ?>
@@ -47,14 +91,14 @@
     <button class="auth-primary" type="submit">Verifikasi &amp; Masuk</button>
   </form>
 <?php else: ?>
-  <?php if (empty($emailOtpEnabled)): ?>
+  <?php if (! $emailOtpEnabled): ?>
     <div class="auth-info">
       <strong>Mode Email OTP Online Belum Diaktifkan.</strong><br>
-      Silakan gunakan <strong>PIN Sandi (Offline)</strong> atau <strong>Recovery Code</strong> untuk masuk ke dashboard.
+      Silakan gunakan <strong><?= $totpEnabled ? 'Authenticator' : 'PIN Sandi (Offline)' ?></strong> atau <strong>Recovery Code</strong> untuk masuk ke dashboard.
     </div>
     <div class="auth-actions">
       <a class="auth-secondary" href="<?= site_url('auth/verify?method=recovery') ?>">Recovery Code</a>
-      <a class="auth-primary auth-primary-link" href="<?= site_url('auth/verify?method=pin') ?>">Gunakan PIN Sandi</a>
+      <a class="auth-primary auth-primary-link" href="<?= site_url('auth/verify?method=' . $defaultMethod) ?>">Kembali ke Verifikasi Utama</a>
     </div>
   <?php else: ?>
     <div class="auth-info">
@@ -69,7 +113,7 @@
         id="btnSendOtp"
         class="auth-otp-send-btn"
         data-send-otp-url="<?= esc(site_url('auth/otp/send'), 'attr') ?>"
-        data-offline-url="<?= esc(site_url('auth/verify?method=pin'), 'attr') ?>"
+        data-offline-url="<?= esc(site_url('auth/verify?method=' . ($hasPin ? 'pin' : $defaultMethod)), 'attr') ?>"
         data-login-url="<?= esc(site_url('login'), 'attr') ?>"
         data-csrf-name="<?= esc(csrf_token(), 'attr') ?>"
         data-csrf-hash="<?= esc(csrf_hash(), 'attr') ?>"
@@ -102,17 +146,15 @@
   <?php endif ?>
 <?php endif ?>
 
-<?php if (! empty($emailOtpEnabled)): ?>
-  <div class="auth-recovery-link mt-3">
-    <?php if ($method === 'recovery'): ?>
-      <span>Sedang memakai Recovery Code.</span>
-      <a href="<?= site_url('auth/verify?method=email_otp') ?>">Kembali ke Email OTP</a>
-    <?php else: ?>
-      <span>Tidak bisa mengakses email atau lupa PIN?</span>
-      <a href="<?= site_url('auth/verify?method=recovery') ?>">Gunakan Recovery Code</a>
-    <?php endif ?>
-  </div>
-<?php endif ?>
+<div class="auth-recovery-link mt-3">
+  <?php if ($method === 'recovery'): ?>
+    <span>Sedang memakai Recovery Code.</span>
+    <a href="<?= site_url('auth/verify?method=' . $defaultMethod) ?>">Kembali ke Verifikasi Utama</a>
+  <?php else: ?>
+    <span>Tidak bisa mengakses metode utama?</span>
+    <a href="<?= site_url('auth/verify?method=recovery') ?>">Gunakan Recovery Code</a>
+  <?php endif ?>
+</div>
 
 <form method="post" action="<?= site_url('auth/cancel') ?>" class="auth-back mt-3">
   <?= csrf_field() ?>

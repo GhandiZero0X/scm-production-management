@@ -6,7 +6,7 @@
 
 <?php if (! empty($error)): ?><div class="auth-alert auth-alert-error"><?= esc($error) ?></div><?php endif ?>
 
-<div class="auth-info">PIN 6 digit digunakan untuk verifikasi masuk secara langsung (mode offline) maupun cadangan keamanan akun Anda.</div>
+<div class="auth-info">PIN 6 digit digunakan untuk verifikasi masuk secara langsung (mode offline) maupun cadangan keamanan akun Anda. Setelah selesai, Anda juga dapat mengaktifkan aplikasi Authenticator (TOTP).</div>
 
 <form method="post" action="<?= site_url('auth/create-pin') ?>">
   <?= csrf_field() ?>
