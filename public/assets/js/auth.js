@@ -73,17 +73,19 @@ if (copyBtn) {
 }
 
 var confirmCheckbox = document.querySelector('[data-confirm-recovery-checkbox]');
-var continueLink = document.querySelector('[data-recovery-continue]');
-if (confirmCheckbox && continueLink) {
+var continueLinks = document.querySelectorAll('[data-recovery-continue]');
+if (confirmCheckbox && continueLinks.length > 0) {
   var toggleContinue = function () {
     var checked = confirmCheckbox.checked;
-    continueLink.classList.toggle('is-disabled', !checked);
-    continueLink.setAttribute('aria-disabled', checked ? 'false' : 'true');
-    if (checked) {
-      continueLink.removeAttribute('tabindex');
-    } else {
-      continueLink.setAttribute('tabindex', '-1');
-    }
+    continueLinks.forEach(function (link) {
+      link.classList.toggle('is-disabled', !checked);
+      link.setAttribute('aria-disabled', checked ? 'false' : 'true');
+      if (checked) {
+        link.removeAttribute('tabindex');
+      } else {
+        link.setAttribute('tabindex', '-1');
+      }
+    });
   };
   confirmCheckbox.addEventListener('change', toggleContinue);
   toggleContinue();
@@ -147,17 +149,20 @@ if (confirmCheckbox && continueLink) {
 })();
 
 (function () {
+  ['otpCode', 'totpCode'].forEach(function (inputId) {
+    var codeInput = document.getElementById(inputId);
+    if (codeInput) {
+      codeInput.addEventListener('input', function () {
+        codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 6);
+      });
+      codeInput.addEventListener('paste', function (event) {
+        event.preventDefault();
+        var pasted = (event.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+        codeInput.value = pasted;
+      });
+    }
+  });
   var otpInput = document.getElementById('otpCode');
-  if (otpInput) {
-    otpInput.addEventListener('input', function () {
-      otpInput.value = otpInput.value.replace(/\D/g, '').slice(0, 6);
-    });
-    otpInput.addEventListener('paste', function (event) {
-      event.preventDefault();
-      var pasted = (event.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
-      otpInput.value = pasted;
-    });
-  }
 
   var sendBtn = document.getElementById('btnSendOtp');
   var feedbackEl = document.getElementById('otpFeedbackAlert');

@@ -137,6 +137,27 @@ class Services extends BaseService
         return new \Modules\Core\Repositories\PgAuthRepository();
     }
 
+    public static function userMfaRepository(bool $getShared = true): \Modules\Core\Repositories\UserMfaRepositoryInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('userMfaRepository');
+        }
+
+        return new \Modules\Core\Repositories\PgUserMfaRepository();
+    }
+
+    public static function totpService(bool $getShared = true): \Modules\Core\Services\TotpService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('totpService');
+        }
+
+        return new \Modules\Core\Services\TotpService(
+            static::userMfaRepository(),
+            static::auditLog()
+        );
+    }
+
     public static function emailOtpRepository(bool $getShared = true): \Modules\Core\Repositories\EmailOtpRepositoryInterface
     {
         if ($getShared) {

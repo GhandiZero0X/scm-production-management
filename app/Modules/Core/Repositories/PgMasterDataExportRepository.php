@@ -71,6 +71,12 @@ class PgMasterDataExportRepository implements MasterDataExportRepositoryInterfac
             $where[] = 'u.is_active = TRUE';
         } elseif ($status === 'inactive') {
             $where[] = 'u.is_active = FALSE';
+        } elseif ($status === 'mfa_active') {
+            $where[] = 'u.mfa_enabled = TRUE';
+        } elseif ($status === 'totp_active') {
+            $where[] = 'u.totp_enabled_at IS NOT NULL';
+        } elseif ($status === 'totp_inactive') {
+            $where[] = 'u.totp_enabled_at IS NULL';
         } elseif ($status === 'pending_pin') {
             $where[] = 'u.mfa_enabled = FALSE';
         } elseif ($status === 'locked') {
@@ -89,6 +95,7 @@ class PgMasterDataExportRepository implements MasterDataExportRepositoryInterfac
                 r.code AS role_code,
                 r.name AS role_name,
                 u.mfa_enabled,
+                u.totp_enabled_at,
                 u.is_active,
                 u.last_login_at,
                 u.created_at

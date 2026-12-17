@@ -74,6 +74,11 @@ $initials = mb_strtoupper(
       </div>
     </div>
 
+    <a href="<?= site_url('account/security') ?>" class="btn-jfn-ghost btn-jfn-sm" title="Keamanan Akun" aria-label="Keamanan Akun">
+      <i class="bi bi-shield-lock"></i>
+      <span class="d-none d-md-inline">Keamanan Akun</span>
+    </a>
+
     <form method="post" action="<?= site_url('logout') ?>" class="d-inline-flex m-0">
       <?= csrf_field() ?>
       <button type="submit" class="btn-jfn-secondary btn-jfn-sm" title="Keluar" aria-label="Keluar">

@@ -54,6 +54,9 @@ class MasterDataExportService
         'otp_hash',
         'otp_code',
         'otp_secret',
+        'totp_secret',
+        'totp_secret_encrypted',
+        'totp_last_used_timestep',
         'code_hash',
         'recovery_code',
         'recovery_codes',
@@ -327,7 +330,7 @@ class MasterDataExportService
      */
     private function mapUsers(array $rows): array
     {
-        $headers = ['ID', 'Nama Lengkap', 'Username', 'Email Aktif', 'Kode Peran', 'Nama Peran', 'Status MFA', 'Status Akun', 'Login Terakhir'];
+        $headers = ['ID', 'Nama Lengkap', 'Username', 'Email Aktif', 'Kode Peran', 'Nama Peran', 'Status MFA', 'TOTP Aktif', 'Status Akun', 'Login Terakhir'];
         $mapped  = [];
         foreach ($rows as $r) {
             $mapped[] = [
@@ -338,6 +341,7 @@ class MasterDataExportService
                 (string) ($r['role_code'] ?? ''),
                 (string) ($r['role_name'] ?? ''),
                 $this->toBool($r['mfa_enabled'] ?? false) ? 'Aktif' : 'Belum Set PIN',
+                ! empty($r['totp_enabled_at']) ? 'Ya' : 'Tidak',
                 $this->toBool($r['is_active'] ?? false) ? 'Aktif' : 'Nonaktif',
                 (string) ($r['last_login_at'] ?? '-'),
             ];
