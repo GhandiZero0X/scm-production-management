@@ -83,7 +83,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
 </div>
 
 <!-- Simulasi Hitung Kebutuhan -->
-<section class="jfn-info-card mb-3">
+<section class="jfn-card mb-3">
   <form method="get" class="ppic-estimate-form">
     <div>
       <label class="form-label jfn-label" for="qty">Simulasi Jumlah Produksi (PCS)</label>
@@ -205,7 +205,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
       $l4Existing = [['item_id' => '', 'qty_per_unit' => '']];
   }
   ?>
-  <section class="jfn-info-card mt-3" id="qcBomL4Card">
+  <section class="jfn-card mt-3" id="qcBomL4Card">
     <div class="jfn-card-header">
       <div>
         <h2 class="jfn-h3">Tahap 2 (QC Inspector): Kebutuhan Consumable L4 (WO-QC)</h2>

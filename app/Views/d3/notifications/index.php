@@ -29,7 +29,7 @@ $canViewWo    = $canViewWo ?? false;
 </div>
 
 <!-- 1. Pending Material -->
-<section class="jfn-info-card mb-3">
+<section class="jfn-card mb-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">1. Work Order Tertahan (Pending Material)</h2></div>
   <div class="jfn-table-wrap">
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">

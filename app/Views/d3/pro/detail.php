@@ -174,7 +174,7 @@ foreach ($workOrders as $w) {
 $totalWoCount = max(1, count($workOrders));
 $proPct = (int) round(($passedCount / $totalWoCount) * 100);
 ?>
-<div class="jfn-info-card mb-3 py-2 px-3">
+<div class="jfn-card mb-3 py-2 px-3">
   <div class="d-flex justify-content-between align-items-center mb-1 small">
     <span class="fw-semibold">Progres Penyelesaian Work Order</span>
     <span class="fw-bold"><?= $passedCount ?> / <?= $totalWoCount ?> Tahap Lulus QC (<?= $proPct ?>%)</span>
@@ -236,7 +236,7 @@ $woLockedBy = static function (array $w) use ($woByType): ?string {
 </div>
 
 <!-- Alokasi SO -->
-<section class="jfn-info-card mb-3">
+<section class="jfn-card mb-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">Alokasi Sales Order (Urutan Prioritas)</h2></div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
@@ -258,7 +258,7 @@ $woLockedBy = static function (array $w) use ($woByType): ?string {
 </section>
 
 <!-- Daftar 4 Work Order -->
-<section class="jfn-info-card mb-3">
+<section class="jfn-card mb-3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Daftar Work Order (WO L1-L3 &amp; WO-QC)</h2>
   </div>

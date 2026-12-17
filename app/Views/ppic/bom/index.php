@@ -26,7 +26,7 @@
     <?php endif; ?>
   </div>
 </div>
-<section class="jfn-info-card">
+<section class="jfn-card">
   <form method="get" class="ppic-filter-grid ppic-filter-grid--bom">
     <div><label class="form-label jfn-label" for="q">Cari produk</label><input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="Kode atau nama produk"></div>
     <div><label class="form-label jfn-label" for="status">Status</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><option value="active" <?= $filters['status'] === 'active' ? 'selected' : '' ?>>Aktif</option><option value="inactive" <?= $filters['status'] === 'inactive' ? 'selected' : '' ?>>Nonaktif</option></select></div>
@@ -34,7 +34,7 @@
     <div class="ppic-filter-actions"><button class="btn-jfn-primary" type="submit">Filter</button><a class="btn-jfn-secondary" href="<?= site_url('production/bom') ?>">Reset</a></div>
   </form>
 </section>
-<section class="jfn-info-card mt-3">
+<section class="jfn-card mt-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">Daftar Master BOM</h2><span class="jfn-chip jfn-chip-green"><?= esc((string) $result['total']) ?> data hasil filter</span></div>
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="asc">

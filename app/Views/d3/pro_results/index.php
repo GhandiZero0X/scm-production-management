@@ -36,7 +36,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
   </div>
 </div>
 
-<section class="jfn-info-card mb-3">
+<section class="jfn-card mb-3">
   <form method="get" class="ppic-filter-grid">
     <div><label class="form-label jfn-label" for="q">Cari PRO / Produk</label><input class="form-control" id="q" name="q" value="<?= esc($filters['q'] ?? '') ?>" placeholder="No. PRO, kode, atau nama FG"></div>
     <div><label class="form-label jfn-label" for="status">Status QC (IR)</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><option value="Pending QC" <?= ($filters['status'] ?? '') === 'Pending QC' ? 'selected' : '' ?>>Menunggu QC Akhir</option><option value="Inspected" <?= ($filters['status'] ?? '') === 'Inspected' ? 'selected' : '' ?>>Sudah Diinspeksi QC</option></select></div>

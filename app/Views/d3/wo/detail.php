@@ -253,7 +253,7 @@ foreach ($siblings as $s) {
 <?php endif; ?>
 
 <?php if ($qcInspections !== []): ?>
-  <section class="jfn-info-card mb-3">
+  <section class="jfn-card mb-3">
     <div class="jfn-card-header"><h2 class="jfn-h3">Riwayat &amp; Catatan Temuan QC In-Process</h2></div>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
@@ -274,7 +274,7 @@ foreach ($siblings as $s) {
 <?php endif; ?>
 
 <?php if ($isQcWo): ?>
-  <section class="jfn-info-card mb-3">
+  <section class="jfn-card mb-3">
     <div class="jfn-card-header">
       <h2 class="jfn-h3">Status WO-QC (Hanya Pantau untuk Production &amp; PPIC)</h2>
       <span class="jfn-chip jfn-chip-blue">Form QC: QC Inspector</span>
@@ -304,7 +304,7 @@ foreach ($siblings as $s) {
   <div class="row g-3 mb-3">
     <!-- Realisasi Output & Operator -->
     <div class="col-12 col-lg-5">
-      <section class="jfn-info-card h-100">
+      <section class="jfn-card h-100">
         <div class="jfn-card-header"><h2 class="jfn-h3">Realisasi Eksekusi &amp; Operator Production</h2><?php if (! $canExecute): ?><span class="jfn-chip jfn-chip-gray">Hanya Pantau</span><?php endif; ?></div>
         <div class="row g-2">
           <div class="col-6">
@@ -367,7 +367,7 @@ foreach ($siblings as $s) {
 
     <!-- Pemakaian Jasa Utilitas (meter_start & meter_end) -->
     <div class="col-12 col-lg-7">
-      <section class="jfn-info-card h-100">
+      <section class="jfn-card h-100">
         <div class="jfn-card-header">
           <h2 class="jfn-h3">Pemakaian Jasa Utilitas (Meter Awal &amp; Akhir)</h2>
           <span class="jfn-caption">Meteran kumulatif (Akhir &ge; Awal) &bull; Pemakaian = Akhir - Awal</span>
@@ -413,7 +413,7 @@ foreach ($siblings as $s) {
   </div>
 
   <!-- Bahan Baku Fisik & Sisa Layak Pakai WH-PROD -->
-  <section class="jfn-info-card mb-3">
+  <section class="jfn-card mb-3">
     <div class="jfn-card-header">
       <h2 class="jfn-h3">Bahan Baku Fisik &amp; Sisa Layak Pakai (WH-PROD)</h2>
       <span class="jfn-caption">Sisa layak pakai tetap di WH-PROD sebagai saldo FEFO dan mengurangi HPP</span>
@@ -477,7 +477,7 @@ foreach ($siblings as $s) {
 
 <?php $displayQcReqs = $displayQcReqs ?? ($qcReqs !== [] ? $qcReqs : ($isQcWo ? $rmItems : [])); ?>
 <?php if ($isQcWo || $displayQcReqs !== []): ?>
-  <section class="jfn-info-card mb-3">
+  <section class="jfn-card mb-3">
     <div class="jfn-card-header"><h2 class="jfn-h3">Kebutuhan Consumable WO-QC (API-29)</h2><span class="jfn-caption">Diisi QC Inspector, Production dan PPIC hanya melihat</span></div>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
@@ -521,7 +521,7 @@ foreach ($siblings as $s) {
 <?php endif; ?>
 
 <!-- Timeline Kronologis WO -->
-<section class="jfn-info-card mt-3">
+<section class="jfn-card mt-3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Kronologi Work Order</h2>
     <span class="jfn-caption">Jejak waktu eksekusi &amp; pemeriksaan QC</span>

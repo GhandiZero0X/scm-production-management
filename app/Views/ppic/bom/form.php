@@ -105,7 +105,7 @@ if ($detail !== null) {
     <!-- Kolom Kiri: Panel Tahapan -->
     <div class="col-12 col-xl-8">
       <!-- Tahap 1: Info Produk & Batch -->
-      <section class="jfn-info-card ppic-wizard-panel" data-step-panel="0">
+      <section class="jfn-card ppic-wizard-panel" data-step-panel="0">
         <div class="jfn-card-header">
           <div>
             <h2 class="jfn-h3">Tahap 1: Informasi Produk Jadi &amp; Simulasi Batch</h2>
@@ -153,7 +153,7 @@ if ($detail !== null) {
       <?php foreach ($levelNames as $levelNo => $levelName): ?>
         <?php if ((int) $levelNo === 4) continue; ?>
         <?php $stepIdx = (int) $levelNo; $isLast = $stepIdx === 3; ?>
-        <section class="jfn-info-card ppic-bom-level ppic-wizard-panel d-none" data-level="<?= $levelNo ?>" data-step-panel="<?= $stepIdx ?>">
+        <section class="jfn-card ppic-bom-level ppic-wizard-panel d-none" data-level="<?= $levelNo ?>" data-step-panel="<?= $stepIdx ?>">
           <div class="jfn-card-header">
             <div>
               <h2 class="jfn-h3">Tahap <?= $stepIdx + 1 ?>: L<?= $levelNo ?> <?= esc($levelName) ?></h2>
@@ -241,7 +241,7 @@ if ($detail !== null) {
 
     <!-- Kolom Kanan: Ringkasan HPP Live Sticky -->
     <div class="col-12 col-xl-4">
-      <section class="jfn-info-card ppic-sticky-summary">
+      <section class="jfn-card ppic-sticky-summary">
         <div class="jfn-card-header">
           <h2 class="jfn-h3">Ringkasan Estimasi HPP</h2>
           <span class="jfn-chip jfn-chip-gold">Live</span>

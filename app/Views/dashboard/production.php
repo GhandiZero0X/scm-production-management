@@ -116,7 +116,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 </div>
 
 <!-- 2. Status QC In-Process -->
-<section class="jfn-info-card mb-3">
+<section class="jfn-card mb-3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Status QC In-Process (QCI)</h2>
     <span class="jfn-caption">Production hanya memantau hasil QC. Keputusan lulus atau tidak lulus diisi QC Inspector, WO berikutnya terkunci hingga tahap sebelumnya Completed &amp; Lulus QC.</span>
@@ -144,7 +144,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <!-- 3. Antrean Prioritas Operasional & Capaian Produksi -->
 <div class="row g-3 mb-3">
   <div class="col-12 col-lg-7">
-    <section class="jfn-info-card h-100">
+    <section class="jfn-card h-100">
       <div class="jfn-card-header">
         <h2 class="jfn-h3">Antrean Prioritas Operasional (WO &amp; Sisa Bahan)</h2>
         <span class="jfn-chip jfn-chip-amber"><?= count($priorityWos) ?> WO aktif</span>
@@ -210,7 +210,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </div>
 
   <div class="col-12 col-lg-5">
-    <section class="jfn-info-card h-100">
+    <section class="jfn-card h-100">
       <div class="jfn-card-header">
         <h2 class="jfn-h3">Capaian Produksi &amp; Rata-rata HPP</h2>
         <span class="jfn-caption"><?= esc((string) ($kpis['bom_active_count'] ?? 0)) ?> BOM aktif</span>
