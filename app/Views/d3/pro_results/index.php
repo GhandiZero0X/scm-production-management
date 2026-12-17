@@ -1,7 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
 <link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
-<?= $this->include('d3/partials/datatables_styles') ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -50,7 +49,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     <span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span>
   </div>
   <div class="jfn-table-wrap">
-    <table class="jfn-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
           <th>No. PRO</th>

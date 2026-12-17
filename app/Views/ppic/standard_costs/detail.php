@@ -15,6 +15,7 @@ $typeChip  = $typeCode === 'JASA' ? 'jfn-chip-indigo' : 'jfn-chip-blue';
 $isActive  = ! empty($detail['is_active']);
 ?>
 <?php $this->extend('layouts/main'); ?>
+<?php $this->section('styles'); ?><link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>"><?php $this->endSection(); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">
@@ -23,7 +24,7 @@ $isActive  = ! empty($detail['is_active']);
             <i class="bi bi-arrow-left"></i> Kembali ke Daftar Harga Standar
         </a>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <h1 class="jfn-h1 mb-0"><?= esc((string) $detail['item_code']) ?> — <?= esc((string) $detail['item_name']) ?></h1>
+            <h1 class="jfn-h1 mb-0"><?= esc((string) $detail['item_code']) ?> - <?= esc((string) $detail['item_name']) ?></h1>
             <span class="jfn-chip <?= $typeChip ?>"><?= esc($typeCode) ?></span>
             <span class="jfn-chip <?= $isActive ? 'jfn-chip-green' : 'jfn-chip-gray' ?>"><?= $isActive ? 'Aktif' : 'Riwayat' ?></span>
         </div>

@@ -1,7 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
 <link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
-<?= $this->include('d3/partials/datatables_styles') ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -90,7 +89,7 @@ $openOrders = $openOrders ?? [];
     <span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span>
   </div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
           <th>No. PRO</th>
@@ -149,8 +148,8 @@ $openOrders = $openOrders ?? [];
               <span class="fw-semibold"><?= esc((string) $woPassed) ?> / <?= esc((string) $woTotal) ?> Lulus</span>
               <span class="jfn-caption"><?= $woPct ?>%</span>
             </div>
-            <div class="progress" style="height: 6px;">
-              <div class="progress-bar <?= $barCls ?>" role="progressbar" style="width: <?= $woPct ?>%;" aria-valuenow="<?= $woPct ?>" aria-valuemin="0" aria-valuemax="100"></div>
+            <div class="progress d3-progress--sm">
+              <div class="progress-bar <?= $barCls ?>" role="progressbar" style="--d3-progress: <?= $woPct ?>%" aria-valuenow="<?= $woPct ?>" aria-valuemin="0" aria-valuemax="100"></div>
             </div>
             <?php if ((int) ($row['has_rework'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-red mt-1">Perbaikan (Rework)</span><?php endif; ?>
             <?php if ((int) ($row['has_pending_material'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-amber mt-1">Menunggu Bahan</span><?php endif; ?>

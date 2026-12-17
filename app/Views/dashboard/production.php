@@ -20,55 +20,11 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 
 <?= $this->section('styles') ?>
 <link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
-<?= $this->include('d3/partials/datatables_styles') ?>
-<style>
-  .d3-queue-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 14px;
-    border: 1px solid var(--jfn-border);
-    border-radius: var(--jfn-radius-control);
-    background: #fff;
-  }
-  .d3-queue-row + .d3-queue-row {
-    margin-top: 10px;
-  }
-  .d3-qc-strip {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-  }
-  @media (max-width: 991.98px) {
-    .d3-qc-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  .d3-qc-box {
-    border: 1px solid var(--jfn-border);
-    border-radius: var(--jfn-radius-control);
-    padding: 12px 14px;
-    background: #fff;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .d3-progress {
-    height: 8px;
-    background: #efeae2;
-    border-radius: 999px;
-    overflow: hidden;
-  }
-  .d3-progress-bar {
-    height: 100%;
-    background: #E07A15;
-    border-radius: 999px;
-  }
-</style>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
 <div class="jfn-page-header">
-  <div style="flex: 1 1 360px; min-width: 0;">
+  <div class="d3-header-main">
     <h1 class="jfn-h1">Dashboard Produksi</h1>
     <p class="jfn-caption mt-1 mb-0">
       Ringkasan PRO, Work Order L1-L3, pantau WO-QC, dan kesiapan PRO Result. Hasil QC ditentukan QC Inspector.
@@ -231,7 +187,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
               <span class="jfn-caption">HPP <?= esc($fmtRp($ach['avg_hpp'] ?? 0)) ?> / pcs</span>
             </div>
             <div class="d3-progress mb-1">
-              <div class="d3-progress-bar" style="width: <?= $pct ?>%;"></div>
+              <div class="d3-progress-bar" style="--d3-progress: <?= $pct ?>%" role="progressbar" aria-valuenow="<?= $pct ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Capaian <?= esc($ach['item_name'], 'attr') ?>"></div>
             </div>
             <div class="jfn-caption"><?= $pct ?>% (<?= esc($fmtNum($produced)) ?> / <?= esc($fmtNum($ach['total_target'])) ?> pcs)</div>
           </div>
@@ -251,7 +207,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <?php if (! empty($canProductionManage)): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders') ?>">Daftar PRO</a><?php endif; ?>
   </div>
   <div class="jfn-table-wrap">
-    <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table">
       <thead>
         <tr>
           <th>No. PRO</th>
@@ -307,7 +263,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <span><strong>Info SPBB:</strong> SPBB Awal sudah mencakup bahan cadangan dari Master BOM agar perbaikan Rework L1-L3 tidak perlu SPBB lanjutan. SPBB Lanjutan hanya pengecualian wajib alasan dan mengirim notifikasi ke PPIC Manager.</span>
   </div>
   <div class="jfn-table-wrap">
-    <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table">
       <thead>
         <tr>
           <th>No. SPBB</th>
@@ -337,7 +293,3 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 </section>
 <?= $this->endSection() ?>
 
-<?= $this->section('scripts') ?>
-<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
-<?= $this->include('d3/partials/datatables_scripts') ?>
-<?= $this->endSection() ?>

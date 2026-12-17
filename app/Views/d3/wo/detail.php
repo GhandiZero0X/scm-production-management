@@ -95,7 +95,6 @@ $woUomDec   = $woUom === 'KG' ? 2 : 0;
 $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 ?>
 <div class="jfn-page-header">
-  <?php if (($wo['qc_status'] ?? '') === 'LULUS'): ?><span class="d3-qc-stamp">LULUS QC<span class="d3-chip-burst" aria-hidden="true"><?php for ($chipIndex = 0; $chipIndex < 10; $chipIndex++): ?><i style="--chip: <?= $chipIndex ?>"></i><?php endfor; ?></span></span><?php elseif (($wo['qc_status'] ?? '') === 'TIDAK_LULUS' || ($wo['status'] ?? '') === 'Rework'): ?><span class="d3-qc-stamp d3-qc-stamp--fail">REWORK</span><?php endif; ?>
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/work-orders') ?>">Kembali ke Daftar Work Order</a>
     <div class="d-flex flex-wrap align-items-center gap-2">
@@ -121,7 +120,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       </form>
     <?php endif; ?>
     <?php if ($canInspectNow): ?>
-      <a class="btn-jfn-primary" href="<?= site_url('qc/line-inspections/inspect/' . (int) $wo['id']) ?>"><?= $isQcWo ? 'Isi Inspeksi WO-QC' : 'Isi QC In-Process' ?></a>
+      <a class="<?= $canDoRelease ? 'btn-jfn-secondary' : 'btn-jfn-primary' ?>" href="<?= site_url('qc/line-inspections/inspect/' . (int) $wo['id']) ?>"><?= $isQcWo ? 'Isi Inspeksi WO-QC' : 'Isi QC In-Process' ?></a>
     <?php endif; ?>
   </div>
 </div>
@@ -150,13 +149,11 @@ foreach ($siblings as $s) {
     $isCurrent = (int) $sib['id'] === (int) $wo['id'];
     $sibDone = ($sib['status'] ?? '') === 'Completed' && ($sib['qc_status'] ?? '') === 'LULUS';
     $sibFail = ($sib['status'] ?? '') === 'Rework' || ($sib['qc_status'] ?? '') === 'TIDAK_LULUS';
-    $sibState = $sibDone ? 'is-done border-success' : ($sibFail ? 'is-fail border-danger' : (in_array($sib['status'] ?? '', ['Released', 'In Progress'], true) ? 'is-active' : ''));
-    $sibFry = $sibType === 'L1' && in_array($sib['status'] ?? '', ['Released', 'In Progress', 'Rework'], true) ? 'is-frying' : '';
-    ?>
+    $sibState = $sibDone ? 'is-done border-success' : ($sibFail ? 'is-fail border-danger' : (in_array($sib['status'] ?? '', ['Released', 'In Progress'], true) ? 'is-active' : ''));    ?>
     <?php if (! $isLocked && ($canView ?? false)): ?>
-      <a href="<?= site_url('production/work-orders/' . $sib['id']) ?>" class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?> <?= $sibState ?> <?= $sibFry ?>">
+      <a href="<?= site_url('production/work-orders/' . $sib['id']) ?>" class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?> <?= $sibState ?>">
     <?php else: ?>
-      <div class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?> <?= $isLocked ? 'is-locked' : $sibState ?> <?= $sibFry ?>" <?= $isLocked ? 'title="Menunggu ' . esc($prevType, 'attr') . ' selesai dan lulus QC"' : '' ?>>
+      <div class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?> <?= $isLocked ? 'is-locked' : $sibState ?>" <?= $isLocked ? 'title="Menunggu ' . esc($prevType, 'attr') . ' selesai dan lulus QC"' : '' ?>>
     <?php endif; ?>
       <div class="fw-bold small"><?= esc($sib['wo_type'] . ' - ' . $sib['level_name']) ?></div>
       <div class="jfn-caption"><?= $isLocked ? 'Terkunci &bull; Menunggu ' . esc($prevType) : esc($woStatusLabel((string) $sib['status'], $sibType === 'QC')) . ' | ' . esc($qcStatusLabel((string) $sib['qc_status'], (string) $sib['status'], $sibType === 'QC')) ?></div>
@@ -256,27 +253,6 @@ foreach ($siblings as $s) {
   </div>
 <?php endif; ?>
 
-<?php if ($qcInspections !== []): ?>
-  <section class="jfn-card mb-3">
-    <div class="jfn-card-header"><h2 class="jfn-h3">Riwayat &amp; Catatan Temuan QC In-Process</h2></div>
-    <div class="jfn-table-wrap">
-      <table class="jfn-table">
-        <thead><tr><th>No. QCI</th><th>Urutan</th><th>Hasil</th><th>Catatan / Temuan QC</th></tr></thead>
-        <tbody>
-        <?php foreach ($qcInspections as $qci): ?>
-          <tr>
-            <td><span class="jfn-doc-pill jfn-doc-qc"><?= esc($qci['inspection_number'] ?? $qci['qci_number'] ?? '-') ?></span></td>
-            <td>#<?= esc((string) ($qci['check_sequence'] ?? 1)) ?></td>
-            <td><span class="jfn-chip <?= ($qci['result_status'] ?? '') === 'LULUS' ? 'jfn-chip-green' : 'jfn-chip-red' ?>"><?= esc($qci['result_status'] ?? '-') ?></span></td>
-            <td><?= esc($qci['notes'] ?? $qci['findings'] ?? '-') ?></td>
-          </tr>
-        <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
-  </section>
-<?php endif; ?>
-
 <?php if ($isQcWo): ?>
   <section class="jfn-card mb-3">
     <div class="jfn-card-header">
@@ -334,8 +310,8 @@ foreach ($siblings as $s) {
           <?php if ($woUom === 'KG'): ?>
           <div class="col-12">
             <?php $gaugePct = (float) $wo['qty_target'] > 0 ? min(100, max(0, (float) ($wo['qty_output'] ?: 0) / (float) $wo['qty_target'] * 100)) : 0; ?>
-            <div class="d3-wip-tank" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="d3-wip-fill" data-wip-gauge-fill style="--fill: <?= esc((string) round($gaugePct, 2), 'attr') ?>%"></div></div>
-            <div class="d-flex justify-content-between small mt-1"><span>Tangki WIP <?= esc($wo['output_item_name'] ?? $wo['level_name']) ?></span><strong data-wip-gauge-label><?= esc($fmtNum($gaugePct, 1)) ?>% dari target</strong></div>
+            <div class="d3-progress" role="progressbar" data-wip-gauge aria-valuenow="<?= esc((string) round($gaugePct, 1), 'attr') ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Output terhadap target"><div class="d3-progress-bar" data-wip-gauge-fill style="--d3-progress: <?= esc((string) round($gaugePct, 2), 'attr') ?>%"></div></div>
+            <div class="d-flex justify-content-between small mt-1"><span>Output WIP <?= esc($wo['output_item_name'] ?? $wo['level_name']) ?></span><strong data-wip-gauge-label><?= esc($fmtNum($gaugePct, 1)) ?>% dari target</strong></div>
           </div>
           <?php endif; ?>
           <?php $nowWib = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d\TH:i'); ?>
@@ -369,7 +345,7 @@ foreach ($siblings as $s) {
           <span class="jfn-caption">Meteran kumulatif (Akhir &ge; Awal) &bull; Pemakaian = Akhir - Awal</span>
         </div>
         <?php if ($jasaItems !== []): ?>
-        <div class="d3-utility-meters">
+        <div class="d3-utility-summary" aria-label="Ringkasan pemakaian utilitas">
           <?php foreach ($jasaItems as $meterItem): ?>
             <?php
             $meterStartValue = $oldJasa[$meterItem['id']]['meter_start'] ?? ($meterItem['meter_start'] ?? ($meterItem['suggested_meter_start'] ?? null));
@@ -377,18 +353,10 @@ foreach ($siblings as $s) {
             $meterUsedValue = $meterStartValue !== null && $meterStartValue !== '' && $meterEndValue !== null && $meterEndValue !== ''
                 ? max(0.0, (float) $meterEndValue - (float) $meterStartValue) : 0.0;
             $meterExpected = max(0.0, (float) ($meterItem['qty_required'] ?? 0));
-            $meterPct = $meterExpected > 0 ? max(0.0, min(100.0, $meterUsedValue / $meterExpected * 100)) : 0.0;
-            $meterAngle = -80 + ($meterPct / 100 * 160);
             ?>
-            <div class="d3-utility-meter" data-utility-meter="<?= (int) $meterItem['id'] ?>" data-expected="<?= esc((string) $meterExpected, 'attr') ?>" data-unit="<?= esc((string) $meterItem['unit_code'], 'attr') ?>">
-              <svg viewBox="0 0 120 76" role="img" aria-label="Meter <?= esc($meterItem['item_name'], 'attr') ?>">
-                <path class="d3-utility-meter__arc" d="M18 64a46 46 0 0 1 84 0"></path>
-                <path class="d3-utility-meter__arc is-hot" d="M82 27a46 46 0 0 1 20 37"></path>
-                <line class="d3-utility-meter__needle" data-meter-needle x1="60" y1="64" x2="60" y2="27" style="--angle: <?= esc((string) round($meterAngle, 2), 'attr') ?>deg"></line>
-                <circle class="d3-utility-meter__hub" cx="60" cy="64" r="6"></circle>
-              </svg>
+            <div class="d3-utility-summary__item" data-utility-meter="<?= (int) $meterItem['id'] ?>" data-expected="<?= esc((string) $meterExpected, 'attr') ?>" data-unit="<?= esc((string) $meterItem['unit_code'], 'attr') ?>">
               <strong><?= esc($meterItem['item_name']) ?></strong>
-              <span data-meter-label><?= esc($fmtNum($meterUsedValue, 2)) ?> <?= esc($meterItem['unit_code']) ?> dari takaran <?= esc($fmtNum($meterExpected, 2)) ?> <?= esc($meterItem['unit_code']) ?></span>
+              <div class="d3-utility-summary__value" data-meter-label aria-live="polite"><?= esc($fmtNum($meterUsedValue, 2)) ?> <?= esc($meterItem['unit_code']) ?> dari takaran <?= esc($fmtNum($meterExpected, 2)) ?> <?= esc($meterItem['unit_code']) ?></div>
             </div>
           <?php endforeach; ?>
         </div>
@@ -419,8 +387,8 @@ foreach ($siblings as $s) {
               ?>
               <tr data-jasa-row data-snapshot-id="<?= (int) $j['id'] ?>" data-std-cost="<?= esc((string) $j['standard_cost_snapshot']) ?>" data-unit="<?= esc((string) $j['unit_code']) ?>">
                 <td><strong><?= esc($j['item_name']) ?></strong><br><span class="jfn-caption"><?= esc($j['item_code']) ?> (<?= esc($j['unit_code']) ?>)</span></td>
-                <td style="width:110px;"><input class="form-control form-control-sm meter-start" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.01" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
-                <td style="width:110px;"><input class="form-control form-control-sm meter-end" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.01" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
+                <td class="d3-col-110"><input class="form-control form-control-sm meter-start" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.01" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
+                <td class="d3-col-110"><input class="form-control form-control-sm meter-end" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.01" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
                 <td class="jfn-num jasa-used"><?= esc($fmtNum($initUsed, 2)) ?> <?= esc($j['unit_code']) ?></td>
                 <td class="jfn-num"><?= esc($fmtRp($j['standard_cost_snapshot'])) ?></td>
                 <td class="jfn-num fw-semibold jasa-sub"><?= esc($fmtRp($initSub)) ?></td>
@@ -488,7 +456,7 @@ foreach ($siblings as $s) {
             <td class="jfn-num"><?= $rmReserve > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtNum($rmReserve, 2)) . '</span>' : '-' ?></td>
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_required'], 2)) ?></td>
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_from_wh_prod'], 2)) ?></td>
-            <td style="width:165px;">
+            <td class="d3-col-165">
               <?php $rmIsInt = in_array(strtoupper(trim((string) ($rm['unit_code'] ?? ''))), ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'], true); ?>
               <input class="form-control form-control-sm text-end wo-leftover-input" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="<?= $rmIsInt ? '1' : '0.01' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-max-leftover="<?= esc((string) ($rm['qty_required'] ?? '0.00')) ?>" value="<?= esc($fmtInput($oldRm[$rm['id']]['qty_leftover'] ?? $rm['qty_leftover']), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
               <div class="invalid-feedback d-block d-none rm-leftover-err"></div>
@@ -515,7 +483,7 @@ foreach ($siblings as $s) {
           <span></span>
         <?php endif; ?>
         <div class="d-flex gap-2">
-          <button type="submit" name="submit_action" value="save_progress" class="btn-jfn-secondary" onclick="document.getElementById('woSubmitAction').value='save_progress'">Simpan Progres</button>
+          <button type="submit" name="submit_action" value="save_progress" class="btn-jfn-secondary" data-set-submit-action="save_progress">Simpan Progres</button>
           <button type="button" id="btnCompleteWo" class="btn-jfn-primary">Selesaikan WO (Kirim ke QC)</button>
         </div>
       </div>
@@ -567,6 +535,27 @@ foreach ($siblings as $s) {
     </table>
   </div>
 </section>
+<?php endif; ?>
+
+<?php if ($qcInspections !== []): ?>
+  <section class="jfn-card mb-3">
+    <div class="jfn-card-header"><h2 class="jfn-h3">Riwayat &amp; Catatan Temuan QC In-Process</h2></div>
+    <div class="jfn-table-wrap">
+      <table class="jfn-table">
+        <thead><tr><th>No. QCI</th><th>Urutan</th><th>Hasil</th><th>Catatan / Temuan QC</th></tr></thead>
+        <tbody>
+        <?php foreach ($qcInspections as $qci): ?>
+          <tr>
+            <td><span class="jfn-doc-pill jfn-doc-qc"><?= esc($qci['inspection_number'] ?? $qci['qci_number'] ?? '-') ?></span></td>
+            <td>#<?= esc((string) ($qci['check_sequence'] ?? 1)) ?></td>
+            <td><span class="jfn-chip <?= ($qci['result_status'] ?? '') === 'LULUS' ? 'jfn-chip-green' : 'jfn-chip-red' ?>"><?= esc($qci['result_status'] ?? '-') ?></span></td>
+            <td><?= esc($qci['notes'] ?? $qci['findings'] ?? '-') ?></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  </section>
 <?php endif; ?>
 
 <!-- Timeline Kronologis WO -->

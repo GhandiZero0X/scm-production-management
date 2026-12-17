@@ -1,7 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
 <link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
-<?= view('d3/partials/datatables_styles') ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -182,8 +181,8 @@ $proPct = (int) round(($passedCount / $totalWoCount) * 100);
     <span class="fw-semibold">Progres Penyelesaian Work Order</span>
     <span class="fw-bold"><?= $passedCount ?> / <?= $totalWoCount ?> Tahap Lulus QC (<?= $proPct ?>%)</span>
   </div>
-  <div class="progress" style="height: 8px;">
-    <div class="progress-bar <?= $proPct === 100 ? 'bg-success' : 'bg-primary' ?>" role="progressbar" style="width: <?= $proPct ?>%;" aria-valuenow="<?= $proPct ?>" aria-valuemin="0" aria-valuemax="100"></div>
+  <div class="progress">
+    <div class="progress-bar <?= $proPct === 100 ? 'bg-success' : 'bg-primary' ?>" role="progressbar" style="--d3-progress: <?= $proPct ?>%" aria-valuenow="<?= $proPct ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Progres penyelesaian Work Order"></div>
   </div>
 </div>
 
@@ -218,9 +217,9 @@ $woLockedBy = static function (array $w) use ($woByType): ?string {
     ?>
     <?php $stepState = $isDone ? 'is-done border-success' : ($isFail ? 'is-fail border-danger' : (in_array($w['status'], ['Released', 'In Progress'], true) ? 'is-active' : '')); ?>
     <?php if ($lockedBy === null && ($canView ?? false)): ?>
-      <a href="<?= site_url('production/work-orders/' . (int) $w['id']) ?>" class="wo-step-card <?= $stepState ?> <?= ($w['wo_type'] ?? '') === 'L1' && in_array($w['status'], ['Released', 'In Progress', 'Rework'], true) ? 'is-frying' : '' ?>">
+      <a href="<?= site_url('production/work-orders/' . (int) $w['id']) ?>" class="wo-step-card <?= $stepState ?>">
     <?php else: ?>
-      <div class="wo-step-card <?= $lockedBy !== null ? 'is-locked' : $stepState ?> <?= ($w['wo_type'] ?? '') === 'L1' && in_array($w['status'], ['Released', 'In Progress', 'Rework'], true) ? 'is-frying' : '' ?>" <?= $lockedBy !== null ? 'title="Menunggu ' . esc($lockedBy, 'attr') . ' selesai dan lulus QC"' : '' ?>>
+      <div class="wo-step-card <?= $lockedBy !== null ? 'is-locked' : $stepState ?>" <?= $lockedBy !== null ? 'title="Menunggu ' . esc($lockedBy, 'attr') . ' selesai dan lulus QC"' : '' ?>>
     <?php endif; ?>
       <div class="fw-bold small"><?= esc($w['wo_type'] . ' - ' . $w['level_name']) ?></div>
       <div class="jfn-caption"><?= $lockedBy !== null ? 'Terkunci &bull; Menunggu ' . esc($lockedBy) : esc($woStatusLabel((string) $w['status'], ($w['wo_type'] ?? '') === 'QC')) . ' &bull; ' . esc($qcStatusLabel((string) $w['qc_status'], (string) $w['status'], ($w['wo_type'] ?? '') === 'QC')) . (($w['wo_type'] ?? '') === 'QC' ? ' &bull; QC Inspector' : '') ?></div>
@@ -236,15 +235,15 @@ $woLockedBy = static function (array $w) use ($woByType): ?string {
 
 <?php $wipWos = array_values(array_filter($workOrders, static fn (array $w): bool => in_array($w['wo_type'] ?? '', ['L1', 'L2'], true))); ?>
 <?php if ($wipWos !== []): ?>
-<div class="d3-wip-gauges">
+<div class="d3-wip-summary" aria-label="Ringkasan output WIP">
   <?php foreach ($wipWos as $wip): ?>
     <?php $wipTarget = max(0.0, (float) ($wip['qty_target'] ?? 0)); $wipOutput = max(0.0, (float) ($wip['qty_output'] ?? 0)); $wipPct = $wipTarget > 0 ? min(100, $wipOutput / $wipTarget * 100) : 0; ?>
-    <section class="d3-wip-gauge">
+    <section class="d3-wip-summary__item">
       <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
         <strong><?= esc($wip['wo_type'] . ' - ' . ($wip['output_item_name'] ?: $wip['level_name'])) ?></strong>
         <span class="jfn-chip <?= $wipPct >= 100 ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($fmtNum($wipPct, 1)) ?>%</span>
       </div>
-      <div class="d3-wip-tank" role="progressbar" aria-valuenow="<?= esc((string) round($wipPct, 1), 'attr') ?>" aria-valuemin="0" aria-valuemax="100"><div class="d3-wip-fill" style="--fill: <?= esc((string) round($wipPct, 2), 'attr') ?>%"></div></div>
+      <div class="d3-progress" role="progressbar" aria-valuenow="<?= esc((string) round($wipPct, 1), 'attr') ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Output <?= esc($wip['wo_type'], 'attr') ?>"><div class="d3-progress-bar" style="--d3-progress: <?= esc((string) round($wipPct, 2), 'attr') ?>%"></div></div>
       <div class="d-flex justify-content-between small mt-2"><span>Output <?= esc($fmtNum($wipOutput, 2)) ?> kg</span><span>Target <?= esc($fmtNum($wipTarget, 2)) ?> kg</span></div>
     </section>
   <?php endforeach; ?>

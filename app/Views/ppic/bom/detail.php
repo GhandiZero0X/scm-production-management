@@ -128,7 +128,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
           <tbody>
           <?php foreach ($detail['requirements'] as $row): ?>
             <tr data-status-rail="<?= (float) ($row['qty_reserve'] ?? 0) > 0 ? 'waiting' : 'done' ?>">
-              <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span><?php $pureQty = max(0.0, (float) ($row['qty_recipe'] ?? $row['qty_required'] ?? 0)); $reserveQty = max(0.0, (float) ($row['qty_reserve'] ?? 0)); $barTotal = max(0.0001, $pureQty + $reserveQty); ?><span class="d3-recipe-bar" title="Resep murni dan cadangan Rework"><span class="d3-recipe-bar__pure" style="width: <?= esc((string) round($pureQty / $barTotal * 100, 2), 'attr') ?>%"></span><span class="d3-recipe-bar__reserve" style="width: <?= esc((string) round($reserveQty / $barTotal * 100, 2), 'attr') ?>%"></span></span></td>
+              <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
               <td><span class="jfn-chip <?= $typeChip((string) $row['item_type']) ?>"><?= esc($typeLabel((string) $row['item_type'])) ?></span></td>
               <td class="jfn-num"><?= esc($fmtQty($row['qty_recipe'] ?? $row['qty_required'])) ?> <?= esc($row['unit_code']) ?></td>
               <td class="jfn-num"><?= (float) ($row['qty_reserve'] ?? 0) > 0 ? '<span class="text-warning-emphasis fw-semibold">+' . esc($fmtQty($row['qty_reserve'])) . ' ' . esc($row['unit_code']) . '</span>' : '-' ?></td>
@@ -179,7 +179,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
             <?php endif; ?>
             <?php foreach ($level['items'] as $item): ?>
               <tr data-status-rail="<?= (float) ($item['reserve_pct'] ?? 0) > 0 ? 'waiting' : 'done' ?>">
-                <td><strong><?= esc($item['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($item['item_name']) ?></span><?php $pureQty = max(0.0, (float) ($item['qty_per_unit'] ?? 0)); $reserveQty = max(0.0, (float) ($item['qty_reserve_per_unit'] ?? $item['qty_reserve'] ?? 0)); $barTotal = max(0.0001, $pureQty + $reserveQty); ?><span class="d3-recipe-bar" title="Resep murni dan cadangan Rework"><span class="d3-recipe-bar__pure" style="width: <?= esc((string) round($pureQty / $barTotal * 100, 2), 'attr') ?>%"></span><span class="d3-recipe-bar__reserve" style="width: <?= esc((string) round($reserveQty / $barTotal * 100, 2), 'attr') ?>%"></span></span></td>
+                <td><strong><?= esc($item['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($item['item_name']) ?></span></td>
                 <td><span class="jfn-chip <?= $typeChip((string) $item['item_type']) ?>"><?= esc($typeLabel((string) $item['item_type'])) ?></span></td>
                 <td class="jfn-num"><?= esc($fmtQty($item['qty_per_unit'])) ?> <?= esc($item['unit_code']) ?></td>
                 <td class="jfn-num"><?= (float) ($item['reserve_pct'] ?? 0) > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtQty($item['reserve_pct'])) . '% (' . esc($fmtQty($item['qty_reserve_per_unit'] ?? $item['qty_reserve'] ?? 0)) . ' ' . esc($item['unit_code']) . ')</span>' : '-' ?></td>
@@ -228,8 +228,8 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
           <thead>
             <tr>
               <th>Item Consumable QC</th>
-              <th style="width:180px;">Takaran / PCS</th>
-              <th style="width:80px;" class="text-end">Aksi</th>
+              <th class="d3-col-180">Takaran / PCS</th>
+              <th class="d3-col-80 text-end">Aksi</th>
             </tr>
           </thead>
           <tbody id="qcL4Rows">

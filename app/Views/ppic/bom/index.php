@@ -1,7 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
 <link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
-<?= $this->include('d3/partials/datatables_styles') ?>
 <?= $this->endSection() ?>
 <?= $this->section('content') ?>
 <?php $queryStr = http_build_query($filters); ?>
@@ -37,7 +36,7 @@
 <section class="jfn-card mt-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">Daftar Master BOM</h2><span class="jfn-chip jfn-chip-green"><?= esc((string) $result['total']) ?> data hasil filter</span></div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="asc">
+    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="asc">
       <thead><tr><th>Produk</th><th>Versi</th><th>Status</th><th>Level / Item</th><th class="jfn-num">Estimasi HPP per PCS</th><th class="no-sort d3-sticky-action">Aksi</th></tr></thead>
       <tbody>
       <?php foreach ($result['rows'] as $row): ?>

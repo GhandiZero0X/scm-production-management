@@ -140,7 +140,6 @@ if ($detail !== null) {
               <option value="pcs" <?= $curMode === 'pcs' ? 'selected' : '' ?>>Per 1 PCS (Satuan Unit)</option>
               <option value="batch" <?= $curMode === 'batch' ? 'selected' : '' ?>>Per Batch (Otomatis dibagi Qty Batch)</option>
             </select>
-            <div class="d3-batch-stack" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
           </div>
           <div class="col-12 col-md-3">
             <label class="form-label jfn-label" for="simBatchQty">Qty Batch (PCS)</label>
@@ -168,7 +167,7 @@ if ($detail !== null) {
       <?php foreach ($levelNames as $levelNo => $levelName): ?>
         <?php if ((int) $levelNo === 4) continue; ?>
         <?php $stepIdx = (int) $levelNo; $isLast = $stepIdx === 3; ?>
-        <section class="jfn-card ppic-bom-level ppic-wizard-panel d3-recipe-lab d-none" data-level="<?= $levelNo ?>" data-step-panel="<?= $stepIdx ?>">
+        <section class="jfn-card ppic-bom-level ppic-wizard-panel d-none" data-level="<?= $levelNo ?>" data-step-panel="<?= $stepIdx ?>">
           <div class="jfn-card-header">
             <div>
               <h2 class="jfn-h3">Tahap <?= $stepIdx + 1 ?>: L<?= $levelNo ?> <?= esc($levelName) ?></h2>
@@ -178,7 +177,7 @@ if ($detail !== null) {
 
           <input type="hidden" name="levels[<?= $levelNo ?>][overhead_utility_rate]" data-overhead-rate value="0">
           <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap mb-3">
-            <div class="input-group input-group-sm" style="max-width: 245px;" title="Bantu tambah persentase cadangan Rework ke bahan baku (RM) di tahap ini">
+            <div class="input-group input-group-sm d3-reserve-helper" title="Bantu tambah persentase cadangan Rework ke bahan baku (RM) di tahap ini">
               <span class="input-group-text">Cadangan</span>
               <input type="number" class="form-control text-end" min="1" max="100" step="1" value="10" data-reserve-pct>
               <span class="input-group-text">%</span>
@@ -191,12 +190,12 @@ if ($detail !== null) {
             <table class="jfn-table">
               <thead>
                 <tr>
-                  <th style="min-width: 190px;">Item &amp; Jenis</th>
-                  <th style="width: 125px;" data-qty-col-header>Takaran Resep / PCS</th>
-                  <th style="width: 92px;">Cadangan (%)</th>
-                  <th style="width: 72px;">Satuan</th>
-                  <th style="width: 125px;">Subtotal / PCS</th>
-                  <th style="width: 68px;" class="text-end">Aksi</th>
+                  <th class="d3-col-min-190">Item &amp; Jenis</th>
+                  <th class="d3-col-125" data-qty-col-header>Takaran Resep / PCS</th>
+                  <th class="d3-col-92">Cadangan (%)</th>
+                  <th class="d3-col-72">Satuan</th>
+                  <th class="d3-col-125">Subtotal / PCS</th>
+                  <th class="d3-col-68 text-end">Aksi</th>
                 </tr>
               </thead>
               <tbody data-rows>
@@ -348,9 +347,9 @@ if ($detail !== null) {
           <span class="fw-semibold">Estimasi HPP / PCS</span>
           <strong class="fs-5 text-dark" id="bomEstimateTotal">Rp 0,00</strong>
         </div>
-        <div class="d3-hpp-duel" aria-label="Perbandingan HPP resep murni dan plafon HPP">
-          <div class="d3-hpp-duel__row"><span>HPP Resep Murni</span><span class="d3-hpp-duel__track"><span class="d3-hpp-duel__fill d3-hpp-duel__fill--recipe d-block" data-hpp-recipe-bar style="--fill: 0%"></span></span><strong data-hpp-recipe-text>Rp 0,00</strong></div>
-          <div class="d3-hpp-duel__row"><span>Plafon HPP</span><span class="d3-hpp-duel__track"><span class="d3-hpp-duel__fill d3-hpp-duel__fill--plafon d-block" data-hpp-plafon-bar style="--fill: 0%"></span></span><strong data-hpp-plafon-text>Rp 0,00</strong></div>
+        <div class="d3-hpp-compare" aria-label="Perbandingan HPP resep murni dan plafon HPP">
+          <div class="d3-hpp-compare__row"><span>HPP resep murni</span><strong data-hpp-recipe-text>Rp 0,00</strong></div>
+          <div class="d3-hpp-compare__row"><span>Plafon HPP</span><strong data-hpp-plafon-text>Rp 0,00</strong></div>
         </div>
         <div class="p-2 rounded-3 bg-light border d-flex justify-content-between align-items-center mt-3">
           <span class="jfn-caption">Total per Batch (<span id="simBatchLabel">1.000</span> pcs)</span>

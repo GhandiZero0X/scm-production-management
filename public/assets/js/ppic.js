@@ -68,23 +68,14 @@
     });
     var total = document.getElementById('bomEstimateTotal');
     if (total) {
-      var nextTxt = money.format(grand);
-      if (total.textContent !== nextTxt) {
-        total.textContent = nextTxt;
-        total.classList.remove('is-live-updated');
-        void total.offsetWidth;
-        total.classList.add('is-live-updated');
-      }
+      total.dataset.rawValue = String(grand);
+      total.textContent = money.format(grand);
     }
     var l4Total = parseFloat((document.querySelector('[data-l4-total]') || {}).dataset?.l4Total || '0') || 0;
     var plafon = grand + l4Total;
     var recipe = recipeGrand + l4Total;
-    var recipeBar = document.querySelector('[data-hpp-recipe-bar]');
-    var plafonBar = document.querySelector('[data-hpp-plafon-bar]');
     var recipeText = document.querySelector('[data-hpp-recipe-text]');
     var plafonText = document.querySelector('[data-hpp-plafon-text]');
-    if (recipeBar) recipeBar.style.setProperty('--fill', (plafon > 0 ? Math.min(100, recipe / plafon * 100) : 0) + '%');
-    if (plafonBar) plafonBar.style.setProperty('--fill', plafon > 0 ? '100%' : '0%');
     if (recipeText) recipeText.textContent = money.format(recipe);
     if (plafonText) plafonText.textContent = money.format(plafon);
   }
@@ -121,7 +112,7 @@
   });
   recalculate();
 
-  // Fancy Production interactions: segmented BOM mode, live WIP gauge, subtle tilt.
+  // Segmented BOM mode and live output progress.
   var modeSelect = document.getElementById('qty_input_mode');
   var segmented = document.querySelector('[data-d3-segmented]');
   function syncSegmented() {
@@ -133,9 +124,6 @@
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
-    document.body.classList.toggle('is-batch-mode', isBatch);
-    var formEl = document.getElementById('bomForm');
-    if (formEl) formEl.classList.toggle('is-batch-mode', isBatch);
   }
   if (segmented && modeSelect) {
     segmented.querySelectorAll('button[data-mode]').forEach(function (button) {
@@ -153,44 +141,28 @@
   document.querySelectorAll('[data-wip-gauge-input]').forEach(function (input) {
     var target = parseFloat(input.dataset.qtyTarget || '0') || 0;
     var fill = document.querySelector('[data-wip-gauge-fill]');
+    var gauge = document.querySelector('[data-wip-gauge]');
     var label = document.querySelector('[data-wip-gauge-label]');
     function syncGauge() {
       var value = parseFloat(input.value || '0') || 0;
       var pct = target > 0 ? Math.max(0, Math.min(100, value / target * 100)) : 0;
-      if (fill) fill.style.setProperty('--fill', pct + '%');
+      if (fill) fill.style.setProperty('--d3-progress', pct + '%');
+      if (gauge) gauge.setAttribute('aria-valuenow', String(Math.round(pct * 10) / 10));
       if (label) label.textContent = pct.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '% dari target';
     }
     input.addEventListener('input', syncGauge);
     syncGauge();
   });
 
-  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var finePointer = window.matchMedia('(pointer: fine)').matches;
-  if (!reduceMotion && finePointer) {
-    document.querySelectorAll('.jfn-kpi-card, .wo-step-card, .ppic-wizard-step').forEach(function (card) {
-      card.addEventListener('pointermove', function (event) {
-        var rect = card.getBoundingClientRect();
-        var x = (event.clientX - rect.left) / rect.width - 0.5;
-        var y = (event.clientY - rect.top) / rect.height - 0.5;
-        card.style.setProperty('--tilt-y', (x * 4).toFixed(2) + 'deg');
-        card.style.setProperty('--tilt-x', (-y * 4).toFixed(2) + 'deg');
-      });
-      card.addEventListener('pointerleave', function () {
-        card.style.setProperty('--tilt-x', '0deg');
-        card.style.setProperty('--tilt-y', '0deg');
-      });
-    });
-  }
 })();
 
 (function () {
-  // Analog utility meters follow meter_start and meter_end inputs.
+  // Utility summary follows meter_start and meter_end inputs.
   document.querySelectorAll('[data-utility-meter]').forEach(function (meter) {
     var row = document.querySelector('tr[data-jasa-row][data-snapshot-id="' + meter.dataset.utilityMeter + '"]');
     if (!row) return;
     var startInput = row.querySelector('.meter-start');
     var endInput = row.querySelector('.meter-end');
-    var needle = meter.querySelector('[data-meter-needle]');
     var label = meter.querySelector('[data-meter-label]');
     var expected = Math.max(0, parseFloat(meter.dataset.expected || '0') || 0);
     var unit = meter.dataset.unit || '';
@@ -198,8 +170,6 @@
       var start = parseFloat(startInput ? startInput.value || '' : '');
       var end = parseFloat(endInput ? endInput.value || '' : '');
       var used = Number.isFinite(start) && Number.isFinite(end) && end >= start ? end - start : 0;
-      var pct = expected > 0 ? Math.max(0, Math.min(100, used / expected * 100)) : 0;
-      if (needle) needle.style.setProperty('--angle', (-80 + pct / 100 * 160) + 'deg');
       if (label) {
         label.textContent = used.toLocaleString('id-ID', { maximumFractionDigits: 2 }) + (unit ? ' ' + unit : '') +
           ' dari takaran ' + expected.toLocaleString('id-ID', { maximumFractionDigits: 2 }) + (unit ? ' ' + unit : '');
@@ -210,4 +180,11 @@
     syncMeter();
   });
 
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-set-submit-action]');
+    if (!button) return;
+    var form = button.closest('form');
+    var target = form ? form.querySelector('#woSubmitAction') : null;
+    if (target) target.value = button.dataset.setSubmitAction || target.value;
+  });
 })();

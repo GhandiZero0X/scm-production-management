@@ -21,6 +21,7 @@ $itemType     = $filters['item_type'] ?? '';
 $qs           = http_build_query(array_filter($filters, static fn (string $v): bool => $v !== ''));
 ?>
 <?php $this->extend('layouts/main'); ?>
+<?php $this->section('styles'); ?><link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>"><?php $this->endSection(); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">

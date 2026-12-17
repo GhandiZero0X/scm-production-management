@@ -33,6 +33,7 @@ $isActive       = array_key_exists('is_active', $old)
 $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
 ?>
 <?php $this->extend('layouts/main'); ?>
+<?php $this->section('styles'); ?><link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>"><?php $this->endSection(); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">
