@@ -25,12 +25,12 @@ foreach ($workOrders as $w) {
 }
 $canInputResult = $allWosPassed && ($pro['status'] ?? '') !== 'Completed' && ! empty($canManage);
 
-$woStatusLabel = static fn (string $s): string => match ($s) {
+$woStatusLabel = static fn (string $s, bool $isQc = false): string => match ($s) {
     'Draft'            => 'Belum Dirilis',
     'Pending Material' => 'Menunggu Bahan Gudang',
-    'Released'         => 'Siap Dikerjakan',
-    'In Progress'      => 'Sedang Dikerjakan',
-    'Rework'           => 'Perbaikan (Rework)',
+    'Released'         => $isQc ? 'Siap Diinspeksi QC' : 'Siap Dikerjakan',
+    'In Progress'      => $isQc ? 'Sedang Diinspeksi QC' : 'Sedang Dikerjakan',
+    'Rework'           => $isQc ? 'Inspeksi Ulang QC' : 'Perbaikan (Rework)',
     'Completed'        => 'Selesai',
     default            => $s,
 };
@@ -215,7 +215,7 @@ $woLockedBy = static function (array $w) use ($woByType): ?string {
       <div class="wo-step-card <?= $lockedBy !== null ? 'is-locked' : ($isDone ? 'border-success' : ($isFail ? 'border-danger' : '')) ?>" <?= $lockedBy !== null ? 'title="Menunggu ' . esc($lockedBy, 'attr') . ' selesai dan lulus QC"' : '' ?>>
     <?php endif; ?>
       <div class="fw-bold small"><?= esc($w['wo_type'] . ' - ' . $w['level_name']) ?></div>
-      <div class="jfn-caption"><?= $lockedBy !== null ? 'Terkunci &bull; Menunggu ' . esc($lockedBy) : esc($woStatusLabel((string) $w['status'])) . ' &bull; ' . esc($qcStatusLabel((string) $w['qc_status'], (string) $w['status'], ($w['wo_type'] ?? '') === 'QC')) . (($w['wo_type'] ?? '') === 'QC' ? ' &bull; QC Inspector' : '') ?></div>
+      <div class="jfn-caption"><?= $lockedBy !== null ? 'Terkunci &bull; Menunggu ' . esc($lockedBy) : esc($woStatusLabel((string) $w['status'], ($w['wo_type'] ?? '') === 'QC')) . ' &bull; ' . esc($qcStatusLabel((string) $w['qc_status'], (string) $w['status'], ($w['wo_type'] ?? '') === 'QC')) . (($w['wo_type'] ?? '') === 'QC' ? ' &bull; QC Inspector' : '') ?></div>
     <?php if ($lockedBy === null && ($canView ?? false)): ?></a><?php else: ?></div><?php endif; ?>
   <?php endforeach; ?>
   <div class="wo-step-card <?= ($pro['status'] ?? '') === 'Completed' ? 'border-success' : ($allWosPassed ? 'is-current' : '') ?>">
@@ -282,7 +282,7 @@ $woLockedBy = static function (array $w) use ($woByType): ?string {
           <td><strong><?= esc($wo['wo_type']) ?></strong> - <?= esc($wo['level_name']) ?></td>
           <td class="jfn-num"><?= esc($fmtNum($wo['qty_target'])) ?> pcs</td>
           <td class="jfn-num"><?= esc($fmtNum($wo['qty_output'])) ?> pcs</td>
-          <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-gray') ?>"><?= esc($woStatusLabel((string) $wo['status'])) ?></span></td>
+          <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-gray') ?>"><?= esc($woStatusLabel((string) $wo['status'], $isQcWo)) ?></span></td>
           <td><span class="jfn-chip <?= $qcChipClass((string) $wo['qc_status'], (string) $wo['status'], $isQcWo) ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'], (string) $wo['status'], $isQcWo)) ?></span></td>
           <td class="jfn-num"><?= esc($fmtRp($wo['hpp_level_total'])) ?></td>
           <td>
