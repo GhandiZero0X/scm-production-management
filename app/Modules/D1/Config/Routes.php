@@ -85,6 +85,11 @@ $routes->get('manager-so/reject-prices', static fn() => redirect()->to(site_url(
 $routes->get('sales/master/discount-schemes', static fn() => redirect()->to(site_url('master/discount-schemes')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so,sales']);
 $routes->get('sales/master/reject-prices', static fn() => redirect()->to(site_url('master/reject-prices')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so,sales']);
 
+// Master Data Read-Only untuk Sales Staff (UC-03 / FR-D1-01) — memakai ulang controller Admin
+$routes->get('sales/master/customers', '\Modules\Core\Controllers\Admin\CustomerMasterController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics']);
+$routes->get('sales/master/items-fg', '\Modules\Core\Controllers\Admin\ItemMasterController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics']);
+$routes->get('sales/master/unit-conversions', '\Modules\Core\Controllers\Admin\UnitConversionController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics']);
+
 // -----------------------------------------------------------------------------
 // Sales Order, SO Reject (SO-REJ), Retur (RET) & Approval
 // -----------------------------------------------------------------------------
