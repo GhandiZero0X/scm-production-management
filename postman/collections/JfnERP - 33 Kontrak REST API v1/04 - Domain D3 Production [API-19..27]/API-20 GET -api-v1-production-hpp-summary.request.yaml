@@ -1,0 +1,23 @@
+$kind: http-request
+name: API-20 GET /api/v1/production/hpp-summary
+description: ""
+url: "{{base_url}}/api/v1/production/hpp-summary?start_date=2026-10-01&end_date=2026-12-31"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D3
+  X-Correlation-Id: "{{$guid}}"
+queryParams:
+  start_date: 2026-10-01
+  end_date: 2026-12-31
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 2000

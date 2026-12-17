@@ -1,0 +1,23 @@
+$kind: http-request
+name: API-11 GET /api/v1/inventory/spbb-documents
+description: ""
+url: "{{base_url}}/api/v1/inventory/spbb-documents?pro_id={{pro_id}}&wo_id={{wo_id}}"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D2
+  X-Correlation-Id: "{{$guid}}"
+queryParams:
+  pro_id: "{{pro_id}}"
+  wo_id: "{{wo_id}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 4000
