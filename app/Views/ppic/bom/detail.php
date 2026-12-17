@@ -54,9 +54,16 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
 <div class="row g-3 mb-3">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--gold">
-      <div class="jfn-kpi-title">Estimasi HPP / PCS</div>
+      <div class="jfn-kpi-title">Plafon HPP / PCS</div>
       <div class="jfn-kpi-value">Rp <?= esc(number_format($detail['estimated_hpp_per_unit'], 2, ',', '.')) ?></div>
-      <div class="jfn-kpi-caption">Berdasarkan harga standar aktif</div>
+      <div class="jfn-kpi-caption">
+        <?php $recHpp = (float) ($detail['estimated_hpp_recipe_per_unit'] ?? $detail['estimated_hpp_per_unit']); ?>
+        <?php if ($recHpp < (float) $detail['estimated_hpp_per_unit']): ?>
+          Resep murni: <strong>Rp <?= esc(number_format($recHpp, 2, ',', '.')) ?></strong> / PCS
+        <?php else: ?>
+          Berdasarkan harga standar aktif
+        <?php endif; ?>
+      </div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">

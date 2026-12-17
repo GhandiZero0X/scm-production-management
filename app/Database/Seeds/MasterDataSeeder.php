@@ -101,7 +101,7 @@ class MasterDataSeeder extends Seeder
         ]);
 
         // 7. items (14 FG, 11 RM, 4 JASA, 4 QC_CONSUMABLE = 33 items, termasuk nonaktif)
-        $this->db->table('items')->insertBatch([
+        $seedItems = [
             // FG (1-3 eksisting, 14-23 aktif baru, 24 nonaktif)
             ['id' => 1, 'code' => 'FG-KTG-ORI', 'name' => 'Keripik Kentang Original 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 2, 'code' => 'FG-KTG-BBQ', 'name' => 'Keripik Kentang BBQ 100g', 'item_type' => 'FG', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
@@ -143,7 +143,12 @@ class MasterDataSeeder extends Seeder
             // QC_CONSUMABLE tambahan (32 aktif, 33 nonaktif)
             ['id' => 32, 'code' => 'QC-SGL-01', 'name' => 'Segel Stiker Lulus QC', 'item_type' => 'QC_CONSUMABLE', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 33, 'code' => 'QC-KRT-01', 'name' => 'Kartu Uji Manual Lama (Nonaktif)', 'item_type' => 'QC_CONSUMABLE', 'unit_id' => 1, 'is_active' => false, 'created_at' => '2026-08-01 08:00:00+07', 'updated_at' => $ts],
-        ]);
+        ];
+        foreach ($seedItems as &$si) {
+            $si['net_weight_grams'] = $si['item_type'] === 'FG' ? '100.00' : null;
+        }
+        unset($si);
+        $this->db->table('items')->insertBatch($seedItems);
 
         // 8. item_unit_conversions (for all FG items)
         $convRows = [];
@@ -267,6 +272,7 @@ class MasterDataSeeder extends Seeder
                 'item_fg_id' => $fgId,
                 'version'    => $version,
                 'is_active'  => $isActive,
+                'status'     => $isActive ? 'ACTIVE' : 'INACTIVE',
                 'notes'      => $notes,
                 'created_by' => $createdBy,
                 'updated_by' => $updatedBy,

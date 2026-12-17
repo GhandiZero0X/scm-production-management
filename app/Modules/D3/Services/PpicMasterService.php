@@ -404,7 +404,7 @@ class PpicMasterService implements HppEstimateServiceInterface
             $row['level_count'] = count($detail['levels'] ?? []);
             $row['item_count'] = array_sum(array_map(static fn (array $level): int => count($level['items']), $detail['levels'] ?? []));
             $row['l4_item_count'] = (int) ($detail['l4_item_count'] ?? 0);
-            $row['awaiting_qc'] = ! $row['is_active'] && self::boolValue($row['item_is_active'] ?? true);
+            $row['awaiting_qc'] = (($row['status'] ?? '') === 'WAITING_QC') || (! $row['is_active'] && ($row['status'] ?? '') === '' && self::boolValue($row['item_is_active'] ?? true));
         }
         return ['rows' => $rows, 'total' => $total, 'page' => $page, 'per_page' => $perPage, 'pages' => max(1, (int) ceil($total / max(1, $perPage)))];
     }
@@ -412,7 +412,7 @@ class PpicMasterService implements HppEstimateServiceInterface
     public function bomDetail(int $id, string|int $qty = '1.0000'): ?array
     {
         $header = $this->db->table('bom_headers')
-            ->select('bom_headers.*, items.code AS item_code, items.name AS item_name, items.is_active AS item_is_active, units.code AS unit_code')
+            ->select('bom_headers.*, items.code AS item_code, items.name AS item_name, items.net_weight_grams, items.is_active AS item_is_active, units.code AS unit_code')
             ->join('items', 'items.id = bom_headers.item_fg_id')
             ->join('units', 'units.id = items.unit_id')
             ->where('bom_headers.id', $id)->get()->getRowArray();
@@ -426,6 +426,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         }
         $levels = $this->db->table('bom_levels')->where('bom_header_id', $id)->orderBy('level_no')->get()->getResultArray();
         $total = '0.00';
+        $recipeTotal = '0.00';
         $requirements = [];
         foreach ($levels as &$level) {
             $level['id'] = (int) $level['id'];
@@ -455,6 +456,10 @@ class PpicMasterService implements HppEstimateServiceInterface
                 $item['qty_required'] = $calculation['qty_required'];
                 $item['subtotal_per_unit'] = $item['active_standard_cost'] === null ? null : $calculation['subtotal_per_unit'];
                 $item['subtotal'] = $item['active_standard_cost'] === null ? null : $calculation['subtotal'];
+                $recipeLine = self::calculateLine($item['qty_per_unit'], $item['active_standard_cost'] ?? '0.00', $qty);
+                if ($item['active_standard_cost'] !== null) {
+                    $recipeTotal = bcadd($recipeTotal, $recipeLine['subtotal_per_unit'], 2);
+                }
                 $item['needs_spbb'] = $item['item_type'] !== 'JASA';
                 $item['spbb_note'] = $item['item_type'] === 'JASA' ? 'Jasa utilitas, tidak memicu SPBB' : ($item['item_type'] === 'QC_CONSUMABLE' ? 'Kebutuhan WO-QC' : 'Bahan fisik dari SPBB');
                 if ($item['subtotal_per_unit'] !== null) {
@@ -503,11 +508,12 @@ class PpicMasterService implements HppEstimateServiceInterface
         $header['levels'] = $levels;
         $header['qty'] = $qty;
         $header['estimated_hpp_per_unit'] = $total;
+        $header['estimated_hpp_recipe_per_unit'] = $recipeTotal;
         $header['estimated_hpp_total'] = bcmul($total, $qty, 2);
         $header['requirements'] = array_values($requirements);
         $header['used_by_pro'] = $this->db->table('production_orders')->where('bom_header_id', $id)->countAllResults();
         $header['l4_item_count'] = $l4ItemCount;
-        $header['awaiting_qc'] = ! $header['is_active'] && self::boolValue($header['item_is_active'] ?? true);
+        $header['awaiting_qc'] = (($header['status'] ?? '') === 'WAITING_QC') || (! $header['is_active'] && ($header['status'] ?? '') === '' && self::boolValue($header['item_is_active'] ?? true));
         return $header;
     }
 
@@ -569,11 +575,12 @@ class PpicMasterService implements HppEstimateServiceInterface
             }
             $this->db->table('bom_headers')->where('id', $id)->update([
                 'notes' => $data['notes'], 'is_active' => $data['is_active'],
+                'status' => $data['is_active'] ? 'ACTIVE' : 'WAITING_QC',
                 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP'),
             ]);
             if ($data['is_active']) {
                 $this->db->table('bom_headers')->where('item_fg_id', $data['item_fg_id'])->where('id !=', $id)->where('is_active', true)
-                    ->update(['is_active' => false, 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP')]);
+                    ->update(['is_active' => false, 'status' => 'INACTIVE', 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP')]);
             }
             $this->replaceBomLevels($id, $data['levels']);
             $detail = $this->bomDetail($id);
@@ -621,10 +628,12 @@ class PpicMasterService implements HppEstimateServiceInterface
             $this->repository->lockBomHeadersForProduct((int) $old['item_fg_id']);
             if ($active) {
                 $this->db->table('bom_headers')->where('item_fg_id', $old['item_fg_id'])->where('id !=', $id)->where('is_active', true)
-                    ->update(['is_active' => false, 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP')]);
+                    ->update(['is_active' => false, 'status' => 'INACTIVE', 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP')]);
             }
             $this->db->table('bom_headers')->where('id', $id)->update([
-                'is_active' => $active, 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP'),
+                'is_active' => $active,
+                'status'    => $active ? 'ACTIVE' : 'INACTIVE',
+                'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP'),
             ]);
             $detail = $this->bomDetail($id);
             $this->log($active ? 'ACTIVATE_BOM' : 'DEACTIVATE_BOM', 'bom_headers', $id, $detail['item_code'] . ' versi ' . $detail['version'], $old, $detail, $actor, $source);
@@ -728,10 +737,11 @@ class PpicMasterService implements HppEstimateServiceInterface
             }
             if ($activate) {
                 $this->db->table('bom_headers')->where('item_fg_id', $old['item_fg_id'])->where('id !=', $bomId)->where('is_active', true)
-                    ->update(['is_active' => false, 'updated_by' => $actorId, 'updated_at' => date('Y-m-d H:i:sP')]);
+                    ->update(['is_active' => false, 'status' => 'INACTIVE', 'updated_by' => $actorId, 'updated_at' => date('Y-m-d H:i:sP')]);
             }
             $this->db->table('bom_headers')->where('id', $bomId)->update([
                 'is_active'  => $activate ? true : $old['is_active'],
+                'status'     => $activate ? 'ACTIVE' : ($old['status'] ?? ($old['is_active'] ? 'ACTIVE' : 'WAITING_QC')),
                 'updated_by' => $actorId,
                 'updated_at' => date('Y-m-d H:i:sP'),
             ]);
@@ -751,10 +761,11 @@ class PpicMasterService implements HppEstimateServiceInterface
         $version = (int) ($max['version'] ?? 0) + 1;
         if ($data['is_active']) {
             $this->db->table('bom_headers')->where('item_fg_id', $data['item_fg_id'])->where('is_active', true)
-                ->update(['is_active' => false, 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP')]);
+                ->update(['is_active' => false, 'status' => 'INACTIVE', 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP')]);
         }
         $this->db->table('bom_headers')->insert([
             'item_fg_id' => $data['item_fg_id'], 'version' => $version, 'is_active' => $data['is_active'],
+            'status' => $data['is_active'] ? 'ACTIVE' : 'WAITING_QC',
             'notes' => $data['notes'], 'created_by' => $actor['id'], 'updated_by' => null,
             'created_at' => date('Y-m-d H:i:sP'), 'updated_at' => date('Y-m-d H:i:sP'),
         ]);

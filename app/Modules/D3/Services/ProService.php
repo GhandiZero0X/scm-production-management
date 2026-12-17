@@ -407,9 +407,12 @@ class ProService implements ProAllocationServiceInterface
                 ]);
             }
 
-            $kgPerPcs = '0.1000';
-            $fgName   = (string) ($bom['item_name'] ?? '');
-            if (preg_match('/(\d+(?:[.,]\d+)?)\s*(kg|gr|gram|g)\b/i', $fgName, $gm)) {
+            $kgPerPcs  = '0.1000';
+            $netGrams  = (float) ($bom['net_weight_grams'] ?? 0);
+            $fgName    = (string) ($bom['item_name'] ?? '');
+            if ($netGrams > 0) {
+                $kgPerPcs = number_format($netGrams / 1000.0, 4, '.', '');
+            } elseif (preg_match('/(\d+(?:[.,]\d+)?)\s*(kg|gr|gram|g)\b/i', $fgName, $gm)) {
                 $gVal     = (float) str_replace(',', '.', $gm[1]);
                 $grams    = strtolower($gm[2]) === 'kg' ? ($gVal * 1000.0) : $gVal;
                 if ($grams > 0) {
