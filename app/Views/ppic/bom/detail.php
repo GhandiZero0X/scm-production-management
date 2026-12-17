@@ -81,22 +81,6 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
     </div>
 </div>
 
-<?php $plafonHpp = max(0.0, (float) $detail['estimated_hpp_per_unit']); $recipeHpp = max(0.0, (float) ($detail['estimated_hpp_recipe_per_unit'] ?? $plafonHpp)); $recipePct = $plafonHpp > 0 ? min(100, $recipeHpp / $plafonHpp * 100) : 0; ?>
-<section class="jfn-card d3-recipe-lab d3-thermal-summary mb-3">
-  <div class="jfn-card-header"><h2 class="jfn-h3">Laboratorium Resep dan Plafon HPP</h2><span class="jfn-chip jfn-chip-gold">Per 1 PCS</span></div>
-  <div class="d3-hpp-duel">
-    <div class="d3-hpp-duel__row"><span>HPP Resep Murni</span><span class="d3-hpp-duel__track"><span class="d3-hpp-duel__fill d3-hpp-duel__fill--recipe d-block" style="--fill: <?= esc((string) round($recipePct, 2), 'attr') ?>%"></span></span><strong>Rp <?= esc(number_format($recipeHpp, 2, ',', '.')) ?></strong></div>
-    <div class="d3-hpp-duel__row"><span>Plafon HPP</span><span class="d3-hpp-duel__track"><span class="d3-hpp-duel__fill d3-hpp-duel__fill--plafon d-block" style="--fill: <?= $plafonHpp > 0 ? '100' : '0' ?>%"></span></span><strong>Rp <?= esc(number_format($plafonHpp, 2, ',', '.')) ?></strong></div>
-  </div>
-  <p class="jfn-caption mt-2 mb-0">Bagian oranye bergaris adalah ruang cadangan Rework di atas resep murni.</p>
-</section>
-
-<?= view('d3/partials/bom_fancy', [
-    'detail' => $detail,
-    'previousDetail' => $previousDetail ?? null,
-    'fmtQty' => $fmtQty,
-]) ?>
-
 <!-- Simulasi Hitung Kebutuhan -->
 <section class="jfn-card mb-3">
   <form method="get" class="ppic-estimate-form">

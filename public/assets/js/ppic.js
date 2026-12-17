@@ -308,14 +308,4 @@
     syncMeter();
   });
 
-  // BOM version comparison slider.
-  var compare = document.querySelector('[data-bom-compare]');
-  var compareRange = document.querySelector('[data-bom-compare-range]');
-  if (compare && compareRange) {
-    function syncCompare() {
-      compare.style.setProperty('--compare', compareRange.value + '%');
-    }
-    compareRange.addEventListener('input', syncCompare);
-    syncCompare();
-  }
 })();

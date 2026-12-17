@@ -168,7 +168,7 @@ if ($detail !== null) {
       <?php foreach ($levelNames as $levelNo => $levelName): ?>
         <?php if ((int) $levelNo === 4) continue; ?>
         <?php $stepIdx = (int) $levelNo; $isLast = $stepIdx === 3; ?>
-        <section class="jfn-card ppic-bom-level ppic-wizard-panel d3-recipe-lab d-none <?= (int) $levelNo === 1 ? 'is-frying' : '' ?>" data-level="<?= $levelNo ?>" data-step-panel="<?= $stepIdx ?>">
+        <section class="jfn-card ppic-bom-level ppic-wizard-panel d3-recipe-lab d-none" data-level="<?= $levelNo ?>" data-step-panel="<?= $stepIdx ?>">
           <div class="jfn-card-header">
             <div>
               <h2 class="jfn-h3">Tahap <?= $stepIdx + 1 ?>: L<?= $levelNo ?> <?= esc($levelName) ?></h2>
