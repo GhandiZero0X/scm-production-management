@@ -145,8 +145,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
       <?php $lno = (int) $level['level_no']; ?>
       <?php if ($lno === 4 && empty($level['items']) && (float) ($level['overhead_utility_rate'] ?? 0) <= 0) continue; ?>
       <div class="tab-pane fade" id="tab-lvl-<?= $lno ?>" role="tabpanel">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-          <div class="jfn-caption">Tarif overhead utilitas preset: <strong>Rp <?= esc(number_format($level['overhead_utility_rate'], 2, ',', '.')) ?></strong> / PCS</div>
+        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
           <span class="jfn-chip jfn-chip-green">Biaya Tahap: Rp <?= esc(number_format($level['estimated_cost_per_unit'], 2, ',', '.')) ?> / PCS</span>
         </div>
         <div class="jfn-table-wrap ppic-table-wrap">

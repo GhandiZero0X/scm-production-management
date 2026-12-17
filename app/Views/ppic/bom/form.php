@@ -161,20 +161,15 @@ if ($detail !== null) {
             <span class="jfn-chip jfn-chip-green" data-level-total>Rp 0 / PCS</span>
           </div>
 
-          <div class="row g-3 align-items-end mb-3">
-            <div class="col-12 col-md-6">
-              <label class="form-label jfn-label" for="overhead_<?= $levelNo ?>">Tarif Overhead Utilitas Preset (Rp / PCS)</label>
-              <input class="form-control" id="overhead_<?= $levelNo ?>" name="levels[<?= $levelNo ?>][overhead_utility_rate]" data-overhead-rate type="number" min="0" step="0.01" value="<?= esc((string) $overheadForLevel($levelNo)) ?>" <?= $levelNo === 4 ? 'readonly' : '' ?>>
+          <input type="hidden" name="levels[<?= $levelNo ?>][overhead_utility_rate]" data-overhead-rate value="0">
+          <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap mb-3">
+            <div class="input-group input-group-sm" style="max-width: 245px;" title="Bantu tambah persentase cadangan Rework ke bahan baku (RM) di tahap ini">
+              <span class="input-group-text">Cadangan</span>
+              <input type="number" class="form-control text-end" min="1" max="100" step="1" value="10" data-reserve-pct>
+              <span class="input-group-text">%</span>
+              <button type="button" class="btn btn-outline-warning fw-semibold" data-apply-reserve>Tambah ke RM</button>
             </div>
-            <div class="col-12 col-md-6 d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
-              <div class="input-group input-group-sm" style="max-width: 245px;" title="Bantu tambah persentase cadangan Rework ke bahan baku (RM) di tahap ini">
-                <span class="input-group-text">Cadangan</span>
-                <input type="number" class="form-control text-end" min="1" max="100" step="1" value="10" data-reserve-pct>
-                <span class="input-group-text">%</span>
-                <button type="button" class="btn btn-outline-warning fw-semibold" data-apply-reserve>Tambah ke RM</button>
-              </div>
-              <button class="btn-jfn-secondary" type="button" data-add-row>+ Tambah Baris Item</button>
-            </div>
+            <button class="btn-jfn-secondary" type="button" data-add-row>+ Tambah Baris Item</button>
           </div>
 
           <div class="jfn-table-wrap">
