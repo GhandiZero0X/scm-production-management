@@ -96,6 +96,9 @@ $routes->group('api/v1', ['filter' => 'auth'], static function (RouteCollection 
     $routes->match(['put', 'patch', 'delete'], 'logs/activities', '\Modules\Core\Controllers\Api\V1\AuditLogApiController::mutationForbidden');
     $routes->match(['put', 'patch', 'delete'], 'logs/activities/(:num)', '\Modules\Core\Controllers\Api\V1\AuditLogApiController::mutationForbidden/$1');
 
+    // API-03: Document Sequences
+    $routes->post('system/document-sequences/next', '\Modules\Core\Controllers\Api\V1\DocumentSequenceApiController::next');
+
     // Notifikasi real lintas peran
     $routes->get('notifications', '\Modules\Core\Controllers\Api\V1\NotificationApiController::index');
 });
