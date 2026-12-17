@@ -106,7 +106,7 @@ class NotificationService
                 $add('Antrean Return Receipt', "{$wh['pending_rr']} retur disetujui menunggu penerimaan fisik.", 'amber', 'warehouse/receipts?tab=return_queue');
             }
             if ($wh['near_expiry'] > 0) {
-                $add('Batch Mendekati Expired', "{$wh['near_expiry']} batch WH-RM mendekati tanggal kedaluwarsa.", 'danger', 'warehouse/stock-card');
+                $add('Batch Mendekati Expired', "{$wh['near_expiry']} batch WH-RM mendekati tanggal kedaluwarsa.", 'danger', 'warehouse/batch-balances');
             }
         } elseif ($roleCode === 'qc_inspector') {
             $qcLine = $countQuery("SELECT COUNT(*) AS cnt FROM work_orders WHERE status = 'Completed' AND qc_status = 'PENDING'");

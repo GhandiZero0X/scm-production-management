@@ -267,18 +267,21 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
       $gridStep  = (int) ($pricing['grid_step'] ?? 3000);
       $groupCnt  = max(1, count($fgSeries));
       $plotLeft  = 78;
-      $plotRight = 620;
-      $plotWidth = $plotRight - $plotLeft;
-      $baseY     = 206;
+      $slotW     = max(164, (int) floor(542 / $groupCnt));
+      $plotWidth = $groupCnt * $slotW;
+      $plotRight = $plotLeft + $plotWidth;
+      $svgWidth  = $plotRight + 20;
+      $svgHeight = 264;
+      $baseY     = 208;
       $topY      = 46;
-      $plotH     = $baseY - $topY; // 160px
+      $plotH     = $baseY - $topY; // 162px
       ?>
 
       <?php if ($fgSeries === []): ?>
         <div class="jfn-alert jfn-alert-info mb-0">Belum ada item Barang Jadi (FG) aktif untuk ditampilkan.</div>
       <?php else: ?>
-        <div class="w-100 overflow-x-auto">
-          <svg viewBox="0 0 640 256" class="w-100 h-auto" style="min-width: 520px;" role="img" aria-label="Grafik perbandingan struktur HPP dan harga jual FG">
+        <div class="w-100 overflow-x-auto pb-2">
+          <svg viewBox="0 0 <?= $svgWidth ?> <?= $svgHeight ?>" width="<?= $svgWidth ?>" height="<?= $svgHeight ?>" style="display: block; min-width: 100%; height: auto;" role="img" aria-label="Grafik perbandingan struktur HPP dan harga jual FG">
             <?php for ($g = 0; $g <= 4; $g++): ?>
               <?php
               $gy    = $baseY - ($g * 40);
@@ -292,9 +295,8 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
             <?php endfor; ?>
 
             <?php
-            $slotW = $plotWidth / $groupCnt;
-            $barW  = min(42, max(20, (int) floor(($slotW - 36) / 3)));
-            $gap   = 10;
+            $barW  = min(36, max(26, (int) floor(($slotW - 56) / 3)));
+            $gap   = 14;
             ?>
             <?php foreach ($fgSeries as $idx => $fg): ?>
               <?php

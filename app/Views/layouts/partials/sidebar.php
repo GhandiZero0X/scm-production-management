@@ -200,8 +200,8 @@ $menuGroups = [
     [
         'label' => 'Stok & Referensi',
         'items' => [
-            ['key' => 'wh_stock_card',    'icon' => 'plus_doc',  'label' => 'Kartu Stok & Mutasi',  'url' => 'warehouse/stock-card',     'badge_key' => 'near_expiry', 'available' => true, 'roles' => ['warehouse']],
-            ['key' => 'wh_batch_balance', 'icon' => 'stock',     'label' => 'Rekap Saldo Batch',    'url' => 'warehouse/batch-balances', 'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'wh_stock_card',    'icon' => 'plus_doc',  'label' => 'Kartu Stok & Mutasi',  'url' => 'warehouse/stock-card',     'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'wh_batch_balance', 'icon' => 'stock',     'label' => 'Rekap Saldo Batch',    'url' => 'warehouse/batch-balances', 'badge_key' => 'near_expiry', 'available' => true, 'roles' => ['warehouse']],
             ['key' => 'wh_master_ref',    'icon' => 'warehouse', 'label' => 'Master Gudang & Item', 'url' => 'master/warehouses',        'available' => true, 'locked' => true, 'roles' => ['warehouse']],
         ],
     ],
