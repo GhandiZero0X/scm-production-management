@@ -25,6 +25,7 @@ class AuthService
     private AuthRepositoryInterface $repo;
     private AuditLogServiceInterface $audit;
     private EmailOtpService $emailOtp;
+    private ?TotpService $totp;
     /** @var callable(): int */
     private $clock;
 
@@ -35,12 +36,14 @@ class AuthService
         ?AuthRepositoryInterface $repo = null,
         ?AuditLogServiceInterface $audit = null,
         ?EmailOtpService $emailOtp = null,
-        ?callable $clock = null
+        ?callable $clock = null,
+        ?TotpService $totp = null
     ) {
         $this->repo     = $repo ?? Services::authRepository();
         $this->audit    = $audit ?? Services::auditLog();
         $this->clock    = $clock ?? static fn (): int => time();
         $this->emailOtp = $emailOtp ?? Services::emailOtpService();
+        $this->totp     = $totp;
     }
 
     public function isEmailOtpEnabled(): bool
@@ -308,11 +311,33 @@ class AuthService
         $method = strtolower(trim($method));
         $code   = trim($code);
 
-        if (! in_array($method, ['pin', 'recovery', 'otp', 'email_otp'], true)) {
+        if (! in_array($method, ['pin', 'recovery', 'otp', 'email_otp', 'totp'], true)) {
             throw DomainValidationException::unprocessable(
                 'VAL-007',
                 'Metode verifikasi tidak valid.'
             );
+        }
+
+        if ($method === 'totp') {
+            $totpService = $this->totp ?? Services::totpService();
+            $verified    = $totpService->verifyLoginTotp(
+                $userId,
+                $code,
+                (string) ($context['ip_address'] ?? ''),
+                (string) ($context['user_agent'] ?? '')
+            );
+
+            $nowTs         = ($this->clock)();
+            $nowStr        = $this->formatTimestamp($nowTs);
+            $freshUser     = $verified['user'];
+            $rememberToken = $remember ? $this->issueToken($userId, 'remember', self::REMEMBER_TOKEN_TTL_SECONDS, $nowTs, $nowStr) : null;
+
+            return [
+                'user'           => $freshUser,
+                'session_data'   => $this->buildFullSessionData($freshUser, $nowTs),
+                'remember_token' => $rememberToken,
+                'method'         => $verified['method'],
+            ];
         }
 
         if ($method === 'otp' || $method === 'email_otp') {
@@ -865,10 +890,12 @@ class AuthService
     public function needsFirstLoginPinSetup(array $user): bool
     {
         $mfaEnabled = in_array($user['mfa_enabled'] ?? false, [true, 1, '1', 't', 'true'], true);
+        $hasPin     = ! empty($user['pin_hash']);
+        $hasTotp    = ! empty($user['totp_secret_encrypted']) && ! empty($user['totp_enabled_at']);
 
         return ! $mfaEnabled
             || empty($user['first_login_completed_at'])
-            || empty($user['pin_hash']);
+            || (! $hasPin && ! $hasTotp);
     }
 
     /**

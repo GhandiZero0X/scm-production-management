@@ -107,9 +107,10 @@ class UserMasterService
                 <<<'SQL'
                 INSERT INTO users (
                     full_name, username, email, password_hash, role_id, is_active,
-                    pin_hash, pin_set_at, first_login_completed_at, mfa_enabled,
+                    pin_hash, pin_set_at, totp_secret_encrypted, totp_enabled_at, totp_last_used_timestep,
+                    first_login_completed_at, mfa_enabled,
                     failed_login_count, locked_until, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, NULL, FALSE, 0, NULL, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, NULL, NULL, FALSE, 0, NULL, ?, ?)
                 RETURNING id
                 SQL,
                 [$fullName, $username, $email, $passwordHash, $roleId, $isActive, $now, $now]

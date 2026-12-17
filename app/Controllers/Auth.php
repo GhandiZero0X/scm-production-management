@@ -148,10 +148,8 @@ class Auth extends BaseController
                 }
                 $response = redirect()->to(site_url('auth/recovery-code'));
             } else {
-                $targetUrl = $redirectTarget !== null
-                    ? site_url(ltrim($redirectTarget, '/'))
-                    : $this->dashboards->urlForRole((string) ($result['user']['role_code'] ?? ''));
-                $response  = redirect()->to($targetUrl);
+                $response = redirect()->to(site_url('account/security?onboarding=1'))
+                    ->with('success', 'PIN Sandi 6 digit berhasil dibuat. Anda dapat langsung mengaktifkan Authenticator (TOTP) atau melanjutkan ke Dashboard.');
             }
 
             if ($result['remember_token'] !== null) {
@@ -203,19 +201,40 @@ class Auth extends BaseController
             return $this->attemptVerify($userId);
         }
 
-        $method = strtolower((string) ($this->request->getGet('method') ?? 'pin'));
+        $totpEnabled     = ! empty($user['totp_enabled_at']) && ! empty($user['totp_secret_encrypted']);
+        $hasPin          = ! empty($user['pin_hash']);
+        $emailOtpEnabled = $this->auth->isEmailOtpEnabled();
+
+        $rawMethod = $this->request->getGet('method');
+        $method    = $rawMethod !== null ? strtolower(trim((string) $rawMethod)) : '';
         if ($method === 'otp') {
             $method = 'email_otp';
         }
-        if (! in_array($method, ['pin', 'recovery', 'email_otp'], true)) {
-            $method = 'pin';
+        if ($method === '' || ! in_array($method, ['totp', 'pin', 'recovery', 'email_otp'], true)) {
+            if ($totpEnabled) {
+                $method = 'totp';
+            } elseif ($hasPin) {
+                $method = 'pin';
+            } elseif ($emailOtpEnabled) {
+                $method = 'email_otp';
+            } else {
+                $method = 'recovery';
+            }
+        }
+        if ($method === 'totp' && ! $totpEnabled) {
+            $method = $hasPin ? 'pin' : ($emailOtpEnabled ? 'email_otp' : 'recovery');
+        }
+        if ($method === 'pin' && ! $hasPin) {
+            $method = $totpEnabled ? 'totp' : ($emailOtpEnabled ? 'email_otp' : 'recovery');
         }
 
         return view('auth/verify', [
             'title'                    => 'Verifikasi Login - PT Jatim Food Nusantara',
             'user'                     => $user,
             'method'                   => $method,
-            'emailOtpEnabled'          => $this->auth->isEmailOtpEnabled(),
+            'totpEnabled'              => $totpEnabled,
+            'hasPin'                   => $hasPin,
+            'emailOtpEnabled'          => $emailOtpEnabled,
             'maskedEmail'              => $this->auth->maskEmail((string) $user['email']),
             'otpTtlMinutes'            => $this->auth->getOtpTtlMinutes(),
             'otpCooldownSeconds'       => $this->auth->getOtpCooldownSeconds(),
@@ -336,6 +355,61 @@ class Auth extends BaseController
                 'hash' => csrf_hash(),
             ],
         ]);
+    }
+
+    public function verifyTotp(): RedirectResponse
+    {
+        try {
+            $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_MFA_VERIFY);
+        } catch (DomainValidationException $e) {
+            if ((string) session()->get('auth_pending_stage') === AuthService::STAGE_SETUP_PIN) {
+                return redirect()->to(site_url('auth/create-pin'));
+            }
+            $this->clearPendingSession();
+
+            return redirect()->to(site_url('login'))->with('error', $e->getMessage());
+        }
+
+        $code     = (string) ($this->request->getPost('code') ?? '');
+        $remember = (bool) session()->get('auth_pending_remember');
+
+        try {
+            $result = $this->auth->verifyMfa($userId, 'totp', $code, $remember, $this->requestContext());
+        } catch (DomainValidationException $e) {
+            if ($e->getErrorCode() === 'VAL-007c') {
+                $this->clearPendingSession();
+
+                return redirect()->to(site_url('login'))
+                    ->with('error', $e->getMessage());
+            }
+
+            return redirect()->to(site_url('auth/verify?method=totp'))
+                ->with('error', $e->getMessage());
+        }
+
+        $redirectTarget = $this->auth->sanitizeRedirectPath(session()->get('auth_pending_redirect'));
+        $this->finalizeFullSession($result['session_data']);
+
+        $targetUrl = $redirectTarget !== null
+            ? site_url(ltrim($redirectTarget, '/'))
+            : $this->dashboards->urlForRole((string) ($result['user']['role_code'] ?? ''));
+
+        $response = redirect()->to($targetUrl);
+        if ($result['remember_token'] !== null) {
+            $response->setCookie(
+                'jfn_remember',
+                $result['remember_token'],
+                AuthService::REMEMBER_TOKEN_TTL_SECONDS,
+                '',
+                '/',
+                '',
+                $this->isHttps(),
+                true,
+                'Lax'
+            );
+        }
+
+        return $response;
     }
 
     public function verifyOtp(): RedirectResponse

@@ -1,0 +1,2027 @@
+// ============================================================
+// ERD Sistem SCM & Production - PT Jatim Food Nusantara
+// Make-to-Order (MTO) Snack Kentang | Modular Monolith (D1-D4)
+// Database: PostgreSQL 18 | Dibuat untuk dbdiagram.io
+// Acuan: SRS v12 (FR-SYS, FR-D1..D4, BR-01..22d, BR-S01..S13*, NFR)
+// Revisi: 53 Tabel | Production-Ready (Hasil Review Mentor + 10 Parameter QC Lini WO + Meteran Utilitas + Rilis PRO/SPBB Awal & Gatekeeper Eksekusi + TOTP Authenticator):
+//   + Core Auth TOTP Authenticator (RFC 6238): users tambah totp_secret_encrypted, totp_enabled_at,
+//     totp_last_used_timestep (anti-replay 30 detik) + penyesuaian CHECK MFA & log TOTP_SETUP/TOTP_FAILED/TOTP_DISABLED
+//   + D4 QC Master & Gatekeeper Semua Lini WO (L1, L2, L3, QC): qc_parameters
+//     (+ max_value, NUMERIC_MIN/MAX/RANGE, stage WO_QC), wo_qc_inspections (L1/L2/L3/QC),
+//     wo_qc_inspection_details, ir_parameter_results + work_orders.qc_status (PENDING/LULUS/TIDAK_LULUS)
+//   ~ D4 Final QC 3 Parameter: seal_integrity (LULUS/BOCOR), net_weight_gram + net_weight_status
+//     (MEMENUHI_STANDAR/DI_BAWAH_STANDAR), packaging_gas_integrity (OK/TIDAK_OK) + hold_notes
+//   ~ Core & D3 Unified Item/Cost/BOM: items.item_type tambah 'JASA' (listrik/air/gas non-inventori),
+//     rm_standard_prices -> item_standard_costs (RM & JASA), bom_items & wo_bom_snapshots
+//     menampung RM & JASA (+ meter_start & meter_end pada wo_bom_snapshots serta dukungan JASA non-BOM bernilai 0)
+//   ~ D1 Unified Discount: discount_tiers digabung ke discount_schemes.tiers (jsonb)
+//   ~ Multi-UoM Sales: item_unit_conversions + unit_id/conversion_factor_snapshot/*_base pada SO/DO/Retur
+// ============================================================
+
+Project scm_production_jfn {
+  database_type: 'PostgreSQL'
+  Note: '''
+    Sistem SCM & Production PT Jatim Food Nusantara (Modular Monolith - 53 Tabel).
+- Arsitektur 4 Domain (D1-D4) + Core System (12 Core, 7 D1, 14 D2, 9 D3, 11 D4).
+- Komunikasi lintas domain internal monolith menggunakan Service Contract / Interface dalam 1 DB Transaction (hindari self-HTTP call ke localhost); REST API v1 diekspos untuk integrasi eksternal/API Contract (FR-SYS-04).
+- MFA Hybrid (Online, TOTP Authenticator & Offline): Akun baru dibuat dengan mfa_enabled = false; saat login pertama kali user wajib mengatur PIN sandi 6 digit (pin_hash) dan/atau mengaktifkan TOTP Authenticator (QR Code RFC 6238 pada totp_secret_encrypted & totp_enabled_at), lalu sistem mengisi first_login_completed_at & menyalakan mfa_enabled = true. Login berikutnya memakai Email OTP (online via SMTP), TOTP Authenticator 30-detik (offline/online dengan anti-replay totp_last_used_timestep), PIN sandi 6 digit (offline), atau Recovery Code sekali pakai; failed_login_count & locked_until mencakup gagal password, Email OTP, TOTP, Recovery Code, dan PIN.
+- Master Item Terpadu (items): item_type mencakup FG, RM, JASA (Listrik, Air, Gas — non-inventori), dan QC_CONSUMABLE. Item bertipe JASA tidak pernah masuk gudang WH-RM/WH-PROD, tidak memiliki batch/expiry, tidak memicu SPBB/stock_ledger, dan langsung masuk perhitungan HPP melalui item_standard_costs, bom_items, dan wo_bom_snapshots (termasuk pencatatan meteran awal/akhir & pemakaian aktual di level WO).
+- Multi-Satuan Jual (Pack/Dus/Karton/Pallet) & Konversi Satuan Dasar: Master satuan ukur pada units dan konversi per item pada item_unit_conversions (mis. 1 Pack = 10 PCS, 1 Dus/Karton = 40 PCS, 1 Pallet = 800 PCS). Customer memesan & membayar dalam satuan pilihannya di D1/D4, tier diskon dievaluasi terhadap qty_ordered_base (PCS), sementara D3 (PRO/BOM/HPP), D4 (QC), dan D2 (Stock Balances & Stock Ledger) berjalan 100% dalam satuan dasar (PCS).
+- Skema Diskon 1 Tabel (D1): discount_schemes menyimpan konfigurasi skema sekaligus seluruh lapisan tier pada kolom tiers (jsonb) dalam satuan dasar (PCS).
+- Rilis PRO/SPBB Awal & QC Master Parameter / Gatekeeper Tahap Eksekusi Setiap Lini WO (D3 & D4): Seluruh WO dalam 1 PRO (L1, L2, L3, dan WO-QC setelah kebutuhan inspeksi terisi) dapat dirilis di awal (mengalokasikan sisa aktif WH-PROD berurutan L1 -> L2 -> L3 dalam 1 DB Transaction & mengirim antrean SPBB Awal per WO ke Gudang). Master parameter QC dikelola pada qc_parameters (mendukung BOOLEAN_STATUS, NUMERIC_MIN, NUMERIC_MAX, dan NUMERIC_RANGE). Setiap lini WO (L1 Penggorengan, L2 Pembumbuan, L3 Pengemasan, dan WO-QC) wajib lulus seluruh parameter wajib pada wo_qc_inspections & wo_qc_inspection_details (work_orders.qc_status = 'LULUS') sebelum memulai eksekusi (In Progress) WO selanjutnya maupun input PRO Result; bila >= 1 parameter gagal, result_status otomatis TIDAK_LULUS, WO masuk Rework, diperbaiki memakai bahan yang sudah dilebihkan, lalu cek ulang (check_sequence + 1) sampai lulus. QC akhir (inspection_reports & ir_parameter_results) menarik parameter aktif tahap FINAL_IR secara dinamis dari qc_parameters; jika ada parameter gagal, qty_accepted awal wajib 0 (dijaga service & trigger DB) dan barang Hold wajib disertai hold_notes.
+- Anti Race Condition Stok: stock_balances dikunci via SELECT ... FOR UPDATE (UNIQUE NULLS NOT DISTINCT & CHECK qty_on_hand >= 0) sebelum menulis mutasi append-only ke stock_ledger.
+- Sisa Bahan Baku di WH-PROD: Setelah WO Completed dan lulus QC, PROD_CONSUME hanya memotong qty_consumed (khusus item RM) secara FEFO sehingga qty_leftover tetap menjadi saldo aktif bebas di WH-PROD dengan batch_id & expired_date asli; nilainya mengurangi HPP PRO (total_hpp_leftover_deduction) sebelum PRO Result dikunci dan otomatis memotong kebutuhan SPBB PRO berikutnya (FEFO, blokir Expired).
+- Traceability DO & Retur: Picking batch & lokasi rak saat DO dicatat pada do_dispatch_allocations (D2), dan Return Receipt mereferensikan source_batch_id + expired_date.
+- Tidak ada hard delete untuk transaksi & master terpakai (BR-01, BR-02). MTO Murni tanpa pembatalan SO; stok WH-FG terkunci per sales_order_id hingga DO_OUT.
+- Export CSV/PDF (UC-29, BR-S13*) dijalankan di layer aplikasi tanpa tabel baru; seluruh aktivitas export dicatat ke master_log_activities (action = EXPORT).
+- Kuantitas & uang wajib numeric, tanpa floating point (NFR-INT-03). stock_ledger & master_log_activities bersifat append-only (BR-05, NFR-INT-04).
+  '''
+}
+
+// ============================================================
+// 0. CORE SYSTEM, AUTH/MFA HYBRID & SHARED MASTER DATA (12 TABEL)
+// ============================================================
+
+Table roles {
+  id integer [pk, increment]
+  code varchar(30) [not null, unique, note: '9 aktor tetap sesuai SRS Tabel 2.2']
+  name varchar(60) [not null]
+  description varchar(255)
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Note: 'Master level/peran RBAC dikelola Admin Master Data (UC-02).'
+}
+
+Table permissions {
+  id integer [pk, increment]
+  code varchar(80) [not null, unique, note: 'Mis. d1.so.create, d1.so.approve, d1.report.laba_rugi, d1.export.pdf']
+  domain_code varchar(10) [not null, note: 'SYS | D1 | D2 | D3 | D4']
+  description varchar(200) [not null]
+
+  checks {
+    `domain_code IN ('SYS','D1','D2','D3','D4')` [name: 'chk_perm_domain']
+  }
+}
+
+Table role_permissions {
+  role_id integer [not null]
+  permission_id integer [not null]
+
+  indexes {
+    (role_id, permission_id) [pk]
+  }
+
+  Note: 'Matriks hak akses server-side RBAC termasuk validasi jenis & format export CSV/PDF (FR-SYS-01, FR-SYS-07*, NFR-SEC-07).'
+}
+
+Table users {
+  id integer [pk, increment]
+  full_name varchar(100) [not null]
+  username varchar(50) [not null, unique, note: 'Unik, tidak dihapus permanen (UC-02)']
+  email varchar(120) [not null, unique, note: 'Email aktif tujuan pengiriman kode MFA Email OTP saat mode online (FR-SYS-02)']
+  password_hash varchar(255) [not null, note: 'bcrypt / argon2id (NFR-SEC-01); dikecualikan saat export CSV']
+  role_id integer [not null]
+  is_active boolean [not null, default: true, note: 'Dinonaktifkan bila tidak dipakai agar log tetap utuh']
+  pin_hash varchar(255) [note: 'Hash PIN sandi (6 digit) yang diinput user pada login pertama; digunakan untuk verifikasi mode offline (bcrypt/argon2id); dikecualikan saat export CSV']
+  pin_set_at timestamptz [note: 'Timestamp saat PIN sandi pertama kali dibuat atau diperbarui user']
+  totp_secret_encrypted text [note: 'Secret key Base32 TOTP Authenticator (RFC 6238) terenkripsi memakai encryption.key CI4 agar dapat didekripsi server saat verifikasi 30 detik; dikecualikan saat export CSV']
+  totp_enabled_at timestamptz [note: 'NULL = TOTP Authenticator belum aktif/belum lolos verifikasi kode QR pertama; terisi = TOTP aktif']
+  totp_last_used_timestep bigint [note: 'Timestep 30-detik terakhir floor(time()/30) yang berhasil diverifikasi untuk anti-replay TOTP']
+  first_login_completed_at timestamptz [note: 'NULL = akun baru belum pernah login pertama & belum set faktor MFA awal; terisi = sudah melewati onboarding login pertama']
+  mfa_enabled boolean [not null, default: false, note: 'Default false untuk akun baru; otomatis menyala (true) setelah login pertama & setup PIN/TOTP selesai (Email OTP online, TOTP Authenticator 30 detik, PIN offline)']
+  failed_login_count smallint [not null, default: 0, note: 'Menghitung akumulasi gagal password, Email OTP, TOTP Authenticator, Recovery Code, DAN PIN sandi 6 digit offline (anti brute-force); reset ke 0 saat login berhasil atau dibuka Admin']
+  locked_until timestamptz [note: 'Terkunci sementara (mis. 15-30 menit setelah 5x gagal password/OTP/TOTP/PIN) bila NOT NULL dan > now() (UC-01)']
+  last_login_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    role_id
+    is_active
+    mfa_enabled
+    totp_enabled_at
+    locked_until
+  }
+
+  checks {
+    `failed_login_count >= 0` [name: 'chk_users_failed_login']
+    `mfa_enabled = false OR (first_login_completed_at IS NOT NULL AND (pin_hash IS NOT NULL OR (totp_secret_encrypted IS NOT NULL AND totp_enabled_at IS NOT NULL)))` [name: 'chk_users_mfa_after_first_login']
+    `totp_enabled_at IS NULL OR totp_secret_encrypted IS NOT NULL` [name: 'chk_users_totp_secret_req']
+    `totp_last_used_timestep IS NULL OR totp_last_used_timestep >= 0` [name: 'chk_users_totp_timestep_nonneg']
+  }
+
+  Note: 'Akun baru (mfa_enabled = false) login pertama tanpa OTP lalu wajib mengisi PIN sandi 6 digit dan/atau aktivasi TOTP Authenticator (QR Code RFC 6238); setelah selesai, mfa_enabled otomatis true. totp_last_used_timestep mencegah replay TOTP dalam blok 30 detik yang sama; failed_login_count & locked_until melindungi password, Email OTP, TOTP, dan PIN dari brute-force.'
+}
+
+Table user_recovery_codes {
+  id integer [pk, increment]
+  user_id integer [not null]
+  code_hash varchar(255) [not null, note: 'Disimpan dalam bentuk hash, sekali pakai (FR-SYS-02); dikecualikan saat export']
+  used_at timestamptz [note: 'NULL = belum dipakai; terisi = hangus']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    user_id
+  }
+}
+
+Table email_otp_codes {
+  id bigint [pk, increment]
+  user_id integer [not null]
+  otp_hash varchar(255) [not null, note: 'Hash kode Email OTP acak berbatas waktu saat mode online (FR-SYS-02, NFR-SEC-04)']
+  expires_at timestamptz [not null, note: 'Batas masa berlaku OTP, mis. 5 menit sejak dikirim']
+  used_at timestamptz [note: 'NULL = aktif/belum dipakai; terisi = sudah terpakai untuk anti-replay (TC-SYS-02-2)']
+  created_at timestamptz [not null, default: `now()`, note: 'Digunakan juga untuk validasi jeda cooldown kirim ulang OTP (UC-01)']
+
+  indexes {
+    (user_id, otp_hash) [unique, name: 'uq_email_otp_replay']
+    (user_id, created_at) [name: 'idx_email_otp_cooldown']
+    expires_at
+  }
+
+  checks {
+    `expires_at > created_at` [name: 'chk_email_otp_expiry']
+  }
+
+  Note: 'Digunakan hanya untuk user dengan mfa_enabled = true pada mode online (SMTP aktif / Mailpit lokal). Pada mode offline/authenticator, verifikasi menggunakan TOTP Authenticator (users.totp_secret_encrypted) atau PIN sandi (users.pin_hash).'
+}
+
+Table document_sequences {
+  id integer [pk, increment]
+  doc_type varchar(20) [not null, note: 'SO | SO-REJ | RET | RR | PRO | WO | SPBB | QCI | IR | IRR | IRR-RCV | DO | DO-REJ | RCV']
+  period_ym char(6) [not null, note: 'Format YYYYMM']
+  last_number integer [not null, default: 0, note: 'Dikunci SELECT ... FOR UPDATE saat generate (TC-SYS-05-2)']
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (doc_type, period_ym) [unique, name: 'uq_doc_seq_type_period']
+  }
+
+  checks {
+    `last_number >= 0` [name: 'chk_doc_seq_nonneg']
+  }
+}
+
+Table master_log_activities {
+  id bigint [pk, increment]
+  event_category varchar(20) [not null, note: 'AUTH | SECURITY | MASTER | TRANSACTION | API | EXPORT']
+  domain_code varchar(10) [not null, note: 'SYS | D1 | D2 | D3 | D4']
+  action varchar(60) [not null, note: 'LOGIN_FAILED | OTP_FAILED | TOTP_SETUP | TOTP_FAILED | TOTP_DISABLED | PIN_SETUP | PIN_FAILED | LOGIN_SUCCESS | LOGOUT | ACCESS_DENIED | CREATE | UPDATE | DEACTIVATE | APPROVE | RETURN_REVISION | RELEASE | RECORD_LEFTOVER | QC_PASS | QC_FAIL | POST | DISPATCH | CONFIRM_RECEIVED | EXPORT']
+  status varchar(10) [not null, default: 'SUCCESS', note: 'SUCCESS | FAILED (mencatat kegagalan login, validasi kritis, export ditolak, maupun gagal API)']
+  entity_type varchar(50) [not null, note: 'auth_session, users, units, items, item_unit_conversions, item_selling_prices, item_standard_costs, qc_parameters, wo_qc_inspections, sales_orders, rm_receivings, spbb_documents, work_orders, delivery_orders, report_export, dll.']
+  entity_id bigint [note: 'Nullable & BUKAN FK: tetap utuh meski data tak ada (gagal login/export laporan) atau dinonaktifkan']
+  entity_label varchar(150) [not null, note: 'Snapshot label saat kejadian (kode/nama master, nomor dokumen, jenis export, atau username yang dicoba)']
+  document_number varchar(40) [note: 'Nomor dokumen resmi (SO/PRO/WO/SPBB/QCI/IR/DO/RET/RR) untuk filter Log Viewer (UC-28)']
+  parent_spbb_id integer [note: 'Khusus aksi SPBB Lanjutan untuk penelusuran BR-17']
+  old_values jsonb [note: 'Snapshot data sebelum berubah; diisi oleh AuditLogService saat UPDATE (tidak dikunci hard CHECK DB agar tidak menggagalkan transaksi bisnis)']
+  new_values jsonb [note: 'Snapshot data sesudah berubah; diisi oleh AuditLogService saat CREATE/UPDATE']
+  payload jsonb [not null, default: `'{}'`, note: 'Konteks tambahan: metode verifikasi (FIRST_LOGIN/EMAIL_OTP/TOTP/OFFLINE_PIN/RECOVERY_CODE), detail sisa bahan WH-PROD, hasil QC lini WO, alasan gagal login/OTP/TOTP/PIN, pesan validasi, endpoint API, metadata filter & format export CSV/PDF']
+  source varchar(20) [not null, default: 'app', note: 'app | api | seeder | system']
+  user_id integer [note: 'Nullable FK ke users.id; NULL bila gagal login dengan username tidak terdaftar atau aksi system/seeder']
+  actor_username varchar(50) [note: 'Snapshot username pelaku atau username yang dicoba saat LOGIN_FAILED']
+  role_code varchar(30) [note: 'Snapshot peran saat kejadian; NULL bila belum terautentikasi']
+  ip_address varchar(45) [note: 'IPv4/IPv6 pengakses untuk jejak audit keamanan login, RBAC, & export']
+  user_agent varchar(255) [note: 'Informasi browser/client pengakses']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    created_at
+    event_category
+    domain_code
+    status
+    user_id
+    actor_username
+    document_number
+    (entity_type, entity_id)
+  }
+
+  checks {
+    `event_category IN ('AUTH','SECURITY','MASTER','TRANSACTION','API','EXPORT')` [name: 'chk_log_category']
+    `domain_code IN ('SYS','D1','D2','D3','D4')` [name: 'chk_log_domain']
+    `status IN ('SUCCESS','FAILED')` [name: 'chk_log_status']
+    `source IN ('app','api','seeder','system')` [name: 'chk_log_source']
+    `user_id IS NULL OR role_code IS NOT NULL` [name: 'chk_log_user_role']
+    `(event_category IN ('AUTH','SECURITY','API') AND status = 'FAILED') OR source IN ('seeder','system') OR user_id IS NOT NULL` [name: 'chk_log_actor_required']
+  }
+
+  Note: '1 MASTER LOG APPEND-ONLY untuk seluruh sistem (gagal login, setup PIN, transaksi, pencatatan sisa bahan WH-PROD, QC lini WO, hingga export CSV/PDF). Trigger DB wajib menolak UPDATE & DELETE (FR-SYS-03, NFR-INT-04).'
+}
+
+Table units {
+  id integer [pk, increment]
+  code varchar(20) [not null, unique, note: 'Kode singkat unik satuan: PCS, PACK, DUS, KARTON, PALLET, KG, GRAM, LITER, KWH, M3, dll.']
+  name varchar(60) [not null, note: 'Nama lengkap satuan: Pieces, Pack, Dus, Karton, Pallet, Kilogram, Gram, Liter, Kilowatt-hour, Meter Kubik']
+  description varchar(255)
+  is_active boolean [not null, default: true, note: 'Nonaktifkan, bukan hard delete bila sudah dipakai item (BR-01)']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    `lower(code)` [unique, name: 'uq_units_code_lower']
+    is_active
+  }
+
+  Note: 'Master satuan ukur (UoM) dikelola Admin Master Data agar input satuan pada Master Item & Konversi Satuan Jual menggunakan pilihan dropdown dan mencegah kesalahan penulisan.'
+}
+
+Table items {
+  id integer [pk, increment]
+  code varchar(30) [not null, unique, note: 'Kode unik item (BR-01)']
+  name varchar(150) [not null]
+  item_type varchar(20) [not null, note: 'FG | RM | JASA (listrik, air, gas — non-inventori, tidak masuk gudang/SPBB, langsung masuk HPP) | QC_CONSUMABLE']
+  unit_id integer [not null, note: 'Satuan dasar (Base UoM) untuk inventori, BOM, & HPP (mis. PCS untuk FG, KG untuk RM, KWH/M3/KG untuk JASA) — dipilih via dropdown units']
+  is_active boolean [not null, default: true, note: 'Tidak dihapus bila sudah dipakai transaksi (BR-01)']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    `lower(code)` [unique, name: 'uq_items_code_lower']
+    item_type
+    unit_id
+    is_active
+  }
+
+  checks {
+    `item_type IN ('FG','RM','JASA','QC_CONSUMABLE')` [name: 'chk_items_type']
+  }
+
+  Note: 'Master identitas item terpadu TANPA kolom harga/margin. Tipe JASA (listrik, air, gas) tidak dikelola di modul gudang D2 (tanpa Receiving/Batch/SPBB/Stock Ledger), melainkan langsung dipakai pada bom_items & perhitungan HPP D3. Harga standar RM & JASA dipisahkan ke item_standard_costs.'
+}
+
+Table item_unit_conversions {
+  id integer [pk, increment]
+  item_id integer [not null, note: 'Item FG yang memiliki variasi satuan jual (item_type = FG)']
+  unit_id integer [not null, note: 'FK ke master satuan units.id (mis. PCS, PACK, DUS, KARTON, PALLET)']
+  conversion_factor numeric(15,4) [not null, note: 'Jumlah satuan dasar (items.unit_id, mis. PCS) dalam 1 satuan jual ini (mis. 1 PCS = 1, 1 PACK = 10, 1 DUS = 40, 1 PALLET = 800)']
+  is_default_sales boolean [not null, default: false, note: 'Satuan default yang otomatis terpilih saat Sales membuat SO']
+  is_active boolean [not null, default: true, note: 'Dinonaktifkan bila satuan jual tidak lagi ditawarkan, bukan hard delete (BR-01)']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (item_id, unit_id) [unique, name: 'uq_item_unit_conv']
+    item_id
+    unit_id
+    is_active
+  }
+
+  checks {
+    `conversion_factor > 0` [name: 'chk_item_unit_conv_pos']
+  }
+
+  Note: 'Tabel konversi satuan jual per item FG (dikelola Admin Master Data, UC-03). Memungkinkan customer memesan & membayar per Pack, Dus, Karton, atau Pallet sementara produksi (D3), QC (D4), dan gudang (D2) tetap beroperasi dalam satuan dasar (PCS).'
+}
+
+Table customers {
+  id integer [pk, increment]
+  code varchar(30) [not null, unique, note: 'Kode unik customer (FR-D1-01)']
+  name varchar(150) [not null]
+  shipping_address text [not null, note: 'Wajib diisi (VAL-017)']
+  contact_info varchar(100) [not null, note: 'Kontak wajib diisi (VAL-017)']
+  is_active boolean [not null, default: true, note: 'Nonaktifkan, bukan hapus (BR-01)']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    `lower(code)` [unique, name: 'uq_customers_code_lower']
+    name
+    is_active
+  }
+}
+
+// ============================================================
+// 1. DOMAIN D1: SALES & PROCUREMENT (7 TABEL)
+// ============================================================
+
+Table item_selling_prices {
+  id integer [pk, increment]
+  item_id integer [not null, note: 'Item FG (item_type = FG)']
+  standard_margin_pct numeric(5,2) [not null, note: 'Persentase Margin Jual Standar (> 0 dan >= min_margin_pct) untuk hitung Harga Jual Normal per satuan pesanan = (Estimasi HPP dasar x conversion_factor) x (1 + Margin Standar) (FR-D1-01, UC-03, VAL-018)']
+  effective_date date [not null, default: `current_date`]
+  is_active boolean [not null, default: true, note: 'Hanya 1 konfigurasi Margin Jual Standar aktif per item FG (partial unique index di migration)']
+  created_by integer [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    item_id
+    (item_id, is_active)
+  }
+
+  checks {
+    `standard_margin_pct > 0` [name: 'chk_sell_margin_pos']
+  }
+
+  Note: 'Master persentase Margin Jual Standar FG (dikelola Admin Master Data, UC-03). Harga Jual Normal dihitung dinamis dari Estimasi HPP D3 dikali faktor konversi satuan pesanan + Margin Standar.'
+}
+
+Table discount_schemes {
+  id integer [pk, increment]
+  name varchar(120) [not null]
+  item_id integer [note: 'NULL = berlaku global semua FG; terisi = khusus FG tertentu']
+  method varchar(20) [not null, note: 'PROGRESIF (Graduated Tier) | ALL_UNIT (Flat Volume)']
+  min_margin_pct numeric(5,2) [not null, note: 'Margin minimum untuk Floor Price = HPP x (1 + margin); harus <= standard_margin_pct']
+  danger_zone_action varchar(20) [not null, note: 'AUTO_CAP | HARD_BLOCK (FR-D1-02, BR-16)']
+  tiers jsonb [not null, note: 'Array JSON lapisan tier dalam satuan dasar (PCS): [{"tier_order":1,"min_qty":0,"max_qty":1000,"discount_pct":0}, ...]; dievaluasi terhadap sales_order_items.qty_ordered_base agar adil lintas Pack/Dus/Karton/Pallet']
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    item_id
+    is_active
+  }
+
+  checks {
+    `method IN ('PROGRESIF','ALL_UNIT')` [name: 'chk_disc_method']
+    `min_margin_pct >= 0` [name: 'chk_disc_margin']
+    `danger_zone_action IN ('AUTO_CAP','HARD_BLOCK')` [name: 'chk_disc_danger_action']
+    `jsonb_typeof(tiers) = 'array' AND jsonb_array_length(tiers) > 0` [name: 'chk_disc_tiers_array']
+  }
+
+  Note: 'Tabel tunggal penggabungan header skema diskon & lapisan tier (tiers jsonb). Validasi server mencegah rentang tier tumpang tindih (VAL-024) dan memastikan discount_pct 0-100 (VAL-025). Rentang tier dievaluasi terhadap qty_ordered_base (PCS).'
+}
+
+Table reject_price_schemes {
+  id integer [pk, increment]
+  item_id integer [not null, note: 'Item FG khusus penjualan stok WH-DEFECT Siap Jual Reject']
+  reject_price numeric(15,2) [not null, note: 'Harga khusus Reject per 1 satuan dasar (PCS), dikalikan conversion_factor_snapshot bila dijual per Pack/Dus/Karton/Pallet (FR-D1-04, BR-15c)']
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    item_id
+    is_active
+  }
+
+  checks {
+    `reject_price > 0` [name: 'chk_reject_price_pos']
+  }
+}
+
+Table sales_orders {
+  id integer [pk, increment]
+  so_number varchar(30) [not null, unique, note: 'SO-YYYYMM-XXXX atau SO-REJ-YYYYMM-XXXX']
+  so_type varchar(15) [not null, note: 'REGULER | REJECT']
+  customer_id integer [not null]
+  so_date date [not null, default: `current_date`]
+  status varchar(25) [not null, default: 'Draft', note: 'Draft | Submitted | Pending Approval | Approved | Partially Delivered | Fully Delivered']
+  hpp_zone varchar(15) [note: 'AMAN | PERINGATAN | BAHAYA (NULL untuk SO-REJ)']
+  gross_amount numeric(15,2) [not null, default: 0]
+  total_discount_amount numeric(15,2) [not null, default: 0]
+  net_amount numeric(15,2) [not null, default: 0]
+  revision_notes text [note: 'Wajib diisi saat Manager SO mengembalikan ke Draft (FR-D1-09)']
+  created_by integer [not null]
+  approved_by integer [note: 'Diisi Manager SO saat Approved (UC-08)']
+  approved_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    so_date
+    so_type
+    status
+    customer_id
+  }
+
+  checks {
+    `so_type IN ('REGULER','REJECT')` [name: 'chk_so_type']
+    `status IN ('Draft','Submitted','Pending Approval','Approved','Partially Delivered','Fully Delivered')` [name: 'chk_so_status']
+    `hpp_zone IS NULL OR hpp_zone IN ('AMAN','PERINGATAN','BAHAYA')` [name: 'chk_so_hpp_zone']
+    `gross_amount >= 0 AND total_discount_amount >= 0 AND net_amount >= 0` [name: 'chk_so_amounts']
+  }
+
+  Note: 'SO Approved bersifat final. Tidak ada fitur Cancel/Partial Cancel (BR-02). SO-REJ bypass D3.'
+}
+
+Table sales_order_items {
+  id integer [pk, increment]
+  sales_order_id integer [not null]
+  item_id integer [not null]
+  unit_id integer [not null, note: 'Satuan pesanan pilihan customer (PCS, PACK, DUS, KARTON, PALLET) dari item_unit_conversions']
+  conversion_factor_snapshot numeric(15,4) [not null, default: 1, note: 'Snapshot faktor konversi ke satuan dasar item (mis. 1 Dus = 40 PCS, 1 Pallet = 800 PCS) saat SO dibuat']
+  qty_ordered numeric(15,4) [not null, note: 'Kuantitas pesanan dalam satuan unit_id (> 0, VAL-036)']
+  qty_ordered_base numeric(15,4) [not null, note: 'Kuantitas pesanan dalam satuan dasar = qty_ordered x conversion_factor_snapshot (untuk tier diskon & target PRO D3)']
+  qty_delivered numeric(15,4) [not null, default: 0, note: 'Kuantitas terkirim dalam satuan unit_id; diperbarui via Service/API D2/D4; turun saat Return Receipt']
+  qty_delivered_base numeric(15,4) [not null, default: 0, note: 'Kuantitas terkirim dalam satuan dasar (PCS) yang sinkron dengan mutasi DO_OUT D2']
+  base_unit_price numeric(15,2) [not null, note: 'Snapshot Harga Jual Normal per satuan pesanan (unit_id) = (Estimasi HPP dasar x conversion_factor_snapshot) x (1 + Margin Standar) untuk SO Reguler, atau (Harga Reject dasar x conversion_factor_snapshot) untuk SO-REJ (FR-D1-05, VAL-037)']
+  standard_margin_pct_snapshot numeric(5,2) [note: 'Snapshot Margin Jual Standar (%) saat SO Reguler dibuat (NULL untuk SO-REJ)']
+  tiered_discount_amount numeric(15,2) [not null, default: 0, note: 'Dihitung dari discount_schemes.tiers berdasarkan qty_ordered_base (PCS)']
+  auto_cap_adjustment numeric(15,2) [not null, default: 0, note: 'Pemangkasan diskon otomatis Zona Bahaya Auto-Cap']
+  net_unit_price numeric(15,2) [not null, note: 'Harga Netto Akhir per satuan pesanan (unit_id) setelah diskon bertingkat & penyesuaian Auto-Cap']
+  subtotal_net numeric(15,2) [not null]
+  estimated_hpp_unit_snapshot numeric(15,2) [note: 'Snapshot estimasi HPP per satuan pesanan (Estimasi HPP dasar x conversion_factor_snapshot) saat kalkulasi harga & validasi 3 Zona']
+  floor_price_snapshot numeric(15,2) [note: 'Snapshot Floor Price per satuan pesanan = estimated_hpp_unit_snapshot x (1 + Margin Minimum)']
+  hpp_zone varchar(15) [note: 'AMAN | PERINGATAN | BAHAYA']
+  selling_price_id integer [note: 'Ref ke item_selling_prices (Margin Jual Standar) saat SO Reguler dibuat']
+  discount_scheme_id integer
+  reject_price_scheme_id integer [note: 'Ref ke reject_price_schemes saat SO-REJ dibuat']
+
+  indexes {
+    (sales_order_id, item_id, unit_id) [unique, name: 'uq_so_items_so_item_unit']
+    item_id
+    unit_id
+  }
+
+  checks {
+    `conversion_factor_snapshot > 0` [name: 'chk_soi_conv_pos']
+    `qty_ordered > 0 AND qty_ordered_base > 0` [name: 'chk_soi_qty_ord']
+    `qty_delivered >= 0 AND qty_delivered <= qty_ordered` [name: 'chk_soi_qty_del']
+    `qty_delivered_base >= 0 AND qty_delivered_base <= qty_ordered_base` [name: 'chk_soi_qty_del_base']
+    `base_unit_price > 0 AND net_unit_price > 0` [name: 'chk_soi_prices']
+    `standard_margin_pct_snapshot IS NULL OR standard_margin_pct_snapshot > 0` [name: 'chk_soi_std_margin']
+    `hpp_zone IS NULL OR hpp_zone IN ('AMAN','PERINGATAN','BAHAYA')` [name: 'chk_soi_zone']
+  }
+
+  Note: 'Customer memesan & membayar per unit_id (Pack/Dus/Karton/Pallet). qty_remaining = qty_ordered - qty_delivered; qty_remaining_base = qty_ordered_base - qty_delivered_base. Diskon awal tetap dipertahankan saat retur defect (BR-22d).'
+}
+
+Table sales_returns {
+  id integer [pk, increment]
+  return_number varchar(30) [not null, unique, note: 'Format RET-YYYYMM-XXXX']
+  delivery_order_id integer [not null, note: 'Ref lintas domain ke D4 delivery_orders (harus Diterima)']
+  sales_order_id integer [not null]
+  status varchar(30) [not null, default: 'Pending QC', note: 'Pending QC | Cancelled | Verified Defect | Approved | Replacement In Progress | Completed']
+  do_received_at_snapshot timestamptz [not null, note: 'Salinan do.received_at untuk validasi SLA <= 24 jam di Service Layer aplikasi (VAL-048, BR-22a)']
+  submitted_at timestamptz [not null, default: `now()`]
+  claim_notes text [note: 'Keluhan customer, tanpa unggah foto/video (BR-22b)']
+  ir_evidence_id integer [note: 'Ref lintas domain ke D4 inspection_reports historis sebagai bukti verifikasi']
+  qc_verification_notes text [note: 'Wajib diisi QC saat verifikasi (VAL-107)']
+  qc_verified_by integer
+  qc_verified_at timestamptz
+  approved_by integer [note: 'Manager SO ACC saat status Verified Defect -> Approved (UC-10)']
+  approved_at timestamptz
+  created_by integer [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    delivery_order_id
+    sales_order_id
+    status
+  }
+
+  checks {
+    `status IN ('Pending QC','Cancelled','Verified Defect','Approved','Replacement In Progress','Completed')` [name: 'chk_ret_status']
+  }
+
+  Note: 'Validasi batas SLA retur <= 24 jam (submitted_at <= do_received_at_snapshot + 24 jam) dijalankan di SalesReturnService aplikasi agar mengembalikan pesan validasi baku VAL-048 tanpa melempar raw SQL exception.'
+}
+
+Table sales_return_items {
+  id integer [pk, increment]
+  sales_return_id integer [not null]
+  delivery_order_item_id integer [not null, note: 'Ref lintas domain ke D4 delivery_order_items agar item & qty retur divalidasi langsung terhadap barang yang diterima pada DO (FR-D1-11, VAL-049)']
+  sales_order_item_id integer [not null]
+  item_id integer [not null]
+  unit_id integer [not null, note: 'Satuan klaim retur (mengikuti satuan DO acuan atau satuan ekuivalen pada item_unit_conversions)']
+  conversion_factor_snapshot numeric(15,4) [not null, default: 1, note: 'Snapshot faktor konversi ke satuan dasar (PCS) saat pengajuan retur dibuat']
+  qty_return numeric(15,4) [not null, note: 'Kuantitas retur dalam satuan unit_id (> 0 dan <= sisa qty yang diterima pada DO acuan, VAL-049)']
+  qty_return_base numeric(15,4) [not null, note: 'Kuantitas retur ekuivalen dalam satuan dasar (qty_return x conversion_factor_snapshot) untuk Return Receipt D2 & PRO Tambahan D3']
+  qty_received_defect numeric(15,4) [not null, default: 0, note: 'Diisi dalam satuan unit_id setelah Return Receipt D2']
+  qty_received_defect_base numeric(15,4) [not null, default: 0, note: 'Diisi dalam satuan dasar (PCS) setelah Return Receipt D2']
+  qty_replaced numeric(15,4) [not null, default: 0, note: 'Diisi dalam satuan unit_id setelah DO Pengganti terkirim']
+  qty_replaced_base numeric(15,4) [not null, default: 0, note: 'Diisi dalam satuan dasar (PCS) setelah DO Pengganti terkirim']
+
+  indexes {
+    (sales_return_id, sales_order_item_id) [unique, name: 'uq_ret_items_ret_soi']
+    delivery_order_item_id
+    unit_id
+  }
+
+  checks {
+    `conversion_factor_snapshot > 0` [name: 'chk_reti_conv_pos']
+    `qty_return > 0 AND qty_return_base > 0` [name: 'chk_reti_qty']
+    `qty_received_defect >= 0 AND qty_received_defect <= qty_return` [name: 'chk_reti_rcvd']
+    `qty_received_defect_base >= 0 AND qty_received_defect_base <= qty_return_base` [name: 'chk_reti_rcvd_base']
+    `qty_replaced >= 0 AND qty_replaced <= qty_received_defect` [name: 'chk_reti_repl']
+    `qty_replaced_base >= 0 AND qty_replaced_base <= qty_received_defect_base` [name: 'chk_reti_repl_base']
+  }
+}
+
+// ============================================================
+// 2. DOMAIN D2: WAREHOUSE & INVENTORY (14 TABEL)
+// ============================================================
+
+Table warehouses {
+  id integer [pk, increment]
+  code varchar(20) [not null, unique, note: 'WH-RM | WH-PROD | WH-FG | WH-DEFECT']
+  name varchar(100) [not null]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Note: 'Dikelola Admin Master Data; Warehouse Staff hanya membaca (FR-D2-01, catatan UC-04).'
+}
+
+Table warehouse_locations {
+  id integer [pk, increment]
+  warehouse_id integer [not null]
+  code varchar(30) [not null, unique, note: 'Kode lokasi unik (VAL-020)']
+  name varchar(100) [not null]
+  is_active boolean [not null, default: true, note: 'Tidak dapat dinonaktifkan bila saldo > 0 (VAL-022)']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    warehouse_id
+    is_active
+  }
+}
+
+Table batches {
+  id integer [pk, increment]
+  batch_number varchar(40) [not null, unique, note: 'Nomor Batch/Lot unik otomatis (FR-D2-02)']
+  item_id integer [not null, note: 'Hanya item fisik inventori (RM/FG/QC_CONSUMABLE); dilarang item_type = JASA']
+  source_type varchar(20) [not null, note: 'RECEIVING_RM | IR_RECEIPT | RETURN_RECEIPT']
+  expired_date date [not null, note: 'Wajib untuk klasifikasi Aktif/Near-Expiry (<=14h)/Expired & FEFO bahan baku (WH-RM & sisa WH-PROD) serta masa simpan kemasan FG/Retur']
+  reject_disposition varchar(25) [not null, default: 'NONE', note: 'NONE | SIAP_JUAL_REJECT (diubah setelah disposisi QC UC-22/23)']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (item_id, expired_date) [name: 'idx_batches_fefo']
+    expired_date
+    reject_disposition
+  }
+
+  checks {
+    `source_type IN ('RECEIVING_RM','IR_RECEIPT','RETURN_RECEIPT')` [name: 'chk_batch_source']
+    `reject_disposition IN ('NONE','SIAP_JUAL_REJECT')` [name: 'chk_batch_reject_disp']
+  }
+
+  Note: 'Klasifikasi Near-Expiry (<= 14 hari), peringatan dashboard (D2 & D3), dan pemblokiran pemakaian Expired berlaku untuk seluruh batch bahan baku (source_type = RECEIVING_RM) baik di WH-RM maupun sisa yang mengendap di WH-PROD.'
+}
+
+Table rm_receivings {
+  id integer [pk, increment]
+  receiving_number varchar(30) [not null, unique, note: 'RCV-YYYYMM-XXXX']
+  supplier_doc_ref varchar(100) [not null, note: 'Referensi dokumen supplier; mandiri tanpa PO (FR-D2-02)']
+  receipt_date date [not null, default: `current_date`]
+  warehouse_id integer [not null, note: 'Wajib WH-RM (VAL-078)']
+  notes text
+  idempotency_key varchar(80) [unique, note: 'Pencegahan double-submit (NFR-INT-02)']
+  created_by integer [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    receipt_date
+    warehouse_id
+  }
+}
+
+Table rm_receiving_items {
+  id integer [pk, increment]
+  rm_receiving_id integer [not null]
+  item_id integer [not null, note: 'Harus item_type = RM (item JASA ditolak masuk gudang)']
+  location_id integer [not null]
+  batch_id integer [not null, unique, note: '1 baris penerimaan menghasilkan 1 Batch/Lot unik']
+  qty_received numeric(15,4) [not null]
+  expired_date date [not null, note: 'Wajib > receipt_date (VAL-080)']
+
+  checks {
+    `qty_received > 0` [name: 'chk_rcv_item_qty']
+  }
+}
+
+Table spbb_documents {
+  id integer [pk, increment]
+  spbb_number varchar(30) [not null, unique, note: 'SPBB-YYYYMM-XXXX']
+  spbb_type varchar(15) [not null, note: 'AWAL | LANJUTAN | WO_QC']
+  pro_id integer [not null, note: 'Ref lintas domain ke D3 production_orders']
+  wo_id integer [not null, note: 'Ref lintas domain ke D3 work_orders (L1/L2/L3/QC)']
+  parent_spbb_id integer [note: 'Self-ref wajib ke SPBB Awal bila spbb_type = LANJUTAN (BR-17)']
+  status varchar(15) [not null, default: 'Requested', note: 'Requested | Posted']
+  request_notes text [note: 'Wajib untuk SPBB Lanjutan: alasan bahan yang sudah dilebihkan di Master BOM sudah habis (UC-13)']
+  idempotency_key varchar(80) [unique, note: 'Anti double-posting (NFR-INT-02)']
+  requested_by integer [not null]
+  posted_by integer
+  posted_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    pro_id
+    wo_id
+    parent_spbb_id
+    status
+  }
+
+  checks {
+    `spbb_type IN ('AWAL','LANJUTAN','WO_QC')` [name: 'chk_spbb_type']
+    `status IN ('Requested','Posted')` [name: 'chk_spbb_status']
+    `spbb_type <> 'LANJUTAN' OR parent_spbb_id IS NOT NULL` [name: 'chk_spbb_parent']
+    `spbb_type <> 'LANJUTAN' OR (request_notes IS NOT NULL AND btrim(request_notes) <> '')` [name: 'chk_spbb_lanjutan_notes']
+  }
+
+  Note: 'Hanya menerbitkan barang fisik (item_type = RM / QC_CONSUMABLE); item bertipe JASA pada BOM dilewati (tidak pernah memicu SPBB). Antrean SPBB Awal seluruh WO yang dirilis di awal tampil sekaligus untuk diproses per WO ke WH-PROD. SPBB Lanjutan hanya pengecualian bila bahan yang sudah dilebihkan habis, wajib alasan, PPIC dapat notifikasi. SPBB WO-QC dirilis saat PRO/WO-QC dirilis di awal. Satu WO L1/L2/L3 maksimal memiliki satu SPBB bertipe AWAL (partial unique index di migration, VAL-082).'
+}
+
+Table spbb_items {
+  id integer [pk, increment]
+  spbb_id integer [not null]
+  item_id integer [not null, note: 'Hanya item_type = RM atau QC_CONSUMABLE (dilarang JASA)']
+  batch_id integer [note: 'Diisi saat posting FEFO; 1 item dapat split ke beberapa batch (FR-D2-07)']
+  source_location_id integer [note: 'Lokasi asal di WH-RM']
+  dest_location_id integer [note: 'Lokasi tujuan di WH-PROD (NULL untuk WO_QC bila langsung keluar)']
+  qty_requested numeric(15,4) [not null, note: 'Netto kebutuhan dari WH-RM = qty_required - qty_from_wh_prod (> 0)']
+  qty_issued numeric(15,4) [not null, default: 0]
+  standard_cost_snapshot numeric(15,2) [not null, default: 0, note: 'Snapshot biaya RM dari item_standard_costs untuk akumulasi HPP SPBB Lanjutan (BR-17)']
+
+  indexes {
+    spbb_id
+    item_id
+    batch_id
+  }
+
+  checks {
+    `qty_requested > 0` [name: 'chk_spbb_item_req']
+    `qty_issued >= 0` [name: 'chk_spbb_item_iss']
+  }
+}
+
+Table ir_receipts {
+  id integer [pk, increment]
+  ir_receipt_number varchar(30) [not null, unique, note: 'IRR-RCV-YYYYMM-XXXX']
+  inspection_report_id integer [not null, note: 'Ref lintas domain ke D4 inspection_reports']
+  hold_resolution_id integer [unique, note: 'NULL = posting awal IR; terisi = posting hasil penyelesaian Hold (UC-22)']
+  receipt_date date [not null, default: `current_date`]
+  idempotency_key varchar(80) [unique, note: 'Anti double-posting (VAL-086)']
+  posted_by integer [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    inspection_report_id
+    receipt_date
+  }
+
+  Note: 'Partial unique index (inspection_report_id) WHERE hold_resolution_id IS NULL mencegah posting awal IR ganda.'
+}
+
+Table ir_receipt_items {
+  id integer [pk, increment]
+  ir_receipt_id integer [not null]
+  item_id integer [not null, note: 'Item FG hasil produksi']
+  qc_category varchar(15) [not null, note: 'ACCEPTED (WH-FG) | REJECTED (WH-DEFECT); Hold tidak pernah diposting']
+  sales_order_id integer [note: 'Wajib untuk ACCEPTED agar terkunci per so_id (FR-D2-09, FR-D2-10)']
+  warehouse_id integer [not null]
+  location_id integer [not null]
+  batch_id integer [not null]
+  qty_received numeric(15,4) [not null, note: 'Dalam satuan dasar (PCS)']
+  expired_date date [not null, note: 'Wajib > receipt_date (VAL-087)']
+
+  indexes {
+    ir_receipt_id
+    sales_order_id
+    batch_id
+  }
+
+  checks {
+    `qc_category IN ('ACCEPTED','REJECTED')` [name: 'chk_ir_rcv_cat']
+    `qc_category <> 'ACCEPTED' OR sales_order_id IS NOT NULL` [name: 'chk_ir_rcv_so_lock']
+    `qty_received > 0` [name: 'chk_ir_rcv_qty']
+  }
+}
+
+Table return_receipts {
+  id integer [pk, increment]
+  rr_number varchar(30) [not null, unique, note: 'Format RR-YYYYMM-XXXX (FR-D2-11)']
+  sales_return_id integer [not null, unique, note: 'Ref lintas domain ke D1 sales_returns (Approved, anti posting ganda)']
+  receipt_date date [not null, default: `current_date`]
+  warehouse_id integer [not null, note: 'Dikunci hanya WH-DEFECT (VAL-090)']
+  notes text
+  idempotency_key varchar(80) [unique]
+  posted_by integer [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    receipt_date
+  }
+}
+
+Table return_receipt_items {
+  id integer [pk, increment]
+  return_receipt_id integer [not null]
+  sales_return_item_id integer [not null, note: 'Ref lintas domain ke D1 sales_return_items']
+  item_id integer [not null]
+  location_id integer [not null]
+  source_batch_id integer [note: 'Ref ke batch asal pengiriman DO (dari do_dispatch_allocations) untuk penelusuran mutu & default expired_date']
+  batch_id integer [not null, note: 'Batch/Lot baru (source_type = RETURN_RECEIPT) yang masuk ke WH-DEFECT']
+  qty_received numeric(15,4) [not null, note: 'Dalam satuan dasar (PCS): > 0 dan <= sales_return_items.qty_return_base (VAL-089)']
+  expired_date date [not null, note: 'Wajib diisi (diambil dari source_batch_id atau kemasan fisik retur) agar insert ke batches.expired_date NOT NULL selalu valid']
+
+  indexes {
+    return_receipt_id
+    source_batch_id
+    batch_id
+  }
+
+  checks {
+    `qty_received > 0` [name: 'chk_rr_item_qty']
+  }
+}
+
+Table do_dispatch_allocations {
+  id integer [pk, increment]
+  delivery_order_id integer [not null, note: 'Ref lintas domain ke D4 delivery_orders']
+  delivery_order_item_id integer [not null, note: 'Ref lintas domain ke D4 delivery_order_items']
+  item_id integer [not null]
+  warehouse_id integer [not null, note: 'WH-FG (DO Reguler/Pengganti) atau WH-DEFECT (DO-REJ)']
+  location_id integer [not null, note: 'Rak asal pengambilan barang saat Barang Keluar DO (UC-19)']
+  batch_id integer [not null, note: 'Batch/Lot spesifik yang diambil (mendukung split batch & traceability klaim retur ke batch/IR asal)']
+  sales_order_id integer [note: 'Wajib NOT NULL untuk pengambilan WH-FG (kunci alokasi so_id); NULL untuk DO-REJ dari WH-DEFECT']
+  qty_picked numeric(15,4) [not null, note: 'Dalam satuan dasar (PCS): total SUM(qty_picked) per delivery_order_item_id = delivery_order_items.qty_delivered_base']
+  dispatched_by integer [not null]
+  dispatched_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (delivery_order_item_id, location_id, batch_id) [unique, name: 'uq_do_alloc_item_loc_batch']
+    delivery_order_id
+    batch_id
+    sales_order_id
+  }
+
+  checks {
+    `qty_picked > 0` [name: 'chk_do_alloc_qty']
+  }
+
+  Note: 'Detail alokasi picking batch & rak oleh Warehouse Staff (D2) saat posting Barang Keluar DO dalam satuan dasar (PCS). Mendukung split batch/split lokasi sekaligus menjadi acuan traceability batch saat retur.'
+}
+
+Table stock_balances {
+  id bigint [pk, increment]
+  item_id integer [not null]
+  warehouse_id integer [not null]
+  location_id integer [not null]
+  batch_id integer [not null]
+  sales_order_id integer [note: 'Wajib NOT NULL untuk WH-FG; NULL khusus WH-RM, WH-PROD (termasuk sisa bahan bebas), dan WH-DEFECT']
+  qty_on_hand numeric(15,4) [not null, default: 0, note: 'Saldo real-time terkini dalam satuan dasar (PCS/KG); dikunci SELECT ... FOR UPDATE saat posting mutasi agar anti race condition & anti saldo minus']
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (item_id, warehouse_id, location_id, batch_id, sales_order_id) [unique, name: 'uq_stock_bal_key']
+    (warehouse_id, item_id) [name: 'idx_stock_bal_wh_item']
+    batch_id
+    sales_order_id
+  }
+
+  checks {
+    `qty_on_hand >= 0` [name: 'chk_stock_bal_nonneg']
+  }
+
+  Note: 'Tabel ringkasan saldo barang fisik dalam satuan dasar dengan row-level locking (SELECT ... FOR UPDATE) yang diperbarui atomik bersama stock_ledger dalam 1 DB Transaction. Pada migration PostgreSQL 18 gunakan UNIQUE NULLS NOT DISTINCT pada uq_stock_bal_key.'
+}
+
+Table stock_ledger {
+  id bigint [pk, increment]
+  movement_type varchar(10) [not null, note: 'IN | OUT']
+  item_id integer [not null]
+  warehouse_id integer [not null]
+  location_id integer [not null]
+  batch_id integer [not null]
+  sales_order_id integer [note: 'Wajib terisi (NOT NULL) untuk seluruh mutasi di WH-FG; NULL khusus WH-RM, WH-PROD, dan WH-DEFECT (FR-D2-03)']
+  qty_change numeric(15,4) [not null, note: 'Dalam satuan dasar (+ untuk IN, - untuk OUT); SUM(qty_change) selalu sama dengan stock_balances.qty_on_hand']
+  reference_type varchar(30) [not null, note: 'RECEIVING_RM | SPBB_OUT_RM | SPBB_IN_PROD | PROD_CONSUME | SPBB_WO_QC | IR_RECEIPT | RETURN_RECEIPT | DO_OUT']
+  reference_id integer [not null]
+  reference_number varchar(40) [not null]
+  notes varchar(255)
+  created_by integer [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (item_id, warehouse_id, location_id, batch_id, sales_order_id) [name: 'idx_ledger_balance_key']
+    (item_id, created_at) [name: 'idx_ledger_kartu_stok']
+    (reference_type, reference_id) [name: 'idx_ledger_ref']
+    batch_id
+  }
+
+  checks {
+    `movement_type IN ('IN','OUT')` [name: 'chk_ledger_type']
+    `qty_change <> 0` [name: 'chk_ledger_nonzero']
+    `movement_type <> 'IN' OR qty_change > 0` [name: 'chk_ledger_in_pos']
+    `movement_type <> 'OUT' OR qty_change < 0` [name: 'chk_ledger_out_neg']
+  }
+
+  Note: 'APPEND-ONLY. Jejak audit mutasi stok barang fisik dalam satuan dasar & sumber Kartu Stok (BR-05), selalu ditulis atomik dalam DB Transaction bersama pembaruan row-locked stock_balances.'
+}
+
+// ============================================================
+// 3. DOMAIN D3: PRODUCTION (9 TABEL)
+// ============================================================
+
+Table item_standard_costs {
+  id integer [pk, increment]
+  item_id integer [not null, note: 'Item bahan baku (item_type = RM), utilitas/jasa (item_type = JASA: listrik, air, gas), maupun consumable QC (item_type = QC_CONSUMABLE) dari tabel items']
+  standard_cost numeric(15,2) [not null, note: 'Harga/tarif standar per 1 satuan dasar item untuk rumus HPP & Estimasi HPP D3 (UC-06, FR-D3-08)']
+  effective_date date [not null, default: `current_date`]
+  is_active boolean [not null, default: true, note: 'Hanya 1 harga standar aktif per item (partial unique index di migration)']
+  created_by integer [not null]
+  updated_by integer
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    item_id
+    (item_id, is_active)
+  }
+
+  checks {
+    `standard_cost >= 0` [name: 'chk_item_std_cost_nonneg']
+  }
+
+  Note: 'Pengganti rm_standard_prices: menyimpan master harga standar untuk bahan baku (RM), utilitas/jasa (JASA: listrik, air, gas), sekaligus consumable QC (QC_CONSUMABLE) secara terpisah dari tabel items. PPIC Manager tambah, ubah, lihat tanpa hapus; Production Staff hanya lihat. Item FG ditolak trigger fn_validate_d3_item_type.'
+}
+
+Table bom_headers {
+  id integer [pk, increment]
+  item_fg_id integer [not null, note: 'Item FG pemilik resep dalam satuan dasar (FR-D3-01)']
+  version integer [not null, default: 1]
+  is_active boolean [not null, default: true, note: 'Hanya 1 BOM aktif per FG']
+  notes text
+  created_by integer [not null]
+  updated_by integer
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (item_fg_id, version) [unique, name: 'uq_bom_fg_version']
+    is_active
+  }
+
+  Note: 'Master BOM dikelola PPIC Manager tambah, ubah, lihat tanpa hapus; Production Staff hanya lihat. Takaran bahan sudah dilebihkan sebagai cadangan perbaikan QC.'
+}
+
+Table bom_levels {
+  id integer [pk, increment]
+  bom_header_id integer [not null]
+  level_no smallint [not null, note: '1 = Penggorengan, 2 = Pembumbuan, 3 = Pengemasan, 4 = Inspeksi Mutu (WO-QC)']
+  level_name varchar(50) [not null]
+  overhead_utility_rate numeric(15,2) [not null, default: 0, note: 'Total tarif Overhead Utilitas per unit dasar FG pada level ini = SUM(bom_items[item_type=JASA].qty_per_unit x item_standard_costs.standard_cost); tanpa tenaga kerja (FR-D3-02); wajib 0 pada level 4 (WO-QC)']
+
+  indexes {
+    (bom_header_id, level_no) [unique, name: 'uq_bom_level_no']
+  }
+
+  checks {
+    `level_no IN (1, 2, 3, 4)` [name: 'chk_bom_level_no']
+    `level_no <> 4 OR overhead_utility_rate = 0` [name: 'chk_bom_qc_zero_overhead']
+    `overhead_utility_rate >= 0` [name: 'chk_bom_overhead_nonneg']
+  }
+}
+
+Table bom_items {
+  id integer [pk, increment]
+  bom_level_id integer [not null]
+  item_id integer [not null, note: 'Komponen resep dari tabel items: Level 1-3 memakai item_type = RM (bahan baku fisik -> cek stok & SPBB) atau item_type = JASA (listrik/air/gas -> langsung masuk HPP tanpa gudang/SPBB); Level 4 (WO-QC) khusus item_type = QC_CONSUMABLE']
+  qty_per_unit numeric(15,4) [not null, note: 'Takaran RM yang sudah dilebihkan sebagai cadangan perbaikan QC, pemakaian JASA, atau kebutuhan QC_CONSUMABLE per 1 unit dasar FG (> 0, VAL-030)']
+
+  indexes {
+    (bom_level_id, item_id) [unique, name: 'uq_bom_level_item']
+  }
+
+  checks {
+    `qty_per_unit > 0` [name: 'chk_bom_item_qty']
+  }
+
+  Note: 'Menampung bahan baku fisik (RM) dan utilitas/jasa (JASA) pada Level 1-3 serta QC_CONSUMABLE pada Level 4 (WO-QC) dalam satu tabel BOM; sistem membedakan perlakuan gudang vs overhead berdasarkan items.item_type. Validasi per level ditegakkan oleh trigger fn_validate_d3_item_type.'
+}
+
+Table production_orders {
+  id integer [pk, increment]
+  pro_number varchar(30) [not null, unique, note: 'PRO-YYYYMM-XXXX']
+  pro_type varchar(20) [not null, note: 'TUNGGAL | KONSOLIDASI | TAMBAHAN_RETUR']
+  item_fg_id integer [not null]
+  bom_header_id integer [not null, note: 'Referensi Master BOM sumber snapshot']
+  qty_target numeric(15,4) [not null, note: 'Target produksi dalam satuan dasar (PCS); harus = SUM(pro_so_allocations.qty_allocated) (BR-08)']
+  status varchar(20) [not null, default: 'Draft', note: 'Draft | In Progress | Completed']
+  total_hpp_material numeric(15,2) [not null, default: 0, note: 'Akumulasi komponen RM pada wo_bom_snapshots L1-L3 (snapshot)']
+  total_hpp_overhead numeric(15,2) [not null, default: 0, note: 'Akumulasi komponen JASA/utilitas pada wo_bom_snapshots L1-L3 (snapshot)']
+  total_hpp_spbb_lanjutan numeric(15,2) [not null, default: 0, note: 'Akumulasi biaya RM dari SPBB Lanjutan (BR-17)']
+  total_hpp_leftover_deduction numeric(15,2) [not null, default: 0, note: 'Pengurang HPP dari sisa bahan baku RM layak pakai di WH-PROD = SUM(qty_leftover x standard_cost_snapshot); wajib dicatat sebelum PRO Result dikunci']
+  total_hpp numeric(15,2) [not null, default: 0, note: 'total_hpp_material + total_hpp_overhead + total_hpp_spbb_lanjutan - total_hpp_leftover_deduction (otomatis, tanpa input manual, BR-18e)']
+  hpp_per_unit numeric(15,2) [not null, default: 0, note: 'Estimasi awal per satuan dasar (PCS): total_hpp / qty_target; saat PRO Result diinput, HPP per unit final pada pro_results dibagi qty_produced aktual']
+  created_by integer [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    item_fg_id
+    pro_type
+    status
+  }
+
+  checks {
+    `pro_type IN ('TUNGGAL','KONSOLIDASI','TAMBAHAN_RETUR')` [name: 'chk_pro_type']
+    `status IN ('Draft','In Progress','Completed')` [name: 'chk_pro_status']
+    `qty_target > 0` [name: 'chk_pro_qty']
+    `total_hpp_leftover_deduction >= 0` [name: 'chk_pro_leftover_nonneg']
+    `total_hpp >= 0 AND hpp_per_unit >= 0` [name: 'chk_pro_hpp']
+    `total_hpp_material >= 0 AND total_hpp_overhead >= 0 AND total_hpp_spbb_lanjutan >= 0` [name: 'chk_pro_hpp_components_nonneg']
+  }
+}
+
+Table pro_so_allocations {
+  id integer [pk, increment]
+  pro_id integer [not null]
+  sales_order_id integer [not null, note: 'Ref lintas domain ke D1 sales_orders (Approved/Partially Delivered)']
+  sales_order_item_id integer [not null, note: 'Ref lintas domain ke D1 sales_order_items']
+  sales_return_id integer [note: 'Diisi bila PRO bertipe TAMBAHAN_RETUR (FR-D3-12)']
+  priority_order smallint [not null, default: 1, note: 'Urutan prioritas pemenuhan SO pada PRO konsolidasi bila qty_accepted QC < qty_target (1 = prioritas pertama / FIFO SO)']
+  qty_allocated numeric(15,4) [not null, note: 'Target alokasi PRO dalam satuan dasar (PCS) mengacu sales_order_items.qty_ordered_base (FR-D2-10)']
+  qty_fulfilled numeric(15,4) [not null, default: 0, note: 'Akumulasi qty ACCEPTED (PCS) yang sudah masuk WH-FG untuk SO ini (<= qty_allocated); kekurangan memicu PRO Tambahan']
+
+  indexes {
+    (pro_id, sales_order_item_id) [unique, name: 'uq_pro_so_alloc']
+    (pro_id, priority_order) [unique, name: 'uq_pro_alloc_prio']
+    sales_order_id
+  }
+
+  checks {
+    `priority_order >= 1` [name: 'chk_pro_alloc_prio']
+    `qty_allocated > 0` [name: 'chk_pro_alloc_qty']
+    `qty_fulfilled >= 0 AND qty_fulfilled <= qty_allocated` [name: 'chk_pro_alloc_fulf']
+  }
+
+  Note: 'Pada PRO konsolidasi, bila qty_accepted QC < qty_target, IR Receipt mengalokasikan stok WH-FG mengikuti urutan priority_order (maks sebesar qty_allocated - qty_fulfilled per SO).'
+}
+
+Table work_orders {
+  id integer [pk, increment]
+  pro_id integer [not null]
+  wo_number varchar(35) [not null, unique, note: 'WO-YYYYMM-XXXX-L1 / -L2 / -L3 / -QC']
+  wo_type varchar(10) [not null, note: 'L1 | L2 | L3 | QC']
+  level_name varchar(50) [not null, note: 'Penggorengan | Pembumbuan | Pengemasan | Inspeksi Mutu']
+  status varchar(20) [not null, default: 'Draft', note: 'Draft | Pending Material | Released | In Progress | Rework | Completed. QC tidak lulus masuk Rework dan diperbaiki memakai bahan yang sudah dilebihkan sampai lulus']
+  qc_status varchar(20) [not null, default: 'PENDING', note: 'PENDING | LULUS | TIDAK_LULUS (berlaku untuk L1, L2, L3, dan QC). Diperbarui oleh D4 (wo_qc_inspections); mulai eksekusi (In Progress) WO berikutnya & input PRO Result diblokir selama WO sebelumnya belum Completed & qc_status = LULUS']
+  qty_target numeric(15,4) [not null, note: 'Dalam satuan dasar (PCS)']
+  qty_output numeric(15,4) [not null, default: 0, note: '>= 0 (VAL-063)']
+  overhead_rate_snapshot numeric(15,2) [not null, default: 0, note: 'Total tarif utilitas (JASA) per unit dasar FG dari wo_bom_snapshots; 0 untuk WO-QC (UC-20)']
+  hpp_material_snapshot numeric(15,2) [not null, default: 0, note: 'SUM(wo_bom_snapshots.subtotal_cost) untuk item_type_snapshot = RM']
+  hpp_overhead_snapshot numeric(15,2) [not null, default: 0, note: 'SUM(wo_bom_snapshots.subtotal_cost) untuk item_type_snapshot = JASA']
+  hpp_level_total numeric(15,2) [not null, default: 0]
+  started_at timestamptz
+  completed_at timestamptz
+  operator_name varchar(100)
+  execution_notes text
+  released_by integer
+  released_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (pro_id, wo_type) [unique, name: 'uq_wo_pro_type']
+    status
+    qc_status
+  }
+
+  checks {
+    `wo_type IN ('L1','L2','L3','QC')` [name: 'chk_wo_type']
+    `status IN ('Draft','Pending Material','Released','In Progress','Rework','Completed')` [name: 'chk_wo_status']
+    `qc_status IN ('PENDING','LULUS','TIDAK_LULUS')` [name: 'chk_wo_qc_status']
+    `qty_target > 0 AND qty_output >= 0` [name: 'chk_wo_qty']
+    `completed_at IS NULL OR started_at IS NULL OR completed_at >= started_at` [name: 'chk_wo_time']
+    `wo_type <> 'QC' OR overhead_rate_snapshot = 0` [name: 'chk_wo_qc_zero_overhead']
+    `overhead_rate_snapshot >= 0 AND hpp_material_snapshot >= 0 AND hpp_overhead_snapshot >= 0 AND hpp_level_total >= 0` [name: 'chk_wo_hpp_nonneg']
+  }
+
+  Note: 'Rilis PRO/SPBB seluruh WO (L1, L2, L3, WO-QC) dilakukan di awal per WO; gatekeeper QC berjenjang mengunci mulai eksekusi (In Progress) tahap berikutnya: WO L1 Completed + QC L1 LULUS -> mulai WO L2 -> QC L2 LULUS -> mulai WO L3 -> QC L3 LULUS -> mulai WO-QC -> QC WO-QC LULUS -> PRO Result & QC Akhir (IR). QC tidak lulus membuat WO Rework, diperbaiki memakai bahan yang sudah dilebihkan, lalu diinspeksi ulang sampai lulus.'
+}
+
+Table wo_bom_snapshots {
+  id integer [pk, increment]
+  work_order_id integer [not null]
+  item_id integer [not null, note: 'Komponen RM, JASA, atau QC_CONSUMABLE dari tabel items']
+  item_type_snapshot varchar(20) [not null, note: 'RM (bahan baku fisik -> SPBB & sisa WH-PROD) | JASA (listrik/air/gas -> non-inventori, langsung HPP) | QC_CONSUMABLE (consumable WO-QC -> SPBB WO_QC)']
+  item_standard_cost_id integer [note: 'Ref ke item_standard_costs aktif saat PRO dibuat']
+  qty_per_unit_snapshot numeric(15,4) [not null, default: 0, note: 'Snapshot takaran bom_items.qty_per_unit saat PRO dibuat (0 diperbolehkan khusus JASA non-BOM pada level WO terkait, BR-18g)']
+  qty_required numeric(15,4) [not null, default: 0, note: 'qty_per_unit_snapshot x wo.qty_target (0 diperbolehkan khusus JASA non-BOM pada level WO terkait)']
+  qty_from_wh_prod numeric(15,4) [not null, default: 0, note: 'Khusus RM: porsi kebutuhan yang dipenuhi dari saldo sisa aktif WH-PROD (FEFO, belum Expired) saat WO dirilis; selalu 0 untuk JASA & QC_CONSUMABLE']
+  qty_leftover numeric(15,4) [not null, default: 0, note: 'Khusus RM: qty sisa bahan baku layak pakai di WH-PROD saat WO selesai (sebelum PRO Result dikunci); selalu 0 untuk JASA & QC_CONSUMABLE']
+  meter_start numeric(15,4) [note: 'Khusus JASA: angka meteran awal sebelum eksekusi WO (NULL untuk RM & QC_CONSUMABLE)']
+  meter_end numeric(15,4) [note: 'Khusus JASA: angka meteran akhir setelah eksekusi WO; selisih meter_end - meter_start menjadi pemakaian aktual (NULL untuk RM & QC_CONSUMABLE)']
+  qty_consumed numeric(15,4) [not null, default: 0, note: 'Qty terpakai aktual. RM dari stok WH-PROD dan SPBB dikurangi sisa, PROD_CONSUME diposting setelah WO Completed dan lulus QC. JASA mencatat pemakaian utilitas aktual (dari meter_end - meter_start termasuk selama Rework); QC_CONSUMABLE mencatat pemakaian uji mutu WO-QC']
+  standard_cost_snapshot numeric(15,2) [not null, note: 'Snapshot harga standar RM, tarif standar JASA, atau harga standar QC_CONSUMABLE saat PRO dibuat (NFR-INT-05)']
+  subtotal_cost numeric(15,2) [not null, note: 'Biaya snapshot kebutuhan, diperbarui dari qty_consumed akhir x standard_cost_snapshot untuk HPP aktual']
+
+  indexes {
+    (work_order_id, item_id) [unique, name: 'uq_wo_bom_snap']
+    item_type_snapshot
+  }
+
+  checks {
+    `item_type_snapshot IN ('RM','JASA','QC_CONSUMABLE')` [name: 'chk_wo_snap_type']
+    `qty_per_unit_snapshot >= 0 AND qty_required >= 0` [name: 'chk_wo_snap_qty_nonneg']
+    `item_type_snapshot = 'JASA' OR (qty_per_unit_snapshot > 0 AND qty_required > 0)` [name: 'chk_wo_snap_qty_pos_non_jasa']
+    `qty_from_wh_prod >= 0 AND qty_from_wh_prod <= qty_required` [name: 'chk_wo_snap_wh_prod']
+    `qty_leftover >= 0 AND qty_consumed >= 0` [name: 'chk_wo_snap_usage']
+    `item_type_snapshot NOT IN ('JASA','QC_CONSUMABLE') OR (qty_from_wh_prod = 0 AND qty_leftover = 0)` [name: 'chk_wo_snap_jasa_no_wh']
+    `item_type_snapshot = 'JASA' OR (meter_start IS NULL AND meter_end IS NULL)` [name: 'chk_wo_snap_meter_jasa_only']
+    `(meter_start IS NULL OR meter_start >= 0) AND (meter_end IS NULL OR meter_end >= 0)` [name: 'chk_wo_snap_meter_nonneg']
+    `meter_start IS NULL OR meter_end IS NULL OR meter_end >= meter_start` [name: 'chk_wo_snap_meter_range']
+    `standard_cost_snapshot >= 0 AND subtotal_cost >= 0` [name: 'chk_wo_snap_cost']
+  }
+
+  Note: 'Pengganti wo_material_snapshots & wo_overhead_snapshots: mengunci snapshot takaran dan harga standar RM, JASA (listrik, air, gas), maupun QC_CONSUMABLE saat PRO dibuat. Untuk JASA, meter_start & meter_end mencatat angka meteran awal/akhir di form eksekusi WO (termasuk item JASA non-BOM yang bernilai 0 pada level terkait), tanpa memicu mutasi gudang, dan langsung masuk HPP.'
+}
+
+Table pro_results {
+  id integer [pk, increment]
+  pro_id integer [not null, unique, note: '1 PRO hanya memiliki 1 PRO Result (BR-10, VAL-071)']
+  qty_produced numeric(15,4) [not null, note: 'Output aktual hasil produksi dalam satuan dasar (PCS); dasar pembagian Accepted + Hold + Rejected di IR (BR-12)']
+  status varchar(20) [not null, default: 'Pending QC', note: 'Pending QC | Inspected']
+  total_hpp_snapshot numeric(15,2) [not null, note: 'Snapshot final HPP bersih PRO (Material RM + SPBB Lanjutan - Pengurang Sisa WH-PROD + Utilitas JASA); mengunci pencatatan sisa bahan']
+  hpp_per_unit_snapshot numeric(15,2) [not null, note: 'Dihitung dari total_hpp_snapshot / qty_produced aktual per satuan dasar (menyerap susut produksi bila qty_produced < qty_target)']
+  created_by integer [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    status
+  }
+
+  checks {
+    `status IN ('Pending QC','Inspected')` [name: 'chk_pro_res_status']
+    `qty_produced > 0` [name: 'chk_pro_res_qty']
+    `total_hpp_snapshot >= 0 AND hpp_per_unit_snapshot >= 0` [name: 'chk_pro_res_hpp_nonneg']
+  }
+}
+
+// ============================================================
+// 4. DOMAIN D4: QUALITY & LOGISTICS (11 TABEL)
+// ============================================================
+
+Table qc_parameters {
+  id integer [pk, increment]
+  code varchar(30) [not null, unique, note: 'Kode unik parameter QC: QCP-L1-01..03, QCP-L2-01..02, QCP-L3-01..03, QCP-QC-01..02, QCP-FIN-01..03']
+  name varchar(120) [not null, note: 'Nama parameter mutu, mis. Suhu Minyak Penggorengan, Kadar Air Keripik (%), Berat per Pak (gram), Deteksi Benda Asing (Metal Detector)']
+  inspection_stage varchar(15) [not null, note: 'WO_L1 | WO_L2 | WO_L3 | WO_QC | FINAL_IR']
+  data_type varchar(20) [not null, default: 'BOOLEAN_STATUS', note: 'BOOLEAN_STATUS | NUMERIC_MIN (>= min) | NUMERIC_MAX (<= max) | NUMERIC_RANGE (min <= val <= max)']
+  min_value numeric(10,2) [note: 'Batas minimum untuk NUMERIC_MIN atau NUMERIC_RANGE (mis. 100.00 gram, 160.00 °C)']
+  max_value numeric(10,2) [note: 'Batas maksimum untuk NUMERIC_MAX atau NUMERIC_RANGE (mis. 2.00 %, 180.00 °C)']
+  unit_label varchar(20) [note: 'Satuan pengukuran (mis. °C, %, gram) bila bertipe numerik']
+  pass_label varchar(40) [not null, note: 'Label lulus: Lulus | Memenuhi Standar | OK | Merata | Sesuai']
+  fail_label varchar(40) [not null, note: 'Label gagal: Tidak Lulus | Bocor | Di Atas Standar | Di Bawah Standar | Di Luar Standar | Tidak OK | Tidak Merata | Tidak Sesuai | Terdeteksi']
+  description text [note: 'Standar operasional pemeriksaan parameter mutu']
+  is_mandatory boolean [not null, default: true, note: 'Jika true, wajib lulus agar WO/IR dinyatakan LULUS']
+  is_active boolean [not null, default: true, note: 'Dinonaktifkan bila tidak dipakai, bukan hard delete (BR-01)']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    `lower(code)` [unique, name: 'uq_qc_param_code_lower']
+    inspection_stage
+    is_active
+  }
+
+  checks {
+    `inspection_stage IN ('WO_L1','WO_L2','WO_L3','WO_QC','FINAL_IR')` [name: 'chk_qcp_stage']
+    `data_type IN ('BOOLEAN_STATUS','NUMERIC_MIN','NUMERIC_MAX','NUMERIC_RANGE')` [name: 'chk_qcp_dtype']
+    `data_type <> 'NUMERIC_MIN' OR min_value IS NOT NULL` [name: 'chk_qcp_min_req']
+    `data_type <> 'NUMERIC_MAX' OR max_value IS NOT NULL` [name: 'chk_qcp_max_req']
+    `data_type <> 'NUMERIC_RANGE' OR (min_value IS NOT NULL AND max_value IS NOT NULL AND max_value >= min_value)` [name: 'chk_qcp_range_req']
+  }
+
+  Note: 'Master Parameter QC (dikelola Admin Master Data / QC Inspector). Mengatur seluruh parameter mutu untuk setiap lini WO (WO_L1, WO_L2, WO_L3, WO_QC) maupun QC akhir (FINAL_IR).'
+}
+
+Table wo_qc_requirements {
+  id integer [pk, increment]
+  work_order_id integer [not null, note: 'Ref lintas domain ke D3 work_orders bertipe QC (UC-20)']
+  item_id integer [not null, note: 'Consumable uji mutu, plastik sampel, label karantina (item_type = QC_CONSUMABLE)']
+  qty_required numeric(15,4) [not null, note: '> 0; terkunci setelah WO-QC Released (VAL-098)']
+  created_by integer [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (work_order_id, item_id) [unique, name: 'uq_wo_qc_req_item']
+  }
+
+  checks {
+    `qty_required > 0` [name: 'chk_wo_qc_req_qty']
+  }
+}
+
+Table wo_qc_inspections {
+  id integer [pk, increment]
+  inspection_number varchar(30) [not null, unique, note: 'Format QCI-YYYYMM-XXXX']
+  pro_id integer [not null, note: 'Ref lintas domain ke D3 production_orders']
+  work_order_id integer [not null, note: 'Ref lintas domain ke D3 work_orders (L1, L2, L3, atau QC yang diperiksa)']
+  wo_type varchar(10) [not null, note: 'L1 | L2 | L3 | QC']
+  check_sequence smallint [not null, default: 1, note: 'Urutan pengecekan pada WO yang sama (1 = cek pertama, 2 = cek ulang setelah perbaikan jika sebelumnya TIDAK_LULUS)']
+  result_status varchar(15) [not null, note: 'LULUS | TIDAK_LULUS (otomatis dihitung server dari seluruh parameter wajib di wo_qc_inspection_details; memperbarui work_orders.qc_status via Service Contract D3)']
+  notes text [note: 'Catatan temuan QC pada lini WO (wajib diisi bila result_status = TIDAK_LULUS)']
+  inspector_id integer [not null]
+  inspected_at timestamptz [not null, default: `now()`]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (work_order_id, check_sequence) [unique, name: 'uq_wo_qci_seq']
+    pro_id
+    result_status
+  }
+
+  checks {
+    `wo_type IN ('L1','L2','L3','QC')` [name: 'chk_wo_qci_type']
+    `check_sequence >= 1` [name: 'chk_wo_qci_seq']
+    `result_status IN ('LULUS','TIDAK_LULUS')` [name: 'chk_wo_qci_res']
+    `result_status <> 'TIDAK_LULUS' OR notes IS NOT NULL` [name: 'chk_wo_qci_fail_notes']
+  }
+
+  Note: 'Pengecekan mutu QC in-process pada setiap lini WO (L1 Penggorengan, L2 Pembumbuan, L3 Pengemasan, dan WO-QC). Bila ada >= 1 parameter wajib gagal (is_passed = false), result_status otomatis TIDAK_LULUS dan menahan mulai eksekusi (In Progress) WO berikutnya / input PRO Result hingga inspeksi ulang lulus.'
+}
+
+Table wo_qc_inspection_details {
+  id integer [pk, increment]
+  wo_qc_inspection_id integer [not null]
+  qc_parameter_id integer [not null, note: 'FK ke master qc_parameters (sesuai stage WO_L1/WO_L2/WO_L3/WO_QC)']
+  measured_value numeric(10,2) [note: 'Diisi bila data_type parameter = NUMERIC_MIN, NUMERIC_MAX, atau NUMERIC_RANGE']
+  result_label varchar(40) [not null, note: 'Hasil pemeriksaan sesuai pass_label/fail_label pada qc_parameters']
+  is_passed boolean [not null, note: 'true = memenuhi standar, false = gagal (otomatis dievaluasi server untuk tipe numerik)']
+  notes text
+
+  indexes {
+    (wo_qc_inspection_id, qc_parameter_id) [unique, name: 'uq_wo_qci_det_param']
+    qc_parameter_id
+  }
+
+  Note: 'Rincian hasil pemeriksaan per parameter dari master qc_parameters untuk setiap pengecekan QC lini WO.'
+}
+
+Table inspection_reports {
+  id integer [pk, increment]
+  ir_number varchar(30) [not null, unique, note: 'IR-YYYYMM-XXXX']
+  pro_result_id integer [not null, unique, note: 'Ref lintas domain ke D3 pro_results; 1 PRO Result = 1 IR aktif (BR-S05)']
+  qty_inspected numeric(15,4) [not null, note: 'Sama dengan pro_results.qty_produced (satuan dasar PCS)']
+  qty_accepted numeric(15,4) [not null, default: 0]
+  qty_hold numeric(15,4) [not null, default: 0]
+  hold_notes text [note: 'Wajib diisi bila qty_hold > 0: alasan spesifik barang dimasukkan ke karantina Hold untuk ditindaklanjuti QC']
+  qty_rejected numeric(15,4) [not null, default: 0]
+  qty_hold_remaining numeric(15,4) [not null, default: 0, note: 'Berkurang saat penyelesaian Hold (UC-22)']
+  status varchar(20) [not null, default: 'Posted', note: 'Posted | Hold Pending | Closed']
+  inspector_id integer [not null]
+  inspected_at timestamptz [not null, default: `now()`]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    status
+    inspected_at
+  }
+
+  checks {
+    `qty_accepted >= 0 AND qty_hold >= 0 AND qty_rejected >= 0` [name: 'chk_ir_qty_nonneg']
+    `qty_accepted + qty_hold + qty_rejected = qty_inspected` [name: 'chk_ir_qty_balance']
+    `qty_hold_remaining >= 0 AND qty_hold_remaining <= qty_hold` [name: 'chk_ir_hold_rem']
+    `qty_hold = 0 OR hold_notes IS NOT NULL` [name: 'chk_ir_hold_notes_req']
+    `status IN ('Posted','Hold Pending','Closed')` [name: 'chk_ir_status']
+  }
+
+  Note: 'QC Akhir PRO Result yang menarik parameter aktif tahap FINAL_IR secara dinamis dari master qc_parameters melalui ir_parameter_results. Aturan qty_accepted awal = 0 saat ada parameter gagal dijaga oleh trigger fn_validate_ir_param_accepted().'
+}
+
+Table ir_parameter_results {
+  id integer [pk, increment]
+  inspection_report_id integer [not null]
+  qc_parameter_id integer [not null, note: 'FK ke master qc_parameters (stage = FINAL_IR)']
+  measured_value numeric(10,2) [note: 'Nilai terukur bila data_type = NUMERIC_MIN (mis. 102.50 gram)']
+  result_label varchar(40) [not null, note: 'Lulus / Bocor | Memenuhi Standar / Di Bawah Standar | OK / Tidak OK']
+  is_passed boolean [not null]
+  notes text
+
+  indexes {
+    (inspection_report_id, qc_parameter_id) [unique, name: 'uq_ir_param_res']
+    qc_parameter_id
+  }
+
+  Note: 'Detail hasil pemeriksaan per parameter dari master qc_parameters (stage = FINAL_IR) untuk setiap Inspection Report akhir.'
+}
+
+Table ir_hold_resolutions {
+  id integer [pk, increment]
+  inspection_report_id integer [not null]
+  resolution_type varchar(20) [not null, note: 'RELEASE_ACCEPTED | CONFIRM_REJECTED (FR-D4-04)']
+  qty_resolved numeric(15,4) [not null, note: '> 0 dan <= qty_hold_remaining (VAL-103)']
+  notes text [note: 'Catatan hasil pemeriksaan ulang / keputusan final penyelesaian Hold']
+  resolved_by integer [not null]
+  resolved_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    inspection_report_id
+  }
+
+  checks {
+    `resolution_type IN ('RELEASE_ACCEPTED','CONFIRM_REJECTED')` [name: 'chk_hold_res_type']
+    `qty_resolved > 0` [name: 'chk_hold_res_qty']
+  }
+}
+
+Table return_inspections {
+  id integer [pk, increment]
+  ir_return_number varchar(30) [not null, unique, note: 'IRR-YYYYMM-XXXX']
+  sales_return_id integer [not null, note: 'Ref lintas domain ke D1 sales_returns']
+  return_receipt_id integer [not null, unique, note: 'Ref lintas domain ke D2 return_receipts; wajib ada sebelum IR Retur (FR-D4-10, VAL-108)']
+  defect_classification varchar(100) [not null, note: 'Wajib diisi (VAL-107)']
+  physical_condition_notes text [not null]
+  inspector_id integer [not null]
+  inspected_at timestamptz [not null, default: `now()`]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    sales_return_id
+  }
+
+  Note: 'IR Fisik Retur setelah Return Receipt di WH-DEFECT dengan acuan parameter mutu dari master qc_parameters untuk klasifikasi kerusakan dan dasar disposisi lanjutan (FR-D4-10, UC-23).'
+}
+
+Table reject_dispositions {
+  id integer [pk, increment]
+  inspection_report_id integer [note: 'Diisi bila berasal dari IR Produksi (UC-22)']
+  return_inspection_id integer [note: 'Diisi bila berasal dari IR Retur (UC-23)']
+  batch_id integer [not null, note: 'Ref lintas domain ke D2 batches di WH-DEFECT']
+  item_id integer [not null]
+  qty_disposed numeric(15,4) [not null, note: 'Dalam satuan dasar (PCS)']
+  disposition_type varchar(25) [not null, default: 'DIJUAL_KEMBALI', note: 'MVP hanya mendukung DIJUAL_KEMBALI (FR-D4-05)']
+  disposition_notes varchar(255) [note: 'Mis. Pakan Ternak / Grade B']
+  decided_by integer [not null]
+  decided_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    inspection_report_id
+    return_inspection_id
+    batch_id
+  }
+
+  checks {
+    `disposition_type IN ('DIJUAL_KEMBALI')` [name: 'chk_rej_disp_type']
+    `qty_disposed > 0` [name: 'chk_rej_disp_qty']
+    `(inspection_report_id IS NOT NULL AND return_inspection_id IS NULL) OR (inspection_report_id IS NULL AND return_inspection_id IS NOT NULL)` [name: 'chk_rej_disp_xor_src']
+  }
+
+  Note: 'Menetapkan status batch WH-DEFECT menjadi SIAP_JUAL_REJECT untuk SO-REJ & DO-REJ.'
+}
+
+Table delivery_orders {
+  id integer [pk, increment]
+  do_number varchar(30) [not null, unique, note: 'DO-YYYYMM-XXXX atau DO-REJ-YYYYMM-XXXX']
+  do_type varchar(15) [not null, note: 'REGULER | REJECT | PENGGANTI']
+  sales_order_id integer [not null, note: 'Ref lintas domain ke D1 sales_orders']
+  sales_return_id integer [note: 'Ref lintas domain ke D1 sales_returns; wajib bila do_type = PENGGANTI (VAL-112)']
+  is_billable boolean [not null, default: true, note: 'false untuk DO Pengganti (tanpa tagihan baru, BR-22d)']
+  status varchar(20) [not null, default: 'Siap Kirim', note: 'Siap Kirim | Kirim | Diterima']
+  shipping_address text [not null]
+  delivery_notes text
+  dispatched_by integer [note: 'Warehouse Staff saat posting barang keluar D2 (UC-19)']
+  dispatched_at timestamptz
+  received_at timestamptz [note: 'Patokan resmi batas retur 24 jam (FR-D4-08, UC-25)']
+  received_confirmed_by integer [note: 'Logistics Staff saat konfirmasi Diterima']
+  created_by integer [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    sales_order_id
+    sales_return_id
+    do_type
+    status
+    received_at
+  }
+
+  checks {
+    `do_type IN ('REGULER','REJECT','PENGGANTI')` [name: 'chk_do_type']
+    `status IN ('Siap Kirim','Kirim','Diterima')` [name: 'chk_do_status']
+    `do_type <> 'PENGGANTI' OR (sales_return_id IS NOT NULL AND is_billable = false)` [name: 'chk_do_replacement']
+    `status <> 'Diterima' OR (received_at IS NOT NULL AND received_confirmed_by IS NOT NULL)` [name: 'chk_do_received']
+  }
+}
+
+Table delivery_order_items {
+  id integer [pk, increment]
+  delivery_order_id integer [not null]
+  sales_order_item_id integer [not null, note: 'Ref lintas domain ke D1 sales_order_items']
+  item_id integer [not null]
+  unit_id integer [not null, note: 'Satuan pengiriman pada surat jalan DO (mengikuti satuan pesanan sales_order_items.unit_id, mis. DUS/PALLET/PCS)']
+  conversion_factor_snapshot numeric(15,4) [not null, default: 1, note: 'Snapshot faktor konversi ke satuan dasar (PCS) dari sales_order_items']
+  qty_delivered numeric(15,4) [not null, note: 'Kuantitas kirim dalam satuan unit_id (> 0 dan <= sisa qty pesanan SO)']
+  qty_delivered_base numeric(15,4) [not null, note: 'Kuantitas kirim ekuivalen dalam satuan dasar (qty_delivered x conversion_factor_snapshot) untuk validasi saldo WH-FG/WH-DEFECT & picking D2 do_dispatch_allocations (BR-S07)']
+
+  indexes {
+    (delivery_order_id, sales_order_item_id) [unique, name: 'uq_do_items_do_soi']
+    unit_id
+  }
+
+  checks {
+    `conversion_factor_snapshot > 0` [name: 'chk_doi_conv_pos']
+    `qty_delivered > 0 AND qty_delivered_base > 0` [name: 'chk_doi_qty']
+  }
+
+  Note: 'Surat jalan DO mencetak qty_delivered dalam unit_id pilihan customer sekaligus ekuivalen qty_delivered_base (PCS) untuk picking rak/batch gudang D2.'
+}
+
+// ============================================================
+// RELASI INTRA-DOMAIN (PHYSICAL FOREIGN KEY - ON DELETE RESTRICT)
+// ============================================================
+
+// Core System & Auth
+Ref fk_role_perm_role: role_permissions.role_id > roles.id [delete: restrict]
+Ref fk_role_perm_perm: role_permissions.permission_id > permissions.id [delete: restrict]
+Ref fk_users_role: users.role_id > roles.id [delete: restrict]
+Ref fk_recovery_user: user_recovery_codes.user_id > users.id [delete: restrict]
+Ref fk_email_otp_user: email_otp_codes.user_id > users.id [delete: restrict]
+Ref fk_log_user: master_log_activities.user_id > users.id [delete: restrict]
+Ref fk_items_unit: items.unit_id > units.id [delete: restrict]
+Ref fk_item_conv_item: item_unit_conversions.item_id > items.id [delete: restrict]
+Ref fk_item_conv_unit: item_unit_conversions.unit_id > units.id [delete: restrict]
+
+// D1 Sales & Procurement
+Ref fk_sell_price_item: item_selling_prices.item_id > items.id [delete: restrict]
+Ref fk_sell_price_user: item_selling_prices.created_by > users.id [delete: restrict]
+Ref fk_disc_scheme_item: discount_schemes.item_id > items.id [delete: restrict]
+Ref fk_rej_scheme_item: reject_price_schemes.item_id > items.id [delete: restrict]
+
+Ref fk_so_customer: sales_orders.customer_id > customers.id [delete: restrict]
+Ref fk_so_created_by: sales_orders.created_by > users.id [delete: restrict]
+Ref fk_so_approved_by: sales_orders.approved_by > users.id [delete: restrict]
+
+Ref fk_soi_so: sales_order_items.sales_order_id > sales_orders.id [delete: restrict]
+Ref fk_soi_item: sales_order_items.item_id > items.id [delete: restrict]
+Ref fk_soi_unit: sales_order_items.unit_id > units.id [delete: restrict]
+Ref fk_soi_sell_price: sales_order_items.selling_price_id > item_selling_prices.id [delete: restrict]
+Ref fk_soi_disc_scheme: sales_order_items.discount_scheme_id > discount_schemes.id [delete: restrict]
+Ref fk_soi_rej_scheme: sales_order_items.reject_price_scheme_id > reject_price_schemes.id [delete: restrict]
+
+Ref fk_ret_so: sales_returns.sales_order_id > sales_orders.id [delete: restrict]
+Ref fk_ret_qc_by: sales_returns.qc_verified_by > users.id [delete: restrict]
+Ref fk_ret_approved_by: sales_returns.approved_by > users.id [delete: restrict]
+Ref fk_ret_created_by: sales_returns.created_by > users.id [delete: restrict]
+Ref fk_reti_ret: sales_return_items.sales_return_id > sales_returns.id [delete: restrict]
+Ref fk_reti_soi: sales_return_items.sales_order_item_id > sales_order_items.id [delete: restrict]
+Ref fk_reti_item: sales_return_items.item_id > items.id [delete: restrict]
+Ref fk_reti_unit: sales_return_items.unit_id > units.id [delete: restrict]
+
+// D2 Warehouse & Inventory
+Ref fk_loc_wh: warehouse_locations.warehouse_id > warehouses.id [delete: restrict]
+Ref fk_batch_item: batches.item_id > items.id [delete: restrict]
+
+Ref fk_rcv_wh: rm_receivings.warehouse_id > warehouses.id [delete: restrict]
+Ref fk_rcv_user: rm_receivings.created_by > users.id [delete: restrict]
+Ref fk_rcvi_rcv: rm_receiving_items.rm_receiving_id > rm_receivings.id [delete: restrict]
+Ref fk_rcvi_item: rm_receiving_items.item_id > items.id [delete: restrict]
+Ref fk_rcvi_loc: rm_receiving_items.location_id > warehouse_locations.id [delete: restrict]
+Ref fk_rcvi_batch: rm_receiving_items.batch_id - batches.id [delete: restrict]
+
+Ref fk_spbb_parent: spbb_documents.parent_spbb_id > spbb_documents.id [delete: restrict]
+Ref fk_spbb_req_by: spbb_documents.requested_by > users.id [delete: restrict]
+Ref fk_spbb_post_by: spbb_documents.posted_by > users.id [delete: restrict]
+Ref fk_spbbi_spbb: spbb_items.spbb_id > spbb_documents.id [delete: restrict]
+Ref fk_spbbi_item: spbb_items.item_id > items.id [delete: restrict]
+Ref fk_spbbi_batch: spbb_items.batch_id > batches.id [delete: restrict]
+Ref fk_spbbi_src_loc: spbb_items.source_location_id > warehouse_locations.id [delete: restrict]
+Ref fk_spbbi_dst_loc: spbb_items.dest_location_id > warehouse_locations.id [delete: restrict]
+
+Ref fk_ir_rcv_user: ir_receipts.posted_by > users.id [delete: restrict]
+Ref fk_ir_rcvi_hdr: ir_receipt_items.ir_receipt_id > ir_receipts.id [delete: restrict]
+Ref fk_ir_rcvi_item: ir_receipt_items.item_id > items.id [delete: restrict]
+Ref fk_ir_rcvi_wh: ir_receipt_items.warehouse_id > warehouses.id [delete: restrict]
+Ref fk_ir_rcvi_loc: ir_receipt_items.location_id > warehouse_locations.id [delete: restrict]
+Ref fk_ir_rcvi_batch: ir_receipt_items.batch_id > batches.id [delete: restrict]
+
+Ref fk_rr_wh: return_receipts.warehouse_id > warehouses.id [delete: restrict]
+Ref fk_rr_user: return_receipts.posted_by > users.id [delete: restrict]
+Ref fk_rri_rr: return_receipt_items.return_receipt_id > return_receipts.id [delete: restrict]
+Ref fk_rri_item: return_receipt_items.item_id > items.id [delete: restrict]
+Ref fk_rri_loc: return_receipt_items.location_id > warehouse_locations.id [delete: restrict]
+Ref fk_rri_src_batch: return_receipt_items.source_batch_id > batches.id [delete: restrict]
+Ref fk_rri_batch: return_receipt_items.batch_id > batches.id [delete: restrict]
+
+Ref fk_do_alloc_item: do_dispatch_allocations.item_id > items.id [delete: restrict]
+Ref fk_do_alloc_wh: do_dispatch_allocations.warehouse_id > warehouses.id [delete: restrict]
+Ref fk_do_alloc_loc: do_dispatch_allocations.location_id > warehouse_locations.id [delete: restrict]
+Ref fk_do_alloc_batch: do_dispatch_allocations.batch_id > batches.id [delete: restrict]
+Ref fk_do_alloc_user: do_dispatch_allocations.dispatched_by > users.id [delete: restrict]
+
+Ref fk_bal_item: stock_balances.item_id > items.id [delete: restrict]
+Ref fk_bal_wh: stock_balances.warehouse_id > warehouses.id [delete: restrict]
+Ref fk_bal_loc: stock_balances.location_id > warehouse_locations.id [delete: restrict]
+Ref fk_bal_batch: stock_balances.batch_id > batches.id [delete: restrict]
+
+Ref fk_ledger_item: stock_ledger.item_id > items.id [delete: restrict]
+Ref fk_ledger_wh: stock_ledger.warehouse_id > warehouses.id [delete: restrict]
+Ref fk_ledger_loc: stock_ledger.location_id > warehouse_locations.id [delete: restrict]
+Ref fk_ledger_batch: stock_ledger.batch_id > batches.id [delete: restrict]
+Ref fk_ledger_user: stock_ledger.created_by > users.id [delete: restrict]
+
+// D3 Production (Master Harga Standar RM & JASA Terpadu)
+Ref fk_item_cost_item: item_standard_costs.item_id > items.id [delete: restrict]
+Ref fk_item_cost_created: item_standard_costs.created_by > users.id [delete: restrict]
+Ref fk_item_cost_updated: item_standard_costs.updated_by > users.id [delete: restrict]
+
+Ref fk_bom_fg: bom_headers.item_fg_id > items.id [delete: restrict]
+Ref fk_bom_created: bom_headers.created_by > users.id [delete: restrict]
+Ref fk_bom_updated: bom_headers.updated_by > users.id [delete: restrict]
+Ref fk_bom_lvl_hdr: bom_levels.bom_header_id > bom_headers.id [delete: restrict]
+Ref fk_bom_item_lvl: bom_items.bom_level_id > bom_levels.id [delete: restrict]
+Ref fk_bom_item_ref: bom_items.item_id > items.id [delete: restrict]
+
+Ref fk_pro_fg: production_orders.item_fg_id > items.id [delete: restrict]
+Ref fk_pro_bom: production_orders.bom_header_id > bom_headers.id [delete: restrict]
+Ref fk_pro_user: production_orders.created_by > users.id [delete: restrict]
+Ref fk_pro_alloc_pro: pro_so_allocations.pro_id > production_orders.id [delete: restrict]
+
+Ref fk_wo_pro: work_orders.pro_id > production_orders.id [delete: restrict]
+Ref fk_wo_rel_by: work_orders.released_by > users.id [delete: restrict]
+Ref fk_wo_snap_wo: wo_bom_snapshots.work_order_id > work_orders.id [delete: restrict]
+Ref fk_wo_snap_item: wo_bom_snapshots.item_id > items.id [delete: restrict]
+Ref fk_wo_snap_cost: wo_bom_snapshots.item_standard_cost_id > item_standard_costs.id [delete: restrict]
+
+Ref fk_pro_res_pro: pro_results.pro_id - production_orders.id [delete: restrict]
+Ref fk_pro_res_user: pro_results.created_by > users.id [delete: restrict]
+
+// D4 Quality & Logistics
+Ref fk_wo_qc_item: wo_qc_requirements.item_id > items.id [delete: restrict]
+Ref fk_wo_qc_user: wo_qc_requirements.created_by > users.id [delete: restrict]
+Ref fk_wo_qci_inspector: wo_qc_inspections.inspector_id > users.id [delete: restrict]
+Ref fk_wo_qci_det_hdr: wo_qc_inspection_details.wo_qc_inspection_id > wo_qc_inspections.id [delete: restrict]
+Ref fk_wo_qci_det_param: wo_qc_inspection_details.qc_parameter_id > qc_parameters.id [delete: restrict]
+Ref fk_ir_inspector: inspection_reports.inspector_id > users.id [delete: restrict]
+Ref fk_ir_param_ir: ir_parameter_results.inspection_report_id > inspection_reports.id [delete: restrict]
+Ref fk_ir_param_qcp: ir_parameter_results.qc_parameter_id > qc_parameters.id [delete: restrict]
+Ref fk_hold_res_ir: ir_hold_resolutions.inspection_report_id > inspection_reports.id [delete: restrict]
+Ref fk_hold_res_user: ir_hold_resolutions.resolved_by > users.id [delete: restrict]
+Ref fk_ret_ir_inspector: return_inspections.inspector_id > users.id [delete: restrict]
+
+Ref fk_rej_disp_ir: reject_dispositions.inspection_report_id > inspection_reports.id [delete: restrict]
+Ref fk_rej_disp_ret_ir: reject_dispositions.return_inspection_id > return_inspections.id [delete: restrict]
+Ref fk_rej_disp_item: reject_dispositions.item_id > items.id [delete: restrict]
+Ref fk_rej_disp_user: reject_dispositions.decided_by > users.id [delete: restrict]
+
+Ref fk_do_dispatched: delivery_orders.dispatched_by > users.id [delete: restrict]
+Ref fk_do_received_by: delivery_orders.received_confirmed_by > users.id [delete: restrict]
+Ref fk_do_created: delivery_orders.created_by > users.id [delete: restrict]
+Ref fk_doi_do: delivery_order_items.delivery_order_id > delivery_orders.id [delete: restrict]
+Ref fk_doi_item: delivery_order_items.item_id > items.id [delete: restrict]
+Ref fk_doi_unit: delivery_order_items.unit_id > units.id [delete: restrict]
+
+// ============================================================
+// RELASI LINTAS DOMAIN (LOGICAL REF - SERVICE CONTRACT / REST API v1)
+// ============================================================
+
+// D1 <-> D4 (Retur berbasis DO, item DO, & bukti IR historis)
+Ref api_ret_do: sales_returns.delivery_order_id > delivery_orders.id
+Ref api_reti_doi: sales_return_items.delivery_order_item_id > delivery_order_items.id
+Ref api_ret_ir_evidence: sales_returns.ir_evidence_id > inspection_reports.id
+
+// D3 <-> D1 (PRO & PRO Tambahan dari SO Approved/Partially Delivered)
+Ref api_pro_alloc_so: pro_so_allocations.sales_order_id > sales_orders.id
+Ref api_pro_alloc_soi: pro_so_allocations.sales_order_item_id > sales_order_items.id
+Ref api_pro_alloc_ret: pro_so_allocations.sales_return_id > sales_returns.id
+
+// D2 <-> D3 (SPBB terpicu dari PRO & WO Released)
+Ref api_spbb_pro: spbb_documents.pro_id > production_orders.id
+Ref api_spbb_wo: spbb_documents.wo_id > work_orders.id
+
+// D4 <-> D3 (WO-QC, QC per Lini WO, & Inspection Report atas PRO Result)
+Ref api_wo_qc_wo: wo_qc_requirements.work_order_id > work_orders.id
+Ref api_wo_qci_pro: wo_qc_inspections.pro_id > production_orders.id
+Ref api_wo_qci_wo: wo_qc_inspections.work_order_id > work_orders.id
+Ref api_ir_pro_result: inspection_reports.pro_result_id - pro_results.id
+
+// D2 <-> D4 & D1 (IR Receipt, Return Receipt, DO Picking, Balances & Ledger SO)
+Ref api_ir_rcv_ir: ir_receipts.inspection_report_id > inspection_reports.id
+Ref api_ir_rcv_hold: ir_receipts.hold_resolution_id - ir_hold_resolutions.id
+Ref api_ir_rcvi_so: ir_receipt_items.sales_order_id > sales_orders.id
+Ref api_rr_ret: return_receipts.sales_return_id - sales_returns.id
+Ref api_rri_reti: return_receipt_items.sales_return_item_id > sales_return_items.id
+Ref api_do_alloc_do: do_dispatch_allocations.delivery_order_id > delivery_orders.id
+Ref api_do_alloc_doi: do_dispatch_allocations.delivery_order_item_id > delivery_order_items.id
+Ref api_do_alloc_so: do_dispatch_allocations.sales_order_id > sales_orders.id
+Ref api_bal_so: stock_balances.sales_order_id > sales_orders.id
+Ref api_ledger_so: stock_ledger.sales_order_id > sales_orders.id
+
+// D4 <-> D2 & D1 (IR Retur, Disposisi Reject Batch, & DO)
+Ref api_ret_ir_ret: return_inspections.sales_return_id > sales_returns.id
+Ref api_ret_ir_rr: return_inspections.return_receipt_id - return_receipts.id
+Ref api_rej_disp_batch: reject_dispositions.batch_id > batches.id
+Ref api_do_so: delivery_orders.sales_order_id > sales_orders.id
+Ref api_do_ret: delivery_orders.sales_return_id > sales_returns.id
+Ref api_doi_soi: delivery_order_items.sales_order_item_id > sales_order_items.id
+
+// Audit Trail <-> SPBB Lanjutan
+Ref api_log_parent_spbb: master_log_activities.parent_spbb_id > spbb_documents.id
+
+// ============================================================
+// KELOMPOK TABEL (AGAR DIAGRAM RAPI PER DOMAIN - TOTAL 53 TABEL)
+// ============================================================
+
+TableGroup sistem_dan_master {
+  roles
+  permissions
+  role_permissions
+  users
+  user_recovery_codes
+  email_otp_codes
+  document_sequences
+  master_log_activities
+  units
+  items
+  item_unit_conversions
+  customers
+}
+
+TableGroup d1_sales_procurement {
+  item_selling_prices
+  discount_schemes
+  reject_price_schemes
+  sales_orders
+  sales_order_items
+  sales_returns
+  sales_return_items
+}
+
+TableGroup d2_warehouse_inventory {
+  warehouses
+  warehouse_locations
+  batches
+  rm_receivings
+  rm_receiving_items
+  spbb_documents
+  spbb_items
+  ir_receipts
+  ir_receipt_items
+  return_receipts
+  return_receipt_items
+  do_dispatch_allocations
+  stock_balances
+  stock_ledger
+}
+
+TableGroup d3_production {
+  item_standard_costs
+  bom_headers
+  bom_levels
+  bom_items
+  production_orders
+  pro_so_allocations
+  work_orders
+  wo_bom_snapshots
+  pro_results
+}
+
+TableGroup d4_quality_logistics {
+  qc_parameters
+  wo_qc_requirements
+  wo_qc_inspections
+  wo_qc_inspection_details
+  inspection_reports
+  ir_parameter_results
+  ir_hold_resolutions
+  return_inspections
+  reject_dispositions
+  delivery_orders
+  delivery_order_items
+}
+
+// ============================================================
+// DATA AWAL RINGKAS — SELURUH 53 TABEL (KONSISTEN END-TO-END)
+// ============================================================
+
+// --- 0. CORE SYSTEM & SHARED MASTER (12 TABEL) ---
+
+Records roles(id, code, name) {
+  1, 'admin_master', 'Admin Master Data'
+  2, 'sales', 'Sales Staff'
+  3, 'manager_so', 'Manager SO'
+  4, 'ppic_manager', 'PPIC Manager'
+  5, 'production', 'Production Staff'
+  6, 'warehouse', 'Warehouse Staff'
+  7, 'qc_inspector', 'QC Inspector'
+  8, 'logistics', 'Logistics Staff'
+  9, 'manajemen', 'Manajemen / Pimpinan'
+}
+
+Records permissions(id, code, domain_code, description) {
+  1, 'sys.master.manage', 'SYS', 'Kelola master data (satuan, item RM/FG/JASA, konversi satuan jual, parameter QC) & akun pengguna'
+  2, 'd1.so.create', 'D1', 'Membuat dan mengajukan Sales Order'
+  3, 'd1.so.approve', 'D1', 'Menyetujui atau mengembalikan SO'
+  4, 'd1.report.laba_rugi', 'D1', 'Melihat & ekspor Laporan Laba Rugi'
+  5, 'd2.inventory.post', 'D2', 'Posting Receiving, SPBB, Receipt, & DO Out'
+  6, 'd3.ppic.manage', 'D3', 'PPIC tambah, ubah, lihat Master BOM dan harga standar tanpa hapus, hanya lihat PRO, WO, QC, HPP, dan laporan'
+  10, 'd3.production.manage', 'D3', 'Production lihat BOM dan harga standar, buat dan ubah PRO, rilis PRO/WO di awal, eksekusi WO, ajukan SPBB, dan input PRO Result'
+  7, 'd4.qc.inspect', 'D4', 'Kelola Master Parameter QC, QC Lini WO (L1/L2/L3/QC), WO-QC, IR, Hold, & Disposisi Reject'
+  8, 'd4.do.manage', 'D4', 'Terbitkan DO & konfirmasi diterima'
+  9, 'sys.export.report', 'SYS', 'Ekspor laporan/dokumen CSV/PDF sesuai peran'
+}
+
+Records role_permissions(role_id, permission_id) {
+  1, 1
+  2, 2
+  3, 3
+  3, 4
+  4, 6
+  4, 9
+  5, 10
+  5, 9
+  6, 5
+  7, 7
+  8, 8
+  9, 4
+  9, 9
+}
+
+Records users(id, full_name, username, email, password_hash, role_id, is_active, pin_hash, pin_set_at, totp_secret_encrypted, totp_enabled_at, totp_last_used_timestep, first_login_completed_at, mfa_enabled) {
+  1, 'Andi Pratama', 'admin_jfn', 'admin@jfn.co.id', '$2y$10$hashAdminDummy01', 1, true, '$2y$10$pinHashAdmin01', '2026-12-01 07:30:00+07', 'enc:v1:totpSecretAdminDummy01', '2026-12-01 07:35:00+07', 59858100, '2026-12-01 07:30:00+07', true
+  2, 'Dina Sales', 'sales_jfn', 'sales@jfn.co.id', '$2y$10$hashSalesDummy02', 2, true, '$2y$10$pinHashSales02', '2026-12-01 08:00:00+07', null, null, null, '2026-12-01 08:00:00+07', true
+  3, 'Hendra Wijaya', 'mgr_so', 'managerso@jfn.co.id', '$2y$10$hashMgrSoDummy03', 3, true, '$2y$10$pinHashMgrSo03', '2026-12-01 08:05:00+07', null, null, null, '2026-12-01 08:05:00+07', true
+  4, 'Fajar PPIC', 'ppic_jfn', 'ppic@jfn.co.id', '$2y$10$hashPpicDummy04', 4, true, '$2y$10$pinHashPpic04', '2026-12-01 08:10:00+07', null, null, null, '2026-12-01 08:10:00+07', true
+  5, 'Budi Produksi', 'prod_jfn', 'prod@jfn.co.id', '$2y$10$hashProdDummy05', 5, true, '$2y$10$pinHashProd05', '2026-12-01 08:15:00+07', null, null, null, '2026-12-01 08:15:00+07', true
+  6, 'Agus Gudang', 'wh_jfn', 'warehouse@jfn.co.id', '$2y$10$hashWhDummy06', 6, true, '$2y$10$pinHashWh06', '2026-12-01 08:20:00+07', 'enc:v1:totpSecretWhDummy06', '2026-12-01 08:25:00+07', 59858110, '2026-12-01 08:20:00+07', true
+  7, 'Rina QC', 'qc_jfn', 'qc@jfn.co.id', '$2y$10$hashQcDummy07', 7, true, '$2y$10$pinHashQc07', '2026-12-01 08:25:00+07', null, null, null, '2026-12-01 08:25:00+07', true
+  8, 'Tono Logistik', 'log_jfn', 'logistics@jfn.co.id', '$2y$10$hashLogDummy08', 8, true, '$2y$10$pinHashLog08', '2026-12-01 08:30:00+07', null, null, null, '2026-12-01 08:30:00+07', true
+  9, 'Surya Direktur', 'mgmt_jfn', 'manajemen@jfn.co.id', '$2y$10$hashMgmtDummy09', 9, true, '$2y$10$pinHashMgmt09', '2026-12-01 08:35:00+07', null, null, null, '2026-12-01 08:35:00+07', true
+  10, 'Nadia Staff Baru', 'sales_baru', 'nadia.sales@jfn.co.id', '$2y$10$hashSalesBaru10', 2, true, null, null, null, null, null, null, false
+}
+
+Records user_recovery_codes(id, user_id, code_hash, used_at) {
+  1, 1, '$2y$10$recHashAdmin001', null
+  2, 2, '$2y$10$recHashSales001', null
+}
+
+Records email_otp_codes(id, user_id, otp_hash, expires_at, used_at, created_at) {
+  1, 2, '$2y$10$otpHashSales001', '2026-12-08 08:05:00+07', '2026-12-08 08:01:20+07', '2026-12-08 08:00:00+07'
+  2, 3, '$2y$10$otpHashMgrSo001', '2026-12-08 09:05:00+07', null, '2026-12-08 09:00:00+07'
+}
+
+Records document_sequences(id, doc_type, period_ym, last_number) {
+  1, 'SO', '202612', 1
+  2, 'SO-REJ', '202612', 1
+  3, 'RET', '202612', 1
+  4, 'RR', '202612', 1
+  5, 'PRO', '202612', 2
+  6, 'WO', '202612', 2
+  7, 'SPBB', '202612', 4
+  8, 'QCI', '202612', 5
+  9, 'IR', '202612', 2
+  10, 'IRR', '202612', 1
+  11, 'IRR-RCV', '202612', 3
+  12, 'DO', '202612', 2
+  13, 'DO-REJ', '202612', 1
+  14, 'RCV', '202612', 1
+}
+
+Records master_log_activities(id, event_category, domain_code, action, status, entity_type, entity_id, entity_label, document_number, parent_spbb_id, old_values, new_values, payload, source, user_id, actor_username, role_code) {
+  1, 'AUTH', 'SYS', 'PIN_SETUP', 'SUCCESS', 'users', 2, 'sales_jfn', null, null, null, null, '{"method":"FIRST_LOGIN","mfa_enabled":true}', 'app', 2, 'sales_jfn', 'sales'
+  2, 'AUTH', 'SYS', 'LOGIN_SUCCESS', 'SUCCESS', 'auth_session', 2, 'sales_jfn', null, null, null, null, '{"method":"EMAIL_OTP"}', 'app', 2, 'sales_jfn', 'sales'
+  3, 'AUTH', 'SYS', 'LOGIN_SUCCESS', 'SUCCESS', 'auth_session', 6, 'wh_jfn', null, null, null, null, '{"method":"OFFLINE_PIN"}', 'app', 6, 'wh_jfn', 'warehouse'
+  4, 'TRANSACTION', 'D1', 'CREATE', 'SUCCESS', 'sales_orders', 1, 'SO-202612-0001', 'SO-202612-0001', null, null, '{"status":"Draft","unit":"DUS","qty_ordered":25,"qty_ordered_base":1000,"net_amount":9800000}', '{"so_type":"REGULER"}', 'app', 2, 'sales_jfn', 'sales'
+  5, 'TRANSACTION', 'D3', 'RECORD_LEFTOVER', 'SUCCESS', 'work_orders', 1, 'WO-202612-0001-L1', 'WO-202612-0001-L1', null, null, '{"qty_leftover":2,"qty_consumed":253,"hpp_deduction":32000}', '{"warehouse":"WH-PROD","batch":"BTH-RM-202612-001"}', 'app', 5, 'prod_jfn', 'production'
+  6, 'TRANSACTION', 'D4', 'QC_PASS', 'SUCCESS', 'wo_qc_inspections', 1, 'QCI-202612-0001', 'QCI-202612-0001', null, null, '{"wo_number":"WO-202612-0001-L1","result_status":"LULUS"}', '{"unlock_next_wo_execution":"WO-202612-0001-L2"}', 'app', 7, 'qc_jfn', 'qc_inspector'
+  7, 'EXPORT', 'D1', 'EXPORT', 'SUCCESS', 'report_export', null, 'Laporan Laba Rugi 2026-12', null, null, null, null, '{"format":"PDF","period":"2026-12"}', 'app', 9, 'mgmt_jfn', 'manajemen'
+  8, 'AUTH', 'SYS', 'LOGIN_SUCCESS', 'SUCCESS', 'auth_session', 1, 'admin_jfn', null, null, null, null, '{"method":"TOTP","timestep":59858100}', 'app', 1, 'admin_jfn', 'admin_master'
+}
+
+Records units(id, code, name, description, is_active) {
+  1, 'PCS', 'Pieces', 'Satuan dasar per bungkus / buah', true
+  2, 'PACK', 'Pack', 'Satuan paket isi beberapa bungkus', true
+  3, 'KG', 'Kilogram', 'Satuan berat kilogram', true
+  4, 'GRAM', 'Gram', 'Satuan berat gram', true
+  5, 'LITER', 'Liter', 'Satuan volume cair liter', true
+  6, 'DUS', 'Dus', 'Satuan kemasan dus', true
+  7, 'KWH', 'Kilowatt-hour', 'Satuan energi listrik utilitas produksi', true
+  8, 'M3', 'Meter Kubik', 'Satuan volume air/gas utilitas produksi', true
+  9, 'KARTON', 'Karton', 'Satuan kemasan karton box besar', true
+  10, 'PALLET', 'Pallet', 'Satuan muatan pallet pengiriman', true
+}
+
+// Item 1-5 & 9: fisik inventori; Item 6-8: JASA (Listrik, Air, Gas -> non-inventori, langsung HPP)
+Records items(id, code, name, item_type, unit_id, is_active) {
+  1, 'FG-KTG-ORI', 'Keripik Kentang Original 100g', 'FG', 1, true
+  2, 'RM-KTG-01', 'Kentang Dieng Segar', 'RM', 3, true
+  3, 'RM-BMB-01', 'Bumbu Original', 'RM', 3, true
+  4, 'RM-KMS-01', 'Plastik Kemasan 100g', 'RM', 1, true
+  5, 'QC-LBL-01', 'Label Karantina & Sampel QC', 'QC_CONSUMABLE', 1, true
+  6, 'JSA-LST-01', 'Listrik Produksi', 'JASA', 7, true
+  7, 'JSA-AIR-01', 'Air Bersih Produksi', 'JASA', 8, true
+  8, 'JSA-GAS-01', 'Gas LPG Industri', 'JASA', 3, true
+  9, 'RM-MYK-01', 'Minyak Goreng Sawit', 'RM', 5, true
+}
+
+Records item_unit_conversions(id, item_id, unit_id, conversion_factor, is_default_sales, is_active) {
+  1, 1, 1, 1.0000, false, true
+  2, 1, 2, 10.0000, false, true
+  3, 1, 6, 40.0000, true, true
+  4, 1, 9, 40.0000, false, true
+  5, 1, 10, 800.0000, false, true
+}
+
+Records customers(id, code, name, shipping_address, contact_info, is_active) {
+  1, 'CUST-001', 'PT Sumber Makmur Jaya', 'Jl. Raya Darmo No. 45, Surabaya', '081234567890', true
+  2, 'CUST-002', 'CV Berkah Pakan Ternak', 'Jl. Raya Krian No. 12, Sidoarjo', '081298765432', true
+}
+
+// --- 1. DOMAIN D1: SALES & PROCUREMENT (7 TABEL) ---
+
+Records item_selling_prices(id, item_id, standard_margin_pct, effective_date, is_active, created_by) {
+  1, 1, 40.00, '2026-12-01', true, 1
+}
+
+Records discount_schemes(id, name, item_id, method, min_margin_pct, danger_zone_action, tiers, is_active) {
+  1, 'Skema Diskon Progresif Reguler', null, 'PROGRESIF', 15.00, 'AUTO_CAP', '[{"tier_order":1,"min_qty":0,"max_qty":1000,"discount_pct":0.00},{"tier_order":2,"min_qty":1001,"max_qty":2000,"discount_pct":3.00},{"tier_order":3,"min_qty":2001,"max_qty":null,"discount_pct":5.00}]', true
+}
+
+Records reject_price_schemes(id, item_id, reject_price, is_active) {
+  1, 1, 3500.00, true
+}
+
+Records sales_orders(id, so_number, so_type, customer_id, so_date, status, hpp_zone, gross_amount, total_discount_amount, net_amount, created_by, approved_by, approved_at) {
+  1, 'SO-202612-0001', 'REGULER', 1, '2026-12-01', 'Partially Delivered', 'AMAN', 9800000.00, 0.00, 9800000.00, 2, 3, '2026-12-01 11:00:00+07'
+  2, 'SO-REJ-202612-0001', 'REJECT', 2, '2026-12-04', 'Fully Delivered', null, 140000.00, 0.00, 140000.00, 2, 3, '2026-12-04 14:00:00+07'
+}
+
+// SO-1: 25 DUS (1 DUS = 40 PCS -> 1.000 PCS), Harga Normal Rp 392.000/DUS (Rp 9.800/PCS x 40)
+// SO-REJ-1: 1 DUS (40 PCS), Harga Reject Rp 140.000/DUS (Rp 3.500/PCS x 40)
+Records sales_order_items(id, sales_order_id, item_id, unit_id, conversion_factor_snapshot, qty_ordered, qty_ordered_base, qty_delivered, qty_delivered_base, base_unit_price, standard_margin_pct_snapshot, tiered_discount_amount, auto_cap_adjustment, net_unit_price, subtotal_net, estimated_hpp_unit_snapshot, floor_price_snapshot, hpp_zone, selling_price_id, discount_scheme_id, reject_price_scheme_id) {
+  1, 1, 1, 6, 40.0000, 25, 1000, 24, 960, 392000.00, 40.00, 0.00, 0.00, 392000.00, 9800000.00, 280000.00, 322000.00, 'AMAN', 1, 1, null
+  2, 2, 1, 6, 40.0000, 1, 40, 1, 40, 140000.00, null, 0.00, 0.00, 140000.00, 140000.00, null, null, null, null, null, 1
+}
+
+Records sales_returns(id, return_number, delivery_order_id, sales_order_id, status, do_received_at_snapshot, submitted_at, claim_notes, ir_evidence_id, qc_verification_notes, qc_verified_by, qc_verified_at, approved_by, approved_at, created_by) {
+  1, 'RET-202612-0001', 1, 1, 'Completed', '2026-12-05 10:00:00+07', '2026-12-05 16:00:00+07', '20 pcs (0.5 dus) kemasan bocor & kempis (gas nitrogen keluar)', 1, 'Terverifikasi defect kerapatan segel & integritas gas dari batch BTH-FG-202612-001', 7, '2026-12-05 17:00:00+07', 3, '2026-12-05 17:30:00+07', 2
+}
+
+Records sales_return_items(id, sales_return_id, delivery_order_item_id, sales_order_item_id, item_id, unit_id, conversion_factor_snapshot, qty_return, qty_return_base, qty_received_defect, qty_received_defect_base, qty_replaced, qty_replaced_base) {
+  1, 1, 1, 1, 1, 1, 1.0000, 20, 20, 20, 20, 20, 20
+}
+
+// --- 2. DOMAIN D2: WAREHOUSE & INVENTORY (14 TABEL) ---
+
+Records warehouses(id, code, name) {
+  1, 'WH-RM', 'Gudang Bahan Baku'
+  2, 'WH-PROD', 'Gudang Produksi'
+  3, 'WH-FG', 'Gudang Barang Jadi'
+  4, 'WH-DEFECT', 'Gudang Barang Cacat / Reject'
+}
+
+Records warehouse_locations(id, warehouse_id, code, name, is_active) {
+  1, 1, 'LOC-RM-A1', 'Rak Bahan Baku A1', true
+  2, 2, 'LOC-PROD-L1', 'Area Produksi Line 1', true
+  3, 3, 'LOC-FG-A1', 'Rak Barang Jadi A1', true
+  4, 4, 'LOC-DEF-A1', 'Rak Karantina Reject A1', true
+}
+
+Records batches(id, batch_number, item_id, source_type, expired_date, reject_disposition) {
+  1, 'BTH-RM-202612-001', 2, 'RECEIVING_RM', '2026-12-20', 'NONE'
+  2, 'BTH-RM-202612-002', 3, 'RECEIVING_RM', '2027-06-01', 'NONE'
+  3, 'BTH-RM-202612-003', 4, 'RECEIVING_RM', '2028-12-01', 'NONE'
+  4, 'BTH-FG-202612-001', 1, 'IR_RECEIPT', '2027-06-03', 'NONE'
+  5, 'BTH-DEF-202612-001', 1, 'IR_RECEIPT', '2027-06-03', 'SIAP_JUAL_REJECT'
+  6, 'BTH-RET-202612-001', 1, 'RETURN_RECEIPT', '2027-06-03', 'SIAP_JUAL_REJECT'
+  7, 'BTH-FG-202612-002', 1, 'IR_RECEIPT', '2027-06-07', 'NONE'
+}
+
+Records rm_receivings(id, receiving_number, supplier_doc_ref, receipt_date, warehouse_id, notes, idempotency_key, created_by) {
+  1, 'RCV-202612-0001', 'SJ-SUP-20261201', '2026-12-01', 1, 'Penerimaan bahan baku awal', 'idem-rcv-001', 6
+}
+
+Records rm_receiving_items(id, rm_receiving_id, item_id, location_id, batch_id, qty_received, expired_date) {
+  1, 1, 2, 1, 1, 500, '2026-12-20'
+  2, 1, 3, 1, 2, 50, '2027-06-01'
+  3, 1, 4, 1, 3, 2000, '2028-12-01'
+}
+
+Records spbb_documents(id, spbb_number, spbb_type, pro_id, wo_id, parent_spbb_id, status, request_notes, idempotency_key, requested_by, posted_by, posted_at) {
+  1, 'SPBB-202612-0001', 'AWAL', 1, 1, null, 'Posted', null, 'idem-spbb-001', 5, 6, '2026-12-02 08:30:00+07'
+  2, 'SPBB-202612-0002', 'LANJUTAN', 1, 1, 1, 'Posted', 'Bahan kentang yang sudah dilebihkan di Master BOM sudah habis untuk perbaikan', 'idem-spbb-002', 5, 6, '2026-12-02 10:00:00+07'
+  3, 'SPBB-202612-0003', 'WO_QC', 1, 4, null, 'Posted', 'Consumable inspeksi QC', 'idem-spbb-003', 5, 6, '2026-12-02 08:40:00+07'
+  4, 'SPBB-202612-0004', 'AWAL', 2, 5, null, 'Posted', 'Kebutuhan 5 kg dipotong saldo sisa WH-PROD 2 kg -> netto 3 kg', 'idem-spbb-004', 5, 6, '2026-12-07 08:15:00+07'
+}
+
+Records spbb_items(id, spbb_id, item_id, batch_id, source_location_id, dest_location_id, qty_requested, qty_issued, standard_cost_snapshot) {
+  1, 1, 2, 1, 1, 2, 250, 250, 16000.00
+  2, 2, 2, 1, 1, 2, 5, 5, 16000.00
+  3, 3, 5, null, 1, null, 10, 10, 0.00
+  4, 4, 2, 1, 1, 2, 3, 3, 16000.00
+}
+
+Records ir_receipts(id, ir_receipt_number, inspection_report_id, hold_resolution_id, receipt_date, idempotency_key, posted_by) {
+  1, 'IRR-RCV-202612-0001', 1, null, '2026-12-03', 'idem-irrcv-001', 6
+  2, 'IRR-RCV-202612-0002', 1, 1, '2026-12-03', 'idem-irrcv-002', 6
+  3, 'IRR-RCV-202612-0003', 2, null, '2026-12-07', 'idem-irrcv-003', 6
+}
+
+Records ir_receipt_items(id, ir_receipt_id, item_id, qc_category, sales_order_id, warehouse_id, location_id, batch_id, qty_received, expired_date) {
+  1, 1, 1, 'ACCEPTED', 1, 3, 3, 4, 910, '2027-06-03'
+  2, 1, 1, 'REJECTED', null, 4, 4, 5, 40, '2027-06-03'
+  3, 2, 1, 'ACCEPTED', 1, 3, 3, 4, 50, '2027-06-03'
+  4, 3, 1, 'ACCEPTED', 1, 3, 3, 7, 20, '2027-06-07'
+}
+
+Records return_receipts(id, rr_number, sales_return_id, receipt_date, warehouse_id, notes, idempotency_key, posted_by) {
+  1, 'RR-202612-0001', 1, '2026-12-06', 4, 'Barang retur defect diterima fisik di WH-DEFECT', 'idem-rr-001', 6
+}
+
+Records return_receipt_items(id, return_receipt_id, sales_return_item_id, item_id, location_id, source_batch_id, batch_id, qty_received, expired_date) {
+  1, 1, 1, 1, 4, 4, 6, 20, '2027-06-03'
+}
+
+Records do_dispatch_allocations(id, delivery_order_id, delivery_order_item_id, item_id, warehouse_id, location_id, batch_id, sales_order_id, qty_picked, dispatched_by, dispatched_at) {
+  1, 1, 1, 1, 3, 3, 4, 1, 960, 6, '2026-12-04 09:00:00+07'
+  2, 2, 2, 1, 4, 4, 5, null, 40, 6, '2026-12-05 13:00:00+07'
+  3, 3, 3, 1, 3, 3, 7, 1, 20, 6, '2026-12-08 09:00:00+07'
+}
+
+Records stock_balances(id, item_id, warehouse_id, location_id, batch_id, sales_order_id, qty_on_hand) {
+  1, 2, 1, 1, 1, null, 242
+  2, 2, 2, 2, 1, null, 0
+  3, 1, 3, 3, 4, 1, 0
+  4, 1, 4, 4, 5, null, 0
+  5, 1, 4, 4, 6, null, 20
+  6, 1, 3, 3, 7, 1, 0
+}
+
+Records stock_ledger(id, movement_type, item_id, warehouse_id, location_id, batch_id, sales_order_id, qty_change, reference_type, reference_id, reference_number, notes, created_by) {
+  1, 'IN', 2, 1, 1, 1, null, 500, 'RECEIVING_RM', 1, 'RCV-202612-0001', 'Receiving kentang', 6
+  2, 'OUT', 2, 1, 1, 1, null, -250, 'SPBB_OUT_RM', 1, 'SPBB-202612-0001', 'SPBB Awal L1 PRO-1', 6
+  3, 'IN', 2, 2, 2, 1, null, 250, 'SPBB_IN_PROD', 1, 'SPBB-202612-0001', 'Masuk WH-PROD PRO-1', 6
+  4, 'OUT', 2, 1, 1, 1, null, -5, 'SPBB_OUT_RM', 2, 'SPBB-202612-0002', 'SPBB Lanjutan L1 PRO-1', 6
+  5, 'IN', 2, 2, 2, 1, null, 5, 'SPBB_IN_PROD', 2, 'SPBB-202612-0002', 'Masuk WH-PROD (Lanjutan) PRO-1', 6
+  6, 'OUT', 2, 2, 2, 1, null, -253, 'PROD_CONSUME', 1, 'WO-202612-0001-L1', 'Pemakaian aktual L1 PRO-1 (255 - 2 kg sisa tetap di WH-PROD)', 5
+  7, 'IN', 1, 3, 3, 4, 1, 910, 'IR_RECEIPT', 1, 'IRR-RCV-202612-0001', 'Accepted PRO 1 terkunci SO 1', 6
+  8, 'IN', 1, 4, 4, 5, null, 40, 'IR_RECEIPT', 1, 'IRR-RCV-202612-0001', 'Rejected PRO 1 ke WH-DEFECT', 6
+  9, 'IN', 1, 3, 3, 4, 1, 50, 'IR_RECEIPT', 2, 'IRR-RCV-202612-0002', 'Release Hold ke WH-FG', 6
+  10, 'OUT', 1, 3, 3, 4, 1, -960, 'DO_OUT', 1, 'DO-202612-0001', 'Pengiriman DO Reguler (24 DUS = 960 PCS)', 6
+  11, 'OUT', 1, 4, 4, 5, null, -40, 'DO_OUT', 2, 'DO-REJ-202612-0001', 'Pengiriman DO Reject (1 DUS = 40 PCS)', 6
+  12, 'IN', 1, 4, 4, 6, null, 20, 'RETURN_RECEIPT', 1, 'RR-202612-0001', 'Retur defect ke WH-DEFECT (20 PCS dari batch 4)', 6
+  13, 'OUT', 2, 1, 1, 1, null, -3, 'SPBB_OUT_RM', 4, 'SPBB-202612-0004', 'SPBB Awal L1 PRO-2 (netto 5 - 2 kg sisa WH-PROD)', 6
+  14, 'IN', 2, 2, 2, 1, null, 3, 'SPBB_IN_PROD', 4, 'SPBB-202612-0004', 'Masuk WH-PROD PRO-2', 6
+  15, 'OUT', 2, 2, 2, 1, null, -5, 'PROD_CONSUME', 5, 'WO-202612-0002-L1', 'Pemakaian L1 PRO-2 (2 kg sisa WH-PROD + 3 kg SPBB-4)', 5
+  16, 'IN', 1, 3, 3, 7, 1, 20, 'IR_RECEIPT', 3, 'IRR-RCV-202612-0003', 'Accepted PRO Tambahan Retur (20 PCS)', 6
+  17, 'OUT', 1, 3, 3, 7, 1, -20, 'DO_OUT', 3, 'DO-202612-0002', 'Pengiriman DO Pengganti (20 PCS)', 6
+}
+
+// --- 3. DOMAIN D3: PRODUCTION (9 TABEL) ---
+
+// Harga standar terpadu: item 2-4 & 9 (RM) & item 6-8 (JASA: Listrik, Air, Gas)
+Records item_standard_costs(id, item_id, standard_cost, effective_date, is_active, created_by) {
+  1, 2, 16000.00, '2026-12-01', true, 4
+  2, 3, 50000.00, '2026-12-01', true, 4
+  3, 4, 1000.00, '2026-12-01', true, 4
+  4, 6, 2000.00, '2026-12-01', true, 4
+  5, 7, 10000.00, '2026-12-01', true, 4
+  6, 8, 20000.00, '2026-12-01', true, 4
+  7, 9, 20000.00, '2026-12-01', true, 4
+}
+
+Records bom_headers(id, item_fg_id, version, is_active, notes, created_by) {
+  1, 1, 1, true, 'BOM Standar Keripik Kentang Original 100g, takaran bahan sudah dilebihkan sebagai cadangan perbaikan QC', 4
+}
+
+Records bom_levels(id, bom_header_id, level_no, level_name, overhead_utility_rate) {
+  1, 1, 1, 'Penggorengan', 500.00
+  2, 1, 2, 'Pembumbuan', 300.00
+  3, 1, 3, 'Pengemasan', 200.00
+}
+
+// Gabungan komponen RM (fisik) & JASA (utilitas) per level BOM
+Records bom_items(id, bom_level_id, item_id, qty_per_unit) {
+  1, 1, 2, 0.2500
+  2, 1, 6, 0.0500
+  3, 1, 7, 0.0100
+  4, 1, 8, 0.0150
+  5, 2, 3, 0.0200
+  6, 2, 6, 0.1500
+  7, 3, 4, 1.0000
+  8, 3, 6, 0.1000
+  9, 1, 9, 0.0500
+}
+
+Records production_orders(id, pro_number, pro_type, item_fg_id, bom_header_id, qty_target, status, total_hpp_material, total_hpp_overhead, total_hpp_spbb_lanjutan, total_hpp_leftover_deduction, total_hpp, hpp_per_unit, created_by) {
+  1, 'PRO-202612-0001', 'TUNGGAL', 1, 1, 1000, 'Completed', 7000000.00, 1000000.00, 80000.00, 32000.00, 8048000.00, 8048.00, 5
+  2, 'PRO-202612-0002', 'TAMBAHAN_RETUR', 1, 1, 20, 'Completed', 140000.00, 20000.00, 0.00, 0.00, 160000.00, 8000.00, 5
+}
+
+Records pro_so_allocations(id, pro_id, sales_order_id, sales_order_item_id, sales_return_id, priority_order, qty_allocated, qty_fulfilled) {
+  1, 1, 1, 1, null, 1, 1000, 960
+  2, 2, 1, 1, 1, 1, 20, 20
+}
+
+// Seluruh WO pada PRO-1 dirilis serentak di awal (released_at = 2026-12-02 08:00:00+07), sementara eksekusi (started_at) berjalan berjenjang setelah SPBB & QC lini sebelumnya LULUS
+Records work_orders(id, pro_id, wo_number, wo_type, level_name, status, qc_status, qty_target, qty_output, overhead_rate_snapshot, hpp_material_snapshot, hpp_overhead_snapshot, hpp_level_total, started_at, completed_at, operator_name, released_by, released_at) {
+  1, 1, 'WO-202612-0001-L1', 'L1', 'Penggorengan', 'Completed', 'LULUS', 1000, 1000, 500.00, 5000000.00, 500000.00, 5500000.00, '2026-12-02 09:00:00+07', '2026-12-02 12:00:00+07', 'Budi Produksi', 5, '2026-12-02 08:00:00+07'
+  2, 1, 'WO-202612-0001-L2', 'L2', 'Pembumbuan', 'Completed', 'LULUS', 1000, 1000, 300.00, 1000000.00, 300000.00, 1300000.00, '2026-12-02 13:00:00+07', '2026-12-02 15:00:00+07', 'Budi Produksi', 5, '2026-12-02 08:00:00+07'
+  3, 1, 'WO-202612-0001-L3', 'L3', 'Pengemasan', 'Completed', 'LULUS', 1000, 1000, 200.00, 1000000.00, 200000.00, 1200000.00, '2026-12-02 15:30:00+07', '2026-12-02 17:30:00+07', 'Siti Aminah', 5, '2026-12-02 08:00:00+07'
+  4, 1, 'WO-202612-0001-QC', 'QC', 'Inspeksi Mutu', 'Completed', 'LULUS', 1000, 1000, 0.00, 0.00, 0.00, 0.00, '2026-12-03 08:30:00+07', '2026-12-03 09:30:00+07', 'Rina QC', 5, '2026-12-02 08:00:00+07'
+  5, 2, 'WO-202612-0002-L1', 'L1', 'Penggorengan', 'Completed', 'LULUS', 20, 20, 500.00, 100000.00, 10000.00, 110000.00, '2026-12-07 08:30:00+07', '2026-12-07 09:30:00+07', 'Budi Produksi', 5, '2026-12-07 08:00:00+07'
+}
+
+// Snapshot terpadu RM & JASA (kolom gudang selalu 0 untuk JASA; meter_start/meter_end khusus JASA)
+// Baris 15-16 mencontohkan JASA non-BOM (Air & Gas LPG) pada WO L3 dengan pemakaian 0 (meter_start = meter_end)
+Records wo_bom_snapshots(id, work_order_id, item_id, item_type_snapshot, item_standard_cost_id, qty_per_unit_snapshot, qty_required, qty_from_wh_prod, qty_leftover, meter_start, meter_end, qty_consumed, standard_cost_snapshot, subtotal_cost) {
+  1, 1, 2, 'RM', 1, 0.2500, 250.0000, 0.0000, 2.0000, null, null, 253.0000, 16000.00, 4000000.00
+  2, 1, 6, 'JASA', 4, 0.0500, 50.0000, 0.0000, 0.0000, 1000.0000, 1050.0000, 50.0000, 2000.00, 100000.00
+  3, 1, 7, 'JASA', 5, 0.0100, 10.0000, 0.0000, 0.0000, 300.0000, 310.0000, 10.0000, 10000.00, 100000.00
+  4, 1, 8, 'JASA', 6, 0.0150, 15.0000, 0.0000, 0.0000, 50.0000, 65.0000, 15.0000, 20000.00, 300000.00
+  5, 2, 3, 'RM', 2, 0.0200, 20.0000, 0.0000, 0.0000, null, null, 20.0000, 50000.00, 1000000.00
+  6, 2, 6, 'JASA', 4, 0.1500, 150.0000, 0.0000, 0.0000, 1050.0000, 1200.0000, 150.0000, 2000.00, 300000.00
+  7, 3, 4, 'RM', 3, 1.0000, 1000.0000, 0.0000, 0.0000, null, null, 1000.0000, 1000.00, 1000000.00
+  8, 3, 6, 'JASA', 4, 0.1000, 100.0000, 0.0000, 0.0000, 1200.0000, 1300.0000, 100.0000, 2000.00, 200000.00
+  9, 5, 2, 'RM', 1, 0.2500, 5.0000, 2.0000, 0.0000, null, null, 5.0000, 16000.00, 80000.00
+  10, 5, 6, 'JASA', 4, 0.0500, 1.0000, 0.0000, 0.0000, 1300.0000, 1301.0000, 1.0000, 2000.00, 2000.00
+  11, 5, 7, 'JASA', 5, 0.0100, 0.2000, 0.0000, 0.0000, 310.0000, 310.2000, 0.2000, 10000.00, 2000.00
+  12, 5, 8, 'JASA', 6, 0.0150, 0.3000, 0.0000, 0.0000, 65.0000, 65.3000, 0.3000, 20000.00, 6000.00
+  13, 1, 9, 'RM', 7, 0.0500, 50.0000, 0.0000, 0.0000, null, null, 50.0000, 20000.00, 1000000.00
+  14, 5, 9, 'RM', 7, 0.0500, 1.0000, 0.0000, 0.0000, null, null, 1.0000, 20000.00, 20000.00
+  15, 3, 7, 'JASA', 5, 0.0000, 0.0000, 0.0000, 0.0000, 310.0000, 310.0000, 0.0000, 10000.00, 0.00
+  16, 3, 8, 'JASA', 6, 0.0000, 0.0000, 0.0000, 0.0000, 65.0000, 65.0000, 0.0000, 20000.00, 0.00
+}
+
+Records pro_results(id, pro_id, qty_produced, status, total_hpp_snapshot, hpp_per_unit_snapshot, created_by) {
+  1, 1, 1000, 'Inspected', 8048000.00, 8048.00, 5
+  2, 2, 20, 'Inspected', 160000.00, 8000.00, 5
+}
+
+// --- 4. DOMAIN D4: QUALITY & LOGISTICS (11 TABEL) ---
+
+// 10 Parameter QC Lini WO (L1: 3, L2: 2, L3: 3, WO-QC: 2) + 3 Parameter QC Akhir (FINAL_IR)
+Records qc_parameters(id, code, name, inspection_stage, data_type, min_value, max_value, unit_label, pass_label, fail_label, description, is_mandatory, is_active) {
+  1, 'QCP-L1-01', 'Suhu Minyak Penggorengan', 'WO_L1', 'NUMERIC_RANGE', 160.00, 180.00, '°C', 'Memenuhi Standar', 'Di Luar Standar', 'Memastikan suhu minyak penggorengan berada pada rentang standar 160,00 - 180,00 °C', true, true
+  2, 'QCP-L1-02', 'Kadar Air Keripik (%)', 'WO_L1', 'NUMERIC_MAX', null, 2.00, '%', 'Memenuhi Standar', 'Di Atas Standar', 'Memastikan kadar air keripik matang maksimal 2,00% agar tetap renyah dan tahan simpan', true, true
+  3, 'QCP-L1-03', 'Warna & Kematangan', 'WO_L1', 'BOOLEAN_STATUS', null, null, null, 'OK', 'Tidak OK', 'Memastikan keripik tidak gosong, dan tidak pucat', true, true
+  4, 'QCP-L2-01', 'Kerataan Bumbu', 'WO_L2', 'BOOLEAN_STATUS', null, null, null, 'Merata', 'Tidak Merata', 'Memastikan bumbu menempel merata pada keripik dan tidak menggumpal', true, true
+  5, 'QCP-L2-02', 'Organoleptik (Rasa & Kerenyahan)', 'WO_L2', 'BOOLEAN_STATUS', null, null, null, 'Lulus', 'Tidak Lulus', 'Memastikan rasa dan aroma sesuai sampel acuan', true, true
+  6, 'QCP-L3-01', 'Kerapatan Segel', 'WO_L3', 'BOOLEAN_STATUS', null, null, null, 'Lulus', 'Bocor', 'Memastikan kemasan tertutup rapat dan tidak bocor', true, true
+  7, 'QCP-L3-02', 'Berat per Pak (gram)', 'WO_L3', 'NUMERIC_MIN', 100.00, null, 'gram', 'Memenuhi Standar', 'Di Bawah Standar', 'Memastikan berat produk minimal 100,00 gram per pak sesuai standar mutu', true, true
+  8, 'QCP-L3-03', 'Visual Kemasan & Integritas Gas', 'WO_L3', 'BOOLEAN_STATUS', null, null, null, 'OK', 'Tidak OK', 'Memastikan kemasan utuh dan tidak penyok', true, true
+  9, 'QCP-QC-01', 'Kode Produksi & Label Kemasan', 'WO_QC', 'BOOLEAN_STATUS', null, null, null, 'Sesuai', 'Tidak Sesuai', 'Memastikan kode batch, tanggal kedaluwarsa, dan label tercetak jelas, terbaca, dan sesuai dengan WO', true, true
+  10, 'QCP-QC-02', 'Deteksi Benda Asing (Metal Detector)', 'WO_QC', 'BOOLEAN_STATUS', null, null, null, 'Lulus', 'Terdeteksi', 'Memastikan produk bebas dari kontaminan logam atau benda asing', true, true
+  11, 'QCP-FIN-01', 'Kerapatan Segel', 'FINAL_IR', 'BOOLEAN_STATUS', null, null, null, 'Lulus', 'Bocor', 'Memastikan kemasan tertutup rapat dan tidak bocor', true, true
+  12, 'QCP-FIN-02', 'Berat per Pak (gram)', 'FINAL_IR', 'NUMERIC_MIN', 100.00, null, 'gram', 'Memenuhi Standar', 'Di Bawah Standar', 'Memastikan berat produk minimal 100,00 gram per pak sesuai standar mutu', true, true
+  13, 'QCP-FIN-03', 'Visual Kemasan & Integritas Gas', 'FINAL_IR', 'BOOLEAN_STATUS', null, null, null, 'OK', 'Tidak OK', 'Memastikan kemasan utuh, tidak penyok, dan gas nitrogen terisi dengan baik', true, true
+}
+
+Records wo_qc_requirements(id, work_order_id, item_id, qty_required, created_by) {
+  1, 4, 5, 10, 7
+}
+
+// Pengecekan QC setiap lini WO (mulai eksekusi WO berikutnya: L1 -> lulus -> mulai L2 -> lulus -> mulai L3 -> lulus -> mulai WO-QC -> lulus -> PRO Result)
+Records wo_qc_inspections(id, inspection_number, pro_id, work_order_id, wo_type, check_sequence, result_status, notes, inspector_id, inspected_at) {
+  1, 'QCI-202612-0001', 1, 1, 'L1', 1, 'LULUS', 'Penggorengan L1 lulus suhu, kadar air, & warna, buka mulai eksekusi WO-L2', 7, '2026-12-02 12:15:00+07'
+  2, 'QCI-202612-0002', 1, 2, 'L2', 1, 'LULUS', 'Pembumbuan L2 merata & organoleptik lulus, buka mulai eksekusi WO-L3', 7, '2026-12-02 15:05:00+07'
+  3, 'QCI-202612-0003', 1, 3, 'L3', 1, 'LULUS', 'Pengemasan L3 lulus segel, berat, & visual, buka mulai eksekusi WO-QC', 7, '2026-12-02 17:45:00+07'
+  4, 'QCI-202612-0004', 1, 4, 'QC', 1, 'LULUS', 'Label kode produksi sesuai & bebas kontaminan logam, buka PRO Result & Final IR', 7, '2026-12-03 09:35:00+07'
+  5, 'QCI-202612-0005', 2, 5, 'L1', 1, 'LULUS', 'Penggorengan PRO Tambahan L1 lulus seluruh parameter', 7, '2026-12-07 09:40:00+07'
+}
+
+Records wo_qc_inspection_details(id, wo_qc_inspection_id, qc_parameter_id, measured_value, result_label, is_passed, notes) {
+  1, 1, 1, 172.50, 'Memenuhi Standar', true, 'Suhu minyak stabil 172,50 °C (standar 160-180 °C)'
+  2, 1, 2, 1.65, 'Memenuhi Standar', true, 'Kadar air 1,65% <= 2,00%'
+  3, 1, 3, null, 'OK', true, 'Warna kuning keemasan merata, tidak gosong/pucat'
+  4, 2, 4, null, 'Merata', true, 'Bumbu menempel merata dan tidak menggumpal'
+  5, 2, 5, null, 'Lulus', true, 'Rasa, aroma, dan kerenyahan sesuai sampel acuan'
+  6, 3, 6, null, 'Lulus', true, 'Kemasan tertutup rapat dan tidak bocor'
+  7, 3, 7, 102.50, 'Memenuhi Standar', true, 'Berat rata-rata 102,50 gram >= 100,00 gram'
+  8, 3, 8, null, 'OK', true, 'Kemasan utuh, tidak penyok, gas nitrogen normal'
+  9, 4, 9, null, 'Sesuai', true, 'Kode batch, expired_date, & label jelas sesuai WO'
+  10, 4, 10, null, 'Lulus', true, 'Lolos metal detector, bebas kontaminan logam/benda asing'
+  11, 5, 1, 170.00, 'Memenuhi Standar', true, 'Suhu minyak PRO Tambahan 170,00 °C'
+  12, 5, 2, 1.70, 'Memenuhi Standar', true, 'Kadar air 1,70% <= 2,00%'
+  13, 5, 3, null, 'OK', true, 'Warna & kematangan PRO Tambahan baik'
+}
+
+Records inspection_reports(id, ir_number, pro_result_id, qty_inspected, qty_accepted, qty_hold, hold_notes, qty_rejected, qty_hold_remaining, status, inspector_id) {
+  1, 'IR-202612-0001', 1, 1000, 910, 50, '50 pcs terindikasi label kode produksi kurang jelas, perlu uji ulang QC', 40, 0, 'Closed', 7
+  2, 'IR-202612-0002', 2, 20, 20, 0, null, 0, 0, 'Closed', 7
+}
+
+Records ir_parameter_results(id, inspection_report_id, qc_parameter_id, measured_value, result_label, is_passed, notes) {
+  1, 1, 9, null, 'Sesuai', true, 'Kode batch, tanggal kedaluwarsa, dan label tercetak jelas'
+  2, 1, 10, null, 'Lulus', true, 'Bebas kontaminan logam / benda asing (Metal Detector OK)'
+  3, 2, 9, null, 'Sesuai', true, 'Kode produksi & label kemasan sesuai'
+  4, 2, 10, null, 'Lulus', true, 'Deteksi benda asing lulus'
+}
+
+Records ir_hold_resolutions(id, inspection_report_id, resolution_type, qty_resolved, notes, resolved_by) {
+  1, 1, 'RELEASE_ACCEPTED', 50, 'Uji ulang kerapatan segel, berat per pak, & integritas gas dinyatakan lulus', 7
+}
+
+Records return_inspections(id, ir_return_number, sales_return_id, return_receipt_id, defect_classification, physical_condition_notes, inspector_id) {
+  1, 'IRR-202612-0001', 1, 1, 'Kemasan Bocor & Kempis (Gas Hilang)', '20 pcs segel terbuka dan kemasan kempis (gas nitrogen keluar) saat diterima di WH-DEFECT', 7
+}
+
+Records reject_dispositions(id, inspection_report_id, return_inspection_id, batch_id, item_id, qty_disposed, disposition_type, disposition_notes, decided_by) {
+  1, 1, null, 5, 1, 40, 'DIJUAL_KEMBALI', 'Grade B / Pakan Ternak', 7
+  2, null, 1, 6, 1, 20, 'DIJUAL_KEMBALI', 'Grade B hasil retur defect', 7
+}
+
+Records delivery_orders(id, do_number, do_type, sales_order_id, sales_return_id, is_billable, status, shipping_address, dispatched_by, dispatched_at, received_at, received_confirmed_by, created_by) {
+  1, 'DO-202612-0001', 'REGULER', 1, null, true, 'Diterima', 'Jl. Raya Darmo No. 45, Surabaya', 6, '2026-12-04 09:00:00+07', '2026-12-05 10:00:00+07', 8, 8
+  2, 'DO-REJ-202612-0001', 'REJECT', 2, null, true, 'Diterima', 'Jl. Raya Krian No. 12, Sidoarjo', 6, '2026-12-05 13:00:00+07', '2026-12-06 11:00:00+07', 8, 8
+  3, 'DO-202612-0002', 'PENGGANTI', 1, 1, false, 'Diterima', 'Jl. Raya Darmo No. 45, Surabaya', 6, '2026-12-08 09:00:00+07', '2026-12-08 14:00:00+07', 8, 8
+}
+
+Records delivery_order_items(id, delivery_order_id, sales_order_item_id, item_id, unit_id, conversion_factor_snapshot, qty_delivered, qty_delivered_base) {
+  1, 1, 1, 1, 6, 40.0000, 24, 960
+  2, 2, 2, 1, 6, 40.0000, 1, 40
+  3, 3, 1, 1, 1, 1.0000, 20, 20
+}

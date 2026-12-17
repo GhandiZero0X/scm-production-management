@@ -590,6 +590,10 @@ body {
   margin-bottom: 18px;
 }
 
+.auth-tabs.auth-tabs-1 {
+  grid-template-columns: 1fr;
+}
+
 .auth-tabs.auth-tabs-2 {
   grid-template-columns: repeat(2, 1fr);
 }
