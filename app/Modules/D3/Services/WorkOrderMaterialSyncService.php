@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Bridge\D3;
+namespace App\Modules\D3\Services;
 
 use App\Contracts\D3\WorkOrderMaterialSyncServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
@@ -16,9 +16,9 @@ use DateTimeZone;
 use Throwable;
 
 /**
- * Bridge adapter for API-23 (PATCH /api/v1/production/work-orders/{id}/spbb-sync).
+ * Native D3 service for API-23 (PATCH /api/v1/production/work-orders/{id}/spbb-sync).
  */
-class BridgeWorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterface
+class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterface
 {
     private BaseConnection $db;
     private AuditLogServiceInterface $auditLog;

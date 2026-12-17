@@ -826,12 +826,25 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             if ((string) $wo['qc_status'] === 'LULUS') {
                 throw DomainValidationException::conflict('VAL-136', 'Work Order ' . $wo['wo_number'] . ' sudah berstatus LULUS dan bersifat final (tidak dapat diubah lagi).');
             }
-            $isWoQc = (string) ($wo['wo_type'] ?? '') === 'QC';
+            $isWoQc   = (string) ($wo['wo_type'] ?? '') === 'QC';
+            $siblings = $this->repo->findProWorkOrders((int) $wo['pro_id']);
             if ($isWoQc) {
-                // WO-QC selesai oleh inspeksi QC itu sendiri sesudah dirilis
-                // Production; gagal masuk Rework untuk inspeksi ulang QC.
-                if (! in_array((string) $wo['status'], ['Released', 'In Progress', 'Rework'], true)) {
-                    throw DomainValidationException::unprocessable('VAL-002', 'WO-QC hanya dapat diinspeksi setelah dirilis Production (Released, In Progress, atau Rework).');
+                // WO-QC dapat dirilis dan SPBB-nya diterbitkan lebih awal,
+                // tetapi inspeksi baru sah sesudah WO L3 Completed.
+                if (! in_array((string) $wo['status'], ['Released', 'In Progress', 'Rework', 'Completed'], true)
+                    || ! in_array((string) $wo['qc_status'], ['PENDING', 'TIDAK_LULUS'], true)) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'WO-QC hanya dapat diinspeksi pada status Released, In Progress, Rework, atau Completed dengan QC PENDING atau TIDAK_LULUS.');
+                }
+
+                $l3Status = null;
+                foreach ($siblings as $sibling) {
+                    if ((string) ($sibling['wo_type'] ?? '') === 'L3') {
+                        $l3Status = (string) ($sibling['status'] ?? '');
+                        break;
+                    }
+                }
+                if ($l3Status !== 'Completed') {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Inspeksi WO-QC ditahan sampai WO L3 pada PRO yang sama berstatus Completed.');
                 }
             } elseif ((string) $wo['status'] !== 'Completed') {
                 throw DomainValidationException::unprocessable('VAL-002', 'Gate QC hanya dapat diproses untuk Work Order berstatus Completed.');
@@ -917,12 +930,46 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 $this->db->transCommit();
             }
 
+            $outputUom = strtoupper(trim((string) ($wo['output_uom'] ?? $payload['output_uom'] ?? '')));
+            if ($outputUom === '') {
+                $outputUom = in_array((string) $wo['wo_type'], ['L1', 'L2'], true) ? 'KG' : 'PCS';
+            }
+            $outputItemName = trim((string) ($wo['output_item_name'] ?? $payload['output_item_name'] ?? ''));
+            if ($outputItemName === '') {
+                $outputItemName = match ((string) $wo['wo_type']) {
+                    'L1'    => 'WIP-L1 Keripik Kentang Tawar',
+                    'L2'    => 'WIP-L2 Keripik Kentang Berbumbu',
+                    default => (string) ($wo['fg_name'] ?? ''),
+                };
+            }
+
+            $nextStageUnlocked = null;
+            if ($qcStatus === 'LULUS') {
+                $nextType = match ((string) $wo['wo_type']) {
+                    'L1'    => 'L2',
+                    'L2'    => 'L3',
+                    'L3'    => 'QC',
+                    default => null,
+                };
+                if ($nextType !== null) {
+                    foreach ($siblings as $sibling) {
+                        if ((string) ($sibling['wo_type'] ?? '') === $nextType) {
+                            $nextStageUnlocked = (string) $sibling['wo_number'];
+                            break;
+                        }
+                    }
+                }
+            }
+
             return [
-                'work_order_id'    => $woId,
-                'wo_number'        => (string) $wo['wo_number'],
-                'wo_status'        => $newWoStatus,
-                'qc_status'        => $qcStatus,
-                'wh_prod_consume'  => $consumption,
+                'work_order_id'       => $woId,
+                'wo_number'           => (string) $wo['wo_number'],
+                'wo_status'           => $newWoStatus,
+                'qc_status'           => $qcStatus,
+                'output_uom'          => $outputUom,
+                'output_item_name'    => $outputItemName,
+                'next_stage_unlocked' => $nextStageUnlocked,
+                'wh_prod_consume'     => $consumption,
             ];
         } catch (Throwable $e) {
             if ($managedTx && $this->db->transStatus() !== false) {

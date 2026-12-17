@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Bridge\D3;
+namespace App\Modules\D3\Services;
 
 use App\Contracts\D3\ProAllocationServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
@@ -14,10 +14,10 @@ use Config\Database;
 use Throwable;
 
 /**
- * Bridge adapter for API-24 (GET /api/v1/production/pro/{id}/so-allocations)
+ * Native D3 service for API-24 (GET /api/v1/production/pro/{id}/so-allocations)
  * and API-25 (PATCH /api/v1/production/pro/{id}/so-allocations/fulfillment).
  */
-class BridgeProAllocationService implements ProAllocationServiceInterface
+class ProAllocationService implements ProAllocationServiceInterface
 {
     private BaseConnection $db;
     private AuditLogServiceInterface $auditLog;
@@ -55,7 +55,7 @@ class BridgeProAllocationService implements ProAllocationServiceInterface
             <<<'SQL'
             SELECT psa.id, psa.pro_id, psa.sales_order_id, so.so_number,
                    c.name AS customer_name,
-                   psa.sales_order_item_id, psa.sales_return_id,
+                   psa.sales_order_item_id, psa.sales_return_id, sr.status AS sales_return_status,
                    psa.priority_order, psa.qty_allocated, psa.qty_fulfilled,
                    soi.qty_ordered AS so_qty_ordered,
                    soi.qty_ordered_base AS so_qty_ordered_base,
@@ -66,6 +66,7 @@ class BridgeProAllocationService implements ProAllocationServiceInterface
             INNER JOIN customers c ON c.id = so.customer_id
             INNER JOIN sales_order_items soi ON soi.id = psa.sales_order_item_id
             INNER JOIN units u ON u.id = soi.unit_id
+            LEFT JOIN sales_returns sr ON sr.id = psa.sales_return_id
             WHERE psa.pro_id = ?
             ORDER BY psa.priority_order ASC, psa.id ASC
             SQL,
@@ -90,6 +91,7 @@ class BridgeProAllocationService implements ProAllocationServiceInterface
                 'customer_name'         => (string) $row['customer_name'],
                 'sales_order_item_id'   => (int) $row['sales_order_item_id'],
                 'sales_return_id'       => $row['sales_return_id'] !== null ? (int) $row['sales_return_id'] : null,
+                'sales_return_status'   => $row['sales_return_status'] !== null ? (string) $row['sales_return_status'] : null,
                 'priority_order'        => (int) $row['priority_order'],
                 'qty_allocated'         => $qtyAllocated,
                 'qty_fulfilled'         => $qtyFulfilled,
@@ -136,6 +138,14 @@ class BridgeProAllocationService implements ProAllocationServiceInterface
         $cleanKey = null;
         if ($idempotencyKey !== null && trim($idempotencyKey) !== '') {
             $cleanKey = $this->idempotency->requireKey($idempotencyKey);
+            $this->idempotency->assertUniqueInAuditLog(
+                'D3',
+                'PRO_SO_FULFILLMENT',
+                $cleanKey,
+                'VAL-086',
+                'Pemenuhan alokasi PRO-SO dengan Idempotency-Key ini sudah pernah diproses.'
+            );
+            // Kunci lama dari masa Bridge tetap tidak boleh diputar ulang.
             $this->idempotency->assertUniqueInAuditLog(
                 'D3',
                 'BRIDGE_PRO_SO_FULFILLMENT',
@@ -200,7 +210,7 @@ class BridgeProAllocationService implements ProAllocationServiceInterface
             $this->auditLog->record([
                 'event_category' => 'TRANSACTION',
                 'domain_code'    => 'D3',
-                'action'         => 'BRIDGE_PRO_SO_FULFILLMENT',
+                'action'         => 'PRO_SO_FULFILLMENT',
                 'status'         => 'SUCCESS',
                 'entity_type'    => 'pro_so_allocations',
                 'entity_id'      => $proId,

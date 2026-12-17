@@ -79,7 +79,7 @@ class PgProRepository implements ProRepositoryInterface
         $row = $this->db->query(
             <<<'SQL'
             SELECT po.*,
-                   i.code AS item_code, i.name AS item_name,
+                   i.code AS item_code, i.name AS item_name, i.net_weight_grams,
                    un.code AS unit_code,
                    bh.version AS bom_version,
                    u.full_name AS created_by_name

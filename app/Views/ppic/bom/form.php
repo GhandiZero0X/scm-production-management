@@ -132,10 +132,15 @@ if ($detail !== null) {
           <div class="col-12 col-md-4">
             <label class="form-label jfn-label" for="qty_input_mode">Mode Input Takaran</label>
             <?php $curMode = (string) ($old['qty_input_mode'] ?? 'pcs'); ?>
-            <select class="form-select" id="qty_input_mode" name="qty_input_mode">
+            <div class="d3-segmented <?= $curMode === 'batch' ? 'is-batch' : '' ?>" data-d3-segmented role="group" aria-label="Mode Input Takaran">
+              <button type="button" data-mode="pcs" class="<?= $curMode === 'pcs' ? 'is-active' : '' ?>">Per 1 PCS</button>
+              <button type="button" data-mode="batch" class="<?= $curMode === 'batch' ? 'is-active' : '' ?>">Per Batch</button>
+            </div>
+            <select class="form-select visually-hidden" id="qty_input_mode" name="qty_input_mode" aria-hidden="true" tabindex="-1">
               <option value="pcs" <?= $curMode === 'pcs' ? 'selected' : '' ?>>Per 1 PCS (Satuan Unit)</option>
               <option value="batch" <?= $curMode === 'batch' ? 'selected' : '' ?>>Per Batch (Otomatis dibagi Qty Batch)</option>
             </select>
+            <div class="d3-batch-stack" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
           </div>
           <div class="col-12 col-md-3">
             <label class="form-label jfn-label" for="simBatchQty">Qty Batch (PCS)</label>
@@ -163,7 +168,7 @@ if ($detail !== null) {
       <?php foreach ($levelNames as $levelNo => $levelName): ?>
         <?php if ((int) $levelNo === 4) continue; ?>
         <?php $stepIdx = (int) $levelNo; $isLast = $stepIdx === 3; ?>
-        <section class="jfn-card ppic-bom-level ppic-wizard-panel d-none" data-level="<?= $levelNo ?>" data-step-panel="<?= $stepIdx ?>">
+        <section class="jfn-card ppic-bom-level ppic-wizard-panel d3-recipe-lab d-none" data-level="<?= $levelNo ?>" data-step-panel="<?= $stepIdx ?>">
           <div class="jfn-card-header">
             <div>
               <h2 class="jfn-h3">Tahap <?= $stepIdx + 1 ?>: L<?= $levelNo ?> <?= esc($levelName) ?></h2>
@@ -343,7 +348,11 @@ if ($detail !== null) {
           <span class="fw-semibold">Estimasi HPP / PCS</span>
           <strong class="fs-5 text-dark" id="bomEstimateTotal">Rp 0,00</strong>
         </div>
-        <div class="p-2 rounded-3 bg-light border d-flex justify-content-between align-items-center">
+        <div class="d3-hpp-duel" aria-label="Perbandingan HPP resep murni dan plafon HPP">
+          <div class="d3-hpp-duel__row"><span>HPP Resep Murni</span><span class="d3-hpp-duel__track"><span class="d3-hpp-duel__fill d3-hpp-duel__fill--recipe d-block" data-hpp-recipe-bar style="--fill: 0%"></span></span><strong data-hpp-recipe-text>Rp 0,00</strong></div>
+          <div class="d3-hpp-duel__row"><span>Plafon HPP</span><span class="d3-hpp-duel__track"><span class="d3-hpp-duel__fill d3-hpp-duel__fill--plafon d-block" data-hpp-plafon-bar style="--fill: 0%"></span></span><strong data-hpp-plafon-text>Rp 0,00</strong></div>
+        </div>
+        <div class="p-2 rounded-3 bg-light border d-flex justify-content-between align-items-center mt-3">
           <span class="jfn-caption">Total per Batch (<span id="simBatchLabel">1.000</span> pcs)</span>
           <input class="form-control-plaintext text-end fw-bold p-0 w-auto" id="bomBatchEstimateTotal" value="Rp 0,00" readonly>
         </div>

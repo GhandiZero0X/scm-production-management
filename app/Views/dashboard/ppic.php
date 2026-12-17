@@ -18,6 +18,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('styles') ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
 <?= $this->include('d3/partials/datatables_styles') ?>
 <style>
   .d3-alert-row {
@@ -55,14 +56,14 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 
 <?= $this->section('content') ?>
 <div class="jfn-page-header">
-  <div>
+  <div style="flex: 1 1 360px; min-width: 0;">
     <h1 class="jfn-h1">Dashboard Perencanaan &amp; Pengendalian Produksi (PPIC)</h1>
     <p class="jfn-caption mt-1 mb-0">
-      Kelola Master BOM &amp; Master Harga Standar Item, pantau progres PRO, Work Order, hasil QC In-Process dan WO-QC, serta notifikasi material. Pengisian QC dilakukan QC Inspector.
+      Kelola Master BOM, Harga Standar Item, progres PRO/WO, serta status inspeksi QC.
     </p>
   </div>
   <?php if (! empty($canPpicManage)): ?>
-  <div class="jfn-page-actions">
+  <div class="jfn-page-actions ms-auto flex-shrink-0">
     <a href="<?= site_url('master/standard-costs/create') ?>" class="btn-jfn-secondary">+ Harga Standar</a>
     <a href="<?= site_url('production/bom/create') ?>" class="btn-jfn-primary">+ Buat Master BOM</a>
   </div>
@@ -265,5 +266,6 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
+<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
 <?= $this->include('d3/partials/datatables_scripts') ?>
 <?= $this->endSection() ?>

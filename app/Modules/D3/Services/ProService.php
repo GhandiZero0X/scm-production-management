@@ -495,7 +495,7 @@ class ProService implements ProAllocationServiceInterface
 
     public function getOrderedAllocations(int $proId): array
     {
-        return (new \App\Services\Bridge\D3\BridgeProAllocationService($this->db, $this->auditLog, $this->idempotency))
+        return (new ProAllocationService($this->db, $this->auditLog, $this->idempotency))
             ->getOrderedAllocations($proId);
     }
 
@@ -508,7 +508,7 @@ class ProService implements ProAllocationServiceInterface
             throw DomainValidationException::unprocessable('VAL-002', 'actor_id wajib diisi dari sesi pengguna yang sah.');
         }
 
-        return (new \App\Services\Bridge\D3\BridgeProAllocationService($this->db, $this->auditLog, $this->idempotency))
+        return (new ProAllocationService($this->db, $this->auditLog, $this->idempotency))
             ->recordFulfillment($proId, $payload, $key);
     }
 
