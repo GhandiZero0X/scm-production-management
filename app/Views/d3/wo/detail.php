@@ -95,6 +95,7 @@ $woUomDec   = $woUom === 'KG' ? 2 : 0;
 $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 ?>
 <div class="jfn-page-header">
+  <?php if (($wo['qc_status'] ?? '') === 'LULUS'): ?><span class="d3-qc-stamp">LULUS QC</span><?php elseif (($wo['qc_status'] ?? '') === 'TIDAK_LULUS' || ($wo['status'] ?? '') === 'Rework'): ?><span class="d3-qc-stamp d3-qc-stamp--fail">REWORK</span><?php endif; ?>
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/work-orders') ?>">Kembali ke Daftar Work Order</a>
     <div class="d-flex flex-wrap align-items-center gap-2">
@@ -147,11 +148,15 @@ foreach ($siblings as $s) {
     $isLocked = $prevSib !== null
         && ! (($prevSib['status'] ?? '') === 'Completed' && ($prevSib['qc_status'] ?? '') === 'LULUS');
     $isCurrent = (int) $sib['id'] === (int) $wo['id'];
+    $sibDone = ($sib['status'] ?? '') === 'Completed' && ($sib['qc_status'] ?? '') === 'LULUS';
+    $sibFail = ($sib['status'] ?? '') === 'Rework' || ($sib['qc_status'] ?? '') === 'TIDAK_LULUS';
+    $sibState = $sibDone ? 'is-done border-success' : ($sibFail ? 'is-fail border-danger' : (in_array($sib['status'] ?? '', ['Released', 'In Progress'], true) ? 'is-active' : ''));
+    $sibFry = $sibType === 'L1' && in_array($sib['status'] ?? '', ['Released', 'In Progress', 'Rework'], true) ? 'is-frying' : '';
     ?>
     <?php if (! $isLocked && ($canView ?? false)): ?>
-      <a href="<?= site_url('production/work-orders/' . $sib['id']) ?>" class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?>">
+      <a href="<?= site_url('production/work-orders/' . $sib['id']) ?>" class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?> <?= $sibState ?> <?= $sibFry ?>">
     <?php else: ?>
-      <div class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?> <?= $isLocked ? 'is-locked' : '' ?>" <?= $isLocked ? 'title="Menunggu ' . esc($prevType, 'attr') . ' selesai dan lulus QC"' : '' ?>>
+      <div class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?> <?= $isLocked ? 'is-locked' : $sibState ?> <?= $sibFry ?>" <?= $isLocked ? 'title="Menunggu ' . esc($prevType, 'attr') . ' selesai dan lulus QC"' : '' ?>>
     <?php endif; ?>
       <div class="fw-bold small"><?= esc($sib['wo_type'] . ' - ' . $sib['level_name']) ?></div>
       <div class="jfn-caption"><?= $isLocked ? 'Terkunci &bull; Menunggu ' . esc($prevType) : esc($woStatusLabel((string) $sib['status'], $sibType === 'QC')) . ' | ' . esc($qcStatusLabel((string) $sib['qc_status'], (string) $sib['status'], $sibType === 'QC')) ?></div>
@@ -160,11 +165,11 @@ foreach ($siblings as $s) {
 </div>
 
 <?php if ($wo['status'] === 'Rework' && $isQcWo): ?>
-  <div class="jfn-alert jfn-alert-danger mb-3">
+  <div class="jfn-alert jfn-alert-danger d3-rework-alert mb-3">
     <span><strong>WO-QC Tidak Lulus:</strong> Hasil dan inspeksi ulang WO-QC diisi QC Inspector. Production dan PPIC hanya memantau kebutuhan, status, dan riwayat hasil QC pada halaman ini.</span>
   </div>
 <?php elseif ($wo['status'] === 'Rework'): ?>
-  <div class="jfn-alert jfn-alert-danger mb-3">
+  <div class="jfn-alert jfn-alert-danger d3-rework-alert mb-3">
     <span><strong>Status Rework (QC Tidak Lulus):</strong> Production memperbaiki memakai bahan cadangan dari SPBB Awal di Gudang Produksi tanpa SPBB baru (kecuali cadangan habis). Setelah perbaikan selesai, klik <em>Selesaikan WO (Kirim ke QC)</em> agar QC Inspector melakukan inspeksi ulang dan menentukan lulus atau tidak lulus.</span>
   </div>
 <?php elseif ($canDoRelease && ! $canRelease): ?>
@@ -319,12 +324,19 @@ foreach ($siblings as $s) {
               $defOutVal = $old['qty_output'] ?? ($wo['qty_output'] ?: $wo['qty_target']);
               $dispOutVal = $woUom === 'KG' ? $fmtInput((float) $defOutVal) : (string) (int) (float) $defOutVal;
               ?>
-              <input class="form-control" id="qty_output" name="qty_output" type="number" min="0" max="99999999" step="<?= $woUom === 'KG' ? '0.01' : '1' ?>" <?= $woUom === 'KG' ? 'inputmode="decimal"' : 'inputmode="numeric" data-jfn-int="1"' ?> data-qty-target="<?= esc((string) (float) $wo['qty_target'], 'attr') ?>" data-uom="<?= esc($woUomLower, 'attr') ?>" value="<?= esc($dispOutVal, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+              <input class="form-control" id="qty_output" name="qty_output" type="number" min="0" max="99999999" step="<?= $woUom === 'KG' ? '0.01' : '1' ?>" <?= $woUom === 'KG' ? 'inputmode="decimal"' : 'inputmode="numeric" data-jfn-int="1"' ?> data-wip-gauge-input data-qty-target="<?= esc((string) (float) $wo['qty_target'], 'attr') ?>" data-uom="<?= esc($woUomLower, 'attr') ?>" value="<?= esc($dispOutVal, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
               <span class="input-group-text"><?= esc($woUomLower) ?></span>
             </div>
             <div class="invalid-feedback d-block d-none" id="qtyOutputErr"></div>
             <div class="form-text text-warning fw-semibold d-none" id="qtyOutputWarn"></div>
           </div>
+          <?php if ($woUom === 'KG'): ?>
+          <div class="col-12">
+            <?php $gaugePct = (float) $wo['qty_target'] > 0 ? min(100, max(0, (float) ($wo['qty_output'] ?: 0) / (float) $wo['qty_target'] * 100)) : 0; ?>
+            <div class="d3-wip-tank" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="d3-wip-fill" data-wip-gauge-fill style="--fill: <?= esc((string) round($gaugePct, 2), 'attr') ?>%"></div></div>
+            <div class="d-flex justify-content-between small mt-1"><span>Tangki WIP <?= esc($wo['output_item_name'] ?? $wo['level_name']) ?></span><strong data-wip-gauge-label><?= esc($fmtNum($gaugePct, 1)) ?>% dari target</strong></div>
+          </div>
+          <?php endif; ?>
           <?php $nowWib = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d\TH:i'); ?>
           <div class="col-6">
             <label class="form-label jfn-label" for="started_at">Waktu Mulai</label>
@@ -567,6 +579,7 @@ foreach ($siblings as $s) {
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
+<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
 <script>
 (function () {
   const updateLiveTotals = () => {

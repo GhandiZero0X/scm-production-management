@@ -53,7 +53,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <th>Status WO</th>
           <th>Status QC</th>
           <th class="jfn-num">HPP Level</th>
-          <th class="no-sort">Aksi</th>
+          <th class="no-sort d3-sticky-action">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -122,7 +122,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             }
         }
         ?>
-        <tr>
+        <tr data-status-rail="<?= $row['status'] === 'Rework' || $row['qc_status'] === 'TIDAK_LULUS' ? 'fail' : ($row['status'] === 'Completed' && $row['qc_status'] === 'LULUS' ? 'done' : (in_array($row['status'], ['Released', 'In Progress'], true) ? 'active' : 'waiting')) ?>">
           <td class="jfn-nowrap" data-order="<?= esc((string) $row['wo_number'], 'attr') ?>">
             <span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['wo_number']) ?></span>
           </td>
@@ -136,7 +136,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
           <td><span class="jfn-chip <?= $qcChip ?>"><?= esc($qcLabel) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['hpp_level_total'], 'attr') ?>"><?= esc($fmtRp($row['hpp_level_total'])) ?></td>
-          <td><?php if ($canView ?? false): ?><a class="<?= $btnClass ?> btn-jfn-sm" href="<?= esc($btnUrl, 'attr') ?>"><?= esc($btnLabel) ?></a><?php endif; ?></td>
+          <td class="d3-sticky-action"><?php if ($canView ?? false): ?><a class="<?= $btnClass ?> btn-jfn-sm" href="<?= esc($btnUrl, 'attr') ?>"><?= esc($btnLabel) ?></a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -146,5 +146,6 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
+<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
 <?= $this->include('d3/partials/datatables_scripts') ?>
 <?= $this->endSection() ?>

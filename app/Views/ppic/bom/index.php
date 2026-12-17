@@ -38,10 +38,10 @@
   <div class="jfn-card-header"><h2 class="jfn-h3">Daftar Master BOM</h2><span class="jfn-chip jfn-chip-green"><?= esc((string) $result['total']) ?> data hasil filter</span></div>
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="asc">
-      <thead><tr><th>Produk</th><th>Versi</th><th>Status</th><th>Level / Item</th><th class="jfn-num">Estimasi HPP per PCS</th><th class="no-sort">Aksi</th></tr></thead>
+      <thead><tr><th>Produk</th><th>Versi</th><th>Status</th><th>Level / Item</th><th class="jfn-num">Estimasi HPP per PCS</th><th class="no-sort d3-sticky-action">Aksi</th></tr></thead>
       <tbody>
       <?php foreach ($result['rows'] as $row): ?>
-        <tr>
+        <tr data-status-rail="<?= $row['is_active'] ? 'done' : (! empty($row['awaiting_qc']) ? 'waiting' : 'active') ?>">
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
           <td data-order="<?= esc((string) $row['version'], 'attr') ?>">v<?= esc((string) $row['version']) ?></td>
           <td data-order="<?= $row['is_active'] ? '2' : (! empty($row['awaiting_qc']) ? '1' : '0') ?>">
@@ -51,7 +51,7 @@
           </td>
           <td data-order="<?= esc((string) $row['item_count'], 'attr') ?>"><?= esc((string) $row['level_count']) ?> level / <?= esc((string) $row['item_count']) ?> item</td>
           <td class="jfn-num" data-order="<?= esc((string) $row['estimated_hpp_per_unit']) ?>">Rp <?= esc(number_format($row['estimated_hpp_per_unit'], 2, ',', '.')) ?></td>
-          <td>
+          <td class="d3-sticky-action">
             <div class="ppic-row-actions">
               <?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/bom/' . $row['id']) ?>">Detail</a><?php endif; ?>
               <?php if ($canManage): ?><a class="btn-jfn-ghost btn-jfn-sm" href="<?= site_url('production/bom/' . $row['id'] . '/edit') ?>">Ubah</a><?php endif; ?>
@@ -65,5 +65,6 @@
 </section>
 <?= $this->endSection() ?>
 <?= $this->section('scripts') ?>
+<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
 <?= $this->include('d3/partials/datatables_scripts') ?>
 <?= $this->endSection() ?>

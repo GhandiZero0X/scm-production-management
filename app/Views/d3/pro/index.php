@@ -129,7 +129,7 @@ $openOrders = $openOrders ?? [];
             default       => (string) $row['status'],
         };
         ?>
-        <tr>
+        <tr data-status-rail="<?= ($row['has_rework'] ?? 0) > 0 ? 'fail' : ($row['status'] === 'Completed' ? 'done' : ($row['status'] === 'In Progress' ? 'active' : 'waiting')) ?>">
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span></td>
           <td><span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?> (BOM v<?= esc((string) $row['bom_version']) ?>)</span></td>
@@ -157,7 +157,7 @@ $openOrders = $openOrders ?? [];
           </td>
           <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['hpp_per_unit']) ?>"><?= esc($fmtRp($row['hpp_per_unit'])) ?></td>
-          <td><?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . $row['id']) ?>">Detail</a><?php endif; ?></td>
+          <td class="d3-sticky-action"><?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . $row['id']) ?>">Detail</a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -266,6 +266,7 @@ $openOrders = $openOrders ?? [];
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
+<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
 <?= $this->include('d3/partials/datatables_scripts') ?>
 <script>
 (function () {

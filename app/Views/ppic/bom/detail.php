@@ -89,6 +89,16 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   </div>
 </div>
 
+<?php $plafonHpp = max(0.0, (float) $detail['estimated_hpp_per_unit']); $recipeHpp = max(0.0, (float) ($detail['estimated_hpp_recipe_per_unit'] ?? $plafonHpp)); $recipePct = $plafonHpp > 0 ? min(100, $recipeHpp / $plafonHpp * 100) : 0; ?>
+<section class="jfn-card d3-recipe-lab d3-thermal-summary mb-3">
+  <div class="jfn-card-header"><h2 class="jfn-h3">Laboratorium Resep dan Plafon HPP</h2><span class="jfn-chip jfn-chip-gold">Per 1 PCS</span></div>
+  <div class="d3-hpp-duel">
+    <div class="d3-hpp-duel__row"><span>HPP Resep Murni</span><span class="d3-hpp-duel__track"><span class="d3-hpp-duel__fill d3-hpp-duel__fill--recipe d-block" style="--fill: <?= esc((string) round($recipePct, 2), 'attr') ?>%"></span></span><strong>Rp <?= esc(number_format($recipeHpp, 2, ',', '.')) ?></strong></div>
+    <div class="d3-hpp-duel__row"><span>Plafon HPP</span><span class="d3-hpp-duel__track"><span class="d3-hpp-duel__fill d3-hpp-duel__fill--plafon d-block" style="--fill: <?= $plafonHpp > 0 ? '100' : '0' ?>%"></span></span><strong>Rp <?= esc(number_format($plafonHpp, 2, ',', '.')) ?></strong></div>
+  </div>
+  <p class="jfn-caption mt-2 mb-0">Bagian oranye bergaris adalah ruang cadangan Rework di atas resep murni.</p>
+</section>
+
 <!-- Simulasi Hitung Kebutuhan -->
 <section class="jfn-card mb-3">
   <form method="get" class="ppic-estimate-form">
@@ -135,8 +145,8 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
           </thead>
           <tbody>
           <?php foreach ($detail['requirements'] as $row): ?>
-            <tr>
-              <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
+            <tr data-status-rail="<?= (float) ($row['qty_reserve'] ?? 0) > 0 ? 'waiting' : 'done' ?>">
+              <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span><?php $pureQty = max(0.0, (float) ($row['qty_recipe'] ?? $row['qty_required'] ?? 0)); $reserveQty = max(0.0, (float) ($row['qty_reserve'] ?? 0)); $barTotal = max(0.0001, $pureQty + $reserveQty); ?><span class="d3-recipe-bar" title="Resep murni dan cadangan Rework"><span class="d3-recipe-bar__pure" style="width: <?= esc((string) round($pureQty / $barTotal * 100, 2), 'attr') ?>%"></span><span class="d3-recipe-bar__reserve" style="width: <?= esc((string) round($reserveQty / $barTotal * 100, 2), 'attr') ?>%"></span></span></td>
               <td><span class="jfn-chip <?= $typeChip((string) $row['item_type']) ?>"><?= esc($typeLabel((string) $row['item_type'])) ?></span></td>
               <td class="jfn-num"><?= esc($fmtQty($row['qty_recipe'] ?? $row['qty_required'])) ?> <?= esc($row['unit_code']) ?></td>
               <td class="jfn-num"><?= (float) ($row['qty_reserve'] ?? 0) > 0 ? '<span class="text-warning-emphasis fw-semibold">+' . esc($fmtQty($row['qty_reserve'])) . ' ' . esc($row['unit_code']) . '</span>' : '-' ?></td>
@@ -186,11 +196,11 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
               </tr>
             <?php endif; ?>
             <?php foreach ($level['items'] as $item): ?>
-              <tr>
-                <td><strong><?= esc($item['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($item['item_name']) ?></span></td>
+              <tr data-status-rail="<?= (float) ($item['reserve_pct'] ?? 0) > 0 ? 'waiting' : 'done' ?>">
+                <td><strong><?= esc($item['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($item['item_name']) ?></span><?php $pureQty = max(0.0, (float) ($item['qty_per_unit'] ?? 0)); $reserveQty = max(0.0, (float) ($item['qty_reserve_per_unit'] ?? $item['qty_reserve'] ?? 0)); $barTotal = max(0.0001, $pureQty + $reserveQty); ?><span class="d3-recipe-bar" title="Resep murni dan cadangan Rework"><span class="d3-recipe-bar__pure" style="width: <?= esc((string) round($pureQty / $barTotal * 100, 2), 'attr') ?>%"></span><span class="d3-recipe-bar__reserve" style="width: <?= esc((string) round($reserveQty / $barTotal * 100, 2), 'attr') ?>%"></span></span></td>
                 <td><span class="jfn-chip <?= $typeChip((string) $item['item_type']) ?>"><?= esc($typeLabel((string) $item['item_type'])) ?></span></td>
                 <td class="jfn-num"><?= esc($fmtQty($item['qty_per_unit'])) ?> <?= esc($item['unit_code']) ?></td>
-                <td class="jfn-num"><?= (float) ($item['reserve_pct'] ?? 0) > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtQty($item['reserve_pct'])) . '% (' . esc($fmtQty($item['qty_reserve'])) . ' ' . esc($item['unit_code']) . ')</span>' : '-' ?></td>
+                <td class="jfn-num"><?= (float) ($item['reserve_pct'] ?? 0) > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtQty($item['reserve_pct'])) . '% (' . esc($fmtQty($item['qty_reserve_per_unit'] ?? $item['qty_reserve'] ?? 0)) . ' ' . esc($item['unit_code']) . ')</span>' : '-' ?></td>
                 <td class="jfn-num"><?= esc($fmtQty($item['qty_required'])) ?> <?= esc($item['unit_code']) ?></td>
                 <td class="jfn-num"><?= $item['active_standard_cost'] === null ? '<span class="text-danger">Belum ada harga aktif</span>' : 'Rp ' . esc(number_format($item['active_standard_cost'], 2, ',', '.')) ?></td>
                 <td class="jfn-num fw-semibold"><?= $item['subtotal_per_unit'] === null ? '-' : 'Rp ' . esc(number_format($item['subtotal_per_unit'], 2, ',', '.')) ?></td>
@@ -274,6 +284,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
 <?= $this->endSection() ?>
 <?php if (! empty($canQcBom)): ?>
 <?= $this->section('scripts') ?>
+<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
 <script>
 (function () {
   const tbody = document.getElementById('qcL4Rows');
@@ -309,3 +320,4 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
 </script>
 <?= $this->endSection() ?>
 <?php endif; ?>
+<?php if (empty($canQcBom)): ?><?= $this->section('scripts') ?><script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script><?= $this->endSection() ?><?php endif; ?>
