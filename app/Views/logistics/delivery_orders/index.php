@@ -257,6 +257,7 @@ $bootData = [
               <th>Kode &amp; Nama Barang</th>
               <th class="text-end">Jml Order SO</th>
               <th class="text-end">Sisa Jml SO</th>
+              <th class="text-end">Stok Tersedia</th>
               <th class="text-end">Jml Kirim <span class="text-danger">*</span></th>
               <th>Satuan</th>
               <th>Validasi</th>

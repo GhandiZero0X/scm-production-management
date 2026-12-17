@@ -6,6 +6,7 @@ namespace App\Modules\D4\Services;
 
 use App\Contracts\D1\SalesOrderQueryServiceInterface;
 use App\Contracts\D1\SalesReturnQueryServiceInterface;
+use App\Contracts\D2\StockBalanceQueryServiceInterface;
 use App\Contracts\D4\DeliveryOrderDispatchServiceInterface;
 use App\Contracts\D4\DeliveryOrderQueryServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
@@ -34,6 +35,7 @@ class DeliveryOrderService
     private DeliveryOrderDispatchServiceInterface $doDispatch;
     private SalesOrderQueryServiceInterface $soQuery;
     private SalesReturnQueryServiceInterface $srQuery;
+    private StockBalanceQueryServiceInterface $stockBalanceQuery;
     private DocumentSequenceServiceInterface $sequence;
     private AuditLogServiceInterface $auditLog;
 
@@ -47,15 +49,17 @@ class DeliveryOrderService
         ?SalesOrderQueryServiceInterface $soQuery = null,
         ?SalesReturnQueryServiceInterface $srQuery = null,
         ?DocumentSequenceServiceInterface $sequence = null,
-        ?AuditLogServiceInterface $auditLog = null
+        ?AuditLogServiceInterface $auditLog = null,
+        ?StockBalanceQueryServiceInterface $stockBalanceQuery = null
     ) {
-        $this->db         = $db ?? Database::connect();
-        $this->doQuery    = $doQuery ?? Services::deliveryOrderQuery();
-        $this->doDispatch = $doDispatch ?? Services::deliveryOrderDispatch();
-        $this->soQuery    = $soQuery ?? Services::salesOrderQuery();
-        $this->srQuery    = $srQuery ?? Services::salesReturnQuery();
-        $this->sequence   = $sequence ?? Services::documentSequence();
-        $this->auditLog   = $auditLog ?? Services::auditLog();
+        $this->db                = $db ?? Database::connect();
+        $this->doQuery           = $doQuery ?? Services::deliveryOrderQuery();
+        $this->doDispatch        = $doDispatch ?? Services::deliveryOrderDispatch();
+        $this->soQuery           = $soQuery ?? Services::salesOrderQuery();
+        $this->srQuery           = $srQuery ?? Services::salesReturnQuery();
+        $this->sequence          = $sequence ?? Services::documentSequence();
+        $this->auditLog          = $auditLog ?? Services::auditLog();
+        $this->stockBalanceQuery = $stockBalanceQuery ?? Services::stockBalanceQuery();
 
         $this->doModel     = new DeliveryOrderModel($this->db);
         $this->doItemModel = new DeliveryOrderItemModel($this->db);
@@ -155,7 +159,9 @@ class DeliveryOrderService
             }
         }
 
-        $pendingBySoi = $this->getPendingSiapKirimQtyBySoItem();
+        $pendingBySoi   = $this->getPendingSiapKirimQtyBySoItem();
+        $fgStockMap     = $this->getAvailableStockMap('WH-FG');
+        $defectStockMap = $this->getAvailableStockMap('WH-DEFECT', 'SIAP_JUAL_REJECT');
         $filteredOrders = [];
 
         foreach ($orders as $order) {
@@ -178,6 +184,14 @@ class DeliveryOrderService
                 $remaining   = max(0.0, $ordered - $deliv - $pendingDo);
                 $it['qty_remaining'] = $remaining;
 
+                $conv         = max(0.0001, (float) ($it['conversion_factor_snapshot'] ?? 1));
+                $fgBase       = (float) ($fgStockMap[$iid] ?? 0.0);
+                $defectBase   = (float) ($defectStockMap[$iid] ?? 0.0);
+                $it['stock_fg_base']     = $fgBase;
+                $it['stock_fg']          = $fgBase / $conv;
+                $it['stock_defect_base'] = $defectBase;
+                $it['stock_defect']      = $defectBase / $conv;
+
                 if ($remaining > 0.0001) {
                     $hasRemaining = true;
                 }
@@ -191,6 +205,40 @@ class DeliveryOrderService
         }
 
         return $filteredOrders;
+    }
+
+    /**
+     * Ringkasan stok tersedia per item_id dari D2 (API-15) untuk informasi saat membuat DO.
+     *
+     * @return array<int, float>
+     */
+    private function getAvailableStockMap(string $warehouseCode, ?string $rejectDisposition = null): array
+    {
+        try {
+            $filter = [
+                'warehouse_code'  => $warehouseCode,
+                'exclude_expired' => true,
+                'per_page'        => 200,
+            ];
+            if ($rejectDisposition !== null) {
+                $filter['reject_disposition'] = $rejectDisposition;
+            }
+
+            $res     = $this->stockBalanceQuery->getAvailableBalances($filter);
+            $details = is_array($res['details'] ?? null) ? $res['details'] : [];
+            $map     = [];
+
+            foreach ($details as $row) {
+                $itemId = (int) ($row['item_id'] ?? 0);
+                if ($itemId > 0) {
+                    $map[$itemId] = ($map[$itemId] ?? 0.0) + (float) ($row['qty_on_hand'] ?? 0);
+                }
+            }
+
+            return $map;
+        } catch (Throwable) {
+            return [];
+        }
     }
 
     /**
