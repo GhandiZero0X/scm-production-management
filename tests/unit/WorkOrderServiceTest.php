@@ -233,6 +233,31 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         }
     }
 
+    public function testExecuteRejectsDecimalQtyOutput(): void
+    {
+        $repo = new InMemoryWorkOrderRepository();
+        $repo->workOrders[1] = [
+            'id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-L1', 'wo_type' => 'L1', 'level_name' => 'Penggorengan',
+            'status' => 'Released', 'qc_status' => 'PENDING', 'qty_target' => '100.0000', 'qty_output' => '0.0000',
+            'overhead_rate_snapshot' => '0',
+        ];
+        $spbbQuery = new class implements SpbbQueryServiceInterface {
+            public function listByWorkOrder(array $filter = []): array
+            {
+                return [['id' => 10, 'spbb_type' => 'AWAL', 'status' => 'Posted']];
+            }
+        };
+
+        $service = new WorkOrderService($repo, $this->fakeAudit(), null, null, $spbbQuery);
+        try {
+            $service->executeWorkOrder(1, ['submit_action' => 'complete', 'qty_output' => '89.9999'], ['id' => 5, 'role_code' => 'production']);
+            $this->fail('Seharusnya ditolak karena qty_output bukan bilangan bulat.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(422, $e->getHttpStatus());
+            $this->assertStringContainsString('bilangan bulat', $e->getMessage());
+        }
+    }
+
     private function fakeAudit(): AuditLogServiceInterface
     {
         return new class implements AuditLogServiceInterface {

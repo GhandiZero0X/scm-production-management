@@ -312,7 +312,7 @@ foreach ($siblings as $s) {
           <div class="col-6">
             <label class="form-label jfn-label" for="qty_output">Qty Output Aktual</label>
             <div class="input-group">
-              <input class="form-control" id="qty_output" name="qty_output" type="number" min="0" max="99999999" step="1" data-qty-target="<?= esc((string) (int) (float) $wo['qty_target'], 'attr') ?>" value="<?= esc((string) ($old['qty_output'] ?? (int) (float) ($wo['qty_output'] ?: $wo['qty_target'])), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+              <input class="form-control" id="qty_output" name="qty_output" type="number" min="0" max="99999999" step="1" inputmode="numeric" data-jfn-int="1" data-qty-target="<?= esc((string) (int) (float) $wo['qty_target'], 'attr') ?>" value="<?= esc((string) ($old['qty_output'] ?? (int) (float) ($wo['qty_output'] ?: $wo['qty_target'])), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
               <span class="input-group-text">pcs</span>
             </div>
             <div class="invalid-feedback d-block d-none" id="qtyOutputErr"></div>

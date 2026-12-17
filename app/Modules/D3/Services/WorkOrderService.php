@@ -537,6 +537,9 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             if (bccomp($qtyOutput, '0.0000', 4) < 0) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Qty output aktual tidak boleh negatif.');
             }
+            if (preg_match('/\.[0-9]*[1-9]/', $qtyOutput) === 1) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Qty output aktual (PCS) harus berupa bilangan bulat tanpa koma/desimal.');
+            }
             if ($isComplete && bccomp($qtyOutput, '0.0000', 4) <= 0) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Qty output aktual harus lebih dari 0 untuk menyelesaikan WO.');
             }
