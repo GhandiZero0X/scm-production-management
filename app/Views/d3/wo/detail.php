@@ -89,6 +89,11 @@ $fmtInput = static function (mixed $v): string {
     }
     return str_contains($s, '.') ? rtrim(rtrim($s, '0'), '.') : $s;
 };
+$gramasiGrams = 0.0;
+if (in_array($wo['wo_type'] ?? '', ['L1', 'L2'], true) && preg_match('/(\d+(?:[.,]\d+)?)\s*(kg|gr|gram|g)\b/i', (string) ($wo['item_name'] ?? ''), $gm)) {
+    $val = (float) str_replace(',', '.', $gm[1]);
+    $gramasiGrams = strtolower($gm[2]) === 'kg' ? ($val * 1000.0) : $val;
+}
 $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 ?>
 <div class="jfn-page-header">
@@ -104,7 +109,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <p class="jfn-caption mt-1 mb-0">
       PRO: <?php if ($canView ?? false): ?><a href="<?= site_url('production/orders/' . $wo['pro_id']) ?>"><?= esc($wo['pro_number']) ?></a><?php else: ?><?= esc($wo['pro_number']) ?><?php endif; ?> |
       Produk: <strong><?= esc($wo['item_code'] . ' - ' . $wo['item_name']) ?></strong> |
-      Target: <strong><?= esc($fmtNum($wo['qty_target'])) ?> pcs</strong>
+      Target: <strong><?= esc($fmtNum($wo['qty_target'])) ?> pcs</strong><?php if ($gramasiGrams > 0): ?> <span class="text-muted">(setara &plusmn; <?= esc($fmtNum(((float) $wo['qty_target'] * $gramasiGrams) / 1000.0, 2)) ?> KG)</span><?php endif; ?>
     </p>
   </div>
   <div class="jfn-page-actions">
@@ -318,6 +323,25 @@ foreach ($siblings as $s) {
             <div class="invalid-feedback d-block d-none" id="qtyOutputErr"></div>
             <div class="form-text text-warning fw-semibold d-none" id="qtyOutputWarn"></div>
           </div>
+          <?php if ($gramasiGrams > 0): ?>
+            <?php
+            $curPcsForKg = (float) ($old['qty_output'] ?? ($wo['qty_output'] ?: $wo['qty_target']));
+            $curKgVal    = round(($curPcsForKg * $gramasiGrams) / 1000.0, 2);
+            ?>
+            <div class="col-12">
+              <div class="p-2 rounded-3 border bg-light-subtle d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="jfn-caption">
+                  <strong>Timbangan Lapangan (<?= esc($fmtNum($gramasiGrams, 0)) ?>g/pcs):</strong>
+                  Target &plusmn; <strong><?= esc($fmtNum(((float) $wo['qty_target'] * $gramasiGrams) / 1000.0, 2)) ?> KG</strong>. Isi KG untuk konversi otomatis ke ekuivalen PCS.
+                </div>
+                <div class="input-group input-group-sm" style="max-width: 230px;">
+                  <span class="input-group-text">Hasil Timbang</span>
+                  <input class="form-control text-end" id="qty_output_kg" type="number" min="0" step="0.01" inputmode="decimal" data-gramasi="<?= esc((string) $gramasiGrams, 'attr') ?>" value="<?= esc($fmtInput($curKgVal), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+                  <span class="input-group-text">KG</span>
+                </div>
+              </div>
+            </div>
+          <?php endif; ?>
           <?php $nowWib = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d\TH:i'); ?>
           <div class="col-6">
             <label class="form-label jfn-label" for="started_at">Waktu Mulai</label>
@@ -706,6 +730,29 @@ foreach ($siblings as $s) {
 
   qtyOutputEl?.addEventListener('input', validateQtyOutput);
   qtyOutputEl?.addEventListener('change', validateQtyOutput);
+  const qtyOutputKgEl = document.getElementById('qty_output_kg');
+  if (qtyOutputKgEl && qtyOutputEl) {
+    const gramasi = parseFloat(qtyOutputKgEl.dataset.gramasi || '0') || 0;
+    if (gramasi > 0) {
+      const syncKgToPcs = () => {
+        const kg = parseFloat(qtyOutputKgEl.value || '0');
+        if (Number.isFinite(kg) && kg >= 0) {
+          qtyOutputEl.value = String(Math.round((kg * 1000) / gramasi));
+          validateQtyOutput();
+        }
+      };
+      const syncPcsToKg = () => {
+        const pcs = parseFloat(qtyOutputEl.value || '0');
+        if (Number.isFinite(pcs) && pcs >= 0) {
+          qtyOutputKgEl.value = String(Math.round(((pcs * gramasi) / 1000) * 100) / 100);
+        }
+      };
+      qtyOutputKgEl.addEventListener('input', syncKgToPcs);
+      qtyOutputKgEl.addEventListener('change', syncKgToPcs);
+      qtyOutputEl.addEventListener('input', syncPcsToKg);
+      qtyOutputEl.addEventListener('change', syncPcsToKg);
+    }
+  }
   startTimeEl?.addEventListener('input', validateTimes);
   startTimeEl?.addEventListener('change', validateTimes);
   endTimeEl?.addEventListener('input', validateTimes);
