@@ -22,19 +22,58 @@
     irList: Array.isArray(boot.irList) ? boot.irList : [],
     holdPendingIrs: Array.isArray(boot.holdPendingIrs) ? boot.holdPendingIrs : [],
     pendingProResults: Array.isArray(boot.pendingProResults) ? boot.pendingProResults : [],
-    woQcParameters: Array.isArray(boot.woQcParameters) ? boot.woQcParameters : [],
+    finalIrParameters: Array.isArray(boot.finalIrParameters) ? boot.finalIrParameters : [],
     selectedHoldIrId: Number(boot.selectedHoldIrId || 0),
     selectedProId: Number(boot.selectedProId || 0),
+    irPage: 1,
+    perPage: 10,
     urls: boot.urls || {},
-    woQcResults: {},
+    finalIrValues: {},
+    finalIrPassMap: {},
     holdRecheck: {},
+    holdRecheckValues: {},
+    holdRecheckPassMap: {},
   };
 
-  state.woQcParameters.forEach((wp) => {
-    if (wp && wp.code) {
-      state.woQcResults[wp.code] = 'PASS';
-    }
-  });
+  function initDefaultFinalIrState() {
+    state.finalIrValues = {};
+    state.finalIrPassMap = {};
+    state.finalIrParameters.forEach((fp) => {
+      if (!fp || !fp.code) return;
+      if (fp.data_type === 'BOOLEAN_STATUS') {
+        state.finalIrValues[fp.code] = fp.pass_label || 'Lulus';
+        state.finalIrPassMap[fp.code] = true;
+      } else {
+        const defVal = fp.min_value !== null ? Number(fp.min_value) : 0;
+        state.finalIrValues[fp.code] = defVal.toFixed(2);
+        state.finalIrPassMap[fp.code] = true;
+      }
+    });
+  }
+  initDefaultFinalIrState();
+
+  function initDefaultHoldRecheckState() {
+    state.holdRecheck = {};
+    state.holdRecheckValues = {};
+    state.holdRecheckPassMap = {};
+    state.finalIrParameters.forEach((fp) => {
+      if (!fp || !fp.code) return;
+      const passLabel = fp.pass_label || 'Lulus';
+      if (fp.data_type === 'BOOLEAN_STATUS') {
+        state.holdRecheckValues[fp.code] = passLabel;
+        state.holdRecheckPassMap[fp.code] = true;
+        state.holdRecheck[fp.code] = `${fp.name || fp.code}: ${passLabel}`;
+      } else {
+        const defVal = fp.min_value !== null ? Number(fp.min_value) : 0;
+        const valStr = defVal.toFixed(2);
+        const unit = fp.unit_label ? ` ${fp.unit_label}` : '';
+        state.holdRecheckValues[fp.code] = valStr;
+        state.holdRecheckPassMap[fp.code] = true;
+        state.holdRecheck[fp.code] = `${fp.name || fp.code}: ${valStr}${unit} (${passLabel})`;
+      }
+    });
+  }
+  initDefaultHoldRecheckState();
 
   // DOM References
   const tabBtns = document.querySelectorAll('[data-ir-tab]');
@@ -76,6 +115,7 @@
   const holdQtyRemaining = document.getElementById('irHoldQtyRemaining');
   const holdQtyReleaseInput = document.getElementById('irHoldQtyRelease');
   const holdQtyRejectInput = document.getElementById('irHoldQtyReject');
+  const holdFailLockAlert = document.getElementById('irHoldFailLockAlert');
   const holdPreviewRemaining = document.getElementById('irHoldPreviewRemaining');
   const holdResolutionNotes = document.getElementById('irHoldResolutionNotes');
   const holdPastTimeline = document.getElementById('irHoldPastTimeline');
@@ -89,6 +129,7 @@
   const filterSearch = document.getElementById('irFilterSearch');
   const irTableBody = document.getElementById('irTableBody');
   const irTableCount = document.getElementById('irTableCount');
+  const irTablePagination = document.getElementById('irTablePagination');
   const btnExportCsv = document.getElementById('btnIrExportCsv');
   const btnExportPdf = document.getElementById('btnIrExportPdf');
 
@@ -211,7 +252,7 @@
     if (state.pendingProResults.length === 0) {
       pendingProTableBody.innerHTML = `
         <tr>
-          <td colspan="5" class="text-center py-3 text-muted">
+          <td colspan="6" class="text-center py-3 text-muted">
             Tidak ada Hasil PRO berstatus Pending QC saat ini.
           </td>
         </tr>
@@ -220,20 +261,28 @@
     }
 
     pendingProTableBody.innerHTML = state.pendingProResults
-      .map((pr) => `
-        <tr class="ir-pending-pro-row" data-select-pro-id="${pr.id}" style="cursor:pointer;">
-          <td><span class="jfn-doc-pill">${escapeHtml(pr.pro_number)}</span></td>
-          <td>
-            <div class="fw-semibold text-dark">${escapeHtml(pr.item_name)}</div>
-            <div class="text-muted small">${escapeHtml(pr.item_code || '-')}</div>
-          </td>
-          <td class="text-end fw-bold">${formatNumber(pr.qty_produced, 0)} pack</td>
-          <td><span class="jfn-chip-warning">${escapeHtml(pr.status || 'Pending QC')}</span></td>
-          <td class="text-end">
-            <button type="button" class="btn-jfn-primary btn-sm" data-start-ir="${pr.id}">Input IR</button>
-          </td>
-        </tr>
-      `)
+      .map((pr) => {
+        const woQcBadge = pr.wo_qc_number
+          ? `<div class="fw-semibold text-dark font-monospace">${escapeHtml(pr.wo_qc_number)}</div>
+             <div class="text-muted small">${escapeHtml(pr.wo_qc_inspection_number || '-')} · ${escapeHtml(pr.wo_qc_result_status || 'LULUS')}</div>`
+          : '<span class="text-muted small">-</span>';
+
+        return `
+          <tr class="ir-pending-pro-row" data-select-pro-id="${pr.id}" style="cursor:pointer;">
+            <td><span class="jfn-doc-pill">${escapeHtml(pr.pro_number)}</span></td>
+            <td>${woQcBadge}</td>
+            <td>
+              <div class="fw-semibold text-dark">${escapeHtml(pr.item_name)}</div>
+              <div class="text-muted small">${escapeHtml(pr.item_code || '-')}</div>
+            </td>
+            <td class="text-end fw-bold">${formatNumber(pr.qty_produced, 0)} pack</td>
+            <td><span class="jfn-chip-warning">${escapeHtml(pr.status || 'Pending QC')}</span></td>
+            <td class="text-end">
+              <button type="button" class="btn-jfn-primary btn-sm" data-start-ir="${pr.id}">Input IR</button>
+            </td>
+          </tr>
+        `;
+      })
       .join('');
 
     pendingProTableBody.querySelectorAll('[data-select-pro-id]').forEach((row) => {
@@ -292,10 +341,60 @@
   }
 
   function isAllCreateParamsPass() {
-    const vals = Object.values(state.woQcResults);
+    const vals = Object.values(state.finalIrPassMap);
     if (vals.length === 0) return true;
-    return vals.every((v) => v === 'PASS');
+    return vals.every((v) => v === true);
   }
+
+  function evaluateNumericParam(inp) {
+    const code = inp.getAttribute('data-ir-final-num');
+    const dtype = inp.getAttribute('data-dtype');
+    const minStr = inp.getAttribute('data-min');
+    const maxStr = inp.getAttribute('data-max');
+    const passLabel = inp.getAttribute('data-pass-label') || 'Memenuhi Standar';
+    const failLabel = inp.getAttribute('data-fail-label') || 'Di Bawah Standar';
+    const val = Number(inp.value);
+
+    let passed = !Number.isNaN(val) && val > 0;
+    if (passed && dtype === 'NUMERIC_MIN' && minStr !== '') {
+      passed = val >= Number(minStr);
+    } else if (passed && dtype === 'NUMERIC_MAX' && maxStr !== '') {
+      passed = val <= Number(maxStr);
+    } else if (passed && dtype === 'NUMERIC_RANGE') {
+      if (minStr !== '' && val < Number(minStr)) passed = false;
+      if (maxStr !== '' && val > Number(maxStr)) passed = false;
+    }
+
+    state.finalIrValues[code] = inp.value;
+    state.finalIrPassMap[code] = passed;
+
+    const badge = document.querySelector(`[data-ir-num-badge="${code}"]`);
+    if (badge) {
+      badge.textContent = passed ? passLabel : failLabel;
+      badge.className = passed ? 'jfn-chip-success' : 'jfn-chip-danger';
+    }
+    evaluateCreateFormState();
+  }
+
+  document.querySelectorAll('[data-ir-final-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.getAttribute('data-ir-final-toggle');
+      const val = btn.getAttribute('data-value');
+      const isPass = btn.getAttribute('data-is-pass') === '1';
+      state.finalIrValues[code] = val;
+      state.finalIrPassMap[code] = isPass;
+
+      document.querySelectorAll(`[data-ir-final-toggle="${code}"]`).forEach((sibling) => {
+        sibling.classList.remove('is-pass', 'is-fail');
+      });
+      btn.classList.add(isPass ? 'is-pass' : 'is-fail');
+      evaluateCreateFormState();
+    });
+  });
+
+  document.querySelectorAll('[data-ir-final-num]').forEach((inp) => {
+    inp.addEventListener('input', () => evaluateNumericParam(inp));
+  });
 
   function evaluateCreateFormState() {
     const allPass = isAllCreateParamsPass();
@@ -338,24 +437,6 @@
     }
   }
 
-  document.querySelectorAll('[data-ir-woqc]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const code = btn.getAttribute('data-ir-woqc');
-      const val = btn.getAttribute('data-value');
-      state.woQcResults[code] = val;
-
-      document.querySelectorAll(`[data-ir-woqc="${code}"]`).forEach((sibling) => {
-        const sVal = sibling.getAttribute('data-value');
-        sibling.classList.remove('is-pass', 'is-fail');
-        if (sVal === val) {
-          sibling.classList.add(val === 'PASS' ? 'is-pass' : 'is-fail');
-        }
-      });
-
-      evaluateCreateFormState();
-    });
-  });
-
   if (btnBackToIrList) btnBackToIrList.addEventListener('click', () => {
     state.selectedProId = 0;
     switchTab('list');
@@ -366,16 +447,19 @@
 
   if (btnResetCreate) {
     btnResetCreate.addEventListener('click', () => {
-      Object.keys(state.woQcResults).forEach((k) => {
-        state.woQcResults[k] = 'PASS';
+      initDefaultFinalIrState();
+      document.querySelectorAll('[data-ir-final-toggle]').forEach((btn) => {
+        const isPass = btn.getAttribute('data-is-pass') === '1';
+        btn.classList.toggle('is-pass', isPass);
+        btn.classList.remove('is-fail');
       });
-      document.querySelectorAll('[data-ir-woqc]').forEach((btn) => {
-        const val = btn.getAttribute('data-value');
-        btn.classList.remove('is-pass', 'is-fail');
-        if (val === 'PASS') btn.classList.add('is-pass');
+      document.querySelectorAll('[data-ir-final-num]').forEach((inp) => {
+        const minStr = inp.getAttribute('data-min');
+        inp.value = minStr !== '' ? Number(minStr).toFixed(2) : '0.00';
+        evaluateNumericParam(inp);
       });
-      if (holdNotesInput) holdNotesInput.value = '';
       document.querySelectorAll('[data-ir-param-note]').forEach((inp) => { inp.value = ''; });
+      if (holdNotesInput) holdNotesInput.value = '';
       onProResultChanged();
     });
   }
@@ -422,12 +506,12 @@
 
     const payload = {
       pro_result_id: Number(pro.id),
-      wo_qc_results: state.woQcResults,
+      final_ir_values: state.finalIrValues,
+      parameter_notes: paramNotes,
       qty_accepted: Number(qtyAcceptedInput.value || 0),
       qty_hold: Number(qtyHoldInput.value || 0),
       qty_rejected: Number(qtyRejectedInput.value || 0),
       hold_notes: holdNotesInput ? holdNotesInput.value.trim() : '',
-      parameter_notes: paramNotes,
     };
 
     if (window.JfnERP && typeof window.JfnERP.setButtonLoading === 'function') {
@@ -535,6 +619,18 @@
     }
     if (holdResolutionNotes) holdResolutionNotes.value = '';
 
+    initDefaultHoldRecheckState();
+    document.querySelectorAll('[data-hold-recheck]').forEach((btn) => {
+      const isPass = btn.getAttribute('data-is-pass') === '1';
+      btn.classList.toggle('is-pass', isPass);
+      btn.classList.remove('is-fail');
+    });
+    document.querySelectorAll('[data-hold-final-num]').forEach((inp) => {
+      const minStr = inp.getAttribute('data-min');
+      inp.value = minStr !== '' ? Number(minStr).toFixed(2) : '0.00';
+      evaluateHoldNumericParam(inp, false);
+    });
+
     if (holdPastTimeline) {
       const resolutions = Array.isArray(ir.resolutions) ? ir.resolutions : [];
       if (resolutions.length === 0) {
@@ -563,9 +659,57 @@
     evaluateHoldFormState();
   }
 
+  function isAllHoldParamsPass() {
+    const vals = Object.values(state.holdRecheckPassMap);
+    if (vals.length === 0) return true;
+    return vals.every((v) => v === true);
+  }
+
+  function evaluateHoldNumericParam(inp, triggerEval = true) {
+    const code = inp.getAttribute('data-hold-final-num');
+    const label = inp.getAttribute('data-label') || code;
+    const dtype = inp.getAttribute('data-dtype');
+    const minStr = inp.getAttribute('data-min');
+    const maxStr = inp.getAttribute('data-max');
+    const unit = inp.getAttribute('data-unit') || '';
+    const passLabel = inp.getAttribute('data-pass-label') || 'Memenuhi Standar';
+    const failLabel = inp.getAttribute('data-fail-label') || 'Di Bawah Standar';
+    const val = Number(inp.value);
+
+    let passed = !Number.isNaN(val) && val > 0;
+    if (passed && dtype === 'NUMERIC_MIN' && minStr !== '') {
+      passed = val >= Number(minStr);
+    } else if (passed && dtype === 'NUMERIC_MAX' && maxStr !== '') {
+      passed = val <= Number(maxStr);
+    } else if (passed && dtype === 'NUMERIC_RANGE') {
+      if (minStr !== '' && val < Number(minStr)) passed = false;
+      if (maxStr !== '' && val > Number(maxStr)) passed = false;
+    }
+
+    state.holdRecheckValues[code] = inp.value;
+    state.holdRecheckPassMap[code] = passed;
+    state.holdRecheck[code] = `${label}: ${inp.value}${unit ? ' ' + unit : ''} (${passed ? passLabel : failLabel})`;
+
+    const badge = document.querySelector(`[data-hold-num-badge="${code}"]`);
+    if (badge) {
+      badge.textContent = passed ? passLabel : failLabel;
+      badge.className = passed ? 'jfn-chip-success' : 'jfn-chip-danger';
+    }
+    if (triggerEval) evaluateHoldFormState();
+  }
+
   function evaluateHoldFormState() {
     const ir = getSelectedHoldIr();
     if (!ir) return;
+
+    const allPass = isAllHoldParamsPass();
+    if (holdFailLockAlert) holdFailLockAlert.hidden = allPass;
+    if (holdQtyReleaseInput) {
+      holdQtyReleaseInput.readOnly = !allPass;
+      if (!allPass && Number(holdQtyReleaseInput.value || 0) > 0) {
+        holdQtyReleaseInput.value = '0';
+      }
+    }
 
     const remaining = Number(ir.qty_hold_remaining || 0);
     const rel = Math.max(0, Number(holdQtyReleaseInput ? holdQtyReleaseInput.value : 0));
@@ -596,13 +740,20 @@
       const code = btn.getAttribute('data-hold-recheck');
       const val = btn.getAttribute('data-value');
       const isPass = btn.getAttribute('data-is-pass') === '1';
+      state.holdRecheckValues[code] = val;
+      state.holdRecheckPassMap[code] = isPass;
       state.holdRecheck[code] = `${btn.getAttribute('data-label')}: ${val}`;
 
       document.querySelectorAll(`[data-hold-recheck="${code}"]`).forEach((sibling) => {
         sibling.classList.remove('is-pass', 'is-fail');
       });
       btn.classList.add(isPass ? 'is-pass' : 'is-fail');
+      evaluateHoldFormState();
     });
+  });
+
+  document.querySelectorAll('[data-hold-final-num]').forEach((inp) => {
+    inp.addEventListener('input', () => evaluateHoldNumericParam(inp, true));
   });
 
   if (holdQtyReleaseInput) holdQtyReleaseInput.addEventListener('input', evaluateHoldFormState);
@@ -651,6 +802,7 @@
       qty_reject: Number(holdQtyRejectInput.value || 0),
       notes: holdResolutionNotes ? holdResolutionNotes.value.trim() : '',
       recheck_summary: recheckSummary,
+      final_ir_values: state.holdRecheckValues,
     };
 
     const url = (state.urls.resolveHoldBase || '').replace('__ID__', String(ir.id));
@@ -747,6 +899,20 @@
       irTableCount.textContent = `Menampilkan ${rows.length} dari ${state.irList.length} Laporan Inspeksi`;
     }
 
+    const pg = window.JfnERP && typeof window.JfnERP.renderPagination === 'function'
+      ? window.JfnERP.renderPagination(irTablePagination, {
+          page: state.irPage,
+          perPage: state.perPage,
+          total: rows.length,
+          itemLabel: 'Laporan Inspeksi',
+          onPageChange: (next) => {
+            state.irPage = next;
+            renderIrTable();
+          },
+        })
+      : { page: 1, startIndex: 0, endIndex: rows.length };
+    state.irPage = pg.page;
+
     if (rows.length === 0) {
       irTableBody.innerHTML = `
         <tr>
@@ -758,7 +924,7 @@
       return;
     }
 
-    irTableBody.innerHTML = rows
+    irTableBody.innerHTML = rows.slice(pg.startIndex, pg.endIndex)
       .map((ir) => {
         const holdBtn = ir.status === 'Hold Pending' && Number(ir.qty_hold_remaining) > 0
           ? `<button type="button" class="btn-jfn-primary btn-sm" data-goto-hold="${ir.id}">Selesaikan Hold</button>`
@@ -822,10 +988,10 @@
     });
   }
 
-  if (filterStatus) filterStatus.addEventListener('change', renderIrTable);
-  if (filterDateFrom) filterDateFrom.addEventListener('change', renderIrTable);
-  if (filterDateTo) filterDateTo.addEventListener('change', renderIrTable);
-  if (filterSearch) filterSearch.addEventListener('input', renderIrTable);
+  if (filterStatus) filterStatus.addEventListener('change', () => { state.irPage = 1; renderIrTable(); });
+  if (filterDateFrom) filterDateFrom.addEventListener('change', () => { state.irPage = 1; renderIrTable(); });
+  if (filterDateTo) filterDateTo.addEventListener('change', () => { state.irPage = 1; renderIrTable(); });
+  if (filterSearch) filterSearch.addEventListener('input', () => { state.irPage = 1; renderIrTable(); });
 
   // --------------------------------------------------------------------------
   // Modals (Detail & Konfirmasi)

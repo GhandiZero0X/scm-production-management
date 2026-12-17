@@ -118,7 +118,7 @@ class QcApiController extends BaseController
     }
 
     /**
-     * API-30: GET /api/v1/qc/wo-inspections
+     * POST /api/v1/qc/wo-requirements
      */
     public function saveWoRequirements(): ResponseInterface
     {
@@ -147,8 +147,16 @@ class QcApiController extends BaseController
         }
     }
 
+    /**
+     * API-30: GET /api/v1/qc/wo-inspections
+     */
     public function woInspections(): ResponseInterface
     {
+        $sessionRole = trim((string) (session()->get('role_code') ?? ''));
+        if ($sessionRole !== '' && ! in_array($sessionRole, ['qc_inspector', 'ppic_manager', 'production', 'admin_master', 'admin', 'superadmin'], true)) {
+            return $this->errorJson(403, 'VAL-003', 'Akses ditolak. Hanya QC Inspector, PPIC Manager, dan Production Staff yang berwenang membaca riwayat QCI.');
+        }
+
         $filter = [
             'work_order_id' => (int) ($this->request->getGet('work_order_id') ?? 0),
             'pro_id'        => (int) ($this->request->getGet('pro_id') ?? 0),
@@ -221,9 +229,7 @@ class QcApiController extends BaseController
     public function inspectionReportDetail(int $id): ResponseInterface
     {
         try {
-            $data = Services::inspectionReportQuery()->listOrGetEvidence([
-                'inspection_report_id' => $id,
-            ]);
+            $data = Services::inspectionReportQuery()->getEvidence($id);
 
             return $this->response->setJSON([
                 'status' => 'ok',
@@ -328,6 +334,62 @@ class QcApiController extends BaseController
                 'dispositions'      => $dispositions,
             ],
         ]);
+    }
+
+    /**
+     * POST /api/v1/qc/return-inspections/stage-1/{salesReturnId}
+     */
+    public function verifyReturnStage1(int $salesReturnId): ResponseInterface
+    {
+        $actor   = $this->resolveActor();
+        $payload = $this->readPayload();
+
+        try {
+            $updated = Services::returnInspection()->verifyStage1($salesReturnId, $payload, $actor, [
+                'ip_address'      => (string) $this->request->getIPAddress(),
+                'user_agent'      => (string) $this->request->getUserAgent()->getAgentString(),
+                'idempotency_key' => $this->request->getHeaderLine('Idempotency-Key') ?: null,
+            ]);
+
+            return $this->response->setJSON([
+                'status' => 'ok',
+                'data'   => $updated,
+            ]);
+        } catch (QcValidationException $e) {
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
+        } catch (DomainValidationException $e) {
+            return $this->errorJson($e->getStatusCode(), $e->getErrorCode(), $e->getMessage());
+        } catch (Throwable $e) {
+            return $this->errorJson(500, 'SYS-500', $e->getMessage());
+        }
+    }
+
+    /**
+     * POST /api/v1/qc/return-inspections
+     */
+    public function createReturnInspection(): ResponseInterface
+    {
+        $actor   = $this->resolveActor();
+        $payload = $this->readPayload();
+
+        try {
+            $created = Services::returnInspection()->createReturnInspection($payload, $actor, [
+                'ip_address'      => (string) $this->request->getIPAddress(),
+                'user_agent'      => (string) $this->request->getUserAgent()->getAgentString(),
+                'idempotency_key' => $this->request->getHeaderLine('Idempotency-Key') ?: null,
+            ]);
+
+            return $this->response->setStatusCode(201)->setJSON([
+                'status' => 'ok',
+                'data'   => $created,
+            ]);
+        } catch (QcValidationException $e) {
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
+        } catch (DomainValidationException $e) {
+            return $this->errorJson($e->getStatusCode(), $e->getErrorCode(), $e->getMessage());
+        } catch (Throwable $e) {
+            return $this->errorJson(500, 'SYS-500', $e->getMessage());
+        }
     }
 
     /**

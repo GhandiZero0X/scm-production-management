@@ -6,15 +6,15 @@
   'use strict';
 
   document.addEventListener('DOMContentLoaded', () => {
-    // 1. PRO Group Accordion Toggle (index.php)
-    document.querySelectorAll('.js-pro-accordion-toggle').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const group = btn.closest('.jfn-pro-group');
-        if (!group) return;
-        const willCollapse = !group.classList.contains('is-collapsed');
-        group.classList.toggle('is-collapsed', willCollapse);
-        btn.setAttribute('aria-expanded', willCollapse ? 'false' : 'true');
-      });
+    // 1. PRO Group Accordion Toggle (index.php) - delegated so AJAX updates preserve toggle behavior
+    document.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('.js-pro-accordion-toggle') : null;
+      if (!btn) return;
+      const group = btn.closest('.jfn-pro-group');
+      if (!group) return;
+      const willCollapse = !group.classList.contains('is-collapsed');
+      group.classList.toggle('is-collapsed', willCollapse);
+      btn.setAttribute('aria-expanded', willCollapse ? 'false' : 'true');
     });
 
     // 2. Date-range validation guard on history filter (VAL-091)

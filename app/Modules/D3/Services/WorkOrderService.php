@@ -111,6 +111,30 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             }
         }
 
+        $woOrder = ['L1' => 1, 'L2' => 2, 'L3' => 3, 'QC' => 4];
+        $curRank = $woOrder[(string) ($wo['wo_type'] ?? '')] ?? 0;
+        if ($jasaItems !== [] && $curRank > 1 && $curRank <= 3) {
+            $prevMeterEndByItem = [];
+            foreach ($siblings as $sib) {
+                $sibRank = $woOrder[(string) ($sib['wo_type'] ?? '')] ?? 99;
+                if ($sibRank >= $curRank) {
+                    continue;
+                }
+                foreach ($this->repo->findWoSnapshots((int) $sib['id']) as $prevSnap) {
+                    if (($prevSnap['item_type_snapshot'] ?? '') === 'JASA' && ($prevSnap['meter_end'] ?? null) !== null) {
+                        $prevMeterEndByItem[(int) $prevSnap['item_id']] = $prevSnap['meter_end'];
+                    }
+                }
+            }
+            foreach ($jasaItems as &$jItem) {
+                $iid = (int) ($jItem['item_id'] ?? 0);
+                if (($jItem['meter_start'] ?? null) === null && isset($prevMeterEndByItem[$iid])) {
+                    $jItem['suggested_meter_start'] = $prevMeterEndByItem[$iid];
+                }
+            }
+            unset($jItem);
+        }
+
         // Kontrak D2 API-11: filter wo_id, return list polos dokumen.
         $spbbDocs = $this->fetchSpbbDocs($woId);
 
@@ -178,6 +202,32 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
         $isWoQc = ($wo['wo_type'] ?? '') === 'QC';
         $hasUnpostedSpbbAwal = $this->hasUnpostedSpbbAwal($spbbDocs);
 
+        $shortageItems = [];
+        if (! $isWoQc && (string) ($wo['status'] ?? '') === 'Pending Material' && $rmItems !== []) {
+            try {
+                $rmCheck = [];
+                foreach ($rmItems as $rm) {
+                    if (($rm['item_type_snapshot'] ?? '') === 'RM') {
+                        $iid = (int) ($rm['item_id'] ?? 0);
+                        $req = PpicMasterService::decimal($rm['qty_required'] ?? '0', 4);
+                        $rmCheck[$iid] = isset($rmCheck[$iid])
+                            ? ['item_id' => $iid, 'qty_required' => bcadd($rmCheck[$iid]['qty_required'], $req, 4)]
+                            : ['item_id' => $iid, 'qty_required' => $req];
+                    }
+                }
+                if ($rmCheck !== []) {
+                    $avail = ($this->inventoryAvail ?? Services::inventoryAvailability())->checkRmStock(array_values($rmCheck));
+                    foreach (($avail['items'] ?? []) as $av) {
+                        if (bccomp((string) ($av['shortage_qty'] ?? '0'), '0.0000', 4) > 0) {
+                            $shortageItems[] = $av;
+                        }
+                    }
+                }
+            } catch (Throwable) {
+                $shortageItems = [];
+            }
+        }
+
         return [
             'wo'              => $wo,
             'siblings'        => $siblings,
@@ -188,11 +238,13 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             'qc_inspections'  => $qcInspections,
             'qc_requirements' => is_array($qcRequirements) ? $qcRequirements : [],
             'can_release'     => $this->canReleaseGatekeeper($wo, $siblings),
+            'can_execute_sequence' => $this->canReleaseGatekeeper($wo, $siblings),
             'has_unposted_spbb_awal' => $hasUnpostedSpbbAwal,
+            'shortage_items'  => $shortageItems,
             // WO-QC bukan WO produksi biasa: Production hanya merilis
             // kebutuhan/SPBB-nya, penyelesaian lewat inspeksi QC Inspector.
             'is_wo_qc'        => $isWoQc,
-            'can_execute'     => ! $isWoQc && in_array((string) $wo['status'], ['Released', 'In Progress', 'Rework'], true) && (! $hasUnpostedSpbbAwal || (string) $wo['status'] === 'Rework'),
+            'can_execute'     => ! $isWoQc && in_array((string) $wo['status'], ['Released', 'In Progress', 'Rework'], true) && $this->canReleaseGatekeeper($wo, $siblings) && (! $hasUnpostedSpbbAwal || (string) $wo['status'] === 'Rework'),
             'qc_inspection_count' => count($qcInspections),
             'rework_count'    => $reworkCount,
             'next_qc_check_sequence' => $maxSequence + 1,
@@ -200,7 +252,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
     }
 
     /** @return array{released: bool, status: string, message: string} */
-    public function releaseWorkOrder(int $woId, array $actor): array
+    public function releaseWorkOrder(int $woId, array $actor, bool $skipSequenceGate = false): array
     {
         $this->requireProductionActor($actor);
         $this->db->transBegin();
@@ -214,7 +266,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             }
 
             $siblings = $this->repo->findProWorkOrders((int) $wo['pro_id']);
-            if (! $this->canReleaseGatekeeper($wo, $siblings)) {
+            if (! $skipSequenceGate && ! $this->canReleaseGatekeeper($wo, $siblings)) {
                 throw DomainValidationException::unprocessable('VAL-002', 'WO tahap sebelumnya harus Completed dan Lulus QC terlebih dahulu.');
             }
 
@@ -227,15 +279,32 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                     'released_at' => $now,
                     'updated_at'  => $now,
                 ]);
-                $reqSvc = $this->woQcReq ?? Services::woQcRequirement();
-                $reqRes = $reqSvc->getByWorkOrder($woId);
-                $items  = $reqRes['items'] ?? $reqRes['data'] ?? [];
+                $items = [];
+                try {
+                    $reqSvc = $this->woQcReq ?? Services::woQcRequirement();
+                    $reqRes = $reqSvc->getByWorkOrder($woId);
+                    $items  = $reqRes['items'] ?? $reqRes['data'] ?? [];
+                } catch (Throwable) {
+                    $items = [];
+                }
+                $snapshots = $this->repo->findWoSnapshots($woId);
                 if (! is_array($items) || $items === []) {
-                    throw DomainValidationException::unprocessable('VAL-002', 'Kebutuhan consumable WO-QC belum diisi oleh QC Inspector (API-29).');
+                    foreach ($snapshots as $snap) {
+                        if (($snap['item_type_snapshot'] ?? '') === 'QC_CONSUMABLE'
+                            && bccomp(PpicMasterService::decimal($snap['qty_required'] ?? '0', 4), '0.0000', 4) > 0) {
+                            $items[] = [
+                                'item_id'      => (int) $snap['item_id'],
+                                'qty_required' => $snap['qty_required'],
+                            ];
+                        }
+                    }
+                }
+                if (! is_array($items) || $items === []) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Kebutuhan consumable WO-QC belum diisi di Master BOM L4 maupun form Kebutuhan WO-QC (API-29).');
                 }
 
                 $snapCost  = [];
-                foreach ($this->repo->findWoSnapshots($woId) as $snap) {
+                foreach ($snapshots as $snap) {
                     $snapCost[(int) $snap['item_id']] = PpicMasterService::decimal($snap['standard_cost_snapshot'] ?? '0', 2);
                 }
                 $spbbByItem = [];
@@ -287,20 +356,13 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                     $availSvc = $this->inventoryAvail ?? Services::inventoryAvailability();
                     $avail    = $availSvc->checkRmStock($rmCheck);
 
-                    if (empty($avail['is_sufficient'])) {
-                        $this->repo->updateWorkOrder($woId, ['status' => 'Pending Material', 'updated_at' => $now]);
-                        $this->recordAudit('WO_PENDING_MATERIAL', $woId, (string) $wo['wo_number'], $actor);
-                        $this->db->transCommit();
-
-                        return [
-                            'released' => false,
-                            'status'   => 'Pending Material',
-                            'message'  => 'Stok bahan baku gabungan (WH-PROD + WH-RM) belum mencukupi. Status WO menjadi Pending Material dan notifikasi dikirim ke PPIC.',
-                        ];
+                    $availItems = $avail['items'] ?? [];
+                    if ($availItems === []) {
+                        $availItems = $rmCheck;
                     }
 
                     $spbbItems = [];
-                    foreach (($avail['items'] ?? []) as $availItem) {
+                    foreach ($availItems as $availItem) {
                         $itemId = (int) ($availItem['item_id'] ?? 0);
                         $snaps  = $rmSnaps[$itemId] ?? null;
                         if ($snaps === null) {
@@ -387,6 +449,51 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
         }
     }
 
+    /**
+     * Merilis seluruh WO (L1, L2, L3, dan WO-QC) yang masih Draft / Pending Material sekaligus di awal PRO.
+     *
+     * @return array{released_count: int, pending_count: int, results: list<array{wo_number: string, released: bool, status: string, message: string}>}
+     */
+    public function releaseAllForPro(int $proId, array $actor): array
+    {
+        $this->requireProductionActor($actor);
+        $wos = $this->repo->findProWorkOrders($proId);
+        if ($wos === []) {
+            throw DomainValidationException::notFound('VAL-004', 'Work Order untuk PRO ini tidak ditemukan.');
+        }
+
+        $releasedCount = 0;
+        $pendingCount  = 0;
+        $results       = [];
+        foreach ($wos as $wo) {
+            if (! in_array((string) ($wo['status'] ?? ''), ['Draft', 'Pending Material'], true)) {
+                continue;
+            }
+            $res = $this->releaseWorkOrder((int) $wo['id'], $actor, true);
+            if ($res['released']) {
+                $releasedCount++;
+            } else {
+                $pendingCount++;
+            }
+            $results[] = [
+                'wo_number' => (string) ($wo['wo_number'] ?? ''),
+                'released'  => $res['released'],
+                'status'    => $res['status'],
+                'message'   => $res['message'],
+            ];
+        }
+
+        if ($results === []) {
+            throw DomainValidationException::unprocessable('VAL-002', 'Seluruh Work Order pada PRO ini sudah pernah dirilis.');
+        }
+
+        return [
+            'released_count' => $releasedCount,
+            'pending_count'  => $pendingCount,
+            'results'        => $results,
+        ];
+    }
+
     /** @param array<string, mixed> $input */
     public function executeWorkOrder(int $woId, array $input, array $actor): array
     {
@@ -407,6 +514,10 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             if (! in_array($wo['status'], ['Released', 'In Progress', 'Rework'], true)) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Work Order hanya bisa dieksekusi pada status Released, In Progress, atau Rework.');
             }
+            $siblings = $this->repo->findProWorkOrders((int) $wo['pro_id']);
+            if (! $this->canReleaseGatekeeper($wo, $siblings)) {
+                throw DomainValidationException::unprocessable('VAL-002', 'WO tahap sebelumnya harus Completed dan Lulus QC terlebih dahulu sebelum tahap ini dieksekusi.');
+            }
             $wasRework = $wo['status'] === 'Rework';
             if (! $wasRework && $this->hasUnpostedSpbbAwal($this->fetchSpbbDocs($woId))) {
                 throw DomainValidationException::unprocessable('VAL-002', 'SPBB Awal belum diposting oleh Gudang (D2). Tunggu Warehouse memposting SPBB di menu Warehouse -> SPBB FEFO sebelum mengeksekusi WO.');
@@ -418,6 +529,10 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
 
             if (bccomp($qtyOutput, '0.0000', 4) < 0) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Qty output aktual tidak boleh negatif.');
+            }
+            $outputUom = strtoupper(trim((string) ($wo['output_uom'] ?? 'PCS')));
+            if ($outputUom === 'PCS' && preg_match('/\.[0-9]*[1-9]/', $qtyOutput) === 1) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Qty output aktual (PCS) harus berupa bilangan bulat tanpa koma/desimal.');
             }
             if ($isComplete && bccomp($qtyOutput, '0.0000', 4) <= 0) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Qty output aktual harus lebih dari 0 untuk menyelesaikan WO.');
@@ -505,8 +620,10 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                     }
 
                     if ($meterStart === null || $meterEnd === null) {
-                        // Tanpa bacaan baru, pemakaian tercatat sebelumnya dipertahankan
-                        // (saat Rework tidak kembali ke qty_required resep).
+                        if ($isComplete && ($prevStart === null || $prevEnd === null)) {
+                            throw DomainValidationException::unprocessable('VAL-002', 'Meter awal dan meter akhir utilitas wajib diisi saat menyelesaikan WO.');
+                        }
+                        // Tanpa bacaan baru (Simpan Progres atau Rework), pemakaian sebelumnya dipertahankan.
                         $qtyConsumed = $wasRework || bccomp($prevConsumed, '0.0000', 4) > 0
                             ? $prevConsumed
                             : PpicMasterService::decimal($snap['qty_required'], 4);

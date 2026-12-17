@@ -13,9 +13,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 <div class="jfn-page-header">
   <div>
     <h1 class="jfn-h1">PRO Result &amp; Rekap HPP <?php if (! empty($canQcInspect)): ?><span class="jfn-chip jfn-chip-blue ms-2">QC Inspector</span><?php elseif (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Hanya Pantau</span><?php endif; ?></h1>
-    <p class="jfn-caption mt-1 mb-0">
-      Production menginput hasil akhir hanya setelah seluruh WO (L1-L3 &amp; WO-QC) Completed &amp; Lulus QC oleh QC Inspector. Sesudah itu status Menunggu QC Akhir dan IR diisi QC Inspector.
-    </p>
+    <p class="jfn-caption mt-1 mb-0">Pencatatan hasil akhir produksi setelah seluruh WO L1-L3 &amp; WO-QC lulus QC.</p>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExport ?? false): ?>
@@ -29,12 +27,16 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     </a>
     <?php endif; ?>
     <?php if ($canManage): ?>
-      <a class="btn-jfn-primary" href="<?= site_url('production/results/create') ?>">+ Input PRO Result (<?= count($readyPros) ?> Siap)</a>
+      <?php if (count($readyPros) > 0): ?>
+        <a class="btn-jfn-primary" href="<?= site_url('production/results/create') ?>">+ Input PRO Result (<?= count($readyPros) ?> Siap)</a>
+      <?php else: ?>
+        <button type="button" class="btn-jfn-secondary" disabled title="Belum ada PRO yang keempat WO-nya selesai &amp; lulus QC">Input PRO Result (0 Siap)</button>
+      <?php endif; ?>
     <?php endif; ?>
   </div>
 </div>
 
-<section class="jfn-info-card mb-3">
+<section class="jfn-card mb-3">
   <form method="get" class="ppic-filter-grid">
     <div><label class="form-label jfn-label" for="q">Cari PRO / Produk</label><input class="form-control" id="q" name="q" value="<?= esc($filters['q'] ?? '') ?>" placeholder="No. PRO, kode, atau nama FG"></div>
     <div><label class="form-label jfn-label" for="status">Status QC (IR)</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><option value="Pending QC" <?= ($filters['status'] ?? '') === 'Pending QC' ? 'selected' : '' ?>>Menunggu QC Akhir</option><option value="Inspected" <?= ($filters['status'] ?? '') === 'Inspected' ? 'selected' : '' ?>>Sudah Diinspeksi QC</option></select></div>

@@ -6,6 +6,8 @@ namespace App\Modules\D4\Services;
 
 use App\Contracts\D3\ProResultQueryServiceInterface;
 use App\Contracts\D3\ProResultServiceInterface;
+use App\Contracts\D3\WorkOrderQueryServiceInterface;
+use App\Contracts\D4\WoQcInspectionQueryServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Contracts\Sys\DocumentSequenceServiceInterface;
 use App\Models\D4\InspectionReportModel;
@@ -32,6 +34,8 @@ class InspectionReportService
     private BaseConnection $db;
     private ProResultQueryServiceInterface $proResultQuery;
     private ProResultServiceInterface $proResultService;
+    private WorkOrderQueryServiceInterface $workOrderQuery;
+    private WoQcInspectionQueryServiceInterface $woQcInspectionQuery;
     private DocumentSequenceServiceInterface $sequence;
     private AuditLogServiceInterface $auditLog;
 
@@ -45,13 +49,17 @@ class InspectionReportService
         ?ProResultQueryServiceInterface $proResultQuery = null,
         ?ProResultServiceInterface $proResultService = null,
         ?DocumentSequenceServiceInterface $sequence = null,
-        ?AuditLogServiceInterface $auditLog = null
+        ?AuditLogServiceInterface $auditLog = null,
+        ?WorkOrderQueryServiceInterface $workOrderQuery = null,
+        ?WoQcInspectionQueryServiceInterface $woQcInspectionQuery = null
     ) {
-        $this->db               = $db ?? Database::connect();
-        $this->proResultQuery   = $proResultQuery ?? Services::proResultQuery();
-        $this->proResultService = $proResultService ?? Services::proResult();
-        $this->sequence         = $sequence ?? Services::documentSequence();
-        $this->auditLog         = $auditLog ?? Services::auditLog();
+        $this->db                  = $db ?? Database::connect();
+        $this->proResultQuery      = $proResultQuery ?? Services::proResultQuery();
+        $this->proResultService    = $proResultService ?? Services::proResult();
+        $this->sequence            = $sequence ?? Services::documentSequence();
+        $this->auditLog            = $auditLog ?? Services::auditLog();
+        $this->workOrderQuery      = $workOrderQuery ?? Services::workOrderQuery();
+        $this->woQcInspectionQuery = $woQcInspectionQuery ?? Services::woQcInspectionQuery();
 
         $this->irModel          = new InspectionReportModel($this->db);
         $this->irParamModel     = new IrParameterResultModel($this->db);
@@ -95,7 +103,7 @@ class InspectionReportService
     }
 
     /**
-     * Daftar PRO Result berstatus 'Pending QC' via API-26.
+     * Daftar PRO Result berstatus 'Pending QC' via API-26 beserta data hasil WO-QC (API-30).
      *
      * @return list<array<string, mixed>>
      */
@@ -106,18 +114,57 @@ class InspectionReportService
             'limit'  => 100,
         ]);
 
+        if ($rows === []) {
+            return [];
+        }
+
+        // Ambil riwayat inspeksi WO-QC melalui kontrak API-30 & daftar WO-QC via API-21
+        $qciByPro = [];
+        try {
+            foreach ($this->woQcInspectionQuery->listByWorkOrder(['wo_type' => 'QC', 'limit' => 200]) as $insp) {
+                $pId = (int) ($insp['pro_id'] ?? 0);
+                if ($pId > 0 && ! isset($qciByPro[$pId])) {
+                    $qciByPro[$pId] = $insp;
+                }
+            }
+        } catch (Throwable) {
+            $qciByPro = [];
+        }
+
+        $woQcByPro = [];
+        try {
+            foreach ($this->workOrderQuery->listByFilter(['wo_type' => 'QC', 'limit' => 200]) as $wo) {
+                $pId = (int) ($wo['pro_id'] ?? 0);
+                if ($pId > 0) {
+                    $woQcByPro[$pId] = $wo;
+                }
+            }
+        } catch (Throwable) {
+            $woQcByPro = [];
+        }
+
         $result = [];
         foreach ($rows as $row) {
+            $proId = (int) $row['pro_id'];
+            $qci   = $qciByPro[$proId] ?? null;
+            $woQc  = $woQcByPro[$proId] ?? null;
+
             $result[] = [
-                'id'           => (int) $row['id'],
-                'pro_id'       => (int) $row['pro_id'],
-                'pro_number'   => (string) ($row['pro_number'] ?? ''),
-                'item_id'      => (int) ($row['item_id'] ?? 0),
-                'item_code'    => (string) ($row['item_code'] ?? ''),
-                'item_name'    => (string) ($row['item_name'] ?? ''),
-                'qty_produced' => (float) ($row['qty_produced'] ?? 0),
-                'status'       => (string) ($row['status'] ?? 'Pending QC'),
-                'created_at'   => (string) ($row['created_at'] ?? ''),
+                'id'                      => (int) $row['id'],
+                'pro_id'                  => $proId,
+                'pro_number'              => (string) ($row['pro_number'] ?? ''),
+                'item_id'                 => (int) ($row['item_id'] ?? 0),
+                'item_code'               => (string) ($row['item_code'] ?? ''),
+                'item_name'               => (string) ($row['item_name'] ?? ''),
+                'qty_produced'            => (float) ($row['qty_produced'] ?? 0),
+                'status'                  => (string) ($row['status'] ?? 'Pending QC'),
+                'created_at'              => (string) ($row['created_at'] ?? ''),
+                'wo_qc_number'            => (string) ($qci['wo_number'] ?? ($woQc['wo_number'] ?? '')),
+                'wo_qc_inspection_number' => (string) ($qci['inspection_number'] ?? ''),
+                'wo_qc_result_status'     => (string) ($qci['result_status'] ?? ($woQc['qc_status'] ?? '')),
+                'wo_qc_inspected_at'      => (string) ($qci['inspected_at'] ?? ''),
+                'wo_qc_notes'             => (string) ($qci['notes'] ?? ''),
+                'wo_qc_details'           => is_array($qci['details'] ?? null) ? $qci['details'] : [],
             ];
         }
 
@@ -125,7 +172,17 @@ class InspectionReportService
     }
 
     /**
-     * Parameter QC aktif untuk tahap WO_QC (digunakan pada Input IR & Verifikasi Hold).
+     * Parameter QC aktif untuk tahap FINAL_IR (digunakan pada Input IR).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getFinalIrParameters(): array
+    {
+        return $this->qcParameterModel->getActiveFinalIr();
+    }
+
+    /**
+     * Parameter QC aktif untuk tahap WO_QC (digunakan pada Verifikasi Hold).
      *
      * @return list<array<string, mixed>>
      */
@@ -135,13 +192,13 @@ class InspectionReportService
     }
 
     /**
-     * Parameter QC aktif untuk verifikasi ulang Hold (WO_QC).
+     * Parameter QC aktif untuk verifikasi ulang Hold (FINAL_IR).
      *
      * @return list<array<string, mixed>>
      */
     public function getHoldCheckParameters(): array
     {
-        return $this->getWoQcParameters();
+        return $this->getFinalIrParameters();
     }
 
     /**
@@ -319,40 +376,39 @@ class InspectionReportService
             ], 409);
         }
 
-        $woQcParams = $this->getWoQcParameters();
-        if ($woQcParams === []) {
-            throw new QcValidationException('VAL-004', 'Master parameter QC tahap WO_QC tidak ditemukan / tidak aktif.');
+        // Evaluasi parameter QC tahap FINAL_IR secara dinamis dari master qc_parameters
+        $finalParams = $this->getFinalIrParameters();
+        if ($finalParams === []) {
+            throw new QcValidationException('VAL-004', 'Master parameter QC tahap FINAL_IR tidak ditemukan / tidak aktif.');
         }
 
-        $woQcInput   = is_array($payload['wo_qc_results'] ?? null) ? $payload['wo_qc_results'] : [];
-        $paramInputs = is_array($payload['parameter_notes'] ?? null) ? $payload['parameter_notes'] : [];
+        $paramValues = is_array($payload['final_ir_values'] ?? null) ? $payload['final_ir_values'] : [];
+        $paramNotes  = is_array($payload['parameter_notes'] ?? null) ? $payload['parameter_notes'] : [];
 
         $evaluatedParams = [];
         $allParamsPass   = true;
 
-        foreach ($woQcParams as $param) {
-            $code      = (string) ($param['code'] ?? '');
-            $passLabel = (string) ($param['pass_label'] ?? 'Lulus');
-            $failLabel = (string) ($param['fail_label'] ?? 'Tidak Lulus');
-            $rawVal    = strtoupper(trim((string) ($woQcInput[$code] ?? 'PASS')));
+        foreach ($finalParams as $param) {
+            $code   = (string) ($param['code'] ?? '');
+            $rawVal = $paramValues[$code] ?? null;
+            $eval   = $this->qcParameterModel->evaluateParameterValue($param, $rawVal);
 
-            if (! in_array($rawVal, ['PASS', 'FAIL'], true)) {
-                throw new QcValidationException('VAL-002', 'Parameter ' . ($param['name'] ?? $code) . ' wajib dipilih.', [
-                    'wo_qc_results' => 'Nilai parameter ' . $code . ' tidak valid.',
+            if ($eval['error'] !== null) {
+                throw new QcValidationException('VAL-002', ($param['name'] ?? $code) . ': ' . $eval['error'], [
+                    'final_ir_values' => $eval['error'],
                 ]);
             }
 
-            $isPassed = $rawVal === 'PASS';
-            if (! $isPassed) {
+            if (! $eval['passed']) {
                 $allParamsPass = false;
             }
 
             $evaluatedParams[] = [
                 'qc_parameter_id' => (int) $param['id'],
-                'code'            => $code,
-                'result_label'    => $isPassed ? $passLabel : $failLabel,
-                'is_passed'       => $isPassed,
-                'notes'           => trim((string) ($paramInputs[$code] ?? '')),
+                'measured_value'  => $eval['measured_value'],
+                'result_label'    => $eval['result_label'],
+                'is_passed'       => $eval['passed'],
+                'notes'           => trim((string) ($paramNotes[$code] ?? '')),
             ];
         }
 
@@ -401,7 +457,8 @@ class InspectionReportService
 
         $this->db->transException(true)->transStart();
 
-        $irNumber = $this->sequence->generateNext('IR');
+        $docSeq   = $this->sequence->generateNext('IR');
+        $irNumber = (string) $docSeq['document_number'];
 
         $irData = [
             'ir_number'          => $irNumber,
@@ -421,10 +478,13 @@ class InspectionReportService
         $irId = (int) $this->irModel->getInsertID();
 
         foreach ($evaluatedParams as $ep) {
+            if ((int) ($ep['qc_parameter_id'] ?? 0) <= 0) {
+                continue;
+            }
             $this->irParamModel->insert([
                 'inspection_report_id' => $irId,
                 'qc_parameter_id'      => $ep['qc_parameter_id'],
-                'measured_value'       => null,
+                'measured_value'       => $ep['measured_value'] ?? null,
                 'result_label'         => $ep['result_label'],
                 'is_passed'            => $ep['is_passed'],
                 'notes'                => $ep['notes'] !== '' ? $ep['notes'] : null,
@@ -438,28 +498,28 @@ class InspectionReportService
         );
 
         $this->auditLog->record([
-            'event_category' => 'TRANSACTION',
-            'domain_code'    => 'D4',
-            'action'         => 'IR_CREATED',
-            'status'         => 'SUCCESS',
-            'entity_type'    => 'inspection_reports',
-            'entity_id'      => $irId,
-            'entity_label'   => $irNumber,
-            'actor_id'       => $inspectedBy,
-            'actor_name'     => (string) ($actor['full_name'] ?? 'QC Inspector'),
-            'actor_role'     => (string) ($actor['role_code'] ?? 'qc_inspector'),
-            'ip_address'     => (string) ($requestMeta['ip_address'] ?? '127.0.0.1'),
-            'user_agent'     => (string) ($requestMeta['user_agent'] ?? ''),
-            'source'         => 'app',
-            'payload_after'  => [
-                'ir_number'               => $irNumber,
-                'pro_result_id'           => $proResultId,
-                'pro_number'              => (string) ($proResult['pro_number'] ?? ''),
-                'status'                  => $status,
-                'qty_inspected'           => $qtyProduced,
-                'qty_accepted'            => $qtyAccepted,
-                'qty_hold'                => $qtyHold,
-                'qty_rejected'            => $qtyRejected,
+            'event_category'  => 'TRANSACTION',
+            'domain_code'     => 'D4',
+            'action'          => 'IR_CREATED',
+            'status'          => 'SUCCESS',
+            'entity_type'     => 'inspection_reports',
+            'entity_id'       => $irId,
+            'entity_label'    => $irNumber,
+            'document_number' => $irNumber,
+            'user_id'         => $inspectedBy,
+            'role_code'       => (string) ($actor['role_code'] ?? 'qc_inspector'),
+            'ip_address'      => (string) ($requestMeta['ip_address'] ?? '127.0.0.1'),
+            'user_agent'      => (string) ($requestMeta['user_agent'] ?? ''),
+            'source'          => 'app',
+            'new_values'      => [
+                'ir_number'     => $irNumber,
+                'pro_result_id' => $proResultId,
+                'pro_number'    => (string) ($proResult['pro_number'] ?? ''),
+                'status'        => $status,
+                'qty_inspected' => $qtyProduced,
+                'qty_accepted'  => $qtyAccepted,
+                'qty_hold'      => $qtyHold,
+                'qty_rejected'  => $qtyRejected,
             ],
         ]);
 
@@ -524,7 +584,48 @@ class InspectionReportService
         }
 
         $recheckSummary = trim((string) ($payload['recheck_summary'] ?? ''));
-        $fullNotes      = $recheckSummary !== '' ? ($recheckSummary . ' — ' . $notes) : $notes;
+
+        // Evaluasi parameter FINAL_IR jika dikirimkan dari form verifikasi ulang Hold
+        $holdParamValues = is_array($payload['final_ir_values'] ?? null) ? $payload['final_ir_values'] : null;
+        if ($holdParamValues !== null) {
+            $holdParams    = $this->getHoldCheckParameters();
+            $allHoldPassed = true;
+            $summaryParts  = [];
+
+            foreach ($holdParams as $param) {
+                $code   = (string) ($param['code'] ?? '');
+                $rawVal = $holdParamValues[$code] ?? null;
+                $eval   = $this->qcParameterModel->evaluateParameterValue($param, $rawVal);
+
+                if ($eval['error'] !== null) {
+                    throw new QcValidationException('VAL-002', ($param['name'] ?? $code) . ': ' . $eval['error'], [
+                        'final_ir_values' => $eval['error'],
+                    ]);
+                }
+
+                if (! $eval['passed']) {
+                    $allHoldPassed = false;
+                }
+
+                $unit = trim((string) ($param['unit_label'] ?? ''));
+                $valDisplay = (string) $eval['measured_value'] . ($unit !== '' ? ' ' . $unit : '');
+                $summaryParts[] = ($param['name'] ?? $code) . ': ' . $valDisplay . ' (' . $eval['result_label'] . ')';
+            }
+
+            if (! $allHoldPassed && bccomp($qtyRelease, '0', self::SCALE) > 0) {
+                throw new QcValidationException(
+                    'VAL-003',
+                    'Terdapat parameter FINAL_IR yang tidak memenuhi standar sehingga Qty Release Accepted harus 0 (alokasikan ke Confirm Rejected).',
+                    ['qty_release' => 'Harus 0 apabila ada parameter FINAL_IR yang tidak lulus.']
+                );
+            }
+
+            if ($recheckSummary === '' && $summaryParts !== []) {
+                $recheckSummary = implode(' · ', $summaryParts);
+            }
+        }
+
+        $fullNotes = $recheckSummary !== '' ? ($recheckSummary . ' — ' . $notes) : $notes;
 
         $resolvedBy = (int) ($actor['user_id'] ?? 1);
         $nowIso     = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
@@ -566,26 +667,26 @@ class InspectionReportService
         ]);
 
         $this->auditLog->record([
-            'event_category' => 'TRANSACTION',
-            'domain_code'    => 'D4',
-            'action'         => 'IR_HOLD_RESOLVED',
-            'status'         => 'SUCCESS',
-            'entity_type'    => 'inspection_reports',
-            'entity_id'      => $irId,
-            'entity_label'   => (string) ($row['ir_number'] ?? ('IR-' . $irId)),
-            'actor_id'       => $resolvedBy,
-            'actor_name'     => (string) ($actor['full_name'] ?? 'QC Inspector'),
-            'actor_role'     => (string) ($actor['role_code'] ?? 'qc_inspector'),
-            'ip_address'     => (string) ($requestMeta['ip_address'] ?? '127.0.0.1'),
-            'user_agent'     => (string) ($requestMeta['user_agent'] ?? ''),
-            'source'         => 'app',
-            'payload_before' => [
+            'event_category'  => 'TRANSACTION',
+            'domain_code'     => 'D4',
+            'action'          => 'IR_HOLD_RESOLVED',
+            'status'          => 'SUCCESS',
+            'entity_type'     => 'inspection_reports',
+            'entity_id'       => $irId,
+            'entity_label'    => (string) ($row['ir_number'] ?? ('IR-' . $irId)),
+            'document_number' => (string) ($row['ir_number'] ?? ('IR-' . $irId)),
+            'user_id'         => $resolvedBy,
+            'role_code'       => (string) ($actor['role_code'] ?? 'qc_inspector'),
+            'ip_address'      => (string) ($requestMeta['ip_address'] ?? '127.0.0.1'),
+            'user_agent'      => (string) ($requestMeta['user_agent'] ?? ''),
+            'source'          => 'app',
+            'old_values'      => [
                 'status'             => $row['status'],
                 'qty_accepted'       => $row['qty_accepted'],
                 'qty_rejected'       => $row['qty_rejected'],
                 'qty_hold_remaining' => $row['qty_hold_remaining'],
             ],
-            'payload_after'  => [
+            'new_values'      => [
                 'status'             => $newStatus,
                 'qty_accepted'       => $newAccepted,
                 'qty_rejected'       => $newRejected,
@@ -623,13 +724,12 @@ class InspectionReportService
                 'status'         => 'SUCCESS',
                 'entity_type'    => 'inspection_reports',
                 'entity_label'   => 'Laporan Inspeksi (' . strtoupper($format) . ')',
-                'actor_id'       => (int) ($actor['user_id'] ?? 1),
-                'actor_name'     => (string) ($actor['full_name'] ?? 'QC Inspector'),
-                'actor_role'     => (string) ($actor['role_code'] ?? 'qc_inspector'),
+                'user_id'        => (int) ($actor['user_id'] ?? 1),
+                'role_code'      => (string) ($actor['role_code'] ?? 'qc_inspector'),
                 'ip_address'     => (string) ($requestMeta['ip_address'] ?? '127.0.0.1'),
                 'user_agent'     => (string) ($requestMeta['user_agent'] ?? ''),
                 'source'         => 'app',
-                'payload_after'  => [
+                'new_values'     => [
                     'format'    => strtoupper($format),
                     'filters'   => $filters,
                     'row_count' => $rowCount,

@@ -93,6 +93,8 @@ class BridgeWorkOrderQcGateService implements WorkOrderQcGateServiceInterface
 
             if ($qcStatus === 'TIDAK_LULUS') {
                 $newWoStatus = 'Rework';
+            } elseif ((string) ($wo['wo_type'] ?? '') === 'QC') {
+                $newWoStatus = 'Completed';
             } elseif ($oldWoStatus === 'Rework') {
                 $newWoStatus = ((float) $wo['qty_output'] > 0) ? 'Completed' : 'In Progress';
             }

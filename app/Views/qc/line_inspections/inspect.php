@@ -99,6 +99,7 @@
           'L1' => 'WO L1 – Penggorengan',
           'L2' => 'WO L2 – Pembumbuan',
           'L3' => 'WO L3 – Pengemasan',
+          'QC' => 'WO-QC – Inspeksi Mutu',
       ];
       foreach ($stages as $code => $label):
           $isCurrent = ($selectedWo['wo_type'] === $code);

@@ -308,7 +308,7 @@ class InspectionReportController extends BaseController
         $irList            = $this->irService->getIrList();
         $holdPendingIrs    = $this->irService->getHoldPendingIrs();
         $pendingProResults = $this->irService->getPendingProResults();
-        $woQcParameters    = $this->irService->getWoQcParameters();
+        $finalIrParameters = $this->irService->getFinalIrParameters();
         $holdCheckParams   = $this->irService->getHoldCheckParameters();
 
         return view('qc/inspection_reports/index', [
@@ -333,7 +333,7 @@ class InspectionReportController extends BaseController
             'irList'            => $irList,
             'holdPendingIrs'    => $holdPendingIrs,
             'pendingProResults' => $pendingProResults,
-            'woQcParameters'    => $woQcParameters,
+            'finalIrParameters' => $finalIrParameters,
             'holdCheckParams'   => $holdCheckParams,
         ]);
     }

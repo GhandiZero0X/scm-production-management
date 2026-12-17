@@ -57,7 +57,7 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         $this->assertCount(1, $spbb->calls);
     }
 
-    public function testReleaseMarksPendingMaterialWhenStockInsufficient(): void
+    public function testReleaseStillSendsSpbbDraftWhenStockInsufficient(): void
     {
         $repo = new InMemoryWorkOrderRepository();
         $repo->workOrders[1] = ['id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-L1', 'wo_type' => 'L1', 'level_name' => 'Penggorengan', 'status' => 'Draft', 'qc_status' => 'PENDING', 'qty_target' => '100', 'overhead_rate_snapshot' => '0'];
@@ -68,16 +68,34 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         $avail = new class implements InventoryAvailabilityServiceInterface {
             public function checkRmStock(array $requiredItems): array
             {
-                return ['is_sufficient' => false, 'items' => []];
+                return [
+                    'is_sufficient' => false,
+                    'items'         => [[
+                        'item_id'                  => 4,
+                        'qty_required'             => '10.0000',
+                        'recommended_from_wh_prod' => '0.0000',
+                        'net_spbb_qty'             => '10.0000',
+                    ]],
+                ];
+            }
+        };
+        $spbbReq = new class implements SpbbRequestServiceInterface {
+            public array $created = [];
+            public function createRequest(array $payload, ?string $idempotencyKey = null): array
+            {
+                $this->created[] = $payload;
+                return ['id' => 99, 'status' => 'Draft'];
             }
         };
 
-        $service = new WorkOrderService($repo, $this->fakeAudit(), $avail);
+        $service = new WorkOrderService($repo, $this->fakeAudit(), $avail, $spbbReq);
         $res     = $service->releaseWorkOrder(1, ['id' => 5]);
 
-        $this->assertFalse($res['released']);
-        $this->assertSame('Pending Material', $res['status']);
-        $this->assertSame('Pending Material', $repo->workOrders[1]['status']);
+        $this->assertTrue($res['released']);
+        $this->assertSame('Released', $res['status']);
+        $this->assertSame('Released', $repo->workOrders[1]['status']);
+        $this->assertCount(1, $spbbReq->created);
+        $this->assertSame('10.0000', $spbbReq->created[0]['items'][0]['qty_requested']);
     }
 
     public function testExecuteComputesUtilityMetersAndMaterialLeftover(): void
@@ -110,6 +128,32 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         $this->assertSame('12.0000', $repo->snapshots[11]['qty_consumed']); // 112 - 100
         $this->assertSame('180000.00', $repo->workOrders[1]['hpp_material_snapshot']); // 10 * 18000
         $this->assertSame('18000.00', $repo->workOrders[1]['hpp_overhead_snapshot']);  // 12 * 1500
+    }
+
+    public function testExecuteCompleteRejectsEmptyUtilityMeters(): void
+    {
+        $repo = new InMemoryWorkOrderRepository();
+        $repo->workOrders[1] = [
+            'id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-L1', 'wo_type' => 'L1', 'level_name' => 'Penggorengan',
+            'status' => 'Released', 'qc_status' => 'PENDING', 'qty_target' => '100.0000', 'qty_output' => '0.0000',
+            'overhead_rate_snapshot' => '0',
+        ];
+        $repo->snapshots = [
+            11 => ['id' => 11, 'work_order_id' => 1, 'item_id' => 9, 'item_code' => 'JSA-LST-01', 'item_name' => 'Listrik', 'unit_code' => 'KWH', 'item_type_snapshot' => 'JASA', 'qty_required' => '10.0000', 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => null, 'meter_end' => null, 'qty_consumed' => '10.0000', 'standard_cost_snapshot' => '1500.00', 'subtotal_cost' => '15000.00'],
+        ];
+
+        $service = new WorkOrderService($repo, $this->fakeAudit());
+        try {
+            $service->executeWorkOrder(1, [
+                'submit_action' => 'complete',
+                'qty_output'    => '100',
+                'operator_name' => 'Budi',
+            ], ['id' => 5]);
+            $this->fail('Selesaikan WO dengan meter utilitas kosong harus ditolak.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(422, $e->getHttpStatus());
+            $this->assertStringContainsString('Meter awal dan meter akhir utilitas wajib diisi', $e->getMessage());
+        }
     }
 
     public function testExecuteRejectsWoQcAndNegativeQtyAndFutureDate(): void
@@ -204,6 +248,31 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         } catch (DomainValidationException $e) {
             $this->assertSame(422, $e->getHttpStatus());
             $this->assertStringContainsString('SPBB Awal belum diposting', $e->getMessage());
+        }
+    }
+
+    public function testExecuteRejectsDecimalQtyOutput(): void
+    {
+        $repo = new InMemoryWorkOrderRepository();
+        $repo->workOrders[1] = [
+            'id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-L1', 'wo_type' => 'L1', 'level_name' => 'Penggorengan',
+            'status' => 'Released', 'qc_status' => 'PENDING', 'qty_target' => '100.0000', 'qty_output' => '0.0000',
+            'overhead_rate_snapshot' => '0',
+        ];
+        $spbbQuery = new class implements SpbbQueryServiceInterface {
+            public function listByWorkOrder(array $filter = []): array
+            {
+                return [['id' => 10, 'spbb_type' => 'AWAL', 'status' => 'Posted']];
+            }
+        };
+
+        $service = new WorkOrderService($repo, $this->fakeAudit(), null, null, $spbbQuery);
+        try {
+            $service->executeWorkOrder(1, ['submit_action' => 'complete', 'qty_output' => '89.9999'], ['id' => 5, 'role_code' => 'production']);
+            $this->fail('Seharusnya ditolak karena qty_output bukan bilangan bulat.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(422, $e->getHttpStatus());
+            $this->assertStringContainsString('bilangan bulat', $e->getMessage());
         }
     }
 

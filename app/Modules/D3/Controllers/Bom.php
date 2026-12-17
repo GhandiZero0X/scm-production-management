@@ -44,7 +44,33 @@ class Bom extends BaseController
         if ($detail === null) {
             throw PageNotFoundException::forPageNotFound();
         }
-        return view('ppic/bom/detail', $this->viewData('Detail Master BOM') + ['detail' => $detail]);
+        $qcConsumables = array_values(array_filter(
+            $this->service->bomComponentItems(),
+            static fn (array $item): bool => ($item['item_type'] ?? '') === 'QC_CONSUMABLE'
+        ));
+        return view('ppic/bom/detail', $this->viewData('Detail Master BOM') + [
+            'detail'        => $detail,
+            'canQcBom'      => $this->hasPermission('d4.qc.inspect'),
+            'qcConsumables' => $qcConsumables,
+            'errors'        => session()->getFlashdata('errors') ?? [],
+        ]);
+    }
+
+    public function saveQcItems(int $id)
+    {
+        try {
+            $detail = $this->service->saveBomQcItems(
+                $id,
+                (array) ($this->request->getPost('items') ?? []),
+                true,
+                $this->actor(),
+                'web'
+            );
+            return redirect()->to(site_url('production/bom/' . $detail['id']))
+                ->with('success', 'Kebutuhan QC Level 4 berhasil disimpan dan Master BOM versi ' . $detail['version'] . ' kini Aktif.');
+        } catch (DomainValidationException $e) {
+            return redirect()->back()->withInput()->with('errors', $this->errors($e));
+        }
     }
 
     public function create()

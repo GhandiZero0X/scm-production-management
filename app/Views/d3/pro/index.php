@@ -14,9 +14,7 @@ $openOrders = $openOrders ?? [];
 <div class="jfn-page-header">
   <div>
     <h1 class="jfn-h1">Daftar Production Order (PRO) <?php if (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Read-Only</span><?php endif; ?></h1>
-    <p class="jfn-caption mt-1 mb-0">
-      Pembuatan PRO khusus Production Staff (PPIC Manager hanya memantau). Saat PRO dibuat, 4 Work Order (L1, L2, L3, WO-QC) &amp; snapshot BOM dikunci otomatis. KPI dihitung dari semua PRO, tabel mengikuti filter.
-    </p>
+    <p class="jfn-caption mt-1 mb-0">Kelola Production Order, antrean Sales Order Approved, dan Retur Approved.</p>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExport ?? false): ?>
@@ -35,42 +33,7 @@ $openOrders = $openOrders ?? [];
   </div>
 </div>
 
-<div class="row g-3 mb-3">
-  <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--blue">
-      <div class="jfn-kpi-title">Total PRO</div>
-      <div class="jfn-kpi-value"><?= esc((string) ($kpis['total'] ?? 0)) ?> PRO</div>
-      <div class="jfn-kpi-caption">Target dalam satuan dasar PCS</div>
-    </div>
-  </div>
-  <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--gold">
-      <div class="jfn-kpi-title">PRO Draft / Siap Rilis</div>
-      <div class="jfn-kpi-value"><?= esc((string) ($kpis['draft'] ?? 0)) ?> PRO</div>
-      <div class="jfn-kpi-caption">Menunggu rilis WO L1</div>
-    </div>
-  </div>
-  <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--amber">
-      <div class="jfn-kpi-title">PRO Berjalan</div>
-      <div class="jfn-kpi-value"><?= esc((string) ($kpis['in_progress'] ?? 0)) ?> PRO</div>
-      <div class="jfn-kpi-caption">Eksekusi L1-L3, WO-QC dipantau</div>
-    </div>
-  </div>
-  <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--green">
-      <div class="jfn-kpi-title">Siap Input PRO Result</div>
-      <div class="jfn-kpi-value"><?= esc((string) ($kpis['ready_res'] ?? 0)) ?> PRO</div>
-      <div class="jfn-kpi-caption">Semua WO L1-L3 &amp; WO-QC lulus oleh QC Inspector</div>
-    </div>
-  </div>
-</div>
-
-<div class="jfn-alert jfn-alert-info mb-3">
-  <span><strong>Info SPBB &amp; Rework:</strong> Takaran bahan di Master BOM sudah dilebihkan sebagai cadangan perbaikan QC dan diterbitkan sejak SPBB Awal (netto setelah stok sisa FEFO WH-PROD). Bila WO L1-L3 tidak lulus QC, status menjadi <strong>Rework</strong> dan Production memperbaiki memakai bahan cadangan. Bila WO-QC tidak lulus, QC Inspector yang melakukan inspeksi ulang. Keputusan lulus selalu oleh QC Inspector.</span>
-</div>
-
-<section class="jfn-info-card">
+<section class="jfn-card">
   <form method="get" class="ppic-filter-grid ppic-filter-grid--bom">
     <div>
       <label class="form-label jfn-label" for="q">Cari PRO atau Produk</label>
@@ -89,9 +52,9 @@ $openOrders = $openOrders ?? [];
       <label class="form-label jfn-label" for="status">Status PRO</label>
       <select class="form-select" id="status" name="status">
         <option value="">Semua status</option>
-        <option value="Draft" <?= $filters['status'] === 'Draft' ? 'selected' : '' ?>>Draft</option>
-        <option value="In Progress" <?= $filters['status'] === 'In Progress' ? 'selected' : '' ?>>In Progress</option>
-        <option value="Completed" <?= $filters['status'] === 'Completed' ? 'selected' : '' ?>>Completed</option>
+        <option value="Draft" <?= $filters['status'] === 'Draft' ? 'selected' : '' ?>>Belum Dirilis</option>
+        <option value="In Progress" <?= $filters['status'] === 'In Progress' ? 'selected' : '' ?>>Sedang Berjalan</option>
+        <option value="Completed" <?= $filters['status'] === 'Completed' ? 'selected' : '' ?>>Selesai</option>
       </select>
     </div>
     <div class="ppic-filter-actions">
@@ -112,11 +75,16 @@ $openOrders = $openOrders ?? [];
       Sales Order Approved Siap Produksi (<?= count($openOrders) ?>)
     </button>
   </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link fw-semibold" id="tab-ret-open-btn" data-bs-toggle="tab" data-bs-target="#tab-ret-open" type="button" role="tab">
+      Retur Approved Siap Produksi (<?= count($openReturns ?? []) ?>)
+    </button>
+  </li>
 </ul>
 
 <div class="tab-content">
 <div class="tab-pane fade show active" id="tab-pro-list" role="tabpanel">
-<section class="jfn-info-card mt-3">
+<section class="jfn-card mt-3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Daftar Production Order</h2>
     <span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span>
@@ -199,7 +167,7 @@ $openOrders = $openOrders ?? [];
 </div>
 
 <div class="tab-pane fade" id="tab-so-open" role="tabpanel">
-<section class="jfn-info-card mt-3">
+<section class="jfn-card mt-3">
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h3">Sales Order Approved &amp; Partially Delivered</h2>
@@ -247,9 +215,83 @@ $openOrders = $openOrders ?? [];
   </div>
 </section>
 </div>
+
+<div class="tab-pane fade" id="tab-ret-open" role="tabpanel">
+<section class="jfn-card mt-3">
+  <div class="jfn-card-header">
+    <div>
+      <h2 class="jfn-h3">Retur Defect Approved Siap Produksi Pengganti</h2>
+      <span class="jfn-caption">Klik Buat PRO Retur untuk langsung membuat PRO Tambahan (Retur) dengan produk dan qty otomatis.</span>
+    </div>
+    <span class="jfn-chip jfn-chip-amber"><?= count($openReturns ?? []) ?> retur terbuka</span>
+  </div>
+  <div class="jfn-table-wrap ppic-table-wrap">
+    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+      <thead>
+        <tr>
+          <th>No. Retur</th>
+          <th>No. SO</th>
+          <th>Customer</th>
+          <th>Produk Jadi (FG)</th>
+          <th class="jfn-num">Qty Retur (PCS)</th>
+          <th class="no-sort">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+      <?php if (empty($openReturns)): ?>
+        <tr><td colspan="6" class="text-center jfn-caption py-3">Tidak ada dokumen Retur Approved yang belum dibuatkan PRO pengganti.</td></tr>
+      <?php endif; ?>
+      <?php foreach (($openReturns ?? []) as $ret): ?>
+        <tr>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-ret"><?= esc($ret['return_number']) ?></span></td>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-so"><?= esc($ret['so_number']) ?></span></td>
+          <td><?= esc($ret['customer_name']) ?></td>
+          <td><?= esc(($ret['item_code'] ?? '') . ' - ' . ($ret['item_name'] ?? '')) ?></td>
+          <td class="jfn-num fw-semibold"><?= esc($fmtNum($ret['qty_returned_base'] ?? 0)) ?> pcs</td>
+          <td>
+            <?php if ($canManage): ?>
+              <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/orders/create?sales_return_id=' . (int) $ret['sales_return_id']) ?>">Buat PRO Retur</a>
+            <?php else: ?>
+              <span class="jfn-caption">Read-Only</span>
+            <?php endif; ?>
+          </td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
 </div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
 <?= $this->include('d3/partials/datatables_scripts') ?>
+<script>
+(function () {
+  const storageKey = 'jfn_pro_index_active_tab';
+  const tabsEl = document.getElementById('proIndexTabs');
+  if (!tabsEl || typeof bootstrap === 'undefined') return;
+
+  const activateTarget = (target) => {
+    if (!target) return;
+    const btn = tabsEl.querySelector('[data-bs-target="' + target + '"]');
+    if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
+  };
+
+  const initialTarget = window.location.hash || sessionStorage.getItem(storageKey);
+  if (initialTarget && tabsEl.querySelector('[data-bs-target="' + initialTarget + '"]')) {
+    activateTarget(initialTarget);
+  }
+
+  tabsEl.querySelectorAll('[data-bs-toggle="tab"]').forEach((btn) => {
+    btn.addEventListener('shown.bs.tab', (e) => {
+      const target = e.target.getAttribute('data-bs-target');
+      if (!target) return;
+      try { sessionStorage.setItem(storageKey, target); } catch (_) {}
+      if (history.replaceState) history.replaceState(null, '', target);
+    });
+  });
+})();
+</script>
 <?= $this->endSection() ?>

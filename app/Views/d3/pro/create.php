@@ -19,6 +19,7 @@ if (! in_array($selectedType, ['TUNGGAL', 'KONSOLIDASI', 'TAMBAHAN_RETUR'], true
     $selectedType = 'TUNGGAL';
 }
 $preselectedSoItemId = (int) ($preselectedSoItemId ?? 0);
+$preselectedReturnId = (int) ($preselectedReturnId ?? 0);
 $preselectedSo = null;
 foreach ($openOrders as $openOrder) {
     if ((int) $openOrder['sales_order_item_id'] === $preselectedSoItemId) {
@@ -26,7 +27,17 @@ foreach ($openOrders as $openOrder) {
         break;
     }
 }
-$selectedFgId = (int) ($old['item_fg_id'] ?? ($preselectedSo['item_fg_id'] ?? 0));
+$preselectedReturn = null;
+foreach ($returns as $retItem) {
+    if ((int) ($retItem['sales_return_id'] ?? 0) === $preselectedReturnId) {
+        $preselectedReturn = $retItem;
+        break;
+    }
+}
+if (empty($old['pro_type']) && $preselectedReturn !== null) {
+    $selectedType = 'TAMBAHAN_RETUR';
+}
+$selectedFgId = (int) ($old['item_fg_id'] ?? ($preselectedReturn['item_fg_id'] ?? ($preselectedSo['item_fg_id'] ?? 0)));
 $oldAllocations = [];
 foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $allocation) {
     if (is_array($allocation)) {
@@ -47,6 +58,10 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   <div class="jfn-alert jfn-alert-info mb-3">
     <span><strong>SO Terpilih:</strong> <?= esc($preselectedSo['so_number']) ?> (<?= esc($preselectedSo['customer_name']) ?>) &bull; Produk Jadi dan Qty Target sudah diisi otomatis.</span>
   </div>
+<?php elseif ($preselectedReturn !== null): ?>
+  <div class="jfn-alert jfn-alert-info mb-3">
+    <span><strong>Retur Terpilih:</strong> <?= esc($preselectedReturn['return_number']) ?> (<?= esc($preselectedReturn['customer_name']) ?>) &bull; Tipe PRO Retur, Produk Jadi, dan Qty Target sudah diisi otomatis.</span>
+  </div>
 <?php endif; ?>
 
 <?php if (! empty($errors)): ?>
@@ -60,13 +75,19 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   </div>
 <?php endif; ?>
 
-<form method="post" action="<?= site_url('production/orders') ?>" id="createProForm" class="js-confirm-form" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Buat Production Order?" data-confirm-msg="Sistem akan membuat PRO dan 4 Work Order (L1-L3 &amp; WO-QC) otomatis. Setelah PRO dibuat, rilis WO L1 untuk mengirim permintaan bahan (SPBB) ke Gudang." data-confirm-ok="Ya, Buat PRO" data-confirm-variant="primary">
+<form method="post" action="<?= site_url('production/orders') ?>" id="createProForm" class="js-confirm-form" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Buat Production Order?" data-confirm-msg="Sistem akan membuat PRO dan 4 Work Order (L1-L3 &amp; WO-QC) otomatis. Setelah PRO dibuat, klik Rilis Semua SPBB (L1-L4) untuk mengirim permintaan bahan ke Gudang." data-confirm-ok="Ya, Buat PRO" data-confirm-variant="primary">
   <?= csrf_field() ?>
   <input type="hidden" name="pro_type" id="proTypeInput" value="<?= esc($selectedType) ?>">
 
-  <section class="jfn-info-card mb-3">
-    <div class="jfn-card-header"><h2 class="jfn-h3">1. Tipe PRO &amp; Produk Jadi (FG)</h2></div>
-    <div class="pro-type-grid mb-3">
+  <?php $isFocusedCreate = ($preselectedSo !== null || $preselectedReturn !== null) && $old === []; ?>
+  <section class="jfn-card mb-3">
+    <div class="jfn-card-header">
+      <h2 class="jfn-h3">1. Tipe PRO &amp; Produk Jadi (FG)</h2>
+      <?php if ($isFocusedCreate): ?>
+        <button type="button" class="btn-jfn-ghost btn-jfn-sm" id="btnToggleProType">Ubah Tipe PRO</button>
+      <?php endif; ?>
+    </div>
+    <div class="pro-type-grid mb-3 <?= $isFocusedCreate ? 'd-none' : '' ?>" id="proTypeGrid">
       <label class="pro-type-card <?= $selectedType === 'TUNGGAL' ? 'is-selected' : '' ?>" data-type-card="TUNGGAL">
         <div class="fw-bold">PRO Tunggal</div>
         <div class="jfn-caption">Produksi untuk 1 Sales Order.</div>
@@ -106,7 +127,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   </section>
 
   <!-- Sales Order Selection (TUNGGAL / KONSOLIDASI) -->
-  <section class="jfn-info-card mb-3" id="soSection">
+  <section class="jfn-card mb-3" id="soSection">
     <div class="jfn-card-header">
       <h2 class="jfn-h3" id="soSectionTitle">2. Pilih Sales Order (Status: Approved / Partially Delivered)</h2>
       <span class="jfn-caption" id="soSectionHint">SO terbaru di atas. Pilih 1 Sales Order untuk dibuatkan PRO.<?= count($openOrders) >= 100 ? ' | Menampilkan 100 SO terbaru' : '' ?></span>
@@ -147,8 +168,8 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
             <td><strong><?= esc($so['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($so['item_name']) ?></span></td>
             <td><span class="jfn-chip jfn-chip-green"><?= esc($so['status']) ?></span></td>
             <td class="jfn-num"><?= esc(number_format((float) $so['qty_unallocated_base'], 0, ',', '.')) ?> pcs<?php if (! empty($so['unit_code']) && strtoupper((string) $so['unit_code']) !== 'PCS'): ?><br><span class="jfn-caption">sisa <?= esc(number_format((float) ($so['qty_remaining'] ?? 0), 0, ',', '.')) ?> <?= esc($so['unit_code']) ?></span><?php endif; ?></td>
-            <td class="so-prio-col" style="width:90px;"><input type="number" class="form-control form-control-sm so-prio" min="1" value="<?= esc((string) ($oldAllocation['priority_order'] ?? ($idx + 1)), 'attr') ?>" disabled></td>
-            <td style="width:140px;"><input type="number" class="form-control form-control-sm text-end so-qty" min="1" step="1" max="<?= esc((string) (int) floor((float) $so['qty_unallocated_base'])) ?>" value="<?= esc((string) ($oldAllocation['qty_allocated'] ?? (int) floor((float) $so['qty_unallocated_base'])), 'attr') ?>" disabled></td>
+            <td class="so-prio-col" style="width:90px;"><input type="number" class="form-control form-control-sm so-prio" min="1" step="1" inputmode="numeric" data-jfn-int="1" value="<?= esc((string) ($oldAllocation['priority_order'] ?? ($idx + 1)), 'attr') ?>" disabled></td>
+            <td style="width:140px;"><input type="number" class="form-control form-control-sm text-end so-qty" min="1" step="1" inputmode="numeric" data-jfn-int="1" max="<?= esc((string) (int) floor((float) $so['qty_unallocated_base'])) ?>" value="<?= esc((string) ($oldAllocation['qty_allocated'] ?? (int) floor((float) $so['qty_unallocated_base'])), 'attr') ?>" disabled></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
@@ -157,7 +178,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   </section>
 
   <!-- Return Selection (TAMBAHAN_RETUR) -->
-  <section class="jfn-info-card mb-3 d-none" id="returnSection">
+  <section class="jfn-card mb-3 d-none" id="returnSection">
     <div class="jfn-card-header">
       <h2 class="jfn-h3">2. Pilih Referensi Retur Defect (Approved)</h2>
       <span class="jfn-caption">HPP PRO Tambahan mengalir ke Laporan Laba Rugi D1<?= count($returns) >= 50 ? ' | Menampilkan 50 retur pertama dari service' : '' ?></span>
@@ -180,7 +201,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
           <tr><td colspan="7" class="text-center jfn-caption">Tidak ada dokumen Retur Approved yang tersedia.</td></tr>
         <?php endif; ?>
         <?php foreach ($returns as $idx => $ret): ?>
-          <?php $oldAllocation = $oldAllocations[(int) $ret['sales_order_item_id']] ?? null; $isOldReturn = $oldAllocation !== null && (int) ($oldAllocation['sales_return_id'] ?? 0) === (int) $ret['sales_return_id']; ?>
+          <?php $oldAllocation = $oldAllocations[(int) $ret['sales_order_item_id']] ?? null; $isOldReturn = ($oldAllocation !== null && (int) ($oldAllocation['sales_return_id'] ?? 0) === (int) $ret['sales_return_id']) || ($old === [] && $preselectedReturnId === (int) $ret['sales_return_id']); ?>
           <tr data-fg-id="<?= esc((string) $ret['item_fg_id']) ?>">
             <td>
               <input type="radio" name="ret_pick" class="form-check-input ret-check" data-row-idx="<?= $idx ?>" <?= $isOldReturn ? 'checked' : '' ?>>
@@ -193,7 +214,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
             <td><?= esc($ret['customer_name']) ?></td>
             <td><strong><?= esc($ret['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($ret['item_name']) ?></span></td>
             <td class="jfn-num"><?= esc(number_format((float) $ret['qty_returned_base'], 0, ',', '.')) ?> pcs</td>
-            <td style="width:140px;"><input type="number" class="form-control form-control-sm text-end ret-qty" min="1" step="1" value="<?= esc((string) ($isOldReturn ? ($oldAllocation['qty_allocated'] ?? 1) : max(1, (int) floor((float) $ret['qty_returned_base']))), 'attr') ?>" disabled></td>
+            <td style="width:140px;"><input type="number" class="form-control form-control-sm text-end ret-qty" min="1" max="99999999" step="1" inputmode="numeric" data-jfn-int="1" value="<?= esc((string) ($isOldReturn ? ($oldAllocation['qty_allocated'] ?? 1) : max(1, (int) floor((float) $ret['qty_returned_base']))), 'attr') ?>" disabled></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
@@ -284,6 +305,14 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
     document.getElementById('totalHppLabel').textContent = 'Rp ' + (totalQty * unitHpp).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
+  document.getElementById('btnToggleProType')?.addEventListener('click', (e) => {
+    const grid = document.getElementById('proTypeGrid');
+    if (grid) {
+      grid.classList.toggle('d-none');
+      e.currentTarget.textContent = grid.classList.contains('d-none') ? 'Ubah Tipe PRO' : 'Sembunyikan Tipe PRO';
+    }
+  });
+
   document.querySelectorAll('[data-type-card]').forEach(card => {
     card.addEventListener('click', () => {
       typeInput.value = card.dataset.typeCard;
@@ -367,7 +396,37 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
     return dupInput;
   };
 
-  document.querySelectorAll('.ret-check, .so-qty, .ret-qty').forEach(el => el.addEventListener('change', recalc));
+  const validateAllocQty = () => {
+    let invalidEl = null;
+    if (typeInput.value === 'TAMBAHAN_RETUR') {
+      document.querySelectorAll('#retTable tbody tr').forEach(tr => {
+        const chk = tr.querySelector('.ret-check');
+        const qEl = tr.querySelector('.ret-qty');
+        if (!qEl) return;
+        const val = parseFloat(qEl.value || '0');
+        const bad = chk && chk.checked && (!Number.isFinite(val) || val < 1 || val > 99999999);
+        qEl.classList.toggle('is-invalid', bad);
+        if (bad && !invalidEl) invalidEl = qEl;
+      });
+    } else {
+      document.querySelectorAll('#soTable tbody tr').forEach(tr => {
+        const chk = tr.querySelector('.so-check');
+        const qEl = tr.querySelector('.so-qty');
+        if (!qEl) return;
+        const maxVal = parseFloat(qEl.getAttribute('max') || '99999999');
+        const val = parseFloat(qEl.value || '0');
+        const bad = chk && chk.checked && (!Number.isFinite(val) || val < 1 || (Number.isFinite(maxVal) && maxVal > 0 && val > maxVal));
+        qEl.classList.toggle('is-invalid', bad);
+        if (bad && !invalidEl) invalidEl = qEl;
+      });
+    }
+    return invalidEl;
+  };
+
+  document.querySelectorAll('.ret-check, .so-qty, .ret-qty').forEach(el => {
+    el.addEventListener('change', () => { validateAllocQty(); recalc(); });
+    el.addEventListener('input', () => { validateAllocQty(); recalc(); });
+  });
   fgSelect.addEventListener('change', () => { filterRowsByFg(); recalc(); });
 
   form.addEventListener('submit', (e) => {
@@ -378,6 +437,15 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
       dupPrio.scrollIntoView({ behavior: 'smooth', block: 'center' });
       dupPrio.focus();
       window.JfnERP?.toast?.('Urutan prioritas alokasi SO tidak boleh sama (duplikat).', 'warning');
+      return;
+    }
+    const badQty = validateAllocQty();
+    if (badQty) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      badQty.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      badQty.focus();
+      window.JfnERP?.toast?.('Qty alokasi harus >= 1 dan tidak boleh melebihi sisa SO.', 'warning');
       return;
     }
     hiddenBox.innerHTML = '';

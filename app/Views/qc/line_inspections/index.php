@@ -153,6 +153,7 @@ $lulusHistoryCount = count(array_filter(
             <option value="L1">L1 • Penggorengan</option>
             <option value="L2">L2 • Pembumbuan</option>
             <option value="L3">L3 • Pengemasan</option>
+            <option value="QC">QC • Inspeksi Mutu</option>
           </select>
         </div>
 
@@ -179,6 +180,7 @@ $lulusHistoryCount = count(array_filter(
         <tbody id="wo-list-table-body"></tbody>
       </table>
     </div>
+    <div id="wo-list-pagination" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3"></div>
   </div>
 
   <!-- TAB PANEL 2: Perlu Inspeksi Ulang -->
@@ -226,6 +228,7 @@ $lulusHistoryCount = count(array_filter(
             <option value="L1">L1 • Penggorengan</option>
             <option value="L2">L2 • Pembumbuan</option>
             <option value="L3">L3 • Pengemasan</option>
+            <option value="QC">QC • Inspeksi Mutu</option>
           </select>
         </div>
 
@@ -260,6 +263,7 @@ $lulusHistoryCount = count(array_filter(
         <tbody id="history-table-body"></tbody>
       </table>
     </div>
+    <div id="history-pagination" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3"></div>
   </div>
 </section>
 

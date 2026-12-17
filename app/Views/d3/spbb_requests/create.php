@@ -20,7 +20,7 @@
 
 <?php if ($eligibleWos === []): ?>
   <div class="jfn-alert jfn-alert-warning mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span><strong>Belum ada Work Order aktif.</strong> Request SPBB Lanjutan hanya bisa diajukan untuk WO L1-L3 yang berstatus Siap Dikerjakan, Sedang Dikerjakan, atau Rework.</span>
+    <span><strong>Belum ada Work Order aktif.</strong> Request SPBB Lanjutan hanya bisa diajukan untuk WO L1-L3 yang sedang dikerjakan (<em>Sedang Dikerjakan</em> atau <em>Rework</em>) dan sudah memiliki SPBB Awal.</span>
     <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders') ?>">Buka Daftar Work Order</a>
   </div>
 <?php endif; ?>
@@ -42,11 +42,11 @@ foreach ($errors ?? [] as $errMsg) {
   <?= csrf_field() ?>
   <input type="hidden" name="parent_spbb_id" id="parentSpbbIdInput" value="">
 
-  <section class="jfn-info-card mb-3">
+  <section class="jfn-card mb-3">
     <div class="jfn-card-header"><h2 class="jfn-h3">1. Pilih Work Order Aktif &amp; Acuan SPBB Awal</h2></div>
     <div class="row g-3">
       <div class="col-md-8">
-        <label class="form-label jfn-label" for="wo_id">Work Order L1-L3 (Status: Siap Dikerjakan / Sedang Dikerjakan / Rework) <span class="jfn-required">*</span></label>
+        <label class="form-label jfn-label" for="wo_id">Work Order L1-L3 (Status: Sedang Dikerjakan / Rework) <span class="jfn-required">*</span></label>
         <select class="form-select <?= $errWo !== null ? 'is-invalid' : '' ?>" id="wo_id" name="wo_id" required>
           <option value="">Pilih Work Order</option>
           <?php if ($selWoId > 0 && ! in_array($selWoId, array_map(static fn (array $wo): int => (int) $wo['id'], $eligibleWos), true)): ?><option value="<?= $selWoId ?>" data-parent-id="<?= esc((string) ($old['parent_spbb_id'] ?? ''), 'attr') ?>" data-parent-no="" data-items="[]" selected>Work Order terpilih #<?= $selWoId ?> (tidak tersedia)</option><?php endif; ?>
@@ -69,7 +69,7 @@ foreach ($errors ?? [] as $errMsg) {
     </div>
   </section>
 
-  <section class="jfn-info-card mb-3">
+  <section class="jfn-card mb-3">
     <div class="jfn-card-header">
       <h2 class="jfn-h3">2. Rincian Bahan Fisik (RM) Tambahan &amp; Alasan</h2>
     </div>
@@ -92,7 +92,7 @@ foreach ($errors ?? [] as $errMsg) {
       <div>Estimasi Tambahan HPP: <strong id="estAddHpp">Rp 0,00</strong></div>
       <div class="d-flex gap-2">
         <a class="btn-jfn-secondary" href="<?= site_url('production/spbb-requests') ?>">Batal</a>
-        <button type="submit" class="btn-jfn-primary">Kirim Request SPBB Lanjutan ke Gudang</button>
+        <button type="submit" class="btn-jfn-primary" <?= $eligibleWos === [] ? 'disabled' : '' ?>>Kirim Request SPBB Lanjutan ke Gudang</button>
       </div>
     </div>
   </section>
@@ -114,8 +114,11 @@ foreach ($errors ?? [] as $errMsg) {
     let total = 0;
     tbody.querySelectorAll('tr[data-cost]').forEach(tr => {
       const cost = parseFloat(tr.dataset.cost || '0') || 0;
-      const qty = parseFloat(tr.querySelector('.rm-qty')?.value || '0') || 0;
-      const sub = cost * qty;
+      const qtyEl = tr.querySelector('.rm-qty');
+      const qty = parseFloat(qtyEl?.value || '0') || 0;
+      const invalid = qty < 0 || qty > 99999999;
+      qtyEl?.classList.toggle('is-invalid', invalid);
+      const sub = !invalid ? cost * qty : 0;
       total += sub;
       tr.querySelector('.rm-sub').textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     });
@@ -174,10 +177,17 @@ foreach ($errors ?? [] as $errMsg) {
 
       const qtyTd = document.createElement('td');
       qtyTd.style.width = '150px';
+      const unitCode = String(it.unit_code || '').trim().toUpperCase();
+      const isIntUnit = ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'].includes(unitCode);
       const qty = document.createElement('input');
       qty.type = 'number';
       qty.min = '0';
-      qty.step = '0.0001';
+      qty.max = '99999999';
+      qty.step = isIntUnit ? '1' : '0.01';
+      qty.inputMode = isIntUnit ? 'numeric' : 'decimal';
+      if (isIntUnit) {
+        qty.setAttribute('data-jfn-int', '1');
+      }
       qty.className = 'form-control form-control-sm text-end rm-qty';
       qty.name = 'items[' + idx + '][qty_required]';
       qty.value = String(opt.value) === String(oldWoId) ? (oldQtyByItem[String(it.item_id || '')] ?? '0') : '0';
@@ -197,6 +207,14 @@ foreach ($errors ?? [] as $errMsg) {
 
   woSel.addEventListener('change', renderRows);
   renderRows();
+
+  const notesEl = document.getElementById('request_notes');
+  notesEl?.addEventListener('blur', () => {
+    notesEl.classList.toggle('is-invalid', notesEl.value.trim() === '');
+  });
+  notesEl?.addEventListener('input', () => {
+    if (notesEl.value.trim() !== '') notesEl.classList.remove('is-invalid');
+  });
 })();
 </script>
 <?= $this->endSection() ?>

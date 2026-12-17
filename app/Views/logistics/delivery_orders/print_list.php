@@ -1,0 +1,68 @@
+<?php
+$rows      = $rows ?? [];
+$kpis      = $kpis ?? [];
+$printedBy = $printedBy ?? 'Admin Logistik';
+$printedAt = $printedAt ?? date('d/m/Y H:i') . ' WIB';
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><?= esc($title ?? 'Rekap Surat Jalan (DO)') ?></title>
+  <link rel="stylesheet" href="<?= base_url('assets/css/logistics-delivery-order-print.css') ?>">
+</head>
+<body>
+  <div class="do-print-toolbar">
+    <a href="<?= site_url('logistics/delivery-orders') ?>" class="do-print-btn">&larr; Kembali ke Daftar DO</a>
+    <button type="button" class="do-print-btn do-print-btn--primary" onclick="window.print()">Cetak / Simpan PDF</button>
+  </div>
+
+  <div class="do-print-sheet">
+    <div class="do-print-header">
+      <div>
+        <h1 class="do-print-title">PT JATIM FOOD NUSANTARA — REKAP SURAT JALAN (DO)</h1>
+        <p class="do-print-subtitle">Domain D4 · Quality &amp; Logistics — Daftar &amp; Status Pengiriman</p>
+      </div>
+      <div style="text-align:right; font-size:11.5px; color:#4b5563;">
+        <div>Dicetak oleh: <strong><?= esc($printedBy) ?></strong></div>
+        <div>Waktu Cetak: <?= esc($printedAt) ?></div>
+      </div>
+    </div>
+
+    <table class="do-print-table">
+      <thead>
+        <tr>
+          <th>Nomor DO</th>
+          <th>Tipe</th>
+          <th>Nomor SO</th>
+          <th>Pelanggan</th>
+          <th>Penagihan</th>
+          <th>Status</th>
+          <th>Waktu Kirim</th>
+          <th>Waktu Diterima</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php if (empty($rows)) : ?>
+          <tr><td colspan="8" class="text-center" style="color:#6b7280;">Tidak ada data Surat Jalan.</td></tr>
+        <?php else : ?>
+          <?php foreach ($rows as $r) : ?>
+            <?php $isBill = ($r['is_billable'] === true || $r['is_billable'] === 't' || $r['is_billable'] === 1 || $r['is_billable'] === '1'); ?>
+            <tr>
+              <td><strong><?= esc($r['do_number'] ?? '-') ?></strong></td>
+              <td><?= esc($r['do_type'] ?? '-') ?></td>
+              <td><?= esc($r['so_number'] ?? '-') ?></td>
+              <td><?= esc($r['customer_name'] ?? '-') ?></td>
+              <td><?= $isBill ? 'Ditagihkan' : 'Gratis' ?></td>
+              <td><strong><?= esc($r['status'] ?? '-') ?></strong></td>
+              <td><?= esc(! empty($r['dispatched_at']) ? substr((string) $r['dispatched_at'], 0, 16) : '-') ?></td>
+              <td><?= esc(! empty($r['received_at']) ? substr((string) $r['received_at'], 0, 16) : '-') ?></td>
+            </tr>
+          <?php endforeach; ?>
+        <?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

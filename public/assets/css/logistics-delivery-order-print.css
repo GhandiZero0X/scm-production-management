@@ -1,0 +1,182 @@
+/* ============================================================================
+ * D4 · Logistics — Surat Jalan (DO) Print Stylesheet
+ * ============================================================================ */
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  color: #1f2937;
+  background: #f3f4f6;
+  margin: 0;
+  padding: 24px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.do-print-toolbar {
+  max-width: 960px;
+  margin: 0 auto 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.do-print-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #111827;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.do-print-btn--primary {
+  background: #f59e0b;
+  border-color: #d97706;
+  color: #111827;
+}
+
+.do-print-sheet {
+  max-width: 960px;
+  margin: 0 auto;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 28px 32px;
+}
+
+.do-print-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 2px solid #111827;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  gap: 16px;
+}
+
+.do-print-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.do-print-subtitle {
+  margin: 3px 0 0;
+  color: #4b5563;
+  font-size: 12px;
+}
+
+.do-print-docno {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 17px;
+  font-weight: 800;
+  color: #111827;
+}
+
+.do-print-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.do-print-box {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: #f9fafb;
+}
+
+.do-print-box-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #6b7280;
+  margin-bottom: 8px;
+}
+
+.do-print-kv {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.do-print-k {
+  width: 110px;
+  flex-shrink: 0;
+  color: #6b7280;
+}
+
+table.do-print-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-bottom: 16px;
+}
+
+table.do-print-table th,
+table.do-print-table td {
+  border: 1px solid #d1d5db;
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+table.do-print-table th {
+  background: #f9fafb;
+  font-weight: 700;
+  color: #374151;
+}
+
+.text-right { text-align: right !important; }
+.text-center { text-align: center !important; }
+
+.do-print-notes {
+  border: 1px dashed #d1d5db;
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: #f9fafb;
+  margin-bottom: 20px;
+  font-size: 12px;
+}
+
+.do-print-signatures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  text-align: center;
+}
+
+.do-print-sig-box {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 120px;
+}
+
+.do-print-sig-line {
+  border-top: 1px solid #9ca3af;
+  padding-top: 4px;
+  margin-top: 48px;
+  font-size: 11.5px;
+  color: #4b5563;
+}
+
+@media print {
+  body { background: #ffffff; padding: 0; }
+  .do-print-toolbar { display: none !important; }
+  .do-print-sheet { border: 0; padding: 0; max-width: 100%; }
+}

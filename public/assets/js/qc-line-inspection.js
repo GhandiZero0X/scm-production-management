@@ -14,6 +14,7 @@
       L1: { full: 'WO L1 – Penggorengan', short: 'L1 • Penggorengan' },
       L2: { full: 'WO L2 – Pembumbuan', short: 'L2 • Pembumbuan' },
       L3: { full: 'WO L3 – Pengemasan', short: 'L3 • Pengemasan' },
+      QC: { full: 'WO-QC – Inspeksi Mutu', short: 'QC • Inspeksi Mutu' },
     };
 
     const INSPECT_BASE_URL = (initial.inspectBaseUrl || '').replace(/\/+$/, '');
@@ -91,16 +92,33 @@
       });
     }
 
+    let woListPage = 1;
+    let historyPage = 1;
+    const PER_PAGE = 10;
+
     function renderWoListTable() {
       const tbody = document.getElementById('wo-list-table-body');
+      const pagEl = document.getElementById('wo-list-pagination');
       const rows = getFilteredWorkOrders();
+
+      const pg = JfnERP.renderPagination(pagEl, {
+        page: woListPage,
+        perPage: PER_PAGE,
+        total: rows.length,
+        itemLabel: 'Work Order',
+        onPageChange: (next) => {
+          woListPage = next;
+          renderWoListTable();
+        },
+      });
+      woListPage = pg.page;
 
       if (rows.length === 0) {
         tbody.innerHTML = '<tr><td colspan="8" class="text-center jfn-caption py-4">Tidak ada Work Order lini yang sesuai filter.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = rows.map((wo) => {
+      tbody.innerHTML = rows.slice(pg.startIndex, pg.endIndex).map((wo) => {
         const stageInfo = STAGE_LABELS[wo.wo_type] || { short: wo.wo_type };
         const btnLabel = wo.qc_status === 'TIDAK_LULUS'
           ? `Inspeksi Ulang (Ke-${wo.next_seq})`
@@ -199,14 +217,27 @@
     function renderHistoryTable() {
       syncExportLinks();
       const tbody = document.getElementById('history-table-body');
+      const pagEl = document.getElementById('history-pagination');
       const rows = getFilteredHistory();
+
+      const pg = JfnERP.renderPagination(pagEl, {
+        page: historyPage,
+        perPage: PER_PAGE,
+        total: rows.length,
+        itemLabel: 'dokumen QCI',
+        onPageChange: (next) => {
+          historyPage = next;
+          renderHistoryTable();
+        },
+      });
+      historyPage = pg.page;
 
       if (rows.length === 0) {
         tbody.innerHTML = '<tr><td colspan="8" class="text-center jfn-caption py-4">Belum ada data riwayat inspeksi QCI yang sesuai filter.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = rows.map((row) => {
+      tbody.innerHTML = rows.slice(pg.startIndex, pg.endIndex).map((row) => {
         const stageInfo = STAGE_LABELS[row.wo_type] || { short: row.wo_type };
         const statusChip = row.result_status === 'LULUS'
           ? '<span class="jfn-chip jfn-chip-green">LULUS</span>'
@@ -250,14 +281,14 @@
     });
 
     // Event Listeners: Filter Daftar WO
-    document.getElementById('wo-filter-stage').addEventListener('change', renderWoListTable);
-    document.getElementById('wo-filter-search').addEventListener('input', renderWoListTable);
+    document.getElementById('wo-filter-stage').addEventListener('change', () => { woListPage = 1; renderWoListTable(); });
+    document.getElementById('wo-filter-search').addEventListener('input', () => { woListPage = 1; renderWoListTable(); });
 
     // Event Listeners: Filter Riwayat QCI
     ['filter-stage', 'filter-status'].forEach((id) => {
-      document.getElementById(id).addEventListener('change', renderHistoryTable);
+      document.getElementById(id).addEventListener('change', () => { historyPage = 1; renderHistoryTable(); });
     });
-    document.getElementById('filter-search').addEventListener('input', renderHistoryTable);
+    document.getElementById('filter-search').addEventListener('input', () => { historyPage = 1; renderHistoryTable(); });
 
     // Modal Detail Riwayat
     document.getElementById('history-table-body').addEventListener('click', (e) => {

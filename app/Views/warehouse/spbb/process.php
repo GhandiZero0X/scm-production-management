@@ -275,7 +275,12 @@ $processConfig = [
                   <td>-</td>
                   <td>-</td>
                   <td>-</td>
-                  <td><span class="jfn-chip jfn-chip-red">Stok Kosong</span></td>
+                  <td>
+                    <span class="jfn-chip jfn-chip-red">Stok Kosong</span>
+                    <div class="mt-1">
+                      <a class="btn-jfn-danger-outline btn-jfn-sm" href="<?= site_url('warehouse/receiving/create?item_id=' . (int) $ig['item_id'] . '&qty=' . urlencode((string) $ig['qty_requested'])) ?>">+ Terima RM</a>
+                    </div>
+                  </td>
                   <td class="jfn-num">0,00</td>
                   <td class="jfn-num fw-bold"><?= esc($fmtQty($ig['qty_requested'])) ?></td>
                   <td class="jfn-num">
@@ -395,6 +400,9 @@ $processConfig = [
                 </select>
 
                 <span class="jfn-chip <?= esc($statusChip) ?> js-spbb-item-status"><?= esc($statusText) ?></span>
+                <?php if (! $fefo['is_sufficient']): ?>
+                  <a class="btn-jfn-danger-outline btn-jfn-sm" href="<?= site_url('warehouse/receiving/create?item_id=' . (int) $ig['item_id'] . '&qty=' . urlencode((string) $fefo['shortage_qty'])) ?>">+ Terima / Restok RM</a>
+                <?php endif; ?>
               </div>
             </div>
 

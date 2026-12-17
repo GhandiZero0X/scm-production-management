@@ -318,25 +318,36 @@
         }
       }, true);
 
-      // Blokir huruf e/E/+/- pada input angka non-negatif
+      const isIntegerNumberInput = (inp) => {
+        if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number') return false;
+        return inp.hasAttribute('data-jfn-int')
+          || inp.getAttribute('step') === '1'
+          || inp.getAttribute('inputmode') === 'numeric';
+      };
+
+      // Blokir huruf e/E/+/- pada input angka non-negatif & blokir titik/koma pada input bilangan bulat
       document.addEventListener('keydown', (e) => {
         const inp = e.target;
         if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number') return;
         const minAttr = inp.getAttribute('min');
         const nonNegative = inp.hasAttribute('data-jfn-positive') || (minAttr !== null && Number(minAttr) >= 0);
-        if (!nonNegative) return;
-        if (['e', 'E', '+', '-'].includes(e.key)) {
+        if (nonNegative && ['e', 'E', '+', '-'].includes(e.key)) {
+          e.preventDefault();
+          return;
+        }
+        if (isIntegerNumberInput(inp) && (e.key === '.' || e.key === ',' || e.key === 'Decimal')) {
           e.preventDefault();
         }
       });
 
-      // Bersihkan paste format "Rp 15.000,50" pada input angka
+      // Bersihkan paste format "Rp 15.000,50" atau koma desimal pada input angka
       document.addEventListener('paste', (e) => {
         const inp = e.target;
         if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number') return;
         const raw = (e.clipboardData || window.clipboardData)?.getData('text');
         if (!raw) return;
-        if (/rp/i.test(raw) || /\s/.test(raw) || /\.\d{3}/.test(raw)) {
+        const isInt = isIntegerNumberInput(inp);
+        if (/rp/i.test(raw) || /\s/.test(raw) || /\.\d{3}/.test(raw) || (isInt && /[.,]/.test(raw))) {
           e.preventDefault();
           let cleaned = raw.replace(/rp/gi, '').replace(/\s+/g, '');
           if (/,\d{1,4}$/.test(cleaned)) {
@@ -345,9 +356,33 @@
             cleaned = cleaned.replace(/,/g, '');
           }
           cleaned = cleaned.replace(/[^0-9.]/g, '');
+          if (isInt && cleaned.includes('.')) {
+            cleaned = cleaned.split('.')[0];
+          }
           if (cleaned !== '' && Number.isFinite(Number(cleaned))) {
             inp.value = cleaned;
             inp.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+        }
+      });
+
+      // Jaga agar input bilangan bulat tidak menerima pecahan & input desimal mengikuti presisi step (default 2, maks 4 jika step 0.0001)
+      document.addEventListener('input', (e) => {
+        const inp = e.target;
+        if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number' || !inp.value) return;
+        if (isIntegerNumberInput(inp)) {
+          if (/[.,]/.test(inp.value)) {
+            inp.value = inp.value.split(/[.,]/)[0].replace(/[^0-9]/g, '');
+          }
+          return;
+        }
+        const stepAttr = inp.getAttribute('step') || '';
+        const decMatch = stepAttr.match(/\.(\d+)$/);
+        const maxDec = decMatch ? Math.min(4, decMatch[1].length) : 2;
+        if (inp.value.includes('.')) {
+          const [whole, frac] = inp.value.split('.');
+          if (frac.length > maxDec) {
+            inp.value = whole + '.' + frac.slice(0, maxDec);
           }
         }
       });
@@ -958,7 +993,167 @@
     },
 
     /* ------------------------------------------------------------------------
-     * 12. AUTO-INIT
+     * 11b. CLIENT-SIDE TABLE PAGINATION (Selaras gaya D2)
+     * ------------------------------------------------------------------------ */
+    renderPagination(containerEl, opts = {}) {
+      const total = Math.max(0, Number(opts.total || 0));
+      const perPage = Math.max(1, Number(opts.perPage || 10));
+      const totalPages = total === 0 ? 0 : Math.ceil(total / perPage);
+      const page = totalPages === 0 ? 1 : Math.min(Math.max(1, Number(opts.page || 1)), totalPages);
+      const itemLabel = opts.itemLabel || 'data';
+      const onPageChange = typeof opts.onPageChange === 'function' ? opts.onPageChange : () => {};
+
+      const startIndex = total === 0 ? 0 : (page - 1) * perPage;
+      const endIndex = total === 0 ? 0 : Math.min(startIndex + perPage, total);
+      const fromRow = total === 0 ? 0 : startIndex + 1;
+      const toRow = endIndex;
+
+      if (containerEl) {
+        let buttonsHtml = '';
+        if (totalPages > 1) {
+          buttonsHtml += `<button type="button" class="btn-jfn-secondary btn-jfn-sm" data-jfn-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>Sebelumnya</button>`;
+          for (let p = 1; p <= totalPages; p += 1) {
+            const cls = p === page ? 'btn-jfn-primary btn-jfn-sm' : 'btn-jfn-secondary btn-jfn-sm';
+            buttonsHtml += `<button type="button" class="${cls}" data-jfn-page="${p}">${p}</button>`;
+          }
+          buttonsHtml += `<button type="button" class="btn-jfn-secondary btn-jfn-sm" data-jfn-page="${page + 1}" ${page >= totalPages ? 'disabled' : ''}>Berikutnya</button>`;
+        }
+
+        containerEl.innerHTML = `
+          <span class="jfn-caption">Menampilkan ${fromRow}&ndash;${toRow} dari ${total} ${this.escapeHtml(itemLabel)}</span>
+          ${buttonsHtml ? `<div class="d-flex align-items-center gap-1 flex-wrap">${buttonsHtml}</div>` : ''}
+        `;
+
+        containerEl.querySelectorAll('[data-jfn-page]:not([disabled])').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextPage = Number(btn.getAttribute('data-jfn-page'));
+            if (nextPage >= 1 && nextPage <= totalPages && nextPage !== page) {
+              onPageChange(nextPage);
+            }
+          });
+        });
+      }
+
+      return { page, totalPages, startIndex, endIndex };
+    },
+
+    /* ------------------------------------------------------------------------
+     * 12. REALTIME QUEUE POLLING (AJAX)
+     * ------------------------------------------------------------------------ */
+    initRealtimeQueue() {
+      const root = document.querySelector('[data-jfn-realtime-queue]');
+      if (!root) return;
+
+      const intervalMs = Math.max(2000, Number(root.getAttribute('data-jfn-realtime-queue')) || 5000);
+      let isFetching = false;
+      let stopped = false;
+      let timerId = null;
+
+      const getCollapsedKeys = (container) => {
+        const keys = new Set();
+        container.querySelectorAll('.jfn-pro-group.is-collapsed').forEach((grp, idx) => {
+          const btn = grp.querySelector('.js-pro-accordion-toggle');
+          const key = grp.getAttribute('data-pro-id') || btn?.getAttribute('aria-controls') || btn?.textContent?.trim() || String(idx);
+          keys.add(key);
+        });
+        return keys;
+      };
+
+      const restoreCollapsedKeys = (container, keys) => {
+        if (!keys.size) return;
+        container.querySelectorAll('.jfn-pro-group').forEach((grp, idx) => {
+          const btn = grp.querySelector('.js-pro-accordion-toggle');
+          const key = grp.getAttribute('data-pro-id') || btn?.getAttribute('aria-controls') || btn?.textContent?.trim() || String(idx);
+          if (keys.has(key)) {
+            grp.classList.add('is-collapsed');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      };
+
+      const refreshQueue = async (manual = false) => {
+        if (stopped || isFetching) return;
+        if (!manual && document.visibilityState === 'hidden') return;
+        if (!manual && document.querySelector('.modal.show')) return;
+
+        isFetching = true;
+        const refreshBtn = document.querySelector('[data-jfn-realtime-refresh]');
+        const svg = refreshBtn ? refreshBtn.querySelector('svg') : null;
+        if (manual && refreshBtn) {
+          refreshBtn.classList.add('disabled');
+          if (svg) svg.style.transition = 'transform 0.5s ease';
+          if (svg) svg.style.transform = 'rotate(360deg)';
+        }
+
+        try {
+          const res = await fetch(window.location.href, {
+            method: 'GET',
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              Accept: 'text/html',
+            },
+            credentials: 'same-origin',
+            cache: 'no-store',
+          });
+
+          if (res.redirected && res.url && res.url.includes('/login')) {
+            stopped = true;
+            return;
+          }
+          if (!res.ok) return;
+
+          const html = await res.text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+
+          document.querySelectorAll('[data-jfn-realtime-section]').forEach((currentEl) => {
+            const sectionName = currentEl.getAttribute('data-jfn-realtime-section');
+            if (!sectionName) return;
+            const nextEl = doc.querySelector(`[data-jfn-realtime-section="${CSS.escape(sectionName)}"]`);
+            if (!nextEl) return;
+
+            if (currentEl.innerHTML !== nextEl.innerHTML) {
+              const collapsedKeys = sectionName === 'list' ? getCollapsedKeys(currentEl) : new Set();
+              currentEl.innerHTML = nextEl.innerHTML;
+              if (sectionName === 'list') {
+                restoreCollapsedKeys(currentEl, collapsedKeys);
+              }
+            }
+          });
+        } catch (_) {
+          // Abaikan error jaringan sementara; polling akan mencoba lagi pada siklus berikutnya.
+        } finally {
+          isFetching = false;
+          if (manual && refreshBtn) {
+            refreshBtn.classList.remove('disabled');
+            if (svg) svg.style.transform = '';
+          }
+        }
+      };
+
+      const scheduleNext = () => {
+        if (timerId) clearInterval(timerId);
+        timerId = setInterval(() => refreshQueue(false), intervalMs);
+      };
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          refreshQueue(false);
+        }
+      });
+
+      const refreshBtn = document.querySelector('[data-jfn-realtime-refresh]');
+      if (refreshBtn) {
+        refreshBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          refreshQueue(true);
+        });
+      }
+
+      scheduleNext();
+    },
+
+    /* ------------------------------------------------------------------------
+     * 13. AUTO-INIT
      * ------------------------------------------------------------------------ */
     init(userConfig = {}) {
       this.config = { ...this.config, ...userConfig };
@@ -969,6 +1164,7 @@
       this.initConfirmForms();
       this.initPermissionMatrix();
       this.initIdleTimer();
+      this.initRealtimeQueue();
     },
   };
 

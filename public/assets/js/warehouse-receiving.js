@@ -327,7 +327,10 @@
       }
     });
 
-    // Initial row
-    addRow();
+    // Initial row (with optional ?item_id=...&qty=... shortcut prefill from SPBB)
+    const qp = new URLSearchParams(window.location.search);
+    const qpItemId = qp.get('item_id') || '';
+    const qpQty = qp.get('qty') || '';
+    addRow(qpItemId ? { item_id: qpItemId, qty_received: qpQty } : {});
   });
 })(window, document);

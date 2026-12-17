@@ -8,7 +8,7 @@
 <div class="jfn-page-header">
   <div>
     <h1 class="jfn-h1">Master BOM <?php if (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Read-Only</span><?php endif; ?></h1>
-    <p class="jfn-caption mt-1 mb-0">Takaran bahan fisik sudah dilebihkan sebagai cadangan perbaikan QC. Jasa utilitas masuk HPP dan tidak memicu SPBB. KPI dihitung dari semua BOM, tabel mengikuti filter.</p>
+    <p class="jfn-caption mt-1 mb-0">Kelola resep Master BOM per produk jadi (FG) dan versi aktifnya.</p>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExport ?? false): ?>
@@ -26,36 +26,7 @@
     <?php endif; ?>
   </div>
 </div>
-<?php
-$bomRows     = $result['rows'] ?? [];
-$activeCount = (int) ($kpis['active'] ?? count(array_filter($bomRows, static fn (array $r): bool => ! empty($r['is_active']))));
-$inactiveCnt = (int) ($kpis['inactive'] ?? (count($bomRows) - $activeCount));
-$fgCount     = (int) ($kpis['products'] ?? count(array_unique(array_map(static fn (array $r): int => (int) ($r['item_fg_id'] ?? 0), $bomRows))));
-?>
-<div class="row g-3 mb-3">
-  <div class="col-12 col-md-4">
-    <div class="jfn-kpi-card jfn-kpi-card--green">
-      <div class="jfn-kpi-title">BOM Aktif (Siap PRO)</div>
-      <div class="jfn-kpi-value"><?= esc((string) $activeCount) ?> BOM</div>
-      <div class="jfn-kpi-caption">1 BOM aktif per produk jadi</div>
-    </div>
-  </div>
-  <div class="col-12 col-md-4">
-    <div class="jfn-kpi-card jfn-kpi-card--blue">
-      <div class="jfn-kpi-title">Total Produk FG</div>
-      <div class="jfn-kpi-value"><?= esc((string) $fgCount) ?> Produk</div>
-      <div class="jfn-kpi-caption">Memiliki resep Master BOM</div>
-    </div>
-  </div>
-  <div class="col-12 col-md-4">
-    <div class="jfn-kpi-card jfn-kpi-card--amber">
-      <div class="jfn-kpi-title">Riwayat / Nonaktif</div>
-      <div class="jfn-kpi-value"><?= esc((string) $inactiveCnt) ?> Versi</div>
-      <div class="jfn-kpi-caption">Tetap tersimpan untuk snapshot PRO lama</div>
-    </div>
-  </div>
-</div>
-<section class="jfn-info-card">
+<section class="jfn-card">
   <form method="get" class="ppic-filter-grid ppic-filter-grid--bom">
     <div><label class="form-label jfn-label" for="q">Cari produk</label><input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="Kode atau nama produk"></div>
     <div><label class="form-label jfn-label" for="status">Status</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><option value="active" <?= $filters['status'] === 'active' ? 'selected' : '' ?>>Aktif</option><option value="inactive" <?= $filters['status'] === 'inactive' ? 'selected' : '' ?>>Nonaktif</option></select></div>
@@ -63,7 +34,7 @@ $fgCount     = (int) ($kpis['products'] ?? count(array_unique(array_map(static f
     <div class="ppic-filter-actions"><button class="btn-jfn-primary" type="submit">Filter</button><a class="btn-jfn-secondary" href="<?= site_url('production/bom') ?>">Reset</a></div>
   </form>
 </section>
-<section class="jfn-info-card mt-3">
+<section class="jfn-card mt-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">Daftar Master BOM</h2><span class="jfn-chip jfn-chip-green"><?= esc((string) $result['total']) ?> data hasil filter</span></div>
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="asc">
@@ -73,7 +44,11 @@ $fgCount     = (int) ($kpis['products'] ?? count(array_unique(array_map(static f
         <tr>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
           <td data-order="<?= esc((string) $row['version'], 'attr') ?>">v<?= esc((string) $row['version']) ?></td>
-          <td data-order="<?= $row['is_active'] ? '1' : '0' ?>"><span class="jfn-chip <?= $row['is_active'] ? 'jfn-chip-green' : 'jfn-chip-gray' ?>"><?= $row['is_active'] ? 'Aktif' : 'Nonaktif' ?></span></td>
+          <td data-order="<?= $row['is_active'] ? '2' : (! empty($row['awaiting_qc']) ? '1' : '0') ?>">
+            <span class="jfn-chip <?= $row['is_active'] ? 'jfn-chip-green' : (! empty($row['awaiting_qc']) ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>">
+              <?= $row['is_active'] ? 'Aktif' : (! empty($row['awaiting_qc']) ? 'Menunggu QC' : 'Nonaktif') ?>
+            </span>
+          </td>
           <td data-order="<?= esc((string) $row['item_count'], 'attr') ?>"><?= esc((string) $row['level_count']) ?> level / <?= esc((string) $row['item_count']) ?> item</td>
           <td class="jfn-num" data-order="<?= esc((string) $row['estimated_hpp_per_unit']) ?>">Rp <?= esc(number_format($row['estimated_hpp_per_unit'], 2, ',', '.')) ?></td>
           <td>

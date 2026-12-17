@@ -455,10 +455,16 @@ $initialChartPayload = [
   <div class="row g-3 align-items-stretch">
     <!-- Left Card: Antrean Operasional -->
     <div class="col-12 col-xl-6">
-      <div class="jfn-card h-100 d-flex flex-column gap-3">
+      <div class="jfn-card h-100 d-flex flex-column gap-3" data-jfn-realtime-queue="5000" data-jfn-realtime-section="op_queues">
         <div class="jfn-card-header mb-0">
           <h3 class="jfn-h3">Antrean Operasional</h3>
-          <span class="jfn-chip jfn-chip-bluegray"><?= (int) ($queues['total_queue'] ?? 0) ?> Total Tugas</span>
+          <div class="d-flex align-items-center gap-2">
+            <span class="jfn-chip jfn-chip-green d-inline-flex align-items-center gap-1" title="Antrean diperbarui otomatis setiap 5 detik">
+              <span class="spinner-grow spinner-grow-sm" style="width: 0.45rem; height: 0.45rem;" aria-hidden="true"></span>
+              <span>Live</span>
+            </span>
+            <span class="jfn-chip jfn-chip-bluegray"><?= (int) ($queues['total_queue'] ?? 0) ?> Total Tugas</span>
+          </div>
         </div>
 
         <div class="d-flex flex-column gap-2">

@@ -13,9 +13,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 <div class="jfn-page-header">
   <div>
     <h1 class="jfn-h1">Daftar Work Order (L1-L3 &amp; WO-QC) <?php if (! empty($canQcInspect)): ?><span class="jfn-chip jfn-chip-blue ms-2">QC Inspector</span><?php elseif (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Hanya Pantau</span><?php endif; ?></h1>
-    <p class="jfn-caption mt-1 mb-0">
-      Production merilis semua WO dan mengeksekusi L1-L3. WO-QC serta keputusan lulus atau tidak lulus QC In-Process diisi QC Inspector. PPIC Manager hanya memantau. KPI dihitung dari semua WO, tabel mengikuti filter.
-    </p>
+    <p class="jfn-caption mt-1 mb-0">Daftar Work Order L1-L3 (Production) dan WO-QC (QC Inspector).</p>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExport ?? false): ?>
@@ -31,31 +29,23 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
   </div>
 </div>
 
-<div class="row g-3 mb-3">
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--blue"><div class="jfn-kpi-title">Total Work Order</div><div class="jfn-kpi-value"><?= esc((string) ($kpis['total'] ?? 0)) ?> WO</div><div class="jfn-kpi-caption">L1, L2, L3, dan WO-QC</div></div></div>
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--amber"><div class="jfn-kpi-title">Pending Material</div><div class="jfn-kpi-value"><?= esc((string) ($kpis['pending_material'] ?? 0)) ?> WO</div><div class="jfn-kpi-caption">Menunggu stok WH-PROD + WH-RM</div></div></div>
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">Berjalan / Rework</div><div class="jfn-kpi-value"><?= esc((string) ($kpis['in_progress'] ?? 0)) ?> / <?= esc((string) ($kpis['rework'] ?? 0)) ?></div><div class="jfn-kpi-caption">L1-L3 dikerjakan Production, WO-QC oleh QC Inspector</div></div></div>
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--green"><div class="jfn-kpi-title">Completed</div><div class="jfn-kpi-value"><?= esc((string) ($kpis['completed'] ?? 0)) ?> WO</div><div class="jfn-kpi-caption">Selesai tahap, hasil QC terpisah</div></div></div>
-</div>
-
-<section class="jfn-info-card">
+<section class="jfn-card">
   <form method="get" class="ppic-filter-grid">
     <div><label class="form-label jfn-label" for="q">Cari WO / PRO / Produk</label><input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="No. WO, No. PRO, atau FG"></div>
     <div><label class="form-label jfn-label" for="wo_type">Tahap</label><select class="form-select" id="wo_type" name="wo_type"><option value="">Semua tahap</option><option value="L1" <?= $filters['wo_type'] === 'L1' ? 'selected' : '' ?>>L1 Penggorengan</option><option value="L2" <?= $filters['wo_type'] === 'L2' ? 'selected' : '' ?>>L2 Pembumbuan</option><option value="L3" <?= $filters['wo_type'] === 'L3' ? 'selected' : '' ?>>L3 Pengemasan</option><option value="QC" <?= $filters['wo_type'] === 'QC' ? 'selected' : '' ?>>WO-QC</option></select></div>
-    <div><label class="form-label jfn-label" for="status">Status WO</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><?php foreach (['Draft', 'Pending Material', 'Released', 'In Progress', 'Rework', 'Completed'] as $st): ?><option value="<?= $st ?>" <?= $filters['status'] === $st ? 'selected' : '' ?>><?= $st ?></option><?php endforeach; ?></select></div>
-    <div><label class="form-label jfn-label" for="qc_status">Status QC</label><select class="form-select" id="qc_status" name="qc_status"><option value="">Semua QC</option><option value="PENDING" <?= $filters['qc_status'] === 'PENDING' ? 'selected' : '' ?>>PENDING</option><option value="LULUS" <?= $filters['qc_status'] === 'LULUS' ? 'selected' : '' ?>>LULUS</option><option value="TIDAK_LULUS" <?= $filters['qc_status'] === 'TIDAK_LULUS' ? 'selected' : '' ?>>TIDAK_LULUS</option></select></div>
+    <div><label class="form-label jfn-label" for="status">Status WO</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><?php foreach (['Draft' => 'Belum Dirilis', 'Pending Material' => 'Menunggu Bahan Gudang', 'Released' => 'Siap Dikerjakan', 'In Progress' => 'Sedang Dikerjakan', 'Rework' => 'Perbaikan (Rework)', 'Completed' => 'Selesai'] as $stVal => $stText): ?><option value="<?= $stVal ?>" <?= $filters['status'] === $stVal ? 'selected' : '' ?>><?= $stText ?></option><?php endforeach; ?></select></div>
+    <div><label class="form-label jfn-label" for="qc_status">Status QC</label><select class="form-select" id="qc_status" name="qc_status"><option value="">Semua QC</option><option value="PENDING" <?= $filters['qc_status'] === 'PENDING' ? 'selected' : '' ?>>Menunggu / Belum Diinspeksi</option><option value="LULUS" <?= $filters['qc_status'] === 'LULUS' ? 'selected' : '' ?>>Lulus QC</option><option value="TIDAK_LULUS" <?= $filters['qc_status'] === 'TIDAK_LULUS' ? 'selected' : '' ?>>Tidak Lulus (Rework)</option></select></div>
     <div class="ppic-filter-actions"><button class="btn-jfn-primary" type="submit">Filter</button><a class="btn-jfn-secondary" href="<?= site_url('production/work-orders') ?>">Reset</a></div>
   </form>
 </section>
 
-<section class="jfn-info-card mt-3">
+<section class="jfn-card mt-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">Daftar Work Order</h2><span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span></div>
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th>No. WO</th>
-          <th>No. PRO</th>
+          <th>No. WO &amp; PRO</th>
           <th>Tahap</th>
           <th>Produk Jadi (FG)</th>
           <th class="jfn-num">Target / Output</th>
@@ -75,12 +65,13 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             'In Progress', 'Released' => 'jfn-chip-blue',
             default            => 'jfn-chip-gray',
         };
+        $isQcWo = ($row['wo_type'] ?? '') === 'QC';
         $stLabel = match ($row['status']) {
             'Draft'            => 'Belum Dirilis',
             'Pending Material' => 'Menunggu Bahan Gudang',
-            'Released'         => 'Siap Dikerjakan',
-            'In Progress'      => 'Sedang Dikerjakan',
-            'Rework'           => 'Perbaikan (Rework)',
+            'Released'         => $isQcWo ? 'Siap Diinspeksi QC' : 'Siap Dikerjakan',
+            'In Progress'      => $isQcWo ? 'Sedang Diinspeksi QC' : 'Sedang Dikerjakan',
+            'Rework'           => $isQcWo ? 'Inspeksi Ulang QC' : 'Perbaikan (Rework)',
             'Completed'        => 'Selesai',
             default            => (string) $row['status'],
         };
@@ -113,14 +104,16 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         } elseif ($canManage) {
             if ($isQcWo) {
                 [$btnLabel, $btnClass] = match ($row['status']) {
-                    'Draft', 'Pending Material' => ['Rilis WO-QC', 'btn-jfn-primary'],
+                    'Draft'                     => ['Rilis SPBB', 'btn-jfn-primary'],
+                    'Pending Material'          => ['Pantau Bahan', 'btn-jfn-secondary'],
                     'Rework'                    => ['Pantau Rework QC', 'btn-jfn-danger-outline'],
                     'Released', 'In Progress'   => ['Pantau WO-QC', 'btn-jfn-secondary'],
                     default                     => ['Lihat WO-QC', 'btn-jfn-secondary'],
                 };
             } else {
                 [$btnLabel, $btnClass] = match ($row['status']) {
-                    'Draft', 'Pending Material' => ['Rilis WO', 'btn-jfn-primary'],
+                    'Draft'                     => ['Rilis SPBB', 'btn-jfn-primary'],
+                    'Pending Material'          => ['Pantau Bahan', 'btn-jfn-secondary'],
                     'Released', 'In Progress'   => ['Kerjakan', 'btn-jfn-primary'],
                     'Rework'                    => ['Perbaiki', 'btn-jfn-danger-outline'],
                     default                     => ['Lihat', 'btn-jfn-secondary'],
@@ -129,11 +122,14 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         }
         ?>
         <tr>
-          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['wo_number']) ?></span></td>
-          <td class="jfn-nowrap"><?php if ($canView ?? false): ?><a href="<?= site_url('production/orders/' . $row['pro_id']) ?>"><?= esc($row['pro_number']) ?></a><?php else: ?><?= esc($row['pro_number']) ?><?php endif; ?></td>
-          <td><strong><?= esc($row['wo_type']) ?></strong> - <?= esc($row['level_name']) ?></td>
+          <td class="jfn-nowrap" data-order="<?= esc((string) $row['wo_number'], 'attr') ?>">
+            <span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['wo_number']) ?></span>
+            <div class="jfn-caption mt-1"><?php if ($canView ?? false): ?><a href="<?= site_url('production/orders/' . $row['pro_id']) ?>"><?= esc($row['pro_number']) ?></a><?php else: ?><?= esc($row['pro_number']) ?><?php endif; ?></div>
+          </td>
+          <td><strong><?= esc($row['wo_type']) ?></strong> - <?= esc($row['level_name']) ?><?php if (! empty($row['output_item_name']) && in_array($row['wo_type'], ['L1', 'L2'], true)): ?><br><span class="jfn-caption"><?= esc($row['output_item_name']) ?></span><?php endif; ?></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
-          <td class="jfn-num" data-order="<?= esc((string) ((float) ($row['qty_target'] ?? 0) > 0 ? round(((float) ($row['qty_output'] ?? 0) / (float) $row['qty_target']) * 100, 2) : 0), 'attr') ?>"><?= esc($fmtNum($row['qty_output'])) ?> / <?= esc($fmtNum($row['qty_target'])) ?></td>
+          <?php $rowUom = strtolower((string) ($row['output_uom'] ?? 'pcs')); $rowDec = $rowUom === 'kg' ? 2 : 0; ?>
+          <td class="jfn-num" data-order="<?= esc((string) ((float) ($row['qty_target'] ?? 0) > 0 ? round(((float) ($row['qty_output'] ?? 0) / (float) $row['qty_target']) * 100, 2) : 0), 'attr') ?>"><?= esc($fmtNum($row['qty_output'], $rowDec)) ?> / <?= esc($fmtNum($row['qty_target'], $rowDec)) ?> <?= esc($rowUom) ?></td>
           <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
           <td><span class="jfn-chip <?= $qcChip ?>"><?= esc($qcLabel) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['hpp_level_total'], 'attr') ?>"><?= esc($fmtRp($row['hpp_level_total'])) ?></td>

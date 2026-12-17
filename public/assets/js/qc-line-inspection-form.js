@@ -14,6 +14,7 @@
       L1: { full: 'WO L1 – Penggorengan', short: 'L1 • Penggorengan' },
       L2: { full: 'WO L2 – Pembumbuan', short: 'L2 • Pembumbuan' },
       L3: { full: 'WO L3 – Pengemasan', short: 'L3 • Pengemasan' },
+      QC: { full: 'WO-QC – Inspeksi Mutu', short: 'QC • Inspeksi Mutu' },
     };
 
     const API_POST_URL = initial.apiPostUrl || '';

@@ -75,7 +75,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
   <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--green"><div class="jfn-kpi-title">Rata-rata HPP / Unit</div><div class="jfn-kpi-value"><?= esc($fmtRp($kpis['avg_hpp_per_unit'] ?? 0)) ?></div><div class="jfn-kpi-caption"><?= esc((string) ($kpis['total_pro'] ?? 0)) ?> PRO | <?= esc($fmtNum($kpis['total_output'] ?? 0)) ?> pcs</div></div></div>
 </div>
 
-<section class="jfn-info-card">
+<section class="jfn-card">
   <form method="get" class="ppic-filter-grid">
     <div><label class="form-label jfn-label" for="q">Cari PRO / Produk</label><input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="No. PRO atau FG"></div>
     <div><label class="form-label jfn-label" for="item_fg_id">Produk FG</label><select class="form-select" id="item_fg_id" name="item_fg_id"><option value="">Semua produk</option><?php foreach ($fgItems as $fg): ?><option value="<?= esc((string) $fg['id']) ?>" <?= (string) $filters['item_fg_id'] === (string) $fg['id'] ? 'selected' : '' ?>><?= esc($fg['code'] . ' - ' . $fg['name']) ?></option><?php endforeach; ?></select></div>
@@ -86,7 +86,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
   </form>
 </section>
 
-<section class="jfn-info-card mt-3">
+<section class="jfn-card mt-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">Rekap HPP Historis per PRO</h2><span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span><?php if (! empty($truncated)): ?><span class="jfn-chip jfn-chip-amber">Menampilkan <?= esc((string) $rowLimit) ?> baris pertama, persempit filter untuk data lengkap</span><?php endif; ?></div>
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="desc">

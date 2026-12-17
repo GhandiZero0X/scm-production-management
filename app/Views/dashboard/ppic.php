@@ -108,7 +108,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 </div>
 
 <!-- 2. Status QC In-Process -->
-<section class="jfn-info-card mb-3">
+<section class="jfn-card mb-3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Status QC In-Process (WO L1-L3 &amp; WO-QC)</h2>
     <span class="jfn-caption">PPIC hanya memantau. Keputusan lulus atau tidak lulus diisi QC Inspector.</span>
@@ -152,7 +152,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <!-- 3. Peringatan Prioritas PPIC & Ringkasan Master BOM -->
 <div class="row g-3 mb-3">
   <div class="col-12 col-lg-7">
-    <section class="jfn-info-card h-100">
+    <section class="jfn-card h-100">
       <div class="jfn-card-header">
         <h2 class="jfn-h3">Peringatan Prioritas PPIC (Stok &amp; Material)</h2>
         <span class="jfn-chip <?= $alerts !== [] ? 'jfn-chip-amber' : 'jfn-chip-green' ?>"><?= count($alerts) ?> item</span>
@@ -176,7 +176,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </div>
 
   <div class="col-12 col-lg-5">
-    <section class="jfn-info-card h-100">
+    <section class="jfn-card h-100">
       <div class="jfn-card-header">
         <h2 class="jfn-h3">Ringkasan Master BOM</h2>
         <?php if (! empty($canPpicManage)): ?><a href="<?= site_url('production/bom') ?>" class="btn-jfn-ghost btn-jfn-sm">Kelola BOM</a><?php elseif (! empty($canViewBom)): ?><a href="<?= site_url('production/bom') ?>" class="btn-jfn-ghost btn-jfn-sm">Lihat BOM</a><?php endif; ?>

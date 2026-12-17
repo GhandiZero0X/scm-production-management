@@ -90,6 +90,18 @@ final class ProResultServiceTest extends CIUnitTestCase
         }
     }
 
+    public function testRecordResultRejectsDecimalQtyProduced(): void
+    {
+        $svc = new ProResultService(new InMemoryProResultRepository(), $this->fakeAudit(), $this->fakeIdemp(), $this->fakeQcQueue());
+        try {
+            $svc->recordResult(['pro_id' => 1, 'qty_produced' => '10.5'], ['id' => 5, 'role_code' => 'production']);
+            $this->fail('Qty hasil produksi desimal harus ditolak.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(422, $e->getHttpStatus());
+            $this->assertStringContainsString('bilangan bulat', $e->getMessage());
+        }
+    }
+
     private function fakeQcQueue(): QcQueueServiceInterface
     {
         return new class implements QcQueueServiceInterface {

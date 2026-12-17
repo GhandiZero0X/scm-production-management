@@ -1,57 +1,69 @@
 #--------------------------------------------------------------------
-# Example Environment Configuration file
+# Example Environment Configuration file — PT Jatim Food Nusantara
 #
-# This file can be used as a starting point for your own
-# custom .env files, and contains most of the possible settings
-# available in a default install.
+# Salin file ini menjadi `.env` sebelum menjalankan aplikasi:
+#   cp env .env   (atau di PowerShell: Copy-Item env .env)
 #
-# By default, all of the settings are commented out. If you want
-# to override the setting, you must un-comment it by removing the '#'
-# at the beginning of the line.
+# Jangan pernah melakukan commit file `.env` ke repository!
 #--------------------------------------------------------------------
 
 #--------------------------------------------------------------------
 # ENVIRONMENT
 #--------------------------------------------------------------------
 
-# CI_ENVIRONMENT = production
+CI_ENVIRONMENT = development
 
 #--------------------------------------------------------------------
 # APP
 #--------------------------------------------------------------------
 
-# app.baseURL = ''
-# If you have trouble with `.`, you could also use `_`.
-# app_baseURL = ''
-# app.forceGlobalSecureRequests = false
+app.baseURL = 'http://localhost:8080/'
+app.appTimezone = 'Asia/Jakarta'
+app.forceGlobalSecureRequests = false
 # app.CSPEnabled = false
 
 #--------------------------------------------------------------------
-# DATABASE
+# AUTENTIKASI & KEAMANAN (CORE / SYS)
 #--------------------------------------------------------------------
 
-# database.default.hostname = localhost
-# database.default.database = ci4
-# database.default.username = root
-# database.default.password = root
-# database.default.DBDriver = MySQLi
-# database.default.DBPrefix =
-# database.default.port = 3306
+# Fallback auto-login dev (hanya aktif jika CI_ENVIRONMENT = development)
+# Set false untuk menguji alur login + MFA Hybrid secara penuh
+APP_DEV_AUTO_AUTH = false
 
-# If you use MySQLi as tests, first update the values of Config\Database::$tests.
+# Feature flag Email OTP mode online (set true jika SMTP sudah siap)
+AUTH_EMAIL_OTP_ENABLED = true
+AUTH_EMAIL_OTP_TTL_MINUTES = 5
+AUTH_EMAIL_OTP_COOLDOWN_SECONDS = 60
+
+#--------------------------------------------------------------------
+# DATABASE (PostgreSQL 18)
+#--------------------------------------------------------------------
+# Pakai konfigurasi server kantor di bawah ini, atau ubah hostname ke localhost
+# dan database ke scm_production_jfn jika sedang memakai PostgreSQL lokal di rumah
+
+database.default.hostname =
+database.default.database =
+database.default.username =
+database.default.password =
+database.default.DBDriver = Postgre
+database.default.DBPrefix =
+database.default.port = 5432
+database.default.charset = utf8
+database.default.DBCollat =
+
+# Konfigurasi database testing (opsional)
 # database.tests.hostname = localhost
-# database.tests.database = ci4_test
-# database.tests.username = root
-# database.tests.password = root
-# database.tests.DBDriver = MySQLi
+# database.tests.database = scm_production_jfn_test
+# database.tests.username = postgres
+# database.tests.password =
+# database.tests.DBDriver = Postgre
 # database.tests.DBPrefix =
-# database.tests.charset = utf8mb4
-# database.tests.DBCollat = utf8mb4_general_ci
-# database.tests.port = 3306
+# database.tests.port = 5432
 
 #--------------------------------------------------------------------
 # ENCRYPTION
 #--------------------------------------------------------------------
+# Jalankan "php spark key:generate" agar otomatis terisi
 
 # encryption.key =
 
@@ -61,6 +73,7 @@
 
 # session.driver = 'CodeIgniter\Session\Handlers\FileHandler'
 # session.savePath = null
+session.expiration = 1800
 
 #--------------------------------------------------------------------
 # LOGGER
@@ -69,18 +82,25 @@
 # logger.threshold = 4
 
 #--------------------------------------------------------------------
-# EMAIL OTP DAN RESET KATA SANDI
+# EMAIL OTP DAN RESET KATA SANDI (SMTP — GMAIL APP PASSWORD)
 #--------------------------------------------------------------------
-# email.fromEmail =
-# email.fromName = 'PT Jatim Food Nusantara'
-# email.protocol = smtp
-# email.SMTPHost =
-# email.SMTPUser =
-# email.SMTPPass =
-# email.SMTPPort = 587
-# email.SMTPCrypto = tls
+
+email.fromEmail = 'ISI_EMAIL_GMAIL_KAMU@gmail.com'
+email.fromName = 'PT Jatim Food Nusantara'
+email.protocol = 'smtp'
+email.SMTPHost = 'smtp.gmail.com'
+email.SMTPUser = 'ISI_EMAIL_GMAIL_KAMU@gmail.com'
+email.SMTPPass = 'ISI_16_KARAKTER_APP_PASSWORD_TANPA_SPASI'
+email.SMTPPort = 587
+email.SMTPCrypto = 'tls'
+email.SMTPTimeout = 10
+email.mailType = 'html'
+email.charset = 'UTF-8'
+email.CRLF = "\r\n"
+email.newline = "\r\n"
 
 #--------------------------------------------------------------------
 # LOGIN GOOGLE BELUM DIPAKAI
 # Tombol dan alur Google dimatikan untuk sementara sesuai keputusan tim.
 # Tidak perlu mengisi Client ID atau Client Secret.
+#--------------------------------------------------------------------

@@ -75,7 +75,7 @@ class SalesReturnStateService implements SalesReturnStateServiceInterface
                 $existingLog = $db->table('master_log_activities')
                     ->where('entity_type', 'sales_returns')
                     ->where('entity_id', $retId)
-                    ->like('payload', $idemKey)
+                    ->where('CAST(payload AS TEXT) LIKE', '%' . $db->escapeLikeString($idemKey) . '%')
                     ->orderBy('id', 'DESC')
                     ->get()
                     ->getRowArray();

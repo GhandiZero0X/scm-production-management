@@ -25,10 +25,12 @@ class NotificationApiController extends BaseController
     {
         $roleCode = (string) session()->get('role_code');
         $items    = $this->notifications->getForRole($roleCode);
+        $badges   = $this->notifications->getBadgesForRole($roleCode);
 
         return $this->jsonSuccess([
-            'count' => count($items),
-            'items' => $items,
+            'count'  => count($items),
+            'items'  => $items,
+            'badges' => $badges,
         ], 'Notifikasi berhasil dimuat.', 200, 'SYS');
     }
 }

@@ -1,0 +1,122 @@
+/* ============================================================================
+ * D4 · Logistics — Surat Jalan / Delivery Order (DO)
+ * ============================================================================ */
+
+[hidden] {
+  display: none !important;
+}
+
+.jfn-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 1px solid var(--jfn-border);
+  margin-bottom: 18px;
+}
+
+.jfn-tab-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--jfn-text-secondary);
+  font-family: var(--jfn-font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.jfn-tab-btn:hover {
+  color: var(--jfn-text-primary);
+}
+
+.jfn-tab-btn.is-active {
+  color: var(--jfn-text-primary);
+  font-weight: 700;
+  border-bottom-color: var(--jfn-gold-solid);
+}
+
+.jfn-tag-gold {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--jfn-gold-gradient);
+  color: var(--jfn-gold-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.jfn-tag-neutral {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background-color: var(--jfn-table-header);
+  border: 1px solid var(--jfn-border);
+  color: var(--jfn-text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+/* Horizontal Filter Bar */
+.do-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.do-filter-item--search {
+  flex: 1 1 240px;
+  min-width: 200px;
+}
+
+.do-filter-item--select {
+  width: 165px;
+  flex: 0 0 165px;
+}
+
+.do-confirm-queue-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 14px;
+  border: 1px solid var(--jfn-border);
+  border-radius: 10px;
+  background-color: var(--jfn-surface);
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.do-confirm-queue-item:hover {
+  border-color: var(--jfn-border-strong);
+  background-color: var(--jfn-surface-hover);
+}
+
+.do-confirm-queue-item.is-selected {
+  border-color: var(--jfn-gold-solid);
+  background-color: #fffbeb;
+}
+
+@media (max-width: 767.98px) {
+  .do-filter-item--search,
+  .do-filter-item--select {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+}

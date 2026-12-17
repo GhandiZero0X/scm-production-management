@@ -133,7 +133,7 @@ $menuGroups = [
         'items' => [
             ['key' => 'admin_warehouses',    'icon' => 'warehouse', 'label' => 'Gudang & Lokasi',              'url' => 'master/warehouses',     'available' => true, 'roles' => ['admin_master']],
             ['key' => 'admin_standard_cost', 'icon' => 'tag',       'label' => 'Harga Standar Item (RM & Jasa)', 'url' => 'master/standard-costs', 'available' => true, 'roles' => ['admin_master']],
-            ['key' => 'admin_qc_params',     'icon' => 'sliders',   'label' => 'Master Parameter QC',          'url' => 'admin/qc-parameters',   'available' => true, 'roles' => ['admin_master']],
+            ['key' => 'admin_qc_params',     'icon' => 'sliders',   'label' => 'Master Parameter QC',          'url' => 'qc/parameters',         'available' => true, 'roles' => ['admin_master']],
         ],
     ],
 
@@ -200,8 +200,8 @@ $menuGroups = [
     [
         'label' => 'Stok & Referensi',
         'items' => [
-            ['key' => 'wh_stock_card',    'icon' => 'plus_doc',  'label' => 'Kartu Stok & Mutasi',  'url' => 'warehouse/stock-card',     'badge_key' => 'near_expiry', 'available' => true, 'roles' => ['warehouse']],
-            ['key' => 'wh_batch_balance', 'icon' => 'stock',     'label' => 'Rekap Saldo Batch',    'url' => 'warehouse/batch-balances', 'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'wh_stock_card',    'icon' => 'plus_doc',  'label' => 'Kartu Stok & Mutasi',  'url' => 'warehouse/stock-card',     'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'wh_batch_balance', 'icon' => 'stock',     'label' => 'Rekap Saldo Batch',    'url' => 'warehouse/batch-balances', 'badge_key' => 'near_expiry', 'available' => true, 'roles' => ['warehouse']],
             ['key' => 'wh_master_ref',    'icon' => 'warehouse', 'label' => 'Master Gudang & Item', 'url' => 'master/warehouses',        'available' => true, 'locked' => true, 'roles' => ['warehouse']],
         ],
     ],
@@ -230,12 +230,13 @@ $menuGroups = [
     [
         'label' => 'Penjualan',
         'items' => [
-            ['key' => 'do_surat_jalan', 'icon' => 'truck', 'label' => 'Surat Jalan (DO)', 'url' => 'logistics/delivery-orders', 'roles' => ['logistics']],
+            ['key' => 'do_surat_jalan', 'icon' => 'truck', 'label' => 'Surat Jalan (DO)', 'url' => 'logistics/delivery-orders', 'available' => true, 'roles' => ['logistics']],
         ],
     ],
     [
         'label' => 'Pengendalian Mutu',
         'items' => [
+            ['key' => 'qc_bom',       'icon' => 'box',     'label' => 'Master BOM (Isi L4)',   'url' => 'production/bom',        'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'd4_qc_params', 'icon' => 'sliders', 'label' => 'Master Parameter QC',   'url' => 'qc/parameters',         'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_wo_req',    'icon' => 'box',     'label' => 'Kebutuhan WO-QC',       'url' => 'qc/wo-requirements',    'roles' => ['qc_inspector']],
             ['key' => 'qc_line',   'icon' => 'sliders', 'label' => 'Inspeksi QC Lini WO',   'url' => 'qc/line-inspections',  'available' => true, 'roles' => ['qc_inspector']],
@@ -340,8 +341,8 @@ $menuGroups = [
                                         <span class="jfn-svg-icon" aria-hidden="true"><?= $iconHtml ?></span>
                                         <span><?= esc($item['label']) ?></span>
                                     </span>
-                                    <?php if ($badgeCount > 0): ?>
-                                        <span class="<?= $badgeClass ?>"><?= $badgeCount ?></span>
+                                    <?php if (! empty($item['badge_key'])): ?>
+                                        <span class="<?= $badgeClass ?><?= $badgeCount > 0 ? '' : ' d-none' ?>" data-jfn-badge-key="<?= esc((string) $item['badge_key']) ?>"><?= $badgeCount ?></span>
                                     <?php endif; ?>
                                     <?php if (! empty($item['locked'])): ?>
                                         <i class="bi bi-lock text-muted small"></i>

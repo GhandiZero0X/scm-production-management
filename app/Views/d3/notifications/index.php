@@ -29,7 +29,7 @@ $canViewWo    = $canViewWo ?? false;
 </div>
 
 <!-- 1. Pending Material -->
-<section class="jfn-info-card mb-3">
+<section class="jfn-card mb-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">1. Work Order Tertahan (Pending Material)</h2></div>
   <div class="jfn-table-wrap">
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
@@ -60,6 +60,9 @@ $canViewWo    = $canViewWo ?? false;
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead><tr><th>No. SPBB Lanjutan</th><th>Work Order</th><th>Acuan SPBB Awal</th><th>Alasan Bahan Habis</th><th>Status Gudang</th></tr></thead>
       <tbody>
+      <?php if ($spbbLanjutan === []): ?>
+        <tr><td colspan="5" class="text-center jfn-caption">Tidak ada pengajuan SPBB Lanjutan.</td></tr>
+      <?php endif; ?>
       <?php foreach ($spbbLanjutan as $spbb): ?>
         <?php $st = (string) ($spbb['status'] ?? 'Requested'); ?>
         <tr>
@@ -67,7 +70,7 @@ $canViewWo    = $canViewWo ?? false;
           <td><?= esc($spbb['wo_number'] ?? ('WO #' . ($spbb['work_order_id'] ?? '-'))) ?></td>
           <td><?= esc($spbb['parent_spbb_number'] ?? ($spbb['parent_spbb_id'] ? 'SPBB #' . $spbb['parent_spbb_id'] : '-')) ?></td>
           <td><?= esc($spbb['request_notes'] ?? $spbb['notes'] ?? '-') ?></td>
-          <td><span class="jfn-chip <?= $st === 'Posted' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($st) ?></span></td>
+          <td><span class="jfn-chip <?= $st === 'Posted' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($st === 'Posted' ? 'Sudah Diserahkan' : 'Menunggu Gudang') ?></span></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -92,15 +95,22 @@ $canViewWo    = $canViewWo ?? false;
       <?php foreach ($nearExpiry as $batch): ?>
         <?php
         $age = (string) ($batch['age_status'] ?? 'NEAR_EXPIRY');
+        $ageLabel = match ($age) {
+            'EXPIRED'     => 'Kedaluwarsa',
+            'NEAR_EXPIRY' => 'Mendekati Kedaluwarsa',
+            'AKTIF'       => 'Aktif',
+            default       => $age,
+        };
         $expiredDate = (string) ($batch['expired_date'] ?? '');
         $expiredLabel = $expiredDate !== '' && strtotime($expiredDate) !== false ? date('d/m/Y', strtotime($expiredDate)) : '-';
+        $qtyFormatted = rtrim(rtrim(number_format((float) ($batch['qty_on_hand'] ?? 0), 4, ',', '.'), '0'), ',');
         ?>
         <tr>
           <td><strong><?= esc($batch['item_code'] ?? '-') ?></strong><br><span class="jfn-caption"><?= esc($batch['item_name'] ?? '-') ?></span></td>
           <td><span class="jfn-doc-pill jfn-doc-code"><?= esc($batch['batch_number'] ?? '-') ?></span></td>
           <td data-order="<?= esc($expiredDate, 'attr') ?>"><?= esc($expiredLabel) ?></td>
-          <td><span class="jfn-chip <?= $age === 'EXPIRED' ? 'jfn-chip-red' : 'jfn-chip-amber' ?>"><?= esc($age) ?></span></td>
-          <td class="jfn-num" data-order="<?= esc((string) ($batch['qty_on_hand'] ?? 0), 'attr') ?>"><?= esc(number_format((float) ($batch['qty_on_hand'] ?? 0), 4, ',', '.')) ?> <?= esc($batch['unit_code'] ?? '') ?></td>
+          <td><span class="jfn-chip <?= $age === 'EXPIRED' ? 'jfn-chip-red' : 'jfn-chip-amber' ?>"><?= esc($ageLabel) ?></span></td>
+          <td class="jfn-num" data-order="<?= esc((string) ($batch['qty_on_hand'] ?? 0), 'attr') ?>"><?= esc($qtyFormatted) ?> <?= esc($batch['unit_code'] ?? '') ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

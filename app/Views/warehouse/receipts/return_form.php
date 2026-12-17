@@ -39,8 +39,8 @@ $soEquivQty     = (string) ($claimSummary['so_equiv_qty'] ?? '0');
 $soFactor       = (string) ($claimSummary['so_conversion_factor'] ?? '1');
 
 $formConfig = [
-    'postUrl'         => site_url('warehouse/receipts/return/' . (int) ($ret['id'] ?? 0) . '/post'),
-    'salesReturnId'   => (int) ($ret['id'] ?? 0),
+    'postUrl'         => site_url('warehouse/receipts/return/' . (int) ($ret['sales_return_id'] ?? $ret['id'] ?? 0) . '/post'),
+    'salesReturnId'   => (int) ($ret['sales_return_id'] ?? $ret['id'] ?? 0),
     'previewRrNumber' => $rrPreview,
     'previewBatchNo'  => $bthPreview,
 ];

@@ -7,9 +7,12 @@ $res = $detail['result'];
 $wos = $detail['work_orders'] ?? [];
 $fmtRp = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 $resultStatusLabel = ($res['status'] ?? '') === 'Inspected' ? 'Sudah Diinspeksi QC' : 'Menunggu QC Akhir';
-$woStatusLabel = static fn (string $status): string => match ($status) {
-    'Draft' => 'Belum Dirilis', 'Pending Material' => 'Menunggu Bahan Gudang', 'Released' => 'Siap Dikerjakan',
-    'In Progress' => 'Sedang Dikerjakan', 'Rework' => 'Perbaikan (Rework)', 'Completed' => 'Selesai', default => $status,
+$woStatusLabel = static fn (string $status, bool $isQc = false): string => match ($status) {
+    'Draft' => 'Belum Dirilis', 'Pending Material' => 'Menunggu Bahan Gudang',
+    'Released' => $isQc ? 'Siap Diinspeksi QC' : 'Siap Dikerjakan',
+    'In Progress' => $isQc ? 'Sedang Diinspeksi QC' : 'Sedang Dikerjakan',
+    'Rework' => $isQc ? 'Inspeksi Ulang QC' : 'Perbaikan (Rework)',
+    'Completed' => 'Selesai', default => $status,
 };
 $qcStatusLabel = static fn (string $status): string => match ($status) {
     'PENDING' => 'Menunggu QC', 'LULUS' => 'Lulus QC', 'TIDAK_LULUS' => 'Tidak Lulus QC', default => $status,
@@ -25,7 +28,7 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
     <p class="jfn-caption mt-1 mb-0">Produk: <strong><?= esc($res['item_code'] . ' - ' . $res['item_name']) ?></strong> | Dicatat Production oleh: <?= esc($res['created_by_name'] ?? '-') ?></p>
   </div>
   <?php if (! empty($canQcInspect) && ($res['status'] ?? '') === 'Pending QC'): ?>
-    <div class="jfn-page-actions"><a class="btn-jfn-primary" href="<?= site_url('qc/inspection-reports/create?pro_result_id=' . (int) $res['id']) ?>">Isi IR QC Akhir</a></div>
+    <div class="jfn-page-actions ppic-actions"><a class="btn-jfn-primary" href="<?= site_url('qc/inspection-reports/create?pro_result_id=' . (int) $res['id']) ?>">Isi IR QC Akhir</a></div>
   <?php endif; ?>
 </div>
 
@@ -50,7 +53,7 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
         <tr>
           <td><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['wo_number']) ?></span></td>
           <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?><?= ($wo['wo_type'] ?? '') === 'QC' ? ' <span class="jfn-chip jfn-chip-blue ms-1">QC Inspector</span>' : '' ?></td>
-          <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woStatusLabel((string) $wo['status'])) ?></span></td>
+          <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woStatusLabel((string) $wo['status'], ($wo['wo_type'] ?? '') === 'QC')) ?></span></td>
           <td><span class="jfn-chip <?= $wo['qc_status'] === 'LULUS' ? 'jfn-chip-green' : ($wo['qc_status'] === 'TIDAK_LULUS' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'])) ?></span></td>
           <td class="jfn-num"><?= esc($fmtRp($wo['hpp_material_snapshot'])) ?></td>
           <td class="jfn-num"><?= esc($fmtRp($wo['hpp_overhead_snapshot'])) ?></td>

@@ -65,7 +65,7 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
 <form id="standardCostForm" method="post" action="<?= $actionUrl ?>" class="d-flex flex-column gap-3">
     <?= csrf_field() ?>
 
-    <section class="jfn-info-card">
+    <section class="jfn-card">
         <div class="jfn-card-header">
             <div>
                 <h2 class="jfn-h3 mb-0">Informasi Harga / Tarif Standar</h2>

@@ -42,7 +42,7 @@ foreach ($errors ?? [] as $errMsg) {
   <?= csrf_field() ?>
   <div class="row g-3">
     <div class="col-12 col-lg-7">
-      <section class="jfn-info-card">
+      <section class="jfn-card">
         <div class="jfn-card-header"><h2 class="jfn-h3">Form Pencatatan Hasil Akhir Produksi</h2></div>
         <div class="mb-3">
           <label class="form-label jfn-label" for="pro_id">Pilih PRO Siap Input Result <span class="jfn-required">*</span></label>
@@ -79,9 +79,11 @@ foreach ($errors ?? [] as $errMsg) {
           <div class="col-md-6">
             <label class="form-label jfn-label" for="qty_produced">Qty Hasil Produksi Aktual <span class="jfn-required">*</span></label>
             <div class="input-group">
-              <input class="form-control <?= $errQty !== null ? 'is-invalid' : '' ?>" id="qty_produced" name="qty_produced" type="number" min="1" step="1" data-jfn-positive required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
+              <input class="form-control <?= $errQty !== null ? 'is-invalid' : '' ?>" id="qty_produced" name="qty_produced" type="number" min="1" max="99999999" step="1" inputmode="numeric" data-jfn-int="1" data-jfn-positive required value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
               <span class="input-group-text">pcs</span>
             </div>
+            <div class="form-text fw-semibold d-none" id="qtyDiffInfo"></div>
+            <div class="invalid-feedback d-block d-none" id="qtyProducedErr"></div>
             <?php if ($errQty !== null): ?><div class="invalid-feedback d-block"><?= esc($errQty) ?></div><?php endif; ?>
           </div>
         </div>
@@ -102,7 +104,7 @@ foreach ($errors ?? [] as $errMsg) {
     </div>
 
     <div class="col-12 col-lg-5">
-      <section class="jfn-info-card">
+      <section class="jfn-card">
         <div class="jfn-card-header"><h2 class="jfn-h3">Preview Rekap HPP Bersih</h2><span class="jfn-chip jfn-chip-gold">Snapshot</span></div>
         <div class="d-flex justify-content-between py-2 border-bottom"><span>Bahan Fisik (RM)</span><strong id="pvMat">Rp 0,00</strong></div>
         <div class="d-flex justify-content-between py-2 border-bottom"><span>Jasa Utilitas (L1-L3)</span><strong id="pvOvh">Rp 0,00</strong></div>
@@ -129,7 +131,19 @@ foreach ($errors ?? [] as $errMsg) {
     document.getElementById('qtyTargetDisp').value = parseInt(target, 10).toLocaleString('id-ID');
     if (!qtyInp.value) qtyInp.value = target;
     const net = parseFloat(opt.dataset.net || '0') || 0;
-    const produced = Math.max(1, parseFloat(qtyInp.value || '0') || 1);
+    const rawQty = qtyInp.value.trim();
+    const rawNum = parseFloat(rawQty);
+    const qtyErrEl = document.getElementById('qtyProducedErr');
+    let qtyErr = '';
+    if (rawQty !== '' && (!Number.isFinite(rawNum) || rawNum < 1)) {
+      qtyErr = 'Qty hasil produksi minimal 1 pcs.';
+    } else if (Number.isFinite(rawNum) && rawNum > 99999999) {
+      qtyErr = 'Qty hasil produksi maksimal 99.999.999 pcs.';
+    }
+    qtyInp.classList.toggle('is-invalid', qtyErr !== '');
+    if (qtyErrEl) { qtyErrEl.textContent = qtyErr; qtyErrEl.classList.toggle('d-none', qtyErr === ''); }
+
+    const produced = Math.max(1, Number.isFinite(rawNum) ? rawNum : 1);
     document.getElementById('pvMat').textContent = fmt(opt.dataset.mat);
     document.getElementById('pvOvh').textContent = fmt(opt.dataset.ovh);
     document.getElementById('pvSpbb').textContent = fmt(opt.dataset.spbb);
@@ -138,6 +152,25 @@ foreach ($errors ?? [] as $errMsg) {
     document.getElementById('pvUnit').textContent = fmt(net / produced) + ' / pcs';
 
     const targetNum = parseFloat(target || '0') || 0;
+    const diffEl = document.getElementById('qtyDiffInfo');
+    if (diffEl) {
+      if (targetNum > 0 && rawQty !== '' && qtyErr === '' && Number.isFinite(rawNum)) {
+        const diff = rawNum - targetNum;
+        diffEl.classList.remove('d-none', 'text-success', 'text-warning', 'text-primary');
+        if (diff === 0) {
+          diffEl.textContent = 'Sesuai target PRO.';
+          diffEl.classList.add('text-success');
+        } else if (diff < 0) {
+          diffEl.textContent = 'Selisih: -' + Math.abs(diff).toLocaleString('id-ID') + ' pcs dari target.';
+          diffEl.classList.add('text-warning');
+        } else {
+          diffEl.textContent = 'Selisih: +' + diff.toLocaleString('id-ID') + ' pcs di atas target.';
+          diffEl.classList.add('text-primary');
+        }
+      } else {
+        diffEl.classList.add('d-none');
+      }
+    }
     const warnEl = document.getElementById('qtyVarianceWarn');
     const warnTxt = document.getElementById('qtyVarianceText');
     if (warnEl && warnTxt && targetNum > 0 && qtyInp.value !== '') {
