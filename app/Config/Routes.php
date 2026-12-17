@@ -20,6 +20,8 @@ $routes->get('logout', 'Auth::logoutGet');
 $routes->post('logout', 'Auth::logout');
 $routes->get('auth/verify', 'Auth::verify');
 $routes->post('auth/verify', 'Auth::verify');
+$routes->post('auth/otp/send', 'Auth::sendOtp');
+$routes->post('auth/verify-otp', 'Auth::verifyOtp');
 $routes->post('auth/resend-otp', 'Auth::resendOtp');
 $routes->get('auth/create-pin', 'Auth::createPin');
 $routes->post('auth/create-pin', 'Auth::createPin');
@@ -50,6 +52,8 @@ $routes->get('dashboard/(:segment)', 'Dashboard::role/$1', ['filter' => 'auth'])
 $routes->post('api/v1/auth/login', 'Api\AuthController::login');
 $routes->post('api/v1/auth/setup-pin', 'Api\AuthController::setupPin');
 $routes->post('api/v1/auth/verify', 'Api\AuthController::verify');
+$routes->post('api/v1/auth/otp/send', 'Api\AuthController::sendOtp');
+$routes->post('api/v1/auth/verify-otp', 'Api\AuthController::verifyOtp');
 $routes->post('api/v1/auth/logout', 'Api\AuthController::logout', ['filter' => 'auth']);
 $routes->get('api/v1/auth/me', 'Api\AuthController::me', ['filter' => 'auth']);
 

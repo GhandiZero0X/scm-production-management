@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Libraries\RoleDashboardService;
 use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use Modules\Core\Exceptions\DomainValidationException;
 use Modules\Core\Services\AuthService;
@@ -203,24 +204,33 @@ class Auth extends BaseController
         }
 
         $method = strtolower((string) ($this->request->getGet('method') ?? 'pin'));
-        if (! in_array($method, ['pin', 'recovery', 'otp'], true)) {
+        if ($method === 'otp') {
+            $method = 'email_otp';
+        }
+        if (! in_array($method, ['pin', 'recovery', 'email_otp'], true)) {
             $method = 'pin';
         }
 
         return view('auth/verify', [
-            'title'           => 'Verifikasi Login - PT Jatim Food Nusantara',
-            'user'            => $user,
-            'method'          => $method,
-            'emailOtpEnabled' => $this->auth->isEmailOtpEnabled(),
-            'maskedEmail'     => $this->auth->maskEmail((string) $user['email']),
-            'error'           => session()->getFlashdata('error'),
-            'success'         => session()->getFlashdata('success'),
+            'title'                    => 'Verifikasi Login - PT Jatim Food Nusantara',
+            'user'                     => $user,
+            'method'                   => $method,
+            'emailOtpEnabled'          => $this->auth->isEmailOtpEnabled(),
+            'maskedEmail'              => $this->auth->maskEmail((string) $user['email']),
+            'otpTtlMinutes'            => $this->auth->getOtpTtlMinutes(),
+            'otpCooldownSeconds'       => $this->auth->getOtpCooldownSeconds(),
+            'initialCooldownRemaining' => $this->auth->getOtpCooldownRemaining($userId),
+            'error'                    => session()->getFlashdata('error'),
+            'success'                  => session()->getFlashdata('success'),
         ]);
     }
 
     private function attemptVerify(int $userId): RedirectResponse
     {
         $method   = strtolower((string) ($this->request->getPost('method') ?? 'pin'));
+        if ($method === 'otp') {
+            $method = 'email_otp';
+        }
         $code     = (string) ($this->request->getPost('code') ?? '');
         $remember = (bool) session()->get('auth_pending_remember');
 
@@ -263,8 +273,132 @@ class Auth extends BaseController
         return $response;
     }
 
-    public function resendOtp(): RedirectResponse
+    public function sendOtp(): ResponseInterface
     {
+        try {
+            $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_MFA_VERIFY);
+        } catch (DomainValidationException $e) {
+            $this->clearPendingSession();
+
+            return $this->response->setStatusCode(401)->setJSON([
+                'status'     => 'error',
+                'error_code' => $e->getErrorCode(),
+                'message'    => $e->getMessage(),
+                'csrf'       => [
+                    'name' => csrf_token(),
+                    'hash' => csrf_hash(),
+                ],
+            ]);
+        }
+
+        try {
+            $res = $this->auth->resendOtpForPendingUser($userId, $this->requestContext());
+        } catch (DomainValidationException $e) {
+            if ($e->getErrorCode() === 'VAL-007c') {
+                $this->clearPendingSession();
+            }
+
+            $errors       = $e->getErrors();
+            $retrySeconds = isset($errors['retry_after_seconds'][0]) ? (int) $errors['retry_after_seconds'][0] : 0;
+
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
+                'status'              => 'error',
+                'error_code'          => $e->getErrorCode(),
+                'message'             => $e->getMessage(),
+                'retry_after_seconds' => $retrySeconds,
+                'csrf'                => [
+                    'name' => csrf_token(),
+                    'hash' => csrf_hash(),
+                ],
+            ]);
+        }
+
+        if (! empty($res['smtp_failed'])) {
+            return $this->response->setStatusCode(503)->setJSON([
+                'status'      => 'error',
+                'error_code'  => 'VAL-007',
+                'smtp_failed' => true,
+                'message'     => $res['message'],
+                'data'        => $res,
+                'csrf'        => [
+                    'name' => csrf_token(),
+                    'hash' => csrf_hash(),
+                ],
+            ]);
+        }
+
+        return $this->response->setStatusCode(200)->setJSON([
+            'status'  => 'success',
+            'message' => $res['message'],
+            'data'    => $res,
+            'csrf'    => [
+                'name' => csrf_token(),
+                'hash' => csrf_hash(),
+            ],
+        ]);
+    }
+
+    public function verifyOtp(): RedirectResponse
+    {
+        try {
+            $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_MFA_VERIFY);
+        } catch (DomainValidationException $e) {
+            if ((string) session()->get('auth_pending_stage') === AuthService::STAGE_SETUP_PIN) {
+                return redirect()->to(site_url('auth/create-pin'));
+            }
+            $this->clearPendingSession();
+
+            return redirect()->to(site_url('login'))->with('error', $e->getMessage());
+        }
+
+        $code     = (string) ($this->request->getPost('code') ?? '');
+        $remember = (bool) session()->get('auth_pending_remember');
+
+        try {
+            $result = $this->auth->verifyMfa($userId, 'email_otp', $code, $remember, $this->requestContext());
+        } catch (DomainValidationException $e) {
+            if ($e->getErrorCode() === 'VAL-007c') {
+                $this->clearPendingSession();
+
+                return redirect()->to(site_url('login'))
+                    ->with('error', $e->getMessage());
+            }
+
+            return redirect()->to(site_url('auth/verify?method=email_otp'))
+                ->with('error', $e->getMessage());
+        }
+
+        $redirectTarget = $this->auth->sanitizeRedirectPath(session()->get('auth_pending_redirect'));
+        $this->finalizeFullSession($result['session_data']);
+
+        $targetUrl = $redirectTarget !== null
+            ? site_url(ltrim($redirectTarget, '/'))
+            : $this->dashboards->urlForRole((string) ($result['user']['role_code'] ?? ''));
+
+        $response = redirect()->to($targetUrl);
+        if ($result['remember_token'] !== null) {
+            $response->setCookie(
+                'jfn_remember',
+                $result['remember_token'],
+                AuthService::REMEMBER_TOKEN_TTL_SECONDS,
+                '',
+                '/',
+                '',
+                $this->isHttps(),
+                true,
+                'Lax'
+            );
+        }
+
+        return $response;
+    }
+
+    public function resendOtp()
+    {
+        if ($this->request->isAJAX()) {
+            return $this->sendOtp();
+        }
+
         try {
             $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_MFA_VERIFY);
         } catch (DomainValidationException $e) {
@@ -276,13 +410,20 @@ class Auth extends BaseController
         try {
             $res = $this->auth->resendOtpForPendingUser($userId, $this->requestContext());
         } catch (DomainValidationException $e) {
-            return redirect()->to(site_url('auth/verify?method=otp'))
+            if ($e->getErrorCode() === 'VAL-007c') {
+                $this->clearPendingSession();
+
+                return redirect()->to(site_url('login'))
+                    ->with('error', $e->getMessage());
+            }
+
+            return redirect()->to(site_url('auth/verify?method=email_otp'))
                 ->with('error', $e->getMessage());
         }
 
-        $flashType = $res['sent'] ? 'success' : 'error';
+        $flashType = ! empty($res['sent']) ? 'success' : 'error';
 
-        return redirect()->to(site_url('auth/verify?method=otp'))
+        return redirect()->to(site_url('auth/verify?method=email_otp'))
             ->with($flashType, $res['message']);
     }
 

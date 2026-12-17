@@ -590,6 +590,99 @@ body {
   margin-bottom: 18px;
 }
 
+.auth-tabs.auth-tabs-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.auth-alert-warning {
+  background: #fff7ed;
+  color: #9a3412;
+  border: 1px solid #fdba74;
+}
+
+.auth-otp-send-btn {
+  width: 100%;
+  min-height: 46px;
+  border: 1.5px solid #e07a15;
+  border-radius: 13px;
+  background: #fffaf0;
+  color: #c65f08;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease;
+}
+
+.auth-otp-send-btn:hover:not(:disabled) {
+  background: #fff1d6;
+}
+
+.auth-otp-send-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  border-color: var(--border-soft);
+  color: var(--ink-secondary);
+  background: #f8f5f0;
+}
+
+.auth-otp-input {
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-soft);
+  border-radius: 13px;
+  background: #fffdf8;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: 0.42em;
+  text-align: center;
+  color: var(--ink-primary);
+  outline: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.auth-otp-input:focus {
+  border-color: var(--gold-end);
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(224, 122, 21, 0.14);
+}
+
+.auth-switch-offline-btn {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: #e07a15;
+  color: #ffffff !important;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-switch-offline-btn:hover {
+  filter: brightness(0.95);
+  text-decoration: none;
+}
+
+.auth-recovery-link {
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+
+.auth-recovery-link a {
+  color: #d96f0e;
+  font-weight: 700;
+  text-decoration: none;
+  margin-left: 4px;
+}
+
+.auth-recovery-link a:hover {
+  text-decoration: underline;
+}
+
 .auth-tabs a {
   text-align: center;
   padding: 10px 6px;

@@ -40,12 +40,27 @@ class AuthService
         $this->repo     = $repo ?? Services::authRepository();
         $this->audit    = $audit ?? Services::auditLog();
         $this->clock    = $clock ?? static fn (): int => time();
-        $this->emailOtp = $emailOtp ?? new EmailOtpService($this->repo, $this->audit, null, $this->clock);
+        $this->emailOtp = $emailOtp ?? Services::emailOtpService();
     }
 
     public function isEmailOtpEnabled(): bool
     {
         return $this->emailOtp->isEnabled();
+    }
+
+    public function getOtpTtlMinutes(): int
+    {
+        return $this->emailOtp->getTtlMinutes();
+    }
+
+    public function getOtpCooldownSeconds(): int
+    {
+        return $this->emailOtp->getCooldownSeconds();
+    }
+
+    public function getOtpCooldownRemaining(int $userId): int
+    {
+        return $this->emailOtp->getRemainingCooldownSeconds($userId);
     }
 
     /**
@@ -293,18 +308,32 @@ class AuthService
         $method = strtolower(trim($method));
         $code   = trim($code);
 
-        if (! in_array($method, ['pin', 'recovery', 'otp'], true)) {
+        if (! in_array($method, ['pin', 'recovery', 'otp', 'email_otp'], true)) {
             throw DomainValidationException::unprocessable(
                 'VAL-007',
                 'Metode verifikasi tidak valid.'
             );
         }
 
-        if ($method === 'otp' && ! $this->emailOtp->isEnabled()) {
-            throw DomainValidationException::unprocessable(
-                'VAL-007',
-                'Fitur Email OTP sedang dalam tahap integrasi SMTP. Silakan gunakan PIN Sandi 6 digit atau Recovery Code.'
+        if ($method === 'otp' || $method === 'email_otp') {
+            $verified = $this->emailOtp->verifyOtp(
+                $userId,
+                $code,
+                (string) ($context['ip_address'] ?? ''),
+                (string) ($context['user_agent'] ?? '')
             );
+
+            $nowTs         = ($this->clock)();
+            $nowStr        = $this->formatTimestamp($nowTs);
+            $freshUser     = $verified['user'];
+            $rememberToken = $remember ? $this->issueToken($userId, 'remember', self::REMEMBER_TOKEN_TTL_SECONDS, $nowTs, $nowStr) : null;
+
+            return [
+                'user'           => $freshUser,
+                'session_data'   => $this->buildFullSessionData($freshUser, $nowTs),
+                'remember_token' => $rememberToken,
+                'method'         => $verified['method'],
+            ];
         }
 
         $nowTs  = ($this->clock)();
@@ -348,7 +377,7 @@ class AuthService
                 $valid = preg_match('/^\d{6}$/', $code) === 1
                     && ! empty($user['pin_hash'])
                     && password_verify($code, (string) $user['pin_hash']);
-            } elseif ($method === 'recovery') {
+            } else {
                 if ($code !== '') {
                     $normalizedCode = strtoupper($code);
                     $codes          = $this->repo->findActiveRecoveryCodesForUpdate($userId);
@@ -360,8 +389,6 @@ class AuthService
                         }
                     }
                 }
-            } else {
-                $valid = $this->emailOtp->verifyLocked($userId, $code, $nowStr);
             }
 
             $actor = $this->actorContext($user, $context);
@@ -376,11 +403,7 @@ class AuthService
                 $this->repo->updateUser($userId, $update);
 
                 $failAction = $method === 'pin' ? 'PIN_FAILED' : 'OTP_FAILED';
-                $failMethod = match ($method) {
-                    'pin'      => 'OFFLINE_PIN',
-                    'recovery' => 'RECOVERY_CODE',
-                    default    => 'EMAIL_OTP',
-                };
+                $failMethod = $method === 'pin' ? 'OFFLINE_PIN' : 'RECOVERY_CODE';
 
                 $this->recordAuthAudit(
                     'AUTH',
@@ -407,20 +430,15 @@ class AuthService
                     ];
                 }
 
-                $exception = match ($method) {
-                    'pin' => DomainValidationException::unprocessable(
+                $exception = $method === 'pin'
+                    ? DomainValidationException::unprocessable(
                         'VAL-007',
                         'PIN sandi tidak valid. Silakan coba kembali.'
-                    ),
-                    'recovery' => DomainValidationException::unprocessable(
+                    )
+                    : DomainValidationException::unprocessable(
                         'VAL-008',
                         'Recovery code tidak valid atau sudah digunakan.'
-                    ),
-                    default => DomainValidationException::unprocessable(
-                        'VAL-007',
-                        'Kode OTP tidak valid, sudah kedaluwarsa, atau sudah digunakan.'
-                    ),
-                };
+                    );
 
                 return [
                     'ok'        => false,
@@ -434,11 +452,7 @@ class AuthService
                 'last_login_at'      => $nowStr,
             ]);
 
-            $auditMethod = match ($method) {
-                'pin'      => 'OFFLINE_PIN',
-                'recovery' => 'RECOVERY_CODE',
-                default    => 'EMAIL_OTP',
-            };
+            $auditMethod = $method === 'pin' ? 'OFFLINE_PIN' : 'RECOVERY_CODE';
 
             $freshUser = $this->repo->findUserById($userId) ?? $user;
 
@@ -476,7 +490,7 @@ class AuthService
     /**
      * @param array<string, mixed> $context
      *
-     * @return array{enabled: bool, sent: bool, message: string}
+     * @return array<string, mixed>
      */
     public function resendOtpForPendingUser(int $userId, array $context = []): array
     {
@@ -488,7 +502,11 @@ class AuthService
             );
         }
 
-        return $this->emailOtp->sendOtp($user, $context);
+        return $this->emailOtp->requestOtp(
+            $userId,
+            (string) ($context['ip_address'] ?? ''),
+            (string) ($context['user_agent'] ?? '')
+        );
     }
 
     /**
@@ -532,11 +550,11 @@ class AuthService
         });
 
         $link = rtrim($resetBaseUrl, '/') . '/' . $rawToken;
-        $this->emailOtp->sendMailSafe(
+        $this->emailOtp->sendPasswordResetLink(
             (string) $user['email'],
-            'Atur Ulang Kata Sandi SCM PT Jatim Food Nusantara',
-            "Halo {$user['full_name']},\n\nBuka tautan berikut untuk mengatur ulang kata sandi. Tautan berlaku 30 menit dan hanya bisa dipakai sekali.\n\n{$link}\n\nAbaikan email ini bila Anda tidak meminta atur ulang kata sandi.",
-            'Tautan reset kata sandi untuk ' . $user['email'] . ': ' . $link
+            (string) ($user['full_name'] ?? $user['username'] ?? 'Pengguna'),
+            $link,
+            (int) (self::RESET_TOKEN_TTL_SECONDS / 60)
         );
 
         return ['message' => $genericMessage, 'processed' => true];

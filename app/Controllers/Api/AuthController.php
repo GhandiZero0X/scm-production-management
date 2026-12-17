@@ -8,6 +8,7 @@ use App\Controllers\BaseController;
 use App\Libraries\RoleDashboardService;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
+use Modules\Core\Exceptions\DomainValidationException;
 use Modules\Core\Services\AuthService;
 use Modules\Core\Traits\ApiResponseTrait;
 
@@ -126,6 +127,79 @@ class AuthController extends BaseController
                 'dashboard_path' => $this->dashboards->pathForRole($roleCode),
                 'dashboard_url'  => $this->dashboards->urlForRole($roleCode),
             ], 'Verifikasi MFA berhasil.', 200, 'SYS');
+        } catch (\Throwable $e) {
+            return $this->handleApiException($e);
+        }
+    }
+
+    public function sendOtp(): ResponseInterface
+    {
+        try {
+            $session = session();
+            $userId  = $this->auth->assertPendingStage([
+                'auth_pending_user_id'    => $session->get('auth_pending_user_id'),
+                'auth_pending_stage'      => $session->get('auth_pending_stage'),
+                'auth_pending_expires_at' => $session->get('auth_pending_expires_at'),
+            ], AuthService::STAGE_MFA_VERIFY);
+
+            $result = $this->auth->resendOtpForPendingUser($userId, $this->requestContext());
+
+            if (! empty($result['smtp_failed'])) {
+                return $this->jsonError(
+                    $result['message'],
+                    'VAL-007',
+                    503,
+                    ['smtp_failed' => ['true']]
+                );
+            }
+
+            return $this->jsonSuccess($result, $result['message'], 200, 'SYS');
+        } catch (DomainValidationException $e) {
+            if ($e->getErrorCode() === 'VAL-007c') {
+                session()->remove(['auth_pending_user_id', 'auth_pending_stage', 'auth_pending_remember', 'auth_pending_expires_at', 'auth_pending_redirect']);
+            }
+
+            return $this->handleApiException($e);
+        } catch (\Throwable $e) {
+            return $this->handleApiException($e);
+        }
+    }
+
+    public function verifyOtp(): ResponseInterface
+    {
+        try {
+            $session = session();
+            $userId  = $this->auth->assertPendingStage([
+                'auth_pending_user_id'    => $session->get('auth_pending_user_id'),
+                'auth_pending_stage'      => $session->get('auth_pending_stage'),
+                'auth_pending_expires_at' => $session->get('auth_pending_expires_at'),
+            ], AuthService::STAGE_MFA_VERIFY);
+
+            $input    = $this->readInput();
+            $code     = (string) ($input['code'] ?? $input['otp'] ?? $input['otp_code'] ?? '');
+            $remember = (bool) ($session->get('auth_pending_remember') ?? false);
+
+            $result = $this->auth->verifyMfa($userId, 'email_otp', $code, $remember, $this->requestContext());
+
+            $session->regenerate(true);
+            $session->remove(['auth_pending_user_id', 'auth_pending_stage', 'auth_pending_remember', 'auth_pending_expires_at', 'auth_pending_redirect']);
+            $session->set($result['session_data']);
+
+            $roleCode = (string) ($result['user']['role_code'] ?? '');
+
+            return $this->jsonSuccess([
+                'is_logged_in'   => true,
+                'mfa_verified'   => true,
+                'method'         => $result['method'],
+                'dashboard_path' => $this->dashboards->pathForRole($roleCode),
+                'dashboard_url'  => $this->dashboards->urlForRole($roleCode),
+            ], 'Verifikasi Email OTP berhasil.', 200, 'SYS');
+        } catch (DomainValidationException $e) {
+            if ($e->getErrorCode() === 'VAL-007c') {
+                session()->remove(['auth_pending_user_id', 'auth_pending_stage', 'auth_pending_remember', 'auth_pending_expires_at', 'auth_pending_redirect']);
+            }
+
+            return $this->handleApiException($e);
         } catch (\Throwable $e) {
             return $this->handleApiException($e);
         }
