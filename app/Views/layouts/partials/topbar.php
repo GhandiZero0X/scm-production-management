@@ -100,7 +100,7 @@ $initials = mb_strtoupper(
 </div>
 
 <script>
-  document.addEventListener('DOMContentLoaded', async () => {
+  document.addEventListener('DOMContentLoaded', () => {
     const badge = document.getElementById('jfnNotifBadge');
     const listEl = document.getElementById('jfnNotifList');
     const countEl = document.getElementById('jfnNotifHeaderCount');
@@ -118,45 +118,84 @@ $initials = mb_strtoupper(
         .replace(/'/g, '&#39;');
     };
 
-    try {
-      const res = await fetch('<?= site_url('api/v1/notifications') ?>', {
-        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+    const syncSidebarBadges = (badges) => {
+      if (!badges || typeof badges !== 'object') return;
+      document.querySelectorAll('[data-jfn-badge-key]').forEach((el) => {
+        const key = el.getAttribute('data-jfn-badge-key');
+        if (!key || !Object.prototype.hasOwnProperty.call(badges, key)) return;
+        const val = Number(badges[key] || 0);
+        el.textContent = String(val);
+        el.classList.toggle('d-none', val <= 0);
       });
-      if (!res.ok) {
+    };
+
+    let isFetching = false;
+    let stopped = false;
+
+    const loadNotifications = async () => {
+      if (stopped || isFetching) return;
+      if (document.visibilityState === 'hidden') return;
+
+      isFetching = true;
+      try {
+        const res = await fetch('<?= site_url('api/v1/notifications') ?>', {
+          headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          credentials: 'same-origin',
+          cache: 'no-store'
+        });
+
+        if (res.redirected && res.url && res.url.includes('/login')) {
+          stopped = true;
+          return;
+        }
+        if (!res.ok) {
+          countEl.textContent = '0 item';
+          listEl.innerHTML = '<div class="jfn-caption text-center py-3">Tidak ada notifikasi baru.</div>';
+          return;
+        }
+
+        const json = await res.json();
+        const items = json?.data?.items || [];
+        const count = Number(json?.data?.count || 0);
+        syncSidebarBadges(json?.data?.badges);
+
+        if (count > 0) {
+          badge.textContent = String(count);
+          badge.classList.remove('d-none');
+        } else {
+          badge.classList.add('d-none');
+        }
+        countEl.textContent = `${count} item`;
+
+        if (items.length === 0) {
+          listEl.innerHTML = '<div class="jfn-caption text-center py-3">Tidak ada notifikasi baru.</div>';
+          return;
+        }
+
+        const chipMap = { danger: 'jfn-chip-red', amber: 'jfn-chip-amber', info: 'jfn-chip-blue' };
+        listEl.innerHTML = items.map((it) => `
+          <a href="${escHtml(it.url)}" class="d-block p-2 rounded text-decoration-none text-reset mb-1" style="border: 1px solid var(--jfn-border);">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+              <span class="fw-semibold small">${escHtml(it.title)}</span>
+              <span class="jfn-chip ${chipMap[it.type] || 'jfn-chip-gray'}">${it.type === 'danger' ? 'Penting' : 'Info'}</span>
+            </div>
+            <div class="jfn-caption mt-1">${escHtml(it.message)}</div>
+          </a>
+        `).join('');
+      } catch (e) {
         countEl.textContent = '0 item';
         listEl.innerHTML = '<div class="jfn-caption text-center py-3">Tidak ada notifikasi baru.</div>';
-        return;
+      } finally {
+        isFetching = false;
       }
-      const json = await res.json();
-      const items = json?.data?.items || [];
-      const count = Number(json?.data?.count || 0);
+    };
 
-      if (count > 0) {
-        badge.textContent = String(count);
-        badge.classList.remove('d-none');
-      } else {
-        badge.classList.add('d-none');
+    loadNotifications();
+    setInterval(loadNotifications, 5000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        loadNotifications();
       }
-      countEl.textContent = `${count} item`;
-
-      if (items.length === 0) {
-        listEl.innerHTML = '<div class="jfn-caption text-center py-3">Tidak ada notifikasi baru.</div>';
-        return;
-      }
-
-      const chipMap = { danger: 'jfn-chip-red', amber: 'jfn-chip-amber', info: 'jfn-chip-blue' };
-      listEl.innerHTML = items.map((it) => `
-        <a href="${escHtml(it.url)}" class="d-block p-2 rounded text-decoration-none text-reset mb-1" style="border: 1px solid var(--jfn-border);">
-          <div class="d-flex align-items-center justify-content-between gap-2">
-            <span class="fw-semibold small">${escHtml(it.title)}</span>
-            <span class="jfn-chip ${chipMap[it.type] || 'jfn-chip-gray'}">${it.type === 'danger' ? 'Penting' : 'Info'}</span>
-          </div>
-          <div class="jfn-caption mt-1">${escHtml(it.message)}</div>
-        </a>
-      `).join('');
-    } catch (e) {
-      countEl.textContent = '0 item';
-      listEl.innerHTML = '<div class="jfn-caption text-center py-3">Tidak ada notifikasi baru.</div>';
-    }
+    });
   });
 </script>
