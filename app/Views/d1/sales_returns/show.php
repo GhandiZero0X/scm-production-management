@@ -17,8 +17,12 @@ $chipClass = match ($st) {
 
 <div class="jfn-page-header">
     <div>
-        <a href="<?= site_url('sales/returns') ?>" class="btn-jfn-ghost btn-jfn-sm mb-2">
-            <i class="bi bi-arrow-left"></i> Kembali ke Retur Penjualan
+        <?php
+        $backUrl   = (($roleCode ?? '') === 'manager_so' && $st === 'Verified Defect') ? site_url('manager-so/return-approval') : site_url('sales/returns');
+        $backLabel = (($roleCode ?? '') === 'manager_so' && $st === 'Verified Defect') ? 'Kembali ke Antrean Retur' : 'Kembali ke Retur Penjualan';
+        ?>
+        <a href="<?= $backUrl ?>" class="btn-jfn-ghost btn-jfn-sm mb-2">
+            <i class="bi bi-arrow-left"></i> <?= $backLabel ?>
         </a>
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <h1 class="jfn-h1 mb-0 jfn-mono"><?= esc((string) ($ret['return_number'] ?? '-')) ?></h1>

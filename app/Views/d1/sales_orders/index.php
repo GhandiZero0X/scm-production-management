@@ -20,6 +20,9 @@ $roleCode  = $roleCode ?? 'sales';
             <i class="bi bi-download"></i> Export CSV
         </a>
         <?php if ($roleCode === 'sales'): ?>
+            <a href="<?= site_url('sales/orders/reject/create') ?>" class="btn-jfn-secondary">
+                <i class="bi bi-plus-lg"></i> Buat SO Reject
+            </a>
             <a href="<?= site_url('sales/orders/create') ?>" class="btn-jfn-primary">
                 <i class="bi bi-plus-lg"></i> Buat SO Reguler
             </a>
