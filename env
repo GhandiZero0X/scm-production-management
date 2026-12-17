@@ -18,7 +18,8 @@ CI_ENVIRONMENT = development
 #--------------------------------------------------------------------
 
 app.baseURL = 'http://localhost:8080/'
-# app.forceGlobalSecureRequests = false
+app.appTimezone = 'Asia/Jakarta'
+app.forceGlobalSecureRequests = false
 # app.CSPEnabled = false
 
 #--------------------------------------------------------------------
@@ -29,20 +30,26 @@ app.baseURL = 'http://localhost:8080/'
 # Set false untuk menguji alur login + MFA Hybrid secara penuh
 APP_DEV_AUTO_AUTH = false
 
-# Feature flag Email OTP mode online (set true jika SMTP sudah siap)
+# Feature flag Email OTP mode online (ubah ke true jika kredensial SMTP sudah diisi)
 AUTH_EMAIL_OTP_ENABLED = false
+AUTH_EMAIL_OTP_TTL_MINUTES = 5
+AUTH_EMAIL_OTP_COOLDOWN_SECONDS = 60
 
 #--------------------------------------------------------------------
 # DATABASE (PostgreSQL 18)
 #--------------------------------------------------------------------
+# Pakai konfigurasi server kantor di bawah ini, atau ubah hostname ke localhost
+# dan database ke scm_production_jfn jika sedang memakai PostgreSQL lokal di rumah
 
-database.default.hostname = localhost
-database.default.database = scm_production_jfn
-database.default.username = postgres
+database.default.hostname =
+database.default.database =
+database.default.username =
 database.default.password =
 database.default.DBDriver = Postgre
 database.default.DBPrefix =
 database.default.port = 5432
+database.default.charset = utf8
+database.default.DBCollat =
 
 # Konfigurasi database testing (opsional)
 # database.tests.hostname = localhost
@@ -56,6 +63,7 @@ database.default.port = 5432
 #--------------------------------------------------------------------
 # ENCRYPTION
 #--------------------------------------------------------------------
+# Jalankan "php spark key:generate" agar otomatis terisi
 
 # encryption.key =
 
@@ -65,7 +73,7 @@ database.default.port = 5432
 
 # session.driver = 'CodeIgniter\Session\Handlers\FileHandler'
 # session.savePath = null
-# session.expiration = 1800
+session.expiration = 1800
 
 #--------------------------------------------------------------------
 # LOGGER
@@ -76,15 +84,22 @@ database.default.port = 5432
 #--------------------------------------------------------------------
 # EMAIL OTP DAN RESET KATA SANDI (SMTP)
 #--------------------------------------------------------------------
+# Isi dengan kredensial SMTP (mis. Gmail App Password 16 karakter) di file .env lokal.
+# Jangan pernah menaruh kredensial asli di file template ini.
 
-# email.fromEmail =
+# email.fromEmail = 'your-email@example.com'
 # email.fromName = 'PT Jatim Food Nusantara'
-# email.protocol = smtp
-# email.SMTPHost =
-# email.SMTPUser =
-# email.SMTPPass =
+# email.protocol = 'smtp'
+# email.SMTPHost = 'smtp.gmail.com'
+# email.SMTPUser = 'your-email@example.com'
+# email.SMTPPass = 'your-16-char-app-password'
 # email.SMTPPort = 587
-# email.SMTPCrypto = tls
+# email.SMTPCrypto = 'tls'
+# email.SMTPTimeout = 10
+# email.mailType = 'html'
+# email.charset = 'UTF-8'
+# email.CRLF = "\r\n"
+# email.newline = "\r\n"
 
 #--------------------------------------------------------------------
 # LOGIN GOOGLE BELUM DIPAKAI

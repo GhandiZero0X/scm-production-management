@@ -12,7 +12,9 @@ use Config\App;
 use Config\Services;
 use Modules\Core\Exceptions\DomainValidationException;
 use Modules\Core\Repositories\AuthRepositoryInterface;
+use Modules\Core\Repositories\EmailOtpRepositoryInterface;
 use Modules\Core\Services\AuthService;
+use Modules\Core\Services\Contracts\OtpMailerInterface;
 use Modules\Core\Services\EmailOtpService;
 use Tests\Support\D2\InMemoryAuditLogService;
 
@@ -41,14 +43,10 @@ final class AuthServiceTest extends CIUnitTestCase
 
     private function makeService(bool $emailOtpEnabled = false): AuthService
     {
-        $clock      = fn (): int => $this->nowTs;
-        $mailSender = function (string $to, string $subject, string $body): bool {
-            $this->sentMails[] = ['to' => $to, 'subject' => $subject, 'body' => $body];
+        $clock  = fn (): int => $this->nowTs;
+        $mailer = new FakeAuthOtpMailer($this->sentMails);
 
-            return true;
-        };
-
-        $emailOtp = new EmailOtpService($this->repo, $this->audit, $emailOtpEnabled, $clock, $mailSender);
+        $emailOtp = new EmailOtpService($this->repo, $mailer, $this->audit, $emailOtpEnabled, $clock);
 
         return new AuthService($this->repo, $this->audit, $emailOtp, $clock);
     }
@@ -352,7 +350,7 @@ final class AuthServiceTest extends CIUnitTestCase
 
     public function testForgotAndResetPasswordSingleUseAndRememberRevocation(): void
     {
-        $service = $this->makeService();
+        $service = $this->makeService(true);
 
         // Issue a remember token first
         $login = $service->verifyMfa(2, 'pin', '123456', true);
@@ -431,7 +429,39 @@ final class AuthServiceTest extends CIUnitTestCase
     }
 }
 
-final class InMemoryAuthRepository implements AuthRepositoryInterface
+final class FakeAuthOtpMailer implements OtpMailerInterface
+{
+    /** @var list<array{to: string, subject: string, body: string}> */
+    private array $sentMails;
+
+    /**
+     * @param list<array{to: string, subject: string, body: string}> $sentMails
+     */
+    public function __construct(array &$sentMails)
+    {
+        $this->sentMails = &$sentMails;
+    }
+
+    public function sendOtpCode(string $toEmail, string $fullName, string $otpCode, int $ttlMinutes): void
+    {
+        $this->sentMails[] = [
+            'to'      => $toEmail,
+            'subject' => 'Kode OTP Login SCM PT Jatim Food Nusantara',
+            'body'    => "Kode OTP login Anda: {$otpCode}",
+        ];
+    }
+
+    public function sendPasswordResetLink(string $toEmail, string $fullName, string $resetUrl, int $ttlMinutes): void
+    {
+        $this->sentMails[] = [
+            'to'      => $toEmail,
+            'subject' => 'Atur Ulang Kata Sandi SCM PT Jatim Food Nusantara',
+            'body'    => "Tautan reset: {$resetUrl}",
+        ];
+    }
+}
+
+final class InMemoryAuthRepository implements AuthRepositoryInterface, EmailOtpRepositoryInterface
 {
     /** @var array<int, array<string, mixed>> */
     public array $users = [];
@@ -657,6 +687,38 @@ final class InMemoryAuthRepository implements AuthRepositoryInterface
                 $row['used_at'] = $usedAt;
             }
         }
+    }
+
+    public function findLatestByUserId(int $userId): ?array
+    {
+        return $this->findLatestEmailOtp($userId);
+    }
+
+    public function invalidateUnusedByUserId(int $userId, string $usedAt): void
+    {
+        $this->invalidateUnusedEmailOtps($userId, $usedAt);
+    }
+
+    public function insertOtp(int $userId, string $otpHash, string $expiresAt, string $createdAt): int
+    {
+        return $this->insertEmailOtp($userId, $otpHash, $expiresAt, $createdAt);
+    }
+
+    public function findLatestUnusedForUpdate(int $userId): ?array
+    {
+        for ($i = count($this->otps) - 1; $i >= 0; $i--) {
+            $row = $this->otps[$i];
+            if ($row['user_id'] === $userId && $row['used_at'] === null) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    public function markOtpUsed(int $otpId, string $usedAt): void
+    {
+        $this->markEmailOtpUsed($otpId, $usedAt);
     }
 
     public function insertAuthToken(int $userId, string $tokenType, string $tokenHash, string $expiresAt, string $createdAt): int
