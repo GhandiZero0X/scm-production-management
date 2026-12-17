@@ -42,19 +42,22 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
 </div>
 
 <section class="jfn-card">
-    <form method="get" action="<?= site_url('master/reject-prices') ?>" class="d-flex flex-wrap align-items-center gap-2 mb-3">
-        <div class="jfn-input-icon-wrap flex-grow-1" style="min-width: 240px;">
-            <i class="bi bi-search jfn-input-icon-left" aria-hidden="true"></i>
-            <input type="search" name="q" class="form-control jfn-input-with-icon"
+    <form method="get" action="<?= site_url('master/reject-prices') ?>" class="row g-2 mb-3">
+        <div class="col-lg-8">
+            <input type="search" name="q" class="form-control"
                    value="<?= esc((string) ($filters['q'] ?? '')) ?>"
                    placeholder="Cari kode atau nama FG...">
         </div>
-        <select name="status" aria-label="Filter Status" class="form-select" style="width: auto; min-width: 160px;">
-            <option value="">Semua Status</option>
-            <option value="active" <?= ($filters['status'] ?? '') === 'active' ? 'selected' : '' ?>>Aktif</option>
-            <option value="inactive" <?= ($filters['status'] ?? '') === 'inactive' ? 'selected' : '' ?>>Nonaktif</option>
-        </select>
-        <button type="submit" class="btn-jfn-primary">Filter</button>
+        <div class="col-lg-3">
+            <select name="status" aria-label="Filter Status" class="form-select">
+                <option value="">Semua Status</option>
+                <option value="active" <?= ($filters['status'] ?? '') === 'active' ? 'selected' : '' ?>>Aktif</option>
+                <option value="inactive" <?= ($filters['status'] ?? '') === 'inactive' ? 'selected' : '' ?>>Nonaktif</option>
+            </select>
+        </div>
+        <div class="col-lg-1 d-grid">
+            <button type="submit" class="btn-jfn-primary">Filter</button>
+        </div>
     </form>
 
     <div class="jfn-table-wrap">

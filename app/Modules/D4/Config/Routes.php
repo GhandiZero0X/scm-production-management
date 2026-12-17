@@ -80,6 +80,8 @@ $qcpDeactivateFilter = 'd4_qc_parameter_rbac:err=VAL-135,admin_master';
 $qcpCsvFilter        = 'd4_qc_parameter_rbac:err=VAL-135,admin_master,qc_inspector';
 $qcpPdfFilter        = 'd4_qc_parameter_rbac:err=VAL-135,qc_inspector';
 
+$routes->get('admin/qc-parameters', static fn() => redirect()->to(site_url('qc/parameters')), ['filter' => $qcpReadFilter]);
+
 $routes->group('qc/parameters', static function (RouteCollection $routes) use (
     $qcpReadFilter,
     $qcpWriteFilter,

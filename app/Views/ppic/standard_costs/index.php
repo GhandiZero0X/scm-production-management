@@ -55,27 +55,34 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
 </div>
 
 <section class="jfn-card">
-    <form method="get" action="<?= site_url('master/standard-costs') ?>" class="d-flex flex-wrap align-items-center gap-2 mb-3">
-        <div class="jfn-input-icon-wrap flex-grow-1" style="min-width: 220px;">
-            <i class="bi bi-search jfn-input-icon-left" aria-hidden="true"></i>
+    <form method="get" action="<?= site_url('master/standard-costs') ?>" class="row g-2 mb-3">
+        <div class="col-lg-5">
             <input type="search"
                    name="q"
-                   class="form-control jfn-input-with-icon"
+                   class="form-control"
                    value="<?= esc((string) ($filters['q'] ?? '')) ?>"
                    placeholder="Cari kode atau nama item RM / Jasa...">
         </div>
-        <select name="item_type" aria-label="Filter Tipe Item" class="form-select" style="width: auto; min-width: 190px;">
-            <option value="" <?= $itemType === '' ? 'selected' : '' ?>>Semua Tipe</option>
-            <option value="RM" <?= $itemType === 'RM' ? 'selected' : '' ?>>Bahan Baku (RM)</option>
-            <option value="JASA" <?= $itemType === 'JASA' ? 'selected' : '' ?>>Jasa / Utilitas (JASA)</option>
-        </select>
-        <select name="status" aria-label="Filter Status" class="form-select" style="width: auto; min-width: 170px;">
-            <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>Aktif</option>
-            <option value="inactive" <?= $status === 'inactive' ? 'selected' : '' ?>>Riwayat / Nonaktif</option>
-            <option value="all" <?= $status === 'all' ? 'selected' : '' ?>>Semua Status</option>
-        </select>
-        <button type="submit" class="btn-jfn-primary">Filter</button>
-        <a href="<?= site_url('master/standard-costs') ?>" class="btn-jfn-secondary">Reset</a>
+        <div class="col-lg-3">
+            <select name="item_type" aria-label="Filter Tipe Item" class="form-select">
+                <option value="" <?= $itemType === '' ? 'selected' : '' ?>>Semua Tipe</option>
+                <option value="RM" <?= $itemType === 'RM' ? 'selected' : '' ?>>Bahan Baku (RM)</option>
+                <option value="JASA" <?= $itemType === 'JASA' ? 'selected' : '' ?>>Jasa / Utilitas (JASA)</option>
+            </select>
+        </div>
+        <div class="col-lg-2">
+            <select name="status" aria-label="Filter Status" class="form-select">
+                <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>Aktif</option>
+                <option value="inactive" <?= $status === 'inactive' ? 'selected' : '' ?>>Riwayat / Nonaktif</option>
+                <option value="all" <?= $status === 'all' ? 'selected' : '' ?>>Semua Status</option>
+            </select>
+        </div>
+        <div class="col-lg-1 d-grid">
+            <button type="submit" class="btn-jfn-primary">Filter</button>
+        </div>
+        <div class="col-lg-1 d-grid">
+            <a href="<?= site_url('master/standard-costs') ?>" class="btn-jfn-secondary text-center">Reset</a>
+        </div>
     </form>
 
     <div class="jfn-table-wrap">

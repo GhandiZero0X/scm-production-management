@@ -115,8 +115,14 @@ $routes->group('manager-so', ['namespace' => 'App\Modules\D1\Controllers'], stat
     $routes->post('return-approval/(:num)/approve', 'SalesReturnController::approve/$1');
 });
 
-$routes->group('api/v1', ['namespace' => 'App\Modules\D1\Controllers\Api'], static function (RouteCollection $routes): void {
+$routes->group('api/v1', ['namespace' => 'App\Modules\D1\Controllers\Api', 'filter' => 'auth'], static function (RouteCollection $routes): void {
+    // API-04 & API-05: Sales Orders
     $routes->get('sales-orders', 'SalesOrderApiController::index');
     $routes->get('sales-orders/(:num)', 'SalesOrderApiController::show/$1');
     $routes->patch('sales-orders/(:num)/delivery-progress', 'SalesOrderApiController::updateDeliveryProgress/$1');
+
+    // API-06 & API-07: Sales Returns
+    $routes->get('returns', 'SalesOrderApiController::returnsIndex');
+    $routes->get('returns/(:num)', 'SalesOrderApiController::returnShow/$1');
+    $routes->patch('returns/(:num)/status', 'SalesOrderApiController::updateReturnStatus/$1');
 });

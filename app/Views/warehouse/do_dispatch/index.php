@@ -110,7 +110,11 @@ $curStatus    = (string) ($filters['status'] ?? '');
     </p>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('warehouse/do-dispatch?' . http_build_query(['tab' => $activeTab])) ?>" class="btn-jfn-secondary">
+    <span class="jfn-chip jfn-chip-green d-inline-flex align-items-center gap-1" title="Antrean diperbarui otomatis setiap 5 detik">
+      <span class="spinner-grow spinner-grow-sm" style="width: 0.45rem; height: 0.45rem;" aria-hidden="true"></span>
+      <span>Live</span>
+    </span>
+    <a href="<?= site_url('warehouse/do-dispatch?' . http_build_query(['tab' => $activeTab])) ?>" class="btn-jfn-secondary" data-jfn-realtime-refresh>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
       </svg>
@@ -132,6 +136,7 @@ $curStatus    = (string) ($filters['status'] ?? '');
 <?php endif; ?>
 
 <!-- 2. Row 1 — 3 KPI Cards -->
+<div data-jfn-realtime-section="kpi">
 <?php if ($isHistory): ?>
   <section aria-label="Ringkasan Riwayat Delivery Order">
     <div class="row g-3">
@@ -189,10 +194,11 @@ $curStatus    = (string) ($filters['status'] ?? '');
     </div>
   </section>
 <?php endif; ?>
+</div>
 
 <!-- 3. Main Full-Width Tabbed Card -->
-<section class="jfn-card" aria-label="Antrean dan Riwayat Delivery Order">
-  <div class="jfn-do-tabs">
+<section class="jfn-card" aria-label="Antrean dan Riwayat Delivery Order" data-jfn-realtime-queue="5000">
+  <div class="jfn-do-tabs" data-jfn-realtime-section="tabs">
     <div class="d-flex flex-wrap align-items-center gap-2" role="tablist" aria-label="Tab Delivery Order">
       <a href="<?= site_url('warehouse/do-dispatch?tab=queue') ?>"
          role="tab"
@@ -278,6 +284,7 @@ $curStatus    = (string) ($filters['status'] ?? '');
     </div>
   </form>
 
+  <div data-jfn-realtime-section="list">
   <!-- Table Content -->
   <?php if (! $isHistory): ?>
     <?php if ($queueRows === []): ?>
@@ -487,6 +494,7 @@ $curStatus    = (string) ($filters['status'] ?? '');
       <?php endif; ?>
     <?php endif; ?>
   <?php endif; ?>
+  </div>
 </section>
 <?= $this->endSection() ?>
 
