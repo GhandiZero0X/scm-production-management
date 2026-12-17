@@ -58,7 +58,7 @@ if (copyBtn) {
     };
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(codes).then(markCopied).catch(function () {});
+      navigator.clipboard.writeText(codes).then(markCopied).catch(function () { });
     } else {
       var ta = document.createElement('textarea');
       ta.value = codes;
@@ -66,7 +66,7 @@ if (copyBtn) {
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand('copy'); markCopied(); } catch (e) {}
+      try { document.execCommand('copy'); markCopied(); } catch (e) { }
       document.body.removeChild(ta);
     }
   });
@@ -88,3 +88,60 @@ if (confirmCheckbox && continueLink) {
   confirmCheckbox.addEventListener('change', toggleContinue);
   toggleContinue();
 }
+
+(function () {
+  var shell = document.querySelector('[data-auth-shell]') || document.querySelector('.page-stage') || document.querySelector('.auth-shell');
+  var card = document.querySelector('.auth-card');
+  var mascot = document.getElementById('mascot') || document.querySelector('.mascot-peeker');
+  if (!shell) return;
+
+  function setStillWhileEditing(active) {
+    shell.classList.toggle('is-typing', active);
+    shell.classList.remove('is-shy');
+    if (mascot) {
+      mascot.classList.toggle('is-still', active);
+      mascot.classList.remove('state-curious', 'state-shy');
+      if (active) {
+        mascot.classList.remove('state-idle');
+      } else if (!mascot.classList.contains('state-hover')) {
+        mascot.classList.add('state-idle');
+      }
+    }
+  }
+
+  document.querySelectorAll('.auth-card input').forEach(function (input) {
+    input.addEventListener('focus', function () {
+      setStillWhileEditing(true);
+    });
+
+    input.addEventListener('input', function () {
+      setStillWhileEditing(true);
+    });
+
+    input.addEventListener('blur', function () {
+      setTimeout(function () {
+        if (!document.activeElement || !document.activeElement.closest('.auth-card input')) {
+          setStillWhileEditing(false);
+        }
+      }, 60);
+    });
+  });
+
+  document.querySelectorAll('.auth-card form').forEach(function (form) {
+    form.addEventListener('submit', function () {
+      shell.classList.remove('is-typing', 'is-shy');
+      if (mascot) mascot.classList.remove('is-still');
+      shell.classList.add('is-submitting');
+    });
+  });
+
+  var errorAlert = document.querySelector('.auth-alert-error');
+  if (errorAlert) {
+    shell.classList.add('is-error');
+    if (card) card.classList.add('is-error');
+    setTimeout(function () {
+      shell.classList.remove('is-error');
+      if (card) card.classList.remove('is-error');
+    }, 650);
+  }
+})();
