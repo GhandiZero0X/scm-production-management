@@ -789,4 +789,13 @@ class Services extends BaseService
 
         return new \App\Modules\D4\Services\DeliveryOrderService();
     }
+
+    public static function returnInspection(bool $getShared = true): \App\Modules\D4\Services\ReturnInspectionService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('returnInspection');
+        }
+
+        return new \App\Modules\D4\Services\ReturnInspectionService();
+    }
 }

@@ -37,6 +37,7 @@ $stageTabs = [
     'WO_L2'    => ['label' => 'WO L2 Pembumbuan', 'count' => (int) ($stageCounts['WO_L2'] ?? 0)],
     'WO_L3'    => ['label' => 'WO L3 Pengemasan', 'count' => (int) ($stageCounts['WO_L3'] ?? 0)],
     'WO_QC'    => ['label' => 'WO-QC', 'count' => (int) ($stageCounts['WO_QC'] ?? 0)],
+    'FINAL_IR' => ['label' => 'QC Akhir (IR)', 'count' => (int) ($stageCounts['FINAL_IR'] ?? 0)],
 ];
 
 $stageChipClasses = [
