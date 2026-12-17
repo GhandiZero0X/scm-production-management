@@ -75,12 +75,13 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             'In Progress', 'Released' => 'jfn-chip-blue',
             default            => 'jfn-chip-gray',
         };
+        $isQcWo = ($row['wo_type'] ?? '') === 'QC';
         $stLabel = match ($row['status']) {
             'Draft'            => 'Belum Dirilis',
             'Pending Material' => 'Menunggu Bahan Gudang',
-            'Released'         => 'Siap Dikerjakan',
-            'In Progress'      => 'Sedang Dikerjakan',
-            'Rework'           => 'Perbaikan (Rework)',
+            'Released'         => $isQcWo ? 'Siap Diinspeksi QC' : 'Siap Dikerjakan',
+            'In Progress'      => $isQcWo ? 'Sedang Diinspeksi QC' : 'Sedang Dikerjakan',
+            'Rework'           => $isQcWo ? 'Inspeksi Ulang QC' : 'Perbaikan (Rework)',
             'Completed'        => 'Selesai',
             default            => (string) $row['status'],
         };
