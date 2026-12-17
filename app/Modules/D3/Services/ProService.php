@@ -159,8 +159,33 @@ class ProService implements ProAllocationServiceInterface
     /** @return list<array<string, mixed>> */
     public function getEligibleReturnsForForm(): array
     {
-        $returns = $this->returnQuery->listByStatus(['status' => 'Approved', 'limit' => 50]);
-        $out     = [];
+        $returns = $this->returnQuery->listByStatus(['status' => 'Approved,Replacement In Progress', 'limit' => 50]);
+        $retIds  = [];
+        foreach ($returns as $ret) {
+            $rid = (int) ($ret['id'] ?? $ret['sales_return_id'] ?? 0);
+            if ($rid > 0) {
+                $retIds[] = $rid;
+            }
+        }
+        $retIds = array_values(array_unique($retIds));
+
+        $allocated = [];
+        if ($retIds !== []) {
+            $placeholders = implode(',', array_fill(0, count($retIds), '?'));
+            $rows = $this->db->query(
+                "SELECT sales_return_id, sales_order_item_id, COALESCE(SUM(qty_allocated), 0) AS qty_allocated
+                 FROM pro_so_allocations
+                 WHERE sales_return_id IN ({$placeholders})
+                 GROUP BY sales_return_id, sales_order_item_id",
+                $retIds
+            )->getResultArray();
+            foreach ($rows as $row) {
+                $key = (int) $row['sales_return_id'] . ':' . (int) $row['sales_order_item_id'];
+                $allocated[$key] = bcadd((string) $row['qty_allocated'], '0', 4);
+            }
+        }
+
+        $out = [];
         foreach ($returns as $ret) {
             $retId = (int) ($ret['id'] ?? $ret['sales_return_id'] ?? 0);
             if ($retId <= 0) {
@@ -168,18 +193,27 @@ class ProService implements ProAllocationServiceInterface
             }
             $detail = $this->returnQuery->getById($retId);
             foreach (($detail['items'] ?? []) as $item) {
+                $soItemId    = (int) ($item['sales_order_item_id'] ?? 0);
+                $qtyRet      = bcadd((string) ($item['qty_return_base'] ?? $item['qty_returned_base'] ?? $item['qty_return'] ?? '0'), '0', 4);
+                $qtyReplaced = bcadd((string) ($item['qty_replaced_base'] ?? '0'), '0', 4);
+                $qtyAlloc    = $allocated[$retId . ':' . $soItemId] ?? '0.0000';
+                $remaining   = bcsub(bcsub($qtyRet, $qtyReplaced, 4), $qtyAlloc, 4);
+                if (bccomp($remaining, '0.0000', 4) <= 0) {
+                    continue;
+                }
                 $out[] = [
                     'sales_return_id'     => $retId,
                     'return_number'       => $ret['return_number'] ?? '',
                     'sales_order_id'      => (int) ($ret['sales_order_id'] ?? 0),
                     'so_number'           => $ret['so_number'] ?? '',
                     'customer_name'       => $ret['customer_name'] ?? '',
-                    'sales_order_item_id' => (int) ($item['sales_order_item_id'] ?? 0),
+                    'status'              => $ret['status'] ?? 'Approved',
+                    'sales_order_item_id' => $soItemId,
                     'item_fg_id'          => (int) ($item['item_id'] ?? 0),
                     'item_code'           => $item['item_code'] ?? '',
                     'item_name'           => $item['item_name'] ?? '',
                     'unit_code'           => $item['unit_code'] ?? 'PCS',
-                    'qty_returned_base'   => $item['qty_return_base'] ?? $item['qty_returned_base'] ?? $item['qty_return'] ?? '0.0000',
+                    'qty_returned_base'   => $remaining,
                 ];
             }
         }
@@ -533,8 +567,8 @@ class ProService implements ProAllocationServiceInterface
                 ) {
                     throw DomainValidationException::unprocessable('VAL-002', 'Referensi retur tidak ditemukan atau tidak cocok dengan Sales Order dan produk PRO.');
                 }
-                if ((string) $ret['status'] !== 'Approved') {
-                    throw DomainValidationException::unprocessable('VAL-002', 'PRO Tambahan Retur hanya bisa dibuat dari retur berstatus Approved.');
+                if (! in_array((string) $ret['status'], ['Approved', 'Replacement In Progress'], true)) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'PRO Tambahan Retur hanya bisa dibuat dari retur berstatus Approved atau Replacement In Progress.');
                 }
                 $remaining = bcsub(
                     bcsub((string) $ret['qty_return_base'], (string) $ret['qty_replaced_base'], 4),

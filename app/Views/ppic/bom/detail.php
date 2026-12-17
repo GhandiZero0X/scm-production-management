@@ -87,7 +87,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   <form method="get" class="ppic-estimate-form">
     <div>
       <label class="form-label jfn-label" for="qty">Simulasi Jumlah Produksi (PCS)</label>
-      <input class="form-control" id="qty" name="qty" type="number" min="0.0001" step="0.0001" value="<?= esc((string) $detail['qty']) ?>">
+      <input class="form-control" id="qty" name="qty" type="number" min="1" step="1" inputmode="numeric" data-jfn-int="1" value="<?= esc((string) (int) (float) $detail['qty']) ?>">
     </div>
     <button class="btn-jfn-primary" type="submit">Hitung Kebutuhan</button>
     <div class="jfn-caption">Masukkan jumlah rencana produksi untuk melihat proyeksi kebutuhan bahan &amp; biaya per komponen di bawah.</div>
@@ -102,10 +102,9 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
     </li>
     <?php foreach ($detail['levels'] as $level): ?>
       <?php $lno = (int) $level['level_no']; ?>
-      <?php if ($lno === 4 && empty($level['items']) && (float) ($level['overhead_utility_rate'] ?? 0) <= 0) continue; ?>
       <li class="nav-item" role="presentation">
         <button class="nav-link fw-semibold" id="tab-lvl-<?= $lno ?>-btn" data-bs-toggle="tab" data-bs-target="#tab-lvl-<?= $lno ?>" type="button" role="tab">
-          L<?= $lno ?> <?= esc($level['level_name']) ?><?= $lno === 4 ? ' (WO-QC)' : '' ?>
+          L<?= $lno ?> <?= esc($level['level_name']) ?><?= $lno === 4 ? ' (WO-QC)' : '' ?><?= ($lno === 4 && ! empty($detail['awaiting_qc'])) ? ' <span class="badge bg-warning text-dark ms-1">Menunggu QC</span>' : '' ?>
         </button>
       </li>
     <?php endforeach; ?>
@@ -143,10 +142,8 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
     <!-- Tab Per Level L1-L4 -->
     <?php foreach ($detail['levels'] as $level): ?>
       <?php $lno = (int) $level['level_no']; ?>
-      <?php if ($lno === 4 && empty($level['items']) && (float) ($level['overhead_utility_rate'] ?? 0) <= 0) continue; ?>
       <div class="tab-pane fade" id="tab-lvl-<?= $lno ?>" role="tabpanel">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-          <div class="jfn-caption">Tarif overhead utilitas preset: <strong>Rp <?= esc(number_format($level['overhead_utility_rate'], 2, ',', '.')) ?></strong> / PCS</div>
+        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
           <span class="jfn-chip jfn-chip-green">Biaya Tahap: Rp <?= esc(number_format($level['estimated_cost_per_unit'], 2, ',', '.')) ?> / PCS</span>
         </div>
         <div class="jfn-table-wrap ppic-table-wrap">
@@ -163,6 +160,19 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
               </tr>
             </thead>
             <tbody>
+            <?php if (empty($level['items'])): ?>
+              <tr>
+                <td colspan="7" class="text-center py-3 jfn-caption">
+                  <?php if ($lno === 4 && ! empty($detail['awaiting_qc'])): ?>
+                    <strong>Menunggu QC Inspector:</strong> Kebutuhan consumable L4 (WO-QC) sedang menunggu diisi oleh QC Inspector untuk mengaktifkan Master BOM ini.
+                  <?php elseif ($lno === 4): ?>
+                    Tidak ada consumable L4 (WO-QC) yang dibutuhkan pada versi BOM ini.
+                  <?php else: ?>
+                    Belum ada item pada tahap ini.
+                  <?php endif; ?>
+                </td>
+              </tr>
+            <?php endif; ?>
             <?php foreach ($level['items'] as $item): ?>
               <tr>
                 <td><strong><?= esc($item['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($item['item_name']) ?></span></td>
@@ -231,7 +241,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
                 </select>
               </td>
               <td>
-                <input class="form-control form-control-sm text-end" name="items[<?= $idx ?>][qty_per_unit]" type="number" min="0.0001" step="0.0001" required value="<?= esc((string) ($l4Row['qty_per_unit'] ?? ''), 'attr') ?>" placeholder="0.0000">
+                <input class="form-control form-control-sm text-end" name="items[<?= $idx ?>][qty_per_unit]" type="number" min="0.0001" step="0.0001" required value="<?= esc((string) ($l4Row['qty_per_unit'] ?? ''), 'attr') ?>" placeholder="0.00">
               </td>
               <td class="text-end">
                 <button type="button" class="btn-jfn-danger-outline btn-jfn-sm" data-qc-l4-remove>Hapus</button>

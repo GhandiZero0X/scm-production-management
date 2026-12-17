@@ -8,7 +8,7 @@
 <div class="jfn-page-header">
   <div>
     <h1 class="jfn-h1">Master BOM <?php if (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Read-Only</span><?php endif; ?></h1>
-    <p class="jfn-caption mt-1 mb-0">Takaran bahan fisik sudah dilebihkan sebagai cadangan perbaikan QC. Jasa utilitas masuk HPP dan tidak memicu SPBB. KPI dihitung dari semua BOM, tabel mengikuti filter.</p>
+    <p class="jfn-caption mt-1 mb-0">Kelola resep Master BOM per produk jadi (FG) dan versi aktifnya.</p>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExport ?? false): ?>
@@ -24,35 +24,6 @@
     <?php if ($canManage): ?>
       <a class="btn-jfn-primary" href="<?= site_url('production/bom/create') ?>">+ Tambah BOM</a>
     <?php endif; ?>
-  </div>
-</div>
-<?php
-$bomRows     = $result['rows'] ?? [];
-$activeCount = (int) ($kpis['active'] ?? count(array_filter($bomRows, static fn (array $r): bool => ! empty($r['is_active']))));
-$inactiveCnt = (int) ($kpis['inactive'] ?? (count($bomRows) - $activeCount));
-$fgCount     = (int) ($kpis['products'] ?? count(array_unique(array_map(static fn (array $r): int => (int) ($r['item_fg_id'] ?? 0), $bomRows))));
-?>
-<div class="row g-3 mb-3">
-  <div class="col-12 col-md-4">
-    <div class="jfn-kpi-card jfn-kpi-card--green">
-      <div class="jfn-kpi-title">BOM Aktif (Siap PRO)</div>
-      <div class="jfn-kpi-value"><?= esc((string) $activeCount) ?> BOM</div>
-      <div class="jfn-kpi-caption">1 BOM aktif per produk jadi</div>
-    </div>
-  </div>
-  <div class="col-12 col-md-4">
-    <div class="jfn-kpi-card jfn-kpi-card--blue">
-      <div class="jfn-kpi-title">Total Produk FG</div>
-      <div class="jfn-kpi-value"><?= esc((string) $fgCount) ?> Produk</div>
-      <div class="jfn-kpi-caption">Memiliki resep Master BOM</div>
-    </div>
-  </div>
-  <div class="col-12 col-md-4">
-    <div class="jfn-kpi-card jfn-kpi-card--amber">
-      <div class="jfn-kpi-title">Riwayat / Nonaktif</div>
-      <div class="jfn-kpi-value"><?= esc((string) $inactiveCnt) ?> Versi</div>
-      <div class="jfn-kpi-caption">Tetap tersimpan untuk snapshot PRO lama</div>
-    </div>
   </div>
 </div>
 <section class="jfn-info-card">

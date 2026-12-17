@@ -177,11 +177,17 @@ foreach ($errors ?? [] as $errMsg) {
 
       const qtyTd = document.createElement('td');
       qtyTd.style.width = '150px';
+      const unitCode = String(it.unit_code || '').trim().toUpperCase();
+      const isIntUnit = ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'].includes(unitCode);
       const qty = document.createElement('input');
       qty.type = 'number';
       qty.min = '0';
       qty.max = '99999999';
-      qty.step = '0.0001';
+      qty.step = isIntUnit ? '1' : '0.01';
+      qty.inputMode = isIntUnit ? 'numeric' : 'decimal';
+      if (isIntUnit) {
+        qty.setAttribute('data-jfn-int', '1');
+      }
       qty.className = 'form-control form-control-sm text-end rm-qty';
       qty.name = 'items[' + idx + '][qty_required]';
       qty.value = String(opt.value) === String(oldWoId) ? (oldQtyByItem[String(it.item_id || '')] ?? '0') : '0';
