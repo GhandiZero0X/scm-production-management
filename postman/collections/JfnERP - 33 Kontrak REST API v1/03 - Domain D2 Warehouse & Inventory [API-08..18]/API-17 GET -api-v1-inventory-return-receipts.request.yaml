@@ -1,0 +1,22 @@
+$kind: http-request
+name: API-17 GET /api/v1/inventory/return-receipts
+description: ""
+url: "{{base_url}}/api/v1/inventory/return-receipts?sales_return_id={{ret_id}}"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D2
+  X-Correlation-Id: "{{$guid}}"
+queryParams:
+  sales_return_id: "{{ret_id}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 10000

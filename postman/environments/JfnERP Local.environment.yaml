@@ -1,0 +1,28 @@
+name: JfnERP Local
+values:
+  - key: base_url
+    value: 'http://localhost:8080'
+  - key: username
+    value: admin_jfn
+  - key: password
+    value: JfnAdmin#2026
+  - key: pin
+    value: '123456'
+  - key: so_id
+    value: '1'
+  - key: ret_id
+    value: '1'
+  - key: pro_id
+    value: '1'
+  - key: wo_id
+    value: '1'
+  - key: pro_result_id
+    value: '1'
+  - key: do_id
+    value: '1'
+  - key: batch_id
+    value: '1'
+  - key: item_fg_id
+    value: '1'
+  - key: item_rm_id
+    value: '2'

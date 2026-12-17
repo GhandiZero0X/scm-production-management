@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: 0a951348-af01-4700-91e8-40ca57b42657
+
+cloudResources:
+  collections:
+    ../postman/collections/JfnERP - 33 Kontrak REST API v1: a1b2c3d4-1111-4222-8333-jfn33contracts
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/
