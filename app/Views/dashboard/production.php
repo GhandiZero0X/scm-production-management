@@ -67,13 +67,13 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 
 <?= $this->section('content') ?>
 <div class="jfn-page-header">
-  <div>
+  <div style="flex: 1 1 360px; min-width: 0;">
     <h1 class="jfn-h1">Dashboard Produksi</h1>
     <p class="jfn-caption mt-1 mb-0">
       Ringkasan Production Order (PRO), eksekusi Work Order L1-L3, rilis dan pantau WO-QC, Rework, sisa bahan WH-PROD, dan kesiapan PRO Result. Hasil QC ditentukan QC Inspector.
     </p>
   </div>
-  <div class="jfn-page-actions">
+  <div class="jfn-page-actions ms-auto flex-shrink-0">
     <?php if (! empty($canViewBom)): ?><a href="<?= site_url('production/bom') ?>" class="btn-jfn-secondary">Lihat Master BOM</a><?php endif; ?>
     <?php if (! empty($canViewStandardCosts)): ?><a href="<?= site_url('master/standard-costs') ?>" class="btn-jfn-ghost">Lihat Harga Standar</a><?php endif; ?>
   </div>
