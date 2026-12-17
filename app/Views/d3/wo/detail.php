@@ -256,7 +256,7 @@ foreach ($siblings as $s) {
         <tbody>
         <?php foreach ($qcInspections as $qci): ?>
           <tr>
-            <td><span class="jfn-doc-pill jfn-doc-qc"><?= esc($qci['qci_number'] ?? '-') ?></span></td>
+            <td><span class="jfn-doc-pill jfn-doc-qc"><?= esc($qci['inspection_number'] ?? $qci['qci_number'] ?? '-') ?></span></td>
             <td>#<?= esc((string) ($qci['check_sequence'] ?? 1)) ?></td>
             <td><span class="jfn-chip <?= ($qci['result_status'] ?? '') === 'LULUS' ? 'jfn-chip-green' : 'jfn-chip-red' ?>"><?= esc($qci['result_status'] ?? '-') ?></span></td>
             <td><?= esc($qci['notes'] ?? $qci['findings'] ?? '-') ?></td>
