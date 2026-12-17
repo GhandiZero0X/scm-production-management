@@ -67,17 +67,67 @@ class PpicMasterService implements HppEstimateServiceInterface
     /** @return array<string, mixed> */
     public function getLatestUnitHpp(int $itemFgId): array
     {
-        $detail = $this->activeBomForProduct($itemFgId, '1.0000');
-        if ($detail === null) {
-            throw DomainValidationException::notFound('VAL-004', 'BOM aktif produk tidak ditemukan.');
+        if ($itemFgId <= 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'item_fg_id tidak valid.', ['item_fg_id' => ['item_fg_id tidak valid.']]);
         }
+
+        $detail = $this->activeBomForProduct($itemFgId, '1.0000');
+        if ($detail === null || ! self::boolValue($detail['is_active'] ?? false)
+            || (($detail['status'] ?? 'ACTIVE') !== '' && ($detail['status'] ?? 'ACTIVE') !== 'ACTIVE')) {
+            throw DomainValidationException::notFound('VAL-056', 'BOM aktif produk tidak ditemukan.');
+        }
+
+        $materialRecipe = '0.00';
+        $materialReserve = '0.00';
+        foreach (($detail['requirements'] ?? []) as $requirement) {
+            if (($requirement['item_type'] ?? '') === 'JASA') {
+                continue;
+            }
+            $standardCost = $requirement['active_standard_cost'] ?? null;
+            if ($standardCost === null) {
+                throw DomainValidationException::unprocessable('VAL-032b', 'Komponen BOM belum memiliki harga standar aktif.');
+            }
+            $materialRecipe = bcadd($materialRecipe, bcmul(self::decimal($requirement['qty_per_unit'] ?? '0', 4), self::decimal($standardCost, 2), 2), 2);
+            $materialReserve = bcadd($materialReserve, bcmul(self::decimal($requirement['qty_reserve_per_unit'] ?? '0', 4), self::decimal($standardCost, 2), 2), 2);
+        }
+        foreach (($detail['levels'] ?? []) as $level) {
+            foreach (($level['items'] ?? []) as $item) {
+                if (($item['active_standard_cost'] ?? null) === null) {
+                    throw DomainValidationException::unprocessable('VAL-032b', 'Komponen BOM belum memiliki harga standar aktif.');
+                }
+            }
+        }
+
+        $material = bcadd($materialRecipe, $materialReserve, 2);
+        $estimated = self::decimal($detail['estimated_hpp_per_unit'] ?? '0', 2);
+        $estimatedRecipe = self::decimal($detail['estimated_hpp_recipe_per_unit'] ?? $estimated, 2);
+        $overhead = bcsub($estimated, $material, 2);
+        if (bccomp($overhead, '0.00', 2) < 0) {
+            $overhead = '0.00';
+        }
+        $netWeight = self::decimal($detail['net_weight_grams'] ?? '0', 2);
+        if (bccomp($netWeight, '0.00', 2) <= 0) {
+            $netWeight = '100.00';
+        }
+
         return [
-            'item_fg_id' => $detail['item_fg_id'],
+            'item_fg_id' => (int) $detail['item_fg_id'],
             'item_code' => $detail['item_code'],
             'item_name' => $detail['item_name'],
-            'bom_id' => $detail['id'],
-            'bom_version' => $detail['version'],
-            'estimated_hpp_per_unit' => $detail['estimated_hpp_per_unit'],
+            'bom_id' => (int) $detail['id'],
+            'bom_header_id' => (int) $detail['id'],
+            'bom_version' => (int) $detail['version'],
+            'bom_status' => (string) (($detail['status'] ?? '') !== '' ? $detail['status'] : 'ACTIVE'),
+            'is_active' => true,
+            'net_weight_grams' => $netWeight,
+            'unit_base' => (string) ($detail['unit_code'] ?? 'PCS'),
+            'hpp_material_recipe_unit' => $materialRecipe,
+            'hpp_material_reserve_unit' => $materialReserve,
+            'hpp_material_unit' => $material,
+            'hpp_overhead_jasa_unit' => $overhead,
+            'estimated_hpp_recipe_per_unit' => $estimatedRecipe,
+            'estimated_hpp_per_unit' => $estimated,
+            'calculated_at' => (new DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format(\DateTimeInterface::ATOM),
             'requirements' => $detail['requirements'],
         ];
     }

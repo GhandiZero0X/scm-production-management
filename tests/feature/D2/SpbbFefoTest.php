@@ -15,7 +15,7 @@ use App\Modules\D2\Services\SpbbPostingService;
 use App\Modules\D2\Services\SpbbRequestService;
 use App\Modules\D2\Services\StockMutationService;
 use App\Modules\D2\Services\WhProdConsumptionService;
-use App\Services\Bridge\D3\BridgeWorkOrderMaterialSyncService;
+use App\Modules\D3\Services\WorkOrderMaterialSyncService;
 use CodeIgniter\Test\CIUnitTestCase;
 use Tests\Support\D2\AbstractFakeDbConnection;
 use Tests\Support\D2\InMemorySequenceService;
@@ -431,7 +431,7 @@ final class SpbbFefoTest extends CIUnitTestCase
         $auditLog      = new SpbbFeatureAuditLog($db);
         $sequence      = new InMemorySequenceService(['SPBB' => 0]);
         $woQuery       = new SpbbFeatureWoQuery($db);
-        $woSync        = new BridgeWorkOrderMaterialSyncService($db, $auditLog, $idempotency);
+        $woSync        = new WorkOrderMaterialSyncService($db, $auditLog, $idempotency);
         $woQcReq       = new SpbbFeatureWoQcReq();
 
         return [

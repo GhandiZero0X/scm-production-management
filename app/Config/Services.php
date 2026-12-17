@@ -526,7 +526,7 @@ class Services extends BaseService
             return static::getSharedInstance('hppEstimate');
         }
 
-        return static::ppicMaster(false);
+        return new \App\Modules\D3\Services\HppEstimateService(static::ppicMaster(false));
     }
 
     public static function d3Dashboard(bool $getShared = true): \App\Modules\D3\Services\D3DashboardService
@@ -662,11 +662,11 @@ class Services extends BaseService
             return static::getSharedInstance('hppReport');
         }
 
-        return static::productionReport(false);
+        return new \App\Modules\D3\Services\HppReportService(static::productionReport(false));
     }
 
     // -------------------------------------------------------------------------
-    // Cross-Domain Bridge Adapters (Swap when D1/D3/D4 modules are ready)
+    // Cross-Domain Contract Services
     // -------------------------------------------------------------------------
 
     public static function salesOrderProgress(bool $getShared = true): \App\Contracts\D1\SalesOrderProgressServiceInterface
@@ -719,7 +719,7 @@ class Services extends BaseService
             return static::getSharedInstance('workOrderQuery');
         }
 
-        return new \App\Services\Bridge\D3\BridgeWorkOrderQueryService();
+        return new \App\Modules\D3\Services\WorkOrderQueryService();
     }
 
     public static function workOrderQcGate(bool $getShared = true): \App\Contracts\D3\WorkOrderQcGateServiceInterface
@@ -728,9 +728,7 @@ class Services extends BaseService
             return static::getSharedInstance('workOrderQcGate');
         }
 
-        // Modul D3 asli: gate QC sekaligus memposting konsumsi WH-PROD
-        // sesudah lulus QC, menggantikan BridgeWorkOrderQcGateService.
-        return static::workOrderService(false);
+        return new \App\Modules\D3\Services\WorkOrderQcGateService(static::workOrderService(false));
     }
 
     public static function qcLineInspection(bool $getShared = true): \App\Modules\D4\Services\QcLineInspectionService
@@ -755,7 +753,7 @@ class Services extends BaseService
             return static::getSharedInstance('workOrderMaterialSync');
         }
 
-        return new \App\Services\Bridge\D3\BridgeWorkOrderMaterialSyncService(
+        return new \App\Modules\D3\Services\WorkOrderMaterialSyncService(
             null,
             static::auditLog(),
             static::idempotencyGuard()
@@ -768,7 +766,11 @@ class Services extends BaseService
             return static::getSharedInstance('proAllocation');
         }
 
-        return static::proService(false);
+        return new \App\Modules\D3\Services\ProAllocationService(
+            null,
+            static::auditLog(),
+            static::idempotencyGuard()
+        );
     }
 
     public static function proResultQuery(bool $getShared = true): \App\Contracts\D3\ProResultQueryServiceInterface
@@ -777,7 +779,7 @@ class Services extends BaseService
             return static::getSharedInstance('proResultQuery');
         }
 
-        return static::proResult(false);
+        return new \App\Modules\D3\Services\ProResultQueryService(static::proResult(false));
     }
 
     public static function inspectionReport(bool $getShared = true): \App\Modules\D4\Services\InspectionReportService

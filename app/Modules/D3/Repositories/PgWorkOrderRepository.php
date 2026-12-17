@@ -122,7 +122,18 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
 
     public function lockWorkOrder(int $woId): ?array
     {
-        $row = $this->db->query('SELECT * FROM work_orders WHERE id = ? FOR UPDATE', [$woId])->getRowArray();
+        $row = $this->db->query(
+            <<<'SQL'
+            SELECT wo.*, po.pro_number, po.pro_type, po.item_fg_id,
+                   i.code AS fg_code, i.name AS fg_name, i.net_weight_grams
+            FROM work_orders wo
+            INNER JOIN production_orders po ON po.id = wo.pro_id
+            INNER JOIN items i ON i.id = po.item_fg_id
+            WHERE wo.id = ?
+            FOR UPDATE OF wo
+            SQL,
+            [$woId]
+        )->getRowArray();
 
         return $row ?: null;
     }

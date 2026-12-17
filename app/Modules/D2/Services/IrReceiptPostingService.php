@@ -9,7 +9,7 @@ use App\Contracts\D4\InspectionReportQueryServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Contracts\Sys\DocumentSequenceServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
-use App\Services\Bridge\D3\BridgeProAllocationService;
+use App\Modules\D3\Services\ProAllocationService;
 use App\Modules\D4\Services\InspectionReportQueryService;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
@@ -70,7 +70,7 @@ class IrReceiptPostingService
         $this->auditLog      = $auditLog ?? new AuditLogService($this->db);
         $this->idempotency   = $idempotency ?? new IdempotencyGuard($this->db);
         $this->irQuery       = $irQuery ?? new InspectionReportQueryService($this->db);
-        $this->proAllocation = $proAllocation ?? new BridgeProAllocationService($this->db, $this->auditLog, $this->idempotency);
+        $this->proAllocation = $proAllocation ?? new ProAllocationService($this->db, $this->auditLog, $this->idempotency);
         $this->clockDate     = $clockDate;
     }
 
