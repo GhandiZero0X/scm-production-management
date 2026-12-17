@@ -444,8 +444,14 @@ class PpicMasterService implements HppEstimateServiceInterface
                 $item['id'] = (int) $item['id'];
                 $item['item_id'] = (int) $item['item_id'];
                 $item['qty_per_unit'] = self::decimal($item['qty_per_unit'], 4);
+                $item['reserve_pct'] = self::decimal($item['reserve_pct'] ?? '0', 2);
+                $item['qty_reserve_per_unit'] = self::decimal($item['qty_reserve_per_unit'] ?? '0', 4);
+                $totalPerUnit = bcadd($item['qty_per_unit'], $item['qty_reserve_per_unit'], 4);
+                $item['total_qty_per_unit'] = $totalPerUnit;
                 $item['active_standard_cost'] = $item['active_standard_cost'] === null ? null : self::decimal($item['active_standard_cost'], 2);
-                $calculation = self::calculateLine($item['qty_per_unit'], $item['active_standard_cost'] ?? '0.00', $qty);
+                $calculation = self::calculateLine($totalPerUnit, $item['active_standard_cost'] ?? '0.00', $qty);
+                $item['qty_recipe'] = bcmul($item['qty_per_unit'], $qty, 4);
+                $item['qty_reserve'] = bcmul($item['qty_reserve_per_unit'], $qty, 4);
                 $item['qty_required'] = $calculation['qty_required'];
                 $item['subtotal_per_unit'] = $item['active_standard_cost'] === null ? null : $calculation['subtotal_per_unit'];
                 $item['subtotal'] = $item['active_standard_cost'] === null ? null : $calculation['subtotal'];
@@ -459,12 +465,16 @@ class PpicMasterService implements HppEstimateServiceInterface
                     $requirements[$key] = [
                         'item_id' => $key, 'item_code' => $item['item_code'], 'item_name' => $item['item_name'],
                         'item_type' => $item['item_type'], 'unit_code' => $item['unit_code'],
-                        'qty_per_unit' => '0.0000', 'qty_required' => '0.0000',
+                        'qty_per_unit' => '0.0000', 'qty_reserve_per_unit' => '0.0000',
+                        'qty_recipe' => '0.0000', 'qty_reserve' => '0.0000', 'qty_required' => '0.0000',
                         'active_standard_cost' => $item['active_standard_cost'], 'subtotal' => '0.00',
                         'needs_spbb' => $item['needs_spbb'],
                     ];
                 }
                 $requirements[$key]['qty_per_unit'] = bcadd($requirements[$key]['qty_per_unit'], $item['qty_per_unit'], 4);
+                $requirements[$key]['qty_reserve_per_unit'] = bcadd($requirements[$key]['qty_reserve_per_unit'], $item['qty_reserve_per_unit'], 4);
+                $requirements[$key]['qty_recipe'] = bcadd($requirements[$key]['qty_recipe'], $item['qty_recipe'], 4);
+                $requirements[$key]['qty_reserve'] = bcadd($requirements[$key]['qty_reserve'], $item['qty_reserve'], 4);
                 $requirements[$key]['qty_required'] = bcadd($requirements[$key]['qty_required'], $item['qty_required'], 4);
                 $requirements[$key]['subtotal'] = bcadd($requirements[$key]['subtotal'], $item['subtotal'] ?? '0.00', 2);
             }
@@ -769,14 +779,17 @@ class PpicMasterService implements HppEstimateServiceInterface
             $levelId = (int) $this->db->insertID();
             foreach ($level['items'] as $item) {
                 $this->db->table('bom_items')->insert([
-                    'bom_level_id' => $levelId, 'item_id' => $item['item_id'],
-                    'qty_per_unit' => self::decimal($item['qty_per_unit'], 4),
+                    'bom_level_id'         => $levelId,
+                    'item_id'              => $item['item_id'],
+                    'qty_per_unit'         => self::decimal($item['qty_per_unit'], 4),
+                    'reserve_pct'          => self::decimal($item['reserve_pct'] ?? '0', 2),
+                    'qty_reserve_per_unit' => self::decimal($item['qty_reserve_per_unit'] ?? '0', 4),
                 ]);
             }
         }
     }
 
-    /** @return list<array{item_id: int, qty_per_unit: string}> */
+    /** @return list<array{item_id: int, qty_per_unit: string, reserve_pct: string, qty_reserve_per_unit: string}> */
     public static function preservedBomLevelItems(?array $old, int $levelNo): array
     {
         foreach (($old['levels'] ?? []) as $level) {
@@ -788,7 +801,12 @@ class PpicMasterService implements HppEstimateServiceInterface
                 $itemId = (int) ($item['item_id'] ?? 0);
                 $qty = self::decimal($item['qty_per_unit'] ?? '0', 4);
                 if ($itemId > 0 && bccomp($qty, '0', 4) > 0) {
-                    $items[] = ['item_id' => $itemId, 'qty_per_unit' => $qty];
+                    $items[] = [
+                        'item_id'              => $itemId,
+                        'qty_per_unit'         => $qty,
+                        'reserve_pct'          => self::decimal($item['reserve_pct'] ?? '0', 2),
+                        'qty_reserve_per_unit' => self::decimal($item['qty_reserve_per_unit'] ?? '0', 4),
+                    ];
                 }
             }
             return $items;
@@ -858,7 +876,20 @@ class PpicMasterService implements HppEstimateServiceInterface
                     $errors[] = 'Takaran item ' . $item['code'] . ' harus lebih dari nol.';
                     continue;
                 }
-                $cleanRows[] = ['item_id' => $itemId, 'qty_per_unit' => self::decimal($qtyRaw, 4)];
+                $qtyDec = self::decimal($qtyRaw, 4);
+                $resRaw = str_replace(',', '.', (string) ($row['reserve_pct'] ?? '0'));
+                $resPct = ($item['item_type'] === 'JASA' || ! is_numeric($resRaw) || bccomp($resRaw, '0', 2) < 0)
+                    ? '0.00'
+                    : (bccomp($resRaw, '100', 2) > 0 ? '100.00' : self::decimal($resRaw, 2));
+                $qtyResPerUnit = bccomp($resPct, '0.00', 2) > 0
+                    ? bcmul($qtyDec, bcdiv($resPct, '100', 4), 4)
+                    : '0.0000';
+                $cleanRows[] = [
+                    'item_id'              => $itemId,
+                    'qty_per_unit'         => $qtyDec,
+                    'reserve_pct'          => $resPct,
+                    'qty_reserve_per_unit' => $qtyResPerUnit,
+                ];
             }
             if ($levelNo < 4 && $cleanRows === []) {
                 $errors[] = 'Level ' . $levelNo . ' ' . $levelName . ' wajib punya minimal satu item.';

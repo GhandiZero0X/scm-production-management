@@ -126,9 +126,10 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             <span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['wo_number']) ?></span>
             <div class="jfn-caption mt-1"><?php if ($canView ?? false): ?><a href="<?= site_url('production/orders/' . $row['pro_id']) ?>"><?= esc($row['pro_number']) ?></a><?php else: ?><?= esc($row['pro_number']) ?><?php endif; ?></div>
           </td>
-          <td><strong><?= esc($row['wo_type']) ?></strong> - <?= esc($row['level_name']) ?></td>
+          <td><strong><?= esc($row['wo_type']) ?></strong> - <?= esc($row['level_name']) ?><?php if (! empty($row['output_item_name']) && in_array($row['wo_type'], ['L1', 'L2'], true)): ?><br><span class="jfn-caption"><?= esc($row['output_item_name']) ?></span><?php endif; ?></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
-          <td class="jfn-num" data-order="<?= esc((string) ((float) ($row['qty_target'] ?? 0) > 0 ? round(((float) ($row['qty_output'] ?? 0) / (float) $row['qty_target']) * 100, 2) : 0), 'attr') ?>"><?= esc($fmtNum($row['qty_output'])) ?> / <?= esc($fmtNum($row['qty_target'])) ?></td>
+          <?php $rowUom = strtolower((string) ($row['output_uom'] ?? 'pcs')); $rowDec = $rowUom === 'kg' ? 2 : 0; ?>
+          <td class="jfn-num" data-order="<?= esc((string) ((float) ($row['qty_target'] ?? 0) > 0 ? round(((float) ($row['qty_output'] ?? 0) / (float) $row['qty_target']) * 100, 2) : 0), 'attr') ?>"><?= esc($fmtNum($row['qty_output'], $rowDec)) ?> / <?= esc($fmtNum($row['qty_target'], $rowDec)) ?> <?= esc($rowUom) ?></td>
           <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
           <td><span class="jfn-chip <?= $qcChip ?>"><?= esc($qcLabel) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['hpp_level_total'], 'attr') ?>"><?= esc($fmtRp($row['hpp_level_total'])) ?></td>

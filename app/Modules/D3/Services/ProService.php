@@ -311,16 +311,21 @@ class ProService implements ProAllocationServiceInterface
                         'validation' => ['Komponen BOM ' . ($item['item_code'] ?? '') . ' belum memiliki harga standar aktif.'],
                     ]);
                 }
-                $qtyPerUnit   = PpicMasterService::decimal($item['qty_per_unit'], 4);
-                $stdCost      = PpicMasterService::decimal($activeCost, 2);
-                $qtyRequired  = bcmul($qtyPerUnit, $qtyTarget, 4);
-                $subtotalCost = bcmul($qtyRequired, $stdCost, 2);
+                $qtyPerUnit    = PpicMasterService::decimal($item['qty_per_unit'], 4);
+                $qtyResPerUnit = PpicMasterService::decimal($item['qty_reserve_per_unit'] ?? '0', 4);
+                $stdCost       = PpicMasterService::decimal($activeCost, 2);
+                $qtyRecipe     = bcmul($qtyPerUnit, $qtyTarget, 4);
+                $qtyReserve    = bcmul($qtyResPerUnit, $qtyTarget, 4);
+                $qtyRequired   = bcadd($qtyRecipe, $qtyReserve, 4);
+                $subtotalCost  = bcmul($qtyRequired, $stdCost, 2);
 
                 $snapshots[] = [
                     'item_id'                => (int) $item['item_id'],
                     'item_type_snapshot'     => (string) $item['item_type'],
                     'item_standard_cost_id'  => isset($item['standard_cost_id']) && $item['standard_cost_id'] !== null ? (int) $item['standard_cost_id'] : null,
                     'qty_per_unit_snapshot'  => $qtyPerUnit,
+                    'qty_recipe'             => $qtyRecipe,
+                    'qty_reserve'            => $qtyReserve,
                     'qty_required'           => $qtyRequired,
                     'qty_from_wh_prod'       => '0.0000',
                     'qty_leftover'           => '0.0000',
@@ -402,8 +407,27 @@ class ProService implements ProAllocationServiceInterface
                 ]);
             }
 
+            $kgPerPcs = '0.1000';
+            $fgName   = (string) ($bom['item_name'] ?? '');
+            if (preg_match('/(\d+(?:[.,]\d+)?)\s*(kg|gr|gram|g)\b/i', $fgName, $gm)) {
+                $gVal     = (float) str_replace(',', '.', $gm[1]);
+                $grams    = strtolower($gm[2]) === 'kg' ? ($gVal * 1000.0) : $gVal;
+                if ($grams > 0) {
+                    $kgPerPcs = number_format($grams / 1000.0, 4, '.', '');
+                }
+            }
+
             $woPrefix = str_replace('PRO-', 'WO-', $proNumber);
             foreach ($woPrepared as $wo) {
+                $isWipKg    = in_array($wo['wo_type'], ['L1', 'L2'], true);
+                $woUom      = $isWipKg ? 'KG' : 'PCS';
+                $woOutName  = match ($wo['wo_type']) {
+                    'L1'    => 'WIP-L1 Keripik Kentang Tawar',
+                    'L2'    => 'WIP-L2 Keripik Kentang Berbumbu',
+                    default => $fgName !== '' ? $fgName : null,
+                };
+                $woTarget = $isWipKg ? bcmul($qtyTarget, $kgPerPcs, 4) : $qtyTarget;
+
                 $woId = $this->repo->insertWorkOrder([
                     'pro_id'                 => $proId,
                     'wo_number'              => $woPrefix . '-' . $wo['wo_type'],
@@ -411,7 +435,9 @@ class ProService implements ProAllocationServiceInterface
                     'level_name'             => $wo['level_name'],
                     'status'                 => 'Draft',
                     'qc_status'              => 'PENDING',
-                    'qty_target'             => $qtyTarget,
+                    'output_uom'             => $woUom,
+                    'output_item_name'       => $woOutName,
+                    'qty_target'             => $woTarget,
                     'qty_output'             => '0.0000',
                     'overhead_rate_snapshot' => $wo['overhead_rate_snapshot'],
                     'hpp_material_snapshot'  => $wo['hpp_material_snapshot'],

@@ -176,11 +176,12 @@ if ($detail !== null) {
             <table class="jfn-table">
               <thead>
                 <tr>
-                  <th style="min-width: 240px;">Item &amp; Jenis</th>
-                  <th style="width: 150px;">Takaran / PCS</th>
-                  <th style="width: 90px;">Satuan</th>
-                  <th style="width: 150px;">Subtotal / PCS</th>
-                  <th style="width: 80px;" class="text-end">Aksi</th>
+                  <th style="min-width: 220px;">Item &amp; Jenis</th>
+                  <th style="width: 135px;">Takaran Resep</th>
+                  <th style="width: 110px;">Cadangan (%)</th>
+                  <th style="width: 85px;">Satuan</th>
+                  <th style="width: 140px;">Subtotal / PCS</th>
+                  <th style="width: 75px;" class="text-end">Aksi</th>
                 </tr>
               </thead>
               <tbody data-rows>
@@ -194,6 +195,10 @@ if ($detail !== null) {
                     <td>
                       <?php $qtyRaw = (string) ($row['qty_per_unit'] ?? ''); $qtyDisp = ($qtyRaw !== '' && is_numeric($qtyRaw) && str_contains($qtyRaw, '.')) ? rtrim(rtrim($qtyRaw, '0'), '.') : $qtyRaw; ?>
                       <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][qty_per_unit]" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value="<?= esc($qtyDisp) ?>" placeholder="0">
+                    </td>
+                    <td>
+                      <?php $resRaw = (string) ($row['reserve_pct'] ?? '0'); $resDisp = ($resRaw !== '' && is_numeric($resRaw) && str_contains($resRaw, '.')) ? rtrim(rtrim($resRaw, '0'), '.') : $resRaw; ?>
+                      <input class="form-control form-control-sm text-end" name="items[<?= $levelNo ?>][<?= $index ?>][reserve_pct]" data-reserve type="number" min="0" max="100" step="0.01" inputmode="decimal" value="<?= esc($resDisp ?: '0') ?>" placeholder="0">
                     </td>
                     <td><input class="form-control form-control-sm text-center" data-unit-display readonly value=""></td>
                     <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly value="Rp 0"></td>
@@ -210,6 +215,7 @@ if ($detail !== null) {
             <tr data-row>
               <td><select class="form-select form-select-sm" data-item-select required><?= $componentOptions($levelNo, '') ?></select></td>
               <td><input class="form-control form-control-sm text-end" data-qty type="number" min="0.0001" step="0.0001" inputmode="decimal" required value="" placeholder="0.00"></td>
+              <td><input class="form-control form-control-sm text-end" data-reserve type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0" placeholder="0"></td>
               <td><input class="form-control form-control-sm text-center" data-unit-display readonly value=""></td>
               <td><input class="form-control form-control-sm text-end fw-semibold" data-subtotal readonly value="Rp 0"></td>
               <td class="text-end"><button class="btn-jfn-danger-outline btn-jfn-sm" type="button" data-remove-row title="Hapus Baris">Hapus</button></td>
@@ -443,11 +449,14 @@ if ($detail !== null) {
         sec.querySelectorAll('[data-row]').forEach((row) => {
           const select = row.querySelector('[data-item-select]');
           const qty = row.querySelector('[data-qty]');
+          const res = row.querySelector('[data-reserve]');
           const opt = select?.options[select.selectedIndex];
-          if (opt?.value && opt.dataset.type === 'JASA') hasJasa = true;
+          const isJasa = opt?.value && opt.dataset.type === 'JASA';
+          if (isJasa) hasJasa = true;
           const cost = parseFloat(opt?.dataset.cost || '0') || 0;
           const amount = parseFloat(qty?.value || '0') || 0;
-          levelTotal += cost * amount;
+          const resPct = (!isJasa && res) ? (parseFloat(res.value || '0') || 0) : 0;
+          levelTotal += cost * amount * (1 + Math.max(0, Math.min(100, resPct)) / 100);
         });
         const overhead = parseFloat(sec.querySelector('[data-overhead-rate]')?.value || '0') || 0;
         if (!hasJasa && overhead > 0) levelTotal += overhead;
@@ -512,11 +521,12 @@ if ($detail !== null) {
         sec.querySelectorAll('[data-row]').forEach((row) => {
           const sel = row.querySelector('[data-item-select]');
           const qtyEl = row.querySelector('[data-qty]');
+          const resEl = row.querySelector('[data-reserve]');
           const opt = sel?.options[sel.selectedIndex];
           const val = parseFloat(qtyEl?.value || '0');
-          if (opt?.value && opt.dataset.type !== 'JASA' && Number.isFinite(val) && val > 0) {
-            qtyEl.value = (val * (1 + pct / 100)).toFixed(4);
-            qtyEl.dispatchEvent(new Event('input', { bubbles: true }));
+          if (opt?.value && opt.dataset.type !== 'JASA' && Number.isFinite(val) && val > 0 && resEl) {
+            resEl.value = String(pct);
+            resEl.dispatchEvent(new Event('input', { bubbles: true }));
             updated++;
           }
         });
@@ -525,7 +535,7 @@ if ($detail !== null) {
           return;
         }
         recalcEstimate();
-        window.JfnERP?.toast?.('Takaran ' + updated + ' bahan RM L' + (sec.dataset.level || '') + ' ditambah ' + pct + '% cadangan QC.', 'success');
+        window.JfnERP?.toast?.('Cadangan Rework ' + updated + ' bahan RM L' + (sec.dataset.level || '') + ' diset ke ' + pct + '% (terpisah dari takaran resep).', 'success');
       });
     });
   })();

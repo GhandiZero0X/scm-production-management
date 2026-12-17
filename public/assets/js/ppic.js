@@ -20,8 +20,10 @@
     section.querySelectorAll('[data-row]').forEach(function (row, index) {
       var select = row.querySelector('[data-item-select]');
       var qty = row.querySelector('[data-qty]');
+      var res = row.querySelector('[data-reserve]');
       if (select) select.name = 'items[' + level + '][' + index + '][item_id]';
       if (qty) qty.name = 'items[' + level + '][' + index + '][qty_per_unit]';
+      if (res) res.name = 'items[' + level + '][' + index + '][reserve_pct]';
     });
   }
 
@@ -32,12 +34,24 @@
       section.querySelectorAll('[data-row]').forEach(function (row) {
         var select = row.querySelector('[data-item-select]');
         var qty = row.querySelector('[data-qty]');
+        var res = row.querySelector('[data-reserve]');
         var unit = row.querySelector('[data-unit-display]');
         var subtotal = row.querySelector('[data-subtotal]');
         var option = select && select.options[select.selectedIndex];
+        var isJasa = option && option.dataset.type === 'JASA';
+        if (res) {
+          if (isJasa) {
+            res.value = '0';
+            res.readOnly = true;
+          } else {
+            res.readOnly = false;
+          }
+        }
         var cost = option && option.dataset.cost ? parseFloat(option.dataset.cost) : 0;
         var amount = qty ? parseFloat(qty.value || '0') : 0;
-        var value = (isFinite(cost) ? cost : 0) * (isFinite(amount) ? amount : 0);
+        var resPct = (!isJasa && res) ? (parseFloat(res.value || '0') || 0) : 0;
+        var effectiveAmt = (isFinite(amount) ? amount : 0) * (1 + Math.max(0, Math.min(100, resPct)) / 100);
+        var value = (isFinite(cost) ? cost : 0) * effectiveAmt;
         if (unit) unit.value = option ? (option.dataset.unit || '') : '';
         if (subtotal) subtotal.value = money.format(value);
         levelTotal += value;
@@ -71,6 +85,8 @@
         var row = remove.closest('[data-row]');
         row.querySelector('[data-item-select]').value = '';
         row.querySelector('[data-qty]').value = '';
+        var rEl = row.querySelector('[data-reserve]');
+        if (rEl) rEl.value = '0';
       }
       recalculate();
     }
