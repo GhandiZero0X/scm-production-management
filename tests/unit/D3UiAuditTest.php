@@ -27,7 +27,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $form = $this->source('app/Views/ppic/bom/form.php');
 
         $this->assertStringContainsString('name="preserve_level_4"', $form);
-        $this->assertStringContainsString('data-l4-total', $form);
+        $this->assertStringContainsString('data-l4-total', $this->source('app/Views/ppic/bom/_hpp_summary.php'));
         $bomScript = $this->source('public/assets/js/d3/d3-bom-form.js');
         $this->assertStringContainsString("opt.dataset.type === 'JASA'", $bomScript);
         $this->assertStringContainsString('if (!hasJasa && overhead > 0)', $bomScript);
