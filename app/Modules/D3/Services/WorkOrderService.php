@@ -356,20 +356,13 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                     $availSvc = $this->inventoryAvail ?? Services::inventoryAvailability();
                     $avail    = $availSvc->checkRmStock($rmCheck);
 
-                    if (empty($avail['is_sufficient'])) {
-                        $this->repo->updateWorkOrder($woId, ['status' => 'Pending Material', 'updated_at' => $now]);
-                        $this->recordAudit('WO_PENDING_MATERIAL', $woId, (string) $wo['wo_number'], $actor);
-                        $this->db->transCommit();
-
-                        return [
-                            'released' => false,
-                            'status'   => 'Pending Material',
-                            'message'  => 'Stok bahan baku gabungan (WH-PROD + WH-RM) belum mencukupi. Status WO menjadi Pending Material dan notifikasi dikirim ke PPIC.',
-                        ];
+                    $availItems = $avail['items'] ?? [];
+                    if ($availItems === []) {
+                        $availItems = $rmCheck;
                     }
 
                     $spbbItems = [];
-                    foreach (($avail['items'] ?? []) as $availItem) {
+                    foreach ($availItems as $availItem) {
                         $itemId = (int) ($availItem['item_id'] ?? 0);
                         $snaps  = $rmSnaps[$itemId] ?? null;
                         if ($snaps === null) {
