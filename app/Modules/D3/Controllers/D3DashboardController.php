@@ -14,7 +14,8 @@ class D3DashboardController extends BaseController
 {
     public static function renderPpicDashboard(): string
     {
-        $dashboard = Services::d3Dashboard()->getPpicDashboardData();
+        $period = \App\Modules\D3\Services\D3DashboardService::normalizePeriod((string) Services::request()->getGet('period'));
+        $dashboard = Services::d3Dashboard()->getPpicDashboardData($period);
 
         return view('dashboard/ppic', [
             'title'       => 'Dashboard PPIC Manager - PT Jatim Food Nusantara',
@@ -42,7 +43,8 @@ class D3DashboardController extends BaseController
 
     public static function renderProductionDashboard(): string
     {
-        $dashboard = Services::d3Dashboard()->getProductionDashboardData();
+        $period = \App\Modules\D3\Services\D3DashboardService::normalizePeriod((string) Services::request()->getGet('period'));
+        $dashboard = Services::d3Dashboard()->getProductionDashboardData($period);
 
         return view('dashboard/production', [
             'title'       => 'Dashboard Production Staff - PT Jatim Food Nusantara',

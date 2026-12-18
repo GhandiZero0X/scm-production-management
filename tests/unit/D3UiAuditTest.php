@@ -135,6 +135,23 @@ final class D3UiAuditTest extends CIUnitTestCase
         $ppicDashboard = $this->source('app/Views/dashboard/ppic.php');
         $this->assertStringContainsString('PPIC hanya memantau', $ppicDashboard);
         $this->assertStringContainsString('Pantau PRO', $ppicDashboard);
+        $this->assertStringContainsString('dashboard/partials/ppic_charts', $ppicDashboard);
+        $this->assertStringContainsString('dashboard/partials/production_charts', $productionDashboard);
+
+        $ppicCharts = $this->source('app/Views/dashboard/partials/ppic_charts.php');
+        foreach (['Tren Target dan Hasil Produksi', 'Bottleneck WO per Tahap', 'HPP Rata-rata per Produk', 'Status Master BOM'] as $title) {
+            $this->assertStringContainsString($title, $ppicCharts);
+        }
+        $periodSelector = $this->source('app/Views/dashboard/partials/period_selector.php');
+        foreach (['Minggu Ini', 'Bulan Ini', 'Tahun Ini', '14 Hari Terakhir', '?period='] as $label) {
+            $this->assertStringContainsString($label, $periodSelector);
+        }
+        $this->assertStringContainsString('Snapshot Sekarang', $ppicCharts);
+        $productionCharts = $this->source('app/Views/dashboard/partials/production_charts.php');
+        $this->assertStringContainsString('Snapshot Sekarang', $productionCharts);
+        foreach (['Antrean WO Aktif per Tahap', 'Hambatan dan Kesiapan Produksi', 'Target versus Hasil per Produk'] as $title) {
+            $this->assertStringContainsString($title, $productionCharts);
+        }
 
         $proResult = $this->source('app/Views/d3/pro_results/detail.php');
         $this->assertStringContainsString('canQcInspect', $proResult);
@@ -148,13 +165,14 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('Semua versi', $bomIndex);
         $this->assertStringContainsString('value="waiting_qc"', $bomIndex);
         $this->assertStringContainsString('Default Aktif', $bomIndex);
-        $this->assertStringContainsString('Jadikan Default', $bomIndex);
-        $this->assertStringContainsString('PRO lama tidak berubah', $bomIndex);
-        $this->assertStringContainsString('eligible_for_default', $bomIndex);
+        $this->assertStringNotContainsString('Jadikan Default', $bomIndex);
+        $this->assertStringNotContainsString('eligible_for_default', $bomIndex);
         $this->assertStringNotContainsString('type="number" min="1" value="<?= esc($filters', $bomIndex);
 
         $bomDetail = $this->source('app/Views/ppic/bom/detail.php');
         $this->assertStringContainsString('Jadikan Default', $bomDetail);
+        $this->assertStringContainsString('PRO lama tidak berubah', $bomDetail);
+        $this->assertStringContainsString('eligible_for_default', $bomDetail);
         $this->assertStringNotContainsString('Nonaktifkan</button>', $bomDetail);
 
         $proForm = $this->source('app/Views/d3/pro/create.php');
