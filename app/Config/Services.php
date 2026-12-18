@@ -101,6 +101,18 @@ class Services extends BaseService
         );
     }
 
+    public static function masterLogExport(bool $getShared = true): \Modules\Core\Services\MasterLogExportService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('masterLogExport');
+        }
+
+        return new \Modules\Core\Services\MasterLogExportService(
+            new \Modules\Core\Repositories\AuditLogRepository(),
+            static::auditLog()
+        );
+    }
+
     public static function adminDashboard(bool $getShared = true): \Modules\Core\Services\AdminDashboardService
     {
         if ($getShared) {
