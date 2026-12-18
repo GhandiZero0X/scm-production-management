@@ -52,6 +52,12 @@ class ProController extends BaseController
         }
     }
 
+    /**
+     * Buat PRO. Input opsional bom_header_id memilih versi BOM ACTIVE
+     * atau INACTIVE yang layak untuk PRO ini saja. Versi INACTIVE wajib
+     * disertai bom_exception_reason. Kosong berarti Default Aktif.
+     * Validasi sama dengan form web di ProService::createPro().
+     */
     public function store(): ResponseInterface
     {
         try {

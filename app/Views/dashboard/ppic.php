@@ -18,45 +18,12 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('styles') ?>
-<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
-<?= $this->include('d3/partials/datatables_styles') ?>
-<style>
-  .d3-alert-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 14px;
-    border: 1px solid var(--jfn-border);
-    border-radius: var(--jfn-radius-control);
-    background: #fff;
-  }
-  .d3-alert-row + .d3-alert-row {
-    margin-top: 10px;
-  }
-  .d3-qc-strip {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-  }
-  @media (max-width: 991.98px) {
-    .d3-qc-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  .d3-qc-box {
-    border: 1px solid var(--jfn-border);
-    border-radius: var(--jfn-radius-control);
-    padding: 12px 14px;
-    background: #fff;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-</style>
+<link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>">
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
 <div class="jfn-page-header">
-  <div style="flex: 1 1 360px; min-width: 0;">
+  <div class="d3-header-main">
     <h1 class="jfn-h1">Dashboard Perencanaan &amp; Pengendalian Produksi (PPIC)</h1>
     <p class="jfn-caption mt-1 mb-0">
       Kelola Master BOM, Harga Standar Item, progres PRO/WO, serta status inspeksi QC.
@@ -218,17 +185,17 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <span class="jfn-chip jfn-chip-gray">Hanya Pantau</span>
   </div>
   <div class="jfn-table-wrap">
-    <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table">
       <thead>
         <tr>
-          <th>No. PRO</th>
-          <th>Tipe</th>
-          <th>Produk Jadi</th>
-          <th class="jfn-num">Target (PCS)</th>
-          <th>Progres WO</th>
-          <th>Status PRO</th>
-          <th class="jfn-num">HPP / Unit</th>
-          <th class="no-sort">Aksi</th>
+          <th scope="col">No. PRO</th>
+          <th scope="col">Tipe</th>
+          <th scope="col">Produk Jadi</th>
+          <th scope="col" class="jfn-num">Target (PCS)</th>
+          <th scope="col">Progres WO</th>
+          <th scope="col">Status PRO</th>
+          <th scope="col" class="jfn-num">HPP / Unit</th>
+          <th scope="col" class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -265,7 +232,3 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 </section>
 <?= $this->endSection() ?>
 
-<?= $this->section('scripts') ?>
-<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
-<?= $this->include('d3/partials/datatables_scripts') ?>
-<?= $this->endSection() ?>

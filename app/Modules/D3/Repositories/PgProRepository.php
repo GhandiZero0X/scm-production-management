@@ -164,6 +164,17 @@ class PgProRepository implements ProRepositoryInterface
         return (new PpicMasterService())->activeBomForProduct($itemFgId, '1.0000');
     }
 
+    public function findBomById(int $bomHeaderId): ?array
+    {
+        return (new PpicMasterService())->bomDetail($bomHeaderId, '1.0000');
+    }
+
+    public function lockBomHeadersForProduct(int $itemFgId): void
+    {
+        $this->db->query('SELECT id FROM items WHERE id = ? FOR UPDATE', [$itemFgId]);
+        $this->db->query('SELECT id FROM bom_headers WHERE item_fg_id = ? FOR UPDATE', [$itemFgId]);
+    }
+
     public function lockSalesOrderItems(array $salesOrderItemIds): void
     {
         if ($salesOrderItemIds === []) {

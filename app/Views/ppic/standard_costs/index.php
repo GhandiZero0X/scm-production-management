@@ -21,6 +21,7 @@ $itemType     = $filters['item_type'] ?? '';
 $qs           = http_build_query(array_filter($filters, static fn (string $v): bool => $v !== ''));
 ?>
 <?php $this->extend('layouts/main'); ?>
+<?php $this->section('styles'); ?><link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>"><?php $this->endSection(); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">
@@ -58,7 +59,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
     <form method="get" action="<?= site_url('master/standard-costs') ?>" class="row g-2 mb-3">
         <div class="col-lg-5">
             <input type="search"
-                   name="q"
+                   name="q" data-d3-search
                    class="form-control"
                    value="<?= esc((string) ($filters['q'] ?? '')) ?>"
                    placeholder="Cari kode atau nama item RM / Jasa...">
@@ -89,15 +90,15 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>Kode Item</th>
-                    <th>Nama Item</th>
-                    <th>Tipe</th>
-                    <th>Satuan Dasar</th>
-                    <th class="jfn-num">Harga / Tarif Standar (Rp)</th>
-                    <th>Tgl Berlaku</th>
-                    <th>Diperbarui Oleh</th>
-                    <th>Status</th>
-                    <th class="text-end">Aksi</th>
+                    <th scope="col">Kode Item</th>
+                    <th scope="col">Nama Item</th>
+                    <th scope="col">Tipe</th>
+                    <th scope="col">Satuan Dasar</th>
+                    <th scope="col" class="jfn-num">Harga / Tarif Standar (Rp)</th>
+                    <th scope="col">Tgl Berlaku</th>
+                    <th scope="col">Diperbarui Oleh</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -141,7 +142,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                                     <button type="button"
                                             class="btn-jfn-ghost btn-jfn-sm js-item-history"
                                             data-url="<?= site_url('master/standard-costs/item/' . $row['item_id'] . '/history') ?>"
-                                            data-item-label="<?= esc((string) $row['item_code'] . ' — ' . (string) $row['item_name']) ?>">
+                                            data-item-label="<?= esc((string) $row['item_code'] . ' - ' . (string) $row['item_name']) ?>">
                                         Riwayat
                                     </button>
                                     <?php if ($canWrite): ?>
@@ -210,7 +211,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
         <div class="modal-content">
             <div class="modal-header">
                 <div>
-                    <h5 class="modal-title fw-bold" id="historyModalLabel">Riwayat Perubahan Tarif Item</h5>
+                    <h2 class="modal-title fs-5 fw-bold" id="historyModalLabel">Riwayat Perubahan Tarif Item</h2>
                     <div class="jfn-caption" id="historyModalSubtitle">-</div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
@@ -220,14 +221,14 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                     <table class="jfn-table">
                         <thead>
                             <tr>
-                                <th>Tanggal Berlaku</th>
-                                <th class="jfn-num">Harga / Tarif Standar</th>
-                                <th>Diperbarui Oleh</th>
-                                <th>Status</th>
+                                <th scope="col">Tanggal Berlaku</th>
+                                <th scope="col" class="jfn-num">Harga / Tarif Standar</th>
+                                <th scope="col">Diperbarui Oleh</th>
+                                <th scope="col">Status</th>
                             </tr>
                         </thead>
                         <tbody id="historyModalBody">
-                            <tr><td colspan="4" class="jfn-empty-state">Memuat riwayat...</td></tr>
+                            <tr><td colspan="4"><div class="d3-skeleton" role="status" aria-label="Memuat riwayat"><div class="d3-skeleton__row"></div><div class="d3-skeleton__row"></div><div class="d3-skeleton__row"></div></div></td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -242,90 +243,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
 <?php $this->endSection(); ?>
 
 <?php $this->section('scripts'); ?>
-<script>
-(function () {
-    document.querySelectorAll('.js-toggle-standard-cost').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-            const ok = await JfnERP.confirm({
-                title: btn.dataset.title,
-                message: btn.dataset.msg,
-                confirmText: 'Ya, Lanjutkan',
-                variant: btn.dataset.variant || 'danger',
-            });
-            if (!ok) return;
-
-            try {
-                const res = await JfnERP.apiFetch(btn.dataset.url, { method: 'PATCH', domain: 'D3' });
-                JfnERP.toast(res.message || 'Status harga standar berhasil diperbarui.', 'success');
-                setTimeout(() => window.location.reload(), 400);
-            } catch (_) {}
-        });
-    });
-
-    const modalEl = document.getElementById('historyModal');
-    const modalSubtitle = document.getElementById('historyModalSubtitle');
-    const modalBody = document.getElementById('historyModalBody');
-    const bsModal = modalEl && window.bootstrap ? new window.bootstrap.Modal(modalEl) : null;
-
-    function createCell(text, cls) {
-        const td = document.createElement('td');
-        if (cls) td.className = cls;
-        td.textContent = text;
-        return td;
-    }
-
-    document.querySelectorAll('.js-item-history').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-            if (!bsModal || !modalBody) return;
-            if (modalSubtitle) modalSubtitle.textContent = btn.dataset.itemLabel || '-';
-
-            const loadingTr = document.createElement('tr');
-            const loadingTd = createCell('Memuat riwayat perubahan tarif...', 'jfn-empty-state');
-            loadingTd.colSpan = 4;
-            loadingTr.appendChild(loadingTd);
-            modalBody.replaceChildren(loadingTr);
-            bsModal.show();
-
-            try {
-                const res = await JfnERP.apiFetch(btn.dataset.url, { method: 'GET', domain: 'D3' });
-                const rows = (res.data && Array.isArray(res.data.history)) ? res.data.history : [];
-                if (rows.length === 0) {
-                    const emptyTr = document.createElement('tr');
-                    const emptyTd = createCell('Belum ada riwayat perubahan tarif untuk item ini.', 'jfn-empty-state');
-                    emptyTd.colSpan = 4;
-                    emptyTr.appendChild(emptyTd);
-                    modalBody.replaceChildren(emptyTr);
-                    return;
-                }
-
-                const frag = document.createDocumentFragment();
-                rows.forEach((r) => {
-                    const tr = document.createElement('tr');
-                    const unit = r.unit_code ? ' / ' + r.unit_code : '';
-                    tr.appendChild(createCell(JfnERP.formatDate(r.effective_date), 'jfn-num jfn-nowrap'));
-                    tr.appendChild(createCell(JfnERP.formatRupiah(r.standard_cost) + unit, 'jfn-num fw-bold jfn-nowrap'));
-                    tr.appendChild(createCell(r.actor_name || '-', 'jfn-nowrap'));
-
-                    const statusTd = document.createElement('td');
-                    statusTd.className = 'jfn-nowrap';
-                    const chip = document.createElement('span');
-                    chip.className = r.is_active ? 'jfn-chip jfn-chip-green' : 'jfn-chip jfn-chip-gray';
-                    chip.textContent = r.is_active ? 'Aktif' : 'Riwayat';
-                    statusTd.appendChild(chip);
-                    tr.appendChild(statusTd);
-
-                    frag.appendChild(tr);
-                });
-                modalBody.replaceChildren(frag);
-            } catch (_) {
-                const errTr = document.createElement('tr');
-                const errTd = createCell('Gagal memuat riwayat tarif item.', 'jfn-empty-state text-danger');
-                errTd.colSpan = 4;
-                errTr.appendChild(errTd);
-                modalBody.replaceChildren(errTr);
-            }
-        });
-    });
-})();
-</script>
-<?php $this->endSection(); ?>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-format.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-standard-cost-index.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
+<?php $this->endSection() ?>
