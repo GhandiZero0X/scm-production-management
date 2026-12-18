@@ -11,7 +11,7 @@ use DateTimeInterface;
 use DateTimeZone;
 use Modules\Core\Exceptions\DomainValidationException;
 
-class AuditLogRepository
+class AuditLogRepository implements MasterLogExportRepositoryInterface
 {
     private BaseConnection $db;
 
@@ -109,6 +109,51 @@ class AuditLogRepository
         return $result['items'];
     }
 
+    /**
+     * @param array<string, mixed> $filters
+     *
+     * @return array{items: list<array<string, mixed>>, total: int}
+     */
+    public function fetchForExport(array $filters, int $limit): array
+    {
+        [$conditions, $params] = $this->buildWhere($filters);
+        $whereSql              = $conditions === [] ? '' : 'WHERE ' . implode(' AND ', $conditions);
+        $baseJoin              = 'FROM master_log_activities l LEFT JOIN users u ON u.id = l.user_id LEFT JOIN roles r ON r.code = l.role_code';
+
+        $countRow = $this->db->query("SELECT COUNT(*) AS cnt {$baseJoin} {$whereSql}", $params)->getRowArray();
+        $total    = (int) ($countRow['cnt'] ?? 0);
+
+        if ($total === 0 || $total > $limit) {
+            return [
+                'items' => [],
+                'total' => $total,
+            ];
+        }
+
+        $sql = <<<SQL
+            SELECT
+                l.id, l.event_category, l.domain_code, l.action, l.status,
+                l.entity_type, l.entity_id, l.entity_label, l.document_number,
+                l.parent_spbb_id, l.old_values, l.new_values, l.payload,
+                l.source, l.user_id, l.actor_username, l.role_code,
+                l.ip_address, l.user_agent, l.created_at,
+                u.full_name AS actor_full_name,
+                r.name AS role_name
+            {$baseJoin}
+            {$whereSql}
+            ORDER BY l.created_at DESC, l.id DESC
+            LIMIT ?
+            SQL;
+
+        $rows  = $this->db->query($sql, array_merge($params, [$limit]))->getResultArray();
+        $items = array_map([$this, 'formatRow'], $rows);
+
+        return [
+            'items' => $items,
+            'total' => $total,
+        ];
+    }
+
     public function findById(int $id): ?array
     {
         $sql = <<<'SQL'
@@ -192,6 +237,10 @@ class AuditLogRepository
             $conditions[] = 'l.event_category = ?';
             $params[]     = strtoupper(trim((string) $filter['event_category']));
         }
+        if (! empty($filter['action'])) {
+            $conditions[] = 'l.action = ?';
+            $params[]     = strtoupper(trim((string) $filter['action']));
+        }
         if (! empty($filter['status'])) {
             $conditions[] = 'l.status = ?';
             $params[]     = strtoupper(trim((string) $filter['status']));
@@ -204,6 +253,10 @@ class AuditLogRepository
             $conditions[] = 'l.role_code = ?';
             $params[]     = trim((string) $filter['role_code']);
         }
+        if (! empty($filter['actor_username'])) {
+            $conditions[] = "LOWER(COALESCE(l.actor_username, '')) = ?";
+            $params[]     = strtolower(trim((string) $filter['actor_username']));
+        }
         if (! empty($filter['document_number'])) {
             $conditions[] = 'l.document_number = ?';
             $params[]     = trim((string) $filter['document_number']);
@@ -213,7 +266,7 @@ class AuditLogRepository
             $params[]     = (int) $filter['parent_spbb_id'];
         }
 
-        $q = trim((string) ($filter['q'] ?? ''));
+        $q = trim((string) ($filter['q'] ?? $filter['search'] ?? ''));
         if ($q !== '') {
             $like         = '%' . strtolower($q) . '%';
             $conditions[] = '(LOWER(COALESCE(l.document_number, \'\')) LIKE ? OR LOWER(l.entity_label) LIKE ? OR LOWER(COALESCE(l.actor_username, \'\')) LIKE ? OR LOWER(COALESCE(u.full_name, \'\')) LIKE ? OR LOWER(l.action) LIKE ? OR LOWER(l.entity_type) LIKE ?)';
