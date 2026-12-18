@@ -125,7 +125,7 @@ $openOrders = $openOrders ?? [];
             default       => (string) $row['status'],
         };
         ?>
-        <tr data-status-rail="<?= ($row['has_rework'] ?? 0) > 0 ? 'fail' : ($row['status'] === 'Completed' ? 'done' : ($row['status'] === 'In Progress' ? 'active' : 'waiting')) ?>">
+        <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span></td>
           <td><span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?> (BOM v<?= esc((string) $row['bom_version']) ?>)</span></td>

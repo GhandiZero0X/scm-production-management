@@ -65,8 +65,8 @@ body[data-jfn-domain="D3"] .jfn-main .jfn-card {
   background: var(--d3-surface); box-shadow: var(--d3-shadow);
 }
 body[data-jfn-domain="D3"] .jfn-main .jfn-card-header {
-  gap: var(--d3-space-3); padding-bottom: var(--d3-space-3);
-  margin-bottom: var(--d3-space-4); border-bottom: 1px solid var(--d3-border);
+  gap: var(--d3-space-3); padding-bottom: 0;
+  margin-bottom: var(--d3-space-3); border-bottom: 0;
 }
 body[data-jfn-domain="D3"] .jfn-main .jfn-kpi-card {
   position: relative; height: 100%; min-height: 6.75rem;
@@ -212,11 +212,14 @@ body[data-jfn-domain="D3"] .jfn-main .jfn-label {
   font-size: 0.8125rem; font-weight: 650;
 }
 
-/* Tables: sentence case, tabular right numbers, solid sticky action. */
+/* Tables: sentence case, tabular right numbers, solid sticky action.
+   The wrapper has no border, radius, or shadow of its own so a data
+   table inside a card does not look like a second framed card. Row
+   separators and the header line stay for readability. */
 body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap,
 body[data-jfn-domain="D3"] .jfn-main .ppic-table-wrap {
-  max-width: 100%; overflow-x: auto; border: 1px solid var(--d3-border);
-  border-radius: var(--d3-radius); background: var(--d3-surface);
+  max-width: 100%; overflow-x: auto; border: 0;
+  border-radius: 0; background: transparent; box-shadow: none;
   -webkit-overflow-scrolling: touch;
 }
 body[data-jfn-domain="D3"] .jfn-main .ppic-table { min-width: 47.5rem; }
@@ -240,26 +243,11 @@ body[data-jfn-domain="D3"] .jfn-main .jfn-table td.jfn-num,
 body[data-jfn-domain="D3"] .jfn-main .jfn-num {
   text-align: right; font-variant-numeric: tabular-nums;
 }
-body[data-jfn-domain="D3"] .jfn-main .jfn-table tbody tr[data-status-rail] td:first-child {
-  box-shadow: inset 0.1875rem 0 0 var(--d3-border-strong);
-}
-body[data-jfn-domain="D3"] .jfn-main .jfn-table tbody tr[data-status-rail="done"] td:first-child {
-  box-shadow: inset 0.1875rem 0 0 var(--d3-success);
-}
-body[data-jfn-domain="D3"] .jfn-main .jfn-table tbody tr[data-status-rail="active"] td:first-child {
-  box-shadow: inset 0.1875rem 0 0 var(--d3-info);
-}
-body[data-jfn-domain="D3"] .jfn-main .jfn-table tbody tr[data-status-rail="waiting"] td:first-child {
-  box-shadow: inset 0.1875rem 0 0 #dc9a03;
-}
-body[data-jfn-domain="D3"] .jfn-main .jfn-table tbody tr[data-status-rail="fail"] td:first-child {
-  box-shadow: inset 0.1875rem 0 0 var(--d3-danger);
-}
 body[data-jfn-domain="D3"] .jfn-main .jfn-table th.d3-sticky-action,
 body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-sticky-action {
   position: sticky; right: 0; z-index: 2; min-width: 7rem;
-  border-left: 1px solid var(--d3-border); background: var(--d3-surface);
-  box-shadow: -0.375rem 0 0.5rem rgba(16, 24, 40, 0.04); text-align: right;
+  border-left: 0; background: var(--d3-surface);
+  box-shadow: none; text-align: right;
 }
 body[data-jfn-domain="D3"] .jfn-main .jfn-table thead th.d3-sticky-action {
   z-index: 3; background: var(--d3-surface-subtle);
@@ -431,13 +419,13 @@ body[data-jfn-domain="D3"] .jfn-main .ppic-estimate-form {
 body[data-jfn-domain="D3"] .jfn-main .d3-queue-row,
 body[data-jfn-domain="D3"] .jfn-main .d3-alert-row {
   display: flex; align-items: center; justify-content: space-between;
-  gap: var(--d3-space-3); padding: var(--d3-space-3);
-  border: 1px solid var(--d3-border); border-radius: var(--d3-radius);
-  background: var(--d3-surface);
+  gap: var(--d3-space-3); padding: var(--d3-space-3) 0;
+  border: 0; border-bottom: 1px solid #eaecf0; border-radius: 0;
+  background: transparent;
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-queue-row + .d3-queue-row,
 body[data-jfn-domain="D3"] .jfn-main .d3-alert-row + .d3-alert-row {
-  margin-top: var(--d3-space-2);
+  margin-top: 0;
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-qc-strip {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--d3-space-3);
@@ -646,7 +634,8 @@ body[data-jfn-domain="D3"] .jfn-main .d3-skeleton__row:nth-child(3) { width: 64%
   body[data-jfn-domain="D3"] .jfn-main .d3-action-bar__group > * {
     flex: 1 1 auto;
   }
-  /* Compact card rows for the main PRO and WO lists on small screens. */
+  /* Compact stacked rows for the main PRO and WO lists on small
+     screens. Plain rows with separators, no framed card per row. */
   body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap:has(> .d3-table-cards) {
     border: 0; overflow: visible; background: transparent;
   }
@@ -658,12 +647,12 @@ body[data-jfn-domain="D3"] .jfn-main .d3-skeleton__row:nth-child(3) { width: 64%
     clip: rect(0 0 0 0); white-space: nowrap;
   }
   body[data-jfn-domain="D3"] .jfn-main .d3-table-cards tbody {
-    display: grid; gap: var(--d3-space-3);
+    display: grid; gap: 0;
   }
   body[data-jfn-domain="D3"] .jfn-main .d3-table-cards tbody tr {
-    display: block; padding: var(--d3-space-2) var(--d3-space-3);
-    border: 1px solid var(--d3-border); border-radius: var(--d3-radius);
-    background: var(--d3-surface);
+    display: block; padding: var(--d3-space-2) 0;
+    border: 0; border-bottom: 1px solid #eaecf0; border-radius: 0;
+    background: transparent; box-shadow: none;
   }
   body[data-jfn-domain="D3"] .jfn-main .d3-table-cards tbody td {
     display: flex; align-items: baseline; justify-content: space-between;
@@ -708,7 +697,7 @@ body[data-jfn-domain="D3"] .jfn-main .d3-skeleton__row:nth-child(3) { width: 64%
     border-color: #98a2b3; box-shadow: none; break-inside: avoid;
   }
   body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap {
-    overflow: visible; border-color: #98a2b3;
+    overflow: visible; border: 0;
   }
   body[data-jfn-domain="D3"] .jfn-main .jfn-table {
     font-size: 0.6875rem;

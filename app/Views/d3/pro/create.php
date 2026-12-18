@@ -29,6 +29,16 @@ if (empty($old['pro_type']) && $preselectedReturn !== null) {
     $selectedType = 'TAMBAHAN_RETUR';
 }
 $selectedFgId = (int) ($old['item_fg_id'] ?? ($preselectedReturn['item_fg_id'] ?? ($preselectedSo['item_fg_id'] ?? 0)));
+$selectedBomId = (int) ($old['bom_header_id'] ?? 0);
+$bomExceptionReason = (string) ($old['bom_exception_reason'] ?? '');
+$bomOptionsJson = json_encode(array_map(static fn (array $bom): array => [
+    'id' => (int) $bom['id'],
+    'item_fg_id' => (int) $bom['item_fg_id'],
+    'version' => (int) $bom['version'],
+    'status' => (string) ($bom['status'] ?? ''),
+    'status_label' => (string) ($bom['status_label'] ?? ''),
+    'hpp' => (string) ($bom['estimated_hpp_per_unit'] ?? '0'),
+], $bomOptions ?? []), JSON_HEX_TAG | JSON_HEX_AMP);
 $oldAllocations = [];
 foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $allocation) {
     if (is_array($allocation)) {
@@ -95,7 +105,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
 
     <div class="row g-3">
       <div class="col-md-6">
-        <label class="form-label jfn-label" for="item_fg_id">Produk Jadi (FG) dengan BOM Aktif <span class="jfn-required">*</span></label>
+        <label class="form-label jfn-label" for="item_fg_id">Produk Jadi (FG) dengan BOM Default Aktif <span class="jfn-required">*</span></label>
         <select class="form-select" id="item_fg_id" name="item_fg_id" required>
           <option value="">Pilih Produk Jadi</option>
           <?php if ($selectedFgId > 0 && ! in_array($selectedFgId, array_map(static fn (array $bom): int => (int) $bom['item_fg_id'], $activeBoms), true)): ?><option value="<?= $selectedFgId ?>" data-hpp="0" data-bom="" selected>Produk terpilih #<?= $selectedFgId ?> (BOM aktif tidak tersedia)</option><?php endif; ?>
@@ -111,10 +121,31 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
       </div>
       <div class="col-md-6 d-flex align-items-end">
         <div class="jfn-alert jfn-alert-info w-100 mb-0">
-          <span><strong>Estimasi HPP BOM Aktif:</strong> <span id="fgUnitHppLabel">Rp 0 / pcs</span> - Total target: <strong id="totalTargetLabel">0 pcs</strong> (<span id="totalHppLabel">Rp 0</span>)</span>
+          <span><strong>Estimasi HPP Versi BOM Terpilih:</strong> <span id="fgUnitHppLabel">Rp 0 / pcs</span> - Total target: <strong id="totalTargetLabel">0 pcs</strong> (<span id="totalHppLabel">Rp 0</span>)</span>
         </div>
       </div>
     </div>
+
+    <div class="row g-3 mt-1">
+      <div class="col-md-6">
+        <div id="bomVersionSingle" class="jfn-caption" data-bom-version-single>Pilih Produk Jadi dulu untuk melihat versi BOM.</div>
+        <div id="bomVersionField" class="d-none">
+          <label class="form-label jfn-label" for="bom_header_id">Versi BOM</label>
+          <select class="form-select" id="bom_header_id" name="bom_header_id" data-selected-bom="<?= esc((string) $selectedBomId, 'attr') ?>"></select>
+          <div class="jfn-caption mt-1">Default Aktif terpilih otomatis. Versi Nonaktif hanya boleh dipakai sebagai pengecualian untuk PRO ini.</div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div id="bomExceptionBox" class="d-none">
+          <div class="jfn-alert jfn-alert-warning mb-2">
+            <span id="bomExceptionWarning">Versi Nonaktif ini hanya dipakai untuk PRO ini. Default BOM tetap versi aktif dan tidak berubah.</span>
+          </div>
+          <label class="form-label jfn-label" for="bom_exception_reason">Alasan memakai versi Nonaktif <span class="jfn-required">*</span></label>
+          <input class="form-control" id="bom_exception_reason" name="bom_exception_reason" type="text" maxlength="500" value="<?= esc($bomExceptionReason, 'attr') ?>" placeholder="Contoh: pelanggan meminta resep versi lama">
+        </div>
+      </div>
+    </div>
+    <script type="application/json" id="bomOptionsData"><?= $bomOptionsJson ?></script>
   </section>
 
   <!-- Sales Order Selection (TUNGGAL / KONSOLIDASI) -->

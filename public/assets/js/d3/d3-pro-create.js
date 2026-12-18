@@ -5,6 +5,78 @@
   const retSection = document.getElementById('returnSection');
   const form = document.getElementById('createProForm');
   const hiddenBox = document.getElementById('allocHiddenContainer');
+  const bomSelect = document.getElementById('bom_header_id');
+  const bomField = document.getElementById('bomVersionField');
+  const bomSingle = document.getElementById('bomVersionSingle');
+  const bomExceptionBox = document.getElementById('bomExceptionBox');
+  const bomExceptionWarning = document.getElementById('bomExceptionWarning');
+  const bomReasonInput = document.getElementById('bom_exception_reason');
+  let bomOptions = [];
+  try {
+    bomOptions = JSON.parse(document.getElementById('bomOptionsData')?.textContent || '[]');
+  } catch (e) {
+    bomOptions = [];
+  }
+  let lastFgId = null;
+  let bomInitialized = false;
+
+  const syncBomException = () => {
+    const opt = bomSelect?.options[bomSelect.selectedIndex];
+    const isException = opt?.dataset?.status === 'INACTIVE';
+    bomExceptionBox?.classList.toggle('d-none', !isException);
+    if (bomReasonInput) bomReasonInput.required = Boolean(isException);
+    if (isException && bomExceptionWarning) {
+      const active = bomOptions.find(bom => String(bom.item_fg_id) === fgSelect.value && bom.status === 'ACTIVE');
+      bomExceptionWarning.textContent = 'BOM v' + opt.dataset.version + ' yang Nonaktif hanya dipakai untuk PRO ini. '
+        + (active ? 'Default BOM tetap BOM v' + active.version + ' aktif dan tidak berubah.' : 'Default BOM tidak berubah.');
+    }
+  };
+
+  const syncBomVersions = () => {
+    if (!bomSelect) return;
+    const fgId = fgSelect.value;
+    const versions = bomOptions
+      .filter(bom => String(bom.item_fg_id) === fgId)
+      .sort((a, b) => (a.status === 'ACTIVE' ? 0 : 1) - (b.status === 'ACTIVE' ? 0 : 1) || b.version - a.version);
+    const preferred = !bomInitialized
+      ? bomSelect.dataset.selectedBom
+      : (fgId === lastFgId ? bomSelect.value : '');
+    bomSelect.innerHTML = '';
+    versions.forEach(bom => {
+      const opt = document.createElement('option');
+      opt.value = String(bom.id);
+      opt.dataset.status = bom.status;
+      opt.dataset.version = String(bom.version);
+      opt.dataset.hpp = String(bom.hpp || '0');
+      opt.textContent = 'BOM v' + bom.version + ' - ' + bom.status_label + ' - HPP ' + window.D3Format.rupiah(parseFloat(bom.hpp || '0') || 0) + ' / pcs';
+      bomSelect.appendChild(opt);
+    });
+    const active = versions.find(bom => bom.status === 'ACTIVE');
+    const chosen = versions.find(bom => String(bom.id) === String(preferred)) || active || versions[0];
+    if (chosen) bomSelect.value = String(chosen.id);
+
+    if (!fgId) {
+      bomField?.classList.add('d-none');
+      if (bomSingle) {
+        bomSingle.classList.remove('d-none');
+        bomSingle.textContent = 'Pilih Produk Jadi dulu untuk melihat versi BOM.';
+      }
+    } else if (versions.length <= 1) {
+      bomField?.classList.add('d-none');
+      if (bomSingle) {
+        bomSingle.classList.remove('d-none');
+        bomSingle.textContent = chosen
+          ? 'BOM v' + chosen.version + (chosen.status === 'ACTIVE' ? ' aktif' : ' nonaktif')
+          : 'Produk ini belum punya versi BOM yang layak untuk PRO.';
+      }
+    } else {
+      bomField?.classList.remove('d-none');
+      bomSingle?.classList.add('d-none');
+    }
+    lastFgId = fgId;
+    bomInitialized = true;
+    syncBomException();
+  };
 
   const syncMode = () => {
     const mode = typeInput.value;
@@ -25,6 +97,7 @@
         : 'SO terbaru di atas. Pilih 1 Sales Order untuk dibuatkan PRO.';
     }
     filterRowsByFg();
+    syncBomVersions();
     recalc();
   };
 
@@ -41,8 +114,9 @@
   };
 
   const recalc = () => {
+    const bomOpt = bomSelect?.options[bomSelect.selectedIndex];
     const opt = fgSelect.options[fgSelect.selectedIndex];
-    const unitHpp = parseFloat(opt?.dataset?.hpp || '0') || 0;
+    const unitHpp = parseFloat(bomOpt?.dataset?.hpp || opt?.dataset?.hpp || '0') || 0;
     document.getElementById('fgUnitHppLabel').textContent = window.D3Format.rupiah(unitHpp) + ' / pcs';
 
     let totalQty = 0;
@@ -93,6 +167,7 @@
       document.querySelectorAll('.so-check').forEach(other => { other.checked = false; other.dataset.oldChecked = '0'; });
     }
     fgSelect.value = row.dataset.fgId || '';
+    syncBomVersions();
     chk.checked = true;
     chk.dataset.oldChecked = '1';
     filterRowsByFg();
@@ -188,11 +263,22 @@
     return invalidEl;
   };
 
+  document.querySelectorAll('.ret-check').forEach(chk => {
+    chk.addEventListener('change', () => {
+      const row = chk.closest('tr');
+      if (chk.checked && row?.dataset?.fgId) {
+        fgSelect.value = row.dataset.fgId;
+        syncBomVersions();
+        filterRowsByFg();
+      }
+    });
+  });
+  bomSelect?.addEventListener('change', () => { syncBomException(); recalc(); });
   document.querySelectorAll('.ret-check, .so-qty, .ret-qty').forEach(el => {
     el.addEventListener('change', () => { validateAllocQty(); recalc(); });
     el.addEventListener('input', () => { validateAllocQty(); recalc(); });
   });
-  fgSelect.addEventListener('change', () => { filterRowsByFg(); recalc(); });
+  fgSelect.addEventListener('change', () => { filterRowsByFg(); syncBomVersions(); recalc(); });
 
   form.addEventListener('submit', (e) => {
     const dupPrio = typeInput.value === 'KONSOLIDASI' ? validatePriorities() : null;
@@ -202,6 +288,15 @@
       dupPrio.scrollIntoView({ behavior: 'smooth', block: 'center' });
       dupPrio.focus();
       window.JfnERP?.toast?.('Urutan prioritas alokasi SO tidak boleh sama (duplikat).', 'warning');
+      return;
+    }
+    const bomOpt = bomSelect?.options[bomSelect.selectedIndex];
+    if (bomOpt?.dataset?.status === 'INACTIVE' && !(bomReasonInput?.value || '').trim()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      bomReasonInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      bomReasonInput?.focus();
+      window.JfnERP?.toast?.('Alasan wajib diisi bila memakai versi BOM Nonaktif.', 'warning');
       return;
     }
     const badQty = validateAllocQty();

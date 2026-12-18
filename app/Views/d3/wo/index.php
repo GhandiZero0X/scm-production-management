@@ -121,7 +121,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             }
         }
         ?>
-        <tr data-status-rail="<?= $row['status'] === 'Rework' || $row['qc_status'] === 'TIDAK_LULUS' ? 'fail' : ($row['status'] === 'Completed' && $row['qc_status'] === 'LULUS' ? 'done' : (in_array($row['status'], ['Released', 'In Progress'], true) ? 'active' : 'waiting')) ?>">
+        <tr>
           <td class="jfn-nowrap" data-order="<?= esc((string) $row['wo_number'], 'attr') ?>">
             <span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['wo_number']) ?></span>
           </td>

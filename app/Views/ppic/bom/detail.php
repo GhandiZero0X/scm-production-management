@@ -23,18 +23,23 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
     <div class="d-flex flex-wrap align-items-center gap-2">
       <h1 class="jfn-h1 mb-0"><?= esc($detail['item_code']) ?> - <?= esc($detail['item_name']) ?></h1>
       <span class="jfn-chip jfn-chip-gold">Versi <?= esc((string) $detail['version']) ?></span>
-      <span class="jfn-chip <?= $detail['is_active'] ? 'jfn-chip-green' : (! empty($detail['awaiting_qc']) ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>"><?= $detail['is_active'] ? 'Aktif' : (! empty($detail['awaiting_qc']) ? 'Menunggu QC' : 'Nonaktif') ?></span>
+      <span class="jfn-chip <?= ($detail['status'] ?? '') === 'ACTIVE' ? 'jfn-chip-green' : (($detail['status'] ?? '') === 'WAITING_QC' ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>"><?= esc($detail['status_label'] ?? 'Nonaktif') ?></span>
     </div>
     <p class="jfn-caption mt-1 mb-0"><?= esc((string) ($detail['notes'] ?: 'Resep terpadu per unit beserta cadangan perbaikan QC.')) ?></p>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canManage): ?>
       <a class="btn-jfn-primary" href="<?= site_url('production/bom/' . $detail['id'] . '/edit') ?>">Ubah BOM</a>
-      <form method="post" action="<?= site_url('production/bom/' . $detail['id'] . '/toggle') ?>" class="js-confirm-form m-0" data-confirm-title="<?= $detail['is_active'] ? 'Nonaktifkan Master BOM?' : 'Aktifkan Master BOM?' ?>" data-confirm-msg="<?= $detail['is_active'] ? 'BOM nonaktif tidak dapat dipilih saat pembuatan PRO baru.' : 'Versi BOM aktif lain untuk produk ini akan otomatis dinonaktifkan.' ?>" data-confirm-ok="<?= $detail['is_active'] ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan' ?>" data-confirm-variant="<?= $detail['is_active'] ? 'danger' : 'primary' ?>">
-        <?= csrf_field() ?>
-        <input type="hidden" name="is_active" value="<?= $detail['is_active'] ? '0' : '1' ?>">
-        <button class="btn-jfn-secondary" type="submit"><?= $detail['is_active'] ? 'Nonaktifkan' : 'Aktifkan' ?></button>
-      </form>
+      <?php if (! empty($detail['eligible_for_default'])): ?>
+        <?php $confirmDefault = ! empty($detail['active_version'])
+            ? 'BOM v' . $detail['active_version'] . ' yang sekarang Default Aktif akan menjadi Nonaktif. PRO lama tidak berubah. PRO baru akan memakai BOM v' . $detail['version'] . '.'
+            : 'Belum ada BOM Default Aktif untuk produk ini. PRO lama tidak berubah. PRO baru akan memakai BOM v' . $detail['version'] . '.'; ?>
+        <form method="post" action="<?= site_url('production/bom/' . $detail['id'] . '/toggle') ?>" class="js-confirm-form m-0" data-confirm-title="Jadikan BOM v<?= esc((string) $detail['version']) ?> Default Aktif?" data-confirm-msg="<?= esc($confirmDefault, 'attr') ?>" data-confirm-ok="Ya, Jadikan Default" data-confirm-variant="primary">
+          <?= csrf_field() ?>
+          <input type="hidden" name="is_active" value="1">
+          <button class="btn-jfn-secondary" type="submit">Jadikan Default</button>
+        </form>
+      <?php endif; ?>
     <?php endif; ?>
   </div>
 </div>
@@ -48,6 +53,14 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
           : 'Master BOM ini belum aktif dan belum dapat dipakai untuk membuat PRO. Hubungi QC Inspector untuk mengisi kebutuhan Level 4 (WO-QC).' ?>
     </span>
   </div>
+<?php endif; ?>
+
+<?php if (($detail['status'] ?? '') === 'INACTIVE' && empty($detail['eligible_for_default'])): ?>
+  <div class="jfn-alert jfn-alert-warning mb-3">
+    <span><strong>Belum layak menjadi Default Aktif:</strong> <?= esc(implode(' ', $detail['eligibility_errors'] ?? [])) ?></span>
+  </div>
+<?php elseif (($detail['status'] ?? '') === 'ACTIVE'): ?>
+  <p class="jfn-caption mb-3">Versi ini adalah Default Aktif. Default hanya bisa diganti dengan menjadikan versi Nonaktif lain sebagai Default Aktif, agar produk tidak pernah kehilangan resep untuk PRO baru.</p>
 <?php endif; ?>
 
 <!-- KPI Summary Cards -->
@@ -127,7 +140,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
           </thead>
           <tbody>
           <?php foreach ($detail['requirements'] as $row): ?>
-            <tr data-status-rail="<?= (float) ($row['qty_reserve'] ?? 0) > 0 ? 'waiting' : 'done' ?>">
+            <tr>
               <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
               <td><span class="jfn-chip <?= $typeChip((string) $row['item_type']) ?>"><?= esc($typeLabel((string) $row['item_type'])) ?></span></td>
               <td class="jfn-num"><?= esc($fmtQty($row['qty_recipe'] ?? $row['qty_required'])) ?> <?= esc($row['unit_code']) ?></td>
@@ -178,7 +191,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
               </tr>
             <?php endif; ?>
             <?php foreach ($level['items'] as $item): ?>
-              <tr data-status-rail="<?= (float) ($item['reserve_pct'] ?? 0) > 0 ? 'waiting' : 'done' ?>">
+              <tr>
                 <td><strong><?= esc($item['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($item['item_name']) ?></span></td>
                 <td><span class="jfn-chip <?= $typeChip((string) $item['item_type']) ?>"><?= esc($typeLabel((string) $item['item_type'])) ?></span></td>
                 <td class="jfn-num"><?= esc($fmtQty($item['qty_per_unit'])) ?> <?= esc($item['unit_code']) ?></td>

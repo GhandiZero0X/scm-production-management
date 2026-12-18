@@ -44,6 +44,7 @@ class QcBomController extends BaseController
             'userName'    => $actor['full_name'],
             'canQcBom'    => $this->canQcBom($actor['role_code']),
             'filters'     => $filters,
+            'versions'    => $this->bomService->bomVersions(),
             'result'      => $result,
         ]);
     }

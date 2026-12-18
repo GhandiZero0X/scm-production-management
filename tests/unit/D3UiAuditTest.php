@@ -141,4 +141,53 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('Isi IR QC Akhir', $proResult);
         $this->assertStringContainsString('Production dan PPIC hanya memantau', $proResult);
     }
+
+    public function testBomVersionFiltersDefaultActionAndProVersionPicker(): void
+    {
+        $bomIndex = $this->source('app/Views/ppic/bom/index.php');
+        $this->assertStringContainsString('Semua versi', $bomIndex);
+        $this->assertStringContainsString('value="waiting_qc"', $bomIndex);
+        $this->assertStringContainsString('Default Aktif', $bomIndex);
+        $this->assertStringContainsString('Jadikan Default', $bomIndex);
+        $this->assertStringContainsString('PRO lama tidak berubah', $bomIndex);
+        $this->assertStringContainsString('eligible_for_default', $bomIndex);
+        $this->assertStringNotContainsString('type="number" min="1" value="<?= esc($filters', $bomIndex);
+
+        $bomDetail = $this->source('app/Views/ppic/bom/detail.php');
+        $this->assertStringContainsString('Jadikan Default', $bomDetail);
+        $this->assertStringNotContainsString('Nonaktifkan</button>', $bomDetail);
+
+        $proForm = $this->source('app/Views/d3/pro/create.php');
+        $this->assertStringContainsString('id="bom_header_id"', $proForm);
+        $this->assertStringContainsString('name="bom_header_id"', $proForm);
+        $this->assertStringContainsString('data-bom-version-single', $proForm);
+        $this->assertStringContainsString('name="bom_exception_reason"', $proForm);
+        $this->assertStringContainsString('hanya dipakai untuk PRO ini', $proForm);
+        $this->assertStringContainsString('bomOptionsData', $proForm);
+
+        $proScript = $this->source('public/assets/js/d3/d3-pro-create.js');
+        $this->assertStringContainsString('syncBomVersions', $proScript);
+        $this->assertStringContainsString("versions.length <= 1", $proScript);
+        $this->assertStringContainsString("'BOM v' + chosen.version", $proScript);
+        $this->assertStringContainsString('bomReasonInput.required', $proScript);
+    }
+
+    public function testDataTablesHaveNoCardFrameOrStatusRailButKpiSideLineStays(): void
+    {
+        $css = $this->source('public/assets/css/ppic.css');
+        $this->assertStringContainsString('.jfn-table-wrap,', $css);
+        $this->assertStringContainsString('border-radius: 0; background: transparent; box-shadow: none;', $css);
+        $this->assertStringNotContainsString('data-status-rail', $css);
+        $this->assertStringContainsString('.jfn-kpi-card::before', $css);
+
+        foreach ([
+            'app/Views/ppic/bom/index.php',
+            'app/Views/ppic/bom/detail.php',
+            'app/Views/d3/pro/index.php',
+            'app/Views/d3/pro/detail.php',
+            'app/Views/d3/wo/index.php',
+        ] as $view) {
+            $this->assertStringNotContainsString('data-status-rail', $this->source($view), $view);
+        }
+    }
 }
