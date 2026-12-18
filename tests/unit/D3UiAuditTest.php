@@ -334,5 +334,8 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('.d3-pro-wo-table th:nth-child(7) { width: 17%; }', $css);
         $this->assertStringContainsString('.d3-result-hpp-table th:nth-child(7) { width: 15%; }', $css);
         $this->assertStringNotContainsString('.d3-hpp-wo-amounts', $css);
+        // Table action buttons grow with wrapped labels, stay in row.
+        $this->assertStringContainsString('.jfn-table td .btn-jfn-primary', $css);
+        $this->assertStringContainsString('max-width: 100%; height: auto;', $css);
     }
 }
