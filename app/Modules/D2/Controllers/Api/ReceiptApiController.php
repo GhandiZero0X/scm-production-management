@@ -11,7 +11,12 @@ use Config\Services;
 use Throwable;
 
 /**
- * Thin REST API v1 controller for IR Receipt queue & Batch Reject Disposition (API-13 & API-14).
+ * Thin REST API v1 controller for IR Receipt queue & Batch Reject Disposition (API-13 & API-14),
+ * plus API Tambahan antrean, detail, dan posting IR Receipt di luar kontrak 33.
+ * API-13 hanya mendaftarkan antrean hasil QC. Posting antrean itu dilakukan
+ * lewat POST /api/v1/inventory/ir-receipts/{id}/post di controller ini,
+ * dengan {id} adalah inspection_report_id, sama seperti web
+ * ReceiptController::irPost.
  */
 class ReceiptApiController extends BaseController
 {
@@ -79,6 +84,137 @@ class ReceiptApiController extends BaseController
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
+    }
+
+    /**
+     * API Tambahan: GET /api/v1/inventory/ir-receipts
+     *
+     * Default antrean IR yang menunggu posting (query opsional: q,
+     * queue_type IR_INITIAL|HOLD_RESOLUTION). Dengan ?status=posted
+     * mengembalikan riwayat IR Receipt terposting (query opsional: q,
+     * receipt_type initial|hold, qc_category, start_date, end_date,
+     * page, per_page).
+     */
+    public function irReceipts(): ResponseInterface
+    {
+        try {
+            $filter  = $this->request->getGet();
+            $filter  = is_array($filter) ? $filter : [];
+            $service = Services::irReceiptPosting();
+
+            if (strtolower(trim((string) ($filter['status'] ?? ''))) === 'posted') {
+                $data = $service->listHistory($filter);
+
+                return $this->apiSuccess($data, 'Riwayat IR Receipt terposting berhasil dimuat.', 200, 'D2');
+            }
+
+            $data = $service->listQueue($filter);
+
+            return $this->apiSuccess($data, 'Antrean IR Receipt berhasil dimuat.', 200, 'D2');
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
+    }
+
+    /**
+     * API Tambahan: GET /api/v1/inventory/ir-receipts/{id}
+     *
+     * {id} adalah inspection_report_id (id antrean), sama seperti POST
+     * posting di bawah. Query opsional hold_resolution_id untuk antrean
+     * penyelesaian Hold. Belum terposting: data form yang sama dengan web
+     * ReceiptController::irForm (postable_accepted/rejected, so_distribution,
+     * wh_fg_locations, wh_defect_locations, default tanggal). Sudah
+     * terposting: already_posted=true beserta detail IR Receipt-nya.
+     */
+    public function irReceiptDetail(int $id): ResponseInterface
+    {
+        try {
+            $holdResolutionId = $this->request->getGet('hold_resolution_id');
+            $holdResolutionId = ($holdResolutionId !== null && $holdResolutionId !== '')
+                ? (int) $holdResolutionId
+                : null;
+
+            $service = Services::irReceiptPosting();
+            $data    = $service->getFormData($id, $holdResolutionId);
+            if ($data === null) {
+                return $this->apiError('VAL-004', "Dokumen Inspection Report #{$id} tidak ditemukan.", 404);
+            }
+
+            if (! empty($data['already_posted'])) {
+                $detail = $service->getReceiptDetail((int) $data['existing_receipt_id']);
+                if ($detail !== null) {
+                    unset($detail['receipt']['idempotency_key']);
+                    $data['detail'] = $detail;
+                }
+            }
+
+            return $this->apiSuccess($data, 'Detail antrean IR Receipt berhasil dimuat.', 200, 'D2');
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
+    }
+
+    /**
+     * API Tambahan: POST /api/v1/inventory/ir-receipts/{id}/post
+     *
+     * Posting antrean hasil API-13 memakai IrReceiptPostingService yang
+     * sama dengan web ReceiptController::irPost. {id} adalah
+     * inspection_report_id. Actor dari session, Idempotency-Key wajib.
+     * Payload:
+     * {
+     *   "hold_resolution_id": null,
+     *   "receipt_date": "2026-12-18",
+     *   "expired_date": "2027-06-18",
+     *   "defect_expired_date": "2027-06-18",
+     *   "fg_locations": {"12": 5},
+     *   "fg_location_id": 5,
+     *   "defect_location_id": 9
+     * }
+     * receipt_date opsional (default hari ini). expired_date wajib dan
+     * harus lebih besar dari receipt_date. defect_expired_date opsional
+     * (default expired_date). fg_locations memetakan sales_order_id ke
+     * location_id WH-FG per SO, fg_location_id adalah lokasi WH-FG
+     * default bila SO tidak ada di peta. Keduanya wajib terisi salah satu
+     * bila ada qty Accepted. defect_location_id wajib lokasi WH-DEFECT
+     * bila ada qty Rejected. Nomor batch BTH-FG/BTH-DEF dibuat otomatis.
+     */
+    public function irPost(int $id): ResponseInterface
+    {
+        try {
+            $payload                          = $this->extractPayload();
+            $payload['inspection_report_id'] = $id;
+
+            $idempotencyKey = $this->requireIdempotencyKey($payload);
+            $actorId        = (int) (session()->get('user_id') ?? 0);
+
+            $posted = Services::irReceiptPosting()->postIrReceipt(
+                $payload,
+                $actorId,
+                $idempotencyKey,
+                $this->auditContext()
+            );
+
+            return $this->apiCreated(
+                $posted,
+                "IR Receipt {$posted['ir_receipt_number']} berhasil diposting.",
+                'D2'
+            );
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function auditContext(): array
+    {
+        return [
+            'actor_username' => session()->get('username'),
+            'role_code'      => session()->get('role_code'),
+            'ip_address'     => $this->request->getIPAddress(),
+            'user_agent'     => $this->request->getUserAgent()->getAgentString(),
+        ];
     }
 
     /**

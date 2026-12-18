@@ -15,6 +15,23 @@ final class D3DashboardServiceTest extends CIUnitTestCase
     public function testGetPpicDashboardDataBuildsKpisAlertsAndBadges(): void
     {
         $db = new FakeD3DashboardDb([
+            '/*d3-chart-trend*/' => [
+                ['day' => '2026-12-17', 'target_pcs' => '400.0000', 'result_pcs' => '380.0000'],
+                ['day' => '2026-12-18', 'target_pcs' => '800.0000', 'result_pcs' => '0.0000'],
+            ],
+            '/*d3-chart-wo-stage*/' => [
+                ['wo_type' => 'L1', 'status' => 'Pending Material', 'cnt' => 2],
+                ['wo_type' => 'L2', 'status' => 'Rework', 'cnt' => 1],
+                ['wo_type' => 'QC', 'status' => 'Released', 'cnt' => 3],
+            ],
+            '/*d3-chart-hpp-product*/' => [
+                ['item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g', 'avg_hpp' => '8000.00'],
+            ],
+            '/*d3-chart-bom-status*/' => [
+                ['status' => 'ACTIVE', 'cnt' => 4],
+                ['status' => 'WAITING_QC', 'cnt' => 1],
+                ['status' => 'INACTIVE', 'cnt' => 2],
+            ],
             'FROM bom_headers' => [['total' => 5]],
             'FROM item_standard_costs' => [['total' => 11]],
             'FROM production_orders GROUP BY status, pro_type' => [
@@ -72,7 +89,7 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         };
 
         $service = new D3DashboardService($db, $stockQuery, $spbbQuery, $soQuery);
-        $data    = $service->getPpicDashboardData();
+        $data    = $service->getPpicDashboardData('year');
 
         $this->assertSame(5, $data['kpis']['bom_active_count']);
         $this->assertSame(3, $data['kpis']['pro_active_count']);
@@ -89,6 +106,13 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         $alertTitles = array_column($data['alerts'], 'title');
         $this->assertNotEmpty(array_filter($alertTitles, static fn ($t): bool => str_contains((string) $t, 'SO-202612-0015')));
         $this->assertSame(1, $data['badges']['wo_rework']);
+        $this->assertSame('1200.0000', $data['charts']['production_trend']['total_target']);
+        $this->assertSame('380.0000', $data['charts']['production_trend']['total_result']);
+        $this->assertSame(6, $data['charts']['wo_bottleneck']['total']);
+        $this->assertSame('8000.00', $data['charts']['hpp_by_product'][0]['avg_hpp']);
+        $this->assertSame(7, $data['charts']['bom_status']['total']);
+        $this->assertSame('year', $data['charts']['period']['key']);
+        $this->assertSame('month', D3DashboardService::normalizePeriod('tidak-valid'));
     }
 
     public function testGetProductionDashboardDataBuildsOperationalQueuesAndKpis(): void
@@ -112,6 +136,12 @@ final class D3DashboardServiceTest extends CIUnitTestCase
             'FROM work_orders wo' => [
                 ['id' => 2, 'wo_number' => 'WO-202612-0001-L2', 'wo_type' => 'L2', 'level_name' => 'Pembumbuan', 'status' => 'Rework', 'qc_status' => 'TIDAK_LULUS', 'qty_target' => '1000.0000', 'qty_output' => '1000.0000', 'pro_number' => 'PRO-202612-0001', 'item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g'],
             ],
+            '/*d3-chart-wo-stage*/' => [
+                ['wo_type' => 'L1', 'status' => 'In Progress', 'cnt' => 2],
+                ['wo_type' => 'L3', 'status' => 'Rework', 'cnt' => 1],
+                ['wo_type' => 'QC', 'status' => 'Released', 'cnt' => 1],
+            ],
+            '/*d3-chart-pro-result-pending*/' => [['total' => 2]],
             'GROUP BY i.id, i.code, i.name' => [
                 ['item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g', 'total_target' => '1000.0000', 'total_produced' => '800.0000', 'avg_hpp' => '5200.00'],
             ],
@@ -143,7 +173,7 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         };
 
         $service = new D3DashboardService($db, $stockQuery, $spbbQuery, $soQuery);
-        $data    = $service->getProductionDashboardData();
+        $data    = $service->getProductionDashboardData('week');
 
         $this->assertSame(2, $data['kpis']['pro_active_count']);
         $this->assertSame(1, $data['kpis']['pro_draft_count']);
@@ -153,6 +183,11 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         $this->assertCount(1, $data['priority_wos']);
         $this->assertCount(1, $data['achievements']);
         $this->assertSame(1, $data['badges']['wo_rework']);
+        $this->assertSame(4, $data['charts']['wo_queue']['total']);
+        $obstacles = array_column($data['charts']['obstacles'], 'value', 'key');
+        $this->assertSame(2, $obstacles['pro_result_pending_qc']);
+        $this->assertSame(1, $obstacles['ready_pro_result']);
+        $this->assertSame('week', $data['charts']['period']['key']);
     }
 }
 

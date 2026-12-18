@@ -12,6 +12,7 @@ use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D4\Exceptions\QcValidationException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
+use InvalidArgumentException;
 use Throwable;
 
 /**
@@ -183,11 +184,21 @@ class QcApiController extends BaseController
      */
     public function createWoInspection(): ResponseInterface
     {
-        $actor   = $this->resolveActor();
+        $sessionActor = $this->resolveActor();
+        // postInspection membaca actor['id'] dan actor['username'],
+        // sama seperti actor web QcLineInspectionController.
+        $actor = [
+            'id'        => (int) $sessionActor['user_id'],
+            'username'  => (string) (session()->get('username') ?? ''),
+            'full_name' => (string) $sessionActor['full_name'],
+            'role_code' => (string) $sessionActor['role_code'],
+        ];
         $payload = $this->readPayload();
 
         try {
-            $created = Services::qcLineInspection()->submitInspection($payload, $actor, [
+            // Payload: work_order_id, notes, parameters berisi
+            // qc_parameter_id dan value per parameter aktif tahap WO.
+            $created = Services::qcLineInspection()->postInspection($payload, $actor, [
                 'ip_address'      => (string) $this->request->getIPAddress(),
                 'user_agent'      => (string) $this->request->getUserAgent()->getAgentString(),
                 'idempotency_key' => $this->request->getHeaderLine('Idempotency-Key') ?: null,
@@ -202,6 +213,8 @@ class QcApiController extends BaseController
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getStatusCode(), $e->getErrorCode(), $e->getMessage());
+        } catch (InvalidArgumentException $e) {
+            return $this->errorJson(422, 'VAL-002', $e->getMessage());
         } catch (Throwable $e) {
             return $this->errorJson(500, 'SYS-500', $e->getMessage());
         }

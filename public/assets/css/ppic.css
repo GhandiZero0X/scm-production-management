@@ -144,8 +144,10 @@ body[data-jfn-domain="D3"] .jfn-main .btn-jfn-danger:hover:not(:disabled) {
   background: #912018; box-shadow: none; transform: none;
 }
 body[data-jfn-domain="D3"] .jfn-main .ppic-actions,
-body[data-jfn-domain="D3"] .jfn-main .ppic-row-actions,
-body[data-jfn-domain="D3"] .jfn-main .ppic-filter-actions,
+body[data-jfn-domain="D3"] .jfn-main .ppic-row-actions {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--d3-space-2);
+}
 
 /* Status badges: one shape, semantic colors. */
 body[data-jfn-domain="D3"] .jfn-main .jfn-chip {
@@ -183,14 +185,36 @@ body[data-jfn-domain="D3"] .jfn-main .d3-empty-state {
   padding: var(--d3-space-5) var(--d3-space-4); color: var(--d3-muted); text-align: center;
 }
 
-/* Filters and forms. */
-body[data-jfn-domain="D3"] .jfn-main .ppic-filter-grid {
+/* Filters and forms. The grid column count follows the field count so
+   the Terapkan/Reset group always sits in its own auto column instead
+   of squeezing into a field column and stacking. These rules are not
+   scoped to the D3 domain because the QC BOM pages load this file
+   while their domain code is D4. */
+.jfn-main .ppic-filter-grid {
   display: grid;
-  grid-template-columns: minmax(12rem, 2fr) repeat(4, minmax(8rem, 1fr)) auto;
-  gap: var(--d3-space-3); align-items: end;
+  grid-template-columns: minmax(10rem, 2fr) repeat(4, minmax(7rem, 1fr)) auto;
+  gap: var(--d3-space-3, 0.75rem); align-items: end;
 }
-body[data-jfn-domain="D3"] .jfn-main .ppic-filter-grid--bom {
-  grid-template-columns: minmax(12rem, 2fr) repeat(2, minmax(9rem, 1fr)) auto;
+.jfn-main .ppic-filter-grid--bom {
+  grid-template-columns: minmax(10rem, 2fr) repeat(2, minmax(8rem, 1fr)) auto;
+}
+.jfn-main .ppic-filter-grid--fields-4 {
+  grid-template-columns: minmax(10rem, 2fr) repeat(3, minmax(7.5rem, 1fr)) auto;
+}
+.jfn-main .ppic-filter-grid--fields-2 {
+  grid-template-columns: minmax(10rem, 2fr) minmax(9rem, 1fr) auto;
+}
+.jfn-main .ppic-filter-grid > div { min-width: 0; }
+.jfn-main .ppic-filter-grid .form-control,
+.jfn-main .ppic-filter-grid .form-select { min-height: 44px; }
+.jfn-main .ppic-filter-actions,
+.jfn-main .d3-filter-actions {
+  display: flex; flex-wrap: nowrap; align-items: center;
+  gap: var(--d3-space-2, 0.5rem);
+}
+body[data-jfn-domain] .jfn-main .ppic-filter-actions > *,
+body[data-jfn-domain] .jfn-main .d3-filter-actions > * {
+  flex: 0 0 auto; min-height: 44px; white-space: nowrap;
 }
 body[data-jfn-domain="D3"] .jfn-main .form-control,
 body[data-jfn-domain="D3"] .jfn-main .form-select {
@@ -488,8 +512,15 @@ body[data-jfn-domain="D3"] .jfn-main :focus-visible {
   body[data-jfn-domain="D3"] .jfn-main .d3-bom-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  body[data-jfn-domain="D3"] .jfn-main .ppic-filter-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .jfn-main .ppic-filter-grid,
+  .jfn-main .ppic-filter-grid--bom,
+  .jfn-main .ppic-filter-grid--fields-4,
+  .jfn-main .ppic-filter-grid--fields-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jfn-main .ppic-filter-grid > .ppic-filter-actions,
+  .jfn-main .ppic-filter-grid > .d3-filter-actions {
+    grid-column: 1 / -1; justify-content: flex-end;
   }
 }
 @media (max-width: 991.98px) {
@@ -509,8 +540,10 @@ body[data-jfn-domain="D3"] .jfn-main :focus-visible {
   body[data-jfn-domain="D3"] .jfn-main .jfn-page-actions {
     width: 100%; justify-content: flex-start; text-align: left;
   }
-  body[data-jfn-domain="D3"] .jfn-main .ppic-filter-grid,
-  body[data-jfn-domain="D3"] .jfn-main .ppic-filter-grid--bom,
+  .jfn-main .ppic-filter-grid,
+  .jfn-main .ppic-filter-grid--bom,
+  .jfn-main .ppic-filter-grid--fields-4,
+  .jfn-main .ppic-filter-grid--fields-2,
   body[data-jfn-domain="D3"] .jfn-main .ppic-estimate-form,
   body[data-jfn-domain="D3"] .jfn-main .d3-wip-summary,
   body[data-jfn-domain="D3"] .jfn-main .pro-type-grid { grid-template-columns: 1fr; }
@@ -621,10 +654,12 @@ body[data-jfn-domain="D3"] .jfn-main .d3-skeleton__row:nth-child(3) { width: 64%
 }
 
 @media (max-width: 767.98px) {
-  body[data-jfn-domain="D3"] .jfn-main .d3-filter-actions {
+  body[data-jfn-domain] .jfn-main .ppic-filter-actions,
+  body[data-jfn-domain] .jfn-main .d3-filter-actions {
     width: 100%;
   }
-  body[data-jfn-domain="D3"] .jfn-main .d3-filter-actions > * {
+  body[data-jfn-domain] .jfn-main .ppic-filter-actions > *,
+  body[data-jfn-domain] .jfn-main .d3-filter-actions > * {
     flex: 1 1 0;
   }
   body[data-jfn-domain="D3"] .jfn-main .d3-action-bar {
@@ -738,4 +773,119 @@ body[data-jfn-domain="D3"] .jfn-main .d3-column-panel {
 body[data-jfn-domain="D3"] .jfn-main .d3-column-option {
   display: flex; align-items: center; gap: var(--d3-space-2);
   padding: var(--d3-space-1) 0; font-size: 0.8125rem; cursor: pointer;
+}
+
+/* D3 dashboard charts: local SVG and CSS bars, real database values. */
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-legend {
+  display: flex; flex-wrap: wrap; gap: 0.45rem 0.9rem; align-items: center;
+  color: var(--d3-muted); font-size: 0.78rem;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-legend span,
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-legend a {
+  display: inline-flex; align-items: center; gap: 0.38rem; color: inherit; text-decoration: none;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-legend a:hover { color: var(--d3-text); text-decoration: underline; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-swatch {
+  width: 0.72rem; height: 0.72rem; border-radius: 0.18rem; flex: 0 0 auto;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-trend-figure { margin: 0; overflow-x: auto; }
+body[data-jfn-domain="D3"] .jfn-main .d3-trend-svg { display: block; width: 100%; min-width: 42rem; height: auto; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-gridline { stroke: #eaecf0; stroke-width: 1; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-axis { fill: var(--d3-muted); font-size: 11px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-value { fill: var(--d3-text); font-size: 10px; font-weight: 650; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-bar--blue,
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-swatch--blue,
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-fill--blue { fill: #175cd3; background: #175cd3; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-bar--green,
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-swatch--green,
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-fill--green { fill: #067647; background: #067647; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-swatch--amber,
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-fill--amber { background: #b54708; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-swatch--gold,
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-fill--gold { background: #b54708; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-swatch--red,
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-fill--red { background: #b42318; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-swatch--gray,
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-fill--gray { background: #667085; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-swatch--purple,
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-fill--purple { background: #6941c6; }
+body[data-jfn-domain="D3"] .jfn-main .d3-stacked-chart,
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-chart,
+body[data-jfn-domain="D3"] .jfn-main .d3-grouped-hbar-chart {
+  display: grid; gap: 0.85rem;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-stacked-row {
+  display: grid; grid-template-columns: minmax(8.5rem, 11rem) minmax(0, 1fr) 4.8rem;
+  gap: 0.8rem; align-items: center;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-row-label {
+  color: var(--d3-text); font-size: 0.85rem; font-weight: 650; text-decoration: none;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-row-label:hover { text-decoration: underline; }
+body[data-jfn-domain="D3"] .jfn-main .d3-stacked-track {
+  display: flex; height: 1.35rem; overflow: hidden; border-radius: 0.35rem; background: #f2f4f7;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-stacked-track--wide { width: 100%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-stacked-segment {
+  width: var(--d3-chart-width); min-width: 0.22rem; height: 100%;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-row-value {
+  color: var(--d3-text); font-size: 0.82rem; font-variant-numeric: tabular-nums; text-align: right;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-row-value span { color: var(--d3-muted); font-weight: 600; }
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-row {
+  display: grid; grid-template-columns: minmax(8.5rem, 12rem) minmax(0, 1fr) minmax(6.8rem, auto);
+  gap: 0.8rem; align-items: center; color: inherit; text-decoration: none;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-row--link:hover .d3-hbar-label strong { text-decoration: underline; }
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-label { display: grid; gap: 0.12rem; min-width: 0; }
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-label strong { font-size: 0.84rem; }
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-label span {
+  overflow: hidden; color: var(--d3-muted); font-size: 0.76rem; text-overflow: ellipsis; white-space: nowrap;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-track {
+  display: block; height: 0.95rem; overflow: hidden; border-radius: 0.3rem; background: #f2f4f7;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-fill {
+  display: block; width: var(--d3-chart-width); min-width: 0; height: 100%; border-radius: inherit;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-grouped-hbar-row {
+  display: grid; grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr) 8.5rem;
+  gap: 0.9rem; align-items: center;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-grouped-bars { display: grid; gap: 0.32rem; }
+body[data-jfn-domain="D3"] .jfn-main .d3-bom-status { border-top: 1px solid #eaecf0; padding-top: 1rem; }
+@media (max-width: 767.98px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-stacked-row,
+  body[data-jfn-domain="D3"] .jfn-main .d3-hbar-row,
+  body[data-jfn-domain="D3"] .jfn-main .d3-grouped-hbar-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-stacked-track,
+  body[data-jfn-domain="D3"] .jfn-main .d3-hbar-track,
+  body[data-jfn-domain="D3"] .jfn-main .d3-grouped-bars {
+    grid-column: 1 / -1; order: 3;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-trend-svg { min-width: 38rem; }
+}
+
+body[data-jfn-domain="D3"] .jfn-main .d3-period-bar {
+  display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; align-items: center; justify-content: space-between;
+  padding: 0.85rem 1rem; border: 1px solid #eaecf0; border-radius: var(--d3-radius); background: var(--d3-surface);
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-period-bar > div { display: grid; gap: 0.15rem; }
+body[data-jfn-domain="D3"] .jfn-main .d3-period-options {
+  display: flex; flex-wrap: wrap; gap: 0.35rem;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-period-options a {
+  min-height: 2.5rem; padding: 0.55rem 0.8rem; border: 1px solid #d0d5dd; border-radius: 0.45rem;
+  color: var(--d3-text); font-size: 0.82rem; font-weight: 650; text-decoration: none;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-period-options a:hover { background: #f2f4f7; }
+body[data-jfn-domain="D3"] .jfn-main .d3-period-options a.is-active {
+  border-color: #175cd3; background: #175cd3; color: #fff;
+}
+@media (max-width: 767.98px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-period-options { width: 100%; }
+  body[data-jfn-domain="D3"] .jfn-main .d3-period-options a { flex: 1 1 42%; text-align: center; }
 }

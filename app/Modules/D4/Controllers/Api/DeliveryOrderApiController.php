@@ -109,9 +109,9 @@ class DeliveryOrderApiController extends BaseController
         $payload = $this->readPayload();
         $idemKey = $this->request->getHeaderLine('Idempotency-Key') ?: null;
 
-        if (! isset($payload['actor_id']) && ! isset($payload['dispatched_by'])) {
-            $payload['actor_id'] = $actor['user_id'];
-        }
+        // Actor selalu dari sesi login, bukan payload pemanggil.
+        $payload['actor_id']      = $actor['user_id'];
+        $payload['dispatched_by'] = $actor['user_id'];
 
         try {
             $updated = Services::deliveryOrderDispatch()->markDispatched($id, $payload, $idemKey);

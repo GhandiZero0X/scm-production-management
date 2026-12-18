@@ -72,6 +72,8 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </div>
 </div>
 
+<?= view('dashboard/partials/production_charts', ['charts' => $dashboard['charts'] ?? [], 'achievements' => $achievements]) ?>
+
 <!-- 2. Status QC In-Process -->
 <section class="jfn-card mb-3">
   <div class="jfn-card-header">
