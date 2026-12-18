@@ -139,7 +139,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('dashboard/partials/production_charts', $productionDashboard);
 
         $ppicCharts = $this->source('app/Views/dashboard/partials/ppic_charts.php');
-        foreach (['Tren Target dan Hasil Produksi', 'Bottleneck WO per Tahap', 'HPP Rata-rata per Produk', 'Status Master BOM'] as $title) {
+        foreach (['Bottleneck WO per Tahap', 'HPP Rata-rata per Produk', 'Status Master BOM', 'dashboard/partials/trend_line_chart', 'dashboard/partials/donut_chart'] as $title) {
             $this->assertStringContainsString($title, $ppicCharts);
         }
         $periodSelector = $this->source('app/Views/dashboard/partials/period_selector.php');
@@ -149,9 +149,17 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('Snapshot Sekarang', $ppicCharts);
         $productionCharts = $this->source('app/Views/dashboard/partials/production_charts.php');
         $this->assertStringContainsString('Snapshot Sekarang', $productionCharts);
-        foreach (['Antrean WO Aktif per Tahap', 'Hambatan dan Kesiapan Produksi', 'Target versus Hasil per Produk'] as $title) {
+        foreach (['Komposisi Antrean WO Aktif', 'Hambatan dan Kesiapan Produksi', 'Target versus Hasil per Produk', 'dashboard/partials/trend_line_chart', 'dashboard/partials/donut_chart'] as $title) {
             $this->assertStringContainsString($title, $productionCharts);
         }
+
+        $trendLine = $this->source('app/Views/dashboard/partials/trend_line_chart.php');
+        $this->assertStringContainsString('Tren Target dan Hasil Produksi', $trendLine);
+        $this->assertStringContainsString('d3-chart-line--blue', $trendLine);
+        $this->assertStringContainsString('d3-chart-line--green', $trendLine);
+        $donut = $this->source('app/Views/dashboard/partials/donut_chart.php');
+        $this->assertStringContainsString('d3-donut-segment', $donut);
+        $this->assertStringContainsString('d3-donut-total', $donut);
 
         $proResult = $this->source('app/Views/d3/pro_results/detail.php');
         $this->assertStringContainsString('canQcInspect', $proResult);

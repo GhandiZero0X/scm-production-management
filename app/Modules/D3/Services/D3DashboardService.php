@@ -311,6 +311,7 @@ class D3DashboardService
 
         return [
             'period' => $this->periodRange($period),
+            'production_trend' => $this->loadProductionTrend($period),
             'wo_queue' => $this->loadWoStageStatusChart(),
             'obstacles' => [
                 ['key' => 'pending_material', 'label' => 'Pending Material', 'value' => (int) ($woCounts['pending_material'] ?? 0), 'unit' => 'WO', 'tone' => 'amber', 'url' => 'production/work-orders?status=' . rawurlencode('Pending Material')],

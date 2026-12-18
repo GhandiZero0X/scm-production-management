@@ -809,6 +809,47 @@ body[data-jfn-domain="D3"] .jfn-main .d3-chart-swatch--gray,
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-fill--gray { background: #667085; }
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-swatch--purple,
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-fill--purple { background: #6941c6; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line-swatch {
+  width: 1.15rem; height: 0.22rem; border-radius: 999px; flex: 0 0 auto;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line-swatch--blue { background: #175cd3; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line-swatch--green { background: #067647; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line {
+  fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--blue { stroke: #175cd3; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--green { stroke: #067647; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-point { stroke: #fff; stroke-width: 1.6; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-point--blue { fill: #175cd3; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-point--green { fill: #067647; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-value--blue { fill: #175cd3; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-value--green { fill: #067647; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-layout {
+  display: grid; grid-template-columns: minmax(9rem, 11.5rem) minmax(0, 1fr);
+  gap: 1rem; align-items: center;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-svg { display: block; width: 100%; max-width: 11.5rem; height: auto; margin-inline: auto; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-track { fill: none; stroke: #eaecf0; stroke-width: 26; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment { fill: none; stroke-width: 26; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--blue { stroke: #175cd3; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--green { stroke: #067647; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--amber { stroke: #b54708; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--gold { stroke: #b54708; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--red { stroke: #b42318; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--gray { stroke: #667085; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--purple { stroke: #6941c6; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-total { fill: var(--d3-text); font-size: 30px; font-weight: 750; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-center-label { fill: var(--d3-muted); font-size: 12px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 0.25rem 0.55rem; align-items: center; color: var(--d3-muted); font-size: 0.82rem;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend a { color: var(--d3-text); font-weight: 650; text-decoration: none; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend a:hover { text-decoration: underline; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend strong { color: var(--d3-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-pct { min-width: 3.2rem; text-align: right; font-variant-numeric: tabular-nums; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend small { grid-column: 2 / -1; color: var(--d3-muted); font-size: 0.74rem; }
 body[data-jfn-domain="D3"] .jfn-main .d3-stacked-chart,
 body[data-jfn-domain="D3"] .jfn-main .d3-hbar-chart,
 body[data-jfn-domain="D3"] .jfn-main .d3-grouped-hbar-chart {
@@ -867,6 +908,8 @@ body[data-jfn-domain="D3"] .jfn-main .d3-bom-status { border-top: 1px solid #eae
     grid-column: 1 / -1; order: 3;
   }
   body[data-jfn-domain="D3"] .jfn-main .d3-trend-svg { min-width: 38rem; }
+  body[data-jfn-domain="D3"] .jfn-main .d3-donut-layout { grid-template-columns: minmax(0, 1fr); }
+  body[data-jfn-domain="D3"] .jfn-main .d3-donut-svg { max-width: 10rem; }
 }
 
 body[data-jfn-domain="D3"] .jfn-main .d3-period-bar {
