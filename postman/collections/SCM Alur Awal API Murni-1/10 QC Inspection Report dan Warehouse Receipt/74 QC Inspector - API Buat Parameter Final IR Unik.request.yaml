@@ -1,0 +1,18 @@
+$kind: http-request
+description: Buat parameter FINAL_IR unik untuk run ini agar tidak bentrok master lama.
+url: "{{base_url}}/api/v1/qc/parameters"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"code":"QCP-FIN-{{run_short}}","name":"Label final alur Postman {{run_short}}","inspection_stage":"FINAL_IR","data_type":"BOOLEAN_STATUS","pass_label":"Sesuai","fail_label":"Tidak Sesuai","is_mandatory":true,"is_active":true}'
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 3000

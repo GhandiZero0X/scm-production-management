@@ -1,0 +1,15 @@
+$kind: http-request
+description: Cek BOM aktif FG Original. BOM adalah master prasyarat seeder.
+url: "{{base_url}}/api/v1/ppic/bom?item_fg_id=1"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  item_fg_id: "1"
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 4000

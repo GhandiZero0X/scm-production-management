@@ -1,0 +1,14 @@
+$kind: http-request
+description: Verifikasi SO baru dan tangkap sales_order_item_id untuk PRO dan DO.
+url: "{{base_url}}/api/v1/sales-orders/{{so_id}}"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+      { const j=pm.response.json(); const d=j.data||j; const items=d.items||d.sales_order_items||[]; if(items[0]) pm.environment.set('so_item_id',String(items[0].id)); }
+    language: text/javascript
+settings: {}
+order: 7000

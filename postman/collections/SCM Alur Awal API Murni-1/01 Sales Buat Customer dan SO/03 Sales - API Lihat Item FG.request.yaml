@@ -1,0 +1,15 @@
+$kind: http-request
+description: Cek master FG Original. Ini master prasyarat seeder, bukan data transaksi.
+url: "{{base_url}}/api/v1/master/items-fg?q=FG-KTG-ORI"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  q: FG-KTG-ORI
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 3000

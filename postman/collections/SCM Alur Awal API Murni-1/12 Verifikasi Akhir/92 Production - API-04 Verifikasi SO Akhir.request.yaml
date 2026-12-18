@@ -1,0 +1,13 @@
+$kind: http-request
+description: Cek SO akhir sesudah DO diterima.
+url: "{{base_url}}/api/v1/sales-orders/{{so_id}}"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 3000

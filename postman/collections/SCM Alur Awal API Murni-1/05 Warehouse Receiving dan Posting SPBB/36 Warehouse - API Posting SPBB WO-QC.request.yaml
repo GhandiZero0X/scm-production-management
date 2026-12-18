@@ -1,0 +1,18 @@
+$kind: http-request
+description: Posting SPBB WO-QC memakai alokasi FEFO hasil langkah sebelumnya.
+url: "{{base_url}}/api/v1/inventory/spbb/{{spbb_qc_id}}/post"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"posting_notes":"Posting SPBB WO-QC alur Postman","allocations":{{spbb_qc_allocations}}}'
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 11000

@@ -1,0 +1,15 @@
+$kind: http-request
+description: Verifikasi ringkasan HPP PRO baru.
+url: "{{base_url}}/api/v1/production/hpp-summary?pro_id={{pro_id}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  pro_id: "{{pro_id}}"
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 9000

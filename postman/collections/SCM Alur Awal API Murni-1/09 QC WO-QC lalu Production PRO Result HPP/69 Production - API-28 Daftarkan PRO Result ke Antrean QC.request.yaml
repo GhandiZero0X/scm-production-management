@@ -1,0 +1,18 @@
+$kind: http-request
+description: Daftarkan PRO Result ke antrean QC akhir.
+url: "{{base_url}}/api/v1/qc/pro-results"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"pro_result_id":{{pro_result_id}},"pro_id":{{pro_id}},"pro_number":"{{pro_number}}","pro_type":"TUNGGAL","item_fg_id":1,"qty_produced":"400.0000","created_by":5}'
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 8000
