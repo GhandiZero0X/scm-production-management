@@ -1,7 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
-<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
-<?= $this->include('d3/partials/datatables_styles') ?>
+<link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>">
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -37,7 +36,7 @@ $openOrders = $openOrders ?? [];
   <form method="get" class="ppic-filter-grid ppic-filter-grid--bom">
     <div>
       <label class="form-label jfn-label" for="q">Cari PRO atau Produk</label>
-      <input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="No. PRO, kode atau nama FG">
+      <input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="No. PRO, kode atau nama FG">
     </div>
     <div>
       <label class="form-label jfn-label" for="pro_type">Tipe PRO</label>
@@ -57,10 +56,7 @@ $openOrders = $openOrders ?? [];
         <option value="Completed" <?= $filters['status'] === 'Completed' ? 'selected' : '' ?>>Selesai</option>
       </select>
     </div>
-    <div class="ppic-filter-actions">
-      <button class="btn-jfn-primary" type="submit">Filter</button>
-      <a class="btn-jfn-secondary" href="<?= site_url('production/orders') ?>">Reset</a>
-    </div>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/orders'), 'submitLabel' => 'Terapkan']) ?>
   </form>
 </section>
 
@@ -90,17 +86,17 @@ $openOrders = $openOrders ?? [];
     <span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span>
   </div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th>No. PRO</th>
-          <th>Tipe</th>
-          <th>Produk Jadi (FG)</th>
-          <th class="jfn-num">Target (PCS)</th>
-          <th>Progres WO</th>
-          <th>Status</th>
-          <th class="jfn-num">Estimasi / HPP Unit</th>
-          <th class="no-sort">Aksi</th>
+          <th scope="col">No. PRO</th>
+          <th scope="col">Tipe</th>
+          <th scope="col">Produk Jadi (FG)</th>
+          <th scope="col" class="jfn-num">Target (PCS)</th>
+          <th scope="col">Progres WO</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="jfn-num">Estimasi / HPP Unit</th>
+          <th scope="col" class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -129,7 +125,7 @@ $openOrders = $openOrders ?? [];
             default       => (string) $row['status'],
         };
         ?>
-        <tr data-status-rail="<?= ($row['has_rework'] ?? 0) > 0 ? 'fail' : ($row['status'] === 'Completed' ? 'done' : ($row['status'] === 'In Progress' ? 'active' : 'waiting')) ?>">
+        <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span></td>
           <td><span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?> (BOM v<?= esc((string) $row['bom_version']) ?>)</span></td>
@@ -149,8 +145,8 @@ $openOrders = $openOrders ?? [];
               <span class="fw-semibold"><?= esc((string) $woPassed) ?> / <?= esc((string) $woTotal) ?> Lulus</span>
               <span class="jfn-caption"><?= $woPct ?>%</span>
             </div>
-            <div class="progress" style="height: 6px;">
-              <div class="progress-bar <?= $barCls ?>" role="progressbar" style="width: <?= $woPct ?>%;" aria-valuenow="<?= $woPct ?>" aria-valuemin="0" aria-valuemax="100"></div>
+            <div class="progress d3-progress--sm">
+              <div class="progress-bar <?= $barCls ?>" role="progressbar" style="--d3-progress: <?= $woPct ?>%" aria-valuenow="<?= $woPct ?>" aria-valuemin="0" aria-valuemax="100"></div>
             </div>
             <?php if ((int) ($row['has_rework'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-red mt-1">Perbaikan (Rework)</span><?php endif; ?>
             <?php if ((int) ($row['has_pending_material'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-amber mt-1">Menunggu Bahan</span><?php endif; ?>
@@ -179,13 +175,13 @@ $openOrders = $openOrders ?? [];
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th>No. SO</th>
-          <th>Tanggal SO</th>
-          <th>Customer</th>
-          <th>Produk Jadi (FG)</th>
-          <th>Status SO</th>
-          <th class="jfn-num">Sisa Belum Terpenuhi (PCS)</th>
-          <th class="no-sort">Aksi</th>
+          <th scope="col">No. SO</th>
+          <th scope="col">Tanggal SO</th>
+          <th scope="col">Customer</th>
+          <th scope="col">Produk Jadi (FG)</th>
+          <th scope="col">Status SO</th>
+          <th scope="col" class="jfn-num">Sisa Belum Terpenuhi (PCS)</th>
+          <th scope="col" class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -229,12 +225,12 @@ $openOrders = $openOrders ?? [];
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th>No. Retur</th>
-          <th>No. SO</th>
-          <th>Customer</th>
-          <th>Produk Jadi (FG)</th>
-          <th class="jfn-num">Qty Retur (PCS)</th>
-          <th class="no-sort">Aksi</th>
+          <th scope="col">No. Retur</th>
+          <th scope="col">No. SO</th>
+          <th scope="col">Customer</th>
+          <th scope="col">Produk Jadi (FG)</th>
+          <th scope="col" class="jfn-num">Qty Retur (PCS)</th>
+          <th scope="col" class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -266,33 +262,9 @@ $openOrders = $openOrders ?? [];
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
-<?= $this->include('d3/partials/datatables_scripts') ?>
-<script>
-(function () {
-  const storageKey = 'jfn_pro_index_active_tab';
-  const tabsEl = document.getElementById('proIndexTabs');
-  if (!tabsEl || typeof bootstrap === 'undefined') return;
-
-  const activateTarget = (target) => {
-    if (!target) return;
-    const btn = tabsEl.querySelector('[data-bs-target="' + target + '"]');
-    if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
-  };
-
-  const initialTarget = window.location.hash || sessionStorage.getItem(storageKey);
-  if (initialTarget && tabsEl.querySelector('[data-bs-target="' + initialTarget + '"]')) {
-    activateTarget(initialTarget);
-  }
-
-  tabsEl.querySelectorAll('[data-bs-toggle="tab"]').forEach((btn) => {
-    btn.addEventListener('shown.bs.tab', (e) => {
-      const target = e.target.getAttribute('data-bs-target');
-      if (!target) return;
-      try { sessionStorage.setItem(storageKey, target); } catch (_) {}
-      if (history.replaceState) history.replaceState(null, '', target);
-    });
-  });
-})();
-</script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-pro-index.js') ?>"></script>
 <?= $this->endSection() ?>

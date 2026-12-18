@@ -15,6 +15,7 @@ $typeChip  = $typeCode === 'JASA' ? 'jfn-chip-indigo' : 'jfn-chip-blue';
 $isActive  = ! empty($detail['is_active']);
 ?>
 <?php $this->extend('layouts/main'); ?>
+<?php $this->section('styles'); ?><link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>"><?php $this->endSection(); ?>
 <?php $this->section('content'); ?>
 
 <div class="jfn-page-header">
@@ -23,7 +24,7 @@ $isActive  = ! empty($detail['is_active']);
             <i class="bi bi-arrow-left"></i> Kembali ke Daftar Harga Standar
         </a>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <h1 class="jfn-h1 mb-0"><?= esc((string) $detail['item_code']) ?> — <?= esc((string) $detail['item_name']) ?></h1>
+            <h1 class="jfn-h1 mb-0"><?= esc((string) $detail['item_code']) ?> - <?= esc((string) $detail['item_name']) ?></h1>
             <span class="jfn-chip <?= $typeChip ?>"><?= esc($typeCode) ?></span>
             <span class="jfn-chip <?= $isActive ? 'jfn-chip-green' : 'jfn-chip-gray' ?>"><?= $isActive ? 'Aktif' : 'Riwayat' ?></span>
         </div>
@@ -92,12 +93,12 @@ $isActive  = ! empty($detail['is_active']);
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>Tanggal Berlaku</th>
-                    <th class="jfn-num">Harga / Tarif Standar</th>
-                    <th class="jfn-num">Selisih vs Sebelumnya</th>
-                    <th>Diperbarui Oleh</th>
-                    <th>Status</th>
-                    <th class="text-end">Aksi</th>
+                    <th scope="col">Tanggal Berlaku</th>
+                    <th scope="col" class="jfn-num">Harga / Tarif Standar</th>
+                    <th scope="col" class="jfn-num">Selisih vs Sebelumnya</th>
+                    <th scope="col">Diperbarui Oleh</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end">Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -109,7 +110,7 @@ $isActive  = ! empty($detail['is_active']);
                     <?php foreach ($history as $idx => $row): ?>
                         <?php
                         $prevRow   = $history[$idx + 1] ?? null;
-                        $deltaHtml = '<span class="jfn-caption">—</span>';
+                        $deltaHtml = '<span class="jfn-caption">-</span>';
                         if ($prevRow !== null && (float) $prevRow['standard_cost'] > 0) {
                             $diff      = (float) $row['standard_cost'] - (float) $prevRow['standard_cost'];
                             $pct       = ($diff / (float) $prevRow['standard_cost']) * 100;
@@ -142,23 +143,5 @@ $isActive  = ! empty($detail['is_active']);
 <?php $this->endSection(); ?>
 
 <?php $this->section('scripts'); ?>
-<script>
-document.querySelectorAll('.js-toggle-detail-cost').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-        const ok = await JfnERP.confirm({
-            title: btn.dataset.title,
-            message: btn.dataset.msg,
-            confirmText: 'Ya, Lanjutkan',
-            variant: 'danger',
-        });
-        if (!ok) return;
-
-        try {
-            const res = await JfnERP.apiFetch(btn.dataset.url, { method: 'PATCH', domain: 'D3' });
-            JfnERP.toast(res.message || 'Status harga standar berhasil diperbarui.', 'success');
-            setTimeout(() => window.location.reload(), 400);
-        } catch (_) {}
-    });
-});
-</script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-standard-cost-detail.js') ?>"></script>
 <?php $this->endSection(); ?>

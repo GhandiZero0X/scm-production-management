@@ -53,8 +53,8 @@ final class PpicMasterServiceTest extends CIUnitTestCase
         ]];
 
         $this->assertSame([
-            ['item_id' => 20, 'qty_per_unit' => '0.0100'],
-            ['item_id' => 21, 'qty_per_unit' => '0.0200'],
+            ['item_id' => 20, 'qty_per_unit' => '0.0100', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'],
+            ['item_id' => 21, 'qty_per_unit' => '0.0200', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'],
         ], PpicMasterService::preservedBomLevelItems($old, 4));
         $this->assertSame([], PpicMasterService::preservedBomLevelItems(null, 4));
     }
@@ -77,5 +77,47 @@ final class PpicMasterServiceTest extends CIUnitTestCase
         $this->assertSame('VAL-002', $exception->getErrorCode());
         $this->assertSame(422, $exception->getHttpStatus());
         $this->assertSame(['Takaran harus lebih dari nol.'], $exception->getErrors()['validation']);
+    }
+
+    public function testBomStatusLabelsAreExplicit(): void
+    {
+        $this->assertSame('Default Aktif', PpicMasterService::bomStatusLabel('ACTIVE'));
+        $this->assertSame('Menunggu QC', PpicMasterService::bomStatusLabel('WAITING_QC'));
+        $this->assertSame('Nonaktif', PpicMasterService::bomStatusLabel('INACTIVE'));
+        $this->assertSame('WAITING_QC', PpicMasterService::bomStatusOf(['status' => 'WAITING_QC', 'is_active' => false]));
+        $this->assertSame('INACTIVE', PpicMasterService::bomStatusOf(['status' => 'INACTIVE', 'is_active' => false]));
+    }
+
+    public function testBomEligibilityRequiresLevelFourAndActiveCosts(): void
+    {
+        $item = ['item_code' => 'RM-01', 'item_is_active' => true, 'active_standard_cost' => '1000.00'];
+        $complete = ['item_is_active' => true, 'levels' => [
+            ['level_no' => 1, 'items' => [$item]],
+            ['level_no' => 2, 'items' => [$item]],
+            ['level_no' => 3, 'items' => [$item]],
+            ['level_no' => 4, 'items' => [$item]],
+        ]];
+        $this->assertSame([], PpicMasterService::bomEligibilityErrors($complete));
+
+        $withoutL4 = $complete;
+        $withoutL4['levels'][3]['items'] = [];
+        $this->assertContains(
+            'Master BOM belum memiliki komponen untuk Level 4.',
+            PpicMasterService::bomEligibilityErrors($withoutL4)
+        );
+
+        $withoutCost = $complete;
+        $withoutCost['levels'][0]['items'][0]['active_standard_cost'] = null;
+        $this->assertContains(
+            'Komponen BOM RM-01 belum memiliki harga standar aktif.',
+            PpicMasterService::bomEligibilityErrors($withoutCost)
+        );
+
+        $inactiveProduct = $complete;
+        $inactiveProduct['item_is_active'] = false;
+        $this->assertContains(
+            'Produk BOM sudah tidak aktif.',
+            PpicMasterService::bomEligibilityErrors($inactiveProduct)
+        );
     }
 }

@@ -1,7 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
-<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
-<?= $this->include('d3/partials/datatables_styles') ?>
+<link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>">
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -69,39 +68,40 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 </div>
 
 <div class="row g-3 mb-3">
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--blue"><div class="jfn-kpi-title">Total Bahan Fisik (RM)</div><div class="jfn-kpi-value"><?= esc($fmtRp($kpis['total_material'] ?? 0)) ?></div><div class="jfn-kpi-caption">SPBB Lanjutan: <?= esc($fmtRp($kpis['total_spbb_lanjutan'] ?? 0)) ?></div></div></div>
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--amber"><div class="jfn-kpi-title">Total Jasa Utilitas</div><div class="jfn-kpi-value"><?= esc($fmtRp($kpis['total_overhead'] ?? 0)) ?></div><div class="jfn-kpi-caption">Listrik, air &amp; gas (non-SPBB)</div></div></div>
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">Total HPP Bersih</div><div class="jfn-kpi-value"><?= esc($fmtRp($kpis['total_hpp'] ?? 0)) ?></div><div class="jfn-kpi-caption">Pengurang Sisa: -<?= esc($fmtRp($kpis['total_leftover_deduction'] ?? 0)) ?></div></div></div>
-  <div class="col-12 col-sm-6 col-xl-3"><div class="jfn-kpi-card jfn-kpi-card--green"><div class="jfn-kpi-title">Rata-rata HPP / Unit</div><div class="jfn-kpi-value"><?= esc($fmtRp($kpis['avg_hpp_per_unit'] ?? 0)) ?></div><div class="jfn-kpi-caption"><?= esc((string) ($kpis['total_pro'] ?? 0)) ?> PRO | <?= esc($fmtNum($kpis['total_output'] ?? 0)) ?> pcs</div></div></div>
+  <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Total Bahan Fisik (RM)', 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_material'] ?? 0), 'caption' => 'SPBB Lanjutan: ' . \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_spbb_lanjutan'] ?? 0), 'tone' => 'blue']) ?></div>
+  <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Total Jasa Utilitas', 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_overhead'] ?? 0), 'caption' => 'Listrik, air dan gas (non-SPBB)', 'tone' => 'amber']) ?></div>
+  <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Total HPP Bersih', 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_hpp'] ?? 0), 'caption' => 'Pengurang Sisa: -' . \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_leftover_deduction'] ?? 0), 'tone' => 'gold']) ?></div>
+  <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Rata-rata HPP / Unit', 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['avg_hpp_per_unit'] ?? 0), 'caption' => ($kpis['total_pro'] ?? 0) . ' PRO | ' . \App\Modules\D3\Support\D3Presenter::qty($kpis['total_output'] ?? 0) . ' pcs', 'tone' => 'green']) ?></div>
 </div>
 
 <section class="jfn-card">
   <form method="get" class="ppic-filter-grid">
-    <div><label class="form-label jfn-label" for="q">Cari PRO / Produk</label><input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="No. PRO atau FG"></div>
+    <div><label class="form-label jfn-label" for="q">Cari PRO / Produk</label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="No. PRO atau FG"></div>
     <div><label class="form-label jfn-label" for="item_fg_id">Produk FG</label><select class="form-select" id="item_fg_id" name="item_fg_id"><option value="">Semua produk</option><?php foreach ($fgItems as $fg): ?><option value="<?= esc((string) $fg['id']) ?>" <?= (string) $filters['item_fg_id'] === (string) $fg['id'] ? 'selected' : '' ?>><?= esc($fg['code'] . ' - ' . $fg['name']) ?></option><?php endforeach; ?></select></div>
     <div><label class="form-label jfn-label" for="pro_type">Tipe PRO</label><select class="form-select" id="pro_type" name="pro_type"><option value="">Semua tipe</option><option value="TUNGGAL" <?= $filters['pro_type'] === 'TUNGGAL' ? 'selected' : '' ?>>Tunggal</option><option value="KONSOLIDASI" <?= $filters['pro_type'] === 'KONSOLIDASI' ? 'selected' : '' ?>>Konsolidasi</option><option value="TAMBAHAN_RETUR" <?= $filters['pro_type'] === 'TAMBAHAN_RETUR' ? 'selected' : '' ?>>Tambahan Retur</option></select></div>
     <div><label class="form-label jfn-label" for="date_from">Dari Tanggal</label><input class="form-control" id="date_from" name="date_from" type="date" value="<?= esc($filters['date_from']) ?>"></div>
     <div><label class="form-label jfn-label" for="date_to">Sampai Tanggal</label><input class="form-control" id="date_to" name="date_to" type="date" value="<?= esc($filters['date_to']) ?>"></div>
-    <div class="ppic-filter-actions"><button class="btn-jfn-primary" type="submit">Terapkan</button><a class="btn-jfn-secondary" href="<?= site_url('reports/production-hpp') ?>">Reset</a></div>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('reports/production-hpp')]) ?>
   </form>
 </section>
 
 <section class="jfn-card mt-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">Rekap HPP Historis per PRO</h2><span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span><?php if (! empty($truncated)): ?><span class="jfn-chip jfn-chip-amber">Menampilkan <?= esc((string) $rowLimit) ?> baris pertama, persempit filter untuk data lengkap</span><?php endif; ?></div>
+  <div class="d3-report-tools d3-no-print" data-d3-column-settings data-report-key="production-hpp" data-target-table="productionHppTable"></div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table" id="productionHppTable" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th>No. PRO</th>
-          <th>Tanggal</th>
-          <th>Tipe</th>
-          <th>Produk FG</th>
-          <th class="jfn-num">Output</th>
-          <th class="jfn-num">Bahan Fisik</th>
-          <th class="jfn-num">Utilitas</th>
-          <th class="jfn-num">Total HPP</th>
-          <th class="jfn-num">HPP / Unit</th>
-          <th class="no-sort">Aksi</th>
+          <th scope="col">No. PRO</th>
+          <th scope="col">Tanggal</th>
+          <th scope="col">Tipe</th>
+          <th scope="col">Produk FG</th>
+          <th scope="col" class="jfn-num">Output</th>
+          <th scope="col" class="jfn-num">Bahan Fisik</th>
+          <th scope="col" class="jfn-num">Utilitas</th>
+          <th scope="col" class="jfn-num">Total HPP</th>
+          <th scope="col" class="jfn-num">HPP / Unit</th>
+          <th scope="col" class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -135,5 +135,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<?= $this->include('d3/partials/datatables_scripts') ?>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-report-columns.js') ?>"></script>
 <?= $this->endSection() ?>

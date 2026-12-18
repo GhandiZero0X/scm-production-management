@@ -28,6 +28,7 @@ class Bom extends BaseController
         $activeCount = count(array_filter($allRows, static fn (array $r): bool => ! empty($r['is_active'])));
         return view('ppic/bom/index', $this->viewData('Master BOM') + [
             'filters' => $filters,
+            'versions' => $this->service->bomVersions(),
             'result' => $result,
             'kpis' => [
                 'active' => $activeCount,
@@ -67,8 +68,10 @@ class Bom extends BaseController
                 $this->actor(),
                 'web'
             );
-            return redirect()->to(site_url('production/bom/' . $detail['id']))
-                ->with('success', 'Kebutuhan QC Level 4 berhasil disimpan dan Master BOM versi ' . $detail['version'] . ' kini Aktif.');
+            $message = ($detail['status'] ?? '') === 'ACTIVE'
+                ? 'Kebutuhan QC Level 4 berhasil disimpan dan Master BOM versi ' . $detail['version'] . ' kini menjadi Default Aktif.'
+                : 'Kebutuhan QC Level 4 berhasil disimpan. Status Master BOM versi ' . $detail['version'] . ' tetap ' . ($detail['status_label'] ?? 'Nonaktif') . ' dan Default Aktif tidak berubah.';
+            return redirect()->to(site_url('production/bom/' . $detail['id']))->with('success', $message);
         } catch (DomainValidationException $e) {
             return redirect()->back()->withInput()->with('errors', $this->errors($e));
         }
@@ -118,7 +121,7 @@ class Bom extends BaseController
             $active = PpicMasterService::boolValue($this->request->getPost('is_active'));
             $detail = $this->service->toggleBom($id, $active, $this->actor(), 'web');
             return redirect()->to(site_url('production/bom/' . $detail['id']))
-                ->with('success', $active ? 'Master BOM diaktifkan. Versi aktif lain untuk produk ini dinonaktifkan.' : 'Master BOM dinonaktifkan.');
+                ->with('success', 'Master BOM versi ' . $detail['version'] . ' kini menjadi Default Aktif. Versi Default Aktif sebelumnya menjadi Nonaktif, PRO lama tidak berubah, dan PRO baru memakai versi ini.');
         } catch (DomainValidationException $e) {
             return redirect()->back()->with('error', implode(' ', $this->errors($e)));
         }
@@ -129,7 +132,7 @@ class Bom extends BaseController
         $result = $this->service->listBom($this->filters(), 1, 10, true);
         $lines = [['Kode Produk', 'Nama Produk', 'Versi', 'Status', 'Jumlah Level', 'Jumlah Item', 'Estimasi HPP per PCS', 'Keterangan']];
         foreach ($result['rows'] as $row) {
-            $lines[] = [$row['item_code'], $row['item_name'], 'v' . $row['version'], $row['is_active'] ? 'Aktif' : 'Nonaktif', (string) $row['level_count'], (string) $row['item_count'], PpicMasterService::decimal($row['estimated_hpp_per_unit'], 2), (string) ($row['notes'] ?? '')];
+            $lines[] = [$row['item_code'], $row['item_name'], 'v' . $row['version'], $row['status_label'] ?? ($row['is_active'] ? 'Default Aktif' : 'Nonaktif'), (string) $row['level_count'], (string) $row['item_count'], PpicMasterService::decimal($row['estimated_hpp_per_unit'], 2), (string) ($row['notes'] ?? '')];
         }
         $this->recordExportAudit('EXPORT_CSV', 'Master BOM CSV (' . count($result['rows']) . ' baris)');
         $handle = fopen('php://temp', 'r+');
@@ -154,7 +157,7 @@ class Bom extends BaseController
                 (string) $row['item_code'],
                 (string) $row['item_name'],
                 'v' . $row['version'],
-                $row['is_active'] ? 'Aktif' : 'Nonaktif',
+                $row['status_label'] ?? ($row['is_active'] ? 'Default Aktif' : 'Nonaktif'),
                 $row['level_count'] . ' lvl / ' . $row['item_count'] . ' item',
                 'Rp ' . number_format((float) $row['estimated_hpp_per_unit'], 2, ',', '.'),
             ];
@@ -212,7 +215,7 @@ class Bom extends BaseController
         $version = (int) $this->request->getGet('version');
         return [
             'q' => trim((string) $this->request->getGet('q')),
-            'status' => in_array($status, ['active', 'inactive'], true) ? $status : '',
+            'status' => in_array($status, ['active', 'inactive', 'waiting_qc'], true) ? $status : '',
             'version' => $version > 0 ? (string) $version : '',
         ];
     }
