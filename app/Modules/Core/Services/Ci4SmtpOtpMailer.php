@@ -113,13 +113,35 @@ class Ci4SmtpOtpMailer implements OtpMailerInterface
         }
     }
 
-    private function sanitizeTechnicalMessage(string $message, string $secret): string
+    public function sanitizeTechnicalMessage(string $message, string $secret): string
     {
         $clean = trim(strip_tags($message));
         if ($secret !== '') {
             $clean = str_replace($secret, '***', $clean);
         }
 
-        return mb_substr($clean, 0, 500);
+        $clean = self::sanitizeUtf8($clean);
+
+        return mb_substr($clean, 0, 500, 'UTF-8');
+    }
+
+    /**
+     * Ensures a string contains only valid UTF-8 characters so logging and JSON encoding never fail.
+     */
+    public static function sanitizeUtf8(string $value): string
+    {
+        if ($value === '') {
+            return '';
+        }
+
+        $sanitized = mb_convert_encoding($value, 'UTF-8', 'UTF-8');
+        if (! is_string($sanitized)) {
+            $sanitized = (string) iconv('UTF-8', 'UTF-8//IGNORE', $value);
+        }
+
+        // Strip ASCII control characters except tab, LF, and CR
+        $cleaned = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $sanitized);
+
+        return is_string($cleaned) ? $cleaned : $sanitized;
     }
 }
