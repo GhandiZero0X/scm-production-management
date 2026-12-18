@@ -165,7 +165,7 @@ class Bom extends BaseController
         $this->recordExportAudit('EXPORT_PDF', 'Master BOM PDF (' . count($rows) . ' baris)');
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Daftar Master BOM - PT Jatim Food Nusantara',
-            'Takaran bahan fisik sudah dilebihkan sebagai cadangan perbaikan QC.',
+            'Takaran masak dan cadangan Rework dipisah per komponen.',
             ['Kode FG', 'Nama Produk', 'Versi', 'Status', 'Komposisi', 'Estimasi HPP/PCS'],
             $rows,
             [14, 32, 8, 12, 16, 18],

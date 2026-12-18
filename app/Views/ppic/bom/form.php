@@ -128,18 +128,15 @@ if ($detail !== null) {
             </select>
           </div>
           <div class="col-12 col-md-4">
-            <label class="form-label jfn-label" for="qty_input_mode">Mode Input Takaran</label>
+            <span class="form-label jfn-label" id="qtyInputModeLabel">Mode Input Takaran</span>
             <?php $curMode = (string) ($old['qty_input_mode'] ?? 'pcs'); ?>
             <div class="d3-segmented <?= $curMode === 'batch' ? 'is-batch' : '' ?>" data-d3-segmented role="group" aria-label="Mode Input Takaran">
               <button type="button" data-mode="pcs" class="<?= $curMode === 'pcs' ? 'is-active' : '' ?>">Per 1 PCS</button>
               <button type="button" data-mode="batch" class="<?= $curMode === 'batch' ? 'is-active' : '' ?>">Per Batch</button>
             </div>
-            <select class="form-select visually-hidden" id="qty_input_mode" name="qty_input_mode" aria-hidden="true" tabindex="-1">
-              <option value="pcs" <?= $curMode === 'pcs' ? 'selected' : '' ?>>Per 1 PCS (Satuan Unit)</option>
-              <option value="batch" <?= $curMode === 'batch' ? 'selected' : '' ?>>Per Batch (Otomatis dibagi Qty Batch)</option>
-            </select>
+            <input type="hidden" id="qty_input_mode" name="qty_input_mode" value="<?= esc($curMode, 'attr') ?>">
           </div>
-          <div class="col-12 col-md-3">
+          <div class="col-12 col-md-3" id="batchQtyWrap" <?= $curMode === 'batch' ? '' : 'hidden' ?>>
             <label class="form-label jfn-label" for="simBatchQty">Qty Batch (PCS)</label>
             <input class="form-control" id="simBatchQty" name="batch_qty" type="number" min="1" step="1" inputmode="numeric" data-jfn-int="1" value="<?= esc((string) ($old['batch_qty'] ?? '1000')) ?>">
           </div>
@@ -151,7 +148,7 @@ if ($detail !== null) {
           </div>
           <div class="col-12">
             <label class="form-label jfn-label" for="notes">Catatan Resep / Keterangan Cadangan QC</label>
-            <textarea class="form-control" id="notes" name="notes" rows="3" maxlength="500" placeholder="Contoh: Takaran bahan fisik sudah dilebihkan sebagai cadangan perbaikan QC (Rework)."><?= esc((string) ($old['notes'] ?? ($detail['notes'] ?? ''))) ?></textarea>
+            <textarea class="form-control" id="notes" name="notes" rows="3" maxlength="500" placeholder="Contoh: Cadangan Rework bahan utama 10 persen dari takaran masak."><?= esc((string) ($old['notes'] ?? ($detail['notes'] ?? ''))) ?></textarea>
           </div>
         </div>
 

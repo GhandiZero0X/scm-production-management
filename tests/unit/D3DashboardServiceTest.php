@@ -108,7 +108,7 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         $this->assertSame(1, $data['badges']['wo_rework']);
         $this->assertSame('1200.0000', $data['charts']['production_trend']['total_target']);
         $this->assertSame('380.0000', $data['charts']['production_trend']['total_result']);
-        $this->assertSame(6, $data['charts']['wo_bottleneck']['total']);
+        $this->assertArrayNotHasKey('wo_bottleneck', $data['charts']);
         $this->assertSame('8000.00', $data['charts']['hpp_by_product'][0]['avg_hpp']);
         $this->assertSame(7, $data['charts']['bom_status']['total']);
         $this->assertSame('year', $data['charts']['period']['key']);

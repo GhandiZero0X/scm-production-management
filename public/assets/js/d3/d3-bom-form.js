@@ -108,6 +108,8 @@
     if (!modeSelect || !segmented) return;
     var isBatch = modeSelect.value === 'batch';
     segmented.classList.toggle('is-batch', isBatch);
+    var batchWrap = document.getElementById('batchQtyWrap');
+    if (batchWrap) batchWrap.hidden = !isBatch;
     segmented.querySelectorAll('button[data-mode]').forEach(function (button) {
       var active = button.dataset.mode === modeSelect.value;
       button.classList.toggle('is-active', active);

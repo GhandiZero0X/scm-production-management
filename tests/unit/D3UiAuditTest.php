@@ -139,16 +139,16 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('dashboard/partials/production_charts', $productionDashboard);
 
         $ppicCharts = $this->source('app/Views/dashboard/partials/ppic_charts.php');
-        foreach (['Bottleneck WO per Tahap', 'HPP Rata-rata per Produk', 'Status Master BOM', 'dashboard/partials/trend_line_chart', 'dashboard/partials/donut_chart'] as $title) {
+        foreach (['HPP Rata-rata per Produk', 'Status Master BOM', 'dashboard/partials/trend_line_chart', 'dashboard/partials/donut_chart'] as $title) {
             $this->assertStringContainsString($title, $ppicCharts);
         }
         $periodSelector = $this->source('app/Views/dashboard/partials/period_selector.php');
-        foreach (['Minggu Ini', 'Bulan Ini', 'Tahun Ini', '14 Hari Terakhir', '?period='] as $label) {
+        foreach (['Minggu Ini', 'Bulan Ini', 'Tahun Ini', '14 Hari Terakhir', 'name="period"', '<select'] as $label) {
             $this->assertStringContainsString($label, $periodSelector);
         }
-        $this->assertStringContainsString('Snapshot Sekarang', $ppicCharts);
+        $this->assertStringNotContainsString('Bottleneck', $ppicCharts);
         $productionCharts = $this->source('app/Views/dashboard/partials/production_charts.php');
-        $this->assertStringContainsString('Snapshot Sekarang', $productionCharts);
+        $this->assertStringNotContainsString('Snapshot Sekarang', $productionCharts);
         foreach (['Komposisi Antrean WO Aktif', 'Hambatan dan Kesiapan Produksi', 'Target versus Hasil per Produk', 'dashboard/partials/trend_line_chart', 'dashboard/partials/donut_chart'] as $title) {
             $this->assertStringContainsString($title, $productionCharts);
         }

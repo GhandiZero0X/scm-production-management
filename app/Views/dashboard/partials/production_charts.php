@@ -35,11 +35,11 @@ foreach ($achievements as $row) {
 <?= view('dashboard/partials/period_selector', ['period' => $period, 'basePath' => 'dashboard/production']) ?>
 <?= view('dashboard/partials/trend_line_chart', ['trend' => $trend, 'period' => $period, 'idPrefix' => 'production-trend']) ?>
 <div class="row g-3 mb-3">
-  <div class="col-12 col-xl-7">
+  <div class="col-12 col-xl-5">
     <section class="jfn-card h-100 d3-chart-card" aria-labelledby="production-queue-title">
       <div class="jfn-card-header">
         <div>
-          <h2 class="jfn-h3" id="production-queue-title">Komposisi Antrean WO Aktif (Snapshot Sekarang)</h2>
+          <h2 class="jfn-h3" id="production-queue-title">Komposisi Antrean WO Aktif</h2>
           <div class="jfn-caption">Proporsi WO aktif L1, L2, L3, dan WO-QC. Klik tahap untuk daftar terfilter, rincian status ada di legenda.</div>
         </div>
         <span class="jfn-chip jfn-chip-blue"><?= esc((string) ($queue['total'] ?? 0)) ?> WO aktif</span>
@@ -57,11 +57,11 @@ foreach ($achievements as $row) {
       <?php endif; ?>
     </section>
   </div>
-  <div class="col-12 col-xl-5">
+  <div class="col-12 col-xl-7">
     <section class="jfn-card h-100 d3-chart-card" aria-labelledby="production-obstacle-title">
       <div class="jfn-card-header">
         <div>
-          <h2 class="jfn-h3" id="production-obstacle-title">Hambatan dan Kesiapan Produksi (Snapshot Sekarang)</h2>
+          <h2 class="jfn-h3" id="production-obstacle-title">Hambatan dan Kesiapan Produksi</h2>
           <div class="jfn-caption">Klik baris untuk membuka daftar terkait.</div>
         </div>
       </div>

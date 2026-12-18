@@ -12,10 +12,42 @@ foreach ($rows as $i => $row) {
     $points['target'][] = [$x, 216 - (((float) $row['target_pcs'] / $max) * 192)];
     $points['result'][] = [$x, 216 - (((float) $row['result_pcs'] / $max) * 192)];
 }
-$polyline = static fn (array $list): string => implode(' ', array_map(
-    static fn (array $p): string => round($p[0], 1) . ',' . round($p[1], 1),
-    $list
-));
+// Kurva halus Catmull-Rom ke Bezier. Titik kontrol dijepit di antara
+// nilai dua titik tetangganya supaya garis tidak mengarang puncak atau
+// lembah di luar data asli, dan semua titik data dilewati persis.
+$smoothPath = static function (array $list): string {
+    $n = count($list);
+    if ($n === 0) {
+        return '';
+    }
+    $fmtPt = static fn (array $pt): string => round($pt[0], 1) . ' ' . round($pt[1], 1);
+    if ($n === 1) {
+        return 'M ' . $fmtPt($list[0]);
+    }
+    $d = 'M ' . $fmtPt($list[0]);
+    for ($i = 0; $i < $n - 1; $i++) {
+        $p0 = $list[max(0, $i - 1)];
+        $p1 = $list[$i];
+        $p2 = $list[$i + 1];
+        $p3 = $list[min($n - 1, $i + 2)];
+        $lo = min($p1[1], $p2[1]);
+        $hi = max($p1[1], $p2[1]);
+        $c1 = [$p1[0] + (($p2[0] - $p0[0]) / 6), max($lo, min($hi, $p1[1] + (($p2[1] - $p0[1]) / 6)))];
+        $c2 = [$p2[0] - (($p3[0] - $p1[0]) / 6), max($lo, min($hi, $p2[1] - (($p3[1] - $p1[1]) / 6)))];
+        $d .= ' C ' . $fmtPt($c1) . ', ' . $fmtPt($c2) . ', ' . $fmtPt($p2);
+    }
+
+    return $d;
+};
+$areaPath = static function (array $list) use ($smoothPath): string {
+    if (count($list) < 2) {
+        return '';
+    }
+    $first = $list[0];
+    $last = $list[count($list) - 1];
+
+    return $smoothPath($list) . ' L ' . round($last[0], 1) . ' 216 L ' . round($first[0], 1) . ' 216 Z';
+};
 ?>
 <section class="jfn-card mb-3 d3-chart-card" aria-labelledby="<?= esc($idPrefix, 'attr') ?>-title">
   <div class="jfn-card-header">
@@ -39,8 +71,20 @@ $polyline = static fn (array $list): string => implode(' ', array_map(
           <line x1="62" y1="<?= $y ?>" x2="<?= $width - 24 ?>" y2="<?= $y ?>" class="d3-chart-gridline"></line>
           <text x="54" y="<?= $y + 4 ?>" text-anchor="end" class="d3-chart-axis"><?= esc($fmt($value)) ?></text>
         <?php endfor; ?>
-        <polyline points="<?= esc($polyline($points['target']), 'attr') ?>" class="d3-chart-line d3-chart-line--blue"></polyline>
-        <polyline points="<?= esc($polyline($points['result']), 'attr') ?>" class="d3-chart-line d3-chart-line--green"></polyline>
+        <defs>
+          <linearGradient id="<?= esc($idPrefix, 'attr') ?>-area-blue" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#175cd3" stop-opacity="0.16"></stop>
+            <stop offset="100%" stop-color="#175cd3" stop-opacity="0.01"></stop>
+          </linearGradient>
+          <linearGradient id="<?= esc($idPrefix, 'attr') ?>-area-green" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#067647" stop-opacity="0.18"></stop>
+            <stop offset="100%" stop-color="#067647" stop-opacity="0.01"></stop>
+          </linearGradient>
+        </defs>
+        <path d="<?= esc($areaPath($points['target']), 'attr') ?>" fill="url(#<?= esc($idPrefix, 'attr') ?>-area-blue)" stroke="none"></path>
+        <path d="<?= esc($areaPath($points['result']), 'attr') ?>" fill="url(#<?= esc($idPrefix, 'attr') ?>-area-green)" stroke="none"></path>
+        <path d="<?= esc($smoothPath($points['target']), 'attr') ?>" class="d3-chart-line d3-chart-line--blue"></path>
+        <path d="<?= esc($smoothPath($points['result']), 'attr') ?>" class="d3-chart-line d3-chart-line--green"></path>
         <?php foreach ($rows as $i => $row): ?>
           <?php [$tx, $ty] = $points['target'][$i]; [$rx, $ry] = $points['result'][$i]; ?>
           <circle cx="<?= round($tx, 1) ?>" cy="<?= round($ty, 1) ?>" r="4" class="d3-chart-point d3-chart-point--blue"><title><?= esc($row['day']) ?> target <?= esc($fmt($row['target_pcs'])) ?> PCS</title></circle>

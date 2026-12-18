@@ -140,6 +140,7 @@ class D3DashboardService
         $spbbAll      = $this->loadPendingSpbbLanjutan();
         $spbbLanjutan = array_slice($spbbAll, 0, 8);
         $priorityWos  = $this->loadPriorityWorkOrders(8);
+        $openSos      = $this->loadOpenSalesOrders(6);
 
         $notifCount = (int) ($woCounts['rework'] ?? 0) + (int) ($woCounts['pending_material'] ?? 0);
 
@@ -156,6 +157,7 @@ class D3DashboardService
             'qc_summary'    => $woCounts['qc'],
             'charts'        => $this->loadProductionCharts($woCounts, $readyResult, count($spbbAll), $period),
             'priority_wos'  => $priorityWos,
+            'open_sales_orders' => $openSos,
             'achievements'  => $achievements,
             'active_pros'   => $activePros,
             'near_expiry'   => $nearExpiry['rows'],
@@ -295,7 +297,6 @@ class D3DashboardService
         return [
             'period' => $this->periodRange($period),
             'production_trend' => $this->loadProductionTrend($period),
-            'wo_bottleneck'    => $this->loadWoStageStatusChart(),
             'hpp_by_product'   => $this->loadHppByProductChart($period),
             'bom_status'       => $this->loadBomStatusChart(),
         ];
@@ -677,18 +678,28 @@ class D3DashboardService
             $waiting = [];
             foreach ($rows as $so) {
                 $hasUnallocated = false;
+                $totalUnallocated = '0.0000';
+                $items = [];
                 foreach ((is_array($so['items'] ?? null) ? $so['items'] : []) as $item) {
                     if (! is_array($item)) {
                         continue;
                     }
                     $remaining = bcadd((string) ($item['qty_remaining_base'] ?? '0'), '0', 4);
                     $used      = $allocated[(int) ($item['sales_order_item_id'] ?? 0)] ?? '0.0000';
-                    if (bccomp($remaining, $used, 4) > 0) {
+                    $unallocated = bcsub($remaining, $used, 4);
+                    if (bccomp($unallocated, '0', 4) < 0) {
+                        $unallocated = '0.0000';
+                    }
+                    $item['qty_unallocated_base'] = $unallocated;
+                    $items[] = $item;
+                    $totalUnallocated = bcadd($totalUnallocated, $unallocated, 4);
+                    if (bccomp($unallocated, '0', 4) > 0) {
                         $hasUnallocated = true;
-                        break;
                     }
                 }
                 if ($hasUnallocated || ! isset($so['items'])) {
+                    $so['items'] = $items;
+                    $so['qty_unallocated_total'] = $totalUnallocated;
                     $waiting[] = $so;
                 }
                 if (count($waiting) >= $limit) {
@@ -740,7 +751,7 @@ class D3DashboardService
             $alerts[] = [
                 'tone'  => 'info',
                 'title' => 'SO Approved Menunggu PRO: ' . ($so['so_number'] ?? '-'),
-                'desc'  => 'Status ' . ($so['status'] ?? 'Approved') . ', sisa qty belum dialokasikan ke PRO.',
+                'desc'  => 'Status ' . ($so['status'] ?? 'Approved') . ', sisa ' . number_format((float) ($so['qty_unallocated_total'] ?? 0), 0, ',', '.') . ' pcs belum dialokasikan ke PRO.',
                 'tag'   => 'SO Approved',
             ];
         }

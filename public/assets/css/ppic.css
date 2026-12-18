@@ -932,3 +932,25 @@ body[data-jfn-domain="D3"] .jfn-main .d3-period-options a.is-active {
   body[data-jfn-domain="D3"] .jfn-main .d3-period-options { width: 100%; }
   body[data-jfn-domain="D3"] .jfn-main .d3-period-options a { flex: 1 1 42%; text-align: center; }
 }
+
+/* Audit UI 18 Des 2026: dropdown periode, chart halus, dashboard rapi. */
+body[data-jfn-domain="D3"] .jfn-main .d3-period-form { display: flex; gap: 0.5rem; align-items: center; }
+body[data-jfn-domain="D3"] .jfn-main .d3-period-select { width: auto; min-width: 11rem; min-height: 2.75rem; font-weight: 650; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line { stroke-width: 2.75; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-point { stroke-width: 2; transition: r 0.15s ease; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-point:hover { r: 6; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment { stroke-linecap: butt; }
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-track { height: 1rem; border-radius: 999px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-fill { border-radius: 999px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-card .jfn-card-header { align-items: flex-start; gap: 0.75rem 1rem; }
+@media (min-width: 1200px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-queue-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem; }
+}
+@media (max-width: 767.98px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-period-form,
+  body[data-jfn-domain="D3"] .jfn-main .d3-period-select { width: 100%; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table { min-width: 44rem; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table td,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table th { white-space: normal; }
+}
