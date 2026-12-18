@@ -1,6 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
-<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
+<link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>">
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -38,7 +38,7 @@ foreach ($errors ?? [] as $errMsg) {
 }
 ?>
 
-<form method="post" action="<?= site_url('production/spbb-requests') ?>" id="spbbLjtForm" class="js-confirm-form" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Kirim Request SPBB Lanjutan?" data-confirm-msg="Permintaan bahan tambahan ini akan dikirim ke Gudang dan memberi notifikasi ke PPIC Manager." data-confirm-ok="Ya, Kirim Request" data-confirm-variant="primary">
+<form method="post" action="<?= site_url('production/spbb-requests') ?>" id="spbbLjtForm" class="js-confirm-form" data-d3-validate data-old-wo-id="<?= (int) ($old['wo_id'] ?? 0) ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Kirim Request SPBB Lanjutan?" data-confirm-msg="Permintaan bahan tambahan ini akan dikirim ke Gudang dan memberi notifikasi ke PPIC Manager." data-confirm-ok="Ya, Kirim Request" data-confirm-variant="primary">
   <?= csrf_field() ?>
   <input type="hidden" name="parent_spbb_id" id="parentSpbbIdInput" value="">
 
@@ -75,7 +75,7 @@ foreach ($errors ?? [] as $errMsg) {
     </div>
     <div class="jfn-table-wrap mb-3">
       <table class="jfn-table" id="rmItemsTable">
-        <thead><tr><th>Bahan Fisik (BOM)</th><th>Satuan</th><th class="jfn-num">Harga Std</th><th class="jfn-num">Qty Tambahan</th><th class="jfn-num">Tambahan HPP</th></tr></thead>
+        <thead><tr><th scope="col">Bahan Fisik (BOM)</th><th scope="col">Satuan</th><th scope="col" class="jfn-num">Harga Std</th><th scope="col" class="jfn-num">Qty Tambahan</th><th scope="col" class="jfn-num">Tambahan HPP</th></tr></thead>
         <tbody id="rmItemsBody">
           <tr><td colspan="5" class="text-center jfn-caption">Pilih Work Order terlebih dahulu untuk memuat daftar bahan fisik (RM).</td></tr>
         </tbody>
@@ -99,122 +99,9 @@ foreach ($errors ?? [] as $errMsg) {
 </form>
 <?= $this->endSection() ?>
 
+<script type="application/json" id="spbbOldItems"><?= json_encode(array_reduce(is_array($old['items'] ?? null) ? $old['items'] : [], static function (array $carry, mixed $item): array { if (is_array($item) && ! empty($item['item_id'])) { $carry[(string) (int) $item['item_id']] = (string) ($item['qty_required'] ?? '0'); } return $carry; }, []), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <?= $this->section('scripts') ?>
-<script>
-(function () {
-  const woSel = document.getElementById('wo_id');
-  const parentIdInp = document.getElementById('parentSpbbIdInput');
-  const parentDisp = document.getElementById('parentSpbbDisplay');
-  const tbody = document.getElementById('rmItemsBody');
-  const estEl = document.getElementById('estAddHpp');
-  const oldWoId = <?= (int) ($old['wo_id'] ?? 0) ?>;
-  const oldQtyByItem = <?= json_encode(array_reduce(is_array($old['items'] ?? null) ? $old['items'] : [], static function (array $carry, mixed $item): array { if (is_array($item) && ! empty($item['item_id'])) { $carry[(string) (int) $item['item_id']] = (string) ($item['qty_required'] ?? '0'); } return $carry; }, []), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-
-  const recalc = () => {
-    let total = 0;
-    tbody.querySelectorAll('tr[data-cost]').forEach(tr => {
-      const cost = parseFloat(tr.dataset.cost || '0') || 0;
-      const qtyEl = tr.querySelector('.rm-qty');
-      const qty = parseFloat(qtyEl?.value || '0') || 0;
-      const invalid = qty < 0 || qty > 99999999;
-      qtyEl?.classList.toggle('is-invalid', invalid);
-      const sub = !invalid ? cost * qty : 0;
-      total += sub;
-      tr.querySelector('.rm-sub').textContent = 'Rp ' + sub.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    });
-    estEl.textContent = 'Rp ' + total.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
-
-  const emptyRow = (text) => {
-    const tr = document.createElement('tr');
-    const td = document.createElement('td');
-    td.colSpan = 5;
-    td.className = 'text-center jfn-caption';
-    td.textContent = text;
-    tr.appendChild(td);
-    tbody.replaceChildren(tr);
-  };
-
-  const renderRows = () => {
-    const opt = woSel.options[woSel.selectedIndex];
-    if (!opt || !opt.value) {
-      parentIdInp.value = '';
-      parentDisp.value = '-';
-      emptyRow('Pilih Work Order terlebih dahulu.');
-      recalc();
-      return;
-    }
-    parentIdInp.value = opt.dataset.parentId || '';
-    parentDisp.value = opt.dataset.parentNo || 'Belum ada SPBB Awal';
-
-    let items = [];
-    try { items = JSON.parse(opt.dataset.items || '[]'); } catch (e) {}
-    if (!Array.isArray(items) || !items.length) {
-      emptyRow('Tidak ada bahan fisik (RM) pada BOM WO ini.');
-      recalc();
-      return;
-    }
-
-    const rows = items.map((it, idx) => {
-      const tr = document.createElement('tr');
-      tr.dataset.cost = String(parseFloat(it.standard_cost_snapshot || '0') || 0);
-
-      const itemTd = document.createElement('td');
-      const strong = document.createElement('strong');
-      strong.textContent = String(it.item_code || '');
-      const hidden = document.createElement('input');
-      hidden.type = 'hidden';
-      hidden.name = 'items[' + idx + '][item_id]';
-      hidden.value = String(it.item_id || '');
-      itemTd.append(strong, document.createTextNode(' - ' + String(it.item_name || '')), hidden);
-
-      const unitTd = document.createElement('td');
-      unitTd.textContent = String(it.unit_code || '');
-
-      const costTd = document.createElement('td');
-      costTd.className = 'jfn-num';
-      costTd.textContent = 'Rp ' + (parseFloat(it.standard_cost_snapshot || '0') || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-      const qtyTd = document.createElement('td');
-      qtyTd.style.width = '150px';
-      const unitCode = String(it.unit_code || '').trim().toUpperCase();
-      const isIntUnit = ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'].includes(unitCode);
-      const qty = document.createElement('input');
-      qty.type = 'number';
-      qty.min = '0';
-      qty.max = '99999999';
-      qty.step = isIntUnit ? '1' : '0.01';
-      qty.inputMode = isIntUnit ? 'numeric' : 'decimal';
-      if (isIntUnit) {
-        qty.setAttribute('data-jfn-int', '1');
-      }
-      qty.className = 'form-control form-control-sm text-end rm-qty';
-      qty.name = 'items[' + idx + '][qty_required]';
-      qty.value = String(opt.value) === String(oldWoId) ? (oldQtyByItem[String(it.item_id || '')] ?? '0') : '0';
-      qty.addEventListener('input', recalc);
-      qtyTd.appendChild(qty);
-
-      const subTd = document.createElement('td');
-      subTd.className = 'jfn-num fw-semibold rm-sub';
-      subTd.textContent = 'Rp 0,00';
-
-      tr.append(itemTd, unitTd, costTd, qtyTd, subTd);
-      return tr;
-    });
-    tbody.replaceChildren(...rows);
-    recalc();
-  };
-
-  woSel.addEventListener('change', renderRows);
-  renderRows();
-
-  const notesEl = document.getElementById('request_notes');
-  notesEl?.addEventListener('blur', () => {
-    notesEl.classList.toggle('is-invalid', notesEl.value.trim() === '');
-  });
-  notesEl?.addEventListener('input', () => {
-    if (notesEl.value.trim() !== '') notesEl.classList.remove('is-invalid');
-  });
-})();
-</script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-format.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-forms.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-spbb-create.js') ?>"></script>
 <?= $this->endSection() ?>

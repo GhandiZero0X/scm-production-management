@@ -129,9 +129,13 @@
 
   function formatDateTime(val) {
     if (!val) return '-';
+    if (window.JfnERP && typeof window.JfnERP.formatDateTimeWib === 'function') {
+      return window.JfnERP.formatDateTimeWib(val, false);
+    }
     const d = new Date(val);
     if (Number.isNaN(d.getTime())) return String(val);
     return d.toLocaleString('id-ID', {
+      timeZone: 'Asia/Jakarta',
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',

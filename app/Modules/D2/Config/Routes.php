@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\D2\Controllers\Api\InventoryQueryController;
 use App\Modules\D2\Controllers\Api\ReceiptApiController;
+use App\Modules\D2\Controllers\Api\ReceivingApiController;
 use App\Modules\D2\Controllers\Api\SpbbApiController;
 use App\Modules\D2\Controllers\Api\WarehouseMasterApiController;
 use App\Modules\D2\Controllers\BatchBalanceController;
@@ -95,6 +96,35 @@ $routes->group('api/v1/inventory', static function (RouteCollection $routes): vo
     ]);
     $routes->get('exports/(:segment)/(:segment)', [WarehouseExportController::class, 'apiExport'], [
         'filter' => 'warehouse_rbac',
+    ]);
+
+    // API Tambahan di luar kontrak 33: Receiving RM, posting SPBB, posting IR Receipt.
+    // Service dan payload sama dengan controller web. POST wajib Idempotency-Key,
+    // actor dari session. Permission POST warehouse/admin_master, GET mengikuti
+    // role baca web ditambah admin_master.
+    $routes->get('receiving', [ReceivingApiController::class, 'index'], [
+        'filter' => 'warehouse_rbac:err=VAL-092,admin_master,warehouse,ppic_manager',
+    ]);
+    $routes->post('receiving', [ReceivingApiController::class, 'store'], [
+        'filter' => 'warehouse_rbac:err=VAL-003,warehouse,admin_master',
+    ]);
+    $routes->get('receiving/(:num)', [ReceivingApiController::class, 'show'], [
+        'filter' => 'warehouse_rbac:err=VAL-092,admin_master,warehouse,ppic_manager',
+    ]);
+    $routes->get('spbb/(:num)', [SpbbApiController::class, 'show'], [
+        'filter' => 'warehouse_rbac:err=VAL-092,admin_master,warehouse,ppic_manager,production,qc_inspector',
+    ]);
+    $routes->post('spbb/(:num)/post', [SpbbApiController::class, 'postSpbb'], [
+        'filter' => 'warehouse_rbac:err=VAL-003,warehouse,admin_master',
+    ]);
+    $routes->get('ir-receipts', [ReceiptApiController::class, 'irReceipts'], [
+        'filter' => 'warehouse_rbac:err=VAL-092,admin_master,warehouse,qc_inspector',
+    ]);
+    $routes->get('ir-receipts/(:num)', [ReceiptApiController::class, 'irReceiptDetail'], [
+        'filter' => 'warehouse_rbac:err=VAL-092,admin_master,warehouse,qc_inspector',
+    ]);
+    $routes->post('ir-receipts/(:num)/post', [ReceiptApiController::class, 'irPost'], [
+        'filter' => 'warehouse_rbac:err=VAL-003,warehouse,admin_master',
     ]);
 });
 

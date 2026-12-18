@@ -148,7 +148,11 @@ document.addEventListener('DOMContentLoaded', () => {
         infoCustomer.value = `${doObj.customer_code || ''} — ${doObj.customer_name || ''}`.trim();
 
         const recDate = doObj.received_at ? new Date(doObj.received_at) : null;
-        infoReceived.value = recDate && !isNaN(recDate) ? recDate.toLocaleString('id-ID') : (doObj.received_at || '—');
+        infoReceived.value = doObj.received_at
+            ? (window.JfnERP && typeof window.JfnERP.formatDateTimeWib === 'function'
+                ? window.JfnERP.formatDateTimeWib(doObj.received_at, true) + ' WIB'
+                : (recDate && !isNaN(recDate) ? recDate.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : doObj.received_at))
+            : '—';
 
         if (recDate && !isNaN(recDate)) {
             const diffMs = (recDate.getTime() + 86400000) - Date.now();

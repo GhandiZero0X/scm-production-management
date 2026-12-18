@@ -1,7 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
-<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
-<?= view('d3/partials/datatables_styles') ?>
+<link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>">
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -182,8 +181,8 @@ $proPct = (int) round(($passedCount / $totalWoCount) * 100);
     <span class="fw-semibold">Progres Penyelesaian Work Order</span>
     <span class="fw-bold"><?= $passedCount ?> / <?= $totalWoCount ?> Tahap Lulus QC (<?= $proPct ?>%)</span>
   </div>
-  <div class="progress" style="height: 8px;">
-    <div class="progress-bar <?= $proPct === 100 ? 'bg-success' : 'bg-primary' ?>" role="progressbar" style="width: <?= $proPct ?>%;" aria-valuenow="<?= $proPct ?>" aria-valuemin="0" aria-valuemax="100"></div>
+  <div class="progress">
+    <div class="progress-bar <?= $proPct === 100 ? 'bg-success' : 'bg-primary' ?>" role="progressbar" style="--d3-progress: <?= $proPct ?>%" aria-valuenow="<?= $proPct ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Progres penyelesaian Work Order"></div>
   </div>
 </div>
 
@@ -218,9 +217,9 @@ $woLockedBy = static function (array $w) use ($woByType): ?string {
     ?>
     <?php $stepState = $isDone ? 'is-done border-success' : ($isFail ? 'is-fail border-danger' : (in_array($w['status'], ['Released', 'In Progress'], true) ? 'is-active' : '')); ?>
     <?php if ($lockedBy === null && ($canView ?? false)): ?>
-      <a href="<?= site_url('production/work-orders/' . (int) $w['id']) ?>" class="wo-step-card <?= $stepState ?> <?= ($w['wo_type'] ?? '') === 'L1' && in_array($w['status'], ['Released', 'In Progress', 'Rework'], true) ? 'is-frying' : '' ?>">
+      <a href="<?= site_url('production/work-orders/' . (int) $w['id']) ?>" class="wo-step-card <?= $stepState ?>">
     <?php else: ?>
-      <div class="wo-step-card <?= $lockedBy !== null ? 'is-locked' : $stepState ?> <?= ($w['wo_type'] ?? '') === 'L1' && in_array($w['status'], ['Released', 'In Progress', 'Rework'], true) ? 'is-frying' : '' ?>" <?= $lockedBy !== null ? 'title="Menunggu ' . esc($lockedBy, 'attr') . ' selesai dan lulus QC"' : '' ?>>
+      <div class="wo-step-card <?= $lockedBy !== null ? 'is-locked' : $stepState ?>" <?= $lockedBy !== null ? 'title="Menunggu ' . esc($lockedBy, 'attr') . ' selesai dan lulus QC"' : '' ?>>
     <?php endif; ?>
       <div class="fw-bold small"><?= esc($w['wo_type'] . ' - ' . $w['level_name']) ?></div>
       <div class="jfn-caption"><?= $lockedBy !== null ? 'Terkunci &bull; Menunggu ' . esc($lockedBy) : esc($woStatusLabel((string) $w['status'], ($w['wo_type'] ?? '') === 'QC')) . ' &bull; ' . esc($qcStatusLabel((string) $w['qc_status'], (string) $w['status'], ($w['wo_type'] ?? '') === 'QC')) . (($w['wo_type'] ?? '') === 'QC' ? ' &bull; QC Inspector' : '') ?></div>
@@ -236,15 +235,15 @@ $woLockedBy = static function (array $w) use ($woByType): ?string {
 
 <?php $wipWos = array_values(array_filter($workOrders, static fn (array $w): bool => in_array($w['wo_type'] ?? '', ['L1', 'L2'], true))); ?>
 <?php if ($wipWos !== []): ?>
-<div class="d3-wip-gauges">
+<div class="d3-wip-summary" aria-label="Ringkasan output WIP">
   <?php foreach ($wipWos as $wip): ?>
     <?php $wipTarget = max(0.0, (float) ($wip['qty_target'] ?? 0)); $wipOutput = max(0.0, (float) ($wip['qty_output'] ?? 0)); $wipPct = $wipTarget > 0 ? min(100, $wipOutput / $wipTarget * 100) : 0; ?>
-    <section class="d3-wip-gauge">
+    <section class="d3-wip-summary__item">
       <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
         <strong><?= esc($wip['wo_type'] . ' - ' . ($wip['output_item_name'] ?: $wip['level_name'])) ?></strong>
         <span class="jfn-chip <?= $wipPct >= 100 ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($fmtNum($wipPct, 1)) ?>%</span>
       </div>
-      <div class="d3-wip-tank" role="progressbar" aria-valuenow="<?= esc((string) round($wipPct, 1), 'attr') ?>" aria-valuemin="0" aria-valuemax="100"><div class="d3-wip-fill" style="--fill: <?= esc((string) round($wipPct, 2), 'attr') ?>%"></div></div>
+      <div class="d3-progress" role="progressbar" aria-valuenow="<?= esc((string) round($wipPct, 1), 'attr') ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Output <?= esc($wip['wo_type'], 'attr') ?>"><div class="d3-progress-bar" style="--d3-progress: <?= esc((string) round($wipPct, 2), 'attr') ?>%"></div></div>
       <div class="d-flex justify-content-between small mt-2"><span>Output <?= esc($fmtNum($wipOutput, 2)) ?> kg</span><span>Target <?= esc($fmtNum($wipTarget, 2)) ?> kg</span></div>
     </section>
   <?php endforeach; ?>
@@ -290,7 +289,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   <div class="jfn-card-header"><h2 class="jfn-h3">Alokasi Sales Order (Urutan Prioritas)</h2></div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
-      <thead><tr><th>Prioritas</th><th>No. SO</th><th>Customer</th><th>Ref. Retur</th><th class="jfn-num">Qty Alokasi (PCS)</th><th class="jfn-num">Qty Terpenuhi (PCS)</th></tr></thead>
+      <thead><tr><th scope="col">Prioritas</th><th scope="col">No. SO</th><th scope="col">Customer</th><th scope="col">Ref. Retur</th><th scope="col" class="jfn-num">Qty Alokasi (PCS)</th><th scope="col" class="jfn-num">Qty Terpenuhi (PCS)</th></tr></thead>
       <tbody>
       <?php foreach ($allocations as $alloc): ?>
         <tr>
@@ -314,7 +313,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
-      <thead><tr><th>No. WO</th><th>Tahap</th><th class="jfn-num">Target</th><th class="jfn-num">Output</th><th>Status WO</th><th>Status QC</th><th class="jfn-num">HPP Level</th><th class="d3-sticky-action">Aksi</th></tr></thead>
+      <thead><tr><th scope="col">No. WO</th><th scope="col">Tahap</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="jfn-num">Output</th><th scope="col">Status WO</th><th scope="col">Status QC</th><th scope="col" class="jfn-num">HPP Level</th><th scope="col" class="d3-sticky-action">Aksi</th></tr></thead>
       <tbody>
       <?php foreach ($workOrders as $wo): ?>
         <?php
@@ -332,7 +331,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
                 : (! empty($canManage) && $wo['status'] === 'Rework' ? 'Perbaiki' : (! empty($canManage) && in_array($wo['status'], ['Released', 'In Progress'], true) ? ($hasUnpostedSpbb ? 'Pantau SPBB' : 'Kerjakan') : 'Buka WO')));
         $woActionUrl = $canInspectWo ? site_url('qc/line-inspections/inspect/' . (int) $wo['id']) : site_url('production/work-orders/' . (int) $wo['id']);
         ?>
-        <tr data-status-rail="<?= $wo['status'] === 'Rework' || $wo['qc_status'] === 'TIDAK_LULUS' ? 'fail' : ($wo['status'] === 'Completed' && $wo['qc_status'] === 'LULUS' ? 'done' : (in_array($wo['status'], ['Released', 'In Progress'], true) ? 'active' : 'waiting')) ?>">
+        <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['wo_number']) ?></span></td>
           <td><strong><?= esc($wo['wo_type']) ?></strong> - <?= esc($wo['level_name']) ?><?php if (! empty($wo['output_item_name']) && in_array($wo['wo_type'], ['L1', 'L2'], true)): ?><br><span class="jfn-caption"><?= esc($wo['output_item_name']) ?></span><?php endif; ?></td>
           <?php $wUom = strtolower((string) ($wo['output_uom'] ?? 'pcs')); $wDec = $wUom === 'kg' ? 2 : 0; ?>
@@ -363,7 +362,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="asc">
-      <thead><tr><th>Tahap WO</th><th>Item</th><th>Jenis</th><th class="jfn-num">Takaran / PCS</th><th class="jfn-num">Kebutuhan Total</th><th class="jfn-num">Harga Standar</th><th class="jfn-num">Subtotal</th></tr></thead>
+      <thead><tr><th scope="col">Tahap WO</th><th scope="col">Item</th><th scope="col">Jenis</th><th scope="col" class="jfn-num">Takaran / PCS</th><th scope="col" class="jfn-num">Kebutuhan Total</th><th scope="col" class="jfn-num">Harga Standar</th><th scope="col" class="jfn-num">Subtotal</th></tr></thead>
       <tbody>
       <?php foreach ($snapshots as $snap): ?>
         <tr>
@@ -383,6 +382,5 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<script src="<?= base_url('assets/js/ppic.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/ppic.js') ?: '1') ?>"></script>
-<?= view('d3/partials/datatables_scripts') ?>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
 <?= $this->endSection() ?>

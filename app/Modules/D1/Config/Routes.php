@@ -136,3 +136,14 @@ $routes->group('api/v1', ['namespace' => 'App\Modules\D1\Controllers\Api', 'filt
     $routes->get('returns/(:num)', 'SalesOrderApiController::returnShow/$1');
     $routes->patch('returns/(:num)/status', 'SalesOrderApiController::updateReturnStatus/$1');
 });
+
+// API Tambahan (bukan nomor kontrak): buat dan ajukan Sales Order,
+// antrean dan keputusan approval Manager SO. Grup terpisah tanpa
+// filter grup agar filter permission per route tidak tertimpa.
+$routes->group('api/v1', ['namespace' => 'App\Modules\D1\Controllers\Api'], static function (RouteCollection $routes): void {
+    $routes->post('sales-orders', 'SalesOrderApiController::store', ['filter' => 'auth:d1.so.create']);
+    $routes->post('sales-orders/(:num)/submit', 'SalesOrderApiController::submit/$1', ['filter' => 'auth:d1.so.create']);
+    $routes->get('sales-orders/approval-queue', 'SalesOrderApiController::approvalQueue', ['filter' => 'auth:d1.so.approve']);
+    $routes->match(['post', 'patch'], 'sales-orders/(:num)/approve', 'SalesOrderApiController::approve/$1', ['filter' => 'auth:d1.so.approve']);
+    $routes->match(['post', 'patch'], 'sales-orders/(:num)/decide', 'SalesOrderApiController::decide/$1', ['filter' => 'auth:d1.so.approve']);
+});

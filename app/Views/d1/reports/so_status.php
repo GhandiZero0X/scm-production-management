@@ -135,7 +135,7 @@ $customers = $customers ?? [];
                             <td class="jfn-nowrap">
                                 <a href="<?= site_url('sales/orders/' . $r['sales_order_id']) ?>" class="jfn-doc-pill jfn-doc-so"><?= esc((string) $r['so_number']) ?></a>
                             </td>
-                            <td class="jfn-mono jfn-nowrap"><?= date('d/m/Y', strtotime((string) $r['so_date'])) ?></td>
+                            <td class="jfn-mono jfn-nowrap"><?= formatDisplayWib((string) $r['so_date'], 'd/m/Y', '—') ?></td>
                             <td><span class="jfn-chip jfn-chip-gray"><?= esc((string) $r['so_type']) ?></span></td>
                             <td><?= esc((string) $r['customer_name']) ?></td>
                             <td class="fw-semibold"><?= esc((string) $r['item_name']) ?></td>

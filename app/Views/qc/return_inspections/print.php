@@ -7,7 +7,7 @@
  */
 $rows        = $rows ?? [];
 $kpis        = $kpis ?? [];
-$generatedAt = $generatedAt ?? date('d/m/Y H:i');
+$generatedAt = $generatedAt ?? formatDisplayWib(nowWib(), 'd/m/Y H:i');
 $actorName   = (string) ($actor['full_name'] ?? 'QC Inspector');
 ?>
 <!DOCTYPE html>

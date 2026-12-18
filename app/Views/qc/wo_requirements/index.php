@@ -65,7 +65,7 @@ $bootData = [
           <option value="empty">Kosong (VAL-096)</option>
         </select>
       </div>
-      <div class="ppic-filter-actions">
+      <div class="ppic-filter-actions d3-filter-actions">
         <button class="btn-jfn-secondary" type="button" id="btnResetWqrFilter">Reset</button>
       </div>
     </div>

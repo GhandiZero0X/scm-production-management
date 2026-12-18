@@ -1,7 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
 <link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
-<?= $this->include('d3/partials/datatables_styles') ?>
 <?= $this->endSection() ?>
 <?= $this->section('content') ?>
 <?php
@@ -30,18 +29,16 @@ $canQcBom = $canQcBom ?? false;
       <label class="form-label jfn-label" for="status">Status</label>
       <select class="form-select" id="status" name="status">
         <option value="">Semua status</option>
-        <option value="active" <?= $filters['status'] === 'active' ? 'selected' : '' ?>>Aktif</option>
-        <option value="inactive" <?= $filters['status'] === 'inactive' ? 'selected' : '' ?>>Nonaktif / Menunggu QC</option>
+        <option value="active" <?= $filters['status'] === 'active' ? 'selected' : '' ?>>Default Aktif</option>
+        <option value="waiting_qc" <?= $filters['status'] === 'waiting_qc' ? 'selected' : '' ?>>Menunggu QC</option>
+        <option value="inactive" <?= $filters['status'] === 'inactive' ? 'selected' : '' ?>>Nonaktif</option>
       </select>
     </div>
     <div>
       <label class="form-label jfn-label" for="version">Versi</label>
-      <input class="form-control" id="version" name="version" type="number" min="1" value="<?= esc($filters['version']) ?>">
+      <select class="form-select" id="version" name="version"><option value="">Semua versi</option><?php foreach (($versions ?? []) as $versionOption): ?><option value="<?= esc((string) $versionOption) ?>" <?= (string) $filters['version'] === (string) $versionOption ? 'selected' : '' ?>>v<?= esc((string) $versionOption) ?></option><?php endforeach; ?></select>
     </div>
-    <div class="ppic-filter-actions">
-      <button class="btn-jfn-primary" type="submit">Filter</button>
-      <a class="btn-jfn-secondary" href="<?= site_url('qc/bom') ?>">Reset</a>
-    </div>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('qc/bom'), 'submitLabel' => 'Filter']) ?>
   </form>
 </section>
 
@@ -73,7 +70,7 @@ $canQcBom = $canQcBom ?? false;
           <td data-order="<?= esc((string) $row['version'], 'attr') ?>">v<?= esc((string) $row['version']) ?></td>
           <td data-order="<?= $row['is_active'] ? '2' : ($awaitingQc ? '1' : '0') ?>">
             <span class="jfn-chip <?= $row['is_active'] ? 'jfn-chip-green' : ($awaitingQc ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>">
-              <?= $row['is_active'] ? 'Aktif' : ($awaitingQc ? 'Menunggu QC' : 'Nonaktif') ?>
+              <?= esc($row['status_label'] ?? ($row['is_active'] ? 'Default Aktif' : ($awaitingQc ? 'Menunggu QC' : 'Nonaktif'))) ?>
             </span>
           </td>
           <td data-order="<?= esc((string) $row['item_count'], 'attr') ?>"><?= esc((string) $row['level_count']) ?> level / <?= esc((string) $row['item_count']) ?> item</td>
@@ -93,5 +90,5 @@ $canQcBom = $canQcBom ?? false;
 </section>
 <?= $this->endSection() ?>
 <?= $this->section('scripts') ?>
-<?= $this->include('d3/partials/datatables_scripts') ?>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
 <?= $this->endSection() ?>

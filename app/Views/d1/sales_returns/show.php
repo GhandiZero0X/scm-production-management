@@ -68,11 +68,11 @@ $chipClass = match ($st) {
                     </div>
                     <div class="col-6">
                         <div class="jfn-kv-label">DO Diterima</div>
-                        <div class="jfn-kv-value jfn-mono"><?= ! empty($ret['received_at']) ? date('d/m/Y H:i', strtotime((string) $ret['received_at'])) : '—' ?></div>
+                        <div class="jfn-kv-value jfn-mono"><?= formatDisplayWib(! empty($ret['received_at']) ? (string) $ret['received_at'] : null, 'd/m/Y H:i', '—') ?></div>
                     </div>
                     <div class="col-6">
                         <div class="jfn-kv-label">Diajukan Pada</div>
-                        <div class="jfn-kv-value jfn-mono"><?= ! empty($ret['submitted_at']) ? date('d/m/Y H:i', strtotime((string) $ret['submitted_at'])) : '—' ?></div>
+                        <div class="jfn-kv-value jfn-mono"><?= formatDisplayWib(! empty($ret['submitted_at']) ? (string) $ret['submitted_at'] : null, 'd/m/Y H:i', '—') ?></div>
                     </div>
                     <div class="col-12">
                         <div class="jfn-kv-label">Keluhan Customer</div>
@@ -96,7 +96,7 @@ $chipClass = match ($st) {
                     </div>
                     <div class="col-6">
                         <div class="jfn-kv-label">Waktu Verifikasi QC</div>
-                        <div class="jfn-kv-value jfn-mono"><?= ! empty($ret['qc_verified_at']) ? date('d/m/Y H:i', strtotime((string) $ret['qc_verified_at'])) : '—' ?></div>
+                        <div class="jfn-kv-value jfn-mono"><?= formatDisplayWib(! empty($ret['qc_verified_at']) ? (string) $ret['qc_verified_at'] : null, 'd/m/Y H:i', '—') ?></div>
                     </div>
                     <div class="col-12">
                         <div class="jfn-kv-label">Catatan Verifikasi QC</div>
@@ -108,7 +108,7 @@ $chipClass = match ($st) {
                     </div>
                     <div class="col-6">
                         <div class="jfn-kv-label">Waktu Persetujuan</div>
-                        <div class="jfn-kv-value jfn-mono"><?= ! empty($ret['approved_at']) ? date('d/m/Y H:i', strtotime((string) $ret['approved_at'])) : '—' ?></div>
+                        <div class="jfn-kv-value jfn-mono"><?= formatDisplayWib(! empty($ret['approved_at']) ? (string) $ret['approved_at'] : null, 'd/m/Y H:i', '—') ?></div>
                     </div>
                 </div>
             </div>

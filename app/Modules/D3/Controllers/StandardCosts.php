@@ -285,7 +285,7 @@ class StandardCosts extends BaseController
                 (string) ($row['item_type'] ?? ''),
                 (string) ($row['unit_code'] ?? ''),
                 'Rp ' . number_format((float) ($row['standard_cost'] ?? 0), 2, ',', '.'),
-                date('d/m/Y', strtotime((string) ($row['effective_date'] ?? 'now'))),
+                \App\Libraries\AppClock::formatDisplayWib(isset($row['effective_date']) ? (string) $row['effective_date'] : null, 'd/m/Y', '-'),
                 ! empty($row['is_active']) ? 'Aktif' : 'Riwayat',
             ];
         }

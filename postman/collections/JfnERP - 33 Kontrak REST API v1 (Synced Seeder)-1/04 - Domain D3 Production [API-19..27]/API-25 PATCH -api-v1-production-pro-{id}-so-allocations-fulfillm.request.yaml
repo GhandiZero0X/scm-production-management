@@ -1,0 +1,35 @@
+$kind: http-request
+name: API-25 PATCH /api/v1/production/pro/{id}/so-allocations/fulfillment
+description: "Akun: prod_jfn / wh_jfn."
+url: "{{base_url}}/api/v1/production/pro/{{pro_id}}/so-allocations/fulfillment"
+method: PATCH
+headers:
+  Accept: application/json
+  X-Request-Domain: D3
+  X-Correlation-Id: "{{$guid}}"
+  Content-Type: application/json
+  Idempotency-Key: idem-{{$guid}}
+body:
+  type: json
+  content: |-
+    {
+        "ir_receipt_id": 6,
+        "allocations": [
+            {
+                "pro_so_allocation_id": 8,
+                "sales_order_item_id": 9,
+                "qty_fulfilled_delta": "10.0000"
+            }
+        ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 7000

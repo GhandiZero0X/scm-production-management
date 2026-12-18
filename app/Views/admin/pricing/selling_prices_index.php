@@ -82,7 +82,7 @@ $status   = $filters['status'] ?? 'active';
                             ? 'Rp ' . number_format((float) $row['normal_selling_price'], 0, ',', '.')
                             : 'Belum ada BOM aktif';
                         $effDateRaw = (string) ($row['effective_date'] ?? '');
-                        $effDateFmt = $effDateRaw !== '' ? date('d/m/Y', strtotime($effDateRaw)) : '—';
+                        $effDateFmt = formatDisplayWib($effDateRaw !== '' ? $effDateRaw : null, 'd/m/Y', '—');
                         ?>
                         <tr>
                             <td class="jfn-nowrap"><span class="jfn-mono fw-semibold"><?= esc((string) $row['item_code']) ?></span></td>

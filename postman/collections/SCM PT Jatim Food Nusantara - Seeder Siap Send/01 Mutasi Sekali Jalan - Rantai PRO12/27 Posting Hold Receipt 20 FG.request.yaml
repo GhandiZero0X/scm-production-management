@@ -1,0 +1,22 @@
+$kind: http-request
+description: API-25 fulfillment tambah 20 terpicu internal. Total fulfilled 380 dari 400.
+url: "{{base_url}}/warehouse/receipts/ir/{{ir_id}}/post"
+method: POST
+headers:
+  Accept: application/json
+  X-Request-Domain: D2
+  X-Correlation-Id: "{{$guid}}"
+  Content-Type: application/json
+  Idempotency-Key: idem-{{$guid}}
+body:
+  type: json
+  content: '{"inspection_report_id":{{ir_id}},"hold_resolution_id":{{hold_resolution_id}},"receipt_date":"{{receipt_date}}","expired_date":"{{expired_date}}","fg_locations":{"14":6},"defect_location_id":8}'
+scripts:
+  - type: beforeRequest
+    code: const d=new Date(); const e=new Date(Date.now()+180*864e5); const f=x=>x.toISOString().slice(0,10); pm.environment.set('receipt_date',f(d)); pm.environment.set('expired_date',f(e));
+    language: text/javascript
+  - type: afterResponse
+    code: const j=pm.response.json(); if(j.data&&j.data.id) pm.environment.set('hold_receipt_id',String(j.data.id)); pm.test('hold receipt posted',()=>pm.expect(pm.response.code).to.be.oneOf([200,201]));
+    language: text/javascript
+settings: {}
+order: 39000

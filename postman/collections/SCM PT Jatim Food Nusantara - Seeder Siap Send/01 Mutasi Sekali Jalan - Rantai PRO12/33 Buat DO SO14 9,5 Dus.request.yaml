@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/delivery-orders"
+method: POST
+headers:
+  Accept: application/json
+  X-Request-Domain: D4
+  X-Correlation-Id: "{{$guid}}"
+  Content-Type: application/json
+  Idempotency-Key: idem-{{$guid}}
+body:
+  type: json
+  content: |-
+    {
+      "do_type": "REGULER",
+      "sales_order_id": 14,
+      "sales_return_id": null,
+      "shipping_address": "",
+      "delivery_notes": "Pengiriman hasil PRO12",
+      "items": [
+        {
+          "sales_order_item_id": 14,
+          "qty_delivered": "9.5000"
+        }
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: const j=pm.response.json(); if(j.data){pm.environment.set('do_id',String(j.data.id||j.data.delivery_order_id)); pm.environment.set('do_number',j.data.do_number);} pm.test('DO dibuat',()=>pm.expect(pm.response.code).to.be.oneOf([200,201]));
+    language: text/javascript
+settings: {}
+order: 49000

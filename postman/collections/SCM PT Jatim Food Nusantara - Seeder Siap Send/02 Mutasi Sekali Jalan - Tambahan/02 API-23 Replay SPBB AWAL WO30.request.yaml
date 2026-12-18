@@ -1,0 +1,29 @@
+$kind: http-request
+description: Login warehouse sebenarnya untuk permission d2.inventory.post. Ganti sesi dulu bila 403. AWAL tidak mengubah HPP.
+url: "{{base_url}}/api/v1/production/work-orders/30/spbb-sync"
+method: PATCH
+headers:
+  Accept: application/json
+  X-Request-Domain: D2
+  X-Correlation-Id: "{{$guid}}"
+  Content-Type: application/json
+  Idempotency-Key: idem-{{$guid}}
+body:
+  type: json
+  content: |-
+    {
+      "spbb_id": 31,
+      "spbb_number": "SPBB-202612-0010",
+      "spbb_type": "AWAL",
+      "parent_spbb_id": null,
+      "items": [
+        {
+          "item_id": 7,
+          "qty_issued": "12.8000",
+          "standard_cost_snapshot": "60000.00",
+          "subtotal_cost": "768000.00"
+        }
+      ]
+    }
+settings: {}
+order: 4000

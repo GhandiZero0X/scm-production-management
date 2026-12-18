@@ -1,0 +1,33 @@
+$kind: http-request
+description: Controller memanggil method service yang tidak ada dan diperkirakan 500. Pakai API-22 langsung atau web line inspections.
+url: "{{base_url}}/api/v1/qc/wo-inspections"
+method: POST
+headers:
+  Accept: application/json
+  X-Request-Domain: D4
+  X-Correlation-Id: "{{$guid}}"
+  Content-Type: application/json
+  Idempotency-Key: idem-{{$guid}}
+body:
+  type: json
+  content: |-
+    {
+      "work_order_id": 48,
+      "notes": "Lulus",
+      "parameters": [
+        {
+          "qc_parameter_id": 9,
+          "value": "Sesuai"
+        },
+        {
+          "qc_parameter_id": 10,
+          "value": "Lulus"
+        }
+      ]
+    }
+scripts:
+  - type: beforeRequest
+    code: throw new Error('JANGAN DIJALANKAN dari seeder lama. Baca deskripsi request dan README.');
+    language: text/javascript
+settings: {}
+order: 6000

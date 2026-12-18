@@ -8,7 +8,7 @@ $spbb            = $data['spbb'] ?? [];
 $wo              = $data['wo'] ?? [];
 $itemGroups      = $data['item_groups'] ?? [];
 $whProdLocations = $data['wh_prod_locations'] ?? [];
-$todayDate       = (string) ($data['today_date'] ?? date('Y-m-d'));
+$todayDate       = (string) ($data['today_date'] ?? todayWib());
 
 $spbbId     = (int) ($spbb['id'] ?? 0);
 $spbbNumber = (string) ($spbb['spbb_number'] ?? '');

@@ -88,7 +88,7 @@ class WarehouseDashboardController extends BaseController
                     'message' => 'Tren mutasi stok berhasil dimuat.',
                     'data'    => $data,
                     'meta'    => [
-                        'timestamp' => (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format(DateTimeImmutable::ATOM),
+                        'timestamp' => \App\Libraries\AppClock::isoNowWib(),
                         'domain'    => 'D2',
                     ],
                 ]);

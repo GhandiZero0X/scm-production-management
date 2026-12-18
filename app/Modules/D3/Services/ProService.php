@@ -240,6 +240,13 @@ class ProService implements ProAllocationServiceInterface
 
         $proType  = strtoupper(trim((string) ($input['pro_type'] ?? '')));
         $itemFgId = (int) ($input['item_fg_id'] ?? 0);
+        // bom_header_id opsional. Kosong berarti memakai Default Aktif.
+        // Terisi berarti versi itu yang dipakai hanya untuk PRO ini dan
+        // wajib ACTIVE atau INACTIVE yang layak. Versi INACTIVE adalah
+        // pengecualian sehingga bom_exception_reason wajib diisi.
+        // Default BOM tidak berubah oleh pilihan ini.
+        $bomHeaderId = (int) ($input['bom_header_id'] ?? 0);
+        $bomExceptionReason = trim((string) ($input['bom_exception_reason'] ?? ''));
         $rawAlloc = $input['allocations'] ?? [];
 
         $errors = [];
@@ -248,6 +255,12 @@ class ProService implements ProAllocationServiceInterface
         }
         if ($itemFgId <= 0) {
             $errors[] = 'Produk Jadi (FG) wajib dipilih.';
+        }
+        if ($bomHeaderId < 0) {
+            $errors[] = 'Versi BOM yang dipilih tidak valid.';
+        }
+        if (mb_strlen($bomExceptionReason) > 500) {
+            $errors[] = 'Alasan pemakaian versi BOM Nonaktif maksimal 500 karakter.';
         }
         if (! is_array($rawAlloc) || $rawAlloc === []) {
             $errors[] = 'Minimal 1 alokasi Sales Order wajib dipilih.';
@@ -266,13 +279,6 @@ class ProService implements ProAllocationServiceInterface
             throw DomainValidationException::unprocessable('VAL-002', 'Data PRO tidak valid.', ['validation' => $errors]);
         }
 
-        $bom = $this->repo->findActiveBomForProduct($itemFgId);
-        if ($bom === null) {
-            throw DomainValidationException::unprocessable('VAL-004', 'Produk Jadi belum memiliki Master BOM aktif.', [
-                'validation' => ['Produk Jadi belum memiliki Master BOM aktif.'],
-            ]);
-        }
-
         $allocations  = $this->normalizeAllocations($proType, $rawAlloc);
         $qtyTarget    = '0.0000';
         $soItemIds    = [];
@@ -280,89 +286,6 @@ class ProService implements ProAllocationServiceInterface
             $qtyTarget   = bcadd($qtyTarget, $alloc['qty_allocated'], 4);
             $soItemIds[] = $alloc['sales_order_item_id'];
         }
-
-        $levelMap = [];
-        foreach (($bom['levels'] ?? []) as $lvl) {
-            $levelMap[(int) $lvl['level_no']] = $lvl;
-        }
-        foreach ([1, 2, 3] as $reqLvl) {
-            if (! isset($levelMap[$reqLvl]) || ($levelMap[$reqLvl]['items'] ?? []) === []) {
-                throw DomainValidationException::unprocessable('VAL-002', "Master BOM belum memiliki komponen untuk Level {$reqLvl}.", [
-                    'validation' => ["Master BOM belum memiliki komponen untuk Level {$reqLvl}."],
-                ]);
-            }
-        }
-
-        $totalMaterial = '0.00';
-        $totalOverhead = '0.00';
-        $woPrepared    = [];
-
-        foreach ([1 => 'L1', 2 => 'L2', 3 => 'L3', 4 => 'QC'] as $lvlNo => $woType) {
-            $lvl          = $levelMap[$lvlNo] ?? ['level_name' => 'Inspeksi Mutu', 'overhead_utility_rate' => '0.00', 'items' => []];
-            $lvlMat       = '0.00';
-            $lvlOverhead  = '0.00';
-            $snapshots    = [];
-            $overheadRate = PpicMasterService::decimal($lvl['overhead_utility_rate'] ?? '0', 2);
-
-            foreach (($lvl['items'] ?? []) as $item) {
-                $activeCost = $item['active_standard_cost'] ?? null;
-                if ($activeCost === null) {
-                    throw DomainValidationException::unprocessable('VAL-002', 'Komponen BOM ' . ($item['item_code'] ?? '') . ' belum memiliki harga standar aktif.', [
-                        'validation' => ['Komponen BOM ' . ($item['item_code'] ?? '') . ' belum memiliki harga standar aktif.'],
-                    ]);
-                }
-                $qtyPerUnit    = PpicMasterService::decimal($item['qty_per_unit'], 4);
-                $qtyResPerUnit = PpicMasterService::decimal($item['qty_reserve_per_unit'] ?? '0', 4);
-                $stdCost       = PpicMasterService::decimal($activeCost, 2);
-                $qtyRecipe     = bcmul($qtyPerUnit, $qtyTarget, 4);
-                $qtyReserve    = bcmul($qtyResPerUnit, $qtyTarget, 4);
-                $qtyRequired   = bcadd($qtyRecipe, $qtyReserve, 4);
-                $subtotalCost  = bcmul($qtyRequired, $stdCost, 2);
-
-                $snapshots[] = [
-                    'item_id'                => (int) $item['item_id'],
-                    'item_type_snapshot'     => (string) $item['item_type'],
-                    'item_standard_cost_id'  => isset($item['standard_cost_id']) && $item['standard_cost_id'] !== null ? (int) $item['standard_cost_id'] : null,
-                    'qty_per_unit_snapshot'  => $qtyPerUnit,
-                    'qty_recipe'             => $qtyRecipe,
-                    'qty_reserve'            => $qtyReserve,
-                    'qty_required'           => $qtyRequired,
-                    'qty_from_wh_prod'       => '0.0000',
-                    'qty_leftover'           => '0.0000',
-                    'meter_start'            => null,
-                    'meter_end'              => null,
-                    'qty_consumed'           => $item['item_type'] === 'JASA' ? $qtyRequired : '0.0000',
-                    'standard_cost_snapshot' => $stdCost,
-                    'subtotal_cost'          => $subtotalCost,
-                ];
-
-                if ($item['item_type'] === 'JASA') {
-                    $lvlOverhead = bcadd($lvlOverhead, $subtotalCost, 2);
-                } else {
-                    $lvlMat = bcadd($lvlMat, $subtotalCost, 2);
-                }
-            }
-
-            if (bccomp($lvlOverhead, '0.00', 2) === 0 && bccomp($overheadRate, '0.00', 2) > 0) {
-                $lvlOverhead = bcmul($overheadRate, $qtyTarget, 2);
-            }
-
-            $totalMaterial = bcadd($totalMaterial, $lvlMat, 2);
-            $totalOverhead = bcadd($totalOverhead, $lvlOverhead, 2);
-
-            $woPrepared[] = [
-                'wo_type'                => $woType,
-                'level_name'             => (string) $lvl['level_name'],
-                'overhead_rate_snapshot' => $overheadRate,
-                'hpp_material_snapshot'  => $lvlMat,
-                'hpp_overhead_snapshot'  => $lvlOverhead,
-                'hpp_level_total'        => bcadd($lvlMat, $lvlOverhead, 2),
-                'snapshots'              => $snapshots,
-            ];
-        }
-
-        $totalHpp   = bcadd($totalMaterial, $totalOverhead, 2);
-        $hppPerUnit = bccomp($qtyTarget, '0.0000', 4) > 0 ? bcdiv($totalHpp, $qtyTarget, 2) : '0.00';
 
         $actorId = (int) ($actor['id'] ?? 0);
         if ($actorId <= 0) {
@@ -372,10 +295,123 @@ class ProService implements ProAllocationServiceInterface
         $this->db->transBegin();
         try {
             $this->repo->lockSalesOrderItems($soItemIds);
+            $this->repo->lockBomHeadersForProduct($itemFgId);
+            $bom = $bomHeaderId > 0
+                ? $this->repo->findBomById($bomHeaderId)
+                : $this->repo->findActiveBomForProduct($itemFgId);
+            if ($bom === null) {
+                throw DomainValidationException::unprocessable('VAL-004', $bomHeaderId > 0 ? 'Versi BOM yang dipilih tidak ditemukan.' : 'Produk Jadi belum memiliki Master BOM aktif.', [
+                    'validation' => [$bomHeaderId > 0 ? 'Versi BOM yang dipilih tidak ditemukan.' : 'Produk Jadi belum memiliki Master BOM aktif.'],
+                ]);
+            }
+            if ((int) ($bom['item_fg_id'] ?? 0) !== $itemFgId) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Versi BOM yang dipilih bukan milik Produk Jadi pada PRO ini.', [
+                    'validation' => ['Versi BOM yang dipilih bukan milik Produk Jadi pada PRO ini.'],
+                ]);
+            }
+            $bomStatus = PpicMasterService::bomStatusOf($bom);
+            if ($bomStatus === 'WAITING_QC') {
+                throw DomainValidationException::unprocessable('VAL-002', 'Versi BOM yang dipilih masih Menunggu QC dan belum bisa dipakai untuk PRO.', [
+                    'validation' => ['Versi BOM yang dipilih masih Menunggu QC dan belum bisa dipakai untuk PRO.'],
+                ]);
+            }
+            if (! in_array($bomStatus, ['ACTIVE', 'INACTIVE'], true)) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Status versi BOM yang dipilih tidak valid untuk PRO.', [
+                    'validation' => ['Status versi BOM yang dipilih tidak valid untuk PRO.'],
+                ]);
+            }
+            $eligibilityErrors = PpicMasterService::bomEligibilityErrors($bom);
+            if ($eligibilityErrors !== []) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Versi BOM yang dipilih belum layak dipakai untuk PRO.', [
+                    'validation' => $eligibilityErrors,
+                ]);
+            }
+            $isBomException = $bomStatus === 'INACTIVE';
+            if ($isBomException && $bomExceptionReason === '') {
+                throw DomainValidationException::unprocessable('VAL-002', 'Alasan wajib diisi bila memakai versi BOM Nonaktif.', [
+                    'validation' => ['Alasan wajib diisi bila memakai versi BOM Nonaktif.'],
+                ]);
+            }
             $this->validateAllocationsAgainstDatabase($proType, $itemFgId, $allocations);
+
+            $levelMap = [];
+            foreach (($bom['levels'] ?? []) as $lvl) {
+                $levelMap[(int) $lvl['level_no']] = $lvl;
+            }
+            $totalMaterial = '0.00';
+            $totalOverhead = '0.00';
+            $woPrepared    = [];
+
+            foreach ([1 => 'L1', 2 => 'L2', 3 => 'L3', 4 => 'QC'] as $lvlNo => $woType) {
+                $lvl          = $levelMap[$lvlNo] ?? ['level_name' => 'Inspeksi Mutu', 'overhead_utility_rate' => '0.00', 'items' => []];
+                $lvlMat       = '0.00';
+                $lvlOverhead  = '0.00';
+                $snapshots    = [];
+                $overheadRate = PpicMasterService::decimal($lvl['overhead_utility_rate'] ?? '0', 2);
+
+                foreach (($lvl['items'] ?? []) as $item) {
+                    $activeCost = $item['active_standard_cost'] ?? null;
+                    if ($activeCost === null) {
+                        throw DomainValidationException::unprocessable('VAL-002', 'Komponen BOM ' . ($item['item_code'] ?? '') . ' belum memiliki harga standar aktif.', [
+                            'validation' => ['Komponen BOM ' . ($item['item_code'] ?? '') . ' belum memiliki harga standar aktif.'],
+                        ]);
+                    }
+                    $qtyPerUnit    = PpicMasterService::decimal($item['qty_per_unit'], 4);
+                    $qtyResPerUnit = PpicMasterService::decimal($item['qty_reserve_per_unit'] ?? '0', 4);
+                    $stdCost       = PpicMasterService::decimal($activeCost, 2);
+                    $qtyRecipe     = bcmul($qtyPerUnit, $qtyTarget, 4);
+                    $qtyReserve    = bcmul($qtyResPerUnit, $qtyTarget, 4);
+                    $qtyRequired   = bcadd($qtyRecipe, $qtyReserve, 4);
+                    $subtotalCost  = bcmul($qtyRequired, $stdCost, 2);
+
+                    $snapshots[] = [
+                        'item_id'                => (int) $item['item_id'],
+                        'item_type_snapshot'     => (string) $item['item_type'],
+                        'item_standard_cost_id'  => isset($item['standard_cost_id']) && $item['standard_cost_id'] !== null ? (int) $item['standard_cost_id'] : null,
+                        'qty_per_unit_snapshot'  => $qtyPerUnit,
+                        'qty_recipe'             => $qtyRecipe,
+                        'qty_reserve'            => $qtyReserve,
+                        'qty_required'           => $qtyRequired,
+                        'qty_from_wh_prod'       => '0.0000',
+                        'qty_leftover'           => '0.0000',
+                        'meter_start'            => null,
+                        'meter_end'              => null,
+                        'qty_consumed'           => $item['item_type'] === 'JASA' ? $qtyRequired : '0.0000',
+                        'standard_cost_snapshot' => $stdCost,
+                        'subtotal_cost'          => $subtotalCost,
+                    ];
+
+                    if ($item['item_type'] === 'JASA') {
+                        $lvlOverhead = bcadd($lvlOverhead, $subtotalCost, 2);
+                    } else {
+                        $lvlMat = bcadd($lvlMat, $subtotalCost, 2);
+                    }
+                }
+
+                if (bccomp($lvlOverhead, '0.00', 2) === 0 && bccomp($overheadRate, '0.00', 2) > 0) {
+                    $lvlOverhead = bcmul($overheadRate, $qtyTarget, 2);
+                }
+
+                $totalMaterial = bcadd($totalMaterial, $lvlMat, 2);
+                $totalOverhead = bcadd($totalOverhead, $lvlOverhead, 2);
+
+                $woPrepared[] = [
+                    'wo_type'                => $woType,
+                    'level_name'             => (string) $lvl['level_name'],
+                    'overhead_rate_snapshot' => $overheadRate,
+                    'hpp_material_snapshot'  => $lvlMat,
+                    'hpp_overhead_snapshot'  => $lvlOverhead,
+                    'hpp_level_total'        => bcadd($lvlMat, $lvlOverhead, 2),
+                    'snapshots'              => $snapshots,
+                ];
+            }
+
+            $totalHpp   = bcadd($totalMaterial, $totalOverhead, 2);
+            $hppPerUnit = bccomp($qtyTarget, '0.0000', 4) > 0 ? bcdiv($totalHpp, $qtyTarget, 2) : '0.00';
+
             $seq       = $this->sequences->generateNext('PRO');
             $proNumber = (string) ($seq['document_number'] ?? $seq);
-            $now       = date('Y-m-d H:i:sP');
+            $now       = \App\Libraries\AppClock::dbNowWib();
 
             $proId = $this->repo->insertPro([
                 'pro_number'                   => $proNumber,
@@ -466,12 +502,24 @@ class ProService implements ProAllocationServiceInterface
                 'entity_label'    => $proNumber,
                 'document_number' => $proNumber,
                 'old_values'      => null,
-                'new_values'      => ['pro_type' => $proType, 'qty_target' => $qtyTarget, 'hpp_per_unit' => $hppPerUnit],
+                'new_values'      => [
+                    'pro_type' => $proType, 'qty_target' => $qtyTarget, 'hpp_per_unit' => $hppPerUnit,
+                    'bom_header_id' => (int) $bom['id'], 'bom_version' => (int) ($bom['version'] ?? 0),
+                    'bom_status' => $bomStatus, 'bom_selection' => $isBomException ? 'exception' : 'default',
+                    'bom_exception_reason' => $isBomException ? $bomExceptionReason : null,
+                ],
                 'payload'         => array_filter([
                     'source'          => $source,
                     'idempotency_key' => $idempotencyKey,
                     'pro_type'        => $proType,
                     'qty_target'      => $qtyTarget,
+                    'bom_header_id'   => (int) $bom['id'],
+                    'bom_version'     => (int) ($bom['version'] ?? 0),
+                    'bom_status'      => $bomStatus,
+                    'bom_selection'   => $isBomException ? 'exception' : 'default',
+                    'bom_exception_reason' => $isBomException ? $bomExceptionReason : null,
+                    'default_bom_header_id' => $bom['active_bom_header_id'] ?? null,
+                    'default_bom_version' => $bom['active_version'] ?? null,
                 ], static fn ($value): bool => $value !== null),
                 'source'          => $source === 'api' ? 'api' : 'app',
                 'user_id'         => $actorId,

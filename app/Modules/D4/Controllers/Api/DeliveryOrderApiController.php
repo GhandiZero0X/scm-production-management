@@ -43,6 +43,7 @@ class DeliveryOrderApiController extends BaseController
             return $this->response->setJSON([
                 'status' => 'ok',
                 'data'   => $rows,
+                'meta'   => $this->metaWib(),
             ]);
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
@@ -62,6 +63,7 @@ class DeliveryOrderApiController extends BaseController
             return $this->response->setJSON([
                 'status' => 'ok',
                 'data'   => $do,
+                'meta'   => $this->metaWib(),
             ]);
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
@@ -87,6 +89,7 @@ class DeliveryOrderApiController extends BaseController
             return $this->response->setStatusCode(201)->setJSON([
                 'status' => 'ok',
                 'data'   => $created,
+                'meta'   => $this->metaWib(),
             ]);
         } catch (QcValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
@@ -106,9 +109,9 @@ class DeliveryOrderApiController extends BaseController
         $payload = $this->readPayload();
         $idemKey = $this->request->getHeaderLine('Idempotency-Key') ?: null;
 
-        if (! isset($payload['actor_id']) && ! isset($payload['dispatched_by'])) {
-            $payload['actor_id'] = $actor['user_id'];
-        }
+        // Actor selalu dari sesi login, bukan payload pemanggil.
+        $payload['actor_id']      = $actor['user_id'];
+        $payload['dispatched_by'] = $actor['user_id'];
 
         try {
             $updated = Services::deliveryOrderDispatch()->markDispatched($id, $payload, $idemKey);
@@ -116,6 +119,7 @@ class DeliveryOrderApiController extends BaseController
             return $this->response->setJSON([
                 'status' => 'ok',
                 'data'   => $updated,
+                'meta'   => $this->metaWib(),
             ]);
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
@@ -141,6 +145,7 @@ class DeliveryOrderApiController extends BaseController
             return $this->response->setJSON([
                 'status' => 'ok',
                 'data'   => $updated,
+                'meta'   => $this->metaWib(),
             ]);
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
@@ -178,6 +183,17 @@ class DeliveryOrderApiController extends BaseController
             'user_id'   => $userId > 0 ? $userId : 1,
             'full_name' => $fullName !== '' ? $fullName : 'Admin Logistik',
             'role_code' => $roleCode !== '' ? $roleCode : 'logistics',
+        ];
+    }
+
+    /**
+     * @return array{timestamp: string, domain: string}
+     */
+    private function metaWib(): array
+    {
+        return [
+            'timestamp' => \App\Libraries\AppClock::isoNowWib(),
+            'domain'    => 'D4',
         ];
     }
 

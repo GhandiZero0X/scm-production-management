@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/production/pro-results"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D3
+  X-Correlation-Id: "{{$guid}}"
+scripts:
+  - type: afterResponse
+    code: const j=pm.response.json(); const rows=j.data||[]; const r=rows.find(x=>Number(x.pro_id)===12)||rows[0]; if(r){pm.environment.set('pro_result_id',String(r.pro_result_id)); pm.environment.set('pro_number',r.pro_number);} pm.test('PRO Result PRO12 ketemu',()=>pm.expect(r).to.not.equal(undefined));
+    language: text/javascript
+settings: {}
+order: 11000

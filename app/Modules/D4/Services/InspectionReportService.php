@@ -74,7 +74,7 @@ class InspectionReportService
      */
     public function getDashboardKpis(): array
     {
-        $nowMonth = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m');
+        $nowMonth = \App\Libraries\AppClock::nowWib()->format('Y-m');
 
         $row = $this->db->query(
             "SELECT
@@ -453,7 +453,7 @@ class InspectionReportService
 
         $status      = bccomp($qtyHold, '0', self::SCALE) > 0 ? 'Hold Pending' : 'Posted';
         $inspectedBy = (int) ($actor['user_id'] ?? 1);
-        $nowIso      = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
+        $nowIso      = \App\Libraries\AppClock::dbNowWib();
 
         $this->db->transException(true)->transStart();
 
@@ -628,7 +628,7 @@ class InspectionReportService
         $fullNotes = $recheckSummary !== '' ? ($recheckSummary . ' — ' . $notes) : $notes;
 
         $resolvedBy = (int) ($actor['user_id'] ?? 1);
-        $nowIso     = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
+        $nowIso     = \App\Libraries\AppClock::dbNowWib();
 
         $newAccepted      = bcadd($this->normalizeDecimal($row['qty_accepted'] ?? '0') ?? '0.0000', $qtyRelease, self::SCALE);
         $newRejected      = bcadd($this->normalizeDecimal($row['qty_rejected'] ?? '0') ?? '0.0000', $qtyReject, self::SCALE);

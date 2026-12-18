@@ -270,7 +270,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 throw DomainValidationException::unprocessable('VAL-002', 'WO tahap sebelumnya harus Completed dan Lulus QC terlebih dahulu.');
             }
 
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
 
             if ($wo['wo_type'] === 'QC') {
                 $this->repo->updateWorkOrder($woId, [
@@ -454,9 +454,15 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
      *
      * @return array{released_count: int, pending_count: int, results: list<array{wo_number: string, released: bool, status: string, message: string}>}
      */
-    public function releaseAllForPro(int $proId, array $actor): array
+    public function releaseAllForPro(int $proId, array $actor, ?string $idempotencyKey = null): array
     {
         $this->requireProductionActor($actor);
+        $cleanKey = null;
+        if ($idempotencyKey !== null) {
+            $guard    = $this->idempotency ?? Services::idempotencyGuard();
+            $cleanKey = $guard->requireKey($idempotencyKey);
+            $guard->assertUniqueInAuditLog('D3', 'RELEASE_ALL_WO', $cleanKey);
+        }
         $wos = $this->repo->findProWorkOrders($proId);
         if ($wos === []) {
             throw DomainValidationException::notFound('VAL-004', 'Work Order untuk PRO ini tidak ditemukan.');
@@ -487,6 +493,33 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             throw DomainValidationException::unprocessable('VAL-002', 'Seluruh Work Order pada PRO ini sudah pernah dirilis.');
         }
 
+        if ($cleanKey !== null) {
+            // Penanda idempotency API dicatat sekali sesudah seluruh WO
+            // diproses, supaya retry dengan key yang sama ditolak dan
+            // kegagalan di tengah jalan masih bisa dilanjutkan.
+            $this->auditLog->record([
+                'event_category'  => 'TRANSACTION',
+                'domain_code'     => 'D3',
+                'action'          => 'RELEASE_ALL_WO',
+                'status'          => 'SUCCESS',
+                'entity_type'     => 'production_orders',
+                'entity_id'       => $proId,
+                'entity_label'    => 'PRO #' . $proId,
+                'new_values'      => [
+                    'released_count' => $releasedCount,
+                    'pending_count'  => $pendingCount,
+                    'results'        => $results,
+                ],
+                'payload'         => ['source' => 'api', 'idempotency_key' => $cleanKey],
+                'source'          => 'api',
+                'user_id'         => $this->requireActor($actor),
+                'actor_username'  => (string) ($actor['username'] ?? ''),
+                'role_code'       => (string) ($actor['role_code'] ?? 'production'),
+                'ip_address'      => (string) ($actor['ip'] ?? '127.0.0.1'),
+                'user_agent'      => (string) ($actor['user_agent'] ?? 'cli'),
+            ]);
+        }
+
         return [
             'released_count' => $releasedCount,
             'pending_count'  => $pendingCount,
@@ -495,9 +528,16 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
     }
 
     /** @param array<string, mixed> $input */
-    public function executeWorkOrder(int $woId, array $input, array $actor): array
+    public function executeWorkOrder(int $woId, array $input, array $actor, ?string $idempotencyKey = null): array
     {
         $this->requireProductionActor($actor);
+        $cleanKey = null;
+        if ($idempotencyKey !== null) {
+            $guard    = $this->idempotency ?? Services::idempotencyGuard();
+            $cleanKey = $guard->requireKey($idempotencyKey);
+            $guard->assertUniqueInAuditLog('D3', 'EXECUTE_WO', $cleanKey);
+            $guard->assertUniqueInAuditLog('D3', 'REWORK_WO', $cleanKey);
+        }
         $submitAction = is_scalar($input['submit_action'] ?? null) ? (string) $input['submit_action'] : 'complete';
         $isComplete   = $submitAction === 'complete';
         $wasRework    = false;
@@ -538,8 +578,8 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 throw DomainValidationException::unprocessable('VAL-002', 'Qty output aktual harus lebih dari 0 untuk menyelesaikan WO.');
             }
 
-            $tz        = new DateTimeZone('Asia/Jakarta');
-            $nowDt     = new DateTimeImmutable('now', $tz);
+            $tz        = \App\Libraries\AppClock::timezone();
+            $nowDt     = \App\Libraries\AppClock::nowWib();
             $startedDt = $this->parseExecutionTime($input['started_at'] ?? null, 'Waktu mulai', $tz);
             $compDt    = $this->parseExecutionTime($input['completed_at'] ?? null, 'Waktu selesai', $tz);
             foreach (['Waktu mulai' => $startedDt, 'Waktu selesai' => $compDt] as $label => $dt) {
@@ -548,7 +588,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 }
             }
             $existingStarted = ! empty($wo['started_at'])
-                ? new DateTimeImmutable((string) $wo['started_at'], $tz)
+                ? \App\Libraries\AppClock::parseWib((string) $wo['started_at'])
                 : null;
             $effectiveStarted = $existingStarted ?? $startedDt ?? $nowDt;
             if ($startedDt !== null && $existingStarted !== null && $startedDt < $existingStarted) {
@@ -595,6 +635,16 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
 
                 if ($type === 'JASA') {
                     $rowIn = is_array($jasaInput[$snapId] ?? null) ? $jasaInput[$snapId] : [];
+                    if ($rowIn === []) {
+                        // API boleh mengirim jasa sebagai list per item_id,
+                        // pemanggil API tidak wajib tahu snapshot_id internal.
+                        foreach ($jasaInput as $candidate) {
+                            if (is_array($candidate) && (int) ($candidate['item_id'] ?? 0) === $itemId) {
+                                $rowIn = $candidate;
+                                break;
+                            }
+                        }
+                    }
                     $prevStart = isset($snap['meter_start']) && $snap['meter_start'] !== null
                         ? PpicMasterService::decimal($snap['meter_start'], 4) : null;
                     $prevEnd = isset($snap['meter_end']) && $snap['meter_end'] !== null
@@ -739,7 +789,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             ];
             if ($isComplete) {
                 $prevCompleted = ! empty($wo['completed_at'])
-                    ? new DateTimeImmutable((string) $wo['completed_at'], $tz)
+                    ? \App\Libraries\AppClock::parseWib((string) $wo['completed_at'])
                     : null;
                 // Selesai perbaikan tidak memakai waktu selesai percobaan lama.
                 $updateWo['completed_at'] = ($compDt !== null && ($prevCompleted === null || $compDt > $prevCompleted || ! $wasRework))
@@ -760,7 +810,8 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 (string) $wo['wo_number'],
                 $actor,
                 $oldValues,
-                $newValues
+                $newValues,
+                $cleanKey
             );
 
             if ($this->db->transStatus() === false) {
@@ -850,7 +901,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 throw DomainValidationException::unprocessable('VAL-002', 'Gate QC hanya dapat diproses untuk Work Order berstatus Completed.');
             }
 
-            $now          = date('Y-m-d H:i:sP');
+            $now          = \App\Libraries\AppClock::dbNowWib();
             $newWoStatus  = $qcStatus === 'TIDAK_LULUS' ? 'Rework' : 'Completed';
             $gateUpdate   = [
                 'qc_status'  => $qcStatus,
@@ -1005,7 +1056,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             'hpp_material_snapshot' => $hppMaterial,
             'hpp_overhead_snapshot' => '0.00',
             'hpp_level_total'       => $hppMaterial,
-            'updated_at'            => date('Y-m-d H:i:sP'),
+            'updated_at'            => \App\Libraries\AppClock::dbNowWib(),
         ]);
         $this->repo->recalculateProHpp((int) $wo['pro_id']);
     }
@@ -1242,7 +1293,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
      * @param array<string, mixed>|null $oldValues
      * @param array<string, mixed>|null $newValues
      */
-    private function recordAudit(string $action, int $woId, string $woNumber, array $actor, ?array $oldValues = null, ?array $newValues = null): void
+    private function recordAudit(string $action, int $woId, string $woNumber, array $actor, ?array $oldValues = null, ?array $newValues = null, ?string $idempotencyKey = null): void
     {
         $this->auditLog->record([
             'event_category' => 'TRANSACTION',
@@ -1255,8 +1306,11 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             'document_number' => $woNumber,
             'old_values'     => $oldValues,
             'new_values'     => $newValues,
-            'payload'        => ['source' => 'app'],
-            'source'         => 'app',
+            'payload'        => array_filter(
+                ['source' => $idempotencyKey !== null ? 'api' : 'app', 'idempotency_key' => $idempotencyKey],
+                static fn ($value): bool => $value !== null
+            ),
+            'source'         => $idempotencyKey !== null ? 'api' : 'app',
             'user_id'        => $this->requireActor($actor),
             'actor_username' => (string) ($actor['username'] ?? ''),
             'role_code'      => (string) ($actor['role_code'] ?? 'production'),

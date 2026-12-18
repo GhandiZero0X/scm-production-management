@@ -1,0 +1,3 @@
+$kind: collection
+description: Payload ditampilkan untuk penjelasan, pre-request script sengaja memblokir Send agar tidak merusak data atau error.
+order: 4000

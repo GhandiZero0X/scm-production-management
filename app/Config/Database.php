@@ -200,5 +200,42 @@ class Database extends Config
         if (ENVIRONMENT === 'testing') {
             $this->defaultGroup = 'tests';
         }
+
+        $appTimezone = (new App())->appTimezone ?: 'Asia/Jakarta';
+        if (preg_match('/^[A-Za-z0-9_\/+\-]+$/', $appTimezone) === 1) {
+            foreach (['default', 'tests'] as $group) {
+                if (! isset($this->{$group}) || ! is_array($this->{$group})) {
+                    continue;
+                }
+                if (strcasecmp((string) ($this->{$group}['DBDriver'] ?? ''), 'Postgre') !== 0) {
+                    continue;
+                }
+                $this->applyPostgresSessionTimezone($this->{$group}, $appTimezone);
+            }
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $groupConfig
+     */
+    private function applyPostgresSessionTimezone(array &$groupConfig, string $timezone): void
+    {
+        $tzOption = "-c timezone={$timezone}";
+        $dsn      = trim((string) ($groupConfig['DSN'] ?? ''));
+
+        if ($dsn === '') {
+            $existingOptions = trim((string) ($groupConfig['options'] ?? ''));
+            if (! str_contains($existingOptions, 'timezone=')) {
+                $groupConfig['options'] = $existingOptions === '' ? $tzOption : $existingOptions . ' ' . $tzOption;
+            }
+
+            return;
+        }
+
+        if (! str_contains($dsn, 'timezone=')) {
+            $groupConfig['DSN'] = str_starts_with($dsn, 'pgsql:')
+                ? $dsn . ';options=' . $tzOption
+                : $dsn . " options='{$tzOption}'";
+        }
     }
 }

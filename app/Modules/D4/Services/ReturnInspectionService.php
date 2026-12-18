@@ -446,7 +446,7 @@ class ReturnInspectionService
         }
 
         $actorId    = (int) ($actor['user_id'] ?? 1);
-        $nowIso     = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
+        $nowIso     = \App\Libraries\AppClock::dbNowWib();
         $seq        = $this->documentSequence->generateNext('IRR');
         $irrNumber  = (string) ($seq['document_number'] ?? '');
         $fullNotes  = $physNotes . ($summaryParts !== [] ? ' | Parameter FINAL_IR: ' . implode(' · ', $summaryParts) : '');

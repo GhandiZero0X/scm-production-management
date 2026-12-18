@@ -1,0 +1,23 @@
+$kind: http-request
+name: API-15 GET /api/v1/inventory/balances
+description: "Akun: Semua role aktif. {{item_fg_id}}=1 (FG-KTG-ORI)."
+url: "{{base_url}}/api/v1/inventory/balances?warehouse_code=WH-FG&item_id={{item_fg_id}}"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D2
+  X-Correlation-Id: "{{$guid}}"
+queryParams:
+  warehouse_code: WH-FG
+  item_id: "{{item_fg_id}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 8000

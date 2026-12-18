@@ -259,7 +259,7 @@ class InspectionReportController extends BaseController
         $csvContent = (string) stream_get_contents($handle);
         fclose($handle);
 
-        $filename = 'laporan_inspeksi_ir_' . date('Ymd_His') . '.csv';
+        $filename = 'laporan_inspeksi_ir_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv';
 
         return $this->response
             ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
@@ -289,7 +289,7 @@ class InspectionReportController extends BaseController
             'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
         ]);
 
-        $nowWib = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i') . ' WIB';
+        $nowWib = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
 
         return view('qc/inspection_reports/print', [
             'title'       => 'Cetak Laporan Inspeksi (IR) — Snack Kentang ERP',

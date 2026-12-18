@@ -11,7 +11,8 @@ use Config\Services;
 use Throwable;
 
 /**
- * Thin REST API v1 controller for SPBB write contracts (API-10 & API-12).
+ * Thin REST API v1 controller for SPBB write contracts (API-10 & API-12),
+ * plus API Tambahan detail dan posting SPBB di luar kontrak 33.
  */
 class SpbbApiController extends BaseController
 {
@@ -90,6 +91,98 @@ class SpbbApiController extends BaseController
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
+    }
+
+    /**
+     * API Tambahan: GET /api/v1/inventory/spbb/{id}
+     *
+     * Belum Posted: data proses yang sama dengan web SpbbController::process
+     * (item_groups berisi rekomendasi alokasi FEFO dan wh_prod_locations),
+     * cukup untuk menyusun payload posting.
+     * Sudah Posted: detail dokumen terposting (mode single).
+     */
+    public function show(int $id): ResponseInterface
+    {
+        try {
+            $service = Services::spbbPosting();
+            $data    = $service->getProcessFormData($id);
+            if ($data === null) {
+                return $this->apiError('VAL-004', "Dokumen SPBB #{$id} tidak ditemukan.", 404);
+            }
+
+            if (! empty($data['already_posted'])) {
+                $preview = $service->getPrintPreviewData($id, 'single');
+                if ($preview !== null) {
+                    $data = array_merge($preview, ['already_posted' => true]);
+                }
+            }
+
+            return $this->apiSuccess($data, 'Detail dokumen SPBB berhasil dimuat.', 200, 'D2');
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
+    }
+
+    /**
+     * API Tambahan: POST /api/v1/inventory/spbb/{id}/post
+     *
+     * Posting SPBB memakai SpbbPostingService yang sama dengan web
+     * SpbbController::post. Actor dari session, Idempotency-Key wajib.
+     * Payload:
+     * {
+     *   "posting_date": "2026-12-18",
+     *   "posting_notes": "opsional",
+     *   "allocations": [
+     *     {"item_id": 1, "batch_id": 2, "source_location_id": 3,
+     *      "dest_location_id": 4, "qty_issued": "10.0000"}
+     *   ]
+     * }
+     * posting_date opsional (default hari ini). dest_location_id wajib
+     * lokasi aktif WH-PROD untuk SPBB AWAL/LANJUTAN, diabaikan untuk WO_QC.
+     * Total qty_issued per item wajib sama dengan qty_requested.
+     */
+    public function postSpbb(int $id): ResponseInterface
+    {
+        try {
+            $payload = $this->request->getJSON(true);
+            if (! is_array($payload)) {
+                $post    = $this->request->getPost();
+                $payload = is_array($post) ? $post : [];
+            }
+
+            $idempotencyKey = $this->requireIdempotencyKey($payload);
+            $actorId        = (int) (session()->get('user_id') ?? 0);
+
+            $posted = Services::spbbPosting()->postSpbb(
+                $id,
+                $payload,
+                $actorId,
+                $idempotencyKey,
+                $this->auditContext()
+            );
+
+            return $this->apiSuccess(
+                $posted,
+                "SPBB {$posted['spbb_number']} berhasil diposting.",
+                200,
+                'D2'
+            );
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function auditContext(): array
+    {
+        return [
+            'actor_username' => session()->get('username'),
+            'role_code'      => session()->get('role_code'),
+            'ip_address'     => $this->request->getIPAddress(),
+            'user_agent'     => $this->request->getUserAgent()->getAgentString(),
+        ];
     }
 
     /**

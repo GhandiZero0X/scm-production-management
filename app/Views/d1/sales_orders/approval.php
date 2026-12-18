@@ -74,7 +74,7 @@ $roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_so');
                             <td class="jfn-nowrap">
                                 <a href="<?= $detailUrl ?>" class="jfn-doc-pill jfn-doc-so"><?= esc((string) ($ord['so_number'] ?? '-')) ?></a>
                             </td>
-                            <td class="jfn-mono jfn-nowrap"><?= $soDateVal !== '' ? date('d/m/Y', strtotime($soDateVal)) : '—' ?></td>
+                            <td class="jfn-mono jfn-nowrap"><?= formatDisplayWib($soDateVal !== '' ? $soDateVal : null, 'd/m/Y', '—') ?></td>
                             <td>
                                 <span class="jfn-doc-pill jfn-doc-code mb-1"><?= esc((string) ($ord['customer_code'] ?? '-')) ?></span>
                                 <div class="fw-semibold"><?= esc((string) ($ord['customer_name'] ?? '-')) ?></div>

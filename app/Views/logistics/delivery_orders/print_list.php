@@ -2,7 +2,7 @@
 $rows      = $rows ?? [];
 $kpis      = $kpis ?? [];
 $printedBy = $printedBy ?? 'Admin Logistik';
-$printedAt = $printedAt ?? date('d/m/Y H:i') . ' WIB';
+$printedAt = $printedAt ?? formatDisplayWib(nowWib(), 'd/m/Y H:i') . ' WIB';
 ?>
 <!DOCTYPE html>
 <html lang="id">

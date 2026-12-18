@@ -28,3 +28,9 @@ values:
     value: '1'
   - key: item_rm_id
     value: '4'
+  - key: csrf_hash
+    value: ''
+  - key: receipt_date
+    value: ''
+  - key: expired_date
+    value: ''
