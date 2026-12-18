@@ -719,16 +719,17 @@ class ReturnReceiptPostingService
                     'notes'            => "Return Receipt {$retRow['return_number']} ke WH-DEFECT",
                 ]);
 
-                $soProgressItems[] = [
-                    'sales_order_item_id' => $soiId,
-                    'qty_delta_base'      => $qtyReceived,
-                ];
-
                 $retFactor = bcadd((string) ($sri['conversion_factor_snapshot'] ?? '1.0000'), '0', 4);
                 if (bccomp($retFactor, '0.0000', 4) <= 0) {
                     $retFactor = '1.0000';
                 }
                 $qtyDefectClaimUnit = bcdiv($qtyReceived, $retFactor, 4);
+
+                $soProgressItems[] = [
+                    'sales_order_item_id' => $soiId,
+                    'qty_delta'           => $qtyDefectClaimUnit,
+                    'qty_delta_base'      => $qtyReceived,
+                ];
 
                 $retProgressItems[] = [
                     'sales_return_item_id'     => $sriId,
