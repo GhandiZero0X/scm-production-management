@@ -131,7 +131,7 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
                 $totalHpp = '0.00';
             }
             $hppPerUnit = bcdiv($totalHpp, $qtyProduced, 2);
-            $now        = date('Y-m-d H:i:sP');
+            $now        = \App\Libraries\AppClock::dbNowWib();
 
             $resultId = $this->repo->insertResult([
                 'pro_id'                => $proId,
@@ -266,13 +266,7 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
 
     private function formatIsoWib(string $timestamp): string
     {
-        try {
-            return (new DateTimeImmutable($timestamp))
-                ->setTimezone(new DateTimeZone('Asia/Jakarta'))
-                ->format(DateTimeInterface::ATOM);
-        } catch (Throwable) {
-            return $timestamp;
-        }
+        return \App\Libraries\AppClock::toIsoWib($timestamp) ?? $timestamp;
     }
 
     public function markInspected(int $proResultId, int $irId, ?string $idempotencyKey = null): array

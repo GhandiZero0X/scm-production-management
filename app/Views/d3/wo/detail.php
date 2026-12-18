@@ -356,15 +356,15 @@ foreach ($siblings as $s) {
             <div class="d-flex justify-content-between small mt-1"><span>Tangki WIP <?= esc($wo['output_item_name'] ?? $wo['level_name']) ?></span><strong data-wip-gauge-label><?= esc($fmtNum($gaugePct, 1)) ?>% dari target</strong></div>
           </div>
           <?php endif; ?>
-          <?php $nowWib = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d\TH:i'); ?>
+          <?php $nowWib = nowWib()->format('Y-m-d\TH:i'); ?>
           <div class="col-6">
             <label class="form-label jfn-label" for="started_at">Waktu Mulai</label>
-            <input class="form-control" id="started_at" name="started_at" type="datetime-local" value="<?= esc((string) ($old['started_at'] ?? ($wo['started_at'] ? (new \DateTimeImmutable((string) $wo['started_at']))->setTimezone(new \DateTimeZone('Asia/Jakarta'))->format('Y-m-d\TH:i') : $nowWib)), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+            <input class="form-control" id="started_at" name="started_at" type="datetime-local" value="<?= esc((string) ($old['started_at'] ?? ($wo['started_at'] ? formatDisplayWib((string) $wo['started_at'], 'Y-m-d\TH:i', $nowWib) : $nowWib)), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
             <div class="invalid-feedback d-block d-none" id="startedAtErr"></div>
           </div>
           <div class="col-6">
             <label class="form-label jfn-label" for="completed_at">Waktu Selesai</label>
-            <input class="form-control" id="completed_at" name="completed_at" type="datetime-local" value="<?= esc((string) ($old['completed_at'] ?? ($wo['completed_at'] ? (new \DateTimeImmutable((string) $wo['completed_at']))->setTimezone(new \DateTimeZone('Asia/Jakarta'))->format('Y-m-d\TH:i') : $nowWib)), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+            <input class="form-control" id="completed_at" name="completed_at" type="datetime-local" value="<?= esc((string) ($old['completed_at'] ?? ($wo['completed_at'] ? formatDisplayWib((string) $wo['completed_at'], 'Y-m-d\TH:i', $nowWib) : $nowWib)), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
             <div class="invalid-feedback d-block d-none" id="completedAtErr"></div>
           </div>
           <div class="col-12">
@@ -597,19 +597,19 @@ foreach ($siblings as $s) {
     <div class="col-6 col-md-3">
       <div class="p-2 rounded-3 bg-light border">
         <div class="jfn-caption">Dirilis</div>
-        <div class="fw-semibold"><?= ! empty($wo['released_at']) ? esc(date('d/m/Y H:i', strtotime((string) $wo['released_at']))) : 'Belum dirilis' ?></div>
+        <div class="fw-semibold"><?= esc(formatDisplayWib(! empty($wo['released_at']) ? (string) $wo['released_at'] : null, 'd/m/Y H:i', 'Belum dirilis')) ?></div>
       </div>
     </div>
     <div class="col-6 col-md-3">
       <div class="p-2 rounded-3 bg-light border">
         <div class="jfn-caption">Mulai Dikerjakan</div>
-        <div class="fw-semibold"><?= ! empty($wo['started_at']) ? esc(date('d/m/Y H:i', strtotime((string) $wo['started_at']))) : '-' ?></div>
+        <div class="fw-semibold"><?= esc(formatDisplayWib(! empty($wo['started_at']) ? (string) $wo['started_at'] : null, 'd/m/Y H:i', '-')) ?></div>
       </div>
     </div>
     <div class="col-6 col-md-3">
       <div class="p-2 rounded-3 bg-light border">
         <div class="jfn-caption">Selesai Dikerjakan</div>
-        <div class="fw-semibold"><?= ! empty($wo['completed_at']) ? esc(date('d/m/Y H:i', strtotime((string) $wo['completed_at']))) : '-' ?></div>
+        <div class="fw-semibold"><?= esc(formatDisplayWib(! empty($wo['completed_at']) ? (string) $wo['completed_at'] : null, 'd/m/Y H:i', '-')) ?></div>
       </div>
     </div>
     <div class="col-6 col-md-3">
@@ -729,6 +729,9 @@ foreach ($siblings as $s) {
   const completedAtErr = document.getElementById('completedAtErr');
 
   const getNowWibString = () => {
+    if (window.JfnERP && typeof window.JfnERP.nowDateTimeLocalWib === 'function') {
+      return window.JfnERP.nowDateTimeLocalWib();
+    }
     const parts = new Intl.DateTimeFormat('sv-SE', {
       timeZone: 'Asia/Jakarta',
       year: 'numeric', month: '2-digit', day: '2-digit',
@@ -736,7 +739,7 @@ foreach ($siblings as $s) {
     }).formatToParts(new Date());
     const map = {};
     parts.forEach(p => { map[p.type] = p.value; });
-    return `${map.year}-${map.month}-${map.day}T${map.hour}:${map.minute}`;
+    return `${map.year}-${map.month}-${map.day}T${map.hour === '24' ? '00' : map.hour}:${map.minute}`;
   };
 
   const validateQtyOutput = () => {

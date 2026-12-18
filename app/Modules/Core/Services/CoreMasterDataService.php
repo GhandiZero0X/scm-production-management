@@ -81,7 +81,7 @@ class CoreMasterDataService
                 throw DomainValidationException::unprocessable('VAL-018b', "Kode satuan '{$code}' sudah terdaftar.");
             }
 
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
             $row = $db->query(
                 'INSERT INTO units (code, name, description, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id',
                 [$code, $name, $description !== '' ? $description : null, $isActive, $now, $now]
@@ -130,7 +130,7 @@ class CoreMasterDataService
 
             $db->query(
                 'UPDATE units SET code = ?, name = ?, description = ?, is_active = ?, updated_at = ? WHERE id = ?',
-                [$code, $name, $description !== '' ? $description : null, $isActive, date('Y-m-d H:i:sP'), $id]
+                [$code, $name, $description !== '' ? $description : null, $isActive, \App\Libraries\AppClock::dbNowWib(), $id]
             );
 
             $this->recordAudit('UPDATE', 'units', $id, "{$code} - {$name}", [
@@ -161,7 +161,7 @@ class CoreMasterDataService
         $newStatus       = ! $currentlyActive;
 
         return $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $currentlyActive, $newStatus, $actor): bool {
-            $db->query('UPDATE units SET is_active = ?, updated_at = ? WHERE id = ?', [$newStatus, date('Y-m-d H:i:sP'), $id]);
+            $db->query('UPDATE units SET is_active = ?, updated_at = ? WHERE id = ?', [$newStatus, \App\Libraries\AppClock::dbNowWib(), $id]);
 
             $this->recordAudit(
                 $newStatus ? 'UPDATE' : 'DEACTIVATE',
@@ -211,7 +211,7 @@ class CoreMasterDataService
                 throw DomainValidationException::unprocessable('VAL-015', 'Kode sudah digunakan atau belum diisi.');
             }
 
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
             $row = $db->query(
                 'INSERT INTO customers (code, name, shipping_address, contact_info, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
                 [$finalCode, $name, $shippingAddress, $contactInfo, $isActive, $now, $now]
@@ -256,7 +256,7 @@ class CoreMasterDataService
         $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $name, $contactInfo, $shippingAddress, $isActive, $actor): void {
             $db->query(
                 'UPDATE customers SET name = ?, shipping_address = ?, contact_info = ?, is_active = ?, updated_at = ? WHERE id = ?',
-                [$name, $shippingAddress, $contactInfo, $isActive, date('Y-m-d H:i:sP'), $id]
+                [$name, $shippingAddress, $contactInfo, $isActive, \App\Libraries\AppClock::dbNowWib(), $id]
             );
 
             $this->recordAudit('UPDATE', 'customers', $id, "{$existing['code']} - {$name}", [
@@ -287,7 +287,7 @@ class CoreMasterDataService
         $newStatus       = ! $currentlyActive;
 
         return $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $currentlyActive, $newStatus, $actor): bool {
-            $db->query('UPDATE customers SET is_active = ?, updated_at = ? WHERE id = ?', [$newStatus, date('Y-m-d H:i:sP'), $id]);
+            $db->query('UPDATE customers SET is_active = ?, updated_at = ? WHERE id = ?', [$newStatus, \App\Libraries\AppClock::dbNowWib(), $id]);
 
             $this->recordAudit(
                 $newStatus ? 'UPDATE' : 'DEACTIVATE',
@@ -339,7 +339,7 @@ class CoreMasterDataService
                 throw DomainValidationException::unprocessable('VAL-015', 'Kode sudah digunakan atau belum diisi.');
             }
 
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
             $row = $db->query(
                 'INSERT INTO items (code, name, item_type, unit_id, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
                 [$finalCode, $name, $itemType, $unitId, $isActive, $now, $now]
@@ -386,7 +386,7 @@ class CoreMasterDataService
         $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $name, $itemType, $unitId, $isActive, $actor): void {
             $db->query(
                 'UPDATE items SET name = ?, item_type = ?, unit_id = ?, is_active = ?, updated_at = ? WHERE id = ?',
-                [$name, $itemType, $unitId, $isActive, date('Y-m-d H:i:sP'), $id]
+                [$name, $itemType, $unitId, $isActive, \App\Libraries\AppClock::dbNowWib(), $id]
             );
 
             $this->recordAudit('UPDATE', 'items', $id, "{$existing['code']} - {$name}", [
@@ -417,7 +417,7 @@ class CoreMasterDataService
         $newStatus       = ! $currentlyActive;
 
         return $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $currentlyActive, $newStatus, $actor): bool {
-            $db->query('UPDATE items SET is_active = ?, updated_at = ? WHERE id = ?', [$newStatus, date('Y-m-d H:i:sP'), $id]);
+            $db->query('UPDATE items SET is_active = ?, updated_at = ? WHERE id = ?', [$newStatus, \App\Libraries\AppClock::dbNowWib(), $id]);
 
             $this->recordAudit(
                 $newStatus ? 'UPDATE' : 'DEACTIVATE',
@@ -468,7 +468,7 @@ class CoreMasterDataService
                 );
             }
 
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
             if ($isDefaultSales) {
                 $db->query('UPDATE item_unit_conversions SET is_default_sales = FALSE, updated_at = ? WHERE item_id = ?', [$now, $itemId]);
             }
@@ -519,7 +519,7 @@ class CoreMasterDataService
                 );
             }
 
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
             if ($isDefaultSales) {
                 $db->query('UPDATE item_unit_conversions SET is_default_sales = FALSE, updated_at = ? WHERE item_id = ? AND id <> ?', [$now, $itemId, $id]);
             }
@@ -557,7 +557,7 @@ class CoreMasterDataService
         $newStatus       = ! $currentlyActive;
 
         return $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $currentlyActive, $newStatus, $actor): bool {
-            $db->query('UPDATE item_unit_conversions SET is_active = ?, updated_at = ? WHERE id = ?', [$newStatus, date('Y-m-d H:i:sP'), $id]);
+            $db->query('UPDATE item_unit_conversions SET is_active = ?, updated_at = ? WHERE id = ?', [$newStatus, \App\Libraries\AppClock::dbNowWib(), $id]);
 
             $this->recordAudit(
                 $newStatus ? 'UPDATE' : 'DEACTIVATE',

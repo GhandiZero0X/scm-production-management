@@ -88,7 +88,7 @@ class QcLineInspectionController extends BaseController
         $recheckQueue      = $this->qcLineService->getRecheckQueue();
         $nextQciNumber     = $this->qcLineService->previewNextQciNumber();
         $pendingBadgeCount = $this->qcLineService->countPendingBadge();
-        $nowWib            = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
+        $nowWib            = \App\Libraries\AppClock::nowWib();
 
         return view('qc/line_inspections/inspect', [
             'title'          => 'Input Inspeksi ' . $selectedWo['wo_number'] . ' — Snack Kentang ERP',
@@ -271,7 +271,7 @@ class QcLineInspectionController extends BaseController
         $csvContent = (string) stream_get_contents($handle);
         fclose($handle);
 
-        $filename = 'riwayat_inspeksi_qc_lini_wo_' . date('Ymd_His') . '.csv';
+        $filename = 'riwayat_inspeksi_qc_lini_wo_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv';
 
         return $this->response
             ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
@@ -298,7 +298,7 @@ class QcLineInspectionController extends BaseController
             'user_agent' => (string) $this->request->getUserAgent(),
         ]);
 
-        $nowWib = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
+        $nowWib = \App\Libraries\AppClock::nowWib();
 
         return view('qc/line_inspections/print', [
             'title'       => 'Laporan Inspeksi QC Lini Work Order — PT Jatim Food Nusantara',

@@ -31,19 +31,7 @@ $fmtDec   = static function (mixed $v, int $scale, bool $trimZeros = false): str
     }
     return $result;
 };
-$fmtDateWib = static function (mixed $v): string {
-    $text = trim((string) ($v ?? ''));
-    if ($text === '') {
-        return '-';
-    }
-    try {
-        $hasZone = preg_match('/(?:Z|[+-]\d{2}:?\d{2})$/i', $text) === 1;
-        $date    = $hasZone ? new DateTimeImmutable($text) : new DateTimeImmutable($text, new DateTimeZone('UTC'));
-    } catch (Throwable) {
-        return '-';
-    }
-    return $date->setTimezone(new DateTimeZone('Asia/Jakarta'))->format('d/m/Y');
-};
+$fmtDateWib = static fn (mixed $v): string => formatDisplayWib(is_string($v) ? $v : null, 'd/m/Y', '-');
 $fmtNum   = static fn (mixed $v): string => $fmtDec($v, 0);
 $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 ?>

@@ -971,42 +971,22 @@ class MasterLogExportService
 
     private function nowWib(): DateTimeImmutable
     {
-        $tz = new DateTimeZone('Asia/Jakarta');
+        $tz = \App\Libraries\AppClock::timezone();
         if ($this->clockNow !== null && trim($this->clockNow) !== '') {
             return (new DateTimeImmutable(trim($this->clockNow), $tz))->setTimezone($tz);
         }
 
-        return new DateTimeImmutable('now', $tz);
+        return \App\Libraries\AppClock::nowWib();
     }
 
     private function formatCsvWibTimestamp(string $timestamp): string
     {
-        if (trim($timestamp) === '') {
-            return '';
-        }
-
-        try {
-            return (new DateTimeImmutable($timestamp, new DateTimeZone('Asia/Jakarta')))
-                ->setTimezone(new DateTimeZone('Asia/Jakarta'))
-                ->format('Y-m-d H:i:s P');
-        } catch (Throwable) {
-            return $timestamp;
-        }
+        return \App\Libraries\AppClock::formatDisplayWib($timestamp, 'Y-m-d H:i:s P', $timestamp);
     }
 
     private function formatPdfWibTimestamp(string $timestamp): string
     {
-        if (trim($timestamp) === '') {
-            return '-';
-        }
-
-        try {
-            return (new DateTimeImmutable($timestamp, new DateTimeZone('Asia/Jakarta')))
-                ->setTimezone(new DateTimeZone('Asia/Jakarta'))
-                ->format('d/m/Y H:i:s');
-        } catch (Throwable) {
-            return $timestamp;
-        }
+        return \App\Libraries\AppClock::formatDisplayWib($timestamp, 'd/m/Y H:i:s', '-');
     }
 
     private function logError(string $context, Throwable $e): void

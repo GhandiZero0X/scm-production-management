@@ -178,7 +178,7 @@ class PgQcParameterRepository implements QcParameterRepositoryInterface
 
     public function insert(array $data): int
     {
-        $now = date('Y-m-d H:i:sP');
+        $now = \App\Libraries\AppClock::dbNowWib();
         $row = [
             'code'             => (string) $data['code'],
             'name'             => (string) $data['name'],
@@ -204,7 +204,7 @@ class PgQcParameterRepository implements QcParameterRepositoryInterface
     public function update(int $id, array $data): bool
     {
         $payload = [
-            'updated_at' => date('Y-m-d H:i:sP'),
+            'updated_at' => \App\Libraries\AppClock::dbNowWib(),
         ];
 
         $fields = [

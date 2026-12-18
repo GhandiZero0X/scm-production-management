@@ -1846,38 +1846,22 @@ class WarehouseExportService
 
     private function nowWib(): DateTimeImmutable
     {
-        $tz = new DateTimeZone('Asia/Jakarta');
+        $tz = \App\Libraries\AppClock::timezone();
         if ($this->clockNow !== null && trim($this->clockNow) !== '') {
             return (new DateTimeImmutable(trim($this->clockNow), $tz))->setTimezone($tz);
         }
 
-        return new DateTimeImmutable('now', $tz);
+        return \App\Libraries\AppClock::nowWib();
     }
 
     private function formatWibDateTime(string $ts, bool $withSeconds = true): string
     {
-        if (trim($ts) === '') {
-            return '-';
-        }
-        try {
-            $dt = (new DateTimeImmutable($ts))->setTimezone(new DateTimeZone('Asia/Jakarta'));
-
-            return $dt->format($withSeconds ? 'd/m/Y H:i:s' : 'd/m/Y H:i');
-        } catch (Throwable) {
-            return $ts;
-        }
+        return \App\Libraries\AppClock::formatDisplayWib($ts, $withSeconds ? 'd/m/Y H:i:s' : 'd/m/Y H:i', $ts !== '' ? $ts : '-');
     }
 
     private function formatShortDate(?string $ymd): string
     {
-        if ($ymd === null || trim($ymd) === '') {
-            return '-';
-        }
-        try {
-            return (new DateTimeImmutable($ymd))->setTimezone(new DateTimeZone('Asia/Jakarta'))->format('d/m/Y');
-        } catch (Throwable) {
-            return $ymd;
-        }
+        return \App\Libraries\AppClock::formatDisplayWib($ymd, 'd/m/Y', $ymd !== null && trim($ymd) !== '' ? $ymd : '-');
     }
 
     private function formatNumeric(mixed $raw, int $scale = 4): string

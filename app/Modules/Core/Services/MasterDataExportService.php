@@ -741,11 +741,11 @@ class MasterDataExportService
 
     private function now(): DateTimeImmutable
     {
-        $tz = new DateTimeZone('Asia/Jakarta');
-        if ($this->clockNow !== null && $this->clockNow !== '') {
-            return new DateTimeImmutable($this->clockNow, $tz);
+        $tz = \App\Libraries\AppClock::timezone();
+        if ($this->clockNow !== null && trim($this->clockNow) !== '') {
+            return (new DateTimeImmutable(trim($this->clockNow), $tz))->setTimezone($tz);
         }
 
-        return new DateTimeImmutable('now', $tz);
+        return \App\Libraries\AppClock::nowWib();
     }
 }

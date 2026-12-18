@@ -53,9 +53,25 @@ class DocumentSequenceService implements DocumentSequenceServiceInterface
 
     private BaseConnection $db;
 
-    public function __construct(?BaseConnection $db = null)
+    /** @var (callable(): DateTimeImmutable)|null */
+    private $clock;
+
+    /**
+     * @param (callable(): DateTimeImmutable)|null $clock
+     */
+    public function __construct(?BaseConnection $db = null, ?callable $clock = null)
     {
-        $this->db = $db ?? Database::connect();
+        $this->db    = $db ?? Database::connect();
+        $this->clock = $clock;
+    }
+
+    private function nowWib(): DateTimeImmutable
+    {
+        if ($this->clock !== null) {
+            return ($this->clock)()->setTimezone(\App\Libraries\AppClock::timezone());
+        }
+
+        return \App\Libraries\AppClock::nowWib();
     }
 
     /**
@@ -72,7 +88,7 @@ class DocumentSequenceService implements DocumentSequenceServiceInterface
             );
         }
 
-        $wibNow = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
+        $wibNow = $this->nowWib();
         $period = $periodYm !== null && trim($periodYm) !== '' ? trim($periodYm) : $wibNow->format('Ym');
 
         if (! preg_match('/^\d{4}(0[1-9]|1[0-2])$/', $period)) {
@@ -138,7 +154,7 @@ class DocumentSequenceService implements DocumentSequenceServiceInterface
             );
         }
 
-        $wibNow = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
+        $wibNow = $this->nowWib();
         $period = $periodYm !== null && trim($periodYm) !== '' ? trim($periodYm) : $wibNow->format('Ym');
 
         if (! preg_match('/^\d{4}(0[1-9]|1[0-2])$/', $period)) {

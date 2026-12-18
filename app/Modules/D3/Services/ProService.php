@@ -375,7 +375,7 @@ class ProService implements ProAllocationServiceInterface
             $this->validateAllocationsAgainstDatabase($proType, $itemFgId, $allocations);
             $seq       = $this->sequences->generateNext('PRO');
             $proNumber = (string) ($seq['document_number'] ?? $seq);
-            $now       = date('Y-m-d H:i:sP');
+            $now       = \App\Libraries\AppClock::dbNowWib();
 
             $proId = $this->repo->insertPro([
                 'pro_number'                   => $proNumber,

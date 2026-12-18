@@ -114,7 +114,7 @@ class SalesReturnStateService implements SalesReturnStateServiceInterface
                 );
             }
 
-            $now     = date('Y-m-d H:i:sP');
+            $now     = \App\Libraries\AppClock::dbNowWib();
             $actorId = isset($payload['actor_id']) && (int) $payload['actor_id'] > 0
                 ? (int) $payload['actor_id']
                 : (int) (session('user_id') ?? 0);
@@ -200,6 +200,7 @@ class SalesReturnStateService implements SalesReturnStateServiceInterface
                 'return_number'   => (string) $ret['return_number'],
                 'previous_status' => $currentStatus,
                 'status'          => $targetStatus,
+                'updated_at'      => \App\Libraries\AppClock::toIsoWib($now),
                 'idempotent'      => false,
             ];
         } catch (\Throwable $e) {

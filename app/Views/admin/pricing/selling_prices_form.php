@@ -17,7 +17,7 @@ $method    = $isEdit ? 'PUT' : 'POST';
 
 $selectedItemId = (string) old('item_id', (string) ($record['item_id'] ?? ($fgItems[0]['id'] ?? '')));
 $marginValue    = (string) old('standard_margin_pct', (string) ($record['standard_margin_pct'] ?? '40.00'));
-$effectiveDate  = (string) old('effective_date', (string) ($record['effective_date'] ?? date('Y-m-d')));
+$effectiveDate  = (string) old('effective_date', (string) ($record['effective_date'] ?? todayWib()));
 $isActive       = $isEdit ? ! empty($record['is_active']) : true;
 ?>
 <?php $this->extend('layouts/main'); ?>

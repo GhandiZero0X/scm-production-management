@@ -60,7 +60,7 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
         $parentSpbbId = isset($payload['parent_spbb_id']) && $payload['parent_spbb_id'] !== ''
             ? (int) $payload['parent_spbb_id']
             : null;
-        $nowWib       = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
+        $nowWib       = \App\Libraries\AppClock::dbNowWib();
 
         $this->db->transBegin();
 

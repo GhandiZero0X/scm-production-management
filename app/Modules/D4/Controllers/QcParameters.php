@@ -292,7 +292,7 @@ class QcParameters extends BaseController
 
         $actor     = $this->actor();
         $printedBy = trim((string) (session()->get('full_name') ?? $actor['actor_username'] ?? 'Pengguna'));
-        $printedAt = date('d/m/Y H:i') . ' WIB';
+        $printedAt = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
 
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Master Parameter Mutu QC - PT Jatim Food Nusantara',

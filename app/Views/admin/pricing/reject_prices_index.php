@@ -84,7 +84,7 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
                         $isActive = ! empty($row['is_active']);
                         $priceFmt = 'Rp ' . number_format((float) $row['reject_price'], 0, ',', '.');
                         $updRaw   = (string) ($row['updated_at'] ?? '');
-                        $updFmt   = $updRaw !== '' ? date('d/m/Y', strtotime($updRaw)) : '—';
+                        $updFmt   = formatDisplayWib($updRaw !== '' ? $updRaw : null, 'd/m/Y', '—');
                         ?>
                         <tr>
                             <td class="jfn-nowrap"><span class="jfn-mono fw-semibold"><?= esc((string) $row['item_code']) ?></span></td>

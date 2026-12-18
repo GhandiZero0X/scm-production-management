@@ -56,6 +56,7 @@ class QcApiController extends BaseController
                     'pending_pro_results' => $pendingProResults,
                 ],
             ],
+            'meta'   => $this->metaWib(),
         ]);
     }
 
@@ -76,6 +77,7 @@ class QcApiController extends BaseController
             return $this->response->setStatusCode(201)->setJSON([
                 'status' => 'ok',
                 'data'   => $result,
+                'meta'   => $this->metaWib(),
             ]);
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getStatusCode(), $e->getErrorCode(), $e->getMessage());
@@ -100,6 +102,7 @@ class QcApiController extends BaseController
                 return $this->response->setJSON([
                     'status' => 'ok',
                     'data'   => $data,
+                    'meta'   => $this->metaWib(),
                 ]);
             } catch (DomainValidationException $e) {
                 return $this->errorJson($e->getStatusCode(), $e->getErrorCode(), $e->getMessage());
@@ -109,11 +112,12 @@ class QcApiController extends BaseController
         }
 
         $model = new WoQcRequirementModel();
-        $rows  = $model->orderBy('id', 'DESC')->findAll(100);
+        $rows  = array_map(fn (array $row): array => $this->normalizeRowTimestamps($row), $model->orderBy('id', 'DESC')->findAll(100));
 
         return $this->response->setJSON([
             'status' => 'ok',
             'data'   => $rows,
+            'meta'   => $this->metaWib(),
         ]);
     }
 
@@ -135,6 +139,7 @@ class QcApiController extends BaseController
                 'status'  => 'success',
                 'message' => 'Kebutuhan inspeksi WO-QC berhasil disimpan.',
                 'data'    => $result,
+                'meta'    => $this->metaWib(),
             ]);
         } catch (QcValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
@@ -169,6 +174,7 @@ class QcApiController extends BaseController
         return $this->response->setJSON([
             'status' => 'ok',
             'data'   => $rows,
+            'meta'   => $this->metaWib(),
         ]);
     }
 
@@ -190,6 +196,7 @@ class QcApiController extends BaseController
             return $this->response->setStatusCode(201)->setJSON([
                 'status' => 'ok',
                 'data'   => $created,
+                'meta'   => $this->metaWib(),
             ]);
         } catch (QcValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
@@ -217,6 +224,7 @@ class QcApiController extends BaseController
             return $this->response->setJSON([
                 'status' => 'ok',
                 'data'   => $rows,
+                'meta'   => $this->metaWib(),
             ]);
         } catch (Throwable $e) {
             return $this->errorJson(500, 'SYS-500', $e->getMessage());
@@ -234,6 +242,7 @@ class QcApiController extends BaseController
             return $this->response->setJSON([
                 'status' => 'ok',
                 'data'   => $data,
+                'meta'   => $this->metaWib(),
             ]);
         } catch (DomainValidationException $e) {
             return $this->errorJson($e->getStatusCode(), $e->getErrorCode(), $e->getMessage());
@@ -260,6 +269,7 @@ class QcApiController extends BaseController
             return $this->response->setStatusCode(201)->setJSON([
                 'status' => 'ok',
                 'data'   => $created,
+                'meta'   => $this->metaWib(),
             ]);
         } catch (QcValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
@@ -288,6 +298,7 @@ class QcApiController extends BaseController
             return $this->response->setJSON([
                 'status' => 'ok',
                 'data'   => $updated,
+                'meta'   => $this->metaWib(),
             ]);
         } catch (QcValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
@@ -304,11 +315,12 @@ class QcApiController extends BaseController
     public function returnInspections(): ResponseInterface
     {
         $model = new ReturnInspectionModel();
-        $rows  = $model->orderBy('id', 'DESC')->findAll(100);
+        $rows  = array_map(fn (array $row): array => $this->normalizeRowTimestamps($row), $model->orderBy('id', 'DESC')->findAll(100));
 
         return $this->response->setJSON([
             'status' => 'ok',
             'data'   => $rows,
+            'meta'   => $this->metaWib(),
         ]);
     }
 
@@ -325,14 +337,18 @@ class QcApiController extends BaseController
         }
 
         $dispModel    = new RejectDispositionModel();
-        $dispositions = $dispModel->where('return_inspection_id', $id)->findAll();
+        $dispositions = array_map(
+            fn (array $d): array => $this->normalizeRowTimestamps($d),
+            $dispModel->where('return_inspection_id', $id)->findAll()
+        );
 
         return $this->response->setJSON([
             'status' => 'ok',
             'data'   => [
-                'return_inspection' => $row,
+                'return_inspection' => $this->normalizeRowTimestamps($row),
                 'dispositions'      => $dispositions,
             ],
+            'meta'   => $this->metaWib(),
         ]);
     }
 
@@ -354,6 +370,7 @@ class QcApiController extends BaseController
             return $this->response->setJSON([
                 'status' => 'ok',
                 'data'   => $updated,
+                'meta'   => $this->metaWib(),
             ]);
         } catch (QcValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
@@ -382,6 +399,7 @@ class QcApiController extends BaseController
             return $this->response->setStatusCode(201)->setJSON([
                 'status' => 'ok',
                 'data'   => $created,
+                'meta'   => $this->metaWib(),
             ]);
         } catch (QcValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
@@ -422,6 +440,33 @@ class QcApiController extends BaseController
             'full_name' => $fullName,
             'role_code' => $roleCode,
         ];
+    }
+
+    /**
+     * @return array{timestamp: string, domain: string}
+     */
+    private function metaWib(): array
+    {
+        return [
+            'timestamp' => \App\Libraries\AppClock::isoNowWib(),
+            'domain'    => 'D4',
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function normalizeRowTimestamps(array $row): array
+    {
+        foreach (['created_at', 'updated_at', 'inspected_at', 'decided_at', 'resolved_at'] as $col) {
+            if (isset($row[$col]) && is_string($row[$col]) && trim($row[$col]) !== '') {
+                $row[$col] = \App\Libraries\AppClock::toIsoWib($row[$col]) ?? $row[$col];
+            }
+        }
+
+        return $row;
     }
 
     /**

@@ -128,7 +128,7 @@ class SalesOrderProgressService implements SalesOrderProgressServiceInterface
 
             $db->table('sales_orders')
                 ->where('id', $soId)
-                ->update(['status' => $newStatus, 'updated_at' => date('Y-m-d H:i:sP')]);
+                ->update(['status' => $newStatus, 'updated_at' => \App\Libraries\AppClock::dbNowWib()]);
 
             $this->auditService()->record([
                 'event_category'  => 'TRANSACTION',

@@ -61,7 +61,7 @@ $isActive  = ! empty($detail['is_active']);
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--blue">
             <div class="jfn-kpi-title">Tanggal Berlaku</div>
-            <div class="jfn-kpi-value jfn-num"><?= esc(date('d/m/Y', strtotime((string) $detail['effective_date']))) ?></div>
+            <div class="jfn-kpi-value jfn-num"><?= esc(formatDisplayWib((string) $detail['effective_date'], 'd/m/Y', '—')) ?></div>
             <div class="jfn-kpi-caption">Acuan snapshot HPP saat PRO dibuat</div>
         </div>
     </div>
@@ -119,7 +119,7 @@ $isActive  = ! empty($detail['is_active']);
                         }
                         ?>
                         <tr class="<?= (int) $row['id'] === (int) $detail['id'] ? 'is-selected' : '' ?>">
-                            <td class="jfn-num jfn-nowrap"><?= esc(date('d/m/Y', strtotime((string) $row['effective_date']))) ?></td>
+                            <td class="jfn-num jfn-nowrap"><?= esc(formatDisplayWib((string) $row['effective_date'], 'd/m/Y', '—')) ?></td>
                             <td class="jfn-num fw-bold jfn-nowrap">Rp <?= esc(number_format((float) $row['standard_cost'], 2, ',', '.')) ?></td>
                             <td class="jfn-num jfn-nowrap"><?= $deltaHtml ?></td>
                             <td class="jfn-nowrap"><?= esc((string) ($row['actor_name'] ?? '-')) ?></td>

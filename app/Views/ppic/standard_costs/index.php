@@ -112,7 +112,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                         $typeCode   = (string) ($row['item_type'] ?? '');
                         $typeChip   = $typeCode === 'JASA' ? 'jfn-chip-indigo' : 'jfn-chip-blue';
                         $effDateRaw = (string) ($row['effective_date'] ?? '');
-                        $effDateFmt = $effDateRaw !== '' ? date('d/m/Y', strtotime($effDateRaw)) : '—';
+                        $effDateFmt = formatDisplayWib($effDateRaw !== '' ? $effDateRaw : null, 'd/m/Y', '—');
                         $costFmt    = 'Rp ' . number_format((float) ($row['standard_cost'] ?? 0), 2, ',', '.');
                         ?>
                         <tr>

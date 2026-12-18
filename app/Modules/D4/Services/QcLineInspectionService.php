@@ -951,17 +951,11 @@ class QcLineInspectionService
 
     private function formatIndoTimestamp(string $ts): string
     {
-        try {
-            $dt = new DateTimeImmutable($ts);
-
-            return $dt->setTimezone(new DateTimeZone('Asia/Jakarta'))->format('d/m/Y H:i');
-        } catch (Throwable) {
-            return $ts;
-        }
+        return \App\Libraries\AppClock::formatDisplayWib($ts, 'd/m/Y H:i', $ts);
     }
 
     private function nowJakarta(): DateTimeImmutable
     {
-        return new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
+        return \App\Libraries\AppClock::nowWib();
     }
 }

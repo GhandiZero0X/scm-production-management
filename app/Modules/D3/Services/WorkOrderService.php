@@ -270,7 +270,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 throw DomainValidationException::unprocessable('VAL-002', 'WO tahap sebelumnya harus Completed dan Lulus QC terlebih dahulu.');
             }
 
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
 
             if ($wo['wo_type'] === 'QC') {
                 $this->repo->updateWorkOrder($woId, [
@@ -538,8 +538,8 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 throw DomainValidationException::unprocessable('VAL-002', 'Qty output aktual harus lebih dari 0 untuk menyelesaikan WO.');
             }
 
-            $tz        = new DateTimeZone('Asia/Jakarta');
-            $nowDt     = new DateTimeImmutable('now', $tz);
+            $tz        = \App\Libraries\AppClock::timezone();
+            $nowDt     = \App\Libraries\AppClock::nowWib();
             $startedDt = $this->parseExecutionTime($input['started_at'] ?? null, 'Waktu mulai', $tz);
             $compDt    = $this->parseExecutionTime($input['completed_at'] ?? null, 'Waktu selesai', $tz);
             foreach (['Waktu mulai' => $startedDt, 'Waktu selesai' => $compDt] as $label => $dt) {
@@ -548,7 +548,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 }
             }
             $existingStarted = ! empty($wo['started_at'])
-                ? new DateTimeImmutable((string) $wo['started_at'], $tz)
+                ? \App\Libraries\AppClock::parseWib((string) $wo['started_at'])
                 : null;
             $effectiveStarted = $existingStarted ?? $startedDt ?? $nowDt;
             if ($startedDt !== null && $existingStarted !== null && $startedDt < $existingStarted) {
@@ -739,7 +739,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             ];
             if ($isComplete) {
                 $prevCompleted = ! empty($wo['completed_at'])
-                    ? new DateTimeImmutable((string) $wo['completed_at'], $tz)
+                    ? \App\Libraries\AppClock::parseWib((string) $wo['completed_at'])
                     : null;
                 // Selesai perbaikan tidak memakai waktu selesai percobaan lama.
                 $updateWo['completed_at'] = ($compDt !== null && ($prevCompleted === null || $compDt > $prevCompleted || ! $wasRework))
@@ -850,7 +850,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 throw DomainValidationException::unprocessable('VAL-002', 'Gate QC hanya dapat diproses untuk Work Order berstatus Completed.');
             }
 
-            $now          = date('Y-m-d H:i:sP');
+            $now          = \App\Libraries\AppClock::dbNowWib();
             $newWoStatus  = $qcStatus === 'TIDAK_LULUS' ? 'Rework' : 'Completed';
             $gateUpdate   = [
                 'qc_status'  => $qcStatus,
@@ -1005,7 +1005,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             'hpp_material_snapshot' => $hppMaterial,
             'hpp_overhead_snapshot' => '0.00',
             'hpp_level_total'       => $hppMaterial,
-            'updated_at'            => date('Y-m-d H:i:sP'),
+            'updated_at'            => \App\Libraries\AppClock::dbNowWib(),
         ]);
         $this->repo->recalculateProHpp((int) $wo['pro_id']);
     }

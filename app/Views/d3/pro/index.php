@@ -193,7 +193,7 @@ $openOrders = $openOrders ?? [];
         <tr><td colspan="7" class="text-center jfn-caption py-3">Tidak ada Sales Order Approved yang belum dibuatkan PRO.</td></tr>
       <?php endif; ?>
       <?php foreach ($openOrders as $so): ?>
-        <?php $soDate = ! empty($so['so_date']) ? date('d/m/Y', strtotime((string) $so['so_date'])) : '-'; ?>
+        <?php $soDate = formatDisplayWib(! empty($so['so_date']) ? (string) $so['so_date'] : null, 'd/m/Y', '-'); ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-so"><?= esc($so['so_number']) ?></span></td>
           <td class="jfn-nowrap"><?= esc($soDate) ?></td>

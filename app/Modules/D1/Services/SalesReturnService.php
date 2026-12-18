@@ -50,8 +50,9 @@ class SalesReturnService
             }
 
             // VAL-048: Batas maksimal 24 jam (86400 detik) sejak received_at
-            $receivedTs = strtotime((string) $do['received_at']);
-            $nowTs = time();
+            $receivedDt = \App\Libraries\AppClock::parseWib((string) $do['received_at']);
+            $receivedTs = $receivedDt !== null ? $receivedDt->getTimestamp() : false;
+            $nowTs = \App\Libraries\AppClock::nowWib()->getTimestamp();
             if ($receivedTs === false || ($nowTs - $receivedTs) > 86400) {
                 throw DomainValidationException::unprocessable(
                     'VAL-048',
@@ -148,7 +149,7 @@ class SalesReturnService
             }
 
             $retNumber = $this->nextDocumentNumber($db, 'RET');
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
 
             $retId = (int) $this->retModel->insert([
                 'return_number'           => $retNumber,
@@ -221,7 +222,7 @@ class SalesReturnService
                 throw DomainValidationException::unprocessable('VAL-053', 'RET belum berstatus Verified Defect.');
             }
 
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
             $this->retModel->update($retId, [
                 'status'      => 'Approved',
                 'approved_by' => $managerId,
@@ -252,7 +253,7 @@ class SalesReturnService
 
     private function nextDocumentNumber($db, string $docType): string
     {
-        $ym = date('Ym');
+        $ym = \App\Libraries\AppClock::currentPeriodYmWib();
         $row = $db->query(
             'SELECT id, last_number FROM document_sequences WHERE doc_type = ? AND period_ym = ? FOR UPDATE',
             [$docType, $ym]
@@ -264,13 +265,13 @@ class SalesReturnService
                 'doc_type'    => $docType,
                 'period_ym'   => $ym,
                 'last_number' => $next,
-                'updated_at'  => date('Y-m-d H:i:sP'),
+                'updated_at'  => \App\Libraries\AppClock::dbNowWib(),
             ]);
         } else {
             $next = ((int) $row['last_number']) + 1;
             $db->table('document_sequences')->where('id', (int) $row['id'])->update([
                 'last_number' => $next,
-                'updated_at'  => date('Y-m-d H:i:sP'),
+                'updated_at'  => \App\Libraries\AppClock::dbNowWib(),
             ]);
         }
 

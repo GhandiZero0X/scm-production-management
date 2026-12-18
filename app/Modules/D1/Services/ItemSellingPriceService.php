@@ -415,9 +415,9 @@ class ItemSellingPriceService
             );
         }
 
-        $effectiveDate = trim((string) ($input['effective_date'] ?? date('Y-m-d')));
+        $effectiveDate = trim((string) ($input['effective_date'] ?? \App\Libraries\AppClock::todayWib()));
         if ($effectiveDate === '') {
-            $effectiveDate = date('Y-m-d');
+            $effectiveDate = \App\Libraries\AppClock::todayWib();
         }
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $effectiveDate) !== 1) {
             throw DomainValidationException::unprocessable('VAL-002', 'Format tanggal berlaku harus YYYY-MM-DD.');
