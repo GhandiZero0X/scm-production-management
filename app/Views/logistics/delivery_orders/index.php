@@ -231,13 +231,6 @@ $bootData = [
           <select id="doInputType" class="form-select">
             <option value="REGULER">REGULER (Gudang Barang Jadi)</option>
             <option value="REJECT">TOLAK / REJECT (Gudang Cacat • SO-REJ)</option>
-            <option value="PENGGANTI">PENGGANTI (Gratis Pengganti Retur)</option>
-          </select>
-        </div>
-        <div class="col-md-6">
-          <label for="doInputSrRef" class="form-label fw-semibold small">Retur Penjualan</label>
-          <select id="doInputSrRef" class="form-select" disabled>
-            <option value="">-- Tidak diperlukan (Non-Pengganti) --</option>
           </select>
         </div>
       </div>

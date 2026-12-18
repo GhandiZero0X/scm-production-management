@@ -305,11 +305,43 @@ final class EmailOtpServiceTest extends CIUnitTestCase
             }
         }
     }
+
+    public function testSanitizeTechnicalMessageStripsInvalidUtf8AndRedactsSecret(): void
+    {
+        $mailer = new \Modules\Core\Services\Ci4SmtpOtpMailer();
+        $raw    = "<b>SMTP TLS Error</b>: \x17\x03\x03\x00\x13\xAF\x9Fzs\xB3K\xB6{I5\xC1\xEFO\x7FOU\x05\xE0_ pass=MY_APP_SECRET";
+
+        $clean = $mailer->sanitizeTechnicalMessage($raw, 'MY_APP_SECRET');
+
+        $this->assertTrue(mb_check_encoding($clean, 'UTF-8'));
+        $this->assertStringNotContainsString('MY_APP_SECRET', $clean);
+        $this->assertStringContainsString('***', $clean);
+        $this->assertNotFalse(json_encode(['detail' => $clean]));
+    }
+
+    public function testRequestOtpHandlesNonUtf8SmtpExceptionAndReturnsValidJsonFallback(): void
+    {
+        $service                     = $this->makeService(true);
+        $this->mailer->shouldFail    = true;
+        $this->mailer->failureDetail = "TLS raw bytes: \x17\x03\x03\x00\x13\xAF\x9F\xB3\xC1\xEF";
+
+        $res = $service->requestOtp(2, '127.0.0.1', "UA\xFF\xFE");
+
+        $this->assertTrue($res['enabled']);
+        $this->assertFalse($res['sent']);
+        $this->assertTrue($res['smtp_failed']);
+        $this->assertStringContainsString('PIN Sandi (Offline)', $res['message']);
+
+        $encoded = json_encode($res);
+        $this->assertNotFalse($encoded);
+        $this->assertSame(JSON_ERROR_NONE, json_last_error());
+    }
 }
 
 final class FakeOtpMailer implements OtpMailerInterface
 {
     public bool $shouldFail = false;
+    public string $failureDetail = 'Simulated connection timeout with SMTP_SECRET_PASSWORD';
 
     /** @var list<array{to: string, full_name: string, otp_code: string, ttl_minutes: int}> */
     public array $sentOtps = [];
@@ -322,7 +354,7 @@ final class FakeOtpMailer implements OtpMailerInterface
         if ($this->shouldFail) {
             throw new MailDeliveryException(
                 'Gagal mengirim kode OTP ke email. Periksa koneksi internet Anda atau gunakan verifikasi PIN Sandi (Offline).',
-                'Simulated connection timeout with SMTP_SECRET_PASSWORD'
+                $this->failureDetail
             );
         }
 

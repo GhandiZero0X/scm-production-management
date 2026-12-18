@@ -64,7 +64,6 @@ class Filters extends BaseFilters
         'after' => [
             'pagecache',   // Web Page Caching
             'performance', // Performance Metrics
-            'toolbar',     // Debug Toolbar
         ],
     ];
 
@@ -82,7 +81,7 @@ class Filters extends BaseFilters
             'csrf' => ['except' => ['api/v1/*']],
         ],
         'after' => [
-            'toolbar',
+            'toolbar' => ['except' => ['api/*', 'auth/otp/*']],
         ],
     ];
 

@@ -427,6 +427,116 @@ final class AuthServiceTest extends CIUnitTestCase
             $this->assertSame('SYS', $dto['domain_code']);
         }
     }
+
+    public function testSingleActiveSessionEnforcedAcrossDevices(): void
+    {
+        $service = $this->makeService(true);
+        Services::injectMock('authService', $service);
+
+        try {
+            // 1. Device 1 login issues a 64-char session_token and persists its SHA-256 hash in users
+            $device1Login = $service->verifyMfa(2, 'pin', '123456', false, ['ip_address' => '10.0.0.11']);
+            $device1Token = (string) ($device1Login['session_data']['session_token'] ?? '');
+            $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $device1Token);
+            $this->assertSame(hash('sha256', $device1Token), $this->repo->users[2]['active_session_token']);
+            $this->assertNotNull($this->repo->users[2]['active_session_updated_at']);
+
+            // 2. validateActiveSession passes for Device 1
+            $check1 = $service->validateActiveSession(2, $device1Token);
+            $this->assertTrue($check1['valid']);
+            $this->assertNull($check1['reason']);
+
+            // 3. Device 2 login for the same user overwrites active_session_token with a new hash
+            $this->nowTs += 30;
+            $device2Login = $service->verifyMfa(2, 'pin', '123456', false, ['ip_address' => '10.0.0.22']);
+            $device2Token = (string) ($device2Login['session_data']['session_token'] ?? '');
+            $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $device2Token);
+            $this->assertNotSame($device1Token, $device2Token);
+            $this->assertSame(hash('sha256', $device2Token), $this->repo->users[2]['active_session_token']);
+
+            // 4. validateActiveSession rejects Device 1 with CONCURRENT_LOGIN and accepts Device 2
+            $staleCheck = $service->validateActiveSession(2, $device1Token);
+            $this->assertFalse($staleCheck['valid']);
+            $this->assertSame('CONCURRENT_LOGIN', $staleCheck['reason']);
+
+            $activeCheck = $service->validateActiveSession(2, $device2Token);
+            $this->assertTrue($activeCheck['valid']);
+            $this->assertNull($activeCheck['reason']);
+
+            // 5. AuthFilter rejects Device 1 (web redirect + API 401 VAL-009) and allows Device 2
+            $session   = Services::session();
+            $filter    = new AuthFilter();
+            $appConfig = new App();
+
+            $device1Session                  = $device1Login['session_data'];
+            $device1Session['last_activity'] = time();
+            $session->set($device1Session);
+
+            $webRequest = new IncomingRequest($appConfig, new SiteURI($appConfig, 'dashboard/sales'), null, new UserAgent());
+            Services::injectMock('request', $webRequest);
+            $webResp = $filter->before($webRequest);
+            $this->assertInstanceOf(ResponseInterface::class, $webResp);
+            $this->assertStringContainsString('login', $webResp->getHeaderLine('Location'));
+
+            // Re-seed Device 1 session for API check since webResp cleared local session
+            $session->set($device1Session);
+            $apiRequest = new IncomingRequest($appConfig, new SiteURI($appConfig, 'api/v1/auth/me'), null, new UserAgent());
+            Services::injectMock('request', $apiRequest);
+            $apiResp = $filter->before($apiRequest);
+            $this->assertInstanceOf(ResponseInterface::class, $apiResp);
+            $this->assertSame(401, $apiResp->getStatusCode());
+            $apiBody = json_decode((string) $apiResp->getBody(), true);
+            $this->assertSame('VAL-009', $apiBody['error_code']);
+
+            // Device 2 session passes AuthFilter cleanly
+            $device2Session                  = $device2Login['session_data'];
+            $device2Session['last_activity'] = time();
+            $session->set($device2Session);
+            $okRequest = new IncomingRequest($appConfig, new SiteURI($appConfig, 'dashboard/sales'), null, new UserAgent());
+            Services::injectMock('request', $okRequest);
+            $this->assertNull($filter->before($okRequest));
+
+            // 6. Device 1 calling logout() with its stale token must NOT invalidate Device 2's active session
+            $service->logout([
+                'user_id'       => 2,
+                'username'      => 'sales_jfn',
+                'role_code'     => 'sales',
+                'session_token' => $device1Token,
+            ]);
+            $this->assertSame(hash('sha256', $device2Token), $this->repo->users[2]['active_session_token']);
+            $this->assertTrue($service->validateActiveSession(2, $device2Token)['valid']);
+
+            // 7. Device 2 calling logout() with its active token clears active_session_token to null
+            $service->logout([
+                'user_id'       => 2,
+                'username'      => 'sales_jfn',
+                'role_code'     => 'sales',
+                'session_token' => $device2Token,
+            ]);
+            $this->assertNull($this->repo->users[2]['active_session_token']);
+            $revokedCheck = $service->validateActiveSession(2, $device2Token);
+            $this->assertFalse($revokedCheck['valid']);
+            $this->assertSame('SESSION_REVOKED', $revokedCheck['reason']);
+
+            // 8. resetPassword() clears active_session_token to null
+            $reLogin = $service->verifyMfa(2, 'pin', '123456', false, ['ip_address' => '10.0.0.33']);
+            $this->assertNotNull($this->repo->users[2]['active_session_token']);
+            $this->assertNotNull($reLogin['session_data']['session_token']);
+
+            $req = $service->requestPasswordReset('sales@jfn.co.id', 'http://localhost/auth/reset-password');
+            $this->assertTrue($req['processed']);
+            $this->assertNotEmpty($this->sentMails);
+            preg_match('#http://localhost/auth/reset-password/(\d+\.[a-f0-9]{64})#', $this->sentMails[array_key_last($this->sentMails)]['body'], $matches);
+            $resetToken = $matches[1] ?? '';
+            $this->assertNotSame('', $resetToken);
+
+            $service->resetPassword($resetToken, 'NewPassword123!', 'NewPassword123!');
+            $this->assertNull($this->repo->users[2]['active_session_token']);
+            $this->assertNull($this->repo->users[2]['active_session_updated_at']);
+        } finally {
+            Services::resetSingle('authService');
+        }
+    }
 }
 
 final class FakeAuthOtpMailer implements OtpMailerInterface
@@ -499,9 +609,11 @@ final class InMemoryAuthRepository implements AuthRepositoryInterface, EmailOtpR
                 'pin_set_at'               => '2026-10-01 07:30:00+07',
                 'first_login_completed_at' => '2026-10-01 07:30:00+07',
                 'mfa_enabled'              => true,
-                'failed_login_count'       => 0,
-                'locked_until'             => null,
-                'last_login_at'            => null,
+                'failed_login_count'        => 0,
+                'locked_until'              => null,
+                'last_login_at'             => null,
+                'active_session_token'      => null,
+                'active_session_updated_at' => null,
             ],
             10 => [
                 'id'                       => 10,
@@ -517,9 +629,11 @@ final class InMemoryAuthRepository implements AuthRepositoryInterface, EmailOtpR
                 'pin_set_at'               => null,
                 'first_login_completed_at' => null,
                 'mfa_enabled'              => false,
-                'failed_login_count'       => 0,
-                'locked_until'             => null,
-                'last_login_at'            => null,
+                'failed_login_count'        => 0,
+                'locked_until'              => null,
+                'last_login_at'             => null,
+                'active_session_token'      => null,
+                'active_session_updated_at' => null,
             ],
             11 => [
                 'id'                       => 11,
@@ -535,9 +649,11 @@ final class InMemoryAuthRepository implements AuthRepositoryInterface, EmailOtpR
                 'pin_set_at'               => '2026-10-01 07:30:00+07',
                 'first_login_completed_at' => '2026-10-01 07:30:00+07',
                 'mfa_enabled'              => true,
-                'failed_login_count'       => 0,
-                'locked_until'             => null,
-                'last_login_at'            => null,
+                'failed_login_count'        => 0,
+                'locked_until'              => null,
+                'last_login_at'             => null,
+                'active_session_token'      => null,
+                'active_session_updated_at' => null,
             ],
         ];
 

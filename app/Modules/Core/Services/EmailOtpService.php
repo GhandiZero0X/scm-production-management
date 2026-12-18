@@ -502,11 +502,13 @@ class EmailOtpService
                 'user_id'        => (int) ($user['id'] ?? 0) ?: null,
                 'actor_username' => (string) ($user['username'] ?? ''),
                 'role_code'      => (string) ($user['role_code'] ?? ''),
-                'ip_address'     => $ipAddress !== '' ? $ipAddress : null,
-                'user_agent'     => $userAgent !== '' ? $userAgent : null,
+                'ip_address'     => $ipAddress !== '' ? Ci4SmtpOtpMailer::sanitizeUtf8($ipAddress) : null,
+                'user_agent'     => $userAgent !== '' ? Ci4SmtpOtpMailer::sanitizeUtf8($userAgent) : null,
             ]);
         } catch (\Throwable $e) {
-            log_message('error', 'Audit log OTP gagal dicatat: {message}', ['message' => $e->getMessage()]);
+            log_message('error', 'Audit log OTP gagal dicatat: {message}', [
+                'message' => Ci4SmtpOtpMailer::sanitizeUtf8($e->getMessage()),
+            ]);
         }
     }
 

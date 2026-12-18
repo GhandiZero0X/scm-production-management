@@ -95,6 +95,7 @@ class QcParameters extends BaseController
             'mode'           => 'create',
             'detail'         => null,
             'suggestedCodes' => $suggestedCodes,
+            'units'          => $this->activeUnits(),
             'old'            => session()->getFlashdata('old') ?? [],
             'errors'         => session()->getFlashdata('errors') ?? [],
         ]);
@@ -143,9 +144,24 @@ class QcParameters extends BaseController
             'mode'           => 'edit',
             'detail'         => $detail,
             'suggestedCodes' => [],
+            'units'          => $this->activeUnits(),
             'old'            => session()->getFlashdata('old') ?? [],
             'errors'         => session()->getFlashdata('errors') ?? [],
         ]);
+    }
+
+    /**
+     * @return list<array{code: string, name: string}>
+     */
+    private function activeUnits(): array
+    {
+        return \Config\Database::connect()
+            ->table('units')
+            ->select('code, name')
+            ->where('is_active', true)
+            ->orderBy('code', 'ASC')
+            ->get()
+            ->getResultArray();
     }
 
     public function update(int $id): ResponseInterface

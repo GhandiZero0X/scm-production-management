@@ -46,7 +46,22 @@ class PostgresEmailOtpRepository implements EmailOtpRepositoryInterface
     {
         $row = $this->db->query(
             <<<'SQL'
-            SELECT u.*, r.code AS role_code, r.name AS role_name
+            SELECT
+                u.id,
+                u.full_name,
+                u.username,
+                u.email,
+                u.role_id,
+                u.is_active,
+                u.mfa_enabled,
+                u.failed_login_count,
+                u.locked_until,
+                u.last_login_at,
+                u.first_login_completed_at,
+                u.created_at,
+                u.updated_at,
+                r.code AS role_code,
+                r.name AS role_name
             FROM users u
             JOIN roles r ON r.id = u.role_id
             WHERE u.id = ?

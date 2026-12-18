@@ -255,9 +255,10 @@ class AuthController extends BaseController
         try {
             $session     = session();
             $sessionUser = [
-                'user_id'   => (int) ($session->get('user_id') ?? 0),
-                'username'  => (string) ($session->get('username') ?? ''),
-                'role_code' => (string) ($session->get('role_code') ?? ''),
+                'user_id'       => (int) ($session->get('user_id') ?? 0),
+                'username'      => (string) ($session->get('username') ?? ''),
+                'role_code'     => (string) ($session->get('role_code') ?? ''),
+                'session_token' => (string) ($session->get('session_token') ?? ''),
             ];
             $rememberCookie = $this->request->getCookie('jfn_remember');
 

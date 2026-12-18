@@ -1,9 +1,0 @@
-$kind: http-request
-url: "{{base_url}}/api/v1/returns"
-method: GET
-headers:
-  Accept: application/json
-  X-Request-Domain: D1
-  X-Correlation-Id: "{{$guid}}"
-settings: {}
-order: 18000

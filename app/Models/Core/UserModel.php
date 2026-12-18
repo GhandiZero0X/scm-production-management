@@ -35,6 +35,8 @@ class UserModel extends Model
         'failed_login_count',
         'locked_until',
         'last_login_at',
+        'active_session_token',
+        'active_session_updated_at',
     ];
 
     public function findByUsernameOrEmail(string $identity): ?array

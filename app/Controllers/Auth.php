@@ -653,9 +653,10 @@ class Auth extends BaseController
     public function logout(): RedirectResponse
     {
         $sessionUser = [
-            'user_id'   => (int) (session()->get('user_id') ?? 0),
-            'username'  => (string) (session()->get('username') ?? ''),
-            'role_code' => (string) (session()->get('role_code') ?? ''),
+            'user_id'       => (int) (session()->get('user_id') ?? 0),
+            'username'      => (string) (session()->get('username') ?? ''),
+            'role_code'     => (string) (session()->get('role_code') ?? ''),
+            'session_token' => (string) (session()->get('session_token') ?? ''),
         ];
         $rememberCookie = $this->request->getCookie('jfn_remember');
 
@@ -677,9 +678,37 @@ class Auth extends BaseController
 
     private function isFullyLoggedIn(): bool
     {
-        return (int) (session()->get('user_id') ?? 0) > 0
-            && session()->get('is_logged_in') === true
-            && session()->get('mfa_verified') === true;
+        $session = session();
+        $userId  = (int) ($session->get('user_id') ?? 0);
+        if ($userId <= 0 || $session->get('is_logged_in') !== true || $session->get('mfa_verified') !== true) {
+            return false;
+        }
+
+        if ($session->get('is_dev_fallback') !== true && (ENVIRONMENT !== 'testing' || $session->get('session_token') !== null)) {
+            $check = $this->auth->validateActiveSession($userId, (string) ($session->get('session_token') ?? ''));
+            if (! $check['valid']) {
+                $session->remove([
+                    'user_id',
+                    'full_name',
+                    'username',
+                    'email',
+                    'role_id',
+                    'role_code',
+                    'role_name',
+                    'domain_code',
+                    'permissions',
+                    'is_logged_in',
+                    'mfa_verified',
+                    'last_activity',
+                    'session_token',
+                    'is_dev_fallback',
+                ]);
+
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function hasValidPendingStage(): bool
@@ -724,6 +753,7 @@ class Auth extends BaseController
             'auth_pending_redirect',
             'is_logged_in',
             'mfa_verified',
+            'session_token',
         ]);
         session()->regenerate(true);
     }

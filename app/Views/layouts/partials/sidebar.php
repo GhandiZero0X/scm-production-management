@@ -99,6 +99,7 @@ $menuGroups = [
             ['key' => 'dash_ppic',       'icon' => 'dashboard', 'label' => 'Dashboard PPIC',       'url' => 'dashboard/ppic',       'available' => true, 'roles' => ['ppic_manager']],
             ['key' => 'dash_production', 'icon' => 'dashboard', 'label' => 'Dashboard Produksi',   'url' => 'dashboard/production', 'available' => true, 'roles' => ['production']],
             ['key' => 'dash_qc',         'icon' => 'dashboard', 'label' => 'Dashboard QC',         'url' => 'dashboard/qc',         'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'dash_logistics',  'icon' => 'dashboard', 'label' => 'Dashboard Logistik',   'url' => 'dashboard/logistics',  'available' => true, 'roles' => ['logistics']],
             ['key' => 'dash_admin',      'icon' => 'dashboard', 'label' => 'Dashboard Admin',      'url' => 'dashboard/admin',      'available' => true, 'roles' => ['admin_master']],
         ],
     ],
@@ -237,8 +238,8 @@ $menuGroups = [
         'label' => 'Pengendalian Mutu',
         'items' => [
             ['key' => 'qc_bom',       'icon' => 'box',     'label' => 'Master BOM (Isi L4)',   'url' => 'qc/bom',                'available' => true, 'roles' => ['qc_inspector']],
-            ['key' => 'd4_qc_params', 'icon' => 'sliders', 'label' => 'Master Parameter QC',   'url' => 'qc/parameters',         'available' => true, 'roles' => ['qc_inspector']],
-            ['key' => 'qc_line',   'icon' => 'sliders', 'label' => 'Inspeksi QC Lini WO',   'url' => 'qc/line-inspections',  'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'd4_qc_params', 'icon' => 'sliders',   'label' => 'Master Parameter QC',   'url' => 'qc/parameters',         'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_line',      'icon' => 'qc_search', 'label' => 'Inspeksi QC Lini WO',   'url' => 'qc/line-inspections',  'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_ir',     'icon' => 'approve', 'label' => 'Laporan Inspeksi (IR)', 'url' => 'qc/inspection-reports',  'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_irr',    'icon' => 'receipt', 'label' => 'Inspeksi Retur (IRR)',  'url' => 'qc/return-inspections', 'available' => true, 'roles' => ['qc_inspector']],
         ],
