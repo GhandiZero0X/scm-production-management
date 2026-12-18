@@ -28,6 +28,10 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     // UC-28/UC-29: Master Log Activity
     $routes->get('logs', '\Modules\Core\Controllers\Admin\AuditLogController::index', ['as' => 'admin.logs.index']);
     $routes->get('logs/export-csv', '\Modules\Core\Controllers\Admin\AuditLogController::exportCsv', ['as' => 'admin.logs.export']);
+    $routes->get('logs/export-pdf', '\Modules\Core\Controllers\Admin\AuditLogController::exportPdf', ['as' => 'admin.logs.export_pdf']);
+    $routes->get('logs/export/csv', '\Modules\Core\Controllers\Admin\AuditLogController::exportCsv', ['as' => 'admin.logs.export.csv']);
+    $routes->get('logs/export/pdf', '\Modules\Core\Controllers\Admin\AuditLogController::exportPdf', ['as' => 'admin.logs.export.pdf']);
+    $routes->get('logs/export', '\Modules\Core\Controllers\Admin\AuditLogController::export', ['as' => 'admin.logs.export.auto']);
 
     // UC-03: Master Satuan
     $routes->get('units', '\Modules\Core\Controllers\Admin\UnitMasterController::index', ['as' => 'admin.units.index']);
@@ -81,6 +85,10 @@ $routes->group('master/export', ['filter' => 'auth'], static function (RouteColl
 $routes->group('audit', ['filter' => 'auth'], static function (RouteCollection $routes) {
     $routes->get('logs', '\Modules\Core\Controllers\Admin\AuditLogController::index', ['as' => 'audit.logs.index']);
     $routes->get('logs/export-csv', '\Modules\Core\Controllers\Admin\AuditLogController::exportCsv', ['as' => 'audit.logs.export']);
+    $routes->get('logs/export-pdf', '\Modules\Core\Controllers\Admin\AuditLogController::exportPdf', ['as' => 'audit.logs.export_pdf']);
+    $routes->get('logs/export/csv', '\Modules\Core\Controllers\Admin\AuditLogController::exportCsv', ['as' => 'audit.logs.export.csv']);
+    $routes->get('logs/export/pdf', '\Modules\Core\Controllers\Admin\AuditLogController::exportPdf', ['as' => 'audit.logs.export.pdf']);
+    $routes->get('logs/export', '\Modules\Core\Controllers\Admin\AuditLogController::export', ['as' => 'audit.logs.export.auto']);
 });
 
 $routes->group('api/v1', ['filter' => 'admin_master'], static function (RouteCollection $routes) {
