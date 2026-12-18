@@ -325,10 +325,54 @@ class D3DashboardService
         ];
     }
 
-    /** @return array{rows: list<array<string, string>>, max: string, total_target: string, total_result: string} */
+    /** @return array{rows: list<array<string, string>>, max: string, total_target: string, total_result: string, previous_label: string, previous_total_target: string, previous_total_result: string} */
     private function loadProductionTrend(string $period): array
     {
         $range = $this->periodRange($period);
+        $current = $this->loadProductionTrendRange($range);
+        // Periode pembanding adalah rentang setara tepat sebelum periode
+        // terpilih, disejajarkan per urutan bucket (hari atau bulan).
+        $start = new \DateTimeImmutable($range['start']);
+        $previousStart = match ($range['key']) {
+            'week', 'last14' => $start->modify($range['key'] === 'week' ? '-7 days' : '-14 days'),
+            'year' => $start->modify('-1 year'),
+            default => $start->modify('-1 month'),
+        };
+        $previousRange = $range;
+        $previousRange['start'] = $previousStart->format('Y-m-d');
+        $previousRange['end'] = $range['start'];
+        $previous = $this->loadProductionTrendRange($previousRange);
+        $previousLabels = [
+            'week' => 'Minggu Lalu',
+            'month' => 'Bulan Lalu',
+            'year' => 'Tahun Lalu',
+            'last14' => '14 Hari Sebelumnya',
+        ];
+        $max = $current['max'];
+        foreach ($current['rows'] as $i => $row) {
+            $prev = $previous['rows'][$i] ?? ['target_pcs' => '0.0000', 'result_pcs' => '0.0000'];
+            $current['rows'][$i]['previous_target_pcs'] = $prev['target_pcs'];
+            $current['rows'][$i]['previous_result_pcs'] = $prev['result_pcs'];
+            foreach (['target_pcs', 'result_pcs'] as $key) {
+                if (bccomp($prev[$key], $max, 4) > 0) {
+                    $max = $prev[$key];
+                }
+            }
+        }
+        $current['max'] = $max;
+        $current['previous_label'] = $previousLabels[$range['key']] ?? 'Periode Sebelumnya';
+        $current['previous_total_target'] = $previous['total_target'];
+        $current['previous_total_result'] = $previous['total_result'];
+
+        return $current;
+    }
+
+    /**
+     * @param array{key: string, label: string, start: string, end: string, bucket: string, range_label: string} $range
+     * @return array{rows: list<array<string, string>>, max: string, total_target: string, total_result: string}
+     */
+    private function loadProductionTrendRange(array $range): array
+    {
         $interval = $range['bucket'] === 'month' ? "INTERVAL '1 month'" : "INTERVAL '1 day'";
         $rows = $this->db->query(
             "/*d3-chart-trend*/ WITH buckets AS (

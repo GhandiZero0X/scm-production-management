@@ -24,6 +24,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?= view('d3/partials/toast_link') ?>
 <div class="jfn-page-header">
   <div class="d3-header-main">
     <h1 class="jfn-h1">Dashboard Produksi</h1>
@@ -273,4 +274,8 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </div>
 </section>
 <?php endif; ?>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
 <?= $this->endSection() ?>

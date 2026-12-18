@@ -53,7 +53,8 @@ class ProResults extends BaseController
             $resId  = (int) ($detail['result']['id'] ?? 0);
 
             return redirect()->to(site_url('production/results/' . $resId))
-                ->with('success', 'PRO Result berhasil disimpan. Snapshot HPP bersih terkunci permanen & dikirim ke QC (IR).');
+                ->with('success', 'PRO Result berhasil disimpan. Snapshot HPP bersih terkunci permanen & dikirim ke QC (IR).')
+                ->with('success_link', ['url' => site_url('production/results/' . $resId), 'label' => 'Lihat PRO Result']);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
 

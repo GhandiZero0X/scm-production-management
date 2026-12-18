@@ -4,6 +4,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?= view('d3/partials/toast_link') ?>
 <?php
 $queryStr = http_build_query($filters);
 $fmtDec   = static function (mixed $v, int $scale, bool $trimZeros = false): string {
@@ -126,4 +127,5 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-report-columns.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
 <?= $this->endSection() ?>

@@ -954,3 +954,58 @@ body[data-jfn-domain="D3"] .jfn-main .d3-chart-card .jfn-card-header { align-ite
   body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table td,
   body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table th { white-space: normal; }
 }
+
+/* UX paket 18 Des: header tabel lengket, garis pembanding periode,
+   tombol salin nomor dokumen, checklist WO, ringkasan sebelum simpan. */
+body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap,
+body[data-jfn-domain="D3"] .jfn-main .ppic-table-wrap {
+  max-height: min(70vh, 44rem); overflow: auto;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-table thead th {
+  position: sticky; top: 0; z-index: 4;
+  box-shadow: inset 0 -1px 0 var(--d3-border);
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-table thead th.d3-sticky-action { z-index: 5; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--prev { stroke: #98a2b3; stroke-dasharray: 6 5; stroke-width: 2; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--prev-green { stroke: #7fb69e; stroke-dasharray: 6 5; stroke-width: 2; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line-swatch--prev { background: repeating-linear-gradient(90deg, #98a2b3 0 6px, transparent 6px 11px); }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line-swatch--prev-green { background: repeating-linear-gradient(90deg, #7fb69e 0 6px, transparent 6px 11px); }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-point--link,
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--link { cursor: pointer; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--link:hover { opacity: 0.82; }
+body[data-jfn-domain="D3"] .jfn-main .d3-copy-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.5rem; height: 1.5rem; margin-left: 0.25rem; padding: 0;
+  border: 1px solid var(--d3-border); border-radius: 0.375rem;
+  background: var(--d3-surface); color: #475467; cursor: pointer;
+  font-size: 0.75rem; line-height: 1; vertical-align: middle;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-copy-btn:hover { background: var(--d3-surface-subtle); color: var(--d3-text); }
+body[data-jfn-domain="D3"] .jfn-main .d3-copy-btn.is-copied { border-color: #067647; color: #067647; }
+body[data-jfn-domain="D3"] .jfn-main .d3-checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+body[data-jfn-domain="D3"] .jfn-main .d3-checklist li {
+  display: flex; gap: 0.625rem; align-items: flex-start;
+  padding: 0.625rem 0.75rem; border: 1px solid var(--d3-border);
+  border-radius: 0.5rem; background: var(--d3-surface);
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-checklist__mark {
+  flex: 0 0 auto; width: 1.375rem; height: 1.375rem; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; font-weight: 800; background: #eaecf0; color: #475467;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-checklist li.is-done .d3-checklist__mark { background: #dcfae6; color: #067647; }
+body[data-jfn-domain="D3"] .jfn-main .d3-checklist li.is-blocked .d3-checklist__mark { background: #fee4e2; color: #b42318; }
+body[data-jfn-domain="D3"] .jfn-main .d3-checklist li.is-waiting .d3-checklist__mark { background: #fef0c7; color: #b54708; }
+body[data-jfn-domain="D3"] .jfn-main .d3-checklist__body { min-width: 0; }
+body[data-jfn-domain="D3"] .jfn-main .d3-checklist__body strong { display: block; font-size: 0.875rem; }
+body[data-jfn-domain="D3"] .jfn-main .d3-checklist__body span { color: #475467; font-size: 0.8125rem; }
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary { border: 1px solid var(--d3-border); border-radius: 0.5rem; padding: 0.875rem 1rem; background: var(--d3-surface-subtle); }
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem 1.25rem; margin: 0; }
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dt { color: #475467; font-size: 0.75rem; font-weight: 700; }
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dd { margin: 0.125rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-warning { margin-top: 0.75rem; color: #b54708; font-size: 0.8125rem; font-weight: 650; }
+body[data-jfn-domain="D3"] .jfn-main .d3-row-perpcs { display: block; margin-top: 0.25rem; color: #475467; font-size: 0.72rem; text-align: right; }
+@media (max-width: 767.98px) {
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap,
+  body[data-jfn-domain="D3"] .jfn-main .ppic-table-wrap { max-height: none; }
+}

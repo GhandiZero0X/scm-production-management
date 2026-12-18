@@ -48,6 +48,27 @@
         recipeGrand += (isFinite(cost) ? cost : 0) * (isFinite(amount) ? amount : 0);
         if (unit) unit.value = option ? (option.dataset.unit || '') : '';
         if (subtotal) subtotal.value = money.format(value);
+        // Kalkulator langsung per baris: hasil takaran per 1 PCS dan
+        // cadangan Rework per 1 PCS, berubah saat qty batch, takaran,
+        // atau persen cadangan diubah, tanpa submit.
+        if (subtotal && subtotal.parentElement) {
+          var perPcs = subtotal.parentElement.querySelector('[data-row-perpcs]');
+          if (!perPcs) {
+            perPcs = document.createElement('span');
+            perPcs.className = 'd3-row-perpcs';
+            perPcs.setAttribute('data-row-perpcs', '');
+            perPcs.setAttribute('aria-live', 'polite');
+            subtotal.insertAdjacentElement('afterend', perPcs);
+          }
+          var unitCode = option ? (option.dataset.unit || '') : '';
+          var fmtQty = function (v) {
+            return v.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 4 });
+          };
+          var reserveQty = (isFinite(amount) ? amount : 0) * Math.max(0, Math.min(100, resPct)) / 100;
+          perPcs.textContent = amount > 0
+            ? fmtQty(amount) + ' ' + unitCode + '/pcs, cadangan ' + fmtQty(reserveQty) + ' ' + unitCode + '/pcs'
+            : '';
+        }
         levelTotal += value;
       });
       var label = section.querySelector('[data-level-total]');
@@ -67,6 +88,37 @@
     var plafonText = document.querySelector('[data-hpp-plafon-text]');
     if (recipeText) recipeText.textContent = money.format(recipe);
     if (plafonText) plafonText.textContent = money.format(plafon);
+    // Ringkasan sebelum simpan Master BOM.
+    var fgSelect = document.getElementById('item_fg_id');
+    var productEl = document.querySelector('[data-presave-bom="product"]');
+    if (productEl && fgSelect && fgSelect.selectedIndex >= 0) {
+      productEl.textContent = fgSelect.options[fgSelect.selectedIndex].textContent.trim() || '-';
+    }
+    var modeEl2 = document.getElementById('qty_input_mode');
+    var batchEl2 = document.getElementById('simBatchQty');
+    var modeText = document.querySelector('[data-presave-bom="mode"]');
+    if (modeText) {
+      modeText.textContent = modeEl2 && modeEl2.value === 'batch'
+        ? 'Per Batch (' + (batchEl2 ? batchEl2.value : '1') + ' pcs)'
+        : 'Per 1 PCS';
+    }
+    var warningEl = document.querySelector('[data-presave-bom="warning"]');
+    if (warningEl) {
+      var warnings = [];
+      if (!fgSelect || !fgSelect.value) warnings.push('Produk Jadi belum dipilih.');
+      form.querySelectorAll('.ppic-bom-level').forEach(function (section) {
+        var filled = 0;
+        section.querySelectorAll('[data-row]').forEach(function (row) {
+          var sel = row.querySelector('[data-item-select]');
+          var q = row.querySelector('[data-qty]');
+          if (sel && sel.value && q && parseFloat(q.value || '0') > 0) filled += 1;
+        });
+        if (filled === 0) warnings.push('Level ' + section.dataset.level + ' belum ada komponen.');
+      });
+      warnings.push('Sesudah simpan BOM berstatus Menunggu QC, QC Inspector mengisi L4 lalu mengaktifkan.');
+      warningEl.textContent = warnings.join(' ');
+      warningEl.hidden = false;
+    }
   }
 
   if (form) form.addEventListener('input', recalculate);

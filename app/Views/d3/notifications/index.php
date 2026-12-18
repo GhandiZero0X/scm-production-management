@@ -4,6 +4,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?= view('d3/partials/toast_link') ?>
 <?php
 $pendingWos   = $notifData['pending_material'] ?? [];
 $spbbLanjutan = $notifData['spbb_lanjutan'] ?? [];
@@ -117,4 +118,5 @@ $canViewWo    = $canViewWo ?? false;
 
 <?= $this->section('scripts') ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
 <?= $this->endSection() ?>

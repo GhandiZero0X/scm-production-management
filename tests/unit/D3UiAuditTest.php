@@ -253,4 +253,32 @@ final class D3UiAuditTest extends CIUnitTestCase
             $this->source('app/Views/ppic/standard_costs/index.php')
         );
     }
+
+    public function testUxPackageStickyCopyChecklistPresaveDrilldownAndCompare(): void
+    {
+        $css = $this->source('public/assets/css/ppic.css');
+        $this->assertStringContainsString('.jfn-table thead th {', $css);
+        $this->assertStringContainsString('position: sticky; top: 0;', $css);
+        $this->assertStringContainsString('d3-chart-line--prev', $css);
+        $this->assertStringContainsString('d3-checklist', $css);
+
+        $ux = $this->source('public/assets/js/d3/d3-ux.js');
+        $this->assertStringContainsString('jfn-doc-pill', $ux);
+        $this->assertStringContainsString('navigator.clipboard', $ux);
+        $this->assertStringContainsString('proPresaveSummary', $ux);
+        $this->assertStringContainsString('data-wo-checklist', $ux);
+        $this->assertStringContainsString('data-d3-toast-link', $ux);
+
+        $this->assertStringContainsString('Ringkasan Sebelum Simpan', $this->source('app/Views/d3/pro/create.php'));
+        $this->assertStringContainsString('data-presave-bom="product"', $this->source('app/Views/ppic/bom/_hpp_summary.php'));
+        $this->assertStringContainsString('data-row-perpcs', $this->source('public/assets/js/d3/d3-bom-form.js'));
+        $this->assertStringContainsString('Checklist Eksekusi WO', $this->source('app/Views/d3/wo/detail.php'));
+        $this->assertStringContainsString('production/orders?date_from=', $this->source('app/Views/dashboard/partials/trend_line_chart.php'));
+        $this->assertStringContainsString('previous_label', $this->source('app/Modules/D3/Services/D3DashboardService.php'));
+        $this->assertStringContainsString('success_link', $this->source('app/Modules/D3/Controllers/ProductionOrders.php'));
+        // Peringatan perubahan belum disimpan memakai mekanisme global.
+        foreach (['app/Views/d3/pro/create.php', 'app/Views/ppic/bom/form.php', 'app/Views/d3/wo/detail.php'] as $view) {
+            $this->assertStringContainsString('data-jfn-dirty-warn', $this->source($view), $view);
+        }
+    }
 }

@@ -6,11 +6,20 @@ $rows = $trend['rows'] ?? [];
 $width = max(760, 110 + (count($rows) * 48));
 $max = max(1.0, (float) ($trend['max'] ?? 0));
 $fmt = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
-$points = ['target' => [], 'result' => []];
+$points = ['target' => [], 'result' => [], 'prev_target' => [], 'prev_result' => []];
+$prevLabel = (string) ($trend['previous_label'] ?? 'Periode Sebelumnya');
+$delta = static function (mixed $now, mixed $before): string {
+    $before = (float) ($before ?? 0);
+    if ($before <= 0) return '';
+    $pct = (((float) $now - $before) / $before) * 100;
+    return ' (' . ($pct >= 0 ? '+' : '') . str_replace('.', ',', number_format($pct, 1, '.', '')) . '% dari ' . 'periode sebelumnya)';
+};
 foreach ($rows as $i => $row) {
     $x = 82 + ($i * 48);
     $points['target'][] = [$x, 216 - (((float) $row['target_pcs'] / $max) * 192)];
     $points['result'][] = [$x, 216 - (((float) $row['result_pcs'] / $max) * 192)];
+    $points['prev_target'][] = [$x, 216 - (((float) ($row['previous_target_pcs'] ?? 0) / $max) * 192)];
+    $points['prev_result'][] = [$x, 216 - (((float) ($row['previous_result_pcs'] ?? 0) / $max) * 192)];
 }
 // Kurva halus Catmull-Rom ke Bezier. Titik kontrol dijepit di antara
 // nilai dua titik tetangganya supaya garis tidak mengarang puncak atau
@@ -53,11 +62,13 @@ $areaPath = static function (array $list) use ($smoothPath): string {
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h3" id="<?= esc($idPrefix, 'attr') ?>-title">Tren Target dan Hasil Produksi <?= esc($period['label']) ?></h2>
-      <div class="jfn-caption">Target PRO dibuat dan hasil PRO Result <?= ($period['key'] ?? '') === 'year' ? 'per bulan' : 'per hari' ?>, satuan PCS, <?= esc($period['range_label']) ?>.</div>
+      <div class="jfn-caption">Garis putus-putus adalah <?= esc($prevLabel) ?>. Klik titik untuk daftar PRO tanggal itu. Target PRO dibuat dan hasil PRO Result <?= ($period['key'] ?? '') === 'year' ? 'per bulan' : 'per hari' ?>, satuan PCS, <?= esc($period['range_label']) ?>.</div>
     </div>
     <div class="d3-chart-legend" aria-label="Legenda tren produksi">
       <span><i class="d3-chart-line-swatch d3-chart-line-swatch--blue"></i>Target <?= esc($fmt($trend['total_target'] ?? 0)) ?> PCS</span>
-      <span><i class="d3-chart-line-swatch d3-chart-line-swatch--green"></i>Hasil <?= esc($fmt($trend['total_result'] ?? 0)) ?> PCS</span>
+      <span><i class="d3-chart-line-swatch d3-chart-line-swatch--green"></i>Hasil <?= esc($fmt($trend['total_result'] ?? 0)) ?> PCS<?= esc($delta($trend['total_result'] ?? 0, $trend['previous_total_result'] ?? 0)) ?></span>
+      <span><i class="d3-chart-line-swatch d3-chart-line-swatch--prev"></i>Target <?= esc($prevLabel) ?> <?= esc($fmt($trend['previous_total_target'] ?? 0)) ?> PCS</span>
+      <span><i class="d3-chart-line-swatch d3-chart-line-swatch--prev-green"></i>Hasil <?= esc($prevLabel) ?> <?= esc($fmt($trend['previous_total_result'] ?? 0)) ?> PCS</span>
     </div>
   </div>
   <?php if ($rows === [] || (float) ($trend['max'] ?? 0) <= 0): ?>
@@ -83,12 +94,15 @@ $areaPath = static function (array $list) use ($smoothPath): string {
         </defs>
         <path d="<?= esc($areaPath($points['target']), 'attr') ?>" fill="url(#<?= esc($idPrefix, 'attr') ?>-area-blue)" stroke="none"></path>
         <path d="<?= esc($areaPath($points['result']), 'attr') ?>" fill="url(#<?= esc($idPrefix, 'attr') ?>-area-green)" stroke="none"></path>
+        <path d="<?= esc($smoothPath($points['prev_target']), 'attr') ?>" class="d3-chart-line d3-chart-line--prev"></path>
+        <path d="<?= esc($smoothPath($points['prev_result']), 'attr') ?>" class="d3-chart-line d3-chart-line--prev-green"></path>
         <path d="<?= esc($smoothPath($points['target']), 'attr') ?>" class="d3-chart-line d3-chart-line--blue"></path>
         <path d="<?= esc($smoothPath($points['result']), 'attr') ?>" class="d3-chart-line d3-chart-line--green"></path>
         <?php foreach ($rows as $i => $row): ?>
           <?php [$tx, $ty] = $points['target'][$i]; [$rx, $ry] = $points['result'][$i]; ?>
-          <circle cx="<?= round($tx, 1) ?>" cy="<?= round($ty, 1) ?>" r="4" class="d3-chart-point d3-chart-point--blue"><title><?= esc($row['day']) ?> target <?= esc($fmt($row['target_pcs'])) ?> PCS</title></circle>
-          <circle cx="<?= round($rx, 1) ?>" cy="<?= round($ry, 1) ?>" r="4" class="d3-chart-point d3-chart-point--green"><title><?= esc($row['day']) ?> hasil <?= esc($fmt($row['result_pcs'])) ?> PCS</title></circle>
+          <?php $bucketEnd = ($period['key'] ?? '') === 'year' ? date('Y-m-t', (int) strtotime($row['day'])) : $row['day']; $drillUrl = site_url('production/orders?date_from=' . $row['day'] . '&date_to=' . $bucketEnd); ?>
+          <a href="<?= esc($drillUrl, 'attr') ?>" aria-label="Lihat PRO dibuat <?= esc($row['day'], 'attr') ?>"><circle cx="<?= round($tx, 1) ?>" cy="<?= round($ty, 1) ?>" r="5" class="d3-chart-point d3-chart-point--blue d3-chart-point--link"><title><?= esc($row['day']) ?> target <?= esc($fmt($row['target_pcs'])) ?> PCS, klik untuk daftar PRO</title></circle></a>
+          <a href="<?= esc($drillUrl, 'attr') ?>" aria-label="Lihat PRO dibuat <?= esc($row['day'], 'attr') ?>"><circle cx="<?= round($rx, 1) ?>" cy="<?= round($ry, 1) ?>" r="5" class="d3-chart-point d3-chart-point--green d3-chart-point--link"><title><?= esc($row['day']) ?> hasil <?= esc($fmt($row['result_pcs'])) ?> PCS, klik untuk daftar PRO</title></circle></a>
           <?php if ((float) $row['target_pcs'] > 0): ?><text x="<?= round($tx, 1) ?>" y="<?= round($ty - 9, 1) ?>" text-anchor="middle" class="d3-chart-value d3-chart-value--blue"><?= esc($fmt($row['target_pcs'])) ?></text><?php endif; ?>
           <?php if ((float) $row['result_pcs'] > 0): ?><text x="<?= round($rx, 1) ?>" y="<?= round($ry + 16, 1) ?>" text-anchor="middle" class="d3-chart-value d3-chart-value--green"><?= esc($fmt($row['result_pcs'])) ?></text><?php endif; ?>
           <?php if (count($rows) <= 14 || $i % 2 === 0): ?><text x="<?= round($tx, 1) ?>" y="240" text-anchor="middle" class="d3-chart-axis"><?= esc($row['label']) ?></text><?php endif; ?>

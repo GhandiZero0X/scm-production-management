@@ -28,11 +28,11 @@ foreach ($hppRows as $row) {
       <?php else: ?>
         <div class="d3-hbar-chart">
           <?php foreach ($hppRows as $row): ?>
-            <div class="d3-hbar-row">
-              <div class="d3-hbar-label"><strong><?= esc($row['item_code']) ?></strong><span><?= esc($row['item_name']) ?></span></div>
-              <div class="d3-hbar-track"><span class="d3-hbar-fill d3-chart-fill--gold" style="--d3-chart-width: <?= round(((float) $row['avg_hpp'] / $maxHpp) * 100, 2) ?>%"></span></div>
+            <a class="d3-hbar-row d3-hbar-row--link" href="<?= site_url('production/bom?q=' . rawurlencode((string) $row['item_code'])) ?>" title="Lihat Master BOM <?= esc($row['item_code'], 'attr') ?>">
+              <span class="d3-hbar-label"><strong><?= esc($row['item_code']) ?></strong><span><?= esc($row['item_name']) ?></span></span>
+              <span class="d3-hbar-track"><span class="d3-hbar-fill d3-chart-fill--gold" style="--d3-chart-width: <?= round(((float) $row['avg_hpp'] / $maxHpp) * 100, 2) ?>%"></span></span>
               <strong class="d3-chart-row-value"><?= esc($fmtRp($row['avg_hpp'])) ?>/PCS</strong>
-            </div>
+            </a>
           <?php endforeach; ?>
         </div>
       <?php endif; ?>

@@ -4,6 +4,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?= view('d3/partials/toast_link') ?>
 <?php
 $selectedType = strtoupper((string) ($old['pro_type'] ?? 'TUNGGAL'));
 if (! in_array($selectedType, ['TUNGGAL', 'KONSOLIDASI', 'TAMBAHAN_RETUR'], true)) {
@@ -246,8 +247,23 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
 
   <div id="allocHiddenContainer"></div>
 
+  <section class="jfn-card mb-3" aria-labelledby="proPresaveTitle">
+    <div class="jfn-card-header"><h2 class="jfn-h3" id="proPresaveTitle">Ringkasan Sebelum Simpan</h2><span class="jfn-chip jfn-chip-gold">Live</span></div>
+    <div class="d3-presave-summary" id="proPresaveSummary" aria-live="polite">
+      <dl>
+        <div><dt>Tipe PRO</dt><dd data-presave="type">-</dd></div>
+        <div><dt>Produk Jadi</dt><dd data-presave="product">-</dd></div>
+        <div><dt>Versi BOM</dt><dd data-presave="version">-</dd></div>
+        <div><dt>Dokumen Terpilih</dt><dd data-presave="docs">Belum dipilih</dd></div>
+        <div><dt>Total Target</dt><dd data-presave="target">0 pcs</dd></div>
+        <div><dt>Estimasi HPP</dt><dd data-presave="hpp">-</dd></div>
+      </dl>
+      <p class="d3-presave-warning" data-presave="warning" hidden></p>
+    </div>
+  </section>
+
   <div class="d3-action-bar">
-    <span class="jfn-caption">Periksa alokasi sebelum menyimpan.</span>
+    <span class="jfn-caption">Periksa ringkasan di atas sebelum menyimpan.</span>
     <div class="d3-action-bar__group">
       <a class="btn-jfn-secondary" href="<?= site_url('production/orders') ?>">Batal</a>
       <button type="submit" class="btn-jfn-primary" data-d3-submit-label="Menyimpan...">Simpan PRO &amp; Generate 4 Work Order</button>
@@ -260,4 +276,5 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-format.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-forms.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-pro-create.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
 <?= $this->endSection() ?>

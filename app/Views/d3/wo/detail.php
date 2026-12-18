@@ -4,6 +4,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?= view('d3/partials/toast_link') ?>
 <?php
 $wo            = $detail['wo'];
 $siblings      = $detail['siblings'] ?? [];
@@ -278,6 +279,57 @@ foreach ($siblings as $s) {
     </p>
   </section>
 <?php else: ?>
+<?php
+$spbbAwalDocs = array_values(array_filter($spbbDocs, static fn (array $sd): bool => strtoupper((string) ($sd['spbb_type'] ?? '')) === 'AWAL'));
+$spbbPosted = $spbbAwalDocs !== [] && array_filter($spbbAwalDocs, static fn (array $sd): bool => strtoupper((string) ($sd['status'] ?? '')) !== 'POSTED') === [];
+$spbbCoveredByWhProd = $spbbAwalDocs === [] && in_array($wo['status'], ['Released', 'In Progress', 'Rework', 'Completed'], true);
+$shortageItemsCheck = $detail['shortage_items'] ?? [];
+$meterComplete = $jasaItems !== [];
+foreach ($jasaItems as $meterCheck) {
+    $ms = $oldJasa[$meterCheck['id']]['meter_start'] ?? ($meterCheck['meter_start'] ?? ($meterCheck['suggested_meter_start'] ?? null));
+    $me = $oldJasa[$meterCheck['id']]['meter_end'] ?? ($meterCheck['meter_end'] ?? null);
+    if ($ms === null || $ms === '' || $me === null || $me === '' || (float) $me < (float) $ms) {
+        $meterComplete = false;
+    }
+}
+$outputFilled = (float) ($old['qty_output'] ?? ($wo['qty_output'] ?? 0)) > 0;
+$checkItems = [
+    ['key' => 'sequence', 'label' => 'Tahap sebelumnya lulus QC',
+     'state' => $canExecuteSequence ? 'done' : 'blocked',
+     'detail' => $canExecuteSequence ? 'Urutan tahap terbuka untuk WO ini.' : 'Menunggu WO tahap sebelumnya selesai dan lulus QC.'],
+    ['key' => 'spbb', 'label' => 'SPBB Awal posted atau tertutup WH-PROD',
+     'state' => ($spbbPosted || $spbbCoveredByWhProd) ? 'done' : ($hasUnpostedSpbbAwal ? 'blocked' : 'waiting'),
+     'detail' => $spbbPosted ? 'SPBB Awal sudah diposting Gudang.' : ($spbbCoveredByWhProd ? 'Kebutuhan tahap ini tertutup saldo WH-PROD, SPBB Awal tidak diterbitkan.' : ($hasUnpostedSpbbAwal ? 'SPBB Awal menunggu posting Gudang.' : 'SPBB Awal belum diterbitkan, rilis WO dulu.'))],
+    ['key' => 'material', 'label' => 'Bahan cukup',
+     'state' => $wo['status'] === 'Pending Material' ? 'blocked' : 'done',
+     'detail' => $wo['status'] === 'Pending Material' ? 'Stok kurang pada ' . count($shortageItemsCheck) . ' bahan, minta Gudang restok.' : 'Tidak ada kekurangan bahan tercatat untuk tahap ini.'],
+    ['key' => 'meter', 'label' => 'Meter utilitas lengkap',
+     'state' => $jasaItems === [] ? 'done' : ($meterComplete ? 'done' : 'waiting'),
+     'detail' => $jasaItems === [] ? 'Tidak ada jasa utilitas pada tahap ini.' : ($meterComplete ? 'Meter awal dan akhir utilitas lengkap.' : 'Lengkapi meter awal dan akhir utilitas.')],
+    ['key' => 'output', 'label' => 'Qty output terisi',
+     'state' => $outputFilled ? 'done' : 'waiting',
+     'detail' => $outputFilled ? 'Qty output aktual sudah terisi.' : 'Isi qty output aktual sebelum menyelesaikan WO.'],
+    ['key' => 'qc', 'label' => 'Siap dikirim ke QC',
+     'state' => ($wo['status'] === 'Completed' || ($canExecuteSequence && ($spbbPosted || $spbbCoveredByWhProd) && $wo['status'] !== 'Pending Material' && $meterComplete && $outputFilled)) ? 'done' : 'waiting',
+     'detail' => $wo['status'] === 'Completed' ? 'WO sudah selesai, status QC ' . $qcStatusLabel((string) $wo['qc_status'], (string) $wo['status']) . '.' : 'Selesaikan syarat di atas sebelum mengirim ke QC.'],
+];
+?>
+<section class="jfn-card mb-3" aria-labelledby="woChecklistTitle">
+  <div class="jfn-card-header">
+    <div>
+      <h2 class="jfn-h3" id="woChecklistTitle">Checklist Eksekusi WO</h2>
+      <div class="jfn-caption">Syarat berikutnya sebelum WO bisa diselesaikan dan dikirim ke QC.</div>
+    </div>
+  </div>
+  <ul class="d3-checklist" data-wo-checklist>
+    <?php foreach ($checkItems as $check): ?>
+      <li class="is-<?= esc($check['state'], 'attr') ?>" data-check="<?= esc($check['key'], 'attr') ?>">
+        <span class="d3-checklist__mark" aria-hidden="true"><?= $check['state'] === 'done' ? '✓' : ($check['state'] === 'blocked' ? '!' : '…') ?></span>
+        <span class="d3-checklist__body"><strong><?= esc($check['label']) ?></strong><span data-check-detail><?= esc($check['detail']) ?></span></span>
+      </li>
+    <?php endforeach; ?>
+  </ul>
+</section>
 <form method="post" action="<?= site_url('production/work-orders/' . $wo['id'] . '/execute') ?>" id="woExecuteForm" class="<?= $canExecute ? '' : 'ppic-readonly-mode' ?>" data-d3-validate data-d3-draft data-draft-scope="<?= esc(substr(hash('sha256', (string) (session()->get('user_id') ?? '') . '|' . (string) (session()->get('username') ?? '')), 0, 16), 'attr') ?>" data-wo-id="<?= (int) $wo['id'] ?>" data-can-execute="<?= $canExecute ? 'true' : 'false' ?>" data-csrf-name="<?= esc(csrf_token(), 'attr') ?>" data-has-old="<?= $old === [] ? '0' : '1' ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
   <?= csrf_field() ?>
   <input type="hidden" name="submit_action" id="woSubmitAction" value="<?= esc((string) ($old['submit_action'] ?? 'save_progress'), 'attr') ?>">
@@ -548,4 +600,5 @@ foreach ($siblings as $s) {
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-draft.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-wo-detail.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
 <?= $this->endSection() ?>

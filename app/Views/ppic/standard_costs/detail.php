@@ -144,4 +144,4 @@ $isActive  = ! empty($detail['is_active']);
 
 <?php $this->section('scripts'); ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-standard-cost-detail.js') ?>"></script>
-<?php $this->endSection(); ?>
+<?php $this->endSection(); ?><script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>

@@ -23,13 +23,15 @@ $pct = static fn (int $value): string => $total > 0
       $length = ($value / $total) * $circumference;
       $dash = max(0.0, $length - 2);
       ?>
+      <?php if (! empty($segment['url'])): ?><a href="<?= site_url($segment['url']) ?>" aria-label="Lihat daftar <?= esc($segment['label'], 'attr') ?>"><?php endif; ?>
       <circle cx="90" cy="90" r="<?= $radius ?>"
-        class="d3-donut-segment d3-donut-segment--<?= esc($segment['tone'] ?? 'gray', 'attr') ?>"
+        class="d3-donut-segment d3-donut-segment--<?= esc($segment['tone'] ?? 'gray', 'attr') ?><?= ! empty($segment['url']) ? ' d3-donut-segment--link' : '' ?>"
         stroke-dasharray="<?= round($dash, 2) ?> <?= round($circumference - $dash, 2) ?>"
         stroke-dashoffset="<?= round(-$offset, 2) ?>"
         transform="rotate(-90 90 90)">
-        <title><?= esc($segment['label']) ?> <?= esc((string) $value) ?> <?= esc($unit) ?> (<?= esc($pct($value)) ?>%)</title>
+        <title><?= esc($segment['label']) ?> <?= esc((string) $value) ?> <?= esc($unit) ?> (<?= esc($pct($value)) ?>%)<?= ! empty($segment['url']) ? ', klik untuk daftar terfilter' : '' ?></title>
       </circle>
+      <?php if (! empty($segment['url'])): ?></a><?php endif; ?>
       <?php $offset += $length; ?>
     <?php endforeach; ?>
     <text x="90" y="88" text-anchor="middle" class="d3-donut-total"><?= esc((string) $total) ?></text>
