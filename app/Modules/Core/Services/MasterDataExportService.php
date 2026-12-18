@@ -61,6 +61,7 @@ class MasterDataExportService
         'recovery_code',
         'recovery_codes',
         'remember_token',
+        'active_session_token',
     ];
 
     /**

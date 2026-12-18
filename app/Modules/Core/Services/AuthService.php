@@ -282,7 +282,7 @@ class AuthService
 
             return [
                 'user'           => $freshUser,
-                'session_data'   => $this->buildFullSessionData($freshUser, $nowTs),
+                'session_data'   => $this->issueActiveSession($userId, $freshUser, $nowTs, $nowStr),
                 'recovery_codes' => $plaintextCodes,
                 'remember_token' => $rememberToken,
             ];
@@ -334,7 +334,7 @@ class AuthService
 
             return [
                 'user'           => $freshUser,
-                'session_data'   => $this->buildFullSessionData($freshUser, $nowTs),
+                'session_data'   => $this->issueActiveSession($userId, $freshUser, $nowTs, $nowStr),
                 'remember_token' => $rememberToken,
                 'method'         => $verified['method'],
             ];
@@ -355,7 +355,7 @@ class AuthService
 
             return [
                 'user'           => $freshUser,
-                'session_data'   => $this->buildFullSessionData($freshUser, $nowTs),
+                'session_data'   => $this->issueActiveSession($userId, $freshUser, $nowTs, $nowStr),
                 'remember_token' => $rememberToken,
                 'method'         => $verified['method'],
             ];
@@ -497,7 +497,7 @@ class AuthService
             return [
                 'ok'             => true,
                 'user'           => $freshUser,
-                'session_data'   => $this->buildFullSessionData($freshUser, $nowTs),
+                'session_data'   => $this->issueActiveSession($userId, $freshUser, $nowTs, $nowStr),
                 'remember_token' => $rememberToken,
                 'method'         => $auditMethod,
             ];
@@ -650,9 +650,11 @@ class AuthService
             }
 
             $this->repo->updateUser($userId, [
-                'password_hash'      => password_hash($newPassword, PASSWORD_BCRYPT),
-                'failed_login_count' => 0,
-                'locked_until'       => null,
+                'password_hash'             => password_hash($newPassword, PASSWORD_BCRYPT),
+                'failed_login_count'        => 0,
+                'locked_until'              => null,
+                'active_session_token'      => null,
+                'active_session_updated_at' => null,
             ]);
             $this->repo->markAuthTokenUsed((int) $row['id'], $nowStr);
             $this->repo->revokeUserAuthTokens($userId, 'remember', $nowStr);
@@ -693,15 +695,18 @@ class AuthService
         }
 
         if ($sessionUser !== null && (int) ($sessionUser['user_id'] ?? 0) > 0) {
+            $userId = (int) $sessionUser['user_id'];
+            $this->clearActiveSessionIfMatches($userId, (string) ($sessionUser['session_token'] ?? ''));
+
             $this->recordAuthAudit(
                 'AUTH',
                 'LOGOUT',
                 'SUCCESS',
                 'auth_session',
-                (int) $sessionUser['user_id'],
+                $userId,
                 (string) ($sessionUser['username'] ?? ''),
                 [
-                    'user_id'    => (int) $sessionUser['user_id'],
+                    'user_id'    => $userId,
                     'username'   => (string) ($sessionUser['username'] ?? ''),
                     'role_code'  => (string) ($sessionUser['role_code'] ?? ''),
                     'ip_address' => $context['ip_address'] ?? null,
@@ -714,6 +719,63 @@ class AuthService
         throw DomainValidationException::unauthorized(
             'VAL-009',
             'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+        );
+    }
+
+    /**
+     * Validates that the session token held by the client matches the single active session stored for the user.
+     *
+     * @return array{valid: bool, reason: string|null}
+     */
+    public function validateActiveSession(int $userId, ?string $sessionToken): array
+    {
+        if ($userId <= 0 || $sessionToken === null || trim($sessionToken) === '') {
+            return ['valid' => false, 'reason' => 'MISSING_SESSION_TOKEN'];
+        }
+
+        $user = $this->repo->findUserById($userId);
+        if ($user === null || ! $this->isUserActive($user)) {
+            return ['valid' => false, 'reason' => 'ACCOUNT_INACTIVE'];
+        }
+
+        $storedHash = (string) ($user['active_session_token'] ?? '');
+        if ($storedHash === '') {
+            return ['valid' => false, 'reason' => 'SESSION_REVOKED'];
+        }
+
+        if (! hash_equals($storedHash, hash('sha256', $sessionToken))) {
+            return ['valid' => false, 'reason' => 'CONCURRENT_LOGIN'];
+        }
+
+        return ['valid' => true, 'reason' => null];
+    }
+
+    /**
+     * @param array<string, mixed> $sessionUser
+     * @param array<string, mixed> $context
+     */
+    public function recordSessionInvalidated(array $sessionUser, string $reason, array $context = []): void
+    {
+        $userId = (int) ($sessionUser['user_id'] ?? 0);
+        if ($userId <= 0) {
+            return;
+        }
+
+        $this->recordAuthAudit(
+            'AUTH',
+            'LOGOUT',
+            'SUCCESS',
+            'auth_session',
+            $userId,
+            (string) ($sessionUser['username'] ?? ''),
+            [
+                'user_id'    => $userId,
+                'username'   => (string) ($sessionUser['username'] ?? ''),
+                'role_code'  => (string) ($sessionUser['role_code'] ?? ''),
+                'ip_address' => $context['ip_address'] ?? null,
+                'user_agent' => $context['user_agent'] ?? null,
+            ],
+            ['reason' => $reason]
         );
     }
 
@@ -737,6 +799,7 @@ class AuthService
 
         $userId = (int) ($sessionUser['user_id'] ?? 0);
         if ($userId > 0) {
+            $this->clearActiveSessionIfMatches($userId, (string) ($sessionUser['session_token'] ?? ''));
             $this->repo->revokeUserAuthTokens($userId, 'remember', $nowStr);
             $this->recordAuthAudit(
                 'AUTH',
@@ -943,11 +1006,55 @@ class AuthService
     }
 
     /**
+     * Issues a new single-active-session token, overwrites any previous active session hash on users,
+     * and returns the full PHP session payload containing the raw client token.
+     *
      * @param array<string, mixed> $user
      *
      * @return array<string, mixed>
      */
-    private function buildFullSessionData(array $user, int $nowTs): array
+    private function issueActiveSession(int $userId, array $user, int $nowTs, string $nowStr): array
+    {
+        $rawToken  = bin2hex(random_bytes(32));
+        $tokenHash = hash('sha256', $rawToken);
+
+        $this->repo->updateUser($userId, [
+            'active_session_token'      => $tokenHash,
+            'active_session_updated_at' => $nowStr,
+        ]);
+
+        $user['active_session_token']      = $tokenHash;
+        $user['active_session_updated_at'] = $nowStr;
+
+        return $this->buildFullSessionData($user, $nowTs, $rawToken);
+    }
+
+    private function clearActiveSessionIfMatches(int $userId, string $sessionToken): void
+    {
+        $currentUser = $this->repo->findUserById($userId);
+        if ($currentUser === null) {
+            return;
+        }
+
+        $storedHash = (string) ($currentUser['active_session_token'] ?? '');
+        if ($storedHash === '') {
+            return;
+        }
+
+        if ($sessionToken === '' || hash_equals($storedHash, hash('sha256', $sessionToken))) {
+            $this->repo->updateUser($userId, [
+                'active_session_token'      => null,
+                'active_session_updated_at' => null,
+            ]);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     *
+     * @return array<string, mixed>
+     */
+    private function buildFullSessionData(array $user, int $nowTs, ?string $sessionToken = null): array
     {
         $roleId   = (int) ($user['role_id'] ?? 0);
         $roleCode = (string) ($user['role_code'] ?? '');
@@ -965,6 +1072,7 @@ class AuthService
             'is_logged_in'  => true,
             'mfa_verified'  => true,
             'last_activity' => $nowTs,
+            'session_token' => $sessionToken,
         ];
     }
 

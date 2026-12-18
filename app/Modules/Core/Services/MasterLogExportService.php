@@ -62,6 +62,8 @@ class MasterLogExportService
         'code_hash',
         'token',
         'remember_token',
+        'session_token',
+        'active_session_token',
         'access_token',
         'refresh_token',
     ];

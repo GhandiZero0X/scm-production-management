@@ -195,7 +195,13 @@ class UserRepository
         if (! array_key_exists('has_pin', $row)) {
             $row['has_pin'] = ! empty($row['pin_hash']);
         }
-        unset($row['password_hash'], $row['pin_hash'], $row['totp_secret_encrypted'], $row['totp_last_used_timestep']);
+        unset(
+            $row['password_hash'],
+            $row['pin_hash'],
+            $row['totp_secret_encrypted'],
+            $row['totp_last_used_timestep'],
+            $row['active_session_token']
+        );
 
         foreach (['is_active', 'mfa_enabled', 'has_pin'] as $col) {
             if (array_key_exists($col, $row) && ! is_bool($row[$col])) {

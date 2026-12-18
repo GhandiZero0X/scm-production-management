@@ -4,6 +4,8 @@
 // Database: PostgreSQL 18 | Dibuat untuk dbdiagram.io
 // Acuan: SRS v12 (FR-SYS, FR-D1..D4, BR-01..22d, BR-S01..S13*, NFR)
 // Revisi: 53 Tabel | Production-Ready (Hasil Review Mentor + 10 Parameter QC Lini WO + Meteran Utilitas + Rilis PRO/SPBB Awal & Gatekeeper Eksekusi + TOTP Authenticator):
+//   + Core Auth Single Active Session: users tambah active_session_token (SHA-256 hash),
+//     active_session_updated_at & index idx_users_active_session_token (revisi langsung tanpa ALTER migration)
 //   + Core Auth TOTP Authenticator (RFC 6238): users tambah totp_secret_encrypted, totp_enabled_at,
 //     totp_last_used_timestep (anti-replay 30 detik) + penyesuaian CHECK MFA & log TOTP_SETUP/TOTP_FAILED/TOTP_DISABLED
 //   + D4 QC Master & Gatekeeper Semua Lini WO (L1, L2, L3, QC): qc_parameters
@@ -25,6 +27,7 @@ Project scm_production_jfn {
 - Arsitektur 4 Domain (D1-D4) + Core System (12 Core, 7 D1, 14 D2, 9 D3, 11 D4).
 - Komunikasi lintas domain internal monolith menggunakan Service Contract / Interface dalam 1 DB Transaction (hindari self-HTTP call ke localhost); REST API v1 diekspos untuk integrasi eksternal/API Contract (FR-SYS-04).
 - MFA Hybrid (Online, TOTP Authenticator & Offline): Akun baru dibuat dengan mfa_enabled = false; saat login pertama kali user wajib mengatur PIN sandi 6 digit (pin_hash) dan/atau mengaktifkan TOTP Authenticator (QR Code RFC 6238 pada totp_secret_encrypted & totp_enabled_at), lalu sistem mengisi first_login_completed_at & menyalakan mfa_enabled = true. Login berikutnya memakai Email OTP (online via SMTP), TOTP Authenticator 30-detik (offline/online dengan anti-replay totp_last_used_timestep), PIN sandi 6 digit (offline), atau Recovery Code sekali pakai; failed_login_count & locked_until mencakup gagal password, Email OTP, TOTP, Recovery Code, dan PIN.
+- Single Active Session (1 Akun = 1 Sesi Aktif): users menyimpan active_session_token (hash SHA-256 token sesi) & active_session_updated_at yang di-overwrite setiap login penuh baru agar sesi pada perangkat lama otomatis gugur (logout/reset password/nonaktif akun menyetel NULL).
 - Master Item Terpadu (items): item_type mencakup FG, RM, JASA (Listrik, Air, Gas — non-inventori), dan QC_CONSUMABLE. Item bertipe JASA tidak pernah masuk gudang WH-RM/WH-PROD, tidak memiliki batch/expiry, tidak memicu SPBB/stock_ledger, dan langsung masuk perhitungan HPP melalui item_standard_costs, bom_items, dan wo_bom_snapshots (termasuk pencatatan meteran awal/akhir & pemakaian aktual di level WO).
 - Multi-Satuan Jual (Pack/Dus/Karton/Pallet) & Konversi Satuan Dasar: Master satuan ukur pada units dan konversi per item pada item_unit_conversions (mis. 1 Pack = 10 PCS, 1 Dus/Karton = 40 PCS, 1 Pallet = 800 PCS). Customer memesan & membayar dalam satuan pilihannya di D1/D4, tier diskon dievaluasi terhadap qty_ordered_base (PCS), sementara D3 (PRO/BOM/HPP), D4 (QC), dan D2 (Stock Balances & Stock Ledger) berjalan 100% dalam satuan dasar (PCS).
 - Skema Diskon 1 Tabel (D1): discount_schemes menyimpan konfigurasi skema sekaligus seluruh lapisan tier pada kolom tiers (jsonb) dalam satuan dasar (PCS).
@@ -93,6 +96,8 @@ Table users {
   failed_login_count smallint [not null, default: 0, note: 'Menghitung akumulasi gagal password, Email OTP, TOTP Authenticator, Recovery Code, DAN PIN sandi 6 digit offline (anti brute-force); reset ke 0 saat login berhasil atau dibuka Admin']
   locked_until timestamptz [note: 'Terkunci sementara (mis. 15-30 menit setelah 5x gagal password/OTP/TOTP/PIN) bila NOT NULL dan > now() (UC-01)']
   last_login_at timestamptz
+  active_session_token varchar(64) [note: 'SINGLE ACTIVE SESSION: Hash SHA-256 (64 char hex) dari token sesi aktif saat ini; di-overwrite pada setiap login penuh baru agar sesi perangkat lama otomatis ditolak, dan di-set NULL saat logout / reset password / akun dinonaktifkan; dikecualikan saat export CSV']
+  active_session_updated_at timestamptz [note: 'SINGLE ACTIVE SESSION: Waktu penerbitan atau pembaruan terakhir active_session_token']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
 
@@ -102,6 +107,7 @@ Table users {
     mfa_enabled
     totp_enabled_at
     locked_until
+    active_session_token [name: 'idx_users_active_session_token']
   }
 
   checks {
@@ -111,7 +117,11 @@ Table users {
     `totp_last_used_timestep IS NULL OR totp_last_used_timestep >= 0` [name: 'chk_users_totp_timestep_nonneg']
   }
 
-  Note: 'Akun baru (mfa_enabled = false) login pertama tanpa OTP lalu wajib mengisi PIN sandi 6 digit dan/atau aktivasi TOTP Authenticator (QR Code RFC 6238); setelah selesai, mfa_enabled otomatis true. totp_last_used_timestep mencegah replay TOTP dalam blok 30 detik yang sama; failed_login_count & locked_until melindungi password, Email OTP, TOTP, dan PIN dari brute-force.'
+  Note: '''
+    Akun baru (mfa_enabled = false) login pertama tanpa OTP lalu wajib mengisi PIN sandi 6 digit dan/atau aktivasi TOTP Authenticator (QR Code RFC 6238); setelah selesai, mfa_enabled otomatis true. totp_last_used_timestep mencegah replay TOTP dalam blok 30 detik yang sama; failed_login_count & locked_until melindungi password, Email OTP, TOTP, dan PIN dari brute-force.
+
+    Mekanisme Single Active Session: Setiap kali user menyelesaikan login penuh (PIN/TOTP/Email OTP/Recovery Code), server menerbitkan random token 64-char ke session dan menyimpan hash SHA-256 ke active_session_token beserta active_session_updated_at (menimpa token perangkat lama). Pada setiap request terautentikasi (AuthFilter), hash token di session dibandingkan dengan users.active_session_token; jika berbeda atau NULL, sesi lama langsung diakhiri. Saat logout (jika token cocok), reset password, atau penonaktifan akun, active_session_token & active_session_updated_at diset NULL.
+  '''
 }
 
 Table user_recovery_codes {

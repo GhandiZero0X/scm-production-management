@@ -93,6 +93,48 @@ class AuthFilter implements FilterInterface
             return redirect()->to($loginUrl);
         }
 
+        // 3b. Single Active Session validation (kick out superseded sessions from old devices)
+        $isDevFallback = $session->get('is_dev_fallback') === true;
+        if (! $isDevFallback && (ENVIRONMENT !== 'testing' || $session->get('session_token') !== null)) {
+            $sessionCheck = Services::authService()->validateActiveSession(
+                $userId,
+                (string) ($session->get('session_token') ?? '')
+            );
+
+            if (! $sessionCheck['valid']) {
+                $reason      = (string) ($sessionCheck['reason'] ?? 'SESSION_REVOKED');
+                $sessionUser = [
+                    'user_id'   => $userId,
+                    'username'  => (string) ($session->get('username') ?? ''),
+                    'role_code' => $roleCode,
+                ];
+
+                try {
+                    Services::authService()->recordSessionInvalidated($sessionUser, $reason, [
+                        'ip_address' => $request->getIPAddress(),
+                        'user_agent' => method_exists($request, 'getUserAgent') ? (string) $request->getUserAgent() : null,
+                    ]);
+                } catch (\Throwable) {
+                    // Do not block session invalidation if audit DB is unavailable
+                }
+
+                $this->clearAuthSession($session);
+
+                $message = match ($reason) {
+                    'CONCURRENT_LOGIN' => 'Akun Anda sedang digunakan di perangkat lain. Sesi di perangkat ini telah diakhiri.',
+                    'ACCOUNT_INACTIVE' => 'Akun Anda telah dinonaktifkan. Silakan hubungi Admin.',
+                    default            => 'Sesi Anda telah berakhir. Silakan login kembali.',
+                };
+
+                if ($isApi) {
+                    return $this->jsonError(401, 'VAL-009', $message);
+                }
+
+                return redirect()->to(site_url('login'))
+                    ->with('error', $message);
+            }
+        }
+
         // 4. Idle timeout check (30 minutes = 1800s)
         $lastActivity = (int) ($session->get('last_activity') ?? 0);
         if ($lastActivity > 0 && (time() - $lastActivity) > AuthService::IDLE_TIMEOUT_SECONDS) {
@@ -153,9 +195,10 @@ class AuthFilter implements FilterInterface
     private function handleIdleTimeout(RequestInterface $request, object $session): void
     {
         $sessionUser = [
-            'user_id'   => (int) ($session->get('user_id') ?? 0),
-            'username'  => (string) ($session->get('username') ?? ''),
-            'role_code' => (string) ($session->get('role_code') ?? ''),
+            'user_id'       => (int) ($session->get('user_id') ?? 0),
+            'username'      => (string) ($session->get('username') ?? ''),
+            'role_code'     => (string) ($session->get('role_code') ?? ''),
+            'session_token' => (string) ($session->get('session_token') ?? ''),
         ];
         $lastActivity = (int) ($session->get('last_activity') ?? 0);
 
@@ -188,6 +231,7 @@ class AuthFilter implements FilterInterface
             'is_logged_in',
             'mfa_verified',
             'last_activity',
+            'session_token',
             'is_dev_fallback',
             'auth_pending_user_id',
             'auth_pending_stage',
