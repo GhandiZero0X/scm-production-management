@@ -1,128 +1,239 @@
 /* ============================================================================
- * PT JATIM FOOD NUSANTARA — Domain D1 (Sales & Procurement) Stylesheet
- * Melengkapi main.css tanpa duplikasi token desain global.
+ * Sales Dashboard (jfn-sd-*)
  * ============================================================================ */
 
-.jfn-so-title-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
+.jfn-sd-kpi {
+    background-color: var(--jfn-surface, #ffffff);
+    border: 1px solid var(--jfn-border, #e5e7eb);
+    border-left: 4px solid var(--jfn-amber-border, #d97706);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    height: 100%;
 }
 
-.jfn-so-banner-note {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 11px 16px;
-    border-radius: var(--jfn-radius-control);
-    background-color: var(--jfn-amber-bg);
-    border: 1px solid var(--jfn-amber-border);
-    color: var(--jfn-amber-text);
-    font-size: 13px;
-    font-weight: 500;
+.jfn-sd-kpi--blue {
+    border-left-color: #2563eb;
 }
 
-.jfn-so-lock-field {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 38px;
-    padding: 6px 12px;
-    border-radius: var(--jfn-radius-control);
-    background-color: var(--jfn-table-header);
-    border: 1px solid var(--jfn-border);
-    color: var(--jfn-text-secondary);
-    font-size: 13.5px;
+.jfn-sd-kpi--red {
+    border-left-color: var(--jfn-red-border, #dc2626);
 }
 
-.jfn-so-submeta {
-    display: block;
-    margin-top: 3px;
-    font-size: 11.5px;
-    color: var(--jfn-text-secondary);
-    font-family: var(--jfn-font-mono);
+.jfn-sd-kpi-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--jfn-amber-text, #92400e);
 }
 
-.jfn-so-unit-pill {
+.jfn-sd-kpi--blue .jfn-sd-kpi-title {
+    color: #1d4ed8;
+}
+
+.jfn-sd-kpi--red .jfn-sd-kpi-title {
+    color: var(--jfn-red-soft-text, #991b1b);
+}
+
+.jfn-sd-kpi-val {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.15;
+    margin: 10px 0 6px;
+    color: var(--jfn-amber-text, #92400e);
+}
+
+.jfn-sd-kpi--blue .jfn-sd-kpi-val {
+    color: #1d4ed8;
+}
+
+.jfn-sd-kpi--red .jfn-sd-kpi-val {
+    color: var(--jfn-red-soft-text, #991b1b);
+}
+
+.jfn-sd-kpi-sub {
+    font-size: 0.78rem;
+    color: var(--jfn-text-secondary, #64748b);
+}
+
+.jfn-sd-icon-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background-color: var(--jfn-table-header);
-    border: 1px solid var(--jfn-border);
-    font-family: var(--jfn-font-mono);
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--jfn-text-primary);
+    justify-content: center;
+    background-color: var(--jfn-amber-bg, #fef3c7);
+    color: var(--jfn-amber-text, #b45309);
+    font-size: 1rem;
 }
 
-.jfn-so-zone-box {
-    padding: 16px 18px;
-    border-radius: 10px;
-    border: 1px solid var(--jfn-green-border);
-    background-color: var(--jfn-green-bg);
-    color: var(--jfn-green-text);
-    font-size: 13px;
-    line-height: 1.5;
+.jfn-sd-kpi--blue .jfn-sd-icon-box {
+    background-color: #dbeafe;
+    color: #2563eb;
 }
 
-.jfn-so-zone-box.is-warning {
-    border-color: var(--jfn-amber-border);
-    background-color: var(--jfn-amber-bg);
-    color: var(--jfn-amber-text);
+.jfn-sd-kpi--red .jfn-sd-icon-box {
+    background-color: var(--jfn-red-bg, #fee2e2);
+    color: var(--jfn-red-soft-text, #b91c1c);
 }
 
-.jfn-so-zone-box.is-danger {
-    border-color: var(--jfn-red-border);
-    background-color: var(--jfn-red-bg);
-    color: var(--jfn-red-soft-text);
-}
-
-.jfn-so-totals-box {
-    border: 1px solid var(--jfn-border);
-    border-radius: 10px;
-    overflow: hidden;
-    background-color: var(--jfn-surface);
-}
-
-.jfn-so-totals-row {
+.jfn-sd-alert {
     display: flex;
-    align-items: center;
     justify-content: space-between;
+    align-items: center;
     gap: 12px;
-    padding: 11px 16px;
-    border-bottom: 1px solid var(--jfn-border);
-    font-size: 13.5px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background-color: var(--jfn-amber-bg, #fffbeb);
+    border: 1px solid var(--jfn-amber-border, #fcd34d);
+    color: var(--jfn-amber-text, #78350f);
+    font-size: 0.875rem;
 }
 
-.jfn-so-totals-row:last-child {
-    border-bottom: none;
+.jfn-sd-alert-link {
+    color: var(--jfn-amber-text, #92400e);
+    white-space: nowrap;
 }
 
-.jfn-so-totals-row.is-grand {
-    background-color: var(--jfn-row-selected);
-    font-weight: 700;
-    color: var(--jfn-text-primary);
+.jfn-sd-do-card {
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--jfn-border, #e5e7eb);
+    background-color: var(--jfn-surface, #ffffff);
 }
 
-.jfn-so-totals-row.is-blocked {
-    background-color: var(--jfn-red-bg);
-    color: var(--jfn-red-soft-text);
-}
-
-.jfn-so-tier-line {
-    display: flex;
+.jfn-sd-badge-timer {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 4px 0;
-    font-size: 12px;
-    border-bottom: 1px dashed var(--jfn-border);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background-color: var(--jfn-amber-bg, #fef3c7);
+    color: var(--jfn-amber-text, #92400e);
 }
 
-.jfn-so-tier-line:last-child {
-    border-bottom: none;
+.jfn-sd-badge-timer.is-urgent {
+    background-color: var(--jfn-red-bg, #fee2e2);
+    color: var(--jfn-red-soft-text, #991b1b);
+}
+
+/* ============================================================================
+ * Sales Dashboard (jfn-sd-*)
+ * ============================================================================ */
+
+.jfn-sd-kpi {
+    background-color: var(--jfn-surface, #ffffff);
+    border: 1px solid var(--jfn-border, #e5e7eb);
+    border-left: 4px solid var(--jfn-amber-border, #d97706);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    height: 100%;
+}
+
+.jfn-sd-kpi--blue {
+    border-left-color: #2563eb;
+}
+
+.jfn-sd-kpi--red {
+    border-left-color: var(--jfn-red-border, #dc2626);
+}
+
+.jfn-sd-kpi-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--jfn-amber-text, #92400e);
+}
+
+.jfn-sd-kpi--blue .jfn-sd-kpi-title {
+    color: #1d4ed8;
+}
+
+.jfn-sd-kpi--red .jfn-sd-kpi-title {
+    color: var(--jfn-red-soft-text, #991b1b);
+}
+
+.jfn-sd-kpi-val {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.15;
+    margin: 10px 0 6px;
+    color: var(--jfn-amber-text, #92400e);
+}
+
+.jfn-sd-kpi--blue .jfn-sd-kpi-val {
+    color: #1d4ed8;
+}
+
+.jfn-sd-kpi--red .jfn-sd-kpi-val {
+    color: var(--jfn-red-soft-text, #991b1b);
+}
+
+.jfn-sd-kpi-sub {
+    font-size: 0.78rem;
+    color: var(--jfn-text-secondary, #64748b);
+}
+
+.jfn-sd-icon-box {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--jfn-amber-bg, #fef3c7);
+    color: var(--jfn-amber-text, #b45309);
+    font-size: 1rem;
+}
+
+.jfn-sd-kpi--blue .jfn-sd-icon-box {
+    background-color: #dbeafe;
+    color: #2563eb;
+}
+
+.jfn-sd-kpi--red .jfn-sd-icon-box {
+    background-color: var(--jfn-red-bg, #fee2e2);
+    color: var(--jfn-red-soft-text, #b91c1c);
+}
+
+.jfn-sd-alert {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background-color: var(--jfn-amber-bg, #fffbeb);
+    border: 1px solid var(--jfn-amber-border, #fcd34d);
+    color: var(--jfn-amber-text, #78350f);
+    font-size: 0.875rem;
+}
+
+.jfn-sd-alert-link {
+    color: var(--jfn-amber-text, #92400e);
+    white-space: nowrap;
+}
+
+.jfn-sd-do-card {
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--jfn-border, #e5e7eb);
+    background-color: var(--jfn-surface, #ffffff);
+}
+
+.jfn-sd-badge-timer {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background-color: var(--jfn-amber-bg, #fef3c7);
+    color: var(--jfn-amber-text, #92400e);
+}
+
+.jfn-sd-badge-timer.is-urgent {
+    background-color: var(--jfn-red-bg, #fee2e2);
+    color: var(--jfn-red-soft-text, #991b1b);
 }

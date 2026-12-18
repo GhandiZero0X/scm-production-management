@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Modules\D1\Controllers\DiscountSchemeController;
+use App\Modules\D1\Controllers\ManagerDashboardController;
 use App\Modules\D1\Controllers\RejectPriceController;
+use App\Modules\D1\Controllers\SalesDashboardController;
 use App\Modules\D1\Controllers\SalesOrderController;
 use App\Modules\D1\Controllers\SalesOrderRejectController;
 use App\Modules\D1\Controllers\SalesReturnController;
@@ -12,6 +14,23 @@ use App\Modules\D1\Controllers\SoApprovalController;
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
+
+// -----------------------------------------------------------------------------
+// Dashboard Sales & Manager SO (Domain D1)
+// -----------------------------------------------------------------------------
+$routes->get('dashboard/sales', [SalesDashboardController::class, 'index'], [
+    'filter' => 'd1_pricing_rbac:err=VAL-019,sales,manager_so,admin_master',
+]);
+$routes->get('sales/dashboard', static fn() => redirect()->to(site_url('dashboard/sales')), [
+    'filter' => 'd1_pricing_rbac:err=VAL-019,sales,manager_so,admin_master',
+]);
+
+$routes->get('dashboard/manager-so', [ManagerDashboardController::class, 'index'], [
+    'filter' => 'd1_pricing_rbac:err=VAL-019,manager_so,manajemen,admin_master',
+]);
+$routes->get('manager-so/dashboard', static fn() => redirect()->to(site_url('dashboard/manager-so')), [
+    'filter' => 'd1_pricing_rbac:err=VAL-019,manager_so,manajemen,admin_master',
+]);
 
 // -----------------------------------------------------------------------------
 // Master Margin Jual Standar (UC-03 / FR-D1-01)
@@ -26,10 +45,10 @@ $routes->group('master/selling-prices', static function (RouteCollection $routes
     $routes->get('export-csv', [SellingPriceController::class, 'exportCsv'], ['filter' => $readFilter]);
     $routes->get('create', [SellingPriceController::class, 'create'], ['filter' => $writeFilter]);
     $routes->post('/', [SellingPriceController::class, 'store'], ['filter' => $writeFilter]);
-    $routes->get('(:num)/edit', [SellingPriceController::class, 'edit/$1'], ['filter' => $writeFilter]);
-    $routes->match(['post', 'put', 'patch'], '(:num)', [SellingPriceController::class, 'update/$1'], ['filter' => $writeFilter]);
-    $routes->match(['post', 'put', 'patch'], '(:num)/toggle-status', [SellingPriceController::class, 'toggleStatus/$1'], ['filter' => $writeFilter]);
-    $routes->delete('(:num)', [SellingPriceController::class, 'deactivate/$1'], ['filter' => $writeFilter]);
+    $routes->get('(:num)/edit', [SellingPriceController::class, 'edit'], ['filter' => $writeFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)', [SellingPriceController::class, 'update'], ['filter' => $writeFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)/toggle-status', [SellingPriceController::class, 'toggleStatus'], ['filter' => $writeFilter]);
+    $routes->delete('(:num)', [SellingPriceController::class, 'deactivate'], ['filter' => $writeFilter]);
 });
 
 // -----------------------------------------------------------------------------
@@ -45,10 +64,10 @@ $routes->group('master/reject-prices', static function (RouteCollection $routes)
     $routes->get('export-csv', [RejectPriceController::class, 'exportCsv'], ['filter' => $readFilter]);
     $routes->get('create', [RejectPriceController::class, 'create'], ['filter' => $writeFilter]);
     $routes->post('/', [RejectPriceController::class, 'store'], ['filter' => $writeFilter]);
-    $routes->get('(:num)/edit', [RejectPriceController::class, 'edit/$1'], ['filter' => $writeFilter]);
-    $routes->match(['post', 'put', 'patch'], '(:num)', [RejectPriceController::class, 'update/$1'], ['filter' => $writeFilter]);
-    $routes->match(['post', 'put', 'patch'], '(:num)/toggle-status', [RejectPriceController::class, 'toggleStatus/$1'], ['filter' => $deleteFilter]);
-    $routes->delete('(:num)', [RejectPriceController::class, 'delete/$1'], ['filter' => $deleteFilter]);
+    $routes->get('(:num)/edit', [RejectPriceController::class, 'edit'], ['filter' => $writeFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)', [RejectPriceController::class, 'update'], ['filter' => $writeFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)/toggle-status', [RejectPriceController::class, 'toggleStatus'], ['filter' => $deleteFilter]);
+    $routes->delete('(:num)', [RejectPriceController::class, 'delete'], ['filter' => $deleteFilter]);
 });
 
 // -----------------------------------------------------------------------------
@@ -65,11 +84,11 @@ $routes->group('master/discount-schemes', static function (RouteCollection $rout
     $routes->get('export-csv', [DiscountSchemeController::class, 'exportCsv'], ['filter' => $readFilter]);
     $routes->get('create', [DiscountSchemeController::class, 'create'], ['filter' => $writeFilter]);
     $routes->post('/', [DiscountSchemeController::class, 'store'], ['filter' => $writeFilter]);
-    $routes->get('(:num)', [DiscountSchemeController::class, 'show/$1'], ['filter' => $readFilter]);
-    $routes->get('(:num)/edit', [DiscountSchemeController::class, 'edit/$1'], ['filter' => $writeFilter]);
-    $routes->match(['post', 'put', 'patch'], '(:num)', [DiscountSchemeController::class, 'update/$1'], ['filter' => $writeFilter]);
-    $routes->match(['post', 'put', 'patch'], '(:num)/toggle-status', [DiscountSchemeController::class, 'toggleStatus/$1'], ['filter' => $deleteFilter]);
-    $routes->delete('(:num)', [DiscountSchemeController::class, 'delete/$1'], ['filter' => $deleteFilter]);
+    $routes->get('(:num)', [DiscountSchemeController::class, 'show'], ['filter' => $readFilter]);
+    $routes->get('(:num)/edit', [DiscountSchemeController::class, 'edit'], ['filter' => $writeFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)', [DiscountSchemeController::class, 'update'], ['filter' => $writeFilter]);
+    $routes->match(['post', 'put', 'patch'], '(:num)/toggle-status', [DiscountSchemeController::class, 'toggleStatus'], ['filter' => $deleteFilter]);
+    $routes->delete('(:num)', [DiscountSchemeController::class, 'delete'], ['filter' => $deleteFilter]);
 });
 
 // -----------------------------------------------------------------------------
@@ -97,7 +116,10 @@ $routes->get('reports/so-status', 'SalesReportController::soStatus', ['namespace
 // -----------------------------------------------------------------------------
 // Sales Order, SO Reject (SO-REJ), Retur (RET) & Approval
 // -----------------------------------------------------------------------------
-$routes->group('sales', ['namespace' => 'App\Modules\D1\Controllers'], static function (RouteCollection $routes): void {
+$routes->group('sales', [
+    'namespace' => 'App\Modules\D1\Controllers',
+    'filter'    => 'd1_pricing_rbac:err=VAL-019,sales,manager_so,admin_master',
+], static function (RouteCollection $routes): void {
     $routes->get('orders', 'SalesOrderController::index');
     $routes->get('orders/create', 'SalesOrderController::create');
     $routes->post('orders', 'SalesOrderController::store');
@@ -115,13 +137,17 @@ $routes->group('sales', ['namespace' => 'App\Modules\D1\Controllers'], static fu
     $routes->get('returns/(:num)', 'SalesReturnController::show/$1');
 });
 
-$routes->group('manager-so', ['namespace' => 'App\Modules\D1\Controllers'], static function (RouteCollection $routes): void {
+$routes->group('manager-so', [
+    'namespace' => 'App\Modules\D1\Controllers',
+    'filter'    => 'd1_pricing_rbac:err=VAL-019,manager_so,admin_master',
+], static function (RouteCollection $routes): void {
     $routes->get('sales-orders', 'SalesOrderController::index');
     $routes->get('so-approval', 'SoApprovalController::index');
     $routes->get('so-approval/(:num)', 'SalesOrderController::show/$1');
     $routes->post('so-approval/(:num)/decide', 'SoApprovalController::decide/$1');
 
     $routes->get('return-approval', 'SalesReturnController::approvalQueue');
+    $routes->get('return-approval/(:num)', 'SalesReturnController::show/$1');
     $routes->post('return-approval/(:num)/approve', 'SalesReturnController::approve/$1');
 });
 
@@ -135,4 +161,15 @@ $routes->group('api/v1', ['namespace' => 'App\Modules\D1\Controllers\Api', 'filt
     $routes->get('returns', 'SalesOrderApiController::returnsIndex');
     $routes->get('returns/(:num)', 'SalesOrderApiController::returnShow/$1');
     $routes->patch('returns/(:num)/status', 'SalesOrderApiController::updateReturnStatus/$1');
+});
+
+// API Tambahan (bukan nomor kontrak): buat dan ajukan Sales Order,
+// antrean dan keputusan approval Manager SO. Grup terpisah tanpa
+// filter grup agar filter permission per route tidak tertimpa.
+$routes->group('api/v1', ['namespace' => 'App\Modules\D1\Controllers\Api'], static function (RouteCollection $routes): void {
+    $routes->post('sales-orders', 'SalesOrderApiController::store', ['filter' => 'auth:d1.so.create']);
+    $routes->post('sales-orders/(:num)/submit', 'SalesOrderApiController::submit/$1', ['filter' => 'auth:d1.so.create']);
+    $routes->get('sales-orders/approval-queue', 'SalesOrderApiController::approvalQueue', ['filter' => 'auth:d1.so.approve']);
+    $routes->match(['post', 'patch'], 'sales-orders/(:num)/approve', 'SalesOrderApiController::approve/$1', ['filter' => 'auth:d1.so.approve']);
+    $routes->match(['post', 'patch'], 'sales-orders/(:num)/decide', 'SalesOrderApiController::decide/$1', ['filter' => 'auth:d1.so.approve']);
 });
