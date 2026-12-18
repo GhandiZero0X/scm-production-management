@@ -391,6 +391,10 @@ class InspectionReportService
         foreach ($finalParams as $param) {
             $code   = (string) ($param['code'] ?? '');
             $rawVal = $paramValues[$code] ?? null;
+                $mandatory = filter_var($param['is_mandatory'] ?? true, FILTER_VALIDATE_BOOLEAN);
+                if (! $mandatory && ($rawVal === null || $rawVal === '')) {
+                    continue;
+                }
             $eval   = $this->qcParameterModel->evaluateParameterValue($param, $rawVal);
 
             if ($eval['error'] !== null) {
@@ -595,6 +599,10 @@ class InspectionReportService
             foreach ($holdParams as $param) {
                 $code   = (string) ($param['code'] ?? '');
                 $rawVal = $holdParamValues[$code] ?? null;
+                $mandatory = filter_var($param['is_mandatory'] ?? true, FILTER_VALIDATE_BOOLEAN);
+                if (! $mandatory && ($rawVal === null || $rawVal === '')) {
+                    continue;
+                }
                 $eval   = $this->qcParameterModel->evaluateParameterValue($param, $rawVal);
 
                 if ($eval['error'] !== null) {

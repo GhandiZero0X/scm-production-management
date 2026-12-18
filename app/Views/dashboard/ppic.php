@@ -22,6 +22,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?= view('d3/partials/toast_link') ?>
 <div class="jfn-page-header">
   <div class="d3-header-main">
     <h1 class="jfn-h1">Dashboard Perencanaan &amp; Pengendalian Produksi (PPIC)</h1>
@@ -42,7 +43,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?php endif; ?>
 
 <!-- 1. KPI Summary Cards -->
-<div class="row g-3 mb-3">
+<div class="d3-kpi-grid">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--green">
       <div class="jfn-kpi-title">Master BOM Aktif</div>
@@ -77,59 +78,18 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 
 <?= view('dashboard/partials/ppic_charts', ['charts' => $dashboard['charts'] ?? []]) ?>
 
-<!-- 2. Status QC In-Process -->
-<section class="jfn-card mb-3">
-  <div class="jfn-card-header">
-    <h2 class="jfn-h3">Status QC In-Process (WO L1-L3 &amp; WO-QC)</h2>
-    <span class="jfn-caption">PPIC hanya memantau. Keputusan lulus atau tidak lulus diisi QC Inspector.</span>
-  </div>
-  <div class="d3-qc-strip">
-    <div class="d3-qc-box">
-      <div>
-        <div class="jfn-caption">Menunggu QC</div>
-        <span class="jfn-chip jfn-chip-amber">PENDING</span>
-      </div>
-      <div class="fs-4 fw-bold"><?= esc((string) ($qcSummary['PENDING'] ?? 0)) ?> WO</div>
-    </div>
-    <div class="d3-qc-box">
-      <div>
-        <div class="jfn-caption">Lulus QC</div>
-        <span class="jfn-chip jfn-chip-green">LULUS</span>
-      </div>
-      <div class="fs-4 fw-bold text-success"><?= esc((string) ($qcSummary['LULUS'] ?? 0)) ?> WO</div>
-    </div>
-    <div class="d3-qc-box">
-      <div>
-        <div class="jfn-caption">Tidak Lulus QC</div>
-        <span class="jfn-chip jfn-chip-red">TIDAK_LULUS</span>
-      </div>
-      <div class="fs-4 fw-bold text-danger"><?= esc((string) ($qcSummary['TIDAK_LULUS'] ?? 0)) ?> WO</div>
-    </div>
-    <div class="d3-qc-box">
-      <div>
-        <div class="jfn-caption">Sedang Diperbaiki</div>
-        <span class="jfn-chip jfn-chip-red">Rework</span>
-      </div>
-      <div class="fs-4 fw-bold"><?= esc((string) ($kpis['wo_rework'] ?? 0)) ?> WO</div>
-    </div>
-  </div>
-</section>
-
-<div class="jfn-alert jfn-alert-info mb-3">
-  <span><strong>Info PPIC:</strong> Takaran bahan di Master BOM sudah dilebihkan sebagai cadangan perbaikan QC agar Rework L1-L3 tidak perlu SPBB baru. PPIC hanya memantau PRO, WO, WO-QC, hasil QC, dan HPP. Production merilis WO, QC Inspector mengisi hasil QC.</span>
-</div>
-
-<!-- 3. Peringatan Prioritas PPIC & Ringkasan Master BOM -->
+<!-- 3. Peringatan Prioritas PPIC -->
 <div class="row g-3 mb-3">
-  <div class="col-12 col-lg-7">
+  <div class="col-12">
     <section class="jfn-card h-100">
       <div class="jfn-card-header">
-        <h2 class="jfn-h3">Peringatan Prioritas PPIC (Stok &amp; Material)</h2>
+        <h2 class="jfn-h3">Peringatan Prioritas PPIC</h2>
         <span class="jfn-chip <?= $alerts !== [] ? 'jfn-chip-amber' : 'jfn-chip-green' ?>"><?= count($alerts) ?> item</span>
       </div>
       <?php if ($alerts === []): ?>
         <p class="jfn-caption mb-0">Tidak ada peringatan Pending Material, SPBB Lanjutan, atau Near-Expiry saat ini.</p>
       <?php else: ?>
+        <div class="d3-scroll-list">
         <?php foreach ($alerts as $alert): ?>
           <div class="d3-alert-row">
             <div>
@@ -141,47 +101,18 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
             </span>
           </div>
         <?php endforeach; ?>
+        </div>
       <?php endif; ?>
     </section>
   </div>
 
-  <div class="col-12 col-lg-5">
-    <section class="jfn-card h-100">
-      <div class="jfn-card-header">
-        <h2 class="jfn-h3">Ringkasan Master BOM</h2>
-        <?php if (! empty($canPpicManage)): ?><a href="<?= site_url('production/bom') ?>" class="btn-jfn-ghost btn-jfn-sm">Kelola BOM</a><?php elseif (! empty($canViewBom)): ?><a href="<?= site_url('production/bom') ?>" class="btn-jfn-ghost btn-jfn-sm">Lihat BOM</a><?php endif; ?>
-      </div>
-      <?php if ($recentBoms === []): ?>
-        <p class="jfn-caption mb-0">Belum ada data Master BOM.</p>
-      <?php else: ?>
-        <?php foreach ($recentBoms as $bom): ?>
-          <div class="d3-alert-row">
-            <div>
-              <div class="fw-semibold"><span class="jfn-doc-pill jfn-doc-code"><?= esc($bom['item_code']) ?></span> v<?= esc((string) $bom['version']) ?></div>
-              <div class="jfn-caption"><?= esc($bom['item_name']) ?></div>
-            </div>
-            <div class="d-flex align-items-center gap-2">
-              <span class="jfn-chip <?= $bom['is_active'] ? 'jfn-chip-green' : 'jfn-chip-gray' ?>">
-                <?= $bom['is_active'] ? 'Aktif' : 'Nonaktif' ?>
-              </span>
-              <?php if (! empty($canViewBom)): ?><a href="<?= site_url('production/bom/' . $bom['id']) ?>" class="btn-jfn-secondary btn-jfn-sm">Detail</a><?php endif; ?>
-            </div>
-          </div>
-        <?php endforeach; ?>
-      <?php endif; ?>
-      <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
-        <?php if (! empty($canViewStandardCosts)): ?><a href="<?= site_url('master/standard-costs') ?>" class="jfn-back-link mb-0"><?= ! empty($canPpicManage) ? 'Kelola Harga Standar Item' : 'Lihat Harga Standar Item' ?></a><?php endif; ?>
-        <?php if (! empty($canViewBom)): ?><a href="<?= site_url('production/bom') ?>" class="jfn-back-link mb-0">Lihat Semua BOM</a><?php endif; ?>
-      </div>
-    </section>
-  </div>
 </div>
 
-<!-- 4. Monitoring PRO & WO Aktif (Read-Only PPIC) -->
+<!-- 4. Monitoring PRO & WO Aktif PPIC -->
 <section class="jfn-card">
   <div class="jfn-card-header">
     <div>
-      <h2 class="jfn-h3">Monitoring Progres PRO &amp; Work Order (Read-Only)</h2>
+      <div><h2 class="jfn-h3">Monitoring Progres PRO &amp; Work Order</h2><div class="jfn-caption">PPIC hanya memantau, eksekusi oleh Production dan QC Inspector.</div></div>
       <div class="jfn-caption">Pemantauan status produksi dan HPP. Production membuat PRO, mengeksekusi L1-L3, dan merilis WO-QC. QC Inspector mengisi WO-QC dan hasil QC In-Process.</div>
     </div>
     <span class="jfn-chip jfn-chip-gray">Hanya Pantau</span>
@@ -211,7 +142,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
         ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($pro['pro_number']) ?></span></td>
-          <td><?= esc($pro['pro_type']) ?></td>
+          <td><?= esc(['TUNGGAL'=>'Tunggal','KONSOLIDASI'=>'Konsolidasi','TAMBAHAN_RETUR'=>'Tambahan Retur'][$pro['pro_type']] ?? $pro['pro_type']) ?></td>
           <td><strong><?= esc($pro['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($pro['item_name']) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $pro['qty_target']) ?>"><?= esc($fmtNum($pro['qty_target'])) ?></td>
           <td>
@@ -223,7 +154,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
               <span class="jfn-chip jfn-chip-amber ms-1">Pending Material</span>
             <?php endif; ?>
           </td>
-          <td><span class="jfn-chip <?= $statusChip ?>"><?= esc($pro['status']) ?></span></td>
+          <td><span class="jfn-chip <?= $statusChip ?>"><?= esc(['Completed'=>'Selesai','In Progress'=>'Sedang Berjalan','Draft'=>'Draft'][$pro['status']] ?? $pro['status']) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $pro['hpp_per_unit']) ?>"><?= esc($fmtRp($pro['hpp_per_unit'])) ?></td>
           <td><?php if (! empty($canPpicManage)): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . (int) $pro['id']) ?>">Pantau PRO</a><?php endif; ?></td>
         </tr>
@@ -234,3 +165,6 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 </section>
 <?= $this->endSection() ?>
 
+<?= $this->section('scripts') ?>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
+<?= $this->endSection() ?>

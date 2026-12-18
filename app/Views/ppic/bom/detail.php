@@ -281,5 +281,6 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
 <?= $this->section('scripts') ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-forms.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-bom-detail.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
 <?= $this->endSection() ?>
 <?php endif; ?>

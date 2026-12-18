@@ -51,7 +51,7 @@ $isActive  = ! empty($detail['is_active']);
 </div>
 
 <!-- KPI Summary Cards -->
-<div class="row g-3 mb-3">
+<div class="d3-kpi-grid">
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--gold">
             <div class="jfn-kpi-title">Harga / Tarif Standar</div>
@@ -144,4 +144,4 @@ $isActive  = ! empty($detail['is_active']);
 
 <?php $this->section('scripts'); ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-standard-cost-detail.js') ?>"></script>
-<?php $this->endSection(); ?>
+<?php $this->endSection(); ?><script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>

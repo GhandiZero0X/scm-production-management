@@ -139,6 +139,9 @@ class SalesOrderProgressService implements SalesOrderProgressServiceInterface
                 'entity_id'       => $soId,
                 'entity_label'    => (string) $so['so_number'],
                 'document_number' => (string) $so['so_number'],
+                'user_id'         => (int) ($payload['actor_id'] ?? 0),
+                'actor_username'  => $payload['actor_username'] ?? null,
+                'role_code'       => $payload['role_code'] ?? null,
                 'old_values'      => ['status' => $prevStatus],
                 'new_values'      => ['status' => $newStatus],
                 'payload'         => [

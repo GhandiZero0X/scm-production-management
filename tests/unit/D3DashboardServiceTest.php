@@ -108,7 +108,7 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         $this->assertSame(1, $data['badges']['wo_rework']);
         $this->assertSame('1200.0000', $data['charts']['production_trend']['total_target']);
         $this->assertSame('380.0000', $data['charts']['production_trend']['total_result']);
-        $this->assertSame(6, $data['charts']['wo_bottleneck']['total']);
+        $this->assertArrayNotHasKey('wo_bottleneck', $data['charts']);
         $this->assertSame('8000.00', $data['charts']['hpp_by_product'][0]['avg_hpp']);
         $this->assertSame(7, $data['charts']['bom_status']['total']);
         $this->assertSame('year', $data['charts']['period']['key']);
@@ -118,6 +118,10 @@ final class D3DashboardServiceTest extends CIUnitTestCase
     public function testGetProductionDashboardDataBuildsOperationalQueuesAndKpis(): void
     {
         $db = new FakeD3DashboardDb([
+            '/*d3-chart-trend*/' => [
+                ['day' => '2026-12-17', 'target_pcs' => '400.0000', 'result_pcs' => '380.0000'],
+                ['day' => '2026-12-18', 'target_pcs' => '800.0000', 'result_pcs' => '0.0000'],
+            ],
             'FROM bom_headers' => [['total' => 5]],
             'FROM item_standard_costs' => [['total' => 11]],
             'FROM production_orders GROUP BY status, pro_type' => [
@@ -184,6 +188,8 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         $this->assertCount(1, $data['achievements']);
         $this->assertSame(1, $data['badges']['wo_rework']);
         $this->assertSame(4, $data['charts']['wo_queue']['total']);
+        $this->assertSame('1200.0000', $data['charts']['production_trend']['total_target']);
+        $this->assertSame('380.0000', $data['charts']['production_trend']['total_result']);
         $obstacles = array_column($data['charts']['obstacles'], 'value', 'key');
         $this->assertSame(2, $obstacles['pro_result_pending_qc']);
         $this->assertSame(1, $obstacles['ready_pro_result']);

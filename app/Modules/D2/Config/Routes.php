@@ -126,6 +126,13 @@ $routes->group('api/v1/inventory', static function (RouteCollection $routes): vo
     $routes->post('ir-receipts/(:num)/post', [ReceiptApiController::class, 'irPost'], [
         'filter' => 'warehouse_rbac:err=VAL-003,warehouse,admin_master',
     ]);
+    // Return Receipt: {id} adalah sales_return_id, sama seperti web.
+    $routes->get('return-receipts/(:num)', [ReceiptApiController::class, 'returnReceiptDetail'], [
+        'filter' => 'warehouse_rbac:err=VAL-092,admin_master,warehouse,qc_inspector',
+    ]);
+    $routes->post('return-receipts/(:num)/post', [ReceiptApiController::class, 'returnPost'], [
+        'filter' => 'warehouse_rbac:err=VAL-003,warehouse,admin_master',
+    ]);
 });
 
 // -----------------------------------------------------------------------------

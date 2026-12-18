@@ -2,6 +2,7 @@
 <?= $this->section('styles') ?><link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>"><?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?= view('d3/partials/toast_link') ?>
 <?php
 $res = $detail['result'];
 $wos = $detail['work_orders'] ?? [];
@@ -36,7 +37,7 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
   <span><strong>Status QC Akhir:</strong> <?= ($res['status'] ?? '') === 'Inspected' ? 'Inspection Report sudah diisi QC Inspector.' : (! empty($canQcInspect) ? 'Silakan isi Inspection Report untuk menyelesaikan QC akhir.' : 'Production dan PPIC hanya memantau. Inspection Report diisi QC Inspector.') ?></span>
 </div>
 
-<div class="row g-3 mb-3">
+<div class="d3-kpi-grid">
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--blue"><div class="jfn-kpi-title">Qty Target PRO</div><div class="jfn-kpi-value"><?= esc(number_format((float) $res['qty_target'], 0, ',', '.')) ?> pcs</div><div class="jfn-kpi-caption">Satuan dasar PCS</div></div></div>
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--green"><div class="jfn-kpi-title">Qty Hasil Aktual</div><div class="jfn-kpi-value"><?= esc(number_format((float) $res['qty_produced'], 0, ',', '.')) ?> pcs</div><div class="jfn-kpi-caption">Siap / sudah IR akhir QC</div></div></div>
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">Total HPP Snapshot</div><div class="jfn-kpi-value"><?= esc($fmtRp($res['total_hpp_snapshot'])) ?></div><div class="jfn-kpi-caption">Terkunci permanen</div></div></div>
@@ -64,4 +65,8 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
     </table>
   </div>
 </section>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
 <?= $this->endSection() ?>

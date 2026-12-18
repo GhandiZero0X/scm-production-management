@@ -93,7 +93,8 @@ class ProductionOrders extends BaseController
             $proId  = (int) ($detail['pro']['id'] ?? 0);
 
             return redirect()->to(site_url('production/orders/' . $proId))
-                ->with('success', 'Production Order ' . ($detail['pro']['pro_number'] ?? '') . ' berhasil dibuat beserta 4 Work Order dan snapshot BOM.');
+                ->with('success', 'Production Order ' . ($detail['pro']['pro_number'] ?? '') . ' berhasil dibuat beserta 4 Work Order dan snapshot BOM.')
+                ->with('success_link', ['url' => site_url('production/orders/' . $proId), 'label' => 'Lihat PRO']);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
 
@@ -147,7 +148,8 @@ class ProductionOrders extends BaseController
             }
 
             return redirect()->to(site_url('production/orders/' . $id))
-                ->with($res['pending_count'] > 0 && $res['released_count'] === 0 ? 'error' : 'success', $msg);
+                ->with($res['pending_count'] > 0 && $res['released_count'] === 0 ? 'error' : 'success', $msg)
+                ->with('success_link', ['url' => site_url('production/orders/' . $id), 'label' => 'Lihat PRO dan SPBB']);
         } catch (DomainValidationException $e) {
             return redirect()->to(site_url('production/orders/' . $id))->with('error', $e->getMessage());
         }
@@ -247,7 +249,16 @@ class ProductionOrders extends BaseController
             'q'        => trim((string) $this->request->getGet('q')),
             'pro_type' => in_array($proType, ['TUNGGAL', 'KONSOLIDASI', 'TAMBAHAN_RETUR'], true) ? $proType : '',
             'status'   => in_array($status, ['Draft', 'In Progress', 'Completed'], true) ? $status : '',
+            'date_from' => $this->validDate((string) $this->request->getGet('date_from')),
+            'date_to'   => $this->validDate((string) $this->request->getGet('date_to')),
         ];
+    }
+
+    private function validDate(string $value): string
+    {
+        $date = \DateTimeImmutable::createFromFormat('Y-m-d', trim($value));
+
+        return $date !== false && $date->format('Y-m-d') === trim($value) ? trim($value) : '';
     }
 
     private function hasPermission(string ...$codes): bool

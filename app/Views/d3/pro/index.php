@@ -4,6 +4,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?= view('d3/partials/toast_link') ?>
 <?php
 $queryStr = http_build_query($filters);
 $fmtNum   = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
@@ -55,6 +56,14 @@ $openOrders = $openOrders ?? [];
         <option value="In Progress" <?= $filters['status'] === 'In Progress' ? 'selected' : '' ?>>Sedang Berjalan</option>
         <option value="Completed" <?= $filters['status'] === 'Completed' ? 'selected' : '' ?>>Selesai</option>
       </select>
+    </div>
+    <div>
+      <label class="form-label jfn-label" for="date_from">Dibuat Dari</label>
+      <input class="form-control" id="date_from" name="date_from" type="date" value="<?= esc($filters['date_from'] ?? '', 'attr') ?>">
+    </div>
+    <div>
+      <label class="form-label jfn-label" for="date_to">Sampai</label>
+      <input class="form-control" id="date_to" name="date_to" type="date" value="<?= esc($filters['date_to'] ?? '', 'attr') ?>">
     </div>
     <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/orders'), 'submitLabel' => 'Terapkan']) ?>
   </form>
@@ -267,4 +276,5 @@ $openOrders = $openOrders ?? [];
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-pro-index.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
 <?= $this->endSection() ?>

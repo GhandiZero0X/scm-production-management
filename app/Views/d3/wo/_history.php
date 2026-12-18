@@ -25,7 +25,7 @@
     <h2 class="jfn-h3">Kronologi Work Order</h2>
     <span class="jfn-caption">Jejak waktu eksekusi &amp; pemeriksaan QC</span>
   </div>
-  <div class="row g-2 small">
+  <div class="d3-stat-grid">
     <div class="col-6 col-md-3">
       <div class="p-2 rounded-3 bg-light border">
         <div class="jfn-caption">Dirilis</div>

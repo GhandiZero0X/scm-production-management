@@ -139,19 +139,27 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('dashboard/partials/production_charts', $productionDashboard);
 
         $ppicCharts = $this->source('app/Views/dashboard/partials/ppic_charts.php');
-        foreach (['Tren Target dan Hasil Produksi', 'Bottleneck WO per Tahap', 'HPP Rata-rata per Produk', 'Status Master BOM'] as $title) {
+        foreach (['HPP Rata-rata per Produk', 'Status Master BOM', 'dashboard/partials/trend_line_chart', 'dashboard/partials/donut_chart'] as $title) {
             $this->assertStringContainsString($title, $ppicCharts);
         }
         $periodSelector = $this->source('app/Views/dashboard/partials/period_selector.php');
-        foreach (['Minggu Ini', 'Bulan Ini', 'Tahun Ini', '14 Hari Terakhir', '?period='] as $label) {
+        foreach (['Minggu Ini', 'Bulan Ini', 'Tahun Ini', '14 Hari Terakhir', 'name="period"', '<select'] as $label) {
             $this->assertStringContainsString($label, $periodSelector);
         }
-        $this->assertStringContainsString('Snapshot Sekarang', $ppicCharts);
+        $this->assertStringNotContainsString('Bottleneck', $ppicCharts);
         $productionCharts = $this->source('app/Views/dashboard/partials/production_charts.php');
-        $this->assertStringContainsString('Snapshot Sekarang', $productionCharts);
-        foreach (['Antrean WO Aktif per Tahap', 'Hambatan dan Kesiapan Produksi', 'Target versus Hasil per Produk'] as $title) {
+        $this->assertStringNotContainsString('Snapshot Sekarang', $productionCharts);
+        foreach (['Komposisi Antrean WO Aktif', 'Hambatan dan Kesiapan Produksi', 'Target versus Hasil per Produk', 'dashboard/partials/trend_line_chart', 'dashboard/partials/donut_chart'] as $title) {
             $this->assertStringContainsString($title, $productionCharts);
         }
+
+        $trendLine = $this->source('app/Views/dashboard/partials/trend_line_chart.php');
+        $this->assertStringContainsString('Tren Target dan Hasil Produksi', $trendLine);
+        $this->assertStringContainsString('d3-chart-line--blue', $trendLine);
+        $this->assertStringContainsString('d3-chart-line--green', $trendLine);
+        $donut = $this->source('app/Views/dashboard/partials/donut_chart.php');
+        $this->assertStringContainsString('d3-donut-segment', $donut);
+        $this->assertStringContainsString('d3-donut-total', $donut);
 
         $proResult = $this->source('app/Views/d3/pro_results/detail.php');
         $this->assertStringContainsString('canQcInspect', $proResult);
@@ -244,5 +252,49 @@ final class D3UiAuditTest extends CIUnitTestCase
             'col-lg-1 d-grid',
             $this->source('app/Views/ppic/standard_costs/index.php')
         );
+    }
+
+    public function testUxPackageStickyCopyPresaveDrilldownAndCompare(): void
+    {
+        $css = $this->source('public/assets/css/ppic.css');
+        $this->assertStringNotContainsString('d3-chart-line--prev', $css);
+
+        $ux = $this->source('public/assets/js/d3/d3-ux.js');
+        $this->assertStringContainsString('jfn-doc-pill', $ux);
+        $this->assertStringContainsString('navigator.clipboard', $ux);
+        $this->assertStringContainsString('proPresaveSummary', $ux);
+        $this->assertStringContainsString('data-d3-toast-link', $ux);
+
+        $this->assertStringContainsString('Ringkasan Sebelum Simpan', $this->source('app/Views/d3/pro/create.php'));
+        $this->assertStringContainsString('data-presave-bom="product"', $this->source('app/Views/ppic/bom/_hpp_summary.php'));
+        $this->assertStringContainsString('data-row-perpcs', $this->source('public/assets/js/d3/d3-bom-form.js'));
+        $this->assertStringNotContainsString('Checklist Eksekusi WO', $this->source('app/Views/d3/wo/detail.php'));
+        $this->assertStringContainsString('production/orders?date_from=', $this->source('app/Views/dashboard/partials/trend_line_chart.php'));
+        $this->assertStringNotContainsString('previous_label', $this->source('app/Modules/D3/Services/D3DashboardService.php'));
+        $this->assertStringNotContainsString('prev_target', $this->source('app/Views/dashboard/partials/trend_line_chart.php'));
+        $this->assertStringContainsString('success_link', $this->source('app/Modules/D3/Controllers/ProductionOrders.php'));
+        // Peringatan perubahan belum disimpan memakai mekanisme global.
+        foreach (['app/Views/d3/pro/create.php', 'app/Views/ppic/bom/form.php', 'app/Views/d3/wo/detail.php'] as $view) {
+            $this->assertStringContainsString('data-jfn-dirty-warn', $this->source($view), $view);
+        }
+    }
+
+    public function testCardGridsDoNotDependOnBootstrapCdnAndWoStaysCompact(): void
+    {
+        $css = $this->source('public/assets/css/ppic.css');
+        foreach (['.d3-kpi-grid', '.d3-chart-grid--7-5', '.d3-chart-grid--5-7', '.d3-wo-exec-grid', '.d3-wo-table'] as $selector) {
+            $this->assertStringContainsString($selector, $css);
+        }
+        $this->assertStringContainsString('grid-template-columns: repeat(4, minmax(0, 1fr));', $css);
+
+        foreach (['app/Views/dashboard/ppic.php', 'app/Views/dashboard/production.php'] as $view) {
+            $this->assertStringContainsString('d3-kpi-grid', $this->source($view), $view);
+        }
+        $this->assertStringContainsString('d3-chart-grid--7-5', $this->source('app/Views/dashboard/partials/ppic_charts.php'));
+        $this->assertStringContainsString('d3-chart-grid--5-7', $this->source('app/Views/dashboard/partials/production_charts.php'));
+        $this->assertStringContainsString('d3-wo-table', $this->source('app/Views/d3/wo/index.php'));
+        $woDetail = $this->source('app/Views/d3/wo/detail.php');
+        $this->assertStringContainsString('d3-wo-exec-grid', $woDetail);
+        $this->assertStringContainsString('d3-stat-grid', $woDetail);
     }
 }
