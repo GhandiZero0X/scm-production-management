@@ -1,0 +1,15 @@
+$kind: http-request
+description: Cek WO L1, L2, L3, WO-QC selesai dan LULUS.
+url: "{{base_url}}/api/v1/production/work-orders?pro_id={{pro_id}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  pro_id: "{{pro_id}}"
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 5000

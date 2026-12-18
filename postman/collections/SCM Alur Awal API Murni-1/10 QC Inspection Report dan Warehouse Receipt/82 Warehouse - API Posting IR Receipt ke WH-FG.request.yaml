@@ -1,0 +1,19 @@
+$kind: http-request
+description: Posting 400 pcs Accepted ke WH-FG terkunci untuk SO baru.
+url: "{{base_url}}/api/v1/inventory/ir-receipts/{{ir_id}}/post"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"hold_resolution_id":null,"receipt_date":"{{today}}","expired_date":"{{expiry_date}}","fg_locations":{"{{so_id}}":6},"fg_location_id":6,"defect_location_id":8}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+      { const j=pm.response.json(); const d=j.data||j; const v=d.id; if(v!==undefined&&v!==null) pm.environment.set('ir_receipt_id',String(v)); }
+    language: text/javascript
+settings: {}
+order: 11000

@@ -1,0 +1,29 @@
+$kind: http-request
+description: Mulai alur. Login Sales sales_jfn, password dari environment. Script membuat cap waktu unik untuk customer dan dokumen.
+url: "{{base_url}}/api/v1/auth/login"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "sales_jfn",
+      "password": "{{password}}",
+      "remember": false
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const now=new Date(); const stamp=now.getFullYear().toString()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0');
+      pm.environment.set('run_stamp',stamp); pm.environment.set('run_short',stamp.slice(-6));
+      const iso=d=>d.toISOString().slice(0,10); pm.environment.set('today',iso(now));
+      pm.environment.set('expiry_date',iso(new Date(now.getTime()+180*86400000)));
+    language: text/javascript
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 1000

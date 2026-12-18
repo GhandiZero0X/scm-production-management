@@ -1,0 +1,18 @@
+$kind: http-request
+description: Tandai PRO Result sudah diinspeksi berdasarkan IR baru.
+url: "{{base_url}}/api/v1/production/pro-results/{{pro_result_id}}/status"
+method: PATCH
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"status":"Inspected","inspection_report_id":{{ir_id}},"ir_number":"{{ir_number}}"}'
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 5000
