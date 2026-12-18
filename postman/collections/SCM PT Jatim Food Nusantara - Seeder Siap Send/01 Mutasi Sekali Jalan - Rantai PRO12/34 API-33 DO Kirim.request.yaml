@@ -1,0 +1,15 @@
+$kind: http-request
+description: Demo kontrak status. Jalur ini tidak memotong stok, jangan gabung dengan warehouse dispatch.
+url: "{{base_url}}/api/v1/delivery-orders/{{do_id}}/status"
+method: PATCH
+headers:
+  Accept: application/json
+  X-Request-Domain: D4
+  X-Correlation-Id: "{{$guid}}"
+  Content-Type: application/json
+  Idempotency-Key: idem-{{$guid}}
+body:
+  type: json
+  content: '{"target_status":"Kirim","dispatched_by":8}'
+settings: {}
+order: 50000

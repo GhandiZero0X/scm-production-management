@@ -1,0 +1,9 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/inventory/do-dispatch-allocations"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D2
+  X-Correlation-Id: "{{$guid}}"
+settings: {}
+order: 21000

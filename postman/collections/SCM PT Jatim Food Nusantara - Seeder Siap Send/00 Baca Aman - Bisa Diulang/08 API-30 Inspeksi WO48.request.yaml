@@ -1,0 +1,9 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/qc/wo-inspections"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D4
+  X-Correlation-Id: "{{$guid}}"
+settings: {}
+order: 10000

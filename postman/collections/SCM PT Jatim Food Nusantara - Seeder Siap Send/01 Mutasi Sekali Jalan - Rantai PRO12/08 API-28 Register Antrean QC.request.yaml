@@ -1,0 +1,15 @@
+$kind: http-request
+description: ID dari tangkapan otomatis request 07. Pembuatan web sudah register internal, ini demo kontrak dan hanya audit antrean.
+url: "{{base_url}}/api/v1/qc/pro-results"
+method: POST
+headers:
+  Accept: application/json
+  X-Request-Domain: D4
+  X-Correlation-Id: "{{$guid}}"
+  Content-Type: application/json
+  Idempotency-Key: idem-{{$guid}}
+body:
+  type: json
+  content: '{"pro_result_id":{{pro_result_id}},"pro_id":12,"pro_number":"{{pro_number}}","pro_type":"TUNGGAL","item_fg_id":1,"qty_produced":"400.0000","created_by":5}'
+settings: {}
+order: 12000

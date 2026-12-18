@@ -1,0 +1,27 @@
+$kind: http-request
+description: "PIN default semua akun aktif di seeder: 123456."
+url: http://localhost:8080/api/v1/auth/verify
+method: POST
+headers:
+  Accept: application/json
+  X-Request-Domain: SYS
+  X-Correlation-Id: "{{$guid}}"
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+        "method": "pin",
+        "code": "123456"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 2000

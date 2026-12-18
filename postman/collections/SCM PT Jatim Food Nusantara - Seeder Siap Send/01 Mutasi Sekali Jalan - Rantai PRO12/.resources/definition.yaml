@@ -1,0 +1,3 @@
+$kind: collection
+description: Jalankan berurutan dari database seeder segar. ID baru ditangkap otomatis. Reset database sebelum mengulang.
+order: 2000

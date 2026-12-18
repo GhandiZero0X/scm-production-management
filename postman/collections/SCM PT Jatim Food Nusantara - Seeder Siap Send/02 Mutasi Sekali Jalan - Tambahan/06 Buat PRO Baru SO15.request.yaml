@@ -1,0 +1,30 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/production/orders"
+method: POST
+headers:
+  Accept: application/json
+  X-Request-Domain: D3
+  X-Correlation-Id: "{{$guid}}"
+  Content-Type: application/json
+  Idempotency-Key: idem-{{$guid}}
+body:
+  type: json
+  content: |-
+    {
+      "pro_type": "TUNGGAL",
+      "item_fg_id": 1,
+      "allocations": [
+        {
+          "sales_order_id": 15,
+          "sales_order_item_id": 15,
+          "priority_order": 1,
+          "qty_allocated": 400
+        }
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: const j=pm.response.json(); if(j.data&&j.data.pro){pm.environment.set('new_pro_id',String(j.data.pro.id)); pm.environment.set('new_pro_number',j.data.pro.pro_number);} const w=(j.data&&j.data.work_orders)||[]; w.forEach(x=>pm.environment.set('new_wo_'+String(x.wo_type).toLowerCase()+'_id',String(x.id))); pm.test('PRO dibuat',()=>pm.expect(pm.response.code).to.be.oneOf([200,201]));
+    language: text/javascript
+settings: {}
+order: 10000

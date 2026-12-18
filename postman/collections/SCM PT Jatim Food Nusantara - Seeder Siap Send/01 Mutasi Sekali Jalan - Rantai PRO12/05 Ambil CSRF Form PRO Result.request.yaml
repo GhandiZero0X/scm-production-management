@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/production/results/create"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D3
+  X-Correlation-Id: "{{$guid}}"
+scripts:
+  - type: afterResponse
+    code: const m=pm.response.text().match(/name="csrf-hash" content="([^"]+)"/); if(m) pm.environment.set('csrf_hash',m[1]); pm.test('csrf ketemu',()=>pm.expect(m).to.not.equal(null));
+    language: text/javascript
+settings: {}
+order: 9000
