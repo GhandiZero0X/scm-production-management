@@ -635,6 +635,16 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
 
                 if ($type === 'JASA') {
                     $rowIn = is_array($jasaInput[$snapId] ?? null) ? $jasaInput[$snapId] : [];
+                    if ($rowIn === []) {
+                        // API boleh mengirim jasa sebagai list per item_id,
+                        // pemanggil API tidak wajib tahu snapshot_id internal.
+                        foreach ($jasaInput as $candidate) {
+                            if (is_array($candidate) && (int) ($candidate['item_id'] ?? 0) === $itemId) {
+                                $rowIn = $candidate;
+                                break;
+                            }
+                        }
+                    }
                     $prevStart = isset($snap['meter_start']) && $snap['meter_start'] !== null
                         ? PpicMasterService::decimal($snap['meter_start'], 4) : null;
                     $prevEnd = isset($snap['meter_end']) && $snap['meter_end'] !== null
