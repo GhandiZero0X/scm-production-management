@@ -191,7 +191,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <?php if (! empty($canProductionManage)): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders') ?>">Daftar PRO</a><?php endif; ?>
   </div>
   <div class="jfn-table-wrap">
-    <table class="jfn-table">
+    <table class="jfn-table d3-table-cards">
       <thead>
         <tr>
           <th scope="col">No. PRO</th>
@@ -225,7 +225,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
             <?php endif; ?>
           </td>
           <td><span class="jfn-chip <?= $statusChip ?>"><?= esc(['Completed'=>'Selesai','In Progress'=>'Sedang Berjalan','Draft'=>'Draft'][$pro['status']] ?? $pro['status']) ?></span></td>
-          <td class="jfn-num" data-order="<?= esc((string) $pro['hpp_per_unit']) ?>"><?= esc($fmtRp($pro['hpp_per_unit'])) ?></td>
+          <td class="jfn-num d3-money" data-order="<?= esc((string) $pro['hpp_per_unit']) ?>"><?= esc($fmtRp($pro['hpp_per_unit'])) ?></td>
           <td><?php if (! empty($canProductionManage)): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . (int) $pro['id']) ?>">Detail PRO</a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
@@ -277,5 +277,6 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
 <?= $this->endSection() ?>

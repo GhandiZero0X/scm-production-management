@@ -78,7 +78,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
   <div class="jfn-card-header"><h2 class="jfn-h3">Rincian Pemakaian Bahan &amp; Utilitas per WO</h2><span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span><?php if (! empty($truncated)): ?><span class="jfn-chip jfn-chip-amber">Menampilkan <?= esc((string) $rowLimit) ?> baris pertama, persempit filter untuk data lengkap</span><?php endif; ?></div>
   <div class="d3-report-tools d3-no-print" data-d3-column-settings data-report-key="material-usage" data-target-table="materialUsageTable"></div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table" id="materialUsageTable" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table d3-table-cards" id="materialUsageTable" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
           <th scope="col">No. WO</th>
@@ -121,7 +121,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
           <td class="jfn-num" data-order="<?= esc((string) ($isJasa ? ($r['meter_end'] ?? 0) : 0), 'attr') ?>"><?= $isJasa && $r['meter_end'] !== null ? esc($fmtNum($r['meter_end'], 2)) : '0' ?></td>
           <td class="jfn-num" data-order="<?= esc((string) (! $isJasa ? $r['qty_leftover'] : 0), 'attr') ?>"><?= ! $isJasa ? esc($fmtNum($r['qty_leftover'], 2)) . ' ' . esc($r['unit_code']) : '0' ?></td>
           <td class="jfn-num fw-semibold" data-order="<?= esc((string) $r['qty_consumed'], 'attr') ?>"><?= esc($fmtNum($r['qty_consumed'], 2)) ?> <?= esc($r['unit_code']) ?></td>
-          <td class="jfn-num fw-semibold" data-order="<?= esc((string) $r['subtotal_cost'], 'attr') ?>"><?= esc($fmtRp($r['subtotal_cost'])) ?></td>
+          <td class="jfn-num d3-money fw-semibold" data-order="<?= esc((string) $r['subtotal_cost'], 'attr') ?>"><?= esc($fmtRp($r['subtotal_cost'])) ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

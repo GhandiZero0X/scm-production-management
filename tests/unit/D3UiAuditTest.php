@@ -236,7 +236,7 @@ final class D3UiAuditTest extends CIUnitTestCase
             $this->source('app/Views/d3/wo/index.php')
         );
         $this->assertStringContainsString(
-            'ppic-filter-grid--fields-2',
+            'ppic-filter-grid--fields-4',
             $this->source('app/Views/d3/pro_results/index.php')
         );
 
@@ -270,7 +270,15 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('data-presave-bom="product"', $this->source('app/Views/ppic/bom/_hpp_summary.php'));
         $this->assertStringContainsString('data-row-perpcs', $this->source('public/assets/js/d3/d3-bom-form.js'));
         $this->assertStringNotContainsString('Checklist Eksekusi WO', $this->source('app/Views/d3/wo/detail.php'));
-        $this->assertStringContainsString('production/orders?date_from=', $this->source('app/Views/dashboard/partials/trend_line_chart.php'));
+        $trendLine = $this->source('app/Views/dashboard/partials/trend_line_chart.php');
+        $this->assertStringContainsString('production/orders?date_from=', $trendLine);
+        $this->assertStringContainsString('production/results?date_from=', $trendLine);
+        $this->assertStringContainsString('Hasil Dicatat Dari', $this->source('app/Views/d3/pro_results/index.php'));
+        $this->assertStringContainsString('d3-table-cards', $this->source('app/Views/d3/pro_results/index.php'));
+        $this->assertStringContainsString('jfn-num d3-money', $this->source('app/Views/d3/pro_results/index.php'));
+        $this->assertStringContainsString('.jfn-table:not(.d3-table-cards) { min-width: 44rem; }', $this->source('public/assets/css/ppic.css'));
+        $this->assertStringContainsString('td.d3-money', $this->source('public/assets/css/ppic.css'));
+        $this->assertStringContainsString("(pr.created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE ?", $this->source('app/Modules/D3/Repositories/PgProResultRepository.php'));
         $this->assertStringNotContainsString('previous_label', $this->source('app/Modules/D3/Services/D3DashboardService.php'));
         $this->assertStringNotContainsString('prev_target', $this->source('app/Views/dashboard/partials/trend_line_chart.php'));
         $this->assertStringContainsString('success_link', $this->source('app/Modules/D3/Controllers/ProductionOrders.php'));

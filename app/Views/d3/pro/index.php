@@ -161,7 +161,7 @@ $openOrders = $openOrders ?? [];
             <?php if ((int) ($row['has_pending_material'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-amber mt-1">Menunggu Bahan</span><?php endif; ?>
           </td>
           <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
-          <td class="jfn-num" data-order="<?= esc((string) $row['hpp_per_unit']) ?>"><?= esc($fmtRp($row['hpp_per_unit'])) ?></td>
+          <td class="jfn-num d3-money" data-order="<?= esc((string) $row['hpp_per_unit']) ?>"><?= esc($fmtRp($row['hpp_per_unit'])) ?></td>
           <td class="d3-sticky-action"><?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . $row['id']) ?>">Detail</a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>

@@ -53,7 +53,7 @@ $areaPath = static function (array $list) use ($smoothPath): string {
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h3" id="<?= esc($idPrefix, 'attr') ?>-title">Tren Target dan Hasil Produksi <?= esc($period['label']) ?></h2>
-      <div class="jfn-caption">Klik titik untuk daftar PRO tanggal itu. Target PRO dibuat dan hasil PRO Result <?= ($period['key'] ?? '') === 'year' ? 'per bulan' : 'per hari' ?>, satuan PCS, <?= esc($period['range_label']) ?>.</div>
+      <div class="jfn-caption">Klik titik Target untuk daftar PRO yang dibuat pada tanggal itu, titik Hasil untuk daftar PRO Result yang dicatat pada tanggal itu. Data <?= ($period['key'] ?? '') === 'year' ? 'per bulan' : 'per hari' ?>, satuan PCS, <?= esc($period['range_label']) ?>.</div>
     </div>
     <div class="d3-chart-legend" aria-label="Legenda tren produksi">
       <span><i class="d3-chart-line-swatch d3-chart-line-swatch--blue"></i>Target <?= esc($fmt($trend['total_target'] ?? 0)) ?> PCS</span>
@@ -87,9 +87,9 @@ $areaPath = static function (array $list) use ($smoothPath): string {
         <path d="<?= esc($smoothPath($points['result']), 'attr') ?>" class="d3-chart-line d3-chart-line--green"></path>
         <?php foreach ($rows as $i => $row): ?>
           <?php [$tx, $ty] = $points['target'][$i]; [$rx, $ry] = $points['result'][$i]; ?>
-          <?php $bucketEnd = ($period['key'] ?? '') === 'year' ? date('Y-m-t', (int) strtotime($row['day'])) : $row['day']; $drillUrl = site_url('production/orders?date_from=' . $row['day'] . '&date_to=' . $bucketEnd); ?>
-          <a href="<?= esc($drillUrl, 'attr') ?>" aria-label="Lihat PRO dibuat <?= esc($row['day'], 'attr') ?>"><circle cx="<?= round($tx, 1) ?>" cy="<?= round($ty, 1) ?>" r="5" class="d3-chart-point d3-chart-point--blue d3-chart-point--link"><title><?= esc($row['day']) ?> target <?= esc($fmt($row['target_pcs'])) ?> PCS, klik untuk daftar PRO</title></circle></a>
-          <a href="<?= esc($drillUrl, 'attr') ?>" aria-label="Lihat PRO dibuat <?= esc($row['day'], 'attr') ?>"><circle cx="<?= round($rx, 1) ?>" cy="<?= round($ry, 1) ?>" r="5" class="d3-chart-point d3-chart-point--green d3-chart-point--link"><title><?= esc($row['day']) ?> hasil <?= esc($fmt($row['result_pcs'])) ?> PCS, klik untuk daftar PRO</title></circle></a>
+          <?php $bucketEnd = ($period['key'] ?? '') === 'year' ? date('Y-m-t', (int) strtotime($row['day'])) : $row['day']; $targetUrl = site_url('production/orders?date_from=' . $row['day'] . '&date_to=' . $bucketEnd); $resultUrl = site_url('production/results?date_from=' . $row['day'] . '&date_to=' . $bucketEnd); ?>
+          <a href="<?= esc($targetUrl, 'attr') ?>" aria-label="Lihat PRO dibuat <?= esc($row['day'], 'attr') ?>"><circle cx="<?= round($tx, 1) ?>" cy="<?= round($ty, 1) ?>" r="5" class="d3-chart-point d3-chart-point--blue d3-chart-point--link"><title><?= esc($row['day']) ?> target <?= esc($fmt($row['target_pcs'])) ?> PCS, klik untuk daftar PRO yang dibuat tanggal itu</title></circle></a>
+          <a href="<?= esc($resultUrl, 'attr') ?>" aria-label="Lihat PRO Result dicatat <?= esc($row['day'], 'attr') ?>"><circle cx="<?= round($rx, 1) ?>" cy="<?= round($ry, 1) ?>" r="5" class="d3-chart-point d3-chart-point--green d3-chart-point--link"><title><?= esc($row['day']) ?> hasil <?= esc($fmt($row['result_pcs'])) ?> PCS, klik untuk daftar PRO Result yang dicatat tanggal itu</title></circle></a>
           <?php if ((float) $row['target_pcs'] > 0): ?><text x="<?= round($tx, 1) ?>" y="<?= round($ty - 9, 1) ?>" text-anchor="middle" class="d3-chart-value d3-chart-value--blue"><?= esc($fmt($row['target_pcs'])) ?></text><?php endif; ?>
           <?php if ((float) $row['result_pcs'] > 0): ?><text x="<?= round($rx, 1) ?>" y="<?= round($ry + 16, 1) ?>" text-anchor="middle" class="d3-chart-value d3-chart-value--green"><?= esc($fmt($row['result_pcs'])) ?></text><?php endif; ?>
           <?php if (count($rows) <= 14 || $i % 2 === 0): ?><text x="<?= round($tx, 1) ?>" y="240" text-anchor="middle" class="d3-chart-axis"><?= esc($row['label']) ?></text><?php endif; ?>

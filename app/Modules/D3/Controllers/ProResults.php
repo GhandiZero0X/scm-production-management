@@ -163,9 +163,18 @@ class ProResults extends BaseController
     {
         $status = (string) $this->request->getGet('status');
         return [
-            'q'      => trim((string) $this->request->getGet('q')),
-            'status' => in_array($status, ['Pending QC', 'Inspected'], true) ? $status : '',
+            'q'         => trim((string) $this->request->getGet('q')),
+            'status'    => in_array($status, ['Pending QC', 'Inspected'], true) ? $status : '',
+            'date_from' => $this->validDate((string) $this->request->getGet('date_from')),
+            'date_to'   => $this->validDate((string) $this->request->getGet('date_to')),
         ];
+    }
+
+    private function validDate(string $value): string
+    {
+        $date = \DateTimeImmutable::createFromFormat('Y-m-d', trim($value));
+
+        return $date !== false && $date->format('Y-m-d') === trim($value) ? trim($value) : '';
     }
 
     private function hasPermission(string ...$codes): bool

@@ -392,8 +392,8 @@ foreach ($siblings as $s) {
                 <td class="d3-col-110"><input class="form-control form-control-sm meter-start" aria-label="Meter awal <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
                 <td class="d3-col-110"><input class="form-control form-control-sm meter-end" aria-label="Meter akhir <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>></td>
                 <td class="jfn-num jasa-used"><?= esc($fmtNum($initUsed, 2)) ?> <?= esc($j['unit_code']) ?></td>
-                <td class="jfn-num"><?= esc($fmtRp($j['standard_cost_snapshot'])) ?></td>
-                <td class="jfn-num fw-semibold jasa-sub"><?= esc($fmtRp($initSub)) ?></td>
+                <td class="jfn-num d3-money"><?= esc($fmtRp($j['standard_cost_snapshot'])) ?></td>
+                <td class="jfn-num d3-money fw-semibold jasa-sub"><?= esc($fmtRp($initSub)) ?></td>
               </tr>
             <?php endforeach; ?>
             </tbody>
@@ -464,7 +464,7 @@ foreach ($siblings as $s) {
               <div class="invalid-feedback d-block d-none rm-leftover-err"></div>
             </td>
             <td class="jfn-num rm-used"><?= esc($fmtNum($rm['qty_consumed'], 4)) ?></td>
-            <td class="jfn-num fw-semibold rm-sub"><?= esc($fmtRp($rm['subtotal_cost'])) ?></td>
+            <td class="jfn-num d3-money fw-semibold rm-sub"><?= esc($fmtRp($rm['subtotal_cost'])) ?></td>
           </tr>
         <?php endforeach; ?>
         </tbody>

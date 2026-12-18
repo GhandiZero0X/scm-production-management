@@ -125,7 +125,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                                 <span class="jfn-chip <?= $typeChip ?>"><?= esc($typeCode) ?></span>
                             </td>
                             <td class="jfn-mono jfn-nowrap"><?= esc((string) ($row['unit_code'] ?? '-')) ?></td>
-                            <td class="jfn-num fw-bold jfn-nowrap"><?= esc($costFmt) ?></td>
+                            <td class="jfn-num d3-money fw-bold jfn-nowrap"><?= esc($costFmt) ?></td>
                             <td class="jfn-num text-muted jfn-nowrap"><?= esc($effDateFmt) ?></td>
                             <td class="jfn-nowrap"><?= esc((string) ($row['actor_name'] ?? '-')) ?></td>
                             <td class="jfn-nowrap">

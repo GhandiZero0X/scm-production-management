@@ -39,6 +39,16 @@ class PgProResultRepository implements ProResultRepositoryInterface
             $params[] = trim((string) $filters['status']);
         }
 
+        if (! empty($filters['date_from'])) {
+            $where[]  = "(pr.created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE ?";
+            $params[] = trim((string) $filters['date_from']);
+        }
+
+        if (! empty($filters['date_to'])) {
+            $where[]  = "(pr.created_at AT TIME ZONE 'Asia/Jakarta')::date <= DATE ?";
+            $params[] = trim((string) $filters['date_to']);
+        }
+
         $whereSql = implode(' AND ', $where);
         $limitSql = '';
         if (isset($filters['limit']) && $filters['limit'] !== '') {

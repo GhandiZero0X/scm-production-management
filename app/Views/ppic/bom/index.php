@@ -36,7 +36,7 @@
 <section class="jfn-card mt-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">Daftar Master BOM</h2><span class="jfn-chip jfn-chip-green"><?= esc((string) $result['total']) ?> data hasil filter</span></div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="asc">
+    <table class="jfn-table ppic-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="asc">
       <thead><tr><th scope="col">Produk</th><th scope="col">Versi</th><th scope="col">Status</th><th scope="col">Level / Item</th><th scope="col" class="jfn-num">Estimasi HPP per PCS</th><th scope="col" class="no-sort d3-sticky-action">Aksi</th></tr></thead>
       <tbody>
       <?php foreach ($result['rows'] as $row): ?>
@@ -49,7 +49,7 @@
             </span>
           </td>
           <td data-order="<?= esc((string) $row['item_count'], 'attr') ?>"><?= esc((string) $row['level_count']) ?> level / <?= esc((string) $row['item_count']) ?> item</td>
-          <td class="jfn-num" data-order="<?= esc((string) $row['estimated_hpp_per_unit']) ?>">Rp <?= esc(number_format($row['estimated_hpp_per_unit'], 2, ',', '.')) ?></td>
+          <td class="jfn-num d3-money" data-order="<?= esc((string) $row['estimated_hpp_per_unit']) ?>">Rp <?= esc(number_format($row['estimated_hpp_per_unit'], 2, ',', '.')) ?></td>
           <td class="d3-sticky-action">
             <div class="ppic-row-actions">
               <?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/bom/' . $row['id']) ?>">Detail</a><?php endif; ?>

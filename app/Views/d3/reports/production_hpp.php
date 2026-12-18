@@ -78,7 +78,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
   <div class="jfn-card-header"><h2 class="jfn-h3">Rekap HPP Historis per PRO</h2><span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span><?php if (! empty($truncated)): ?><span class="jfn-chip jfn-chip-amber">Menampilkan <?= esc((string) $rowLimit) ?> baris pertama, persempit filter untuk data lengkap</span><?php endif; ?></div>
   <div class="d3-report-tools d3-no-print" data-d3-column-settings data-report-key="production-hpp" data-target-table="productionHppTable"></div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table" id="productionHppTable" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table d3-table-cards" id="productionHppTable" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
           <th scope="col">No. PRO</th>
@@ -110,10 +110,10 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
           <td><?= esc($typeLabel) ?></td>
           <td><?= esc($r['item_name']) ?></td>
           <td class="jfn-num" data-order="<?= esc((string) ($r['qty_produced'] > 0 ? $r['qty_produced'] : $r['qty_target']), 'attr') ?>"><?= esc($fmtNum($r['qty_produced'] > 0 ? $r['qty_produced'] : $r['qty_target'])) ?> pcs</td>
-          <td class="jfn-num" data-order="<?= esc((string) $r['total_hpp_material'], 'attr') ?>"><?= esc($fmtRp($r['total_hpp_material'])) ?></td>
-          <td class="jfn-num" data-order="<?= esc((string) $r['total_hpp_overhead'], 'attr') ?>"><?= esc($fmtRp($r['total_hpp_overhead'])) ?></td>
-          <td class="jfn-num fw-semibold" data-order="<?= esc((string) $r['effective_total_hpp'], 'attr') ?>"><?= esc($fmtRp($r['effective_total_hpp'])) ?></td>
-          <td class="jfn-num fw-semibold" data-order="<?= esc((string) $r['effective_hpp_per_unit'], 'attr') ?>"><?= esc($fmtRp($r['effective_hpp_per_unit'])) ?></td>
+          <td class="jfn-num d3-money" data-order="<?= esc((string) $r['total_hpp_material'], 'attr') ?>"><?= esc($fmtRp($r['total_hpp_material'])) ?></td>
+          <td class="jfn-num d3-money" data-order="<?= esc((string) $r['total_hpp_overhead'], 'attr') ?>"><?= esc($fmtRp($r['total_hpp_overhead'])) ?></td>
+          <td class="jfn-num d3-money fw-semibold" data-order="<?= esc((string) $r['effective_total_hpp'], 'attr') ?>"><?= esc($fmtRp($r['effective_total_hpp'])) ?></td>
+          <td class="jfn-num d3-money fw-semibold" data-order="<?= esc((string) $r['effective_hpp_per_unit'], 'attr') ?>"><?= esc($fmtRp($r['effective_hpp_per_unit'])) ?></td>
           <td><?php if ($canViewPro ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . $r['id']) ?>">Detail PRO</a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>

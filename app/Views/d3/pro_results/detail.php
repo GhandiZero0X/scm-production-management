@@ -56,9 +56,9 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
           <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?><?= ($wo['wo_type'] ?? '') === 'QC' ? ' <span class="jfn-chip jfn-chip-blue ms-1">QC Inspector</span>' : '' ?></td>
           <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woStatusLabel((string) $wo['status'], ($wo['wo_type'] ?? '') === 'QC')) ?></span></td>
           <td><span class="jfn-chip <?= $wo['qc_status'] === 'LULUS' ? 'jfn-chip-green' : ($wo['qc_status'] === 'TIDAK_LULUS' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'])) ?></span></td>
-          <td class="jfn-num"><?= esc($fmtRp($wo['hpp_material_snapshot'])) ?></td>
-          <td class="jfn-num"><?= esc($fmtRp($wo['hpp_overhead_snapshot'])) ?></td>
-          <td class="jfn-num fw-semibold"><?= esc($fmtRp($wo['hpp_level_total'])) ?></td>
+          <td class="jfn-num d3-money"><?= esc($fmtRp($wo['hpp_material_snapshot'])) ?></td>
+          <td class="jfn-num d3-money"><?= esc($fmtRp($wo['hpp_overhead_snapshot'])) ?></td>
+          <td class="jfn-num d3-money fw-semibold"><?= esc($fmtRp($wo['hpp_level_total'])) ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

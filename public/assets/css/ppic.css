@@ -267,6 +267,12 @@ body[data-jfn-domain="D3"] .jfn-main .jfn-table td.jfn-num,
 body[data-jfn-domain="D3"] .jfn-main .jfn-num {
   text-align: right; font-variant-numeric: tabular-nums;
 }
+/* Money columns never shrink below a full Rupiah figure. The table
+   wrapper scrolls sideways instead of clipping the amount. */
+body[data-jfn-domain="D3"] .jfn-main .jfn-table th.d3-money,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-money {
+  min-width: 8.75rem; white-space: nowrap; word-break: keep-all;
+}
 body[data-jfn-domain="D3"] .jfn-main .jfn-table th.d3-sticky-action,
 body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-sticky-action {
   position: sticky; right: 0; z-index: 2; min-width: 7rem;
@@ -950,7 +956,8 @@ body[data-jfn-domain="D3"] .jfn-main .d3-chart-card .jfn-card-header { align-ite
   body[data-jfn-domain="D3"] .jfn-main .d3-period-form,
   body[data-jfn-domain="D3"] .jfn-main .d3-period-select { width: 100%; }
   body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table { min-width: 44rem; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table:not(.d3-table-cards) { min-width: 44rem; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table.d3-table-cards { min-width: 0; width: 100%; }
   body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table td,
   body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table th { white-space: normal; }
 }
