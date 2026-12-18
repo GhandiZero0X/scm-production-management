@@ -270,8 +270,8 @@ class DeliveryOrderService
     public function createDeliveryOrder(array $payload, array $actor, array $requestMeta = []): array
     {
         $doType = strtoupper(trim((string) ($payload['do_type'] ?? 'REGULER')));
-        if (! in_array($doType, ['REGULER', 'REJECT'], true)) {
-            throw new QcValidationException('VAL-002', 'Tipe DO wajib REGULER atau REJECT.');
+        if (! in_array($doType, ['REGULER', 'REJECT', 'PENGGANTI'], true)) {
+            throw new QcValidationException('VAL-002', 'Tipe DO wajib REGULER, REJECT, atau PENGGANTI.');
         }
 
         $salesOrderId = (int) ($payload['sales_order_id'] ?? 0);
