@@ -52,7 +52,6 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <th scope="col" class="jfn-num">Target / Output</th>
           <th scope="col">Status WO</th>
           <th scope="col">Status QC</th>
-          <th scope="col" class="jfn-num">HPP Level</th>
           <th scope="col" class="no-sort d3-sticky-action">Aksi</th>
         </tr>
       </thead>
@@ -129,13 +128,12 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <td class="jfn-nowrap" data-order="<?= esc((string) $row['pro_number'], 'attr') ?>">
             <?php if ($canView ?? false): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . $row['pro_id']) ?>"><?= esc($row['pro_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span><?php endif; ?>
           </td>
-          <td><strong><?= esc($row['wo_type']) ?></strong> - <?= esc($row['level_name']) ?><?php if (! empty($row['output_item_name']) && in_array($row['wo_type'], ['L1', 'L2'], true)): ?><br><span class="jfn-caption"><?= esc($row['output_item_name']) ?></span><?php endif; ?></td>
+          <td><strong><?= esc($row['wo_type']) ?></strong> - <?= esc($row['level_name']) ?><?php if (! empty($row['output_item_name']) && in_array($row['wo_type'], ['L1', 'L2'], true)): ?><br><span class="jfn-caption"><?= esc($row['output_item_name']) ?></span><?php endif; ?><span class="d3-hpp-level-line"><span class="d3-hpp-level-label">HPP Level</span><span class="d3-hpp-level-value"><?= esc($fmtRp($row['hpp_level_total'])) ?></span></span></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
           <?php $rowUom = strtolower((string) ($row['output_uom'] ?? 'pcs')); $rowDec = $rowUom === 'kg' ? 2 : 0; ?>
           <td class="jfn-num" data-order="<?= esc((string) ((float) ($row['qty_target'] ?? 0) > 0 ? round(((float) ($row['qty_output'] ?? 0) / (float) $row['qty_target']) * 100, 2) : 0), 'attr') ?>"><?= esc($fmtNum($row['qty_output'], $rowDec)) ?> / <?= esc($fmtNum($row['qty_target'], $rowDec)) ?> <?= esc($rowUom) ?></td>
           <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
           <td><span class="jfn-chip <?= $qcChip ?>"><?= esc($qcLabel) ?></span></td>
-          <td class="jfn-num d3-money" data-order="<?= esc((string) $row['hpp_level_total'], 'attr') ?>"><?= esc($fmtRp($row['hpp_level_total'])) ?></td>
           <td class="d3-sticky-action"><?php if ($canView ?? false): ?><a class="<?= $btnClass ?> btn-jfn-sm" href="<?= esc($btnUrl, 'attr') ?>"><?= esc($btnLabel) ?></a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>

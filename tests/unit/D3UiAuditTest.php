@@ -306,4 +306,20 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('d3-wo-exec-grid', $woDetail);
         $this->assertStringContainsString('d3-stat-grid', $woDetail);
     }
+
+    public function testHppPerLevelStacksDownwardNotSidewaysColumn(): void
+    {
+        foreach (['app/Views/d3/pro/detail.php', 'app/Views/d3/wo/index.php'] as $view) {
+            $source = $this->source($view);
+            $this->assertStringContainsString('d3-hpp-level-line', $source, $view);
+            $this->assertStringNotContainsString('class="jfn-num">HPP Level</th>', $source, $view);
+        }
+        $resultDetail = $this->source('app/Views/d3/pro_results/detail.php');
+        $this->assertStringContainsString('d3-hpp-levels', $resultDetail);
+        $this->assertStringContainsString('d3-hpp-wo-block', $resultDetail);
+        $this->assertStringNotContainsString('class="jfn-num">HPP Level</th>', $resultDetail);
+        $css = $this->source('public/assets/css/ppic.css');
+        $this->assertStringContainsString('.d3-hpp-wo-amounts', $css);
+        $this->assertStringContainsString('grid-template-columns: 1fr;', $css);
+    }
 }
