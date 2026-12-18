@@ -3,21 +3,17 @@
 /**
  * Global Sidebar Partial — PT Jatim Food Nusantara ("Snack Kentang")
  * Lokasi: app/Views/layouts/partials/sidebar.php
- *
- * Fitur:
- * - Logo maskot Snack Kentang langsung tertanam di file (memakai public/assets/img/logo-snack-kentang.png jika ada, atau fallback Base64 transparan bawaan).
- * - Ikon SVG inline bawaan (16x16px) — tampil tajam tanpa ketergantungan CDN eksternal.
- * - Filter menu RBAC otomatis untuk seluruh 9 peran sesuai SRS v11 & Routes aktif.
- *
- * @var string|null $roleCode
- * @var string|null $activeMenu
- * @var array<string, int>|null $badges
  */
 
 $roleCode   = (string) ($roleCode ?? session('role_code') ?? 'admin_master');
 $activeMenu = (string) ($activeMenu ?? '');
 $badges     = is_array($badges ?? null) ? $badges : [];
-$currentUri = trim((string) uri_string(), '/');
+
+$request    = service('request');
+$rawUri     = trim((string) uri_string(), '/');
+$currentUri = preg_replace('#^index\.php/?#i', '', $rawUri) ?? $rawUri;
+$currentUri = trim($currentUri, '/');
+$currentTab = (string) ($request->getGet('tab') ?? '');
 
 $dashboardSlugs = [
     'admin_master' => 'admin',
@@ -32,7 +28,7 @@ $dashboardSlugs = [
 ];
 
 $defaultDashboardUrl = 'dashboard/' . ($dashboardSlugs[$roleCode] ?? '');
-$dashboardUrl = (string) ($dashboardUrl ?? $defaultDashboardUrl);
+$dashboardUrl        = (string) ($dashboardUrl ?? $defaultDashboardUrl);
 
 $roleSubtitles = [
     'sales'        => 'Sales & Penjualan',
@@ -53,7 +49,6 @@ $logoSrc             = ($externalLogoPath !== '' && is_file($externalLogoPath))
     ? base_url('assets/img/logo-snack-kentang.png')
     : $embeddedLogoDataUri;
 
-// Kumpulan ikon SVG inline 16x16px
 $svgIcons = [
     'dashboard'    => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>',
     'users'        => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
@@ -88,7 +83,6 @@ $svgIcons = [
 ];
 
 $menuGroups = [
-    /* ================= UTAMA ================= */
     [
         'label' => 'Utama',
         'items' => [
@@ -103,8 +97,6 @@ $menuGroups = [
             ['key' => 'dash_admin',      'icon' => 'dashboard', 'label' => 'Dashboard Admin',      'url' => 'dashboard/admin',      'available' => true, 'roles' => ['admin_master']],
         ],
     ],
-
-    /* ================= ADMIN MASTER DATA ================= */
     [
         'label' => 'Akses & Pengguna',
         'items' => [
@@ -137,16 +129,14 @@ $menuGroups = [
             ['key' => 'admin_qc_params',     'icon' => 'sliders',   'label' => 'Master Parameter QC',          'url' => 'qc/parameters',         'available' => true, 'roles' => ['admin_master']],
         ],
     ],
-
-    /* ================= SALES STAFF ================= */
     [
         'label' => 'Master Data',
         'items' => [
-            ['key' => 'sales_customer',  'icon' => 'users',   'label' => 'Customer',          'url' => 'sales/master/customers',  'available' => true,       'roles' => ['sales']],
-            ['key' => 'sales_item_fg',   'icon' => 'box',     'label' => 'Item FG',           'url' => 'sales/master/items-fg',   'available' => true,       'roles' => ['sales']],
+            ['key' => 'sales_customer',  'icon' => 'users',   'label' => 'Customer',          'url' => 'sales/master/customers',        'available' => true, 'roles' => ['sales']],
+            ['key' => 'sales_item_fg',   'icon' => 'box',     'label' => 'Item FG',           'url' => 'sales/master/items-fg',         'available' => true, 'roles' => ['sales']],
             ['key' => 'sales_unit_conv', 'icon' => 'units',   'label' => 'Satuan & Konversi', 'url' => 'sales/master/unit-conversions', 'available' => true, 'roles' => ['sales']],
-            ['key' => 'sales_discount',  'icon' => 'percent', 'label' => 'Skema Diskon',      'url' => 'master/discount-schemes', 'available' => true, 'roles' => ['sales']],
-            ['key' => 'sales_rej_price', 'icon' => 'tag',     'label' => 'Harga Reject',      'url' => 'master/reject-prices',    'available' => true, 'roles' => ['sales']],
+            ['key' => 'sales_discount',  'icon' => 'percent', 'label' => 'Skema Diskon',      'url' => 'master/discount-schemes',       'available' => true, 'roles' => ['sales']],
+            ['key' => 'sales_rej_price', 'icon' => 'tag',     'label' => 'Harga Reject',      'url' => 'master/reject-prices',          'available' => true, 'roles' => ['sales']],
         ],
     ],
     [
@@ -156,15 +146,13 @@ $menuGroups = [
             ['key' => 'sales_returns', 'icon' => 'retur', 'label' => 'Retur Penjualan', 'url' => 'sales/returns', 'available' => true, 'roles' => ['sales']],
         ],
     ],
-
-    /* ================= MANAGER SO ================= */
     [
         'label' => 'Approval & Sales',
         'items' => [
             ['key' => 'mso_so_approval',  'icon' => 'approve', 'label' => 'Antrean Approval SO',    'url' => 'manager-so/so-approval',     'badge_key' => 'approval_so',    'available' => true, 'roles' => ['manager_so']],
             ['key' => 'mso_so_list',      'icon' => 'so',      'label' => 'Daftar Sales Order',     'url' => 'manager-so/sales-orders',    'available' => true, 'roles' => ['manager_so']],
             ['key' => 'mso_ret_approval', 'icon' => 'retur',   'label' => 'Antrean Approval Retur', 'url' => 'manager-so/return-approval', 'badge_key' => 'approval_retur', 'badge_type' => 'danger', 'available' => true, 'roles' => ['manager_so']],
-            ['key' => 'mso_ret_list',     'icon' => 'receipt', 'label' => 'Daftar Retur Penjualan', 'url' => 'sales/returns', 'available' => true, 'roles' => ['manager_so']],
+            ['key' => 'mso_ret_list',     'icon' => 'receipt', 'label' => 'Daftar Retur Penjualan', 'url' => 'sales/returns',                'available' => true, 'roles' => ['manager_so']],
         ],
     ],
     [
@@ -181,14 +169,12 @@ $menuGroups = [
             ['key' => 'mso_item_fg',  'icon' => 'box',   'label' => 'Item FG',  'url' => 'sales/master/items-fg',  'available' => true, 'roles' => ['manager_so']],
         ],
     ],
-
-    /* ================= WAREHOUSE ================= */
     [
         'label' => 'Penerimaan & Produksi',
         'items' => [
-            ['key' => 'd2_receiving',  'icon' => 'receiving', 'label' => 'Receiving RM', 'url' => 'warehouse/receiving',                  'available' => true, 'roles' => ['warehouse']],
-            ['key' => 'd2_spbb',       'icon' => 'spbb',      'label' => 'SPBB FEFO',    'url' => 'warehouse/spbb',                       'badge_key' => 'pending_spbb',   'available' => true, 'roles' => ['warehouse']],
-            ['key' => 'd2_receipts',   'icon' => 'receipt',   'label' => 'IR Receipt',   'url' => 'warehouse/receipts?tab=ir_queue',      'badge_key' => 'pending_ir_rcv', 'badge_type' => 'blue', 'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'd2_receiving', 'icon' => 'receiving', 'label' => 'Receiving RM', 'url' => 'warehouse/receiving',             'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'd2_spbb',      'icon' => 'spbb',      'label' => 'SPBB FEFO',    'url' => 'warehouse/spbb',                  'badge_key' => 'pending_spbb',   'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'd2_receipts',  'icon' => 'receipt',   'label' => 'IR Receipt',   'url' => 'warehouse/receipts?tab=ir_queue', 'badge_key' => 'pending_ir_rcv', 'badge_type' => 'blue', 'available' => true, 'roles' => ['warehouse']],
         ],
     ],
     [
@@ -206,71 +192,87 @@ $menuGroups = [
             ['key' => 'wh_master_ref',    'icon' => 'warehouse', 'label' => 'Master Gudang & Item', 'url' => 'master/warehouses',        'available' => true, 'locked' => true, 'roles' => ['warehouse']],
         ],
     ],
-
-    /* ================= PPIC & PRODUCTION ================= */
     [
         'label' => 'Master BOM',
         'items' => [
-            ['key' => 'ppic_bom',   'icon' => 'bom', 'label' => 'Master BOM',          'url' => 'production/bom',        'available' => true, 'roles' => ['ppic_manager', 'production']],
-            ['key' => 'ppic_costs', 'icon' => 'tag', 'label' => 'Harga Standar Item',  'url' => 'master/standard-costs', 'available' => true, 'roles' => ['ppic_manager', 'production']],
+            ['key' => 'ppic_bom',   'icon' => 'bom', 'label' => 'Master BOM',         'url' => 'production/bom',        'available' => true, 'roles' => ['ppic_manager', 'production']],
+            ['key' => 'ppic_costs', 'icon' => 'tag', 'label' => 'Harga Standar Item', 'url' => 'master/standard-costs', 'available' => true, 'roles' => ['ppic_manager', 'production']],
         ],
     ],
     [
         'label' => 'Produksi & Stok',
         'items' => [
-            ['key' => 'd3_pro',           'icon' => 'gear',     'label' => 'Production Order (PRO)',    'url' => 'production/orders',        'available' => true, 'roles' => ['production']],
-            ['key' => 'ppic_pro_wo',      'icon' => 'receipt',  'label' => 'Monitoring PRO',            'url' => 'production/orders',        'available' => true, 'roles' => ['ppic_manager']],
-            ['key' => 'd3_wo',            'icon' => 'wrench',   'label' => 'Work Order (L1-L3 & QC)',   'url' => 'production/work-orders',   'available' => true, 'roles' => ['production', 'ppic_manager']],
-            ['key' => 'd3_spbb_lanjutan', 'icon' => 'plus_doc', 'label' => 'Request SPBB Lanjutan',     'url' => 'production/spbb-requests', 'available' => true, 'roles' => ['production']],
-            ['key' => 'd3_pro_result',    'icon' => 'award',    'label' => 'Hasil Produksi & HPP',      'url' => 'production/results',       'available' => true, 'roles' => ['production', 'ppic_manager']],
-            ['key' => 'd3_stock_card',    'icon' => 'stock',    'label' => 'Kartu Stok & Saldo Batch',  'url' => 'warehouse/stock-card',     'available' => true, 'roles' => ['ppic_manager', 'production']],
-        ],
-    ],
-
-    /* ================= QC & LOGISTIK ================= */
-    [
-        'label' => 'Penjualan',
-        'items' => [
-            ['key' => 'do_surat_jalan', 'icon' => 'truck', 'label' => 'Surat Jalan (DO)', 'url' => 'logistics/delivery-orders', 'available' => true, 'roles' => ['logistics']],
+            ['key' => 'd3_pro',           'icon' => 'gear',     'label' => 'Production Order (PRO)',   'url' => 'production/orders',        'available' => true, 'roles' => ['production']],
+            ['key' => 'ppic_pro_wo',      'icon' => 'receipt',  'label' => 'Monitoring PRO',           'url' => 'production/orders',        'available' => true, 'roles' => ['ppic_manager']],
+            ['key' => 'd3_wo',            'icon' => 'wrench',   'label' => 'Work Order (L1-L3 & QC)',  'url' => 'production/work-orders',   'available' => true, 'roles' => ['production', 'ppic_manager']],
+            ['key' => 'd3_spbb_lanjutan', 'icon' => 'plus_doc', 'label' => 'Request SPBB Lanjutan',    'url' => 'production/spbb-requests', 'available' => true, 'roles' => ['production']],
+            ['key' => 'd3_pro_result',    'icon' => 'award',    'label' => 'Hasil Produksi & HPP',     'url' => 'production/results',       'available' => true, 'roles' => ['production', 'ppic_manager']],
+            ['key' => 'd3_stock_card',    'icon' => 'stock',    'label' => 'Kartu Stok & Saldo Batch', 'url' => 'warehouse/stock-card',     'available' => true, 'roles' => ['production', 'ppic_manager']],
         ],
     ],
     [
-        'label' => 'Pengendalian Mutu',
+        'label' => 'Quality Control',
         'items' => [
-            ['key' => 'qc_bom',       'icon' => 'box',     'label' => 'Master BOM (Isi L4)',   'url' => 'qc/bom',                'available' => true, 'roles' => ['qc_inspector']],
-            ['key' => 'd4_qc_params', 'icon' => 'sliders',   'label' => 'Master Parameter QC',   'url' => 'qc/parameters',         'available' => true, 'roles' => ['qc_inspector']],
-            ['key' => 'qc_line',      'icon' => 'qc_search', 'label' => 'Inspeksi QC Lini WO',   'url' => 'qc/line-inspections',  'available' => true, 'roles' => ['qc_inspector']],
-            ['key' => 'qc_ir',     'icon' => 'approve', 'label' => 'Laporan Inspeksi (IR)', 'url' => 'qc/inspection-reports',  'available' => true, 'roles' => ['qc_inspector']],
-            ['key' => 'qc_irr',    'icon' => 'receipt', 'label' => 'Inspeksi Retur (IRR)',  'url' => 'qc/return-inspections', 'available' => true, 'roles' => ['qc_inspector']],
-        ],
-    ],
-
-    /* ================= LAPORAN & AUDIT ================= */
-    [
-        'label' => 'Laporan',
-        'items' => [
-            ['key' => 'rep_sales',       'icon' => 'chart_bar',  'label' => 'Laporan Penjualan',       'url' => 'reports/sales',          'available' => true, 'roles' => ['sales', 'manajemen', 'manager_so']],
-            ['key' => 'rep_so_status',   'icon' => 'receipt',    'label' => 'Status & Pemenuhan SO',   'url' => 'reports/so-status',      'available' => true, 'roles' => ['sales', 'manajemen', 'manager_so']],
-            ['key' => 'rep_profit_loss', 'icon' => 'customer',   'label' => 'Laporan Laba Rugi',       'url' => 'reports/profit-loss',    'available' => true, 'roles' => ['manajemen', 'manager_so']],
-            ['key' => 'rep_mat_usage',   'icon' => 'chart_bar',  'label' => 'Laporan Pemakaian Bahan', 'url' => 'reports/material-usage', 'available' => true, 'roles' => ['ppic_manager', 'production']],
-            ['key' => 'rep_prod_hpp',    'icon' => 'chart_line', 'label' => 'Laporan Produksi & HPP',  'url' => 'reports/production-hpp', 'available' => true, 'roles' => ['manajemen', 'manager_so', 'ppic_manager', 'production']],
+            ['key' => 'qc_inspections', 'icon' => 'qc_search', 'label' => 'Inspeksi QC',  'url' => 'qc/inspections', 'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_parameters',  'icon' => 'sliders',   'label' => 'Parameter QC', 'url' => 'qc/parameters',  'available' => true, 'roles' => ['qc_inspector']],
         ],
     ],
     [
-        'label' => 'Audit & Pengawasan',
+        'label' => 'Logistik',
         'items' => [
-            ['key' => 'audit_log_mgmt',  'icon' => 'history', 'label' => 'Master Log Activity', 'url' => 'audit/logs', 'available' => true, 'roles' => ['manajemen', 'manager_so']],
-            ['key' => 'audit_log_admin', 'icon' => 'history', 'label' => 'Master Log Activity', 'url' => 'admin/logs', 'available' => true, 'locked' => true, 'roles' => ['admin_master']],
+            ['key' => 'logistics_do', 'icon' => 'truck', 'label' => 'Delivery Order', 'url' => 'logistics/deliveries', 'available' => true, 'roles' => ['logistics']],
+        ],
+    ],
+    [
+        'label' => 'Laporan & Audit',
+        'items' => [
+            ['key' => 'mso_rep_sales',      'icon' => 'chart_bar',  'label' => 'Laporan Penjualan',        'url' => 'reports/sales',          'available' => true, 'roles' => ['manager_so']],
+            ['key' => 'mso_rep_so_status',  'icon' => 'chart_pie',  'label' => 'Status & Pemenuhan SO',    'url' => 'reports/so-status',      'available' => true, 'roles' => ['manager_so']],
+            ['key' => 'mso_rep_pnl',        'icon' => 'chart_line', 'label' => 'Laporan Laba Rugi',        'url' => 'reports/profit-loss',    'available' => true, 'roles' => ['manager_so']],
+            ['key' => 'mso_rep_hpp',        'icon' => 'gear',       'label' => 'Laporan Produksi & HPP',   'url' => 'reports/production-hpp', 'available' => true, 'roles' => ['manager_so']],
+            ['key' => 'mso_audit_logs',     'icon' => 'history',    'label' => 'Master Log Activity',      'url' => 'audit/activity-logs',    'available' => true, 'roles' => ['manager_so']],
         ],
     ],
 ];
+
+$isItemActive = static function (array $item, string $activeMenu, string $currentUri, string $currentTab): bool {
+    $key = (string) ($item['key'] ?? '');
+
+    if ($activeMenu !== '' && $activeMenu === $key) {
+        return true;
+    }
+
+    if ($key === 'dash_sales' && in_array($currentUri, ['dashboard/sales', 'sales/dashboard'], true)) {
+        return true;
+    }
+
+    $rawUrl   = trim((string) ($item['url'] ?? ''), '/');
+    $pathOnly = trim((string) parse_url($rawUrl, PHP_URL_PATH), '/');
+    $pathOnly = preg_replace('#^index\.php/?#i', '', $pathOnly) ?? $pathOnly;
+    $pathOnly = trim($pathOnly, '/');
+
+    if ($pathOnly === '' || $currentUri !== $pathOnly) {
+        return false;
+    }
+
+    $queryStr = (string) parse_url($rawUrl, PHP_URL_QUERY);
+    if ($queryStr !== '') {
+        parse_str($queryStr, $queryParams);
+        $itemTab = (string) ($queryParams['tab'] ?? '');
+        if ($itemTab !== '') {
+            return $currentTab === $itemTab;
+        }
+    }
+
+    return true;
+};
 ?>
 
-<aside class="jfn-sidebar" aria-label="Navigasi Utama">
+<aside class="jfn-sidebar" id="jfnSidebar" aria-label="Navigasi Utama">
     <a href="<?= site_url($dashboardUrl) ?>" class="jfn-sidebar-brand">
-        <img src="<?= $logoSrc ?>" alt="Logo Snack Kentang" width="44" height="44" style="width:44px;height:44px;object-fit:contain;flex-shrink:0;">
+        <img src="<?= esc($logoSrc) ?>" alt="Snack Kentang" width="44" height="44">
         <div>
-            <div class="jfn-brand-title">PT Jatim Food Nusantara</div>
+            <div class="jfn-brand-title">Snack Kentang</div>
             <div class="jfn-brand-subtitle"><?= esc($sidebarSubtitle) ?></div>
         </div>
     </a>
@@ -278,89 +280,43 @@ $menuGroups = [
     <nav class="jfn-sidebar-nav">
         <?php foreach ($menuGroups as $group): ?>
             <?php
-            $visibleItems = array_filter(
-                $group['items'],
-                static fn(array $item): bool => in_array($roleCode, $item['roles'], true)
-            );
+            $visibleItems = array_values(array_filter(
+                $group['items'] ?? [],
+                static fn(array $item): bool => in_array($roleCode, $item['roles'] ?? [], true)
+            ));
             if ($visibleItems === []) {
                 continue;
             }
             ?>
-            <div>
-                <div class="jfn-nav-group-label"><?= esc($group['label']) ?></div>
+            <div class="jfn-nav-group">
+                <div class="jfn-nav-group-label"><?= esc((string) $group['label']) ?></div>
                 <ul class="jfn-nav-list">
                     <?php foreach ($visibleItems as $item): ?>
                         <?php
-                        $itemUrl = trim((string) strtok($item['url'], '?'), '/');
-                        if ($activeMenu !== '') {
-                            if ($activeMenu === 'd2_receipts') {
-                                $sec      = (string) ($receiptSection ?? 'ir');
-                                $isActive = $sec === 'return'
-                                    ? $item['key'] === 'wh_return_receipt'
-                                    : $item['key'] === 'd2_receipts';
-                            } elseif ($activeMenu === 'd2_stock_card') {
-                                $isActive = ($currentUri === 'warehouse/batch-balances' || ($stockSubMenu ?? '') === 'batch_balances')
-                                    ? in_array($item['key'], ['wh_batch_balance', 'd3_stock_card'], true)
-                                    : in_array($item['key'], ['wh_stock_card', 'd3_stock_card'], true);
-                            } elseif ($activeMenu === 'd3_standard_costs') {
-                                $isActive = in_array($item['key'], ['admin_standard_cost', 'ppic_costs'], true);
-                            } elseif ($activeMenu === 'd4_qc_params') {
-                                $isActive = in_array($item['key'], ['admin_qc_params', 'd4_qc_params'], true);
-                            } else {
-                                $isActive = ($activeMenu === $item['key'])
-                                    || ($activeMenu === 'dashboard' && str_starts_with($item['key'], 'dash_'));
-                            }
-                        } elseif ($item['key'] === 'dash_admin' && ($currentUri === 'dashboard/admin' || $currentUri === 'dashboard')) {
-                            $isActive = true;
-                        } elseif ($item['key'] === 'admin_users' && ($currentUri === 'admin' || $currentUri === 'admin/users' || str_starts_with($currentUri, 'admin/users/'))) {
-                            $isActive = true;
-                        } else {
-                            $isActive = ($currentUri === $itemUrl || str_starts_with($currentUri, $itemUrl . '/'));
-                        }
-
-                        $badgeCount = isset($item['badge_key'], $badges[$item['badge_key']])
-                            ? (int) $badges[$item['badge_key']]
-                            : 0;
-
-                        $badgeType  = $item['badge_type'] ?? 'gold';
-                        $badgeClass = 'jfn-nav-badge';
-                        if ($badgeType === 'danger') {
-                            $badgeClass = 'jfn-nav-badge jfn-nav-badge--danger';
-                        } elseif ($badgeType === 'blue') {
-                            $badgeClass = 'jfn-nav-badge jfn-chip-blue';
-                        } elseif ($badgeType === 'green') {
-                            $badgeClass = 'jfn-nav-badge jfn-chip-green';
-                        }
-
-                        $iconHtml = $svgIcons[$item['icon']] ?? $svgIcons['dashboard'];
+                        $isActive   = $isItemActive($item, $activeMenu, $currentUri, $currentTab);
+                        $iconKey    = (string) ($item['icon'] ?? 'dashboard');
+                        $iconSvg    = $svgIcons[$iconKey] ?? $svgIcons['dashboard'];
+                        $badgeKey   = (string) ($item['badge_key'] ?? '');
+                        $badgeCount = ($badgeKey !== '' && isset($badges[$badgeKey])) ? (int) $badges[$badgeKey] : 0;
+                        $badgeType  = (string) ($item['badge_type'] ?? 'amber');
+                        $isLocked   = ! empty($item['locked']);
+                        $href       = site_url((string) $item['url']);
                         ?>
-                        <li>
-                            <?php if (! empty($item['available'])): ?>
-                                <a href="<?= site_url($item['url']) ?>" class="jfn-nav-link <?= $isActive ? 'active' : '' ?>">
-                                    <span class="jfn-nav-link-inner">
-                                        <span class="jfn-svg-icon" aria-hidden="true"><?= $iconHtml ?></span>
-                                        <span><?= esc($item['label']) ?></span>
-                                    </span>
-                                    <?php if (! empty($item['badge_key'])): ?>
-                                        <span class="<?= $badgeClass ?><?= $badgeCount > 0 ? '' : ' d-none' ?>" data-jfn-badge-key="<?= esc((string) $item['badge_key']) ?>"><?= $badgeCount ?></span>
-                                    <?php endif; ?>
-                                    <?php if (! empty($item['locked'])): ?>
-                                        <i class="bi bi-lock text-muted small"></i>
-                                    <?php endif; ?>
-                                </a>
-                            <?php else: ?>
-                                <span class="jfn-nav-link is-disabled" aria-disabled="true" title="Halaman modul ini menyusul">
-                                    <span class="jfn-nav-link-inner">
-                                        <span class="jfn-svg-icon" aria-hidden="true"><?= $iconHtml ?></span>
-                                        <span><?= esc($item['label']) ?></span>
-                                    </span>
-                                    <?php if (! empty($item['locked'])): ?>
-                                        <i class="bi bi-lock text-muted small"></i>
-                                    <?php else: ?>
-                                        <span class="jfn-nav-soon">Menyusul</span>
-                                    <?php endif; ?>
+                        <li class="jfn-nav-item">
+                            <a
+                                href="<?= esc($href) ?>"
+                                class="jfn-nav-link <?= $isActive ? 'active' : '' ?> <?= $isLocked ? 'is-locked' : '' ?>"
+                                <?= $isActive ? 'aria-current="page"' : '' ?>>
+                                <span class="jfn-nav-link-inner">
+                                    <span class="jfn-nav-icon"><?= $iconSvg ?></span>
+                                    <span class="jfn-nav-label"><?= esc((string) $item['label']) ?></span>
                                 </span>
-                            <?php endif; ?>
+                                <?php if ($badgeCount > 0): ?>
+                                    <span class="jfn-nav-badge <?= $badgeType === 'danger' ? 'jfn-nav-badge--danger' : '' ?>">
+                                        <?= $badgeCount ?>
+                                    </span>
+                                <?php endif; ?>
+                            </a>
                         </li>
                     <?php endforeach; ?>
                 </ul>
