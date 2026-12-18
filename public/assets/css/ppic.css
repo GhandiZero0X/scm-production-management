@@ -273,11 +273,8 @@ body[data-jfn-domain="D3"] .jfn-main .jfn-table th.d3-money,
 body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-money {
   min-width: 8.75rem; white-space: nowrap; word-break: keep-all;
 }
-/* HPP per level stacks downward: label above, full amount below.
-   Never a sideways money column that can be clipped. */
-body[data-jfn-domain="D3"] .jfn-main .d3-hpp-level-line {
-  display: block; margin-top: 0.375rem;
-}
+/* HPP Level is its own column or its own labelled row, never merged
+   into the stage cell. The amount always shows in full. */
 body[data-jfn-domain="D3"] .jfn-main .d3-hpp-level-label {
   display: block; color: var(--d3-muted); font-size: 0.6875rem;
   font-weight: 650; line-height: 1.3;
@@ -286,27 +283,6 @@ body[data-jfn-domain="D3"] .jfn-main .d3-hpp-level-value {
   display: block; color: var(--d3-text); font-size: 0.875rem;
   font-weight: 700; font-variant-numeric: tabular-nums;
   line-height: 1.4; white-space: nowrap; word-break: keep-all;
-}
-body[data-jfn-domain="D3"] .jfn-main .d3-hpp-levels {
-  display: grid; grid-template-columns: 1fr; gap: 0;
-}
-body[data-jfn-domain="D3"] .jfn-main .d3-hpp-wo-block {
-  padding: var(--d3-space-3) 0; border-bottom: 1px solid #eaecf0;
-}
-body[data-jfn-domain="D3"] .jfn-main .d3-hpp-wo-block:last-child { border-bottom: 0; }
-body[data-jfn-domain="D3"] .jfn-main .d3-hpp-wo-head {
-  display: flex; flex-wrap: wrap; align-items: flex-start;
-  justify-content: space-between; gap: var(--d3-space-2);
-}
-body[data-jfn-domain="D3"] .jfn-main .d3-hpp-wo-chips {
-  display: inline-flex; flex-wrap: wrap; gap: 0.375rem;
-}
-body[data-jfn-domain="D3"] .jfn-main .d3-hpp-wo-amounts {
-  display: grid; grid-template-columns: 1fr; gap: var(--d3-space-2);
-  margin-top: var(--d3-space-2);
-}
-body[data-jfn-domain="D3"] .jfn-main .d3-hpp-amount--total .d3-hpp-level-value {
-  font-size: 1rem;
 }
 body[data-jfn-domain="D3"] .jfn-main .jfn-table th.d3-sticky-action,
 body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-sticky-action {
@@ -1112,21 +1088,62 @@ body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dl {
 /* Daftar WO: kolom dirapikan supaya muat desktop tanpa aksi menimpa
    kolom HPP. */
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table {
-  min-width: 62rem; table-layout: fixed; font-size: 0.78rem;
+  min-width: 58rem; table-layout: fixed; font-size: 0.78rem;
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th,
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table td {
   padding: 0.5625rem 0.5rem; overflow-wrap: anywhere;
 }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(1) { width: 15%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(2) { width: 15%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(3) { width: 13%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(4) { width: 14%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(5) { width: 10%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(6) { width: 11%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(7) { width: 10%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(8) { width: 7%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(9) { width: 11%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(1) { width: 13%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(2) { width: 13%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(3) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(4) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(5) { width: 9%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(6) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(7) { width: 9%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(8) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(9) { width: 12%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table {
+  min-width: 52rem; table-layout: fixed; font-size: 0.78rem;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th,
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table td {
+  padding: 0.5625rem 0.5rem; overflow-wrap: anywhere;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th:nth-child(1) { width: 16%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th:nth-child(2) { width: 18%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th:nth-child(3) { width: 12%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th:nth-child(4) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th:nth-child(5) { width: 15%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th:nth-child(6) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th:nth-child(7) { width: 15%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table .jfn-doc-pill {
+  font-size: 0.72rem; padding: 0.125rem 0.375rem; white-space: nowrap;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table {
+  min-width: 54rem; table-layout: fixed; font-size: 0.78rem;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th,
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table td {
+  padding: 0.5625rem 0.5rem; overflow-wrap: anywhere;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(1) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(2) { width: 16%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(3) { width: 9%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(4) { width: 9%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(5) { width: 12%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(6) { width: 11%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(7) { width: 17%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(8) { width: 12%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table .jfn-doc-pill {
+  font-size: 0.72rem; padding: 0.125rem 0.375rem; white-space: nowrap;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table td.d3-sticky-action {
+  min-width: 0; text-align: right;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table td.d3-sticky-action a {
+  white-space: normal; text-align: center; line-height: 1.3;
+}
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table .jfn-doc-pill {
   font-size: 0.72rem; padding: 0.125rem 0.375rem; white-space: nowrap;
 }
@@ -1306,40 +1323,62 @@ body[data-jfn-domain="D3"] .jfn-main .d3-meter-table .form-control {
 /* Daftar WO di tablet memakai baris bertumpuk seperti mobile,
    supaya kolom aksi tidak menimpa kolom status. */
 @media (max-width: 991.98px) {
-  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap:has(> .d3-wo-table) {
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap:has(> .d3-wo-table),
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap:has(> .d3-pro-wo-table),
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap:has(> .d3-result-hpp-table) {
     overflow-x: hidden;
   }
-  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table {
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table {
     min-width: 0; table-layout: auto;
   }
-  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table thead {
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table thead,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table thead,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table thead {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); white-space: nowrap;
   }
-  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody { display: grid; gap: 0; }
-  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody tr {
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody { display: grid; gap: 0; }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody tr,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody tr,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody tr {
     display: block; padding: var(--d3-space-2) 0;
     border-bottom: 1px solid #eaecf0; background: transparent;
   }
-  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td {
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody td,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody td {
     display: flex; flex-wrap: wrap; align-items: baseline;
     justify-content: flex-start; gap: var(--d3-space-3);
     padding: var(--d3-space-2) 0; border-bottom: 1px solid #eaecf0;
     background: transparent; text-align: right;
   }
-  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td:last-child { border-bottom: 0; }
-  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td::before {
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td:last-chil,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody td:last-child,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody td:last-child { border-bottom: 0; }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td::before,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody td::before,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody td::before {
     content: attr(data-label); flex: 0 0 36%;
     color: var(--d3-muted); font-size: 0.75rem; font-weight: 650;
     text-align: left;
   }
-  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td > :first-child {
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td > :first-child,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody td > :first-child,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody td > :first-child {
     margin-left: auto; text-align: right;
   }
-  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td.d3-sticky-action {
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td.d3-sticky-action,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody td.d3-sticky-action,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody td.d3-sticky-action {
     position: static; min-width: 0;
   }
-  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td.d3-sticky-action a {
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td.d3-sticky-action a,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody td.d3-sticky-action a,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody td.d3-sticky-action a {
     margin-left: auto;
   }
 }

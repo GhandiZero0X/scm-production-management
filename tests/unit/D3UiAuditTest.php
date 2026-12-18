@@ -307,19 +307,32 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('d3-stat-grid', $woDetail);
     }
 
-    public function testHppPerLevelStacksDownwardNotSidewaysColumn(): void
+    public function testHppLevelIsItsOwnColumnNotMergedIntoStageCell(): void
     {
         foreach (['app/Views/d3/pro/detail.php', 'app/Views/d3/wo/index.php'] as $view) {
             $source = $this->source($view);
-            $this->assertStringContainsString('d3-hpp-level-line', $source, $view);
-            $this->assertStringNotContainsString('class="jfn-num">HPP Level</th>', $source, $view);
+            // HPP Level has its own header and its own money cell.
+            $this->assertStringContainsString('class="jfn-num d3-money">HPP Level</th>', $source, $view);
+            $this->assertStringContainsString('class="jfn-num d3-money"', $source, $view);
+            $this->assertStringContainsString('d3-hpp-level-value', $source, $view);
+            // Never merged into the stage cell again.
+            $this->assertStringNotContainsString('d3-hpp-level-line', $source, $view);
         }
+        // PRO Result breakdown is the original table again, one row per
+        // WO, HPP Bahan, HPP Utilitas, and HPP Level each own column.
         $resultDetail = $this->source('app/Views/d3/pro_results/detail.php');
-        $this->assertStringContainsString('d3-hpp-levels', $resultDetail);
-        $this->assertStringContainsString('d3-hpp-wo-block', $resultDetail);
-        $this->assertStringNotContainsString('class="jfn-num">HPP Level</th>', $resultDetail);
+        $this->assertStringContainsString('d3-result-hpp-table', $resultDetail);
+        $this->assertStringContainsString('class="jfn-num d3-money">HPP Bahan</th>', $resultDetail);
+        $this->assertStringContainsString('class="jfn-num d3-money">HPP Utilitas</th>', $resultDetail);
+        $this->assertStringContainsString('class="jfn-num d3-money">HPP Level</th>', $resultDetail);
+        $this->assertStringNotContainsString('d3-hpp-wo-block', $resultDetail);
+        $this->assertStringNotContainsString('d3-hpp-levels', $resultDetail);
         $css = $this->source('public/assets/css/ppic.css');
-        $this->assertStringContainsString('.d3-hpp-wo-amounts', $css);
-        $this->assertStringContainsString('grid-template-columns: 1fr;', $css);
+        $this->assertStringNotContainsString('.d3-hpp-level-line', $css);
+        // HPP Level column is wide enough for a full Rupiah figure.
+        $this->assertStringContainsString('.d3-wo-table th:nth-child(8) { width: 14%; }', $css);
+        $this->assertStringContainsString('.d3-pro-wo-table th:nth-child(7) { width: 17%; }', $css);
+        $this->assertStringContainsString('.d3-result-hpp-table th:nth-child(7) { width: 15%; }', $css);
+        $this->assertStringNotContainsString('.d3-hpp-wo-amounts', $css);
     }
 }
