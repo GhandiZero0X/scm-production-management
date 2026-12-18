@@ -125,48 +125,4 @@
     refreshProSummary();
   }
 
-  // Checklist eksekusi WO diperbarui langsung saat meter dan output diisi.
-  var checklist = document.querySelector('[data-wo-checklist]');
-  var woForm = document.getElementById('woExecuteForm');
-  if (checklist && woForm) {
-    function setItem(key, state, detail) {
-      var item = checklist.querySelector('[data-check="' + key + '"]');
-      if (!item) return;
-      item.classList.remove('is-done', 'is-blocked', 'is-waiting');
-      item.classList.add('is-' + state);
-      var mark = item.querySelector('.d3-checklist__mark');
-      if (mark) mark.textContent = state === 'done' ? '✓' : (state === 'blocked' ? '!' : '…');
-      var detailEl = item.querySelector('[data-check-detail]');
-      if (detailEl && detail) detailEl.textContent = detail;
-    }
-    function refreshChecklist() {
-      var output = document.getElementById('qty_output');
-      if (output) {
-        var value = parseFloat(output.value || '0');
-        setItem('output', value > 0 ? 'done' : 'waiting',
-          value > 0 ? 'Qty output ' + output.value + ' ' + (output.dataset.uom || '') + ' terisi.' : 'Isi qty output aktual sebelum menyelesaikan WO.');
-      }
-      var starts = woForm.querySelectorAll('.meter-start');
-      var ends = woForm.querySelectorAll('.meter-end');
-      if (starts.length) {
-        var complete = true;
-        var valid = true;
-        starts.forEach(function (start, i) {
-          var end = ends[i];
-          if (!start.value || !end || !end.value) complete = false;
-          else if (parseFloat(end.value) < parseFloat(start.value)) valid = false;
-        });
-        if (!valid) setItem('meter', 'blocked', 'Meter akhir tidak boleh lebih kecil dari meter awal.');
-        else if (complete) setItem('meter', 'done', 'Meter awal dan akhir utilitas lengkap.');
-        else setItem('meter', 'waiting', 'Lengkapi meter awal dan akhir utilitas.');
-      }
-      var ready = checklist.querySelectorAll('li.is-blocked').length === 0
-        && checklist.querySelectorAll('li.is-waiting').length === 0;
-      setItem('qc', ready ? 'done' : 'waiting',
-        ready ? 'Semua syarat terpenuhi, WO siap diselesaikan dan dikirim ke QC.' : 'Selesaikan syarat di atas sebelum mengirim ke QC.');
-    }
-    woForm.addEventListener('input', refreshChecklist);
-    woForm.addEventListener('change', refreshChecklist);
-    refreshChecklist();
-  }
 })();
