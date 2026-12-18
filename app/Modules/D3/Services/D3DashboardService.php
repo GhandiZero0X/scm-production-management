@@ -34,9 +34,53 @@ class D3DashboardService
         $this->salesOrderQuery   = $salesOrderQuery;
     }
 
-    /** @return array<string, mixed> */
-    public function getPpicDashboardData(): array
+    public static function normalizePeriod(string $period): string
     {
+        return in_array($period, ['week', 'month', 'year', 'last14'], true) ? $period : 'month';
+    }
+
+    /** @return array{key: string, label: string, start: string, end: string, bucket: string, range_label: string} */
+    private function periodRange(string $period): array
+    {
+        $tz = new \DateTimeZone('Asia/Jakarta');
+        $today = new \DateTimeImmutable('today', $tz);
+        if ($period === 'week') {
+            $start = $today->modify('monday this week');
+            $end = $start->modify('+7 days');
+            $label = 'Minggu Ini';
+            $bucket = 'day';
+        } elseif ($period === 'year') {
+            $start = $today->setDate((int) $today->format('Y'), 1, 1);
+            $end = $start->modify('+1 year');
+            $label = 'Tahun Ini';
+            $bucket = 'month';
+        } elseif ($period === 'last14') {
+            $start = $today->modify('-13 days');
+            $end = $today->modify('+1 day');
+            $label = '14 Hari Terakhir';
+            $bucket = 'day';
+        } else {
+            $period = 'month';
+            $start = $today->setDate((int) $today->format('Y'), (int) $today->format('m'), 1);
+            $end = $start->modify('+1 month');
+            $label = 'Bulan Ini';
+            $bucket = 'day';
+        }
+
+        return [
+            'key' => $period,
+            'label' => $label,
+            'start' => $start->format('Y-m-d'),
+            'end' => $end->format('Y-m-d'),
+            'bucket' => $bucket,
+            'range_label' => $start->format('d/m/Y') . ' sampai ' . $end->modify('-1 day')->format('d/m/Y'),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function getPpicDashboardData(string $period = 'month'): array
+    {
+        $period = self::normalizePeriod($period);
         $bomSummary    = $this->loadBomSummary();
         $proCounts     = $this->loadProSummary();
         $woCounts      = $this->loadWoStatusCounts();
@@ -65,6 +109,7 @@ class D3DashboardService
                 'avg_hpp_per_unit'     => $avgHpp,
             ],
             'qc_summary'     => $woCounts['qc'],
+            'charts'         => $this->loadPpicCharts($period),
             'alerts'         => $alerts,
             'recent_boms'    => $recentBoms,
             'active_pros'    => $activePros,
@@ -82,14 +127,15 @@ class D3DashboardService
     }
 
     /** @return array<string, mixed> */
-    public function getProductionDashboardData(): array
+    public function getProductionDashboardData(string $period = 'month'): array
     {
+        $period = self::normalizePeriod($period);
         $bomSummary   = $this->loadBomSummary();
         $proCounts    = $this->loadProSummary();
         $woCounts     = $this->loadWoStatusCounts();
         $readyResult  = $this->loadReadyForProResultCount();
         $activePros   = $this->loadActivePros(15);
-        $achievements = $this->loadProductionAchievements(5);
+        $achievements = $this->loadProductionAchievements(5, $period);
         $nearExpiry   = $this->loadWhProdNearExpiry(5);
         $spbbAll      = $this->loadPendingSpbbLanjutan();
         $spbbLanjutan = array_slice($spbbAll, 0, 8);
@@ -108,6 +154,7 @@ class D3DashboardService
                 'ready_pro_result'    => $readyResult,
             ],
             'qc_summary'    => $woCounts['qc'],
+            'charts'        => $this->loadProductionCharts($woCounts, $readyResult, count($spbbAll), $period),
             'priority_wos'  => $priorityWos,
             'achievements'  => $achievements,
             'active_pros'   => $activePros,
@@ -242,6 +289,210 @@ class D3DashboardService
         return bcadd($avg, '0', 2);
     }
 
+    /** @return array<string, mixed> */
+    private function loadPpicCharts(string $period): array
+    {
+        return [
+            'period' => $this->periodRange($period),
+            'production_trend' => $this->loadProductionTrend($period),
+            'wo_bottleneck'    => $this->loadWoStageStatusChart(),
+            'hpp_by_product'   => $this->loadHppByProductChart($period),
+            'bom_status'       => $this->loadBomStatusChart(),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $woCounts
+     * @return array<string, mixed>
+     */
+    private function loadProductionCharts(array $woCounts, int $readyResult, int $spbbLanjutanTotal, string $period): array
+    {
+        $qc = is_array($woCounts['qc'] ?? null) ? $woCounts['qc'] : [];
+
+        return [
+            'period' => $this->periodRange($period),
+            'wo_queue' => $this->loadWoStageStatusChart(),
+            'obstacles' => [
+                ['key' => 'pending_material', 'label' => 'Pending Material', 'value' => (int) ($woCounts['pending_material'] ?? 0), 'unit' => 'WO', 'tone' => 'amber', 'url' => 'production/work-orders?status=' . rawurlencode('Pending Material')],
+                ['key' => 'rework', 'label' => 'Rework', 'value' => (int) ($woCounts['rework'] ?? 0), 'unit' => 'WO', 'tone' => 'red', 'url' => 'production/work-orders?status=Rework'],
+                ['key' => 'waiting_qc', 'label' => 'Menunggu QC', 'value' => (int) ($qc['PENDING'] ?? 0), 'unit' => 'WO', 'tone' => 'gold', 'url' => 'production/work-orders?qc_status=PENDING'],
+                ['key' => 'spbb_lanjutan', 'label' => 'SPBB Lanjutan', 'value' => $spbbLanjutanTotal, 'unit' => 'dokumen', 'tone' => 'blue', 'url' => 'production/spbb-requests'],
+                ['key' => 'pro_result_pending_qc', 'label' => 'PRO Result Pending QC', 'value' => $this->loadProResultPendingQcCount(), 'unit' => 'PRO Result', 'tone' => 'purple', 'url' => 'production/results?status=' . rawurlencode('Pending QC')],
+                ['key' => 'ready_pro_result', 'label' => 'PRO Siap Input Result', 'value' => $readyResult, 'unit' => 'PRO', 'tone' => 'green', 'url' => 'production/results/create'],
+            ],
+        ];
+    }
+
+    /** @return array{rows: list<array<string, string>>, max: string, total_target: string, total_result: string} */
+    private function loadProductionTrend(string $period): array
+    {
+        $range = $this->periodRange($period);
+        $interval = $range['bucket'] === 'month' ? "INTERVAL '1 month'" : "INTERVAL '1 day'";
+        $rows = $this->db->query(
+            "/*d3-chart-trend*/ WITH buckets AS (
+                 SELECT generate_series(DATE '{$range['start']}', DATE '{$range['end']}' - {$interval}, {$interval})::date AS bucket_start
+             )
+             SELECT buckets.bucket_start::text AS day,
+                    COALESCE(SUM(po.qty_target), 0)::text AS target_pcs,
+                    COALESCE((SELECT SUM(pr.qty_produced) FROM pro_results pr
+                              WHERE (pr.created_at AT TIME ZONE 'Asia/Jakarta')::date >= buckets.bucket_start
+                                AND (pr.created_at AT TIME ZONE 'Asia/Jakarta')::date < buckets.bucket_start + {$interval}), 0)::text AS result_pcs
+             FROM buckets
+             LEFT JOIN production_orders po
+                    ON (po.created_at AT TIME ZONE 'Asia/Jakarta')::date >= buckets.bucket_start
+                   AND (po.created_at AT TIME ZONE 'Asia/Jakarta')::date < buckets.bucket_start + {$interval}
+             GROUP BY buckets.bucket_start
+             ORDER BY buckets.bucket_start"
+        )->getResultArray();
+
+        $monthLabels = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $normalized = [];
+        $max = '0.0000';
+        $totalTarget = '0.0000';
+        $totalResult = '0.0000';
+        foreach ($rows as $row) {
+            $target = bcadd((string) ($row['target_pcs'] ?? '0'), '0', 4);
+            $result = bcadd((string) ($row['result_pcs'] ?? '0'), '0', 4);
+            $day = (string) ($row['day'] ?? '');
+            $label = '-';
+            if ($day !== '') {
+                $label = $range['bucket'] === 'month'
+                    ? ($monthLabels[(int) date('n', (int) strtotime($day))] ?? date('m/Y', (int) strtotime($day)))
+                    : date('d/m', (int) strtotime($day));
+            }
+            $normalized[] = [
+                'day' => $day,
+                'label' => $label,
+                'target_pcs' => $target,
+                'result_pcs' => $result,
+            ];
+            if (bccomp($target, $max, 4) > 0) {
+                $max = $target;
+            }
+            if (bccomp($result, $max, 4) > 0) {
+                $max = $result;
+            }
+            $totalTarget = bcadd($totalTarget, $target, 4);
+            $totalResult = bcadd($totalResult, $result, 4);
+        }
+
+        return ['rows' => $normalized, 'max' => $max, 'total_target' => $totalTarget, 'total_result' => $totalResult];
+    }
+
+    /** @return array{stages: list<array<string, mixed>>, statuses: list<array<string, string>>, max: int, total: int} */
+    private function loadWoStageStatusChart(): array
+    {
+        $statuses = [
+            ['key' => 'Draft', 'label' => 'Belum Dirilis', 'tone' => 'gray'],
+            ['key' => 'Pending Material', 'label' => 'Pending Material', 'tone' => 'amber'],
+            ['key' => 'Released', 'label' => 'Siap Dikerjakan', 'tone' => 'green'],
+            ['key' => 'In Progress', 'label' => 'Sedang Dikerjakan', 'tone' => 'blue'],
+            ['key' => 'Rework', 'label' => 'Rework', 'tone' => 'red'],
+        ];
+        $stageLabels = ['L1' => 'L1 Penggorengan', 'L2' => 'L2 Pembumbuan', 'L3' => 'L3 Pengemasan', 'QC' => 'WO-QC'];
+        $counts = [];
+        foreach (array_keys($stageLabels) as $stage) {
+            $counts[$stage] = array_fill_keys(array_column($statuses, 'key'), 0);
+        }
+
+        $rows = $this->db->query(
+            "/*d3-chart-wo-stage*/ SELECT wo_type, status, COUNT(*) AS cnt
+             FROM work_orders
+             WHERE status IN ('Draft', 'Pending Material', 'Released', 'In Progress', 'Rework')
+             GROUP BY wo_type, status"
+        )->getResultArray();
+        foreach ($rows as $row) {
+            $stage = (string) ($row['wo_type'] ?? '');
+            $status = (string) ($row['status'] ?? '');
+            if (isset($counts[$stage][$status])) {
+                $counts[$stage][$status] = (int) ($row['cnt'] ?? 0);
+            }
+        }
+
+        $stages = [];
+        $max = 0;
+        $total = 0;
+        foreach ($stageLabels as $stage => $label) {
+            $stageTotal = array_sum($counts[$stage]);
+            $max = max($max, $stageTotal);
+            $total += $stageTotal;
+            $segments = [];
+            foreach ($statuses as $status) {
+                $segments[] = $status + ['value' => $counts[$stage][$status['key']]];
+            }
+            $stages[] = ['key' => $stage, 'label' => $label, 'total' => $stageTotal, 'segments' => $segments];
+        }
+
+        return ['stages' => $stages, 'statuses' => $statuses, 'max' => $max, 'total' => $total];
+    }
+
+    /** @return list<array<string, string>> */
+    private function loadHppByProductChart(string $period): array
+    {
+        $range = $this->periodRange($period);
+        $rows = $this->db->query(
+            "/*d3-chart-hpp-product*/ SELECT i.code AS item_code, i.name AS item_name,
+                    CASE WHEN COALESCE(SUM(pr.qty_produced), 0) > 0
+                         THEN (SUM(pr.total_hpp_snapshot) / SUM(pr.qty_produced))::text
+                         ELSE COALESCE(AVG(NULLIF(po.hpp_per_unit, 0)), 0)::text END AS avg_hpp
+             FROM production_orders po
+             JOIN items i ON i.id = po.item_fg_id
+             LEFT JOIN pro_results pr ON pr.pro_id = po.id
+                    AND (pr.created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE '{$range['start']}'
+                    AND (pr.created_at AT TIME ZONE 'Asia/Jakarta')::date < DATE '{$range['end']}'
+             WHERE (po.created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE '{$range['start']}'
+               AND (po.created_at AT TIME ZONE 'Asia/Jakarta')::date < DATE '{$range['end']}'
+             GROUP BY i.id, i.code, i.name
+             HAVING CASE WHEN COALESCE(SUM(pr.qty_produced), 0) > 0
+                         THEN SUM(pr.total_hpp_snapshot) / SUM(pr.qty_produced)
+                         ELSE COALESCE(AVG(NULLIF(po.hpp_per_unit, 0)), 0) END > 0
+             ORDER BY 3::numeric DESC
+             LIMIT 6"
+        )->getResultArray();
+
+        return array_map(static fn (array $row): array => [
+            'item_code' => (string) ($row['item_code'] ?? ''),
+            'item_name' => (string) ($row['item_name'] ?? ''),
+            'avg_hpp' => bcadd((string) ($row['avg_hpp'] ?? '0'), '0', 2),
+        ], $rows);
+    }
+
+    /** @return array{segments: list<array<string, mixed>>, total: int} */
+    private function loadBomStatusChart(): array
+    {
+        $definitions = [
+            'ACTIVE' => ['label' => 'Default Aktif', 'tone' => 'green', 'url' => 'production/bom?status=active'],
+            'WAITING_QC' => ['label' => 'Menunggu QC', 'tone' => 'amber', 'url' => 'production/bom?status=waiting_qc'],
+            'INACTIVE' => ['label' => 'Nonaktif', 'tone' => 'gray', 'url' => 'production/bom?status=inactive'],
+        ];
+        $counts = array_fill_keys(array_keys($definitions), 0);
+        $rows = $this->db->query(
+            "/*d3-chart-bom-status*/ SELECT status, COUNT(*) AS cnt FROM bom_headers GROUP BY status"
+        )->getResultArray();
+        foreach ($rows as $row) {
+            $status = (string) ($row['status'] ?? '');
+            if (isset($counts[$status])) {
+                $counts[$status] = (int) ($row['cnt'] ?? 0);
+            }
+        }
+        $segments = [];
+        foreach ($definitions as $status => $definition) {
+            $segments[] = ['key' => $status, 'value' => $counts[$status]] + $definition;
+        }
+
+        return ['segments' => $segments, 'total' => array_sum($counts)];
+    }
+
+    private function loadProResultPendingQcCount(): int
+    {
+        $row = $this->db->query(
+            "/*d3-chart-pro-result-pending*/ SELECT COUNT(*) AS total FROM pro_results WHERE status = 'Pending QC'"
+        )->getRowArray();
+
+        return (int) ($row['total'] ?? 0);
+    }
+
+
     private function loadReadyForProResultCount(): int
     {
         $row = $this->db->query(
@@ -327,8 +578,9 @@ class D3DashboardService
     }
 
     /** @return list<array<string, mixed>> */
-    private function loadProductionAchievements(int $limit): array
+    private function loadProductionAchievements(int $limit, string $period = 'month'): array
     {
+        $range = $this->periodRange($period);
         return $this->db->query(
             "SELECT i.code AS item_code, i.name AS item_name,
                     COALESCE(SUM(po.qty_target), 0) AS total_target,
@@ -337,6 +589,10 @@ class D3DashboardService
              FROM production_orders po
              JOIN items i ON i.id = po.item_fg_id
              LEFT JOIN pro_results pr ON pr.pro_id = po.id
+                    AND (pr.created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE '{$range['start']}'
+                    AND (pr.created_at AT TIME ZONE 'Asia/Jakarta')::date < DATE '{$range['end']}'
+             WHERE (po.created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE '{$range['start']}'
+               AND (po.created_at AT TIME ZONE 'Asia/Jakarta')::date < DATE '{$range['end']}'
              GROUP BY i.id, i.code, i.name
              ORDER BY total_target DESC
              LIMIT " . max(1, $limit)

@@ -1,0 +1,64 @@
+/* ============================================================================
+ * D4 · Quality Control — Kebutuhan Consumable WO-QC (API-29)
+ * ============================================================================ */
+
+[hidden] {
+  display: none !important;
+}
+
+.wqr-row-clickable {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.wqr-row-clickable:hover {
+  background-color: #FFF8E6 !important;
+}
+
+.wqr-summary-box {
+  background: #FAF8F5;
+  border: 1px solid var(--jfn-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.wqr-total-box {
+  background: #FFFDF8;
+  border: 1px solid #FDE68A;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.wqr-kv-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 13px;
+}
+
+.wqr-kv-row + .wqr-kv-row {
+  border-top: 1px dashed var(--jfn-border);
+}
+
+.wqr-readonly-banner {
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #991B1B;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+
+.wqr-draft-banner {
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #1E40AF;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+}

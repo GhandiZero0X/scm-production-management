@@ -15,6 +15,9 @@ use App\Modules\D3\Repositories\PgProResultRepository;
 use App\Modules\D3\Repositories\ProResultRepositoryInterface;
 use CodeIgniter\Database\BaseConnection;
 use Config\Services;
+use DateTimeImmutable;
+use DateTimeInterface;
+use DateTimeZone;
 use Throwable;
 
 class ProResultService implements ProResultQueryServiceInterface, ProResultServiceInterface
@@ -128,7 +131,7 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
                 $totalHpp = '0.00';
             }
             $hppPerUnit = bcdiv($totalHpp, $qtyProduced, 2);
-            $now        = date('Y-m-d H:i:sP');
+            $now        = \App\Libraries\AppClock::dbNowWib();
 
             $resultId = $this->repo->insertResult([
                 'pro_id'                => $proId,
@@ -197,17 +200,73 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
 
     public function listPendingQc(array $filter = []): array
     {
-        return $this->repo->listResults(['status' => 'Pending QC'] + $filter);
+        $status = trim((string) ($filter['status'] ?? 'Pending QC'));
+        if ($status === '') {
+            $status = 'Pending QC';
+        }
+        if (! in_array($status, ['Pending QC', 'Inspected'], true)) {
+            throw DomainValidationException::badRequest(
+                'VAL-002',
+                'Parameter status tidak valid.',
+                ['status' => ['Parameter status harus Pending QC atau Inspected.']]
+            );
+        }
+
+        $limit = min(500, max(1, (int) ($filter['limit'] ?? 100)));
+        $rows  = $this->repo->listResults(array_merge($filter, [
+            'status' => $status,
+            'limit'  => $limit,
+        ]));
+
+        return array_map(fn (array $row): array => $this->normalizeContractRow($row), array_slice($rows, 0, $limit));
     }
 
     public function getById(int $proResultId): array
     {
+        if ($proResultId <= 0) {
+            throw DomainValidationException::badRequest('VAL-002', 'pro_result_id tidak valid.', ['pro_result_id' => ['pro_result_id tidak valid.']]);
+        }
+
         $row = $this->repo->findResult($proResultId);
         if ($row === null) {
             throw DomainValidationException::notFound('VAL-004', 'PRO Result tidak ditemukan.');
         }
 
+        return $this->normalizeContractRow($row);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function normalizeContractRow(array $row): array
+    {
+        $id        = (int) ($row['id'] ?? $row['pro_result_id'] ?? 0);
+        $netWeight = PpicMasterService::decimal($row['net_weight_grams'] ?? '0', 2);
+        if (bccomp($netWeight, '0.00', 2) <= 0) {
+            $netWeight = '100.00';
+        }
+
+        $row['id']                = $id;
+        $row['pro_result_id']     = $id;
+        $row['pro_id']            = (int) ($row['pro_id'] ?? 0);
+        $row['item_fg_id']        = isset($row['item_fg_id']) ? (int) $row['item_fg_id'] : (isset($row['item_id']) ? (int) $row['item_id'] : null);
+        $row['net_weight_grams']  = $netWeight;
+        $row['output_uom']        = 'PCS';
+        $row['output_item_name']  = (string) ($row['output_item_name'] ?? $row['item_name'] ?? '');
+        $row['unit_base']         = (string) ($row['unit_base'] ?? $row['unit_code'] ?? 'PCS');
+        $row['qty_produced']      = PpicMasterService::decimal($row['qty_produced'] ?? '0', 4);
+        if (isset($row['created_at']) && is_string($row['created_at'])) {
+            $row['created_at'] = $this->formatIsoWib($row['created_at']);
+        }
+
         return $row;
+    }
+
+    private function formatIsoWib(string $timestamp): string
+    {
+        return \App\Libraries\AppClock::toIsoWib($timestamp) ?? $timestamp;
     }
 
     public function markInspected(int $proResultId, int $irId, ?string $idempotencyKey = null): array
@@ -255,10 +314,14 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
                     $this->db->transCommit();
                 }
 
-                return array_merge($row, [
-                    'status'       => 'Inspected',
-                    'ir_id'        => $irId,
-                    'already_done' => true,
+                return array_merge($this->normalizeContractRow($row), [
+                    'pro_result_id'   => $proResultId,
+                    'pro_id'          => (int) $row['pro_id'],
+                    'previous_status' => $currentStatus,
+                    'new_status'      => 'Inspected',
+                    'status'          => 'Inspected',
+                    'ir_id'           => $irId,
+                    'already_done'    => true,
                 ]);
             }
             if ($currentStatus !== 'Pending QC') {
@@ -305,10 +368,14 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
 
             $updated = $this->repo->findResult($proResultId) ?? $row;
 
-            return array_merge($updated, [
-                'status'       => 'Inspected',
-                'ir_id'        => $irId,
-                'already_done' => false,
+            return array_merge($this->normalizeContractRow($updated), [
+                'pro_result_id'   => $proResultId,
+                'pro_id'          => (int) $row['pro_id'],
+                'previous_status' => $currentStatus,
+                'new_status'      => 'Inspected',
+                'status'          => 'Inspected',
+                'ir_id'           => $irId,
+                'already_done'    => false,
             ]);
         } catch (Throwable $e) {
             if ($managedTx && $this->db->transStatus() !== false) {

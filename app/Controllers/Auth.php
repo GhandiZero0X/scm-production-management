@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Libraries\RoleDashboardService;
 use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use Modules\Core\Exceptions\DomainValidationException;
 use Modules\Core\Services\AuthService;
@@ -147,10 +148,8 @@ class Auth extends BaseController
                 }
                 $response = redirect()->to(site_url('auth/recovery-code'));
             } else {
-                $targetUrl = $redirectTarget !== null
-                    ? site_url(ltrim($redirectTarget, '/'))
-                    : $this->dashboards->urlForRole((string) ($result['user']['role_code'] ?? ''));
-                $response  = redirect()->to($targetUrl);
+                $response = redirect()->to(site_url('account/security?onboarding=1'))
+                    ->with('success', 'PIN Sandi 6 digit berhasil dibuat. Anda dapat langsung mengaktifkan Authenticator (TOTP) atau melanjutkan ke Dashboard.');
             }
 
             if ($result['remember_token'] !== null) {
@@ -202,25 +201,55 @@ class Auth extends BaseController
             return $this->attemptVerify($userId);
         }
 
-        $method = strtolower((string) ($this->request->getGet('method') ?? 'pin'));
-        if (! in_array($method, ['pin', 'recovery', 'otp'], true)) {
-            $method = 'pin';
+        $totpEnabled     = ! empty($user['totp_enabled_at']) && ! empty($user['totp_secret_encrypted']);
+        $hasPin          = ! empty($user['pin_hash']);
+        $emailOtpEnabled = $this->auth->isEmailOtpEnabled();
+
+        $rawMethod = $this->request->getGet('method');
+        $method    = $rawMethod !== null ? strtolower(trim((string) $rawMethod)) : '';
+        if ($method === 'otp') {
+            $method = 'email_otp';
+        }
+        if ($method === '' || ! in_array($method, ['totp', 'pin', 'recovery', 'email_otp'], true)) {
+            if ($totpEnabled) {
+                $method = 'totp';
+            } elseif ($hasPin) {
+                $method = 'pin';
+            } elseif ($emailOtpEnabled) {
+                $method = 'email_otp';
+            } else {
+                $method = 'recovery';
+            }
+        }
+        if ($method === 'totp' && ! $totpEnabled) {
+            $method = $hasPin ? 'pin' : ($emailOtpEnabled ? 'email_otp' : 'recovery');
+        }
+        if ($method === 'pin' && ! $hasPin) {
+            $method = $totpEnabled ? 'totp' : ($emailOtpEnabled ? 'email_otp' : 'recovery');
         }
 
         return view('auth/verify', [
-            'title'           => 'Verifikasi Login - PT Jatim Food Nusantara',
-            'user'            => $user,
-            'method'          => $method,
-            'emailOtpEnabled' => $this->auth->isEmailOtpEnabled(),
-            'maskedEmail'     => $this->auth->maskEmail((string) $user['email']),
-            'error'           => session()->getFlashdata('error'),
-            'success'         => session()->getFlashdata('success'),
+            'title'                    => 'Verifikasi Login - PT Jatim Food Nusantara',
+            'user'                     => $user,
+            'method'                   => $method,
+            'totpEnabled'              => $totpEnabled,
+            'hasPin'                   => $hasPin,
+            'emailOtpEnabled'          => $emailOtpEnabled,
+            'maskedEmail'              => $this->auth->maskEmail((string) $user['email']),
+            'otpTtlMinutes'            => $this->auth->getOtpTtlMinutes(),
+            'otpCooldownSeconds'       => $this->auth->getOtpCooldownSeconds(),
+            'initialCooldownRemaining' => $this->auth->getOtpCooldownRemaining($userId),
+            'error'                    => session()->getFlashdata('error'),
+            'success'                  => session()->getFlashdata('success'),
         ]);
     }
 
     private function attemptVerify(int $userId): RedirectResponse
     {
         $method   = strtolower((string) ($this->request->getPost('method') ?? 'pin'));
+        if ($method === 'otp') {
+            $method = 'email_otp';
+        }
         $code     = (string) ($this->request->getPost('code') ?? '');
         $remember = (bool) session()->get('auth_pending_remember');
 
@@ -263,8 +292,187 @@ class Auth extends BaseController
         return $response;
     }
 
-    public function resendOtp(): RedirectResponse
+    public function sendOtp(): ResponseInterface
     {
+        try {
+            $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_MFA_VERIFY);
+        } catch (DomainValidationException $e) {
+            $this->clearPendingSession();
+
+            return $this->response->setStatusCode(401)->setJSON([
+                'status'     => 'error',
+                'error_code' => $e->getErrorCode(),
+                'message'    => $e->getMessage(),
+                'csrf'       => [
+                    'name' => csrf_token(),
+                    'hash' => csrf_hash(),
+                ],
+            ]);
+        }
+
+        try {
+            $res = $this->auth->resendOtpForPendingUser($userId, $this->requestContext());
+        } catch (DomainValidationException $e) {
+            if ($e->getErrorCode() === 'VAL-007c') {
+                $this->clearPendingSession();
+            }
+
+            $errors       = $e->getErrors();
+            $retrySeconds = isset($errors['retry_after_seconds'][0]) ? (int) $errors['retry_after_seconds'][0] : 0;
+
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
+                'status'              => 'error',
+                'error_code'          => $e->getErrorCode(),
+                'message'             => $e->getMessage(),
+                'retry_after_seconds' => $retrySeconds,
+                'csrf'                => [
+                    'name' => csrf_token(),
+                    'hash' => csrf_hash(),
+                ],
+            ]);
+        }
+
+        if (! empty($res['smtp_failed'])) {
+            return $this->response->setStatusCode(503)->setJSON([
+                'status'      => 'error',
+                'error_code'  => 'VAL-007',
+                'smtp_failed' => true,
+                'message'     => $res['message'],
+                'data'        => $res,
+                'csrf'        => [
+                    'name' => csrf_token(),
+                    'hash' => csrf_hash(),
+                ],
+            ]);
+        }
+
+        return $this->response->setStatusCode(200)->setJSON([
+            'status'  => 'success',
+            'message' => $res['message'],
+            'data'    => $res,
+            'csrf'    => [
+                'name' => csrf_token(),
+                'hash' => csrf_hash(),
+            ],
+        ]);
+    }
+
+    public function verifyTotp(): RedirectResponse
+    {
+        try {
+            $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_MFA_VERIFY);
+        } catch (DomainValidationException $e) {
+            if ((string) session()->get('auth_pending_stage') === AuthService::STAGE_SETUP_PIN) {
+                return redirect()->to(site_url('auth/create-pin'));
+            }
+            $this->clearPendingSession();
+
+            return redirect()->to(site_url('login'))->with('error', $e->getMessage());
+        }
+
+        $code     = (string) ($this->request->getPost('code') ?? '');
+        $remember = (bool) session()->get('auth_pending_remember');
+
+        try {
+            $result = $this->auth->verifyMfa($userId, 'totp', $code, $remember, $this->requestContext());
+        } catch (DomainValidationException $e) {
+            if ($e->getErrorCode() === 'VAL-007c') {
+                $this->clearPendingSession();
+
+                return redirect()->to(site_url('login'))
+                    ->with('error', $e->getMessage());
+            }
+
+            return redirect()->to(site_url('auth/verify?method=totp'))
+                ->with('error', $e->getMessage());
+        }
+
+        $redirectTarget = $this->auth->sanitizeRedirectPath(session()->get('auth_pending_redirect'));
+        $this->finalizeFullSession($result['session_data']);
+
+        $targetUrl = $redirectTarget !== null
+            ? site_url(ltrim($redirectTarget, '/'))
+            : $this->dashboards->urlForRole((string) ($result['user']['role_code'] ?? ''));
+
+        $response = redirect()->to($targetUrl);
+        if ($result['remember_token'] !== null) {
+            $response->setCookie(
+                'jfn_remember',
+                $result['remember_token'],
+                AuthService::REMEMBER_TOKEN_TTL_SECONDS,
+                '',
+                '/',
+                '',
+                $this->isHttps(),
+                true,
+                'Lax'
+            );
+        }
+
+        return $response;
+    }
+
+    public function verifyOtp(): RedirectResponse
+    {
+        try {
+            $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_MFA_VERIFY);
+        } catch (DomainValidationException $e) {
+            if ((string) session()->get('auth_pending_stage') === AuthService::STAGE_SETUP_PIN) {
+                return redirect()->to(site_url('auth/create-pin'));
+            }
+            $this->clearPendingSession();
+
+            return redirect()->to(site_url('login'))->with('error', $e->getMessage());
+        }
+
+        $code     = (string) ($this->request->getPost('code') ?? '');
+        $remember = (bool) session()->get('auth_pending_remember');
+
+        try {
+            $result = $this->auth->verifyMfa($userId, 'email_otp', $code, $remember, $this->requestContext());
+        } catch (DomainValidationException $e) {
+            if ($e->getErrorCode() === 'VAL-007c') {
+                $this->clearPendingSession();
+
+                return redirect()->to(site_url('login'))
+                    ->with('error', $e->getMessage());
+            }
+
+            return redirect()->to(site_url('auth/verify?method=email_otp'))
+                ->with('error', $e->getMessage());
+        }
+
+        $redirectTarget = $this->auth->sanitizeRedirectPath(session()->get('auth_pending_redirect'));
+        $this->finalizeFullSession($result['session_data']);
+
+        $targetUrl = $redirectTarget !== null
+            ? site_url(ltrim($redirectTarget, '/'))
+            : $this->dashboards->urlForRole((string) ($result['user']['role_code'] ?? ''));
+
+        $response = redirect()->to($targetUrl);
+        if ($result['remember_token'] !== null) {
+            $response->setCookie(
+                'jfn_remember',
+                $result['remember_token'],
+                AuthService::REMEMBER_TOKEN_TTL_SECONDS,
+                '',
+                '/',
+                '',
+                $this->isHttps(),
+                true,
+                'Lax'
+            );
+        }
+
+        return $response;
+    }
+
+    public function resendOtp()
+    {
+        if ($this->request->isAJAX()) {
+            return $this->sendOtp();
+        }
+
         try {
             $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_MFA_VERIFY);
         } catch (DomainValidationException $e) {
@@ -276,13 +484,20 @@ class Auth extends BaseController
         try {
             $res = $this->auth->resendOtpForPendingUser($userId, $this->requestContext());
         } catch (DomainValidationException $e) {
-            return redirect()->to(site_url('auth/verify?method=otp'))
+            if ($e->getErrorCode() === 'VAL-007c') {
+                $this->clearPendingSession();
+
+                return redirect()->to(site_url('login'))
+                    ->with('error', $e->getMessage());
+            }
+
+            return redirect()->to(site_url('auth/verify?method=email_otp'))
                 ->with('error', $e->getMessage());
         }
 
-        $flashType = $res['sent'] ? 'success' : 'error';
+        $flashType = ! empty($res['sent']) ? 'success' : 'error';
 
-        return redirect()->to(site_url('auth/verify?method=otp'))
+        return redirect()->to(site_url('auth/verify?method=email_otp'))
             ->with($flashType, $res['message']);
     }
 
@@ -438,9 +653,10 @@ class Auth extends BaseController
     public function logout(): RedirectResponse
     {
         $sessionUser = [
-            'user_id'   => (int) (session()->get('user_id') ?? 0),
-            'username'  => (string) (session()->get('username') ?? ''),
-            'role_code' => (string) (session()->get('role_code') ?? ''),
+            'user_id'       => (int) (session()->get('user_id') ?? 0),
+            'username'      => (string) (session()->get('username') ?? ''),
+            'role_code'     => (string) (session()->get('role_code') ?? ''),
+            'session_token' => (string) (session()->get('session_token') ?? ''),
         ];
         $rememberCookie = $this->request->getCookie('jfn_remember');
 
@@ -462,9 +678,37 @@ class Auth extends BaseController
 
     private function isFullyLoggedIn(): bool
     {
-        return (int) (session()->get('user_id') ?? 0) > 0
-            && session()->get('is_logged_in') === true
-            && session()->get('mfa_verified') === true;
+        $session = session();
+        $userId  = (int) ($session->get('user_id') ?? 0);
+        if ($userId <= 0 || $session->get('is_logged_in') !== true || $session->get('mfa_verified') !== true) {
+            return false;
+        }
+
+        if ($session->get('is_dev_fallback') !== true && (ENVIRONMENT !== 'testing' || $session->get('session_token') !== null)) {
+            $check = $this->auth->validateActiveSession($userId, (string) ($session->get('session_token') ?? ''));
+            if (! $check['valid']) {
+                $session->remove([
+                    'user_id',
+                    'full_name',
+                    'username',
+                    'email',
+                    'role_id',
+                    'role_code',
+                    'role_name',
+                    'domain_code',
+                    'permissions',
+                    'is_logged_in',
+                    'mfa_verified',
+                    'last_activity',
+                    'session_token',
+                    'is_dev_fallback',
+                ]);
+
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function hasValidPendingStage(): bool
@@ -509,6 +753,7 @@ class Auth extends BaseController
             'auth_pending_redirect',
             'is_logged_in',
             'mfa_verified',
+            'session_token',
         ]);
         session()->regenerate(true);
     }

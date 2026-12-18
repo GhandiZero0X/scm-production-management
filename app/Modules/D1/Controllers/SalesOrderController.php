@@ -170,7 +170,7 @@ class SalesOrderController extends BaseController
         ]);
 
         header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="sales_orders_' . date('Ymd_His') . '.csv"');
+        header('Content-Disposition: attachment; filename="sales_orders_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv"');
 
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF");

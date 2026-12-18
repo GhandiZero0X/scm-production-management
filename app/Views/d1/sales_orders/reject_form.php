@@ -37,13 +37,13 @@ $selectedCust = (string) old('customer_id', '');
                 <div class="col-md-4">
                     <label class="form-label jfn-label">No. Dokumen</label>
                     <div class="jfn-so-lock-field">
-                        <span class="jfn-doc-pill jfn-doc-so">SO-REJ-<?= date('Ym') ?>-00xx</span>
+                        <span class="jfn-doc-pill jfn-doc-so">SO-REJ-<?= currentPeriodYmWib() ?>-00xx</span>
                         <span class="jfn-caption">Otomatis</span>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label jfn-label jfn-required">Tanggal SO</label>
-                    <input type="date" name="so_date" class="form-control" value="<?= esc((string) old('so_date', date('Y-m-d'))) ?>" required>
+                    <input type="date" name="so_date" class="form-control" value="<?= esc((string) old('so_date', todayWib())) ?>" required>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label jfn-label">Tipe SO</label>

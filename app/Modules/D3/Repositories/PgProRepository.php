@@ -79,7 +79,7 @@ class PgProRepository implements ProRepositoryInterface
         $row = $this->db->query(
             <<<'SQL'
             SELECT po.*,
-                   i.code AS item_code, i.name AS item_name,
+                   i.code AS item_code, i.name AS item_name, i.net_weight_grams,
                    un.code AS unit_code,
                    bh.version AS bom_version,
                    u.full_name AS created_by_name
@@ -162,6 +162,17 @@ class PgProRepository implements ProRepositoryInterface
     public function findActiveBomForProduct(int $itemFgId): ?array
     {
         return (new PpicMasterService())->activeBomForProduct($itemFgId, '1.0000');
+    }
+
+    public function findBomById(int $bomHeaderId): ?array
+    {
+        return (new PpicMasterService())->bomDetail($bomHeaderId, '1.0000');
+    }
+
+    public function lockBomHeadersForProduct(int $itemFgId): void
+    {
+        $this->db->query('SELECT id FROM items WHERE id = ? FOR UPDATE', [$itemFgId]);
+        $this->db->query('SELECT id FROM bom_headers WHERE item_fg_id = ? FOR UPDATE', [$itemFgId]);
     }
 
     public function lockSalesOrderItems(array $salesOrderItemIds): void

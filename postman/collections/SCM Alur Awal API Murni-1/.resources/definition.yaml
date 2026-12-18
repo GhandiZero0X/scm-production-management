@@ -1,0 +1,3 @@
+$kind: collection
+name: SCM Alur Awal API Murni
+description: "Alur dari awal tanpa data transaksi seeder. Klik Send berurutan dari folder 01 sampai 12. Master prasyarat seeder: user, item FG dan bahan, BOM aktif, harga standar dan harga jual, gudang dan lokasi, parameter QC WO. Customer, SO, receiving, PRO, WO, SPBB, QC, PRO Result, IR, dan DO semuanya data baru. Isi password dan pin di environment, aktifkan Cookie Jar, pakai satu host base_url."

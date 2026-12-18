@@ -18,51 +18,19 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('styles') ?>
-<?= $this->include('d3/partials/datatables_styles') ?>
-<style>
-  .d3-alert-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 14px;
-    border: 1px solid var(--jfn-border);
-    border-radius: var(--jfn-radius-control);
-    background: #fff;
-  }
-  .d3-alert-row + .d3-alert-row {
-    margin-top: 10px;
-  }
-  .d3-qc-strip {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-  }
-  @media (max-width: 991.98px) {
-    .d3-qc-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  .d3-qc-box {
-    border: 1px solid var(--jfn-border);
-    border-radius: var(--jfn-radius-control);
-    padding: 12px 14px;
-    background: #fff;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-</style>
+<link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>">
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
 <div class="jfn-page-header">
-  <div>
+  <div class="d3-header-main">
     <h1 class="jfn-h1">Dashboard Perencanaan &amp; Pengendalian Produksi (PPIC)</h1>
     <p class="jfn-caption mt-1 mb-0">
-      Kelola Master BOM &amp; Master Harga Standar Item, pantau progres PRO, Work Order, hasil QC In-Process dan WO-QC, serta notifikasi material. Pengisian QC dilakukan QC Inspector.
+      Kelola Master BOM, Harga Standar Item, progres PRO/WO, serta status inspeksi QC.
     </p>
   </div>
   <?php if (! empty($canPpicManage)): ?>
-  <div class="jfn-page-actions">
+  <div class="jfn-page-actions ms-auto flex-shrink-0">
     <a href="<?= site_url('master/standard-costs/create') ?>" class="btn-jfn-secondary">+ Harga Standar</a>
     <a href="<?= site_url('production/bom/create') ?>" class="btn-jfn-primary">+ Buat Master BOM</a>
   </div>
@@ -106,6 +74,8 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     </div>
   </div>
 </div>
+
+<?= view('dashboard/partials/ppic_charts', ['charts' => $dashboard['charts'] ?? []]) ?>
 
 <!-- 2. Status QC In-Process -->
 <section class="jfn-card mb-3">
@@ -217,17 +187,17 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <span class="jfn-chip jfn-chip-gray">Hanya Pantau</span>
   </div>
   <div class="jfn-table-wrap">
-    <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table">
       <thead>
         <tr>
-          <th>No. PRO</th>
-          <th>Tipe</th>
-          <th>Produk Jadi</th>
-          <th class="jfn-num">Target (PCS)</th>
-          <th>Progres WO</th>
-          <th>Status PRO</th>
-          <th class="jfn-num">HPP / Unit</th>
-          <th class="no-sort">Aksi</th>
+          <th scope="col">No. PRO</th>
+          <th scope="col">Tipe</th>
+          <th scope="col">Produk Jadi</th>
+          <th scope="col" class="jfn-num">Target (PCS)</th>
+          <th scope="col">Progres WO</th>
+          <th scope="col">Status PRO</th>
+          <th scope="col" class="jfn-num">HPP / Unit</th>
+          <th scope="col" class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -264,6 +234,3 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 </section>
 <?= $this->endSection() ?>
 
-<?= $this->section('scripts') ?>
-<?= $this->include('d3/partials/datatables_scripts') ?>
-<?= $this->endSection() ?>

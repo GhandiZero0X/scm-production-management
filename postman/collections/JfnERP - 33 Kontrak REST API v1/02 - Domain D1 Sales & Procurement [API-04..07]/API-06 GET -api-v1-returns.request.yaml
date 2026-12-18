@@ -1,0 +1,22 @@
+$kind: http-request
+name: API-06 GET /api/v1/returns
+description: ""
+url: "{{base_url}}/api/v1/returns?status=Approved"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D1
+  X-Correlation-Id: "{{$guid}}"
+queryParams:
+  status: Approved
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 4000

@@ -1,7 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
-<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
-<?= $this->include('d3/partials/datatables_styles') ?>
+<link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>">
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -30,29 +29,30 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 </div>
 
 <section class="jfn-card">
-  <form method="get" class="ppic-filter-grid">
-    <div><label class="form-label jfn-label" for="q">Cari WO / PRO / Produk</label><input class="form-control" id="q" name="q" value="<?= esc($filters['q']) ?>" placeholder="No. WO, No. PRO, atau FG"></div>
+  <form method="get" class="ppic-filter-grid ppic-filter-grid--fields-4">
+    <div><label class="form-label jfn-label" for="q">Cari WO / PRO / Produk</label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="No. WO, No. PRO, atau FG"></div>
     <div><label class="form-label jfn-label" for="wo_type">Tahap</label><select class="form-select" id="wo_type" name="wo_type"><option value="">Semua tahap</option><option value="L1" <?= $filters['wo_type'] === 'L1' ? 'selected' : '' ?>>L1 Penggorengan</option><option value="L2" <?= $filters['wo_type'] === 'L2' ? 'selected' : '' ?>>L2 Pembumbuan</option><option value="L3" <?= $filters['wo_type'] === 'L3' ? 'selected' : '' ?>>L3 Pengemasan</option><option value="QC" <?= $filters['wo_type'] === 'QC' ? 'selected' : '' ?>>WO-QC</option></select></div>
     <div><label class="form-label jfn-label" for="status">Status WO</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><?php foreach (['Draft' => 'Belum Dirilis', 'Pending Material' => 'Menunggu Bahan Gudang', 'Released' => 'Siap Dikerjakan', 'In Progress' => 'Sedang Dikerjakan', 'Rework' => 'Perbaikan (Rework)', 'Completed' => 'Selesai'] as $stVal => $stText): ?><option value="<?= $stVal ?>" <?= $filters['status'] === $stVal ? 'selected' : '' ?>><?= $stText ?></option><?php endforeach; ?></select></div>
     <div><label class="form-label jfn-label" for="qc_status">Status QC</label><select class="form-select" id="qc_status" name="qc_status"><option value="">Semua QC</option><option value="PENDING" <?= $filters['qc_status'] === 'PENDING' ? 'selected' : '' ?>>Menunggu / Belum Diinspeksi</option><option value="LULUS" <?= $filters['qc_status'] === 'LULUS' ? 'selected' : '' ?>>Lulus QC</option><option value="TIDAK_LULUS" <?= $filters['qc_status'] === 'TIDAK_LULUS' ? 'selected' : '' ?>>Tidak Lulus (Rework)</option></select></div>
-    <div class="ppic-filter-actions"><button class="btn-jfn-primary" type="submit">Filter</button><a class="btn-jfn-secondary" href="<?= site_url('production/work-orders') ?>">Reset</a></div>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/work-orders'), 'submitLabel' => 'Terapkan']) ?>
   </form>
 </section>
 
 <section class="jfn-card mt-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">Daftar Work Order</h2><span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span></div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-searching="false" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th>No. WO &amp; PRO</th>
-          <th>Tahap</th>
-          <th>Produk Jadi (FG)</th>
-          <th class="jfn-num">Target / Output</th>
-          <th>Status WO</th>
-          <th>Status QC</th>
-          <th class="jfn-num">HPP Level</th>
-          <th class="no-sort">Aksi</th>
+          <th scope="col">No. WO</th>
+          <th scope="col">No. PRO</th>
+          <th scope="col">Tahap</th>
+          <th scope="col">Produk Jadi (FG)</th>
+          <th scope="col" class="jfn-num">Target / Output</th>
+          <th scope="col">Status WO</th>
+          <th scope="col">Status QC</th>
+          <th scope="col" class="jfn-num">HPP Level</th>
+          <th scope="col" class="no-sort d3-sticky-action">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -124,7 +124,9 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         <tr>
           <td class="jfn-nowrap" data-order="<?= esc((string) $row['wo_number'], 'attr') ?>">
             <span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['wo_number']) ?></span>
-            <div class="jfn-caption mt-1"><?php if ($canView ?? false): ?><a href="<?= site_url('production/orders/' . $row['pro_id']) ?>"><?= esc($row['pro_number']) ?></a><?php else: ?><?= esc($row['pro_number']) ?><?php endif; ?></div>
+          </td>
+          <td class="jfn-nowrap" data-order="<?= esc((string) $row['pro_number'], 'attr') ?>">
+            <?php if ($canView ?? false): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . $row['pro_id']) ?>"><?= esc($row['pro_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span><?php endif; ?>
           </td>
           <td><strong><?= esc($row['wo_type']) ?></strong> - <?= esc($row['level_name']) ?><?php if (! empty($row['output_item_name']) && in_array($row['wo_type'], ['L1', 'L2'], true)): ?><br><span class="jfn-caption"><?= esc($row['output_item_name']) ?></span><?php endif; ?></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
@@ -133,7 +135,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
           <td><span class="jfn-chip <?= $qcChip ?>"><?= esc($qcLabel) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['hpp_level_total'], 'attr') ?>"><?= esc($fmtRp($row['hpp_level_total'])) ?></td>
-          <td><?php if ($canView ?? false): ?><a class="<?= $btnClass ?> btn-jfn-sm" href="<?= esc($btnUrl, 'attr') ?>"><?= esc($btnLabel) ?></a><?php endif; ?></td>
+          <td class="d3-sticky-action"><?php if ($canView ?? false): ?><a class="<?= $btnClass ?> btn-jfn-sm" href="<?= esc($btnUrl, 'attr') ?>"><?= esc($btnLabel) ?></a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -143,5 +145,6 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<?= $this->include('d3/partials/datatables_scripts') ?>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
 <?= $this->endSection() ?>

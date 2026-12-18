@@ -50,6 +50,12 @@ class UserRepository
             $where[] = 'u.is_active = TRUE';
         } elseif ($status === 'inactive') {
             $where[] = 'u.is_active = FALSE';
+        } elseif ($status === 'mfa_active') {
+            $where[] = 'u.mfa_enabled = TRUE';
+        } elseif ($status === 'totp_active') {
+            $where[] = 'u.totp_enabled_at IS NOT NULL';
+        } elseif ($status === 'totp_inactive') {
+            $where[] = 'u.totp_enabled_at IS NULL';
         } elseif ($status === 'pending_pin') {
             $where[] = 'u.mfa_enabled = FALSE';
         } elseif ($status === 'locked') {
@@ -59,7 +65,25 @@ class UserRepository
         $whereSql = $where === [] ? '' : 'WHERE ' . implode(' AND ', $where);
 
         $sql = <<<SQL
-            SELECT u.*, r.code AS role_code, r.name AS role_name
+            SELECT
+                u.id,
+                u.full_name,
+                u.username,
+                u.email,
+                u.role_id,
+                u.is_active,
+                (u.pin_hash IS NOT NULL) AS has_pin,
+                u.pin_set_at,
+                u.totp_enabled_at,
+                u.first_login_completed_at,
+                u.mfa_enabled,
+                u.failed_login_count,
+                u.locked_until,
+                u.last_login_at,
+                u.created_at,
+                u.updated_at,
+                r.code AS role_code,
+                r.name AS role_name
             FROM users u
             JOIN roles r ON r.id = u.role_id
             {$whereSql}
@@ -74,7 +98,28 @@ class UserRepository
     public function findById(int $id): ?array
     {
         $row = $this->db->query(
-            'SELECT u.*, r.code AS role_code, r.name AS role_name FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ? LIMIT 1',
+            <<<'SQL'
+            SELECT
+                u.id,
+                u.full_name,
+                u.username,
+                u.email,
+                u.role_id,
+                u.is_active,
+                (u.pin_hash IS NOT NULL) AS has_pin,
+                u.pin_set_at,
+                u.totp_enabled_at,
+                u.first_login_completed_at,
+                u.mfa_enabled,
+                u.failed_login_count,
+                u.locked_until,
+                u.last_login_at,
+                u.created_at,
+                u.updated_at,
+                r.code AS role_code,
+                r.name AS role_name
+            FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ? LIMIT 1
+            SQL,
             [$id]
         )->getRowArray();
 
@@ -115,7 +160,7 @@ class UserRepository
     }
 
     /**
-     * @return array{total: int, mfa_active: int, pending_pin: int, locked: int}
+     * @return array{total: int, mfa_active: int, totp_active: int, pending_pin: int, locked: int}
      */
     public function getStats(): array
     {
@@ -124,6 +169,7 @@ class UserRepository
             SELECT
                 COUNT(*) AS total,
                 COUNT(*) FILTER (WHERE mfa_enabled = TRUE) AS mfa_active,
+                COUNT(*) FILTER (WHERE totp_enabled_at IS NOT NULL) AS totp_active,
                 COUNT(*) FILTER (WHERE mfa_enabled = FALSE) AS pending_pin,
                 COUNT(*) FILTER (WHERE locked_until IS NOT NULL AND locked_until > NOW()) AS locked
             FROM users
@@ -133,6 +179,7 @@ class UserRepository
         return [
             'total'       => (int) ($row['total'] ?? 0),
             'mfa_active'  => (int) ($row['mfa_active'] ?? 0),
+            'totp_active' => (int) ($row['totp_active'] ?? 0),
             'pending_pin' => (int) ($row['pending_pin'] ?? 0),
             'locked'      => (int) ($row['locked'] ?? 0),
         ];
@@ -145,7 +192,18 @@ class UserRepository
      */
     private function normalizeRow(array $row): array
     {
-        foreach (['is_active', 'mfa_enabled'] as $col) {
+        if (! array_key_exists('has_pin', $row)) {
+            $row['has_pin'] = ! empty($row['pin_hash']);
+        }
+        unset(
+            $row['password_hash'],
+            $row['pin_hash'],
+            $row['totp_secret_encrypted'],
+            $row['totp_last_used_timestep'],
+            $row['active_session_token']
+        );
+
+        foreach (['is_active', 'mfa_enabled', 'has_pin'] as $col) {
             if (array_key_exists($col, $row) && ! is_bool($row[$col])) {
                 $row[$col] = in_array(strtolower(trim((string) $row[$col])), ['1', 't', 'true', 'y', 'yes', 'on'], true);
             }

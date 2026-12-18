@@ -100,3 +100,18 @@ $routes->get('reports/material-usage', '\App\Modules\D3\Controllers\ProductionRe
 $routes->get('reports/material-usage/export.csv', '\App\Modules\D3\Controllers\ProductionReports::exportMaterialUsageCsv', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('reports/material-usage/export.pdf', '\App\Modules\D3\Controllers\ProductionReports::exportMaterialUsagePdf', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('api/v1/production/hpp-summary', '\App\Modules\D3\Controllers\Api\ProController::hppSummary', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,d1.so.approve,d1.report.laba_rugi']);
+
+// Kontrak lintas domain D3 API-19, API-21, API-22, API-23, API-26, API-27.
+$routes->get('api/v1/production/hpp-estimate', '\App\Modules\D3\Controllers\Api\ProductionContractController::hppEstimate', ['filter' => 'auth:any,d1.so.create,d1.so.approve,d3.ppic.manage,d3.production.manage']);
+$routes->get('api/v1/production/work-orders', '\App\Modules\D3\Controllers\Api\ProductionContractController::workOrders', ['filter' => 'auth:any,d2.inventory.post,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
+$routes->patch('api/v1/production/work-orders/(:num)/qc-status', '\App\Modules\D3\Controllers\Api\ProductionContractController::updateQcStatus/$1', ['filter' => 'auth:d4.qc.inspect']);
+$routes->patch('api/v1/production/work-orders/(:num)/spbb-sync', '\App\Modules\D3\Controllers\Api\ProductionContractController::syncPostedSpbb/$1', ['filter' => 'auth:d2.inventory.post']);
+$routes->get('api/v1/production/pro-results', '\App\Modules\D3\Controllers\Api\ProductionContractController::proResults', ['filter' => 'auth:any,d2.inventory.post,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
+$routes->patch('api/v1/production/pro-results/(:num)/status', '\App\Modules\D3\Controllers\Api\ProductionContractController::updateProResultStatus/$1', ['filter' => 'auth:d4.qc.inspect']);
+
+// API Tambahan D3: alur eksekusi produksi yang sama dengan web.
+// Mutasi wajib header Idempotency-Key, actor dari sesi login.
+$routes->post('api/v1/production/orders/(:num)/release-all', '\App\Modules\D3\Controllers\Api\ProductionContractController::releaseAll/$1', ['filter' => 'auth:d3.production.manage']);
+$routes->get('api/v1/production/work-orders/(:num)', '\App\Modules\D3\Controllers\Api\ProductionContractController::workOrderDetail/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d4.qc.inspect,d2.inventory.post']);
+$routes->post('api/v1/production/work-orders/(:num)/execute', '\App\Modules\D3\Controllers\Api\ProductionContractController::executeWorkOrder/$1', ['filter' => 'auth:d3.production.manage']);
+$routes->post('api/v1/production/pro-results', '\App\Modules\D3\Controllers\Api\ProductionContractController::createProResult', ['filter' => 'auth:d3.production.manage']);

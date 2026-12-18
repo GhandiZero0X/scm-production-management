@@ -30,8 +30,8 @@ app.forceGlobalSecureRequests = false
 # Set false untuk menguji alur login + MFA Hybrid secara penuh
 APP_DEV_AUTO_AUTH = false
 
-# Feature flag Email OTP mode online (set true jika SMTP sudah siap)
-AUTH_EMAIL_OTP_ENABLED = true
+# Feature flag Email OTP mode online (ubah ke true jika kredensial SMTP sudah diisi)
+AUTH_EMAIL_OTP_ENABLED = false
 AUTH_EMAIL_OTP_TTL_MINUTES = 5
 AUTH_EMAIL_OTP_COOLDOWN_SECONDS = 60
 
@@ -82,22 +82,24 @@ session.expiration = 1800
 # logger.threshold = 4
 
 #--------------------------------------------------------------------
-# EMAIL OTP DAN RESET KATA SANDI (SMTP — GMAIL APP PASSWORD)
+# EMAIL OTP DAN RESET KATA SANDI (SMTP)
 #--------------------------------------------------------------------
+# Isi dengan kredensial SMTP (mis. Gmail App Password 16 karakter) di file .env lokal.
+# Jangan pernah menaruh kredensial asli di file template ini.
 
-email.fromEmail = 'ISI_EMAIL_GMAIL_KAMU@gmail.com'
-email.fromName = 'PT Jatim Food Nusantara'
-email.protocol = 'smtp'
-email.SMTPHost = 'smtp.gmail.com'
-email.SMTPUser = 'ISI_EMAIL_GMAIL_KAMU@gmail.com'
-email.SMTPPass = 'ISI_16_KARAKTER_APP_PASSWORD_TANPA_SPASI'
-email.SMTPPort = 587
-email.SMTPCrypto = 'tls'
-email.SMTPTimeout = 10
-email.mailType = 'html'
-email.charset = 'UTF-8'
-email.CRLF = "\r\n"
-email.newline = "\r\n"
+# email.fromEmail = 'your-email@example.com'
+# email.fromName = 'PT Jatim Food Nusantara'
+# email.protocol = 'smtp'
+# email.SMTPHost = 'smtp.gmail.com'
+# email.SMTPUser = 'your-email@example.com'
+# email.SMTPPass = 'your-16-char-app-password'
+# email.SMTPPort = 587
+# email.SMTPCrypto = 'tls'
+# email.SMTPTimeout = 10
+# email.mailType = 'html'
+# email.charset = 'UTF-8'
+# email.CRLF = "\r\n"
+# email.newline = "\r\n"
 
 #--------------------------------------------------------------------
 # LOGIN GOOGLE BELUM DIPAKAI

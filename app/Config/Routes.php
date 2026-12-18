@@ -20,6 +20,9 @@ $routes->get('logout', 'Auth::logoutGet');
 $routes->post('logout', 'Auth::logout');
 $routes->get('auth/verify', 'Auth::verify');
 $routes->post('auth/verify', 'Auth::verify');
+$routes->post('auth/otp/send', 'Auth::sendOtp');
+$routes->post('auth/verify-otp', 'Auth::verifyOtp');
+$routes->post('auth/verify-totp', 'Auth::verifyTotp');
 $routes->post('auth/resend-otp', 'Auth::resendOtp');
 $routes->get('auth/create-pin', 'Auth::createPin');
 $routes->post('auth/create-pin', 'Auth::createPin');
@@ -47,9 +50,20 @@ if (is_file(APPPATH . 'Modules/D3/Config/Routes.php')) {
 $routes->get('dashboard', 'Dashboard::index', ['filter' => 'auth']);
 $routes->get('dashboard/(:segment)', 'Dashboard::role/$1', ['filter' => 'auth']);
 
+$routes->group('account', ['filter' => 'auth'], static function ($routes) {
+    $routes->get('security', '\Modules\Core\Controllers\AccountSecurityController::index', ['as' => 'account.security']);
+    $routes->post('security/totp/start', '\Modules\Core\Controllers\AccountSecurityController::startTotp', ['as' => 'account.security.totp.start']);
+    $routes->post('security/totp/confirm', '\Modules\Core\Controllers\AccountSecurityController::confirmTotp', ['as' => 'account.security.totp.confirm']);
+    $routes->post('security/totp/cancel', '\Modules\Core\Controllers\AccountSecurityController::cancelTotp', ['as' => 'account.security.totp.cancel']);
+    $routes->post('security/totp/disable', '\Modules\Core\Controllers\AccountSecurityController::disableTotp', ['as' => 'account.security.totp.disable']);
+});
+
 $routes->post('api/v1/auth/login', 'Api\AuthController::login');
 $routes->post('api/v1/auth/setup-pin', 'Api\AuthController::setupPin');
 $routes->post('api/v1/auth/verify', 'Api\AuthController::verify');
+$routes->post('api/v1/auth/otp/send', 'Api\AuthController::sendOtp');
+$routes->post('api/v1/auth/verify-otp', 'Api\AuthController::verifyOtp');
+$routes->post('api/v1/auth/verify-totp', 'Api\AuthController::verifyTotp');
 $routes->post('api/v1/auth/logout', 'Api\AuthController::logout', ['filter' => 'auth']);
 $routes->get('api/v1/auth/me', 'Api\AuthController::me', ['filter' => 'auth']);
 

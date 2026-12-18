@@ -3,7 +3,7 @@ $rows      = $rows ?? [];
 $kpis      = $kpis ?? [];
 $filters   = $filters ?? [];
 $printedBy = $printedBy ?? 'QC Inspector';
-$printedAt = $printedAt ?? date('d/m/Y H:i') . ' WIB';
+$printedAt = $printedAt ?? formatDisplayWib(nowWib(), 'd/m/Y H:i') . ' WIB';
 ?>
 <!DOCTYPE html>
 <html lang="id">

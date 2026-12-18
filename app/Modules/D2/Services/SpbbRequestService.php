@@ -9,7 +9,7 @@ use App\Contracts\D3\WorkOrderQueryServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Contracts\Sys\DocumentSequenceServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
-use App\Services\Bridge\D3\BridgeWorkOrderQueryService;
+use App\Modules\D3\Services\WorkOrderQueryService;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use DateTimeImmutable;
@@ -43,7 +43,7 @@ class SpbbRequestService implements SpbbRequestServiceInterface
         $this->sequence    = $sequence ?? new DocumentSequenceService($this->db);
         $this->auditLog    = $auditLog ?? new AuditLogService($this->db);
         $this->idempotency = $idempotency ?? new IdempotencyGuard($this->db);
-        $this->woQuery     = $woQuery ?? new BridgeWorkOrderQueryService($this->db);
+        $this->woQuery     = $woQuery ?? new WorkOrderQueryService($this->db);
     }
 
     /**

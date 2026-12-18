@@ -95,6 +95,7 @@ class QcParameters extends BaseController
             'mode'           => 'create',
             'detail'         => null,
             'suggestedCodes' => $suggestedCodes,
+            'units'          => $this->activeUnits(),
             'old'            => session()->getFlashdata('old') ?? [],
             'errors'         => session()->getFlashdata('errors') ?? [],
         ]);
@@ -143,9 +144,24 @@ class QcParameters extends BaseController
             'mode'           => 'edit',
             'detail'         => $detail,
             'suggestedCodes' => [],
+            'units'          => $this->activeUnits(),
             'old'            => session()->getFlashdata('old') ?? [],
             'errors'         => session()->getFlashdata('errors') ?? [],
         ]);
+    }
+
+    /**
+     * @return list<array{code: string, name: string}>
+     */
+    private function activeUnits(): array
+    {
+        return \Config\Database::connect()
+            ->table('units')
+            ->select('code, name')
+            ->where('is_active', true)
+            ->orderBy('code', 'ASC')
+            ->get()
+            ->getResultArray();
     }
 
     public function update(int $id): ResponseInterface
@@ -292,7 +308,7 @@ class QcParameters extends BaseController
 
         $actor     = $this->actor();
         $printedBy = trim((string) (session()->get('full_name') ?? $actor['actor_username'] ?? 'Pengguna'));
-        $printedAt = date('d/m/Y H:i') . ' WIB';
+        $printedAt = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
 
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Master Parameter Mutu QC - PT Jatim Food Nusantara',

@@ -53,17 +53,21 @@ class AuditLogApiController extends BaseController
         }
 
         try {
+            $search = trim((string) ($this->request->getGet('q') ?? $this->request->getGet('search') ?? ''));
             $filter = [
                 'start_date'      => $startDate,
                 'end_date'        => $endDate,
                 'domain_code'     => trim((string) $this->request->getGet('domain_code')),
                 'event_category'  => trim((string) $this->request->getGet('event_category')),
+                'action'          => trim((string) $this->request->getGet('action')),
                 'status'          => trim((string) $this->request->getGet('status')),
                 'user_id'         => trim((string) $this->request->getGet('user_id')),
                 'role_code'       => trim((string) $this->request->getGet('role_code')),
+                'actor_username'  => trim((string) $this->request->getGet('actor_username')),
                 'document_number' => trim((string) $this->request->getGet('document_number')),
                 'parent_spbb_id'  => trim((string) $this->request->getGet('parent_spbb_id')),
-                'q'               => trim((string) $this->request->getGet('q')),
+                'q'               => $search,
+                'search'          => $search,
                 'page'            => (int) ($this->request->getGet('page') ?? 1),
                 'per_page'        => (int) ($this->request->getGet('per_page') ?? 50),
             ];

@@ -16,6 +16,7 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     $routes->post('users/(:num)', '\Modules\Core\Controllers\Admin\UserMasterController::update/$1', ['as' => 'admin.users.update']);
     $routes->post('users/(:num)/toggle-status', '\Modules\Core\Controllers\Admin\UserMasterController::toggleStatus/$1', ['as' => 'admin.users.toggle']);
     $routes->post('users/(:num)/unlock', '\Modules\Core\Controllers\Admin\UserMasterController::unlock/$1', ['as' => 'admin.users.unlock']);
+    $routes->post('users/(:num)/reset-totp', '\Modules\Core\Controllers\Admin\UserMasterController::resetTotp/$1', ['as' => 'admin.users.reset_totp']);
     $routes->get('users/export-csv', '\Modules\Core\Controllers\Admin\UserMasterController::exportCsv', ['as' => 'admin.users.export']);
 
     // UC-02: Level & Hak Akses
@@ -27,6 +28,10 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     // UC-28/UC-29: Master Log Activity
     $routes->get('logs', '\Modules\Core\Controllers\Admin\AuditLogController::index', ['as' => 'admin.logs.index']);
     $routes->get('logs/export-csv', '\Modules\Core\Controllers\Admin\AuditLogController::exportCsv', ['as' => 'admin.logs.export']);
+    $routes->get('logs/export-pdf', '\Modules\Core\Controllers\Admin\AuditLogController::exportPdf', ['as' => 'admin.logs.export_pdf']);
+    $routes->get('logs/export/csv', '\Modules\Core\Controllers\Admin\AuditLogController::exportCsv', ['as' => 'admin.logs.export.csv']);
+    $routes->get('logs/export/pdf', '\Modules\Core\Controllers\Admin\AuditLogController::exportPdf', ['as' => 'admin.logs.export.pdf']);
+    $routes->get('logs/export', '\Modules\Core\Controllers\Admin\AuditLogController::export', ['as' => 'admin.logs.export.auto']);
 
     // UC-03: Master Satuan
     $routes->get('units', '\Modules\Core\Controllers\Admin\UnitMasterController::index', ['as' => 'admin.units.index']);
@@ -70,6 +75,8 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     $routes->get('export/(:segment)/(:segment)', '\Modules\Core\Controllers\Admin\MasterDataExportController::exportWithFormat/$1/$2', ['as' => 'admin.master.export.format']);
 });
 
+$routes->post('master/users/(:num)/reset-totp', '\Modules\Core\Controllers\Admin\UserMasterController::resetTotp/$1', ['filter' => 'admin_master', 'as' => 'master.users.reset_totp']);
+
 $routes->group('master/export', ['filter' => 'auth'], static function (RouteCollection $routes) {
     $routes->get('(:segment)', '\Modules\Core\Controllers\Admin\MasterDataExportController::export/$1', ['as' => 'master.export']);
     $routes->get('(:segment)/(:segment)', '\Modules\Core\Controllers\Admin\MasterDataExportController::exportWithFormat/$1/$2', ['as' => 'master.export.format']);
@@ -78,6 +85,10 @@ $routes->group('master/export', ['filter' => 'auth'], static function (RouteColl
 $routes->group('audit', ['filter' => 'auth'], static function (RouteCollection $routes) {
     $routes->get('logs', '\Modules\Core\Controllers\Admin\AuditLogController::index', ['as' => 'audit.logs.index']);
     $routes->get('logs/export-csv', '\Modules\Core\Controllers\Admin\AuditLogController::exportCsv', ['as' => 'audit.logs.export']);
+    $routes->get('logs/export-pdf', '\Modules\Core\Controllers\Admin\AuditLogController::exportPdf', ['as' => 'audit.logs.export_pdf']);
+    $routes->get('logs/export/csv', '\Modules\Core\Controllers\Admin\AuditLogController::exportCsv', ['as' => 'audit.logs.export.csv']);
+    $routes->get('logs/export/pdf', '\Modules\Core\Controllers\Admin\AuditLogController::exportPdf', ['as' => 'audit.logs.export.pdf']);
+    $routes->get('logs/export', '\Modules\Core\Controllers\Admin\AuditLogController::export', ['as' => 'audit.logs.export.auto']);
 });
 
 $routes->group('api/v1', ['filter' => 'admin_master'], static function (RouteCollection $routes) {
@@ -98,4 +109,23 @@ $routes->group('api/v1', ['filter' => 'auth'], static function (RouteCollection 
 
     // Notifikasi real lintas peran
     $routes->get('notifications', '\Modules\Core\Controllers\Api\V1\NotificationApiController::index');
+});
+
+// API Tambahan (bukan nomor kontrak): master data baca dan buat customer
+// untuk alur customer -> Sales Order -> approval. Menurut rules.md,
+// Master Data adalah cakupan SYS/Core, sama seperti controller web
+// Admin CustomerMaster, ItemMaster, dan UnitConversion di module ini,
+// jadi route API-nya juga didaftarkan di Core, bukan di D1. D1 hanya
+// membaca customer untuk Sales Order. Baca memakai filter peran
+// operasional yang sama dengan route web sales/master/*, buat customer
+// untuk Sales (d1.so.create) dan Admin Master (sys.master.manage,
+// pengelola master customer di web).
+$routes->group('api/v1', static function (RouteCollection $routes) {
+    $masterReadFilter = 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics';
+
+    $routes->get('customers', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::customersIndex', ['filter' => $masterReadFilter]);
+    $routes->get('customers/(:num)', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::customerShow/$1', ['filter' => $masterReadFilter]);
+    $routes->post('customers', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::customerStore', ['filter' => 'auth:any,d1.so.create,sys.master.manage']);
+    $routes->get('master/items-fg', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::itemsFgIndex', ['filter' => $masterReadFilter]);
+    $routes->get('master/unit-conversions', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::unitConversionsIndex', ['filter' => $masterReadFilter]);
 });

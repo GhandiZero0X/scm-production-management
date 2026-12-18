@@ -111,10 +111,22 @@
 
   function formatDateTime(iso) {
     if (!iso) return '-';
+    if (window.JfnERP && typeof window.JfnERP.formatDateTimeWib === 'function') {
+      return window.JfnERP.formatDateTimeWib(iso, false);
+    }
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return String(iso);
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Jakarta',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(d);
+    const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+    return `${map.day}/${map.month}/${map.year} ${map.hour === '24' ? '00' : map.hour}:${map.minute}`;
   }
 
   function isTruthy(v) {
@@ -133,7 +145,7 @@
   // Tab Navigation
   // --------------------------------------------------------------------------
   function switchTab(tabName) {
-    if (!['list', 'create', 'confirm'].includes(tabName)) tabName = 'list';
+    if (!['list', 'history', 'create', 'confirm'].includes(tabName)) tabName = 'list';
     if (tabName === 'create' && !getSelectedSo()) {
       tabName = 'list';
     }
@@ -295,6 +307,11 @@
     updateExportLinks();
 
     const rows = getFilteredDos();
+    const tabHistoryBadge = document.getElementById('tabHistoryDoBadge');
+    if (tabHistoryBadge) {
+      tabHistoryBadge.textContent = String(state.doList.length);
+      tabHistoryBadge.hidden = state.doList.length === 0;
+    }
     if (doTableCount) {
       doTableCount.textContent = `Menampilkan ${rows.length} dari ${state.doList.length} Surat Jalan`;
     }
@@ -663,9 +680,21 @@
     if (confirmNotes) confirmNotes.value = '';
 
     if (confirmReceivedAt) {
-      const now = new Date();
-      const pad = (n) => String(n).padStart(2, '0');
-      confirmReceivedAt.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      if (window.JfnERP && typeof window.JfnERP.nowDateTimeLocalWib === 'function') {
+        confirmReceivedAt.value = window.JfnERP.nowDateTimeLocalWib();
+      } else {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Jakarta',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }).formatToParts(new Date());
+        const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+        confirmReceivedAt.value = `${map.year}-${map.month}-${map.day}T${map.hour === '24' ? '00' : map.hour}:${map.minute}`;
+      }
     }
 
     if (confirmItemsBody) {

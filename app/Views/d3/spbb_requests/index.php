@@ -1,7 +1,6 @@
 <?= $this->extend('layouts/main') ?>
 <?= $this->section('styles') ?>
-<link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>">
-<?= $this->include('d3/partials/datatables_styles') ?>
+<link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>">
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -26,11 +25,11 @@
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th>No. SPBB Lanjutan</th>
-          <th>Work Order</th>
-          <th>Acuan SPBB Awal</th>
-          <th>Alasan Bahan Habis</th>
-          <th>Status Gudang</th>
+          <th scope="col">No. SPBB Lanjutan</th>
+          <th scope="col">Work Order</th>
+          <th scope="col">Acuan SPBB Awal</th>
+          <th scope="col">Alasan Bahan Habis</th>
+          <th scope="col">Status Gudang</th>
         </tr>
       </thead>
       <tbody>
@@ -51,5 +50,5 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<?= $this->include('d3/partials/datatables_scripts') ?>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
 <?= $this->endSection() ?>

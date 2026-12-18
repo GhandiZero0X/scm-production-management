@@ -68,14 +68,76 @@
       return isNegative ? `- ${prefix}${formatted}` : `${prefix}${formatted}`;
     },
 
-    formatDate(input, withTime = false) {
+    todayWib(input = new Date()) {
+      const d = input instanceof Date ? input : new Date(input);
+      if (Number.isNaN(d.getTime())) return '';
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(d);
+    },
+
+    nowDateTimeLocalWib(input = new Date()) {
+      const d = input instanceof Date ? input : new Date(input);
+      if (Number.isNaN(d.getTime())) return '';
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).formatToParts(d);
+      const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+      const hour = map.hour === '24' ? '00' : map.hour;
+      return `${map.year}-${map.month}-${map.day}T${hour}:${map.minute}`;
+    },
+
+    formatDateWib(input) {
+      if (!input) return '—';
+      const raw = String(input).trim();
+      const ymdMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (ymdMatch) {
+        return `${ymdMatch[3]}/${ymdMatch[2]}/${ymdMatch[1]}`;
+      }
+      const d = input instanceof Date ? input : new Date(raw);
+      if (Number.isNaN(d.getTime())) return raw;
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Jakarta',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      }).formatToParts(d);
+      const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+      return `${map.day}/${map.month}/${map.year}`;
+    },
+
+    formatDateTimeWib(input, withSeconds = false) {
       if (!input) return '—';
       const d = input instanceof Date ? input : new Date(input);
       if (Number.isNaN(d.getTime())) return String(input);
-      const pad = (n) => String(n).padStart(2, '0');
-      const dateStr = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-      if (!withTime) return dateStr;
-      return `${dateStr} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      const opts = {
+        timeZone: 'Asia/Jakarta',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      };
+      if (withSeconds) opts.second = '2-digit';
+      const parts = new Intl.DateTimeFormat('en-GB', opts).formatToParts(d);
+      const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+      const hour = map.hour === '24' ? '00' : map.hour;
+      const base = `${map.day}/${map.month}/${map.year} ${hour}:${map.minute}`;
+      return withSeconds ? `${base}:${map.second}` : base;
+    },
+
+    formatDate(input, withTime = false) {
+      return withTime ? this.formatDateTimeWib(input, false) : this.formatDateWib(input);
     },
 
     /* ------------------------------------------------------------------------

@@ -1,0 +1,16 @@
+$kind: http-request
+description: Cek estimasi HPP BOM aktif untuk 400 pcs sebelum produksi.
+url: "{{base_url}}/api/v1/production/hpp-estimate?item_fg_id=1&qty=400"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  item_fg_id: "1"
+  qty: "400"
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 3000

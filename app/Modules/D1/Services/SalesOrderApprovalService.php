@@ -48,7 +48,7 @@ class SalesOrderApprovalService
             }
 
             $normalizedDecision = strtoupper(trim($decision));
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
 
             if ($normalizedDecision === 'APPROVE') {
                 $newStatus = 'Approved';

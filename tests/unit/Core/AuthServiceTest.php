@@ -12,7 +12,9 @@ use Config\App;
 use Config\Services;
 use Modules\Core\Exceptions\DomainValidationException;
 use Modules\Core\Repositories\AuthRepositoryInterface;
+use Modules\Core\Repositories\EmailOtpRepositoryInterface;
 use Modules\Core\Services\AuthService;
+use Modules\Core\Services\Contracts\OtpMailerInterface;
 use Modules\Core\Services\EmailOtpService;
 use Tests\Support\D2\InMemoryAuditLogService;
 
@@ -41,14 +43,10 @@ final class AuthServiceTest extends CIUnitTestCase
 
     private function makeService(bool $emailOtpEnabled = false): AuthService
     {
-        $clock      = fn (): int => $this->nowTs;
-        $mailSender = function (string $to, string $subject, string $body): bool {
-            $this->sentMails[] = ['to' => $to, 'subject' => $subject, 'body' => $body];
+        $clock  = fn (): int => $this->nowTs;
+        $mailer = new FakeAuthOtpMailer($this->sentMails);
 
-            return true;
-        };
-
-        $emailOtp = new EmailOtpService($this->repo, $this->audit, $emailOtpEnabled, $clock, $mailSender);
+        $emailOtp = new EmailOtpService($this->repo, $mailer, $this->audit, $emailOtpEnabled, $clock);
 
         return new AuthService($this->repo, $this->audit, $emailOtp, $clock);
     }
@@ -352,7 +350,7 @@ final class AuthServiceTest extends CIUnitTestCase
 
     public function testForgotAndResetPasswordSingleUseAndRememberRevocation(): void
     {
-        $service = $this->makeService();
+        $service = $this->makeService(true);
 
         // Issue a remember token first
         $login = $service->verifyMfa(2, 'pin', '123456', true);
@@ -429,9 +427,151 @@ final class AuthServiceTest extends CIUnitTestCase
             $this->assertSame('SYS', $dto['domain_code']);
         }
     }
+
+    public function testSingleActiveSessionEnforcedAcrossDevices(): void
+    {
+        $service = $this->makeService(true);
+        Services::injectMock('authService', $service);
+
+        try {
+            // 1. Device 1 login issues a 64-char session_token and persists its SHA-256 hash in users
+            $device1Login = $service->verifyMfa(2, 'pin', '123456', false, ['ip_address' => '10.0.0.11']);
+            $device1Token = (string) ($device1Login['session_data']['session_token'] ?? '');
+            $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $device1Token);
+            $this->assertSame(hash('sha256', $device1Token), $this->repo->users[2]['active_session_token']);
+            $this->assertNotNull($this->repo->users[2]['active_session_updated_at']);
+
+            // 2. validateActiveSession passes for Device 1
+            $check1 = $service->validateActiveSession(2, $device1Token);
+            $this->assertTrue($check1['valid']);
+            $this->assertNull($check1['reason']);
+
+            // 3. Device 2 login for the same user overwrites active_session_token with a new hash
+            $this->nowTs += 30;
+            $device2Login = $service->verifyMfa(2, 'pin', '123456', false, ['ip_address' => '10.0.0.22']);
+            $device2Token = (string) ($device2Login['session_data']['session_token'] ?? '');
+            $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $device2Token);
+            $this->assertNotSame($device1Token, $device2Token);
+            $this->assertSame(hash('sha256', $device2Token), $this->repo->users[2]['active_session_token']);
+
+            // 4. validateActiveSession rejects Device 1 with CONCURRENT_LOGIN and accepts Device 2
+            $staleCheck = $service->validateActiveSession(2, $device1Token);
+            $this->assertFalse($staleCheck['valid']);
+            $this->assertSame('CONCURRENT_LOGIN', $staleCheck['reason']);
+
+            $activeCheck = $service->validateActiveSession(2, $device2Token);
+            $this->assertTrue($activeCheck['valid']);
+            $this->assertNull($activeCheck['reason']);
+
+            // 5. AuthFilter rejects Device 1 (web redirect + API 401 VAL-009) and allows Device 2
+            $session   = Services::session();
+            $filter    = new AuthFilter();
+            $appConfig = new App();
+
+            $device1Session                  = $device1Login['session_data'];
+            $device1Session['last_activity'] = time();
+            $session->set($device1Session);
+
+            $webRequest = new IncomingRequest($appConfig, new SiteURI($appConfig, 'dashboard/sales'), null, new UserAgent());
+            Services::injectMock('request', $webRequest);
+            $webResp = $filter->before($webRequest);
+            $this->assertInstanceOf(ResponseInterface::class, $webResp);
+            $this->assertStringContainsString('login', $webResp->getHeaderLine('Location'));
+
+            // Re-seed Device 1 session for API check since webResp cleared local session
+            $session->set($device1Session);
+            $apiRequest = new IncomingRequest($appConfig, new SiteURI($appConfig, 'api/v1/auth/me'), null, new UserAgent());
+            Services::injectMock('request', $apiRequest);
+            $apiResp = $filter->before($apiRequest);
+            $this->assertInstanceOf(ResponseInterface::class, $apiResp);
+            $this->assertSame(401, $apiResp->getStatusCode());
+            $apiBody = json_decode((string) $apiResp->getBody(), true);
+            $this->assertSame('VAL-009', $apiBody['error_code']);
+
+            // Device 2 session passes AuthFilter cleanly
+            $device2Session                  = $device2Login['session_data'];
+            $device2Session['last_activity'] = time();
+            $session->set($device2Session);
+            $okRequest = new IncomingRequest($appConfig, new SiteURI($appConfig, 'dashboard/sales'), null, new UserAgent());
+            Services::injectMock('request', $okRequest);
+            $this->assertNull($filter->before($okRequest));
+
+            // 6. Device 1 calling logout() with its stale token must NOT invalidate Device 2's active session
+            $service->logout([
+                'user_id'       => 2,
+                'username'      => 'sales_jfn',
+                'role_code'     => 'sales',
+                'session_token' => $device1Token,
+            ]);
+            $this->assertSame(hash('sha256', $device2Token), $this->repo->users[2]['active_session_token']);
+            $this->assertTrue($service->validateActiveSession(2, $device2Token)['valid']);
+
+            // 7. Device 2 calling logout() with its active token clears active_session_token to null
+            $service->logout([
+                'user_id'       => 2,
+                'username'      => 'sales_jfn',
+                'role_code'     => 'sales',
+                'session_token' => $device2Token,
+            ]);
+            $this->assertNull($this->repo->users[2]['active_session_token']);
+            $revokedCheck = $service->validateActiveSession(2, $device2Token);
+            $this->assertFalse($revokedCheck['valid']);
+            $this->assertSame('SESSION_REVOKED', $revokedCheck['reason']);
+
+            // 8. resetPassword() clears active_session_token to null
+            $reLogin = $service->verifyMfa(2, 'pin', '123456', false, ['ip_address' => '10.0.0.33']);
+            $this->assertNotNull($this->repo->users[2]['active_session_token']);
+            $this->assertNotNull($reLogin['session_data']['session_token']);
+
+            $req = $service->requestPasswordReset('sales@jfn.co.id', 'http://localhost/auth/reset-password');
+            $this->assertTrue($req['processed']);
+            $this->assertNotEmpty($this->sentMails);
+            preg_match('#http://localhost/auth/reset-password/(\d+\.[a-f0-9]{64})#', $this->sentMails[array_key_last($this->sentMails)]['body'], $matches);
+            $resetToken = $matches[1] ?? '';
+            $this->assertNotSame('', $resetToken);
+
+            $service->resetPassword($resetToken, 'NewPassword123!', 'NewPassword123!');
+            $this->assertNull($this->repo->users[2]['active_session_token']);
+            $this->assertNull($this->repo->users[2]['active_session_updated_at']);
+        } finally {
+            Services::resetSingle('authService');
+        }
+    }
 }
 
-final class InMemoryAuthRepository implements AuthRepositoryInterface
+final class FakeAuthOtpMailer implements OtpMailerInterface
+{
+    /** @var list<array{to: string, subject: string, body: string}> */
+    private array $sentMails;
+
+    /**
+     * @param list<array{to: string, subject: string, body: string}> $sentMails
+     */
+    public function __construct(array &$sentMails)
+    {
+        $this->sentMails = &$sentMails;
+    }
+
+    public function sendOtpCode(string $toEmail, string $fullName, string $otpCode, int $ttlMinutes): void
+    {
+        $this->sentMails[] = [
+            'to'      => $toEmail,
+            'subject' => 'Kode OTP Login SCM PT Jatim Food Nusantara',
+            'body'    => "Kode OTP login Anda: {$otpCode}",
+        ];
+    }
+
+    public function sendPasswordResetLink(string $toEmail, string $fullName, string $resetUrl, int $ttlMinutes): void
+    {
+        $this->sentMails[] = [
+            'to'      => $toEmail,
+            'subject' => 'Atur Ulang Kata Sandi SCM PT Jatim Food Nusantara',
+            'body'    => "Tautan reset: {$resetUrl}",
+        ];
+    }
+}
+
+final class InMemoryAuthRepository implements AuthRepositoryInterface, EmailOtpRepositoryInterface
 {
     /** @var array<int, array<string, mixed>> */
     public array $users = [];
@@ -469,9 +609,11 @@ final class InMemoryAuthRepository implements AuthRepositoryInterface
                 'pin_set_at'               => '2026-10-01 07:30:00+07',
                 'first_login_completed_at' => '2026-10-01 07:30:00+07',
                 'mfa_enabled'              => true,
-                'failed_login_count'       => 0,
-                'locked_until'             => null,
-                'last_login_at'            => null,
+                'failed_login_count'        => 0,
+                'locked_until'              => null,
+                'last_login_at'             => null,
+                'active_session_token'      => null,
+                'active_session_updated_at' => null,
             ],
             10 => [
                 'id'                       => 10,
@@ -487,9 +629,11 @@ final class InMemoryAuthRepository implements AuthRepositoryInterface
                 'pin_set_at'               => null,
                 'first_login_completed_at' => null,
                 'mfa_enabled'              => false,
-                'failed_login_count'       => 0,
-                'locked_until'             => null,
-                'last_login_at'            => null,
+                'failed_login_count'        => 0,
+                'locked_until'              => null,
+                'last_login_at'             => null,
+                'active_session_token'      => null,
+                'active_session_updated_at' => null,
             ],
             11 => [
                 'id'                       => 11,
@@ -505,9 +649,11 @@ final class InMemoryAuthRepository implements AuthRepositoryInterface
                 'pin_set_at'               => '2026-10-01 07:30:00+07',
                 'first_login_completed_at' => '2026-10-01 07:30:00+07',
                 'mfa_enabled'              => true,
-                'failed_login_count'       => 0,
-                'locked_until'             => null,
-                'last_login_at'            => null,
+                'failed_login_count'        => 0,
+                'locked_until'              => null,
+                'last_login_at'             => null,
+                'active_session_token'      => null,
+                'active_session_updated_at' => null,
             ],
         ];
 
@@ -657,6 +803,38 @@ final class InMemoryAuthRepository implements AuthRepositoryInterface
                 $row['used_at'] = $usedAt;
             }
         }
+    }
+
+    public function findLatestByUserId(int $userId): ?array
+    {
+        return $this->findLatestEmailOtp($userId);
+    }
+
+    public function invalidateUnusedByUserId(int $userId, string $usedAt): void
+    {
+        $this->invalidateUnusedEmailOtps($userId, $usedAt);
+    }
+
+    public function insertOtp(int $userId, string $otpHash, string $expiresAt, string $createdAt): int
+    {
+        return $this->insertEmailOtp($userId, $otpHash, $expiresAt, $createdAt);
+    }
+
+    public function findLatestUnusedForUpdate(int $userId): ?array
+    {
+        for ($i = count($this->otps) - 1; $i >= 0; $i--) {
+            $row = $this->otps[$i];
+            if ($row['user_id'] === $userId && $row['used_at'] === null) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    public function markOtpUsed(int $otpId, string $usedAt): void
+    {
+        $this->markEmailOtpUsed($otpId, $usedAt);
     }
 
     public function insertAuthToken(int $userId, string $tokenType, string $tokenHash, string $expiresAt, string $createdAt): int

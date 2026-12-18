@@ -67,17 +67,67 @@ class PpicMasterService implements HppEstimateServiceInterface
     /** @return array<string, mixed> */
     public function getLatestUnitHpp(int $itemFgId): array
     {
-        $detail = $this->activeBomForProduct($itemFgId, '1.0000');
-        if ($detail === null) {
-            throw DomainValidationException::notFound('VAL-004', 'BOM aktif produk tidak ditemukan.');
+        if ($itemFgId <= 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'item_fg_id tidak valid.', ['item_fg_id' => ['item_fg_id tidak valid.']]);
         }
+
+        $detail = $this->activeBomForProduct($itemFgId, '1.0000');
+        if ($detail === null || ! self::boolValue($detail['is_active'] ?? false)
+            || (($detail['status'] ?? 'ACTIVE') !== '' && ($detail['status'] ?? 'ACTIVE') !== 'ACTIVE')) {
+            throw DomainValidationException::notFound('VAL-056', 'BOM aktif produk tidak ditemukan.');
+        }
+
+        $materialRecipe = '0.00';
+        $materialReserve = '0.00';
+        foreach (($detail['requirements'] ?? []) as $requirement) {
+            if (($requirement['item_type'] ?? '') === 'JASA') {
+                continue;
+            }
+            $standardCost = $requirement['active_standard_cost'] ?? null;
+            if ($standardCost === null) {
+                throw DomainValidationException::unprocessable('VAL-032b', 'Komponen BOM belum memiliki harga standar aktif.');
+            }
+            $materialRecipe = bcadd($materialRecipe, bcmul(self::decimal($requirement['qty_per_unit'] ?? '0', 4), self::decimal($standardCost, 2), 2), 2);
+            $materialReserve = bcadd($materialReserve, bcmul(self::decimal($requirement['qty_reserve_per_unit'] ?? '0', 4), self::decimal($standardCost, 2), 2), 2);
+        }
+        foreach (($detail['levels'] ?? []) as $level) {
+            foreach (($level['items'] ?? []) as $item) {
+                if (($item['active_standard_cost'] ?? null) === null) {
+                    throw DomainValidationException::unprocessable('VAL-032b', 'Komponen BOM belum memiliki harga standar aktif.');
+                }
+            }
+        }
+
+        $material = bcadd($materialRecipe, $materialReserve, 2);
+        $estimated = self::decimal($detail['estimated_hpp_per_unit'] ?? '0', 2);
+        $estimatedRecipe = self::decimal($detail['estimated_hpp_recipe_per_unit'] ?? $estimated, 2);
+        $overhead = bcsub($estimated, $material, 2);
+        if (bccomp($overhead, '0.00', 2) < 0) {
+            $overhead = '0.00';
+        }
+        $netWeight = self::decimal($detail['net_weight_grams'] ?? '0', 2);
+        if (bccomp($netWeight, '0.00', 2) <= 0) {
+            $netWeight = '100.00';
+        }
+
         return [
-            'item_fg_id' => $detail['item_fg_id'],
+            'item_fg_id' => (int) $detail['item_fg_id'],
             'item_code' => $detail['item_code'],
             'item_name' => $detail['item_name'],
-            'bom_id' => $detail['id'],
-            'bom_version' => $detail['version'],
-            'estimated_hpp_per_unit' => $detail['estimated_hpp_per_unit'],
+            'bom_id' => (int) $detail['id'],
+            'bom_header_id' => (int) $detail['id'],
+            'bom_version' => (int) $detail['version'],
+            'bom_status' => (string) (($detail['status'] ?? '') !== '' ? $detail['status'] : 'ACTIVE'),
+            'is_active' => true,
+            'net_weight_grams' => $netWeight,
+            'unit_base' => (string) ($detail['unit_code'] ?? 'PCS'),
+            'hpp_material_recipe_unit' => $materialRecipe,
+            'hpp_material_reserve_unit' => $materialReserve,
+            'hpp_material_unit' => $material,
+            'hpp_overhead_jasa_unit' => $overhead,
+            'estimated_hpp_recipe_per_unit' => $estimatedRecipe,
+            'estimated_hpp_per_unit' => $estimated,
+            'calculated_at' => \App\Libraries\AppClock::isoNowWib(),
             'requirements' => $detail['requirements'],
         ];
     }
@@ -128,7 +178,7 @@ class PpicMasterService implements HppEstimateServiceInterface
 
     private static function today(): string
     {
-        return (new DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+        return \App\Libraries\AppClock::todayWib();
     }
 
     private function requireActor(array $actor): int
@@ -143,6 +193,68 @@ class PpicMasterService implements HppEstimateServiceInterface
     public static function boolValue(mixed $value): bool
     {
         return $value === true || $value === 1 || $value === '1' || $value === 't' || $value === 'true';
+    }
+
+    /** Status eksplisit BOM. Nilai kosong lama diturunkan dari is_active. */
+    public static function bomStatusOf(array $row): string
+    {
+        $status = strtoupper(trim((string) ($row['status'] ?? '')));
+        if (in_array($status, ['ACTIVE', 'INACTIVE', 'WAITING_QC'], true)) {
+            return $status;
+        }
+        return self::boolValue($row['is_active'] ?? false) ? 'ACTIVE' : 'WAITING_QC';
+    }
+
+    public static function bomStatusLabel(string $status): string
+    {
+        return match (strtoupper(trim($status))) {
+            'ACTIVE' => 'Default Aktif',
+            'WAITING_QC' => 'Menunggu QC',
+            default => 'Nonaktif',
+        };
+    }
+
+    /**
+     * Syarat versi BOM layak dipakai: produk aktif, Level 1 sampai 4 punya
+     * komponen, komponen aktif, dan semua komponen punya harga standar aktif.
+     *
+     * @param array<string, mixed> $detail hasil bomDetail()
+     * @return list<string>
+     */
+    public static function bomEligibilityErrors(array $detail): array
+    {
+        $errors = [];
+        if (array_key_exists('item_is_active', $detail) && ! self::boolValue($detail['item_is_active'])) {
+            $errors[] = 'Produk BOM sudah tidak aktif.';
+        }
+        $levelMap = [];
+        foreach (($detail['levels'] ?? []) as $level) {
+            $levelMap[(int) ($level['level_no'] ?? 0)] = $level;
+        }
+        foreach ([1, 2, 3, 4] as $levelNo) {
+            if (($levelMap[$levelNo]['items'] ?? []) === []) {
+                $errors[] = 'Master BOM belum memiliki komponen untuk Level ' . $levelNo . '.';
+            }
+        }
+        foreach (($detail['levels'] ?? []) as $level) {
+            foreach (($level['items'] ?? []) as $item) {
+                if (array_key_exists('item_is_active', $item) && ! self::boolValue($item['item_is_active'])) {
+                    $errors[] = 'Komponen BOM ' . ($item['item_code'] ?? '') . ' sudah tidak aktif.';
+                }
+                if (($item['active_standard_cost'] ?? null) === null) {
+                    $errors[] = 'Komponen BOM ' . ($item['item_code'] ?? '') . ' belum memiliki harga standar aktif.';
+                }
+            }
+        }
+        return array_values(array_unique($errors));
+    }
+
+    /** Versi yang ada untuk dropdown filter daftar Master BOM. @return list<int> */
+    public function bomVersions(): array
+    {
+        $rows = $this->db->table('bom_headers')->select('version')->distinct()
+            ->orderBy('version', 'ASC')->get()->getResultArray();
+        return array_map(static fn (array $row): int => (int) $row['version'], $rows);
     }
 
     public function standardCostItems(bool $activeOnly = true): array
@@ -242,11 +354,11 @@ class PpicMasterService implements HppEstimateServiceInterface
             $this->repository->lockStandardCostsForItem((int) $data['item_id']);
             if ($data['is_active']) {
                 $this->db->table('item_standard_costs')->where('item_id', $data['item_id'])->where('is_active', true)
-                    ->update(['is_active' => false, 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP')]);
+                    ->update(['is_active' => false, 'updated_by' => $actor['id'], 'updated_at' => \App\Libraries\AppClock::dbNowWib()]);
             }
             $this->db->table('item_standard_costs')->insert($data + [
                 'created_by' => $actor['id'], 'updated_by' => null,
-                'created_at' => date('Y-m-d H:i:sP'), 'updated_at' => date('Y-m-d H:i:sP'),
+                'created_at' => \App\Libraries\AppClock::dbNowWib(), 'updated_at' => \App\Libraries\AppClock::dbNowWib(),
             ]);
             $id = (int) $this->db->insertID();
             $detail = $this->standardCostDetail($id);
@@ -277,10 +389,10 @@ class PpicMasterService implements HppEstimateServiceInterface
             $this->repository->lockStandardCostsForItem((int) $data['item_id']);
             if ($data['is_active']) {
                 $this->db->table('item_standard_costs')->where('item_id', $data['item_id'])->where('id !=', $id)->where('is_active', true)
-                    ->update(['is_active' => false, 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP')]);
+                    ->update(['is_active' => false, 'updated_by' => $actor['id'], 'updated_at' => \App\Libraries\AppClock::dbNowWib()]);
             }
             $this->db->table('item_standard_costs')->where('id', $id)->update($data + [
-                'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP'),
+                'updated_by' => $actor['id'], 'updated_at' => \App\Libraries\AppClock::dbNowWib(),
             ]);
             $detail = $this->standardCostDetail($id);
             $this->log('UPDATE_STANDARD_COST', 'item_standard_costs', $id, $detail['item_code'] . ' - ' . $detail['item_name'], $old, $detail, $actor, $source, $idempotencyKey);
@@ -379,10 +491,14 @@ class PpicMasterService implements HppEstimateServiceInterface
             if (! empty($filters['q'])) {
                 $builder->groupStart()->like('items.code', $filters['q'])->orLike('items.name', $filters['q'])->groupEnd();
             }
-            if (($filters['status'] ?? '') === 'active') {
-                $builder->where('bom_headers.is_active', true);
-            } elseif (($filters['status'] ?? '') === 'inactive') {
-                $builder->where('bom_headers.is_active', false);
+            $statusFilter = match (strtolower(trim((string) ($filters['status'] ?? '')))) {
+                'active' => 'ACTIVE',
+                'inactive' => 'INACTIVE',
+                'waiting_qc', 'waiting-qc', 'waiting' => 'WAITING_QC',
+                default => '',
+            };
+            if ($statusFilter !== '') {
+                $builder->where('bom_headers.status', $statusFilter);
             }
             if (! empty($filters['version'])) {
                 $builder->where('bom_headers.version', (int) $filters['version']);
@@ -404,7 +520,14 @@ class PpicMasterService implements HppEstimateServiceInterface
             $row['level_count'] = count($detail['levels'] ?? []);
             $row['item_count'] = array_sum(array_map(static fn (array $level): int => count($level['items']), $detail['levels'] ?? []));
             $row['l4_item_count'] = (int) ($detail['l4_item_count'] ?? 0);
-            $row['awaiting_qc'] = (($row['status'] ?? '') === 'WAITING_QC') || (! $row['is_active'] && ($row['status'] ?? '') === '' && self::boolValue($row['item_is_active'] ?? true));
+            $row['awaiting_qc'] = $row['status'] === 'WAITING_QC';
+            $row['status_label'] = self::bomStatusLabel($row['status']);
+            $row['is_default'] = $row['status'] === 'ACTIVE';
+            $row['eligibility_errors'] = $detail['eligibility_errors'] ?? [];
+            $row['eligible_for_default'] = $row['status'] === 'INACTIVE' && $row['eligibility_errors'] === [];
+            $row['eligible_for_pro'] = in_array($row['status'], ['ACTIVE', 'INACTIVE'], true) && $row['eligibility_errors'] === [];
+            $row['active_version'] = $detail['active_version'] ?? null;
+            $row['active_bom_header_id'] = $detail['active_bom_header_id'] ?? null;
         }
         return ['rows' => $rows, 'total' => $total, 'page' => $page, 'per_page' => $perPage, 'pages' => max(1, (int) ceil($total / max(1, $perPage)))];
     }
@@ -513,8 +636,38 @@ class PpicMasterService implements HppEstimateServiceInterface
         $header['requirements'] = array_values($requirements);
         $header['used_by_pro'] = $this->db->table('production_orders')->where('bom_header_id', $id)->countAllResults();
         $header['l4_item_count'] = $l4ItemCount;
-        $header['awaiting_qc'] = (($header['status'] ?? '') === 'WAITING_QC') || (! $header['is_active'] && ($header['status'] ?? '') === '' && self::boolValue($header['item_is_active'] ?? true));
+        $header['awaiting_qc'] = $header['status'] === 'WAITING_QC';
+        $header['status_label'] = self::bomStatusLabel($header['status']);
+        $header['is_default'] = $header['status'] === 'ACTIVE';
+        $header['eligibility_errors'] = self::bomEligibilityErrors($header);
+        $header['eligible_for_default'] = $header['status'] === 'INACTIVE' && $header['eligibility_errors'] === [];
+        $header['eligible_for_pro'] = in_array($header['status'], ['ACTIVE', 'INACTIVE'], true) && $header['eligibility_errors'] === [];
+        $activeRow = $this->db->table('bom_headers')->select('id, version')
+            ->where('item_fg_id', $header['item_fg_id'])->where('status', 'ACTIVE')
+            ->get()->getRowArray();
+        $header['active_bom_header_id'] = $activeRow === null ? null : (int) $activeRow['id'];
+        $header['active_version'] = $activeRow === null ? null : (int) $activeRow['version'];
         return $header;
+    }
+
+    /** Read-only lookup for the visual BOM version comparison. */
+    public function previousBomDetail(array $current, string|int $qty = '1.0000'): ?array
+    {
+        $itemFgId = (int) ($current['item_fg_id'] ?? 0);
+        $version = (int) ($current['version'] ?? 0);
+        if ($itemFgId <= 0 || $version <= 1) {
+            return null;
+        }
+
+        $row = $this->db->table('bom_headers')
+            ->select('id')
+            ->where('item_fg_id', $itemFgId)
+            ->where('version <', $version)
+            ->orderBy('version', 'DESC')
+            ->get()
+            ->getRowArray();
+
+        return $row === null ? null : $this->bomDetail((int) $row['id'], $qty);
     }
 
     public function activeBomForProduct(int $itemFgId, string|int $qty = '1.0000'): ?array
@@ -573,15 +726,14 @@ class PpicMasterService implements HppEstimateServiceInterface
                 $this->db->transCommit();
                 return $detail;
             }
+            // Edit di tempat hanya untuk versi yang belum jadi default dan
+            // belum dipakai PRO. Hasilnya selalu menunggu QC lagi, PPIC
+            // tidak bisa mengaktifkan langsung melewati QC Inspector.
             $this->db->table('bom_headers')->where('id', $id)->update([
-                'notes' => $data['notes'], 'is_active' => $data['is_active'],
-                'status' => $data['is_active'] ? 'ACTIVE' : 'WAITING_QC',
-                'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP'),
+                'notes' => $data['notes'], 'is_active' => false,
+                'status' => 'WAITING_QC',
+                'updated_by' => $actor['id'], 'updated_at' => \App\Libraries\AppClock::dbNowWib(),
             ]);
-            if ($data['is_active']) {
-                $this->db->table('bom_headers')->where('item_fg_id', $data['item_fg_id'])->where('id !=', $id)->where('is_active', true)
-                    ->update(['is_active' => false, 'status' => 'INACTIVE', 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP')]);
-            }
             $this->replaceBomLevels($id, $data['levels']);
             $detail = $this->bomDetail($id);
             $detail['created_new_version'] = false;
@@ -594,49 +746,69 @@ class PpicMasterService implements HppEstimateServiceInterface
         }
     }
 
+    /**
+     * Jadikan versi INACTIVE yang layak sebagai Default Aktif.
+     * Versi WAITING_QC ditolak karena belum disetujui QC Inspector.
+     * Default Aktif tidak bisa dinonaktifkan tanpa pengganti, jadi
+     * $active = false selalu ditolak dan pergantian default hanya
+     * lewat mengaktifkan versi lain.
+     */
     public function toggleBom(int $id, bool $active, array $actor, string $source = 'web'): array
     {
         $this->requireActor($actor);
-        $old = $this->bomDetail($id);
-        if ($old === null) {
-            throw $this->notFoundException('Master BOM tidak ditemukan.');
-        }
-        if ($active) {
-            if (! self::boolValue($old['item_is_active'] ?? false)) {
-                throw $this->validationException(['Produk BOM sudah tidak aktif.']);
-            }
-            $levelMap = [];
-            foreach (($old['levels'] ?? []) as $lvl) {
-                $levelMap[(int) $lvl['level_no']] = $lvl;
-            }
-            foreach ([1, 2, 3] as $reqLvl) {
-                if (($levelMap[$reqLvl]['items'] ?? []) === []) {
-                    throw $this->validationException(['Master BOM belum memiliki komponen untuk Level ' . $reqLvl . '.']);
-                }
-            }
-            foreach (($old['levels'] ?? []) as $lvl) {
-                foreach (($lvl['items'] ?? []) as $bomItem) {
-                    if (($bomItem['active_standard_cost'] ?? null) === null) {
-                        throw $this->validationException(['Komponen BOM ' . ($bomItem['item_code'] ?? '') . ' belum memiliki harga standar aktif.']);
-                    }
-                }
-            }
-        }
         $this->db->transBegin();
         try {
             $this->repository->lockBomHeader($id);
-            $this->repository->lockBomHeadersForProduct((int) $old['item_fg_id']);
-            if ($active) {
-                $this->db->table('bom_headers')->where('item_fg_id', $old['item_fg_id'])->where('id !=', $id)->where('is_active', true)
-                    ->update(['is_active' => false, 'status' => 'INACTIVE', 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP')]);
+            $old = $this->bomDetail($id);
+            if ($old === null) {
+                throw $this->notFoundException('Master BOM tidak ditemukan.');
             }
+            $this->repository->lockBomHeadersForProduct((int) $old['item_fg_id']);
+            // Baca ulang sesudah lock agar status yang dinilai adalah
+            // status terbaru, bukan bacaan sebelum transaksi.
+            $old = $this->bomDetail($id) ?? $old;
+            $status = self::bomStatusOf($old);
+
+            if (! $active) {
+                if ($status === 'ACTIVE') {
+                    throw $this->validationException(['BOM Default Aktif tidak bisa dinonaktifkan tanpa pengganti. Jadikan versi Nonaktif lain sebagai Default Aktif agar PRO baru tetap punya resep.']);
+                }
+                if ($status === 'WAITING_QC') {
+                    throw $this->validationException(['Master BOM masih Menunggu QC dan belum menjadi Default Aktif.']);
+                }
+                throw $this->validationException(['Master BOM versi ini sudah Nonaktif.']);
+            }
+            if ($status === 'WAITING_QC') {
+                throw $this->validationException(['Master BOM masih Menunggu QC. QC Inspector harus mengisi atau mengonfirmasi Level 4 dulu sebelum versi ini bisa menjadi Default Aktif.']);
+            }
+            if ($status === 'ACTIVE') {
+                throw $this->validationException(['Master BOM versi ini sudah menjadi Default Aktif.']);
+            }
+            $eligibilityErrors = self::bomEligibilityErrors($old);
+            if ($eligibilityErrors !== []) {
+                throw $this->validationException($eligibilityErrors);
+            }
+
+            $previousActive = $this->db->table('bom_headers')->select('id, version')
+                ->where('item_fg_id', $old['item_fg_id'])->where('status', 'ACTIVE')
+                ->get()->getRowArray();
+            $now = \App\Libraries\AppClock::dbNowWib();
+            $this->db->table('bom_headers')->where('item_fg_id', $old['item_fg_id'])->where('id !=', $id)->where('status', 'ACTIVE')
+                ->update(['is_active' => false, 'status' => 'INACTIVE', 'updated_by' => $actor['id'], 'updated_at' => $now]);
             $this->db->table('bom_headers')->where('id', $id)->update([
-                'is_active' => $active,
-                'status'    => $active ? 'ACTIVE' : 'INACTIVE',
-                'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP'),
+                'is_active' => true,
+                'status'    => 'ACTIVE',
+                'updated_by' => $actor['id'], 'updated_at' => $now,
             ]);
             $detail = $this->bomDetail($id);
-            $this->log($active ? 'ACTIVATE_BOM' : 'DEACTIVATE_BOM', 'bom_headers', $id, $detail['item_code'] . ' versi ' . $detail['version'], $old, $detail, $actor, $source);
+            $this->log('ACTIVATE_BOM', 'bom_headers', $id, $detail['item_code'] . ' versi ' . $detail['version'], $old, $detail, $actor, $source, null, [
+                'bom_header_id' => $id,
+                'bom_version' => (int) $detail['version'],
+                'previous_status' => $status,
+                'new_status' => 'ACTIVE',
+                'previous_active_bom_header_id' => $previousActive === null ? null : (int) $previousActive['id'],
+                'previous_active_version' => $previousActive === null ? null : (int) $previousActive['version'],
+            ]);
             $this->db->transCommit();
             return $detail;
         } catch (Throwable $e) {
@@ -715,6 +887,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         try {
             $this->repository->lockBomHeader($bomId);
             $this->repository->lockBomHeadersForProduct((int) $old['item_fg_id']);
+            $old = $this->bomDetail($bomId) ?? $old;
             $lvlRow = $this->db->table('bom_levels')->where('bom_header_id', $bomId)->where('level_no', 4)->get()->getRowArray();
             if ($lvlRow === null) {
                 $this->db->table('bom_levels')->insert([
@@ -735,15 +908,25 @@ class PpicMasterService implements HppEstimateServiceInterface
                     'qty_per_unit' => $r['qty_per_unit'],
                 ]);
             }
-            if ($activate) {
-                $this->db->table('bom_headers')->where('item_fg_id', $old['item_fg_id'])->where('id !=', $bomId)->where('is_active', true)
-                    ->update(['is_active' => false, 'status' => 'INACTIVE', 'updated_by' => $actorId, 'updated_at' => date('Y-m-d H:i:sP')]);
+            // QC hanya mengaktifkan versi yang Menunggu QC. Mengubah L4
+            // versi Nonaktif atau Default Aktif tidak mengubah default,
+            // karena pergantian default adalah keputusan PPIC.
+            $oldStatus = self::bomStatusOf($old);
+            $becomesActive = $activate && $oldStatus === 'WAITING_QC';
+            if ($becomesActive) {
+                $fresh = $this->bomDetail($bomId);
+                $eligibilityErrors = self::bomEligibilityErrors($fresh ?? []);
+                if ($eligibilityErrors !== []) {
+                    throw $this->validationException($eligibilityErrors);
+                }
+                $this->db->table('bom_headers')->where('item_fg_id', $old['item_fg_id'])->where('id !=', $bomId)->where('status', 'ACTIVE')
+                    ->update(['is_active' => false, 'status' => 'INACTIVE', 'updated_by' => $actorId, 'updated_at' => \App\Libraries\AppClock::dbNowWib()]);
             }
             $this->db->table('bom_headers')->where('id', $bomId)->update([
-                'is_active'  => $activate ? true : $old['is_active'],
-                'status'     => $activate ? 'ACTIVE' : ($old['status'] ?? ($old['is_active'] ? 'ACTIVE' : 'WAITING_QC')),
+                'is_active'  => $becomesActive ? true : $old['is_active'],
+                'status'     => $becomesActive ? 'ACTIVE' : $oldStatus,
                 'updated_by' => $actorId,
-                'updated_at' => date('Y-m-d H:i:sP'),
+                'updated_at' => \App\Libraries\AppClock::dbNowWib(),
             ]);
             $detail = $this->bomDetail($bomId);
             $this->log('UPDATE_BOM_QC', 'bom_headers', $bomId, $detail['item_code'] . ' versi ' . $detail['version'], $old, $detail, $actor, $source);
@@ -759,15 +942,13 @@ class PpicMasterService implements HppEstimateServiceInterface
     {
         $max = $this->db->table('bom_headers')->selectMax('version')->where('item_fg_id', $data['item_fg_id'])->get()->getRowArray();
         $version = (int) ($max['version'] ?? 0) + 1;
-        if ($data['is_active']) {
-            $this->db->table('bom_headers')->where('item_fg_id', $data['item_fg_id'])->where('is_active', true)
-                ->update(['is_active' => false, 'status' => 'INACTIVE', 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP')]);
-        }
+        // Versi baru selalu Menunggu QC. Default lama tidak berubah sampai
+        // QC Inspector mengisi atau mengonfirmasi Level 4.
         $this->db->table('bom_headers')->insert([
-            'item_fg_id' => $data['item_fg_id'], 'version' => $version, 'is_active' => $data['is_active'],
-            'status' => $data['is_active'] ? 'ACTIVE' : 'WAITING_QC',
+            'item_fg_id' => $data['item_fg_id'], 'version' => $version, 'is_active' => false,
+            'status' => 'WAITING_QC',
             'notes' => $data['notes'], 'created_by' => $actor['id'], 'updated_by' => null,
-            'created_at' => date('Y-m-d H:i:sP'), 'updated_at' => date('Y-m-d H:i:sP'),
+            'created_at' => \App\Libraries\AppClock::dbNowWib(), 'updated_at' => \App\Libraries\AppClock::dbNowWib(),
         ]);
         $id = (int) $this->db->insertID();
         $this->replaceBomLevels($id, $data['levels']);
@@ -930,15 +1111,16 @@ class PpicMasterService implements HppEstimateServiceInterface
         $row['item_fg_id'] = (int) $row['item_fg_id'];
         $row['version'] = (int) $row['version'];
         $row['is_active'] = self::boolValue($row['is_active']);
+        $row['status'] = self::bomStatusOf($row);
         if (array_key_exists('item_is_active', $row)) {
             $row['item_is_active'] = self::boolValue($row['item_is_active']);
         }
         return $row;
     }
 
-    private function log(string $action, string $entityType, int $entityId, string $label, ?array $old, ?array $new, array $actor, string $source, ?string $idempotencyKey = null): void
+    private function log(string $action, string $entityType, int $entityId, string $label, ?array $old, ?array $new, array $actor, string $source, ?string $idempotencyKey = null, array $payloadExtra = []): void
     {
-        $payload = ['source' => $source, 'module' => 'ppic_master'];
+        $payload = ['source' => $source, 'module' => 'ppic_master'] + $payloadExtra;
         if ($idempotencyKey !== null) {
             $payload['idempotency_key'] = $idempotencyKey;
         }

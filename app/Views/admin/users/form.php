@@ -149,8 +149,18 @@ $oldIsActive = old('is_active') !== null
                         <?= $oldIsActive ? 'checked' : '' ?>>
                     <label class="form-check-label fw-semibold" for="is_active">Akun Aktif</label>
                 </div>
-                <div class="form-text">Pengguna baru akan diminta membuat PIN 6 digit saat login pertama untuk mengaktifkan MFA.</div>
             </div>
+
+            <?php if (! $isEdit): ?>
+                <div class="col-12">
+                    <div class="jfn-alert jfn-alert-info mb-0">
+                        <div>
+                            <strong><i class="bi bi-shield-lock me-1"></i> Keamanan Login Pertama &amp; Pemulihan:</strong>
+                            Pengguna baru akan diminta mengatur PIN Sandi 6 digit saat login pertama dan dapat mengaktifkan aplikasi Authenticator (TOTP) secara mandiri di halaman Keamanan Akun. Kode pemulihan sekali pakai akan dibuat otomatis saat akun disimpan.
+                        </div>
+                    </div>
+                </div>
+            <?php endif; ?>
         </div>
 
         <div class="jfn-card-footer jfn-card-footer--end mt-4 pt-3 border-top d-flex justify-content-end gap-2">
@@ -162,4 +172,117 @@ $oldIsActive = old('is_active') !== null
     </form>
 </div>
 
+<?php if ($isEdit): ?>
+    <?php
+    $hasPin      = ! empty($user['has_pin']);
+    $totpActive  = ! empty($user['totp_enabled_at']);
+    $isLocked    = ! empty($user['locked_until']) && strtotime((string) $user['locked_until']) > time();
+    $failedCount = (int) ($user['failed_login_count'] ?? 0);
+    ?>
+    <div class="jfn-info-card mt-3">
+        <div class="jfn-card-header">
+            <h2 class="jfn-h3 mb-0">Keamanan Akun &amp; Pemulihan</h2>
+            <?php if ($isLocked): ?>
+                <span class="jfn-chip jfn-chip-red">Terkunci Sementara</span>
+            <?php elseif (! empty($user['mfa_enabled'])): ?>
+                <span class="jfn-chip jfn-chip-green">MFA Aktif</span>
+            <?php else: ?>
+                <span class="jfn-chip jfn-chip-amber">Menunggu Onboarding</span>
+            <?php endif; ?>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="p-3 rounded border h-100" style="background: var(--jfn-surface-subtle);">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="jfn-kv-label">PIN Sandi (Offline)</span>
+                        <?php if ($hasPin): ?>
+                            <span class="jfn-chip jfn-chip-green">Sudah Diatur</span>
+                        <?php else: ?>
+                            <span class="jfn-chip jfn-chip-amber">Belum Diatur</span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="jfn-caption">
+                        Waktu diatur: <span class="jfn-mono"><?= formatDisplayWib(! empty($user['pin_set_at']) ? (string) $user['pin_set_at'] : null, 'd/m/Y H:i', '—') ?></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="p-3 rounded border h-100" style="background: var(--jfn-surface-subtle);">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="jfn-kv-label">Authenticator (TOTP)</span>
+                        <?php if ($totpActive): ?>
+                            <span class="jfn-chip jfn-chip-green">Aktif</span>
+                        <?php else: ?>
+                            <span class="jfn-chip jfn-chip-gray">Belum Aktif</span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="jfn-caption mb-2">
+                        Diaktifkan: <span class="jfn-mono"><?= $totpActive ? formatDisplayWib((string) $user['totp_enabled_at'], 'd/m/Y H:i', '—') : '—' ?></span>
+                    </div>
+                    <?php if ($totpActive): ?>
+                        <form method="post" action="<?= site_url('master/users/' . ($user['id'] ?? 0) . '/reset-totp') ?>" class="d-inline js-confirm-form"
+                            data-confirm-title="Reset Authenticator (TOTP)"
+                            data-confirm-msg="Yakin ingin mereset Authenticator (TOTP) untuk <?= esc((string) ($user['username'] ?? '')) ?>? Pengguna harus memindai QR Code ulang jika ingin mengaktifkannya kembali.">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="btn-jfn-danger-outline btn-jfn-sm">
+                                <i class="bi bi-arrow-counterclockwise"></i> Reset TOTP
+                            </button>
+                        </form>
+                    <?php else: ?>
+                        <button type="button" class="btn-jfn-secondary btn-jfn-sm" disabled>Reset TOTP</button>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="p-3 rounded border h-100" style="background: var(--jfn-surface-subtle);">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="jfn-kv-label">Penguncian Akun</span>
+                        <?php if ($isLocked): ?>
+                            <span class="jfn-chip jfn-chip-red">Terkunci</span>
+                        <?php else: ?>
+                            <span class="jfn-chip jfn-chip-green">Normal</span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="jfn-caption mb-2">
+                        Gagal login tercatat: <span class="jfn-mono"><?= esc((string) $failedCount) ?>x</span>
+                        <?php if ($isLocked): ?>
+                            &bull; s.d. <span class="jfn-mono"><?= formatDisplayWib((string) $user['locked_until'], 'H:i', '—') ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($isLocked || $failedCount > 0): ?>
+                        <form method="post" action="<?= site_url('admin/users/' . ($user['id'] ?? 0) . '/unlock') ?>" class="d-inline">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="btn-jfn-secondary btn-jfn-sm">
+                                <i class="bi bi-unlock"></i> Buka Kunci &amp; Reset Gagal Login
+                            </button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
 <?php $this->endSection(); ?>
+
+<?php if ($isEdit): ?>
+<?php $this->section('scripts'); ?>
+<script>
+    document.querySelectorAll('.js-confirm-form').forEach((form) => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const ok = await JfnERP.confirm({
+                title: form.dataset.confirmTitle,
+                message: form.dataset.confirmMsg,
+                confirmText: 'Ya, Reset TOTP',
+                variant: 'danger'
+            });
+            if (ok) form.submit();
+        });
+    });
+</script>
+<?php $this->endSection(); ?>
+<?php endif; ?>

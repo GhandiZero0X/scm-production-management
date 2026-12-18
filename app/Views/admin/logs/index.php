@@ -4,13 +4,35 @@
  * @var list<array<string, mixed>> $actors
  * @var string $apiBaseUrl
  * @var string $exportUrl
+ * @var string $exportCsvUrl
+ * @var string $exportPdfUrl
+ * @var bool $canExportCsv
+ * @var bool $canExportPdf
  */
-$actors     = $actors ?? [];
-$apiBaseUrl = $apiBaseUrl ?? site_url('api/v1/logs/activities');
-$exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
+$actors       = $actors ?? [];
+$apiBaseUrl   = $apiBaseUrl ?? site_url('api/v1/logs/activities');
+$exportCsvUrl = $exportCsvUrl ?? ($exportUrl ?? site_url('admin/logs/export/csv'));
+$exportPdfUrl = $exportPdfUrl ?? site_url('admin/logs/export/pdf');
+$canExportCsv = $canExportCsv ?? true;
+$canExportPdf = $canExportPdf ?? true;
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
+
+<?php if ($flashErr = session()->getFlashdata('error')): ?>
+    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <div><?= esc((string) $flashErr) ?></div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+    </div>
+<?php endif; ?>
+<?php if ($flashWarn = session()->getFlashdata('warning')): ?>
+    <div class="alert alert-warning alert-dismissible fade show d-flex align-items-center gap-2 mb-3" role="alert">
+        <i class="bi bi-exclamation-circle-fill"></i>
+        <div><?= esc((string) $flashWarn) ?></div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+    </div>
+<?php endif; ?>
 
 <div class="jfn-page-header">
     <div>
@@ -28,9 +50,16 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
         <button type="button" id="btnRefreshLogs" class="btn-jfn-secondary">
             <i class="bi bi-arrow-clockwise"></i> Perbarui Log
         </button>
-        <a href="<?= esc($exportUrl) ?>" id="btnExportCsv" class="btn-jfn-secondary">
-            <i class="bi bi-download"></i> Export CSV
-        </a>
+        <?php if ($canExportCsv): ?>
+            <a href="<?= esc($exportCsvUrl) ?>" id="btnExportCsv" class="btn-jfn-secondary">
+                <i class="bi bi-download"></i> Export CSV
+            </a>
+        <?php endif; ?>
+        <?php if ($canExportPdf): ?>
+            <a href="<?= esc($exportPdfUrl) ?>" id="btnExportPdf" class="btn-jfn-danger-outline">
+                <i class="bi bi-file-earmark-pdf"></i> Export PDF
+            </a>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -285,7 +314,8 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
 <script>
     (function() {
         const apiBaseUrl = <?= json_encode($apiBaseUrl) ?>;
-        const exportBaseUrl = <?= json_encode($exportUrl) ?>;
+        const exportCsvBaseUrl = <?= json_encode($exportCsvUrl) ?>;
+        const exportPdfBaseUrl = <?= json_encode($exportPdfUrl) ?>;
         let currentPage = 1;
         const perPage = 15;
         let currentDetailItem = null;
@@ -335,11 +365,25 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
 
         function formatDateTime(isoStr, withSeconds = false) {
             if (!isoStr) return '—';
+            if (window.JfnERP && typeof window.JfnERP.formatDateTimeWib === 'function') {
+                return window.JfnERP.formatDateTimeWib(isoStr, withSeconds);
+            }
             const d = new Date(isoStr);
             if (Number.isNaN(d.getTime())) return String(isoStr);
-            const pad = (n) => String(n).padStart(2, '0');
-            const base = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-            return withSeconds ? `${base}:${pad(d.getSeconds())}` : base;
+            const opts = {
+                timeZone: 'Asia/Jakarta',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+            };
+            if (withSeconds) opts.second = '2-digit';
+            const parts = new Intl.DateTimeFormat('en-GB', opts).formatToParts(d);
+            const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+            const base = `${map.day}/${map.month}/${map.year} ${map.hour === '24' ? '00' : map.hour}:${map.minute}`;
+            return withSeconds ? `${base}:${map.second}` : base;
         }
 
         function buildSummary(item) {
@@ -399,7 +443,14 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
             params.delete('page');
             params.delete('per_page');
             const qs = params.toString();
-            document.getElementById('btnExportCsv').href = qs ? `${exportBaseUrl}?${qs}` : exportBaseUrl;
+            const csvBtn = document.getElementById('btnExportCsv');
+            const pdfBtn = document.getElementById('btnExportPdf');
+            if (csvBtn) {
+                csvBtn.href = qs ? `${exportCsvBaseUrl}?${qs}` : exportCsvBaseUrl;
+            }
+            if (pdfBtn) {
+                pdfBtn.href = qs ? `${exportPdfBaseUrl}?${qs}` : exportPdfBaseUrl;
+            }
         }
 
         function renderKpis(summary) {
@@ -671,7 +722,12 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
                 }
                 return;
             }
-            loadLogs(1);
+            ['filterStartDate', 'filterEndDate', 'filterDomain', 'filterCategory', 'filterStatus', 'filterUser'].forEach((id) => {
+            document.getElementById(id)?.addEventListener('change', updateExportLink);
+        });
+        document.getElementById('filterQuery')?.addEventListener('input', updateExportLink);
+
+        loadLogs(1);
         });
 
         document.getElementById('btnResetFilter').addEventListener('click', () => {
@@ -679,7 +735,12 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
             if (window.history && typeof window.history.replaceState === 'function') {
                 window.history.replaceState({}, '', window.location.pathname);
             }
-            loadLogs(1);
+            ['filterStartDate', 'filterEndDate', 'filterDomain', 'filterCategory', 'filterStatus', 'filterUser'].forEach((id) => {
+            document.getElementById(id)?.addEventListener('change', updateExportLink);
+        });
+        document.getElementById('filterQuery')?.addEventListener('input', updateExportLink);
+
+        loadLogs(1);
         });
 
         document.getElementById('btnRefreshLogs').addEventListener('click', () => loadLogs(currentPage));
@@ -727,6 +788,11 @@ $exportUrl  = $exportUrl ?? site_url('admin/logs/export-csv');
                 el.dispatchEvent(new Event('change'));
             }
         });
+
+        ['filterStartDate', 'filterEndDate', 'filterDomain', 'filterCategory', 'filterStatus', 'filterUser'].forEach((id) => {
+            document.getElementById(id)?.addEventListener('change', updateExportLink);
+        });
+        document.getElementById('filterQuery')?.addEventListener('input', updateExportLink);
 
         loadLogs(1);
     })();

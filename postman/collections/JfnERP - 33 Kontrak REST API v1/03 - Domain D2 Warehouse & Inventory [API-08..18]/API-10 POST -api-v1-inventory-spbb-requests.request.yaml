@@ -1,0 +1,40 @@
+$kind: http-request
+name: API-10 POST /api/v1/inventory/spbb-requests
+description: ""
+url: "{{base_url}}/api/v1/inventory/spbb-requests"
+method: POST
+headers:
+  Accept: application/json
+  X-Request-Domain: D2
+  X-Correlation-Id: "{{$guid}}"
+  Content-Type: application/json
+  Idempotency-Key: idem-{{$guid}}
+body:
+  type: json
+  content: |-
+    {
+        "spbb_type": "AWAL",
+        "pro_id": 1,
+        "wo_id": 1,
+        "parent_spbb_id": null,
+        "request_notes": "Test request SPBB via Postman",
+        "requested_by": 5,
+        "items": [
+            {
+                "item_id": 2,
+                "qty_requested": "3.0000",
+                "standard_cost_snapshot": "16000.00"
+            }
+        ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 3000

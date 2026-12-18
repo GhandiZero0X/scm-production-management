@@ -25,6 +25,7 @@ class AuthService
     private AuthRepositoryInterface $repo;
     private AuditLogServiceInterface $audit;
     private EmailOtpService $emailOtp;
+    private ?TotpService $totp;
     /** @var callable(): int */
     private $clock;
 
@@ -35,17 +36,34 @@ class AuthService
         ?AuthRepositoryInterface $repo = null,
         ?AuditLogServiceInterface $audit = null,
         ?EmailOtpService $emailOtp = null,
-        ?callable $clock = null
+        ?callable $clock = null,
+        ?TotpService $totp = null
     ) {
         $this->repo     = $repo ?? Services::authRepository();
         $this->audit    = $audit ?? Services::auditLog();
         $this->clock    = $clock ?? static fn (): int => time();
-        $this->emailOtp = $emailOtp ?? new EmailOtpService($this->repo, $this->audit, null, $this->clock);
+        $this->emailOtp = $emailOtp ?? Services::emailOtpService();
+        $this->totp     = $totp;
     }
 
     public function isEmailOtpEnabled(): bool
     {
         return $this->emailOtp->isEnabled();
+    }
+
+    public function getOtpTtlMinutes(): int
+    {
+        return $this->emailOtp->getTtlMinutes();
+    }
+
+    public function getOtpCooldownSeconds(): int
+    {
+        return $this->emailOtp->getCooldownSeconds();
+    }
+
+    public function getOtpCooldownRemaining(int $userId): int
+    {
+        return $this->emailOtp->getRemainingCooldownSeconds($userId);
     }
 
     /**
@@ -264,7 +282,7 @@ class AuthService
 
             return [
                 'user'           => $freshUser,
-                'session_data'   => $this->buildFullSessionData($freshUser, $nowTs),
+                'session_data'   => $this->issueActiveSession($userId, $freshUser, $nowTs, $nowStr),
                 'recovery_codes' => $plaintextCodes,
                 'remember_token' => $rememberToken,
             ];
@@ -293,18 +311,54 @@ class AuthService
         $method = strtolower(trim($method));
         $code   = trim($code);
 
-        if (! in_array($method, ['pin', 'recovery', 'otp'], true)) {
+        if (! in_array($method, ['pin', 'recovery', 'otp', 'email_otp', 'totp'], true)) {
             throw DomainValidationException::unprocessable(
                 'VAL-007',
                 'Metode verifikasi tidak valid.'
             );
         }
 
-        if ($method === 'otp' && ! $this->emailOtp->isEnabled()) {
-            throw DomainValidationException::unprocessable(
-                'VAL-007',
-                'Fitur Email OTP sedang dalam tahap integrasi SMTP. Silakan gunakan PIN Sandi 6 digit atau Recovery Code.'
+        if ($method === 'totp') {
+            $totpService = $this->totp ?? Services::totpService();
+            $verified    = $totpService->verifyLoginTotp(
+                $userId,
+                $code,
+                (string) ($context['ip_address'] ?? ''),
+                (string) ($context['user_agent'] ?? '')
             );
+
+            $nowTs         = ($this->clock)();
+            $nowStr        = $this->formatTimestamp($nowTs);
+            $freshUser     = $verified['user'];
+            $rememberToken = $remember ? $this->issueToken($userId, 'remember', self::REMEMBER_TOKEN_TTL_SECONDS, $nowTs, $nowStr) : null;
+
+            return [
+                'user'           => $freshUser,
+                'session_data'   => $this->issueActiveSession($userId, $freshUser, $nowTs, $nowStr),
+                'remember_token' => $rememberToken,
+                'method'         => $verified['method'],
+            ];
+        }
+
+        if ($method === 'otp' || $method === 'email_otp') {
+            $verified = $this->emailOtp->verifyOtp(
+                $userId,
+                $code,
+                (string) ($context['ip_address'] ?? ''),
+                (string) ($context['user_agent'] ?? '')
+            );
+
+            $nowTs         = ($this->clock)();
+            $nowStr        = $this->formatTimestamp($nowTs);
+            $freshUser     = $verified['user'];
+            $rememberToken = $remember ? $this->issueToken($userId, 'remember', self::REMEMBER_TOKEN_TTL_SECONDS, $nowTs, $nowStr) : null;
+
+            return [
+                'user'           => $freshUser,
+                'session_data'   => $this->issueActiveSession($userId, $freshUser, $nowTs, $nowStr),
+                'remember_token' => $rememberToken,
+                'method'         => $verified['method'],
+            ];
         }
 
         $nowTs  = ($this->clock)();
@@ -348,7 +402,7 @@ class AuthService
                 $valid = preg_match('/^\d{6}$/', $code) === 1
                     && ! empty($user['pin_hash'])
                     && password_verify($code, (string) $user['pin_hash']);
-            } elseif ($method === 'recovery') {
+            } else {
                 if ($code !== '') {
                     $normalizedCode = strtoupper($code);
                     $codes          = $this->repo->findActiveRecoveryCodesForUpdate($userId);
@@ -360,8 +414,6 @@ class AuthService
                         }
                     }
                 }
-            } else {
-                $valid = $this->emailOtp->verifyLocked($userId, $code, $nowStr);
             }
 
             $actor = $this->actorContext($user, $context);
@@ -376,11 +428,7 @@ class AuthService
                 $this->repo->updateUser($userId, $update);
 
                 $failAction = $method === 'pin' ? 'PIN_FAILED' : 'OTP_FAILED';
-                $failMethod = match ($method) {
-                    'pin'      => 'OFFLINE_PIN',
-                    'recovery' => 'RECOVERY_CODE',
-                    default    => 'EMAIL_OTP',
-                };
+                $failMethod = $method === 'pin' ? 'OFFLINE_PIN' : 'RECOVERY_CODE';
 
                 $this->recordAuthAudit(
                     'AUTH',
@@ -407,20 +455,15 @@ class AuthService
                     ];
                 }
 
-                $exception = match ($method) {
-                    'pin' => DomainValidationException::unprocessable(
+                $exception = $method === 'pin'
+                    ? DomainValidationException::unprocessable(
                         'VAL-007',
                         'PIN sandi tidak valid. Silakan coba kembali.'
-                    ),
-                    'recovery' => DomainValidationException::unprocessable(
+                    )
+                    : DomainValidationException::unprocessable(
                         'VAL-008',
                         'Recovery code tidak valid atau sudah digunakan.'
-                    ),
-                    default => DomainValidationException::unprocessable(
-                        'VAL-007',
-                        'Kode OTP tidak valid, sudah kedaluwarsa, atau sudah digunakan.'
-                    ),
-                };
+                    );
 
                 return [
                     'ok'        => false,
@@ -434,11 +477,7 @@ class AuthService
                 'last_login_at'      => $nowStr,
             ]);
 
-            $auditMethod = match ($method) {
-                'pin'      => 'OFFLINE_PIN',
-                'recovery' => 'RECOVERY_CODE',
-                default    => 'EMAIL_OTP',
-            };
+            $auditMethod = $method === 'pin' ? 'OFFLINE_PIN' : 'RECOVERY_CODE';
 
             $freshUser = $this->repo->findUserById($userId) ?? $user;
 
@@ -458,7 +497,7 @@ class AuthService
             return [
                 'ok'             => true,
                 'user'           => $freshUser,
-                'session_data'   => $this->buildFullSessionData($freshUser, $nowTs),
+                'session_data'   => $this->issueActiveSession($userId, $freshUser, $nowTs, $nowStr),
                 'remember_token' => $rememberToken,
                 'method'         => $auditMethod,
             ];
@@ -476,7 +515,7 @@ class AuthService
     /**
      * @param array<string, mixed> $context
      *
-     * @return array{enabled: bool, sent: bool, message: string}
+     * @return array<string, mixed>
      */
     public function resendOtpForPendingUser(int $userId, array $context = []): array
     {
@@ -488,7 +527,11 @@ class AuthService
             );
         }
 
-        return $this->emailOtp->sendOtp($user, $context);
+        return $this->emailOtp->requestOtp(
+            $userId,
+            (string) ($context['ip_address'] ?? ''),
+            (string) ($context['user_agent'] ?? '')
+        );
     }
 
     /**
@@ -532,11 +575,11 @@ class AuthService
         });
 
         $link = rtrim($resetBaseUrl, '/') . '/' . $rawToken;
-        $this->emailOtp->sendMailSafe(
+        $this->emailOtp->sendPasswordResetLink(
             (string) $user['email'],
-            'Atur Ulang Kata Sandi SCM PT Jatim Food Nusantara',
-            "Halo {$user['full_name']},\n\nBuka tautan berikut untuk mengatur ulang kata sandi. Tautan berlaku 30 menit dan hanya bisa dipakai sekali.\n\n{$link}\n\nAbaikan email ini bila Anda tidak meminta atur ulang kata sandi.",
-            'Tautan reset kata sandi untuk ' . $user['email'] . ': ' . $link
+            (string) ($user['full_name'] ?? $user['username'] ?? 'Pengguna'),
+            $link,
+            (int) (self::RESET_TOKEN_TTL_SECONDS / 60)
         );
 
         return ['message' => $genericMessage, 'processed' => true];
@@ -607,9 +650,11 @@ class AuthService
             }
 
             $this->repo->updateUser($userId, [
-                'password_hash'      => password_hash($newPassword, PASSWORD_BCRYPT),
-                'failed_login_count' => 0,
-                'locked_until'       => null,
+                'password_hash'             => password_hash($newPassword, PASSWORD_BCRYPT),
+                'failed_login_count'        => 0,
+                'locked_until'              => null,
+                'active_session_token'      => null,
+                'active_session_updated_at' => null,
             ]);
             $this->repo->markAuthTokenUsed((int) $row['id'], $nowStr);
             $this->repo->revokeUserAuthTokens($userId, 'remember', $nowStr);
@@ -650,15 +695,18 @@ class AuthService
         }
 
         if ($sessionUser !== null && (int) ($sessionUser['user_id'] ?? 0) > 0) {
+            $userId = (int) $sessionUser['user_id'];
+            $this->clearActiveSessionIfMatches($userId, (string) ($sessionUser['session_token'] ?? ''));
+
             $this->recordAuthAudit(
                 'AUTH',
                 'LOGOUT',
                 'SUCCESS',
                 'auth_session',
-                (int) $sessionUser['user_id'],
+                $userId,
                 (string) ($sessionUser['username'] ?? ''),
                 [
-                    'user_id'    => (int) $sessionUser['user_id'],
+                    'user_id'    => $userId,
                     'username'   => (string) ($sessionUser['username'] ?? ''),
                     'role_code'  => (string) ($sessionUser['role_code'] ?? ''),
                     'ip_address' => $context['ip_address'] ?? null,
@@ -671,6 +719,63 @@ class AuthService
         throw DomainValidationException::unauthorized(
             'VAL-009',
             'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+        );
+    }
+
+    /**
+     * Validates that the session token held by the client matches the single active session stored for the user.
+     *
+     * @return array{valid: bool, reason: string|null}
+     */
+    public function validateActiveSession(int $userId, ?string $sessionToken): array
+    {
+        if ($userId <= 0 || $sessionToken === null || trim($sessionToken) === '') {
+            return ['valid' => false, 'reason' => 'MISSING_SESSION_TOKEN'];
+        }
+
+        $user = $this->repo->findUserById($userId);
+        if ($user === null || ! $this->isUserActive($user)) {
+            return ['valid' => false, 'reason' => 'ACCOUNT_INACTIVE'];
+        }
+
+        $storedHash = (string) ($user['active_session_token'] ?? '');
+        if ($storedHash === '') {
+            return ['valid' => false, 'reason' => 'SESSION_REVOKED'];
+        }
+
+        if (! hash_equals($storedHash, hash('sha256', $sessionToken))) {
+            return ['valid' => false, 'reason' => 'CONCURRENT_LOGIN'];
+        }
+
+        return ['valid' => true, 'reason' => null];
+    }
+
+    /**
+     * @param array<string, mixed> $sessionUser
+     * @param array<string, mixed> $context
+     */
+    public function recordSessionInvalidated(array $sessionUser, string $reason, array $context = []): void
+    {
+        $userId = (int) ($sessionUser['user_id'] ?? 0);
+        if ($userId <= 0) {
+            return;
+        }
+
+        $this->recordAuthAudit(
+            'AUTH',
+            'LOGOUT',
+            'SUCCESS',
+            'auth_session',
+            $userId,
+            (string) ($sessionUser['username'] ?? ''),
+            [
+                'user_id'    => $userId,
+                'username'   => (string) ($sessionUser['username'] ?? ''),
+                'role_code'  => (string) ($sessionUser['role_code'] ?? ''),
+                'ip_address' => $context['ip_address'] ?? null,
+                'user_agent' => $context['user_agent'] ?? null,
+            ],
+            ['reason' => $reason]
         );
     }
 
@@ -694,6 +799,7 @@ class AuthService
 
         $userId = (int) ($sessionUser['user_id'] ?? 0);
         if ($userId > 0) {
+            $this->clearActiveSessionIfMatches($userId, (string) ($sessionUser['session_token'] ?? ''));
             $this->repo->revokeUserAuthTokens($userId, 'remember', $nowStr);
             $this->recordAuthAudit(
                 'AUTH',
@@ -847,10 +953,12 @@ class AuthService
     public function needsFirstLoginPinSetup(array $user): bool
     {
         $mfaEnabled = in_array($user['mfa_enabled'] ?? false, [true, 1, '1', 't', 'true'], true);
+        $hasPin     = ! empty($user['pin_hash']);
+        $hasTotp    = ! empty($user['totp_secret_encrypted']) && ! empty($user['totp_enabled_at']);
 
         return ! $mfaEnabled
             || empty($user['first_login_completed_at'])
-            || empty($user['pin_hash']);
+            || (! $hasPin && ! $hasTotp);
     }
 
     /**
@@ -898,11 +1006,55 @@ class AuthService
     }
 
     /**
+     * Issues a new single-active-session token, overwrites any previous active session hash on users,
+     * and returns the full PHP session payload containing the raw client token.
+     *
      * @param array<string, mixed> $user
      *
      * @return array<string, mixed>
      */
-    private function buildFullSessionData(array $user, int $nowTs): array
+    private function issueActiveSession(int $userId, array $user, int $nowTs, string $nowStr): array
+    {
+        $rawToken  = bin2hex(random_bytes(32));
+        $tokenHash = hash('sha256', $rawToken);
+
+        $this->repo->updateUser($userId, [
+            'active_session_token'      => $tokenHash,
+            'active_session_updated_at' => $nowStr,
+        ]);
+
+        $user['active_session_token']      = $tokenHash;
+        $user['active_session_updated_at'] = $nowStr;
+
+        return $this->buildFullSessionData($user, $nowTs, $rawToken);
+    }
+
+    private function clearActiveSessionIfMatches(int $userId, string $sessionToken): void
+    {
+        $currentUser = $this->repo->findUserById($userId);
+        if ($currentUser === null) {
+            return;
+        }
+
+        $storedHash = (string) ($currentUser['active_session_token'] ?? '');
+        if ($storedHash === '') {
+            return;
+        }
+
+        if ($sessionToken === '' || hash_equals($storedHash, hash('sha256', $sessionToken))) {
+            $this->repo->updateUser($userId, [
+                'active_session_token'      => null,
+                'active_session_updated_at' => null,
+            ]);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     *
+     * @return array<string, mixed>
+     */
+    private function buildFullSessionData(array $user, int $nowTs, ?string $sessionToken = null): array
     {
         $roleId   = (int) ($user['role_id'] ?? 0);
         $roleCode = (string) ($user['role_code'] ?? '');
@@ -920,6 +1072,7 @@ class AuthService
             'is_logged_in'  => true,
             'mfa_verified'  => true,
             'last_activity' => $nowTs,
+            'session_token' => $sessionToken,
         ];
     }
 
@@ -1005,6 +1158,6 @@ class AuthService
 
     private function formatTimestamp(int $timestamp): string
     {
-        return date('Y-m-d H:i:sP', $timestamp);
+        return \App\Libraries\AppClock::dbFromTimestampWib($timestamp);
     }
 }

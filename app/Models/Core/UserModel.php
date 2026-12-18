@@ -27,11 +27,16 @@ class UserModel extends Model
         'is_active',
         'pin_hash',
         'pin_set_at',
+        'totp_secret_encrypted',
+        'totp_enabled_at',
+        'totp_last_used_timestep',
         'first_login_completed_at',
         'mfa_enabled',
         'failed_login_count',
         'locked_until',
         'last_login_at',
+        'active_session_token',
+        'active_session_updated_at',
     ];
 
     public function findByUsernameOrEmail(string $identity): ?array

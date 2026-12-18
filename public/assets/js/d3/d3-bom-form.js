@@ -1,0 +1,445 @@
+(function () {
+  'use strict';
+  var form = document.getElementById('bomForm');
+  var money = { format: function (value) { return window.D3Format.rupiah(value); } };
+
+  function reindexLevel(section) {
+    var level = section.dataset.level;
+    section.querySelectorAll('[data-row]').forEach(function (row, index) {
+      var select = row.querySelector('[data-item-select]');
+      var qty = row.querySelector('[data-qty]');
+      var res = row.querySelector('[data-reserve]');
+      if (select) select.name = 'items[' + level + '][' + index + '][item_id]';
+      if (qty) qty.name = 'items[' + level + '][' + index + '][qty_per_unit]';
+      if (res) res.name = 'items[' + level + '][' + index + '][reserve_pct]';
+    });
+  }
+
+  function recalculate() {
+    if (!form) return;
+    var grand = 0;
+    var recipeGrand = 0;
+    form.querySelectorAll('.ppic-bom-level').forEach(function (section) {
+      var levelTotal = 0;
+      section.querySelectorAll('[data-row]').forEach(function (row) {
+        var select = row.querySelector('[data-item-select]');
+        var qty = row.querySelector('[data-qty]');
+        var res = row.querySelector('[data-reserve]');
+        var unit = row.querySelector('[data-unit-display]');
+        var subtotal = row.querySelector('[data-subtotal]');
+        var option = select && select.options[select.selectedIndex];
+        var isJasa = option && option.dataset.type === 'JASA';
+        if (res) {
+          if (isJasa) {
+            res.value = '0';
+            res.readOnly = true;
+          } else {
+            res.readOnly = false;
+          }
+        }
+        var modeEl = document.getElementById('qty_input_mode');
+        var batchEl = document.getElementById('simBatchQty');
+        var batchDiv = (modeEl && modeEl.value === 'batch') ? Math.max(1, parseFloat(batchEl ? batchEl.value : '1000') || 1) : 1;
+        var cost = option && option.dataset.cost ? parseFloat(option.dataset.cost) : 0;
+        var amount = (qty ? parseFloat(qty.value || '0') : 0) / batchDiv;
+        var resPct = (!isJasa && res) ? (parseFloat(res.value || '0') || 0) : 0;
+        var effectiveAmt = (isFinite(amount) ? amount : 0) * (1 + Math.max(0, Math.min(100, resPct)) / 100);
+        var value = (isFinite(cost) ? cost : 0) * effectiveAmt;
+        recipeGrand += (isFinite(cost) ? cost : 0) * (isFinite(amount) ? amount : 0);
+        if (unit) unit.value = option ? (option.dataset.unit || '') : '';
+        if (subtotal) subtotal.value = money.format(value);
+        levelTotal += value;
+      });
+      var label = section.querySelector('[data-level-total]');
+      if (label) label.textContent = money.format(levelTotal) + ' / PCS';
+      grand += levelTotal;
+      reindexLevel(section);
+    });
+    var total = document.getElementById('bomEstimateTotal');
+    if (total) {
+      total.dataset.rawValue = String(grand);
+      total.textContent = money.format(grand);
+    }
+    var l4Total = parseFloat((document.querySelector('[data-l4-total]') || {}).dataset?.l4Total || '0') || 0;
+    var plafon = grand + l4Total;
+    var recipe = recipeGrand + l4Total;
+    var recipeText = document.querySelector('[data-hpp-recipe-text]');
+    var plafonText = document.querySelector('[data-hpp-plafon-text]');
+    if (recipeText) recipeText.textContent = money.format(recipe);
+    if (plafonText) plafonText.textContent = money.format(plafon);
+  }
+
+  if (form) form.addEventListener('input', recalculate);
+  if (form) form.addEventListener('change', recalculate);
+  if (form) form.addEventListener('click', function (event) {
+    var add = event.target.closest('[data-add-row]');
+    if (add) {
+      var section = add.closest('.ppic-bom-level');
+      var template = section.querySelector('[data-row-template]');
+      var rowsContainer = section.querySelector('[data-rows]');
+      rowsContainer.appendChild(template.content.cloneNode(true));
+      recalculate();
+      var addedRow = rowsContainer.lastElementChild;
+      var newSelect = addedRow ? addedRow.querySelector('[data-item-select]') : null;
+      if (newSelect) newSelect.focus();
+      return;
+    }
+    var remove = event.target.closest('[data-remove-row]');
+    if (remove) {
+      var rows = remove.closest('[data-rows]');
+      if (rows.querySelectorAll('[data-row]').length > 1) {
+        remove.closest('[data-row]').remove();
+      } else {
+        var row = remove.closest('[data-row]');
+        row.querySelector('[data-item-select]').value = '';
+        row.querySelector('[data-qty]').value = '';
+        var rEl = row.querySelector('[data-reserve]');
+        if (rEl) rEl.value = '0';
+      }
+      recalculate();
+    }
+  });
+  recalculate();
+
+  // Segmented BOM mode and live output progress.
+  var modeSelect = document.getElementById('qty_input_mode');
+  var segmented = document.querySelector('[data-d3-segmented]');
+  function syncSegmented() {
+    if (!modeSelect || !segmented) return;
+    var isBatch = modeSelect.value === 'batch';
+    segmented.classList.toggle('is-batch', isBatch);
+    segmented.querySelectorAll('button[data-mode]').forEach(function (button) {
+      var active = button.dataset.mode === modeSelect.value;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+  if (segmented && modeSelect) {
+    segmented.querySelectorAll('button[data-mode]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (modeSelect.value === button.dataset.mode) return;
+        modeSelect.value = button.dataset.mode;
+        modeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        syncSegmented();
+      });
+    });
+    modeSelect.addEventListener('change', syncSegmented);
+    syncSegmented();
+  }
+
+})();
+
+  (function () {
+    const form = document.getElementById('bomForm');
+    const stepBtns = Array.from(document.querySelectorAll('[data-step-target]'));
+    const panels = Array.from(document.querySelectorAll('[data-step-panel]'));
+    let activeStep = 0;
+    const isEditMode = form?.dataset.isEdit === 'true';
+    let maxUnlockedStep = isEditMode ? Math.max(0, panels.length - 1) : 0;
+
+    const notifyStepBlocked = (msg, targetEl) => {
+      if (targetEl) {
+        targetEl.classList.add('is-invalid');
+        targetEl.focus({ preventScroll: true });
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      if (window.JfnERP && typeof window.JfnERP.toast === 'function') {
+        window.JfnERP.toast(msg, 'warning');
+      }
+    };
+
+    const validateStep = (stepIdx) => {
+      const panel = panels.find((p) => parseInt(p.getAttribute('data-step-panel') || '0', 10) === stepIdx);
+      if (!panel) return true;
+      if (stepIdx === 0) {
+        const fgSel = document.getElementById('item_fg_id');
+        if (fgSel && !fgSel.value) {
+          notifyStepBlocked('Pilih Produk Barang Jadi (FG) terlebih dahulu sebelum lanjut.', fgSel);
+          return false;
+        }
+        fgSel?.classList.remove('is-invalid');
+        return true;
+      }
+      const rows = Array.from(panel.querySelectorAll('[data-row]'));
+      if (rows.length === 0) {
+        notifyStepBlocked('Tambahkan minimal 1 komponen item pada tahap ini.', panel.querySelector('[data-add-row]'));
+        return false;
+      }
+      for (const row of rows) {
+        const sel = row.querySelector('[data-item-select]');
+        const qty = row.querySelector('[data-qty]');
+        if (sel && !sel.value) {
+          notifyStepBlocked('Pilih item komponen pada setiap baris sebelum lanjut.', sel);
+          return false;
+        }
+        sel?.classList.remove('is-invalid');
+        const val = parseFloat(qty?.value || '0');
+        if (!qty || !Number.isFinite(val) || val <= 0) {
+          notifyStepBlocked('Isi takaran / PCS lebih dari 0 pada setiap baris.', qty);
+          return false;
+        }
+        qty.classList.remove('is-invalid');
+      }
+      return true;
+    };
+
+    const showStep = (idx) => {
+      const target = Math.max(0, Math.min(panels.length - 1, idx));
+      if (target > activeStep) {
+        if (!isEditMode && target > maxUnlockedStep + 1) {
+          notifyStepBlocked('Selesaikan tahap sebelumnya terlebih dahulu.');
+          return;
+        }
+        for (let s = activeStep; s < target; s++) {
+          if (!validateStep(s)) return;
+        }
+      }
+      activeStep = target;
+      maxUnlockedStep = Math.max(maxUnlockedStep, activeStep);
+      panels.forEach((p) => {
+        const s = parseInt(p.getAttribute('data-step-panel') || '0', 10);
+        p.classList.toggle('d-none', s !== activeStep);
+      });
+      stepBtns.forEach((b) => {
+        const s = parseInt(b.getAttribute('data-step-target') || '0', 10);
+        b.classList.toggle('is-active', s === activeStep);
+        b.classList.toggle('is-done', s < activeStep);
+        b.classList.toggle('is-locked', !isEditMode && s > maxUnlockedStep + 1);
+        if (s === activeStep) b.setAttribute('aria-current', 'step');
+        else b.removeAttribute('aria-current');
+      });
+    };
+
+    stepBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        showStep(parseInt(btn.getAttribute('data-step-target') || '0', 10));
+      });
+    });
+    showStep(0);
+
+    document.querySelectorAll('[data-step-next]').forEach((btn) => {
+      btn.addEventListener('click', () => showStep(activeStep + 1));
+    });
+    document.querySelectorAll('[data-step-prev]').forEach((btn) => {
+      btn.addEventListener('click', () => showStep(activeStep - 1));
+    });
+
+    if (form) {
+      form.addEventListener('invalid', (e) => {
+        const panel = e.target && e.target.closest ? e.target.closest('[data-step-panel]') : null;
+        if (panel) {
+          const stepIdx = parseInt(panel.getAttribute('data-step-panel') || '0', 10);
+          if (stepIdx !== activeStep) showStep(stepIdx);
+          if (e.target.classList) e.target.classList.add('is-invalid');
+        }
+      }, true);
+    }
+
+    const unitEl = document.getElementById('bomEstimateTotal');
+    const qtyEl  = document.getElementById('simBatchQty');
+    const lblEl  = document.getElementById('simBatchLabel');
+    const outEl  = document.getElementById('bomBatchEstimateTotal');
+
+    const parseRp = () => parseFloat(unitEl?.dataset.rawValue || '0') || 0;
+
+    const syncSummary = () => {
+      document.querySelectorAll('.ppic-bom-level').forEach((sec) => {
+        const lvl = sec.getAttribute('data-level');
+        const lvlLabel = sec.querySelector('[data-level-total]');
+        const sumEl = document.querySelector('[data-summary-level="' + lvl + '"]');
+        if (lvlLabel && sumEl) sumEl.textContent = lvlLabel.textContent;
+      });
+      if (unitEl && qtyEl && outEl) {
+        const unitVal = parseRp();
+        const qty = Math.max(1, parseFloat(qtyEl.value || '1000') || 1000);
+        if (lblEl) lblEl.textContent = qty.toLocaleString('id-ID');
+        outEl.value = window.D3Format.rupiah(unitVal * qty);
+      }
+
+      const preFg = document.getElementById('preSubFg');
+      const preCounts = document.getElementById('preSubCounts');
+      const preHpp = document.getElementById('preSubHpp');
+      const fgSel = document.getElementById('item_fg_id');
+      if (preFg && fgSel) {
+        const fgOpt = fgSel.options[fgSel.selectedIndex];
+        preFg.textContent = (fgOpt && fgOpt.value) ? fgOpt.textContent : 'Belum dipilih';
+      }
+      if (preCounts) {
+        const countLvl = (n) => {
+          let c = 0;
+          document.querySelectorAll('.ppic-bom-level[data-level="' + n + '"] [data-item-select]').forEach((s) => {
+            if (s.value) c++;
+          });
+          return c;
+        };
+        const l4Count = document.querySelector('[data-l4-count]')?.dataset.l4Count || '0';
+        preCounts.textContent = 'L1: ' + countLvl(1) + ' | L2: ' + countLvl(2) + ' | L3: ' + countLvl(3) + ' | L4: ' + l4Count + ' item';
+      }
+      if (preHpp && unitEl) {
+        preHpp.textContent = unitEl.textContent;
+      }
+    };
+
+    const modeEl = document.getElementById('qty_input_mode');
+    const getBatchDiv = () => (modeEl && modeEl.value === 'batch') ? Math.max(1, parseFloat(qtyEl?.value || '1000') || 1) : 1;
+    const updateQtyHeaders = () => {
+      const isBatch = modeEl && modeEl.value === 'batch';
+      const bVal = Math.max(1, parseInt(qtyEl?.value || '1000', 10) || 1).toLocaleString('id-ID');
+      document.querySelectorAll('[data-qty-col-header]').forEach((th) => {
+        th.textContent = isBatch ? ('Takaran Resep / Batch (' + bVal + ' PCS)') : 'Takaran Resep / PCS';
+      });
+    };
+    let prevMode = modeEl?.value || 'pcs';
+    modeEl?.addEventListener('change', () => {
+      const nextMode = modeEl.value;
+      const bVal = Math.max(1, parseFloat(qtyEl?.value || '1000') || 1);
+      if (nextMode !== prevMode && bVal > 1) {
+        document.querySelectorAll('.ppic-bom-level [data-qty]').forEach((inp) => {
+          const cur = parseFloat(inp.value || '0');
+          if (!Number.isFinite(cur) || cur <= 0) return;
+          const converted = nextMode === 'batch' ? (cur * bVal) : (cur / bVal);
+          inp.value = String(parseFloat(converted.toFixed(4)));
+        });
+      }
+      prevMode = nextMode;
+      updateQtyHeaders();
+      recalcEstimate();
+    });
+    qtyEl?.addEventListener('input', updateQtyHeaders);
+    updateQtyHeaders();
+
+    const recalcEstimate = () => {
+      const div = getBatchDiv();
+      let grand = parseFloat(document.querySelector('[data-l4-total]')?.dataset.l4Total || '0') || 0;
+      document.querySelectorAll('.ppic-bom-level').forEach((sec) => {
+        let levelTotal = 0;
+        let hasJasa = false;
+        sec.querySelectorAll('[data-row]').forEach((row) => {
+          const select = row.querySelector('[data-item-select]');
+          const qty = row.querySelector('[data-qty]');
+          const res = row.querySelector('[data-reserve]');
+          const opt = select?.options[select.selectedIndex];
+          const isJasa = opt?.value && opt.dataset.type === 'JASA';
+          if (isJasa) hasJasa = true;
+          const cost = parseFloat(opt?.dataset.cost || '0') || 0;
+          const amount = (parseFloat(qty?.value || '0') || 0) / div;
+          const resPct = (!isJasa && res) ? (parseFloat(res.value || '0') || 0) : 0;
+          levelTotal += cost * amount * (1 + Math.max(0, Math.min(100, resPct)) / 100);
+        });
+        const overhead = parseFloat(sec.querySelector('[data-overhead-rate]')?.value || '0') || 0;
+        if (!hasJasa && overhead > 0) levelTotal += overhead;
+        const label = sec.querySelector('[data-level-total]');
+        if (label) label.textContent = window.D3Format.rupiah(levelTotal) + ' / PCS';
+        grand += levelTotal;
+      });
+      if (unitEl) unitEl.textContent = window.D3Format.rupiah(grand);
+      syncSummary();
+    };
+    form?.addEventListener('input', recalcEstimate);
+    form?.addEventListener('change', recalcEstimate);
+    form?.addEventListener('click', () => setTimeout(recalcEstimate, 0));
+    qtyEl?.addEventListener('input', syncSummary);
+    if (unitEl) {
+      new MutationObserver(syncSummary).observe(unitEl, { childList: true, characterData: true, subtree: true });
+    }
+    form?.addEventListener('input', syncSummary);
+    form?.addEventListener('change', syncSummary);
+    setTimeout(recalcEstimate, 80);
+
+    // Local draft: explicit resume or discard, never applied silently.
+    let bomDraft = null;
+    if (form && window.D3Draft) {
+      bomDraft = window.D3Draft.attach(form, {
+        key: form.dataset.draftKey || 'bom-create',
+        serverDataPresent: form.dataset.hasOld === '1',
+        collect: () => ({
+          item_fg_id: document.getElementById('item_fg_id')?.value || '',
+          qty_input_mode: document.getElementById('qty_input_mode')?.value || 'pcs',
+          batch_qty: document.getElementById('simBatchQty')?.value || '',
+          notes: document.getElementById('notes')?.value || '',
+          rows: Array.from(form.querySelectorAll('.ppic-bom-level')).flatMap((section) =>
+            Array.from(section.querySelectorAll('[data-row]')).map((row) => ({
+              level: section.dataset.level,
+              item_id: row.querySelector('[data-item-select]')?.value || '',
+              qty: row.querySelector('[data-qty]')?.value || '',
+              reserve: row.querySelector('[data-reserve]')?.value || '0',
+            }))
+          ),
+        }),
+        apply: (data) => {
+          if (!data) return;
+          const setValue = (id, value) => {
+            const el = document.getElementById(id);
+            if (el && value !== undefined) el.value = value;
+          };
+          setValue('item_fg_id', data.item_fg_id);
+          setValue('simBatchQty', data.batch_qty);
+          setValue('notes', data.notes);
+          const modeEl = document.getElementById('qty_input_mode');
+          if (modeEl && data.qty_input_mode && modeEl.value !== data.qty_input_mode) {
+            modeEl.value = data.qty_input_mode;
+            modeEl.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          const byLevel = {};
+          (data.rows || []).forEach((row) => {
+            byLevel[row.level] = byLevel[row.level] || [];
+            byLevel[row.level].push(row);
+          });
+          Object.entries(byLevel).forEach(([level, rows]) => {
+            const section = form.querySelector('.ppic-bom-level[data-level="' + level + '"]');
+            if (!section) return;
+            const container = section.querySelector('[data-rows]');
+            const template = section.querySelector('[data-row-template]');
+            while (container.querySelectorAll('[data-row]').length < rows.length && template) {
+              container.appendChild(template.content.cloneNode(true));
+            }
+            while (container.querySelectorAll('[data-row]').length > rows.length) {
+              container.lastElementChild?.remove();
+            }
+            container.querySelectorAll('[data-row]').forEach((rowEl, idx) => {
+              const saved = rows[idx] || {};
+              const select = rowEl.querySelector('[data-item-select]');
+              const qty = rowEl.querySelector('[data-qty]');
+              const reserve = rowEl.querySelector('[data-reserve]');
+              if (select) select.value = saved.item_id || '';
+              if (qty) qty.value = saved.qty || '';
+              if (reserve) reserve.value = saved.reserve || '0';
+            });
+          });
+          recalcEstimate();
+        },
+      });
+      form.addEventListener('submit', () => bomDraft?.clear());
+    }
+
+    document.querySelectorAll('[data-apply-reserve]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sec = btn.closest('.ppic-bom-level');
+        if (!sec) return;
+        const pct = parseFloat(sec.querySelector('[data-reserve-pct]')?.value || '0');
+        if (!Number.isFinite(pct) || pct <= 0 || pct > 100) {
+          window.JfnERP?.toast?.('Persentase cadangan harus antara 1% sampai 100%.', 'warning');
+          return;
+        }
+        let updated = 0;
+        sec.querySelectorAll('[data-row]').forEach((row) => {
+          const sel = row.querySelector('[data-item-select]');
+          const qtyEl = row.querySelector('[data-qty]');
+          const resEl = row.querySelector('[data-reserve]');
+          const opt = sel?.options[sel.selectedIndex];
+          const val = parseFloat(qtyEl?.value || '0');
+          if (opt?.value && opt.dataset.type !== 'JASA' && Number.isFinite(val) && val > 0 && resEl) {
+            resEl.value = String(pct);
+            resEl.dispatchEvent(new Event('input', { bubbles: true }));
+            updated++;
+          }
+        });
+        if (updated === 0) {
+          window.JfnERP?.toast?.('Isi item bahan baku (RM) dan takaran > 0 terlebih dahulu.', 'warning');
+          return;
+        }
+        recalcEstimate();
+        window.JfnERP?.toast?.('Cadangan Rework ' + updated + ' bahan RM L' + (sec.dataset.level || '') + ' diset ke ' + pct + '% (terpisah dari takaran resep).', 'success');
+      });
+    });
+  })();

@@ -203,7 +203,7 @@ class ReturnInspectionService
                 'item_id'                => (int) ($firstItem['item_id'] ?? 0),
                 'item_code'              => (string) ($firstItem['item_code'] ?? 'FG'),
                 'item_name'              => (string) ($firstItem['item_name'] ?? 'Produk Finish Good'),
-                'unit_code'              => (string) ($firstItem['unit_code'] ?? 'PCS'),
+                'unit_code'              => 'PCS',
                 'qty_return_total'       => number_format($totalQty, 4, '.', ''),
                 'items'                  => $items,
                 'return_receipt'         => $rr,
@@ -446,7 +446,7 @@ class ReturnInspectionService
         }
 
         $actorId    = (int) ($actor['user_id'] ?? 1);
-        $nowIso     = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
+        $nowIso     = \App\Libraries\AppClock::dbNowWib();
         $seq        = $this->documentSequence->generateNext('IRR');
         $irrNumber  = (string) ($seq['document_number'] ?? '');
         $fullNotes  = $physNotes . ($summaryParts !== [] ? ' | Parameter FINAL_IR: ' . implode(' · ', $summaryParts) : '');

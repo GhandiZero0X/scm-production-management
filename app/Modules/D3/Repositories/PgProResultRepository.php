@@ -40,13 +40,17 @@ class PgProResultRepository implements ProResultRepositoryInterface
         }
 
         $whereSql = implode(' AND ', $where);
+        $limitSql = '';
+        if (isset($filters['limit']) && $filters['limit'] !== '') {
+            $limitSql = 'LIMIT ' . min(500, max(1, (int) $filters['limit']));
+        }
 
         return $this->db->query(
             <<<SQL
-            SELECT pr.*, po.pro_number, po.pro_type, po.qty_target,
+            SELECT pr.*, po.pro_number, po.pro_type, po.qty_target, po.item_fg_id,
                    po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
-                   i.code AS item_code, i.name AS item_name, un.code AS unit_code,
+                   i.code AS item_code, i.name AS item_name, i.net_weight_grams, un.code AS unit_code,
                    u.full_name AS created_by_name
             FROM pro_results pr
             INNER JOIN production_orders po ON po.id = pr.pro_id
@@ -55,6 +59,7 @@ class PgProResultRepository implements ProResultRepositoryInterface
             LEFT JOIN users u ON u.id = pr.created_by
             WHERE {$whereSql}
             ORDER BY pr.created_at DESC, pr.id DESC
+            {$limitSql}
             SQL,
             $params
         )->getResultArray();
@@ -88,10 +93,10 @@ class PgProResultRepository implements ProResultRepositoryInterface
     {
         $row = $this->db->query(
             <<<'SQL'
-            SELECT pr.*, po.pro_number, po.pro_type, po.qty_target,
+            SELECT pr.*, po.pro_number, po.pro_type, po.qty_target, po.item_fg_id,
                    po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
-                   i.code AS item_code, i.name AS item_name, un.code AS unit_code,
+                   i.code AS item_code, i.name AS item_name, i.net_weight_grams, un.code AS unit_code,
                    u.full_name AS created_by_name
             FROM pro_results pr
             INNER JOIN production_orders po ON po.id = pr.pro_id

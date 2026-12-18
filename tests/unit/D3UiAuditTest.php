@@ -18,8 +18,8 @@ final class D3UiAuditTest extends CIUnitTestCase
     {
         $this->assertStringNotContainsString('innerHTML', $this->source('app/Views/ppic/standard_costs/form.php'));
         $this->assertStringNotContainsString('innerHTML', $this->source('app/Views/d3/spbb_requests/create.php'));
-        $this->assertStringContainsString('textContent', $this->source('app/Views/ppic/standard_costs/form.php'));
-        $this->assertStringContainsString('oldQtyByItem', $this->source('app/Views/d3/spbb_requests/create.php'));
+        $this->assertStringContainsString('textContent', $this->source('public/assets/js/d3/d3-standard-cost-form.js'));
+        $this->assertStringContainsString('oldQtyByItem', $this->source('public/assets/js/d3/d3-spbb-create.js'));
     }
 
     public function testBomFormPreservesLevelFourAndCountsOverheadWithoutJasa(): void
@@ -27,9 +27,10 @@ final class D3UiAuditTest extends CIUnitTestCase
         $form = $this->source('app/Views/ppic/bom/form.php');
 
         $this->assertStringContainsString('name="preserve_level_4"', $form);
-        $this->assertStringContainsString('data-l4-total', $form);
-        $this->assertStringContainsString("opt.dataset.type === 'JASA'", $form);
-        $this->assertStringContainsString('if (!hasJasa && overhead > 0)', $form);
+        $this->assertStringContainsString('data-l4-total', $this->source('app/Views/ppic/bom/_hpp_summary.php'));
+        $bomScript = $this->source('public/assets/js/d3/d3-bom-form.js');
+        $this->assertStringContainsString("opt.dataset.type === 'JASA'", $bomScript);
+        $this->assertStringContainsString('if (!hasJasa && overhead > 0)', $bomScript);
     }
 
     public function testPermissionGatesAndFiltersArePresent(): void
@@ -61,7 +62,7 @@ final class D3UiAuditTest extends CIUnitTestCase
 
     public function testDataTableSortUsesDataOrderAndWoBatchPanelIsFiltered(): void
     {
-        $this->assertStringContainsString('cell.dataset.order', $this->source('app/Views/d3/partials/datatables_scripts.php'));
+        $this->assertStringContainsString('cell.dataset.order', $this->source('public/assets/js/d3/d3-table.js'));
 
         $woDetail = $this->source('app/Views/d3/wo/detail.php');
         $this->assertStringContainsString('$woBatches = array_values(array_filter($whProdBatches', $woDetail);
@@ -111,7 +112,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringNotContainsString('id="latest_so_picker"', $proForm);
         $this->assertStringContainsString('so-prio-col', $proForm);
         $this->assertStringContainsString('Tanggal SO', $proForm);
-        $this->assertStringContainsString('fgSelect.value = row.dataset.fgId', $proForm);
+        $this->assertStringContainsString('fgSelect.value = row.dataset.fgId', $this->source('public/assets/js/d3/d3-pro-create.js'));
         $this->assertStringContainsString('data-so-item-id', $proForm);
 
         $woDetail = $this->source('app/Views/d3/wo/detail.php');
@@ -134,10 +135,114 @@ final class D3UiAuditTest extends CIUnitTestCase
         $ppicDashboard = $this->source('app/Views/dashboard/ppic.php');
         $this->assertStringContainsString('PPIC hanya memantau', $ppicDashboard);
         $this->assertStringContainsString('Pantau PRO', $ppicDashboard);
+        $this->assertStringContainsString('dashboard/partials/ppic_charts', $ppicDashboard);
+        $this->assertStringContainsString('dashboard/partials/production_charts', $productionDashboard);
+
+        $ppicCharts = $this->source('app/Views/dashboard/partials/ppic_charts.php');
+        foreach (['Tren Target dan Hasil Produksi', 'Bottleneck WO per Tahap', 'HPP Rata-rata per Produk', 'Status Master BOM'] as $title) {
+            $this->assertStringContainsString($title, $ppicCharts);
+        }
+        $periodSelector = $this->source('app/Views/dashboard/partials/period_selector.php');
+        foreach (['Minggu Ini', 'Bulan Ini', 'Tahun Ini', '14 Hari Terakhir', '?period='] as $label) {
+            $this->assertStringContainsString($label, $periodSelector);
+        }
+        $this->assertStringContainsString('Snapshot Sekarang', $ppicCharts);
+        $productionCharts = $this->source('app/Views/dashboard/partials/production_charts.php');
+        $this->assertStringContainsString('Snapshot Sekarang', $productionCharts);
+        foreach (['Antrean WO Aktif per Tahap', 'Hambatan dan Kesiapan Produksi', 'Target versus Hasil per Produk'] as $title) {
+            $this->assertStringContainsString($title, $productionCharts);
+        }
 
         $proResult = $this->source('app/Views/d3/pro_results/detail.php');
         $this->assertStringContainsString('canQcInspect', $proResult);
         $this->assertStringContainsString('Isi IR QC Akhir', $proResult);
         $this->assertStringContainsString('Production dan PPIC hanya memantau', $proResult);
+    }
+
+    public function testBomVersionFiltersDefaultActionAndProVersionPicker(): void
+    {
+        $bomIndex = $this->source('app/Views/ppic/bom/index.php');
+        $this->assertStringContainsString('Semua versi', $bomIndex);
+        $this->assertStringContainsString('value="waiting_qc"', $bomIndex);
+        $this->assertStringContainsString('Default Aktif', $bomIndex);
+        $this->assertStringNotContainsString('Jadikan Default', $bomIndex);
+        $this->assertStringNotContainsString('eligible_for_default', $bomIndex);
+        $this->assertStringNotContainsString('type="number" min="1" value="<?= esc($filters', $bomIndex);
+
+        $bomDetail = $this->source('app/Views/ppic/bom/detail.php');
+        $this->assertStringContainsString('Jadikan Default', $bomDetail);
+        $this->assertStringContainsString('PRO lama tidak berubah', $bomDetail);
+        $this->assertStringContainsString('eligible_for_default', $bomDetail);
+        $this->assertStringNotContainsString('Nonaktifkan</button>', $bomDetail);
+
+        $proForm = $this->source('app/Views/d3/pro/create.php');
+        $this->assertStringContainsString('id="bom_header_id"', $proForm);
+        $this->assertStringContainsString('name="bom_header_id"', $proForm);
+        $this->assertStringContainsString('data-bom-version-single', $proForm);
+        $this->assertStringContainsString('name="bom_exception_reason"', $proForm);
+        $this->assertStringContainsString('hanya dipakai untuk PRO ini', $proForm);
+        $this->assertStringContainsString('bomOptionsData', $proForm);
+
+        $proScript = $this->source('public/assets/js/d3/d3-pro-create.js');
+        $this->assertStringContainsString('syncBomVersions', $proScript);
+        $this->assertStringContainsString("versions.length <= 1", $proScript);
+        $this->assertStringContainsString("'BOM v' + chosen.version", $proScript);
+        $this->assertStringContainsString('bomReasonInput.required', $proScript);
+    }
+
+    public function testDataTablesHaveNoCardFrameOrStatusRailButKpiSideLineStays(): void
+    {
+        $css = $this->source('public/assets/css/ppic.css');
+        $this->assertStringContainsString('.jfn-table-wrap,', $css);
+        $this->assertStringContainsString('border-radius: 0; background: transparent; box-shadow: none;', $css);
+        $this->assertStringNotContainsString('data-status-rail', $css);
+        $this->assertStringContainsString('.jfn-kpi-card::before', $css);
+
+        foreach ([
+            'app/Views/ppic/bom/index.php',
+            'app/Views/ppic/bom/detail.php',
+            'app/Views/d3/pro/index.php',
+            'app/Views/d3/pro/detail.php',
+            'app/Views/d3/wo/index.php',
+        ] as $view) {
+            $this->assertStringNotContainsString('data-status-rail', $this->source($view), $view);
+        }
+    }
+
+    public function testFilterActionsSitSideBySideInTheirOwnGridColumn(): void
+    {
+        $css = $this->source('public/assets/css/ppic.css');
+
+        // The action group is a nowrap flex row with 44px targets, and
+        // the grid column count follows the field count so Terapkan and
+        // Reset never squeeze into a field column and stack.
+        $this->assertStringContainsString('.jfn-main .ppic-filter-actions,', $css);
+        $this->assertStringContainsString('display: flex; flex-wrap: nowrap; align-items: center;', $css);
+        $this->assertStringContainsString('flex: 0 0 auto; min-height: 44px; white-space: nowrap;', $css);
+        $this->assertStringContainsString('.ppic-filter-grid--fields-4', $css);
+        $this->assertStringContainsString('.ppic-filter-grid--fields-2', $css);
+        $this->assertStringNotContainsString('.ppic-filter-actions,\n\n/* Status badges', $css);
+
+        $this->assertStringContainsString(
+            'ppic-filter-grid--fields-4',
+            $this->source('app/Views/d3/wo/index.php')
+        );
+        $this->assertStringContainsString(
+            'ppic-filter-grid--fields-2',
+            $this->source('app/Views/d3/pro_results/index.php')
+        );
+
+        // Standard costs and the QC BOM list use the shared partial
+        // instead of narrow Bootstrap button columns or inline buttons.
+        foreach ([
+            'app/Views/ppic/standard_costs/index.php',
+            'app/Views/qc/bom/index.php',
+        ] as $view) {
+            $this->assertStringContainsString('d3/partials/ui/filter_actions', $this->source($view), $view);
+        }
+        $this->assertStringNotContainsString(
+            'col-lg-1 d-grid',
+            $this->source('app/Views/ppic/standard_costs/index.php')
+        );
     }
 }

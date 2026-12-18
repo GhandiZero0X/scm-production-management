@@ -30,7 +30,7 @@ class DeliveryOrderController extends BaseController
     public function index(): string
     {
         $activeTab = (string) ($this->request->getGet('tab') ?? 'list');
-        if (! in_array($activeTab, ['list', 'create', 'confirm'], true)) {
+        if (! in_array($activeTab, ['list', 'history', 'create', 'confirm'], true)) {
             $activeTab = 'list';
         }
 
@@ -110,7 +110,7 @@ class DeliveryOrderController extends BaseController
                 'csrf_hash'  => csrf_hash(),
             ]);
         } catch (DomainValidationException $e) {
-            return $this->response->setStatusCode($e->getStatusCode())->setJSON([
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
                 'status'     => 'error',
                 'error_code' => $e->getErrorCode(),
                 'message'    => $e->getMessage(),
@@ -158,7 +158,7 @@ class DeliveryOrderController extends BaseController
                 'csrf_hash' => csrf_hash(),
             ]);
         } catch (DomainValidationException $e) {
-            return $this->response->setStatusCode($e->getStatusCode())->setJSON([
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
                 'status'     => 'error',
                 'error_code' => $e->getErrorCode(),
                 'message'    => $e->getMessage(),
@@ -187,7 +187,7 @@ class DeliveryOrderController extends BaseController
         }
 
         $actor  = $this->resolveActor();
-        $nowWib = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i') . ' WIB';
+        $nowWib = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
 
         return view('logistics/delivery_orders/print', [
             'title'     => 'Cetak Surat Jalan · ' . ($do['do_number'] ?? '') . ' — Snack Kentang ERP',
@@ -255,7 +255,7 @@ class DeliveryOrderController extends BaseController
         $csvContent = (string) stream_get_contents($handle);
         fclose($handle);
 
-        $filename = 'daftar_surat_jalan_do_' . date('Ymd_His') . '.csv';
+        $filename = 'daftar_surat_jalan_do_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv';
 
         return $this->response
             ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
@@ -283,7 +283,7 @@ class DeliveryOrderController extends BaseController
             'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
         ]);
 
-        $nowWib = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i') . ' WIB';
+        $nowWib = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
 
         return view('logistics/delivery_orders/print_list', [
             'title'     => 'Rekap Surat Jalan (DO) — Snack Kentang ERP',

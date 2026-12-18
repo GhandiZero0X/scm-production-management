@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\D3\Support;
+
+/**
+ * Presentation only helpers for D3 Production and PPIC views.
+ * No business rule, query, route, or permission decision lives here.
+ */
+final class D3Presenter
+{
+    public static function asset(string $path): string
+    {
+        $path = ltrim($path, '/');
+        $version = @filemtime(FCPATH . $path) ?: '1';
+
+        return base_url($path) . '?v=' . $version;
+    }
+
+    public static function rupiah(mixed $value, int $decimals = 2): string
+    {
+        return 'Rp ' . number_format((float) ($value ?? 0), $decimals, ',', '.');
+    }
+
+    public static function qty(mixed $value, int $decimals = 0): string
+    {
+        $formatted = number_format((float) ($value ?? 0), $decimals, ',', '.');
+        if ($decimals > 0 && str_contains($formatted, ',')) {
+            $formatted = rtrim(rtrim($formatted, '0'), ',');
+        }
+
+        return $formatted;
+    }
+
+    public static function percent(mixed $value, int $decimals = 1): string
+    {
+        return self::qty($value, $decimals) . '%';
+    }
+
+    public static function date(mixed $value, string $format = 'd/m/Y'): string
+    {
+        if ($value === null || $value === '') {
+            return '-';
+        }
+        $timestamp = strtotime((string) $value);
+
+        return $timestamp === false ? (string) $value : date($format, $timestamp);
+    }
+
+    public static function dateTime(mixed $value): string
+    {
+        return self::date($value, 'd/m/Y H:i');
+    }
+
+    /** @return array{label: string, chip: string, rail: string} */
+    public static function woStatus(string $status, bool $isQcWo = false): array
+    {
+        return match ($status) {
+            'Draft' => ['label' => 'Belum Dirilis', 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
+            'Pending Material' => ['label' => 'Menunggu Bahan Gudang', 'chip' => 'jfn-chip-amber', 'rail' => 'waiting'],
+            'Released' => ['label' => $isQcWo ? 'Siap Diinspeksi QC' : 'Siap Dikerjakan', 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
+            'In Progress' => ['label' => 'Sedang Dikerjakan', 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
+            'Rework' => ['label' => 'Perbaikan (Rework)', 'chip' => 'jfn-chip-red', 'rail' => 'fail'],
+            'Completed' => ['label' => 'Selesai', 'chip' => 'jfn-chip-green', 'rail' => 'done'],
+            default => ['label' => $status, 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
+        };
+    }
+
+    /** @return array{label: string, chip: string, rail: string} */
+    public static function qcStatus(string $status, string $woStatus = '', bool $isQcWo = false): array
+    {
+        return match ($status) {
+            'LULUS' => ['label' => 'Lulus QC', 'chip' => 'jfn-chip-green', 'rail' => 'done'],
+            'TIDAK_LULUS' => ['label' => 'Tidak Lulus QC', 'chip' => 'jfn-chip-red', 'rail' => 'fail'],
+            'PENDING' => [
+                'label' => $woStatus === 'Completed' || $isQcWo ? 'Menunggu QC' : 'Belum Diperiksa QC',
+                'chip' => 'jfn-chip-amber',
+                'rail' => 'waiting',
+            ],
+            default => ['label' => $status !== '' ? $status : '-', 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
+        };
+    }
+
+    /** @return array{label: string, chip: string, rail: string} */
+    public static function proStatus(string $status): array
+    {
+        return match ($status) {
+            'Draft' => ['label' => 'Belum Dirilis', 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
+            'In Progress' => ['label' => 'Sedang Berjalan', 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
+            'Completed' => ['label' => 'Selesai', 'chip' => 'jfn-chip-green', 'rail' => 'done'],
+            default => ['label' => $status, 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
+        };
+    }
+}

@@ -6,12 +6,27 @@ use App\Modules\D4\Controllers\Api\DeliveryOrderApiController;
 use App\Modules\D4\Controllers\Api\QcApiController;
 use App\Modules\D4\Controllers\DeliveryOrderController;
 use App\Modules\D4\Controllers\InspectionReportController;
+use App\Modules\D4\Controllers\QcBomController;
 use App\Modules\D4\Controllers\QcLineInspectionController;
 use App\Modules\D4\Controllers\QcParameters;
 use App\Modules\D4\Controllers\ReturnInspectionController;
+use App\Modules\D4\Controllers\WoQcRequirementController;
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
+// Master BOM (Isi Level 4 QC Inspector)
+$routes->group('qc/bom', static function (RouteCollection $routes): void {
+    $routes->get('/', [QcBomController::class, 'index'], ['filter' => 'auth:any,d4.qc.inspect']);
+    $routes->get('(:num)', [QcBomController::class, 'detail/$1'], ['filter' => 'auth:any,d4.qc.inspect']);
+    $routes->post('(:num)/qc-items', [QcBomController::class, 'saveQcItems/$1'], ['filter' => 'auth:d4.qc.inspect']);
+});
+
+// Kebutuhan Consumable WO-QC (API-29 / VAL-096..098): baca D2/D3/D4, tulis QC Inspector saat Draft.
+$routes->group('qc/wo-requirements', static function (RouteCollection $routes): void {
+    $routes->get('/', [WoQcRequirementController::class, 'index'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage,d2.inventory.post']);
+    $routes->post('/', [WoQcRequirementController::class, 'store'], ['filter' => 'auth:d4.qc.inspect']);
+});
+
 // Inspeksi QC In-Process (UC-32): PPIC dan Production hanya membaca
 // kebutuhan, status, dan hasil; hanya QC Inspector yang menulis hasil.
 $routes->group('qc/line-inspections', static function (RouteCollection $routes): void {
@@ -78,12 +93,20 @@ $routes->group('logistics/delivery-orders', static function (RouteCollection $ro
 });
 
 // REST API v1 — Delivery Orders (API-32 & API-33)
+// RBAC mengikuti web Logistics: DeliveryOrderController::canManageDo()
+// mengizinkan logistics, qc_inspector, dan admin_master membuat dan
+// mengonfirmasi DO, dipetakan ke permission d4.do.manage, d4.qc.inspect,
+// dan sys.master.manage. Baca juga untuk konsumen API-32, yaitu Sales
+// (d1.so.create, DO Diterima untuk retur) dan Warehouse
+// (d2.inventory.post, antrean Barang Keluar). Kirim (API-33) adalah aksi
+// Warehouse sesudah picking, jadi d2.inventory.post ikut diizinkan
+// selain pemegang d4.do.manage.
 $routes->group('api/v1/delivery-orders', static function (RouteCollection $routes): void {
-    $routes->get('/', [DeliveryOrderApiController::class, 'index']);
-    $routes->get('(:num)', [DeliveryOrderApiController::class, 'show/$1']);
-    $routes->post('/', [DeliveryOrderApiController::class, 'store']);
-    $routes->patch('(:num)/status', [DeliveryOrderApiController::class, 'updateStatus/$1']);
-    $routes->post('(:num)/confirm-received', [DeliveryOrderApiController::class, 'confirmReceived/$1']);
+    $routes->get('/', [DeliveryOrderApiController::class, 'index'], ['filter' => 'auth:any,d4.do.manage,d4.qc.inspect,sys.master.manage,d1.so.create,d2.inventory.post']);
+    $routes->get('(:num)', [DeliveryOrderApiController::class, 'show/$1'], ['filter' => 'auth:any,d4.do.manage,d4.qc.inspect,sys.master.manage,d1.so.create,d2.inventory.post']);
+    $routes->post('/', [DeliveryOrderApiController::class, 'store'], ['filter' => 'auth:any,d4.do.manage,d4.qc.inspect,sys.master.manage']);
+    $routes->patch('(:num)/status', [DeliveryOrderApiController::class, 'updateStatus/$1'], ['filter' => 'auth:any,d4.do.manage,d2.inventory.post']);
+    $routes->post('(:num)/confirm-received', [DeliveryOrderApiController::class, 'confirmReceived/$1'], ['filter' => 'auth:any,d4.do.manage,d4.qc.inspect,sys.master.manage']);
 });
 
 // Master Parameter QC (UC-31 / FR-D4-14* / VAL-135)

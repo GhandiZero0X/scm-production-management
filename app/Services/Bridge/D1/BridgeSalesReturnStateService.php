@@ -79,7 +79,7 @@ class BridgeSalesReturnStateService implements SalesReturnStateServiceInterface
             );
         }
 
-        $now = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
+        $now = \App\Libraries\AppClock::dbNowWib();
 
         $this->db->transBegin();
 
@@ -233,7 +233,7 @@ class BridgeSalesReturnStateService implements SalesReturnStateServiceInterface
                 'previous_status' => $prevStatus,
                 'new_status'      => $newStatus,
                 'status'          => $newStatus,
-                'updated_at'      => $now,
+                'updated_at'      => \App\Libraries\AppClock::toIsoWib($now),
             ];
         } catch (Throwable $e) {
             $this->db->transRollback();

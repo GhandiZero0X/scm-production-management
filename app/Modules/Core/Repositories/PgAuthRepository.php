@@ -265,11 +265,14 @@ class PgAuthRepository implements AuthRepositoryInterface
      */
     private function normalizeUser(array $row): array
     {
-        $row['id']                 = (int) $row['id'];
-        $row['role_id']            = (int) $row['role_id'];
-        $row['failed_login_count'] = (int) ($row['failed_login_count'] ?? 0);
-        $row['is_active']          = $this->toBool($row['is_active'] ?? false);
-        $row['mfa_enabled']        = $this->toBool($row['mfa_enabled'] ?? false);
+        $row['id']                      = (int) $row['id'];
+        $row['role_id']                 = (int) $row['role_id'];
+        $row['failed_login_count']      = (int) ($row['failed_login_count'] ?? 0);
+        $row['totp_last_used_timestep'] = isset($row['totp_last_used_timestep']) && $row['totp_last_used_timestep'] !== null
+            ? (int) $row['totp_last_used_timestep']
+            : null;
+        $row['is_active']               = $this->toBool($row['is_active'] ?? false);
+        $row['mfa_enabled']             = $this->toBool($row['mfa_enabled'] ?? false);
 
         return $row;
     }

@@ -52,6 +52,12 @@ class ProController extends BaseController
         }
     }
 
+    /**
+     * Buat PRO. Input opsional bom_header_id memilih versi BOM ACTIVE
+     * atau INACTIVE yang layak untuk PRO ini saja. Versi INACTIVE wajib
+     * disertai bom_exception_reason. Kosong berarti Default Aktif.
+     * Validasi sama dengan form web di ProService::createPro().
+     */
     public function store(): ResponseInterface
     {
         try {
@@ -76,7 +82,7 @@ class ProController extends BaseController
     public function allocations(int $id): ResponseInterface
     {
         try {
-            return $this->apiSuccess($this->service->getOrderedAllocations($id), 'Data alokasi SO berhasil diambil.', 200, 'D3');
+            return $this->apiSuccess(Services::proAllocation()->getOrderedAllocations($id), 'Data alokasi SO berhasil diambil.', 200, 'D3');
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
@@ -88,9 +94,14 @@ class ProController extends BaseController
             $json  = $this->request->getJSON(true);
             $input = is_array($json) && $json !== [] ? $json : $this->request->getPost();
             $input['actor_id'] = (int) session()->get('user_id');
-            $key   = $this->request->getHeaderLine('Idempotency-Key') ?: null;
+            $key = trim($this->request->getHeaderLine('Idempotency-Key'));
+            if ($key === '' || mb_strlen($key) > 80) {
+                return $this->apiError('VAL-002', 'Header Idempotency-Key wajib diisi dan maksimal 80 karakter.', 400, [
+                    'idempotency_key' => ['Wajib diisi (maks 80 karakter).'],
+                ]);
+            }
 
-            return $this->apiSuccess($this->service->recordFulfillment($id, $input, $key), 'Pemenuhan alokasi SO diperbarui.', 200, 'D3');
+            return $this->apiSuccess(Services::proAllocation()->recordFulfillment($id, $input, $key), 'Pemenuhan alokasi SO diperbarui.', 200, 'D3');
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }

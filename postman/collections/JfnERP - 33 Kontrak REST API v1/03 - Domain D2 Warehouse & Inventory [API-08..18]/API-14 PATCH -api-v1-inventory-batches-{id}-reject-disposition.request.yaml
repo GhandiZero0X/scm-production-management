@@ -1,0 +1,32 @@
+$kind: http-request
+name: API-14 PATCH /api/v1/inventory/batches/{id}/reject-disposition
+description: ""
+url: "{{base_url}}/api/v1/inventory/batches/{{batch_id}}/reject-disposition"
+method: PATCH
+headers:
+  Accept: application/json
+  X-Request-Domain: D2
+  X-Correlation-Id: "{{$guid}}"
+  Content-Type: application/json
+  Idempotency-Key: idem-{{$guid}}
+body:
+  type: json
+  content: |-
+    {
+        "reject_disposition_id": 1,
+        "source_type": "IR_PRODUKSI",
+        "disposition_type": "DIJUAL_KEMBALI",
+        "disposition_notes": "Grade B / Pakan Ternak",
+        "decided_by": 7
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 7000

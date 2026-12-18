@@ -62,13 +62,16 @@ final class MasterDataExportServiceTest extends CIUnitTestCase
                     'role_code'      => 'admin_master',
                     'role_name'      => 'Admin Master Data',
                     'mfa_enabled'    => true,
+                    'totp_enabled_at' => '2026-12-16 08:30:00+07',
                     'is_active'      => true,
                     'last_login_at'  => '2026-12-16 09:00:00+07',
                     'password_hash'  => '$2y$12$SecretBcryptPasswordHashValue',
                     'pin_hash'       => '$2y$12$SecretPinHashValue',
                     'otp_hash'       => 'secret-otp-hash-999999',
-                    'otp_secret'     => 'JBSWY3DPEHPK3PXP',
-                    'code_hash'      => 'recovery-code-hash-abc',
+                    'otp_secret'            => 'JBSWY3DPEHPK3PXP',
+                    'totp_secret_encrypted'   => 'enc-totp-secret-value-xyz',
+                    'totp_last_used_timestep' => 59858123,
+                    'code_hash'               => 'recovery-code-hash-abc',
                     'recovery_code'  => 'RCV-9999-SECRET',
                     'recovery_codes' => ['RCV-1111', 'RCV-2222'],
                 ],
@@ -82,12 +85,19 @@ final class MasterDataExportServiceTest extends CIUnitTestCase
         $this->assertStringContainsString('Andi Pratama', $result['content']);
         $this->assertStringContainsString('admin_jfn', $result['content']);
 
+        $this->assertStringContainsString('TOTP Aktif', $result['content']);
+        $this->assertStringContainsString(',Ya,', $result['content']);
+
         // Pastikan seluruh kolom/nilai kredensial tidak pernah muncul di CSV
         foreach ([
             'password_hash',
             'pin_hash',
             'otp_hash',
             'otp_secret',
+            'totp_secret_encrypted',
+            'totp_last_used_timestep',
+            '59858123',
+            'enc-totp-secret-value-xyz',
             'recovery_code',
             'SecretBcryptPasswordHashValue',
             'SecretPinHashValue',

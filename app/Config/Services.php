@@ -101,6 +101,18 @@ class Services extends BaseService
         );
     }
 
+    public static function masterLogExport(bool $getShared = true): \Modules\Core\Services\MasterLogExportService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('masterLogExport');
+        }
+
+        return new \Modules\Core\Services\MasterLogExportService(
+            new \Modules\Core\Repositories\AuditLogRepository(),
+            static::auditLog()
+        );
+    }
+
     public static function adminDashboard(bool $getShared = true): \Modules\Core\Services\AdminDashboardService
     {
         if ($getShared) {
@@ -137,6 +149,45 @@ class Services extends BaseService
         return new \Modules\Core\Repositories\PgAuthRepository();
     }
 
+    public static function userMfaRepository(bool $getShared = true): \Modules\Core\Repositories\UserMfaRepositoryInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('userMfaRepository');
+        }
+
+        return new \Modules\Core\Repositories\PgUserMfaRepository();
+    }
+
+    public static function totpService(bool $getShared = true): \Modules\Core\Services\TotpService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('totpService');
+        }
+
+        return new \Modules\Core\Services\TotpService(
+            static::userMfaRepository(),
+            static::auditLog()
+        );
+    }
+
+    public static function emailOtpRepository(bool $getShared = true): \Modules\Core\Repositories\EmailOtpRepositoryInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('emailOtpRepository');
+        }
+
+        return new \Modules\Core\Repositories\PostgresEmailOtpRepository();
+    }
+
+    public static function otpMailer(bool $getShared = true): \Modules\Core\Services\Contracts\OtpMailerInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('otpMailer');
+        }
+
+        return new \Modules\Core\Services\Ci4SmtpOtpMailer();
+    }
+
     public static function emailOtpService(bool $getShared = true): \Modules\Core\Services\EmailOtpService
     {
         if ($getShared) {
@@ -144,7 +195,8 @@ class Services extends BaseService
         }
 
         return new \Modules\Core\Services\EmailOtpService(
-            static::authRepository(),
+            static::emailOtpRepository(),
+            static::otpMailer(),
             static::auditLog()
         );
     }
@@ -486,7 +538,7 @@ class Services extends BaseService
             return static::getSharedInstance('hppEstimate');
         }
 
-        return static::ppicMaster(false);
+        return new \App\Modules\D3\Services\HppEstimateService(static::ppicMaster(false));
     }
 
     public static function d3Dashboard(bool $getShared = true): \App\Modules\D3\Services\D3DashboardService
@@ -622,11 +674,11 @@ class Services extends BaseService
             return static::getSharedInstance('hppReport');
         }
 
-        return static::productionReport(false);
+        return new \App\Modules\D3\Services\HppReportService(static::productionReport(false));
     }
 
     // -------------------------------------------------------------------------
-    // Cross-Domain Bridge Adapters (Swap when D1/D3/D4 modules are ready)
+    // Cross-Domain Contract Services
     // -------------------------------------------------------------------------
 
     public static function salesOrderProgress(bool $getShared = true): \App\Contracts\D1\SalesOrderProgressServiceInterface
@@ -679,7 +731,7 @@ class Services extends BaseService
             return static::getSharedInstance('workOrderQuery');
         }
 
-        return new \App\Services\Bridge\D3\BridgeWorkOrderQueryService();
+        return new \App\Modules\D3\Services\WorkOrderQueryService();
     }
 
     public static function workOrderQcGate(bool $getShared = true): \App\Contracts\D3\WorkOrderQcGateServiceInterface
@@ -688,9 +740,7 @@ class Services extends BaseService
             return static::getSharedInstance('workOrderQcGate');
         }
 
-        // Modul D3 asli: gate QC sekaligus memposting konsumsi WH-PROD
-        // sesudah lulus QC, menggantikan BridgeWorkOrderQcGateService.
-        return static::workOrderService(false);
+        return new \App\Modules\D3\Services\WorkOrderQcGateService(static::workOrderService(false));
     }
 
     public static function qcLineInspection(bool $getShared = true): \App\Modules\D4\Services\QcLineInspectionService
@@ -715,7 +765,7 @@ class Services extends BaseService
             return static::getSharedInstance('workOrderMaterialSync');
         }
 
-        return new \App\Services\Bridge\D3\BridgeWorkOrderMaterialSyncService(
+        return new \App\Modules\D3\Services\WorkOrderMaterialSyncService(
             null,
             static::auditLog(),
             static::idempotencyGuard()
@@ -728,7 +778,11 @@ class Services extends BaseService
             return static::getSharedInstance('proAllocation');
         }
 
-        return static::proService(false);
+        return new \App\Modules\D3\Services\ProAllocationService(
+            null,
+            static::auditLog(),
+            static::idempotencyGuard()
+        );
     }
 
     public static function proResultQuery(bool $getShared = true): \App\Contracts\D3\ProResultQueryServiceInterface
@@ -737,7 +791,7 @@ class Services extends BaseService
             return static::getSharedInstance('proResultQuery');
         }
 
-        return static::proResult(false);
+        return new \App\Modules\D3\Services\ProResultQueryService(static::proResult(false));
     }
 
     public static function inspectionReport(bool $getShared = true): \App\Modules\D4\Services\InspectionReportService
@@ -767,7 +821,7 @@ class Services extends BaseService
             return static::getSharedInstance('woQcRequirement');
         }
 
-        return new \App\Services\Bridge\D4\BridgeWoQcRequirementService();
+        return new \App\Modules\D4\Services\WoQcRequirementService();
     }
 
     public static function qcQueue(bool $getShared = true): \App\Contracts\D4\QcQueueServiceInterface
@@ -776,7 +830,7 @@ class Services extends BaseService
             return static::getSharedInstance('qcQueue');
         }
 
-        return new \App\Services\Bridge\D4\BridgeQcQueueService(null, static::auditLog());
+        return new \App\Modules\D4\Services\QcQueueService(null, static::auditLog());
     }
 
     public static function woQcInspectionQuery(bool $getShared = true): \App\Contracts\D4\WoQcInspectionQueryServiceInterface
@@ -785,7 +839,7 @@ class Services extends BaseService
             return static::getSharedInstance('woQcInspectionQuery');
         }
 
-        return new \App\Services\Bridge\D4\BridgeWoQcInspectionQueryService();
+        return new \App\Modules\D4\Services\WoQcInspectionQueryService();
     }
 
     public static function inspectionReportQuery(bool $getShared = true): \App\Contracts\D4\InspectionReportQueryServiceInterface
@@ -794,7 +848,7 @@ class Services extends BaseService
             return static::getSharedInstance('inspectionReportQuery');
         }
 
-        return new \App\Services\Bridge\D4\BridgeInspectionReportQueryService();
+        return new \App\Modules\D4\Services\InspectionReportQueryService();
     }
 
     public static function deliveryOrderQuery(bool $getShared = true): \App\Contracts\D4\DeliveryOrderQueryServiceInterface
@@ -803,7 +857,7 @@ class Services extends BaseService
             return static::getSharedInstance('deliveryOrderQuery');
         }
 
-        return new \App\Services\Bridge\D4\BridgeDeliveryOrderQueryService();
+        return new \App\Modules\D4\Services\DeliveryOrderQueryService();
     }
 
     public static function deliveryOrderDispatch(bool $getShared = true): \App\Contracts\D4\DeliveryOrderDispatchServiceInterface
@@ -812,7 +866,7 @@ class Services extends BaseService
             return static::getSharedInstance('deliveryOrderDispatch');
         }
 
-        return new \App\Services\Bridge\D4\BridgeDeliveryOrderDispatchService(null, static::auditLog());
+        return new \App\Modules\D4\Services\DeliveryOrderDispatchService(null, static::auditLog());
     }
 
     public static function deliveryOrder(bool $getShared = true): \App\Modules\D4\Services\DeliveryOrderService

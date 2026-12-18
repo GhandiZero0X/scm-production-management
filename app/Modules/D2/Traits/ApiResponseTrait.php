@@ -27,8 +27,7 @@ trait ApiResponseTrait
         string $domain = 'D2',
         array $extraMeta = []
     ): ResponseInterface {
-        $timestamp = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))
-            ->format(DateTimeInterface::ATOM);
+        $timestamp = \App\Libraries\AppClock::isoNowWib();
 
         $payload = [
             'status'  => 'success',

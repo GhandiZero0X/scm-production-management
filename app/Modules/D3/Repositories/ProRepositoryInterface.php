@@ -28,6 +28,12 @@ interface ProRepositoryInterface
     /** @return array<string, mixed>|null */
     public function findActiveBomForProduct(int $itemFgId): ?array;
 
+    /** Detail satu versi BOM berdasarkan id header. @return array<string, mixed>|null */
+    public function findBomById(int $bomHeaderId): ?array;
+
+    /** Kunci baris produk dan semua header BOM produk di dalam transaksi. */
+    public function lockBomHeadersForProduct(int $itemFgId): void;
+
     public function lockSalesOrderItems(array $salesOrderItemIds): void;
 
     /** @return array<string, mixed>|null */

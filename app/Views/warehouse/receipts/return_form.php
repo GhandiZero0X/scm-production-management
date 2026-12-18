@@ -100,7 +100,7 @@ $formConfig = [
 
       <div class="col-12 col-md-4">
         <label for="inputRrReceiptDate" class="form-label jfn-label jfn-required">Tanggal Terima</label>
-        <input type="date" id="inputRrReceiptDate" name="receipt_date" class="form-control" value="<?= esc((string) ($data['default_receipt_date'] ?? date('Y-m-d'))) ?>" required>
+        <input type="date" id="inputRrReceiptDate" name="receipt_date" class="form-control" value="<?= esc((string) ($data['default_receipt_date'] ?? todayWib())) ?>" required>
       </div>
     </div>
 

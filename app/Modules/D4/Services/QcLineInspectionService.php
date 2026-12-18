@@ -83,7 +83,10 @@ class QcLineInspectionService
             if (! $this->isInspectable($wo)) {
                 continue;
             }
-            $woId     = (int) $wo['id'];
+            $woId = (int) $wo['id'];
+            if (($seqMap[$woId] ?? 0) > 0) {
+                continue;
+            }
             $result[] = [
                 'id'         => $woId,
                 'pro_id'     => (int) $wo['pro_id'],
@@ -118,7 +121,28 @@ class QcLineInspectionService
             'qc_status' => 'TIDAK_LULUS',
             'limit'     => 200,
         ]);
-        $wos = array_values(array_filter($failed, fn (array $wo): bool => $this->isInspectable($wo)));
+        $pending = $this->workOrderQuery->listByFilter([
+            'wo_types'  => self::LINE_WO_TYPES,
+            'qc_status' => 'PENDING',
+            'limit'     => 200,
+        ]);
+
+        $seqMap   = $this->getMaxSequenceByWo();
+        $byWoId   = [];
+
+        foreach ($failed as $wo) {
+            if ($this->isInspectable($wo)) {
+                $byWoId[(int) $wo['id']] = $wo;
+            }
+        }
+        foreach ($pending as $wo) {
+            $woId = (int) $wo['id'];
+            if (($seqMap[$woId] ?? 0) > 0 && $this->isInspectable($wo)) {
+                $byWoId[$woId] = $wo;
+            }
+        }
+
+        $wos = array_values($byWoId);
 
         if ($wos === []) {
             return [];
@@ -390,7 +414,7 @@ class QcLineInspectionService
         if (! $this->isInspectable($wo)) {
             throw new QcValidationException(
                 ((string) ($wo['wo_type'] ?? '') === 'QC'
-                    ? 'WO-QC hanya dapat diinspeksi setelah WO L3 pada PRO ini selesai (Completed) dan sebelum dinyatakan LULUS.'
+                    ? 'WO-QC hanya dapat diinspeksi setelah WO L3 pada PRO ini selesai (Completed) dan dinyatakan LULUS QC.'
                     : 'Inspeksi QC hanya dapat dilakukan setelah Work Order Completed dan menunggu QC, atau sesudah perbaikan Rework selesai.'),
                 ['work_order_id' => 'Status WO ' . ($wo['status'] ?? '-') . ' / QC ' . ($wo['qc_status'] ?? '-') . ' belum siap diinspeksi.']
             );
@@ -758,7 +782,7 @@ class QcLineInspectionService
 
         $completed = false;
         foreach ($l3Wos as $l3) {
-            if ((string) ($l3['status'] ?? '') === 'Completed') {
+            if ((string) ($l3['status'] ?? '') === 'Completed' && (string) ($l3['qc_status'] ?? '') === 'LULUS') {
                 $completed = true;
                 break;
             }
@@ -927,17 +951,11 @@ class QcLineInspectionService
 
     private function formatIndoTimestamp(string $ts): string
     {
-        try {
-            $dt = new DateTimeImmutable($ts);
-
-            return $dt->setTimezone(new DateTimeZone('Asia/Jakarta'))->format('d/m/Y H:i');
-        } catch (Throwable) {
-            return $ts;
-        }
+        return \App\Libraries\AppClock::formatDisplayWib($ts, 'd/m/Y H:i', $ts);
     }
 
     private function nowJakarta(): DateTimeImmutable
     {
-        return new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
+        return \App\Libraries\AppClock::nowWib();
     }
 }

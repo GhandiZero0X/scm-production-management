@@ -100,16 +100,17 @@ class UserMasterService
         }
 
         return $this->runInTransaction(function (BaseConnection $db) use ($fullName, $username, $email, $password, $roleId, $isActive, $actor): array {
-            $now          = date('Y-m-d H:i:sP');
+            $now          = \App\Libraries\AppClock::dbNowWib();
             $passwordHash = password_hash($password, PASSWORD_BCRYPT);
 
             $row = $db->query(
                 <<<'SQL'
                 INSERT INTO users (
                     full_name, username, email, password_hash, role_id, is_active,
-                    pin_hash, pin_set_at, first_login_completed_at, mfa_enabled,
+                    pin_hash, pin_set_at, totp_secret_encrypted, totp_enabled_at, totp_last_used_timestep,
+                    first_login_completed_at, mfa_enabled,
                     failed_login_count, locked_until, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, NULL, FALSE, 0, NULL, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, NULL, NULL, FALSE, 0, NULL, ?, ?)
                 RETURNING id
                 SQL,
                 [$fullName, $username, $email, $passwordHash, $roleId, $isActive, $now, $now]
@@ -220,12 +221,17 @@ class UserMasterService
         }
 
         $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $fullName, $email, $roleId, $isActive, $password, $actor): void {
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
 
             if ($password !== '') {
                 $db->query(
-                    'UPDATE users SET full_name = ?, email = ?, role_id = ?, is_active = ?, password_hash = ?, updated_at = ? WHERE id = ?',
+                    'UPDATE users SET full_name = ?, email = ?, role_id = ?, is_active = ?, password_hash = ?, active_session_token = NULL, active_session_updated_at = NULL, updated_at = ? WHERE id = ?',
                     [$fullName, $email, $roleId, $isActive, password_hash($password, PASSWORD_BCRYPT), $now, $id]
+                );
+            } elseif (! $isActive) {
+                $db->query(
+                    'UPDATE users SET full_name = ?, email = ?, role_id = ?, is_active = ?, active_session_token = NULL, active_session_updated_at = NULL, updated_at = ? WHERE id = ?',
+                    [$fullName, $email, $roleId, $isActive, $now, $id]
                 );
             } else {
                 $db->query(
@@ -279,10 +285,17 @@ class UserMasterService
         $newStatus = ! $currentlyActive;
 
         return $this->runInTransaction(function (BaseConnection $db) use ($id, $user, $currentlyActive, $newStatus, $actor): bool {
-            $db->query(
-                'UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?',
-                [$newStatus, date('Y-m-d H:i:sP'), $id]
-            );
+            if (! $newStatus) {
+                $db->query(
+                    'UPDATE users SET is_active = ?, active_session_token = NULL, active_session_updated_at = NULL, updated_at = ? WHERE id = ?',
+                    [$newStatus, \App\Libraries\AppClock::dbNowWib(), $id]
+                );
+            } else {
+                $db->query(
+                    'UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?',
+                    [$newStatus, \App\Libraries\AppClock::dbNowWib(), $id]
+                );
+            }
 
             $this->recordAudit(
                 'MASTER',
@@ -312,7 +325,7 @@ class UserMasterService
         $this->runInTransaction(function (BaseConnection $db) use ($id, $user, $actor): void {
             $db->query(
                 'UPDATE users SET failed_login_count = 0, locked_until = NULL, updated_at = ? WHERE id = ?',
-                [date('Y-m-d H:i:sP'), $id]
+                [\App\Libraries\AppClock::dbNowWib(), $id]
             );
 
             $this->recordAudit(

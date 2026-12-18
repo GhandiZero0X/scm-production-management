@@ -40,7 +40,11 @@ class ProductionOrders extends BaseController
 
     public function create(): string
     {
-        $boms       = $this->ppicService->listBom(['status' => 'active'], 1, 100, true)['rows'] ?? [];
+        $allBoms    = $this->ppicService->listBom([], 1, 100, true)['rows'] ?? [];
+        $boms       = array_values(array_filter($allBoms, static fn (array $bom): bool => ($bom['status'] ?? '') === 'ACTIVE'));
+        // Opsi Versi BOM form PRO hanya versi ACTIVE atau INACTIVE yang
+        // layak. WAITING_QC tidak pernah ditampilkan.
+        $bomOptions = array_values(array_filter($allBoms, static fn (array $bom): bool => ! empty($bom['eligible_for_pro'])));
         $openOrders = $this->service->getOpenSalesOrdersForForm();
         $returns    = $this->service->getEligibleReturnsForForm();
         $old        = session()->getFlashdata('old') ?? [];
@@ -72,6 +76,7 @@ class ProductionOrders extends BaseController
 
         return view('d3/pro/create', $this->viewData('Buat Production Order (PRO) Baru') + [
             'activeBoms'          => $boms,
+            'bomOptions'          => $bomOptions,
             'openOrders'          => $openOrders,
             'returns'             => $returns,
             'old'                 => $old,

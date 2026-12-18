@@ -1,6 +1,7 @@
 # Kontrak Integrasi Service Contract & REST API v1 Antar-Domain
 
-Lampiran ini mendefinisikan secara lengkap seluruh kontrak pertukaran data lintas domain (**Core System/SYS** serta **Domain D1 sampai D4**) pada **Sistem SCM & Production PT Jatim Food Nusantara**. Seluruh **33 kontrak** di bawah ini telah diaudit dan diselaraskan penuh dengan spesifikasi kebutuhan pada **SRS v12** (32 Use Case, Tabel 2.3 Matriks Hak Akses, Tabel 2.4 Matriks Ekspor, serta Bab 6 Aturan Validasi) dan skema basis data **PostgreSQL 18 pada ERD v8** (53 tabel beserta seluruh 29 relasi logis antar-domain), mencakup penomoran dokumen atomik, Multi-Satuan Jual (Pack/Dus/Karton/Pallet), item utilitas `JASA` non-inventori, pengelolaan sisa bahan baku `WH-PROD`, rilis PRO dan antrean SPBB seluruh WO di awal (per WO), gatekeeper QC in-process pada tahap eksekusi per lini WO (`L1`, `L2`, `L3`, dan `WO-QC`), alokasi prioritas PRO konsolidasi, serta penelusuran batch pengiriman dan retur.
+Lampiran ini mendefinisikan secara lengkap seluruh kontrak pertukaran data lintas domain (**Core System/SYS** serta **Domain D1 sampai D4**) pada **Sistem SCM & Production PT Jatim Food Nusantara**. Seluruh **33 kontrak** di bawah ini telah diaudit dan diselaraskan penuh dengan spesifikasi kebutuhan pada **SRS v12** (32 Use Case, Tabel 2.3 Matriks Hak Akses, Tabel 2.4 Matriks Ekspor, serta Bab 6 Aturan Validasi), skema basis data **PostgreSQL 18 pada ERD v8** (53 tabel beserta seluruh 29 relasi logis antar-domain), dan implementasi Production dan PPIC terbaru sampai PR #57. Cakupan sinkronisasi meliputi Master BOM dua tahap dengan status `WAITING_QC`, `ACTIVE`, dan `INACTIVE`, mode input takaran per PCS atau per batch, pemisahan takaran resep asli dan cadangan Rework, output WIP L1 dan L2 dalam KG serta FG L3 dan WO-QC dalam PCS, rilis SPBB Awal L1 sampai L4 sekaligus termasuk keadaan stok kurang, PRO Tambahan Retur dari status `Approved` dan `Replacement In Progress`, inspeksi WO-QC sesudah WO L3 `Completed`, stok FG dan stok defect untuk DO, serta validasi meter utilitas dan bilangan bulat PCS. Jumlah kontrak tetap 33 dan tidak ada endpoint baru untuk Master BOM atau laporan Sales karena perilaku tersebut memakai service dan route web yang sudah ada.
+
 
 ---
 
@@ -15,12 +16,13 @@ Sesuai kebutuhan arsitektur **Modular Monolith** (`FR-SYS-04`, `NFR-ARC-03`, dan
 
 | Aspek Standar | Ketentuan Wajib Implementasi | Acuan SRS / ERD |
 | :--- | :--- | :--- |
-| **Base URL & Versi** | Seluruh endpoint eksternal menggunakan awalan `/api/v1/` dengan format pertukaran JSON UTF-8 (`Content-Type: application/json`; `Accept: application/json`). | FR-SYS-04, NFR-ARC-03 |
+| **Base URL & Versi** | Seluruh endpoint eksternal menggunakan awalan `/api/v1/` dengan format pertukaran JSON UTF-8 (`Content-Type: application/json` dan `Accept: application/json`). | FR-SYS-04, NFR-ARC-03 |
 | **Autentikasi, MFA & RBAC** | Wajib membawa header `Authorization: Bearer <token>` atau sesi aktif yang telah lolos login pertama (setup PIN 6 digit) dan verifikasi MFA Hybrid (Email OTP online / PIN offline). Permission peran dicek di sisi server pada setiap aksi. | FR-SYS-01, FR-SYS-02, NFR-SEC-04, NFR-SEC-07 |
 | **Anti Double-Posting** | Seluruh operasi tulis (`POST`/`PATCH`) wajib menyertakan header `Idempotency-Key` (UUID v4 / kunci unik dokumen). Permintaan ulang dengan kunci sama wajib ditolak (`HTTP 409`) tanpa menggandakan stok atau dokumen. | FR-D2-13, NFR-INT-02, BR-S09 |
 | **Header Pelacakan Domain** | Header `X-Request-Domain` (`SYS` \| `D1` \| `D2` \| `D3` \| `D4`) dan `X-Correlation-Id` dikirim untuk pencatatan otomatis pada `master_log_activities.payload`. | FR-SYS-03, BR-S10 |
-| **Presisi Numerik & Satuan** | Seluruh nilai kuantitas (`numeric(15,4)`) dan uang (`numeric(15,2)`) dikirim sebagai string desimal presisi tetap (mis. `"9800000.00"`, `"0.2500"`) agar bebas galat floating-point. Inventori D2, produksi D3, dan QC D4 beroperasi pada satuan dasar (`PCS`/`KG`). | NFR-INT-03, ERD v8 |
+| **Presisi Numerik & Satuan** | Seluruh nilai kuantitas (`numeric(15,4)`) dan uang (`numeric(15,2)`) dikirim sebagai string desimal presisi tetap (mis. `"9800000.00"`, `"0.2500"`) agar bebas galat floating-point. Inventori D2, produksi D3, dan QC D4 beroperasi pada satuan dasar (`PCS`/`KG`). Nilai `PCS` dan satuan hitung diskret wajib bilangan bulat. Output L1 dan L2 memakai KG desimal. `reserve_pct` memakai persen desimal 0 sampai 100. `net_weight_grams` memakai gram desimal dua angka di belakang koma. | NFR-INT-03, ERD v8 |
 | **Format Tanggal & Waktu** | Tanggal memakai ISO-8601 (`YYYY-MM-DD`) dan timestamp memakai ISO-8601 berzona waktu WIB (`YYYY-MM-DDTHH:MM:SS+07:00`), selaras dengan tipe `timestamptz` PostgreSQL 18. | ERD v8, BR-22a |
+| **Aturan Payload Master BOM dan Utilitas** | Master BOM tidak mempunyai endpoint lintas domain baru pada dokumen ini. Aturan inputnya dibawa pada API-19 dan API-20 sebagai aturan service dan web. `qty_input_mode` bernilai persis `pcs` atau `batch`. Mode `batch` hanya untuk L1 sampai L3 dan wajib membawa `batch_qty` berupa integer minimal 1. Qty input dibagi `batch_qty`, dibulatkan empat desimal, lalu disimpan sebagai `qty_per_unit` resep murni per 1 PCS. `qty_input_mode` dan `batch_qty` tidak disimpan sebagai kolom baru. Utilitas `JSA-LST-01` satuan KWH, `JSA-AIR-01` satuan M3, dan `JSA-GAS-01` satuan KG memakai meter kumulatif. Meter Akhir wajib lebih besar atau sama dengan Meter Awal dan pemakaian sama dengan Meter Akhir dikurangi Meter Awal. Meter awal tahap berikutnya disarankan dari meter akhir tahap sebelumnya. | FR-D3-02, FR-D3-07, FR-D3-11 |
 | **Atomisitas Transaksi** | Kegagalan salah satu Service Contract di tengah transaksi wajib memicu rollback penuh tanpa meninggalkan data setengah jadi (*partial commit*). | NFR-INT-01, NFR-REL-02 |
 
 ### Tabel C.2 Konvensi Kode Status HTTP dan Penanganan Kesalahan Baku
@@ -34,23 +36,30 @@ Sesuai kebutuhan arsitektur **Modular Monolith** (`FR-SYS-04`, `NFR-ARC-03`, dan
 | **404 Not Found** | ID dokumen, master item, batch, atau referensi lintas domain tidak ditemukan. | *"Data dokumen atau referensi yang diminta tidak ditemukan."* |
 | **409 Conflict** | Double-submit (`Idempotency-Key` duplikat), dokumen sudah diposting/disetujui, atau konflik row-lock stok. | `VAL-082` / `VAL-086` / `VAL-093`: *"Dokumen IR atau RET ini sudah pernah diposting sebelumnya."* |
 | **422 Unprocessable** | Pelanggaran aturan bisnis: Hard Block Zona Bahaya, batch Expired, retur > 24 jam, atau WO belum Lulus QC. | `VAL-039` / `VAL-048` / `VAL-061` / `VAL-084`: *"WO belum dapat dijalankan karena WO tahap sebelumnya belum Completed dan Lulus QC."* |
-| **500 Internal Error** | Kegagalan internal sistem/transaksi; seluruh perubahan di-rollback tanpa membocorkan stack trace/SQL. | `VAL-004`: *"Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi."* |
+| **500 Internal Error** | Kegagalan internal sistem/transaksi, seluruh perubahan di-rollback tanpa membocorkan stack trace/SQL. | `VAL-004`: *"Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi."* |
 
-#### Format Envelope Respons Baku (Sukses dan Gagal — NFR-REL-01)
+#### Format Envelope Respons Baku (Sukses dan Gagal - NFR-REL-01)
+
+Respons sukses memakai bentuk berikut.
 
 ```json
-// Respons Sukses (HTTP 200 / 201)
 {
   "status": "success",
   "message": "Operasi berhasil diproses.",
-  "data": { ... },
+  "data": {
+    "document_number": "SPBB-202612-0004",
+    "status": "Draft"
+  },
   "meta": {
-    "timestamp": "2026-12-16T08:40:00+07:00",
+    "timestamp": "2026-12-17T08:40:00+07:00",
     "domain": "D2"
   }
 }
+```
 
-// Respons Gagal (HTTP 400 / 401 / 403 / 404 / 409 / 422 / 500 — Tanpa Stack Trace)
+Respons gagal memakai bentuk berikut tanpa stack trace.
+
+```json
 {
   "status": "error",
   "error_code": "VAL-061",
@@ -76,27 +85,27 @@ Tabel C.3 merangkum seluruh **33 kontrak integrasi antar-domain** yang dikelompo
 | **API-02** | `GET /api/v1/logs/activities`<br>Service: `AuditLogService::search()` | D1 (Manager SO, Manajemen) | Menyediakan pencarian, filter, dan data sumber ekspor CSV/PDF Master Log Activity (Log Viewer) bagi peran berwenang. | UC-28, UC-29 |
 | **API-03** | `POST /api/v1/system/document-sequences/next`<br>Service: `DocumentSequenceService::generateNext()` | D1, D2, D3, D4 | Menghasilkan nomor dokumen transaksi otomatis, berurutan per bulan (`YYYYMM`), dan bebas duplikasi paralel melalui row-level lock. | UC-07, UC-09, UC-11, UC-15..17, UC-21, UC-23, UC-24, UC-32 |
 | **Pemilik: Domain D1: Sales & Procurement** | | | | |
-| **API-04** | `GET /api/v1/sales-orders`<br>Service: `SalesOrderQueryService::getOpenOrders()` | D3, D4 | Menyediakan daftar dan detail SO Approved / Partially Delivered lengkap dengan Multi-Satuan Jual dan sisa kuantitas dasar (`PCS`) bagi PRO (D3) & DO (D4). | UC-11, UC-24 |
+| **API-04** | `GET /api/v1/sales-orders`<br>Service: `SalesOrderQueryService::getOpenOrders()` | D3, D4 | Menyediakan daftar dan detail SO Approved / Partially Delivered lengkap dengan Multi-Satuan Jual, sisa kuantitas dasar (`PCS`), `stock_fg`, `stock_fg_base`, `stock_defect`, dan `stock_defect_base` bagi PRO (D3) & DO (D4). | UC-11, UC-24 |
 | **API-05** | `PATCH /api/v1/sales-orders/{id}/delivery-progress`<br>Service: `SalesOrderProgressService::adjustProgress()` | D2 | Memperbarui `qty_delivered` & `qty_delivered_base` serta status SO (Partially/Fully Delivered) saat Barang Keluar DO atau turun saat Return Receipt. | UC-17, UC-19 |
-| **API-06** | `GET /api/v1/returns`<br>Service: `SalesReturnQueryService::listByStatus()` | D2, D3, D4 | Menyediakan daftar dan detail Retur (RET) berdasarkan status untuk antrean Verifikasi QC (D4), Return Receipt (D2), PRO Tambahan (D3), & DO Pengganti (D4). | UC-11, UC-17, UC-23, UC-24 |
+| **API-06** | `GET /api/v1/returns`<br>Service: `SalesReturnQueryService::listByStatus()` | D2, D3, D4 | Menyediakan daftar dan detail Retur (RET) berdasarkan status untuk antrean Verifikasi QC (D4), Return Receipt (D2), PRO Tambahan (D3), & DO Pengganti (D4). D3 menerima status `Approved` dan `Replacement In Progress` selama masih ada sisa qty retur yang belum dialokasikan ke PRO. | UC-11, UC-17, UC-23, UC-24 |
 | **API-07** | `PATCH /api/v1/returns/{id}/status`<br>Service: `SalesReturnStateService::updateStatus()` | D2, D4 | Memperbarui siklus status RET beserta realisasi barang cacat diterima / barang pengganti terkirim dan hasil verifikasi IR historis. | UC-17, UC-19, UC-23 |
 | **Pemilik: Domain D2: Warehouse & Inventory** | | | | |
-| **API-08** | `GET /api/v1/inventory/warehouses`<br>Service: `WarehouseQueryService::listWithLocations()` | D2, D3 (PPIC) | Menyediakan daftar Master Warehouse (`WH-RM`, `WH-PROD`, `WH-FG`, `WH-DEFECT`) & lokasi rak secara read-only untuk baca/ekspor PPIC Manager (D3); CRUD dikelola khusus Admin Master Data di modul D2 (Warehouse Staff read-only). | UC-04, UC-29 |
-| **API-09** | `GET /api/v1/inventory/rm-availability`<br>Service: `InventoryAvailabilityService::checkRmStock()` | D3 | Memeriksa ketersediaan stok bahan fisik aktif gabungan `WH-PROD` (sisa FEFO) + `WH-RM` untuk seluruh WO sekaligus saat PRO dirilis di awal, sekaligus mengembalikan peringatan Near-Expiry. | UC-12, UC-18 |
-| **API-10** | `POST /api/v1/inventory/spbb-requests`<br>Service: `SpbbRequestService::createRequest()` | D3 | Membuat antrean SPBB Awal per WO sekaligus di awal saat PRO/WO dirilis (selisih netto RM > 0 setelah alokasi sisa `WH-PROD` berurutan L1 -> L2 -> L3), SPBB Lanjutan (wajib `parent_spbb_id`), atau SPBB WO-QC (`QC_CONSUMABLE`) di D2. | UC-12, UC-13, UC-16 |
-| **API-11** | `GET /api/v1/inventory/spbb-documents`<br>Service: `SpbbQueryService::listByWorkOrder()` | D3, D4 | Menyediakan daftar SPBB (Awal, Lanjutan, WO-QC) beserta status Posted dan `qty_issued` per PRO/WO sebagai syarat mulai eksekusi WO (`VAL-061`), acuan `parent_spbb_id` (`UC-13`), & validasi PRO Result. | UC-12, UC-13, UC-14, UC-16 |
-| **API-12** | `POST /api/v1/inventory/wh-prod/consume`<br>Service: `WhProdConsumptionService::consumeNet()` | D3 | Memotong mutasi OUT `PROD_CONSUME` secara FEFO pada `WH-PROD` setelah WO `Completed` dan `LULUS` QC sebesar konsumsi neto akhir agar sisa layak pakai (`qty_leftover`) tetap mengendap berbatch asli. | UC-12 |
+| **API-08** | `GET /api/v1/inventory/warehouses`<br>Service: `WarehouseQueryService::listWithLocations()` | D2, D3 (PPIC) | Menyediakan daftar Master Warehouse (`WH-RM`, `WH-PROD`, `WH-FG`, `WH-DEFECT`) & lokasi rak secara read-only untuk baca/ekspor PPIC Manager (D3), CRUD dikelola khusus Admin Master Data di modul D2 (Warehouse Staff read-only). | UC-04, UC-29 |
+| **API-09** | `GET /api/v1/inventory/rm-availability`<br>Service: `InventoryAvailabilityService::checkRmStock()` | D3 | Memeriksa ketersediaan stok bahan fisik aktif gabungan `WH-PROD` (sisa FEFO) + `WH-RM` untuk seluruh WO L1 sampai L4 sekaligus saat PRO dirilis, membawa `qty_recipe`, `qty_reserve`, `qty_required`, status stok kurang atau kosong, dan peringatan Near-Expiry. | UC-12, UC-18 |
+| **API-10** | `POST /api/v1/inventory/spbb-requests`<br>Service: `SpbbRequestService::createRequest()` | D3 | Membuat SPBB Awal per WO dalam rilis sekaligus L1 sampai L4, SPBB Lanjutan (wajib `parent_spbb_id`), atau SPBB WO-QC (`QC_CONSUMABLE`) di D2. Stok WH-RM kurang tetap menghasilkan SPBB `Draft` dan WO `Released`. Level yang kebutuhannya tertutup penuh oleh WH-PROD tidak menerbitkan SPBB Awal. | UC-12, UC-13, UC-16 |
+| **API-11** | `GET /api/v1/inventory/spbb-documents`<br>Service: `SpbbQueryService::listByWorkOrder()` | D3, D4 | Menyediakan daftar SPBB (Awal, Lanjutan, WO-QC) beserta status `Draft` atau `Posted`, `qty_recipe`, `qty_reserve`, `qty_required`, `qty_issued`, dan status stok per PRO/WO sebagai syarat mulai eksekusi WO (`VAL-061`), acuan `parent_spbb_id` (`UC-13`), & validasi PRO Result. | UC-12, UC-13, UC-14, UC-16 |
+| **API-12** | `POST /api/v1/inventory/wh-prod/consume`<br>Service: `WhProdConsumptionService::consumeNet()` | D3 | Memotong mutasi OUT `PROD_CONSUME` secara FEFO pada `WH-PROD` setelah WO `Completed` dan `LULUS` QC sebesar konsumsi neto akhir, termasuk pemakaian cadangan Rework dan keadaan tanpa SPBB Awal karena kebutuhan tertutup WH-PROD, agar sisa layak pakai (`qty_leftover`) tetap mengendap berbatch asli. | UC-12 |
 | **API-13** | `POST /api/v1/inventory/qc-receipt`<br>Service: `IrReceiptQueueService::enqueueOrPost()` | D4 | Mengirim hasil Inspection Report akhir maupun penyelesaian Hold (Release/Confirm) dari D4 agar diposting Gudang ke `WH-FG` (kunci `so_id`) & `WH-DEFECT`. | UC-17, UC-21, UC-22 |
 | **API-14** | `PATCH /api/v1/inventory/batches/{id}/reject-disposition`<br>Service: `BatchDispositionService::markSellableReject()` | D4 | Mengubah status batch di `WH-DEFECT` menjadi `SIAP_JUAL_REJECT` setelah QC menetapkan disposisi Dijual Kembali. | UC-22, UC-23 |
-| **API-15** | `GET /api/v1/inventory/balances`<br>Service: `StockBalanceQueryService::getAvailableBalances()` | D1, D3, D4 | Menyediakan saldo stok real-time satuan dasar (`PCS`/`KG`) untuk `WH-FG` per `so_id`, `WH-DEFECT` (`SIAP_JUAL_REJECT` / `NONE`), dan sisa bahan `WH-PROD`. | UC-07, UC-18, UC-22, UC-24 |
+| **API-15** | `GET /api/v1/inventory/balances`<br>Service: `StockBalanceQueryService::getAvailableBalances()` | D1, D3, D4 | Menyediakan saldo stok real-time satuan dasar (`PCS`/`KG`) untuk `WH-FG` per `so_id`, `WH-DEFECT` (`SIAP_JUAL_REJECT` / `NONE`), dan sisa bahan `WH-PROD`. Alias stok DO tidak dibawa kontrak ini karena stok form DO ada pada item daftar SO terbuka API-04. | UC-07, UC-18, UC-22, UC-24 |
 | **API-16** | `GET /api/v1/inventory/stock-ledger`<br>Service: `StockLedgerQueryService::getStockCard()` | D3 (PPIC, Production) | Menyediakan riwayat mutasi IN/OUT Kartu Stok dan status umur batch dari Stock Ledger bagi akses baca & ekspor PPIC Manager serta Production Staff. | UC-18, UC-29 |
 | **API-17** | `GET /api/v1/inventory/return-receipts`<br>Service: `ReturnReceiptQueryService::listPosted()` | D4 | Menyediakan daftar Return Receipt (RR) yang sudah diposting ke `WH-DEFECT` sebagai syarat wajib pembuatan IR Fisik Retur di D4. | UC-23 |
 | **API-18** | `GET /api/v1/inventory/do-dispatch-allocations`<br>Service: `DispatchTraceService::getByDeliveryOrder()` | D1, D4 | Menyediakan jejak picking batch & lokasi rak pada DO untuk penelusuran IR historis saat verifikasi retur (D4) dan acuan `source_batch_id`. | UC-17, UC-23 |
 | **Pemilik: Domain D3: Production** | | | | |
-| **API-19** | `GET /api/v1/production/hpp-estimate`<br>Service: `HppEstimateService::getLatestUnitHpp()` | D1 | Menghitung Estimasi HPP Terbaru real-time per 1 satuan dasar (`PCS`) dari BOM aktif (RM + Utilitas `JASA`) untuk Harga Jual Normal & Pengaman HPP 3 Zona. | UC-07, UC-08 |
-| **API-20** | `GET /api/v1/production/hpp-summary`<br>Service: `HppReportService::getPeriodSummary()` | D1 | Menyediakan Rekap HPP Total bersih berbasis snapshot historis (termasuk SPBB Lanjutan, PRO Tambahan, dan pengurang sisa `WH-PROD`) untuk Laporan Laba Rugi D1. | UC-26, UC-29 |
-| **API-21** | `GET /api/v1/production/work-orders`<br>Service: `WorkOrderQueryService::listByFilter()` | D2, D4 | Menyediakan daftar seluruh WO berstatus `Released` di awal beserta snapshot kebutuhan RM (untuk antrean SPBB per WO di D2), antrean WO-QC `Draft` (`UC-20`), dan antrean WO `Completed` untuk QC Lini (`UC-32`). | UC-16, UC-20, UC-32 |
-| **API-22** | `PATCH /api/v1/production/work-orders/{id}/qc-status`<br>Service: `WorkOrderQcGateService::updateQcStatus()` | D4 | Memperbarui `work_orders.qc_status` (`LULUS` / `TIDAK_LULUS`) sebagai gatekeeper pembuka mulai eksekusi (`In Progress`) WO tahap berikutnya maupun input PRO Result. | UC-12, UC-14, UC-32 |
+| **API-19** | `GET /api/v1/production/hpp-estimate`<br>Service: `HppEstimateService::getLatestUnitHpp()` | D1 | Menghitung Estimasi HPP Terbaru real-time per 1 PCS dari BOM `ACTIVE` (RM resep murni, cadangan Rework, dan utilitas `JASA`) untuk Harga Jual Normal & Pengaman HPP 3 Zona. Kontrak ini juga membawa aturan payload Master BOM dua tahap karena tidak ada endpoint Master BOM lintas domain baru. | UC-07, UC-08 |
+| **API-20** | `GET /api/v1/production/hpp-summary`<br>Service: `HppReportService::getPeriodSummary()` | D1 | Menyediakan Rekap HPP Total bersih berbasis snapshot historis `qty_recipe`, `qty_reserve`, dan `qty_required`, termasuk cadangan terpakai, SPBB Lanjutan, PRO Tambahan, dan pengurang sisa `WH-PROD`, untuk Laporan Laba Rugi D1. | UC-26, UC-29 |
+| **API-21** | `GET /api/v1/production/work-orders`<br>Service: `WorkOrderQueryService::listByFilter()` | D2, D4 | Menyediakan daftar seluruh WO berstatus `Released` di awal beserta `output_uom`, `output_item_name`, snapshot `qty_recipe`, `qty_reserve`, dan `qty_required` untuk antrean SPBB per WO di D2, antrean kebutuhan WO-QC (`UC-20`), dan antrean WO `Completed` untuk QC Lini (`UC-32`). | UC-16, UC-20, UC-32 |
+| **API-22** | `PATCH /api/v1/production/work-orders/{id}/qc-status`<br>Service: `WorkOrderQcGateService::updateQcStatus()` | D4 | Memperbarui `work_orders.qc_status` (`LULUS` / `TIDAK_LULUS`) sebagai gatekeeper WO tahap berikutnya dan PRO Result. Inspeksi WO-QC hanya diterima sesudah WO L3 pada PRO yang sama `Completed`, walaupun SPBB WO-QC sudah dirilis lebih awal. | UC-12, UC-14, UC-32 |
 | **API-23** | `PATCH /api/v1/production/work-orders/{id}/spbb-sync`<br>Service: `WorkOrderMaterialSyncService::syncPostedSpbb()` | D2 | Menyinkronkan kuantitas bahan aktual SPBB Posted ke WO terkait sebagai pembuka kesiapan mulai eksekusi WO (`VAL-061`) & syarat PRO Result, serta mengakumulasi biaya SPBB Lanjutan ke HPP Total PRO. | UC-13, UC-14, UC-16 |
 | **API-24** | `GET /api/v1/production/pro/{id}/so-allocations`<br>Service: `ProAllocationService::getOrderedAllocations()` | D2 | Menyediakan daftar alokasi SO milik PRO terurut berdasarkan `priority_order` (FIFO SO) untuk distribusi stok Accepted ke `WH-FG` pada IR Receipt. | UC-17 |
 | **API-25** | `PATCH /api/v1/production/pro/{id}/so-allocations/fulfillment`<br>Service: `ProAllocationService::recordFulfillment()` | D2 | Memperbarui realisasi `pro_so_allocations.qty_fulfilled` setelah D2 memposting stok Accepted ke `WH-FG` pada IR Receipt. | UC-17 |
@@ -104,10 +113,10 @@ Tabel C.3 merangkum seluruh **33 kontrak integrasi antar-domain** yang dikelompo
 | **API-27** | `PATCH /api/v1/production/pro-results/{id}/status`<br>Service: `ProResultService::markInspected()` | D4 | Memperbarui status `pro_results` dari `Pending QC` menjadi `Inspected` setelah Inspection Report aktif diterbitkan oleh D4. | UC-21 |
 | **Pemilik: Domain D4: Quality & Logistics** | | | | |
 | **API-28** | `POST /api/v1/qc/pro-results`<br>Service: `QcQueueService::registerProResult()` | D3 | Mengirim notifikasi/registrasi PRO Result berstatus `Pending QC` (PRO Reguler, Konsolidasi, maupun PRO Tambahan Retur) ke antrean inspeksi akhir D4. | UC-14, UC-21 |
-| **API-29** | `GET /api/v1/qc/wo-requirements`<br>Service: `WoQcRequirementService::getByWorkOrder()` | D2, D3 | Menyediakan daftar kebutuhan consumable inspeksi (`QC_CONSUMABLE`) pada WO-QC sebagai dasar validasi rilis WO-QC di awal (D3) dan penerbitan SPBB WO-QC (D2). | UC-16, UC-20 |
-| **API-30** | `GET /api/v1/qc/wo-inspections`<br>Service: `WoQcInspectionQueryService::listByWorkOrder()` | D3 (PPIC, Production) | Menyediakan riwayat inspeksi QC in-process per lini WO (`QCI-YYYYMM-XXXX`) beserta rincian parameter gagal & catatan temuan bagi tim Produksi dan PPIC. | UC-12, UC-31, UC-32 |
+| **API-29** | `GET /api/v1/qc/wo-requirements`<br>Service: `WoQcRequirementService::getByWorkOrder()` | D2, D3 | Menyediakan daftar kebutuhan consumable inspeksi (`QC_CONSUMABLE`) Level 4 dari BOM `ACTIVE` pada WO-QC sebagai dasar rilis awal SPBB WO-QC (D3 dan D2), lengkap dengan status kesiapan inspeksi sesudah L3 `Completed`. | UC-16, UC-20 |
+| **API-30** | `GET /api/v1/qc/wo-inspections`<br>Service: `WoQcInspectionQueryService::listByWorkOrder()` | D3 (PPIC, Production) | Menyediakan riwayat inspeksi QC in-process per lini WO (`QCI-YYYYMM-XXXX`) beserta `output_uom`, `output_item_name`, rincian parameter gagal, dan catatan temuan bagi tim Produksi dan PPIC. Riwayat inspeksi WO-QC hanya terbentuk sesudah L3 `Completed`. | UC-12, UC-31, UC-32 |
 | **API-31** | `GET /api/v1/qc/inspection-reports`<br>Service: `InspectionReportQueryService::listOrGetEvidence()` | D1, D2 | Menyediakan daftar antrean IR & Hold Resolution siap diposting (D2 IR Receipt) sekaligus detail Dokumen Bukti IR historis 3 parameter mutu (D1 Retur Cancelled). | UC-09, UC-17, UC-22, UC-23 |
-| **API-32** | `GET /api/v1/delivery-orders`<br>Service: `DeliveryOrderQueryService::listByStatus()` | D1, D2 | Menyediakan daftar dan detail DO `Siap Kirim` (antrean Barang Keluar D2) dan DO `Diterima` beserta `received_at` & item DO (dasar Form Retur <= 24 jam D1). | UC-09, UC-19 |
+| **API-32** | `GET /api/v1/delivery-orders`<br>Service: `DeliveryOrderQueryService::listByStatus()` | D1, D2 | Menyediakan daftar dan detail DO `Siap Kirim` (antrean Barang Keluar D2) dan DO `Diterima` beserta `received_at` dan item DO untuk Form Retur <= 24 jam D1. Stok tersedia dan peringatan tampilan Stok Kurang pada form DO berasal dari item daftar SO terbuka API-04. | UC-09, UC-19 |
 | **API-33** | `PATCH /api/v1/delivery-orders/{id}/status`<br>Service: `DeliveryOrderDispatchService::markDispatched()` | D2 | Memperbarui status DO dari `Siap Kirim` menjadi `Kirim` setelah Gudang (D2) menyelesaikan alokasi picking batch/rak & mutasi `DO_OUT`. | UC-19 |
 
 > **Catatan Kepemilikan Modul vs Hak Akses Peran:** Kolom Pemilik pada Tabel C.3 mengikuti kepemilikan tabel domain pada ERD v8 (bukan hak akses satu aktor). Peran **Admin Master Data (A-01)** bekerja lintas modul dengan wewenang tulis (CRUD) intra-domain melalui otorisasi RBAC (misalnya UC-04 Master Warehouse & Location di D2, UC-05 Skema Diskon di D1, UC-30 Harga Standar Item di D3, dan UC-31 Parameter QC di D4), sementara peran operasional seperti Warehouse Staff hanya memiliki hak baca pada master gudang/lokasi (`VAL-023`).
@@ -120,7 +129,7 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ### C.3.1 Core System & Master Data Bersama (SYS)
 
-#### API-01 — `POST /api/v1/logs/activities`
+#### API-01 - `POST /api/v1/logs/activities`
 * **Service Contract (CI4):** `AuditLogService::record(AuditLogDTO $dto)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `SYS` | Konsumen: `D1, D2, D3, D4` | Acuan: `UC-28, UC-29` / `FR-SYS-03, FR-SYS-07*`
 * **Pemicu:** Seluruh aksi transaksi, perubahan master data, gagal/berhasil login MFA Hybrid, serta ekspor laporan/master/dokumen CSV/PDF pada seluruh domain.
@@ -164,10 +173,10 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ---
 
-#### API-02 — `GET /api/v1/logs/activities`
+#### API-02 - `GET /api/v1/logs/activities`
 * **Service Contract (CI4):** `AuditLogService::search(array $filter)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `SYS` | Konsumen: `D1 (Manager SO, Manajemen)` | Acuan: `UC-28, UC-29` / `FR-SYS-03, FR-SYS-07*`
-* **Pemicu:** Saat Manager SO atau Manajemen/Pimpinan membuka Log Viewer (`UC-28`) atau mengekspor Master Log ke PDF/CSV (`UC-29`); Admin Master Data mengakses secara intra-domain di SYS.
+* **Pemicu:** Saat Manager SO atau Manajemen/Pimpinan membuka Log Viewer (`UC-28`) atau mengekspor Master Log ke PDF/CSV (`UC-29`), Admin Master Data mengakses secara intra-domain di SYS.
 * **Tujuan & Perilaku Bisnis:** Menampilkan riwayat jejak audit lintas domain secara kronologis dan read-only berdasarkan filter periode tanggal, `domain_code`, `event_category`, user/role, nomor dokumen, atau `parent_spbb_id`.
 * **Parameter / Query Params:**
   `?start_date=2026-12-01&end_date=2026-12-31&domain_code=D2&document_number=SPBB-202612-0002&page=1&per_page=50`
@@ -203,7 +212,7 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ---
 
-#### API-03 — `POST /api/v1/system/document-sequences/next`
+#### API-03 - `POST /api/v1/system/document-sequences/next`
 * **Service Contract (CI4):** `DocumentSequenceService::generateNext(string $docType, ?string $periodYm)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `SYS` | Konsumen: `D1, D2, D3, D4` | Acuan: `UC-07, UC-09, UC-11, UC-15..17, UC-21, UC-23, UC-24, UC-32` / `FR-SYS-05, BR-S12`
 * **Pemicu:** Dipanggil secara atomik di dalam 1 DB Transaction setiap kali D1–D4 membuat dokumen transaksi baru (`SO`, `SO-REJ`, `RET`, `RR`, `PRO`, `WO`, `SPBB`, `QCI`, `IR`, `IRR`, `IRR-RCV`, `DO`, `DO-REJ`, `RCV`).
@@ -215,8 +224,8 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   "period_ym": "202612",
   "suffix": null
 }
-// doc_type valid: SO | SO-REJ | RET | RR | PRO | WO | SPBB | QCI | IR | IRR | IRR-RCV | DO | DO-REJ | RCV
 ```
+  Nilai `doc_type` yang valid adalah `SO`, `SO-REJ`, `RET`, `RR`, `PRO`, `WO`, `SPBB`, `QCI`, `IR`, `IRR`, `IRR-RCV`, `DO`, `DO-REJ`, dan `RCV`.
 * **Respons Sukses (`200 OK`):**
 ```json
 {
@@ -233,14 +242,14 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ### C.3.2 Domain D1: Sales & Procurement
 
-#### API-04 — `GET /api/v1/sales-orders`
+#### API-04 - `GET /api/v1/sales-orders`
 * **Service Contract (CI4):** `SalesOrderQueryService::getOpenOrders(array $filter)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D1` | Konsumen: `D3, D4` | Acuan: `UC-11, UC-24` / `FR-D1-14, FR-D3-03, FR-D4-06`
 * **Pemicu:** Pembuatan PRO Tunggal/Konsolidasi/Tambahan (D3) dan pembuatan DO Reguler/DO-REJ/DO Pengganti (D4).
-* **Tujuan & Perilaku Bisnis:** Menarik SO yang memenuhi syarat produksi atau pengiriman (mendukung `GET /api/v1/sales-orders` dan `GET /api/v1/sales-orders/{id}`). Untuk D3 wajib memakai filter `so_type=REGULER` karena SO-REJ melewati produksi (`BR-09`). Mengembalikan satuan pesanan customer (`unit_id`, `conversion_factor_snapshot`) sekaligus kuantitas satuan dasar (`PCS`).
+* **Tujuan & Perilaku Bisnis:** Menarik SO yang memenuhi syarat produksi atau pengiriman (mendukung `GET /api/v1/sales-orders` dan `GET /api/v1/sales-orders/{id}`). Untuk D3 wajib memakai filter `so_type=REGULER` karena SO-REJ melewati produksi (`BR-09`). Mengembalikan satuan pesanan customer (`unit_id`, `conversion_factor_snapshot`) sekaligus kuantitas satuan dasar (`PCS`). Untuk konsumen D4, setiap item membawa stok tersedia WH-FG pada `stock_fg` dan `stock_fg_base`, serta stok tersedia WH-DEFECT siap jual reject pada `stock_defect` dan `stock_defect_base`. Nilai tanpa akhiran `_base` memakai satuan pesanan customer, sedangkan nilai `_base` memakai PCS. Form DO membandingkan qty kirim dasar dengan `stock_fg_base` untuk DO Reguler dan DO Pengganti atau `stock_defect_base` untuk DO-REJ, lalu menampilkan peringatan Stok Kurang bila qty kirim dasar melebihi stok tersebut. Peringatan itu hanya tampilan form, bukan field atau kode error pada respons ini.
 * **Parameter / Query Params:**
-  `?status=Approved,Partially%20Delivered&so_type=REGULER&item_fg_id=1`  
-  *(Untuk D4 DO-REJ gunakan `so_type=REJECT`; detail: `GET /api/v1/sales-orders/{id}`)*
+  `?status=Approved,Partially%20Delivered&so_type=REGULER&item_fg_id=1`
+  *(Untuk D4 DO-REJ gunakan `so_type=REJECT`, detail: `GET /api/v1/sales-orders/{id}`)*
 * **Respons Sukses (`200 OK`):**
 ```json
 [
@@ -263,22 +272,26 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
         "qty_delivered": "24.0000",
         "qty_delivered_base": "960.0000",
         "qty_remaining": "1.0000",
-        "qty_remaining_base": "40.0000"
+        "qty_remaining_base": "40.0000",
+        "stock_fg": "24.0000",
+        "stock_fg_base": "960.0000",
+        "stock_defect": "0.0000",
+        "stock_defect_base": "0.0000"
       }
     ]
   }
 ]
 ```
-* **Validasi & Kode Error:** `400`: parameter `status`/`so_type` tidak dikenal. `403` (`VAL-003`): peran tidak berhak membaca SO. SO berstatus `Draft`/`Submitted`/`Pending Approval`/`Fully Delivered` tidak masuk antrean terbuka.
+* **Validasi & Kode Error:** `400`: parameter `status`/`so_type` tidak dikenal. `403` (`VAL-003`): peran tidak berhak membaca SO. SO berstatus `Draft`/`Submitted`/`Pending Approval`/`Fully Delivered` tidak masuk antrean terbuka. Bila qty kirim dasar melebihi `stock_fg_base` untuk DO Reguler dan DO Pengganti atau melebihi `stock_defect_base` untuk DO-REJ, form DO menampilkan peringatan Stok Kurang. Tidak ada field peringatan stok dan tidak ada kode stok kurang untuk DO pada respons ini.
 * **Relasi Tabel ERD v8:** Read: `sales_orders`, `sales_order_items`, `customers`, `units`, `items`.
 
 ---
 
-#### API-05 — `PATCH /api/v1/sales-orders/{id}/delivery-progress`
+#### API-05 - `PATCH /api/v1/sales-orders/{id}/delivery-progress`
 * **Service Contract (CI4):** `SalesOrderProgressService::adjustProgress(int $soId, ProgressDTO $dto)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D1` | Konsumen: `D2` | Acuan: `UC-17, UC-19` / `FR-D1-10, FR-D1-14, FR-D2-11, FR-D2-12`
 * **Pemicu:** Dipanggil secara atomik dalam 1 DB Transaction oleh D2 saat posting Barang Keluar DO (`direction=INCREASE`) dan Return Receipt (`direction=DECREASE`).
-* **Tujuan & Perilaku Bisnis:** Menjaga sinkronisasi pemenuhan SO baik dalam satuan pesanan (`unit_id`) maupun satuan dasar (`PCS`). Saat Return Receipt diposting, `qty_delivered` turun sehingga SO otomatis kembali `Partially Delivered`; saat DO Pengganti terkirim, SO kembali `Fully Delivered`.
+* **Tujuan & Perilaku Bisnis:** Menjaga sinkronisasi pemenuhan SO baik dalam satuan pesanan (`unit_id`) maupun satuan dasar (`PCS`). Saat Return Receipt diposting, `qty_delivered` turun sehingga SO otomatis kembali `Partially Delivered`, saat DO Pengganti terkirim, SO kembali `Fully Delivered`.
 * **Parameter / Request Payload:**
   Header: `Idempotency-Key: idem-do-out-202612-0001`
 ```json
@@ -319,14 +332,14 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ---
 
-#### API-06 — `GET /api/v1/returns`
+#### API-06 - `GET /api/v1/returns`
 * **Service Contract (CI4):** `SalesReturnQueryService::listByStatus(array $filter)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D1` | Konsumen: `D2, D3, D4` | Acuan: `UC-11, UC-17, UC-23, UC-24` / `FR-D1-11, FR-D1-12`
-* **Pemicu:** D4 menarik `status=Pending QC` (verifikasi IR historis) dan `Replacement In Progress` (DO Pengganti); D2 menarik `status=Approved` (Return Receipt); D3 menarik `status=Replacement In Progress` (PRO Tambahan).
-* **Tujuan & Perilaku Bisnis:** Menyediakan informasi retur lengkap (mendukung `GET /api/v1/returns` dan `GET /api/v1/returns/{id}`) mencakup `delivery_order_id`, `sales_order_id`, satuan klaim, `qty_return(_base)`, `qty_received_defect(_base)`, dan `qty_replaced(_base)`.
+* **Pemicu:** D4 menarik `status=Pending QC` (verifikasi IR historis) dan `Replacement In Progress` (DO Pengganti), D2 menarik `status=Approved` (Return Receipt), D3 menarik `status=Approved,Replacement In Progress` untuk PRO Tambahan Retur.
+* **Tujuan & Perilaku Bisnis:** Menyediakan informasi retur lengkap (mendukung `GET /api/v1/returns` dan `GET /api/v1/returns/{id}`) mencakup `delivery_order_id`, `sales_order_id`, satuan klaim, `qty_return(_base)`, `qty_received_defect(_base)`, `qty_replaced(_base)`, qty yang sudah dialokasikan ke PRO, dan sisa qty yang masih dapat diproduksi. Untuk D3, retur `Approved` dan `Replacement In Progress` sama sama masuk daftar siap produksi selama `qty_remaining_for_production_base` lebih besar dari 0. Aturan yang sama wajib divalidasi ulang di backend saat PRO Tambahan Retur dibuat.
 * **Parameter / Query Params:**
-  `?status=Approved`  
-  *(Nilai valid: `Pending QC` | `Verified Defect` | `Approved` | `Replacement In Progress` | `Completed` | `Cancelled`; opsional `?sales_order_id=1`)*
+  `?status=Approved,Replacement%20In%20Progress`
+  *(Nilai valid: `Pending QC` | `Verified Defect` | `Approved` | `Replacement In Progress` | `Completed` | `Cancelled`, opsional `?sales_order_id=1`)*
 * **Respons Sukses (`200 OK`):**
 ```json
 [
@@ -348,22 +361,25 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
         "qty_return": "20.0000",
         "qty_return_base": "20.0000",
         "qty_received_defect_base": "0.0000",
-        "qty_replaced_base": "0.0000"
+        "qty_replaced_base": "0.0000",
+        "qty_allocated_to_pro_base": "0.0000",
+        "qty_remaining_for_production_base": "20.0000",
+        "is_ready_for_production": true
       }
     ]
   }
 ]
 ```
-* **Validasi & Kode Error:** `400`: filter `status` tidak valid. `403` (`VAL-003`): peran tidak memiliki hak baca data retur.
+* **Validasi & Kode Error:** `400`: filter `status` tidak valid. `403` (`VAL-003`): peran tidak memiliki hak baca data retur. Retur `Approved` atau `Replacement In Progress` dengan `qty_remaining_for_production_base` sama dengan 0 tidak boleh dibuatkan PRO Tambahan Retur lagi.
 * **Relasi Tabel ERD v8:** Read: `sales_returns`, `sales_return_items`, `sales_orders`, `units`, `items`.
 
 ---
 
-#### API-07 — `PATCH /api/v1/returns/{id}/status`
+#### API-07 - `PATCH /api/v1/returns/{id}/status`
 * **Service Contract (CI4):** `SalesReturnStateService::updateStatus(int $retId, ReturnStateDTO $dto)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D1` | Konsumen: `D2, D4` | Acuan: `UC-17, UC-19, UC-23` / `FR-D1-12, FR-D4-09`
 * **Pemicu:** D4 (`Pending QC` -> `Cancelled`/`Verified Defect`), D2 Return Receipt (`Approved` -> `Replacement In Progress`), dan D2 Barang Keluar DO Pengganti (`Replacement In Progress` -> `Completed`).
-* **Tujuan & Perilaku Bisnis:** Menjaga transisi status retur tetap valid sesuai aturan bisnis `BR-22b` sampai `BR-22d`. Bila QC menolak klaim (barang bagus), status otomatis `Cancelled` dan menyimpan `ir_evidence_id` sebagai Bukti IR untuk Sales.
+* **Tujuan & Perilaku Bisnis:** Menjaga transisi status retur tetap valid sesuai aturan bisnis `BR-22b` sampai `BR-22d`. Bila QC menolak klaim (barang bagus), status otomatis `Cancelled` dan menyimpan `ir_evidence_id` sebagai Bukti IR untuk Sales. Pembuatan PRO Tambahan Retur tidak memaksa perubahan status hanya untuk membuka daftar D3 karena status `Approved` dan `Replacement In Progress` sama sama dapat dipakai selama sisa qty retur masih ada.
 * **Parameter / Request Payload:**
   Header: `Idempotency-Key: idem-ret-verify-1`
 ```json
@@ -374,9 +390,8 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   "actor_id": 7,
   "items_progress": []
 }
-// Return Receipt (D2): target_status="Replacement In Progress" + items_progress:[{"sales_return_item_id":1,"qty_received_defect":"20.0000","qty_received_defect_base":"20.0000"}]
-// DO Pengganti (D2): target_status="Completed" + items_progress:[{"sales_return_item_id":1,"qty_replaced":"20.0000","qty_replaced_base":"20.0000"}]
 ```
+  Untuk Return Receipt D2, `target_status` bernilai `Replacement In Progress` dan `items_progress` membawa `sales_return_item_id`, `qty_received_defect`, dan `qty_received_defect_base`. Untuk DO Pengganti D2, `target_status` bernilai `Completed` dan `items_progress` membawa `sales_return_item_id`, `qty_replaced`, dan `qty_replaced_base`.
 * **Respons Sukses (`200 OK`):**
 ```json
 {
@@ -394,7 +409,7 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ### C.3.3 Domain D2: Warehouse & Inventory
 
-#### API-08 — `GET /api/v1/inventory/warehouses`
+#### API-08 - `GET /api/v1/inventory/warehouses`
 * **Service Contract (CI4):** `WarehouseQueryService::listWithLocations(array $filter)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D2` | Konsumen: `D2, D3 (PPIC)` | Acuan: `UC-04, UC-29` / `FR-D2-01, FR-SYS-08*`
 * **Pemicu:** Saat PPIC Manager (D3) membaca atau mengekspor daftar Warehouse & Location (PDF/CSV) sesuai matriks hak akses Tabel 2.3 dan Tabel 2.4.
@@ -421,32 +436,35 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   }
 ]
 ```
-* **Validasi & Kode Error:** `403` (`VAL-023`): peran tanpa hak baca (selain Admin Master Data, Warehouse Staff, dan PPIC Manager) ditolak RBAC server; seluruh aksi tulis (CRUD) pada Master Warehouse & Location di modul D2 ditolak bagi Warehouse Staff maupun PPIC Manager.
+* **Validasi & Kode Error:** `403` (`VAL-023`): peran tanpa hak baca (selain Admin Master Data, Warehouse Staff, dan PPIC Manager) ditolak RBAC server, seluruh aksi tulis (CRUD) pada Master Warehouse & Location di modul D2 ditolak bagi Warehouse Staff maupun PPIC Manager.
 * **Relasi Tabel ERD v8:** Read: `warehouses`, `warehouse_locations`, `stock_balances`.
 
 ---
 
-#### API-09 — `GET /api/v1/inventory/rm-availability`
+#### API-09 - `GET /api/v1/inventory/rm-availability`
 * **Service Contract (CI4):** `InventoryAvailabilityService::checkRmStock(array $requiredItems)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D2` | Konsumen: `D3` | Acuan: `UC-12, UC-18` / `FR-D2-05, FR-D2-08, FR-D3-05`
-* **Pemicu:** Sebelum Production Staff menekan Rilis PRO / Release seluruh WO (`L1`/`L2`/`L3` untuk RM, maupun `WO-QC` untuk `QC_CONSUMABLE`) di awal dan saat menampilkan sisa bahan `WH-PROD` di Halaman Produksi.
-* **Tujuan & Perilaku Bisnis:** Menghitung saldo bahan fisik yang belum Expired di `WH-PROD` (diprioritaskan terpakai lebih dulu secara FEFO berurutan `L1 -> L2 -> L3` dalam 1 transaksi agar tidak terjadi pemotongan ganda) ditambah saldo aktif `WH-RM`. Menghitung otomatis `recommended_from_wh_prod` dan `net_spbb_qty` (selisih netto untuk SPBB Awal per WO). Batch Expired otomatis diblokir dan dikecualikan.
+* **Pemicu:** Sebelum Production Staff menekan Rilis PRO atau rilis seluruh WO L1, L2, L3, dan WO-QC sekaligus di awal dan saat menampilkan sisa bahan `WH-PROD` di Halaman Produksi.
+* **Tujuan & Perilaku Bisnis:** Menghitung saldo bahan fisik yang belum Expired di `WH-PROD` (diprioritaskan terpakai lebih dulu secara FEFO berurutan `L1 -> L2 -> L3` dalam 1 transaksi agar tidak terjadi pemotongan ganda) ditambah saldo aktif `WH-RM`. Setiap item permintaan membawa `qty_recipe` sebagai Takaran Masak, `qty_reserve` sebagai Cadangan Rework, dan `qty_required` sebagai Total Dialokasikan dengan rumus `qty_required = qty_recipe + qty_reserve`. Respons menghitung `recommended_from_wh_prod`, `net_spbb_qty`, `shortage_qty`, dan `stock_status`. Nilai `stock_status` adalah `STOK_CUKUP`, `STOK_KURANG`, atau `STOK_KOSONG`. Batch Expired otomatis diblokir dan dikecualikan.
 * **Parameter / Query Params / JSON Payload:**
-  `?items[0][item_id]=2&items[0][qty_required]=5.0000`  
-  *(Hanya `item_type = RM` atau `QC_CONSUMABLE`; komponen `JASA` tidak dikirim oleh D3)*
+  `?items[0][item_id]=2&items[0][qty_recipe]=227.2727&items[0][qty_reserve]=22.7273&items[0][qty_required]=250.0000`
+  *(Hanya `item_type = RM` atau `QC_CONSUMABLE`, komponen `JASA` tidak dikirim oleh D3)*
 * **Respons Sukses (`200 OK`):**
 ```json
 {
-  "is_sufficient": true,
+  "is_sufficient": false,
   "items": [
     {
       "item_id": 2,
-      "qty_required": "5.0000",
+      "qty_recipe": "227.2727",
+      "qty_reserve": "22.7273",
+      "qty_required": "250.0000",
       "wh_prod_active_qty": "2.0000",
       "wh_rm_active_qty": "245.0000",
       "recommended_from_wh_prod": "2.0000",
-      "net_spbb_qty": "3.0000",
-      "shortage_qty": "0.0000",
+      "net_spbb_qty": "248.0000",
+      "shortage_qty": "3.0000",
+      "stock_status": "STOK_KURANG",
       "wh_prod_batches": [
         {
           "batch_id": 1,
@@ -460,16 +478,16 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   ]
 }
 ```
-* **Validasi & Kode Error:** `422` (`VAL-077`): item bertipe `JASA` ditolak. `422` (`VAL-060`): bila `is_sufficient = false`, D3 menahan WO pada `Draft`/`Pending Material` dan menampilkan `shortage_qty`.
+* **Validasi & Kode Error:** `422` (`VAL-077`): item bertipe `JASA` ditolak. `is_sufficient = false` bukan penolakan rilis. WO tetap berstatus `Released`, SPBB Awal berstatus `Draft` tetap diterbitkan ke Gudang D2, dan halaman proses SPBB menampilkan `STOK_KURANG` atau `STOK_KOSONG` beserta shortcut `+ Terima RM` atau `+ Terima / Restok RM` ke `warehouse/receiving/create`. Bila `recommended_from_wh_prod` menutup 100 persen `qty_required`, `net_spbb_qty` bernilai 0 dan SPBB Awal tidak diterbitkan untuk level tersebut.
 * **Relasi Tabel ERD v8:** Read: `stock_balances`, `batches`, `warehouses`, `items`.
 
 ---
 
-#### API-10 — `POST /api/v1/inventory/spbb-requests`
+#### API-10 - `POST /api/v1/inventory/spbb-requests`
 * **Service Contract (CI4):** `SpbbRequestService::createRequest(SpbbRequestDTO $dto)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D2` | Konsumen: `D3` | Acuan: `UC-12, UC-13, UC-16` / `FR-D2-06, FR-D3-06`
-* **Pemicu:** Saat Production Staff merilis PRO/seluruh WO (`L1`/`L2`/`L3` & `WO-QC`) di awal (membuat antrean SPBB Awal per WO bila `net_spbb_qty > 0`), atau saat Production Staff mengajukan Request SPBB Lanjutan sebagai pengecualian (`UC-13`).
-* **Tujuan & Perilaku Bisnis:** Mencatat dokumen SPBB berstatus `Requested` per WO agar seluruh WO yang dirilis di awal langsung muncul pada antrean Gudang (D2) untuk alokasi batch FEFO dan pengiriman per WO ke `WH-PROD`. Komponen BOM bertipe `JASA` dilewati; bila kebutuhan RM suatu WO 100% tercukupi sisa `WH-PROD`, endpoint ini tidak perlu dipanggil untuk WO tersebut.
+* **Pemicu:** Saat Production Staff merilis PRO dan seluruh WO L1, L2, L3, dan WO-QC sekaligus melalui `releaseAllForPro`, atau saat Production Staff mengajukan Request SPBB Lanjutan sebagai pengecualian (`UC-13`). Kontrak ini tetap dipanggil per WO dan tidak diganti endpoint baru.
+* **Tujuan & Perilaku Bisnis:** Mencatat dokumen SPBB berstatus `Draft` per WO agar seluruh WO yang dirilis di awal langsung muncul pada antrean Gudang D2 untuk alokasi batch FEFO dan pengiriman per WO ke `WH-PROD`. Payload item membawa `qty_recipe`, `qty_reserve`, `qty_required`, `qty_from_wh_prod`, `qty_requested`, `shortage_qty`, dan `stock_status`. Komponen BOM bertipe `JASA` dilewati. Bila stok WH-RM kurang atau kosong, SPBB `Draft` tetap dibuat sebesar kebutuhan netto agar Gudang melihat kekurangan dan dapat melakukan restok. WO tetap `Released`. Bila kebutuhan suatu level tertutup 100 persen oleh saldo WH-PROD, SPBB Awal tidak diterbitkan untuk level tersebut dan kontrak ini tidak dipanggil untuk level itu.
 * **Parameter / Request Payload:**
   Header: `Idempotency-Key: idem-spbb-req-wo-5`
 ```json
@@ -478,12 +496,18 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   "pro_id": 2,
   "wo_id": 5,
   "parent_spbb_id": null,
-  "request_notes": "Kebutuhan 5 kg dipotong saldo sisa WH-PROD 2 kg -> netto 3 kg",
+  "request_notes": "Stok WH-RM kurang 3 kg, SPBB Draft tetap diterbitkan untuk restok Gudang",
   "requested_by": 5,
   "items": [
     {
       "item_id": 2,
-      "qty_requested": "3.0000",
+      "qty_recipe": "227.2727",
+      "qty_reserve": "22.7273",
+      "qty_required": "250.0000",
+      "qty_from_wh_prod": "2.0000",
+      "qty_requested": "248.0000",
+      "shortage_qty": "3.0000",
+      "stock_status": "STOK_KURANG",
       "standard_cost_snapshot": "16000.00"
     }
   ]
@@ -495,19 +519,22 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   "spbb_id": 4,
   "spbb_number": "SPBB-202612-0004",
   "spbb_type": "AWAL",
-  "status": "Requested"
+  "status": "Draft",
+  "wo_status": "Released",
+  "stock_status": "STOK_KURANG",
+  "shortage_qty": "3.0000"
 }
 ```
-* **Validasi & Kode Error:** `409` (`VAL-082`): satu WO L1/L2/L3 hanya boleh punya 1 SPBB `AWAL` (partial unique index). `422` (`VAL-083`): `spbb_type=LANJUTAN` wajib memiliki `parent_spbb_id` valid milik `pro_id` & `wo_id` sama. `422`: item bertipe `JASA` atau `qty_requested <= 0` ditolak.
+* **Validasi & Kode Error:** `409` (`VAL-082`): satu WO L1/L2/L3 hanya boleh punya 1 SPBB `AWAL` (partial unique index). `422` (`VAL-083`): `spbb_type=LANJUTAN` wajib memiliki `parent_spbb_id` valid milik `pro_id` & `wo_id` sama. `422`: item bertipe `JASA`, `qty_requested <= 0`, atau `qty_required` tidak sama dengan `qty_recipe + qty_reserve` ditolak. Kekurangan stok WH-RM bukan alasan menolak pembuatan SPBB Awal `Draft`.
 * **Relasi Tabel ERD v8:** Write: `spbb_documents`, `spbb_items`, `document_sequences` (via API-03). Read: `items`.
 
 ---
 
-#### API-11 — `GET /api/v1/inventory/spbb-documents`
+#### API-11 - `GET /api/v1/inventory/spbb-documents`
 * **Service Contract (CI4):** `SpbbQueryService::listByWorkOrder(array $filter)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D2` | Konsumen: `D3, D4` | Acuan: `UC-12, UC-13, UC-14, UC-16` / `FR-D2-06, FR-D3-06, FR-D3-07, FR-D3-10, BR-17`
 * **Pemicu:** Saat D3 memvalidasi kesiapan bahan sebelum memulai eksekusi WO (`Released` -> `In Progress`, `VAL-061`), saat Production Staff memilih SPBB Awal acuan (`parent_spbb_id`) pada Request SPBB Lanjutan (`UC-13`), memverifikasi `qty_spbb_issued` saat selesai WO (`UC-12`), memvalidasi pemenuhan bahan PRO Result (`UC-14`), serta akses baca SPBB bagi PRD & QC (Tabel 2.3).
-* **Tujuan & Perilaku Bisnis:** Menjamin D3 dan D4 dapat menelusuri nomor SPBB, `parent_spbb_id`, status (`Requested`/`Posted`), serta total kuantitas aktual yang dikeluarkan gudang (`qty_issued`) tanpa mengakses tabel `spbb_documents` secara langsung.
+* **Tujuan & Perilaku Bisnis:** Menjamin D3 dan D4 dapat menelusuri nomor SPBB, `parent_spbb_id`, status `Draft` atau `Posted`, `qty_recipe`, `qty_reserve`, `qty_required`, `qty_requested`, `qty_issued`, `shortage_qty`, dan `stock_status` tanpa mengakses tabel `spbb_documents` secara langsung. SPBB `Draft` dengan `STOK_KURANG` atau `STOK_KOSONG` tetap terlihat oleh Gudang untuk proses restok.
 * **Parameter / Query Params:**
   `?pro_id=1&wo_id=1&spbb_type=AWAL&status=Posted`
 * **Respons Sukses (`200 OK`):**
@@ -521,29 +548,35 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
     "wo_id": 1,
     "parent_spbb_id": null,
     "status": "Posted",
+    "stock_status": "STOK_CUKUP",
     "posted_at": "2026-12-02T08:30:00+07:00",
     "items": [
       {
         "item_id": 2,
         "batch_id": 1,
+        "qty_recipe": "227.2727",
+        "qty_reserve": "22.7273",
+        "qty_required": "250.0000",
         "qty_requested": "250.0000",
         "qty_issued": "250.0000",
+        "shortage_qty": "0.0000",
+        "stock_status": "STOK_CUKUP",
         "standard_cost_snapshot": "16000.00"
       }
     ]
   }
 ]
 ```
-* **Validasi & Kode Error:** `422` (`VAL-061`): jika SPBB Awal untuk WO terkait belum berstatus `Posted` (dan kebutuhan tidak 100% tercukupi `WH-PROD`), aksi Mulai Eksekusi WO (`In Progress`) ditolak. `422` (`VAL-065`): jika SPBB Awal belum ditemukan/belum `Posted` untuk WO terkait, pengajuan Request SPBB Lanjutan ditolak. `422` (`VAL-069`): jika masih ada SPBB berstatus `Requested`, input PRO Result ditolak.
+* **Validasi & Kode Error:** `422` (`VAL-061`): jika SPBB Awal diterbitkan tetapi belum berstatus `Posted`, aksi Mulai Eksekusi WO (`In Progress`) ditolak. Bila SPBB Awal tidak diterbitkan karena kebutuhan level tertutup 100 persen oleh WH-PROD, WO tetap dapat dieksekusi. `422` (`VAL-065`): jika SPBB Awal belum ditemukan atau belum `Posted` untuk WO terkait, pengajuan Request SPBB Lanjutan ditolak. `422` (`VAL-069`): jika masih ada SPBB berstatus `Draft`, input PRO Result ditolak.
 * **Relasi Tabel ERD v8:** Read: `spbb_documents`, `spbb_items`, `batches`, `items`.
 
 ---
 
-#### API-12 — `POST /api/v1/inventory/wh-prod/consume`
+#### API-12 - `POST /api/v1/inventory/wh-prod/consume`
 * **Service Contract (CI4):** `WhProdConsumptionService::consumeNet(WhProdConsumeDTO $dto)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D2` | Konsumen: `D3` | Acuan: `UC-12, UC-32` / `FR-D3-07, FR-D2-03, FR-D2-05`
 * **Pemicu:** Dipanggil otomatis dalam 1 DB Transaction setelah WO berstatus `Completed` dan dinyatakan `LULUS` QC melalui `API-22`, dengan `qty_leftover` akhir yang dicatat Production Staff (default `0`). Tidak dipanggil saat WO berstatus `Rework`.
-* **Tujuan & Perilaku Bisnis:** Mengurangi `stock_balances` `WH-PROD` (row-locked `SELECT ... FOR UPDATE`) dan mencatat mutasi OUT `PROD_CONSUME` di `stock_ledger` sebesar `qty_consumed = (qty_from_wh_prod + total qty SPBB Awal & Lanjutan terkait WO) - qty_leftover` (termasuk pemakaian bahan cadangan selama perbaikan `Rework`) tanpa menunggu posting gudang. Batch Expired otomatis diblokir.
+* **Tujuan & Perilaku Bisnis:** Mengurangi `stock_balances` `WH-PROD` (row-locked `SELECT ... FOR UPDATE`) dan mencatat mutasi OUT `PROD_CONSUME` di `stock_ledger` sebesar `qty_consumed = (qty_from_wh_prod + total qty SPBB Awal dan Lanjutan terkait WO) - qty_leftover`. Nilai ini termasuk pemakaian `qty_reserve` selama perbaikan `Rework`. Pencatatan tetap wajib dilakukan walaupun SPBB Awal tidak diterbitkan karena kebutuhan tertutup penuh oleh saldo WH-PROD. Batch Expired otomatis diblokir.
 * **Parameter / Request Payload:**
   Header: `Idempotency-Key: idem-prod-consume-wo-1`
 ```json
@@ -555,6 +588,9 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   "items": [
     {
       "item_id": 2,
+      "qty_recipe": "227.2727",
+      "qty_reserve": "22.7273",
+      "qty_required": "250.0000",
       "qty_from_wh_prod": "0.0000",
       "qty_spbb_issued": "255.0000",
       "qty_leftover": "2.0000",
@@ -579,12 +615,12 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   ]
 }
 ```
-* **Validasi & Kode Error:** `422` (`VAL-063b`): batch sisa `WH-PROD` berstatus Expired diblokir, atau `qty_leftover < 0` / melebihi total bahan WO, atau saldo aktif `WH-PROD` tidak mencukupi. `409`: double-consume atau kalah row-lock.
+* **Validasi & Kode Error:** `422` (`VAL-063b`): batch sisa `WH-PROD` berstatus Expired diblokir, atau `qty_leftover < 0` / melebihi total bahan WO, atau saldo aktif `WH-PROD` tidak mencukupi. `409`: double-consume atau kalah row-lock. `qty_required` wajib sama dengan `qty_recipe + qty_reserve`. Sisa layak pakai mengurangi HPP dan tetap menjadi stok WH-PROD.
 * **Relasi Tabel ERD v8:** Write: `stock_balances` (`FOR UPDATE`), `stock_ledger` (`PROD_CONSUME`). Read: `batches`, `warehouses`.
 
 ---
 
-#### API-13 — `POST /api/v1/inventory/qc-receipt`
+#### API-13 - `POST /api/v1/inventory/qc-receipt`
 * **Service Contract (CI4):** `IrReceiptQueueService::enqueueOrPost(QcReceiptDTO $dto)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D2` | Konsumen: `D4` | Acuan: `UC-17, UC-21, UC-22` / `FR-D2-09, FR-D2-10, FR-D4-02, FR-D4-04`
 * **Pemicu:** Saat QC Inspector menyimpan IR akhir (`UC-21`) dan saat QC menyelesaikan karantina Hold (`UC-22`).
@@ -622,7 +658,7 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ---
 
-#### API-14 — `PATCH /api/v1/inventory/batches/{id}/reject-disposition`
+#### API-14 - `PATCH /api/v1/inventory/batches/{id}/reject-disposition`
 * **Service Contract (CI4):** `BatchDispositionService::markSellableReject(int $batchId, DispositionDTO $dto)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D2` | Konsumen: `D4` | Acuan: `UC-22, UC-23` / `FR-D4-05, FR-D4-10, BR-S06`
 * **Pemicu:** Dipanggil dalam 1 DB Transaction saat QC menyimpan `reject_dispositions` dari IR Produksi (`UC-22`) maupun IR Retur (`UC-23`).
@@ -652,11 +688,11 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ---
 
-#### API-15 — `GET /api/v1/inventory/balances`
+#### API-15 - `GET /api/v1/inventory/balances`
 * **Service Contract (CI4):** `StockBalanceQueryService::getAvailableBalances(array $filter)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D2` | Konsumen: `D1, D3, D4` | Acuan: `UC-07, UC-18, UC-22, UC-24` / `FR-D1-08, FR-D2-04, FR-D4-05..07`
 * **Pemicu:** Validasi qty SO-REJ (D1), validasi batas qty DO Reguler/Pengganti/DO-REJ (D4), pemilihan batch `WH-DEFECT` untuk disposisi QC (D4), dan monitoring umur stok sisa bahan `WH-PROD` (D3).
-* **Tujuan & Perilaku Bisnis:** Menjadi acuan tunggal saldo dari `stock_balances`. Untuk SO-REJ & DO-REJ wajib menyaring `batches.reject_disposition = SIAP_JUAL_REJECT`; untuk disposisi QC menyaring `NONE`; untuk DO Reguler/Pengganti wajib memfilter `sales_order_id` agar stok `WH-FG` antar-SO tidak tertukar.
+* **Tujuan & Perilaku Bisnis:** Menjadi acuan tunggal saldo dari `stock_balances` melalui `total_qty_on_hand` dalam satuan dasar beserta rincian batch. Kontrak ini tidak membawa alias stok DO. Field `stock_fg`, `stock_fg_base`, `stock_defect`, dan `stock_defect_base` untuk form DO ada pada item daftar SO terbuka API-04, dengan nilai tanpa akhiran `_base` dalam satuan pesanan dan nilai `_base` dalam PCS. Untuk SO-REJ & DO-REJ wajib menyaring `batches.reject_disposition = SIAP_JUAL_REJECT`, untuk disposisi QC menyaring `NONE`, untuk DO Reguler/Pengganti wajib memfilter `sales_order_id` agar stok `WH-FG` antar-SO tidak tertukar.
 * **Parameter / Query Params:**
   * `?warehouse_code=WH-FG&item_id=1&sales_order_id=1`
   * `?warehouse_code=WH-DEFECT&item_id=1&reject_disposition=SIAP_JUAL_REJECT`
@@ -683,12 +719,12 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   ]
 }
 ```
-* **Validasi & Kode Error:** `400`: `warehouse_code` tidak valid (`WH-RM|WH-PROD|WH-FG|WH-DEFECT`). `422` (`VAL-041`/`VAL-109`/`VAL-110`): dipakai konsumen untuk menolak SO-REJ/DO yang melebihi `total_qty_on_hand`.
+* **Validasi & Kode Error:** `400`: `warehouse_code` tidak valid (`WH-RM|WH-PROD|WH-FG|WH-DEFECT`). `422` (`VAL-041`/`VAL-109`/`VAL-110`): dipakai konsumen untuk menolak SO-REJ atau DO yang melebihi `total_qty_on_hand`. Peringatan Stok Kurang pada form DO adalah peringatan tampilan dari perbandingan qty kirim dasar dengan `stock_fg_base` atau `stock_defect_base` pada API-04 sesuai tipe DO, bukan field atau kode error pada kontrak ini.
 * **Relasi Tabel ERD v8:** Read: `stock_balances`, `batches`, `warehouses`, `warehouse_locations`, `items`, `units`.
 
 ---
 
-#### API-16 — `GET /api/v1/inventory/stock-ledger`
+#### API-16 - `GET /api/v1/inventory/stock-ledger`
 * **Service Contract (CI4):** `StockLedgerQueryService::getStockCard(array $filter)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D2` | Konsumen: `D3 (PPIC, Production)` | Acuan: `UC-18, UC-29` / `FR-D2-03, FR-D2-04, FR-D2-14*`
 * **Pemicu:** Saat PPIC Manager atau Production Staff membuka menu Kartu Stok / Dashboard Gudang (`UC-18`) atau mengekspornya ke PDF/CSV (`UC-29`, Tabel 2.4).
@@ -721,7 +757,7 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ---
 
-#### API-17 — `GET /api/v1/inventory/return-receipts`
+#### API-17 - `GET /api/v1/inventory/return-receipts`
 * **Service Contract (CI4):** `ReturnReceiptQueryService::listPosted(array $filter)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D2` | Konsumen: `D4` | Acuan: `UC-23` / `FR-D4-10, VAL-108`
 * **Pemicu:** Saat QC Inspector membuka antrean pembuatan IR Retur (`IRR-YYYYMM-XXXX`) pada `UC-23`.
@@ -756,7 +792,7 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ---
 
-#### API-18 — `GET /api/v1/inventory/do-dispatch-allocations`
+#### API-18 - `GET /api/v1/inventory/do-dispatch-allocations`
 * **Service Contract (CI4):** `DispatchTraceService::getByDeliveryOrder(int $deliveryOrderId)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D2` | Konsumen: `D1, D4` | Acuan: `UC-17, UC-23` / `FR-D2-12, FR-D4-09`
 * **Pemicu:** Saat QC Inspector memeriksa IR historis pada klaim retur (`UC-23`) dan saat penelusuran batch pengiriman DO.
@@ -785,11 +821,12 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ### C.3.4 Domain D3: Production
 
-#### API-19 — `GET /api/v1/production/hpp-estimate`
+#### API-19 - `GET /api/v1/production/hpp-estimate`
 * **Service Contract (CI4):** `HppEstimateService::getLatestUnitHpp(int $itemFgId)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D3` | Konsumen: `D1` | Acuan: `UC-07, UC-08` / `FR-D1-05, FR-D1-07, FR-D3-11`
 * **Pemicu:** Saat Sales membuat/mengedit SO Reguler dan saat Manager SO melakukan rekalkulasi/approval SO.
-* **Tujuan & Perilaku Bisnis:** Menjumlahkan biaya bahan baku fisik (`RM`) dan utilitas non-inventori (`JASA`: listrik, air, gas) dari `bom_items` aktif dikali `item_standard_costs` aktif (tanpa tenaga kerja). D1 mengalikan hasilnya dengan `conversion_factor_snapshot` satuan pesanan customer.
+* **Tujuan & Perilaku Bisnis:** Menjumlahkan biaya bahan baku fisik `RM` dan utilitas non-inventori `JASA` dari `bom_items` pada BOM berstatus `ACTIVE` dikali `item_standard_costs` aktif, tanpa tenaga kerja. `qty_per_unit` adalah takaran resep murni per 1 PCS. `reserve_pct` adalah persen cadangan Rework 0 sampai 100. `qty_reserve_per_unit` sama dengan `qty_per_unit` dikali `reserve_pct` dibagi 100. Item `JASA` selalu memakai cadangan 0 persen. `estimated_hpp_per_unit` adalah Plafon HPP per PCS termasuk cadangan. `estimated_hpp_recipe_per_unit` adalah HPP Resep Murni per PCS tanpa cadangan bahan. D1 mengalikan Plafon HPP dengan `conversion_factor_snapshot` satuan pesanan customer untuk pengaman harga.
+* **Aturan Payload Master BOM Terkait:** Master BOM tidak mempunyai endpoint lintas domain baru. PPIC mengisi L1 Penggorengan, L2 Pembumbuan, dan L3 Pengemasan. Setiap level membawa `qty_input_mode` bernilai persis `pcs` atau `batch`. Mode `batch` hanya untuk L1 sampai L3. Pada mode `batch`, `batch_qty` wajib berupa integer minimal 1 dan qty input tiap item dibagi `batch_qty`, dibulatkan empat desimal, lalu disimpan sebagai `qty_per_unit` per 1 PCS. `qty_input_mode` dan `batch_qty` hanya payload input dan tidak disimpan sebagai kolom baru. Setiap item membawa `reserve_pct` dan hasil `qty_reserve_per_unit`. Buat baru dan ubah BOM melalui form selalu menghasilkan `status = WAITING_QC` dan `is_active = false`. Opsi melewati tunggu QC tidak tersedia. Notifikasi Master BOM Menunggu QC tampil untuk `qc_inspector` selama ada BOM `WAITING_QC`. QC Inspector wajib mengisi atau mengonfirmasi Level 4 WO-QC berisi item `QC_CONSUMABLE` yang mempunyai harga standar aktif, lalu mengaktifkan BOM menjadi `status = ACTIVE` dan `is_active = true`. Versi aktif lama untuk FG yang sama menjadi `status = INACTIVE` dan `is_active = false`. L4 lama dipertahankan saat BOM diubah, tetapi BOM kembali menunggu peninjauan QC. Input Tarif Overhead Utilitas Preset tidak dipakai lagi. Utilitas dicatat sebagai item `JASA` dan pemakaian aktualnya mengikuti aturan meter kumulatif pada C.1.
 * **Parameter / Query Params:**
   `?item_fg_id=1`
 * **Respons Sukses (`200 OK`):**
@@ -798,23 +835,29 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   "item_fg_id": 1,
   "bom_header_id": 1,
   "bom_version": 1,
+  "bom_status": "ACTIVE",
+  "is_active": true,
+  "net_weight_grams": "100.00",
   "unit_base": "PCS",
+  "hpp_material_recipe_unit": "5500.00",
+  "hpp_material_reserve_unit": "500.00",
   "hpp_material_unit": "6000.00",
   "hpp_overhead_jasa_unit": "1000.00",
+  "estimated_hpp_recipe_per_unit": "6500.00",
   "estimated_hpp_per_unit": "7000.00",
   "calculated_at": "2026-12-01T10:15:00+07:00"
 }
 ```
-* **Validasi & Kode Error:** `404`/`422` (`VAL-056`/`VAL-032b`): FG belum memiliki Master BOM aktif atau ada komponen RM/JASA yang belum memiliki harga standar aktif. `500` (`VAL-042`): kegagalan panggilan membatalkan penyimpanan SO (rollback).
+* **Validasi & Kode Error:** `404`/`422` (`VAL-056`/`VAL-032b`): FG belum memiliki Master BOM `ACTIVE`, BOM masih `WAITING_QC` atau sudah `INACTIVE`, atau ada komponen RM, JASA, dan QC_CONSUMABLE yang belum memiliki harga standar aktif. `reserve_pct` di luar 0 sampai 100 ditolak. Mode `batch` tanpa `batch_qty` integer minimal 1 ditolak. `500` (`VAL-042`): kegagalan panggilan membatalkan penyimpanan SO (rollback).
 * **Relasi Tabel ERD v8:** Read: `bom_headers`, `bom_levels`, `bom_items`, `item_standard_costs`, `items`.
 
 ---
 
-#### API-20 — `GET /api/v1/production/hpp-summary`
+#### API-20 - `GET /api/v1/production/hpp-summary`
 * **Service Contract (CI4):** `HppReportService::getPeriodSummary(string $startDate, string $endDate, ?int $itemFgId)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D3` | Konsumen: `D1` | Acuan: `UC-26, UC-29` / `FR-D1-13, FR-D1-15*, FR-D3-08, FR-D3-11`
 * **Pemicu:** Saat Manager SO / Manajemen membuka atau mengekspor (PDF/CSV) Laporan Laba Rugi di D1.
-* **Tujuan & Perilaku Bisnis:** Mengembalikan rekapitulasi HPP historis yang sudah terkunci (`wo_bom_snapshots` & `pro_results`) sehingga perubahan Master BOM/tarif di masa depan tidak menggeser angka Laba Rugi historis. Mencakup biaya PRO Tambahan pengganti retur defect.
+* **Tujuan & Perilaku Bisnis:** Mengembalikan rekapitulasi HPP historis yang sudah terkunci pada `wo_bom_snapshots` dan `pro_results` sehingga perubahan Master BOM atau harga standar di masa depan tidak menggeser angka Laba Rugi historis. Snapshot membawa `qty_recipe`, `qty_reserve`, dan `qty_required`. Cadangan yang benar benar terpakai masuk HPP. Sisa layak mengurangi HPP sebagai stok WH-PROD. Rekap mencakup biaya PRO Tambahan pengganti retur defect dari status retur `Approved` dan `Replacement In Progress`.
 * **Parameter / Query Params:**
   `?start_date=2026-12-01&end_date=2026-12-31&item_fg_id=`
 * **Respons Sukses (`200 OK`):**
@@ -824,6 +867,11 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
     "start": "2026-12-01",
     "end": "2026-12-31"
   },
+  "total_qty_recipe": "2327.2727",
+  "total_qty_reserve": "232.7273",
+  "total_qty_required": "2560.0000",
+  "total_hpp_recipe": "5610000.00",
+  "total_hpp_reserve_used": "510000.00",
   "total_hpp_material": "6120000.00",
   "total_hpp_overhead_jasa": "1020000.00",
   "total_hpp_spbb_lanjutan": "80000.00",
@@ -845,20 +893,21 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   ]
 }
 ```
-* **Validasi & Kode Error:** `422` (`VAL-116`): `start_date > end_date`. `403` (`VAL-115`): Sales Staff dilarang mengakses Laporan Laba Rugi. `500` (`VAL-117`/`VAL-128`): kegagalan API membatalkan tampilan/ekspor Laba Rugi.
+* **Validasi & Kode Error:** `422` (`VAL-116`): `start_date > end_date`. `403` (`VAL-115`): Sales Staff dilarang mengakses Laporan Laba Rugi. `500` (`VAL-117`/`VAL-128`): kegagalan API membatalkan tampilan atau ekspor Laba Rugi. Nilai historis tidak dihitung ulang dari `qty_input_mode`, `batch_qty`, atau `reserve_pct` Master BOM terbaru karena snapshot WO sudah mengunci qty dan harga.
 * **Relasi Tabel ERD v8:** Read: `production_orders`, `pro_results`, `pro_so_allocations`.
 
 ---
 
-#### API-21 — `GET /api/v1/production/work-orders`
+#### API-21 - `GET /api/v1/production/work-orders`
 * **Service Contract (CI4):** `WorkOrderQueryService::listByFilter(array $filter)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D3` | Konsumen: `D2, D4` | Acuan: `UC-16, UC-20, UC-32` / `FR-D2-06, FR-D3-04, FR-D4-12*, FR-D4-15*`
-* **Pemicu:** D2 menarik seluruh WO berstatus `Released` di awal PRO untuk diproses SPBB per WO; D4 menarik WO-QC `Draft` untuk penyesuaian kebutuhan inspeksi (`UC-20`) dan menarik WO `Completed` (`qc_status=PENDING/TIDAK_LULUS`) untuk inspeksi QC Lini (`UC-32`).
-* **Tujuan & Perilaku Bisnis:** Endpoint baca terpadu lintas konsumen (mendukung detail `GET /api/v1/production/work-orders/{id}`). Untuk D2, hanya mengembalikan baris `wo_bom_snapshots` bertipe `RM` (melewati `JASA`) beserta nilai netto setelah `qty_from_wh_prod`.
+* **Pemicu:** D2 menarik seluruh WO berstatus `Released` di awal PRO untuk diproses SPBB per WO. D4 menarik WO-QC untuk penyesuaian kebutuhan inspeksi (`UC-20`) dan menarik WO `Completed` dengan `qc_status=PENDING` atau `TIDAK_LULUS` untuk inspeksi QC Lini (`UC-32`). WO-QC dapat dirilis dan SPBB-nya diterbitkan lebih awal, tetapi `inspection_ready` WO-QC hanya bernilai true sesudah WO L3 pada PRO yang sama berstatus `Completed`.
+* **Tujuan & Perilaku Bisnis:** Endpoint baca terpadu lintas konsumen (mendukung detail `GET /api/v1/production/work-orders/{id}`). Untuk D2, hanya mengembalikan baris `wo_bom_snapshots` bertipe `RM` dan `QC_CONSUMABLE` yang relevan, melewati `JASA`, beserta `qty_recipe`, `qty_reserve`, `qty_required`, dan nilai netto setelah `qty_from_wh_prod`. L1 memakai `output_uom = KG` dan `output_item_name = WIP-L1 Keripik Kentang Tawar`. L2 memakai `output_uom = KG` dan `output_item_name = WIP-L2 Keripik Kentang Berbumbu`. L3 dan WO-QC memakai `output_uom = PCS` dan nama item FG. Target L1 dan L2 dalam KG sama dengan qty target PRO dalam PCS dikali `net_weight_grams` dibagi 1000. Output L1 dan L2 boleh desimal KG. Output L3 dan WO-QC wajib bilangan bulat PCS.
 * **Parameter / Query Params:**
   * D2 SPBB: `?status=Released`
   * D4 UC-20: `?wo_type=QC&status=Draft`
   * D4 UC-32: `?status=Completed&qc_status=PENDING,TIDAK_LULUS`
+  * Kesiapan inspeksi WO-QC dibaca dari field respons `inspection_ready` dan `l3_status`, bukan endpoint baru.
 * **Respons Sukses (`200 OK`):**
 ```json
 [
@@ -871,11 +920,18 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
     "level_name": "Penggorengan",
     "status": "Completed",
     "qc_status": "PENDING",
-    "qty_target": "1000.0000",
-    "qty_output": "1000.0000",
+    "net_weight_grams": "100.00",
+    "output_uom": "KG",
+    "output_item_name": "WIP-L1 Keripik Kentang Tawar",
+    "qty_target": "100.0000",
+    "qty_output": "100.0000",
+    "inspection_ready": true,
+    "l3_status": "Released",
     "rm_bom_snapshots": [
       {
         "item_id": 2,
+        "qty_recipe": "227.2727",
+        "qty_reserve": "22.7273",
         "qty_required": "250.0000",
         "qty_from_wh_prod": "0.0000",
         "net_spbb_qty": "250.0000",
@@ -885,16 +941,16 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   }
 ]
 ```
-* **Validasi & Kode Error:** `400`: filter `status`, `wo_type`, atau `qc_status` tidak valid.
+* **Validasi & Kode Error:** `400`: filter `status`, `wo_type`, atau `qc_status` tidak valid. Konsumen tidak boleh membuka form inspeksi WO-QC bila `inspection_ready` bernilai false. Nilai `qty_required` wajib sama dengan `qty_recipe + qty_reserve`.
 * **Relasi Tabel ERD v8:** Read: `work_orders`, `production_orders`, `wo_bom_snapshots`, `items`.
 
 ---
 
-#### API-22 — `PATCH /api/v1/production/work-orders/{id}/qc-status`
+#### API-22 - `PATCH /api/v1/production/work-orders/{id}/qc-status`
 * **Service Contract (CI4):** `WorkOrderQcGateService::updateQcStatus(int $woId, WoQcGateDTO $dto)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D3` | Konsumen: `D4` | Acuan: `UC-12, UC-14, UC-32` / `FR-D3-06, FR-D4-15*`
 * **Pemicu:** Dipanggil secara atomik dalam 1 DB Transaction oleh D4 setiap kali QC Inspector menyimpan inspeksi lini WO (`QCI-YYYYMM-XXXX`) untuk `L1`, `L2`, `L3`, atau `WO-QC`.
-* **Tujuan & Perilaku Bisnis:** Mengunci alur eksekusi berjenjang `L1 -> QC L1 -> mulai L2 -> QC L2 -> mulai L3 -> QC L3 -> mulai WO-QC -> QC WO-QC -> PRO Result` (sementara seluruh WO dapat dirilis dan diproses SPBB per WO di awal). Bila `qc_status = TIDAK_LULUS`, D3 mengubah status WO menjadi `Rework` dan memblokir aksi Mulai Eksekusi (`In Progress`) tahap selanjutnya hingga perbaikan memakai bahan cadangan selesai dan inspeksi ulang (`check_sequence + 1`) mengirim `LULUS`.
+* **Tujuan & Perilaku Bisnis:** Mengunci alur eksekusi berjenjang `L1 -> QC L1 -> mulai L2 -> QC L2 -> mulai L3 -> QC L3 -> PRO Result` untuk tahap produksi. Seluruh WO L1 sampai L4 dapat dirilis dan diproses SPBB sekaligus di awal. Inspeksi WO-QC adalah pengecualian urutan inspeksi dan baru boleh dilakukan sesudah WO L3 pada PRO yang sama berstatus `Completed`. PRO Result tetap menunggu L1, L2, L3, dan WO-QC selesai dan lulus QC. Bila `qc_status = TIDAK_LULUS`, D3 mengubah status WO menjadi `Rework` dan memblokir aksi Mulai Eksekusi (`In Progress`) tahap selanjutnya hingga perbaikan memakai bahan cadangan selesai dan inspeksi ulang (`check_sequence + 1`) mengirim `LULUS`.
 * **Parameter / Request Payload:**
   Header: `Idempotency-Key: idem-qci-202612-0001`
 ```json
@@ -902,6 +958,8 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   "wo_qc_inspection_id": 1,
   "inspection_number": "QCI-202612-0001",
   "wo_type": "L1",
+  "output_uom": "KG",
+  "output_item_name": "WIP-L1 Keripik Kentang Tawar",
   "check_sequence": 1,
   "qc_status": "LULUS",
   "inspector_id": 7,
@@ -915,19 +973,21 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   "work_order_id": 1,
   "wo_number": "WO-202612-0001-L1",
   "qc_status": "LULUS",
+  "output_uom": "KG",
+  "output_item_name": "WIP-L1 Keripik Kentang Tawar",
   "next_stage_unlocked": "WO-202612-0001-L2"
 }
 ```
-* **Validasi & Kode Error:** `422` (`VAL-136`): WO belum berstatus `Completed` atau sudah berstatus `qc_status = LULUS`. `422` (`VAL-137`): `qc_status = TIDAK_LULUS` namun `notes` kosong.
+* **Validasi & Kode Error:** `422` (`VAL-136`): WO belum berstatus `Completed` atau sudah berstatus `qc_status = LULUS`. `422` (`VAL-137`): `qc_status = TIDAK_LULUS` namun `notes` kosong. `422`: inspeksi WO-QC ditolak bila WO L3 pada PRO yang sama belum `Completed`, walaupun WO-QC sudah `Released` dan SPBB WO-QC sudah diterbitkan atau `Posted`. Status WO-QC yang dapat diinspeksi adalah `Released`, `In Progress`, `Rework`, atau `Completed` dengan `qc_status` `PENDING` atau `TIDAK_LULUS`.
 * **Relasi Tabel ERD v8:** Write: `work_orders` (`qc_status`). Write Log: `master_log_activities` (`QC_PASS`/`QC_FAIL`).
 
 ---
 
-#### API-23 — `PATCH /api/v1/production/work-orders/{id}/spbb-sync`
+#### API-23 - `PATCH /api/v1/production/work-orders/{id}/spbb-sync`
 * **Service Contract (CI4):** `WorkOrderMaterialSyncService::syncPostedSpbb(int $woId, SpbbSyncDTO $dto)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D3` | Konsumen: `D2` | Acuan: `UC-12, UC-13, UC-14, UC-16` / `FR-D3-06, FR-D3-08, BR-10, BR-17`
 * **Pemicu:** Dipanggil secara atomik dalam 1 DB Transaction oleh D2 saat Warehouse Staff memposting dokumen SPBB (`AWAL`, `LANJUTAN`, atau `WO_QC`).
-* **Tujuan & Perilaku Bisnis:** Memastikan D3 mengetahui kebutuhan bahan WO telah terpenuhi (sebagai syarat mulai eksekusi WO pada `VAL-061` & syarat PRO Result) serta memperbarui `production_orders.total_hpp_spbb_lanjutan` dan `total_hpp` secara otomatis tanpa input manual untuk SPBB Lanjutan.
+* **Tujuan & Perilaku Bisnis:** Memastikan D3 mengetahui kebutuhan bahan WO telah terpenuhi sebagai syarat mulai eksekusi WO pada `VAL-061` dan syarat PRO Result, serta memperbarui `production_orders.total_hpp_spbb_lanjutan` dan `total_hpp` secara otomatis tanpa input manual untuk SPBB Lanjutan. Payload membawa `qty_recipe`, `qty_reserve`, dan `qty_required` dari snapshot. Bila SPBB Awal tidak diterbitkan karena kebutuhan tertutup penuh oleh WH-PROD, tidak ada sinkronisasi SPBB untuk level tersebut dan gate eksekusi tidak menahan WO. `PROD_CONSUME` tetap dicatat melalui API-12 sesudah WO selesai dan lulus QC.
 * **Parameter / Request Payload:**
   Header: `Idempotency-Key: idem-spbb-sync-2`
 ```json
@@ -940,6 +1000,9 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   "items": [
     {
       "item_id": 2,
+      "qty_recipe": "4.5455",
+      "qty_reserve": "0.4545",
+      "qty_required": "5.0000",
       "qty_issued": "5.0000",
       "standard_cost_snapshot": "16000.00",
       "subtotal_cost": "80000.00"
@@ -956,16 +1019,16 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   "updated_total_hpp": "7080000.00"
 }
 ```
-* **Validasi & Kode Error:** `409`: sinkronisasi `spbb_id` duplikat. `422`: PRO Result sudah dikunci sehingga SPBB Lanjutan tidak dapat lagi mengubah HPP PRO.
+* **Validasi & Kode Error:** `409`: sinkronisasi `spbb_id` duplikat. `422`: PRO Result sudah dikunci sehingga SPBB Lanjutan tidak dapat lagi mengubah HPP PRO. SPBB `Draft` yang stoknya kurang belum membuka gate eksekusi sampai Gudang selesai restok dan memposting SPBB.
 * **Relasi Tabel ERD v8:** Write: `production_orders` (`total_hpp_spbb_lanjutan`, `total_hpp`, `hpp_per_unit`). Read: `work_orders`, `pro_results`.
 
 ---
 
-#### API-24 — `GET /api/v1/production/pro/{id}/so-allocations`
+#### API-24 - `GET /api/v1/production/pro/{id}/so-allocations`
 * **Service Contract (CI4):** `ProAllocationService::getOrderedAllocations(int $proId)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D3` | Konsumen: `D2` | Acuan: `UC-17` / `FR-D2-10, BR-08`
 * **Pemicu:** Saat Warehouse Staff membuka dan memposting IR Receipt (`UC-17`) atas PRO Tunggal, Konsolidasi, maupun Tambahan Retur.
-* **Tujuan & Perilaku Bisnis:** Menentukan pembagian `qty_accepted` ke masing-masing `sales_order_id` di `WH-FG`. Bila `qty_accepted < qty_target` pada PRO konsolidasi, pemenuhan didahulukan pada `priority_order` terkecil sebesar `(qty_allocated - qty_fulfilled)`.
+* **Tujuan & Perilaku Bisnis:** Menentukan pembagian `qty_accepted` ke masing-masing `sales_order_id` di `WH-FG`. Untuk PRO Tambahan Retur, `sales_return_id` dapat berasal dari retur berstatus `Approved` atau `Replacement In Progress` selama sisa qty retur belum dialokasikan penuh ke PRO. Bila `qty_accepted < qty_target` pada PRO konsolidasi, pemenuhan didahulukan pada `priority_order` terkecil sebesar `(qty_allocated - qty_fulfilled)`.
 * **Parameter / Path Param:** `{id} = pro_id` (atau query `?pro_result_id=1`)
 * **Respons Sukses (`200 OK`):**
 ```json
@@ -980,6 +1043,7 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
       "sales_order_id": 1,
       "sales_order_item_id": 1,
       "sales_return_id": null,
+      "sales_return_status": null,
       "priority_order": 1,
       "qty_allocated": "1000.0000",
       "qty_fulfilled": "0.0000",
@@ -993,7 +1057,7 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ---
 
-#### API-25 — `PATCH /api/v1/production/pro/{id}/so-allocations/fulfillment`
+#### API-25 - `PATCH /api/v1/production/pro/{id}/so-allocations/fulfillment`
 * **Service Contract (CI4):** `ProAllocationService::recordFulfillment(int $proId, FulfillmentDTO $dto)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D3` | Konsumen: `D2` | Acuan: `UC-17` / `FR-D2-10, BR-08`
 * **Pemicu:** Dipanggil secara atomik dalam 1 DB Transaction oleh D2 saat posting IR Receipt awal maupun IR Receipt hasil Release Hold.
@@ -1031,13 +1095,13 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ---
 
-#### API-26 — `GET /api/v1/production/pro-results`
+#### API-26 - `GET /api/v1/production/pro-results`
 * **Service Contract (CI4):** `ProResultQueryService::listPendingQc(array $filter)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D3` | Konsumen: `D2, D4` | Acuan: `UC-14, UC-17, UC-21` / `FR-D3-10, FR-D4-01, BR-12`
 * **Pemicu:** Saat QC Inspector membuka antrean PRO Result berstatus `Pending QC` untuk membuat IR akhir (`UC-21`) dan saat Gudang (D2) memverifikasi `pro_id` dari `pro_result_id` pada IR Receipt (`UC-17`).
-* **Tujuan & Perilaku Bisnis:** Karena tabel `pro_results` hanya dimiliki oleh D3 (tidak diduplikasi di D4), endpoint ini menjadi sumber otoritatif untuk menampilkan antrean inspeksi akhir, memvalidasi `qty_inspected = qty_produced` (`BR-12`), serta menghubungkan `pro_result_id` ke `pro_id`.
+* **Tujuan & Perilaku Bisnis:** Karena tabel `pro_results` hanya dimiliki oleh D3 (tidak diduplikasi di D4), endpoint ini menjadi sumber otoritatif untuk menampilkan antrean inspeksi akhir, memvalidasi `qty_inspected = qty_produced` (`BR-12`), serta menghubungkan `pro_result_id` ke `pro_id`. PRO Result selalu memakai PCS bilangan bulat dan hanya ada sesudah L1, L2, L3, dan WO-QC selesai dan lulus QC.
 * **Parameter / Query Params:**
-  `?status=Pending%20QC`  
+  `?status=Pending%20QC`
   *(Detail satuan: `GET /api/v1/production/pro-results/{id}`)*
 * **Respons Sukses (`200 OK`):**
 ```json
@@ -1048,6 +1112,9 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
     "pro_number": "PRO-202612-0001",
     "pro_type": "TUNGGAL",
     "item_fg_id": 1,
+    "net_weight_grams": "100.00",
+    "output_uom": "PCS",
+    "output_item_name": "Kentang Chips Original Gurih",
     "unit_base": "PCS",
     "qty_produced": "1000.0000",
     "status": "Pending QC",
@@ -1055,12 +1122,12 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   }
 ]
 ```
-* **Validasi & Kode Error:** `400`: parameter `status` tidak valid (`Pending QC` | `Inspected`). `404`: `pro_result_id` tidak ditemukan.
+* **Validasi & Kode Error:** `400`: parameter `status` tidak valid (`Pending QC` | `Inspected`). `404`: `pro_result_id` tidak ditemukan. `qty_produced` wajib bernilai bilangan bulat PCS walaupun dikirim sebagai string desimal.
 * **Relasi Tabel ERD v8:** Read: `pro_results`, `production_orders`, `items`, `units`.
 
 ---
 
-#### API-27 — `PATCH /api/v1/production/pro-results/{id}/status`
+#### API-27 - `PATCH /api/v1/production/pro-results/{id}/status`
 * **Service Contract (CI4):** `ProResultService::markInspected(int $proResultId, int $irId)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D3` | Konsumen: `D4` | Acuan: `UC-21` / `FR-D3-10, FR-D4-01`
 * **Pemicu:** Dipanggil secara atomik dalam 1 DB Transaction oleh D4 saat QC Inspector menyimpan Inspection Report akhir (`UC-21`).
@@ -1090,10 +1157,10 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ### C.3.5 Domain D4: Quality & Logistics
 
-#### API-28 — `POST /api/v1/qc/pro-results`
+#### API-28 - `POST /api/v1/qc/pro-results`
 * **Service Contract (CI4):** `QcQueueService::registerProResult(ProResultQueueDTO $dto)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D4` | Konsumen: `D3` | Acuan: `UC-14, UC-21` / `FR-D3-10, FR-D4-01, FR-D4-11`
-* **Pemicu:** Dipanggil secara atomik dalam 1 DB Transaction saat Production Staff menyimpan PRO Result (`UC-14`) setelah seluruh WO L1–L3 & WO-QC `Completed` dan `LULUS` QC.
+* **Pemicu:** Dipanggil secara atomik dalam 1 DB Transaction saat Production Staff menyimpan PRO Result (`UC-14`) setelah seluruh WO L1, L2, L3, dan WO-QC `Completed` dan `LULUS` QC. Inspeksi WO-QC yang mendahului PRO Result hanya sah bila dilakukan sesudah WO L3 `Completed`.
 * **Tujuan & Perilaku Bisnis:** Memvalidasi kesiapan inspeksi akhir pada D4 (memastikan belum ada IR aktif untuk `pro_result_id` tersebut) dan memicu pemberitahuan antrean QC akhir pada Dashboard Status QC.
 * **Parameter / Request Payload:**
   Header: `Idempotency-Key: idem-prores-send-1`
@@ -1104,6 +1171,9 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   "pro_number": "PRO-202612-0001",
   "pro_type": "TUNGGAL",
   "item_fg_id": 1,
+  "net_weight_grams": "100.00",
+  "output_uom": "PCS",
+  "output_item_name": "Kentang Chips Original Gurih",
   "qty_produced": "1000.0000",
   "created_by": 5
 }
@@ -1116,22 +1186,27 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   "registered_at": "2026-12-03T10:00:00+07:00"
 }
 ```
-* **Validasi & Kode Error:** `409` (`VAL-071`): `pro_result_id` sudah terdaftar / sudah memiliki IR aktif. `422` (`VAL-070`): `qty_produced <= 0`.
+* **Validasi & Kode Error:** `409` (`VAL-071`): `pro_result_id` sudah terdaftar / sudah memiliki IR aktif. `422` (`VAL-070`): `qty_produced <= 0` atau bukan bilangan bulat PCS.
 * **Relasi Tabel ERD v8:** Read/Check: `inspection_reports`. Write Log: `master_log_activities`.
 
 ---
 
-#### API-29 — `GET /api/v1/qc/wo-requirements`
+#### API-29 - `GET /api/v1/qc/wo-requirements`
 * **Service Contract (CI4):** `WoQcRequirementService::getByWorkOrder(int $workOrderId)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D4` | Konsumen: `D2, D3` | Acuan: `UC-16, UC-20` / `FR-D4-12*, FR-D2-06`
-* **Pemicu:** Saat D3 merilis PRO/WO-QC di awal (validasi minimal 1 item) dan saat D2 menyiapkan dokumen SPBB bertipe `WO_QC`.
-* **Tujuan & Perilaku Bisnis:** Memastikan daftar kebutuhan uji mutu pada WO-QC (yang terisi dari Master BOM Level 4 dan/atau disesuaikan QC Inspector pada `wo_qc_requirements` sebelum WO-QC dirilis di awal) diteruskan utuh ke D3 dan D2 tanpa akses silang tabel.
+* **Pemicu:** Saat D3 merilis PRO dan WO-QC lebih awal bersama L1 sampai L3 dan saat D2 menyiapkan dokumen SPBB bertipe `WO_QC`. Rilis awal ini tidak berarti inspeksi WO-QC sudah boleh dilakukan.
+* **Tujuan & Perilaku Bisnis:** Memastikan daftar kebutuhan uji mutu pada WO-QC yang berasal dari Master BOM Level 4 berstatus `ACTIVE` dan disesuaikan QC Inspector pada `wo_qc_requirements` diteruskan utuh ke D3 dan D2 tanpa akses silang tabel. QC Inspector mengisi atau mengonfirmasi Level 4 sebelum BOM diaktifkan. Respons membawa `bom_status`, `output_uom`, `output_item_name`, `l3_status`, dan `inspection_ready`. `inspection_ready` hanya true sesudah WO L3 pada PRO yang sama `Completed`.
 * **Parameter / Query Params:**
   `?work_order_id=4`
 * **Respons Sukses (`200 OK`):**
 ```json
 {
   "work_order_id": 4,
+  "bom_status": "ACTIVE",
+  "output_uom": "PCS",
+  "output_item_name": "Kentang Chips Original Gurih",
+  "l3_status": "Released",
+  "inspection_ready": false,
   "items": [
     {
       "wo_qc_requirement_id": 1,
@@ -1139,21 +1214,23 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
       "item_code": "QC-LBL-01",
       "item_name": "Label Karantina & Sampel QC",
       "unit_code": "PCS",
+      "qty_recipe": "10.0000",
+      "qty_reserve": "0.0000",
       "qty_required": "10.0000"
     }
   ]
 }
 ```
-* **Validasi & Kode Error:** `422` (`VAL-096`): daftar kosong saat WO-QC hendak dirilis. `409` (`VAL-098`): perubahan kebutuhan ditolak setelah WO-QC berstatus `Released`.
+* **Validasi & Kode Error:** `422` (`VAL-096`): daftar kosong saat WO-QC hendak dirilis. `409` (`VAL-098`): perubahan kebutuhan ditolak setelah WO-QC berstatus `Released`. BOM `WAITING_QC` atau `INACTIVE` tidak boleh menjadi sumber kebutuhan WO-QC untuk PRO baru. Inspeksi tetap ditolak sebelum L3 `Completed` walaupun kebutuhan dan SPBB WO-QC sudah siap.
 * **Relasi Tabel ERD v8:** Read: `wo_qc_requirements`, `items`, `units`.
 
 ---
 
-#### API-30 — `GET /api/v1/qc/wo-inspections`
+#### API-30 - `GET /api/v1/qc/wo-inspections`
 * **Service Contract (CI4):** `WoQcInspectionQueryService::listByWorkOrder(array $filter)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D4` | Konsumen: `D3 (PPIC, Production)` | Acuan: `UC-12, UC-31, UC-32` / `FR-D4-14*, FR-D4-15*`
-* **Pemicu:** Saat Production Staff atau PPIC Manager meninjau alasan kegagalan QC lini WO (`qc_status = TIDAK_LULUS`) untuk melakukan perbaikan sebelum inspeksi ulang (`check_sequence + 1`).
-* **Tujuan & Perilaku Bisnis:** Mengembalikan seluruh histori pengecekan (`check_sequence` 1, 2, dst.) lengkap dengan nilai pengukuran per parameter dari `qc_parameters`, label lulus/gagal, dan catatan temuan QC secara read-only sesuai matriks Tabel 2.3.
+* **Pemicu:** Saat Production Staff atau PPIC Manager meninjau alasan kegagalan QC lini WO (`qc_status = TIDAK_LULUS`) untuk melakukan perbaikan sebelum inspeksi ulang (`check_sequence + 1`). Untuk WO-QC, riwayat hanya dapat dibuat sesudah WO L3 pada PRO yang sama `Completed`.
+* **Tujuan & Perilaku Bisnis:** Mengembalikan seluruh histori pengecekan (`check_sequence` 1, 2, dan seterusnya) lengkap dengan `output_uom`, `output_item_name`, nilai pengukuran per parameter dari `qc_parameters`, label lulus atau gagal, dan catatan temuan QC secara read-only sesuai matriks Tabel 2.3.
 * **Parameter / Query Params:**
   `?work_order_id=1&pro_id=1`
 * **Respons Sukses (`200 OK`):**
@@ -1164,6 +1241,10 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
     "inspection_number": "QCI-202612-0001",
     "work_order_id": 1,
     "wo_type": "L1",
+    "output_uom": "KG",
+    "output_item_name": "WIP-L1 Keripik Kentang Tawar",
+    "l3_status": "Released",
+    "inspection_ready": true,
     "check_sequence": 1,
     "result_status": "LULUS",
     "notes": "Penggorengan L1 lulus suhu, kadar air, & warna",
@@ -1181,16 +1262,16 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   }
 ]
 ```
-* **Validasi & Kode Error:** `403` (`VAL-003`): hanya QC Inspector, PPIC Manager, dan Production Staff yang berwenang membaca riwayat QCI.
+* **Validasi & Kode Error:** `403` (`VAL-003`): hanya QC Inspector, PPIC Manager, dan Production Staff yang berwenang membaca riwayat QCI. Permintaan pembuatan inspeksi WO-QC sebelum L3 `Completed` ditolak pada kontrak penulisan QC terkait dan tidak menghasilkan riwayat baru.
 * **Relasi Tabel ERD v8:** Read: `wo_qc_inspections`, `wo_qc_inspection_details`, `qc_parameters`.
 
 ---
 
-#### API-31 — `GET /api/v1/qc/inspection-reports`
+#### API-31 - `GET /api/v1/qc/inspection-reports`
 * **Service Contract (CI4):** `InspectionReportQueryService::listOrGetEvidence(array $filter)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D4` | Konsumen: `D1, D2` | Acuan: `UC-09, UC-17, UC-22, UC-23` / `FR-D1-12, FR-D2-09, FR-D4-09, BR-22b`
-* **Pemicu:** D2 menarik `?pending_receipt=true` (mencakup IR awal dan `ir_hold_resolutions` yang belum diposting); D1/D2 menarik detail `GET /api/v1/qc/inspection-reports/{id}` untuk Dokumen Bukti IR.
-* **Tujuan & Perilaku Bisnis:** Mengembalikan nomor IR, hasil 3 parameter baku (Kerapatan Segel, Berat per Pak >= 100g, Visual Kemasan & Integritas Gas), rincian `ir_parameter_results`, pembagian qty Accepted/Hold/Rejected, `hold_notes`, serta daftar `ir_hold_resolutions`.
+* **Pemicu:** D2 menarik `?pending_receipt=true` (mencakup IR awal dan `ir_hold_resolutions` yang belum diposting), D1/D2 menarik detail `GET /api/v1/qc/inspection-reports/{id}` untuk Dokumen Bukti IR.
+* **Tujuan & Perilaku Bisnis:** Mengembalikan nomor IR, hasil 3 parameter baku (Kerapatan Segel, Berat per Pak >= 100g, Visual Kemasan & Integritas Gas), rincian `ir_parameter_results`, pembagian qty Accepted, Hold, dan Rejected, `net_weight_grams` target item FG, `hold_notes`, serta daftar `ir_hold_resolutions`. Field hasil ukur `net_weight_gram` tetap dibedakan dari `net_weight_grams` master item.
 * **Parameter / Query Params / Path:**
   * Antrean D2: `?pending_receipt=true`
   * Bukti IR D1 / Detail: `GET /api/v1/qc/inspection-reports/{id}`
@@ -1200,6 +1281,8 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   "inspection_report_id": 1,
   "ir_number": "IR-202612-0001",
   "pro_result_id": 1,
+  "net_weight_grams": "100.00",
+  "output_uom": "PCS",
   "seal_integrity": "LULUS",
   "net_weight_gram": "102.50",
   "net_weight_status": "MEMENUHI_STANDAR",
@@ -1224,11 +1307,11 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
 
 ---
 
-#### API-32 — `GET /api/v1/delivery-orders`
+#### API-32 - `GET /api/v1/delivery-orders`
 * **Service Contract (CI4):** `DeliveryOrderQueryService::listByStatus(array $filter)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D4` | Konsumen: `D1, D2` | Acuan: `UC-09, UC-19` / `FR-D1-11, FR-D2-12, FR-D4-08`
-* **Pemicu:** D2 menarik `?status=Siap Kirim` untuk pengeluaran fisik; D1 menarik `?status=Diterima` (dan `GET /api/v1/delivery-orders/{id}`) untuk validasi pengajuan retur <= 24 jam.
-* **Tujuan & Perilaku Bisnis:** Menyediakan detail pengiriman Multi-Satuan (`unit_id`, `conversion_factor_snapshot`, `qty_delivered`, `qty_delivered_base`), tipe DO (`REGULER`/`REJECT`/`PENGGANTI`), `sales_return_id`, `is_billable`, dan timestamp `received_at`.
+* **Pemicu:** D2 menarik `?status=Siap Kirim` untuk pengeluaran fisik, D1 menarik `?status=Diterima` (dan `GET /api/v1/delivery-orders/{id}`) untuk validasi pengajuan retur <= 24 jam.
+* **Tujuan & Perilaku Bisnis:** Menyediakan detail pengiriman Multi-Satuan (`unit_id`, `conversion_factor_snapshot`, `qty_delivered`, `qty_delivered_base`), tipe DO (`REGULER`, `REJECT`, dan `PENGGANTI`), `sales_return_id`, `is_billable`, dan timestamp `received_at`. Kontrak ini tidak membawa stok DO. Stok Tersedia pada form DO berasal dari `stock_fg`, `stock_fg_base`, `stock_defect`, dan `stock_defect_base` pada item daftar SO terbuka API-04. Form DO membandingkan qty kirim dasar dengan `stock_fg_base` untuk DO Reguler dan DO Pengganti atau `stock_defect_base` untuk DO-REJ, lalu menampilkan peringatan Stok Kurang bila qty kirim dasar melebihi stok tersebut.
 * **Parameter / Query Params:**
   * D2 Barang Keluar: `?status=Siap%20Kirim`
   * D1 Form Retur: `?status=Diterima&within_24h=true` *(detail: `GET /api/v1/delivery-orders/{id}`)*
@@ -1259,16 +1342,16 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   }
 ]
 ```
-* **Validasi & Kode Error:** `400`: nilai `status` tidak valid (`Siap Kirim|Kirim|Diterima`). `422` (`VAL-047`/`VAL-048`): D1 menolak retur jika `status != Diterima` atau waktu pengajuan > 24 jam dari `received_at`.
+* **Validasi & Kode Error:** `400`: nilai `status` tidak valid (`Siap Kirim|Kirim|Diterima`). `422` (`VAL-047`/`VAL-048`): D1 menolak retur jika `status != Diterima` atau waktu pengajuan > 24 jam dari `received_at`. Peringatan Stok Kurang pada form DO hanya peringatan tampilan berdasarkan stok API-04, bukan field atau kode error pada respons ini.
 * **Relasi Tabel ERD v8:** Read: `delivery_orders`, `delivery_order_items`, `units`, `items`.
 
 ---
 
-#### API-33 — `PATCH /api/v1/delivery-orders/{id}/status`
+#### API-33 - `PATCH /api/v1/delivery-orders/{id}/status`
 * **Service Contract (CI4):** `DeliveryOrderDispatchService::markDispatched(int $doId, DispatchDTO $dto)`
 * **Pemilik / Konsumen / Acuan:** Pemilik: `D4` | Konsumen: `D2` | Acuan: `UC-19` / `FR-D2-12, FR-D2-13, BR-S08`
 * **Pemicu:** Dipanggil secara atomik dalam 1 DB Transaction oleh D2 saat Warehouse Staff memposting Barang Keluar DO (`UC-19`).
-* **Tujuan & Perilaku Bisnis:** Menutup fase `Siap Kirim` pada DO (Reguler, DO-REJ, maupun DO Pengganti), mencatat `dispatched_by` dan `dispatched_at`, serta membuka fase Konfirmasi Diterima (`UC-25`) bagi Logistics Staff.
+* **Tujuan & Perilaku Bisnis:** Menutup fase `Siap Kirim` pada DO Reguler, DO-REJ, maupun DO Pengganti, mencatat `dispatched_by` dan `dispatched_at`, serta membuka fase Konfirmasi Diterima (`UC-25`) bagi Logistics Staff. Sebelum status berubah, saldo WH-FG atau WH-DEFECT yang relevan dicek ulang agar peringatan tampilan Stok Kurang pada form DO tidak berubah menjadi pengiriman melebihi stok.
 * **Parameter / Request Payload:**
   Header: `Idempotency-Key: idem-do-dispatch-1`
 ```json
@@ -1288,7 +1371,7 @@ Bagian ini merinci spesifikasi teknis untuk seluruh **33 kontrak integrasi (`API
   "dispatched_at": "2026-12-04T09:00:00+07:00"
 }
 ```
-* **Validasi & Kode Error:** `409` (`VAL-093`): DO sudah berstatus `Kirim` atau `Diterima` (anti double-posting). `422`: `target_status` selain `Kirim` melalui endpoint gudang (konfirmasi `Diterima` dilakukan internal D4 oleh Logistics Staff pada `UC-25`).
+* **Validasi & Kode Error:** `409` (`VAL-093`): DO sudah berstatus `Kirim` atau `Diterima` (anti double-posting). `422`: `target_status` selain `Kirim` melalui endpoint gudang, atau qty kirim dasar melebihi saldo WH-FG untuk DO Reguler dan DO Pengganti atau melebihi saldo WH-DEFECT siap jual reject untuk DO-REJ. Konfirmasi `Diterima` dilakukan internal D4 oleh Logistics Staff pada `UC-25`.
 * **Relasi Tabel ERD v8:** Write: `delivery_orders` (`status`, `dispatched_by`, `dispatched_at`). Write Log: `master_log_activities` (`DISPATCH`).
 
 ---
@@ -1303,10 +1386,12 @@ Tabel C.4 membuktikan bahwa seluruh **29 relasi logis antar-domain (`Ref api_*`)
 | :--- | :--- | :--- | :--- |
 | **D1 <-> D4 (Retur & Bukti IR)** | `api_ret_do`, `api_reti_doi`, `api_ret_ir_evidence` | `sales_returns` / `sales_return_items` -> `delivery_orders`, `delivery_order_items`, `inspection_reports` | API-07, API-31, API-32 |
 | **D3 <-> D1 (PRO & PRO Tambahan)** | `api_pro_alloc_so`, `api_pro_alloc_soi`, `api_pro_alloc_ret` | `pro_so_allocations` -> `sales_orders`, `sales_order_items`, `sales_returns` | API-04, API-06 |
-| **D2 <-> D3 (SPBB, WH-PROD & Akses Baca D2)** | `api_spbb_pro`, `api_spbb_wo` (+ read-only master/ledger) | `spbb_documents` -> `production_orders`, `work_orders`; `warehouses`, `warehouse_locations`, `stock_ledger` -> D3 (read-only) | API-08, API-09, API-10, API-11, API-12, API-16, API-21, API-23 |
+| **D2 <-> D3 (SPBB, WH-PROD & Akses Baca D2)** | `api_spbb_pro`, `api_spbb_wo` (+ read-only master/ledger) | `spbb_documents` -> `production_orders`, `work_orders`, `warehouses`, `warehouse_locations`, `stock_ledger` -> D3 (read-only) | API-08, API-09, API-10, API-11, API-12, API-16, API-21, API-23 |
 | **D4 <-> D3 (WO-QC, QC Lini WO & IR)** | `api_wo_qc_wo`, `api_wo_qci_pro`, `api_wo_qci_wo`, `api_ir_pro_result` | `wo_qc_requirements`, `wo_qc_inspections`, `inspection_reports` -> `production_orders`, `work_orders`, `pro_results` | API-21, API-22, API-26, API-27, API-28, API-29, API-30 |
 | **D2 <-> D4 & D1 (IR Receipt & Alokasi SO)** | `api_ir_rcv_ir`, `api_ir_rcv_hold`, `api_ir_rcvi_so` | `ir_receipts` / `ir_receipt_items` -> `inspection_reports`, `ir_hold_resolutions`, `sales_orders` | API-13, API-24, API-25, API-31 |
 | **D2 <-> D1 (Return Receipt)** | `api_rr_ret`, `api_rri_reti` | `return_receipts` / `return_receipt_items` -> `sales_returns`, `sales_return_items` | API-05, API-06, API-07 |
 | **D2 <-> D4 & D1 (DO Picking, Balances & Ledger)** | `api_do_alloc_do`, `api_do_alloc_doi`, `api_do_alloc_so`, `api_bal_so`, `api_ledger_so` | `do_dispatch_allocations`, `stock_balances`, `stock_ledger` -> `delivery_orders`, `delivery_order_items`, `sales_orders` | API-05, API-15, API-16, API-18, API-32, API-33 |
 | **D4 <-> D2 & D1 (IR Retur, Disposisi Reject & DO)** | `api_ret_ir_ret`, `api_ret_ir_rr`, `api_rej_disp_batch`, `api_do_so`, `api_do_ret`, `api_doi_soi` | `return_inspections`, `reject_dispositions`, `delivery_orders` / items -> `sales_returns`, `return_receipts`, `batches`, `sales_orders` / items | API-04, API-06, API-14, API-15, API-17 |
-| **Core SYS <-> D1..D4 (Audit Trail & Penomoran)** | `api_log_parent_spbb` (+ `document_sequences`) | `master_log_activities.parent_spbb_id` -> `spbb_documents`; `document_sequences` -> seluruh dokumen D1..D4 | API-01, API-02, API-03 |
+| **Core SYS <-> D1..D4 (Audit Trail & Penomoran)** | `api_log_parent_spbb` (+ `document_sequences`) | `master_log_activities.parent_spbb_id` -> `spbb_documents`, `document_sequences` -> seluruh dokumen D1..D4 | API-01, API-02, API-03 |
+
+Catatan sinkronisasi 17 Desember 2026: status Master BOM, `reserve_pct`, `qty_reserve_per_unit`, `net_weight_grams`, `output_uom`, dan `output_item_name` adalah field D3 yang dibawa melalui API-19 sampai API-23, API-29, dan API-30. Field tersebut tidak menambah relasi lintas domain atau endpoint baru. Laporan penjualan dan laporan status pemenuhan SO adalah route web D1 dan tidak menambah kontrak API.

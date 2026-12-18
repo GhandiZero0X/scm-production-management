@@ -1,5 +1,5 @@
 <?= $this->extend('layouts/main') ?>
-<?= $this->section('styles') ?><link rel="stylesheet" href="<?= base_url('assets/css/ppic.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/ppic.css') ?: '1') ?>"><?= $this->endSection() ?>
+<?= $this->section('styles') ?><link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>"><?= $this->endSection() ?>
 <?= $this->section('content') ?>
 <?php
 $typeLabel = static fn (string $t): string => match ($t) {
@@ -23,18 +23,23 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
     <div class="d-flex flex-wrap align-items-center gap-2">
       <h1 class="jfn-h1 mb-0"><?= esc($detail['item_code']) ?> - <?= esc($detail['item_name']) ?></h1>
       <span class="jfn-chip jfn-chip-gold">Versi <?= esc((string) $detail['version']) ?></span>
-      <span class="jfn-chip <?= $detail['is_active'] ? 'jfn-chip-green' : (! empty($detail['awaiting_qc']) ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>"><?= $detail['is_active'] ? 'Aktif' : (! empty($detail['awaiting_qc']) ? 'Menunggu QC' : 'Nonaktif') ?></span>
+      <span class="jfn-chip <?= ($detail['status'] ?? '') === 'ACTIVE' ? 'jfn-chip-green' : (($detail['status'] ?? '') === 'WAITING_QC' ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>"><?= esc($detail['status_label'] ?? 'Nonaktif') ?></span>
     </div>
     <p class="jfn-caption mt-1 mb-0"><?= esc((string) ($detail['notes'] ?: 'Resep terpadu per unit beserta cadangan perbaikan QC.')) ?></p>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canManage): ?>
       <a class="btn-jfn-primary" href="<?= site_url('production/bom/' . $detail['id'] . '/edit') ?>">Ubah BOM</a>
-      <form method="post" action="<?= site_url('production/bom/' . $detail['id'] . '/toggle') ?>" class="js-confirm-form m-0" data-confirm-title="<?= $detail['is_active'] ? 'Nonaktifkan Master BOM?' : 'Aktifkan Master BOM?' ?>" data-confirm-msg="<?= $detail['is_active'] ? 'BOM nonaktif tidak dapat dipilih saat pembuatan PRO baru.' : 'Versi BOM aktif lain untuk produk ini akan otomatis dinonaktifkan.' ?>" data-confirm-ok="<?= $detail['is_active'] ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan' ?>" data-confirm-variant="<?= $detail['is_active'] ? 'danger' : 'primary' ?>">
-        <?= csrf_field() ?>
-        <input type="hidden" name="is_active" value="<?= $detail['is_active'] ? '0' : '1' ?>">
-        <button class="btn-jfn-secondary" type="submit"><?= $detail['is_active'] ? 'Nonaktifkan' : 'Aktifkan' ?></button>
-      </form>
+      <?php if (! empty($detail['eligible_for_default'])): ?>
+        <?php $confirmDefault = ! empty($detail['active_version'])
+            ? 'BOM v' . $detail['active_version'] . ' yang sekarang Default Aktif akan menjadi Nonaktif. PRO lama tidak berubah. PRO baru akan memakai BOM v' . $detail['version'] . '.'
+            : 'Belum ada BOM Default Aktif untuk produk ini. PRO lama tidak berubah. PRO baru akan memakai BOM v' . $detail['version'] . '.'; ?>
+        <form method="post" action="<?= site_url('production/bom/' . $detail['id'] . '/toggle') ?>" class="js-confirm-form m-0" data-confirm-title="Jadikan BOM v<?= esc((string) $detail['version']) ?> Default Aktif?" data-confirm-msg="<?= esc($confirmDefault, 'attr') ?>" data-confirm-ok="Ya, Jadikan Default" data-confirm-variant="primary">
+          <?= csrf_field() ?>
+          <input type="hidden" name="is_active" value="1">
+          <button class="btn-jfn-secondary" type="submit">Jadikan Default</button>
+        </form>
+      <?php endif; ?>
     <?php endif; ?>
   </div>
 </div>
@@ -50,9 +55,16 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   </div>
 <?php endif; ?>
 
+<?php if (($detail['status'] ?? '') === 'INACTIVE' && empty($detail['eligible_for_default'])): ?>
+  <div class="jfn-alert jfn-alert-warning mb-3">
+    <span><strong>Belum layak menjadi Default Aktif:</strong> <?= esc(implode(' ', $detail['eligibility_errors'] ?? [])) ?></span>
+  </div>
+<?php elseif (($detail['status'] ?? '') === 'ACTIVE'): ?>
+  <p class="jfn-caption mb-3">Versi ini adalah Default Aktif. Default hanya bisa diganti dengan menjadikan versi Nonaktif lain sebagai Default Aktif, agar produk tidak pernah kehilangan resep untuk PRO baru.</p>
+<?php endif; ?>
+
 <!-- KPI Summary Cards -->
-<div class="row g-3 mb-3">
-  <div class="col-12 col-sm-6 col-xl-3">
+<div class="d3-bom-kpi-grid">
     <div class="jfn-kpi-card jfn-kpi-card--gold">
       <div class="jfn-kpi-title">Plafon HPP / PCS</div>
       <div class="jfn-kpi-value">Rp <?= esc(number_format($detail['estimated_hpp_per_unit'], 2, ',', '.')) ?></div>
@@ -65,28 +77,21 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
         <?php endif; ?>
       </div>
     </div>
-  </div>
-  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--blue">
       <div class="jfn-kpi-title">Estimasi <?= esc(number_format($detail['qty'], 0, ',', '.')) ?> PCS</div>
       <div class="jfn-kpi-value">Rp <?= esc(number_format($detail['estimated_hpp_total'], 2, ',', '.')) ?></div>
       <div class="jfn-kpi-caption">Hasil simulasi kebutuhan</div>
     </div>
-  </div>
-  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--green">
       <div class="jfn-kpi-title">Komponen Resep</div>
       <div class="jfn-kpi-value"><?= esc((string) $totalItemsCount) ?> Item</div>
       <div class="jfn-kpi-caption">Tersebar di 4 tahap WO (L1-L4)</div>
     </div>
-  </div>
-  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--amber">
       <div class="jfn-kpi-title">Pemakaian di PRO</div>
       <div class="jfn-kpi-value"><?= esc((string) $detail['used_by_pro']) ?> PRO</div>
       <div class="jfn-kpi-caption">Ubah BOM akan membuat versi baru</div>
     </div>
-  </div>
 </div>
 
 <!-- Simulasi Hitung Kebutuhan -->
@@ -124,13 +129,13 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
         <table class="jfn-table ppic-table">
           <thead>
             <tr>
-              <th>Item</th>
-              <th>Jenis</th>
-              <th class="jfn-num">Resep Murni</th>
-              <th class="jfn-num">Cadangan Rework</th>
-              <th class="jfn-num">Total (<?= esc(number_format($detail['qty'], 0, ',', '.')) ?> PCS)</th>
-              <th class="jfn-num">Subtotal Biaya</th>
-              <th>Alur Gudang (SPBB)</th>
+              <th scope="col">Item</th>
+              <th scope="col">Jenis</th>
+              <th scope="col" class="jfn-num">Resep Murni</th>
+              <th scope="col" class="jfn-num">Cadangan Rework</th>
+              <th scope="col" class="jfn-num">Total (<?= esc(number_format($detail['qty'], 0, ',', '.')) ?> PCS)</th>
+              <th scope="col" class="jfn-num">Subtotal Biaya</th>
+              <th scope="col">Alur Gudang (SPBB)</th>
             </tr>
           </thead>
           <tbody>
@@ -161,14 +166,14 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
           <table class="jfn-table ppic-table">
             <thead>
               <tr>
-                <th>Item</th>
-                <th>Jenis</th>
-                <th class="jfn-num">Takaran Resep / PCS</th>
-                <th class="jfn-num">Cadangan Rework</th>
-                <th class="jfn-num">Kebutuhan Total</th>
-                <th class="jfn-num">Harga Standar</th>
-                <th class="jfn-num">Subtotal / PCS</th>
-                <th>Keterangan</th>
+                <th scope="col">Item</th>
+                <th scope="col">Jenis</th>
+                <th scope="col" class="jfn-num">Takaran Resep / PCS</th>
+                <th scope="col" class="jfn-num">Cadangan Rework</th>
+                <th scope="col" class="jfn-num">Kebutuhan Total</th>
+                <th scope="col" class="jfn-num">Harga Standar</th>
+                <th scope="col" class="jfn-num">Subtotal / PCS</th>
+                <th scope="col">Keterangan</th>
               </tr>
             </thead>
             <tbody>
@@ -190,7 +195,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
                 <td><strong><?= esc($item['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($item['item_name']) ?></span></td>
                 <td><span class="jfn-chip <?= $typeChip((string) $item['item_type']) ?>"><?= esc($typeLabel((string) $item['item_type'])) ?></span></td>
                 <td class="jfn-num"><?= esc($fmtQty($item['qty_per_unit'])) ?> <?= esc($item['unit_code']) ?></td>
-                <td class="jfn-num"><?= (float) ($item['reserve_pct'] ?? 0) > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtQty($item['reserve_pct'])) . '% (' . esc($fmtQty($item['qty_reserve'])) . ' ' . esc($item['unit_code']) . ')</span>' : '-' ?></td>
+                <td class="jfn-num"><?= (float) ($item['reserve_pct'] ?? 0) > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtQty($item['reserve_pct'])) . '% (' . esc($fmtQty($item['qty_reserve_per_unit'] ?? $item['qty_reserve'] ?? 0)) . ' ' . esc($item['unit_code']) . ')</span>' : '-' ?></td>
                 <td class="jfn-num"><?= esc($fmtQty($item['qty_required'])) ?> <?= esc($item['unit_code']) ?></td>
                 <td class="jfn-num"><?= $item['active_standard_cost'] === null ? '<span class="text-danger">Belum ada harga aktif</span>' : 'Rp ' . esc(number_format($item['active_standard_cost'], 2, ',', '.')) ?></td>
                 <td class="jfn-num fw-semibold"><?= $item['subtotal_per_unit'] === null ? '-' : 'Rp ' . esc(number_format($item['subtotal_per_unit'], 2, ',', '.')) ?></td>
@@ -235,9 +240,9 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
         <table class="jfn-table">
           <thead>
             <tr>
-              <th>Item Consumable QC</th>
-              <th style="width:180px;">Takaran / PCS</th>
-              <th style="width:80px;" class="text-end">Aksi</th>
+              <th scope="col">Item Consumable QC</th>
+              <th scope="col" class="d3-col-180">Takaran / PCS</th>
+              <th scope="col" class="d3-col-80 text-end">Aksi</th>
             </tr>
           </thead>
           <tbody id="qcL4Rows">
@@ -254,7 +259,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
                 </select>
               </td>
               <td>
-                <input class="form-control form-control-sm text-end" name="items[<?= $idx ?>][qty_per_unit]" type="number" min="0.0001" step="0.0001" required value="<?= esc((string) ($l4Row['qty_per_unit'] ?? ''), 'attr') ?>" placeholder="0.00">
+                <input class="form-control form-control-sm text-end" name="items[<?= $idx ?>][qty_per_unit]" type="number" min="0.0001" step="0.0001" data-d3-decimals="4" required value="<?= esc((string) ($l4Row['qty_per_unit'] ?? ''), 'attr') ?>" placeholder="0.00">
               </td>
               <td class="text-end">
                 <button type="button" class="btn-jfn-danger-outline btn-jfn-sm" data-qc-l4-remove>Hapus</button>
@@ -274,38 +279,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
 <?= $this->endSection() ?>
 <?php if (! empty($canQcBom)): ?>
 <?= $this->section('scripts') ?>
-<script>
-(function () {
-  const tbody = document.getElementById('qcL4Rows');
-  const addBtn = document.getElementById('btnAddQcL4Row');
-  if (!tbody || !addBtn) return;
-  const reindex = () => {
-    tbody.querySelectorAll('[data-qc-l4-row]').forEach((tr, i) => {
-      const sel = tr.querySelector('select');
-      const qty = tr.querySelector('input[type="number"]');
-      if (sel) sel.name = 'items[' + i + '][item_id]';
-      if (qty) qty.name = 'items[' + i + '][qty_per_unit]';
-    });
-  };
-  addBtn.addEventListener('click', () => {
-    const first = tbody.querySelector('[data-qc-l4-row]');
-    if (!first) return;
-    const clone = first.cloneNode(true);
-    const sel = clone.querySelector('select');
-    const qty = clone.querySelector('input[type="number"]');
-    if (sel) sel.value = '';
-    if (qty) qty.value = '';
-    tbody.appendChild(clone);
-    reindex();
-  });
-  tbody.addEventListener('click', (e) => {
-    const rm = e.target.closest('[data-qc-l4-remove]');
-    if (!rm) return;
-    if (tbody.querySelectorAll('[data-qc-l4-row]').length <= 1) return;
-    rm.closest('[data-qc-l4-row]')?.remove();
-    reindex();
-  });
-})();
-</script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-forms.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-bom-detail.js') ?>"></script>
 <?= $this->endSection() ?>
 <?php endif; ?>

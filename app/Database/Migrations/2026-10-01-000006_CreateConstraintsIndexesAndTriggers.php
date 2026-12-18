@@ -13,7 +13,9 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         // Core System & Shared Master
         ['permissions', 'chk_perm_domain', "domain_code IN ('SYS','D1','D2','D3','D4')"],
         ['users', 'chk_users_failed_login', 'failed_login_count >= 0'],
-        ['users', 'chk_users_mfa_after_first_login', 'mfa_enabled = false OR (first_login_completed_at IS NOT NULL AND pin_hash IS NOT NULL)'],
+        ['users', 'chk_users_mfa_after_first_login', 'mfa_enabled = false OR (first_login_completed_at IS NOT NULL AND (pin_hash IS NOT NULL OR (totp_secret_encrypted IS NOT NULL AND totp_enabled_at IS NOT NULL)))'],
+        ['users', 'chk_users_totp_secret_req', 'totp_enabled_at IS NULL OR totp_secret_encrypted IS NOT NULL'],
+        ['users', 'chk_users_totp_timestep_nonneg', 'totp_last_used_timestep IS NULL OR totp_last_used_timestep >= 0'],
         ['email_otp_codes', 'chk_email_otp_expiry', 'expires_at > created_at'],
         ['document_sequences', 'chk_doc_seq_nonneg', 'last_number >= 0'],
         ['master_log_activities', 'chk_log_category', "event_category IN ('AUTH','SECURITY','MASTER','TRANSACTION','API','EXPORT')"],

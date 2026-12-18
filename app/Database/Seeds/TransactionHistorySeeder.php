@@ -337,7 +337,7 @@ class TransactionHistorySeeder extends Seeder
                 $status    = 'Completed';
                 $qcStatus  = 'LULUS';
                 $qtyOut    = $qty;
-                $woDate    = $type === 'QC' ? date('Y-m-d', strtotime($baseDate . ' +1 day')) : $baseDate;
+                $woDate    = $type === 'QC' ? \App\Libraries\AppClock::parseWib($baseDate)->modify('+1 day')->format('Y-m-d') : $baseDate;
                 $relAt     = "{$woDate} {$relT}+07";
                 $startAt   = "{$woDate} {$startT}+07";
                 $endAt     = "{$woDate} {$endT}+07";
@@ -1349,6 +1349,7 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 11, 'event_category' => 'MASTER', 'domain_code' => 'D3', 'action' => 'UPDATE', 'status' => 'SUCCESS', 'entity_type' => 'bom_headers', 'entity_id' => 4, 'entity_label' => 'FG-KTG-ORI v2 (L1-L4 WO-QC)', 'document_number' => null, 'parent_spbb_id' => null, 'old_values' => json_encode(['version' => 1, 'is_active' => false]), 'new_values' => json_encode(['version' => 2, 'is_active' => true]), 'payload' => json_encode(['added_level' => 'L4 Inspeksi Mutu (WO-QC)']), 'source' => 'app', 'user_id' => 4, 'actor_username' => 'ppic_jfn', 'role_code' => 'ppic_manager', 'ip_address' => '192.168.1.18', 'user_agent' => 'Mozilla/5.0', 'created_at' => '2026-11-25 09:00:00+07'],
             ['id' => 12, 'event_category' => 'TRANSACTION', 'domain_code' => 'D4', 'action' => 'QC_FAIL', 'status' => 'SUCCESS', 'entity_type' => 'wo_qc_inspections', 'entity_id' => 31, 'entity_label' => 'QCI-202612-0012', 'document_number' => 'QCI-202612-0012', 'parent_spbb_id' => null, 'old_values' => json_encode(['status' => 'Completed', 'qc_status' => 'PENDING']), 'new_values' => json_encode(['status' => 'Rework', 'qc_status' => 'TIDAK_LULUS']), 'payload' => json_encode(['wo_number' => 'WO-202612-0004-L2', 'failed_param' => 'QCP-L2-01']), 'source' => 'app', 'user_id' => 7, 'actor_username' => 'qc_jfn', 'role_code' => 'qc_inspector', 'ip_address' => '192.168.1.30', 'user_agent' => 'Mozilla/5.0', 'created_at' => '2026-12-13 15:15:00+07'],
             ['id' => 13, 'event_category' => 'TRANSACTION', 'domain_code' => 'D3', 'action' => 'RELEASE', 'status' => 'FAILED', 'entity_type' => 'work_orders', 'entity_id' => 42, 'entity_label' => 'WO-202612-0006-L2', 'document_number' => 'WO-202612-0006-L2', 'parent_spbb_id' => null, 'old_values' => json_encode(['status' => 'Draft']), 'new_values' => json_encode(['status' => 'Pending Material']), 'payload' => json_encode(['item_code' => 'RM-BMB-KJU', 'qty_required' => 16, 'qty_available' => 6]), 'source' => 'app', 'user_id' => 5, 'actor_username' => 'prod_jfn', 'role_code' => 'production', 'ip_address' => '192.168.1.20', 'user_agent' => 'Mozilla/5.0', 'created_at' => '2026-12-14 09:00:00+07'],
+            ['id' => 14, 'event_category' => 'AUTH', 'domain_code' => 'SYS', 'action' => 'LOGIN_SUCCESS', 'status' => 'SUCCESS', 'entity_type' => 'auth_session', 'entity_id' => 1, 'entity_label' => 'admin_jfn', 'document_number' => null, 'parent_spbb_id' => null, 'old_values' => null, 'new_values' => null, 'payload' => json_encode(['method' => 'TOTP']), 'source' => 'app', 'user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master', 'ip_address' => '192.168.1.5', 'user_agent' => 'Mozilla/5.0', 'created_at' => '2026-12-13 08:00:00+07'],
         ]);
     }
 }

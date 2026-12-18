@@ -143,7 +143,7 @@ $roleCode  = $roleCode ?? 'sales';
                             <td class="jfn-nowrap">
                                 <a href="<?= $detailUrl ?>" class="jfn-doc-pill jfn-doc-so"><?= esc((string) $ord['so_number']) ?></a>
                             </td>
-                            <td class="jfn-mono jfn-nowrap"><?= ! empty($ord['so_date']) ? date('d/m/Y', strtotime((string) $ord['so_date'])) : '—' ?></td>
+                            <td class="jfn-mono jfn-nowrap"><?= formatDisplayWib(! empty($ord['so_date']) ? (string) $ord['so_date'] : null, 'd/m/Y', '—') ?></td>
                             <td>
                                 <span class="jfn-doc-pill jfn-doc-code mb-1"><?= esc((string) ($ord['customer_code'] ?? '-')) ?></span>
                                 <div class="fw-semibold"><?= esc((string) ($ord['customer_name'] ?? '-')) ?></div>

@@ -2,7 +2,7 @@
 $rows      = $rows ?? [];
 $kpis      = $kpis ?? [];
 $printedBy = $printedBy ?? 'Admin Logistik';
-$printedAt = $printedAt ?? date('d/m/Y H:i') . ' WIB';
+$printedAt = $printedAt ?? formatDisplayWib(nowWib(), 'd/m/Y H:i') . ' WIB';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -20,9 +20,12 @@ $printedAt = $printedAt ?? date('d/m/Y H:i') . ' WIB';
 
   <div class="do-print-sheet">
     <div class="do-print-header">
-      <div>
-        <h1 class="do-print-title">PT JATIM FOOD NUSANTARA — REKAP SURAT JALAN (DO)</h1>
-        <p class="do-print-subtitle">Domain D4 · Quality &amp; Logistics — Daftar &amp; Status Pengiriman</p>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <img src="<?= base_url('assets/img/logo-snack-kentang.png') ?>" alt="Logo PT Jatim Food Nusantara" style="width:54px; height:54px; object-fit:contain; flex-shrink:0;">
+        <div>
+          <h1 class="do-print-title" style="margin:0; font-size:18px; letter-spacing:0.02em;">PT JATIM FOOD NUSANTARA</h1>
+          <p class="do-print-subtitle" style="margin:2px 0 0; font-size:12.5px; color:#6b7280;">Divisi Logistik &amp; Pengiriman &mdash; Rekap Surat Jalan (DO)</p>
+        </div>
       </div>
       <div style="text-align:right; font-size:11.5px; color:#4b5563;">
         <div>Dicetak oleh: <strong><?= esc($printedBy) ?></strong></div>

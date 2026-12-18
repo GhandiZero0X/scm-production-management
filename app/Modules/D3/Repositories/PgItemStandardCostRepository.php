@@ -219,7 +219,7 @@ class PgItemStandardCostRepository implements ItemStandardCostRepositoryInterfac
 
         $payload = [
             'is_active'  => false,
-            'updated_at' => date('Y-m-d H:i:sP'),
+            'updated_at' => \App\Libraries\AppClock::dbNowWib(),
         ];
         if ($updatedBy !== null && $updatedBy > 0) {
             $payload['updated_by'] = $updatedBy;
@@ -232,7 +232,7 @@ class PgItemStandardCostRepository implements ItemStandardCostRepositoryInterfac
 
     public function insert(array $data): int
     {
-        $now = date('Y-m-d H:i:sP');
+        $now = \App\Libraries\AppClock::dbNowWib();
         $row = [
             'item_id'        => (int) $data['item_id'],
             'standard_cost'  => bcadd((string) $data['standard_cost'], '0', 2),
@@ -252,7 +252,7 @@ class PgItemStandardCostRepository implements ItemStandardCostRepositoryInterfac
     public function update(int $id, array $data): bool
     {
         $payload = [
-            'updated_at' => date('Y-m-d H:i:sP'),
+            'updated_at' => \App\Libraries\AppClock::dbNowWib(),
         ];
 
         foreach (['item_id', 'standard_cost', 'effective_date', 'is_active', 'updated_by'] as $field) {

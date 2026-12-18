@@ -14,7 +14,7 @@ use App\Modules\D2\Services\SpbbQueryService;
 use App\Modules\D2\Services\SpbbRequestService;
 use App\Modules\D2\Services\StockMutationService;
 use App\Modules\D2\Services\WhProdConsumptionService;
-use App\Services\Bridge\D3\BridgeWorkOrderMaterialSyncService;
+use App\Modules\D3\Services\WorkOrderMaterialSyncService;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\BaseResult;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -24,7 +24,7 @@ use CodeIgniter\Test\CIUnitTestCase;
  * - API-10 (SpbbRequestService)
  * - API-11 (SpbbQueryService)
  * - API-12 (WhProdConsumptionService)
- * - API-23 (BridgeWorkOrderMaterialSyncService)
+ * - API-23 (WorkOrderMaterialSyncService)
  * - SpbbPostingService (FEFO auto-recommendation, split-batch, atomic posting AWAL / LANJUTAN / WO_QC)
  */
 final class SpbbServiceTest extends CIUnitTestCase
@@ -795,7 +795,7 @@ final class SpbbServiceTest extends CIUnitTestCase
         $auditLog      = new FakeSpbbAuditLogService($db);
         $sequence      = new FakeSpbbSequenceService($db);
         $woQuery       = new FakeSpbbWoQueryService($db);
-        $woSync        = new BridgeWorkOrderMaterialSyncService($db, $auditLog, $idempotency);
+        $woSync        = new WorkOrderMaterialSyncService($db, $auditLog, $idempotency);
         $woQcReq       = new FakeSpbbWoQcReqService();
 
         return [
@@ -1008,7 +1008,7 @@ final class SyncedSpbbStockMutationRepository implements StockMutationRepository
 }
 
 /**
- * Lightweight PostgreSQL BaseConnection double for SPBB FEFO services and Bridge D3 sync.
+ * Lightweight PostgreSQL BaseConnection double for SPBB FEFO services and native D3 sync.
  */
 final class FakeSpbbDbConnection extends BaseConnection
 {
@@ -1567,7 +1567,7 @@ final class FakeSpbbDbConnection extends BaseConnection
             return $this->makeResult([]);
         }
 
-        // BridgeWorkOrderMaterialSyncService (API-23) queries
+        // WorkOrderMaterialSyncService (API-23) queries
         if (str_contains($sql, 'FROM work_orders WHERE id = ? FOR UPDATE')) {
             $woId = (int) ($binds[0] ?? 0);
 

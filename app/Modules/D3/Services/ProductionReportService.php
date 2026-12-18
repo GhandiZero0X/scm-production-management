@@ -92,21 +92,106 @@ class ProductionReportService implements HppReportServiceInterface
                 ['item_fg_id' => ['Produk FG tidak valid.']]
             );
         }
+
+        $validStart = self::dateFilter(['date_from' => $startDate], 'date_from', 'Tanggal mulai');
+        $validEnd   = self::dateFilter(['date_to' => $endDate], 'date_to', 'Tanggal akhir');
+        if ($validStart !== null && $validEnd !== null && $validStart > $validEnd) {
+            throw DomainValidationException::unprocessable(
+                'VAL-116',
+                'Tanggal mulai tidak boleh lebih besar dari tanggal akhir.',
+                ['start_date' => ['Tanggal mulai tidak boleh lebih besar dari tanggal akhir.']]
+            );
+        }
+
         $report = $this->getProductionHppReport([
             'date_from'  => $startDate,
             'date_to'    => $endDate,
             'item_fg_id' => $itemFgId ? (string) $itemFgId : '',
         ]);
+        $snapshot = $this->getSnapshotSummary($startDate, $endDate, $itemFgId);
+        $kpis     = $report['kpis'];
+
+        $totalMaterial = PpicMasterService::decimal($kpis['total_material'] ?? '0', 2);
+        $totalRecipe   = PpicMasterService::decimal($snapshot['total_hpp_recipe'] ?? '0', 2);
+        if ((int) ($snapshot['snapshot_rows'] ?? 0) === 0) {
+            $totalRecipe = $totalMaterial;
+        }
+        if (bccomp($totalRecipe, $totalMaterial, 2) > 0) {
+            $totalRecipe = $totalMaterial;
+        }
+        $totalReserveUsed = bcsub($totalMaterial, $totalRecipe, 2);
+        if (bccomp($totalReserveUsed, '0.00', 2) < 0) {
+            $totalReserveUsed = '0.00';
+        }
+
+        $breakdown = [];
+        foreach ($report['pro_rows'] as $row) {
+            $breakdown[] = [
+                'pro_id'     => (int) $row['id'],
+                'pro_number' => (string) $row['pro_number'],
+                'pro_type'   => (string) $row['pro_type'],
+                'total_hpp'  => PpicMasterService::decimal($row['total_hpp'] ?? $row['effective_total_hpp'] ?? '0', 2),
+            ];
+        }
 
         return [
-            'start_date' => $startDate,
-            'end_date'   => $endDate,
-            'item_fg_id' => $itemFgId,
-            'summary'    => $report['kpis'],
-            'rows'       => $report['pro_rows'],
-            'row_limit'  => $report['row_limit'],
-            'truncated'  => $report['truncated'],
+            'period'                         => ['start' => $startDate, 'end' => $endDate],
+            'start_date'                     => $startDate,
+            'end_date'                       => $endDate,
+            'item_fg_id'                     => $itemFgId,
+            'total_qty_recipe'               => PpicMasterService::decimal($snapshot['total_qty_recipe'] ?? '0', 4),
+            'total_qty_reserve'              => PpicMasterService::decimal($snapshot['total_qty_reserve'] ?? '0', 4),
+            'total_qty_required'             => PpicMasterService::decimal($snapshot['total_qty_required'] ?? '0', 4),
+            'total_hpp_recipe'               => $totalRecipe,
+            'total_hpp_reserve_used'         => $totalReserveUsed,
+            'total_hpp_material'             => $totalMaterial,
+            'total_hpp_overhead_jasa'        => PpicMasterService::decimal($kpis['total_overhead'] ?? '0', 2),
+            'total_hpp_spbb_lanjutan'        => PpicMasterService::decimal($kpis['total_spbb_lanjutan'] ?? '0', 2),
+            'total_hpp_leftover_deduction'   => PpicMasterService::decimal($kpis['total_leftover_deduction'] ?? '0', 2),
+            'total_hpp_net'                  => PpicMasterService::decimal($kpis['total_hpp'] ?? '0', 2),
+            'breakdown_by_pro'               => $breakdown,
+            'summary'                        => $kpis,
+            'rows'                           => $report['pro_rows'],
+            'row_limit'                      => $report['row_limit'],
+            'truncated'                      => $report['truncated'],
         ];
+    }
+
+    /** @return array<string, mixed> */
+    private function getSnapshotSummary(string $startDate, string $endDate, ?int $itemFgId): array
+    {
+        $where  = ["wbs.item_type_snapshot <> 'JASA'"];
+        $params = [];
+
+        if (trim($startDate) !== '') {
+            $where[]  = "(po.created_at AT TIME ZONE 'Asia/Jakarta')::date >= ?";
+            $params[] = $startDate;
+        }
+        if (trim($endDate) !== '') {
+            $where[]  = "(po.created_at AT TIME ZONE 'Asia/Jakarta')::date <= ?";
+            $params[] = $endDate;
+        }
+        if ($itemFgId !== null) {
+            $where[]  = 'po.item_fg_id = ?';
+            $params[] = $itemFgId;
+        }
+
+        $whereSql = implode(' AND ', $where);
+
+        return $this->db->query(
+            <<<SQL
+            SELECT COUNT(*) AS snapshot_rows,
+                   COALESCE(SUM(wbs.qty_recipe), 0) AS total_qty_recipe,
+                   COALESCE(SUM(wbs.qty_reserve), 0) AS total_qty_reserve,
+                   COALESCE(SUM(wbs.qty_required), 0) AS total_qty_required,
+                   COALESCE(SUM(wbs.qty_recipe * wbs.standard_cost_snapshot), 0) AS total_hpp_recipe
+            FROM wo_bom_snapshots wbs
+            INNER JOIN work_orders wo ON wo.id = wbs.work_order_id
+            INNER JOIN production_orders po ON po.id = wo.pro_id
+            WHERE {$whereSql}
+            SQL,
+            $params
+        )->getRowArray() ?? [];
     }
 
     /** @return array<string, mixed> */

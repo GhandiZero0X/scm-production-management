@@ -1,0 +1,40 @@
+$kind: http-request
+name: API-12 POST /api/v1/inventory/wh-prod/consume
+description: "Akun: prod_jfn / wh_jfn / admin_jfn."
+url: "{{base_url}}/api/v1/inventory/wh-prod/consume"
+method: POST
+headers:
+  Accept: application/json
+  X-Request-Domain: D2
+  X-Correlation-Id: "{{$guid}}"
+  Content-Type: application/json
+  Idempotency-Key: idem-{{$guid}}
+body:
+  type: json
+  content: |-
+    {
+        "pro_id": 8,
+        "work_order_id": 29,
+        "wo_number": "WO-202612-0003-L1",
+        "consumed_by": 5,
+        "items": [
+            {
+                "item_id": 4,
+                "qty_from_wh_prod": "0.0000",
+                "qty_spbb_issued": "10.0000",
+                "qty_leftover": "1.0000",
+                "qty_consumed": "9.0000"
+            }
+        ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 5000
