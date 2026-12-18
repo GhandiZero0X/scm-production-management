@@ -454,9 +454,15 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
      *
      * @return array{released_count: int, pending_count: int, results: list<array{wo_number: string, released: bool, status: string, message: string}>}
      */
-    public function releaseAllForPro(int $proId, array $actor): array
+    public function releaseAllForPro(int $proId, array $actor, ?string $idempotencyKey = null): array
     {
         $this->requireProductionActor($actor);
+        $cleanKey = null;
+        if ($idempotencyKey !== null) {
+            $guard    = $this->idempotency ?? Services::idempotencyGuard();
+            $cleanKey = $guard->requireKey($idempotencyKey);
+            $guard->assertUniqueInAuditLog('D3', 'RELEASE_ALL_WO', $cleanKey);
+        }
         $wos = $this->repo->findProWorkOrders($proId);
         if ($wos === []) {
             throw DomainValidationException::notFound('VAL-004', 'Work Order untuk PRO ini tidak ditemukan.');
@@ -487,6 +493,33 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             throw DomainValidationException::unprocessable('VAL-002', 'Seluruh Work Order pada PRO ini sudah pernah dirilis.');
         }
 
+        if ($cleanKey !== null) {
+            // Penanda idempotency API dicatat sekali sesudah seluruh WO
+            // diproses, supaya retry dengan key yang sama ditolak dan
+            // kegagalan di tengah jalan masih bisa dilanjutkan.
+            $this->auditLog->record([
+                'event_category'  => 'TRANSACTION',
+                'domain_code'     => 'D3',
+                'action'          => 'RELEASE_ALL_WO',
+                'status'          => 'SUCCESS',
+                'entity_type'     => 'production_orders',
+                'entity_id'       => $proId,
+                'entity_label'    => 'PRO #' . $proId,
+                'new_values'      => [
+                    'released_count' => $releasedCount,
+                    'pending_count'  => $pendingCount,
+                    'results'        => $results,
+                ],
+                'payload'         => ['source' => 'api', 'idempotency_key' => $cleanKey],
+                'source'          => 'api',
+                'user_id'         => $this->requireActor($actor),
+                'actor_username'  => (string) ($actor['username'] ?? ''),
+                'role_code'       => (string) ($actor['role_code'] ?? 'production'),
+                'ip_address'      => (string) ($actor['ip'] ?? '127.0.0.1'),
+                'user_agent'      => (string) ($actor['user_agent'] ?? 'cli'),
+            ]);
+        }
+
         return [
             'released_count' => $releasedCount,
             'pending_count'  => $pendingCount,
@@ -495,9 +528,16 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
     }
 
     /** @param array<string, mixed> $input */
-    public function executeWorkOrder(int $woId, array $input, array $actor): array
+    public function executeWorkOrder(int $woId, array $input, array $actor, ?string $idempotencyKey = null): array
     {
         $this->requireProductionActor($actor);
+        $cleanKey = null;
+        if ($idempotencyKey !== null) {
+            $guard    = $this->idempotency ?? Services::idempotencyGuard();
+            $cleanKey = $guard->requireKey($idempotencyKey);
+            $guard->assertUniqueInAuditLog('D3', 'EXECUTE_WO', $cleanKey);
+            $guard->assertUniqueInAuditLog('D3', 'REWORK_WO', $cleanKey);
+        }
         $submitAction = is_scalar($input['submit_action'] ?? null) ? (string) $input['submit_action'] : 'complete';
         $isComplete   = $submitAction === 'complete';
         $wasRework    = false;
@@ -760,7 +800,8 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 (string) $wo['wo_number'],
                 $actor,
                 $oldValues,
-                $newValues
+                $newValues,
+                $cleanKey
             );
 
             if ($this->db->transStatus() === false) {
@@ -1242,7 +1283,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
      * @param array<string, mixed>|null $oldValues
      * @param array<string, mixed>|null $newValues
      */
-    private function recordAudit(string $action, int $woId, string $woNumber, array $actor, ?array $oldValues = null, ?array $newValues = null): void
+    private function recordAudit(string $action, int $woId, string $woNumber, array $actor, ?array $oldValues = null, ?array $newValues = null, ?string $idempotencyKey = null): void
     {
         $this->auditLog->record([
             'event_category' => 'TRANSACTION',
@@ -1255,8 +1296,11 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             'document_number' => $woNumber,
             'old_values'     => $oldValues,
             'new_values'     => $newValues,
-            'payload'        => ['source' => 'app'],
-            'source'         => 'app',
+            'payload'        => array_filter(
+                ['source' => $idempotencyKey !== null ? 'api' : 'app', 'idempotency_key' => $idempotencyKey],
+                static fn ($value): bool => $value !== null
+            ),
+            'source'         => $idempotencyKey !== null ? 'api' : 'app',
             'user_id'        => $this->requireActor($actor),
             'actor_username' => (string) ($actor['username'] ?? ''),
             'role_code'      => (string) ($actor['role_code'] ?? 'production'),

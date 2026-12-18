@@ -93,12 +93,20 @@ $routes->group('logistics/delivery-orders', static function (RouteCollection $ro
 });
 
 // REST API v1 — Delivery Orders (API-32 & API-33)
+// RBAC mengikuti web Logistics: DeliveryOrderController::canManageDo()
+// mengizinkan logistics, qc_inspector, dan admin_master membuat dan
+// mengonfirmasi DO, dipetakan ke permission d4.do.manage, d4.qc.inspect,
+// dan sys.master.manage. Baca juga untuk konsumen API-32, yaitu Sales
+// (d1.so.create, DO Diterima untuk retur) dan Warehouse
+// (d2.inventory.post, antrean Barang Keluar). Kirim (API-33) adalah aksi
+// Warehouse sesudah picking, jadi d2.inventory.post ikut diizinkan
+// selain pemegang d4.do.manage.
 $routes->group('api/v1/delivery-orders', static function (RouteCollection $routes): void {
-    $routes->get('/', [DeliveryOrderApiController::class, 'index']);
-    $routes->get('(:num)', [DeliveryOrderApiController::class, 'show/$1']);
-    $routes->post('/', [DeliveryOrderApiController::class, 'store']);
-    $routes->patch('(:num)/status', [DeliveryOrderApiController::class, 'updateStatus/$1']);
-    $routes->post('(:num)/confirm-received', [DeliveryOrderApiController::class, 'confirmReceived/$1']);
+    $routes->get('/', [DeliveryOrderApiController::class, 'index'], ['filter' => 'auth:any,d4.do.manage,d4.qc.inspect,sys.master.manage,d1.so.create,d2.inventory.post']);
+    $routes->get('(:num)', [DeliveryOrderApiController::class, 'show/$1'], ['filter' => 'auth:any,d4.do.manage,d4.qc.inspect,sys.master.manage,d1.so.create,d2.inventory.post']);
+    $routes->post('/', [DeliveryOrderApiController::class, 'store'], ['filter' => 'auth:any,d4.do.manage,d4.qc.inspect,sys.master.manage']);
+    $routes->patch('(:num)/status', [DeliveryOrderApiController::class, 'updateStatus/$1'], ['filter' => 'auth:any,d4.do.manage,d2.inventory.post']);
+    $routes->post('(:num)/confirm-received', [DeliveryOrderApiController::class, 'confirmReceived/$1'], ['filter' => 'auth:any,d4.do.manage,d4.qc.inspect,sys.master.manage']);
 });
 
 // Master Parameter QC (UC-31 / FR-D4-14* / VAL-135)
