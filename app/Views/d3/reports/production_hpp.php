@@ -56,7 +56,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
   </div>
 </div>
 
-<div class="row g-3 mb-3">
+<div class="d3-kpi-grid">
   <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Total Bahan Fisik (RM)', 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_material'] ?? 0), 'caption' => 'SPBB Lanjutan: ' . \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_spbb_lanjutan'] ?? 0), 'tone' => 'blue']) ?></div>
   <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Total Jasa Utilitas', 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_overhead'] ?? 0), 'caption' => 'Listrik, air dan gas (non-SPBB)', 'tone' => 'amber']) ?></div>
   <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Total HPP Bersih', 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_hpp'] ?? 0), 'caption' => 'Pengurang Sisa: -' . \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_leftover_deduction'] ?? 0), 'tone' => 'gold']) ?></div>

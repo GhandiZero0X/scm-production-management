@@ -22,7 +22,7 @@ $canViewWo    = $canViewWo ?? false;
   <span class="jfn-chip jfn-chip-amber"><?= $totalNotif ?> Notifikasi Aktif</span>
 </div>
 
-<div class="row g-3 mb-3">
+<div class="d3-kpi-grid d3-kpi-grid--3">
   <div class="col-md-4"><div class="jfn-kpi-card jfn-kpi-card--red"><div class="jfn-kpi-title">WO Pending Material</div><div class="jfn-kpi-value"><?= count($pendingWos) ?> WO</div><div class="jfn-kpi-caption">Tertahan karena stok kurang</div></div></div>
   <div class="col-md-4"><div class="jfn-kpi-card jfn-kpi-card--amber"><div class="jfn-kpi-title">Pengajuan SPBB Lanjutan</div><div class="jfn-kpi-value"><?= count($spbbLanjutan) ?> Dokumen</div><div class="jfn-kpi-caption">Pengecualian bahan cadangan habis<?= count($spbbLanjutan) >= 100 ? ' (100 dokumen pertama)' : '' ?></div></div></div>
   <div class="col-md-4"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">WH-PROD Near-Expiry</div><div class="jfn-kpi-value"><?= count($nearExpiry) ?> Batch</div><div class="jfn-kpi-caption">Prioritas pemakaian FEFO<?= count($nearExpiry) >= 25 ? ' (25 batch pertama)' : '' ?></div></div></div>

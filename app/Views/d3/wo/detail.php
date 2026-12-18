@@ -261,7 +261,7 @@ foreach ($siblings as $s) {
       <h2 class="jfn-h3">Status WO-QC (Hanya Pantau untuk Production &amp; PPIC)</h2>
       <span class="jfn-chip jfn-chip-blue">Form QC: QC Inspector</span>
     </div>
-    <div class="row g-2 small">
+    <div class="d3-stat-grid">
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Status WO-QC</div><div class="fw-semibold"><?= esc($woStatusLabel((string) $wo['status'], true)) ?></div></div></div>
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Hasil QC</div><div class="fw-semibold"><?= esc($qcStatusLabel((string) $wo['qc_status'], (string) $wo['status'], $isQcWo)) ?></div></div></div>
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Target Inspeksi</div><div class="fw-semibold"><?= esc($fmtNum($wo['qty_target'])) ?> pcs</div></div></div>
@@ -283,20 +283,20 @@ foreach ($siblings as $s) {
   <?= csrf_field() ?>
   <input type="hidden" name="submit_action" id="woSubmitAction" value="<?= esc((string) ($old['submit_action'] ?? 'save_progress'), 'attr') ?>">
 
-  <div class="row g-3 mb-3">
+  <div class="d3-wo-exec-grid">
     <!-- Realisasi Output & Operator -->
     <div class="col-12 col-lg-5">
       <section class="jfn-card h-100">
         <div class="jfn-card-header"><h2 class="jfn-h3">Realisasi Eksekusi &amp; Operator Production</h2><?php if (! $canExecute): ?><span class="jfn-chip jfn-chip-gray">Hanya Pantau</span><?php endif; ?></div>
-        <div class="row g-2">
-          <div class="col-6">
+        <div class="d3-wo-form-grid">
+          <div class="d3-wo-field">
             <label class="form-label jfn-label">Qty Target</label>
             <div class="input-group">
               <input class="form-control" value="<?= esc($fmtNum($wo['qty_target'], $woUomDec)) ?>" readonly>
               <span class="input-group-text"><?= esc($woUomLower) ?></span>
             </div>
           </div>
-          <div class="col-6">
+          <div class="d3-wo-field">
             <label class="form-label jfn-label" for="qty_output">Qty Output Aktual</label>
             <div class="input-group">
               <?php
@@ -310,28 +310,28 @@ foreach ($siblings as $s) {
             <div class="form-text text-warning fw-semibold d-none" id="qtyOutputWarn"></div>
           </div>
           <?php if ($woUom === 'KG'): ?>
-          <div class="col-12">
+          <div class="d3-wo-field d3-wo-field--full">
             <?php $gaugePct = (float) $wo['qty_target'] > 0 ? min(100, max(0, (float) ($wo['qty_output'] ?: 0) / (float) $wo['qty_target'] * 100)) : 0; ?>
             <div class="d3-progress" role="progressbar" data-wip-gauge aria-valuenow="<?= esc((string) round($gaugePct, 1), 'attr') ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Output terhadap target"><div class="d3-progress-bar" data-wip-gauge-fill style="--d3-progress: <?= esc((string) round($gaugePct, 2), 'attr') ?>%"></div></div>
             <div class="d-flex justify-content-between small mt-1"><span>Output WIP <?= esc($wo['output_item_name'] ?? $wo['level_name']) ?></span><strong data-wip-gauge-label><?= esc($fmtNum($gaugePct, 1)) ?>% dari target</strong></div>
           </div>
           <?php endif; ?>
           <?php $nowWib = nowWib()->format('Y-m-d\TH:i'); ?>
-          <div class="col-6">
+          <div class="d3-wo-field">
             <label class="form-label jfn-label" for="started_at">Waktu Mulai</label>
             <input class="form-control" id="started_at" name="started_at" type="datetime-local" value="<?= esc((string) ($old['started_at'] ?? ($wo['started_at'] ? formatDisplayWib((string) $wo['started_at'], 'Y-m-d\TH:i', $nowWib) : $nowWib)), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
             <div class="invalid-feedback d-block d-none" id="startedAtErr"></div>
           </div>
-          <div class="col-6">
+          <div class="d3-wo-field">
             <label class="form-label jfn-label" for="completed_at">Waktu Selesai</label>
             <input class="form-control" id="completed_at" name="completed_at" type="datetime-local" value="<?= esc((string) ($old['completed_at'] ?? ($wo['completed_at'] ? formatDisplayWib((string) $wo['completed_at'], 'Y-m-d\TH:i', $nowWib) : $nowWib)), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
             <div class="invalid-feedback d-block d-none" id="completedAtErr"></div>
           </div>
-          <div class="col-12">
+          <div class="d3-wo-field d3-wo-field--full">
             <label class="form-label jfn-label" for="operator_name">Operator Pelaksana</label>
             <input class="form-control" id="operator_name" name="operator_name" maxlength="120" value="<?= esc((string) ($old['operator_name'] ?? ($wo['operator_name'] ?: ($userName ?? ''))), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
           </div>
-          <div class="col-12">
+          <div class="d3-wo-field d3-wo-field--full">
             <label class="form-label jfn-label" for="execution_notes">Catatan Eksekusi / Perbaikan</label>
             <textarea class="form-control" id="execution_notes" name="execution_notes" rows="2" maxlength="500" <?= $canExecute ? '' : 'readonly' ?>><?= esc((string) ($old['execution_notes'] ?? ($wo['execution_notes'] ?? ''))) ?></textarea>
           </div>
@@ -364,7 +364,7 @@ foreach ($siblings as $s) {
         </div>
         <?php endif; ?>
         <div class="jfn-table-wrap">
-          <table class="jfn-table">
+          <table class="jfn-table d3-meter-table">
             <thead>
               <tr>
                 <th scope="col">Utilitas</th>

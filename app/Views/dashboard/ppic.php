@@ -43,7 +43,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?php endif; ?>
 
 <!-- 1. KPI Summary Cards -->
-<div class="row g-3 mb-3">
+<div class="d3-kpi-grid">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--green">
       <div class="jfn-kpi-title">Master BOM Aktif</div>
@@ -89,6 +89,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       <?php if ($alerts === []): ?>
         <p class="jfn-caption mb-0">Tidak ada peringatan Pending Material, SPBB Lanjutan, atau Near-Expiry saat ini.</p>
       <?php else: ?>
+        <div class="d3-scroll-list">
         <?php foreach ($alerts as $alert): ?>
           <div class="d3-alert-row">
             <div>
@@ -100,6 +101,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
             </span>
           </div>
         <?php endforeach; ?>
+        </div>
       <?php endif; ?>
     </section>
   </div>

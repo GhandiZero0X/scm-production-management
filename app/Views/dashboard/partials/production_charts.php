@@ -34,7 +34,7 @@ foreach ($achievements as $row) {
 ?>
 <?= view('dashboard/partials/period_selector', ['period' => $period, 'basePath' => 'dashboard/production']) ?>
 <?= view('dashboard/partials/trend_line_chart', ['trend' => $trend, 'period' => $period, 'idPrefix' => 'production-trend']) ?>
-<div class="row g-3 mb-3">
+<div class="d3-chart-grid d3-chart-grid--5-7">
   <div class="col-12 col-xl-5">
     <section class="jfn-card h-100 d3-chart-card" aria-labelledby="production-queue-title">
       <div class="jfn-card-header">

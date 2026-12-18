@@ -43,7 +43,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?php endif; ?>
 
 <!-- 1. KPI Summary Cards -->
-<div class="row g-3 mb-3">
+<div class="d3-kpi-grid">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--blue">
       <div class="jfn-kpi-title">PRO Berjalan</div>

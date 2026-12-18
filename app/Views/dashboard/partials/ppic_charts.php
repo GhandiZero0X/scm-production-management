@@ -14,7 +14,7 @@ foreach ($hppRows as $row) {
 <?= view('dashboard/partials/period_selector', ['period' => $period, 'basePath' => 'dashboard/ppic']) ?>
 <?= view('dashboard/partials/trend_line_chart', ['trend' => $trend, 'period' => $period, 'idPrefix' => 'ppic-trend']) ?>
 
-<div class="row g-3 mb-3">
+<div class="d3-chart-grid d3-chart-grid--7-5">
   <div class="col-12 col-xl-7">
     <section class="jfn-card h-100 d3-chart-card" aria-labelledby="ppic-hpp-title">
       <div class="jfn-card-header">

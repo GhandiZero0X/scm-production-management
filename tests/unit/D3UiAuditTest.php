@@ -278,4 +278,23 @@ final class D3UiAuditTest extends CIUnitTestCase
             $this->assertStringContainsString('data-jfn-dirty-warn', $this->source($view), $view);
         }
     }
+
+    public function testCardGridsDoNotDependOnBootstrapCdnAndWoStaysCompact(): void
+    {
+        $css = $this->source('public/assets/css/ppic.css');
+        foreach (['.d3-kpi-grid', '.d3-chart-grid--7-5', '.d3-chart-grid--5-7', '.d3-wo-exec-grid', '.d3-wo-table'] as $selector) {
+            $this->assertStringContainsString($selector, $css);
+        }
+        $this->assertStringContainsString('grid-template-columns: repeat(4, minmax(0, 1fr));', $css);
+
+        foreach (['app/Views/dashboard/ppic.php', 'app/Views/dashboard/production.php'] as $view) {
+            $this->assertStringContainsString('d3-kpi-grid', $this->source($view), $view);
+        }
+        $this->assertStringContainsString('d3-chart-grid--7-5', $this->source('app/Views/dashboard/partials/ppic_charts.php'));
+        $this->assertStringContainsString('d3-chart-grid--5-7', $this->source('app/Views/dashboard/partials/production_charts.php'));
+        $this->assertStringContainsString('d3-wo-table', $this->source('app/Views/d3/wo/index.php'));
+        $woDetail = $this->source('app/Views/d3/wo/detail.php');
+        $this->assertStringContainsString('d3-wo-exec-grid', $woDetail);
+        $this->assertStringContainsString('d3-stat-grid', $woDetail);
+    }
 }

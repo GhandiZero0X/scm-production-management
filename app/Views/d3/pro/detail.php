@@ -278,7 +278,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   </ol>
 </section>
 
-<div class="row g-3 mb-3">
+<div class="d3-kpi-grid">
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--blue"><div class="jfn-kpi-title">HPP Bahan Baku (Snapshot)</div><div class="jfn-kpi-value"><?= esc($fmtRp($pro['total_hpp_material'])) ?></div><div class="jfn-kpi-caption">Belum dikurangi sisa WH-PROD</div></div></div>
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--amber"><div class="jfn-kpi-title">HPP Jasa Utilitas</div><div class="jfn-kpi-value"><?= esc($fmtRp($pro['total_hpp_overhead'])) ?></div><div class="jfn-kpi-caption">Listrik, air, gas (non-SPBB)</div></div></div>
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">Total HPP PRO</div><div class="jfn-kpi-value"><?= esc($fmtRp($pro['total_hpp'])) ?></div><div class="jfn-kpi-caption">SPBB Lanjutan: <?= esc($fmtRp($pro['total_hpp_spbb_lanjutan'])) ?> | Sisa: -<?= esc($fmtRp($pro['total_hpp_leftover_deduction'])) ?></div></div></div>
