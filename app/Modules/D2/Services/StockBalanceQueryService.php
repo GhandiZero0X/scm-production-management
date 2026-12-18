@@ -306,12 +306,6 @@ class StockBalanceQueryService implements StockBalanceQueryServiceInterface
 
     private function formatIsoWib(string $timestamp): string
     {
-        try {
-            return (new DateTimeImmutable($timestamp))
-                ->setTimezone(new DateTimeZone('Asia/Jakarta'))
-                ->format(DateTimeImmutable::ATOM);
-        } catch (\Throwable) {
-            return $timestamp;
-        }
+        return \App\Libraries\AppClock::toIsoWib($timestamp) ?? $timestamp;
     }
 }

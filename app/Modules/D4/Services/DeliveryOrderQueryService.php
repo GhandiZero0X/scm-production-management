@@ -149,8 +149,9 @@ class DeliveryOrderQueryService implements DeliveryOrderQueryServiceInterface
         $itemsByDoId = $this->loadItemsByDoIds($doIds);
 
         foreach ($rows as &$row) {
-            $id           = (int) $row['id'];
-            $row['items'] = $itemsByDoId[$id] ?? [];
+            $id            = (int) $row['id'];
+            $row['items']  = $itemsByDoId[$id] ?? [];
+            $row           = $this->normalizeTimestamps($row);
         }
         unset($row);
 
@@ -193,7 +194,23 @@ class DeliveryOrderQueryService implements DeliveryOrderQueryServiceInterface
         $itemsByDoId     = $this->loadItemsByDoIds([$doId]);
         $header['items'] = $itemsByDoId[$doId] ?? [];
 
-        return $header;
+        return $this->normalizeTimestamps($header);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function normalizeTimestamps(array $row): array
+    {
+        foreach (['dispatched_at', 'received_at', 'created_at', 'updated_at'] as $col) {
+            if (isset($row[$col]) && is_string($row[$col]) && trim($row[$col]) !== '') {
+                $row[$col] = \App\Libraries\AppClock::toIsoWib($row[$col]) ?? $row[$col];
+            }
+        }
+
+        return $row;
     }
 
     /**

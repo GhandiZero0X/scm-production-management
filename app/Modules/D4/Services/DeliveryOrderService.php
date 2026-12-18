@@ -348,7 +348,7 @@ class DeliveryOrderService
 
         $isBillable = $doType !== 'PENGGANTI';
         $createdBy  = (int) ($actor['user_id'] ?? 1);
-        $nowIso     = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
+        $nowIso     = \App\Libraries\AppClock::dbNowWib();
 
         $this->db->transException(true)->transStart();
 
@@ -425,8 +425,8 @@ class DeliveryOrderService
 
         $receivedAtRaw = trim((string) ($payload['received_at'] ?? ''));
         $receivedAt = $receivedAtRaw !== ''
-            ? (new DateTimeImmutable($receivedAtRaw, new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP')
-            : (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
+            ? (\App\Libraries\AppClock::parseWib($receivedAtRaw) ?? \App\Libraries\AppClock::nowWib())->format('Y-m-d H:i:sP')
+            : \App\Libraries\AppClock::dbNowWib();
 
         $receiverName = trim((string) ($payload['receiver_name'] ?? ''));
         $notes        = trim((string) ($payload['notes'] ?? ''));

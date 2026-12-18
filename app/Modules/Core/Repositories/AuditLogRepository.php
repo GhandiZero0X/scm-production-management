@@ -352,13 +352,7 @@ class AuditLogRepository implements MasterLogExportRepositoryInterface
 
     private function formatIsoWib(string $timestamp): string
     {
-        try {
-            return (new DateTimeImmutable($timestamp, new DateTimeZone('Asia/Jakarta')))
-                ->setTimezone(new DateTimeZone('Asia/Jakarta'))
-                ->format(DateTimeInterface::ATOM);
-        } catch (\Throwable) {
-            return $timestamp;
-        }
+        return \App\Libraries\AppClock::toIsoWib($timestamp) ?? $timestamp;
     }
 
     /**

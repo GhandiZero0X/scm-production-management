@@ -176,7 +176,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
         <?php foreach ($openOrders as $idx => $so): ?>
           <?php
           $oldAllocation = $oldAllocations[(int) $so['sales_order_item_id']] ?? null;
-          $soDate = ! empty($so['so_date']) ? date('d/m/Y', strtotime((string) $so['so_date'])) : '-';
+          $soDate = formatDisplayWib(! empty($so['so_date']) ? (string) $so['so_date'] : null, 'd/m/Y', '-');
           ?>
           <tr data-fg-id="<?= esc((string) $so['item_fg_id']) ?>" data-so-item-id="<?= esc((string) $so['sales_order_item_id']) ?>">
             <td>

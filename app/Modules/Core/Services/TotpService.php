@@ -711,6 +711,6 @@ class TotpService
 
     private function formatTimestamp(int $timestamp): string
     {
-        return date('Y-m-d H:i:sP', $timestamp);
+        return \App\Libraries\AppClock::dbFromTimestampWib($timestamp);
     }
 }

@@ -256,22 +256,14 @@ class ProductionReports extends BaseController
         return ($negative ? '-' : '') . $grouped . ($scale > 0 ? ',' . str_pad($fracPart, $scale, '0') : '');
     }
 
-    /** Tanggal tampil dalam WIB; timestamp tanpa zona dianggap UTC. */
+    /** Tanggal tampil dalam WIB. */
     private static function formatDateWib(mixed $value): string
     {
-        $text = trim((string) ($value ?? ''));
-        if ($text === '') {
-            return '-';
-        }
-        try {
-            $hasZone = preg_match('/(?:Z|[+-]\d{2}:?\d{2})$/i', $text) === 1;
-            $date    = $hasZone
-                ? new DateTimeImmutable($text)
-                : new DateTimeImmutable($text, new DateTimeZone('UTC'));
-        } catch (Throwable) {
-            return '-';
-        }
-        return $date->setTimezone(new DateTimeZone('Asia/Jakarta'))->format('d/m/Y');
+        return \App\Libraries\AppClock::formatDisplayWib(
+            is_string($value) ? $value : null,
+            'd/m/Y',
+            '-'
+        );
     }
 
     /** @return array<string, string> */

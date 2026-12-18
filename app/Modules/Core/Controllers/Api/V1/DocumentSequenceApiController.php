@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Core\Controllers\Api\V1;
 
-use App\Controllers\BaseController;
 use App\Contracts\Sys\DocumentSequenceServiceInterface;
+use App\Controllers\BaseController;
+use App\Libraries\AppClock;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D2\Services\DocumentSequenceService;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -39,7 +40,7 @@ class DocumentSequenceApiController extends BaseController
                 'message' => 'Operasi berhasil diproses.',
                 'data'    => $result,
                 'meta'    => [
-                    'timestamp' => date('c'),
+                    'timestamp' => AppClock::isoNowWib(),
                     'domain'    => 'SYS',
                 ],
             ]);

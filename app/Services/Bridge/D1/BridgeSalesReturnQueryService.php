@@ -55,7 +55,7 @@ class BridgeSalesReturnQueryService implements SalesReturnQueryServiceInterface
         }
 
         if (! empty($filter['approved_date'])) {
-            $where[]  = 'sr.approved_at::date = ?';
+            $where[]  = "(sr.approved_at AT TIME ZONE 'Asia/Jakarta')::date = ?";
             $params[] = trim((string) $filter['approved_date']);
         }
 
@@ -96,6 +96,7 @@ class BridgeSalesReturnQueryService implements SalesReturnQueryServiceInterface
         foreach ($rows as &$row) {
             $retId        = (int) $row['id'];
             $row['items'] = $itemsByRet[$retId] ?? [];
+            $row          = $this->normalizeTimestamps($row);
         }
         unset($row);
 
@@ -139,7 +140,23 @@ class BridgeSalesReturnQueryService implements SalesReturnQueryServiceInterface
         $itemsByRet      = $this->loadItemsByReturnIds([$retId]);
         $header['items'] = $itemsByRet[$retId] ?? [];
 
-        return $header;
+        return $this->normalizeTimestamps($header);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function normalizeTimestamps(array $row): array
+    {
+        foreach (['do_received_at_snapshot', 'submitted_at', 'qc_verified_at', 'approved_at', 'created_at', 'updated_at'] as $col) {
+            if (isset($row[$col]) && is_string($row[$col]) && trim($row[$col]) !== '') {
+                $row[$col] = \App\Libraries\AppClock::toIsoWib($row[$col]) ?? $row[$col];
+            }
+        }
+
+        return $row;
     }
 
     /**

@@ -73,7 +73,7 @@ class BridgeSalesOrderProgressService implements SalesOrderProgressServiceInterf
             );
         }
 
-        $now = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
+        $now = \App\Libraries\AppClock::dbNowWib();
 
         $this->db->transBegin();
 
@@ -214,7 +214,7 @@ class BridgeSalesOrderProgressService implements SalesOrderProgressServiceInterf
                 'new_status'      => $newStatus,
                 'status'          => $newStatus,
                 'items'           => $updatedItems,
-                'updated_at'      => $now,
+                'updated_at'      => \App\Libraries\AppClock::toIsoWib($now),
             ];
         } catch (Throwable $e) {
             $this->db->transRollback();

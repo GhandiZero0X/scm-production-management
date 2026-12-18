@@ -14,8 +14,9 @@ class SalesReportController extends BaseController
         $role = (string) (session()->get('role_code') ?? 'sales');
         $db   = Database::connect();
 
-        $startDate  = trim((string) ($this->request->getGet('start_date') ?? date('Y-m-01')));
-        $endDate    = trim((string) ($this->request->getGet('end_date') ?? date('Y-m-t')));
+        $nowWib     = \App\Libraries\AppClock::nowWib();
+        $startDate  = trim((string) ($this->request->getGet('start_date') ?? $nowWib->format('Y-m-01')));
+        $endDate    = trim((string) ($this->request->getGet('end_date') ?? $nowWib->format('Y-m-t')));
         $customerId = (int) ($this->request->getGet('customer_id') ?? 0);
         $itemId     = (int) ($this->request->getGet('item_id') ?? 0);
         $soType     = strtoupper(trim((string) ($this->request->getGet('so_type') ?? '')));
@@ -118,8 +119,9 @@ class SalesReportController extends BaseController
         $role = (string) (session()->get('role_code') ?? 'sales');
         $db   = Database::connect();
 
-        $startDate  = trim((string) ($this->request->getGet('start_date') ?? date('Y-m-01')));
-        $endDate    = trim((string) ($this->request->getGet('end_date') ?? date('Y-m-t')));
+        $nowWib     = \App\Libraries\AppClock::nowWib();
+        $startDate  = trim((string) ($this->request->getGet('start_date') ?? $nowWib->format('Y-m-01')));
+        $endDate    = trim((string) ($this->request->getGet('end_date') ?? $nowWib->format('Y-m-t')));
         $customerId = (int) ($this->request->getGet('customer_id') ?? 0);
         $status     = trim((string) ($this->request->getGet('status') ?? ''));
         $soType     = strtoupper(trim((string) ($this->request->getGet('so_type') ?? '')));

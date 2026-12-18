@@ -365,11 +365,25 @@ $canExportPdf = $canExportPdf ?? true;
 
         function formatDateTime(isoStr, withSeconds = false) {
             if (!isoStr) return '—';
+            if (window.JfnERP && typeof window.JfnERP.formatDateTimeWib === 'function') {
+                return window.JfnERP.formatDateTimeWib(isoStr, withSeconds);
+            }
             const d = new Date(isoStr);
             if (Number.isNaN(d.getTime())) return String(isoStr);
-            const pad = (n) => String(n).padStart(2, '0');
-            const base = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-            return withSeconds ? `${base}:${pad(d.getSeconds())}` : base;
+            const opts = {
+                timeZone: 'Asia/Jakarta',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+            };
+            if (withSeconds) opts.second = '2-digit';
+            const parts = new Intl.DateTimeFormat('en-GB', opts).formatToParts(d);
+            const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+            const base = `${map.day}/${map.month}/${map.year} ${map.hour === '24' ? '00' : map.hour}:${map.minute}`;
+            return withSeconds ? `${base}:${map.second}` : base;
         }
 
         function buildSummary(item) {

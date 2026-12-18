@@ -5,10 +5,10 @@
  */
 
 $warehouse            = $formData['warehouse'] ?? ['id' => 1, 'code' => 'WH-RM', 'name' => 'Gudang Bahan Baku'];
-$previewReceivingNo   = (string) ($formData['preview_receiving_number'] ?? 'RCV-' . date('Ym') . '-0001');
-$previewPeriodYm      = (string) ($formData['preview_period_ym'] ?? date('Ym'));
+$previewReceivingNo   = (string) ($formData['preview_receiving_number'] ?? 'RCV-' . currentPeriodYmWib() . '-0001');
+$previewPeriodYm      = (string) ($formData['preview_period_ym'] ?? currentPeriodYmWib());
 $nextBatchSeq         = (int) ($formData['next_batch_seq'] ?? 1);
-$defaultReceiptDate   = (string) ($formData['default_receipt_date'] ?? date('Y-m-d'));
+$defaultReceiptDate   = (string) ($formData['default_receipt_date'] ?? todayWib());
 $nearExpiryDays       = (int) ($formData['near_expiry_days'] ?? 14);
 $items                = $formData['items'] ?? [];
 $locations            = $formData['locations'] ?? [];
