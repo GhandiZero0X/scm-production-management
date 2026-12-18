@@ -64,7 +64,18 @@ class SalesOrderApiController extends BaseController
     public function show(int $id)
     {
         try {
-            $data = $this->queryService->getOrderDetail($id);
+            try {
+                $data = $this->queryService->getOrderDetail($id);
+            } catch (\Throwable) {
+                // API-04 daftar hanya SO terbuka. Detail tetap harus bisa
+                // dibaca untuk SO Submitted dan Fully Delivered pada alur
+                // Postman dari awal sampai selesai.
+                $data = $this->repository->findDetailById($id);
+                if ($data === null) {
+                    throw DomainValidationException::notFound('Data Sales Order tidak ditemukan.');
+                }
+            }
+
             return $this->apiSuccess($data, 'Detail Sales Order berhasil diambil.');
         } catch (\Throwable $e) {
             return $this->apiError($e);
