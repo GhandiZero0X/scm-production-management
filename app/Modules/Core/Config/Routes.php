@@ -112,13 +112,20 @@ $routes->group('api/v1', ['filter' => 'auth'], static function (RouteCollection 
 });
 
 // API Tambahan (bukan nomor kontrak): master data baca dan buat customer
-// untuk alur customer -> Sales Order -> approval. Baca memakai filter
-// peran operasional yang sama dengan route web sales/master/*, buat
-// customer untuk Sales (d1.so.create) dan Admin Master
-// (sys.master.manage, pengelola master customer di web).
-$masterReadFilter = 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics';
-$routes->get('api/v1/customers', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::customersIndex', ['filter' => $masterReadFilter]);
-$routes->get('api/v1/customers/(:num)', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::customerShow/$1', ['filter' => $masterReadFilter]);
-$routes->post('api/v1/customers', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::customerStore', ['filter' => 'auth:any,d1.so.create,sys.master.manage']);
-$routes->get('api/v1/master/items-fg', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::itemsFgIndex', ['filter' => $masterReadFilter]);
-$routes->get('api/v1/master/unit-conversions', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::unitConversionsIndex', ['filter' => $masterReadFilter]);
+// untuk alur customer -> Sales Order -> approval. Menurut rules.md,
+// Master Data adalah cakupan SYS/Core, sama seperti controller web
+// Admin CustomerMaster, ItemMaster, dan UnitConversion di module ini,
+// jadi route API-nya juga didaftarkan di Core, bukan di D1. D1 hanya
+// membaca customer untuk Sales Order. Baca memakai filter peran
+// operasional yang sama dengan route web sales/master/*, buat customer
+// untuk Sales (d1.so.create) dan Admin Master (sys.master.manage,
+// pengelola master customer di web).
+$routes->group('api/v1', static function (RouteCollection $routes) {
+    $masterReadFilter = 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics';
+
+    $routes->get('customers', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::customersIndex', ['filter' => $masterReadFilter]);
+    $routes->get('customers/(:num)', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::customerShow/$1', ['filter' => $masterReadFilter]);
+    $routes->post('customers', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::customerStore', ['filter' => 'auth:any,d1.so.create,sys.master.manage']);
+    $routes->get('master/items-fg', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::itemsFgIndex', ['filter' => $masterReadFilter]);
+    $routes->get('master/unit-conversions', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::unitConversionsIndex', ['filter' => $masterReadFilter]);
+});
