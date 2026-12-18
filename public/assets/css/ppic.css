@@ -144,8 +144,10 @@ body[data-jfn-domain="D3"] .jfn-main .btn-jfn-danger:hover:not(:disabled) {
   background: #912018; box-shadow: none; transform: none;
 }
 body[data-jfn-domain="D3"] .jfn-main .ppic-actions,
-body[data-jfn-domain="D3"] .jfn-main .ppic-row-actions,
-body[data-jfn-domain="D3"] .jfn-main .ppic-filter-actions,
+body[data-jfn-domain="D3"] .jfn-main .ppic-row-actions {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--d3-space-2);
+}
 
 /* Status badges: one shape, semantic colors. */
 body[data-jfn-domain="D3"] .jfn-main .jfn-chip {
@@ -183,14 +185,36 @@ body[data-jfn-domain="D3"] .jfn-main .d3-empty-state {
   padding: var(--d3-space-5) var(--d3-space-4); color: var(--d3-muted); text-align: center;
 }
 
-/* Filters and forms. */
-body[data-jfn-domain="D3"] .jfn-main .ppic-filter-grid {
+/* Filters and forms. The grid column count follows the field count so
+   the Terapkan/Reset group always sits in its own auto column instead
+   of squeezing into a field column and stacking. These rules are not
+   scoped to the D3 domain because the QC BOM pages load this file
+   while their domain code is D4. */
+.jfn-main .ppic-filter-grid {
   display: grid;
-  grid-template-columns: minmax(12rem, 2fr) repeat(4, minmax(8rem, 1fr)) auto;
-  gap: var(--d3-space-3); align-items: end;
+  grid-template-columns: minmax(10rem, 2fr) repeat(4, minmax(7rem, 1fr)) auto;
+  gap: var(--d3-space-3, 0.75rem); align-items: end;
 }
-body[data-jfn-domain="D3"] .jfn-main .ppic-filter-grid--bom {
-  grid-template-columns: minmax(12rem, 2fr) repeat(2, minmax(9rem, 1fr)) auto;
+.jfn-main .ppic-filter-grid--bom {
+  grid-template-columns: minmax(10rem, 2fr) repeat(2, minmax(8rem, 1fr)) auto;
+}
+.jfn-main .ppic-filter-grid--fields-4 {
+  grid-template-columns: minmax(10rem, 2fr) repeat(3, minmax(7.5rem, 1fr)) auto;
+}
+.jfn-main .ppic-filter-grid--fields-2 {
+  grid-template-columns: minmax(10rem, 2fr) minmax(9rem, 1fr) auto;
+}
+.jfn-main .ppic-filter-grid > div { min-width: 0; }
+.jfn-main .ppic-filter-grid .form-control,
+.jfn-main .ppic-filter-grid .form-select { min-height: 44px; }
+.jfn-main .ppic-filter-actions,
+.jfn-main .d3-filter-actions {
+  display: flex; flex-wrap: nowrap; align-items: center;
+  gap: var(--d3-space-2, 0.5rem);
+}
+body[data-jfn-domain] .jfn-main .ppic-filter-actions > *,
+body[data-jfn-domain] .jfn-main .d3-filter-actions > * {
+  flex: 0 0 auto; min-height: 44px; white-space: nowrap;
 }
 body[data-jfn-domain="D3"] .jfn-main .form-control,
 body[data-jfn-domain="D3"] .jfn-main .form-select {
@@ -488,8 +512,15 @@ body[data-jfn-domain="D3"] .jfn-main :focus-visible {
   body[data-jfn-domain="D3"] .jfn-main .d3-bom-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  body[data-jfn-domain="D3"] .jfn-main .ppic-filter-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .jfn-main .ppic-filter-grid,
+  .jfn-main .ppic-filter-grid--bom,
+  .jfn-main .ppic-filter-grid--fields-4,
+  .jfn-main .ppic-filter-grid--fields-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jfn-main .ppic-filter-grid > .ppic-filter-actions,
+  .jfn-main .ppic-filter-grid > .d3-filter-actions {
+    grid-column: 1 / -1; justify-content: flex-end;
   }
 }
 @media (max-width: 991.98px) {
@@ -509,8 +540,10 @@ body[data-jfn-domain="D3"] .jfn-main :focus-visible {
   body[data-jfn-domain="D3"] .jfn-main .jfn-page-actions {
     width: 100%; justify-content: flex-start; text-align: left;
   }
-  body[data-jfn-domain="D3"] .jfn-main .ppic-filter-grid,
-  body[data-jfn-domain="D3"] .jfn-main .ppic-filter-grid--bom,
+  .jfn-main .ppic-filter-grid,
+  .jfn-main .ppic-filter-grid--bom,
+  .jfn-main .ppic-filter-grid--fields-4,
+  .jfn-main .ppic-filter-grid--fields-2,
   body[data-jfn-domain="D3"] .jfn-main .ppic-estimate-form,
   body[data-jfn-domain="D3"] .jfn-main .d3-wip-summary,
   body[data-jfn-domain="D3"] .jfn-main .pro-type-grid { grid-template-columns: 1fr; }
@@ -621,10 +654,12 @@ body[data-jfn-domain="D3"] .jfn-main .d3-skeleton__row:nth-child(3) { width: 64%
 }
 
 @media (max-width: 767.98px) {
-  body[data-jfn-domain="D3"] .jfn-main .d3-filter-actions {
+  body[data-jfn-domain] .jfn-main .ppic-filter-actions,
+  body[data-jfn-domain] .jfn-main .d3-filter-actions {
     width: 100%;
   }
-  body[data-jfn-domain="D3"] .jfn-main .d3-filter-actions > * {
+  body[data-jfn-domain] .jfn-main .ppic-filter-actions > *,
+  body[data-jfn-domain] .jfn-main .d3-filter-actions > * {
     flex: 1 1 0;
   }
   body[data-jfn-domain="D3"] .jfn-main .d3-action-bar {

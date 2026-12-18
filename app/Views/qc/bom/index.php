@@ -38,10 +38,7 @@ $canQcBom = $canQcBom ?? false;
       <label class="form-label jfn-label" for="version">Versi</label>
       <select class="form-select" id="version" name="version"><option value="">Semua versi</option><?php foreach (($versions ?? []) as $versionOption): ?><option value="<?= esc((string) $versionOption) ?>" <?= (string) $filters['version'] === (string) $versionOption ? 'selected' : '' ?>>v<?= esc((string) $versionOption) ?></option><?php endforeach; ?></select>
     </div>
-    <div class="ppic-filter-actions">
-      <button class="btn-jfn-primary" type="submit">Filter</button>
-      <a class="btn-jfn-secondary" href="<?= site_url('qc/bom') ?>">Reset</a>
-    </div>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('qc/bom'), 'submitLabel' => 'Filter']) ?>
   </form>
 </section>
 

@@ -190,4 +190,41 @@ final class D3UiAuditTest extends CIUnitTestCase
             $this->assertStringNotContainsString('data-status-rail', $this->source($view), $view);
         }
     }
+
+    public function testFilterActionsSitSideBySideInTheirOwnGridColumn(): void
+    {
+        $css = $this->source('public/assets/css/ppic.css');
+
+        // The action group is a nowrap flex row with 44px targets, and
+        // the grid column count follows the field count so Terapkan and
+        // Reset never squeeze into a field column and stack.
+        $this->assertStringContainsString('.jfn-main .ppic-filter-actions,', $css);
+        $this->assertStringContainsString('display: flex; flex-wrap: nowrap; align-items: center;', $css);
+        $this->assertStringContainsString('flex: 0 0 auto; min-height: 44px; white-space: nowrap;', $css);
+        $this->assertStringContainsString('.ppic-filter-grid--fields-4', $css);
+        $this->assertStringContainsString('.ppic-filter-grid--fields-2', $css);
+        $this->assertStringNotContainsString('.ppic-filter-actions,\n\n/* Status badges', $css);
+
+        $this->assertStringContainsString(
+            'ppic-filter-grid--fields-4',
+            $this->source('app/Views/d3/wo/index.php')
+        );
+        $this->assertStringContainsString(
+            'ppic-filter-grid--fields-2',
+            $this->source('app/Views/d3/pro_results/index.php')
+        );
+
+        // Standard costs and the QC BOM list use the shared partial
+        // instead of narrow Bootstrap button columns or inline buttons.
+        foreach ([
+            'app/Views/ppic/standard_costs/index.php',
+            'app/Views/qc/bom/index.php',
+        ] as $view) {
+            $this->assertStringContainsString('d3/partials/ui/filter_actions', $this->source($view), $view);
+        }
+        $this->assertStringNotContainsString(
+            'col-lg-1 d-grid',
+            $this->source('app/Views/ppic/standard_costs/index.php')
+        );
+    }
 }

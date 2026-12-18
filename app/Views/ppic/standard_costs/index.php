@@ -56,34 +56,32 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
 </div>
 
 <section class="jfn-card">
-    <form method="get" action="<?= site_url('master/standard-costs') ?>" class="row g-2 mb-3">
-        <div class="col-lg-5">
+    <form method="get" action="<?= site_url('master/standard-costs') ?>" class="ppic-filter-grid ppic-filter-grid--bom mb-3">
+        <div>
+            <label class="form-label jfn-label" for="standardCostSearch">Cari item</label>
             <input type="search"
-                   name="q" data-d3-search
+                   id="standardCostSearch" name="q" data-d3-search
                    class="form-control"
                    value="<?= esc((string) ($filters['q'] ?? '')) ?>"
                    placeholder="Cari kode atau nama item RM / Jasa...">
         </div>
-        <div class="col-lg-3">
-            <select name="item_type" aria-label="Filter Tipe Item" class="form-select">
+        <div>
+            <label class="form-label jfn-label" for="standardCostType">Tipe item</label>
+            <select id="standardCostType" name="item_type" aria-label="Filter Tipe Item" class="form-select">
                 <option value="" <?= $itemType === '' ? 'selected' : '' ?>>Semua Tipe</option>
                 <option value="RM" <?= $itemType === 'RM' ? 'selected' : '' ?>>Bahan Baku (RM)</option>
                 <option value="JASA" <?= $itemType === 'JASA' ? 'selected' : '' ?>>Jasa / Utilitas (JASA)</option>
             </select>
         </div>
-        <div class="col-lg-2">
-            <select name="status" aria-label="Filter Status" class="form-select">
+        <div>
+            <label class="form-label jfn-label" for="standardCostStatus">Status</label>
+            <select id="standardCostStatus" name="status" aria-label="Filter Status" class="form-select">
                 <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>Aktif</option>
                 <option value="inactive" <?= $status === 'inactive' ? 'selected' : '' ?>>Riwayat / Nonaktif</option>
                 <option value="all" <?= $status === 'all' ? 'selected' : '' ?>>Semua Status</option>
             </select>
         </div>
-        <div class="col-lg-1 d-grid">
-            <button type="submit" class="btn-jfn-primary">Filter</button>
-        </div>
-        <div class="col-lg-1 d-grid">
-            <a href="<?= site_url('master/standard-costs') ?>" class="btn-jfn-secondary text-center">Reset</a>
-        </div>
+        <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('master/standard-costs'), 'submitLabel' => 'Filter']) ?>
     </form>
 
     <div class="jfn-table-wrap">
