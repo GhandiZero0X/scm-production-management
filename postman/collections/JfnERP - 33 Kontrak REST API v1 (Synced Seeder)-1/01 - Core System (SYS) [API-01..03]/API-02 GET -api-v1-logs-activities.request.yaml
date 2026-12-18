@@ -1,0 +1,25 @@
+$kind: http-request
+name: API-02 GET /api/v1/logs/activities
+description: "Akun berhak: admin_jfn, mgr_so, mgmt_jfn (role operasional lain akan mendapat 403 VAL-121)."
+url: "{{base_url}}/api/v1/logs/activities?start_date=2026-12-01&end_date=2026-12-31&page=1&per_page=20"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: SYS
+  X-Correlation-Id: "{{$guid}}"
+queryParams:
+  start_date: 2026-12-01
+  end_date: 2026-12-31
+  page: "1"
+  per_page: "20"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 2000

@@ -1,0 +1,22 @@
+$kind: http-request
+name: API-19 GET /api/v1/production/hpp-estimate
+description: "Akun: sales_jfn, mgr_so, ppic_jfn, prod_jfn. {{item_fg_id}}=1 (FG-KTG-ORI)."
+url: "{{base_url}}/api/v1/production/hpp-estimate?item_fg_id={{item_fg_id}}"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D3
+  X-Correlation-Id: "{{$guid}}"
+queryParams:
+  item_fg_id: "{{item_fg_id}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 1000

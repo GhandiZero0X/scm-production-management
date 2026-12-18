@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/inventory/balances"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D2
+  X-Correlation-Id: "{{$guid}}"
+scripts:
+  - type: afterResponse
+    code: const j=pm.response.json(); const rows=(j.data&&j.data.details)||j.data||[]; const r=rows.find(x=>Number(x.qty_on_hand||x.qty||x.balance)>0 && String(x.reject_disposition||'NONE')==='NONE')||rows.find(x=>Number(x.qty_on_hand||x.qty||x.balance)===20); if(r) pm.environment.set('defect_batch_id',String(r.batch_id)); pm.test('batch defect baru ketemu',()=>pm.expect(r).to.not.equal(undefined));
+    language: text/javascript
+settings: {}
+order: 27000

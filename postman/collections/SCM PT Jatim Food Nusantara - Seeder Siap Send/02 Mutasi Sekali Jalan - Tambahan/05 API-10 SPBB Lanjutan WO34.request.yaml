@@ -1,0 +1,33 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/inventory/spbb-requests"
+method: POST
+headers:
+  Accept: application/json
+  X-Request-Domain: D2
+  X-Correlation-Id: "{{$guid}}"
+  Content-Type: application/json
+  Idempotency-Key: idem-{{$guid}}
+body:
+  type: json
+  content: |-
+    {
+      "spbb_type": "LANJUTAN",
+      "pro_id": 9,
+      "wo_id": 34,
+      "parent_spbb_id": 33,
+      "request_notes": "Cadangan bumbu habis untuk rework WO L2",
+      "requested_by": 5,
+      "items": [
+        {
+          "item_id": 6,
+          "qty_requested": "0.9600",
+          "standard_cost_snapshot": "50000.00"
+        }
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: const j=pm.response.json(); const v=j.data&&j.data.spbb_id; if(v!==undefined&&v!==null) pm.environment.set('spbb_lanjutan_id',String(v)); pm.test('status sukses',()=>pm.expect(pm.response.code).to.be.oneOf([200,201]));
+    language: text/javascript
+settings: {}
+order: 9000

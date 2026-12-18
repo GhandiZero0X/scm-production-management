@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/qc/inspection-reports"
+method: POST
+headers:
+  Accept: application/json
+  X-Request-Domain: D4
+  X-Correlation-Id: "{{$guid}}"
+  Content-Type: application/json
+  Idempotency-Key: idem-{{$guid}}
+body:
+  type: json
+  content: '{"pro_result_id":{{pro_result_id}},"final_ir_values":{"QCP-FIN-01":"Sesuai"},"parameter_notes":{"QCP-FIN-01":"Sesuai standar final"},"qty_accepted":"360.0000","qty_hold":"20.0000","qty_rejected":"20.0000","hold_notes":"Label sebagian perlu verifikasi ulang"}'
+scripts:
+  - type: afterResponse
+    code: const j=pm.response.json(); if(j.data){pm.environment.set('ir_id',String(j.data.id)); pm.environment.set('ir_number',j.data.ir_number);} pm.test('IR dibuat',()=>pm.expect(pm.response.code).to.be.oneOf([200,201]));
+    language: text/javascript
+settings: {}
+order: 18000
