@@ -56,9 +56,9 @@ class SalesOrderRejectService
                 throw DomainValidationException::unprocessable('VAL-035', 'SO harus memiliki minimal satu item.');
             }
 
-            $soDate = trim((string) ($post['so_date'] ?? date('Y-m-d')));
+            $soDate = trim((string) ($post['so_date'] ?? \App\Libraries\AppClock::todayWib()));
             if ($soDate === '') {
-                $soDate = date('Y-m-d');
+                $soDate = \App\Libraries\AppClock::todayWib();
             }
 
             $submitAction = strtolower(trim((string) ($post['submit_action'] ?? 'submit')));
@@ -158,7 +158,7 @@ class SalesOrderRejectService
             }
 
             $soNumber = $this->nextDocumentNumber($db, 'SO-REJ');
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
 
             $soId = (int) $this->soModel->insert([
                 'so_number'             => $soNumber,
@@ -244,7 +244,7 @@ class SalesOrderRejectService
 
     private function nextDocumentNumber($db, string $docType): string
     {
-        $ym = date('Ym');
+        $ym = \App\Libraries\AppClock::currentPeriodYmWib();
         $row = $db->query(
             'SELECT id, last_number FROM document_sequences WHERE doc_type = ? AND period_ym = ? FOR UPDATE',
             [$docType, $ym]
@@ -256,13 +256,13 @@ class SalesOrderRejectService
                 'doc_type'    => $docType,
                 'period_ym'   => $ym,
                 'last_number' => $next,
-                'updated_at'  => date('Y-m-d H:i:sP'),
+                'updated_at'  => \App\Libraries\AppClock::dbNowWib(),
             ]);
         } else {
             $next = ((int) $row['last_number']) + 1;
             $db->table('document_sequences')->where('id', (int) $row['id'])->update([
                 'last_number' => $next,
-                'updated_at'  => date('Y-m-d H:i:sP'),
+                'updated_at'  => \App\Libraries\AppClock::dbNowWib(),
             ]);
         }
 

@@ -108,7 +108,7 @@ class CoreCsvExportService
         ]);
 
         return [
-            'filename' => $filenamePrefix . '_' . date('Ymd_His') . '.csv',
+            'filename' => $filenamePrefix . '_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv',
             'content'  => $content,
         ];
     }

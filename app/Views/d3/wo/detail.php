@@ -149,7 +149,8 @@ foreach ($siblings as $s) {
     $isCurrent = (int) $sib['id'] === (int) $wo['id'];
     $sibDone = ($sib['status'] ?? '') === 'Completed' && ($sib['qc_status'] ?? '') === 'LULUS';
     $sibFail = ($sib['status'] ?? '') === 'Rework' || ($sib['qc_status'] ?? '') === 'TIDAK_LULUS';
-    $sibState = $sibDone ? 'is-done border-success' : ($sibFail ? 'is-fail border-danger' : (in_array($sib['status'] ?? '', ['Released', 'In Progress'], true) ? 'is-active' : ''));    ?>
+    $sibState = $sibDone ? 'is-done border-success' : ($sibFail ? 'is-fail border-danger' : (in_array($sib['status'] ?? '', ['Released', 'In Progress'], true) ? 'is-active' : ''));
+    ?>
     <?php if (! $isLocked && ($canView ?? false)): ?>
       <a href="<?= site_url('production/work-orders/' . $sib['id']) ?>" class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?> <?= $sibState ?>">
     <?php else: ?>
@@ -314,15 +315,15 @@ foreach ($siblings as $s) {
             <div class="d-flex justify-content-between small mt-1"><span>Output WIP <?= esc($wo['output_item_name'] ?? $wo['level_name']) ?></span><strong data-wip-gauge-label><?= esc($fmtNum($gaugePct, 1)) ?>% dari target</strong></div>
           </div>
           <?php endif; ?>
-          <?php $nowWib = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d\TH:i'); ?>
+          <?php $nowWib = nowWib()->format('Y-m-d\TH:i'); ?>
           <div class="col-6">
             <label class="form-label jfn-label" for="started_at">Waktu Mulai</label>
-            <input class="form-control" id="started_at" name="started_at" type="datetime-local" value="<?= esc((string) ($old['started_at'] ?? ($wo['started_at'] ? (new \DateTimeImmutable((string) $wo['started_at']))->setTimezone(new \DateTimeZone('Asia/Jakarta'))->format('Y-m-d\TH:i') : $nowWib)), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+            <input class="form-control" id="started_at" name="started_at" type="datetime-local" value="<?= esc((string) ($old['started_at'] ?? ($wo['started_at'] ? formatDisplayWib((string) $wo['started_at'], 'Y-m-d\TH:i', $nowWib) : $nowWib)), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
             <div class="invalid-feedback d-block d-none" id="startedAtErr"></div>
           </div>
           <div class="col-6">
             <label class="form-label jfn-label" for="completed_at">Waktu Selesai</label>
-            <input class="form-control" id="completed_at" name="completed_at" type="datetime-local" value="<?= esc((string) ($old['completed_at'] ?? ($wo['completed_at'] ? (new \DateTimeImmutable((string) $wo['completed_at']))->setTimezone(new \DateTimeZone('Asia/Jakarta'))->format('Y-m-d\TH:i') : $nowWib)), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+            <input class="form-control" id="completed_at" name="completed_at" type="datetime-local" value="<?= esc((string) ($old['completed_at'] ?? ($wo['completed_at'] ? formatDisplayWib((string) $wo['completed_at'], 'Y-m-d\TH:i', $nowWib) : $nowWib)), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
             <div class="invalid-feedback d-block d-none" id="completedAtErr"></div>
           </div>
           <div class="col-12">

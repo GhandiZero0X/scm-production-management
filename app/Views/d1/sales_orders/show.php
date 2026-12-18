@@ -128,7 +128,7 @@ foreach ($items as $it) {
         </div>
         <div class="col-md-4">
             <div class="jfn-kv-label">Tanggal SO</div>
-            <div class="jfn-kv-value jfn-mono"><?= $soDateVal !== '' ? date('d/m/Y', strtotime($soDateVal)) : '—' ?></div>
+            <div class="jfn-kv-value jfn-mono"><?= formatDisplayWib($soDateVal !== '' ? $soDateVal : null, 'd/m/Y', '—') ?></div>
         </div>
         <div class="col-md-4">
             <div class="jfn-kv-label">Alamat Pengiriman</div>
@@ -140,7 +140,7 @@ foreach ($items as $it) {
             <div class="jfn-kv-value">
                 <?= esc((string) ($order['created_by_name'] ?? 'Sales Staff')) ?>
                 <?php if (! empty($order['created_at'])): ?>
-                    <span class="jfn-caption">(<?= date('d/m/Y H:i', strtotime((string) $order['created_at'])) ?>)</span>
+                    <span class="jfn-caption">(<?= formatDisplayWib((string) $order['created_at'], 'd/m/Y H:i', '—') ?>)</span>
                 <?php endif; ?>
             </div>
         </div>
@@ -150,7 +150,7 @@ foreach ($items as $it) {
         </div>
         <div class="col-md-4">
             <div class="jfn-kv-label">Disetujui Pada</div>
-            <div class="jfn-kv-value jfn-mono"><?= ! empty($order['approved_at']) ? date('d/m/Y H:i', strtotime((string) $order['approved_at'])) : '—' ?></div>
+            <div class="jfn-kv-value jfn-mono"><?= formatDisplayWib(! empty($order['approved_at']) ? (string) $order['approved_at'] : null, 'd/m/Y H:i', '—') ?></div>
         </div>
     </div>
 </div>
@@ -286,7 +286,7 @@ foreach ($items as $it) {
                         <li class="jfn-timeline-item <?= $idx === 0 ? 'is-current' : 'is-done' ?>">
                             <div class="fw-semibold"><?= esc((string) $lg['action']) ?></div>
                             <div class="jfn-caption">
-                                <?= ! empty($lg['created_at']) ? date('d/m/Y H:i', strtotime((string) $lg['created_at'])) : '' ?>
+                                <?= formatDisplayWib(! empty($lg['created_at']) ? (string) $lg['created_at'] : null, 'd/m/Y H:i', '') ?>
                                 &bull; <?= esc((string) ($lg['actor_username'] ?? 'Sistem')) ?>
                             </div>
                         </li>

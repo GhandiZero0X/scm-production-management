@@ -165,10 +165,22 @@
 
   function formatDateTime(iso) {
     if (!iso) return '-';
+    if (window.JfnERP && typeof window.JfnERP.formatDateTimeWib === 'function') {
+      return window.JfnERP.formatDateTimeWib(iso, false);
+    }
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return String(iso);
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Jakarta',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(d);
+    const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+    return `${map.day}/${map.month}/${map.year} ${map.hour === '24' ? '00' : map.hour}:${map.minute}`;
   }
 
   function showToast(message, type) {

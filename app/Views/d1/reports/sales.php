@@ -142,7 +142,7 @@ $items     = $items ?? [];
                         };
                         ?>
                         <tr>
-                            <td class="jfn-mono jfn-nowrap"><?= date('d/m/Y', strtotime((string) $r['so_date'])) ?></td>
+                            <td class="jfn-mono jfn-nowrap"><?= formatDisplayWib((string) $r['so_date'], 'd/m/Y', '—') ?></td>
                             <td class="jfn-nowrap">
                                 <a href="<?= site_url('sales/orders/' . $r['sales_order_id']) ?>" class="jfn-doc-pill jfn-doc-so"><?= esc((string) $r['so_number']) ?></a>
                             </td>

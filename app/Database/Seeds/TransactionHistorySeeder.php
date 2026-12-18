@@ -337,7 +337,7 @@ class TransactionHistorySeeder extends Seeder
                 $status    = 'Completed';
                 $qcStatus  = 'LULUS';
                 $qtyOut    = $qty;
-                $woDate    = $type === 'QC' ? date('Y-m-d', strtotime($baseDate . ' +1 day')) : $baseDate;
+                $woDate    = $type === 'QC' ? \App\Libraries\AppClock::parseWib($baseDate)->modify('+1 day')->format('Y-m-d') : $baseDate;
                 $relAt     = "{$woDate} {$relT}+07";
                 $startAt   = "{$woDate} {$startT}+07";
                 $endAt     = "{$woDate} {$endT}+07";

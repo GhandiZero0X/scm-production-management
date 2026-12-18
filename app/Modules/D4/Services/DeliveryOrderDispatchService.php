@@ -51,7 +51,7 @@ class DeliveryOrderDispatchService implements DeliveryOrderDispatchServiceInterf
             );
         }
 
-        $now = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
+        $now = \App\Libraries\AppClock::dbNowWib();
 
         $this->db->transBegin();
 
@@ -102,7 +102,7 @@ class DeliveryOrderDispatchService implements DeliveryOrderDispatchServiceInterf
                 'previous_status'   => (string) $do['status'],
                 'new_status'        => 'Kirim',
                 'status'            => 'Kirim',
-                'dispatched_at'     => $now,
+                'dispatched_at'     => \App\Libraries\AppClock::toIsoWib($now),
             ];
         } catch (Throwable $e) {
             $this->db->transRollback();

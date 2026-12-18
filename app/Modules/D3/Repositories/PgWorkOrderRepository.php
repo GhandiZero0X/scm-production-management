@@ -200,7 +200,7 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
             'total_hpp_leftover_deduction' => $totalLeftover,
             'total_hpp'                    => $totalHpp,
             'hpp_per_unit'                 => $hppPerUnit,
-            'updated_at'                   => date('Y-m-d H:i:sP'),
+            'updated_at'                   => \App\Libraries\AppClock::dbNowWib(),
         ]);
     }
 }

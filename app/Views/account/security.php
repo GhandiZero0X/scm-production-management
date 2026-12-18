@@ -59,7 +59,7 @@ $dashboardUrl = $dashboardUrl ?? site_url('dashboard');
             <div class="p-3 rounded border" style="background: var(--jfn-surface-subtle);">
                 <div class="jfn-kv-label">Waktu Pengaturan Terakhir</div>
                 <div class="jfn-mono mt-1">
-                    <?= ! empty($user['pin_set_at']) ? date('d/m/Y H:i', strtotime((string) $user['pin_set_at'])) : '—' ?>
+                    <?= formatDisplayWib(! empty($user['pin_set_at']) ? (string) $user['pin_set_at'] : null, 'd/m/Y H:i', '—') ?>
                 </div>
             </div>
         </div>
@@ -85,7 +85,7 @@ $dashboardUrl = $dashboardUrl ?? site_url('dashboard');
                         <i class="bi bi-shield-check me-1"></i> Authenticator aktif melindungi akun Anda.
                     </div>
                     <div class="jfn-caption mt-1">
-                        Diaktifkan pada: <span class="jfn-mono"><?= date('d/m/Y H:i', strtotime((string) $user['totp_enabled_at'])) ?></span>
+                        Diaktifkan pada: <span class="jfn-mono"><?= formatDisplayWib((string) $user['totp_enabled_at'], 'd/m/Y H:i', '—') ?></span>
                     </div>
                 </div>
 

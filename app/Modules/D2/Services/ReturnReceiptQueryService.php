@@ -171,7 +171,7 @@ class ReturnReceiptQueryService implements ReturnReceiptQueryServiceInterface
             );
         }
 
-        $dt = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        $dt = DateTimeImmutable::createFromFormat('!Y-m-d', $date, \App\Libraries\AppClock::timezone());
         if ($dt === false || $dt->format('Y-m-d') !== $date) {
             throw DomainValidationException::badRequest(
                 'VAL-091',
@@ -183,12 +183,6 @@ class ReturnReceiptQueryService implements ReturnReceiptQueryServiceInterface
 
     private function formatIsoWib(string $timestamp): string
     {
-        try {
-            return (new DateTimeImmutable($timestamp))
-                ->setTimezone(new DateTimeZone('Asia/Jakarta'))
-                ->format(DateTimeImmutable::ATOM);
-        } catch (\Throwable) {
-            return $timestamp;
-        }
+        return \App\Libraries\AppClock::toIsoWib($timestamp) ?? $timestamp;
     }
 }

@@ -57,18 +57,18 @@ class SalesOrderService
                 );
             }
 
-            $periodYm = date('Ym');
+            $periodYm = \App\Libraries\AppClock::currentPeriodYmWib();
             $seq = $this->sequenceService()->generateNext('SO', $periodYm);
             $soNumber = is_array($seq) ? (string) ($seq['document_number'] ?? '') : (string) $seq;
 
             $status = $this->resolveTargetStatus($submitNow, $eval['has_warning']);
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
 
             $soData = [
                 'so_number'             => $soNumber,
                 'so_type'               => 'REGULER',
                 'customer_id'           => $customerId,
-                'so_date'               => (string) ($input['so_date'] ?? date('Y-m-d')),
+                'so_date'               => (string) ($input['so_date'] ?? \App\Libraries\AppClock::todayWib()),
                 'status'                => $status,
                 'hpp_zone'              => $eval['hpp_zone'],
                 'gross_amount'          => $eval['gross_amount'],
@@ -147,7 +147,7 @@ class SalesOrderService
             }
 
             $newStatus = $this->resolveTargetStatus($submitNow, $eval['has_warning']);
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
 
             $this->soModel->update($soId, [
                 'customer_id'           => $customerId,

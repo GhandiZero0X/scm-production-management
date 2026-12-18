@@ -203,7 +203,7 @@ $oldIsActive = old('is_active') !== null
                         <?php endif; ?>
                     </div>
                     <div class="jfn-caption">
-                        Waktu diatur: <span class="jfn-mono"><?= ! empty($user['pin_set_at']) ? date('d/m/Y H:i', strtotime((string) $user['pin_set_at'])) : '—' ?></span>
+                        Waktu diatur: <span class="jfn-mono"><?= formatDisplayWib(! empty($user['pin_set_at']) ? (string) $user['pin_set_at'] : null, 'd/m/Y H:i', '—') ?></span>
                     </div>
                 </div>
             </div>
@@ -219,7 +219,7 @@ $oldIsActive = old('is_active') !== null
                         <?php endif; ?>
                     </div>
                     <div class="jfn-caption mb-2">
-                        Diaktifkan: <span class="jfn-mono"><?= $totpActive ? date('d/m/Y H:i', strtotime((string) $user['totp_enabled_at'])) : '—' ?></span>
+                        Diaktifkan: <span class="jfn-mono"><?= $totpActive ? formatDisplayWib((string) $user['totp_enabled_at'], 'd/m/Y H:i', '—') : '—' ?></span>
                     </div>
                     <?php if ($totpActive): ?>
                         <form method="post" action="<?= site_url('master/users/' . ($user['id'] ?? 0) . '/reset-totp') ?>" class="d-inline js-confirm-form"
@@ -249,7 +249,7 @@ $oldIsActive = old('is_active') !== null
                     <div class="jfn-caption mb-2">
                         Gagal login tercatat: <span class="jfn-mono"><?= esc((string) $failedCount) ?>x</span>
                         <?php if ($isLocked): ?>
-                            &bull; s.d. <span class="jfn-mono"><?= date('H:i', strtotime((string) $user['locked_until'])) ?></span>
+                            &bull; s.d. <span class="jfn-mono"><?= formatDisplayWib((string) $user['locked_until'], 'H:i', '—') ?></span>
                         <?php endif; ?>
                     </div>
                     <?php if ($isLocked || $failedCount > 0): ?>

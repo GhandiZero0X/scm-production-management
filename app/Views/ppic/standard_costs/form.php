@@ -26,7 +26,7 @@ $jasaItems = array_values(array_filter($items, static fn (array $i): bool => ($i
 
 $selectedItemId = (string) ($old['item_id'] ?? ($detail['item_id'] ?? ($items[0]['id'] ?? '')));
 $costValue      = (string) ($old['standard_cost'] ?? ($detail['standard_cost'] ?? '0.00'));
-$effectiveDate  = (string) ($old['effective_date'] ?? ($detail['effective_date'] ?? date('Y-m-d')));
+$effectiveDate  = (string) ($old['effective_date'] ?? ($detail['effective_date'] ?? todayWib()));
 $isActive       = array_key_exists('is_active', $old)
     ? (bool) $old['is_active']
     : ($isEdit ? ! empty($detail['is_active']) : true);

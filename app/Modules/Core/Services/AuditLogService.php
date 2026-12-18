@@ -232,9 +232,7 @@ class AuditLogService implements AuditLogServiceInterface
             ]
         )->getRowArray();
 
-        $createdAtIso = (new DateTimeImmutable((string) ($row['created_at'] ?? 'now'), new DateTimeZone('Asia/Jakarta')))
-            ->setTimezone(new DateTimeZone('Asia/Jakarta'))
-            ->format(DateTimeInterface::ATOM);
+        $createdAtIso = \App\Libraries\AppClock::toIsoWib((string) ($row['created_at'] ?? '')) ?? \App\Libraries\AppClock::isoNowWib();
 
         return [
             'log_id'     => (int) $row['id'],

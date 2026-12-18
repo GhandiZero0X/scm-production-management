@@ -127,7 +127,7 @@ class PpicMasterService implements HppEstimateServiceInterface
             'hpp_overhead_jasa_unit' => $overhead,
             'estimated_hpp_recipe_per_unit' => $estimatedRecipe,
             'estimated_hpp_per_unit' => $estimated,
-            'calculated_at' => (new DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format(\DateTimeInterface::ATOM),
+            'calculated_at' => \App\Libraries\AppClock::isoNowWib(),
             'requirements' => $detail['requirements'],
         ];
     }
@@ -178,7 +178,7 @@ class PpicMasterService implements HppEstimateServiceInterface
 
     private static function today(): string
     {
-        return (new DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+        return \App\Libraries\AppClock::todayWib();
     }
 
     private function requireActor(array $actor): int
@@ -354,11 +354,11 @@ class PpicMasterService implements HppEstimateServiceInterface
             $this->repository->lockStandardCostsForItem((int) $data['item_id']);
             if ($data['is_active']) {
                 $this->db->table('item_standard_costs')->where('item_id', $data['item_id'])->where('is_active', true)
-                    ->update(['is_active' => false, 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP')]);
+                    ->update(['is_active' => false, 'updated_by' => $actor['id'], 'updated_at' => \App\Libraries\AppClock::dbNowWib()]);
             }
             $this->db->table('item_standard_costs')->insert($data + [
                 'created_by' => $actor['id'], 'updated_by' => null,
-                'created_at' => date('Y-m-d H:i:sP'), 'updated_at' => date('Y-m-d H:i:sP'),
+                'created_at' => \App\Libraries\AppClock::dbNowWib(), 'updated_at' => \App\Libraries\AppClock::dbNowWib(),
             ]);
             $id = (int) $this->db->insertID();
             $detail = $this->standardCostDetail($id);
@@ -389,10 +389,10 @@ class PpicMasterService implements HppEstimateServiceInterface
             $this->repository->lockStandardCostsForItem((int) $data['item_id']);
             if ($data['is_active']) {
                 $this->db->table('item_standard_costs')->where('item_id', $data['item_id'])->where('id !=', $id)->where('is_active', true)
-                    ->update(['is_active' => false, 'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP')]);
+                    ->update(['is_active' => false, 'updated_by' => $actor['id'], 'updated_at' => \App\Libraries\AppClock::dbNowWib()]);
             }
             $this->db->table('item_standard_costs')->where('id', $id)->update($data + [
-                'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP'),
+                'updated_by' => $actor['id'], 'updated_at' => \App\Libraries\AppClock::dbNowWib(),
             ]);
             $detail = $this->standardCostDetail($id);
             $this->log('UPDATE_STANDARD_COST', 'item_standard_costs', $id, $detail['item_code'] . ' - ' . $detail['item_name'], $old, $detail, $actor, $source, $idempotencyKey);
@@ -732,7 +732,7 @@ class PpicMasterService implements HppEstimateServiceInterface
             $this->db->table('bom_headers')->where('id', $id)->update([
                 'notes' => $data['notes'], 'is_active' => false,
                 'status' => 'WAITING_QC',
-                'updated_by' => $actor['id'], 'updated_at' => date('Y-m-d H:i:sP'),
+                'updated_by' => $actor['id'], 'updated_at' => \App\Libraries\AppClock::dbNowWib(),
             ]);
             $this->replaceBomLevels($id, $data['levels']);
             $detail = $this->bomDetail($id);
@@ -792,7 +792,7 @@ class PpicMasterService implements HppEstimateServiceInterface
             $previousActive = $this->db->table('bom_headers')->select('id, version')
                 ->where('item_fg_id', $old['item_fg_id'])->where('status', 'ACTIVE')
                 ->get()->getRowArray();
-            $now = date('Y-m-d H:i:sP');
+            $now = \App\Libraries\AppClock::dbNowWib();
             $this->db->table('bom_headers')->where('item_fg_id', $old['item_fg_id'])->where('id !=', $id)->where('status', 'ACTIVE')
                 ->update(['is_active' => false, 'status' => 'INACTIVE', 'updated_by' => $actor['id'], 'updated_at' => $now]);
             $this->db->table('bom_headers')->where('id', $id)->update([
@@ -920,13 +920,13 @@ class PpicMasterService implements HppEstimateServiceInterface
                     throw $this->validationException($eligibilityErrors);
                 }
                 $this->db->table('bom_headers')->where('item_fg_id', $old['item_fg_id'])->where('id !=', $bomId)->where('status', 'ACTIVE')
-                    ->update(['is_active' => false, 'status' => 'INACTIVE', 'updated_by' => $actorId, 'updated_at' => date('Y-m-d H:i:sP')]);
+                    ->update(['is_active' => false, 'status' => 'INACTIVE', 'updated_by' => $actorId, 'updated_at' => \App\Libraries\AppClock::dbNowWib()]);
             }
             $this->db->table('bom_headers')->where('id', $bomId)->update([
                 'is_active'  => $becomesActive ? true : $old['is_active'],
                 'status'     => $becomesActive ? 'ACTIVE' : $oldStatus,
                 'updated_by' => $actorId,
-                'updated_at' => date('Y-m-d H:i:sP'),
+                'updated_at' => \App\Libraries\AppClock::dbNowWib(),
             ]);
             $detail = $this->bomDetail($bomId);
             $this->log('UPDATE_BOM_QC', 'bom_headers', $bomId, $detail['item_code'] . ' versi ' . $detail['version'], $old, $detail, $actor, $source);
@@ -948,7 +948,7 @@ class PpicMasterService implements HppEstimateServiceInterface
             'item_fg_id' => $data['item_fg_id'], 'version' => $version, 'is_active' => false,
             'status' => 'WAITING_QC',
             'notes' => $data['notes'], 'created_by' => $actor['id'], 'updated_by' => null,
-            'created_at' => date('Y-m-d H:i:sP'), 'updated_at' => date('Y-m-d H:i:sP'),
+            'created_at' => \App\Libraries\AppClock::dbNowWib(), 'updated_at' => \App\Libraries\AppClock::dbNowWib(),
         ]);
         $id = (int) $this->db->insertID();
         $this->replaceBomLevels($id, $data['levels']);

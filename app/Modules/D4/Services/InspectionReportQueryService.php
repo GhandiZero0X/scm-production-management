@@ -85,6 +85,7 @@ class InspectionReportQueryService implements InspectionReportQueryServiceInterf
             $row['inspection_report_id'] = $irId;
             $row['parameters']           = $paramsByIr[$irId] ?? [];
             $row['hold_resolutions']     = $resByIr[$irId] ?? [];
+            $row                         = $this->normalizeTimestamps($row);
         }
         unset($row);
 
@@ -132,7 +133,7 @@ class InspectionReportQueryService implements InspectionReportQueryServiceInterf
         $resByIr                  = $this->loadHoldResolutionsByIr([$irId]);
         $row['hold_resolutions']  = $resByIr[$irId] ?? [];
 
-        return $row;
+        return $this->normalizeTimestamps($row);
     }
 
     /**
@@ -278,6 +279,7 @@ class InspectionReportQueryService implements InspectionReportQueryServiceInterf
         foreach ($sliced as &$item) {
             $irId               = (int) ($item['inspection_report_id'] ?? $item['id'] ?? 0);
             $item['parameters'] = $paramsByIr[$irId] ?? [];
+            $item               = $this->normalizeTimestamps($item);
         }
         unset($item);
 
@@ -350,9 +352,25 @@ class InspectionReportQueryService implements InspectionReportQueryServiceInterf
         foreach ($rows as $row) {
             $irId              = (int) $row['inspection_report_id'];
             $row['is_posted']  = $row['ir_receipt_id'] !== null;
-            $grouped[$irId][]  = $row;
+            $grouped[$irId][]  = $this->normalizeTimestamps($row);
         }
 
         return $grouped;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private function normalizeTimestamps(array $row): array
+    {
+        foreach (['inspected_at', 'resolved_at', 'created_at', 'updated_at', 'sort_ts'] as $col) {
+            if (isset($row[$col]) && is_string($row[$col]) && trim($row[$col]) !== '') {
+                $row[$col] = \App\Libraries\AppClock::toIsoWib($row[$col]) ?? $row[$col];
+            }
+        }
+
+        return $row;
     }
 }

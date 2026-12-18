@@ -74,7 +74,7 @@ $roleCode = $roleCode ?? 'sales';
                                 <span class="jfn-doc-pill jfn-doc-code"><?= esc((string) ($r['customer_code'] ?? '-')) ?></span>
                                 <div class="fw-semibold"><?= esc((string) ($r['customer_name'] ?? '-')) ?></div>
                             </td>
-                            <td class="jfn-mono jfn-nowrap"><?= ! empty($r['submitted_at']) ? date('d/m/Y H:i', strtotime((string) $r['submitted_at'])) : '—' ?></td>
+                            <td class="jfn-mono jfn-nowrap"><?= formatDisplayWib(! empty($r['submitted_at']) ? (string) $r['submitted_at'] : null, 'd/m/Y H:i', '—') ?></td>
                             <td><?= esc((string) ($r['qc_verification_notes'] ?: $r['claim_notes'] ?: '-')) ?></td>
                             <td><span class="jfn-chip <?= $chipClass ?>"><?= esc($st) ?></span></td>
                             <td class="text-end jfn-nowrap">

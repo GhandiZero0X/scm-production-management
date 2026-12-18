@@ -91,7 +91,7 @@ class SalesReturnController extends BaseController
 
         $db = Database::connect();
         // DO berstatus Diterima dengan received_at <= 24 jam
-        $cutoff = date('Y-m-d H:i:sP', time() - 86400);
+        $cutoff = \App\Libraries\AppClock::nowWib()->modify('-24 hours')->format('Y-m-d H:i:sP');
         $eligibleDos = $db->table('delivery_orders d')
             ->select('d.id, d.do_number, d.sales_order_id, d.received_at, so.so_number, c.code AS customer_code, c.name AS customer_name')
             ->join('sales_orders so', 'so.id = d.sales_order_id', 'inner')

@@ -144,12 +144,12 @@ $users   = $users ?? [];
                                 <?php endif; ?>
                             </td>
                             <td class="jfn-mono jfn-nowrap">
-                                <?= $u['last_login_at'] ? date('d/m/Y H:i', strtotime($u['last_login_at'])) : '—' ?>
+                                <?= formatDisplayWib(! empty($u['last_login_at']) ? (string) $u['last_login_at'] : null, 'd/m/Y H:i', '—') ?>
                             </td>
                             <td>
                                 <?php if ($isLocked): ?>
                                     <span class="jfn-chip jfn-chip-red">Terkunci</span>
-                                    <div class="jfn-caption text-danger mt-1"><?= esc((string) ($u['failed_login_count'] ?? 0)) ?>x gagal &bull; s.d. <?= date('H:i', strtotime($u['locked_until'])) ?></div>
+                                    <div class="jfn-caption text-danger mt-1"><?= esc((string) ($u['failed_login_count'] ?? 0)) ?>x gagal &bull; s.d. <?= formatDisplayWib((string) $u['locked_until'], 'H:i', '—') ?></div>
                                 <?php elseif ($u['is_active']): ?>
                                     <span class="jfn-chip jfn-chip-green">Aktif</span>
                                 <?php else: ?>

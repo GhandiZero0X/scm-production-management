@@ -224,7 +224,7 @@ class ReturnInspectionController extends BaseController
 
         $this->recordExportLog('EXPORT_IRR_CSV', $actor, ['row_count' => count($rows)]);
 
-        $filename = 'inspeksi_retur_irr_' . date('Ymd_His') . '.csv';
+        $filename = 'inspeksi_retur_irr_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv';
 
         return $this->response
             ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
@@ -245,7 +245,7 @@ class ReturnInspectionController extends BaseController
         return view('qc/return_inspections/print', [
             'rows'        => $dashboard['rows'] ?? [],
             'kpis'        => $dashboard['kpis'] ?? [],
-            'generatedAt' => (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i'),
+            'generatedAt' => \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i'),
             'actor'       => $actor,
         ]);
     }

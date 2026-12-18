@@ -113,7 +113,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                         $typeCode   = (string) ($row['item_type'] ?? '');
                         $typeChip   = $typeCode === 'JASA' ? 'jfn-chip-indigo' : 'jfn-chip-blue';
                         $effDateRaw = (string) ($row['effective_date'] ?? '');
-                        $effDateFmt = $effDateRaw !== '' ? date('d/m/Y', strtotime($effDateRaw)) : '-';
+                        $effDateFmt = formatDisplayWib($effDateRaw !== '' ? $effDateRaw : null, 'd/m/Y', '—');
                         $costFmt    = 'Rp ' . number_format((float) ($row['standard_cost'] ?? 0), 2, ',', '.');
                         ?>
                         <tr>
@@ -246,4 +246,4 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-format.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-standard-cost-index.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
-<?php $this->endSection(); ?>
+<?php $this->endSection() ?>

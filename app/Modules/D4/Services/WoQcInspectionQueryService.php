@@ -100,7 +100,7 @@ class WoQcInspectionQueryService implements WoQcInspectionQueryServiceInterface
                 'check_sequence'      => (int) ($row['check_sequence'] ?? 1),
                 'result_status'       => (string) ($row['result_status'] ?? ''),
                 'notes'               => $row['notes'] !== null ? (string) $row['notes'] : null,
-                'inspected_at'        => (string) ($row['inspected_at'] ?? ''),
+                'inspected_at'        => \App\Libraries\AppClock::toIsoWib(isset($row['inspected_at']) ? (string) $row['inspected_at'] : null) ?? '',
                 'details'             => $detailMap[$id] ?? [],
             ];
         }

@@ -6,7 +6,7 @@ $isEdit  = $mode === 'edit' && is_array($order);
 
 $actionUrl          = $isEdit ? site_url('sales/orders/' . $order['id'] . '/update') : site_url('sales/orders');
 $selectedCustomerId = (string) old('customer_id', (string) ($order['customer_id'] ?? ''));
-$soDateValue        = (string) old('so_date', (string) ($order['so_date'] ?? $order['order_date'] ?? date('Y-m-d')));
+$soDateValue        = (string) old('so_date', (string) ($order['so_date'] ?? $order['order_date'] ?? todayWib()));
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
@@ -60,7 +60,7 @@ $soDateValue        = (string) old('so_date', (string) ($order['so_date'] ?? $or
                 <div class="col-md-4">
                     <label class="form-label jfn-label">No. SO <?= $isEdit ? '(Terkunci)' : '' ?></label>
                     <div class="jfn-so-lock-field">
-                        <span class="jfn-doc-pill jfn-doc-so"><?= $isEdit ? esc((string) $order['so_number']) : 'SO-' . date('Ym') . '-00xx' ?></span>
+                        <span class="jfn-doc-pill jfn-doc-so"><?= $isEdit ? esc((string) $order['so_number']) : 'SO-' . currentPeriodYmWib() . '-00xx' ?></span>
                         <span class="jfn-caption"><?= $isEdit ? '<i class="bi bi-lock"></i>' : 'Otomatis' ?></span>
                     </div>
                 </div>

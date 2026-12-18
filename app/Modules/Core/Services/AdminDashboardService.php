@@ -991,17 +991,7 @@ class AdminDashboardService
 
     private function formatWib(string $timestamp, string $format): string
     {
-        if (trim($timestamp) === '') {
-            return '-';
-        }
-
-        try {
-            return (new DateTimeImmutable($timestamp, new DateTimeZone('Asia/Jakarta')))
-                ->setTimezone(new DateTimeZone('Asia/Jakarta'))
-                ->format($format);
-        } catch (Throwable) {
-            return '-';
-        }
+        return \App\Libraries\AppClock::formatDisplayWib($timestamp, $format, '-');
     }
 
     /**

@@ -60,7 +60,7 @@ class QcQueueService implements QcQueueServiceInterface
             );
         }
 
-        $nowIso    = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('c');
+        $nowIso    = \App\Libraries\AppClock::isoNowWib();
         $proNumber = trim((string) ($payload['pro_number'] ?? ('PRO-RES-' . $proResultId)));
 
         $this->auditLog->record([

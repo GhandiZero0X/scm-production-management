@@ -2,7 +2,7 @@
 $do        = $do ?? [];
 $items     = is_array($do['items'] ?? null) ? $do['items'] : [];
 $printedBy = $printedBy ?? 'Admin Logistik';
-$printedAt = $printedAt ?? date('d/m/Y H:i') . ' WIB';
+$printedAt = $printedAt ?? formatDisplayWib(nowWib(), 'd/m/Y H:i') . ' WIB';
 $doType    = (string) ($do['do_type'] ?? 'REGULER');
 $whOrigin  = $doType === 'REJECT' ? 'Gudang Cacat (WH-DEFECT)' : 'Gudang Barang Jadi (WH-FG)';
 $totalQty  = 0.0;

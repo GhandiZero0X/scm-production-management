@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Core\Traits;
 
+use App\Libraries\AppClock;
 use App\Modules\D2\Exceptions\DomainValidationException as D2DomainValidationException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Modules\Core\Exceptions\DomainException;
@@ -23,7 +24,7 @@ trait ApiResponseTrait
                 'message' => $message,
                 'data'    => $data,
                 'meta'    => [
-                    'timestamp' => date('c'),
+                    'timestamp' => AppClock::isoNowWib(),
                     'domain'    => $domain,
                 ],
             ]);

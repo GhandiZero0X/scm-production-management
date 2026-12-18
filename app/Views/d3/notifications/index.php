@@ -101,7 +101,7 @@ $canViewWo    = $canViewWo ?? false;
             default       => $age,
         };
         $expiredDate = (string) ($batch['expired_date'] ?? '');
-        $expiredLabel = $expiredDate !== '' && strtotime($expiredDate) !== false ? date('d/m/Y', strtotime($expiredDate)) : '-';
+        $expiredLabel = formatDisplayWib($expiredDate !== '' ? $expiredDate : null, 'd/m/Y', '-');
         $qtyFormatted = rtrim(rtrim(number_format((float) ($batch['qty_on_hand'] ?? 0), 4, ',', '.'), '0'), ',');
         ?>
         <tr>
