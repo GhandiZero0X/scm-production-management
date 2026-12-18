@@ -1,0 +1,22 @@
+$kind: http-request
+name: API-26 GET /api/v1/production/pro-results
+description: "Akun: wh_jfn, qc_jfn, ppic_jfn, prod_jfn. Seeder punya pro_result_id 1..7 (status Inspected)."
+url: "{{base_url}}/api/v1/production/pro-results?status=Inspected"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D3
+  X-Correlation-Id: "{{$guid}}"
+queryParams:
+  status: Inspected
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 8000

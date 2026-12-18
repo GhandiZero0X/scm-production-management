@@ -1,0 +1,20 @@
+$kind: http-request
+name: API-31 GET /api/v1/qc/inspection-reports
+description: "Akun: qc_jfn, ppic_jfn, wh_jfn. {{ir_id}}=6 (IR-202612-0001)."
+url: "{{base_url}}/api/v1/qc/inspection-reports/{{ir_id}}"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D4
+  X-Correlation-Id: "{{$guid}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 4000

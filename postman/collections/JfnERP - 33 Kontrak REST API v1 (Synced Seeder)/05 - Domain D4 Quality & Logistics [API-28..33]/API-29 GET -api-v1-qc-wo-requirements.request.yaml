@@ -1,0 +1,22 @@
+$kind: http-request
+name: API-29 GET /api/v1/qc/wo-requirements
+description: "Akun: qc_jfn, prod_jfn, ppic_jfn, wh_jfn. WO 32 = WO-QC milik PRO-202612-0003."
+url: "{{base_url}}/api/v1/qc/wo-requirements?work_order_id=32"
+method: GET
+headers:
+  Accept: application/json
+  X-Request-Domain: D4
+  X-Correlation-Id: "{{$guid}}"
+queryParams:
+  work_order_id: "32"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 2xx", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201]);
+      });
+      pm.test("Response is valid JSON", function () {
+          pm.response.to.be.json;
+      });
+    language: text/javascript
+order: 2000
