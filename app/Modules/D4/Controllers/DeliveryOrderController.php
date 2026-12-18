@@ -110,7 +110,7 @@ class DeliveryOrderController extends BaseController
                 'csrf_hash'  => csrf_hash(),
             ]);
         } catch (DomainValidationException $e) {
-            return $this->response->setStatusCode($e->getStatusCode())->setJSON([
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
                 'status'     => 'error',
                 'error_code' => $e->getErrorCode(),
                 'message'    => $e->getMessage(),
@@ -158,7 +158,7 @@ class DeliveryOrderController extends BaseController
                 'csrf_hash' => csrf_hash(),
             ]);
         } catch (DomainValidationException $e) {
-            return $this->response->setStatusCode($e->getStatusCode())->setJSON([
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
                 'status'     => 'error',
                 'error_code' => $e->getErrorCode(),
                 'message'    => $e->getMessage(),

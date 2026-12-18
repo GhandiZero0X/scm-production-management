@@ -270,8 +270,8 @@ class DeliveryOrderService
     public function createDeliveryOrder(array $payload, array $actor, array $requestMeta = []): array
     {
         $doType = strtoupper(trim((string) ($payload['do_type'] ?? 'REGULER')));
-        if (! in_array($doType, ['REGULER', 'REJECT', 'PENGGANTI'], true)) {
-            throw new QcValidationException('VAL-002', 'Tipe DO wajib REGULER, REJECT, atau PENGGANTI.');
+        if (! in_array($doType, ['REGULER', 'REJECT'], true)) {
+            throw new QcValidationException('VAL-002', 'Tipe DO wajib REGULER atau REJECT.');
         }
 
         $salesOrderId = (int) ($payload['sales_order_id'] ?? 0);
@@ -352,7 +352,7 @@ class DeliveryOrderService
 
         $this->db->transException(true)->transStart();
 
-        $seqType  = $doType === 'REJECT' ? 'DO_REJ' : 'DO';
+        $seqType  = $doType === 'REJECT' ? 'DO-REJ' : 'DO';
         $docSeq   = $this->sequence->generateNext($seqType);
         $doNumber = (string) $docSeq['document_number'];
 

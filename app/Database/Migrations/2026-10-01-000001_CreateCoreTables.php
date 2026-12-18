@@ -44,26 +44,40 @@ class CreateCoreTables extends Migration
         $this->forge->createTable('role_permissions');
 
         // 4. users
+        // Revisi Single Active Session (tanpa ALTER TABLE migration terpisah):
+        // - Penambahan kolom `active_session_token` (VARCHAR(64), nullable) untuk menyimpan hash SHA-256
+        //   dari token sesi aktif milik user. Setiap kali user berhasil menyelesaikan login penuh
+        //   (PIN / TOTP / Email OTP / Recovery Code), token baru akan meng-overwrite kolom ini sehingga
+        //   sesi pada perangkat/browser lama otomatis gugur saat request berikutnya.
+        // - Penambahan kolom `active_session_updated_at` (TIMESTAMPTZ, nullable) untuk mencatat waktu
+        //   terakhir token sesi aktif diterbitkan atau diperbarui.
+        // - Penambahan index pada `active_session_token` untuk mendukung pencarian/audit token sesi.
         $this->forge->addField([
-            'id'                       => ['type' => 'INTEGER', 'auto_increment' => true],
-            'full_name'                => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => false],
-            'username'                 => ['type' => 'VARCHAR', 'constraint' => 50, 'null' => false, 'unique' => true],
-            'email'                    => ['type' => 'VARCHAR', 'constraint' => 120, 'null' => false, 'unique' => true],
-            'password_hash'            => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => false],
-            'role_id'                  => ['type' => 'INTEGER', 'null' => false],
-            'is_active'                => ['type' => 'BOOLEAN', 'null' => false, 'default' => true],
-            'pin_hash'                 => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
-            'pin_set_at'               => ['type' => 'TIMESTAMPTZ', 'null' => true],
-            'totp_secret_encrypted'    => ['type' => 'TEXT', 'null' => true],
-            'totp_enabled_at'          => ['type' => 'TIMESTAMPTZ', 'null' => true],
-            'totp_last_used_timestep'  => ['type' => 'BIGINT', 'null' => true],
-            'first_login_completed_at' => ['type' => 'TIMESTAMPTZ', 'null' => true],
-            'mfa_enabled'              => ['type' => 'BOOLEAN', 'null' => false, 'default' => false],
-            'failed_login_count'       => ['type' => 'SMALLINT', 'null' => false, 'default' => 0],
-            'locked_until'             => ['type' => 'TIMESTAMPTZ', 'null' => true],
-            'last_login_at'            => ['type' => 'TIMESTAMPTZ', 'null' => true],
-            'created_at'               => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
-            'updated_at'               => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'id'                        => ['type' => 'INTEGER', 'auto_increment' => true],
+            'full_name'                 => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => false],
+            'username'                  => ['type' => 'VARCHAR', 'constraint' => 50, 'null' => false, 'unique' => true],
+            'email'                     => ['type' => 'VARCHAR', 'constraint' => 120, 'null' => false, 'unique' => true],
+            'password_hash'             => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => false],
+            'role_id'                   => ['type' => 'INTEGER', 'null' => false],
+            'is_active'                 => ['type' => 'BOOLEAN', 'null' => false, 'default' => true],
+            'pin_hash'                  => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
+            'pin_set_at'                => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'totp_secret_encrypted'     => ['type' => 'TEXT', 'null' => true],
+            'totp_enabled_at'           => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'totp_last_used_timestep'   => ['type' => 'BIGINT', 'null' => true],
+            'first_login_completed_at'  => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'mfa_enabled'               => ['type' => 'BOOLEAN', 'null' => false, 'default' => false],
+            'failed_login_count'        => ['type' => 'SMALLINT', 'null' => false, 'default' => 0],
+            'locked_until'              => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'last_login_at'             => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            // [SINGLE ACTIVE SESSION] Hash SHA-256 (64 karakter hex) dari token sesi aktif saat ini.
+            // Di-overwrite setiap kali user menyelesaikan login penuh (PIN/TOTP/OTP/Recovery) sehingga
+            // sesi di perangkat lama otomatis tidak valid. Bernilai NULL saat logout, reset password, atau akun nonaktif.
+            'active_session_token'      => ['type' => 'VARCHAR', 'constraint' => 64, 'null' => true],
+            // [SINGLE ACTIVE SESSION] Timestamp (WIB/TIMESTAMPTZ) penerbitan/pembaruan terakhir active_session_token.
+            'active_session_updated_at' => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'created_at'                => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'updated_at'                => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addKey('role_id');
@@ -71,6 +85,7 @@ class CreateCoreTables extends Migration
         $this->forge->addKey('mfa_enabled');
         $this->forge->addKey('totp_enabled_at');
         $this->forge->addKey('locked_until');
+        $this->forge->addKey('active_session_token');
         $this->forge->addForeignKey('role_id', 'roles', 'id', '', 'RESTRICT', 'fk_users_role');
         $this->forge->createTable('users');
 

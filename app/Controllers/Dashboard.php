@@ -38,6 +38,9 @@ class Dashboard extends BaseController
         if ($roleCode === 'qc_inspector') {
             return $this->renderQcDashboard();
         }
+        if ($roleCode === 'logistics') {
+            return $this->renderLogisticsDashboard();
+        }
 
         return redirect()->to($this->dashboards->urlForRole($roleCode));
     }
@@ -91,6 +94,9 @@ class Dashboard extends BaseController
         if ($roleCode === 'qc_inspector') {
             return $this->renderQcDashboard();
         }
+        if ($roleCode === 'logistics') {
+            return $this->renderLogisticsDashboard();
+        }
 
         $definition = $this->dashboards->definitionForRole($roleCode);
 
@@ -125,6 +131,37 @@ class Dashboard extends BaseController
                 ['label' => 'Utama', 'url' => site_url('dashboard/qc')],
                 ['label' => 'Dashboard QC', 'url' => null],
             ],
+        ]);
+    }
+
+    private function renderLogisticsDashboard(): string
+    {
+        $doService       = \Config\Services::deliveryOrder();
+        $kpis            = $doService->getDashboardKpis();
+        $openSalesOrders = $doService->getOpenSalesOrders();
+        $doList          = $doService->getDeliveryOrderList(['limit' => 50]);
+
+        $inTransitDos = array_values(array_filter(
+            $doList,
+            static fn (array $d): bool => ($d['status'] ?? '') === 'Kirim'
+        ));
+
+        return view('dashboard/logistics', [
+            'title'           => 'Dashboard Logistik — Snack Kentang ERP',
+            'userName'        => session()->get('full_name') ?: 'Tono Logistik',
+            'roleCode'        => 'logistics',
+            'userRole'        => session()->get('role_name') ?: 'Logistics Staff',
+            'domainCode'      => 'D4',
+            'activeMenu'      => 'dash_logistics',
+            'notifCount'      => (int) ($kpis['transit_count'] ?? 0),
+            'breadcrumbs'     => [
+                ['label' => 'Utama', 'url' => site_url('dashboard/logistics')],
+                ['label' => 'Dashboard Logistik', 'url' => null],
+            ],
+            'kpis'            => $kpis,
+            'openSalesOrders' => $openSalesOrders,
+            'inTransitDos'    => $inTransitDos,
+            'recentDos'       => array_slice($doList, 0, 8),
         ]);
     }
 }
