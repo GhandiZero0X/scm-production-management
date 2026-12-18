@@ -1,0 +1,13 @@
+$kind: http-request
+description: Lihat data posting IR Receipt sebelum stok masuk WH-FG.
+url: "{{base_url}}/api/v1/inventory/ir-receipts/{{retp_ir_id}}"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 9000

@@ -1,0 +1,18 @@
+$kind: http-request
+description: QC inspeksi WO L3 memakai parameter master aktif. Hasil LULUS dan gate WO terbuka.
+url: "{{base_url}}/api/v1/qc/wo-inspections"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"work_order_id":{{retp_wo_l3_id}},"parameters":[{"qc_parameter_id": 6, "value": "Lulus"}, {"qc_parameter_id": 7, "value": "100"}, {"qc_parameter_id": 8, "value": "OK"}],"notes":"Inspeksi L3 lulus dari alur Postman"}'
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 7000

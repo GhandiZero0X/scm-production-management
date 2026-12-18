@@ -1,0 +1,19 @@
+$kind: http-request
+description: Buat SO Reject 1 dus sama dengan 40 pcs dari stok WH-DEFECT Siap Jual, langsung diajukan. ID ditangkap otomatis.
+url: "{{base_url}}/api/v1/sales-orders/reject"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"customer_id":{{customer_id}},"so_date":"{{today}}","submit_action":"submit","items":[{"item_id":1,"unit_id":1,"qty_ordered":"{{rej_qty_pcs}}"}]}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+      { const j=pm.response.json(); const d=j.data||j; pm.environment.set('rej_so_rej_id',String(d.id)); pm.environment.set('rej_so_rej_number',String(d.so_number)); }
+    language: text/javascript
+settings: {}
+order: 3000

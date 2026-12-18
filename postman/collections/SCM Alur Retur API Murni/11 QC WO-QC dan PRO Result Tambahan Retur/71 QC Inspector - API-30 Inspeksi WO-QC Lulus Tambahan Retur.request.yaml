@@ -1,0 +1,18 @@
+$kind: http-request
+description: Inspeksi WO-QC sesudah L3 Completed dan LULUS. Hasil LULUS.
+url: "{{base_url}}/api/v1/qc/wo-inspections"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"work_order_id":{{retp_wo_qc_id}},"parameters":[{"qc_parameter_id": 9, "value": "Sesuai"}, {"qc_parameter_id": 10, "value": "Lulus"}],"notes":"Label dan metal detector lulus"}'
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 3000

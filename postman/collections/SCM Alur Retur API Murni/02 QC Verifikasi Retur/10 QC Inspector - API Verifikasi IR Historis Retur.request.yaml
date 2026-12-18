@@ -1,0 +1,17 @@
+$kind: http-request
+description: Verifikasi tahap 1, retur menjadi Verified Defect.
+url: "{{base_url}}/api/v1/qc/return-inspections/stage-1/{{ret_return_id}}"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"decision":"APPROVE","qc_verification_notes":"IR historis dan klaim bocor terverifikasi defect","ir_evidence_id":{{ir_id}}}'
+scripts:
+  - type: afterResponse
+    code: pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 4000

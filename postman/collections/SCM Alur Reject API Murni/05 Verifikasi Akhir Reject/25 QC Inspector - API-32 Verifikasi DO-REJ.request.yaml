@@ -1,0 +1,15 @@
+$kind: http-request
+description: Verifikasi DO-REJ berstatus Diterima.
+url: "{{base_url}}/api/v1/delivery-orders/{{rej_do_id}}"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+      { const j=pm.response.json(); const d=j.data||j;
+        pm.test('DO-REJ Diterima', function(){ pm.expect(d.status||d.do_status).to.eql('Diterima'); }); }
+    language: text/javascript
+settings: {}
+order: 3000

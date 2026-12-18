@@ -1,0 +1,21 @@
+$kind: http-request
+name: 04 QC Inspector - API-14 Disposisi Reject Dijual Kembali Bila Perlu
+description: Tetapkan batch defect baru menjadi SIAP_JUAL_REJECT.
+url: "{{base_url}}/api/v1/inventory/batches/{{rej_defect_batch_id}}/reject-disposition"
+method: PATCH
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"source_type":"{{rej_defect_source_type}}","disposition_type":"DIJUAL_KEMBALI","disposition_notes":"Grade reject layak dijual kembali dari alur Postman lanjutan"}'
+scripts:
+  - type: afterResponse
+    code: pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+  - type: beforeRequest
+    code: if(pm.environment.get('rej_need_disposition')!=='1') pm.execution.skipRequest();
+    language: text/javascript
+settings: {}
+order: 4000

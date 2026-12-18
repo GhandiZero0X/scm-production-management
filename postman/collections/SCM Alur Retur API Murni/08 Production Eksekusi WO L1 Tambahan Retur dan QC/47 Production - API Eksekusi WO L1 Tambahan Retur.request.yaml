@@ -1,0 +1,41 @@
+$kind: http-request
+description: Selesaikan WO L1 dengan output 40.00. Gate SPBB Posted harus sudah lolos.
+url: "{{base_url}}/api/v1/production/work-orders/{{retp_wo_l1_id}}/execute"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: |-
+    {
+      "submit_action": "complete",
+      "qty_output": "4.00",
+      "operator_name": "Operator Postman",
+      "execution_notes": "Penggorengan 400 pcs menjadi 40 KG",
+      "jasa": [
+        {
+          "item_id": 9,
+          "meter_start": "1000.00",
+          "meter_end": "1020.00"
+        },
+        {
+          "item_id": 10,
+          "meter_start": "500.00",
+          "meter_end": "504.00"
+        },
+        {
+          "item_id": 11,
+          "meter_start": "200.00",
+          "meter_end": "206.00"
+        }
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 3000

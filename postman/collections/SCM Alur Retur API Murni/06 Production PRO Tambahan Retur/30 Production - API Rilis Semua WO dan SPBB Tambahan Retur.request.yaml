@@ -1,0 +1,23 @@
+$kind: http-request
+description: Rilis WO L1, L2, L3, WO-QC dan SPBB Awal. ID WO dan SPBB per tahap ditangkap otomatis.
+url: "{{base_url}}/api/v1/production/orders/{{retp_pro_id}}/release-all"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: "{}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+      const j=pm.response.json(); const d=j.data||j; const wos=d.work_orders||[]; const byType={};
+      wos.forEach(w=>{byType[w.wo_type]=w.id;});
+      pm.environment.set('retp_wo_l1_id',String(byType.L1||'')); pm.environment.set('retp_wo_l2_id',String(byType.L2||''));
+      pm.environment.set('retp_wo_l3_id',String(byType.L3||'')); pm.environment.set('retp_wo_qc_id',String(byType.QC||''));
+      (d.spbb_documents||[]).forEach(s=>{const t=Object.keys(byType).find(k=>String(byType[k])===String(s.wo_id)); if(t) pm.environment.set('retp_spbb_'+t.toLowerCase()+'_id',String(s.spbb_id||s.id));});
+    language: text/javascript
+settings: {}
+order: 4000

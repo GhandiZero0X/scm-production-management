@@ -1,0 +1,19 @@
+$kind: http-request
+description: Buat DO Pengganti 1 dus dari stok FG hasil PRO Tambahan Retur. ID DO ditangkap otomatis.
+url: "{{base_url}}/api/v1/delivery-orders"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"do_type":"PENGGANTI","sales_order_id":{{so_id}},"sales_return_id":{{ret_return_id}},"shipping_address":"Jl. Postman Alur Retur No. 1, Sidoarjo","delivery_notes":"DO Pengganti retur, tanpa tagihan baru","items":[{"sales_order_item_id":{{so_item_id}},"qty_delivered":"1.0000"}]}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+      { const j=pm.response.json(); const d=j.data||j; pm.environment.set('ret_do_repl_id',String(d.id)); pm.environment.set('ret_do_repl_number',String(d.do_number)); }
+    language: text/javascript
+settings: {}
+order: 3000

@@ -1,0 +1,21 @@
+$kind: http-request
+description: "Terima bahan untuk 400 pcs: kentang, minyak, bumbu original, kemasan, label QC, plastik sampel. Batch dibuat otomatis FEFO."
+url: "{{base_url}}/api/v1/inventory/receiving"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"supplier_doc_ref":"SJ-RETP-{{run_stamp}}","receipt_date":"{{today}}","notes":"Receiving alur Postman dari awal","items":[{"item_id":4,"location_id":1,"qty_received":"150.0000","expired_date":"{{expiry_date}}"},{"item_id":5,"location_id":1,"qty_received":"40.0000","expired_date":"{{expiry_date}}"},{"item_id":6,"location_id":1,"qty_received":"20.0000","expired_date":"{{expiry_date}}"},{"item_id":8,"location_id":2,"qty_received":"500.0000","expired_date":"{{expiry_date}}"},{"item_id":12,"location_id":2,"qty_received":"50.0000","expired_date":"{{expiry_date}}"},{"item_id":13,"location_id":2,"qty_received":"50.0000","expired_date":"{{expiry_date}}"}]}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+      { const j=pm.response.json(); const d=j.data||j; const v=d.id; if(v!==undefined&&v!==null) pm.environment.set('retp_receiving_id',String(v)); }
+      // Lewati SPBB level yang tidak diterbitkan karena saldo WH-PROD sudah menutup penuh.
+      if(pm.environment.get('retp_spbb_l1_id')){pm.execution.setNextRequest('36 Warehouse - API Lihat SPBB L1 dan Susun Alokasi FEFO Tambahan Retur');}else if(pm.environment.get('retp_spbb_l2_id')){pm.execution.setNextRequest('38 Warehouse - API Lihat SPBB L2 dan Susun Alokasi FEFO Tambahan Retur');}else if(pm.environment.get('retp_spbb_l3_id')){pm.execution.setNextRequest('40 Warehouse - API Lihat SPBB L3 dan Susun Alokasi FEFO Tambahan Retur');}else if(pm.environment.get('retp_spbb_qc_id')){pm.execution.setNextRequest('42 Warehouse - API Lihat SPBB WO-QC dan Susun Alokasi FEFO Tambahan Retur');}else{pm.execution.setNextRequest('44 Warehouse - API Logout');}
+    language: text/javascript
+settings: {}
+order: 3000

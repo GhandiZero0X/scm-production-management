@@ -1,0 +1,21 @@
+$kind: http-request
+description: Posting SPBB L2 memakai alokasi FEFO hasil langkah sebelumnya.
+url: "{{base_url}}/api/v1/inventory/spbb/{{retp_spbb_l2_id}}/post"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"posting_notes":"Posting SPBB L2 alur Postman","allocations":{{retp_spbb_l2_allocations}}}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+
+      // Lewati SPBB level yang tidak diterbitkan karena saldo WH-PROD sudah menutup penuh.
+      if(pm.environment.get('retp_spbb_l3_id')){pm.execution.setNextRequest('40 Warehouse - API Lihat SPBB L3 dan Susun Alokasi FEFO Tambahan Retur');}else if(pm.environment.get('retp_spbb_qc_id')){pm.execution.setNextRequest('42 Warehouse - API Lihat SPBB WO-QC dan Susun Alokasi FEFO Tambahan Retur');}else{pm.execution.setNextRequest('44 Warehouse - API Logout');}
+    language: text/javascript
+settings: {}
+order: 7000

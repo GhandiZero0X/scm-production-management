@@ -1,0 +1,14 @@
+$kind: http-request
+description: Lihat detail retur Pending QC dan tangkap item retur.
+url: "{{base_url}}/api/v1/returns/{{ret_return_id}}"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+      { const j=pm.response.json(); const d=j.data||j; const items=d.items||[]; if(items[0]) pm.environment.set('ret_return_item_id',String(items[0].sales_return_item_id||items[0].id)); }
+    language: text/javascript
+settings: {}
+order: 5000

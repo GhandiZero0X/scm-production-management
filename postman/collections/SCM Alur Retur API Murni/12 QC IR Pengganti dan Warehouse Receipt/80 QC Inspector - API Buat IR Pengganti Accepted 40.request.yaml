@@ -1,0 +1,20 @@
+$kind: http-request
+description: Buat Inspection Report akhir, semua 400 pcs Accepted. ID dan nomor IR ditangkap otomatis.
+url: "{{base_url}}/api/v1/qc/inspection-reports"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"pro_result_id":{{retp_pro_result_id}},"final_ir_values":{"QCP-FIN-{{run_short}}":"Sesuai","QCP-RET-{{run_short}}":"Sesuai"},"parameter_notes":{"QCP-FIN-{{run_short}}":"Sesuai standar final","QCP-RET-{{run_short}}":"Sesuai standar final"},"qty_accepted":"40.0000","qty_hold":"0.0000","qty_rejected":"0.0000"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+      const j=pm.response.json(); const d=j.data||j; const v=d.id; if(v!==undefined&&v!==null) pm.environment.set('retp_ir_id',String(v));
+      { const j=pm.response.json(); const d=j.data||j; const v=d.ir_number; if(v!==undefined&&v!==null) pm.environment.set('retp_ir_number',String(v)); }
+    language: text/javascript
+settings: {}
+order: 3000

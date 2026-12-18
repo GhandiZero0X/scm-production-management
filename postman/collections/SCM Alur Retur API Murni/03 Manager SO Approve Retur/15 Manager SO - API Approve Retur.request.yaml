@@ -1,0 +1,17 @@
+$kind: http-request
+description: ACC retur menjadi Approved untuk Return Receipt Gudang.
+url: "{{base_url}}/api/v1/returns/{{ret_return_id}}/approve"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"notes":"Retur Verified Defect disetujui"}'
+scripts:
+  - type: afterResponse
+    code: pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 4000

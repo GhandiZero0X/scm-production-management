@@ -1,0 +1,19 @@
+$kind: http-request
+description: Posting penerimaan fisik retur 40 pcs ke WH-DEFECT. ID Return Receipt dan batch ditangkap otomatis.
+url: "{{base_url}}/api/v1/inventory/return-receipts/{{ret_return_id}}/post"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"receipt_date":"{{today}}","notes":"Barang retur defect diterima fisik","items":[{"sales_return_item_id":{{ret_return_item_id}},"qty_received":"40.0000","expired_date":"{{expiry_date}}","location_id":8}]}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+      { const j=pm.response.json(); const d=j.data||j; pm.environment.set('ret_rr_id',String(d.id)); pm.environment.set('ret_rr_number',String(d.rr_number)); const it=(d.items||[])[0]; if(it) pm.environment.set('ret_defect_batch_id',String(it.batch_id)); }
+    language: text/javascript
+settings: {}
+order: 4000

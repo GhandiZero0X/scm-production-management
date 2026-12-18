@@ -1,0 +1,14 @@
+$kind: http-request
+description: Lihat detail SO-REJ dan tangkap itemnya.
+url: "{{base_url}}/api/v1/sales-orders/{{rej_so_rej_id}}"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+      { const j=pm.response.json(); const d=j.data||j; const items=d.items||[]; if(items[0]) pm.environment.set('rej_so_rej_item_id',String(items[0].id)); }
+    language: text/javascript
+settings: {}
+order: 4000

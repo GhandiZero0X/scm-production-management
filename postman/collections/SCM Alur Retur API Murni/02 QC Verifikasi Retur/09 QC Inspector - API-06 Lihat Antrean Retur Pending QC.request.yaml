@@ -1,0 +1,14 @@
+$kind: http-request
+description: Lihat antrean retur Pending QC.
+url: "{{base_url}}/api/v1/returns?status=Pending%20QC"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  status: Pending%20QC
+scripts:
+  - type: afterResponse
+    code: pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+    language: text/javascript
+settings: {}
+order: 3000

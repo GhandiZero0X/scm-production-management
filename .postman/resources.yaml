@@ -9,9 +9,12 @@ cloudResources:
     ../postman/collections/JfnERP - 33 Kontrak REST API v1: 35088496-bbbf32e3-26b2-427f-bf9b-de2dbcc6799c
     ../postman/collections/JfnERP - 33 Kontrak REST API v1 (Synced Seeder)-1: 60926927-a91df477-dce3-4f54-93b4-f31c2f14cd73
     ../postman/collections/SCM Alur Awal API Murni-1: 60926927-7c1ee06c-76c8-4500-b17e-f7d08af58a03
+    ../postman/collections/SCM Alur Retur API Murni: 60926927-2999ddee-9c59-4f45-bb8b-00dc07cfcea9
+    ../postman/collections/SCM Alur Reject API Murni: 60926927-3d73e8ac-636b-449e-ae70-52ec17bc79b6
   environments:
     ../postman/environments/JfnERP Local (Synced Seeder).environment.yaml: 35088496-4e1f9c00-d34c-40f0-bf1f-43695059eb16
     ../postman/environments/SCM Lokal Alur Awal.environment.yaml: 60926927-99964aab-0884-4388-8d50-7e5972c90686
+    ../postman/environments/JfnERP Local (Synced Seeder)-1.environment.yaml: 60926927-ab24fb24-badd-4193-bdea-e924031822f7
   globals:
     ../postman/globals/workspace.globals.yaml: 818ccd60-423f-4ad4-8a4b-64e60f0828fd
 

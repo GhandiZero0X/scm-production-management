@@ -1,0 +1,29 @@
+$kind: http-request
+description: Lihat saldo WH-DEFECT sesudah IR Receipt Rejected 40 pcs.
+url: "{{base_url}}/api/v1/inventory/balances?warehouse_code=WH-DEFECT&item_id=1&per_page=200"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  warehouse_code: WH-DEFECT
+  item_id: "1"
+  per_page: "200"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+      { const j=pm.response.json(); const rows=(j.data&&j.data.details)||[];
+        const siap=rows.filter(r=>r.reject_disposition==='SIAP_JUAL_REJECT');
+        const qtySiap=siap.reduce((a,r)=>a+parseFloat(r.qty_on_hand||0),0);
+        const pending=rows.filter(r=>r.reject_disposition!=='SIAP_JUAL_REJECT'&&parseFloat(r.qty_on_hand||0)>=40);
+        pm.environment.set('rej_qty_siap_awal',String(qtySiap));
+        let tersedia=qtySiap;
+        if(qtySiap>=40){ pm.environment.set('rej_need_disposition','0'); }
+        else if(pending.length){ pm.environment.set('rej_need_disposition','1'); pm.environment.set('rej_defect_batch_id',String(pending[0].batch_id)); pm.environment.set('rej_defect_source_type',String(pending[0].source_type)); tersedia=qtySiap+parseFloat(pending[0].qty_on_hand||0); }
+        else { pm.environment.set('rej_need_disposition','0'); }
+        pm.environment.set('rej_qty_tersedia_awal',String(tersedia));
+        pm.environment.set('rej_qty_pcs',String(Math.min(40,Math.floor(tersedia))));
+        pm.test('Ada stok reject siap jual atau batch menunggu disposisi', function(){ pm.expect(tersedia>=1, 'Stok WH-DEFECT siap jual kosong dan tidak ada batch defect menunggu disposisi. Alur awal normal menghasilkan IR Accepted, jadi Reject memakai stok defect yang sudah ada. Jalankan alur awal dulu, dan pastikan ada stok defect dari IR Rejected atau retur sebelumnya.').to.be.true; }); }
+    language: text/javascript
+settings: {}
+order: 3000

@@ -1,0 +1,19 @@
+$kind: http-request
+description: Ajukan retur 1 dus dari DO yang baru diterima, masih dalam batas 24 jam. ID retur ditangkap otomatis.
+url: "{{base_url}}/api/v1/returns"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Idempotency-Key: "{{$guid}}"
+body:
+  type: json
+  content: '{"delivery_order_id":{{do_id}},"claim_notes":"Kemasan bocor 1 dus, diajukan dalam 24 jam","items":[{"delivery_order_item_id":{{ret_do_item_id}},"unit_id":3,"qty_return":"1"}]}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+      { const j=pm.response.json(); const d=j.data||j; pm.environment.set('ret_return_id',String(d.id)); pm.environment.set('ret_return_number',String(d.return_number)); }
+    language: text/javascript
+settings: {}
+order: 4000

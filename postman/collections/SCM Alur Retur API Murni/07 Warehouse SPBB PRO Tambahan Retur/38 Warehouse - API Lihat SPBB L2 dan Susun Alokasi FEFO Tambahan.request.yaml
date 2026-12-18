@@ -1,0 +1,18 @@
+$kind: http-request
+name: 38 Warehouse - API Lihat SPBB L2 dan Susun Alokasi FEFO Tambahan Retur
+description: Lihat SPBB L2. Script menyusun alokasi batch FEFO otomatis untuk posting berikutnya.
+url: "{{base_url}}/api/v1/inventory/spbb/{{retp_spbb_l2_id}}"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Berhasil (2xx)', function () { pm.expect(pm.response.code).to.be.within(200,299); });
+      const j=pm.response.json(); const d=j.data||j; const alloc=[];
+      (d.item_groups||[]).forEach(g=>{((g.fefo||{}).batches||[]).forEach(b=>{if(parseFloat(b.recommended_qty)>0) alloc.push({item_id:g.item_id,batch_id:b.batch_id,source_location_id:b.location_id,dest_location_id:g.default_dest_location_id,qty_issued:String(b.recommended_qty)});});});
+      pm.environment.set('retp_spbb_l2_allocations',JSON.stringify(alloc));
+      pm.test('Alokasi FEFO L2 tersedia',function(){pm.expect(alloc.length).to.be.above(0);});
+    language: text/javascript
+settings: {}
+order: 6000

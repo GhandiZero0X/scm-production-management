@@ -8,7 +8,33 @@ headers:
   Idempotency-Key: "{{$guid}}"
 body:
   type: json
-  content: '{"pro_result_id":{{pro_result_id}},"final_ir_values":{"QCP-FIN-{{run_short}}":"Sesuai"},"parameter_notes":{"QCP-FIN-{{run_short}}":"Sesuai standar final"},"qty_accepted":"400.0000","qty_hold":"0.0000","qty_rejected":"0.0000"}'
+  content: "{\r
+
+    \  \"pro_result_id\": {{pro_result_id}},\r
+
+    \  \"final_ir_values\": {\r
+
+    \    \"QCP-FIN-01\": \"Lulus\",\r
+
+    \    \"QCP-FIN-02\": \"Lulus\",\r
+
+    \    \"QCP-FIN-\": \"Sesuai\"\r
+
+    \  },\r
+
+    \  \"parameter_notes\": {\r
+
+    \    \"QCP-FIN-\": \"Sesuai standar final\"\r
+
+    \  },\r
+
+    \  \"qty_accepted\": \"400.0000\",\r
+
+    \  \"qty_hold\": \"0.0000\",\r
+
+    \  \"qty_rejected\": \"0.0000\"\r
+
+    }"
 scripts:
   - type: afterResponse
     code: |-

@@ -1,0 +1,30 @@
+name: JfnERP Local (Synced Seeder)
+values:
+  - key: base_url
+    value: ""
+  - key: username
+    value: ""
+  - key: password
+    secret: true
+  - key: pin
+    secret: true
+  - key: so_id
+    value: ""
+  - key: ret_id
+    value: ""
+  - key: pro_id
+    value: ""
+  - key: wo_id
+    value: ""
+  - key: pro_result_id
+    value: ""
+  - key: ir_id
+    value: ""
+  - key: do_id
+    value: ""
+  - key: batch_id
+    value: ""
+  - key: item_fg_id
+    value: ""
+  - key: item_rm_id
+    value: ""
