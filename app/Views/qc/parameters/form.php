@@ -8,6 +8,7 @@
  * @var list<string> $errors
  * @var bool $canDeactivate
  */
+$units          = $units ?? [];
 $mode           = $mode ?? 'create';
 $detail         = $detail ?? null;
 $suggestedCodes = $suggestedCodes ?? [];
@@ -173,13 +174,21 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
 
             <div class="col-md-4" id="unitLabelWrap">
                 <label for="qcp_unit_label" class="form-label jfn-label">Satuan Pengukuran</label>
-                <input type="text"
-                       id="qcp_unit_label"
-                       name="unit_label"
-                       maxlength="20"
-                       class="form-control"
-                       value="<?= esc($unitLabel) ?>"
-                       placeholder="Contoh: °C, %, gram">
+                <select id="qcp_unit_label" name="unit_label" class="form-select">
+                    <option value="">-- Pilih Satuan --</option>
+                    <?php
+                    $unitCodes = array_map(static fn (array $u): string => (string) ($u['code'] ?? ''), $units);
+                    if ($unitLabel !== '' && ! in_array($unitLabel, $unitCodes, true)):
+                    ?>
+                        <option value="<?= esc($unitLabel) ?>" selected><?= esc($unitLabel) ?></option>
+                    <?php endif; ?>
+                    <?php foreach ($units as $u): ?>
+                        <?php $uCode = (string) ($u['code'] ?? ''); $uName = (string) ($u['name'] ?? ''); ?>
+                        <option value="<?= esc($uCode) ?>" <?= $unitLabel === $uCode ? 'selected' : '' ?>>
+                            <?= esc($uCode) ?> — <?= esc($uName) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
             </div>
         </div>
 

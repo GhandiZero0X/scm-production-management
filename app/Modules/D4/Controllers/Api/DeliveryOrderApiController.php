@@ -45,7 +45,7 @@ class DeliveryOrderApiController extends BaseController
                 'data'   => $rows,
             ]);
         } catch (DomainValidationException $e) {
-            return $this->errorJson($e->getStatusCode(), $e->getErrorCode(), $e->getMessage());
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
         } catch (Throwable $e) {
             return $this->errorJson(500, 'SYS-500', $e->getMessage());
         }
@@ -64,7 +64,7 @@ class DeliveryOrderApiController extends BaseController
                 'data'   => $do,
             ]);
         } catch (DomainValidationException $e) {
-            return $this->errorJson($e->getStatusCode(), $e->getErrorCode(), $e->getMessage());
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
         } catch (Throwable $e) {
             return $this->errorJson(500, 'SYS-500', $e->getMessage());
         }
@@ -91,7 +91,7 @@ class DeliveryOrderApiController extends BaseController
         } catch (QcValidationException $e) {
             return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
         } catch (DomainValidationException $e) {
-            return $this->errorJson($e->getStatusCode(), $e->getErrorCode(), $e->getMessage());
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
         } catch (Throwable $e) {
             return $this->errorJson(500, 'SYS-500', $e->getMessage());
         }
@@ -118,7 +118,7 @@ class DeliveryOrderApiController extends BaseController
                 'data'   => $updated,
             ]);
         } catch (DomainValidationException $e) {
-            return $this->errorJson($e->getStatusCode(), $e->getErrorCode(), $e->getMessage());
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
         } catch (Throwable $e) {
             return $this->errorJson(500, 'SYS-500', $e->getMessage());
         }
@@ -143,7 +143,7 @@ class DeliveryOrderApiController extends BaseController
                 'data'   => $updated,
             ]);
         } catch (DomainValidationException $e) {
-            return $this->errorJson($e->getStatusCode(), $e->getErrorCode(), $e->getMessage());
+            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
         } catch (Throwable $e) {
             return $this->errorJson(500, 'SYS-500', $e->getMessage());
         }
