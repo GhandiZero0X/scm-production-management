@@ -257,9 +257,7 @@ final class D3UiAuditTest extends CIUnitTestCase
     public function testUxPackageStickyCopyPresaveDrilldownAndCompare(): void
     {
         $css = $this->source('public/assets/css/ppic.css');
-        $this->assertStringContainsString('.jfn-table thead th {', $css);
-        $this->assertStringContainsString('position: sticky; top: 0;', $css);
-        $this->assertStringContainsString('d3-chart-line--prev', $css);
+        $this->assertStringNotContainsString('d3-chart-line--prev', $css);
 
         $ux = $this->source('public/assets/js/d3/d3-ux.js');
         $this->assertStringContainsString('jfn-doc-pill', $ux);
@@ -272,7 +270,8 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('data-row-perpcs', $this->source('public/assets/js/d3/d3-bom-form.js'));
         $this->assertStringNotContainsString('Checklist Eksekusi WO', $this->source('app/Views/d3/wo/detail.php'));
         $this->assertStringContainsString('production/orders?date_from=', $this->source('app/Views/dashboard/partials/trend_line_chart.php'));
-        $this->assertStringContainsString('previous_label', $this->source('app/Modules/D3/Services/D3DashboardService.php'));
+        $this->assertStringNotContainsString('previous_label', $this->source('app/Modules/D3/Services/D3DashboardService.php'));
+        $this->assertStringNotContainsString('prev_target', $this->source('app/Views/dashboard/partials/trend_line_chart.php'));
         $this->assertStringContainsString('success_link', $this->source('app/Modules/D3/Controllers/ProductionOrders.php'));
         // Peringatan perubahan belum disimpan memakai mekanisme global.
         foreach (['app/Views/d3/pro/create.php', 'app/Views/ppic/bom/form.php', 'app/Views/d3/wo/detail.php'] as $view) {

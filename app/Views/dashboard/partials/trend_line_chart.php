@@ -6,20 +6,11 @@ $rows = $trend['rows'] ?? [];
 $width = max(760, 110 + (count($rows) * 48));
 $max = max(1.0, (float) ($trend['max'] ?? 0));
 $fmt = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
-$points = ['target' => [], 'result' => [], 'prev_target' => [], 'prev_result' => []];
-$prevLabel = (string) ($trend['previous_label'] ?? 'Periode Sebelumnya');
-$delta = static function (mixed $now, mixed $before): string {
-    $before = (float) ($before ?? 0);
-    if ($before <= 0) return '';
-    $pct = (((float) $now - $before) / $before) * 100;
-    return ' (' . ($pct >= 0 ? '+' : '') . str_replace('.', ',', number_format($pct, 1, '.', '')) . '% dari ' . 'periode sebelumnya)';
-};
+$points = ['target' => [], 'result' => []];
 foreach ($rows as $i => $row) {
     $x = 82 + ($i * 48);
     $points['target'][] = [$x, 216 - (((float) $row['target_pcs'] / $max) * 192)];
     $points['result'][] = [$x, 216 - (((float) $row['result_pcs'] / $max) * 192)];
-    $points['prev_target'][] = [$x, 216 - (((float) ($row['previous_target_pcs'] ?? 0) / $max) * 192)];
-    $points['prev_result'][] = [$x, 216 - (((float) ($row['previous_result_pcs'] ?? 0) / $max) * 192)];
 }
 // Kurva halus Catmull-Rom ke Bezier. Titik kontrol dijepit di antara
 // nilai dua titik tetangganya supaya garis tidak mengarang puncak atau
@@ -62,13 +53,11 @@ $areaPath = static function (array $list) use ($smoothPath): string {
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h3" id="<?= esc($idPrefix, 'attr') ?>-title">Tren Target dan Hasil Produksi <?= esc($period['label']) ?></h2>
-      <div class="jfn-caption">Garis putus-putus adalah <?= esc($prevLabel) ?>. Klik titik untuk daftar PRO tanggal itu. Target PRO dibuat dan hasil PRO Result <?= ($period['key'] ?? '') === 'year' ? 'per bulan' : 'per hari' ?>, satuan PCS, <?= esc($period['range_label']) ?>.</div>
+      <div class="jfn-caption">Klik titik untuk daftar PRO tanggal itu. Target PRO dibuat dan hasil PRO Result <?= ($period['key'] ?? '') === 'year' ? 'per bulan' : 'per hari' ?>, satuan PCS, <?= esc($period['range_label']) ?>.</div>
     </div>
     <div class="d3-chart-legend" aria-label="Legenda tren produksi">
       <span><i class="d3-chart-line-swatch d3-chart-line-swatch--blue"></i>Target <?= esc($fmt($trend['total_target'] ?? 0)) ?> PCS</span>
-      <span><i class="d3-chart-line-swatch d3-chart-line-swatch--green"></i>Hasil <?= esc($fmt($trend['total_result'] ?? 0)) ?> PCS<?= esc($delta($trend['total_result'] ?? 0, $trend['previous_total_result'] ?? 0)) ?></span>
-      <span><i class="d3-chart-line-swatch d3-chart-line-swatch--prev"></i>Target <?= esc($prevLabel) ?> <?= esc($fmt($trend['previous_total_target'] ?? 0)) ?> PCS</span>
-      <span><i class="d3-chart-line-swatch d3-chart-line-swatch--prev-green"></i>Hasil <?= esc($prevLabel) ?> <?= esc($fmt($trend['previous_total_result'] ?? 0)) ?> PCS</span>
+      <span><i class="d3-chart-line-swatch d3-chart-line-swatch--green"></i>Hasil <?= esc($fmt($trend['total_result'] ?? 0)) ?> PCS</span>
     </div>
   </div>
   <?php if ($rows === [] || (float) ($trend['max'] ?? 0) <= 0): ?>
@@ -94,8 +83,6 @@ $areaPath = static function (array $list) use ($smoothPath): string {
         </defs>
         <path d="<?= esc($areaPath($points['target']), 'attr') ?>" fill="url(#<?= esc($idPrefix, 'attr') ?>-area-blue)" stroke="none"></path>
         <path d="<?= esc($areaPath($points['result']), 'attr') ?>" fill="url(#<?= esc($idPrefix, 'attr') ?>-area-green)" stroke="none"></path>
-        <path d="<?= esc($smoothPath($points['prev_target']), 'attr') ?>" class="d3-chart-line d3-chart-line--prev"></path>
-        <path d="<?= esc($smoothPath($points['prev_result']), 'attr') ?>" class="d3-chart-line d3-chart-line--prev-green"></path>
         <path d="<?= esc($smoothPath($points['target']), 'attr') ?>" class="d3-chart-line d3-chart-line--blue"></path>
         <path d="<?= esc($smoothPath($points['result']), 'attr') ?>" class="d3-chart-line d3-chart-line--green"></path>
         <?php foreach ($rows as $i => $row): ?>

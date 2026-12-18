@@ -955,21 +955,7 @@ body[data-jfn-domain="D3"] .jfn-main .d3-chart-card .jfn-card-header { align-ite
   body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table th { white-space: normal; }
 }
 
-/* UX paket 18 Des: header tabel lengket, garis pembanding periode,
-   tombol salin nomor dokumen, ringkasan sebelum simpan. */
-body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap,
-body[data-jfn-domain="D3"] .jfn-main .ppic-table-wrap {
-  max-height: min(70vh, 44rem); overflow: auto;
-}
-body[data-jfn-domain="D3"] .jfn-main .jfn-table thead th {
-  position: sticky; top: 0; z-index: 4;
-  box-shadow: inset 0 -1px 0 var(--d3-border);
-}
-body[data-jfn-domain="D3"] .jfn-main .jfn-table thead th.d3-sticky-action { z-index: 5; }
-body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--prev { stroke: #98a2b3; stroke-dasharray: 6 5; stroke-width: 2; }
-body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--prev-green { stroke: #7fb69e; stroke-dasharray: 6 5; stroke-width: 2; }
-body[data-jfn-domain="D3"] .jfn-main .d3-chart-line-swatch--prev { background: repeating-linear-gradient(90deg, #98a2b3 0 6px, transparent 6px 11px); }
-body[data-jfn-domain="D3"] .jfn-main .d3-chart-line-swatch--prev-green { background: repeating-linear-gradient(90deg, #7fb69e 0 6px, transparent 6px 11px); }
+/* UX paket 18 Des: tombol salin nomor dokumen, ringkasan sebelum simpan. */
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-point--link,
 body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--link { cursor: pointer; }
 body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--link:hover { opacity: 0.82; }
@@ -988,7 +974,3 @@ body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dt { color: #475467; fo
 body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dd { margin: 0.125rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
 body[data-jfn-domain="D3"] .jfn-main .d3-presave-warning { margin-top: 0.75rem; color: #b54708; font-size: 0.8125rem; font-weight: 650; }
 body[data-jfn-domain="D3"] .jfn-main .d3-row-perpcs { display: block; margin-top: 0.25rem; color: #475467; font-size: 0.72rem; text-align: right; }
-@media (max-width: 767.98px) {
-  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap,
-  body[data-jfn-domain="D3"] .jfn-main .ppic-table-wrap { max-height: none; }
-}
