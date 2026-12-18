@@ -1,53 +1,6 @@
 (function () {
   'use strict';
 
-  function toast(message, type) {
-    if (window.JfnERP && typeof window.JfnERP.toast === 'function') {
-      window.JfnERP.toast(message, type || 'success');
-    }
-  }
-
-  // Tombol salin nomor dokumen di samping pill nomor SO, PRO, WO,
-  // SPBB, IR, dan dokumen D3 lain yang memakai jfn-doc-pill.
-  document.querySelectorAll('.jfn-doc-pill').forEach(function (pill) {
-    var number = pill.textContent.trim();
-    if (!number || number === '-' || pill.dataset.d3CopyReady === 'true') return;
-    pill.dataset.d3CopyReady = 'true';
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'd3-copy-btn';
-    button.textContent = '⧉';
-    button.title = 'Salin nomor ' + number;
-    button.setAttribute('aria-label', 'Salin nomor dokumen ' + number);
-    button.addEventListener('click', function () {
-      function done() {
-        button.textContent = '✓';
-        button.classList.add('is-copied');
-        toast('Nomor ' + number + ' tersalin.');
-        setTimeout(function () {
-          button.textContent = '⧉';
-          button.classList.remove('is-copied');
-        }, 1600);
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(number).then(done).catch(function () { fallback(); });
-      } else {
-        fallback();
-      }
-      function fallback() {
-        var area = document.createElement('textarea');
-        area.value = number;
-        area.style.position = 'fixed';
-        area.style.opacity = '0';
-        document.body.appendChild(area);
-        area.select();
-        try { document.execCommand('copy'); done(); } catch (e) { toast('Gagal menyalin nomor.', 'danger'); }
-        area.remove();
-      }
-    });
-    pill.insertAdjacentElement('afterend', button);
-  });
-
   // Toast hasil aksi dengan link dokumen terkait. Link disiapkan
   // server lewat partial d3/partials/toast_link sebagai data attribute.
   var toastLink = document.querySelector('[data-d3-toast-link]');

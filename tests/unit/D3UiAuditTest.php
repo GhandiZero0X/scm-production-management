@@ -254,14 +254,15 @@ final class D3UiAuditTest extends CIUnitTestCase
         );
     }
 
-    public function testUxPackageStickyCopyPresaveDrilldownAndCompare(): void
+    public function testUxPackagePresaveDrilldownWithoutCopyChecklistOrCompare(): void
     {
         $css = $this->source('public/assets/css/ppic.css');
         $this->assertStringNotContainsString('d3-chart-line--prev', $css);
 
         $ux = $this->source('public/assets/js/d3/d3-ux.js');
-        $this->assertStringContainsString('jfn-doc-pill', $ux);
-        $this->assertStringContainsString('navigator.clipboard', $ux);
+        $this->assertStringNotContainsString('d3-copy-btn', $ux);
+        $this->assertStringNotContainsString('navigator.clipboard', $ux);
+        $this->assertStringNotContainsString('d3-copy-btn', $css);
         $this->assertStringContainsString('proPresaveSummary', $ux);
         $this->assertStringContainsString('data-d3-toast-link', $ux);
 

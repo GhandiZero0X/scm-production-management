@@ -955,19 +955,10 @@ body[data-jfn-domain="D3"] .jfn-main .d3-chart-card .jfn-card-header { align-ite
   body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table th { white-space: normal; }
 }
 
-/* UX paket 18 Des: tombol salin nomor dokumen, ringkasan sebelum simpan. */
+/* UX paket 18 Des: ringkasan sebelum simpan. */
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-point--link,
 body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--link { cursor: pointer; }
 body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--link:hover { opacity: 0.82; }
-body[data-jfn-domain="D3"] .jfn-main .d3-copy-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 1.5rem; height: 1.5rem; margin-left: 0.25rem; padding: 0;
-  border: 1px solid var(--d3-border); border-radius: 0.375rem;
-  background: var(--d3-surface); color: #475467; cursor: pointer;
-  font-size: 0.75rem; line-height: 1; vertical-align: middle;
-}
-body[data-jfn-domain="D3"] .jfn-main .d3-copy-btn:hover { background: var(--d3-surface-subtle); color: var(--d3-text); }
-body[data-jfn-domain="D3"] .jfn-main .d3-copy-btn.is-copied { border-color: #067647; color: #067647; }
 body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary { border: 1px solid var(--d3-border); border-radius: 0.5rem; padding: 0.875rem 1rem; background: var(--d3-surface-subtle); }
 body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem 1.25rem; margin: 0; }
 body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dt { color: #475467; font-size: 0.75rem; font-weight: 700; }
@@ -1077,7 +1068,7 @@ body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dl {
 
 
 /* Daftar WO: kolom dirapikan supaya muat desktop tanpa aksi menimpa
-   kolom HPP, tombol salin kecil di samping pill nomor. */
+   kolom HPP. */
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table {
   min-width: 62rem; table-layout: fixed; font-size: 0.78rem;
 }
@@ -1096,10 +1087,6 @@ body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(8) { width: 7%; }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(9) { width: 11%; }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table .jfn-doc-pill {
   font-size: 0.72rem; padding: 0.125rem 0.375rem; white-space: nowrap;
-}
-body[data-jfn-domain="D3"] .jfn-main .d3-copy-btn {
-  width: 1.25rem; height: 1.25rem; margin-left: 0.1875rem;
-  flex: 0 0 auto; vertical-align: middle;
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table .jfn-chip {
   text-align: center; overflow-wrap: anywhere;
