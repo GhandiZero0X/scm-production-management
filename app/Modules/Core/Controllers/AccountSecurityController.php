@@ -47,13 +47,13 @@ class AccountSecurityController extends BaseController
         $activeRecoveryCodeCount = $isAdminMaster ? Services::authService()->countActiveRecoveryCodes($userId) : 0;
 
         return view('account/security', [
-            'title'                   => 'Keamanan Akun — PT Jatim Food Nusantara',
-            'pageTitle'               => 'Keamanan Akun',
+            'title'                   => 'Pengaturan — PT Jatim Food Nusantara',
+            'pageTitle'               => 'Pengaturan',
             'domainCode'              => 'SYS',
             'activeMenu'              => '',
             'breadcrumbs'             => [
                 ['label' => 'Dashboard', 'url' => $this->dashboards->urlForRole($roleCode)],
-                ['label' => 'Keamanan Akun'],
+                ['label' => 'Pengaturan'],
             ],
             'user'                    => $user,
             'hasPin'                  => ! empty($user['pin_hash']),
