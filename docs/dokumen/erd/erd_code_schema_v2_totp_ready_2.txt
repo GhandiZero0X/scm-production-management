@@ -3,7 +3,14 @@
 // Make-to-Order (MTO) Snack Kentang | Modular Monolith (D1-D4)
 // Database: PostgreSQL 18 | Dibuat untuk dbdiagram.io
 // Acuan: SRS v12 (FR-SYS, FR-D1..D4, BR-01..22d, BR-S01..S13*, NFR)
-// Revisi: 53 Tabel | Production-Ready (Hasil Review Mentor + 10 Parameter QC Lini WO + Meteran Utilitas + Rilis PRO/SPBB Awal & Gatekeeper Eksekusi):
+// Revisi: 53 Tabel | Production-Ready (Hasil Review Mentor + 10 Parameter QC Lini WO + Meteran Utilitas + Rilis PRO/SPBB Awal & Gatekeeper Eksekusi + TOTP Authenticator):
+//   + Core Auth Per-User Auto-Logout Toggle: users tambah auto_logout_enabled (boolean, default true)
+//     untuk menyalakan/mematikan auto-logout idle per user (durasi idle dikonfigurasi env, mis. 30 detik);
+//     batas absolut sesi 1 hari (24 jam) & Single Active Session tetap aktif
+//   + Core Auth Single Active Session: users tambah active_session_token (SHA-256 hash),
+//     active_session_updated_at & index idx_users_active_session_token (revisi langsung tanpa ALTER migration)
+//   + Core Auth TOTP Authenticator (RFC 6238): users tambah totp_secret_encrypted, totp_enabled_at,
+//     totp_last_used_timestep (anti-replay 30 detik) + penyesuaian CHECK MFA & log TOTP_SETUP/TOTP_FAILED/TOTP_DISABLED
 //   + D4 QC Master & Gatekeeper Semua Lini WO (L1, L2, L3, QC): qc_parameters
 //     (+ max_value, NUMERIC_MIN/MAX/RANGE, stage WO_QC), wo_qc_inspections (L1/L2/L3/QC),
 //     wo_qc_inspection_details, ir_parameter_results + work_orders.qc_status (PENDING/LULUS/TIDAK_LULUS)
@@ -22,7 +29,8 @@ Project scm_production_jfn {
     Sistem SCM & Production PT Jatim Food Nusantara (Modular Monolith - 53 Tabel).
 - Arsitektur 4 Domain (D1-D4) + Core System (12 Core, 7 D1, 14 D2, 9 D3, 11 D4).
 - Komunikasi lintas domain internal monolith menggunakan Service Contract / Interface dalam 1 DB Transaction (hindari self-HTTP call ke localhost); REST API v1 diekspos untuk integrasi eksternal/API Contract (FR-SYS-04).
-- MFA Hybrid (Online & Offline): Akun baru dibuat dengan mfa_enabled = false; saat login pertama kali user wajib mengatur PIN sandi 6 digit (pin_hash), lalu sistem mengisi first_login_completed_at & menyalakan mfa_enabled = true. Login berikutnya memakai Email OTP (online via SMTP) atau PIN sandi (offline); failed_login_count & locked_until mencakup gagal password, OTP, dan PIN.
+- MFA Hybrid (Online, TOTP Authenticator & Offline): Akun baru dibuat dengan mfa_enabled = false; saat login pertama kali user wajib mengatur PIN 6 digit (pin_hash) dan/atau mengaktifkan TOTP Authenticator (QR Code RFC 6238 pada totp_secret_encrypted & totp_enabled_at), lalu sistem mengisi first_login_completed_at & menyalakan mfa_enabled = true. Login berikutnya memakai Email OTP (online via SMTP), TOTP Authenticator 30-detik (offline/online dengan anti-replay totp_last_used_timestep), PIN 6 digit (offline), atau Recovery Code sekali pakai; failed_login_count & locked_until mencakup gagal password, Email OTP, TOTP, Recovery Code, dan PIN.
+- Single Active Session & Kebijakan Sesi: users menyimpan active_session_token (hash SHA-256 token sesi) & active_session_updated_at yang di-overwrite setiap login penuh baru agar sesi perangkat lama otomatis gugur (logout/reset password/nonaktif akun menyetel NULL), serta auto_logout_enabled (boolean, default true) agar setiap user dapat menyalakan/mematikan auto-logout saat idle (default 30 detik via env) sementara batas sesi absolut 1 hari (24 jam) tetap berlaku untuk semua akun. Kode pemulihan (user_recovery_codes) khusus peran admin_master; masa berlaku OTP (Email OTP & TOTP) dibatasi maksimal 1 menit (60 detik).
 - Master Item Terpadu (items): item_type mencakup FG, RM, JASA (Listrik, Air, Gas — non-inventori), dan QC_CONSUMABLE. Item bertipe JASA tidak pernah masuk gudang WH-RM/WH-PROD, tidak memiliki batch/expiry, tidak memicu SPBB/stock_ledger, dan langsung masuk perhitungan HPP melalui item_standard_costs, bom_items, dan wo_bom_snapshots (termasuk pencatatan meteran awal/akhir & pemakaian aktual di level WO).
 - Multi-Satuan Jual (Pack/Dus/Karton/Pallet) & Konversi Satuan Dasar: Master satuan ukur pada units dan konversi per item pada item_unit_conversions (mis. 1 Pack = 10 PCS, 1 Dus/Karton = 40 PCS, 1 Pallet = 800 PCS). Customer memesan & membayar dalam satuan pilihannya di D1/D4, tier diskon dievaluasi terhadap qty_ordered_base (PCS), sementara D3 (PRO/BOM/HPP), D4 (QC), dan D2 (Stock Balances & Stock Ledger) berjalan 100% dalam satuan dasar (PCS).
 - Skema Diskon 1 Tabel (D1): discount_schemes menyimpan konfigurasi skema sekaligus seluruh lapisan tier pada kolom tiers (jsonb) dalam satuan dasar (PCS).
@@ -81,13 +89,19 @@ Table users {
   password_hash varchar(255) [not null, note: 'bcrypt / argon2id (NFR-SEC-01); dikecualikan saat export CSV']
   role_id integer [not null]
   is_active boolean [not null, default: true, note: 'Dinonaktifkan bila tidak dipakai agar log tetap utuh']
-  pin_hash varchar(255) [note: 'Hash PIN sandi (6 digit) yang diinput user pada login pertama; digunakan untuk verifikasi mode offline (bcrypt/argon2id); dikecualikan saat export CSV']
-  pin_set_at timestamptz [note: 'Timestamp saat PIN sandi pertama kali dibuat atau diperbarui user']
-  first_login_completed_at timestamptz [note: 'NULL = akun baru belum pernah login pertama & belum set PIN; terisi = sudah melewati onboarding login pertama']
-  mfa_enabled boolean [not null, default: false, note: 'Default false untuk akun baru; otomatis menyala (true) setelah login pertama & setup PIN selesai (Email OTP saat online, PIN saat offline)']
-  failed_login_count smallint [not null, default: 0, note: 'Menghitung akumulasi gagal password, Email OTP, DAN PIN sandi 6 digit offline (anti brute-force); reset ke 0 saat login berhasil atau dibuka Admin']
-  locked_until timestamptz [note: 'Terkunci sementara (mis. 15-30 menit setelah 5x gagal password/OTP/PIN) bila NOT NULL dan > now() (UC-01)']
+  pin_hash varchar(255) [note: 'Hash PIN (6 digit) yang diinput user pada login pertama; digunakan untuk verifikasi mode offline (bcrypt/argon2id); dikecualikan saat export CSV']
+  pin_set_at timestamptz [note: 'Timestamp saat PIN pertama kali dibuat atau diperbarui user']
+  totp_secret_encrypted text [note: 'Secret key Base32 TOTP Authenticator (RFC 6238) terenkripsi memakai encryption.key CI4 agar dapat didekripsi server saat verifikasi 30 detik; dikecualikan saat export CSV']
+  totp_enabled_at timestamptz [note: 'NULL = TOTP Authenticator belum aktif/belum lolos verifikasi kode QR pertama; terisi = TOTP aktif']
+  totp_last_used_timestep bigint [note: 'Timestep 30-detik terakhir floor(time()/30) yang berhasil diverifikasi untuk anti-replay TOTP']
+  first_login_completed_at timestamptz [note: 'NULL = akun baru belum pernah login pertama & belum set faktor MFA awal; terisi = sudah melewati onboarding login pertama']
+  mfa_enabled boolean [not null, default: false, note: 'Default false untuk akun baru; otomatis menyala (true) setelah login pertama & setup PIN/TOTP selesai (Email OTP online, TOTP Authenticator 30 detik, PIN offline)']
+  failed_login_count smallint [not null, default: 0, note: 'Menghitung akumulasi gagal password, Email OTP, TOTP Authenticator, Recovery Code, DAN PIN 6 digit offline (anti brute-force); reset ke 0 saat login berhasil atau dibuka Admin']
+  locked_until timestamptz [note: 'Terkunci sementara (mis. 15-30 menit setelah 5x gagal password/OTP/TOTP/PIN) bila NOT NULL dan > now() (UC-01)']
   last_login_at timestamptz
+  active_session_token varchar(64) [note: 'SINGLE ACTIVE SESSION: Hash SHA-256 (64 char hex) dari token sesi aktif saat ini; di-overwrite pada setiap login penuh baru agar sesi perangkat lama otomatis ditolak, dan di-set NULL saat logout / reset password / akun dinonaktifkan; dikecualikan saat export CSV']
+  active_session_updated_at timestamptz [note: 'SINGLE ACTIVE SESSION: Waktu penerbitan atau pembaruan terakhir active_session_token']
+  auto_logout_enabled boolean [not null, default: true, note: 'Preferensi per user untuk auto-logout saat tidak ada aktivitas (idle timeout default 30 detik via env); dapat dinonaktifkan di Keamanan Akun, namun batas sesi absolut 1 hari (24 jam) & Single Active Session tetap aktif']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
 
@@ -95,21 +109,29 @@ Table users {
     role_id
     is_active
     mfa_enabled
+    totp_enabled_at
     locked_until
+    active_session_token [name: 'idx_users_active_session_token']
   }
 
   checks {
     `failed_login_count >= 0` [name: 'chk_users_failed_login']
-    `mfa_enabled = false OR (first_login_completed_at IS NOT NULL AND pin_hash IS NOT NULL)` [name: 'chk_users_mfa_after_first_login']
+    `mfa_enabled = false OR (first_login_completed_at IS NOT NULL AND (pin_hash IS NOT NULL OR (totp_secret_encrypted IS NOT NULL AND totp_enabled_at IS NOT NULL)))` [name: 'chk_users_mfa_after_first_login']
+    `totp_enabled_at IS NULL OR totp_secret_encrypted IS NOT NULL` [name: 'chk_users_totp_secret_req']
+    `totp_last_used_timestep IS NULL OR totp_last_used_timestep >= 0` [name: 'chk_users_totp_timestep_nonneg']
   }
 
-  Note: 'Akun baru (mfa_enabled = false) login pertama tanpa OTP lalu wajib mengisi PIN sandi 6 digit; setelah selesai, mfa_enabled otomatis true. failed_login_count & locked_until melindungi password, OTP, dan PIN offline dari brute-force.'
+  Note: '''
+    Akun baru (mfa_enabled = false) login pertama tanpa OTP lalu wajib mengisi PIN 6 digit dan/atau aktivasi TOTP Authenticator (QR Code RFC 6238); setelah selesai, mfa_enabled otomatis true. totp_last_used_timestep mencegah replay TOTP dalam blok 30 detik yang sama; failed_login_count & locked_until melindungi password, Email OTP, TOTP, dan PIN dari brute-force.
+
+    Mekanisme Single Active Session & Auto-Logout: Setiap kali user menyelesaikan login penuh (PIN/TOTP/Email OTP/Recovery Code khusus admin_master), server menerbitkan random token 64-char ke session dan menyimpan hash SHA-256 ke active_session_token beserta active_session_updated_at (menimpa token perangkat lama). Pada setiap request terautentikasi (AuthFilter), hash token di session dibandingkan dengan users.active_session_token; jika berbeda atau NULL, sesi lama langsung diakhiri. Jika auto_logout_enabled = true, user yang tidak melakukan aktivitas melewati batas idle (default 30 detik via env) akan otomatis logout; jika false, idle auto-logout dilewati namun batas absolut sesi 1 hari (24 jam) tetap berlaku. Saat logout (jika token cocok), reset password, atau penonaktifan akun, active_session_token & active_session_updated_at diset NULL.
+  '''
 }
 
 Table user_recovery_codes {
   id integer [pk, increment]
   user_id integer [not null]
-  code_hash varchar(255) [not null, note: 'Disimpan dalam bentuk hash, sekali pakai (FR-SYS-02); dikecualikan saat export']
+  code_hash varchar(255) [not null, note: 'Disimpan dalam bentuk hash, sekali pakai khusus peran admin_master (FR-SYS-02); dikecualikan saat export']
   used_at timestamptz [note: 'NULL = belum dipakai; terisi = hangus']
   created_at timestamptz [not null, default: `now()`]
 
@@ -122,7 +144,7 @@ Table email_otp_codes {
   id bigint [pk, increment]
   user_id integer [not null]
   otp_hash varchar(255) [not null, note: 'Hash kode Email OTP acak berbatas waktu saat mode online (FR-SYS-02, NFR-SEC-04)']
-  expires_at timestamptz [not null, note: 'Batas masa berlaku OTP, mis. 5 menit sejak dikirim']
+  expires_at timestamptz [not null, note: 'Batas masa berlaku OTP maksimal 1 menit (60 detik) sejak dikirim']
   used_at timestamptz [note: 'NULL = aktif/belum dipakai; terisi = sudah terpakai untuk anti-replay (TC-SYS-02-2)']
   created_at timestamptz [not null, default: `now()`, note: 'Digunakan juga untuk validasi jeda cooldown kirim ulang OTP (UC-01)']
 
@@ -136,7 +158,7 @@ Table email_otp_codes {
     `expires_at > created_at` [name: 'chk_email_otp_expiry']
   }
 
-  Note: 'Digunakan hanya untuk user dengan mfa_enabled = true pada mode online (SMTP aktif / Mailpit lokal). Pada mode offline, verifikasi menggunakan users.pin_hash.'
+  Note: 'Digunakan hanya untuk user dengan mfa_enabled = true pada mode online (SMTP aktif / Mailpit lokal). Pada mode offline/authenticator, verifikasi menggunakan TOTP Authenticator (users.totp_secret_encrypted) atau PIN (users.pin_hash).'
 }
 
 Table document_sequences {
@@ -159,7 +181,7 @@ Table master_log_activities {
   id bigint [pk, increment]
   event_category varchar(20) [not null, note: 'AUTH | SECURITY | MASTER | TRANSACTION | API | EXPORT']
   domain_code varchar(10) [not null, note: 'SYS | D1 | D2 | D3 | D4']
-  action varchar(60) [not null, note: 'LOGIN_FAILED | OTP_FAILED | PIN_SETUP | PIN_FAILED | LOGIN_SUCCESS | LOGOUT | ACCESS_DENIED | CREATE | UPDATE | DEACTIVATE | APPROVE | RETURN_REVISION | RELEASE | RECORD_LEFTOVER | QC_PASS | QC_FAIL | POST | DISPATCH | CONFIRM_RECEIVED | EXPORT']
+  action varchar(60) [not null, note: 'LOGIN_FAILED | OTP_FAILED | TOTP_SETUP | TOTP_FAILED | TOTP_DISABLED | PIN_SETUP | PIN_FAILED | LOGIN_SUCCESS | LOGOUT | ACCESS_DENIED | CREATE | UPDATE | DEACTIVATE | APPROVE | RETURN_REVISION | RELEASE | RECORD_LEFTOVER | QC_PASS | QC_FAIL | POST | DISPATCH | CONFIRM_RECEIVED | EXPORT']
   status varchar(10) [not null, default: 'SUCCESS', note: 'SUCCESS | FAILED (mencatat kegagalan login, validasi kritis, export ditolak, maupun gagal API)']
   entity_type varchar(50) [not null, note: 'auth_session, users, units, items, item_unit_conversions, item_selling_prices, item_standard_costs, qc_parameters, wo_qc_inspections, sales_orders, rm_receivings, spbb_documents, work_orders, delivery_orders, report_export, dll.']
   entity_id bigint [note: 'Nullable & BUKAN FK: tetap utuh meski data tak ada (gagal login/export laporan) atau dinonaktifkan']
@@ -168,7 +190,7 @@ Table master_log_activities {
   parent_spbb_id integer [note: 'Khusus aksi SPBB Lanjutan untuk penelusuran BR-17']
   old_values jsonb [note: 'Snapshot data sebelum berubah; diisi oleh AuditLogService saat UPDATE (tidak dikunci hard CHECK DB agar tidak menggagalkan transaksi bisnis)']
   new_values jsonb [note: 'Snapshot data sesudah berubah; diisi oleh AuditLogService saat CREATE/UPDATE']
-  payload jsonb [not null, default: `'{}'`, note: 'Konteks tambahan: metode verifikasi (FIRST_LOGIN/EMAIL_OTP/OFFLINE_PIN), detail sisa bahan WH-PROD, hasil QC lini WO, alasan gagal login/OTP/PIN, pesan validasi, endpoint API, metadata filter & format export CSV/PDF']
+  payload jsonb [not null, default: `'{}'`, note: 'Konteks tambahan: metode verifikasi (FIRST_LOGIN/EMAIL_OTP/TOTP/OFFLINE_PIN/RECOVERY_CODE), detail sisa bahan WH-PROD, hasil QC lini WO, alasan gagal login/OTP/TOTP/PIN, pesan validasi, endpoint API, metadata filter & format export CSV/PDF']
   source varchar(20) [not null, default: 'app', note: 'app | api | seeder | system']
   user_id integer [note: 'Nullable FK ke users.id; NULL bila gagal login dengan username tidak terdaftar atau aksi system/seeder']
   actor_username varchar(50) [note: 'Snapshot username pelaku atau username yang dicoba saat LOGIN_FAILED']
@@ -1622,27 +1644,26 @@ Records role_permissions(role_id, permission_id) {
   9, 9
 }
 
-Records users(id, full_name, username, email, password_hash, role_id, is_active, pin_hash, pin_set_at, first_login_completed_at, mfa_enabled) {
-  1, 'Andi Pratama', 'admin_jfn', 'admin@jfn.co.id', '$2y$10$hashAdminDummy01', 1, true, '$2y$10$pinHashAdmin01', '2026-12-01 07:30:00+07', '2026-12-01 07:30:00+07', true
-  2, 'Dina Sales', 'sales_jfn', 'sales@jfn.co.id', '$2y$10$hashSalesDummy02', 2, true, '$2y$10$pinHashSales02', '2026-12-01 08:00:00+07', '2026-12-01 08:00:00+07', true
-  3, 'Hendra Wijaya', 'mgr_so', 'managerso@jfn.co.id', '$2y$10$hashMgrSoDummy03', 3, true, '$2y$10$pinHashMgrSo03', '2026-12-01 08:05:00+07', '2026-12-01 08:05:00+07', true
-  4, 'Fajar PPIC', 'ppic_jfn', 'ppic@jfn.co.id', '$2y$10$hashPpicDummy04', 4, true, '$2y$10$pinHashPpic04', '2026-12-01 08:10:00+07', '2026-12-01 08:10:00+07', true
-  5, 'Budi Produksi', 'prod_jfn', 'prod@jfn.co.id', '$2y$10$hashProdDummy05', 5, true, '$2y$10$pinHashProd05', '2026-12-01 08:15:00+07', '2026-12-01 08:15:00+07', true
-  6, 'Agus Gudang', 'wh_jfn', 'warehouse@jfn.co.id', '$2y$10$hashWhDummy06', 6, true, '$2y$10$pinHashWh06', '2026-12-01 08:20:00+07', '2026-12-01 08:20:00+07', true
-  7, 'Rina QC', 'qc_jfn', 'qc@jfn.co.id', '$2y$10$hashQcDummy07', 7, true, '$2y$10$pinHashQc07', '2026-12-01 08:25:00+07', '2026-12-01 08:25:00+07', true
-  8, 'Tono Logistik', 'log_jfn', 'logistics@jfn.co.id', '$2y$10$hashLogDummy08', 8, true, '$2y$10$pinHashLog08', '2026-12-01 08:30:00+07', '2026-12-01 08:30:00+07', true
-  9, 'Surya Direktur', 'mgmt_jfn', 'manajemen@jfn.co.id', '$2y$10$hashMgmtDummy09', 9, true, '$2y$10$pinHashMgmt09', '2026-12-01 08:35:00+07', '2026-12-01 08:35:00+07', true
-  10, 'Nadia Staff Baru', 'sales_baru', 'nadia.sales@jfn.co.id', '$2y$10$hashSalesBaru10', 2, true, null, null, null, false
+Records users(id, full_name, username, email, password_hash, role_id, is_active, pin_hash, pin_set_at, totp_secret_encrypted, totp_enabled_at, totp_last_used_timestep, first_login_completed_at, mfa_enabled, auto_logout_enabled) {
+  1, 'Andi Pratama', 'admin_jfn', 'admin@jfn.co.id', '$2y$10$hashAdminDummy01', 1, true, '$2y$10$pinHashAdmin01', '2026-12-01 07:30:00+07', 'enc:v1:totpSecretAdminDummy01', '2026-12-01 07:35:00+07', 59858100, '2026-12-01 07:30:00+07', true, true
+  2, 'Dina Sales', 'sales_jfn', 'sales@jfn.co.id', '$2y$10$hashSalesDummy02', 2, true, '$2y$10$pinHashSales02', '2026-12-01 08:00:00+07', null, null, null, '2026-12-01 08:00:00+07', true, true
+  3, 'Hendra Wijaya', 'mgr_so', 'managerso@jfn.co.id', '$2y$10$hashMgrSoDummy03', 3, true, '$2y$10$pinHashMgrSo03', '2026-12-01 08:05:00+07', null, null, null, '2026-12-01 08:05:00+07', true, true
+  4, 'Fajar PPIC', 'ppic_jfn', 'ppic@jfn.co.id', '$2y$10$hashPpicDummy04', 4, true, '$2y$10$pinHashPpic04', '2026-12-01 08:10:00+07', null, null, null, '2026-12-01 08:10:00+07', true, true
+  5, 'Budi Produksi', 'prod_jfn', 'prod@jfn.co.id', '$2y$10$hashProdDummy05', 5, true, '$2y$10$pinHashProd05', '2026-12-01 08:15:00+07', null, null, null, '2026-12-01 08:15:00+07', true, true
+  6, 'Agus Gudang', 'wh_jfn', 'warehouse@jfn.co.id', '$2y$10$hashWhDummy06', 6, true, '$2y$10$pinHashWh06', '2026-12-01 08:20:00+07', 'enc:v1:totpSecretWhDummy06', '2026-12-01 08:25:00+07', 59858110, '2026-12-01 08:20:00+07', true, true
+  7, 'Rina QC', 'qc_jfn', 'qc@jfn.co.id', '$2y$10$hashQcDummy07', 7, true, '$2y$10$pinHashQc07', '2026-12-01 08:25:00+07', null, null, null, '2026-12-01 08:25:00+07', true, true
+  8, 'Tono Logistik', 'log_jfn', 'logistics@jfn.co.id', '$2y$10$hashLogDummy08', 8, true, '$2y$10$pinHashLog08', '2026-12-01 08:30:00+07', null, null, null, '2026-12-01 08:30:00+07', true, true
+  9, 'Surya Direktur', 'mgmt_jfn', 'manajemen@jfn.co.id', '$2y$10$hashMgmtDummy09', 9, true, '$2y$10$pinHashMgmt09', '2026-12-01 08:35:00+07', null, null, null, '2026-12-01 08:35:00+07', true, true
+  10, 'Nadia Staff Baru', 'sales_baru', 'nadia.sales@jfn.co.id', '$2y$10$hashSalesBaru10', 2, true, null, null, null, null, null, null, false, true
 }
 
 Records user_recovery_codes(id, user_id, code_hash, used_at) {
   1, 1, '$2y$10$recHashAdmin001', null
-  2, 2, '$2y$10$recHashSales001', null
 }
 
 Records email_otp_codes(id, user_id, otp_hash, expires_at, used_at, created_at) {
-  1, 2, '$2y$10$otpHashSales001', '2026-12-08 08:05:00+07', '2026-12-08 08:01:20+07', '2026-12-08 08:00:00+07'
-  2, 3, '$2y$10$otpHashMgrSo001', '2026-12-08 09:05:00+07', null, '2026-12-08 09:00:00+07'
+  1, 2, '$2y$10$otpHashSales001', '2026-12-08 08:01:00+07', '2026-12-08 08:00:35+07', '2026-12-08 08:00:00+07'
+  2, 3, '$2y$10$otpHashMgrSo001', '2026-12-08 09:01:00+07', null, '2026-12-08 09:00:00+07'
 }
 
 Records document_sequences(id, doc_type, period_ym, last_number) {
@@ -1670,6 +1691,7 @@ Records master_log_activities(id, event_category, domain_code, action, status, e
   5, 'TRANSACTION', 'D3', 'RECORD_LEFTOVER', 'SUCCESS', 'work_orders', 1, 'WO-202612-0001-L1', 'WO-202612-0001-L1', null, null, '{"qty_leftover":2,"qty_consumed":253,"hpp_deduction":32000}', '{"warehouse":"WH-PROD","batch":"BTH-RM-202612-001"}', 'app', 5, 'prod_jfn', 'production'
   6, 'TRANSACTION', 'D4', 'QC_PASS', 'SUCCESS', 'wo_qc_inspections', 1, 'QCI-202612-0001', 'QCI-202612-0001', null, null, '{"wo_number":"WO-202612-0001-L1","result_status":"LULUS"}', '{"unlock_next_wo_execution":"WO-202612-0001-L2"}', 'app', 7, 'qc_jfn', 'qc_inspector'
   7, 'EXPORT', 'D1', 'EXPORT', 'SUCCESS', 'report_export', null, 'Laporan Laba Rugi 2026-12', null, null, null, null, '{"format":"PDF","period":"2026-12"}', 'app', 9, 'mgmt_jfn', 'manajemen'
+  8, 'AUTH', 'SYS', 'LOGIN_SUCCESS', 'SUCCESS', 'auth_session', 1, 'admin_jfn', null, null, null, null, '{"method":"TOTP","timestep":59858100}', 'app', 1, 'admin_jfn', 'admin_master'
 }
 
 Records units(id, code, name, description, is_active) {
