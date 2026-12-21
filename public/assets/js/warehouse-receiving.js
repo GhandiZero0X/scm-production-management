@@ -11,7 +11,9 @@
     const rowsBody = document.getElementById('receivingRowsBody');
     const previewBody = document.getElementById('receivingPreviewBody');
     const receiptDateInput = document.getElementById('inputReceiptDate');
+    const supplierRefWrapper = document.getElementById('supplierDocRefWrapper');
     const supplierRefInput = document.getElementById('inputSupplierDocRef');
+    const supplierTypeInputs = Array.from(form ? form.querySelectorAll('.js-supplier-type') : []);
     const notesInput = document.getElementById('inputReceivingNotes');
     const rcvPreviewEl = document.getElementById('rcvPreviewNumber');
     const addRowBtn = document.getElementById('btnAddReceivingRow');
@@ -38,6 +40,27 @@
 
     let currentIdempotencyKey = JfnERP.generateIdempotencyKey();
     let isSubmitting = false;
+
+    function getSelectedSupplierType() {
+      const checked = supplierTypeInputs.find((el) => el.checked);
+      return checked ? String(checked.value).toUpperCase() : 'PERUSAHAAN';
+    }
+
+    function syncSupplierTypeUI() {
+      const isUmkm = getSelectedSupplierType() === 'UMKM';
+      if (supplierRefWrapper) {
+        supplierRefWrapper.classList.toggle('d-none', isUmkm);
+      }
+      if (supplierRefInput) {
+        if (isUmkm) {
+          supplierRefInput.removeAttribute('required');
+          supplierRefInput.value = '';
+          supplierRefInput.classList.remove('is-invalid');
+        } else {
+          supplierRefInput.setAttribute('required', 'required');
+        }
+      }
+    }
 
     function getActivePeriodYm() {
       const dateStr = receiptDateInput?.value || config.defaultReceiptDate || '';
@@ -225,6 +248,9 @@
 
     function resetFormState() {
       JfnERP.clearFieldErrors(form);
+      const perusahaanRadio = document.getElementById('supplierTypePerusahaan');
+      if (perusahaanRadio) perusahaanRadio.checked = true;
+      syncSupplierTypeUI();
       if (supplierRefInput) supplierRefInput.value = '';
       if (receiptDateInput) receiptDateInput.value = config.defaultReceiptDate || '';
       if (notesInput) notesInput.value = '';
@@ -258,6 +284,13 @@
       syncRowsAndPreview();
     });
 
+    supplierTypeInputs.forEach((radio) => {
+      radio.addEventListener('change', () => {
+        JfnERP.clearFieldErrors(form);
+        syncSupplierTypeUI();
+      });
+    });
+
     receiptDateInput?.addEventListener('change', syncRowsAndPreview);
 
     addRowBtn?.addEventListener('click', () => addRow());
@@ -281,9 +314,11 @@
         expired_date: (tr.querySelector('.js-row-expired')?.value || '').trim(),
       }));
 
+      const supplierType = getSelectedSupplierType();
       const payload = {
         warehouse_code: 'WH-RM',
-        supplier_doc_ref: (supplierRefInput?.value || '').trim(),
+        supplier_type: supplierType,
+        supplier_doc_ref: supplierType === 'UMKM' ? null : (supplierRefInput?.value || '').trim(),
         receipt_date: (receiptDateInput?.value || '').trim(),
         notes: (notesInput?.value || '').trim(),
         items: itemsPayload,
@@ -326,6 +361,9 @@
         JfnERP.setButtonLoading(submitBtn, false);
       }
     });
+
+    // Sync supplier type field visibility on initial load
+    syncSupplierTypeUI();
 
     // Initial row (with optional ?item_id=...&qty=... shortcut prefill from SPBB)
     const qp = new URLSearchParams(window.location.search);

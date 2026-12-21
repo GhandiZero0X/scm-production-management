@@ -358,9 +358,11 @@ class BatchBalanceRecapService
         }
 
         $totalPages = $total > 0 ? (int) ceil($total / $perPage) : 0;
+        $itemGroups = self::groupBatchesByItem($items);
 
         return [
             'items'            => $items,
+            'item_groups'      => $itemGroups,
             'warehouse_counts' => $warehouseCounts,
             'filters'          => [
                 'warehouse_code'     => $warehouseCode,
@@ -378,6 +380,92 @@ class BatchBalanceRecapService
                 'to'          => min($total, $offset + count($items)),
             ],
         ];
+    }
+
+    /**
+     * Mengelompokkan baris saldo batch berdasarkan item_id dengan agregasi presisi desimal (bcadd).
+     *
+     * @param list<array<string, mixed>> $items
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function groupBatchesByItem(array $items): array
+    {
+        $groups = [];
+
+        foreach ($items as $row) {
+            $itemId = (int) ($row['item_id'] ?? 0);
+            if (! isset($groups[$itemId])) {
+                $groups[$itemId] = [
+                    'item_id'              => $itemId,
+                    'item_code'            => (string) ($row['item_code'] ?? ''),
+                    'item_name'            => (string) ($row['item_name'] ?? ''),
+                    'item_type'            => (string) ($row['item_type'] ?? ''),
+                    'unit_code'            => (string) ($row['unit_code'] ?? ''),
+                    'batch_count'          => 0,
+                    'total_in'             => '0.0000',
+                    'total_out'            => '0.0000',
+                    'total_ending_balance' => '0.0000',
+                    'expired_count'        => 0,
+                    'near_expiry_count'    => 0,
+                    'batches'              => [],
+                ];
+            }
+
+            $inVal    = bcadd((string) ($row['total_in'] ?? '0'), '0', 4);
+            $outVal   = bcadd((string) ($row['total_out'] ?? '0'), '0', 4);
+            $saldoVal = bcadd((string) ($row['saldo_akhir'] ?? ($row['qty_on_hand'] ?? '0')), '0', 4);
+
+            $groups[$itemId]['batch_count']++;
+            $groups[$itemId]['total_in']             = bcadd($groups[$itemId]['total_in'], $inVal, 4);
+            $groups[$itemId]['total_out']            = bcadd($groups[$itemId]['total_out'], $outVal, 4);
+            $groups[$itemId]['total_ending_balance'] = bcadd($groups[$itemId]['total_ending_balance'], $saldoVal, 4);
+
+            $ageStatus = $row['age_status'] ?? null;
+            if ($ageStatus === StockMutationService::AGE_EXPIRED) {
+                $groups[$itemId]['expired_count']++;
+            } elseif ($ageStatus === StockMutationService::AGE_NEAR_EXPIRY) {
+                $groups[$itemId]['near_expiry_count']++;
+            }
+
+            $groups[$itemId]['batches'][] = $row;
+        }
+
+        // Urutkan detail batch di setiap grup secara FEFO (expired_date ASC, batch_number ASC)
+        foreach ($groups as &$group) {
+            usort($group['batches'], static function (array $a, array $b): int {
+                $expA = (string) ($a['expired_date'] ?? '9999-12-31');
+                $expB = (string) ($b['expired_date'] ?? '9999-12-31');
+                if ($expA === '') {
+                    $expA = '9999-12-31';
+                }
+                if ($expB === '') {
+                    $expB = '9999-12-31';
+                }
+                $cmp = strcmp($expA, $expB);
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+
+                return strcmp((string) ($a['batch_number'] ?? ''), (string) ($b['batch_number'] ?? ''));
+            });
+        }
+        unset($group);
+
+        $groupList = array_values($groups);
+
+        // Prioritaskan item dengan batch Expired / Near-Expiry, lalu urutkan berdasarkan item_code ASC
+        usort($groupList, static function (array $a, array $b): int {
+            $prioA = $a['expired_count'] > 0 ? 0 : ($a['near_expiry_count'] > 0 ? 1 : 2);
+            $prioB = $b['expired_count'] > 0 ? 0 : ($b['near_expiry_count'] > 0 ? 1 : 2);
+            if ($prioA !== $prioB) {
+                return $prioA <=> $prioB;
+            }
+
+            return strcmp($a['item_code'], $b['item_code']);
+        });
+
+        return $groupList;
     }
 
     private function formatIsoWib(string $timestamp): string

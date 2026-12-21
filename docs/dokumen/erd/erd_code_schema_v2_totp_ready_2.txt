@@ -4,6 +4,8 @@
 // Database: PostgreSQL 18 | Dibuat untuk dbdiagram.io
 // Acuan: SRS v12 (FR-SYS, FR-D1..D4, BR-01..22d, BR-S01..S13*, NFR)
 // Revisi: 53 Tabel | Production-Ready (Hasil Review Mentor + 10 Parameter QC Lini WO + Meteran Utilitas + Rilis PRO/SPBB Awal & Gatekeeper Eksekusi + TOTP Authenticator):
+//   + D2 RM Receiving UMKM / Perusahaan: rm_receivings tambah supplier_type ('PERUSAHAAN' | 'UMKM'),
+//     supplier_doc_ref menjadi nullable + CHECK wajib isi dokumen hanya untuk PERUSAHAAN & NULL untuk UMKM
 //   + Core Auth Per-User Auto-Logout Toggle: users tambah auto_logout_enabled (boolean, default true)
 //     untuk menyalakan/mematikan auto-logout idle per user (durasi idle dikonfigurasi env, mis. 30 detik);
 //     batas absolut sesi 1 hari (24 jam) & Single Active Session tetap aktif
@@ -572,7 +574,8 @@ Table batches {
 Table rm_receivings {
   id integer [pk, increment]
   receiving_number varchar(30) [not null, unique, note: 'RCV-YYYYMM-XXXX']
-  supplier_doc_ref varchar(100) [not null, note: 'Referensi dokumen supplier; mandiri tanpa PO (FR-D2-02)']
+  supplier_type varchar(20) [not null, default: 'PERUSAHAAN', note: 'PERUSAHAAN (wajib isi supplier_doc_ref) | UMKM (Toko Kelontong / UMKM tanpa dokumen supplier)']
+  supplier_doc_ref varchar(100) [note: 'Referensi dokumen supplier; wajib diisi bila supplier_type = PERUSAHAAN, dan dikosongkan (NULL) bila supplier_type = UMKM; mandiri tanpa PO (FR-D2-02)']
   receipt_date date [not null, default: `current_date`]
   warehouse_id integer [not null, note: 'Wajib WH-RM (VAL-078)']
   notes text
@@ -583,7 +586,16 @@ Table rm_receivings {
   indexes {
     receipt_date
     warehouse_id
+    supplier_type
   }
+
+  checks {
+    `supplier_type IN ('PERUSAHAAN','UMKM')` [name: 'chk_rcv_supplier_type']
+    `supplier_type <> 'PERUSAHAAN' OR (supplier_doc_ref IS NOT NULL AND btrim(supplier_doc_ref) <> '')` [name: 'chk_rcv_supplier_doc_req']
+    `supplier_type <> 'UMKM' OR supplier_doc_ref IS NULL` [name: 'chk_rcv_umkm_no_doc']
+  }
+
+  Note: 'Penerimaan bahan baku mandiri ke WH-RM. Jika supplier_type = UMKM (Toko Kelontong/UMKM), input No. Dokumen Supplier disembunyikan di UI dan disimpan NULL di DB; jika PERUSAHAAN, No. Dokumen Supplier wajib diisi.'
 }
 
 Table rm_receiving_items {
@@ -1793,8 +1805,8 @@ Records batches(id, batch_number, item_id, source_type, expired_date, reject_dis
   7, 'BTH-FG-202612-002', 1, 'IR_RECEIPT', '2027-06-07', 'NONE'
 }
 
-Records rm_receivings(id, receiving_number, supplier_doc_ref, receipt_date, warehouse_id, notes, idempotency_key, created_by) {
-  1, 'RCV-202612-0001', 'SJ-SUP-20261201', '2026-12-01', 1, 'Penerimaan bahan baku awal', 'idem-rcv-001', 6
+Records rm_receivings(id, receiving_number, supplier_type, supplier_doc_ref, receipt_date, warehouse_id, notes, idempotency_key, created_by) {
+  1, 'RCV-202612-0001', 'PERUSAHAAN', 'SJ-SUP-20261201', '2026-12-01', 1, 'Penerimaan bahan baku awal', 'idem-rcv-001', 6
 }
 
 Records rm_receiving_items(id, rm_receiving_id, item_id, location_id, batch_id, qty_received, expired_date) {

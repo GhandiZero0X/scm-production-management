@@ -152,6 +152,7 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
           <tr>
             <th>No. Receiving</th>
             <th>Tanggal Terima</th>
+            <th>Jenis Supplier</th>
             <th>No. Dokumen Supplier</th>
             <th>Lokasi WH-RM</th>
             <th>Bahan Baku</th>
@@ -167,7 +168,18 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
                 <span class="jfn-doc-pill jfn-doc-code"><?= esc($row['receiving_number']) ?></span>
               </td>
               <td class="jfn-nowrap"><?= esc($fmtDate($row['receipt_date'])) ?></td>
-              <td class="jfn-nowrap jfn-mono"><?= esc($row['supplier_doc_ref']) ?></td>
+              <td class="jfn-nowrap">
+                <?php if (($row['supplier_type'] ?? 'PERUSAHAAN') === 'UMKM'): ?>
+                  <span class="jfn-chip jfn-chip-bluegray">UMKM / Toko Kelontong</span>
+                <?php else: ?>
+                  <span class="jfn-chip jfn-chip-blue">Perusahaan</span>
+                <?php endif; ?>
+              </td>
+              <td class="jfn-nowrap jfn-mono">
+                <?= ($row['supplier_doc_ref'] ?? null) !== null && trim((string) $row['supplier_doc_ref']) !== ''
+                    ? esc((string) $row['supplier_doc_ref'])
+                    : '<span class="jfn-caption">-</span>' ?>
+              </td>
               <td class="jfn-mono jfn-caption"><?= esc($row['location_codes']) ?></td>
               <td><?= esc($row['item_names']) ?></td>
               <td class="jfn-num fw-bold"><?= (int) $row['batch_count'] ?></td>

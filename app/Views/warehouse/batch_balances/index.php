@@ -5,6 +5,7 @@
  */
 
 $items           = $result['items'] ?? [];
+$itemGroups      = $result['item_groups'] ?? [];
 $warehouseCounts = $result['warehouse_counts'] ?? [
     'ALL'       => 0,
     'WH-RM'     => 0,
@@ -14,12 +15,20 @@ $warehouseCounts = $result['warehouse_counts'] ?? [
 ];
 $pagination = $result['pagination'] ?? [
     'page'        => 1,
-    'per_page'    => 25,
+    'per_page'    => 200,
     'total'       => 0,
     'total_pages' => 0,
     'from'        => 0,
     'to'          => 0,
 ];
+
+$itemTypeBadge = static function (string $itemType): array {
+    return match (strtoupper($itemType)) {
+        'FG'            => ['jfn-chip-blue', 'FG'],
+        'QC_CONSUMABLE' => ['jfn-chip-bluegray', 'QC'],
+        default         => ['jfn-chip-amber', 'RM'],
+    };
+};
 
 $fmtQty = static function (?string $raw): string {
     $val = bcadd((string) ($raw ?? '0'), '0', 4);
@@ -178,9 +187,121 @@ $warehousePills = [
   }
 
   .jfn-batch-table thead th,
-  .jfn-batch-table tbody td {
+  .jfn-batch-table tbody td,
+  .jfn-batch-table tfoot td {
     padding: 10px 9px;
     font-size: 12.5px;
+  }
+
+  .jfn-batch-table tfoot td {
+    background-color: var(--jfn-table-header);
+    border-top: 1px solid var(--jfn-border);
+    font-weight: 700;
+  }
+
+  /* Item Group Accordion (SPBB Style) */
+  .jfn-item-group {
+    border: 1px solid var(--jfn-border);
+    border-radius: 10px;
+    overflow: hidden;
+    background-color: var(--jfn-surface);
+  }
+
+  .jfn-item-group-header {
+    width: 100%;
+    background-color: var(--jfn-surface-subtle);
+    border: 0;
+    border-bottom: 1px solid var(--jfn-border);
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 18px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+  }
+
+  .jfn-item-group.is-collapsed .jfn-item-group-header {
+    border-bottom: 0;
+    background-color: var(--jfn-surface);
+  }
+
+  .jfn-item-group-header:hover {
+    background-color: var(--jfn-row-hover);
+  }
+
+  .jfn-item-group-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+    color: var(--jfn-text-primary);
+  }
+
+  .jfn-item-chevron {
+    transition: transform 0.18s ease;
+    color: var(--jfn-text-secondary);
+    flex-shrink: 0;
+  }
+
+  .jfn-item-group.is-collapsed .jfn-item-chevron {
+    transform: rotate(-90deg);
+  }
+
+  .jfn-item-group.is-collapsed .jfn-item-group-body {
+    display: none;
+  }
+
+  .jfn-item-group-body .jfn-table-wrap {
+    border: 0;
+    border-radius: 0;
+  }
+
+  .jfn-item-group-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .jfn-metric-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    min-width: 82px;
+    line-height: 1.25;
+  }
+
+  .jfn-metric-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--jfn-text-secondary);
+  }
+
+  .jfn-metric-value {
+    font-size: 13.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .jfn-metric-unit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--jfn-border);
+    background-color: var(--jfn-table-header);
+    font-family: var(--jfn-font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--jfn-text-primary);
   }
 </style>
 <?= $this->endSection() ?>
@@ -312,100 +433,175 @@ $warehousePills = [
     <?php endif; ?>
   </form>
 
-  <?php if ($items === []): ?>
+  <?php if ($itemGroups === []): ?>
     <div class="jfn-empty-state">
       <p class="mb-1 fw-semibold">Tidak ada saldo batch yang cocok dengan filter.</p>
       <p class="jfn-caption mb-0">Coba ubah gudang, kata kunci pencarian, status umur, atau disposisi reject.</p>
     </div>
   <?php else: ?>
-    <div class="jfn-table-wrap">
-      <table class="jfn-table jfn-batch-table">
-        <thead>
-          <tr>
-            <th>Batch/Lot</th>
-            <th>Sumber</th>
-            <th>Barang</th>
-            <th>Gudang</th>
-            <th>Lokasi</th>
-            <th>Tgl Kedaluwarsa</th>
-            <th>Status Umur</th>
-            <th>Sales Order / Disposisi</th>
-            <th class="jfn-num">Masuk (IN)</th>
-            <th class="jfn-num">Keluar (OUT)</th>
-            <th class="jfn-num">Saldo Akhir</th>
-            <th>Satuan</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php foreach ($items as $row): ?>
-            <?php
-            $ageStatus    = $row['age_status'] ?? null;
-            $isExpiredRow = $ageStatus === 'EXPIRED';
-            $totalInRaw   = (string) ($row['total_in'] ?? '0.0000');
-            $totalOutRaw  = (string) ($row['total_out'] ?? '0.0000');
-            $saldoRaw     = (string) ($row['saldo_akhir'] ?? '0.0000');
-            $hasIn        = bccomp($totalInRaw, '0.0000', 4) > 0;
-            $hasOut       = bccomp($totalOutRaw, '0.0000', 4) > 0;
-            $dispType     = (string) ($row['so_disposition_type'] ?? 'NONE');
-            ?>
-            <tr class="<?= $isExpiredRow ? 'is-danger-row' : '' ?>">
-              <td class="jfn-nowrap">
-                <a href="<?= site_url('warehouse/stock-card?' . http_build_query(['batch_id' => (int) $row['batch_id']])) ?>"
-                   class="jfn-batch-link"
-                   title="Lihat riwayat mutasi batch di Kartu Stok">
-                  <?= esc($row['batch_number']) ?>
-                </a>
-              </td>
-              <td class="jfn-nowrap jfn-caption"><?= esc($row['source_label']) ?></td>
-              <td>
-                <div class="fw-semibold"><?= esc($row['item_name']) ?></div>
-                <div class="jfn-caption jfn-mono"><?= esc($row['item_code']) ?></div>
-              </td>
-              <td class="jfn-nowrap jfn-mono fw-semibold"><?= esc($row['warehouse_code']) ?></td>
-              <td class="jfn-nowrap jfn-mono jfn-caption"><?= esc($row['location_code']) ?></td>
-              <td class="jfn-nowrap"><?= esc($fmtDate($row['expired_date'] ?? null)) ?></td>
-              <td class="jfn-nowrap">
-                <?php if ($ageStatus === 'EXPIRED'): ?>
-                  <span class="jfn-chip jfn-chip-red">Expired</span>
-                <?php elseif ($ageStatus === 'NEAR_EXPIRY'): ?>
-                  <span class="jfn-chip jfn-chip-amber">Near-Expiry</span>
-                <?php elseif ($ageStatus === 'AKTIF'): ?>
-                  <span class="jfn-chip jfn-chip-green">Aktif</span>
-                <?php else: ?>
-                  <span class="jfn-caption">-</span>
-                <?php endif; ?>
-              </td>
-              <td class="jfn-nowrap">
-                <?php if ($dispType === 'SO_LOCK'): ?>
-                  <span class="jfn-so-lock-pill">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                    </svg>
-                    <span><?= esc($row['so_disposition_label']) ?></span>
-                  </span>
-                <?php elseif ($dispType === 'REJECT_READY'): ?>
-                  <span class="jfn-chip jfn-chip-amber">Siap Jual Reject</span>
-                <?php elseif ($dispType === 'REJECT_PENDING_QC'): ?>
-                  <span class="jfn-chip jfn-chip-blue">Menunggu QC</span>
-                <?php else: ?>
-                  <span class="jfn-caption">-</span>
-                <?php endif; ?>
-              </td>
-              <td class="jfn-num fw-semibold <?= $hasIn ? 'text-success' : 'text-secondary' ?>">
-                <?= esc($fmtQty($totalInRaw)) ?>
-              </td>
-              <td class="jfn-num fw-semibold <?= $hasOut ? 'text-danger' : 'text-secondary' ?>">
-                <?= esc($fmtQty($totalOutRaw)) ?>
-              </td>
-              <td class="jfn-num fw-bold">
-                <?= esc($fmtQty($saldoRaw)) ?>
-              </td>
-              <td class="jfn-nowrap jfn-mono fw-semibold"><?= esc($row['unit_code']) ?></td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
+    <!-- Toolbar Kontrol Accordion -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div class="jfn-caption">
+        Menampilkan <strong class="text-body"><?= esc((string) count($itemGroups)) ?> jenis barang</strong>
+        dari <strong class="text-body"><?= esc((string) count($items)) ?> batch</strong>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnExpandAllItems">Buka Semua</button>
+        <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnCollapseAllItems">Tutup Semua</button>
+      </div>
+    </div>
+
+    <div class="d-flex flex-column gap-3" id="itemGroupAccordionList">
+      <?php foreach ($itemGroups as $group): ?>
+        <?php
+        [$typeChipClass, $typeChipLabel] = $itemTypeBadge((string) ($group['item_type'] ?? 'RM'));
+        $gTotalIn    = (string) ($group['total_in'] ?? '0.0000');
+        $gTotalOut   = (string) ($group['total_out'] ?? '0.0000');
+        $gTotalSaldo = (string) ($group['total_ending_balance'] ?? '0.0000');
+        $gHasIn      = bccomp($gTotalIn, '0.0000', 4) > 0;
+        $gHasOut     = bccomp($gTotalOut, '0.0000', 4) > 0;
+        $expCount    = (int) ($group['expired_count'] ?? 0);
+        $nearCount   = (int) ($group['near_expiry_count'] ?? 0);
+        $batchCount  = (int) ($group['batch_count'] ?? count($group['batches'] ?? []));
+        $unitCode    = (string) ($group['unit_code'] ?? '');
+        ?>
+        <div class="jfn-item-group is-collapsed">
+          <button type="button"
+                  class="jfn-item-group-header js-item-accordion-toggle"
+                  aria-expanded="false">
+            <div class="jfn-item-group-left">
+              <svg class="jfn-item-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+              <span class="fw-bold" style="font-size:14px;">
+                <span class="jfn-mono"><?= esc($group['item_code']) ?></span>
+                <span class="text-secondary fw-normal mx-1">&bull;</span>
+                <span><?= esc($group['item_name']) ?></span>
+              </span>
+              <span class="jfn-chip <?= esc($typeChipClass) ?>"><?= esc($typeChipLabel) ?></span>
+              <span class="jfn-chip jfn-chip-gray"><?= esc((string) $batchCount) ?> Batch</span>
+              <?php if ($expCount > 0): ?>
+                <span class="jfn-chip jfn-chip-red"><?= esc((string) $expCount) ?> Expired</span>
+              <?php endif; ?>
+              <?php if ($nearCount > 0): ?>
+                <span class="jfn-chip jfn-chip-amber"><?= esc((string) $nearCount) ?> Near-Expiry</span>
+              <?php endif; ?>
+            </div>
+
+            <div class="jfn-item-group-metrics">
+              <div class="jfn-metric-col">
+                <span class="jfn-metric-label">Masuk (IN)</span>
+                <span class="jfn-metric-value <?= $gHasIn ? 'text-success' : 'text-secondary' ?>"><?= esc($fmtQty($gTotalIn)) ?></span>
+              </div>
+              <div class="jfn-metric-col">
+                <span class="jfn-metric-label">Keluar (OUT)</span>
+                <span class="jfn-metric-value <?= $gHasOut ? 'text-danger' : 'text-secondary' ?>"><?= esc($fmtQty($gTotalOut)) ?></span>
+              </div>
+              <div class="jfn-metric-col">
+                <span class="jfn-metric-label">Saldo Akhir</span>
+                <span class="jfn-metric-value text-body"><?= esc($fmtQty($gTotalSaldo)) ?></span>
+              </div>
+              <span class="jfn-metric-unit"><?= esc($unitCode) ?></span>
+            </div>
+          </button>
+
+          <div class="jfn-item-group-body">
+            <div class="jfn-table-wrap">
+              <table class="jfn-table jfn-batch-table mb-0">
+                <thead>
+                  <tr>
+                    <th>Batch/Lot</th>
+                    <th>Sumber</th>
+                    <th>Gudang</th>
+                    <th>Lokasi</th>
+                    <th>Tgl Kedaluwarsa</th>
+                    <th>Status Umur</th>
+                    <th>Sales Order / Disposisi</th>
+                    <th class="jfn-num">Masuk (IN)</th>
+                    <th class="jfn-num">Keluar (OUT)</th>
+                    <th class="jfn-num">Saldo Akhir</th>
+                    <th>Satuan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php foreach ($group['batches'] as $row): ?>
+                    <?php
+                    $ageStatus    = $row['age_status'] ?? null;
+                    $isExpiredRow = $ageStatus === 'EXPIRED';
+                    $totalInRaw   = (string) ($row['total_in'] ?? '0.0000');
+                    $totalOutRaw  = (string) ($row['total_out'] ?? '0.0000');
+                    $saldoRaw     = (string) ($row['saldo_akhir'] ?? '0.0000');
+                    $hasIn        = bccomp($totalInRaw, '0.0000', 4) > 0;
+                    $hasOut       = bccomp($totalOutRaw, '0.0000', 4) > 0;
+                    $dispType     = (string) ($row['so_disposition_type'] ?? 'NONE');
+                    ?>
+                    <tr class="<?= $isExpiredRow ? 'is-danger-row' : '' ?>">
+                      <td class="jfn-nowrap">
+                        <a href="<?= site_url('warehouse/stock-card?' . http_build_query(['batch_id' => (int) $row['batch_id']])) ?>"
+                           class="jfn-batch-link"
+                           title="Lihat riwayat mutasi batch di Kartu Stok">
+                          <?= esc($row['batch_number']) ?>
+                        </a>
+                      </td>
+                      <td class="jfn-nowrap jfn-caption"><?= esc($row['source_label']) ?></td>
+                      <td class="jfn-nowrap jfn-mono fw-semibold"><?= esc($row['warehouse_code']) ?></td>
+                      <td class="jfn-nowrap jfn-mono jfn-caption"><?= esc($row['location_code']) ?></td>
+                      <td class="jfn-nowrap"><?= esc($fmtDate($row['expired_date'] ?? null)) ?></td>
+                      <td class="jfn-nowrap">
+                        <?php if ($ageStatus === 'EXPIRED'): ?>
+                          <span class="jfn-chip jfn-chip-red">Expired</span>
+                        <?php elseif ($ageStatus === 'NEAR_EXPIRY'): ?>
+                          <span class="jfn-chip jfn-chip-amber">Near-Expiry</span>
+                        <?php elseif ($ageStatus === 'AKTIF'): ?>
+                          <span class="jfn-chip jfn-chip-green">Aktif</span>
+                        <?php else: ?>
+                          <span class="jfn-caption">-</span>
+                        <?php endif; ?>
+                      </td>
+                      <td class="jfn-nowrap">
+                        <?php if ($dispType === 'SO_LOCK'): ?>
+                          <span class="jfn-so-lock-pill">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                            </svg>
+                            <span><?= esc($row['so_disposition_label']) ?></span>
+                          </span>
+                        <?php elseif ($dispType === 'REJECT_READY'): ?>
+                          <span class="jfn-chip jfn-chip-amber">Siap Jual Reject</span>
+                        <?php elseif ($dispType === 'REJECT_PENDING_QC'): ?>
+                          <span class="jfn-chip jfn-chip-blue">Menunggu QC</span>
+                        <?php else: ?>
+                          <span class="jfn-caption">-</span>
+                        <?php endif; ?>
+                      </td>
+                      <td class="jfn-num fw-semibold <?= $hasIn ? 'text-success' : 'text-secondary' ?>">
+                        <?= esc($fmtQty($totalInRaw)) ?>
+                      </td>
+                      <td class="jfn-num fw-semibold <?= $hasOut ? 'text-danger' : 'text-secondary' ?>">
+                        <?= esc($fmtQty($totalOutRaw)) ?>
+                      </td>
+                      <td class="jfn-num fw-bold">
+                        <?= esc($fmtQty($saldoRaw)) ?>
+                      </td>
+                      <td class="jfn-nowrap jfn-mono fw-semibold"><?= esc($row['unit_code']) ?></td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="7" class="text-end">Total Item</td>
+                    <td class="jfn-num <?= $gHasIn ? 'text-success' : 'text-secondary' ?>"><?= esc($fmtQty($gTotalIn)) ?></td>
+                    <td class="jfn-num <?= $gHasOut ? 'text-danger' : 'text-secondary' ?>"><?= esc($fmtQty($gTotalOut)) ?></td>
+                    <td class="jfn-num"><?= esc($fmtQty($gTotalSaldo)) ?></td>
+                    <td class="jfn-nowrap jfn-mono"><?= esc($unitCode) ?></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      <?php endforeach; ?>
     </div>
 
     <?php
@@ -417,7 +613,7 @@ $warehousePills = [
     ?>
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
       <span class="jfn-caption">
-        Menampilkan <?= esc((string) $fromRow) ?>&ndash;<?= esc((string) $toRow) ?> dari <?= esc((string) $totalRows) ?> batch
+        Menampilkan <?= esc((string) $fromRow) ?>&ndash;<?= esc((string) $toRow) ?> dari <?= esc((string) $totalRows) ?> batch (<?= esc((string) count($itemGroups)) ?> jenis barang)
       </span>
 
       <?php if ($totalPages > 1): ?>
@@ -447,4 +643,38 @@ $warehousePills = [
     </div>
   <?php endif; ?>
 </section>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const groups = Array.from(document.querySelectorAll('.jfn-item-group'));
+    const btnExpandAll = document.getElementById('btnExpandAllItems');
+    const btnCollapseAll = document.getElementById('btnCollapseAllItems');
+
+    groups.forEach((group) => {
+      const toggle = group.querySelector('.js-item-accordion-toggle');
+      if (!toggle) return;
+      toggle.addEventListener('click', () => {
+        const willCollapse = !group.classList.contains('is-collapsed');
+        group.classList.toggle('is-collapsed', willCollapse);
+        toggle.setAttribute('aria-expanded', willCollapse ? 'false' : 'true');
+      });
+    });
+
+    btnExpandAll?.addEventListener('click', () => {
+      groups.forEach((group) => {
+        group.classList.remove('is-collapsed');
+        group.querySelector('.js-item-accordion-toggle')?.setAttribute('aria-expanded', 'true');
+      });
+    });
+
+    btnCollapseAll?.addEventListener('click', () => {
+      groups.forEach((group) => {
+        group.classList.add('is-collapsed');
+        group.querySelector('.js-item-accordion-toggle')?.setAttribute('aria-expanded', 'false');
+      });
+    });
+  });
+</script>
 <?= $this->endSection() ?>
