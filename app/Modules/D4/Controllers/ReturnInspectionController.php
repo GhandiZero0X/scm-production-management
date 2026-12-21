@@ -8,6 +8,7 @@ use App\Controllers\BaseController;
 use App\Modules\D1\Exceptions\DomainValidationException as D1DomainValidationException;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D4\Exceptions\QcValidationException;
+use App\Modules\D4\Services\D4PdfService;
 use App\Modules\D4\Services\ReturnInspectionService;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -233,21 +234,26 @@ class ReturnInspectionController extends BaseController
     }
 
     /**
-     * Halaman Cetak / Unduh PDF Daftar Inspeksi Retur (IRR).
+     * Ekspor PDF Daftar Inspeksi Retur (IRR) menggunakan Dompdf.
      */
-    public function exportPdf(): string
+    public function exportPdf(): ResponseInterface
     {
         $dashboard = $this->irrService->getDashboardData();
         $actor     = $this->resolveActor();
 
         $this->recordExportLog('EXPORT_IRR_PDF', $actor, ['row_count' => count($dashboard['rows'] ?? [])]);
 
-        return view('qc/return_inspections/print', [
+        $html = view('qc/return_inspections/pdf', [
             'rows'        => $dashboard['rows'] ?? [],
             'kpis'        => $dashboard['kpis'] ?? [],
             'generatedAt' => \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i'),
             'actor'       => $actor,
+            'logoDataUri' => D4PdfService::logoDataUri(),
         ]);
+
+        $filename = 'laporan_inspeksi_retur_irr_' . \App\Libraries\AppClock::fileTimestampWib() . '.pdf';
+
+        return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'landscape');
     }
 
     private function renderWorkspace(string $activeTab, int $selectedReturnId): string

@@ -7,6 +7,7 @@ namespace App\Modules\D4\Controllers;
 use App\Controllers\BaseController;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D4\Exceptions\QcValidationException;
+use App\Modules\D4\Services\D4PdfService;
 use App\Modules\D4\Services\DeliveryOrderService;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -189,6 +190,20 @@ class DeliveryOrderController extends BaseController
         $actor  = $this->resolveActor();
         $nowWib = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
 
+        if ((string) ($this->request->getGet('format') ?? '') === 'pdf') {
+            $html = view('logistics/delivery_orders/pdf', [
+                'title'       => 'Surat Jalan · ' . ($do['do_number'] ?? ''),
+                'do'          => $do,
+                'printedBy'   => $actor['full_name'],
+                'printedAt'   => $nowWib,
+                'logoDataUri' => D4PdfService::logoDataUri(),
+            ]);
+
+            $filename = 'surat_jalan_' . ($do['do_number'] ?? ('do_' . $doId)) . '.pdf';
+
+            return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'portrait');
+        }
+
         return view('logistics/delivery_orders/print', [
             'title'       => 'Cetak Surat Jalan · ' . ($do['do_number'] ?? '') . ' — Snack Kentang ERP',
             'domainCode'  => 'D4',
@@ -273,9 +288,9 @@ class DeliveryOrderController extends BaseController
     }
 
     /**
-     * Rekap cetak / PDF daftar DO.
+     * Ekspor PDF rekap daftar DO menggunakan Dompdf.
      */
-    public function exportPdf(): string
+    public function exportPdf(): ResponseInterface
     {
         $actor   = $this->resolveActor();
         $filters = [
@@ -293,15 +308,19 @@ class DeliveryOrderController extends BaseController
         ]);
 
         $nowWib = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
-
-        return view('logistics/delivery_orders/print_list', [
-            'title'     => 'Rekap Surat Jalan (DO) — Snack Kentang ERP',
-            'rows'      => $rows,
-            'kpis'      => $this->doService->getDashboardKpis(),
-            'filters'   => $filters,
-            'printedBy' => $actor['full_name'],
-            'printedAt' => $nowWib,
+        $html   = view('logistics/delivery_orders/pdf_list', [
+            'title'       => 'Rekap Surat Jalan (DO) — Snack Kentang ERP',
+            'rows'        => $rows,
+            'kpis'        => $this->doService->getDashboardKpis(),
+            'filters'     => $filters,
+            'printedBy'   => $actor['full_name'],
+            'printedAt'   => $nowWib,
+            'logoDataUri' => D4PdfService::logoDataUri(),
         ]);
+
+        $filename = 'rekap_surat_jalan_do_' . \App\Libraries\AppClock::fileTimestampWib() . '.pdf';
+
+        return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'landscape');
     }
 
     private function renderWorkspace(string $activeTab): string

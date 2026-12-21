@@ -7,6 +7,7 @@ namespace App\Modules\D4\Controllers;
 use App\Controllers\BaseController;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D4\Exceptions\QcValidationException;
+use App\Modules\D4\Services\D4PdfService;
 use App\Modules\D4\Services\InspectionReportService;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -268,9 +269,9 @@ class InspectionReportController extends BaseController
     }
 
     /**
-     * Halaman cetak / ekspor PDF Laporan Inspeksi (IR).
+     * Ekspor PDF Laporan Inspeksi (IR) menggunakan Dompdf.
      */
-    public function exportPdf(): string
+    public function exportPdf(): ResponseInterface
     {
         $actor   = $this->resolveActor();
         $filters = [
@@ -290,15 +291,19 @@ class InspectionReportController extends BaseController
         ]);
 
         $nowWib = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
-
-        return view('qc/inspection_reports/print', [
+        $html   = view('qc/inspection_reports/pdf', [
             'title'       => 'Cetak Laporan Inspeksi (IR) — Snack Kentang ERP',
             'rows'        => $rows,
             'kpis'        => $kpis,
             'filters'     => $filters,
             'printedBy'   => $actor['full_name'],
             'printedAt'   => $nowWib,
+            'logoDataUri' => D4PdfService::logoDataUri(),
         ]);
+
+        $filename = 'laporan_inspeksi_ir_' . \App\Libraries\AppClock::fileTimestampWib() . '.pdf';
+
+        return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'landscape');
     }
 
     private function renderWorkspace(string $activeTab, int $selectedHoldIrId = 0, int $selectedProId = 0): string

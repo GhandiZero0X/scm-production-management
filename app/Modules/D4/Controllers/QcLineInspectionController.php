@@ -8,6 +8,7 @@ use App\Controllers\BaseController;
 use App\Models\D4\QcParameterModel;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D4\Exceptions\QcValidationException;
+use App\Modules\D4\Services\D4PdfService;
 use App\Modules\D4\Services\QcLineInspectionService;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -281,9 +282,9 @@ class QcLineInspectionController extends BaseController
     }
 
     /**
-     * Halaman cetak / simpan PDF ramah-cetak untuk Riwayat Inspeksi QC Lini WO.
+     * Ekspor PDF Riwayat Inspeksi QC Lini WO menggunakan Dompdf.
      */
-    public function exportPdf(): string
+    public function exportPdf(): ResponseInterface
     {
         $filters = [
             'wo_type'       => (string) ($this->request->getGet('wo_type') ?? ''),
@@ -299,14 +300,18 @@ class QcLineInspectionController extends BaseController
         ]);
 
         $nowWib = \App\Libraries\AppClock::nowWib();
-
-        return view('qc/line_inspections/print', [
+        $html   = view('qc/line_inspections/pdf', [
             'title'       => 'Laporan Inspeksi QC Lini Work Order — PT Jatim Food Nusantara',
             'historyList' => $historyList,
             'filters'     => $filters,
             'printedBy'   => $actor['full_name'],
             'printedAt'   => $nowWib->format('d/m/Y H:i') . ' WIB',
+            'logoDataUri' => D4PdfService::logoDataUri(),
         ]);
+
+        $filename = 'laporan_inspeksi_qc_lini_' . \App\Libraries\AppClock::fileTimestampWib() . '.pdf';
+
+        return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'landscape');
     }
 
     /**
