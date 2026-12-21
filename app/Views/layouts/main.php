@@ -35,7 +35,31 @@
   <?= $this->renderSection('styles') ?>
 </head>
 
-<body data-jfn-domain="<?= esc($domainCode ?? 'SYS') ?>" data-jfn-login-url="<?= esc(site_url('login')) ?>">
+<?php
+$sess = session();
+$isAuthenticated = (int) ($sess->get('user_id') ?? 0) > 0
+    && $sess->get('is_logged_in') === true
+    && $sess->get('mfa_verified') === true;
+$authSvc = \Config\Services::authService();
+$idleTimeoutSeconds = $authSvc->getIdleTimeoutSeconds();
+$maxSessionSeconds  = $authSvc->getSessionMaxLifetimeSeconds();
+$loginStartedAt     = (int) ($sess->get('login_started_at') ?? time());
+$autoLogoutEnabled  = $sess->get('auto_logout_enabled') !== false;
+$serverNowUnix      = time();
+?>
+<body
+  data-jfn-domain="<?= esc($domainCode ?? 'SYS') ?>"
+  data-jfn-login-url="<?= esc(site_url('login')) ?>"
+  data-jfn-authenticated="<?= $isAuthenticated ? '1' : '0' ?>"
+  data-auto-logout-enabled="<?= $autoLogoutEnabled ? '1' : '0' ?>"
+  data-idle-timeout-seconds="<?= esc((string) $idleTimeoutSeconds, 'attr') ?>"
+  data-jfn-idle-timeout-seconds="<?= esc((string) $idleTimeoutSeconds, 'attr') ?>"
+  data-jfn-max-session-seconds="<?= esc((string) $maxSessionSeconds, 'attr') ?>"
+  data-jfn-login-started-at="<?= esc((string) $loginStartedAt, 'attr') ?>"
+  data-jfn-server-now="<?= esc((string) $serverNowUnix, 'attr') ?>"
+  data-jfn-heartbeat-url="<?= esc(site_url('auth/session/heartbeat'), 'attr') ?>"
+  data-jfn-idle-logout-url="<?= esc(site_url('auth/session/idle-logout'), 'attr') ?>"
+>
   <div class="jfn-shell">
     <!-- Backdrop Mobile Drawer -->
     <div class="jfn-sidebar-backdrop"></div>

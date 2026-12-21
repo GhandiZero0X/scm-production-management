@@ -18,7 +18,10 @@
 (function (window, document) {
   'use strict';
 
-  const DEFAULT_IDLE_MS = 30 * 60 * 1000; // 30 menit (NFR-SEC-02 / VAL-009)
+  const DEFAULT_IDLE_MS = 30 * 1000; // 30 detik default (override dari env)
+  const DEFAULT_MAX_SESSION_MS = 24 * 60 * 60 * 1000; // 1 hari (86400 detik)
+  const LS_LAST_ACTIVITY_KEY = 'jfn_last_activity_ms';
+  const LS_LOGOUT_SIGNAL_KEY = 'jfn_session_logout_signal';
 
   const JfnERP = {
     config: {
@@ -28,7 +31,14 @@
       csrfHashMetaName: 'csrf-hash',
       loginUrl: '/login',
       logoutUrl: '/logout',
+      heartbeatUrl: '/auth/session/heartbeat',
+      idleLogoutUrl: '/auth/session/idle-logout',
+      authenticated: false,
+      autoLogoutEnabled: true,
       idleTimeoutMs: DEFAULT_IDLE_MS,
+      maxSessionMs: DEFAULT_MAX_SESSION_MS,
+      loginStartedAtMs: 0,
+      serverClockOffsetMs: 0,
     },
 
     /* ------------------------------------------------------------------------
@@ -666,12 +676,13 @@
     },
 
     /* ------------------------------------------------------------------------
-     * 9. SESSION IDLE TIMEOUT 30 MENIT (VAL-009 / NFR-SEC-02)
+     * 9. SESSION POLICY: ABSOLUTE 24 JAM + AUTO-LOGOUT IDLE 1 JAM
      * ------------------------------------------------------------------------ */
     _idleTimerId: null,
+    _sessionLogoutTriggered: false,
 
     showSessionExpiredModal(
-      message = 'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+      message = 'Sesi berakhir karena tidak ada aktivitas selama 1 jam. Silakan login kembali.'
     ) {
       let modalEl = document.getElementById('jfnSessionExpiredModal');
       if (!modalEl) {
@@ -705,20 +716,180 @@
       }
     },
 
-    initIdleTimer() {
-      if (!this.config.idleTimeoutMs || this.config.idleTimeoutMs <= 0) return;
+    _readLastActivityMs() {
+      try {
+        const stored = parseInt(localStorage.getItem(LS_LAST_ACTIVITY_KEY) || '0', 10);
+        return Number.isFinite(stored) && stored > 0 ? stored : 0;
+      } catch (_) {
+        return 0;
+      }
+    },
 
-      const resetTimer = () => {
-        if (this._idleTimerId) clearTimeout(this._idleTimerId);
-        this._idleTimerId = setTimeout(() => {
-          this.showSessionExpiredModal();
-        }, this.config.idleTimeoutMs);
+    _writeLastActivityMs(ts) {
+      try {
+        localStorage.setItem(LS_LAST_ACTIVITY_KEY, String(ts));
+      } catch (_) {
+        // Ignore storage errors (private mode / quota)
+      }
+    },
+
+    _triggerAutoLogout(reason) {
+      if (this._sessionLogoutTriggered) return;
+      this._sessionLogoutTriggered = true;
+      if (this._idleTimerId) {
+        clearInterval(this._idleTimerId);
+        this._idleTimerId = null;
+      }
+
+      const notice = reason === 'SESSION_EXPIRED_24H' ? 'expired_24h' : 'idle';
+      const fallbackRedirect = `${this.config.loginUrl}${this.config.loginUrl.includes('?') ? '&' : '?'}session_notice=${notice}`;
+
+      try {
+        localStorage.setItem(LS_LOGOUT_SIGNAL_KEY, `${reason}:${Date.now()}`);
+      } catch (_) {
+        // ignore
+      }
+
+      const csrf = this.getCsrfToken();
+      fetch(this.config.idleLogoutUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          ...(csrf ? { [this.config.csrfHeader]: csrf } : {}),
+        },
+        body: JSON.stringify({ reason }),
+      })
+        .then(async (res) => {
+          const ct = res.headers.get('content-type') || '';
+          const payload = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+          window.location.href = (payload && payload.redirect_url) || fallbackRedirect;
+        })
+        .catch(() => {
+          window.location.href = fallbackRedirect;
+        });
+    },
+
+    initIdleTimer() {
+      if (!this.config.authenticated) return;
+
+      const serverNowMs = () => Date.now() + (this.config.serverClockOffsetMs || 0);
+      const idleTimeoutSeconds = Math.max(5, Math.floor((this.config.idleTimeoutMs || DEFAULT_IDLE_MS) / 1000));
+      const heartbeatThrottleMs = Math.min(300, Math.max(5, Math.floor(idleTimeoutSeconds / 3))) * 1000;
+      const idleEnabled = Boolean(this.config.autoLogoutEnabled);
+
+      let lastActivityMs = Math.max(serverNowMs(), this._readLastActivityMs());
+      let lastHeartbeatMs = serverNowMs();
+      let dirtyActivitySinceHeartbeat = false;
+      this._writeLastActivityMs(lastActivityMs);
+
+      const sendHeartbeat = () => {
+        if (this._sessionLogoutTriggered || !dirtyActivitySinceHeartbeat) return;
+        const now = serverNowMs();
+        if (now - lastHeartbeatMs < heartbeatThrottleMs) return;
+
+        dirtyActivitySinceHeartbeat = false;
+        lastHeartbeatMs = now;
+        const csrf = this.getCsrfToken();
+
+        fetch(this.config.heartbeatUrl, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            ...(csrf ? { [this.config.csrfHeader]: csrf } : {}),
+          },
+        })
+          .then(async (res) => {
+            const rotatedHeader = res.headers.get(this.config.csrfHeader);
+            if (rotatedHeader) this.updateCsrfToken(rotatedHeader);
+
+            const ct = res.headers.get('content-type') || '';
+            const payload = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+            if (payload && payload.csrf_hash) {
+              this.updateCsrfToken(payload.csrf_hash);
+            } else if (payload && payload.csrf && payload.csrf.hash) {
+              this.updateCsrfToken(payload.csrf.hash);
+            }
+
+            if (res.status === 401) {
+              this._triggerAutoLogout('IDLE_TIMEOUT');
+            }
+          })
+          .catch(() => {
+            dirtyActivitySinceHeartbeat = true;
+          });
       };
 
-      ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach((evt) => {
-        window.addEventListener(evt, resetTimer, { passive: true });
+      const recordRealActivity = () => {
+        if (this._sessionLogoutTriggered) return;
+        const now = serverNowMs();
+        lastActivityMs = now;
+        dirtyActivitySinceHeartbeat = true;
+        this._writeLastActivityMs(now);
+        sendHeartbeat();
+      };
+
+      const checkSessionExpiry = () => {
+        if (this._sessionLogoutTriggered) return;
+        const now = serverNowMs();
+
+        if (
+          this.config.maxSessionMs > 0
+          && this.config.loginStartedAtMs > 0
+          && now - this.config.loginStartedAtMs > this.config.maxSessionMs
+        ) {
+          this._triggerAutoLogout('SESSION_EXPIRED_24H');
+          return;
+        }
+
+        if (!idleEnabled) return;
+
+        const stored = this._readLastActivityMs();
+        if (stored > lastActivityMs) {
+          lastActivityMs = stored;
+        }
+
+        if (now - lastActivityMs >= idleTimeoutSeconds * 1000) {
+          this._triggerAutoLogout('IDLE_TIMEOUT');
+        }
+      };
+
+      window.addEventListener('storage', (e) => {
+        if (idleEnabled && e.key === LS_LAST_ACTIVITY_KEY && e.newValue) {
+          const synced = parseInt(e.newValue, 10);
+          if (Number.isFinite(synced) && synced > lastActivityMs) {
+            lastActivityMs = synced;
+          }
+        }
+        if (e.key === LS_LOGOUT_SIGNAL_KEY && e.newValue) {
+          const reason = String(e.newValue).startsWith('SESSION_EXPIRED_24H')
+            ? 'SESSION_EXPIRED_24H'
+            : 'IDLE_TIMEOUT';
+          const notice = reason === 'SESSION_EXPIRED_24H' ? 'expired_24h' : 'idle';
+          window.location.href = `${this.config.loginUrl}${this.config.loginUrl.includes('?') ? '&' : '?'}session_notice=${notice}`;
+        }
       });
-      resetTimer();
+
+      if (idleEnabled) {
+        // Aktivitas nyata pengguna (SENGAJA tanpa 'mousemove' agar getaran mouse tidak mencegah auto-logout)
+        ['input', 'change', 'keydown', 'submit', 'click', 'scroll', 'touchstart', 'pointerdown'].forEach((evt) => {
+          window.addEventListener(evt, recordRealActivity, { passive: true });
+        });
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          checkSessionExpiry();
+        }
+      });
+
+      const pollMs = idleEnabled ? Math.min(15000, Math.max(1000, Math.floor((idleTimeoutSeconds * 1000) / 10))) : 15000;
+      this._idleTimerId = setInterval(checkSessionExpiry, pollMs);
+      checkSessionExpiry();
     },
 
     /* ------------------------------------------------------------------------
@@ -1153,12 +1324,13 @@
             headers: {
               'X-Requested-With': 'XMLHttpRequest',
               Accept: 'text/html',
+              'X-Jfn-Background-Poll': '1',
             },
             credentials: 'same-origin',
             cache: 'no-store',
           });
 
-          if (res.redirected && res.url && res.url.includes('/login')) {
+          if (res.status === 401 || (res.redirected && res.url && res.url.includes('/login'))) {
             stopped = true;
             return;
           }
@@ -1233,8 +1405,28 @@
   window.JfnERP = JfnERP;
 
   document.addEventListener('DOMContentLoaded', () => {
-    const bodyDomain = document.body?.dataset?.jfnDomain || 'SYS';
-    const loginUrl = document.body?.dataset?.jfnLoginUrl || '/login';
-    JfnERP.init({ domain: bodyDomain, loginUrl });
+    const ds = document.body?.dataset || {};
+    const bodyDomain = ds.jfnDomain || 'SYS';
+    const loginUrl = ds.jfnLoginUrl || '/login';
+    const authenticated = ds.jfnAuthenticated === '1';
+    const autoLogoutEnabled = ds.autoLogoutEnabled !== '0';
+    const idleTimeoutSec = parseInt(ds.idleTimeoutSeconds || ds.jfnIdleTimeoutSeconds || '30', 10) || 30;
+    const maxSessionSec = parseInt(ds.jfnMaxSessionSeconds || '86400', 10) || 86400;
+    const loginStartedAtSec = parseInt(ds.jfnLoginStartedAt || '0', 10) || 0;
+    const serverNowSec = parseInt(ds.jfnServerNow || '0', 10) || 0;
+    const serverClockOffsetMs = serverNowSec > 0 ? serverNowSec * 1000 - Date.now() : 0;
+
+    JfnERP.init({
+      domain: bodyDomain,
+      loginUrl,
+      authenticated,
+      autoLogoutEnabled,
+      idleTimeoutMs: idleTimeoutSec * 1000,
+      maxSessionMs: maxSessionSec * 1000,
+      loginStartedAtMs: loginStartedAtSec > 0 ? loginStartedAtSec * 1000 : 0,
+      serverClockOffsetMs,
+      heartbeatUrl: ds.jfnHeartbeatUrl || '/auth/session/heartbeat',
+      idleLogoutUrl: ds.jfnIdleLogoutUrl || '/auth/session/idle-logout',
+    });
   });
 })(window, document);

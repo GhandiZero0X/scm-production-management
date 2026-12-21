@@ -117,6 +117,23 @@ final class TotpServiceTest extends CIUnitTestCase
         $this->assertSame('TOTP_SETUP', $lastLog['action']);
         $this->assertSame('SUCCESS', $lastLog['status']);
         $this->assertSame('TOTP', $lastLog['payload']['method'] ?? null);
+
+        // Verify timing metadata and 60s enrollment confirmation expiry
+        $enroll2 = $service->beginEnrollment(2);
+        $this->assertSame($this->nowTs, $enroll2['server_now_unix']);
+        $this->assertGreaterThanOrEqual(1, $enroll2['totp_period_remaining_seconds']);
+        $this->assertLessThanOrEqual(30, $enroll2['totp_period_remaining_seconds']);
+        $this->assertSame(60, $enroll2['totp_max_window_seconds']);
+        $secret2 = (string) $this->sessionStore[TotpService::SESSION_PENDING_SECRET];
+
+        $this->nowTs += 61;
+        $code2 = $service->computeTotpAtTimestep($secret2, (int) floor($this->nowTs / 30));
+        try {
+            $service->confirmEnrollment(2, $code2, '127.0.0.1', 'PHPUnit');
+            $this->fail('Expected VAL-007 when enrollment confirmation exceeds 60 seconds');
+        } catch (DomainValidationException $e) {
+            $this->assertSame('VAL-007', $e->getErrorCode());
+        }
     }
 
     public function testVerifyLoginTotpEnforcesAntiReplayDriftAndLockout(): void
@@ -153,10 +170,30 @@ final class TotpServiceTest extends CIUnitTestCase
         $this->assertSame('TOTP_FAILED', $replayLog['action']);
         $this->assertSame('REPLAY', $replayLog['payload']['reason'] ?? null);
 
-        // 3. Clock drift +1 step is accepted when > last_used_timestep
-        $codePlus1 = $service->computeTotpAtTimestep($plainSecret, $step0 + 1);
-        $resDrift  = $service->verifyLoginTotp(2, $codePlus1, '10.0.0.1', 'PHPUnit');
-        $this->assertSame($step0 + 1, $resDrift['timestep']);
+        // 3. Strict 60s window: previous timestep (-1) is accepted when > last_used_timestep
+        $stepFuture = $step0 + 1;
+        $codeFuture = $service->computeTotpAtTimestep($plainSecret, $stepFuture);
+        try {
+            $service->verifyLoginTotp(2, $codeFuture, '10.0.0.1', 'PHPUnit');
+            $this->fail('Expected VAL-007 for future timestep (+1)');
+        } catch (DomainValidationException $e) {
+            $this->assertSame('VAL-007', $e->getErrorCode());
+        }
+
+        // Advance time by 30s so step0 + 1 is now previous timestep (-1), and step0 is -2 (> 60s old)
+        $this->nowTs += 60;
+        $stepNow      = (int) floor($this->nowTs / 30); // step0 + 2
+        $codeMinus2   = $service->computeTotpAtTimestep($plainSecret, $stepNow - 2);
+        try {
+            $service->verifyLoginTotp(2, $codeMinus2, '10.0.0.1', 'PHPUnit');
+            $this->fail('Expected VAL-007 for timestep older than 60s (-2)');
+        } catch (DomainValidationException $e) {
+            $this->assertSame('VAL-007', $e->getErrorCode());
+        }
+
+        $codeMinus1 = $service->computeTotpAtTimestep($plainSecret, $stepNow - 1);
+        $resPrev    = $service->verifyLoginTotp(2, $codeMinus1, '10.0.0.1', 'PHPUnit');
+        $this->assertSame($stepNow - 1, $resPrev['timestep']);
         $this->assertSame(0, $this->repo->users[2]['failed_login_count']);
 
         // 4. Five consecutive wrong codes lock the account (VAL-007c)

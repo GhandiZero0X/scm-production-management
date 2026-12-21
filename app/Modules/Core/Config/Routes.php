@@ -17,6 +17,7 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     $routes->post('users/(:num)/toggle-status', '\Modules\Core\Controllers\Admin\UserMasterController::toggleStatus/$1', ['as' => 'admin.users.toggle']);
     $routes->post('users/(:num)/unlock', '\Modules\Core\Controllers\Admin\UserMasterController::unlock/$1', ['as' => 'admin.users.unlock']);
     $routes->post('users/(:num)/reset-totp', '\Modules\Core\Controllers\Admin\UserMasterController::resetTotp/$1', ['as' => 'admin.users.reset_totp']);
+    $routes->post('users/(:num)/regenerate-recovery-codes', '\Modules\Core\Controllers\Admin\UserMasterController::regenerateRecoveryCodes/$1', ['as' => 'admin.users.regenerate_recovery']);
     $routes->get('users/export-csv', '\Modules\Core\Controllers\Admin\UserMasterController::exportCsv', ['as' => 'admin.users.export']);
 
     // UC-02: Level & Hak Akses

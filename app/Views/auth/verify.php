@@ -7,9 +7,19 @@
 <?php if (! empty($success)): ?><div class="auth-alert auth-alert-success"><?= esc($success) ?></div><?php endif ?>
 
 <?php
-$totpEnabled     = ! empty($totpEnabled);
-$hasPin          = ! empty($hasPin);
-$emailOtpEnabled = ! empty($emailOtpEnabled);
+$totpEnabled            = ! empty($totpEnabled);
+$hasPin                 = ! empty($hasPin);
+$emailOtpEnabled        = ! empty($emailOtpEnabled);
+$canUseRecovery         = ! empty($canUseRecovery);
+$otpTtlSeconds          = min(60, max(1, (int) ($otpTtlSeconds ?? 60)));
+$activeOtpMeta          = is_array($activeOtpMeta ?? null) ? $activeOtpMeta : null;
+$totpTiming             = is_array($totpTiming ?? null) ? $totpTiming : [
+    'server_now_unix'               => time(),
+    'totp_period_seconds'           => 30,
+    'totp_period_remaining_seconds' => 30 - (time() % 30),
+    'totp_max_window_seconds'       => 60,
+];
+$totpChallengeExpiresAt = (int) ($totpChallengeExpiresAt ?? (time() + 60));
 
 $tabs = [];
 if ($totpEnabled) {
@@ -19,9 +29,9 @@ if ($emailOtpEnabled) {
     $tabs[] = ['key' => 'email_otp', 'label' => 'Email OTP'];
 }
 if ($hasPin) {
-    $tabs[] = ['key' => 'pin', 'label' => 'PIN Sandi'];
+    $tabs[] = ['key' => 'pin', 'label' => 'PIN'];
 }
-if ($tabs === []) {
+if ($tabs === [] && $canUseRecovery) {
     $tabs[] = ['key' => 'recovery', 'label' => 'Recovery Code'];
 }
 
@@ -30,7 +40,7 @@ $tabCountClass = match (count($tabs)) {
     2       => 'auth-tabs-2',
     default => '',
 };
-$defaultMethod = $tabs[0]['key'];
+$defaultMethod = $tabs[0]['key'] ?? 'pin';
 ?>
 
 <nav class="auth-tabs <?= esc($tabCountClass) ?>" aria-label="Metode verifikasi">
@@ -42,8 +52,31 @@ $defaultMethod = $tabs[0]['key'];
 </nav>
 
 <?php if ($method === 'totp' && $totpEnabled): ?>
-  <div class="auth-info">Buka aplikasi Authenticator di ponsel Anda dan masukkan kode 6 digit yang berubah setiap 30 detik.</div>
-  <form method="post" action="<?= site_url('auth/verify-totp') ?>">
+  <div class="auth-info">
+    Buka aplikasi Authenticator di ponsel Anda dan masukkan kode 6 digit (berubah setiap 30 detik, batas validasi maksimal <strong>1 menit / 60 detik</strong>).
+  </div>
+
+  <div
+    id="totpPeriodBox"
+    class="auth-otp-timer mb-3"
+    data-server-now="<?= (int) $totpTiming['server_now_unix'] ?>"
+    data-period="<?= (int) $totpTiming['totp_period_seconds'] ?>"
+    data-period-remaining="<?= (int) $totpTiming['totp_period_remaining_seconds'] ?>"
+    data-cycle-expires-at="<?= $totpChallengeExpiresAt ?>"
+  >
+    <div class="d-flex justify-content-between align-items-center">
+      <span>Sisa waktu kode saat ini: <strong id="totpPeriodRemaining"><?= str_pad((string) (int) $totpTiming['totp_period_remaining_seconds'], 2, '0', STR_PAD_LEFT) ?> dtk</strong></span>
+      <span class="auth-timer-badge" id="totpCycleRemaining">Siklus 01:00</span>
+    </div>
+    <div class="auth-totp-meter mt-2" aria-hidden="true">
+      <div class="auth-totp-bar" id="totpPeriodBar" style="width: <?= (int) round(((int) $totpTiming['totp_period_remaining_seconds'] / max(1, (int) $totpTiming['totp_period_seconds'])) * 100) ?>%;"></div>
+    </div>
+  </div>
+
+  <div id="totpFeedbackAlert" class="auth-alert d-none" role="alert" aria-live="polite"></div>
+  <div id="totpConnStatus" class="auth-conn-status d-none" aria-live="polite"></div>
+
+  <form id="formVerifyTotp" method="post" action="<?= site_url('auth/verify-totp') ?>" data-login-url="<?= esc(site_url('login'), 'attr') ?>">
     <?= csrf_field() ?>
     <label for="totpCode">Kode Authenticator (6 Digit Angka)</label>
     <div class="mb-3">
@@ -61,14 +94,14 @@ $defaultMethod = $tabs[0]['key'];
         required
       >
     </div>
-    <button class="auth-primary" type="submit">Verifikasi &amp; Masuk</button>
+    <button id="btnVerifyTotp" class="auth-primary" type="submit">Verifikasi &amp; Masuk</button>
   </form>
 <?php elseif ($method === 'pin' && $hasPin): ?>
-  <div class="auth-info">Masukkan PIN Sandi 6 digit yang dibuat saat login pertama (verifikasi mode offline).</div>
+  <div class="auth-info">Masukkan PIN 6 digit yang dibuat saat login pertama (verifikasi mode offline).</div>
   <form method="post" action="<?= site_url('auth/verify') ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="method" value="pin">
-    <label>PIN Sandi (6 Digit)</label>
+    <label>PIN (6 Digit)</label>
     <div class="auth-digits" data-digits>
       <?php for ($i = 0; $i < 6; $i++): ?>
         <input type="password" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit PIN <?= $i + 1 ?>"
@@ -78,9 +111,9 @@ $defaultMethod = $tabs[0]['key'];
     </div>
     <button class="auth-primary" type="submit">Verifikasi &amp; Masuk</button>
   </form>
-<?php elseif ($method === 'recovery'): ?>
+<?php elseif ($method === 'recovery' && $canUseRecovery): ?>
   <div class="auth-info">Masukkan salah satu kode pemulihan yang Anda simpan saat login pertama. Kode hanya berlaku satu kali.</div>
-  <form method="post" action="<?= site_url('auth/verify') ?>">
+  <form method="post" action="<?= site_url('auth/verify-recovery') ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="method" value="recovery">
     <label for="code">Kode Pemulihan</label>
@@ -94,18 +127,34 @@ $defaultMethod = $tabs[0]['key'];
   <?php if (! $emailOtpEnabled): ?>
     <div class="auth-info">
       <strong>Mode Email OTP Online Belum Diaktifkan.</strong><br>
-      Silakan gunakan <strong><?= $totpEnabled ? 'Authenticator' : 'PIN Sandi (Offline)' ?></strong> atau <strong>Recovery Code</strong> untuk masuk ke dashboard.
+      Silakan gunakan <strong><?= $totpEnabled ? 'Authenticator' : 'PIN (Offline)' ?></strong><?= $canUseRecovery ? ' atau <strong>Recovery Code</strong>' : '' ?> untuk masuk ke dashboard.
     </div>
     <div class="auth-actions">
-      <a class="auth-secondary" href="<?= site_url('auth/verify?method=recovery') ?>">Recovery Code</a>
+      <?php if ($canUseRecovery): ?>
+        <a class="auth-secondary" href="<?= site_url('auth/verify?method=recovery') ?>">Recovery Code</a>
+      <?php endif ?>
       <a class="auth-primary auth-primary-link" href="<?= site_url('auth/verify?method=' . $defaultMethod) ?>">Kembali ke Verifikasi Utama</a>
     </div>
   <?php else: ?>
     <div class="auth-info">
-      Kode OTP 6 digit akan dikirim ke email <strong><?= esc($maskedEmail) ?></strong> dan berlaku selama <strong><?= (int) ($otpTtlMinutes ?? 5) ?> menit</strong>.
+      Kode OTP 6 digit akan dikirim ke email <strong><?= esc($maskedEmail) ?></strong> dan berlaku maksimal <strong>1 menit (<?= $otpTtlSeconds ?> detik)</strong>.
+    </div>
+
+    <div
+      id="otpValidityBox"
+      class="auth-otp-timer mb-3 <?= $activeOtpMeta !== null ? '' : 'd-none' ?>"
+      data-server-now="<?= (int) ($activeOtpMeta['server_now_unix'] ?? time()) ?>"
+      data-expires-at="<?= esc((string) ($activeOtpMeta['expires_at'] ?? ''), 'attr') ?>"
+      data-ttl-seconds="<?= $otpTtlSeconds ?>"
+    >
+      <div class="d-flex justify-content-between align-items-center gap-2">
+        <span id="otpValidityLabel">Sisa masa berlaku kode OTP</span>
+        <strong id="otpValidityTimer">01:00</strong>
+      </div>
     </div>
 
     <div id="otpFeedbackAlert" class="auth-alert d-none" role="alert" aria-live="polite"></div>
+    <div id="otpConnStatus" class="auth-conn-status d-none" aria-live="polite"></div>
 
     <div class="d-grid mb-3">
       <button
@@ -124,7 +173,7 @@ $defaultMethod = $tabs[0]['key'];
       </button>
     </div>
 
-    <form method="post" action="<?= site_url('auth/verify-otp') ?>">
+    <form id="formVerifyEmailOtp" method="post" action="<?= site_url('auth/verify-otp') ?>" data-login-url="<?= esc(site_url('login'), 'attr') ?>">
       <?= csrf_field() ?>
       <label for="otpCode">Kode OTP (6 Digit Angka)</label>
       <div class="mb-3">
@@ -141,20 +190,22 @@ $defaultMethod = $tabs[0]['key'];
           required
         >
       </div>
-      <button class="auth-primary" type="submit">Verifikasi &amp; Masuk</button>
+      <button id="btnVerifyOtp" class="auth-primary" type="submit">Verifikasi &amp; Masuk</button>
     </form>
   <?php endif ?>
 <?php endif ?>
 
-<div class="auth-recovery-link mt-3">
-  <?php if ($method === 'recovery'): ?>
-    <span>Sedang memakai Recovery Code.</span>
-    <a href="<?= site_url('auth/verify?method=' . $defaultMethod) ?>">Kembali ke Verifikasi Utama</a>
-  <?php else: ?>
-    <span>Tidak bisa mengakses metode utama?</span>
-    <a href="<?= site_url('auth/verify?method=recovery') ?>">Gunakan Recovery Code</a>
-  <?php endif ?>
-</div>
+<?php if ($canUseRecovery): ?>
+  <div class="auth-recovery-link mt-3">
+    <?php if ($method === 'recovery'): ?>
+      <span>Sedang memakai Recovery Code.</span>
+      <a href="<?= site_url('auth/verify?method=' . $defaultMethod) ?>">Kembali ke Verifikasi Utama</a>
+    <?php else: ?>
+      <span>Tidak bisa mengakses metode utama?</span>
+      <a href="<?= site_url('auth/verify?method=recovery') ?>">Gunakan Recovery Code</a>
+    <?php endif ?>
+  </div>
+<?php endif ?>
 
 <form method="post" action="<?= site_url('auth/cancel') ?>" class="auth-back mt-3">
   <?= csrf_field() ?>

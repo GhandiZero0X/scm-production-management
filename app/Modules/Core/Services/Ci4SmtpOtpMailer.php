@@ -13,16 +13,20 @@ class Ci4SmtpOtpMailer implements OtpMailerInterface
 {
     public function sendOtpCode(string $toEmail, string $fullName, string $otpCode, int $ttlMinutes): void
     {
+        $ttlSeconds = min(60, max(1, $ttlMinutes * 60));
+        $ttlMinutes = 1;
+
         $htmlBody = view('emails/otp_code', [
             'fullName'    => $fullName,
             'otpCode'     => $otpCode,
             'ttlMinutes'  => $ttlMinutes,
+            'ttlSeconds'  => $ttlSeconds,
             'companyName' => 'PT Jatim Food Nusantara',
         ]);
 
         $altBody = "Halo {$fullName},\n\n"
             . "Kode OTP login Anda: {$otpCode}\n"
-            . "Kode ini berlaku selama {$ttlMinutes} menit dan hanya dapat digunakan satu kali.\n"
+            . "Kode ini berlaku selama 1 menit ({$ttlSeconds} detik) dan hanya dapat digunakan satu kali.\n"
             . "Jangan bagikan kode ini kepada siapa pun.\n\n"
             . 'PT Jatim Food Nusantara';
 
@@ -66,7 +70,7 @@ class Ci4SmtpOtpMailer implements OtpMailerInterface
         if (! $configured) {
             log_message('error', 'Konfigurasi SMTP email belum lengkap untuk pengiriman ke {to}', ['to' => $toEmail]);
             throw new MailDeliveryException(
-                'Gagal mengirim kode OTP ke email. Periksa koneksi internet Anda atau gunakan verifikasi PIN Sandi (Offline).',
+                'Gagal mengirim kode OTP ke email. Periksa koneksi internet Anda atau gunakan verifikasi PIN (Offline).',
                 'SMTP configuration is incomplete.'
             );
         }
@@ -92,7 +96,7 @@ class Ci4SmtpOtpMailer implements OtpMailerInterface
                 ]);
 
                 throw new MailDeliveryException(
-                    'Gagal mengirim kode OTP ke email. Periksa koneksi internet Anda atau gunakan verifikasi PIN Sandi (Offline).',
+                    'Gagal mengirim kode OTP ke email. Periksa koneksi internet Anda atau gunakan verifikasi PIN (Offline).',
                     $safeLog
                 );
             }
@@ -106,7 +110,7 @@ class Ci4SmtpOtpMailer implements OtpMailerInterface
             ]);
 
             throw new MailDeliveryException(
-                'Gagal mengirim kode OTP ke email. Periksa koneksi internet Anda atau gunakan verifikasi PIN Sandi (Offline).',
+                'Gagal mengirim kode OTP ke email. Periksa koneksi internet Anda atau gunakan verifikasi PIN (Offline).',
                 $safeLog,
                 $e
             );

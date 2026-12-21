@@ -111,10 +111,11 @@ final class AuthServiceTest extends CIUnitTestCase
         $this->assertSame($this->nowTs + 600, $res['pending_session']['auth_pending_expires_at']);
     }
 
-    public function testFirstLoginSetupPinGeneratesEightRecoveryCodesAndActivatesMfa(): void
+    public function testFirstLoginSetupPinGeneratesRecoveryCodesOnlyForAdminMaster(): void
     {
         $service = $this->makeService();
 
+        // Non-admin onboarding (sales_baru)
         $login = $service->attemptCredentialLogin('sales_baru', 'Password123!', true);
         $this->assertSame(AuthService::STAGE_SETUP_PIN, $login['stage']);
         $this->assertFalse($login['pending_session']['is_logged_in']);
@@ -137,11 +138,21 @@ final class AuthServiceTest extends CIUnitTestCase
         $this->assertTrue($res['user']['mfa_enabled']);
         $this->assertNotNull($res['user']['pin_hash']);
         $this->assertNotNull($res['user']['first_login_completed_at']);
-        $this->assertCount(8, $res['recovery_codes']);
-        $this->assertCount(8, $this->repo->recoveryCodesForUser(10));
+        // Non-admin must NOT receive recovery codes
+        $this->assertSame([], $res['recovery_codes']);
+        $this->assertCount(0, $this->repo->recoveryCodesForUser(10));
         $this->assertTrue($res['session_data']['is_logged_in']);
         $this->assertTrue($res['session_data']['mfa_verified']);
+        $this->assertSame($this->nowTs, $res['session_data']['login_started_at']);
         $this->assertNotNull($res['remember_token']);
+
+        // Admin onboarding (admin_baru, role_code = admin_master) MUST generate 8 recovery codes
+        $adminRes = $service->completeFirstLoginPinSetup(12, '654321', '654321', false, [
+            'ip_address' => '10.0.0.6',
+            'user_agent' => 'PHPUnit',
+        ]);
+        $this->assertCount(8, $adminRes['recovery_codes']);
+        $this->assertCount(8, $this->repo->recoveryCodesForUser(12));
 
         // Audit log contains PIN_SETUP + LOGIN_SUCCESS
         $actions = array_column($this->audit->records, 'action');
@@ -255,22 +266,52 @@ final class AuthServiceTest extends CIUnitTestCase
         $this->assertContains('LOGIN_SUCCESS', $actions);
     }
 
-    public function testRecoveryCodeSingleUseAntiReplay(): void
+    public function testRecoveryCodeAdminMasterOnlyAndSingleUseAntiReplay(): void
     {
         $service = $this->makeService();
 
-        // First use succeeds
-        $res = $service->verifyMfa(2, 'recovery', 'REC-SALES-001');
+        // admin_master first use succeeds
+        $res = $service->verifyMfa(1, 'recovery', 'REC-ADMIN-001');
         $this->assertSame('RECOVERY_CODE', $res['method']);
         $this->assertTrue($res['session_data']['is_logged_in']);
 
         // Second use of the exact same code fails with VAL-008
         try {
-            $service->verifyMfa(2, 'recovery', 'REC-SALES-001');
+            $service->verifyMfa(1, 'recovery', 'REC-ADMIN-001');
             $this->fail('Expected VAL-008 on replay');
         } catch (DomainValidationException $e) {
             $this->assertSame('VAL-008', $e->getErrorCode());
         }
+
+        // admin_master can regenerate recovery codes
+        $regen = $service->regenerateRecoveryCodes(1);
+        $this->assertCount(8, $regen['recovery_codes']);
+        $this->assertCount(8, $this->repo->recoveryCodesForUser(1));
+
+        // Non-admin (sales & warehouse) MUST be rejected with 403 and SECURITY/ACCESS_DENIED audit
+        foreach ([2, 6] as $nonAdminId) {
+            try {
+                $service->verifyMfa($nonAdminId, 'recovery', 'REC-ADMIN-001');
+                $this->fail('Expected 403 for non-admin recovery verification');
+            } catch (DomainValidationException $e) {
+                $this->assertSame(403, $e->getHttpStatus());
+                $this->assertSame('VAL-014', $e->getErrorCode());
+            }
+
+            try {
+                $service->regenerateRecoveryCodes($nonAdminId);
+                $this->fail('Expected 403 for non-admin recovery regeneration');
+            } catch (DomainValidationException $e) {
+                $this->assertSame(403, $e->getHttpStatus());
+                $this->assertSame('VAL-014', $e->getErrorCode());
+            }
+        }
+
+        $deniedLogs = array_values(array_filter(
+            $this->audit->records,
+            static fn ($r) => $r['event_category'] === 'SECURITY' && $r['action'] === 'ACCESS_DENIED' && $r['status'] === 'FAILED'
+        ));
+        $this->assertCount(4, $deniedLogs);
     }
 
     public function testEmailOtpDisabledStubAndEnabledAntiReplay(): void
@@ -320,32 +361,265 @@ final class AuthServiceTest extends CIUnitTestCase
         }
     }
 
-    public function testIdleTimeoutThirtyMinutesProducesVal009AndLogoutAudit(): void
+    public function testIdleTimeoutThirtySecondsAndAbsoluteLifetime24HoursProduceVal009AndClearToken(): void
+    {
+        $prevIdle = getenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS');
+        $_ENV['AUTH_SESSION_IDLE_TIMEOUT_SECONDS']    = '30';
+        $_SERVER['AUTH_SESSION_IDLE_TIMEOUT_SECONDS'] = '30';
+        putenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS=30');
+
+        try {
+            $service = $this->makeService();
+            $login   = $service->verifyMfa(2, 'pin', '123456', false);
+            $token   = (string) $login['session_data']['session_token'];
+            $this->assertNotNull($this->repo->users[2]['active_session_token']);
+            $this->assertTrue($login['session_data']['auto_logout_enabled']);
+
+            // Exactly 30s idle is still valid
+            $service->checkIdleTimeout($this->nowTs - 30, [
+                'user_id'       => 2,
+                'username'      => 'sales_jfn',
+                'role_code'     => 'sales',
+                'session_token' => $token,
+            ]);
+
+            // 31s triggers VAL-009, clears active_session_token, and logs LOGOUT (IDLE_TIMEOUT, idle_seconds=30)
+            try {
+                $service->checkIdleTimeout($this->nowTs - 31, [
+                    'user_id'       => 2,
+                    'username'      => 'sales_jfn',
+                    'role_code'     => 'sales',
+                    'session_token' => $token,
+                ]);
+                $this->fail('Expected VAL-009 for idle timeout');
+            } catch (DomainValidationException $e) {
+                $this->assertSame('VAL-009', $e->getErrorCode());
+                $this->assertStringContainsString('30 detik', $e->getMessage());
+            }
+            $this->assertNull($this->repo->users[2]['active_session_token']);
+            $this->assertNull($this->repo->users[2]['active_session_updated_at']);
+
+            // Re-login and test absolute 24h lifetime
+            $login2 = $service->verifyMfa(2, 'pin', '123456', false);
+            $token2 = (string) $login2['session_data']['session_token'];
+            $this->assertNotNull($this->repo->users[2]['active_session_token']);
+
+            // Exactly 86400s is still valid
+            $service->checkAbsoluteSessionLifetime($this->nowTs - 86400, [
+                'user_id'       => 2,
+                'username'      => 'sales_jfn',
+                'role_code'     => 'sales',
+                'session_token' => $token2,
+            ]);
+
+            // 86401s triggers VAL-009, clears active_session_token, and logs LOGOUT (SESSION_EXPIRED_24H)
+            try {
+                $service->checkAbsoluteSessionLifetime($this->nowTs - 86401, [
+                    'user_id'       => 2,
+                    'username'      => 'sales_jfn',
+                    'role_code'     => 'sales',
+                    'session_token' => $token2,
+                ]);
+                $this->fail('Expected VAL-009 for 24h absolute lifetime');
+            } catch (DomainValidationException $e) {
+                $this->assertSame('VAL-009', $e->getErrorCode());
+            }
+            $this->assertNull($this->repo->users[2]['active_session_token']);
+            $this->assertNull($this->repo->users[2]['active_session_updated_at']);
+
+            $logoutLogs = array_values(array_filter($this->audit->records, static fn ($r) => $r['action'] === 'LOGOUT'));
+            $this->assertCount(2, $logoutLogs);
+            $this->assertSame('IDLE_TIMEOUT', $logoutLogs[0]['payload']['reason']);
+            $this->assertSame(30, $logoutLogs[0]['payload']['idle_seconds']);
+            $this->assertSame('SESSION_EXPIRED_24H', $logoutLogs[1]['payload']['reason']);
+        } finally {
+            if ($prevIdle === false) {
+                unset($_ENV['AUTH_SESSION_IDLE_TIMEOUT_SECONDS'], $_SERVER['AUTH_SESSION_IDLE_TIMEOUT_SECONDS']);
+                putenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS');
+            } else {
+                $_ENV['AUTH_SESSION_IDLE_TIMEOUT_SECONDS']    = $prevIdle;
+                $_SERVER['AUTH_SESSION_IDLE_TIMEOUT_SECONDS'] = $prevIdle;
+                putenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS=' . $prevIdle);
+            }
+        }
+    }
+
+    public function testAuthFilterAutoLogoutToggleAndAbsoluteLifetime(): void
+    {
+        $prevIdle = getenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS');
+        $_ENV['AUTH_SESSION_IDLE_TIMEOUT_SECONDS']    = '30';
+        $_SERVER['AUTH_SESSION_IDLE_TIMEOUT_SECONDS'] = '30';
+        putenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS=30');
+
+        $this->nowTs = time();
+        $service     = $this->makeService();
+        Services::injectMock('authService', $service);
+        $session   = Services::session();
+        $filter    = new AuthFilter();
+        $appConfig = new App();
+
+        try {
+            // 1. Background poll (api/v1/notifications) must NOT bump last_activity
+            $login1      = $service->verifyMfa(2, 'pin', '123456', false);
+            $oldActivity = time() - 10;
+            $session->set(array_merge($login1['session_data'], [
+                'login_started_at'    => time() - 60,
+                'last_activity'       => $oldActivity,
+                'auto_logout_enabled' => true,
+            ]));
+            $pollReq = new IncomingRequest($appConfig, new SiteURI($appConfig, 'api/v1/notifications'), null, new UserAgent());
+            Services::injectMock('request', $pollReq);
+            $this->assertNull($filter->before($pollReq));
+            $this->assertSame($oldActivity, $session->get('last_activity'));
+
+            // 2. auto_logout_enabled = true & idle > 30s -> API 401 + clears active_session_token
+            $session->set(array_merge($login1['session_data'], [
+                'login_started_at'    => $this->nowTs - 120,
+                'last_activity'       => $this->nowTs - 35,
+                'auto_logout_enabled' => true,
+            ]));
+            $apiReq = new IncomingRequest($appConfig, new SiteURI($appConfig, 'api/v1/auth/me'), null, new UserAgent());
+            Services::injectMock('request', $apiReq);
+            $respIdle = $filter->before($apiReq);
+            $this->assertInstanceOf(ResponseInterface::class, $respIdle);
+            $this->assertSame(401, $respIdle->getStatusCode());
+            $this->assertNull($this->repo->users[2]['active_session_token']);
+
+            // 3. auto_logout_enabled = false & idle > 30s -> STILL ALLOWED
+            $loginOff = $service->verifyMfa(2, 'pin', '123456', false);
+            $session->set(array_merge($loginOff['session_data'], [
+                'login_started_at'    => time() - 120,
+                'last_activity'       => time() - 600,
+                'auto_logout_enabled' => false,
+            ]));
+            $allowReq = new IncomingRequest($appConfig, new SiteURI($appConfig, 'dashboard/sales'), null, new UserAgent());
+            Services::injectMock('request', $allowReq);
+            $this->assertNull($filter->before($allowReq));
+            $this->assertNotNull($this->repo->users[2]['active_session_token']);
+
+            // 4. auto_logout_enabled = false & absolute > 86400s -> STILL LOGGED OUT
+            $session->set(array_merge($loginOff['session_data'], [
+                'login_started_at'    => time() - 86401,
+                'last_activity'       => time() - 10,
+                'auto_logout_enabled' => false,
+            ]));
+            $webReq = new IncomingRequest($appConfig, new SiteURI($appConfig, 'dashboard/sales'), null, new UserAgent());
+            Services::injectMock('request', $webReq);
+            $respExp = $filter->before($webReq);
+            $this->assertInstanceOf(ResponseInterface::class, $respExp);
+            $this->assertStringContainsString('session_notice=expired_24h', $respExp->getHeaderLine('Location'));
+            $this->assertNull($this->repo->users[2]['active_session_token']);
+        } finally {
+            Services::resetSingle('authService');
+            if ($prevIdle === false) {
+                unset($_ENV['AUTH_SESSION_IDLE_TIMEOUT_SECONDS'], $_SERVER['AUTH_SESSION_IDLE_TIMEOUT_SECONDS']);
+                putenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS');
+            } else {
+                $_ENV['AUTH_SESSION_IDLE_TIMEOUT_SECONDS']    = $prevIdle;
+                $_SERVER['AUTH_SESSION_IDLE_TIMEOUT_SECONDS'] = $prevIdle;
+                putenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS=' . $prevIdle);
+            }
+        }
+    }
+
+    public function testUpdateAutoLogoutSettingPersistsAndLogsSecurityAudit(): void
     {
         $service = $this->makeService();
+        $this->assertTrue($this->repo->users[2]['auto_logout_enabled'] ?? true);
 
-        // Exactly 1800s is still valid
-        $service->checkIdleTimeout($this->nowTs - 1800, [
-            'user_id'   => 2,
-            'username'  => 'sales_jfn',
-            'role_code' => 'sales',
+        $resOff = $service->updateAutoLogoutSetting(2, false, [
+            'ip_address' => '10.0.0.50',
+            'user_agent' => 'PHPUnit',
         ]);
+        $this->assertFalse($resOff['auto_logout_enabled']);
+        $this->assertTrue($resOff['previous']);
+        $this->assertFalse($this->repo->users[2]['auto_logout_enabled']);
 
-        // 1801s triggers VAL-009 and logs LOGOUT (IDLE_TIMEOUT)
+        $loginAfterToggle = $service->verifyMfa(2, 'pin', '123456', false);
+        $this->assertFalse($loginAfterToggle['session_data']['auto_logout_enabled']);
+
+        $resOn = $service->updateAutoLogoutSetting(2, true, [
+            'ip_address' => '10.0.0.50',
+            'user_agent' => 'PHPUnit',
+        ]);
+        $this->assertTrue($resOn['auto_logout_enabled']);
+        $this->assertFalse($resOn['previous']);
+        $this->assertTrue($this->repo->users[2]['auto_logout_enabled']);
+
+        $auditLogs = array_values(array_filter(
+            $this->audit->records,
+            static fn ($r) => $r['event_category'] === 'SECURITY' && $r['action'] === 'UPDATE' && $r['entity_type'] === 'users'
+        ));
+        $this->assertCount(2, $auditLogs);
+        $this->assertSame(['auto_logout_enabled' => true], $auditLogs[0]['old_values']);
+        $this->assertSame(['auto_logout_enabled' => false], $auditLogs[0]['new_values']);
+        $this->assertSame(['auto_logout_enabled' => false], $auditLogs[1]['old_values']);
+        $this->assertSame(['auto_logout_enabled' => true], $auditLogs[1]['new_values']);
+    }
+
+    public function testChangePinBySelfSuccessValidationAndAuditLogWithoutLeak(): void
+    {
+        $service = $this->makeService();
+        $login   = $service->verifyMfa(2, 'pin', '123456', false);
+        $token   = (string) ($login['session_data']['session_token'] ?? '');
+        $oldHash = (string) $this->repo->users[2]['pin_hash'];
+        $this->assertNotEmpty($token);
+
+        // 1. Wrong current password -> rejected & logs SECURITY/PIN_UPDATE/FAILED
         try {
-            $service->checkIdleTimeout($this->nowTs - 1801, [
-                'user_id'   => 2,
-                'username'  => 'sales_jfn',
-                'role_code' => 'sales',
-            ]);
-            $this->fail('Expected VAL-009');
+            $service->changePinBySelf(2, 'WrongPassword!', '654321', '654321', '10.0.0.60', 'PHPUnit');
+            $this->fail('Expected VAL-006 for wrong password');
         } catch (DomainValidationException $e) {
-            $this->assertSame('VAL-009', $e->getErrorCode());
+            $this->assertSame('VAL-006', $e->getErrorCode());
         }
 
-        $logoutLogs = array_values(array_filter($this->audit->records, static fn ($r) => $r['action'] === 'LOGOUT'));
-        $this->assertCount(1, $logoutLogs);
-        $this->assertSame('IDLE_TIMEOUT', $logoutLogs[0]['payload']['reason']);
+        $failedLogs = array_values(array_filter(
+            $this->audit->records,
+            static fn ($r) => $r['event_category'] === 'SECURITY' && $r['action'] === 'PIN_UPDATE' && $r['status'] === 'FAILED'
+        ));
+        $this->assertCount(1, $failedLogs);
+        $this->assertSame('INVALID_PASSWORD', $failedLogs[0]['payload']['reason'] ?? null);
+
+        // 2. Invalid format (non-6-digit) & mismatch confirmation -> rejected
+        foreach ([['12345', '12345'], ['12ab56', '12ab56'], ['654321', '111111']] as [$np, $cp]) {
+            try {
+                $service->changePinBySelf(2, 'Password123!', $np, $cp, '10.0.0.60', 'PHPUnit');
+                $this->fail('Expected VAL-007b for invalid PIN input');
+            } catch (DomainValidationException $e) {
+                $this->assertSame('VAL-007b', $e->getErrorCode());
+            }
+        }
+
+        // 3. Same as current PIN -> rejected
+        try {
+            $service->changePinBySelf(2, 'Password123!', '123456', '123456', '10.0.0.60', 'PHPUnit');
+            $this->fail('Expected VAL-007b for reusing current PIN');
+        } catch (DomainValidationException $e) {
+            $this->assertSame('VAL-007b', $e->getErrorCode());
+            $this->assertSame('PIN baru tidak boleh sama dengan PIN saat ini.', $e->getMessage());
+        }
+
+        // 4. Valid PIN update -> updates hash & pin_set_at, keeps active_session_token, logs SUCCESS without leaking PIN/hash
+        $newPin = '789012';
+        $result = $service->changePinBySelf(2, 'Password123!', $newPin, $newPin, '10.0.0.60', 'PHPUnit');
+        $this->assertNotEmpty($result['pin_set_at']);
+        $this->assertSame($result['pin_set_at'], $this->repo->users[2]['pin_set_at']);
+        $updatedHash = (string) $this->repo->users[2]['pin_hash'];
+        $this->assertNotSame($newPin, $updatedHash);
+        $this->assertNotSame($oldHash, $updatedHash);
+        $this->assertTrue(password_verify($newPin, $updatedHash));
+        $this->assertTrue($service->validateActiveSession(2, $token)['valid']);
+
+        $successLogs = array_values(array_filter(
+            $this->audit->records,
+            static fn ($r) => $r['event_category'] === 'SECURITY' && $r['action'] === 'PIN_UPDATE' && $r['status'] === 'SUCCESS'
+        ));
+        $this->assertCount(1, $successLogs);
+        $this->assertTrue($successLogs[0]['new_values']['pin_updated'] ?? false);
+        $encoded = (string) json_encode($successLogs[0]);
+        $this->assertStringNotContainsString($newPin, $encoded);
+        $this->assertStringNotContainsString($updatedHash, $encoded);
+        $this->assertStringNotContainsString($oldHash, $encoded);
     }
 
     public function testForgotAndResetPasswordSingleUseAndRememberRevocation(): void
@@ -468,8 +742,9 @@ final class AuthServiceTest extends CIUnitTestCase
             $filter    = new AuthFilter();
             $appConfig = new App();
 
-            $device1Session                  = $device1Login['session_data'];
-            $device1Session['last_activity'] = time();
+            $device1Session                     = $device1Login['session_data'];
+            $device1Session['login_started_at'] = time();
+            $device1Session['last_activity']    = time();
             $session->set($device1Session);
 
             $webRequest = new IncomingRequest($appConfig, new SiteURI($appConfig, 'dashboard/sales'), null, new UserAgent());
@@ -489,8 +764,9 @@ final class AuthServiceTest extends CIUnitTestCase
             $this->assertSame('VAL-009', $apiBody['error_code']);
 
             // Device 2 session passes AuthFilter cleanly
-            $device2Session                  = $device2Login['session_data'];
-            $device2Session['last_activity'] = time();
+            $device2Session                     = $device2Login['session_data'];
+            $device2Session['login_started_at'] = time();
+            $device2Session['last_activity']    = time();
             $session->set($device2Session);
             $okRequest = new IncomingRequest($appConfig, new SiteURI($appConfig, 'dashboard/sales'), null, new UserAgent());
             Services::injectMock('request', $okRequest);
@@ -595,6 +871,26 @@ final class InMemoryAuthRepository implements AuthRepositoryInterface, EmailOtpR
         $pinHash  = password_hash('123456', PASSWORD_BCRYPT);
 
         $this->users = [
+            1 => [
+                'id'                        => 1,
+                'full_name'                 => 'Andi Pratama',
+                'username'                  => 'admin_jfn',
+                'email'                     => 'admin@jfn.co.id',
+                'password_hash'             => $passHash,
+                'role_id'                   => 1,
+                'role_code'                 => 'admin_master',
+                'role_name'                 => 'Admin Master Data',
+                'is_active'                 => true,
+                'pin_hash'                  => $pinHash,
+                'pin_set_at'                => '2026-10-01 07:30:00+07',
+                'first_login_completed_at'  => '2026-10-01 07:30:00+07',
+                'mfa_enabled'               => true,
+                'failed_login_count'        => 0,
+                'locked_until'              => null,
+                'last_login_at'             => null,
+                'active_session_token'      => null,
+                'active_session_updated_at' => null,
+            ],
             2 => [
                 'id'                       => 2,
                 'full_name'                => 'Dina Sales',
@@ -609,6 +905,26 @@ final class InMemoryAuthRepository implements AuthRepositoryInterface, EmailOtpR
                 'pin_set_at'               => '2026-10-01 07:30:00+07',
                 'first_login_completed_at' => '2026-10-01 07:30:00+07',
                 'mfa_enabled'              => true,
+                'failed_login_count'        => 0,
+                'locked_until'              => null,
+                'last_login_at'             => null,
+                'active_session_token'      => null,
+                'active_session_updated_at' => null,
+            ],
+            6 => [
+                'id'                        => 6,
+                'full_name'                 => 'Agus Gudang',
+                'username'                  => 'wh_jfn',
+                'email'                     => 'warehouse@jfn.co.id',
+                'password_hash'             => $passHash,
+                'role_id'                   => 6,
+                'role_code'                 => 'warehouse',
+                'role_name'                 => 'Warehouse Staff',
+                'is_active'                 => true,
+                'pin_hash'                  => $pinHash,
+                'pin_set_at'                => '2026-10-01 07:30:00+07',
+                'first_login_completed_at'  => '2026-10-01 07:30:00+07',
+                'mfa_enabled'               => true,
                 'failed_login_count'        => 0,
                 'locked_until'              => null,
                 'last_login_at'             => null,
@@ -655,12 +971,32 @@ final class InMemoryAuthRepository implements AuthRepositoryInterface, EmailOtpR
                 'active_session_token'      => null,
                 'active_session_updated_at' => null,
             ],
+            12 => [
+                'id'                        => 12,
+                'full_name'                 => 'Admin Baru',
+                'username'                  => 'admin_baru',
+                'email'                     => 'admin.baru@jfn.co.id',
+                'password_hash'             => $passHash,
+                'role_id'                   => 1,
+                'role_code'                 => 'admin_master',
+                'role_name'                 => 'Admin Master Data',
+                'is_active'                 => true,
+                'pin_hash'                  => null,
+                'pin_set_at'                => null,
+                'first_login_completed_at'  => null,
+                'mfa_enabled'               => false,
+                'failed_login_count'        => 0,
+                'locked_until'              => null,
+                'last_login_at'             => null,
+                'active_session_token'      => null,
+                'active_session_updated_at' => null,
+            ],
         ];
 
         $this->recoveryCodes[] = [
             'id'         => 1,
-            'user_id'    => 2,
-            'code_hash'  => password_hash('REC-SALES-001', PASSWORD_BCRYPT),
+            'user_id'    => 1,
+            'code_hash'  => password_hash('REC-ADMIN-001', PASSWORD_BCRYPT),
             'used_at'    => null,
             'created_at' => '2026-10-01 07:30:00+07',
         ];
@@ -747,6 +1083,15 @@ final class InMemoryAuthRepository implements AuthRepositoryInterface, EmailOtpR
     {
         foreach ($this->recoveryCodes as &$row) {
             if ($row['id'] === $codeId) {
+                $row['used_at'] = $usedAt;
+            }
+        }
+    }
+
+    public function invalidateUnusedRecoveryCodes(int $userId, string $usedAt): void
+    {
+        foreach ($this->recoveryCodes as &$row) {
+            if ($row['user_id'] === $userId && $row['used_at'] === null) {
                 $row['used_at'] = $usedAt;
             }
         }

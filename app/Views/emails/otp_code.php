@@ -47,7 +47,8 @@
               </table>
 
               <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#2B2622;text-align:center;">
-                Kode ini berlaku selama <strong><?= (int) ($ttlMinutes ?? 5) ?> menit</strong> dan hanya dapat digunakan <strong>satu kali</strong>.
+                <?php $effectiveTtlSeconds = min(60, max(1, (int) ($ttlSeconds ?? 60))); ?>
+                Kode ini berlaku selama <strong>1 menit (<?= $effectiveTtlSeconds ?> detik)</strong> dan hanya dapat digunakan <strong>satu kali</strong>.
               </p>
 
               <!-- Security Notice -->

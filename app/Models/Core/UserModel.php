@@ -37,6 +37,7 @@ class UserModel extends Model
         'last_login_at',
         'active_session_token',
         'active_session_updated_at',
+        'auto_logout_enabled',
     ];
 
     public function findByUsernameOrEmail(string $identity): ?array

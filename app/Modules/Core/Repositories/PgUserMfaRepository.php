@@ -68,6 +68,7 @@ class PgUserMfaRepository implements UserMfaRepositoryInterface
                 u.failed_login_count,
                 u.locked_until,
                 u.last_login_at,
+                u.auto_logout_enabled,
                 u.created_at,
                 u.updated_at,
                 r.code AS role_code,
@@ -123,8 +124,9 @@ class PgUserMfaRepository implements UserMfaRepositoryInterface
         $row['totp_last_used_timestep'] = $row['totp_last_used_timestep'] !== null
             ? (int) $row['totp_last_used_timestep']
             : null;
-        $row['is_active']   = $this->toBool($row['is_active'] ?? false);
-        $row['mfa_enabled'] = $this->toBool($row['mfa_enabled'] ?? false);
+        $row['is_active']           = $this->toBool($row['is_active'] ?? false);
+        $row['mfa_enabled']         = $this->toBool($row['mfa_enabled'] ?? false);
+        $row['auto_logout_enabled'] = $this->toBool($row['auto_logout_enabled'] ?? true);
 
         return $row;
     }

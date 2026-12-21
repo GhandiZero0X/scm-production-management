@@ -23,7 +23,10 @@ $routes->post('auth/verify', 'Auth::verify');
 $routes->post('auth/otp/send', 'Auth::sendOtp');
 $routes->post('auth/verify-otp', 'Auth::verifyOtp');
 $routes->post('auth/verify-totp', 'Auth::verifyTotp');
+$routes->post('auth/verify-recovery', 'Auth::verifyRecovery');
 $routes->post('auth/resend-otp', 'Auth::resendOtp');
+$routes->post('auth/session/heartbeat', 'Auth::sessionHeartbeat', ['filter' => 'auth']);
+$routes->post('auth/session/idle-logout', 'Auth::idleLogout');
 $routes->get('auth/create-pin', 'Auth::createPin');
 $routes->post('auth/create-pin', 'Auth::createPin');
 $routes->get('auth/recovery-code', 'Auth::recoveryCode');
@@ -56,6 +59,9 @@ $routes->group('account', ['filter' => 'auth'], static function ($routes) {
     $routes->post('security/totp/confirm', '\Modules\Core\Controllers\AccountSecurityController::confirmTotp', ['as' => 'account.security.totp.confirm']);
     $routes->post('security/totp/cancel', '\Modules\Core\Controllers\AccountSecurityController::cancelTotp', ['as' => 'account.security.totp.cancel']);
     $routes->post('security/totp/disable', '\Modules\Core\Controllers\AccountSecurityController::disableTotp', ['as' => 'account.security.totp.disable']);
+    $routes->post('security/recovery-codes/regenerate', '\Modules\Core\Controllers\AccountSecurityController::regenerateRecoveryCodes', ['as' => 'account.security.recovery.regenerate']);
+    $routes->post('security/auto-logout', '\Modules\Core\Controllers\AccountSecurityController::updateAutoLogout', ['as' => 'account.security.auto_logout']);
+    $routes->post('security/pin', '\Modules\Core\Controllers\AccountSecurityController::updatePin', ['as' => 'account.security.pin']);
 });
 
 $routes->post('api/v1/auth/login', 'Api\AuthController::login');
@@ -64,6 +70,7 @@ $routes->post('api/v1/auth/verify', 'Api\AuthController::verify');
 $routes->post('api/v1/auth/otp/send', 'Api\AuthController::sendOtp');
 $routes->post('api/v1/auth/verify-otp', 'Api\AuthController::verifyOtp');
 $routes->post('api/v1/auth/verify-totp', 'Api\AuthController::verifyTotp');
+$routes->post('api/v1/auth/verify-recovery', 'Api\AuthController::verifyRecovery');
 $routes->post('api/v1/auth/logout', 'Api\AuthController::logout', ['filter' => 'auth']);
 $routes->get('api/v1/auth/me', 'Api\AuthController::me', ['filter' => 'auth']);
 
