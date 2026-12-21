@@ -1,56 +1,122 @@
 /* ============================================================================
- * D4 · Logistics — Surat Jalan (DO) Print Stylesheet
+ * D4 · Logistics — Surat Jalan (DO) In-App Print Preview Stylesheet
  * ============================================================================ */
 
-* { box-sizing: border-box; }
-
-body {
-  font-family: "Inter", "Segoe UI", Arial, sans-serif;
-  color: #1f2937;
-  background: #f3f4f6;
-  margin: 0;
-  padding: 24px;
-  font-size: 12.5px;
-  line-height: 1.45;
-}
-
-.do-print-toolbar {
-  max-width: 960px;
-  margin: 0 auto 14px;
+.do-preview-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 22px;
 }
 
-.do-print-btn {
+.do-preview-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.do-preview-back-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 16px;
-  border-radius: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
   border: 1px solid #d1d5db;
   background: #ffffff;
   color: #111827;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
-  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.do-print-btn--primary {
-  background: #f59e0b;
-  border-color: #d97706;
+.do-preview-back-btn:hover {
+  background: #f9fafb;
+  border-color: #9ca3af;
   color: #111827;
 }
 
+.do-preview-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.do-preview-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #111827;
+  line-height: 1.2;
+}
+
+.do-preview-status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  color: #166534;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.do-preview-status-chip--amber {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.do-preview-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.do-preview-print-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  border: 1px solid #d97706;
+  background: #f59e0b;
+  color: #111827;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease;
+}
+
+.do-preview-print-btn:hover {
+  background: #d97706;
+  color: #111827;
+}
+
+/* White printable document card */
 .do-print-sheet {
-  max-width: 960px;
-  margin: 0 auto;
+  max-width: 920px;
+  margin: 0 auto 24px;
   background: #ffffff;
   border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 28px 32px;
+  border-radius: 16px;
+  padding: 34px 38px;
+  color: #1f2937;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.04);
 }
 
 .do-print-header {
@@ -58,84 +124,179 @@ body {
   justify-content: space-between;
   align-items: flex-start;
   border-bottom: 2px solid #111827;
-  padding-bottom: 14px;
-  margin-bottom: 18px;
-  gap: 16px;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  gap: 20px;
 }
 
-.do-print-title {
+.do-print-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.do-print-logo-box {
+  width: 54px;
+  height: 54px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #f9fafb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  flex-shrink: 0;
+}
+
+.do-print-logo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.do-print-company {
   margin: 0;
-  font-size: 19px;
-  font-weight: 800;
-}
-
-.do-print-subtitle {
-  margin: 3px 0 0;
-  color: #4b5563;
-  font-size: 12px;
-}
-
-.do-print-docno {
-  font-family: "JetBrains Mono", monospace;
   font-size: 17px;
   font-weight: 800;
+  color: #111827;
+  letter-spacing: 0.01em;
+}
+
+.do-print-company-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.4;
+}
+
+.do-print-meta-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.do-print-official-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.do-print-doctype {
+  font-size: 16px;
+  font-weight: 800;
+  color: #111827;
+  letter-spacing: 0.01em;
+  margin-bottom: 6px;
+}
+
+.do-print-doc-meta {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.do-print-mono {
+  font-family: "Spline Sans Mono", "JetBrains Mono", monospace;
+  font-weight: 600;
   color: #111827;
 }
 
 .do-print-grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
-  margin-bottom: 18px;
+  gap: 16px;
+  margin-bottom: 22px;
 }
 
 .do-print-box {
   border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 12px 14px;
-  background: #f9fafb;
+  border-radius: 10px;
+  padding: 14px 18px;
+  background: #ffffff;
 }
 
 .do-print-box-title {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: #6b7280;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .do-print-kv {
   display: flex;
-  gap: 8px;
-  margin-bottom: 4px;
-  font-size: 12px;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+}
+
+.do-print-kv:last-child {
+  margin-bottom: 0;
 }
 
 .do-print-k {
-  width: 110px;
+  width: 96px;
   flex-shrink: 0;
   color: #6b7280;
+}
+
+.do-print-table-wrap {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 18px;
 }
 
 table.do-print-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
-  margin-bottom: 16px;
+  font-size: 12.5px;
+  margin: 0;
 }
 
 table.do-print-table th,
 table.do-print-table td {
-  border: 1px solid #d1d5db;
-  padding: 8px 10px;
+  padding: 12px 14px;
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
+  border-bottom: 1px solid #e5e7eb;
 }
 
 table.do-print-table th {
   background: #f9fafb;
+  font-size: 12px;
   font-weight: 700;
   color: #374151;
+}
+
+table.do-print-table tbody tr:last-child td {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+table.do-print-table tfoot td {
+  background: #f9fafb;
+  border-bottom: 0;
+  padding: 12px 14px;
+  font-size: 12.5px;
+}
+
+.do-print-qty {
+  text-align: right;
+  font-family: "Spline Sans Mono", "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: #111827;
 }
 
 .text-right { text-align: right !important; }
@@ -143,11 +304,16 @@ table.do-print-table th {
 
 .do-print-notes {
   border: 1px dashed #d1d5db;
-  border-radius: 8px;
-  padding: 10px 14px;
+  border-radius: 10px;
+  padding: 12px 16px;
   background: #f9fafb;
-  margin-bottom: 20px;
-  font-size: 12px;
+  margin-bottom: 24px;
+  font-size: 12.5px;
+  color: #4b5563;
+}
+
+.do-print-notes strong {
+  color: #111827;
 }
 
 .do-print-signatures {
@@ -159,24 +325,83 @@ table.do-print-table th {
 
 .do-print-sig-box {
   border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  padding: 12px;
+  border-radius: 10px;
+  padding: 16px 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 120px;
+  min-height: 140px;
+  background: #ffffff;
+}
+
+.do-print-sig-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.do-print-sig-role {
+  font-size: 11px;
+  color: #6b7280;
+  margin-top: 2px;
 }
 
 .do-print-sig-line {
   border-top: 1px solid #9ca3af;
-  padding-top: 4px;
-  margin-top: 48px;
+  padding-top: 6px;
+  margin: 52px 8px 0;
   font-size: 11.5px;
   color: #4b5563;
 }
 
+@media (max-width: 768px) {
+  .do-print-header {
+    flex-direction: column;
+  }
+  .do-print-meta-right {
+    text-align: left;
+  }
+  .do-print-doc-meta {
+    justify-content: flex-start;
+  }
+  .do-print-grid-2,
+  .do-print-signatures {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media print {
-  body { background: #ffffff; padding: 0; }
-  .do-print-toolbar { display: none !important; }
-  .do-print-sheet { border: 0; padding: 0; max-width: 100%; }
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .jfn-sidebar,
+  .jfn-sidebar-backdrop,
+  .jfn-topbar,
+  .do-preview-header,
+  .jfn-main > footer {
+    display: none !important;
+  }
+
+  .jfn-shell,
+  .jfn-main-wrap,
+  .jfn-main {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: #ffffff !important;
+  }
+
+  .do-print-sheet {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
 }

@@ -213,14 +213,14 @@ $menuGroups = [
     [
         'label' => 'Quality Control',
         'items' => [
-            ['key' => 'qc_inspections', 'icon' => 'qc_search', 'label' => 'Inspeksi QC',  'url' => 'qc/inspections', 'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_inspections', 'icon' => 'qc_search', 'label' => 'Inspeksi QC',  'url' => 'qc/line-inspections', 'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_parameters',  'icon' => 'sliders',   'label' => 'Parameter QC', 'url' => 'qc/parameters',  'available' => true, 'roles' => ['qc_inspector']],
         ],
     ],
     [
         'label' => 'Logistik',
         'items' => [
-            ['key' => 'logistics_do', 'icon' => 'truck', 'label' => 'Delivery Order', 'url' => 'logistics/deliveries', 'available' => true, 'roles' => ['logistics']],
+            ['key' => 'logistics_do', 'icon' => 'truck', 'label' => 'Delivery Order', 'url' => 'logistics/delivery-orders', 'available' => true, 'roles' => ['logistics']],
         ],
     ],
     [

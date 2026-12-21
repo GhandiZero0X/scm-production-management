@@ -190,10 +190,19 @@ class DeliveryOrderController extends BaseController
         $nowWib = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
 
         return view('logistics/delivery_orders/print', [
-            'title'     => 'Cetak Surat Jalan · ' . ($do['do_number'] ?? '') . ' — Snack Kentang ERP',
-            'do'        => $do,
-            'printedBy' => $actor['full_name'],
-            'printedAt' => $nowWib,
+            'title'       => 'Cetak Surat Jalan · ' . ($do['do_number'] ?? '') . ' — Snack Kentang ERP',
+            'domainCode'  => 'D4',
+            'activeMenu'  => 'logistics_do',
+            'roleCode'    => $actor['role_code'],
+            'userName'    => $actor['full_name'],
+            'breadcrumbs' => [
+                ['label' => 'Logistik', 'url' => null],
+                ['label' => 'Manajemen Surat Jalan', 'url' => site_url('logistics/delivery-orders')],
+                ['label' => 'Cetak Surat Jalan', 'url' => null],
+            ],
+            'do'          => $do,
+            'printedBy'   => $actor['full_name'],
+            'printedAt'   => $nowWib,
         ]);
     }
 
