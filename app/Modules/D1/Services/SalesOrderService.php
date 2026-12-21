@@ -28,9 +28,6 @@ class SalesOrderService
 
     public const VALID_GUARANTEE_TYPES = [
         'DP',
-        'GIRO_MUNDUR',
-        'SURAT_KOMITMEN',
-        'LAINNYA',
     ];
 
     public function __construct(
@@ -312,21 +309,39 @@ class SalesOrderService
         $guaranteeValue   = null;
         $guaranteeStatus  = null;
 
+        // Jika kredit aman (tidak melebihi limit dan tidak ada tunggakan), abaikan input jaminan
+        if (! $exceeds && ! $hasArrears) {
+            $settlementOption = '';
+            $guaranteeType    = '';
+            $guaranteeDoc     = '';
+            $guaranteeDue     = '';
+            $guaranteeNotes   = '';
+            $guaranteeValRaw  = '';
+        }
+
         if ($settlementOption !== '' && ! in_array($settlementOption, self::VALID_SETTLEMENT_OPTIONS, true)) {
             throw DomainValidationException::unprocessable('VAL-002', 'Opsi penyelesaian kredit tidak valid (LUNAS_DULU / JAMINAN).');
         }
 
         if ($submitNow && ($exceeds || $hasArrears) && $settlementOption === '') {
+            if ($hasArrears) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-040',
+                    'Customer memiliki tunggakan DO. Pilih opsi LUNAS_DULU atau JAMINAN (DP).'
+                );
+            }
+            $settlementOption = 'JAMINAN';
+        }
+
+        if ($settlementOption === 'LUNAS_DULU' && ! $hasArrears) {
             throw DomainValidationException::unprocessable(
                 'VAL-040',
-                'Customer melebihi batas kredit atau memiliki tunggakan DO. Pilih opsi LUNAS_DULU atau JAMINAN.'
+                'Customer tidak memiliki tunggakan sebelumnya. Gunakan opsi JAMINAN (DP).'
             );
         }
 
         if ($settlementOption === 'JAMINAN') {
-            if (! in_array($guaranteeType, self::VALID_GUARANTEE_TYPES, true)) {
-                throw DomainValidationException::unprocessable('VAL-040', 'Jenis jaminan wajib dipilih (DP / GIRO_MUNDUR / SURAT_KOMITMEN / LAINNYA).');
-            }
+            $guaranteeType = 'DP';
             if ($guaranteeValRaw === '' || ! is_numeric($guaranteeValRaw) || bccomp($guaranteeValRaw, '0.00', 2) <= 0) {
                 throw DomainValidationException::unprocessable('VAL-040', 'Nilai jaminan harus berupa angka lebih dari 0.');
             }
@@ -355,18 +370,17 @@ class SalesOrderService
 
         if ($hasDanger || $exceeds || $hasArrears) {
             $approvalLevel = 'DIREKSI';
-        } elseif ($hasWarning) {
-            $approvalLevel = 'MANAGER_SO';
         } else {
-            $approvalLevel = 'AUTO';
+            // Semua SO non-eskalasi Direksi (baik AMAN maupun PERINGATAN) tetap melalui approval Manager SO
+            $approvalLevel = 'MANAGER_SO';
         }
 
         if (! $submitNow) {
             $status = 'Draft';
-        } elseif ($approvalLevel === 'AUTO') {
-            $status = 'Approved';
-        } else {
+        } elseif ($hasDanger || $hasWarning || $exceeds || $hasArrears) {
             $status = 'Pending Approval';
+        } else {
+            $status = 'Submitted';
         }
 
         return [
