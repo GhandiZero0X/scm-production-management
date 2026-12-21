@@ -36,6 +36,6 @@
   <button class="auth-primary" type="submit">Masuk</button>
 </form>
 
-<p class="auth-note">Sesi otomatis berakhir setelah 30 menit tidak aktif.</p>
+<p class="auth-note">Sesi otomatis berakhir setelah 60 menit tidak aktif.</p>
 <p class="auth-footer">Belum punya akun atau akun terkunci? <strong>Hubungi Admin Master Data</strong></p>
 <?= $this->endSection() ?>

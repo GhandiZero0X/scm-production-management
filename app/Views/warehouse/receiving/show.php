@@ -61,14 +61,29 @@ $ageChip = static function (?string $ageStatus): array {
   </div>
 
   <div class="row g-3">
-    <div class="col-12 col-md-6 col-xl-3">
+    <div class="col-12 col-md-6 col-xl-2">
       <div class="jfn-kv-label">No. Receiving</div>
       <div class="jfn-kv-value jfn-mono fw-semibold"><?= esc($receiving['receiving_number']) ?></div>
     </div>
 
+    <div class="col-12 col-md-6 col-xl-2">
+      <div class="jfn-kv-label">Jenis Supplier</div>
+      <div class="jfn-kv-value">
+        <?php if (($receiving['supplier_type'] ?? 'PERUSAHAAN') === 'UMKM'): ?>
+          <span class="jfn-chip jfn-chip-bluegray">UMKM / Toko Kelontong</span>
+        <?php else: ?>
+          <span class="jfn-chip jfn-chip-blue">Perusahaan</span>
+        <?php endif; ?>
+      </div>
+    </div>
+
     <div class="col-12 col-md-6 col-xl-3">
       <div class="jfn-kv-label">No. Dokumen Supplier</div>
-      <div class="jfn-kv-value jfn-mono"><?= esc($receiving['supplier_doc_ref']) ?></div>
+      <div class="jfn-kv-value jfn-mono">
+        <?= ($receiving['supplier_doc_ref'] ?? null) !== null && trim((string) $receiving['supplier_doc_ref']) !== ''
+            ? esc((string) $receiving['supplier_doc_ref'])
+            : '-' ?>
+      </div>
     </div>
 
     <div class="col-12 col-md-6 col-xl-3">
@@ -76,7 +91,7 @@ $ageChip = static function (?string $ageStatus): array {
       <div class="jfn-kv-value fw-semibold"><?= esc($receiving['warehouse_code'] . ' — ' . $receiving['warehouse_name']) ?></div>
     </div>
 
-    <div class="col-12 col-md-6 col-xl-3">
+    <div class="col-12 col-md-6 col-xl-2">
       <div class="jfn-kv-label">Tanggal &amp; Petugas</div>
       <div class="jfn-kv-value"><?= esc($fmtDate($receiving['receipt_date']) . ' • ' . ($receiving['created_by_name'] ?? '-')) ?></div>
     </div>

@@ -917,9 +917,10 @@ class AuthService
             );
         }
 
+        $idleMinutes = max(1, (int) round($idleSeconds / 60));
         throw DomainValidationException::unauthorized(
             'VAL-009',
-            "Sesi berakhir karena tidak ada aktivitas selama {$idleSeconds} detik. Silakan login kembali."
+            "Sesi berakhir karena tidak ada aktivitas selama {$idleMinutes} menit. Silakan login kembali."
         );
     }
 
@@ -951,7 +952,8 @@ class AuthService
                 ];
             }
 
-            if ($currentPassword === '' || ! password_verify($currentPassword, (string) ($user['password_hash'] ?? ''))) {
+            $existingPinHash = (string) ($user['pin_hash'] ?? '');
+            if ($existingPinHash !== '' && (preg_match('/^\d{6}$/', $currentPassword) !== 1 || ! password_verify($currentPassword, $existingPinHash))) {
                 try {
                     $this->audit->record([
                         'event_category' => 'SECURITY',
@@ -961,7 +963,7 @@ class AuthService
                         'entity_type'    => 'users',
                         'entity_id'      => $userId,
                         'entity_label'   => (string) ($user['username'] ?? 'unknown'),
-                        'payload'        => ['reason' => 'INVALID_PASSWORD'],
+                        'payload'        => ['reason' => 'INVALID_CURRENT_PIN'],
                         'source'         => 'app',
                         'user_id'        => $userId,
                         'actor_username' => (string) ($user['username'] ?? ''),
@@ -977,7 +979,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unprocessable(
                         'VAL-006',
-                        'Kata sandi saat ini tidak sesuai.'
+                        'PIN saat ini tidak sesuai.'
                     ),
                 ];
             }

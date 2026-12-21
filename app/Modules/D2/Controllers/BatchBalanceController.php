@@ -26,12 +26,13 @@ class BatchBalanceController extends BaseController
             'age_status'         => $rawAgeStatus === '' ? 'all' : $rawAgeStatus,
             'reject_disposition' => $rawDisp === '' ? 'all' : $rawDisp,
             'page'               => max(1, (int) ($this->request->getGet('page') ?? 1)),
-            'per_page'           => 25,
+            'per_page'           => 200,
         ];
 
         $filterError = null;
         $result      = [
             'items'            => [],
+            'item_groups'      => [],
             'warehouse_counts' => [
                 'ALL'       => 0,
                 'WH-RM'     => 0,
@@ -43,7 +44,7 @@ class BatchBalanceController extends BaseController
             'as_of_date'       => null,
             'pagination'       => [
                 'page'        => 1,
-                'per_page'    => 25,
+                'per_page'    => 200,
                 'total'       => 0,
                 'total_pages' => 0,
                 'from'        => 0,

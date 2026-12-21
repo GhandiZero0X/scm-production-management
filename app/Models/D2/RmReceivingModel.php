@@ -15,6 +15,7 @@ class RmReceivingModel extends Model
     protected $protectFields    = true;
     protected $allowedFields    = [
         'receiving_number',
+        'supplier_type',
         'supplier_doc_ref',
         'receipt_date',
         'warehouse_id',

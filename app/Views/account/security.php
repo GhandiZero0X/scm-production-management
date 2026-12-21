@@ -126,6 +126,70 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
     background-color: #e07a15;
     border-color: #c8640b;
   }
+  .jfn-pin-info-box {
+    background: #fff7e8;
+    border: 1px solid #f0dcb8;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.86rem;
+    color: #574e45;
+  }
+  .jfn-pin-boxes {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+  }
+  .jfn-pin-box {
+    width: 100%;
+    height: 48px;
+    text-align: center;
+    font-family: "Spline Sans Mono", monospace;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1f1b17;
+    background: #ffffff;
+    border: 1.5px solid #e2dbd0;
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    -webkit-text-security: disc;
+  }
+  .jfn-pin-box:focus {
+    border-color: #e07a15;
+    box-shadow: 0 0 0 3px rgba(224, 122, 21, 0.18);
+  }
+  .jfn-pin-box.is-invalid {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+  }
+  .jfn-pin-toggle-btn {
+    border: 0;
+    background: transparent;
+    color: #b45309;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+  }
+  .jfn-pin-boxes.show-digits .jfn-pin-box {
+    -webkit-text-security: none;
+  }
+  .jfn-btn-auth-orange {
+    width: 100%;
+    border: 0;
+    border-radius: 10px;
+    padding: 11px 16px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #ffffff;
+    background: linear-gradient(180deg, #f59e0b 0%, #e07a15 100%);
+    box-shadow: 0 4px 12px rgba(224, 122, 21, 0.28);
+    transition: filter 0.15s ease, transform 0.1s ease;
+  }
+  .jfn-btn-auth-orange:hover {
+    filter: brightness(0.96);
+    color: #ffffff;
+  }
   @media (max-width: 767.98px) {
     .jfn-settings-tabs {
       padding: 10px 16px 0;
@@ -452,60 +516,82 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
 </div>
 
 <div class="modal fade" id="changePinModal" tabindex="-1" aria-labelledby="changePinModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content jfn-modal">
-            <form method="post" action="<?= site_url('account/security/pin') ?>" data-jfn-lock-submit>
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+        <div class="modal-content jfn-modal" style="border-radius: 18px;">
+            <form id="changePinForm" method="post" action="<?= site_url('account/security/pin') ?>" novalidate>
                 <?= csrf_field() ?>
-                <div class="modal-header">
-                    <h2 class="jfn-h3 modal-title" id="changePinModalLabel"><?= $hasPin ? 'Ubah PIN' : 'Atur PIN' ?></h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label for="pinCurrentPassword" class="form-label jfn-label jfn-required">Kata Sandi Saat Ini</label>
-                        <input
-                            type="password"
-                            id="pinCurrentPassword"
-                            name="current_password"
-                            class="form-control"
-                            required
-                            autocomplete="current-password"
-                        >
-                    </div>
-                    <div class="mb-3">
-                        <label for="newPinInput" class="form-label jfn-label jfn-required">PIN Baru (6 Digit)</label>
-                        <input
-                            type="password"
-                            id="newPinInput"
-                            name="new_pin"
-                            class="form-control jfn-mono"
-                            inputmode="numeric"
-                            pattern="\d{6}"
-                            maxlength="6"
-                            required
-                            autocomplete="new-password"
-                            data-pin-digits
-                        >
-                    </div>
-                    <div>
-                        <label for="confirmPinInput" class="form-label jfn-label jfn-required">Konfirmasi PIN Baru</label>
-                        <input
-                            type="password"
-                            id="confirmPinInput"
-                            name="confirm_pin"
-                            class="form-control jfn-mono"
-                            inputmode="numeric"
-                            pattern="\d{6}"
-                            maxlength="6"
-                            required
-                            autocomplete="new-password"
-                            data-pin-digits
-                        >
+                <div class="modal-header border-0 pb-0 pt-4 px-4">
+                    <div class="w-100 text-center position-relative">
+                        <button type="button" class="btn-close position-absolute end-0 top-0" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                        <div class="d-inline-flex align-items-center gap-2 mb-2">
+                            <img src="<?= base_url('assets/img/logo-snack-kentang.png') ?>" alt="Logo PT Jatim Food Nusantara" width="32" height="32" style="object-fit: contain;">
+                            <div class="text-start lh-sm">
+                                <div class="fw-bold" style="font-size: 0.85rem; color: #1f1b17;">PT Jatim Food Nusantara</div>
+                                <div style="font-size: 0.72rem; color: #b45309; font-weight: 600;">Keamanan Akun</div>
+                            </div>
+                        </div>
+                        <h2 class="modal-title fw-bold mb-1" id="changePinModalLabel" style="font-size: 1.35rem; color: #1f1b17;"><?= $hasPin ? 'Ubah PIN (6 Digit)' : 'Atur PIN (6 Digit)' ?></h2>
+                        <div class="jfn-caption">Akun: <?= esc((string) ($user['full_name'] ?? '')) ?> (<?= esc((string) ($user['username'] ?? '')) ?>)</div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn-jfn-primary" data-jfn-loading-text="Menyimpan...">Simpan PIN</button>
+                <div class="modal-body px-4 pt-3 pb-4">
+                    <div class="jfn-pin-info-box mb-3">
+                        <?php if ($hasPin): ?>
+                            Masukkan <strong>PIN saat ini</strong>, lalu isi <strong>PIN 6 digit</strong> baru untuk verifikasi login mode offline.
+                        <?php else: ?>
+                            Isi <strong>PIN 6 digit</strong> baru untuk verifikasi login mode offline.
+                        <?php endif; ?>
+                    </div>
+
+                    <div id="changePinClientError" class="jfn-alert jfn-alert-danger d-none py-2 px-3 mb-3" role="alert"></div>
+
+                    <?php if ($hasPin): ?>
+                        <div class="mb-3" data-pin-group="currentPinInput">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label jfn-label jfn-required mb-0">PIN Saat Ini (6 Digit)</label>
+                                <button type="button" class="jfn-pin-toggle-btn" data-toggle-pin-visibility="currentPinBoxes">Tampilkan</button>
+                            </div>
+                            <input type="hidden" id="currentPinInput" name="current_pin">
+                            <div class="jfn-pin-boxes" id="currentPinBoxes" aria-label="PIN Saat Ini 6 Digit">
+                                <?php for ($i = 0; $i < 6; $i++): ?>
+                                    <input type="text" inputmode="numeric" maxlength="1" class="jfn-pin-box" autocomplete="current-password" aria-label="Digit PIN saat ini ke-<?= $i + 1 ?>">
+                                <?php endfor; ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="mb-3" data-pin-group="newPinInput">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label jfn-label jfn-required mb-0">PIN Baru (6 Digit)</label>
+                            <button type="button" class="jfn-pin-toggle-btn" data-toggle-pin-visibility="newPinBoxes">Tampilkan</button>
+                        </div>
+                        <input type="hidden" id="newPinInput" name="new_pin">
+                        <div class="jfn-pin-boxes" id="newPinBoxes" aria-label="PIN Baru 6 Digit">
+                            <?php for ($i = 0; $i < 6; $i++): ?>
+                                <input type="text" inputmode="numeric" maxlength="1" class="jfn-pin-box" autocomplete="new-password" aria-label="Digit PIN baru ke-<?= $i + 1 ?>">
+                            <?php endfor; ?>
+                        </div>
+                    </div>
+
+                    <div class="mb-4" data-pin-group="confirmPinInput">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label jfn-label jfn-required mb-0">Konfirmasi PIN Baru</label>
+                            <button type="button" class="jfn-pin-toggle-btn" data-toggle-pin-visibility="confirmPinBoxes">Tampilkan</button>
+                        </div>
+                        <input type="hidden" id="confirmPinInput" name="confirm_pin">
+                        <div class="jfn-pin-boxes" id="confirmPinBoxes" aria-label="Konfirmasi PIN Baru 6 Digit">
+                            <?php for ($i = 0; $i < 6; $i++): ?>
+                                <input type="text" inputmode="numeric" maxlength="1" class="jfn-pin-box" autocomplete="new-password" aria-label="Digit konfirmasi PIN ke-<?= $i + 1 ?>">
+                            <?php endfor; ?>
+                        </div>
+                    </div>
+
+                    <button id="btnSubmitChangePin" type="submit" class="jfn-btn-auth-orange">
+                        Simpan PIN
+                    </button>
+                    <div class="text-center mt-2">
+                        <button type="button" class="btn-jfn-ghost btn-jfn-sm" style="color: #b45309;" data-bs-dismiss="modal">Batal</button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -556,6 +642,205 @@ document.addEventListener('DOMContentLoaded', function () {
             inp.value = inp.value.replace(/\D/g, '').slice(0, 6);
         });
     });
+
+    // 6-digit auth-style PIN boxes inside #changePinModal
+    const setupPinGroup = function (groupEl) {
+        const hiddenId = groupEl.getAttribute('data-pin-group');
+        const hiddenEl = hiddenId ? document.getElementById(hiddenId) : null;
+        const boxes = Array.from(groupEl.querySelectorAll('.jfn-pin-box'));
+        if (!hiddenEl || boxes.length !== 6) return;
+
+        const sync = function () {
+            hiddenEl.value = boxes.map(function (b) { return b.value; }).join('');
+        };
+
+        boxes.forEach(function (box, idx) {
+            box.addEventListener('input', function () {
+                const digit = box.value.replace(/\D/g, '').slice(-1);
+                box.value = digit;
+                box.classList.remove('is-invalid');
+                sync();
+                if (digit && idx < boxes.length - 1) {
+                    boxes[idx + 1].focus();
+                }
+            });
+
+            box.addEventListener('keydown', function (e) {
+                if (e.key === 'Backspace' && !box.value && idx > 0) {
+                    boxes[idx - 1].value = '';
+                    boxes[idx - 1].focus();
+                    sync();
+                } else if (e.key === 'ArrowLeft' && idx > 0) {
+                    boxes[idx - 1].focus();
+                } else if (e.key === 'ArrowRight' && idx < boxes.length - 1) {
+                    boxes[idx + 1].focus();
+                }
+            });
+
+            box.addEventListener('paste', function (e) {
+                e.preventDefault();
+                const pasted = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '').slice(0, 6);
+                if (!pasted) return;
+                pasted.split('').forEach(function (ch, i) {
+                    if (boxes[i]) {
+                        boxes[i].value = ch;
+                        boxes[i].classList.remove('is-invalid');
+                    }
+                });
+                sync();
+                const focusIdx = Math.min(pasted.length, boxes.length - 1);
+                boxes[focusIdx].focus();
+            });
+        });
+    };
+
+    document.querySelectorAll('[data-pin-group]').forEach(setupPinGroup);
+
+    document.querySelectorAll('[data-toggle-pin-visibility]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const targetId = btn.getAttribute('data-toggle-pin-visibility');
+            const target = targetId ? document.getElementById(targetId) : null;
+            if (!target) return;
+            const shown = target.classList.toggle('show-digits');
+            btn.textContent = shown ? 'Sembunyikan' : 'Tampilkan';
+        });
+    });
+
+    const changePinForm = document.getElementById('changePinForm');
+    const changePinErr = document.getElementById('changePinClientError');
+    if (changePinForm) {
+        const submitPinBtn = document.getElementById('btnSubmitChangePin');
+        changePinForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const currentPinEl = document.getElementById('currentPinInput');
+            const currentPin = currentPinEl ? currentPinEl.value : '';
+            const newPin = document.getElementById('newPinInput')?.value || '';
+            const confirmPin = document.getElementById('confirmPinInput')?.value || '';
+            const showErr = function (msg) {
+                if (changePinErr) {
+                    changePinErr.textContent = msg;
+                    changePinErr.classList.remove('d-none');
+                }
+            };
+            if (changePinErr) changePinErr.classList.add('d-none');
+
+            if (currentPinEl && !/^\d{6}$/.test(currentPin)) {
+                document.querySelectorAll('#currentPinBoxes .jfn-pin-box').forEach(function (b) {
+                    if (!b.value) b.classList.add('is-invalid');
+                });
+                showErr('PIN Saat Ini harus terdiri dari 6 digit angka.');
+                const firstEmpty = Array.from(document.querySelectorAll('#currentPinBoxes .jfn-pin-box')).find(function (b) { return !b.value; });
+                if (firstEmpty) firstEmpty.focus();
+                return;
+            }
+            if (!/^\d{6}$/.test(newPin)) {
+                document.querySelectorAll('#newPinBoxes .jfn-pin-box').forEach(function (b) {
+                    if (!b.value) b.classList.add('is-invalid');
+                });
+                showErr('PIN Baru harus terdiri dari 6 digit angka.');
+                const firstEmpty = Array.from(document.querySelectorAll('#newPinBoxes .jfn-pin-box')).find(function (b) { return !b.value; });
+                if (firstEmpty) firstEmpty.focus();
+                return;
+            }
+            if (!/^\d{6}$/.test(confirmPin)) {
+                document.querySelectorAll('#confirmPinBoxes .jfn-pin-box').forEach(function (b) {
+                    if (!b.value) b.classList.add('is-invalid');
+                });
+                showErr('Konfirmasi PIN Baru harus terdiri dari 6 digit angka.');
+                const firstEmpty = Array.from(document.querySelectorAll('#confirmPinBoxes .jfn-pin-box')).find(function (b) { return !b.value; });
+                if (firstEmpty) firstEmpty.focus();
+                return;
+            }
+            if (newPin !== confirmPin) {
+                showErr('PIN Baru dan Konfirmasi PIN Baru tidak sama.');
+                return;
+            }
+
+            const origText = submitPinBtn ? submitPinBtn.innerHTML : 'Simpan PIN';
+            if (submitPinBtn) {
+                submitPinBtn.disabled = true;
+                submitPinBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Menyimpan...';
+            }
+
+            const formData = new FormData(changePinForm);
+            const csrfToken = (window.JfnERP && typeof window.JfnERP.getCsrfToken === 'function')
+                ? window.JfnERP.getCsrfToken()
+                : '';
+
+            fetch(changePinForm.action, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: formData
+            })
+                .then(async function (res) {
+                    if (res.redirected && res.url && res.url.includes('/login')) {
+                        window.location.href = res.url;
+                        return null;
+                    }
+                    let data = null;
+                    try { data = await res.json(); } catch (_) { data = null; }
+                    return { ok: res.ok, status: res.status, data: data };
+                })
+                .then(function (result) {
+                    if (!result) return;
+                    const payload = result.data || {};
+                    if (window.JfnERP && typeof window.JfnERP.updateCsrfToken === 'function') {
+                        if (payload.csrf && payload.csrf.hash) {
+                            window.JfnERP.updateCsrfToken(payload.csrf.hash);
+                        } else if (payload.csrf_hash) {
+                            window.JfnERP.updateCsrfToken(payload.csrf_hash);
+                        }
+                    }
+
+                    if (result.status === 401) {
+                        showErr('Sesi Anda telah berakhir. Mengalihkan ke halaman login...');
+                        setTimeout(function () { window.location.href = '<?= site_url('login') ?>'; }, 1000);
+                        return;
+                    }
+
+                    if (result.ok && payload.status === 'success') {
+                        if (window.JfnERP && typeof window.JfnERP.toast === 'function') {
+                            window.JfnERP.toast(payload.message || 'PIN berhasil diperbarui.', 'success');
+                        }
+                        window.location.reload();
+                        return;
+                    }
+
+                    showErr(payload.message || 'Gagal memperbarui PIN. Silakan periksa kembali PIN Anda.');
+                })
+                .catch(function () {
+                    showErr('Gagal terhubung ke server. Silakan coba kembali.');
+                })
+                .finally(function () {
+                    if (submitPinBtn) {
+                        submitPinBtn.disabled = false;
+                        submitPinBtn.innerHTML = origText;
+                    }
+                });
+        });
+    }
+
+    const changePinModal = document.getElementById('changePinModal');
+    if (changePinModal) {
+        changePinModal.addEventListener('hidden.bs.modal', function () {
+            if (changePinErr) changePinErr.classList.add('d-none');
+            changePinModal.querySelectorAll('.jfn-pin-box').forEach(function (b) {
+                b.value = '';
+                b.classList.remove('is-invalid');
+            });
+            const curHidden = document.getElementById('currentPinInput');
+            const newHidden = document.getElementById('newPinInput');
+            const confHidden = document.getElementById('confirmPinInput');
+            if (curHidden) curHidden.value = '';
+            if (newHidden) newHidden.value = '';
+            if (confHidden) confHidden.value = '';
+        });
+    }
 
     const copyBtn = document.getElementById('btnCopyTotpSecret');
     const secretEl = document.getElementById('totpManualSecret');

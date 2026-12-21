@@ -80,7 +80,7 @@ $bootstrapConfig = [
 
     <div class="row g-3 mb-3">
       <!-- Nomor Receiving (Locked Auto) -->
-      <div class="col-12 col-md-6 col-xl-3">
+      <div class="col-12 col-md-6 col-xl-4">
         <label class="form-label jfn-label">Nomor Receiving</label>
         <div class="jfn-locked-field">
           <div class="jfn-locked-field-left">
@@ -94,7 +94,7 @@ $bootstrapConfig = [
       </div>
 
       <!-- Gudang Tujuan (Locked WH-RM) -->
-      <div class="col-12 col-md-6 col-xl-3">
+      <div class="col-12 col-md-6 col-xl-4">
         <label class="form-label jfn-label">Gudang Tujuan</label>
         <div class="jfn-locked-field">
           <div class="jfn-locked-field-left">
@@ -106,20 +106,8 @@ $bootstrapConfig = [
         </div>
       </div>
 
-      <!-- No. Dokumen Supplier * -->
-      <div class="col-12 col-md-6 col-xl-3">
-        <label for="inputSupplierDocRef" class="form-label jfn-label jfn-required">No. Dokumen Supplier</label>
-        <input type="text"
-               id="inputSupplierDocRef"
-               name="supplier_doc_ref"
-               class="form-control jfn-mono"
-               maxlength="100"
-               placeholder="Contoh: SJ-TANI-DIENG/XII/091"
-               required>
-      </div>
-
       <!-- Tanggal Terima * -->
-      <div class="col-12 col-md-6 col-xl-3">
+      <div class="col-12 col-md-6 col-xl-4">
         <label for="inputReceiptDate" class="form-label jfn-label jfn-required">Tanggal Terima</label>
         <input type="date"
                id="inputReceiptDate"
@@ -127,6 +115,41 @@ $bootstrapConfig = [
                class="form-control"
                value="<?= esc($defaultReceiptDate) ?>"
                required>
+      </div>
+
+      <!-- Jenis Supplier * -->
+      <?php $oldSupplierType = strtoupper((string) old('supplier_type', 'PERUSAHAAN')); ?>
+      <div class="col-12 col-md-6 col-xl-4">
+        <label class="form-label jfn-label jfn-required">Jenis Supplier</label>
+        <div class="btn-group w-100" role="group" aria-label="Pilih Jenis Supplier">
+          <input type="radio"
+                 class="btn-check js-supplier-type"
+                 name="supplier_type"
+                 id="supplierTypePerusahaan"
+                 value="PERUSAHAAN"
+                 <?= $oldSupplierType !== 'UMKM' ? 'checked' : '' ?>>
+          <label class="btn btn-outline-secondary" for="supplierTypePerusahaan">Perusahaan</label>
+
+          <input type="radio"
+                 class="btn-check js-supplier-type"
+                 name="supplier_type"
+                 id="supplierTypeUmkm"
+                 value="UMKM"
+                 <?= $oldSupplierType === 'UMKM' ? 'checked' : '' ?>>
+          <label class="btn btn-outline-secondary" for="supplierTypeUmkm">UMKM / Toko Kelontong</label>
+        </div>
+      </div>
+
+      <!-- No. Dokumen Supplier * (hanya untuk Perusahaan) -->
+      <div class="col-12 col-md-6 col-xl-8 <?= $oldSupplierType === 'UMKM' ? 'd-none' : '' ?>" id="supplierDocRefWrapper">
+        <label for="inputSupplierDocRef" class="form-label jfn-label jfn-required">No. Dokumen Supplier</label>
+        <input type="text"
+               id="inputSupplierDocRef"
+               name="supplier_doc_ref"
+               class="form-control jfn-mono"
+               maxlength="100"
+               placeholder="Contoh: SJ-TANI-DIENG/XII/091"
+               <?= $oldSupplierType === 'UMKM' ? '' : 'required' ?>>
       </div>
     </div>
 

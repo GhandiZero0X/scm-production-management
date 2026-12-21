@@ -150,15 +150,17 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 28, 'batch_number' => 'BTH-RM-202612-006', 'item_id' => 25, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2027-12-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-01 08:00:00+07', 'updated_at' => '2026-12-01 08:00:00+07'],
             ['id' => 29, 'batch_number' => 'BTH-QC-202612-002', 'item_id' => 13, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2028-12-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-01 08:00:00+07', 'updated_at' => '2026-12-01 08:00:00+07'],
             ['id' => 30, 'batch_number' => 'BTH-QC-202612-003', 'item_id' => 32, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2028-12-01', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-01 08:00:00+07', 'updated_at' => '2026-12-01 08:00:00+07'],
+            ['id' => 31, 'batch_number' => 'BTH-RM-202612-007', 'item_id' => 6, 'source_type' => 'RECEIVING_RM', 'expired_date' => '2027-12-15', 'reject_disposition' => 'NONE', 'created_at' => '2026-12-05 09:00:00+07', 'updated_at' => '2026-12-05 09:00:00+07'],
         ]);
     }
 
     private function seedRmReceivings(): void
     {
         $this->db->table('rm_receivings')->insertBatch([
-            ['id' => 1, 'receiving_number' => 'RCV-202610-0001', 'supplier_doc_ref' => 'SJ-SUP-20261002', 'receipt_date' => '2026-10-02', 'warehouse_id' => 1, 'notes' => 'Penerimaan bahan baku awal Oktober 2026', 'idempotency_key' => 'idem-rcv-202610-01', 'created_by' => 6, 'created_at' => '2026-10-02 08:30:00+07'],
-            ['id' => 2, 'receiving_number' => 'RCV-202611-0001', 'supplier_doc_ref' => 'SJ-SUP-20261102', 'receipt_date' => '2026-11-02', 'warehouse_id' => 1, 'notes' => 'Penerimaan bahan baku November 2026', 'idempotency_key' => 'idem-rcv-202611-01', 'created_by' => 6, 'created_at' => '2026-11-02 08:30:00+07'],
-            ['id' => 3, 'receiving_number' => 'RCV-202612-0001', 'supplier_doc_ref' => 'SJ-SUP-20261201', 'receipt_date' => '2026-12-01', 'warehouse_id' => 1, 'notes' => 'Penerimaan bahan baku Desember 2026 (termasuk batch near-expiry & short-expiry)', 'idempotency_key' => 'idem-rcv-202612-01', 'created_by' => 6, 'created_at' => '2026-12-01 08:30:00+07'],
+            ['id' => 1, 'receiving_number' => 'RCV-202610-0001', 'supplier_type' => 'PERUSAHAAN', 'supplier_doc_ref' => 'SJ-SUP-20261002', 'receipt_date' => '2026-10-02', 'warehouse_id' => 1, 'notes' => 'Penerimaan bahan baku awal Oktober 2026', 'idempotency_key' => 'idem-rcv-202610-01', 'created_by' => 6, 'created_at' => '2026-10-02 08:30:00+07'],
+            ['id' => 2, 'receiving_number' => 'RCV-202611-0001', 'supplier_type' => 'PERUSAHAAN', 'supplier_doc_ref' => 'SJ-SUP-20261102', 'receipt_date' => '2026-11-02', 'warehouse_id' => 1, 'notes' => 'Penerimaan bahan baku November 2026', 'idempotency_key' => 'idem-rcv-202611-01', 'created_by' => 6, 'created_at' => '2026-11-02 08:30:00+07'],
+            ['id' => 3, 'receiving_number' => 'RCV-202612-0001', 'supplier_type' => 'PERUSAHAAN', 'supplier_doc_ref' => 'SJ-SUP-20261201', 'receipt_date' => '2026-12-01', 'warehouse_id' => 1, 'notes' => 'Penerimaan bahan baku Desember 2026 (termasuk batch near-expiry & short-expiry)', 'idempotency_key' => 'idem-rcv-202612-01', 'created_by' => 6, 'created_at' => '2026-12-01 08:30:00+07'],
+            ['id' => 4, 'receiving_number' => 'RCV-202612-0002', 'supplier_type' => 'UMKM', 'supplier_doc_ref' => null, 'receipt_date' => '2026-12-05', 'warehouse_id' => 1, 'notes' => 'Pembelian bahan tambahan dari UMKM / Toko Kelontong tanpa surat jalan', 'idempotency_key' => 'idem-rcv-202612-02', 'created_by' => 6, 'created_at' => '2026-12-05 09:00:00+07'],
         ]);
 
         $items = [
@@ -187,6 +189,8 @@ class TransactionHistorySeeder extends Seeder
             [19, 3, 25, 1, 28, 6.0, '2027-12-01', 'RCV-202612-0001', '2026-12-01 08:30:00+07'],
             [20, 3, 13, 2, 29, 200.0, '2028-12-01', 'RCV-202612-0001', '2026-12-01 08:30:00+07'],
             [21, 3, 32, 2, 30, 200.0, '2028-12-01', 'RCV-202612-0001', '2026-12-01 08:30:00+07'],
+            // Pembelian kecil UMKM / Toko Kelontong (tanpa dokumen supplier)
+            [22, 4, 6, 1, 31, 10.0, '2027-12-15', 'RCV-202612-0002', '2026-12-05 09:00:00+07'],
         ];
 
         $rows = [];
@@ -1361,7 +1365,7 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 19, 'doc_type' => 'DO', 'period_ym' => '202611', 'last_number' => 3, 'updated_at' => '2026-11-16 08:00:00+07'],
             ['id' => 20, 'doc_type' => 'DO-REJ', 'period_ym' => '202611', 'last_number' => 1, 'updated_at' => '2026-11-11 09:00:00+07'],
             // 202612
-            ['id' => 21, 'doc_type' => 'RCV', 'period_ym' => '202612', 'last_number' => 1, 'updated_at' => '2026-12-01 08:30:00+07'],
+            ['id' => 21, 'doc_type' => 'RCV', 'period_ym' => '202612', 'last_number' => 2, 'updated_at' => '2026-12-05 09:00:00+07'],
             ['id' => 22, 'doc_type' => 'SO', 'period_ym' => '202612', 'last_number' => 10, 'updated_at' => '2026-12-15 08:30:00+07'],
             ['id' => 23, 'doc_type' => 'RET', 'period_ym' => '202612', 'last_number' => 1, 'updated_at' => '2026-12-05 16:00:00+07'],
             ['id' => 24, 'doc_type' => 'RR', 'period_ym' => '202612', 'last_number' => 1, 'updated_at' => '2026-12-06 10:00:00+07'],
