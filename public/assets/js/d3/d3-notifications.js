@@ -263,9 +263,19 @@
   function poll() {
     if (document.hidden) return Promise.resolve();
     return fetch(pollUrl, {
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-Jfn-Background-Poll': '1' },
       credentials: 'same-origin'
     }).then(function (response) {
+      if (response.status === 401 || (response.redirected && response.url && response.url.includes('/login'))) {
+        // Sesi berakhir: hentikan polling, beri pesan, jangan redirect
+        // mendadak saat user sedang mengisi form.
+        if (timer) window.clearInterval(timer);
+        timer = null;
+        if (window.JfnERP && window.JfnERP.showSessionExpiredModal) {
+          window.JfnERP.showSessionExpiredModal('Sesi berakhir. Data form yang belum disimpan tetap ada di halaman ini. Login kembali untuk melanjutkan.');
+        }
+        throw new Error('session expired');
+      }
       if (!response.ok) throw new Error('poll failed');
       return response.json();
     }).then(function (data) {

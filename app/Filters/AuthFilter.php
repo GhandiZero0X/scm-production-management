@@ -278,7 +278,11 @@ class AuthFilter implements FilterInterface
         return $path === 'api/v1/notifications'
             || $path === 'index.php/api/v1/notifications'
             || $path === 'd2/notifications/poll'
-            || $path === 'index.php/d2/notifications/poll';
+            || $path === 'index.php/d2/notifications/poll'
+            || $path === 'notifications/poll'
+            || $path === 'index.php/notifications/poll'
+            || $path === 'production/notifications/poll'
+            || $path === 'index.php/production/notifications/poll';
     }
 
     private function expireAuthCookies(ResponseInterface $response, RequestInterface $request): ResponseInterface
@@ -359,6 +363,10 @@ class AuthFilter implements FilterInterface
             || str_starts_with($path, 'index.php/api/v1/')
             || $path === 'd2/notifications/poll'
             || $path === 'index.php/d2/notifications/poll'
+            || $path === 'notifications/poll'
+            || $path === 'index.php/notifications/poll'
+            || $path === 'production/notifications/poll'
+            || $path === 'index.php/production/notifications/poll'
         ) {
             return true;
         }

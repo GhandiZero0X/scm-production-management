@@ -160,7 +160,12 @@ class D3NotificationService
                      spbb.spbb_number, spbb.spbb_type, spbb.status AS spbb_status,
                      spbb.wo_id AS spbb_wo_id, spbb.pro_id AS spbb_pro_id,
                      qc.work_order_id AS qc_wo_id,
-                     wo.wo_number, wo.pro_id AS wo_pro_id, wo.status AS wo_status
+                     wo.wo_number, wo.pro_id AS wo_pro_id, wo.status AS wo_status,
+                     wo.wo_type, wo.level_name,
+                     po.pro_number, fg.item_name AS product_name,
+                     next_wo.id AS next_wo_id, next_wo.wo_number AS next_wo_number,
+                     next_wo.wo_type AS next_wo_type, next_wo.level_name AS next_level_name,
+                     so_item.product_name AS so_product_name, so_item.qty_total AS so_qty
                  FROM master_log_activities log
                  LEFT JOIN sales_orders so
                         ON log.action = 'APPROVE' AND so.id = log.entity_id
@@ -169,7 +174,23 @@ class D3NotificationService
                  LEFT JOIN wo_qc_inspections qc
                         ON log.action IN ('QC_PASS', 'QC_FAIL') AND qc.id = log.entity_id
                  LEFT JOIN work_orders wo
-                        ON wo.id = COALESCE(qc.work_order_id, CASE WHEN log.action = 'REQUEST_SPBB_LANJUTAN' THEN log.entity_id END)
+                        ON wo.id = COALESCE(qc.work_order_id, spbb.wo_id, CASE WHEN log.action = 'REQUEST_SPBB_LANJUTAN' THEN log.entity_id END)
+                 LEFT JOIN production_orders po ON po.id = wo.pro_id
+                 LEFT JOIN items fg ON fg.id = po.item_fg_id
+                 LEFT JOIN work_orders next_wo
+                        ON next_wo.pro_id = wo.pro_id
+                       AND ((wo.wo_type = 'L1' AND next_wo.wo_type = 'L2')
+                         OR (wo.wo_type = 'L2' AND next_wo.wo_type = 'L3'))
+                 LEFT JOIN LATERAL (
+                        SELECT i.item_name AS product_name,
+                               SUM(soi.qty_ordered_base) AS qty_total
+                        FROM sales_order_items soi
+                        JOIN items i ON i.id = soi.item_id
+                        WHERE soi.sales_order_id = so.id
+                        GROUP BY i.item_name
+                        ORDER BY MIN(soi.id) ASC
+                        LIMIT 1
+                 ) so_item ON log.action = 'APPROVE'
                  WHERE log.status = 'SUCCESS'
                    AND log.action IN ({$placeholders})
                    AND log.created_at >= NOW() - INTERVAL '30 days'
@@ -205,8 +226,8 @@ class D3NotificationService
                 ? [
                     'key' => $key,
                     'type' => 'so_approved',
-                    'title' => 'SO baru menunggu PRO',
-                    'message' => $row['so_number'] . ' sudah disetujui.',
+                    'title' => 'SO baru, buat PRO',
+                    'message' => $row['so_number'] . ' sudah disetujui' . (! empty($row['so_product_name']) ? ' untuk ' . $row['so_product_name'] : '') . (! empty($row['so_qty']) ? ' sebanyak ' . rtrim(rtrim(number_format((float) $row['so_qty'], 2, ',', '.'), '0'), ',') . ' pcs' : '') . '. Langkah berikutnya: buat PRO dari SO ini.',
                     'url' => $roleCode === 'production'
                         ? $this->soCreateUrl((int) $row['entity_id'])
                         : site_url('dashboard/ppic'),
@@ -218,7 +239,7 @@ class D3NotificationService
                     'key' => $key,
                     'type' => 'spbb_posted',
                     'title' => 'Bahan SPBB sudah diserahkan',
-                    'message' => ($row['spbb_number'] ?? $doc) . ' sudah diposting gudang.',
+                    'message' => ($row['spbb_number'] ?? $doc) . ' untuk WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['wo_number'] ?? '')) . (! empty($row['pro_number']) ? ' pada ' . $row['pro_number'] : '') . (! empty($row['product_name']) ? ' (' . $row['product_name'] . ')' : '') . ' sudah diposting gudang. Bahan bisa dipakai untuk mengerjakan WO ini.',
                     'url' => ! empty($row['spbb_wo_id'])
                         ? site_url('production/work-orders/' . (int) $row['spbb_wo_id'])
                         : site_url('production/notifications'),
@@ -229,11 +250,19 @@ class D3NotificationService
                 'key' => $key,
                 'type' => $action === 'QC_PASS' ? 'qc_pass' : 'qc_fail',
                 'title' => $action === 'QC_PASS' ? 'WO lulus QC' : 'WO tidak lulus QC',
-                'message' => ($row['wo_number'] ?? $row['payload_wo_number'] ?? $doc)
-                    . ($action === 'QC_PASS' ? ' lulus QC.' : ' perlu rework.'),
-                'url' => ! empty($row['qc_wo_id'])
-                    ? site_url('production/work-orders/' . (int) $row['qc_wo_id'])
-                    : site_url('production/notifications'),
+                'message' => 'WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['wo_number'] ?? $row['payload_wo_number'] ?? $doc))
+                    . (! empty($row['pro_number']) ? ' pada ' . $row['pro_number'] : '')
+                    . (! empty($row['product_name']) ? ' (' . $row['product_name'] . ')' : '')
+                    . ($action === 'QC_PASS'
+                        ? ' lulus QC.' . (! empty($row['next_wo_number'])
+                            ? ' Langkah berikutnya: lanjut WO ' . trim(($row['next_wo_type'] ?? '') . ' ' . $row['next_wo_number']) . '.'
+                            : ' Langkah berikutnya: cek apakah semua WO sudah lulus untuk PRO Result.')
+                        : ' tidak lulus QC. Langkah berikutnya: kerjakan Rework di WO ini dengan bahan cadangan.'),
+                'url' => $action === 'QC_PASS' && ! empty($row['next_wo_id'])
+                    ? site_url('production/work-orders/' . (int) $row['next_wo_id'])
+                    : (! empty($row['qc_wo_id'])
+                        ? site_url('production/work-orders/' . (int) $row['qc_wo_id'])
+                        : site_url('production/notifications')),
                 'occurred_at' => $time,
             ],
             'REQUEST_SPBB_LANJUTAN' => $roleCode === 'ppic_manager'
@@ -241,7 +270,7 @@ class D3NotificationService
                     'key' => $key,
                     'type' => 'spbb_lanjutan',
                     'title' => 'Ada SPBB Lanjutan',
-                    'message' => $doc . ' diajukan karena bahan cadangan habis.',
+                    'message' => $doc . ' untuk WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['wo_number'] ?? '')) . (! empty($row['pro_number']) ? ' pada ' . $row['pro_number'] : '') . ' diajukan karena bahan cadangan habis. Langkah berikutnya: PPIC memeriksa kebutuhan bahan tambahan.',
                     'url' => ! empty($row['entity_id'])
                         ? site_url('production/work-orders/' . (int) $row['entity_id'])
                         : site_url('production/notifications'),
@@ -284,7 +313,7 @@ class D3NotificationService
     {
         try {
             $rows = $this->db->query(
-                "/*d3-notification-pending*/ SELECT wo.id, wo.wo_number, wo.level_name, wo.updated_at, po.pro_number
+                "/*d3-notification-pending*/ SELECT wo.id, wo.wo_number, wo.wo_type, wo.level_name, wo.updated_at, po.pro_number
                  FROM work_orders wo
                  JOIN production_orders po ON po.id = wo.pro_id
                  WHERE wo.status = 'Pending Material'
@@ -300,7 +329,7 @@ class D3NotificationService
             'key' => 'pending-material:' . (int) $row['id'] . ':' . strtotime((string) $row['updated_at']),
             'type' => 'pending_material',
             'title' => 'WO menunggu bahan',
-            'message' => $row['wo_number'] . ' pada ' . $row['pro_number'] . ' belum bisa dikerjakan.',
+            'message' => 'WO ' . trim(($row['wo_type'] ?? '') . ' ' . $row['wo_number']) . ' pada ' . $row['pro_number'] . ' menunggu bahan dari gudang dan belum bisa dikerjakan.',
             'url' => site_url('production/work-orders/' . (int) $row['id']),
             'occurred_at' => (string) $row['updated_at'],
         ], $rows);

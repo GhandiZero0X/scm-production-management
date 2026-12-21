@@ -282,8 +282,8 @@ foreach ($siblings as $s) {
     <li class="nav-item" role="presentation"><button class="nav-link fw-semibold" id="wo-tab-utilitas-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-utilitas" type="button" role="tab" aria-controls="wo-tab-utilitas" aria-selected="false">Utilitas</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link fw-semibold" id="wo-tab-pelaksanaan-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-pelaksanaan" type="button" role="tab" aria-controls="wo-tab-pelaksanaan" aria-selected="false">Pelaksanaan</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link fw-semibold" id="wo-tab-qc-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-qc" type="button" role="tab" aria-controls="wo-tab-qc" aria-selected="false">Status QC</button></li>
-    <li class="nav-item" role="presentation"><button class="nav-link fw-semibold" id="wo-tab-riwayat-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-riwayat" type="button" role="tab" aria-controls="wo-tab-riwayat" aria-selected="false">Riwayat</button></li>
     <?php if (! empty($canViewFinancials)): ?><li class="nav-item" role="presentation"><button class="nav-link fw-semibold" id="wo-tab-hpp-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-hpp" type="button" role="tab" aria-controls="wo-tab-hpp" aria-selected="false">HPP</button></li><?php endif; ?>
+    <li class="nav-item" role="presentation"><button class="nav-link fw-semibold" id="wo-tab-riwayat-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-riwayat" type="button" role="tab" aria-controls="wo-tab-riwayat" aria-selected="false">Riwayat</button></li>
   </ul>
 </section>
 <?php if (! $isQcWo): ?>
@@ -604,6 +604,28 @@ foreach ($siblings as $s) {
 
 <?php endif; ?>
 </div>
+<?php if (! empty($canViewFinancials)): ?>
+<div class="tab-pane fade" id="wo-tab-hpp" role="tabpanel" aria-labelledby="wo-tab-hpp-btn">
+  <section class="jfn-card mb-3">
+    <div class="jfn-card-header"><h2 class="jfn-h3">HPP WO</h2></div>
+    <?php
+    $hppBahan = 0.0;
+    foreach ($rmItems as $hppRm) { $hppBahan += (float) ($hppRm['subtotal_cost'] ?? 0); }
+    $hppUtilitas = 0.0;
+    foreach ($jasaItems as $hppJasa) {
+        $hppUsed = max(0.0, (float) ($hppJasa['meter_end'] ?? 0) - (float) ($hppJasa['meter_start'] ?? 0));
+        $hppUtilitas += $hppUsed * (float) ($hppJasa['standard_cost_snapshot'] ?? 0);
+    }
+    $hppTotal = (float) ($wo['hpp_level_total'] ?? ($hppBahan + $hppUtilitas));
+    ?>
+    <div class="d3-stat-grid">
+      <div class="col-6 col-md-4"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">HPP Bahan</div><div class="fw-semibold"><?= esc($fmtRp($hppBahan)) ?></div></div></div>
+      <div class="col-6 col-md-4"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">HPP Utilitas</div><div class="fw-semibold"><?= esc($fmtRp($hppUtilitas)) ?></div></div></div>
+      <div class="col-6 col-md-4"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">HPP Level</div><div class="fw-semibold"><?= esc($fmtRp($hppTotal)) ?></div></div></div>
+    </div>
+  </section>
+</div>
+<?php endif; ?>
 <div class="tab-pane fade" id="wo-tab-riwayat" role="tabpanel" aria-labelledby="wo-tab-riwayat-btn">
 <?php if ($woBatches !== []): ?>
 <!-- Sisa WH-PROD -->
@@ -635,28 +657,6 @@ foreach ($siblings as $s) {
 <?= view('d3/wo/_history', ['qcInspections' => $qcInspections, 'wo' => $wo, 'isQcWo' => $isQcWo]) ?>
 </div>
 
-<?php if (! empty($canViewFinancials)): ?>
-<div class="tab-pane fade" id="wo-tab-hpp" role="tabpanel" aria-labelledby="wo-tab-hpp-btn">
-  <section class="jfn-card mb-3">
-    <div class="jfn-card-header"><h2 class="jfn-h3">HPP WO</h2></div>
-    <?php
-    $hppBahan = 0.0;
-    foreach ($rmItems as $hppRm) { $hppBahan += (float) ($hppRm['subtotal_cost'] ?? 0); }
-    $hppUtilitas = 0.0;
-    foreach ($jasaItems as $hppJasa) {
-        $hppUsed = max(0.0, (float) ($hppJasa['meter_end'] ?? 0) - (float) ($hppJasa['meter_start'] ?? 0));
-        $hppUtilitas += $hppUsed * (float) ($hppJasa['standard_cost_snapshot'] ?? 0);
-    }
-    $hppTotal = (float) ($wo['hpp_level_total'] ?? ($hppBahan + $hppUtilitas));
-    ?>
-    <div class="d3-stat-grid">
-      <div class="col-6 col-md-4"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">HPP Bahan</div><div class="fw-semibold"><?= esc($fmtRp($hppBahan)) ?></div></div></div>
-      <div class="col-6 col-md-4"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">HPP Utilitas</div><div class="fw-semibold"><?= esc($fmtRp($hppUtilitas)) ?></div></div></div>
-      <div class="col-6 col-md-4"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">HPP Level</div><div class="fw-semibold"><?= esc($fmtRp($hppTotal)) ?></div></div></div>
-    </div>
-  </section>
-</div>
-<?php endif; ?>
 </div>
 <?php if (! $isQcWo): ?>
 </form>

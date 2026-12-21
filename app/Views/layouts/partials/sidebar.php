@@ -214,8 +214,12 @@ $menuGroups = [
     [
         'label' => 'Quality Control',
         'items' => [
-            ['key' => 'qc_inspections', 'icon' => 'qc_search', 'label' => 'Inspeksi QC',  'url' => 'qc/line-inspections', 'available' => true, 'roles' => ['qc_inspector']],
-            ['key' => 'qc_parameters',  'icon' => 'sliders',   'label' => 'Parameter QC', 'url' => 'qc/parameters',  'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_bom',        'icon' => 'bom',       'label' => 'Master BOM QC',        'url' => 'qc/bom',                'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_wo_req',     'icon' => 'plus_doc',  'label' => 'Kebutuhan WO-QC',      'url' => 'qc/wo-requirements',    'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_line',       'icon' => 'qc_search', 'label' => 'Inspeksi QC Lini',     'url' => 'qc/line-inspections',   'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_ir',         'icon' => 'receipt',   'label' => 'Laporan Inspeksi (IR)','url' => 'qc/inspection-reports', 'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_irr',        'icon' => 'retur',     'label' => 'Inspeksi Retur (IRR)', 'url' => 'qc/return-inspections', 'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'd4_qc_params',  'icon' => 'sliders',   'label' => 'Parameter QC',         'url' => 'qc/parameters',         'available' => true, 'roles' => ['qc_inspector']],
         ],
     ],
     [

@@ -10,13 +10,13 @@
     var tries = 0;
     var timer = setInterval(function () {
       tries += 1;
-      var box = document.querySelector('.jfn-toast, .toast, [class*="toast"]');
+      var box = document.querySelector('.jfn-toast');
       if (box && url && !box.querySelector('[data-d3-toast-anchor]')) {
         var anchor = document.createElement('a');
         anchor.href = url;
         anchor.textContent = label;
         anchor.setAttribute('data-d3-toast-anchor', '');
-        anchor.style.cssText = 'display:inline-block;margin-left:.5rem;font-weight:700;text-decoration:underline;';
+        anchor.className = 'btn-jfn-secondary btn-jfn-sm ms-2';
         box.appendChild(anchor);
         clearInterval(timer);
       } else if (tries > 20) {

@@ -104,132 +104,18 @@ $initials = mb_strtoupper(
   <?php endif; ?>
 </div>
 
-<div id="jfnNotifPopupStack" class="jfn-notif-popup-stack d-print-none" aria-live="polite" aria-atomic="true"></div>
-
-<style>
-  .jfn-notif-popup-stack {
-    position: fixed;
-    top: 76px;
-    right: 20px;
-    z-index: 1080;
-    width: 350px;
-    max-width: calc(100vw - 32px);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    pointer-events: none;
-  }
-  .jfn-notif-popup {
-    pointer-events: auto;
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-left: 5px solid #f59e0b;
-    border-radius: 12px;
-    box-shadow: 0 12px 28px rgba(17, 24, 39, 0.16);
-    overflow: hidden;
-    animation: jfnPopupSlideIn 0.25s ease-out;
-  }
-  .jfn-notif-popup--danger { border-left-color: #dc2626; }
-  .jfn-notif-popup--info { border-left-color: #2563eb; }
-  .jfn-notif-popup--amber { border-left-color: #f59e0b; }
-  .jfn-notif-popup-body {
-    padding: 12px 14px 10px;
-  }
-  .jfn-notif-popup-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .jfn-notif-popup-badge {
-    display: inline-block;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: #fef3c7;
-    color: #92400e;
-    margin-bottom: 4px;
-  }
-  .jfn-notif-popup--info .jfn-notif-popup-badge { background: #dbeafe; color: #1e40af; }
-  .jfn-notif-popup--danger .jfn-notif-popup-badge { background: #fee2e2; color: #991b1b; }
-  .jfn-notif-popup-title {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: #111827;
-    line-height: 1.3;
-  }
-  .jfn-notif-popup-msg {
-    font-size: 12.5px;
-    color: #4b5563;
-    margin-top: 4px;
-    line-height: 1.4;
-  }
-  .jfn-notif-popup-close {
-    border: 0;
-    background: transparent;
-    color: #6b7280;
-    font-size: 18px;
-    line-height: 1;
-    cursor: pointer;
-    padding: 0 2px;
-  }
-  .jfn-notif-popup-close:hover { color: #111827; }
-  .jfn-notif-popup-actions {
-    margin-top: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .jfn-notif-popup-link {
-    font-size: 12px;
-    font-weight: 700;
-    color: #d97706;
-    text-decoration: none;
-  }
-  .jfn-notif-popup-link:hover { text-decoration: underline; }
-  .jfn-notif-popup-progress {
-    height: 3px;
-    width: 100%;
-    background: #f3f4f6;
-  }
-  .jfn-notif-popup-progress > span {
-    display: block;
-    height: 100%;
-    background: #f59e0b;
-    width: 100%;
-    transform-origin: left center;
-    animation: jfnPopupShrink 12s linear forwards;
-  }
-  .jfn-notif-popup--info .jfn-notif-popup-progress > span { background: #2563eb; }
-  .jfn-notif-popup--danger .jfn-notif-popup-progress > span { background: #dc2626; }
-  .jfn-notif-popup:hover .jfn-notif-popup-progress > span {
-    animation-play-state: paused;
-  }
-  @keyframes jfnPopupSlideIn {
-    from { opacity: 0; transform: translateX(24px); }
-    to { opacity: 1; transform: translateX(0); }
-  }
-  @keyframes jfnPopupShrink {
-    from { transform: scaleX(1); }
-    to { transform: scaleX(0); }
-  }
-</style>
-
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const badge = document.getElementById('jfnNotifBadge');
     const listEl = document.getElementById('jfnNotifList');
     const countEl = document.getElementById('jfnNotifHeaderCount');
-    const popupStack = document.getElementById('jfnNotifPopupStack');
     if (!badge || !listEl || !countEl) return;
 
-    const currentRole = <?= json_encode((string) $roleCode) ?>;
-    const isD4Role = currentRole === 'qc_inspector' || currentRole === 'logistics';
-    const snapshotKey = `jfn_d4_notif_snapshot_${currentRole}`;
-    const POPUP_DURATION_MS = 12000;
+    // Jika halaman memakai unified cursor-based toast poller (notifications.js / D2 legacy),
+    // biarkan poller tersebut yang mengelola lonceng & pop-up kanan bawah agar tidak duplikat.
+    if (document.body.dataset.notifPollUrl || document.body.dataset.d2NotifPollUrl) {
+      return;
+    }
 
     const escHtml = (val) => {
       if (window.JfnERP && typeof window.JfnERP.escapeHtml === 'function') {
@@ -241,96 +127,6 @@ $initials = mb_strtoupper(
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
-    };
-
-    const showD4Popup = (it, delta) => {
-      if (!popupStack) return;
-      const type = ['danger', 'info', 'amber'].includes(it.type) ? it.type : 'amber';
-      const el = document.createElement('div');
-      el.className = `jfn-notif-popup jfn-notif-popup--${type}`;
-      const badgeText = delta > 0 ? `Data Baru D4 (+${delta})` : 'Notifikasi D4';
-      el.innerHTML = `
-        <div class="jfn-notif-popup-body">
-          <div class="jfn-notif-popup-head">
-            <div class="min-w-0">
-              <span class="jfn-notif-popup-badge">${escHtml(badgeText)}</span>
-              <div class="jfn-notif-popup-title">${escHtml(it.title)}</div>
-            </div>
-            <button type="button" class="jfn-notif-popup-close" aria-label="Tutup">&times;</button>
-          </div>
-          <div class="jfn-notif-popup-msg">${escHtml(it.message)}</div>
-          <div class="jfn-notif-popup-actions">
-            <a href="${escHtml(it.url)}" class="jfn-notif-popup-link">Buka Halaman &rarr;</a>
-            <span class="jfn-caption">12 dtk</span>
-          </div>
-        </div>
-        <div class="jfn-notif-popup-progress"><span></span></div>
-      `;
-
-      let timer = null;
-      let remaining = POPUP_DURATION_MS;
-      let startedAt = Date.now();
-
-      const removePopup = () => {
-        if (timer) clearTimeout(timer);
-        el.remove();
-      };
-
-      const startTimer = () => {
-        startedAt = Date.now();
-        timer = setTimeout(removePopup, remaining);
-      };
-
-      el.querySelector('.jfn-notif-popup-close').addEventListener('click', removePopup);
-      el.addEventListener('mouseenter', () => {
-        if (timer) {
-          clearTimeout(timer);
-          timer = null;
-          remaining = Math.max(0, remaining - (Date.now() - startedAt));
-        }
-      });
-      el.addEventListener('mouseleave', () => {
-        if (!timer && remaining > 0) {
-          startTimer();
-        }
-      });
-
-      popupStack.prepend(el);
-      while (popupStack.children.length > 3) {
-        popupStack.lastElementChild.remove();
-      }
-      startTimer();
-    };
-
-    const detectAndShowD4Popups = (items) => {
-      if (!isD4Role) return;
-      let prev = null;
-      try {
-        const raw = sessionStorage.getItem(snapshotKey);
-        if (raw) prev = JSON.parse(raw);
-      } catch (e) {
-        prev = null;
-      }
-
-      const next = {};
-      items.forEach((it) => {
-        const key = `${it.title}|${it.url}`;
-        const curCount = Number(it.count || 0) > 0 ? Number(it.count) : 1;
-        next[key] = curCount;
-
-        if (prev !== null) {
-          const prevCount = Number(prev[key] || 0);
-          if (curCount > prevCount) {
-            showD4Popup(it, curCount - prevCount);
-          }
-        }
-      });
-
-      try {
-        sessionStorage.setItem(snapshotKey, JSON.stringify(next));
-      } catch (e) {
-        // abaikan jika sessionStorage dibatasi
-      }
     };
 
     const syncSidebarBadges = (badges) => {
@@ -377,7 +173,6 @@ $initials = mb_strtoupper(
         const items = json?.data?.items || [];
         const count = Number(json?.data?.count || 0);
         syncSidebarBadges(json?.data?.badges);
-        detectAndShowD4Popups(items);
 
         // Badge dan daftar topbar dipegang polling domain (D2 gudang, D3 produksi).
         if (document.body.dataset.d2NotifPollUrl || document.body.dataset.d3NotifPollUrl) {
