@@ -826,6 +826,72 @@ body {
   text-decoration: underline;
 }
 
+.auth-otp-timer {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff6e3;
+  border: 1px solid #f0dcb8;
+  color: #7a4a12;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.auth-otp-timer.is-expired {
+  background: #fff0f0;
+  border-color: #f3c2c2;
+  color: #9b1c1c;
+}
+
+.auth-timer-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(224, 122, 21, 0.14);
+  color: #9a5a12;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.auth-otp-timer.is-expired .auth-timer-badge {
+  background: rgba(155, 28, 28, 0.12);
+  color: #9b1c1c;
+}
+
+.auth-totp-meter {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(224, 122, 21, 0.18);
+  overflow: hidden;
+}
+
+.auth-totp-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold-start), var(--gold-end));
+  transition: width 0.25s linear;
+}
+
+.auth-conn-status {
+  margin: 0 0 12px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: #f8f5f0;
+  border: 1px solid #e5dccb;
+  color: #6b645c;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.auth-conn-status.is-done {
+  background: #ecfdf5;
+  border-color: #b7e4cd;
+  color: #047857;
+}
+
 .card-footer {
   margin-top: 22px;
   text-align: center;

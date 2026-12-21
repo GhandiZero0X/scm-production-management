@@ -59,19 +59,55 @@ class D4QcParameterRbacFilter implements FilterInterface
             return redirect()->to(site_url('login'));
         }
 
-        $lastActivity = (int) ($session->get('last_activity') ?? 0);
-        if ($lastActivity > 0 && (time() - $lastActivity) > 1800) {
+        $authService    = Services::authService();
+        $lastActivity   = (int) ($session->get('last_activity') ?? 0);
+        $loginStartedAt = (int) ($session->get('login_started_at') ?? 0);
+        if ($loginStartedAt <= 0) {
+            $loginStartedAt = $lastActivity > 0 ? $lastActivity : time();
+            $session->set('login_started_at', $loginStartedAt);
+        }
+
+        $sessionUser = [
+            'user_id'       => $userId,
+            'username'      => (string) ($session->get('username') ?? ''),
+            'role_code'     => $roleCode,
+            'session_token' => (string) ($session->get('session_token') ?? ''),
+        ];
+        $reqCtx = [
+            'ip_address' => $request->getIPAddress(),
+            'user_agent' => method_exists($request, 'getUserAgent') ? (string) $request->getUserAgent() : null,
+        ];
+
+        if ((time() - $loginStartedAt) > $authService->getSessionMaxLifetimeSeconds()) {
+            try {
+                $authService->checkAbsoluteSessionLifetime($loginStartedAt, $sessionUser, $reqCtx);
+            } catch (\Throwable) {
+                // ignore
+            }
             $session->destroy();
+            $msg = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
             if ($isJson) {
-                return $this->jsonError(
-                    401,
-                    'VAL-009',
-                    'Sesi berakhir karena tidak aktif. Silakan login kembali.'
-                );
+                return $this->jsonError(401, 'VAL-009', $msg);
             }
 
-            return redirect()->to(site_url('login'))
-                ->with('error', 'Sesi berakhir karena tidak aktif. Silakan login kembali.');
+            return redirect()->to(site_url('login?session_notice=expired_24h'))
+                ->with('error', $msg);
+        }
+
+        if ($lastActivity > 0 && (time() - $lastActivity) > $authService->getIdleTimeoutSeconds()) {
+            try {
+                $authService->checkIdleTimeout($lastActivity, $sessionUser, $reqCtx);
+            } catch (\Throwable) {
+                // ignore
+            }
+            $session->destroy();
+            $msg = 'Sesi berakhir karena tidak ada aktivitas selama 1 jam. Silakan login kembali.';
+            if ($isJson) {
+                return $this->jsonError(401, 'VAL-009', $msg);
+            }
+
+            return redirect()->to(site_url('login?session_notice=idle_1h'))
+                ->with('error', $msg);
         }
 
         $session->set('last_activity', time());
@@ -172,8 +208,10 @@ class D4QcParameterRbacFilter implements FilterInterface
             'full_name'       => 'Andi Pratama',
             'role_id'         => 1,
             'role_code'       => 'admin_master',
-            'role_name'       => 'Admin Master Data',
-            'is_dev_fallback' => true,
+            'role_name'        => 'Admin Master Data',
+            'login_started_at' => time(),
+            'last_activity'    => time(),
+            'is_dev_fallback'  => true,
         ]);
     }
 

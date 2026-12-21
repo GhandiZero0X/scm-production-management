@@ -13,7 +13,9 @@ use Modules\Core\Services\Contracts\OtpMailerInterface;
 
 class EmailOtpService
 {
-    public const DEFAULT_TTL_MINUTES      = 5;
+    public const MAX_TTL_SECONDS          = 60;
+    public const DEFAULT_TTL_SECONDS      = 60;
+    public const DEFAULT_TTL_MINUTES      = 1;
     public const DEFAULT_COOLDOWN_SECONDS = 60;
     public const MAX_FAILED_ATTEMPTS      = 5;
     public const LOCKOUT_SECONDS          = 900;
@@ -23,6 +25,7 @@ class EmailOtpService
     private AuditLogServiceInterface $audit;
     private ?bool $enabledOverride;
     private ?int $ttlMinutesOverride;
+    private ?int $ttlSecondsOverride;
     private ?int $cooldownSecondsOverride;
     /** @var callable(): int */
     private $clock;
@@ -37,7 +40,8 @@ class EmailOtpService
         ?bool $enabled = null,
         ?callable $clock = null,
         ?int $ttlMinutes = null,
-        ?int $cooldownSeconds = null
+        ?int $cooldownSeconds = null,
+        ?int $ttlSeconds = null
     ) {
         $this->repo                    = $repo ?? Services::emailOtpRepository();
         $this->mailer                  = $mailer ?? Services::otpMailer();
@@ -45,6 +49,7 @@ class EmailOtpService
         $this->enabledOverride         = $enabled;
         $this->clock                   = $clock ?? static fn (): int => time();
         $this->ttlMinutesOverride      = $ttlMinutes;
+        $this->ttlSecondsOverride      = $ttlSeconds;
         $this->cooldownSecondsOverride = $cooldownSeconds;
     }
 
@@ -57,13 +62,61 @@ class EmailOtpService
         return filter_var(env('AUTH_EMAIL_OTP_ENABLED', false), FILTER_VALIDATE_BOOLEAN);
     }
 
-    public function getTtlMinutes(): int
+    public function getTtlSeconds(): int
     {
-        if ($this->ttlMinutesOverride !== null) {
-            return max(1, $this->ttlMinutesOverride);
+        if ($this->ttlSecondsOverride !== null) {
+            return min(self::MAX_TTL_SECONDS, max(1, $this->ttlSecondsOverride));
         }
 
-        return max(1, (int) env('AUTH_EMAIL_OTP_TTL_MINUTES', self::DEFAULT_TTL_MINUTES));
+        if ($this->ttlMinutesOverride !== null) {
+            return min(self::MAX_TTL_SECONDS, max(1, $this->ttlMinutesOverride * 60));
+        }
+
+        $rawSeconds = env('AUTH_EMAIL_OTP_TTL_SECONDS', null);
+        if ($rawSeconds !== null && trim((string) $rawSeconds) !== '') {
+            return min(self::MAX_TTL_SECONDS, max(1, (int) $rawSeconds));
+        }
+
+        $rawMinutes = env('AUTH_EMAIL_OTP_TTL_MINUTES', null);
+        if ($rawMinutes !== null && trim((string) $rawMinutes) !== '') {
+            return min(self::MAX_TTL_SECONDS, max(1, (int) $rawMinutes * 60));
+        }
+
+        return self::DEFAULT_TTL_SECONDS;
+    }
+
+    public function getTtlMinutes(): int
+    {
+        return (int) max(1, (int) ceil($this->getTtlSeconds() / 60));
+    }
+
+    /**
+     * Returns metadata for the latest unused and unexpired Email OTP, if any.
+     *
+     * @return array{expires_at: string, expires_in_seconds: int, server_now_unix: int}|null
+     */
+    public function getActiveOtpMeta(int $userId): ?array
+    {
+        if ($userId <= 0 || ! $this->isEnabled()) {
+            return null;
+        }
+
+        $latest = $this->repo->findLatestByUserId($userId);
+        if ($latest === null || $latest['used_at'] !== null) {
+            return null;
+        }
+
+        $expiresTs = strtotime((string) ($latest['expires_at'] ?? ''));
+        $nowTs     = ($this->clock)();
+        if ($expiresTs === false || $expiresTs <= $nowTs) {
+            return null;
+        }
+
+        return [
+            'expires_at'         => \App\Libraries\AppClock::fromTimestampWib($expiresTs)->format(\DateTimeInterface::ATOM),
+            'expires_in_seconds' => $expiresTs - $nowTs,
+            'server_now_unix'    => $nowTs,
+        ];
     }
 
     public function getCooldownSeconds(): int
@@ -117,23 +170,31 @@ class EmailOtpService
      *     smtp_failed: bool,
      *     message: string,
      *     masked_email: string,
+     *     expires_at: string|null,
      *     expires_in_seconds: int,
      *     cooldown_seconds: int,
-     *     retry_after_seconds: int
+     *     retry_after_seconds: int,
+     *     server_now_unix: int,
+     *     server_duration_ms: int
      * }
      */
     public function requestOtp(int $userId, string $ipAddress = '', string $userAgent = ''): array
     {
+        $startedAt = microtime(true);
+
         if (! $this->isEnabled()) {
             return [
                 'enabled'             => false,
                 'sent'                => false,
                 'smtp_failed'         => false,
-                'message'             => 'Mode Email OTP online belum diaktifkan. Silakan gunakan verifikasi PIN Sandi (Offline) atau Recovery Code.',
+                'message'             => 'Mode Email OTP online belum diaktifkan. Silakan gunakan verifikasi PIN (Offline).',
                 'masked_email'        => '',
+                'expires_at'          => null,
                 'expires_in_seconds'  => 0,
                 'cooldown_seconds'    => 0,
                 'retry_after_seconds' => 0,
+                'server_now_unix'     => ($this->clock)(),
+                'server_duration_ms'  => (int) round((microtime(true) - $startedAt) * 1000),
             ];
         }
 
@@ -197,11 +258,13 @@ class EmailOtpService
             }
         }
 
-        $ttlMinutes = $this->getTtlMinutes();
-        $ttlSeconds = $ttlMinutes * 60;
-        $otpCode    = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $otpHash    = password_hash($otpCode, PASSWORD_BCRYPT);
-        $expiresAt  = $this->formatTimestamp($nowTs + $ttlSeconds);
+        $ttlSeconds   = $this->getTtlSeconds();
+        $ttlMinutes   = $this->getTtlMinutes();
+        $otpCode      = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $otpHash      = password_hash($otpCode, PASSWORD_BCRYPT);
+        $expiresAtTs  = $nowTs + $ttlSeconds;
+        $expiresAt    = $this->formatTimestamp($expiresAtTs);
+        $expiresAtIso = \App\Libraries\AppClock::fromTimestampWib($expiresAtTs)->format(\DateTimeInterface::ATOM);
 
         $otpId = (int) $this->repo->transaction(function () use ($userId, $otpHash, $expiresAt, $nowStr): int {
             $this->repo->invalidateUnusedByUserId($userId, $nowStr);
@@ -233,11 +296,14 @@ class EmailOtpService
                 'enabled'             => true,
                 'sent'                => false,
                 'smtp_failed'         => true,
-                'message'             => 'Gagal mengirim kode OTP ke email. Periksa koneksi internet Anda atau gunakan verifikasi PIN Sandi (Offline).',
+                'message'             => 'Gagal mengirim kode OTP ke email. Periksa koneksi internet Anda atau gunakan verifikasi PIN (Offline).',
                 'masked_email'        => $maskedEmail,
+                'expires_at'          => null,
                 'expires_in_seconds'  => 0,
                 'cooldown_seconds'    => 0,
                 'retry_after_seconds' => 0,
+                'server_now_unix'     => ($this->clock)(),
+                'server_duration_ms'  => (int) round((microtime(true) - $startedAt) * 1000),
             ];
         }
 
@@ -254,6 +320,7 @@ class EmailOtpService
                 'method'       => 'EMAIL_OTP',
                 'masked_email' => $maskedEmail,
                 'ttl_minutes'  => $ttlMinutes,
+                'ttl_seconds'  => $ttlSeconds,
             ]
         );
 
@@ -261,11 +328,14 @@ class EmailOtpService
             'enabled'             => true,
             'sent'                => true,
             'smtp_failed'         => false,
-            'message'             => "Kode OTP 6 digit telah dikirim ke {$maskedEmail}.",
+            'message'             => "Kode OTP 6 digit telah dikirim ke {$maskedEmail}. Berlaku {$ttlSeconds} detik.",
             'masked_email'        => $maskedEmail,
+            'expires_at'          => $expiresAtIso,
             'expires_in_seconds'  => $ttlSeconds,
             'cooldown_seconds'    => $cooldownSeconds,
             'retry_after_seconds' => $cooldownSeconds,
+            'server_now_unix'     => ($this->clock)(),
+            'server_duration_ms'  => (int) round((microtime(true) - $startedAt) * 1000),
         ];
     }
 
@@ -281,7 +351,7 @@ class EmailOtpService
         if (! $this->isEnabled()) {
             throw DomainValidationException::unprocessable(
                 'VAL-007',
-                'Fitur Email OTP online belum diaktifkan. Silakan gunakan PIN Sandi (Offline) atau Recovery Code.'
+                'Fitur Email OTP online belum diaktifkan. Silakan gunakan PIN (Offline).'
             );
         }
 

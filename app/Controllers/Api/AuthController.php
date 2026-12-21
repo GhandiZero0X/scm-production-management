@@ -41,19 +41,26 @@ class AuthController extends BaseController
 
             $totpEnabled = ! empty($result['user']['totp_enabled_at']) && ! empty($result['user']['totp_secret_encrypted']);
             $hasPin      = ! empty($result['user']['pin_hash']);
+            $totpTiming  = Services::totpService()->getTimingMeta();
+            $roleCode    = (string) $result['user']['role_code'];
 
             return $this->jsonSuccess([
-                'next_stage'        => $result['stage'],
-                'is_logged_in'      => false,
-                'mfa_verified'      => false,
-                'totp_enabled'      => $totpEnabled,
-                'has_pin'           => $hasPin,
-                'email_otp_enabled' => $result['email_otp_enabled'],
-                'user'              => [
+                'next_stage'                    => $result['stage'],
+                'is_logged_in'                  => false,
+                'mfa_verified'                  => false,
+                'totp_enabled'                  => $totpEnabled,
+                'has_pin'                       => $hasPin,
+                'email_otp_enabled'             => $result['email_otp_enabled'],
+                'can_use_recovery'              => $this->auth->isRecoveryCodeAllowedForRole($roleCode),
+                'otp_ttl_seconds'               => $this->auth->getOtpTtlSeconds(),
+                'server_now_unix'               => $totpTiming['server_now_unix'],
+                'totp_period_remaining_seconds' => $totpTiming['totp_period_remaining_seconds'],
+                'totp_max_window_seconds'       => $totpTiming['totp_max_window_seconds'],
+                'user'                          => [
                     'id'        => (int) $result['user']['id'],
                     'username'  => (string) $result['user']['username'],
                     'full_name' => (string) $result['user']['full_name'],
-                    'role_code' => (string) $result['user']['role_code'],
+                    'role_code' => $roleCode,
                 ],
             ], 'Kredensial valid. Silakan lanjutkan verifikasi keamanan.', 200, 'SYS');
         } catch (\Throwable $e) {
@@ -96,7 +103,7 @@ class AuthController extends BaseController
                 'recovery_codes' => $result['recovery_codes'],
                 'dashboard_path' => $this->dashboards->pathForRole($roleCode),
                 'dashboard_url'  => $this->dashboards->urlForRole($roleCode),
-            ], 'PIN sandi berhasil dibuat dan login selesai.', 200, 'SYS');
+            ], 'PIN berhasil dibuat dan login selesai.', 200, 'SYS');
         } catch (\Throwable $e) {
             return $this->handleApiException($e);
         }
@@ -139,6 +146,8 @@ class AuthController extends BaseController
 
     public function sendOtp(): ResponseInterface
     {
+        $startedAt = microtime(true);
+
         try {
             $session = session();
             $userId  = $this->auth->assertPendingStage([
@@ -148,6 +157,8 @@ class AuthController extends BaseController
             ], AuthService::STAGE_MFA_VERIFY);
 
             $result = $this->auth->resendOtpForPendingUser($userId, $this->requestContext());
+            $result['server_now_unix']    = (int) ($result['server_now_unix'] ?? time());
+            $result['server_duration_ms'] = (int) round((microtime(true) - $startedAt) * 1000);
 
             if (! empty($result['smtp_failed'])) {
                 return $this->jsonError(
@@ -172,6 +183,8 @@ class AuthController extends BaseController
 
     public function verifyTotp(): ResponseInterface
     {
+        $startedAt = microtime(true);
+
         try {
             $session = session();
             $userId  = $this->auth->assertPendingStage([
@@ -190,14 +203,18 @@ class AuthController extends BaseController
             $session->remove(['auth_pending_user_id', 'auth_pending_stage', 'auth_pending_remember', 'auth_pending_expires_at', 'auth_pending_redirect']);
             $session->set($result['session_data']);
 
-            $roleCode = (string) ($result['user']['role_code'] ?? '');
+            $roleCode   = (string) ($result['user']['role_code'] ?? '');
+            $totpTiming = Services::totpService()->getTimingMeta();
 
             return $this->jsonSuccess([
-                'is_logged_in'   => true,
-                'mfa_verified'   => true,
-                'method'         => $result['method'],
-                'dashboard_path' => $this->dashboards->pathForRole($roleCode),
-                'dashboard_url'  => $this->dashboards->urlForRole($roleCode),
+                'is_logged_in'                  => true,
+                'mfa_verified'                  => true,
+                'method'                        => $result['method'],
+                'server_now_unix'               => $totpTiming['server_now_unix'],
+                'totp_period_remaining_seconds' => $totpTiming['totp_period_remaining_seconds'],
+                'server_duration_ms'            => (int) round((microtime(true) - $startedAt) * 1000),
+                'dashboard_path'                => $this->dashboards->pathForRole($roleCode),
+                'dashboard_url'                 => $this->dashboards->urlForRole($roleCode),
             ], 'Verifikasi Authenticator (TOTP) berhasil.', 200, 'SYS');
         } catch (DomainValidationException $e) {
             if ($e->getErrorCode() === 'VAL-007c') {
@@ -212,6 +229,8 @@ class AuthController extends BaseController
 
     public function verifyOtp(): ResponseInterface
     {
+        $startedAt = microtime(true);
+
         try {
             $session = session();
             $userId  = $this->auth->assertPendingStage([
@@ -233,12 +252,58 @@ class AuthController extends BaseController
             $roleCode = (string) ($result['user']['role_code'] ?? '');
 
             return $this->jsonSuccess([
-                'is_logged_in'   => true,
-                'mfa_verified'   => true,
-                'method'         => $result['method'],
-                'dashboard_path' => $this->dashboards->pathForRole($roleCode),
-                'dashboard_url'  => $this->dashboards->urlForRole($roleCode),
+                'is_logged_in'       => true,
+                'mfa_verified'       => true,
+                'method'             => $result['method'],
+                'server_now_unix'    => time(),
+                'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                'dashboard_path'     => $this->dashboards->pathForRole($roleCode),
+                'dashboard_url'      => $this->dashboards->urlForRole($roleCode),
             ], 'Verifikasi Email OTP berhasil.', 200, 'SYS');
+        } catch (DomainValidationException $e) {
+            if ($e->getErrorCode() === 'VAL-007c') {
+                session()->remove(['auth_pending_user_id', 'auth_pending_stage', 'auth_pending_remember', 'auth_pending_expires_at', 'auth_pending_redirect']);
+            }
+
+            return $this->handleApiException($e);
+        } catch (\Throwable $e) {
+            return $this->handleApiException($e);
+        }
+    }
+
+    public function verifyRecovery(): ResponseInterface
+    {
+        $startedAt = microtime(true);
+
+        try {
+            $session = session();
+            $userId  = $this->auth->assertPendingStage([
+                'auth_pending_user_id'    => $session->get('auth_pending_user_id'),
+                'auth_pending_stage'      => $session->get('auth_pending_stage'),
+                'auth_pending_expires_at' => $session->get('auth_pending_expires_at'),
+            ], AuthService::STAGE_MFA_VERIFY);
+
+            $input    = $this->readInput();
+            $code     = (string) ($input['code'] ?? $input['recovery_code'] ?? '');
+            $remember = (bool) ($session->get('auth_pending_remember') ?? false);
+
+            $result = $this->auth->verifyMfa($userId, 'recovery', $code, $remember, $this->requestContext());
+
+            $session->regenerate(true);
+            $session->remove(['auth_pending_user_id', 'auth_pending_stage', 'auth_pending_remember', 'auth_pending_expires_at', 'auth_pending_redirect']);
+            $session->set($result['session_data']);
+
+            $roleCode = (string) ($result['user']['role_code'] ?? '');
+
+            return $this->jsonSuccess([
+                'is_logged_in'       => true,
+                'mfa_verified'       => true,
+                'method'             => $result['method'],
+                'server_now_unix'    => time(),
+                'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                'dashboard_path'     => $this->dashboards->pathForRole($roleCode),
+                'dashboard_url'      => $this->dashboards->urlForRole($roleCode),
+            ], 'Verifikasi Kode Pemulihan berhasil.', 200, 'SYS');
         } catch (DomainValidationException $e) {
             if ($e->getErrorCode() === 'VAL-007c') {
                 session()->remove(['auth_pending_user_id', 'auth_pending_stage', 'auth_pending_remember', 'auth_pending_expires_at', 'auth_pending_redirect']);

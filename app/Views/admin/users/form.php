@@ -155,8 +155,8 @@ $oldIsActive = old('is_active') !== null
                 <div class="col-12">
                     <div class="jfn-alert jfn-alert-info mb-0">
                         <div>
-                            <strong><i class="bi bi-shield-lock me-1"></i> Keamanan Login Pertama &amp; Pemulihan:</strong>
-                            Pengguna baru akan diminta mengatur PIN Sandi 6 digit saat login pertama dan dapat mengaktifkan aplikasi Authenticator (TOTP) secara mandiri di halaman Keamanan Akun. Kode pemulihan sekali pakai akan dibuat otomatis saat akun disimpan.
+                            <strong><i class="bi bi-shield-lock me-1"></i> Keamanan Login Pertama:</strong>
+                            Pengguna baru akan diminta mengatur PIN 6 digit saat login pertama dan dapat mengaktifkan aplikasi Authenticator (TOTP) secara mandiri di halaman Keamanan Akun. Kode pemulihan darurat hanya dibuat untuk peran Admin Master Data.
                         </div>
                     </div>
                 </div>
@@ -174,14 +174,18 @@ $oldIsActive = old('is_active') !== null
 
 <?php if ($isEdit): ?>
     <?php
-    $hasPin      = ! empty($user['has_pin']);
-    $totpActive  = ! empty($user['totp_enabled_at']);
-    $isLocked    = ! empty($user['locked_until']) && strtotime((string) $user['locked_until']) > time();
-    $failedCount = (int) ($user['failed_login_count'] ?? 0);
+    $hasPin              = ! empty($user['has_pin']);
+    $totpActive          = ! empty($user['totp_enabled_at']);
+    $isLocked            = ! empty($user['locked_until']) && strtotime((string) $user['locked_until']) > time();
+    $failedCount         = (int) ($user['failed_login_count'] ?? 0);
+    $targetIsAdminMaster = ((string) ($user['role_code'] ?? '')) === 'admin_master';
+    $activeRecoveryCodes = (int) ($activeRecoveryCodes ?? 0);
+    $newRecoveryCodes    = session()->getFlashdata('new_recovery_codes');
+    $newRecoveryCodes    = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
     ?>
     <div class="jfn-info-card mt-3">
         <div class="jfn-card-header">
-            <h2 class="jfn-h3 mb-0">Keamanan Akun &amp; Pemulihan</h2>
+            <h2 class="jfn-h3 mb-0"><?= $targetIsAdminMaster ? 'Keamanan Akun &amp; Pemulihan' : 'Keamanan Akun' ?></h2>
             <?php if ($isLocked): ?>
                 <span class="jfn-chip jfn-chip-red">Terkunci Sementara</span>
             <?php elseif (! empty($user['mfa_enabled'])): ?>
@@ -195,7 +199,7 @@ $oldIsActive = old('is_active') !== null
             <div class="col-md-4">
                 <div class="p-3 rounded border h-100" style="background: var(--jfn-surface-subtle);">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="jfn-kv-label">PIN Sandi (Offline)</span>
+                        <span class="jfn-kv-label">PIN (Offline)</span>
                         <?php if ($hasPin): ?>
                             <span class="jfn-chip jfn-chip-green">Sudah Diatur</span>
                         <?php else: ?>
@@ -263,6 +267,38 @@ $oldIsActive = old('is_active') !== null
                 </div>
             </div>
         </div>
+
+        <?php if ($targetIsAdminMaster): ?>
+            <div class="p-3 rounded border mt-3" style="background: var(--jfn-surface-subtle);">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <div>
+                        <span class="jfn-kv-label">Kode Pemulihan (Khusus Admin Master Data)</span>
+                        <div class="jfn-caption">Kode aktif tersisa: <span class="jfn-mono"><?= esc((string) $activeRecoveryCodes) ?></span> kode</div>
+                    </div>
+                    <form method="post" action="<?= site_url('admin/users/' . ($user['id'] ?? 0) . '/regenerate-recovery-codes') ?>" class="d-inline js-confirm-form"
+                        data-confirm-title="Buat Ulang Kode Pemulihan"
+                        data-confirm-msg="Yakin ingin membuat ulang Kode Pemulihan untuk <?= esc((string) ($user['username'] ?? '')) ?>? Kode lama yang belum digunakan akan dinonaktifkan.">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn-jfn-secondary btn-jfn-sm">
+                            <i class="bi bi-arrow-repeat"></i> Buat Ulang Kode Pemulihan
+                        </button>
+                    </form>
+                </div>
+
+                <?php if ($newRecoveryCodes !== []): ?>
+                    <div class="jfn-alert jfn-alert-warning mb-0 mt-2">
+                        <div>
+                            <strong><i class="bi bi-key-fill me-1"></i> Kode Pemulihan Baru (Hanya Ditampilkan Sekali):</strong>
+                            <div class="mt-2 d-flex flex-wrap gap-2">
+                                <?php foreach ($newRecoveryCodes as $rc): ?>
+                                    <span class="jfn-doc-pill jfn-doc-code"><?= esc((string) $rc) ?></span>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
     </div>
 <?php endif; ?>
 

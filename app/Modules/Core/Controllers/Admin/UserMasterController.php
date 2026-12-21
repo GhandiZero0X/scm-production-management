@@ -95,9 +95,14 @@ class UserMasterController extends BaseController
         try {
             $result = $this->service->createUser($this->request->getPost());
 
-            return redirect()->to(site_url('admin/users'))
-                ->with('success', 'Pengguna baru berhasil ditambahkan. MFA akan aktif otomatis setelah pengguna membuat PIN 6 digit pada login pertama.')
-                ->with('new_recovery_codes', $result['recovery_codes']);
+            $redirect = redirect()->to(site_url('admin/users'))
+                ->with('success', 'Pengguna baru berhasil ditambahkan. MFA akan aktif otomatis setelah pengguna membuat PIN 6 digit pada login pertama.');
+
+            if ($result['recovery_codes'] !== []) {
+                $redirect->with('new_recovery_codes', $result['recovery_codes']);
+            }
+
+            return $redirect;
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
@@ -110,6 +115,11 @@ class UserMasterController extends BaseController
             return redirect()->to(site_url('admin/users'))->with('error', 'Data pengguna tidak ditemukan.');
         }
 
+        $targetIsAdminMaster = ((string) ($user['role_code'] ?? '')) === 'admin_master';
+        $activeRecoveryCodes = $targetIsAdminMaster
+            ? Services::authService()->countActiveRecoveryCodes($id)
+            : 0;
+
         return view('admin/users/form', [
             'title'       => 'Ubah Pengguna — ' . $user['full_name'] . ' — PT Jatim Food Nusantara',
             'pageTitle'   => 'Ubah Pengguna — ' . $user['full_name'],
@@ -120,9 +130,10 @@ class UserMasterController extends BaseController
                 ['label' => 'Master Pengguna', 'url' => site_url('admin/users')],
                 ['label' => 'Ubah Pengguna'],
             ],
-            'mode'  => 'edit',
-            'user'  => $user,
-            'roles' => $this->repo->getAllRoles(),
+            'mode'                => 'edit',
+            'user'                => $user,
+            'roles'               => $this->repo->getAllRoles(),
+            'activeRecoveryCodes' => $activeRecoveryCodes,
         ]);
     }
 
@@ -193,6 +204,32 @@ class UserMasterController extends BaseController
 
             return redirect()->to(site_url('admin/users/' . $id . '/edit'))
                 ->with('success', 'Authenticator (TOTP) pengguna berhasil direset.');
+        } catch (\Throwable $e) {
+            return redirect()->to(site_url('admin/users/' . $id . '/edit'))
+                ->with('error', $e->getMessage());
+        }
+    }
+
+    public function regenerateRecoveryCodes(int $id)
+    {
+        try {
+            $result = Services::authService()->regenerateRecoveryCodes($id, [
+                'ip_address' => $this->request->getIPAddress(),
+                'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
+            ]);
+
+            return redirect()->to(site_url('admin/users/' . $id . '/edit'))
+                ->with('success', 'Kode Pemulihan baru untuk akun Admin Master Data berhasil dibuat.')
+                ->with('new_recovery_codes', $result['recovery_codes']);
+        } catch (\Modules\Core\Exceptions\DomainValidationException $e) {
+            if ($e->getHttpStatus() === 403) {
+                return $this->response->setStatusCode(403)
+                    ->setContentType('text/html', 'utf-8')
+                    ->setBody('<h1>403 — Akses Ditolak</h1><p>' . esc($e->getMessage()) . '</p>');
+            }
+
+            return redirect()->to(site_url('admin/users/' . $id . '/edit'))
+                ->with('error', $e->getMessage());
         } catch (\Throwable $e) {
             return redirect()->to(site_url('admin/users/' . $id . '/edit'))
                 ->with('error', $e->getMessage());

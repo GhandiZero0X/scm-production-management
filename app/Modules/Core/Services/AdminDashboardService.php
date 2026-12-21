@@ -599,7 +599,7 @@ class AdminDashboardService
                 'type_label'   => 'Onboarding Akun',
                 'code'         => (string) $u['username'],
                 'subject'      => (string) $u['full_name'],
-                'description'  => 'Akun baru belum menyelesaikan login pertama dan pembuatan PIN sandi 6 digit',
+                'description'  => 'Akun baru belum menyelesaikan login pertama dan pembuatan PIN 6 digit',
                 'status_label' => 'Login Pertama',
                 'status_chip'  => 'jfn-chip-blue',
                 'action_label' => 'Lihat Akun',

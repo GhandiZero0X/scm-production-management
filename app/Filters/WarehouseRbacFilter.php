@@ -97,32 +97,57 @@ class WarehouseRbacFilter implements FilterInterface
             return redirect()->to(site_url('login'));
         }
 
-        $lastActivity = (int) ($session->get('last_activity') ?? 0);
-        if ($lastActivity > 0 && (time() - $lastActivity) > AuthService::IDLE_TIMEOUT_SECONDS) {
+        $authService    = Services::authService();
+        $lastActivity   = (int) ($session->get('last_activity') ?? 0);
+        $loginStartedAt = (int) ($session->get('login_started_at') ?? 0);
+        if ($loginStartedAt <= 0) {
+            $loginStartedAt = $lastActivity > 0 ? $lastActivity : time();
+            $session->set('login_started_at', $loginStartedAt);
+        }
+
+        $sessionUser = [
+            'user_id'       => $userId,
+            'username'      => (string) ($session->get('username') ?? ''),
+            'role_code'     => $roleCode,
+            'session_token' => (string) ($session->get('session_token') ?? ''),
+        ];
+        $reqCtx = [
+            'ip_address' => $request->getIPAddress(),
+            'user_agent' => method_exists($request, 'getUserAgent') ? (string) $request->getUserAgent() : null,
+        ];
+
+        if ((time() - $loginStartedAt) > $authService->getSessionMaxLifetimeSeconds()) {
             try {
-                Services::authService()->checkIdleTimeout($lastActivity, [
-                    'user_id'   => $userId,
-                    'username'  => (string) ($session->get('username') ?? ''),
-                    'role_code' => $roleCode,
-                ], [
-                    'ip_address' => $request->getIPAddress(),
-                    'user_agent' => method_exists($request, 'getUserAgent') ? (string) $request->getUserAgent() : null,
-                ]);
+                $authService->checkAbsoluteSessionLifetime($loginStartedAt, $sessionUser, $reqCtx);
             } catch (DomainValidationException|\Throwable) {
                 // ignore
             }
-            $session->remove(['user_id', 'full_name', 'username', 'email', 'role_id', 'role_code', 'role_name', 'domain_code', 'permissions', 'is_logged_in', 'mfa_verified', 'last_activity', 'is_dev_fallback']);
+            $session->remove(['user_id', 'full_name', 'username', 'email', 'role_id', 'role_code', 'role_name', 'domain_code', 'permissions', 'is_logged_in', 'mfa_verified', 'login_started_at', 'last_activity', 'session_token', 'is_dev_fallback']);
             $session->regenerate(true);
+            $msg = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
             if ($isJson) {
-                return $this->jsonError(
-                    401,
-                    'VAL-009',
-                    'Sesi berakhir karena tidak aktif. Silakan login kembali.'
-                );
+                return $this->jsonError(401, 'VAL-009', $msg);
             }
 
-            return redirect()->to(site_url('login'))
-                ->with('error', 'Sesi berakhir karena tidak aktif. Silakan login kembali.');
+            return redirect()->to(site_url('login?session_notice=expired_24h'))
+                ->with('error', $msg);
+        }
+
+        if ($lastActivity > 0 && (time() - $lastActivity) > $authService->getIdleTimeoutSeconds()) {
+            try {
+                $authService->checkIdleTimeout($lastActivity, $sessionUser, $reqCtx);
+            } catch (DomainValidationException|\Throwable) {
+                // ignore
+            }
+            $session->remove(['user_id', 'full_name', 'username', 'email', 'role_id', 'role_code', 'role_name', 'domain_code', 'permissions', 'is_logged_in', 'mfa_verified', 'login_started_at', 'last_activity', 'session_token', 'is_dev_fallback']);
+            $session->regenerate(true);
+            $msg = 'Sesi berakhir karena tidak ada aktivitas selama 1 jam. Silakan login kembali.';
+            if ($isJson) {
+                return $this->jsonError(401, 'VAL-009', $msg);
+            }
+
+            return redirect()->to(site_url('login?session_notice=idle_1h'))
+                ->with('error', $msg);
         }
         $session->set('last_activity', time());
 
@@ -241,10 +266,11 @@ class WarehouseRbacFilter implements FilterInterface
             'full_name'       => 'Agus Gudang',
             'role_id'         => 6,
             'role_code'       => 'warehouse',
-            'is_logged_in'    => true,
-            'mfa_verified'    => true,
-            'last_activity'   => time(),
-            'is_dev_fallback' => true,
+            'is_logged_in'     => true,
+            'mfa_verified'     => true,
+            'login_started_at' => time(),
+            'last_activity'    => time(),
+            'is_dev_fallback'  => true,
         ]);
     }
 

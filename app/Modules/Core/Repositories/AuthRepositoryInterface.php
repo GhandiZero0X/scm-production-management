@@ -38,6 +38,8 @@ interface AuthRepositoryInterface
 
     public function markRecoveryCodeUsed(int $codeId, string $usedAt): void;
 
+    public function invalidateUnusedRecoveryCodes(int $userId, string $usedAt): void;
+
     public function findLatestEmailOtp(int $userId): ?array;
 
     public function invalidateUnusedEmailOtps(int $userId, string $usedAt): void;

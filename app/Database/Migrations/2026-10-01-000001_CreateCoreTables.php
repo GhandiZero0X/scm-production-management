@@ -76,6 +76,7 @@ class CreateCoreTables extends Migration
             'active_session_token'      => ['type' => 'VARCHAR', 'constraint' => 64, 'null' => true],
             // [SINGLE ACTIVE SESSION] Timestamp (WIB/TIMESTAMPTZ) penerbitan/pembaruan terakhir active_session_token.
             'active_session_updated_at' => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'auto_logout_enabled'       => ['type' => 'BOOLEAN', 'null' => false, 'default' => true],
             'created_at'                => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
             'updated_at'                => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
         ]);

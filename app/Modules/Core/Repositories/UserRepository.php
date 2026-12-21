@@ -151,6 +151,17 @@ class UserRepository
         return $this->db->query('SELECT id FROM roles WHERE id = ? LIMIT 1', [$roleId])->getRowArray() !== null;
     }
 
+    public function findRoleCodeById(int $roleId): ?string
+    {
+        if ($roleId <= 0) {
+            return null;
+        }
+
+        $row = $this->db->query('SELECT code FROM roles WHERE id = ? LIMIT 1', [$roleId])->getRowArray();
+
+        return $row !== null ? (string) ($row['code'] ?? '') : null;
+    }
+
     /**
      * @return list<array<string, mixed>>
      */
