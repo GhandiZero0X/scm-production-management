@@ -599,6 +599,11 @@
         renderConfirmQueue();
         onSoChanged();
         switchTab('list');
+
+        const createdId = Number((res.data && (res.data.id || res.data.delivery_order_id)) || 0);
+        if (createdId > 0 && state.urls.printBase) {
+          window.location.href = state.urls.printBase.replace('__ID__', String(createdId));
+        }
       } catch (err) {
         showToast(err.message || 'Gagal membuat Surat Jalan.', 'danger');
       } finally {

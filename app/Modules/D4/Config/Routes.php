@@ -29,6 +29,8 @@ $routes->group('qc/wo-requirements', static function (RouteCollection $routes): 
 
 // Inspeksi QC In-Process (UC-32): PPIC dan Production hanya membaca
 // kebutuhan, status, dan hasil; hanya QC Inspector yang menulis hasil.
+$routes->get('qc/inspections', static fn() => redirect()->to(site_url('qc/line-inspections')), ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
+
 $routes->group('qc/line-inspections', static function (RouteCollection $routes): void {
     $routes->get('/', [QcLineInspectionController::class, 'index'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
     $routes->get('inspect/(:num)', [QcLineInspectionController::class, 'inspect/$1'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
@@ -80,6 +82,8 @@ $routes->group('api/v1/qc', static function (RouteCollection $routes): void {
 });
 
 // Web UI — Logistics Delivery Order (Surat Jalan)
+$routes->get('logistics/deliveries', static fn() => redirect()->to(site_url('logistics/delivery-orders')));
+
 $routes->group('logistics/delivery-orders', static function (RouteCollection $routes): void {
     $routes->get('/', [DeliveryOrderController::class, 'index']);
     $routes->get('create', [DeliveryOrderController::class, 'create']);
