@@ -44,7 +44,7 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['sales_orders', 'chk_so_non_profit_required', "hpp_zone IS DISTINCT FROM 'BAHAYA' OR status = 'Draft' OR non_profit_reason IS NOT NULL"],
         ['sales_orders', 'chk_so_credit_amounts', 'arrears_amount_snapshot >= 0 AND required_guarantee_amount >= 0'],
         ['sales_orders', 'chk_so_settlement', "settlement_option IS NULL OR settlement_option IN ('LUNAS_DULU','JAMINAN')"],
-        ['sales_orders', 'chk_so_guarantee_type', "guarantee_type IS NULL OR guarantee_type IN ('DP','GIRO_MUNDUR','SURAT_KOMITMEN','LAINNYA')"],
+        ['sales_orders', 'chk_so_guarantee_type', "guarantee_type IS NULL OR guarantee_type IN ('DP')"],
         ['sales_orders', 'chk_so_guarantee_status', "guarantee_status IS NULL OR guarantee_status IN ('AKTIF','DICAIRKAN','DIKEMBALIKAN')"],
         ['sales_orders', 'chk_so_guarantee_required', "settlement_option IS DISTINCT FROM 'JAMINAN' OR (guarantee_type IS NOT NULL AND guarantee_value > 0 AND guarantee_status IS NOT NULL)"],
         ['sales_order_items', 'chk_soi_conv_pos', 'conversion_factor_snapshot > 0'],

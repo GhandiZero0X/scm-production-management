@@ -188,45 +188,40 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
             <div id="soCreditOptionBox" class="mt-3 pt-3 border-top <?= ($oldSettlement !== '') ? '' : 'd-none' ?>">
                 <div class="jfn-alert jfn-alert-warning py-2 mb-3">
                     <i class="bi bi-exclamation-triangle me-1"></i>
-                    <span class="small">Customer melebihi batas kredit atau memiliki tunggakan DO lewat jatuh tempo. Pilih opsi penyelesaian di bawah ini (SO diteruskan ke approval Direksi).</span>
+                    <span class="small" id="soCreditAlertText">Customer melebihi batas kredit atau memiliki tunggakan DO lewat jatuh tempo. Pilih opsi penyelesaian di bawah ini (SO diteruskan ke approval Direksi).</span>
                 </div>
                 <div class="row g-3">
-                    <div class="col-md-4">
+                    <div class="col-md-4" id="soSettlementSelectWrap">
                         <label for="settlement_option" class="form-label jfn-label">Opsi Penyelesaian Kredit <span class="text-danger">*</span></label>
                         <select name="settlement_option" id="settlement_option" class="form-select">
                             <option value="">Pilih Opsi...</option>
                             <option value="LUNAS_DULU" <?= $oldSettlement === 'LUNAS_DULU' ? 'selected' : '' ?>>LUNAS_DULU (Lunasi tunggakan terlebih dahulu)</option>
-                            <option value="JAMINAN" <?= $oldSettlement === 'JAMINAN' ? 'selected' : '' ?>>JAMINAN (Sertakan jaminan)</option>
+                            <option value="JAMINAN" <?= $oldSettlement === 'JAMINAN' ? 'selected' : '' ?>>JAMINAN (DP / Down Payment)</option>
                         </select>
                     </div>
                 </div>
 
                 <div id="soGuaranteeFields" class="row g-3 mt-1 <?= $oldSettlement === 'JAMINAN' ? '' : 'd-none' ?>">
                     <div class="col-md-3">
-                        <label for="guarantee_type" class="form-label jfn-label">Jenis Jaminan <span class="text-danger">*</span></label>
-                        <select name="guarantee_type" id="guarantee_type" class="form-select">
-                            <option value="">Pilih Jenis...</option>
-                            <option value="DP" <?= $oldGuaranteeType === 'DP' ? 'selected' : '' ?>>DP (Down Payment)</option>
-                            <option value="GIRO_MUNDUR" <?= $oldGuaranteeType === 'GIRO_MUNDUR' ? 'selected' : '' ?>>Giro Mundur</option>
-                            <option value="SURAT_KOMITMEN" <?= $oldGuaranteeType === 'SURAT_KOMITMEN' ? 'selected' : '' ?>>Surat Komitmen</option>
-                            <option value="LAINNYA" <?= $oldGuaranteeType === 'LAINNYA' ? 'selected' : '' ?>>Lainnya</option>
-                        </select>
+                        <label class="form-label jfn-label">Jenis Jaminan</label>
+                        <input type="hidden" name="guarantee_type" id="guarantee_type" value="DP">
+                        <div class="form-control bg-light fw-semibold">DP (Down Payment)</div>
                     </div>
                     <div class="col-md-3">
-                        <label for="guarantee_value" class="form-label jfn-label">Nilai Jaminan (Rp) <span class="text-danger">*</span></label>
+                        <label for="guarantee_value" class="form-label jfn-label">Nilai DP (Rp) <span class="text-danger">*</span></label>
                         <input type="number" step="0.01" min="0" name="guarantee_value" id="guarantee_value" class="form-control jfn-num" value="<?= esc($oldGuaranteeValue) ?>" placeholder="0.00">
                     </div>
                     <div class="col-md-3">
-                        <label for="guarantee_doc_number" class="form-label jfn-label">Nomor Dokumen Jaminan</label>
-                        <input type="text" name="guarantee_doc_number" id="guarantee_doc_number" class="form-control jfn-mono" maxlength="50" value="<?= esc($oldGuaranteeDoc) ?>" placeholder="Contoh: BG-001234">
+                        <label for="guarantee_doc_number" class="form-label jfn-label">No. Bukti / Ref. Transfer DP</label>
+                        <input type="text" name="guarantee_doc_number" id="guarantee_doc_number" class="form-control jfn-mono" maxlength="50" value="<?= esc($oldGuaranteeDoc) ?>" placeholder="Contoh: TRF-BCA-20261221-001">
                     </div>
                     <div class="col-md-3">
-                        <label for="guarantee_due_date" class="form-label jfn-label">Jatuh Tempo Jaminan</label>
+                        <label for="guarantee_due_date" class="form-label jfn-label">Tanggal / Batas Bayar DP</label>
                         <input type="date" name="guarantee_due_date" id="guarantee_due_date" class="form-control" value="<?= esc($oldGuaranteeDue) ?>">
                     </div>
                     <div class="col-12">
-                        <label for="guarantee_notes" class="form-label jfn-label">Catatan Jaminan</label>
-                        <textarea name="guarantee_notes" id="guarantee_notes" rows="2" class="form-control" placeholder="Keterangan tambahan mengenai jaminan..."><?= esc($oldGuaranteeNotes) ?></textarea>
+                        <label for="guarantee_notes" class="form-label jfn-label">Catatan DP</label>
+                        <textarea name="guarantee_notes" id="guarantee_notes" rows="2" class="form-control" placeholder="Keterangan tambahan mengenai pembayaran DP..."><?= esc($oldGuaranteeNotes) ?></textarea>
                     </div>
                 </div>
             </div>
@@ -345,13 +340,48 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
 
         const over = proj > limit;
         const hasArr = arrears > 0;
+        const alertTextEl = document.getElementById('soCreditAlertText');
+        const lunasOpt    = optSel ? optSel.querySelector('option[value="LUNAS_DULU"]') : null;
+        const guarTypeSel = document.getElementById('guarantee_type');
 
         if (over || hasArr) {
             optBox.classList.remove('d-none');
-            chipEl.textContent = over && hasArr ? 'Melebihi Limit & Menunggak' : (hasArr ? 'Ada Tunggakan DO' : 'Melebihi Limit');
-            chipEl.className = 'jfn-chip jfn-chip-red';
+
+            if (!hasArr) {
+                // Tidak ada tunggakan sebelumnya -> sembunyikan LUNAS_DULU, auto pilih JAMINAN + DP
+                if (lunasOpt) { lunasOpt.hidden = true; lunasOpt.disabled = true; }
+                if (optSel && optSel.value !== 'JAMINAN') {
+                    optSel.value = 'JAMINAN';
+                }
+                if (guarTypeSel && !guarTypeSel.value) {
+                    guarTypeSel.value = 'DP';
+                }
+                if (alertTextEl) {
+                    alertTextEl.textContent = limit <= 0
+                        ? 'Customer baru belum memiliki batas kredit (Limit Rp 0) dan tidak memiliki tunggakan. Otomatis menggunakan Jaminan DP untuk persetujuan Direksi.'
+                        : 'Proyeksi melebihi batas kredit dan customer tidak memiliki tunggakan sebelumnya. Otomatis menggunakan Jaminan DP untuk persetujuan Direksi.';
+                }
+                chipEl.textContent = limit <= 0 ? 'Limit Rp 0 (Wajib DP)' : 'Melebihi Limit';
+                chipEl.className = 'jfn-chip jfn-chip-amber';
+            } else {
+                // Ada tunggakan DO -> tampilkan LUNAS_DULU dan JAMINAN
+                if (lunasOpt) { lunasOpt.hidden = false; lunasOpt.disabled = false; }
+                if (alertTextEl) {
+                    alertTextEl.textContent = over
+                        ? 'Customer memiliki tunggakan DO lewat jatuh tempo dan melebihi batas kredit. Pilih LUNAS_DULU atau JAMINAN (DP) untuk persetujuan Direksi.'
+                        : 'Customer memiliki tunggakan DO lewat jatuh tempo. Pilih LUNAS_DULU atau JAMINAN (DP) untuk persetujuan Direksi.';
+                }
+                chipEl.textContent = over ? 'Melebihi Limit & Menunggak' : 'Ada Tunggakan DO';
+                chipEl.className = 'jfn-chip jfn-chip-red';
+            }
+            refreshGuaranteeBox();
         } else {
             optBox.classList.add('d-none');
+            if (lunasOpt) { lunasOpt.hidden = false; lunasOpt.disabled = false; }
+            if (optSel) optSel.value = '';
+            if (guarBox) guarBox.classList.add('d-none');
+            const gVal = document.getElementById('guarantee_value');
+            if (gVal) gVal.required = false;
             chipEl.textContent = 'Kredit Aman';
             chipEl.className = 'jfn-chip jfn-chip-green';
         }

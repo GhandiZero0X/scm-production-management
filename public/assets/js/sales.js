@@ -448,7 +448,7 @@
                 zoneBox.innerHTML = '<strong>Zona HPP Dokumen: Zona Peringatan</strong> — Harga netto berada di antara HPP dan Floor Price. Memerlukan persetujuan Manager SO.';
             } else {
                 topBanner.classList.add('d-none');
-                zoneBox.innerHTML = '<strong>Zona Aman</strong> — Seluruh harga netto berada di atas Floor Price. Lolos validasi otomatis.';
+                zoneBox.innerHTML = '<strong>Zona Aman</strong> — Seluruh harga netto berada di atas Floor Price. Akan dikirim ke Manager SO untuk persetujuan.';
             }
         },
     };
