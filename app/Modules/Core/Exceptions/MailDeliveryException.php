@@ -10,7 +10,7 @@ use Throwable;
 class MailDeliveryException extends RuntimeException
 {
     public function __construct(
-        string $message = 'Gagal mengirim kode OTP ke email. Periksa koneksi internet Anda atau gunakan verifikasi PIN Sandi (Offline).',
+        string $message = 'Gagal mengirim kode OTP ke email. Periksa koneksi internet Anda atau gunakan verifikasi PIN (Offline).',
         private readonly string $technicalDetail = '',
         ?Throwable $previous = null
     ) {

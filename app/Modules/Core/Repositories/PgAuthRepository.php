@@ -158,6 +158,14 @@ class PgAuthRepository implements AuthRepositoryInterface
         );
     }
 
+    public function invalidateUnusedRecoveryCodes(int $userId, string $usedAt): void
+    {
+        $this->db->query(
+            'UPDATE user_recovery_codes SET used_at = ? WHERE user_id = ? AND used_at IS NULL',
+            [$usedAt, $userId]
+        );
+    }
+
     public function findLatestEmailOtp(int $userId): ?array
     {
         $row = $this->db->query(
@@ -273,6 +281,7 @@ class PgAuthRepository implements AuthRepositoryInterface
             : null;
         $row['is_active']               = $this->toBool($row['is_active'] ?? false);
         $row['mfa_enabled']             = $this->toBool($row['mfa_enabled'] ?? false);
+        $row['auto_logout_enabled']     = $this->toBool($row['auto_logout_enabled'] ?? true);
 
         return $row;
     }

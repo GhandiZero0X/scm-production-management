@@ -354,12 +354,16 @@ $initials = mb_strtoupper(
       isFetching = true;
       try {
         const res = await fetch('<?= site_url('api/v1/notifications') ?>', {
-          headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-Jfn-Background-Poll': '1'
+          },
           credentials: 'same-origin',
           cache: 'no-store'
         });
 
-        if (res.redirected && res.url && res.url.includes('/login')) {
+        if (res.status === 401 || (res.redirected && res.url && res.url.includes('/login'))) {
           stopped = true;
           return;
         }

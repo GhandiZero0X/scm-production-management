@@ -11,13 +11,16 @@ use Modules\Core\Repositories\AuthRepositoryInterface;
 
 class AuthService
 {
-    public const MAX_FAILED_ATTEMPTS        = 5;
-    public const LOCKOUT_SECONDS            = 900;
-    public const PENDING_TTL_SECONDS        = 600;
-    public const IDLE_TIMEOUT_SECONDS       = 1800;
-    public const RESET_TOKEN_TTL_SECONDS    = 1800;
-    public const REMEMBER_TOKEN_TTL_SECONDS = 1209600;
-    public const RECOVERY_CODE_COUNT        = 8;
+    public const MAX_FAILED_ATTEMPTS          = 5;
+    public const LOCKOUT_SECONDS              = 900;
+    public const PENDING_TTL_SECONDS          = 600;
+    public const SESSION_MAX_LIFETIME_SECONDS = 86400;
+    public const IDLE_TIMEOUT_SECONDS         = 30;
+    public const RESET_TOKEN_TTL_SECONDS      = 1800;
+    public const REMEMBER_TOKEN_TTL_SECONDS   = 86400;
+    public const BEARER_TOKEN_TTL_SECONDS     = 86400;
+    public const RECOVERY_CODE_COUNT          = 8;
+    public const RECOVERY_ALLOWED_ROLE        = 'admin_master';
 
     public const STAGE_SETUP_PIN  = 'SETUP_PIN';
     public const STAGE_MFA_VERIFY = 'MFA_VERIFY';
@@ -51,9 +54,46 @@ class AuthService
         return $this->emailOtp->isEnabled();
     }
 
+    public function getOtpTtlSeconds(): int
+    {
+        return $this->emailOtp->getTtlSeconds();
+    }
+
     public function getOtpTtlMinutes(): int
     {
         return $this->emailOtp->getTtlMinutes();
+    }
+
+    /**
+     * @return array{expires_at: string, expires_in_seconds: int, server_now_unix: int}|null
+     */
+    public function getActiveEmailOtpMeta(int $userId): ?array
+    {
+        return $this->emailOtp->getActiveOtpMeta($userId);
+    }
+
+    public function getSessionMaxLifetimeSeconds(): int
+    {
+        $raw = env('AUTH_SESSION_MAX_LIFETIME_SECONDS', self::SESSION_MAX_LIFETIME_SECONDS);
+
+        return max(60, (int) $raw);
+    }
+
+    public function getIdleTimeoutSeconds(): int
+    {
+        $raw = env('AUTH_SESSION_IDLE_TIMEOUT_SECONDS', self::IDLE_TIMEOUT_SECONDS);
+
+        return max(5, (int) $raw);
+    }
+
+    public function isRecoveryCodeAllowedForRole(?string $roleCode): bool
+    {
+        return trim((string) $roleCode) === self::RECOVERY_ALLOWED_ROLE;
+    }
+
+    public function countActiveRecoveryCodes(int $userId): int
+    {
+        return $this->repo->countActiveRecoveryCodes($userId);
     }
 
     public function getOtpCooldownSeconds(): int
@@ -209,7 +249,7 @@ class AuthService
         if (preg_match('/^\d{6}$/', $pin) !== 1 || $pin !== $pinConfirmation) {
             throw DomainValidationException::unprocessable(
                 'VAL-007b',
-                'PIN sandi wajib berupa 6 digit angka dan konfirmasi PIN harus sesuai.'
+                'PIN wajib berupa 6 digit angka dan konfirmasi PIN harus sesuai.'
             );
         }
 
@@ -243,7 +283,7 @@ class AuthService
             ]);
 
             $plaintextCodes = [];
-            if ($this->repo->countActiveRecoveryCodes($userId) === 0) {
+            if ($this->isRecoveryCodeAllowedForRole((string) ($user['role_code'] ?? '')) && $this->repo->countActiveRecoveryCodes($userId) === 0) {
                 $hashes = [];
                 for ($i = 0; $i < self::RECOVERY_CODE_COUNT; $i++) {
                     $plain            = 'JFN-' . strtoupper(bin2hex(random_bytes(2))) . '-' . strtoupper(bin2hex(random_bytes(2)));
@@ -376,6 +416,31 @@ class AuthService
                 ];
             }
 
+            if ($method === 'recovery' && ! $this->isRecoveryCodeAllowedForRole((string) ($user['role_code'] ?? ''))) {
+                $this->recordAuthAudit(
+                    'SECURITY',
+                    'ACCESS_DENIED',
+                    'FAILED',
+                    'user_recovery_codes',
+                    $userId,
+                    (string) $user['username'],
+                    $this->actorContext($user, $context),
+                    [
+                        'method'    => 'RECOVERY_CODE',
+                        'reason'    => 'RECOVERY_CODE_ADMIN_ONLY',
+                        'role_code' => (string) ($user['role_code'] ?? ''),
+                    ]
+                );
+
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::forbidden(
+                        'VAL-014',
+                        'Fitur Kode Pemulihan hanya tersedia untuk peran Admin Master Data.'
+                    ),
+                ];
+            }
+
             if ($this->isUserLocked($user, $nowTs)) {
                 $this->recordAuthAudit(
                     'AUTH',
@@ -458,7 +523,7 @@ class AuthService
                 $exception = $method === 'pin'
                     ? DomainValidationException::unprocessable(
                         'VAL-007',
-                        'PIN sandi tidak valid. Silakan coba kembali.'
+                        'PIN tidak valid. Silakan coba kembali.'
                     )
                     : DomainValidationException::unprocessable(
                         'VAL-008',
@@ -678,19 +743,106 @@ class AuthService
     }
 
     /**
-     * Checks 30-minute idle timeout. Records LOGOUT (IDLE_TIMEOUT) and throws VAL-009 on expiry.
+     * Regenerates single-use recovery codes. Strictly restricted to admin_master role.
+     *
+     * @param array<string, mixed> $context
+     *
+     * @return array{recovery_codes: list<string>, count: int}
+     */
+    public function regenerateRecoveryCodes(int $userId, array $context = []): array
+    {
+        $nowTs  = ($this->clock)();
+        $nowStr = $this->formatTimestamp($nowTs);
+
+        $txResult = $this->repo->transaction(function () use ($userId, $nowStr, $context): array {
+            $user = $this->repo->findUserByIdForUpdate($userId);
+            if ($user === null || ! $this->isUserActive($user)) {
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::unauthorized(
+                        'VAL-009',
+                        'Sesi pengguna tidak valid. Silakan login kembali.'
+                    ),
+                ];
+            }
+
+            if (! $this->isRecoveryCodeAllowedForRole((string) ($user['role_code'] ?? ''))) {
+                $this->recordAuthAudit(
+                    'SECURITY',
+                    'ACCESS_DENIED',
+                    'FAILED',
+                    'user_recovery_codes',
+                    $userId,
+                    (string) $user['username'],
+                    $this->actorContext($user, $context),
+                    [
+                        'action'    => 'REGENERATE_RECOVERY_CODES',
+                        'reason'    => 'RECOVERY_CODE_ADMIN_ONLY',
+                        'role_code' => (string) ($user['role_code'] ?? ''),
+                    ]
+                );
+
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::forbidden(
+                        'VAL-014',
+                        'Fitur Kode Pemulihan hanya tersedia untuk peran Admin Master Data.'
+                    ),
+                ];
+            }
+
+            $this->repo->invalidateUnusedRecoveryCodes($userId, $nowStr);
+
+            $plaintextCodes = [];
+            $hashes         = [];
+            for ($i = 0; $i < self::RECOVERY_CODE_COUNT; $i++) {
+                $plain            = 'JFN-' . strtoupper(bin2hex(random_bytes(2))) . '-' . strtoupper(bin2hex(random_bytes(2)));
+                $plaintextCodes[] = $plain;
+                $hashes[]         = password_hash($plain, PASSWORD_BCRYPT);
+            }
+            $this->repo->insertRecoveryCodes($userId, $hashes, $nowStr);
+
+            $this->recordAuthAudit(
+                'SECURITY',
+                'RECOVERY_CODES_REGENERATED',
+                'SUCCESS',
+                'user_recovery_codes',
+                $userId,
+                (string) $user['username'],
+                $this->actorContext($user, $context),
+                ['count' => count($plaintextCodes)]
+            );
+
+            return [
+                'ok'             => true,
+                'recovery_codes' => $plaintextCodes,
+                'count'          => count($plaintextCodes),
+            ];
+        });
+
+        if (! $txResult['ok']) {
+            throw $txResult['exception'];
+        }
+
+        unset($txResult['ok']);
+
+        return $txResult;
+    }
+
+    /**
+     * Checks 24-hour absolute session lifetime. Records LOGOUT (SESSION_EXPIRED_24H) and throws VAL-009 on expiry.
      *
      * @param array<string, mixed>|null $sessionUser
      * @param array<string, mixed>      $context
      */
-    public function checkIdleTimeout(int $lastActivity, ?array $sessionUser = null, array $context = []): void
+    public function checkAbsoluteSessionLifetime(int $loginStartedAt, ?array $sessionUser = null, array $context = []): void
     {
-        if ($lastActivity <= 0) {
+        if ($loginStartedAt <= 0) {
             return;
         }
 
         $nowTs = ($this->clock)();
-        if (($nowTs - $lastActivity) <= self::IDLE_TIMEOUT_SECONDS) {
+        if (($nowTs - $loginStartedAt) <= $this->getSessionMaxLifetimeSeconds()) {
             return;
         }
 
@@ -712,14 +864,259 @@ class AuthService
                     'ip_address' => $context['ip_address'] ?? null,
                     'user_agent' => $context['user_agent'] ?? null,
                 ],
-                ['reason' => 'IDLE_TIMEOUT']
+                ['reason' => 'SESSION_EXPIRED_24H']
             );
         }
 
         throw DomainValidationException::unauthorized(
             'VAL-009',
-            'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+            'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.'
         );
+    }
+
+    /**
+     * Checks idle timeout. Records LOGOUT (IDLE_TIMEOUT) and throws VAL-009 on expiry.
+     *
+     * @param array<string, mixed>|null $sessionUser
+     * @param array<string, mixed>      $context
+     */
+    public function checkIdleTimeout(int $lastActivity, ?array $sessionUser = null, array $context = []): void
+    {
+        if ($lastActivity <= 0) {
+            return;
+        }
+
+        $idleSeconds = $this->getIdleTimeoutSeconds();
+        $nowTs       = ($this->clock)();
+        if (($nowTs - $lastActivity) <= $idleSeconds) {
+            return;
+        }
+
+        if ($sessionUser !== null && (int) ($sessionUser['user_id'] ?? 0) > 0) {
+            $userId = (int) $sessionUser['user_id'];
+            $this->clearActiveSessionIfMatches($userId, (string) ($sessionUser['session_token'] ?? ''));
+
+            $this->recordAuthAudit(
+                'AUTH',
+                'LOGOUT',
+                'SUCCESS',
+                'auth_session',
+                $userId,
+                (string) ($sessionUser['username'] ?? ''),
+                [
+                    'user_id'    => $userId,
+                    'username'   => (string) ($sessionUser['username'] ?? ''),
+                    'role_code'  => (string) ($sessionUser['role_code'] ?? ''),
+                    'ip_address' => $context['ip_address'] ?? null,
+                    'user_agent' => $context['user_agent'] ?? null,
+                ],
+                [
+                    'reason'       => 'IDLE_TIMEOUT',
+                    'idle_seconds' => $idleSeconds,
+                ]
+            );
+        }
+
+        throw DomainValidationException::unauthorized(
+            'VAL-009',
+            "Sesi berakhir karena tidak ada aktivitas selama {$idleSeconds} detik. Silakan login kembali."
+        );
+    }
+
+    /**
+     * Allows an authenticated user to change (or set) their own 6-digit PIN after verifying current password.
+     *
+     * @return array{pin_set_at: string}
+     */
+    public function changePinBySelf(
+        int $userId,
+        string $currentPassword,
+        string $newPin,
+        string $confirmPin,
+        string $ip = '',
+        string $ua = ''
+    ): array {
+        $nowTs  = ($this->clock)();
+        $nowStr = $this->formatTimestamp($nowTs);
+
+        $txResult = $this->repo->transaction(function () use ($userId, $currentPassword, $newPin, $confirmPin, $nowStr, $ip, $ua): array {
+            $user = $this->repo->findUserByIdForUpdate($userId);
+            if ($user === null || ! $this->isUserActive($user)) {
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::unauthorized(
+                        'VAL-009',
+                        'Sesi pengguna tidak valid. Silakan login kembali.'
+                    ),
+                ];
+            }
+
+            if ($currentPassword === '' || ! password_verify($currentPassword, (string) ($user['password_hash'] ?? ''))) {
+                try {
+                    $this->audit->record([
+                        'event_category' => 'SECURITY',
+                        'domain_code'    => 'SYS',
+                        'action'         => 'PIN_UPDATE',
+                        'status'         => 'FAILED',
+                        'entity_type'    => 'users',
+                        'entity_id'      => $userId,
+                        'entity_label'   => (string) ($user['username'] ?? 'unknown'),
+                        'payload'        => ['reason' => 'INVALID_PASSWORD'],
+                        'source'         => 'app',
+                        'user_id'        => $userId,
+                        'actor_username' => (string) ($user['username'] ?? ''),
+                        'role_code'      => (string) ($user['role_code'] ?? ''),
+                        'ip_address'     => $ip !== '' ? $ip : null,
+                        'user_agent'     => $ua !== '' ? $ua : null,
+                    ]);
+                } catch (\Throwable $e) {
+                    log_message('error', 'Audit log PIN_UPDATE gagal dicatat: {message}', ['message' => $e->getMessage()]);
+                }
+
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::unprocessable(
+                        'VAL-006',
+                        'Kata sandi saat ini tidak sesuai.'
+                    ),
+                ];
+            }
+
+            if (preg_match('/^\d{6}$/', $newPin) !== 1 || $newPin !== $confirmPin) {
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::unprocessable(
+                        'VAL-007b',
+                        'PIN baru wajib berupa 6 digit angka dan konfirmasi PIN harus sesuai.'
+                    ),
+                ];
+            }
+
+            if (! empty($user['pin_hash']) && password_verify($newPin, (string) $user['pin_hash'])) {
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::unprocessable(
+                        'VAL-007b',
+                        'PIN baru tidak boleh sama dengan PIN saat ini.'
+                    ),
+                ];
+            }
+
+            $this->repo->updateUser($userId, [
+                'pin_hash'   => password_hash($newPin, PASSWORD_BCRYPT),
+                'pin_set_at' => $nowStr,
+                'updated_at' => $nowStr,
+            ]);
+
+            try {
+                $this->audit->record([
+                    'event_category' => 'SECURITY',
+                    'domain_code'    => 'SYS',
+                    'action'         => 'PIN_UPDATE',
+                    'status'         => 'SUCCESS',
+                    'entity_type'    => 'users',
+                    'entity_id'      => $userId,
+                    'entity_label'   => (string) ($user['username'] ?? 'unknown'),
+                    'new_values'     => [
+                        'pin_updated' => true,
+                        'pin_set_at'  => $nowStr,
+                    ],
+                    'payload'        => ['method' => 'SELF_SERVICE'],
+                    'source'         => 'app',
+                    'user_id'        => $userId,
+                    'actor_username' => (string) ($user['username'] ?? ''),
+                    'role_code'      => (string) ($user['role_code'] ?? ''),
+                    'ip_address'     => $ip !== '' ? $ip : null,
+                    'user_agent'     => $ua !== '' ? $ua : null,
+                ]);
+            } catch (\Throwable $e) {
+                log_message('error', 'Audit log PIN_UPDATE gagal dicatat: {message}', ['message' => $e->getMessage()]);
+            }
+
+            return [
+                'ok'         => true,
+                'pin_set_at' => $nowStr,
+            ];
+        });
+
+        if (! $txResult['ok']) {
+            throw $txResult['exception'];
+        }
+
+        unset($txResult['ok']);
+
+        return $txResult;
+    }
+
+    /**
+     * Updates the authenticated user's own auto_logout_enabled preference and records SECURITY/UPDATE audit.
+     *
+     * @param array<string, mixed> $context
+     *
+     * @return array{auto_logout_enabled: bool, previous: bool}
+     */
+    public function updateAutoLogoutSetting(int $userId, bool $enabled, array $context = []): array
+    {
+        return $this->repo->transaction(function () use ($userId, $enabled, $context): array {
+            $user = $this->repo->findUserByIdForUpdate($userId);
+            if ($user === null || ! $this->isUserActive($user)) {
+                throw DomainValidationException::unauthorized(
+                    'VAL-009',
+                    'Sesi pengguna tidak valid. Silakan login kembali.'
+                );
+            }
+
+            $previous = $this->isAutoLogoutEnabled($user);
+            $nowStr   = $this->formatTimestamp(($this->clock)());
+
+            $this->repo->updateUser($userId, [
+                'auto_logout_enabled' => $enabled,
+                'updated_at'          => $nowStr,
+            ]);
+
+            try {
+                $this->audit->record([
+                    'event_category' => 'SECURITY',
+                    'domain_code'    => 'SYS',
+                    'action'         => 'UPDATE',
+                    'status'         => 'SUCCESS',
+                    'entity_type'    => 'users',
+                    'entity_id'      => $userId,
+                    'entity_label'   => (string) ($user['username'] ?? 'unknown'),
+                    'old_values'     => ['auto_logout_enabled' => $previous],
+                    'new_values'     => ['auto_logout_enabled' => $enabled],
+                    'payload'        => [
+                        'setting'      => 'auto_logout_enabled',
+                        'idle_seconds' => $this->getIdleTimeoutSeconds(),
+                    ],
+                    'source'         => 'app',
+                    'user_id'        => $userId,
+                    'actor_username' => (string) ($user['username'] ?? ''),
+                    'role_code'      => (string) ($user['role_code'] ?? ''),
+                    'ip_address'     => $context['ip_address'] ?? null,
+                    'user_agent'     => $context['user_agent'] ?? null,
+                ]);
+            } catch (\Throwable $e) {
+                log_message('error', 'Audit log auto_logout_enabled gagal dicatat: {message}', ['message' => $e->getMessage()]);
+            }
+
+            return [
+                'auto_logout_enabled' => $enabled,
+                'previous'            => $previous,
+            ];
+        });
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    private function isAutoLogoutEnabled(array $user): bool
+    {
+        if (! array_key_exists('auto_logout_enabled', $user) || $user['auto_logout_enabled'] === null) {
+            return true;
+        }
+
+        return in_array($user['auto_logout_enabled'], [true, 1, '1', 't', 'true'], true);
     }
 
     /**
@@ -783,7 +1180,7 @@ class AuthService
      * @param array<string, mixed>|null $sessionUser
      * @param array<string, mixed>      $context
      */
-    public function logout(?array $sessionUser, ?string $rememberCookie = null, array $context = []): void
+    public function logout(?array $sessionUser, ?string $rememberCookie = null, array $context = [], string $reason = 'USER_LOGOUT'): void
     {
         $nowStr = $this->formatTimestamp(($this->clock)());
 
@@ -815,7 +1212,7 @@ class AuthService
                     'ip_address' => $context['ip_address'] ?? null,
                     'user_agent' => $context['user_agent'] ?? null,
                 ],
-                ['reason' => 'USER_LOGOUT']
+                ['reason' => $reason]
             );
         }
     }
@@ -1069,10 +1466,12 @@ class AuthService
             'role_name'     => (string) ($user['role_name'] ?? ''),
             'domain_code'   => $this->domainForRole($roleCode),
             'permissions'   => $this->repo->getPermissionsForRole($roleId),
-            'is_logged_in'  => true,
-            'mfa_verified'  => true,
-            'last_activity' => $nowTs,
-            'session_token' => $sessionToken,
+            'is_logged_in'        => true,
+            'mfa_verified'        => true,
+            'login_started_at'    => $nowTs,
+            'last_activity'       => $nowTs,
+            'auto_logout_enabled' => $this->isAutoLogoutEnabled($user),
+            'session_token'       => $sessionToken,
         ];
     }
 

@@ -52,10 +52,20 @@ class Auth extends BaseController
         }
 
         $redirectTarget = $this->auth->sanitizeRedirectPath($this->request->getGet('redirect'));
+        $errorMessage   = session()->getFlashdata('error');
+        if (empty($errorMessage)) {
+            $notice = (string) ($this->request->getGet('session_notice') ?? '');
+            if ($notice === 'idle' || $notice === 'idle_1h') {
+                $idleSeconds  = $this->auth->getIdleTimeoutSeconds();
+                $errorMessage = "Sesi berakhir karena tidak ada aktivitas selama {$idleSeconds} detik. Silakan login kembali.";
+            } elseif ($notice === 'expired_24h') {
+                $errorMessage = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
+            }
+        }
 
         $response = $this->response->setBody(view('auth/login', [
             'title'           => 'Masuk - PT Jatim Food Nusantara',
-            'error'           => session()->getFlashdata('error'),
+            'error'           => $errorMessage,
             'success'         => session()->getFlashdata('success'),
             'oldIdentity'     => $oldIdentity,
             'rememberChecked' => $rememberChecked,
@@ -149,7 +159,7 @@ class Auth extends BaseController
                 $response = redirect()->to(site_url('auth/recovery-code'));
             } else {
                 $response = redirect()->to(site_url('account/security?onboarding=1'))
-                    ->with('success', 'PIN Sandi 6 digit berhasil dibuat. Anda dapat langsung mengaktifkan Authenticator (TOTP) atau melanjutkan ke Dashboard.');
+                    ->with('success', 'PIN 6 digit berhasil dibuat. Anda dapat langsung mengaktifkan Authenticator (TOTP) atau melanjutkan ke Dashboard.');
             }
 
             if ($result['remember_token'] !== null) {
@@ -170,7 +180,7 @@ class Auth extends BaseController
         }
 
         return view('auth/create_pin', [
-            'title' => 'Buat PIN Sandi - PT Jatim Food Nusantara',
+            'title' => 'Buat PIN - PT Jatim Food Nusantara',
             'user'  => $user,
             'error' => session()->getFlashdata('error'),
         ]);
@@ -204,12 +214,20 @@ class Auth extends BaseController
         $totpEnabled     = ! empty($user['totp_enabled_at']) && ! empty($user['totp_secret_encrypted']);
         $hasPin          = ! empty($user['pin_hash']);
         $emailOtpEnabled = $this->auth->isEmailOtpEnabled();
+        $canUseRecovery  = $this->auth->isRecoveryCodeAllowedForRole((string) ($user['role_code'] ?? ''));
 
         $rawMethod = $this->request->getGet('method');
         $method    = $rawMethod !== null ? strtolower(trim((string) $rawMethod)) : '';
         if ($method === 'otp') {
             $method = 'email_otp';
         }
+        $flashError = session()->getFlashdata('error');
+
+        if ($method === 'recovery' && ! $canUseRecovery) {
+            $method     = '';
+            $flashError = 'Fitur Kode Pemulihan hanya tersedia untuk peran Admin Master Data.';
+        }
+
         if ($method === '' || ! in_array($method, ['totp', 'pin', 'recovery', 'email_otp'], true)) {
             if ($totpEnabled) {
                 $method = 'totp';
@@ -217,16 +235,27 @@ class Auth extends BaseController
                 $method = 'pin';
             } elseif ($emailOtpEnabled) {
                 $method = 'email_otp';
-            } else {
+            } elseif ($canUseRecovery) {
                 $method = 'recovery';
+            } else {
+                $method = 'pin';
             }
         }
         if ($method === 'totp' && ! $totpEnabled) {
-            $method = $hasPin ? 'pin' : ($emailOtpEnabled ? 'email_otp' : 'recovery');
+            $method = $hasPin ? 'pin' : ($emailOtpEnabled ? 'email_otp' : ($canUseRecovery ? 'recovery' : 'pin'));
         }
         if ($method === 'pin' && ! $hasPin) {
-            $method = $totpEnabled ? 'totp' : ($emailOtpEnabled ? 'email_otp' : 'recovery');
+            $method = $totpEnabled ? 'totp' : ($emailOtpEnabled ? 'email_otp' : ($canUseRecovery ? 'recovery' : 'totp'));
         }
+
+        $nowTs                  = time();
+        $totpTiming             = Services::totpService()->getTimingMeta();
+        $totpChallengeExpiresAt = $nowTs + 60;
+        if ($method === 'totp' && $totpEnabled) {
+            session()->set('totp_challenge_expires_at', $totpChallengeExpiresAt);
+        }
+
+        $activeOtpMeta = $emailOtpEnabled ? $this->auth->getActiveEmailOtpMeta($userId) : null;
 
         return view('auth/verify', [
             'title'                    => 'Verifikasi Login - PT Jatim Food Nusantara',
@@ -235,18 +264,25 @@ class Auth extends BaseController
             'totpEnabled'              => $totpEnabled,
             'hasPin'                   => $hasPin,
             'emailOtpEnabled'          => $emailOtpEnabled,
+            'canUseRecovery'           => $canUseRecovery,
             'maskedEmail'              => $this->auth->maskEmail((string) $user['email']),
+            'otpTtlSeconds'            => $this->auth->getOtpTtlSeconds(),
             'otpTtlMinutes'            => $this->auth->getOtpTtlMinutes(),
             'otpCooldownSeconds'       => $this->auth->getOtpCooldownSeconds(),
             'initialCooldownRemaining' => $this->auth->getOtpCooldownRemaining($userId),
-            'error'                    => session()->getFlashdata('error'),
+            'activeOtpMeta'            => $activeOtpMeta,
+            'totpTiming'               => $totpTiming,
+            'totpChallengeExpiresAt'   => $totpChallengeExpiresAt,
+            'error'                    => $flashError,
             'success'                  => session()->getFlashdata('success'),
         ]);
     }
 
-    private function attemptVerify(int $userId): RedirectResponse
+    private function attemptVerify(int $userId): ResponseInterface
     {
-        $method   = strtolower((string) ($this->request->getPost('method') ?? 'pin'));
+        $startedAt = microtime(true);
+        $isAjax    = $this->wantsJson();
+        $method    = strtolower((string) ($this->request->getPost('method') ?? 'pin'));
         if ($method === 'otp') {
             $method = 'email_otp';
         }
@@ -259,8 +295,36 @@ class Auth extends BaseController
             if ($e->getErrorCode() === 'VAL-007c') {
                 $this->clearPendingSession();
 
+                if ($isAjax) {
+                    return $this->authJsonResponse(401, 'error', $e->getMessage(), [
+                        'error_code'         => $e->getErrorCode(),
+                        'redirect_url'       => site_url('login'),
+                        'server_now_unix'    => time(),
+                        'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                    ]);
+                }
+
                 return redirect()->to(site_url('login'))
                     ->with('error', $e->getMessage());
+            }
+
+            if ($isAjax) {
+                return $this->authJsonResponse($e->getHttpStatus(), 'error', $e->getMessage(), [
+                    'error_code'         => $e->getErrorCode(),
+                    'server_now_unix'    => time(),
+                    'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                ]);
+            }
+
+            if ($e->getHttpStatus() === 403) {
+                return $this->response->setStatusCode(403)->setBody(view('auth/login', [
+                    'title'           => 'Akses Ditolak - PT Jatim Food Nusantara',
+                    'error'           => $e->getMessage(),
+                    'success'         => null,
+                    'oldIdentity'     => '',
+                    'rememberChecked' => false,
+                    'redirectTarget'  => null,
+                ]));
             }
 
             return redirect()->to(site_url('auth/verify?method=' . urlencode($method)))
@@ -274,7 +338,17 @@ class Auth extends BaseController
             ? site_url(ltrim($redirectTarget, '/'))
             : $this->dashboards->urlForRole((string) ($result['user']['role_code'] ?? ''));
 
-        $response = redirect()->to($targetUrl);
+        if ($isAjax) {
+            $response = $this->authJsonResponse(200, 'success', 'Verifikasi berhasil. Mengalihkan...', [
+                'redirect_url'       => $targetUrl,
+                'method'             => $result['method'],
+                'server_now_unix'    => time(),
+                'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            ]);
+        } else {
+            $response = redirect()->to($targetUrl);
+        }
+
         if ($result['remember_token'] !== null) {
             $response->setCookie(
                 'jfn_remember',
@@ -294,16 +368,20 @@ class Auth extends BaseController
 
     public function sendOtp(): ResponseInterface
     {
+        $startedAt = microtime(true);
+
         try {
             $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_MFA_VERIFY);
         } catch (DomainValidationException $e) {
             $this->clearPendingSession();
 
             return $this->response->setStatusCode(401)->setJSON([
-                'status'     => 'error',
-                'error_code' => $e->getErrorCode(),
-                'message'    => $e->getMessage(),
-                'csrf'       => [
+                'status'             => 'error',
+                'error_code'         => $e->getErrorCode(),
+                'message'            => $e->getMessage(),
+                'server_now_unix'    => time(),
+                'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                'csrf'               => [
                     'name' => csrf_token(),
                     'hash' => csrf_hash(),
                 ],
@@ -325,6 +403,8 @@ class Auth extends BaseController
                 'error_code'          => $e->getErrorCode(),
                 'message'             => $e->getMessage(),
                 'retry_after_seconds' => $retrySeconds,
+                'server_now_unix'     => time(),
+                'server_duration_ms'  => (int) round((microtime(true) - $startedAt) * 1000),
                 'csrf'                => [
                     'name' => csrf_token(),
                     'hash' => csrf_hash(),
@@ -332,14 +412,24 @@ class Auth extends BaseController
             ]);
         }
 
+        $serverDurationMs = (int) round((microtime(true) - $startedAt) * 1000);
+        $serverNowUnix    = (int) ($res['server_now_unix'] ?? time());
+        $res['server_now_unix']    = $serverNowUnix;
+        $res['server_duration_ms'] = $serverDurationMs;
+
         if (! empty($res['smtp_failed'])) {
             return $this->response->setStatusCode(503)->setJSON([
-                'status'      => 'error',
-                'error_code'  => 'VAL-007',
-                'smtp_failed' => true,
-                'message'     => $res['message'],
-                'data'        => $res,
-                'csrf'        => [
+                'status'             => 'error',
+                'error_code'         => 'VAL-007',
+                'smtp_failed'        => true,
+                'message'            => $res['message'],
+                'expires_at'         => null,
+                'expires_in_seconds' => 0,
+                'cooldown_seconds'   => 0,
+                'server_now_unix'    => $serverNowUnix,
+                'server_duration_ms' => $serverDurationMs,
+                'data'               => $res,
+                'csrf'               => [
                     'name' => csrf_token(),
                     'hash' => csrf_hash(),
                 ],
@@ -347,27 +437,58 @@ class Auth extends BaseController
         }
 
         return $this->response->setStatusCode(200)->setJSON([
-            'status'  => 'success',
-            'message' => $res['message'],
-            'data'    => $res,
-            'csrf'    => [
+            'status'             => 'success',
+            'message'            => $res['message'],
+            'expires_at'         => $res['expires_at'] ?? null,
+            'expires_in_seconds' => (int) ($res['expires_in_seconds'] ?? 0),
+            'cooldown_seconds'   => (int) ($res['cooldown_seconds'] ?? 60),
+            'server_now_unix'    => $serverNowUnix,
+            'server_duration_ms' => $serverDurationMs,
+            'data'               => $res,
+            'csrf'               => [
                 'name' => csrf_token(),
                 'hash' => csrf_hash(),
             ],
         ]);
     }
 
-    public function verifyTotp(): RedirectResponse
+    public function verifyTotp(): ResponseInterface
     {
+        $startedAt  = microtime(true);
+        $isAjax     = $this->wantsJson();
+        $totpTiming = Services::totpService()->getTimingMeta();
+
         try {
             $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_MFA_VERIFY);
         } catch (DomainValidationException $e) {
             if ((string) session()->get('auth_pending_stage') === AuthService::STAGE_SETUP_PIN) {
-                return redirect()->to(site_url('auth/create-pin'));
+                return $isAjax
+                    ? $this->authJsonResponse(401, 'error', $e->getMessage(), ['error_code' => $e->getErrorCode(), 'redirect_url' => site_url('auth/create-pin')])
+                    : redirect()->to(site_url('auth/create-pin'));
             }
             $this->clearPendingSession();
 
-            return redirect()->to(site_url('login'))->with('error', $e->getMessage());
+            return $isAjax
+                ? $this->authJsonResponse(401, 'error', $e->getMessage(), ['error_code' => $e->getErrorCode(), 'redirect_url' => site_url('login')])
+                : redirect()->to(site_url('login'))->with('error', $e->getMessage());
+        }
+
+        $cycleExp = (int) (session()->get('totp_challenge_expires_at') ?? 0);
+        if ($cycleExp > 0 && time() > $cycleExp) {
+            $newCycleExp = time() + 60;
+            session()->set('totp_challenge_expires_at', $newCycleExp);
+            $msg = 'Siklus verifikasi Authenticator (60 detik) telah berakhir. Masukkan kode terbaru dari aplikasi Anda.';
+
+            if ($isAjax) {
+                return $this->authJsonResponse(422, 'error', $msg, array_merge($totpTiming, [
+                    'error_code'                => 'VAL-007',
+                    'cycle_expired'             => true,
+                    'totp_challenge_expires_at' => $newCycleExp,
+                    'server_duration_ms'        => (int) round((microtime(true) - $startedAt) * 1000),
+                ]));
+            }
+
+            return redirect()->to(site_url('auth/verify?method=totp'))->with('error', $msg);
         }
 
         $code     = (string) ($this->request->getPost('code') ?? '');
@@ -379,14 +500,23 @@ class Auth extends BaseController
             if ($e->getErrorCode() === 'VAL-007c') {
                 $this->clearPendingSession();
 
-                return redirect()->to(site_url('login'))
-                    ->with('error', $e->getMessage());
+                return $isAjax
+                    ? $this->authJsonResponse(401, 'error', $e->getMessage(), ['error_code' => $e->getErrorCode(), 'redirect_url' => site_url('login')])
+                    : redirect()->to(site_url('login'))->with('error', $e->getMessage());
+            }
+
+            if ($isAjax) {
+                return $this->authJsonResponse($e->getHttpStatus(), 'error', $e->getMessage(), array_merge($totpTiming, [
+                    'error_code'         => $e->getErrorCode(),
+                    'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                ]));
             }
 
             return redirect()->to(site_url('auth/verify?method=totp'))
                 ->with('error', $e->getMessage());
         }
 
+        session()->remove('totp_challenge_expires_at');
         $redirectTarget = $this->auth->sanitizeRedirectPath(session()->get('auth_pending_redirect'));
         $this->finalizeFullSession($result['session_data']);
 
@@ -394,7 +524,16 @@ class Auth extends BaseController
             ? site_url(ltrim($redirectTarget, '/'))
             : $this->dashboards->urlForRole((string) ($result['user']['role_code'] ?? ''));
 
-        $response = redirect()->to($targetUrl);
+        if ($isAjax) {
+            $response = $this->authJsonResponse(200, 'success', 'Verifikasi Authenticator berhasil. Mengalihkan...', array_merge($totpTiming, [
+                'redirect_url'       => $targetUrl,
+                'method'             => $result['method'],
+                'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            ]));
+        } else {
+            $response = redirect()->to($targetUrl);
+        }
+
         if ($result['remember_token'] !== null) {
             $response->setCookie(
                 'jfn_remember',
@@ -412,17 +551,24 @@ class Auth extends BaseController
         return $response;
     }
 
-    public function verifyOtp(): RedirectResponse
+    public function verifyOtp(): ResponseInterface
     {
+        $startedAt = microtime(true);
+        $isAjax    = $this->wantsJson();
+
         try {
             $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_MFA_VERIFY);
         } catch (DomainValidationException $e) {
             if ((string) session()->get('auth_pending_stage') === AuthService::STAGE_SETUP_PIN) {
-                return redirect()->to(site_url('auth/create-pin'));
+                return $isAjax
+                    ? $this->authJsonResponse(401, 'error', $e->getMessage(), ['error_code' => $e->getErrorCode(), 'redirect_url' => site_url('auth/create-pin')])
+                    : redirect()->to(site_url('auth/create-pin'));
             }
             $this->clearPendingSession();
 
-            return redirect()->to(site_url('login'))->with('error', $e->getMessage());
+            return $isAjax
+                ? $this->authJsonResponse(401, 'error', $e->getMessage(), ['error_code' => $e->getErrorCode(), 'redirect_url' => site_url('login')])
+                : redirect()->to(site_url('login'))->with('error', $e->getMessage());
         }
 
         $code     = (string) ($this->request->getPost('code') ?? '');
@@ -434,8 +580,17 @@ class Auth extends BaseController
             if ($e->getErrorCode() === 'VAL-007c') {
                 $this->clearPendingSession();
 
-                return redirect()->to(site_url('login'))
-                    ->with('error', $e->getMessage());
+                return $isAjax
+                    ? $this->authJsonResponse(401, 'error', $e->getMessage(), ['error_code' => $e->getErrorCode(), 'redirect_url' => site_url('login')])
+                    : redirect()->to(site_url('login'))->with('error', $e->getMessage());
+            }
+
+            if ($isAjax) {
+                return $this->authJsonResponse($e->getHttpStatus(), 'error', $e->getMessage(), [
+                    'error_code'         => $e->getErrorCode(),
+                    'server_now_unix'    => time(),
+                    'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                ]);
             }
 
             return redirect()->to(site_url('auth/verify?method=email_otp'))
@@ -449,7 +604,104 @@ class Auth extends BaseController
             ? site_url(ltrim($redirectTarget, '/'))
             : $this->dashboards->urlForRole((string) ($result['user']['role_code'] ?? ''));
 
-        $response = redirect()->to($targetUrl);
+        if ($isAjax) {
+            $response = $this->authJsonResponse(200, 'success', 'Verifikasi Email OTP berhasil. Mengalihkan...', [
+                'redirect_url'       => $targetUrl,
+                'method'             => $result['method'],
+                'server_now_unix'    => time(),
+                'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            ]);
+        } else {
+            $response = redirect()->to($targetUrl);
+        }
+
+        if ($result['remember_token'] !== null) {
+            $response->setCookie(
+                'jfn_remember',
+                $result['remember_token'],
+                AuthService::REMEMBER_TOKEN_TTL_SECONDS,
+                '',
+                '/',
+                '',
+                $this->isHttps(),
+                true,
+                'Lax'
+            );
+        }
+
+        return $response;
+    }
+
+    public function verifyRecovery(): ResponseInterface
+    {
+        $startedAt = microtime(true);
+        $isAjax    = $this->wantsJson();
+
+        try {
+            $userId = $this->auth->assertPendingStage($this->pendingSessionArray(), AuthService::STAGE_MFA_VERIFY);
+        } catch (DomainValidationException $e) {
+            $this->clearPendingSession();
+
+            return $isAjax
+                ? $this->authJsonResponse(401, 'error', $e->getMessage(), ['error_code' => $e->getErrorCode(), 'redirect_url' => site_url('login')])
+                : redirect()->to(site_url('login'))->with('error', $e->getMessage());
+        }
+
+        $code     = (string) ($this->request->getPost('code') ?? '');
+        $remember = (bool) session()->get('auth_pending_remember');
+
+        try {
+            $result = $this->auth->verifyMfa($userId, 'recovery', $code, $remember, $this->requestContext());
+        } catch (DomainValidationException $e) {
+            if ($e->getErrorCode() === 'VAL-007c') {
+                $this->clearPendingSession();
+
+                return $isAjax
+                    ? $this->authJsonResponse(401, 'error', $e->getMessage(), ['error_code' => $e->getErrorCode(), 'redirect_url' => site_url('login')])
+                    : redirect()->to(site_url('login'))->with('error', $e->getMessage());
+            }
+
+            if ($isAjax) {
+                return $this->authJsonResponse($e->getHttpStatus(), 'error', $e->getMessage(), [
+                    'error_code'         => $e->getErrorCode(),
+                    'server_now_unix'    => time(),
+                    'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                ]);
+            }
+
+            if ($e->getHttpStatus() === 403) {
+                return $this->response->setStatusCode(403)->setBody(view('auth/login', [
+                    'title'           => 'Akses Ditolak - PT Jatim Food Nusantara',
+                    'error'           => $e->getMessage(),
+                    'success'         => null,
+                    'oldIdentity'     => '',
+                    'rememberChecked' => false,
+                    'redirectTarget'  => null,
+                ]));
+            }
+
+            return redirect()->to(site_url('auth/verify?method=recovery'))
+                ->with('error', $e->getMessage());
+        }
+
+        $redirectTarget = $this->auth->sanitizeRedirectPath(session()->get('auth_pending_redirect'));
+        $this->finalizeFullSession($result['session_data']);
+
+        $targetUrl = $redirectTarget !== null
+            ? site_url(ltrim($redirectTarget, '/'))
+            : $this->dashboards->urlForRole((string) ($result['user']['role_code'] ?? ''));
+
+        if ($isAjax) {
+            $response = $this->authJsonResponse(200, 'success', 'Verifikasi Kode Pemulihan berhasil. Mengalihkan...', [
+                'redirect_url'       => $targetUrl,
+                'method'             => $result['method'],
+                'server_now_unix'    => time(),
+                'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+            ]);
+        } else {
+            $response = redirect()->to($targetUrl);
+        }
+
         if ($result['remember_token'] !== null) {
             $response->setCookie(
                 'jfn_remember',
@@ -504,9 +756,14 @@ class Auth extends BaseController
     public function recoveryCode()
     {
         if ($this->isFullyLoggedIn()) {
+            $roleCode = (string) session()->get('role_code');
+            if (! $this->auth->isRecoveryCodeAllowedForRole($roleCode)) {
+                return redirect()->to($this->dashboards->urlForRole($roleCode));
+            }
+
             $codes = session()->getTempdata('auth_setup_recovery_codes');
             if (! is_array($codes) || $codes === []) {
-                return redirect()->to($this->dashboards->urlForRole((string) session()->get('role_code')));
+                return redirect()->to($this->dashboards->urlForRole($roleCode));
             }
 
             $postRedirect = $this->auth->sanitizeRedirectPath(session()->getTempdata('auth_post_setup_redirect'));
@@ -515,7 +772,7 @@ class Auth extends BaseController
 
             $dashboardUrl = $postRedirect !== null
                 ? site_url(ltrim($postRedirect, '/'))
-                : $this->dashboards->urlForRole((string) session()->get('role_code'));
+                : $this->dashboards->urlForRole($roleCode);
 
             return view('auth/recovery_code', [
                 'title'         => 'Simpan Kode Pemulihan - PT Jatim Food Nusantara',
@@ -526,15 +783,99 @@ class Auth extends BaseController
 
         if ((string) session()->get('auth_pending_stage') === AuthService::STAGE_MFA_VERIFY) {
             if ($this->request->getMethod() === 'POST') {
-                $userId = (int) session()->get('auth_pending_user_id');
-
-                return $this->attemptVerify($userId);
+                return $this->verifyRecovery();
             }
 
             return redirect()->to(site_url('auth/verify?method=recovery'));
         }
 
         return redirect()->to(site_url('login'));
+    }
+
+    public function sessionHeartbeat(): ResponseInterface
+    {
+        $nowTs          = time();
+        $loginStartedAt = (int) (session()->get('login_started_at') ?? $nowTs);
+        $maxLifetime    = $this->auth->getSessionMaxLifetimeSeconds();
+        $idleTimeout    = $this->auth->getIdleTimeoutSeconds();
+        $remainingSess  = max(0, $maxLifetime - ($nowTs - $loginStartedAt));
+        $csrfHash       = csrf_hash();
+
+        return $this->response
+            ->setStatusCode(200)
+            ->setHeader('X-CSRF-TOKEN', $csrfHash)
+            ->setJSON([
+                'status'                    => 'success',
+                'remaining_idle_seconds'    => $idleTimeout,
+                'remaining_session_seconds' => $remainingSess,
+                'server_now_unix'           => $nowTs,
+                'csrf_hash'                 => $csrfHash,
+                'csrf'                      => [
+                    'name' => csrf_token(),
+                    'hash' => $csrfHash,
+                ],
+            ]);
+    }
+
+    public function idleLogout(): ResponseInterface
+    {
+        $rawReason = '';
+        $body      = (string) $this->request->getBody();
+        if ($body !== '') {
+            $decoded = json_decode($body, true);
+            if (is_array($decoded)) {
+                $rawReason = (string) ($decoded['reason'] ?? '');
+            }
+        }
+        if ($rawReason === '') {
+            $rawReason = (string) ($this->request->getPost('reason') ?? '');
+        }
+
+        $reason      = $rawReason === 'SESSION_EXPIRED_24H' ? 'SESSION_EXPIRED_24H' : 'IDLE_TIMEOUT';
+        $notice      = $reason === 'SESSION_EXPIRED_24H' ? 'expired_24h' : 'idle';
+        $idleSeconds = $this->auth->getIdleTimeoutSeconds();
+        $msg         = $reason === 'SESSION_EXPIRED_24H'
+            ? 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.'
+            : "Sesi berakhir karena tidak ada aktivitas selama {$idleSeconds} detik. Silakan login kembali.";
+
+        $sessionUser = [
+            'user_id'       => (int) (session()->get('user_id') ?? 0),
+            'username'      => (string) (session()->get('username') ?? ''),
+            'role_code'     => (string) (session()->get('role_code') ?? ''),
+            'session_token' => (string) (session()->get('session_token') ?? ''),
+        ];
+        $rememberCookie = $this->request->getCookie('jfn_remember');
+
+        if ($sessionUser['user_id'] > 0) {
+            $this->auth->logout(
+                $sessionUser,
+                is_string($rememberCookie) ? $rememberCookie : null,
+                $this->requestContext(),
+                $reason
+            );
+        }
+
+        $sessionCookieName = config('Session')->cookieName;
+        $_SESSION          = [];
+        session()->destroy();
+
+        $redirectUrl = site_url('login?session_notice=' . $notice);
+        if ($this->wantsJson()) {
+            return $this->response->setStatusCode(200)
+                ->setJSON([
+                    'status'       => 'success',
+                    'reason'       => $reason,
+                    'message'      => $msg,
+                    'redirect_url' => $redirectUrl,
+                ])
+                ->setCookie('jfn_remember', '', -3600, '', '/', '', $this->isHttps(), true, 'Lax')
+                ->setCookie($sessionCookieName, '', -3600, '', '/', '', $this->isHttps(), true, 'Lax');
+        }
+
+        return redirect()->to($redirectUrl)
+            ->with('error', $msg)
+            ->setCookie('jfn_remember', '', -3600, '', '/', '', $this->isHttps(), true, 'Lax')
+            ->setCookie($sessionCookieName, '', -3600, '', '/', '', $this->isHttps(), true, 'Lax');
     }
 
     public function cancelPending(): RedirectResponse
@@ -684,6 +1025,34 @@ class Auth extends BaseController
             return false;
         }
 
+        $nowTs             = time();
+        $lastActivity      = (int) ($session->get('last_activity') ?? 0);
+        $loginStartedAt    = (int) ($session->get('login_started_at') ?? 0);
+        $autoLogoutEnabled = $session->get('auto_logout_enabled') !== false;
+        $expired24h        = $loginStartedAt > 0 && ($nowTs - $loginStartedAt) > $this->auth->getSessionMaxLifetimeSeconds();
+        $expiredIdle       = $autoLogoutEnabled && $lastActivity > 0 && ($nowTs - $lastActivity) > $this->auth->getIdleTimeoutSeconds();
+        if ($expired24h || $expiredIdle) {
+            $session->remove([
+                'user_id',
+                'full_name',
+                'username',
+                'email',
+                'role_id',
+                'role_code',
+                'role_name',
+                'domain_code',
+                'permissions',
+                'is_logged_in',
+                'mfa_verified',
+                'login_started_at',
+                'last_activity',
+                'session_token',
+                'is_dev_fallback',
+            ]);
+
+            return false;
+        }
+
         if ($session->get('is_dev_fallback') !== true && (ENVIRONMENT !== 'testing' || $session->get('session_token') !== null)) {
             $check = $this->auth->validateActiveSession($userId, (string) ($session->get('session_token') ?? ''));
             if (! $check['valid']) {
@@ -699,6 +1068,7 @@ class Auth extends BaseController
                     'permissions',
                     'is_logged_in',
                     'mfa_verified',
+                    'login_started_at',
                     'last_activity',
                     'session_token',
                     'is_dev_fallback',
@@ -791,5 +1161,33 @@ class Auth extends BaseController
     {
         return $this->request->isSecure()
             || strtolower((string) $this->request->getHeaderLine('X-Forwarded-Proto')) === 'https';
+    }
+
+    private function wantsJson(): bool
+    {
+        return $this->request->isAJAX()
+            || str_contains((string) $this->request->getHeaderLine('Accept'), 'application/json');
+    }
+
+    /**
+     * @param array<string, mixed> $extra
+     */
+    private function authJsonResponse(int $statusCode, string $status, string $message, array $extra = []): ResponseInterface
+    {
+        $csrfHash = csrf_hash();
+        $payload  = array_merge([
+            'status'    => $status,
+            'message'   => $message,
+            'csrf_hash' => $csrfHash,
+            'csrf'      => [
+                'name' => csrf_token(),
+                'hash' => $csrfHash,
+            ],
+        ], $extra);
+
+        return $this->response
+            ->setStatusCode($statusCode)
+            ->setHeader('X-CSRF-TOKEN', $csrfHash)
+            ->setJSON($payload);
     }
 }

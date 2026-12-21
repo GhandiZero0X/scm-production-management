@@ -135,24 +135,50 @@ class AuthFilter implements FilterInterface
             }
         }
 
-        // 4. Idle timeout check (30 minutes = 1800s)
-        $lastActivity = (int) ($session->get('last_activity') ?? 0);
-        if ($lastActivity > 0 && (time() - $lastActivity) > AuthService::IDLE_TIMEOUT_SECONDS) {
-            $this->handleIdleTimeout($request, $session);
-
-            if ($isApi) {
-                return $this->jsonError(
-                    401,
-                    'VAL-009',
-                    'Sesi berakhir karena tidak aktif. Silakan login kembali.'
-                );
-            }
-
-            return redirect()->to(site_url('login'))
-                ->with('error', 'Sesi berakhir karena tidak aktif. Silakan login kembali.');
+        // 4a. Absolute session lifetime check (24 hours = 86400s since login_started_at)
+        $authService    = Services::authService();
+        $lastActivity   = (int) ($session->get('last_activity') ?? 0);
+        $loginStartedAt = (int) ($session->get('login_started_at') ?? 0);
+        if ($loginStartedAt <= 0) {
+            $loginStartedAt = $lastActivity > 0 ? $lastActivity : time();
+            $session->set('login_started_at', $loginStartedAt);
         }
 
-        $session->set('last_activity', time());
+        if ((time() - $loginStartedAt) > $authService->getSessionMaxLifetimeSeconds()) {
+            $this->handleSessionExpired24h($request, $session);
+
+            $message = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
+            if ($isApi) {
+                return $this->expireAuthCookies($this->jsonError(401, 'VAL-009', $message), $request);
+            }
+
+            return $this->expireAuthCookies(
+                redirect()->to(site_url('login?session_notice=expired_24h'))->with('error', $message),
+                $request
+            );
+        }
+
+        // 4b. Idle timeout check (only when user's auto_logout_enabled === true)
+        $autoLogoutEnabled = $session->get('auto_logout_enabled') !== false;
+        $idleSeconds       = $authService->getIdleTimeoutSeconds();
+        if ($autoLogoutEnabled && $lastActivity > 0 && (time() - $lastActivity) > $idleSeconds) {
+            $this->handleIdleTimeout($request, $session);
+
+            $message = "Sesi berakhir karena tidak ada aktivitas selama {$idleSeconds} detik. Silakan login kembali.";
+            if ($isApi) {
+                return $this->expireAuthCookies($this->jsonError(401, 'VAL-009', $message), $request);
+            }
+
+            return $this->expireAuthCookies(
+                redirect()->to(site_url('login?session_notice=idle'))->with('error', $message),
+                $request
+            );
+        }
+
+        // 4c. Refresh last_activity only on real user requests/heartbeats, not background polls
+        if (! $this->isBackgroundPoll($request)) {
+            $session->set('last_activity', time());
+        }
 
         // 5. Permission check (if arguments supplied)
         if (! empty($arguments)) {
@@ -192,6 +218,30 @@ class AuthFilter implements FilterInterface
             || $session->get('mfa_verified') === false;
     }
 
+    private function handleSessionExpired24h(RequestInterface $request, object $session): void
+    {
+        $sessionUser = [
+            'user_id'       => (int) ($session->get('user_id') ?? 0),
+            'username'      => (string) ($session->get('username') ?? ''),
+            'role_code'     => (string) ($session->get('role_code') ?? ''),
+            'session_token' => (string) ($session->get('session_token') ?? ''),
+        ];
+        $loginStartedAt = (int) ($session->get('login_started_at') ?? 0);
+
+        try {
+            Services::authService()->checkAbsoluteSessionLifetime($loginStartedAt, $sessionUser, [
+                'ip_address' => $request->getIPAddress(),
+                'user_agent' => method_exists($request, 'getUserAgent') ? (string) $request->getUserAgent() : null,
+            ]);
+        } catch (DomainValidationException) {
+            // Expected expiry exception; audit already recorded inside checkAbsoluteSessionLifetime
+        } catch (\Throwable) {
+            // Do not block session invalidation if audit DB is unavailable
+        }
+
+        $this->clearAuthSession($session);
+    }
+
     private function handleIdleTimeout(RequestInterface $request, object $session): void
     {
         $sessionUser = [
@@ -216,6 +266,29 @@ class AuthFilter implements FilterInterface
         $this->clearAuthSession($session);
     }
 
+    private function isBackgroundPoll(RequestInterface $request): bool
+    {
+        if ($request->getHeaderLine('X-Jfn-Background-Poll') === '1') {
+            return true;
+        }
+
+        $path = trim($request->getUri()->getPath(), '/');
+
+        return $path === 'api/v1/notifications' || $path === 'index.php/api/v1/notifications';
+    }
+
+    private function expireAuthCookies(ResponseInterface $response, RequestInterface $request): ResponseInterface
+    {
+        $isHttps           = $request instanceof IncomingRequest
+            && ($request->isSecure() || strtolower((string) $request->getHeaderLine('X-Forwarded-Proto')) === 'https');
+        $sessionCookieName = config('Session')->cookieName;
+
+        $response->setCookie('jfn_remember', '', -3600, '', '/', '', $isHttps, true, 'Lax');
+        $response->setCookie($sessionCookieName, '', -3600, '', '/', '', $isHttps, true, 'Lax');
+
+        return $response;
+    }
+
     private function clearAuthSession(object $session): void
     {
         $session->remove([
@@ -230,7 +303,9 @@ class AuthFilter implements FilterInterface
             'permissions',
             'is_logged_in',
             'mfa_verified',
+            'login_started_at',
             'last_activity',
+            'auto_logout_enabled',
             'session_token',
             'is_dev_fallback',
             'auth_pending_user_id',
@@ -263,10 +338,12 @@ class AuthFilter implements FilterInterface
             'role_name'       => 'Admin Master Data',
             'domain_code'     => 'SYS',
             'permissions'     => ['sys.master.manage', 'sys.export.report'],
-            'is_logged_in'    => true,
-            'mfa_verified'    => true,
-            'last_activity'   => time(),
-            'is_dev_fallback' => true,
+            'is_logged_in'     => true,
+            'mfa_verified'     => true,
+            'login_started_at'    => time(),
+            'last_activity'       => time(),
+            'auto_logout_enabled' => true,
+            'is_dev_fallback'     => true,
         ]);
     }
 

@@ -109,8 +109,8 @@ class UserMasterService
                     full_name, username, email, password_hash, role_id, is_active,
                     pin_hash, pin_set_at, totp_secret_encrypted, totp_enabled_at, totp_last_used_timestep,
                     first_login_completed_at, mfa_enabled,
-                    failed_login_count, locked_until, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, NULL, NULL, FALSE, 0, NULL, ?, ?)
+                    failed_login_count, locked_until, auto_logout_enabled, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, NULL, NULL, FALSE, 0, NULL, TRUE, ?, ?)
                 RETURNING id
                 SQL,
                 [$fullName, $username, $email, $passwordHash, $roleId, $isActive, $now, $now]
@@ -122,14 +122,17 @@ class UserMasterService
             }
 
             $plainRecoveryCodes = [];
-            for ($i = 0; $i < 5; $i++) {
-                $rawCode              = strtoupper(bin2hex(random_bytes(4)));
-                $plainRecoveryCodes[] = $rawCode;
+            $roleCode           = $this->repo->findRoleCodeById($roleId);
+            if ($roleCode === AuthService::RECOVERY_ALLOWED_ROLE) {
+                for ($i = 0; $i < AuthService::RECOVERY_CODE_COUNT; $i++) {
+                    $rawCode              = 'JFN-' . strtoupper(bin2hex(random_bytes(2))) . '-' . strtoupper(bin2hex(random_bytes(2)));
+                    $plainRecoveryCodes[] = $rawCode;
 
-                $db->query(
-                    'INSERT INTO user_recovery_codes (user_id, code_hash, created_at) VALUES (?, ?, ?)',
-                    [$userId, password_hash($rawCode, PASSWORD_BCRYPT), $now]
-                );
+                    $db->query(
+                        'INSERT INTO user_recovery_codes (user_id, code_hash, created_at) VALUES (?, ?, ?)',
+                        [$userId, password_hash($rawCode, PASSWORD_BCRYPT), $now]
+                    );
+                }
             }
 
             $this->recordAudit(

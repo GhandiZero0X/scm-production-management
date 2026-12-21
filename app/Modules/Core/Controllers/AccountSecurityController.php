@@ -7,6 +7,7 @@ namespace Modules\Core\Controllers;
 use App\Controllers\BaseController;
 use App\Libraries\RoleDashboardService;
 use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use Modules\Core\Exceptions\DomainValidationException;
 use Modules\Core\Repositories\UserMfaRepositoryInterface;
@@ -38,26 +39,33 @@ class AccountSecurityController extends BaseController
                 ->with('error', 'Sesi berakhir karena tidak aktif. Silakan login kembali.');
         }
 
-        $totpActive   = ! empty($user['totp_enabled_at']) && ! empty($user['totp_secret_encrypted']);
-        $enrollment   = $totpActive ? null : $this->totp->getPendingEnrollment($userId);
-        $isOnboarding = $this->request->getGet('onboarding') === '1';
-        $roleCode     = (string) ($user['role_code'] ?? session()->get('role_code') ?? '');
+        $totpActive              = ! empty($user['totp_enabled_at']) && ! empty($user['totp_secret_encrypted']);
+        $enrollment              = $totpActive ? null : $this->totp->getPendingEnrollment($userId);
+        $isOnboarding            = $this->request->getGet('onboarding') === '1';
+        $roleCode                = (string) ($user['role_code'] ?? session()->get('role_code') ?? '');
+        $isAdminMaster           = $roleCode === 'admin_master';
+        $activeRecoveryCodeCount = $isAdminMaster ? Services::authService()->countActiveRecoveryCodes($userId) : 0;
 
         return view('account/security', [
-            'title'        => 'Keamanan Akun — PT Jatim Food Nusantara',
-            'pageTitle'    => 'Keamanan Akun',
-            'domainCode'   => 'SYS',
-            'activeMenu'   => '',
-            'breadcrumbs'  => [
+            'title'                   => 'Keamanan Akun — PT Jatim Food Nusantara',
+            'pageTitle'               => 'Keamanan Akun',
+            'domainCode'              => 'SYS',
+            'activeMenu'              => '',
+            'breadcrumbs'             => [
                 ['label' => 'Dashboard', 'url' => $this->dashboards->urlForRole($roleCode)],
                 ['label' => 'Keamanan Akun'],
             ],
-            'user'         => $user,
-            'hasPin'       => ! empty($user['pin_hash']),
-            'totpActive'   => $totpActive,
-            'enrollment'   => $enrollment,
-            'isOnboarding' => $isOnboarding,
-            'dashboardUrl' => $this->dashboards->urlForRole($roleCode),
+            'user'                    => $user,
+            'hasPin'                  => ! empty($user['pin_hash']),
+            'totpActive'              => $totpActive,
+            'enrollment'              => $enrollment,
+            'isOnboarding'            => $isOnboarding,
+            'isAdminMaster'           => $isAdminMaster,
+            'activeRecoveryCodeCount' => $activeRecoveryCodeCount,
+            'autoLogoutEnabled'       => (bool) ($user['auto_logout_enabled'] ?? session()->get('auto_logout_enabled') ?? true),
+            'idleTimeoutSeconds'      => Services::authService()->getIdleTimeoutSeconds(),
+            'totpTiming'              => $this->totp->getTimingMeta(),
+            'dashboardUrl'            => $this->dashboards->urlForRole($roleCode),
         ]);
     }
 
@@ -77,11 +85,14 @@ class AccountSecurityController extends BaseController
         }
     }
 
-    public function confirmTotp(): RedirectResponse
+    public function confirmTotp(): ResponseInterface
     {
-        $userId = (int) (session()->get('user_id') ?? 0);
-        $code   = (string) ($this->request->getPost('code') ?? '');
-        $query  = $this->request->getPost('onboarding') === '1' ? '?onboarding=1' : '';
+        $startedAt  = microtime(true);
+        $isAjax     = $this->request->isAJAX() || str_contains((string) $this->request->getHeaderLine('Accept'), 'application/json');
+        $userId     = (int) (session()->get('user_id') ?? 0);
+        $code       = (string) ($this->request->getPost('code') ?? '');
+        $query      = $this->request->getPost('onboarding') === '1' ? '?onboarding=1' : '';
+        $totpTiming = $this->totp->getTimingMeta();
 
         try {
             $this->totp->confirmEnrollment(
@@ -91,10 +102,95 @@ class AccountSecurityController extends BaseController
                 (string) $this->request->getUserAgent()->getAgentString()
             );
 
-            return redirect()->to(site_url('account/security' . $query))
-                ->with('success', 'Authenticator (TOTP) berhasil diaktifkan pada akun Anda.');
+            $targetUrl = site_url('account/security' . $query);
+            $msg       = 'Authenticator (TOTP) berhasil diaktifkan pada akun Anda.';
+            if ($isAjax) {
+                $csrfHash = csrf_hash();
+
+                return $this->response->setStatusCode(200)
+                    ->setHeader('X-CSRF-TOKEN', $csrfHash)
+                    ->setJSON(array_merge($totpTiming, [
+                        'status'             => 'success',
+                        'message'            => $msg,
+                        'redirect_url'       => $targetUrl,
+                        'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                        'csrf_hash'          => $csrfHash,
+                        'csrf'               => ['name' => csrf_token(), 'hash' => $csrfHash],
+                    ]));
+            }
+
+            return redirect()->to($targetUrl)->with('success', $msg);
         } catch (DomainValidationException $e) {
+            if ($isAjax) {
+                $csrfHash = csrf_hash();
+
+                return $this->response->setStatusCode($e->getHttpStatus())
+                    ->setHeader('X-CSRF-TOKEN', $csrfHash)
+                    ->setJSON(array_merge($totpTiming, [
+                        'status'             => 'error',
+                        'error_code'         => $e->getErrorCode(),
+                        'message'            => $e->getMessage(),
+                        'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                        'csrf_hash'          => $csrfHash,
+                        'csrf'               => ['name' => csrf_token(), 'hash' => $csrfHash],
+                    ]));
+            }
+
             return redirect()->to(site_url('account/security' . $query))
+                ->with('error', $e->getMessage());
+        }
+    }
+
+    public function regenerateRecoveryCodes(): ResponseInterface
+    {
+        $isAjax = $this->request->isAJAX() || str_contains((string) $this->request->getHeaderLine('Accept'), 'application/json');
+        $userId = (int) (session()->get('user_id') ?? 0);
+
+        try {
+            $result = Services::authService()->regenerateRecoveryCodes($userId, [
+                'ip_address' => $this->request->getIPAddress(),
+                'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
+            ]);
+
+            if ($isAjax) {
+                $csrfHash = csrf_hash();
+
+                return $this->response->setStatusCode(200)
+                    ->setHeader('X-CSRF-TOKEN', $csrfHash)
+                    ->setJSON([
+                        'status'         => 'success',
+                        'message'        => 'Kode Pemulihan baru berhasil dibuat.',
+                        'recovery_codes' => $result['recovery_codes'],
+                        'csrf_hash'      => $csrfHash,
+                        'csrf'           => ['name' => csrf_token(), 'hash' => $csrfHash],
+                    ]);
+            }
+
+            return redirect()->to(site_url('account/security'))
+                ->with('success', 'Kode Pemulihan baru berhasil dibuat. Segera catat dan simpan di tempat aman.')
+                ->with('new_recovery_codes', $result['recovery_codes']);
+        } catch (DomainValidationException $e) {
+            if ($isAjax) {
+                $csrfHash = csrf_hash();
+
+                return $this->response->setStatusCode($e->getHttpStatus())
+                    ->setHeader('X-CSRF-TOKEN', $csrfHash)
+                    ->setJSON([
+                        'status'     => 'error',
+                        'error_code' => $e->getErrorCode(),
+                        'message'    => $e->getMessage(),
+                        'csrf_hash'  => $csrfHash,
+                        'csrf'       => ['name' => csrf_token(), 'hash' => $csrfHash],
+                    ]);
+            }
+
+            if ($e->getHttpStatus() === 403) {
+                return $this->response->setStatusCode(403)
+                    ->setContentType('text/html', 'utf-8')
+                    ->setBody('<h1>403 — Akses Ditolak</h1><p>' . esc($e->getMessage()) . '</p>');
+            }
+
+            return redirect()->to(site_url('account/security'))
                 ->with('error', $e->getMessage());
         }
     }
@@ -124,6 +220,98 @@ class AccountSecurityController extends BaseController
             return redirect()->to(site_url('account/security'))
                 ->with('success', 'Authenticator (TOTP) berhasil dinonaktifkan dari akun Anda.');
         } catch (DomainValidationException $e) {
+            return redirect()->to(site_url('account/security'))
+                ->with('error', $e->getMessage());
+        }
+    }
+
+    public function updateAutoLogout(): RedirectResponse
+    {
+        $userId = (int) (session()->get('user_id') ?? 0);
+        $raw    = $this->request->getPost('auto_logout_enabled');
+
+        if (! in_array($raw, ['0', '1', 0, 1], true)) {
+            return redirect()->to(site_url('account/security'))
+                ->with('error', 'Pilihan status logout otomatis tidak valid.');
+        }
+
+        $enabled = ((string) $raw) === '1';
+
+        try {
+            $result = Services::authService()->updateAutoLogoutSetting($userId, $enabled, [
+                'ip_address' => $this->request->getIPAddress(),
+                'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
+            ]);
+
+            session()->set([
+                'auto_logout_enabled' => $result['auto_logout_enabled'],
+                'last_activity'       => time(),
+            ]);
+
+            $idleSeconds = Services::authService()->getIdleTimeoutSeconds();
+            $message     = $result['auto_logout_enabled']
+                ? "Logout otomatis saat tidak aktif ({$idleSeconds} detik) diaktifkan."
+                : 'Logout otomatis saat tidak aktif dinonaktifkan. Batas sesi maksimal 1 hari tetap berlaku.';
+
+            return redirect()->to(site_url('account/security'))
+                ->with('success', $message);
+        } catch (DomainValidationException $e) {
+            return redirect()->to(site_url('account/security'))
+                ->with('error', $e->getMessage());
+        }
+    }
+
+    public function updatePin(): ResponseInterface
+    {
+        $isAjax          = $this->request->isAJAX() || str_contains((string) $this->request->getHeaderLine('Accept'), 'application/json');
+        $userId          = (int) (session()->get('user_id') ?? 0);
+        $currentPassword = (string) ($this->request->getPost('current_password') ?? '');
+        $newPin          = trim((string) ($this->request->getPost('new_pin') ?? ''));
+        $confirmPin      = trim((string) ($this->request->getPost('confirm_pin') ?? ''));
+
+        try {
+            $result = Services::authService()->changePinBySelf(
+                $userId,
+                $currentPassword,
+                $newPin,
+                $confirmPin,
+                $this->request->getIPAddress(),
+                (string) $this->request->getUserAgent()->getAgentString()
+            );
+
+            session()->set('last_activity', time());
+
+            $message = 'PIN berhasil diperbarui.';
+            if ($isAjax) {
+                $csrfHash = csrf_hash();
+
+                return $this->response->setStatusCode(200)
+                    ->setHeader('X-CSRF-TOKEN', $csrfHash)
+                    ->setJSON([
+                        'status'     => 'success',
+                        'message'    => $message,
+                        'pin_set_at' => $result['pin_set_at'],
+                        'csrf_hash'  => $csrfHash,
+                        'csrf'       => ['name' => csrf_token(), 'hash' => $csrfHash],
+                    ]);
+            }
+
+            return redirect()->to(site_url('account/security'))
+                ->with('success', $message);
+        } catch (DomainValidationException $e) {
+            if ($isAjax) {
+                $csrfHash = csrf_hash();
+
+                return $this->response->setStatusCode($e->getHttpStatus())
+                    ->setHeader('X-CSRF-TOKEN', $csrfHash)
+                    ->setJSON([
+                        'status'    => 'error',
+                        'message'   => $e->getMessage(),
+                        'csrf_hash' => $csrfHash,
+                        'csrf'      => ['name' => csrf_token(), 'hash' => $csrfHash],
+                    ]);
+            }
+
             return redirect()->to(site_url('account/security'))
                 ->with('error', $e->getMessage());
         }

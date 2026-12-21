@@ -8,7 +8,10 @@ use CodeIgniter\Config\BaseConfig;
 
 class Email extends BaseConfig
 {
+    public const MAX_OTP_TTL_SECONDS = 60;
+
     public string $fromEmail  = '';
+    public int $otpTtlSeconds = self::MAX_OTP_TTL_SECONDS;
     public string $fromName   = 'PT Jatim Food Nusantara';
     public string $recipients = '';
 
@@ -143,6 +146,18 @@ class Email extends BaseConfig
         $this->charset     = (string) env('email.charset', $this->charset);
         $this->CRLF        = $this->normalizeNewline((string) env('email.CRLF', $this->CRLF));
         $this->newline     = $this->normalizeNewline((string) env('email.newline', $this->newline));
+
+        $rawTtlSeconds = env('AUTH_EMAIL_OTP_TTL_SECONDS', null);
+        if ($rawTtlSeconds !== null && trim((string) $rawTtlSeconds) !== '') {
+            $this->otpTtlSeconds = min(self::MAX_OTP_TTL_SECONDS, max(1, (int) $rawTtlSeconds));
+        } else {
+            $rawTtlMinutes = env('AUTH_EMAIL_OTP_TTL_MINUTES', null);
+            if ($rawTtlMinutes !== null && trim((string) $rawTtlMinutes) !== '') {
+                $this->otpTtlSeconds = min(self::MAX_OTP_TTL_SECONDS, max(1, (int) $rawTtlMinutes * 60));
+            } else {
+                $this->otpTtlSeconds = self::MAX_OTP_TTL_SECONDS;
+            }
+        }
     }
 
     private function normalizeNewline(string $value): string

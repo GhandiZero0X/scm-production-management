@@ -26,7 +26,7 @@ final class EmailOtpServiceTest extends CIUnitTestCase
         $this->audit  = new InMemoryAuditLogService();
     }
 
-    private function makeService(bool $enabled = true, int $ttlMinutes = 5, int $cooldownSeconds = 60): EmailOtpService
+    private function makeService(bool $enabled = true, int $ttlMinutes = 1, int $cooldownSeconds = 60, ?int $ttlSeconds = null): EmailOtpService
     {
         return new EmailOtpService(
             $this->repo,
@@ -35,12 +35,14 @@ final class EmailOtpServiceTest extends CIUnitTestCase
             $enabled,
             fn (): int => $this->nowTs,
             $ttlMinutes,
-            $cooldownSeconds
+            $cooldownSeconds,
+            $ttlSeconds
         );
     }
 
     public function testTcSys021RequestAndVerifyOtpSuccess(): void
     {
+        // Even if legacy ttlMinutes=5 is passed, TTL must be clamped to max 60 seconds
         $service = $this->makeService(true, 5, 60);
 
         $res = $service->requestOtp(2, '10.10.0.5', 'PHPUnit-Browser');
@@ -49,14 +51,17 @@ final class EmailOtpServiceTest extends CIUnitTestCase
         $this->assertTrue($res['sent']);
         $this->assertFalse($res['smtp_failed']);
         $this->assertSame('sa***@gmail.com', $res['masked_email']);
-        $this->assertSame(300, $res['expires_in_seconds']);
+        $this->assertSame(60, $res['expires_in_seconds']);
         $this->assertSame(60, $res['cooldown_seconds']);
         $this->assertSame(60, $res['retry_after_seconds']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+07:00$/', (string) ($res['expires_at'] ?? ''));
+        $this->assertSame($this->nowTs, $res['server_now_unix']);
+        $this->assertGreaterThanOrEqual(0, $res['server_duration_ms']);
 
         $this->assertCount(1, $this->mailer->sentOtps);
         $otpCode = $this->mailer->sentOtps[0]['otp_code'];
         $this->assertMatchesRegularExpression('/^\d{6}$/', $otpCode);
-        $this->assertSame(5, $this->mailer->sentOtps[0]['ttl_minutes']);
+        $this->assertSame(1, $this->mailer->sentOtps[0]['ttl_minutes']);
 
         // Stored as bcrypt hash (not plaintext) with expires_at > created_at
         $this->assertCount(1, $this->repo->otps);
@@ -109,12 +114,12 @@ final class EmailOtpServiceTest extends CIUnitTestCase
             $this->assertSame(422, $e->getHttpStatus());
         }
 
-        // Request new OTP after cooldown and let it expire (> 5 minutes)
+        // Request new OTP after cooldown and let it expire (60 seconds max TTL)
         $this->nowTs += 65;
         $service->requestOtp(2, '10.10.0.5', 'PHPUnit');
         $otp2 = $this->mailer->sentOtps[1]['otp_code'];
 
-        $this->nowTs += 300; // exact expiry boundary (expires_at <= now)
+        $this->nowTs += 60; // exact expiry boundary (expires_at <= now)
         try {
             $service->verifyOtp(2, $otp2, '10.10.0.5', 'PHPUnit');
             $this->fail('Expected VAL-007 on expired OTP');
@@ -228,7 +233,7 @@ final class EmailOtpServiceTest extends CIUnitTestCase
         $this->assertTrue($res['enabled']);
         $this->assertFalse($res['sent']);
         $this->assertTrue($res['smtp_failed']);
-        $this->assertStringContainsString('PIN Sandi (Offline)', $res['message']);
+        $this->assertStringContainsString('PIN (Offline)', $res['message']);
         $this->assertStringNotContainsString('SMTP_SECRET', $res['message']);
         $this->assertStringNotContainsString('Stack trace', $res['message']);
 
@@ -251,7 +256,7 @@ final class EmailOtpServiceTest extends CIUnitTestCase
 
         $this->assertFalse($res['enabled']);
         $this->assertFalse($res['sent']);
-        $this->assertStringContainsString('PIN Sandi', $res['message']);
+        $this->assertStringContainsString('PIN (Offline)', $res['message']);
 
         // Enabled service sends password reset email via OtpMailerInterface
         $enabledService = $this->makeService(true);
@@ -330,11 +335,48 @@ final class EmailOtpServiceTest extends CIUnitTestCase
         $this->assertTrue($res['enabled']);
         $this->assertFalse($res['sent']);
         $this->assertTrue($res['smtp_failed']);
-        $this->assertStringContainsString('PIN Sandi (Offline)', $res['message']);
+        $this->assertStringContainsString('PIN (Offline)', $res['message']);
 
         $encoded = json_encode($res);
         $this->assertNotFalse($encoded);
         $this->assertSame(JSON_ERROR_NONE, json_last_error());
+    }
+
+    public function testEmailOtpTtlStrictlyClampedToSixtySecondsFromEnvAndConfig(): void
+    {
+        $prevSec = $_ENV['AUTH_EMAIL_OTP_TTL_SECONDS'] ?? null;
+        $prevMin = $_ENV['AUTH_EMAIL_OTP_TTL_MINUTES'] ?? null;
+
+        try {
+            $_ENV['AUTH_EMAIL_OTP_TTL_SECONDS']    = '300';
+            $_SERVER['AUTH_EMAIL_OTP_TTL_SECONDS'] = '300';
+            $emailCfg = new \Config\Email();
+            $this->assertSame(60, $emailCfg->otpTtlSeconds);
+
+            $service = new EmailOtpService($this->repo, $this->mailer, $this->audit, true, fn (): int => $this->nowTs);
+            $this->assertSame(60, $service->getTtlSeconds());
+            $this->assertSame(1, $service->getTtlMinutes());
+
+            unset($_ENV['AUTH_EMAIL_OTP_TTL_SECONDS'], $_SERVER['AUTH_EMAIL_OTP_TTL_SECONDS']);
+            $_ENV['AUTH_EMAIL_OTP_TTL_MINUTES']    = '5';
+            $_SERVER['AUTH_EMAIL_OTP_TTL_MINUTES'] = '5';
+            $emailCfg2 = new \Config\Email();
+            $this->assertSame(60, $emailCfg2->otpTtlSeconds);
+            $this->assertSame(60, $service->getTtlSeconds());
+        } finally {
+            if ($prevSec === null) {
+                unset($_ENV['AUTH_EMAIL_OTP_TTL_SECONDS'], $_SERVER['AUTH_EMAIL_OTP_TTL_SECONDS']);
+            } else {
+                $_ENV['AUTH_EMAIL_OTP_TTL_SECONDS']    = $prevSec;
+                $_SERVER['AUTH_EMAIL_OTP_TTL_SECONDS'] = $prevSec;
+            }
+            if ($prevMin === null) {
+                unset($_ENV['AUTH_EMAIL_OTP_TTL_MINUTES'], $_SERVER['AUTH_EMAIL_OTP_TTL_MINUTES']);
+            } else {
+                $_ENV['AUTH_EMAIL_OTP_TTL_MINUTES']    = $prevMin;
+                $_SERVER['AUTH_EMAIL_OTP_TTL_MINUTES'] = $prevMin;
+            }
+        }
     }
 }
 
