@@ -23,12 +23,13 @@ class NotificationService
     {
         $items = [];
 
-        $add = static function (string $title, string $message, string $type, string $url) use (&$items): void {
+        $add = static function (string $title, string $message, string $type, string $url, int $count = 0) use (&$items): void {
             $items[] = [
                 'title'   => $title,
                 'message' => $message,
                 'type'    => $type,
                 'url'     => site_url($url),
+                'count'   => $count,
             ];
         };
 
@@ -111,24 +112,28 @@ class NotificationService
         } elseif ($roleCode === 'qc_inspector') {
             $bomWait = $countQuery("SELECT COUNT(*) AS cnt FROM bom_headers bh INNER JOIN items i ON i.id = bh.item_fg_id WHERE bh.status = 'WAITING_QC' AND i.is_active = TRUE");
             if ($bomWait > 0) {
-                $add('Master BOM Menunggu QC', "{$bomWait} versi Master BOM menunggu pengisian/konfirmasi Level 4 (WO-QC).", 'amber', 'production/bom?status=inactive');
+                $add('Master BOM Menunggu QC', "{$bomWait} versi Master BOM menunggu pengisian/konfirmasi Level 4 (WO-QC).", 'amber', 'production/bom?status=inactive', $bomWait);
             }
             $qcLine = $countQuery("SELECT COUNT(*) AS cnt FROM work_orders WHERE status = 'Completed' AND qc_status = 'PENDING'");
             if ($qcLine > 0) {
-                $add('Inspeksi QC Lini WO', "{$qcLine} Work Order menunggu inspeksi QC.", 'amber', 'qc/line-inspections');
+                $add('Inspeksi QC Lini WO', "{$qcLine} Work Order menunggu inspeksi QC.", 'amber', 'qc/line-inspections', $qcLine);
             }
             $proQc = $countQuery("SELECT COUNT(*) AS cnt FROM pro_results WHERE status = 'Pending QC'");
             if ($proQc > 0) {
-                $add('Inspection Report (IR)', "{$proQc} PRO Result menunggu pembuatan IR akhir.", 'info', 'qc/inspection-reports');
+                $add('Inspection Report (IR)', "{$proQc} PRO Result menunggu pembuatan IR akhir.", 'info', 'qc/inspection-reports', $proQc);
             }
             $retQc = $countQuery("SELECT COUNT(*) AS cnt FROM sales_returns WHERE status = 'Pending QC'");
             if ($retQc > 0) {
-                $add('Verifikasi Retur', "{$retQc} retur menunggu verifikasi QC.", 'amber', 'qc/return-inspections');
+                $add('Verifikasi Retur', "{$retQc} retur menunggu verifikasi QC.", 'amber', 'qc/return-inspections', $retQc);
             }
         } elseif ($roleCode === 'logistics') {
+            $soOpen = $countQuery("SELECT COUNT(*) AS cnt FROM sales_orders WHERE status IN ('Approved', 'Partially Delivered')");
+            if ($soOpen > 0) {
+                $add('Sales Order Siap DO', "{$soOpen} Sales Order menunggu pembuatan Surat Jalan (DO).", 'amber', 'logistics/delivery-orders', $soOpen);
+            }
             $doActive = $countQuery("SELECT COUNT(*) AS cnt FROM delivery_orders WHERE status IN ('Siap Kirim', 'Kirim')");
             if ($doActive > 0) {
-                $add('Pengiriman DO', "{$doActive} Delivery Order dalam proses kirim / siap kirim.", 'info', 'logistics/delivery-orders');
+                $add('Pengiriman DO', "{$doActive} Delivery Order dalam proses kirim / siap kirim.", 'info', 'logistics/delivery-orders?tab=history', $doActive);
             }
         } elseif ($roleCode === 'manajemen') {
             $failedLogs = $countQuery("SELECT COUNT(*) AS cnt FROM master_log_activities WHERE status = 'FAILED' AND (created_at AT TIME ZONE 'Asia/Jakarta')::date = (NOW() AT TIME ZONE 'Asia/Jakarta')::date");

@@ -17,10 +17,6 @@
     </a>
     <div class="d-flex flex-wrap align-items-center gap-2">
       <h1 class="jfn-h1">Inspeksi QC Lini Work Order</h1>
-      <span class="jfn-doc-pill jfn-doc-qc">D4 · QCI</span>
-      <span class="jfn-chip <?= count($recheckQueue) > 0 ? 'jfn-chip-amber' : 'jfn-chip-green' ?>">
-        <?= count($recheckQueue) > 0 ? count($recheckQueue) . ' Perlu Rework' : 'Semua Lini Aman' ?>
-      </span>
     </div>
     <p class="jfn-caption mt-1 mb-0">
       Pilih Work Order pada daftar di bawah untuk memulai pemeriksaan mutu in-process lini WO L1, WO L2, atau WO L3.
