@@ -51,6 +51,8 @@ $isWarehouseUser    = $isAuthenticated && $currentRoleCode === 'warehouse';
 $d2PollInterval     = max(3, (int) (env('D2_NOTIF_POLL_INTERVAL_SECONDS', 10) ?: 10));
 $d2PopupDuration    = max(3, (int) (env('D2_NOTIF_POPUP_DURATION_SECONDS', 15) ?: 15));
 $isProductionUser   = $isAuthenticated && in_array($currentRoleCode, ['ppic_manager', 'production'], true);
+$d3PollInterval     = max(3, (int) (env('D3_NOTIF_POLL_INTERVAL_SECONDS', 10) ?: 10));
+$d3PopupDuration    = max(3, (int) (env('D3_NOTIF_POPUP_DURATION_SECONDS', 15) ?: 15));
 ?>
 <body
   data-jfn-domain="<?= esc($domainCode ?? 'SYS') ?>"
@@ -72,8 +74,8 @@ $isProductionUser   = $isAuthenticated && in_array($currentRoleCode, ['ppic_mana
   <?php if ($isProductionUser): ?>
   data-d3-notif-poll-url="<?= esc(site_url('production/notifications/poll'), 'attr') ?>"
   data-d3-notif-read-url="<?= esc(site_url('production/notifications/read'), 'attr') ?>"
-  data-d3-notif-poll-interval="<?= esc((string) $d2PollInterval, 'attr') ?>"
-  data-d3-notif-popup-duration="<?= esc((string) $d2PopupDuration, 'attr') ?>"
+  data-d3-notif-poll-interval="<?= esc((string) $d3PollInterval, 'attr') ?>"
+  data-d3-notif-popup-duration="<?= esc((string) $d3PopupDuration, 'attr') ?>"
   <?php endif; ?>
 >
   <div class="jfn-shell">

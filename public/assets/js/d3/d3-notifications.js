@@ -1,6 +1,6 @@
 /* Notifikasi produksi (D3): polling, popup, badge, dan daftar
    tersambung ke tombol notifikasi topbar yang sudah ada, ikut pola D2.
-   Interval polling dan lama popup dari env bersama D2_NOTIF_*,
+   Interval polling dan lama popup dari env D3_NOTIF_*,
    diteruskan layout lewat data attribute di body. */
 (function () {
   'use strict';

@@ -487,18 +487,18 @@ final class D3UiAuditTest extends CIUnitTestCase
             $this->assertStringContainsString('dateTimeSeconds', $this->source($view), $view);
         }
 
-        // Notifikasi D3 hanya di topbar, ikut pola D2 dan env yang sama.
+        // Notifikasi D3 hanya di topbar, ikut pola D2 dengan env sendiri.
         $this->assertFileDoesNotExist(dirname(__DIR__, 2) . '/app/Views/d3/partials/notification_bar.php');
         $this->assertStringNotContainsString('notification_bar', $this->source('app/Views/d3/partials/toast_link.php'));
         $layout = $this->source('app/Views/layouts/main.php');
-        $this->assertStringContainsString("env('D2_NOTIF_POLL_INTERVAL_SECONDS', 10)", $layout);
-        $this->assertStringContainsString("env('D2_NOTIF_POPUP_DURATION_SECONDS', 15)", $layout);
-        $this->assertStringNotContainsString('D3_NOTIF', $layout);
+        $this->assertStringContainsString("env('D3_NOTIF_POLL_INTERVAL_SECONDS', 10)", $layout);
+        $this->assertStringContainsString("env('D3_NOTIF_POPUP_DURATION_SECONDS', 15)", $layout);
         $this->assertStringContainsString('data-d3-notif-poll-url', $layout);
         $this->assertStringContainsString('data-d3-notif-poll-interval', $layout);
         $this->assertStringContainsString('data-d3-notif-popup-duration', $layout);
         $this->assertStringContainsString('assets/js/d3/d3-notifications.js', $layout);
-        $this->assertStringNotContainsString('D3_NOTIF', $this->source('env'));
+        $this->assertStringContainsString('D3_NOTIF_POLL_INTERVAL_SECONDS = 10', $this->source('env'));
+        $this->assertStringContainsString('D3_NOTIF_POPUP_DURATION_SECONDS = 15', $this->source('env'));
 
         $notificationJs = $this->source('public/assets/js/d3/d3-notifications.js');
         $this->assertStringContainsString('d3NotifPollInterval', $notificationJs);

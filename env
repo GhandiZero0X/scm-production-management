@@ -38,10 +38,16 @@ AUTH_SESSION_MAX_LIFETIME_SECONDS = 86400
 AUTH_SESSION_IDLE_TIMEOUT_SECONDS = 30
 
 #--------------------------------------------------------------------
-# NOTIFIKASI GUDANG (D2) DAN PRODUKSI (D3) — POP-UP TOAST OTOMATIS
+# NOTIFIKASI GUDANG (D2) — POP-UP TOAST OTOMATIS
 #--------------------------------------------------------------------
 D2_NOTIF_POLL_INTERVAL_SECONDS = 10
 D2_NOTIF_POPUP_DURATION_SECONDS = 15
+
+#--------------------------------------------------------------------
+# NOTIFIKASI PRODUKSI (D3) — POP-UP TOAST OTOMATIS
+#--------------------------------------------------------------------
+D3_NOTIF_POLL_INTERVAL_SECONDS = 10
+D3_NOTIF_POPUP_DURATION_SECONDS = 15
 
 #--------------------------------------------------------------------
 # DATABASE (PostgreSQL 18)

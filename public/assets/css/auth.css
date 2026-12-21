@@ -138,6 +138,9 @@ body {
   bottom: -8px;
   width: clamp(350px, 32vw, 490px);
   cursor: pointer;
+  /* Posisi dasar sama dengan awal animasi idle, supaya maskot tetap
+     menyembul saat animasi mati, misalnya prefers-reduced-motion. */
+  transform: translateX(-72%) rotate(-6deg);
   transform-origin: bottom right;
   filter: drop-shadow(0 24px 36px rgba(120, 53, 15, 0.2));
   will-change: transform;
@@ -239,6 +242,7 @@ body {
     bottom: auto;
     top: 0;
     width: clamp(260px, 56vw, 350px);
+    transform: translate(-50%, -62%) rotate(-3deg);
     transform-origin: bottom center;
   }
 
