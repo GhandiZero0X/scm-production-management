@@ -3,7 +3,7 @@
   if (!overlay) return;
 
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var duration = reducedMotion ? 240 : 1150;
+  var duration = reducedMotion ? 240 : 1050;
   var finished = false;
   var leaveTimer = null;
   var removeTimer = null;
@@ -29,7 +29,7 @@
     }
 
     overlay.classList.add('is-leaving');
-    removeTimer = window.setTimeout(cleanup, reducedMotion ? 180 : 150);
+    removeTimer = window.setTimeout(cleanup, reducedMotion ? 180 : 110);
   }
 
   function skip(event) {

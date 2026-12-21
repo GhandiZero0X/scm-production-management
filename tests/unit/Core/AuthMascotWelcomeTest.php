@@ -33,7 +33,11 @@ final class AuthMascotWelcomeTest extends CIUnitTestCase
         $this->assertStringContainsString("addEventListener('keydown', skip, true)", $script);
         $this->assertStringContainsString('prefers-reduced-motion: reduce', $script);
         $this->assertStringContainsString('@media (prefers-reduced-motion: reduce)', $styles);
-        $this->assertStringContainsString('1150ms', $styles);
+        $this->assertStringContainsString('1050ms', $styles);
+        $this->assertStringContainsString('@keyframes mascotJumpscarePop', $styles);
+        $this->assertStringContainsString('scale(2.22)', $styles);
+        $this->assertStringContainsString('rgba(5, 3, 2, 0.94)', $styles);
+        $this->assertStringContainsString('reducedMotion ? 240 : 1050', $script);
     }
 
     public function testLoginChoreographyCoversSceneMascotFormAndReducedMotion(): void
