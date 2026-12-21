@@ -258,6 +258,28 @@ body[data-jfn-domain="D3"] .jfn-main .form-select:focus {
 body[data-jfn-domain="D3"] .jfn-main .form-control[readonly] {
   border-color: var(--d3-border); background: var(--d3-surface-subtle); color: #475467;
 }
+/* Field terkunci harus terlihat sebagai hasil tercatat, bukan input aktif.
+   Disabled juga mengeluarkan field dari urutan fokus keyboard. */
+body[data-jfn-domain="D3"] .jfn-main .form-control:disabled,
+body[data-jfn-domain="D3"] .jfn-main textarea.form-control:disabled,
+body[data-jfn-domain="D3"] .jfn-main .d3-locked-control {
+  border-color: #d0d5dd; background: #eef1f5; color: #667085;
+  cursor: not-allowed; opacity: 1; box-shadow: none;
+  -webkit-text-fill-color: #667085;
+}
+body[data-jfn-domain="D3"] .jfn-main .input-group:has(> .d3-locked-control) .input-group-text {
+  border-color: #d0d5dd; background: #e4e8ee; color: #667085; cursor: not-allowed;
+}
+body[data-jfn-domain="D3"] .jfn-main input.d3-locked-control[type="number"] {
+  appearance: textfield; -moz-appearance: textfield;
+}
+body[data-jfn-domain="D3"] .jfn-main input.d3-locked-control[type="number"]::-webkit-inner-spin-button,
+body[data-jfn-domain="D3"] .jfn-main input.d3-locked-control[type="number"]::-webkit-outer-spin-button {
+  display: none; margin: 0; -webkit-appearance: none;
+}
+body[data-jfn-domain="D3"] .jfn-main input.d3-locked-control[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  opacity: 0.45; cursor: not-allowed;
+}
 body[data-jfn-domain="D3"] .jfn-main .form-label,
 body[data-jfn-domain="D3"] .jfn-main .jfn-label {
   margin-bottom: var(--d3-space-1); color: var(--d3-text);

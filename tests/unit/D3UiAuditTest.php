@@ -414,6 +414,14 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('Output:', $detail);
         $this->assertStringContainsString('Operator:', $detail);
         $this->assertStringContainsString('disabled aria-disabled="true">Menunggu QC Inspector</button>', $detail);
+        $this->assertStringContainsString('Terkunci · Menunggu QC', $detail);
+        $this->assertStringContainsString('Hasil tercatat dan terkunci selama menunggu QC.', $detail);
+        $this->assertStringContainsString('$lockedAttrs', $detail);
+        $this->assertStringContainsString('disabled aria-disabled="true" tabindex="-1"', $detail);
+        $this->assertStringNotContainsString("'readonly'", $detail);
+        $css = $this->source('public/assets/css/ppic.css');
+        $this->assertStringContainsString('.d3-locked-control', $css);
+        $this->assertStringContainsString('cursor: not-allowed;', $css);
         $proDetail = $this->source('app/Views/d3/pro/detail.php');
         $this->assertStringContainsString('id="riwayat-pro"', $proDetail);
         $this->assertStringContainsString('Riwayat PRO', $proDetail);
