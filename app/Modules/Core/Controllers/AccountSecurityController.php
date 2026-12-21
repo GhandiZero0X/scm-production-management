@@ -249,8 +249,9 @@ class AccountSecurityController extends BaseController
             ]);
 
             $idleSeconds = Services::authService()->getIdleTimeoutSeconds();
+            $idleMinutes = max(1, (int) round($idleSeconds / 60));
             $message     = $result['auto_logout_enabled']
-                ? "Logout otomatis saat tidak aktif ({$idleSeconds} detik) diaktifkan."
+                ? "Logout otomatis saat tidak aktif ({$idleMinutes} menit) diaktifkan."
                 : 'Logout otomatis saat tidak aktif dinonaktifkan. Batas sesi maksimal 1 hari tetap berlaku.';
 
             return redirect()->to(site_url('account/security'))

@@ -57,7 +57,8 @@ class Auth extends BaseController
             $notice = (string) ($this->request->getGet('session_notice') ?? '');
             if ($notice === 'idle' || $notice === 'idle_1h') {
                 $idleSeconds  = $this->auth->getIdleTimeoutSeconds();
-                $errorMessage = "Sesi berakhir karena tidak ada aktivitas selama {$idleSeconds} detik. Silakan login kembali.";
+                $idleMinutes  = max(1, (int) round($idleSeconds / 60));
+                $errorMessage = "Sesi berakhir karena tidak ada aktivitas selama {$idleMinutes} menit. Silakan login kembali.";
             } elseif ($notice === 'expired_24h') {
                 $errorMessage = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
             }
@@ -834,9 +835,10 @@ class Auth extends BaseController
         $reason      = $rawReason === 'SESSION_EXPIRED_24H' ? 'SESSION_EXPIRED_24H' : 'IDLE_TIMEOUT';
         $notice      = $reason === 'SESSION_EXPIRED_24H' ? 'expired_24h' : 'idle';
         $idleSeconds = $this->auth->getIdleTimeoutSeconds();
+        $idleMinutes = max(1, (int) round($idleSeconds / 60));
         $msg         = $reason === 'SESSION_EXPIRED_24H'
             ? 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.'
-            : "Sesi berakhir karena tidak ada aktivitas selama {$idleSeconds} detik. Silakan login kembali.";
+            : "Sesi berakhir karena tidak ada aktivitas selama {$idleMinutes} menit. Silakan login kembali.";
 
         $sessionUser = [
             'user_id'       => (int) (session()->get('user_id') ?? 0),
