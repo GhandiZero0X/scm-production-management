@@ -53,16 +53,16 @@ $filters   = $filters ?? ['q' => '', 'status' => ''];
                     <th>Nama Customer</th>
                     <th>Kontak / Telepon</th>
                     <th>Alamat Pengiriman</th>
+                    <th class="jfn-num">Batas Kredit</th>
+                    <th class="jfn-num">Termin</th>
                     <th>Status</th>
-                    <?php if ((string) session()->get('role_code') === 'admin_master'): ?>
-                        <th class="text-end">Aksi</th>
-                    <?php endif; ?>
+                    <th class="text-end">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($customers === []): ?>
                     <tr>
-                        <td colspan="6" class="jfn-empty-state">Tidak ada data customer sesuai filter.</td>
+                        <td colspan="8" class="jfn-empty-state">Tidak ada data customer sesuai filter.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($customers as $c): ?>
@@ -72,6 +72,8 @@ $filters   = $filters ?? ['q' => '', 'status' => ''];
                             <td class="fw-semibold"><?= esc((string) $c['name']) ?></td>
                             <td class="jfn-mono jfn-nowrap"><?= esc((string) $c['contact_info']) ?></td>
                             <td><?= esc((string) $c['shipping_address']) ?></td>
+                            <td class="jfn-num jfn-nowrap fw-semibold">Rp <?= number_format((float) ($c['credit_limit'] ?? 0), 0, ',', '.') ?></td>
+                            <td class="jfn-num jfn-nowrap"><?= (int) ($c['payment_term_days'] ?? 14) ?> hari</td>
                             <td>
                                 <?php if ($isActive): ?>
                                     <span class="jfn-chip jfn-chip-green">Aktif</span>
@@ -79,10 +81,10 @@ $filters   = $filters ?? ['q' => '', 'status' => ''];
                                     <span class="jfn-chip jfn-chip-gray">Nonaktif</span>
                                 <?php endif; ?>
                             </td>
-                            <?php if ((string) session()->get('role_code') === 'admin_master'): ?>
-                                <td class="text-end jfn-nowrap">
-                                    <div class="d-inline-flex gap-1">
-                                        <a href="<?= site_url('admin/customers/' . $c['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">Ubah</a>
+                            <td class="text-end jfn-nowrap">
+                                <div class="d-inline-flex gap-1">
+                                    <?php if ((string) session()->get('role_code') === 'admin_master'): ?>
+                                        <a href="<?= site_url('admin/customers/' . $c['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">Detail / Ubah</a>
                                         <form method="post" action="<?= site_url('admin/customers/' . $c['id'] . '/toggle-status') ?>" class="d-inline js-confirm-form"
                                             data-confirm-title="<?= $isActive ? 'Nonaktifkan Customer' : 'Aktifkan Customer' ?>"
                                             data-confirm-msg="Yakin ingin <?= $isActive ? 'menonaktifkan' : 'mengaktifkan' ?> customer <?= esc((string) $c['name']) ?>?">
@@ -93,9 +95,11 @@ $filters   = $filters ?? ['q' => '', 'status' => ''];
                                                 <button type="submit" class="btn-jfn-secondary btn-jfn-sm">Aktifkan</button>
                                             <?php endif; ?>
                                         </form>
-                                    </div>
-                                </td>
-                            <?php endif; ?>
+                                    <?php else: ?>
+                                        <a href="<?= site_url('master/customers/' . $c['id'] . '/credit') ?>" class="btn-jfn-secondary btn-jfn-sm">Detail Kredit</a>
+                                    <?php endif; ?>
+                                </div>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>

@@ -91,6 +91,7 @@ $routes->group('logistics/delivery-orders', static function (RouteCollection $ro
     $routes->get('data', [DeliveryOrderController::class, 'data']);
     $routes->post('/', [DeliveryOrderController::class, 'store']);
     $routes->post('(:num)/confirm-received', [DeliveryOrderController::class, 'confirmReceived/$1']);
+    $routes->post('(:num)/confirm-payment', [DeliveryOrderController::class, 'confirmPayment/$1'], ['filter' => 'auth:d1.payment.confirm']);
     $routes->get('(:num)/print', [DeliveryOrderController::class, 'printSuratJalan/$1']);
     $routes->get('export/csv', [DeliveryOrderController::class, 'exportCsv']);
     $routes->get('export/pdf', [DeliveryOrderController::class, 'exportPdf']);

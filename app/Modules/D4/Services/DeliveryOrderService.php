@@ -440,6 +440,29 @@ class DeliveryOrderService
             'received_confirmed_by' => $actorId,
         ];
 
+        // ERD v3: Untuk DO billable, aktifkan payment_status = BELUM & payment_due_date = received_at + payment_term_days
+        $isBillable = ($row['is_billable'] === true || $row['is_billable'] === 't' || $row['is_billable'] === 1 || $row['is_billable'] === '1');
+        if ($isBillable) {
+            if (empty($row['payment_status'])) {
+                $updateData['payment_status'] = 'BELUM';
+            }
+            if (empty($row['payment_due_date'])) {
+                $custRow = $this->db->query(
+                    'SELECT c.payment_term_days
+                     FROM sales_orders so
+                     JOIN customers c ON c.id = so.customer_id
+                     WHERE so.id = ? LIMIT 1',
+                    [(int) $row['sales_order_id']]
+                )->getRowArray();
+                $termDays = max(0, (int) ($custRow['payment_term_days'] ?? 14));
+                $rcvDt    = \App\Libraries\AppClock::parseWib($receivedAt) ?? \App\Libraries\AppClock::nowWib();
+                $updateData['payment_due_date'] = $rcvDt->modify('+' . $termDays . ' days')->format('Y-m-d');
+            }
+        } else {
+            $updateData['payment_status']   = null;
+            $updateData['payment_due_date'] = null;
+        }
+
         $appendParts = [];
         if ($receiverName !== '') {
             $appendParts[] = 'Diterima oleh: ' . $receiverName;
@@ -474,6 +497,80 @@ class DeliveryOrderService
                 'status'                => 'Diterima',
                 'received_at'           => $receivedAt,
                 'received_confirmed_by' => $actorId,
+            ],
+        ]);
+
+        $this->db->transComplete();
+
+        return $this->getDeliveryOrderDetail($doId);
+    }
+
+    /**
+     * Konfirmasi pembayaran DO lunas (permission d1.payment.confirm — Sales).
+     *
+     * @param array<string, mixed> $payload
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $requestMeta
+     *
+     * @return array<string, mixed>
+     */
+    public function confirmPayment(int $doId, array $payload, array $actor, array $requestMeta = []): array
+    {
+        $row = $this->doModel->find($doId);
+        if ($row === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Delivery Order tidak ditemukan.');
+        }
+
+        $isBillable = ($row['is_billable'] === true || $row['is_billable'] === 't' || $row['is_billable'] === 1 || $row['is_billable'] === '1');
+        if (! $isBillable) {
+            throw DomainValidationException::unprocessable('VAL-002', 'DO non-billable (gratis/pengganti) tidak memiliki tagihan pembayaran.');
+        }
+
+        if (($row['payment_status'] ?? '') === 'LUNAS') {
+            throw DomainValidationException::conflict('ST-001', 'Pembayaran DO ini sudah berstatus LUNAS.');
+        }
+
+        $reference = trim((string) ($payload['payment_reference'] ?? ''));
+        if ($reference === '') {
+            throw DomainValidationException::unprocessable('VAL-016', 'Referensi bukti bayar wajib diisi.');
+        }
+
+        $paidAtRaw = trim((string) ($payload['paid_at'] ?? ''));
+        $paidAt = $paidAtRaw !== ''
+            ? (\App\Libraries\AppClock::parseWib($paidAtRaw) ?? \App\Libraries\AppClock::nowWib())->format('Y-m-d H:i:sP')
+            : \App\Libraries\AppClock::dbNowWib();
+
+        $actorId = (int) ($actor['user_id'] ?? 1);
+
+        $this->db->transException(true)->transStart();
+
+        $this->doModel->update($doId, [
+            'payment_status'    => 'LUNAS',
+            'payment_reference' => $reference,
+            'paid_at'           => $paidAt,
+            'paid_confirmed_by' => $actorId,
+        ]);
+
+        $this->auditLog->record([
+            'event_category'  => 'TRANSACTION',
+            'domain_code'     => 'D1',
+            'action'          => 'PAYMENT_PAID',
+            'status'          => 'SUCCESS',
+            'entity_type'     => 'delivery_orders',
+            'entity_id'       => $doId,
+            'entity_label'    => (string) $row['do_number'],
+            'document_number' => (string) $row['do_number'],
+            'user_id'         => $actorId,
+            'role_code'       => (string) ($actor['role_code'] ?? 'sales'),
+            'ip_address'      => (string) ($requestMeta['ip_address'] ?? '127.0.0.1'),
+            'user_agent'      => (string) ($requestMeta['user_agent'] ?? ''),
+            'source'          => 'app',
+            'old_values'      => ['payment_status' => $row['payment_status'] ?? null],
+            'new_values'      => [
+                'payment_status'    => 'LUNAS',
+                'payment_reference' => $reference,
+                'paid_at'           => $paidAt,
+                'paid_confirmed_by' => $actorId,
             ],
         ]);
 

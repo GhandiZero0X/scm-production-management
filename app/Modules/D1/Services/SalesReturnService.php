@@ -49,19 +49,17 @@ class SalesReturnService
                 );
             }
 
-            // VAL-048: Batas maksimal 24 jam (86400 detik) sejak received_at
+            // ERD v3: Tidak ada hard-block 24 jam pada pengajuan retur.
+            // Simpan snapshot received_at dan hitung durasi sejak diterima untuk informasi QC/Manager SO.
             $receivedDt = \App\Libraries\AppClock::parseWib((string) $do['received_at']);
             $receivedTs = $receivedDt !== null ? $receivedDt->getTimestamp() : false;
             $nowTs = \App\Libraries\AppClock::nowWib()->getTimestamp();
-            if ($receivedTs === false || ($nowTs - $receivedTs) > 86400) {
-                throw DomainValidationException::unprocessable(
-                    'VAL-048',
-                    'Pengajuan retur melewati batas 24 jam sejak barang diterima.'
-                );
-            }
+            $elapsedSeconds = ($receivedTs !== false && $nowTs >= $receivedTs) ? ($nowTs - $receivedTs) : 0;
 
             $rawItems = array_values(array_filter((array) ($post['items'] ?? []), static fn($r): bool => is_array($r)));
             $validLines = [];
+            $hasException = false;
+            $requestedBySoi = [];
 
             foreach ($rawItems as $idx => $line) {
                 $doItemId = (int) ($line['delivery_order_item_id'] ?? 0);
@@ -126,14 +124,45 @@ class SalesReturnService
                     );
                 }
 
+                $soItemId = (int) $doItem['sales_order_item_id'];
+                $soiRow = $db->table('sales_order_items')
+                    ->select('qty_ordered_base')
+                    ->where('id', $soItemId)
+                    ->get()
+                    ->getRowArray();
+                $orderedBase = $this->normalizeDecimal((string) ($soiRow['qty_ordered_base'] ?? '0'), 4);
+
+                // Akumulasi retur non-Cancelled untuk item SO ini (cek batas 20% kumulatif)
+                $prevSoiRet = $db->table('sales_return_items sri')
+                    ->selectSum('sri.qty_return_base', 'prev_soi_base')
+                    ->join('sales_returns sr', 'sr.id = sri.sales_return_id', 'inner')
+                    ->where('sri.sales_order_item_id', $soItemId)
+                    ->where('sr.status !=', 'Cancelled')
+                    ->get()
+                    ->getRowArray();
+                $prevSoiBase = $this->normalizeDecimal((string) ($prevSoiRet['prev_soi_base'] ?? '0'), 4);
+                $runningSoiReq = $requestedBySoi[$soItemId] ?? '0.0000';
+                $cumulativeSoiBase = bcadd(bcadd($prevSoiBase, $runningSoiReq, 4), $qtyReturnBase, 4);
+                $requestedBySoi[$soItemId] = bcadd($runningSoiReq, $qtyReturnBase, 4);
+
+                $limit20Pct = bcmul($orderedBase, '0.2000', 4);
+                $exceedsQtyLimit = bccomp($orderedBase, '0.0000', 4) > 0 && bccomp($cumulativeSoiBase, $limit20Pct, 4) > 0;
+                $belowMinOrderQty = bccomp($orderedBase, '1000.0000', 4) < 0;
+
+                if ($exceedsQtyLimit || $belowMinOrderQty) {
+                    $hasException = true;
+                }
+
                 $validLines[] = [
                     'delivery_order_item_id'     => $doItemId,
-                    'sales_order_item_id'        => (int) $doItem['sales_order_item_id'],
+                    'sales_order_item_id'        => $soItemId,
                     'item_id'                    => $itemId,
                     'unit_id'                    => $unitId,
                     'conversion_factor_snapshot' => $convFactor,
                     'qty_return'                 => $qtyReturn,
                     'qty_return_base'            => $qtyReturnBase,
+                    'exceeds_qty_limit'          => $exceedsQtyLimit,
+                    'below_min_order_qty'        => $belowMinOrderQty,
                     'qty_received_defect'        => '0.0000',
                     'qty_received_defect_base'   => '0.0000',
                     'qty_replaced'               => '0.0000',
@@ -148,6 +177,14 @@ class SalesReturnService
                 );
             }
 
+            $exceptionNotes = trim((string) ($post['exception_notes'] ?? ''));
+            if ($hasException && $exceptionNotes === '') {
+                throw DomainValidationException::unprocessable(
+                    'VAL-050',
+                    'Catatan pengecualian (exception_notes) wajib diisi karena retur melebihi 20% kumulatif item SO atau pesanan < 1.000 PCS.'
+                );
+            }
+
             $retNumber = $this->nextDocumentNumber($db, 'RET');
             $now = \App\Libraries\AppClock::dbNowWib();
 
@@ -159,6 +196,7 @@ class SalesReturnService
                 'do_received_at_snapshot' => (string) $do['received_at'],
                 'submitted_at'            => $now,
                 'claim_notes'             => trim((string) ($post['claim_notes'] ?? '')) ?: null,
+                'exception_notes'         => $exceptionNotes !== '' ? $exceptionNotes : null,
                 'created_by'              => $actorId,
                 'created_at'              => $now,
                 'updated_at'              => $now,

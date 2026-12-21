@@ -176,6 +176,55 @@ class DeliveryOrderController extends BaseController
     }
 
     /**
+     * Konfirmasi pembayaran DO lunas (POST /logistics/delivery-orders/{id}/confirm-payment).
+     * Khusus role dengan permission d1.payment.confirm (Sales).
+     */
+    public function confirmPayment(int $doId): ResponseInterface
+    {
+        $actor = $this->resolveActor();
+        if (! $this->canConfirmPayment($actor['role_code'])) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'     => 'error',
+                'error_code' => 'AUTH-003',
+                'message'    => 'Akses ditolak. Hanya Sales Staff (d1.payment.confirm) yang dapat mengonfirmasi pembayaran DO.',
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $payload = $this->readRequestPayload();
+
+        try {
+            $updated = $this->doService->confirmPayment($doId, $payload, $actor, [
+                'ip_address' => (string) $this->request->getIPAddress(),
+                'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
+            ]);
+
+            return $this->response->setJSON([
+                'status'    => 'ok',
+                'message'   => 'Pembayaran Surat Jalan ' . ($updated['do_number'] ?? '') . ' berhasil ditandai LUNAS.',
+                'data'      => $updated,
+                'kpis'      => $this->doService->getDashboardKpis(),
+                'doList'    => $this->doService->getDeliveryOrderList(['limit' => 200]),
+                'csrf_hash' => csrf_hash(),
+            ]);
+        } catch (DomainValidationException $e) {
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
+                'status'     => 'error',
+                'error_code' => $e->getErrorCode(),
+                'message'    => $e->getMessage(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        } catch (Throwable $e) {
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'     => 'error',
+                'error_code' => 'SYS-500',
+                'message'    => 'Terjadi kesalahan saat konfirmasi pembayaran DO: ' . $e->getMessage(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+    }
+
+    /**
      * Cetak Surat Jalan individual (GET /logistics/delivery-orders/{id}/print).
      */
     public function printSuratJalan(int $doId): string|ResponseInterface
@@ -337,7 +386,8 @@ class DeliveryOrderController extends BaseController
             'activeMenu'      => 'do_surat_jalan',
             'roleCode'        => $actor['role_code'],
             'userName'        => $actor['full_name'],
-            'canManageDo'     => $this->canManageDo($actor['role_code']),
+            'canManageDo'       => $this->canManageDo($actor['role_code']),
+            'canConfirmPayment' => $this->canConfirmPayment($actor['role_code']),
             'notifCount'      => (int) ($kpis['transit_count'] ?? 0),
             'breadcrumbs'     => [
                 ['label' => 'D4 · Quality & Logistics', 'url' => null],
@@ -386,5 +436,16 @@ class DeliveryOrderController extends BaseController
     private function canManageDo(string $roleCode): bool
     {
         return in_array($roleCode, ['logistics', 'qc_inspector', 'admin_master', 'admin', 'superadmin'], true);
+    }
+
+    private function canConfirmPayment(string $roleCode): bool
+    {
+        $role = strtolower(trim($roleCode));
+        if ($role === 'sales') {
+            return true;
+        }
+        $perms = (array) (session()->get('permissions') ?? []);
+
+        return in_array('d1.payment.confirm', $perms, true);
     }
 }

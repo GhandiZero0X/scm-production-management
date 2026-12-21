@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\D1\Controllers\DiscountSchemeController;
+use App\Modules\D1\Controllers\ManajemenDashboardController;
 use App\Modules\D1\Controllers\ManagerDashboardController;
 use App\Modules\D1\Controllers\RejectPriceController;
 use App\Modules\D1\Controllers\SalesDashboardController;
@@ -23,6 +24,13 @@ $routes->get('dashboard/sales', [SalesDashboardController::class, 'index'], [
 ]);
 $routes->get('sales/dashboard', static fn() => redirect()->to(site_url('dashboard/sales')), [
     'filter' => 'd1_pricing_rbac:err=VAL-019,sales,manager_so,admin_master',
+]);
+
+$routes->get('dashboard/manajemen', [ManajemenDashboardController::class, 'index'], [
+    'filter' => 'd1_pricing_rbac:err=VAL-019,manajemen,admin_master',
+]);
+$routes->get('manajemen/dashboard', static fn() => redirect()->to(site_url('dashboard/manajemen')), [
+    'filter' => 'd1_pricing_rbac:err=VAL-019,manajemen,admin_master',
 ]);
 
 $routes->get('dashboard/manager-so', [ManagerDashboardController::class, 'index'], [
@@ -105,7 +113,7 @@ $routes->get('sales/master/discount-schemes', static fn() => redirect()->to(site
 $routes->get('sales/master/reject-prices', static fn() => redirect()->to(site_url('master/reject-prices')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so,sales']);
 
 // Master Data Read-Only untuk Sales Staff (UC-03 / FR-D1-01) — memakai ulang controller Admin
-$routes->get('sales/master/customers', '\Modules\Core\Controllers\Admin\CustomerMasterController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics']);
+$routes->get('sales/master/customers', '\Modules\Core\Controllers\Admin\CustomerMasterController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,manajemen,ppic_manager,production,warehouse,qc_inspector,logistics']);
 $routes->get('sales/master/items-fg', '\Modules\Core\Controllers\Admin\ItemMasterController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics']);
 $routes->get('sales/master/unit-conversions', '\Modules\Core\Controllers\Admin\UnitConversionController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics']);
 
@@ -139,7 +147,7 @@ $routes->group('sales', [
 
 $routes->group('manager-so', [
     'namespace' => 'App\Modules\D1\Controllers',
-    'filter'    => 'd1_pricing_rbac:err=VAL-019,manager_so,admin_master',
+    'filter'    => 'd1_pricing_rbac:err=VAL-019,manager_so,manajemen,admin_master',
 ], static function (RouteCollection $routes): void {
     $routes->get('sales-orders', 'SalesOrderController::index');
     $routes->get('so-approval', 'SoApprovalController::index');
@@ -170,8 +178,8 @@ $routes->group('api/v1', ['namespace' => 'App\Modules\D1\Controllers\Api'], stat
     $routes->post('sales-orders', 'SalesOrderApiController::store', ['filter' => 'auth:d1.so.create']);
     $routes->post('sales-orders/(:num)/submit', 'SalesOrderApiController::submit/$1', ['filter' => 'auth:d1.so.create']);
     $routes->get('sales-orders/approval-queue', 'SalesOrderApiController::approvalQueue', ['filter' => 'auth:d1.so.approve']);
-    $routes->match(['post', 'patch'], 'sales-orders/(:num)/approve', 'SalesOrderApiController::approve/$1', ['filter' => 'auth:d1.so.approve']);
-    $routes->match(['post', 'patch'], 'sales-orders/(:num)/decide', 'SalesOrderApiController::decide/$1', ['filter' => 'auth:d1.so.approve']);
+    $routes->match(['post', 'patch'], 'sales-orders/(:num)/approve', 'SalesOrderApiController::approve/$1', ['filter' => 'auth:any,d1.so.approve,d1.so.approve_direksi']);
+    $routes->match(['post', 'patch'], 'sales-orders/(:num)/decide', 'SalesOrderApiController::decide/$1', ['filter' => 'auth:any,d1.so.approve,d1.so.approve_direksi']);
     // SO Reject dibuat Sales, retur diajukan Sales dan di-ACC Manager SO.
     $routes->post('sales-orders/reject', 'SalesOrderApiController::rejectStore', ['filter' => 'auth:d1.so.create']);
     $routes->post('returns', 'SalesOrderApiController::returnStore', ['filter' => 'auth:d1.so.create']);

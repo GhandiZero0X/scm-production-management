@@ -51,19 +51,28 @@ class SalesOrderController extends BaseController
         }
 
         $catalog = $this->repo->getFormCatalog();
+        $creditSvc = new \App\Modules\D1\Services\CreditExposureService();
+        $customerCreditMap = [];
+        foreach ($catalog['customers'] as $c) {
+            $cid = (int) ($c['id'] ?? 0);
+            if ($cid > 0) {
+                $customerCreditMap[$cid] = $creditSvc->getCustomerSummary($cid);
+            }
+        }
 
         return view('D1/sales_orders/form', [
-            'pageTitle'   => 'Buat Sales Order Reguler',
-            'roleCode'    => 'sales',
-            'activeMenu'  => 'sales_so',
-            'mode'        => 'create',
-            'order'       => null,
-            'breadcrumbs' => [
+            'pageTitle'         => 'Buat Sales Order Reguler',
+            'roleCode'          => 'sales',
+            'activeMenu'        => 'sales_so',
+            'mode'              => 'create',
+            'order'             => null,
+            'breadcrumbs'       => [
                 ['label' => 'Sales', 'url' => site_url('dashboard/sales')],
                 ['label' => 'Daftar SO', 'url' => site_url('sales/orders')],
                 ['label' => 'Buat SO Reguler'],
             ],
-            'catalog'     => $catalog,
+            'catalog'           => $catalog,
+            'customerCreditMap' => $customerCreditMap,
         ]);
     }
 
@@ -123,18 +132,29 @@ class SalesOrderController extends BaseController
             return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'Sales Order yang sudah diajukan/disetujui tidak dapat diedit.');
         }
 
+        $catalog = $this->repo->getFormCatalog();
+        $creditSvc = new \App\Modules\D1\Services\CreditExposureService();
+        $customerCreditMap = [];
+        foreach ($catalog['customers'] as $c) {
+            $cid = (int) ($c['id'] ?? 0);
+            if ($cid > 0) {
+                $customerCreditMap[$cid] = $creditSvc->getCustomerSummary($cid, $id);
+            }
+        }
+
         return view('D1/sales_orders/form', [
-            'pageTitle'   => 'Ubah Sales Order Draft — ' . $order['so_number'],
-            'roleCode'    => 'sales',
-            'activeMenu'  => 'sales_so',
-            'mode'        => 'edit',
-            'order'       => $order,
-            'breadcrumbs' => [
+            'pageTitle'         => 'Ubah Sales Order Draft — ' . $order['so_number'],
+            'roleCode'          => 'sales',
+            'activeMenu'        => 'sales_so',
+            'mode'              => 'edit',
+            'order'             => $order,
+            'breadcrumbs'       => [
                 ['label' => 'Sales', 'url' => site_url('dashboard/sales')],
                 ['label' => 'Daftar SO', 'url' => site_url('sales/orders')],
                 ['label' => 'Ubah ' . $order['so_number']],
             ],
-            'catalog'     => $this->repo->getFormCatalog(),
+            'catalog'           => $catalog,
+            'customerCreditMap' => $customerCreditMap,
         ]);
     }
 

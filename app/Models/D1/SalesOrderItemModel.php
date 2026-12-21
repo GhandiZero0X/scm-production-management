@@ -27,7 +27,6 @@ class SalesOrderItemModel extends Model
         'base_unit_price',
         'standard_margin_pct_snapshot',
         'tiered_discount_amount',
-        'auto_cap_adjustment',
         'net_unit_price',
         'subtotal_net',
         'estimated_hpp_unit_snapshot',

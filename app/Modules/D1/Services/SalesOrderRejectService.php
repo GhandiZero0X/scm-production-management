@@ -145,7 +145,6 @@ class SalesOrderRejectService
                     'base_unit_price'              => $unitPrice,
                     'standard_margin_pct_snapshot' => null,
                     'tiered_discount_amount'       => '0.00',
-                    'auto_cap_adjustment'          => '0.00',
                     'net_unit_price'               => $unitPrice,
                     'subtotal_net'                 => $lineSubtotal,
                     'estimated_hpp_unit_snapshot'  => null,

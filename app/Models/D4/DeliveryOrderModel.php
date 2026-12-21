@@ -27,6 +27,11 @@ class DeliveryOrderModel extends Model
         'dispatched_at',
         'received_at',
         'received_confirmed_by',
+        'payment_status',
+        'payment_due_date',
+        'payment_reference',
+        'paid_at',
+        'paid_confirmed_by',
         'created_by',
     ];
 

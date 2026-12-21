@@ -27,7 +27,7 @@ class SalesReportController extends BaseController
         }
 
         $builder = $db->table('sales_order_items soi')
-            ->select('so.id AS sales_order_id, so.so_number, so.so_date, so.so_type, so.status, c.name AS customer_name, i.name AS item_name, u.code AS unit_code, soi.qty_ordered, soi.qty_ordered_base, soi.base_unit_price, soi.net_unit_price, soi.tiered_discount_amount, soi.auto_cap_adjustment, soi.subtotal_net')
+            ->select('so.id AS sales_order_id, so.so_number, so.so_date, so.so_type, so.status, c.name AS customer_name, i.name AS item_name, u.code AS unit_code, soi.qty_ordered, soi.qty_ordered_base, soi.base_unit_price, soi.net_unit_price, soi.tiered_discount_amount, soi.subtotal_net')
             ->join('sales_orders so', 'so.id = soi.sales_order_id', 'inner')
             ->join('customers c', 'c.id = so.customer_id', 'inner')
             ->join('items i', 'i.id = soi.item_id', 'inner')
@@ -61,7 +61,7 @@ class SalesReportController extends BaseController
             $qtyOrdered = (float) ($r['qty_ordered'] ?? 0);
             $basePrice  = (float) ($r['base_unit_price'] ?? 0);
             $grossLine  = $qtyOrdered * $basePrice;
-            $discLine   = (float) ($r['tiered_discount_amount'] ?? 0) + (float) ($r['auto_cap_adjustment'] ?? 0);
+            $discLine   = (float) ($r['tiered_discount_amount'] ?? 0);
             $netLine    = (float) ($r['subtotal_net'] ?? 0);
 
             $r['gross_line'] = $grossLine;
