@@ -2026,7 +2026,7 @@ body[data-jfn-domain="D3"] .jfn-main .d3-bullet-scale {
   font-variant-numeric: tabular-nums;
 }
 
-/* Target garis penuh cokelat, hasil garis putus-putus hijau.
+/* Target garis putus-putus cokelat, hasil garis penuh hijau.
    Bentuk garis ikut membedakan, bukan warna saja. */
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-line {
   stroke-linejoin: round;
@@ -2047,21 +2047,21 @@ body[data-jfn-domain="D3"] .jfn-main .d3-chart-value {
   stroke-width: 3px;
   stroke-linejoin: round;
 }
-body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--target { stroke: var(--d3-primary); }
-body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--result {
-  stroke: var(--d3-success);
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--target {
+  stroke: var(--d3-primary);
   stroke-dasharray: 7 5;
 }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--result { stroke: var(--d3-success); }
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-point--target { fill: var(--d3-primary); }
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-point--result { fill: var(--d3-success); }
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-value--target { fill: var(--d3-primary-hover); }
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-value--result { fill: var(--d3-success); }
-body[data-jfn-domain="D3"] .jfn-main .d3-chart-line-swatch--target { background: var(--d3-primary); }
-body[data-jfn-domain="D3"] .jfn-main .d3-chart-line-swatch--result {
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line-swatch--target {
   height: 3px;
   border-radius: 0;
-  background: repeating-linear-gradient(to right, var(--d3-success) 0 7px, transparent 7px 12px);
+  background: repeating-linear-gradient(to right, var(--d3-primary) 0 7px, transparent 7px 12px);
 }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line-swatch--result { background: var(--d3-success); }
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-data { margin-top: 10px; }
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-data summary {
   display: inline-flex;

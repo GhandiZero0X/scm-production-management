@@ -167,8 +167,8 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('stroke-linecap: round', $css);
         // Label tren tidak bertumpuk: tick terbatas, label nilai selektif.
         $this->assertStringContainsString('tickIndexes', $trendLine);
-        $this->assertStringContainsString('labelIndexes', $trendLine);
-        $this->assertStringContainsString('labelShift', $trendLine);
+        $this->assertStringContainsString('endLabels', $trendLine);
+        $this->assertStringContainsString('Garis putus-putus adalah target. Garis penuh adalah hasil.', $trendLine);
         $this->assertStringNotContainsString('donut_chart', $ppicCharts);
         $this->assertStringNotContainsString('donut_chart', $productionCharts);
         $this->assertFileDoesNotExist(dirname(__DIR__, 2) . '/app/Views/dashboard/partials/donut_chart.php');

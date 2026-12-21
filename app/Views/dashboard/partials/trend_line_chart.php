@@ -4,7 +4,8 @@ $period = is_array($period ?? null) ? $period : ['key' => 'month', 'label' => 'B
 $idPrefix = (string) ($idPrefix ?? 'd3-trend');
 $rows = is_array($trend['rows'] ?? null) ? $trend['rows'] : [];
 $spacing = count($rows) > 14 ? 30 : 40;
-$width = max(640, 110 + (count($rows) * $spacing));
+// Ruang kanan untuk label nama garis dan nilai terakhir di ujung.
+$width = max(700, 190 + (count($rows) * $spacing));
 $max = max(1.0, (float) ($trend['max'] ?? 0));
 $fmt = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
 $points = ['target' => [], 'result' => []];
@@ -28,31 +29,24 @@ if ($rowCount > 0) {
         $tickIndexes[$rowCount - 1] = true;
     }
 }
-$labelIndexes = ['target' => [], 'result' => []];
-foreach (['target' => 'target_pcs', 'result' => 'result_pcs'] as $series => $field) {
-    $peak = null;
-    foreach ($rows as $i => $row) {
-        if ((float) $row[$field] > 0 && ($peak === null || (float) $row[$field] > (float) $rows[$peak][$field])) {
-            $peak = $i;
-        }
+// Nama garis dan nilai terakhir ditulis di ujung kanan garis, bukan
+// nilai di semua titik. Nilai titik lain ada di tooltip dan tabel.
+$endLabels = [];
+if ($rowCount > 0) {
+    $last = $rowCount - 1;
+    $endLabels = [
+        'target' => ['x' => $points['target'][$last][0] + 10, 'y' => $points['target'][$last][1] + 4,
+            'text' => 'Target ' . $fmt($rows[$last]['target_pcs'])],
+        'result' => ['x' => $points['result'][$last][0] + 10, 'y' => $points['result'][$last][1] + 4,
+            'text' => 'Hasil ' . $fmt($rows[$last]['result_pcs'])],
+    ];
+    if (abs($endLabels['target']['y'] - $endLabels['result']['y']) < 18) {
+        $mid = ($endLabels['target']['y'] + $endLabels['result']['y']) / 2;
+        $endLabels['target']['y'] = $mid - 9;
+        $endLabels['result']['y'] = $mid + 9;
     }
-    if ($peak !== null) {
-        $labelIndexes[$series][$peak] = true;
-    }
-    if ($rowCount > 0 && (float) $rows[$rowCount - 1][$field] > 0) {
-        $labelIndexes[$series][$rowCount - 1] = true;
-    }
-}
-// Pisahkan label target dan hasil yang berdekatan supaya tidak tumpuk.
-$labelShift = ['target' => [], 'result' => []];
-foreach (array_keys($labelIndexes['target']) as $ti) {
-    foreach (array_keys($labelIndexes['result']) as $ri) {
-        $dx = abs($points['target'][$ti][0] - $points['result'][$ri][0]);
-        $dy = abs(($points['target'][$ti][1] - 10) - ($points['result'][$ri][1] + 18));
-        if ($dx < 52 && $dy < 16) {
-            $labelShift['target'][$ti] = -14;
-            $labelShift['result'][$ri] = 14;
-        }
+    foreach ($endLabels as $series => $label) {
+        $endLabels[$series]['y'] = max(14, min(204, $label['y']));
     }
 }
 
@@ -131,7 +125,7 @@ $linePath = static function (array $list): string {
     <figure class="d3-trend-figure">
       <svg class="d3-trend-svg" style="min-width: <?= $width ?>px" viewBox="0 0 <?= $width ?> 232" role="img" aria-labelledby="<?= esc($idPrefix, 'attr') ?>-svg-title <?= esc($idPrefix, 'attr') ?>-svg-desc">
         <title id="<?= esc($idPrefix, 'attr') ?>-svg-title">Target dan hasil produksi <?= esc($period['label']) ?></title>
-        <desc id="<?= esc($idPrefix, 'attr') ?>-svg-desc">Garis penuh adalah target. Garis putus-putus adalah hasil. Total target <?= esc($fmt($trend['total_target'] ?? 0)) ?> PCS, total hasil <?= esc($fmt($trend['total_result'] ?? 0)) ?> PCS.</desc>
+        <desc id="<?= esc($idPrefix, 'attr') ?>-svg-desc">Garis putus-putus adalah target. Garis penuh adalah hasil. Total target <?= esc($fmt($trend['total_target'] ?? 0)) ?> PCS, total hasil <?= esc($fmt($trend['total_result'] ?? 0)) ?> PCS.</desc>
         <?php for ($g = 0; $g <= 4; $g++): $y = 26 + ($g * 41); $value = $max * (1 - ($g / 4)); ?>
           <line x1="56" y1="<?= $y ?>" x2="<?= $width - 20 ?>" y2="<?= $y ?>" class="d3-chart-gridline"></line>
           <text x="48" y="<?= $y + 4 ?>" text-anchor="end" class="d3-chart-axis"><?= esc($fmt($value)) ?></text>
@@ -147,9 +141,10 @@ $linePath = static function (array $list): string {
           <a href="<?= esc(site_url('production/results?date_from=' . $row['day'] . '&date_to=' . $bucketEnd), 'attr') ?>" aria-label="Lihat hasil produksi dicatat <?= esc($row['day'], 'attr') ?>, hasil <?= esc($fmt($row['result_pcs']), 'attr') ?> PCS">
             <circle cx="<?= round($rx, 1) ?>" cy="<?= round($ry, 1) ?>" r="4" class="d3-chart-point d3-chart-point--result"><title><?= esc($row['day']) ?> hasil <?= esc($fmt($row['result_pcs'])) ?> PCS</title></circle>
           </a>
-          <?php if (isset($labelIndexes['target'][$i])): ?><text x="<?= round($tx, 1) ?>" y="<?= round(max(14, $ty - 10 + ($labelShift['target'][$i] ?? 0)), 1) ?>" text-anchor="middle" class="d3-chart-value d3-chart-value--target"><?= esc($fmt($row['target_pcs'])) ?></text><?php endif; ?>
-          <?php if (isset($labelIndexes['result'][$i])): ?><text x="<?= round($rx, 1) ?>" y="<?= round(min(204, $ry + 18 + ($labelShift['result'][$i] ?? 0)), 1) ?>" text-anchor="middle" class="d3-chart-value d3-chart-value--result"><?= esc($fmt($row['result_pcs'])) ?></text><?php endif; ?>
           <?php if (isset($tickIndexes[$i])): ?><text x="<?= round($tx, 1) ?>" y="212" text-anchor="middle" class="d3-chart-axis"><?= esc($row['label']) ?></text><?php endif; ?>
+        <?php endforeach; ?>
+        <?php foreach ($endLabels as $series => $label): ?>
+          <text x="<?= round($label['x'], 1) ?>" y="<?= round($label['y'], 1) ?>" class="d3-chart-value d3-chart-value--<?= $series ?>"><?= esc($label['text']) ?></text>
         <?php endforeach; ?>
         <text x="56" y="228" class="d3-chart-axis">PCS</text>
       </svg>
