@@ -22,10 +22,10 @@ class MasterDataSeeder extends Seeder
             ['id' => 6, 'code' => 'warehouse', 'name' => 'Warehouse Staff', 'description' => 'Receiving RM, SPBB FEFO, IR Receipt, Return Receipt, & DO Out', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 7, 'code' => 'qc_inspector', 'name' => 'QC Inspector', 'description' => 'QC lini WO, Final IR, Hold Resolution, & Disposisi Reject', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 8, 'code' => 'logistics', 'name' => 'Logistics Staff', 'description' => 'Penerbitan DO & konfirmasi diterima customer', 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 9, 'code' => 'manajemen', 'name' => 'Manajemen / Pimpinan', 'description' => 'Executive dashboard, Laba Rugi, & ekspor laporan', 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 9, 'code' => 'manajemen', 'name' => 'Manajemen / Pimpinan', 'description' => 'Approval SO di bawah HPP, tunggakan, dan batas kredit, Executive dashboard, Laba Rugi, & ekspor laporan', 'created_at' => $ts, 'updated_at' => $ts],
         ]);
 
-        // 2. permissions (10 core permissions, D3 PPIC dan Production dipisah)
+        // 2. permissions (12 core permissions, D3 PPIC dan Production dipisah)
         $this->db->table('permissions')->insertBatch([
             ['id' => 1, 'code' => 'sys.master.manage', 'domain_code' => 'SYS', 'description' => 'Kelola master data (satuan, item RM/FG/JASA, konversi satuan jual, parameter QC) & akun pengguna'],
             ['id' => 2, 'code' => 'd1.so.create', 'domain_code' => 'D1', 'description' => 'Membuat dan mengajukan Sales Order serta Retur'],
@@ -37,6 +37,8 @@ class MasterDataSeeder extends Seeder
             ['id' => 8, 'code' => 'd4.do.manage', 'domain_code' => 'D4', 'description' => 'Terbitkan DO & konfirmasi diterima'],
             ['id' => 9, 'code' => 'sys.export.report', 'domain_code' => 'SYS', 'description' => 'Ekspor laporan/dokumen CSV/PDF sesuai peran'],
             ['id' => 10, 'code' => 'd3.production.manage', 'domain_code' => 'D3', 'description' => 'Production lihat BOM, harga standar, dan hasil QC, buat dan ubah PRO, rilis WO L1-L3 dan WO-QC, eksekusi WO L1-L3, ajukan SPBB, dan input PRO Result. Tidak mengisi inspeksi QC'],
+            ['id' => 11, 'code' => 'd1.so.approve_direksi', 'domain_code' => 'D1', 'description' => 'Direksi/Manajemen menyetujui SO di bawah HPP, SO dengan tunggakan atau melebihi batas kredit, beserta jaminannya'],
+            ['id' => 12, 'code' => 'd1.payment.confirm', 'domain_code' => 'D1', 'description' => 'Sales menandai pembayaran DO Lunas beserta referensi bukti bayar'],
         ]);
 
         // 3. role_permissions
@@ -45,6 +47,7 @@ class MasterDataSeeder extends Seeder
             ['role_id' => 1, 'permission_id' => 9],
             ['role_id' => 2, 'permission_id' => 2],
             ['role_id' => 2, 'permission_id' => 9],
+            ['role_id' => 2, 'permission_id' => 12],
             ['role_id' => 3, 'permission_id' => 3],
             ['role_id' => 3, 'permission_id' => 4],
             ['role_id' => 3, 'permission_id' => 9],
@@ -60,6 +63,7 @@ class MasterDataSeeder extends Seeder
             ['role_id' => 8, 'permission_id' => 9],
             ['role_id' => 9, 'permission_id' => 4],
             ['role_id' => 9, 'permission_id' => 9],
+            ['role_id' => 9, 'permission_id' => 11],
         ]);
 
         // 4. users (9 active mfa_enabled=true + 1 new mfa_enabled=false)
@@ -183,11 +187,11 @@ class MasterDataSeeder extends Seeder
 
         // 9. customers (5 customers)
         $this->db->table('customers')->insertBatch([
-            ['id' => 1, 'code' => 'CUST-001', 'name' => 'PT Sumber Makmur Jaya', 'shipping_address' => 'Jl. Raya Darmo No. 45, Surabaya', 'contact_info' => '081234567890', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 2, 'code' => 'CUST-002', 'name' => 'CV Nusantara Snack Mandiri', 'shipping_address' => 'Jl. Soekarno Hatta No. 88, Malang', 'contact_info' => '081345678901', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 3, 'code' => 'CUST-003', 'name' => 'PT Sinar Pangan Retail', 'shipping_address' => 'Jl. Diponegoro No. 112, Sidoarjo', 'contact_info' => '081456789012', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 4, 'code' => 'CUST-004', 'name' => 'UD Karya Distribusi Timur', 'shipping_address' => 'Jl. Ahmad Yani No. 23, Gresik', 'contact_info' => '081567890123', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 5, 'code' => 'CUST-005', 'name' => 'CV Berkah Pakan Ternak', 'shipping_address' => 'Jl. Raya Krian No. 12, Sidoarjo', 'contact_info' => '081298765432', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 1, 'code' => 'CUST-001', 'name' => 'PT Sumber Makmur Jaya', 'shipping_address' => 'Jl. Raya Darmo No. 45, Surabaya', 'contact_info' => '081234567890', 'credit_limit' => '50000000.00', 'payment_term_days' => 14, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 2, 'code' => 'CUST-002', 'name' => 'CV Nusantara Snack Mandiri', 'shipping_address' => 'Jl. Soekarno Hatta No. 88, Malang', 'contact_info' => '081345678901', 'credit_limit' => '30000000.00', 'payment_term_days' => 14, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 3, 'code' => 'CUST-003', 'name' => 'PT Sinar Pangan Retail', 'shipping_address' => 'Jl. Diponegoro No. 112, Sidoarjo', 'contact_info' => '081456789012', 'credit_limit' => '25000000.00', 'payment_term_days' => 14, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 4, 'code' => 'CUST-004', 'name' => 'UD Karya Distribusi Timur', 'shipping_address' => 'Jl. Ahmad Yani No. 23, Gresik', 'contact_info' => '081567890123', 'credit_limit' => '20000000.00', 'payment_term_days' => 14, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 5, 'code' => 'CUST-005', 'name' => 'CV Berkah Pakan Ternak', 'shipping_address' => 'Jl. Raya Krian No. 12, Sidoarjo', 'contact_info' => '081298765432', 'credit_limit' => '0.00', 'payment_term_days' => 14, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
         ]);
 
         // 10. warehouses & warehouse_locations
@@ -253,7 +257,6 @@ class MasterDataSeeder extends Seeder
         // 12. bom_headers, bom_levels (L1-L4 termasuk WO-QC), bom_items (22 BOM: 13 aktif + 9 versi lama/nonaktif)
         $tsV2 = '2026-11-25 09:00:00+07';
         $bomSpecs = [
-            // [id, fgId, version, active, bumbuId, bumbuQty, qcItems[[itemId, qty]], notes, createdBy, updatedBy, createdAt, updatedAt]
             [1, 1, 1, false, 6, '0.0200', [[12, '0.0500']], 'BOM Standar Keripik Kentang Original 100g v1 (terkunci PRO historis, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.000/PCS)', 4, 4, $ts, $tsV2],
             [2, 2, 1, false, 7, '0.0200', [[12, '0.0500']], 'BOM Standar Keripik Kentang BBQ 100g v1 (terkunci PRO historis, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.200/PCS)', 4, 4, $ts, $tsV2],
             [3, 3, 1, false, 7, '0.0250', [[12, '0.0500']], 'BOM Standar Keripik Kentang Balado 100g v1 (terkunci PRO historis, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.500/PCS)', 4, 4, $ts, $tsV2],
@@ -308,19 +311,15 @@ class MasterDataSeeder extends Seeder
             $bomLevels[] = ['id' => $l3Id, 'bom_header_id' => $bomId, 'level_no' => 3, 'level_name' => 'Pengemasan', 'overhead_utility_rate' => '200.00'];
             $bomLevels[] = ['id' => $l4Id, 'bom_header_id' => $bomId, 'level_no' => 4, 'level_name' => 'Inspeksi Mutu', 'overhead_utility_rate' => '0.00'];
 
-            // L1 Penggorengan (RM + JASA) — RM disertai cadangan rework 10% terpisah dari takaran masak
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 4, 'qty_per_unit' => '0.2500', 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => '0.0250'];
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 5, 'qty_per_unit' => '0.0500', 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => '0.0050'];
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 9, 'qty_per_unit' => '0.0500', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 10, 'qty_per_unit' => '0.0100', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 11, 'qty_per_unit' => '0.0150', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
-            // L2 Pembumbuan (RM + JASA) — RM disertai cadangan rework 10% terpisah
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => $bumbuId, 'qty_per_unit' => $bumbuQty, 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => bcmul((string) $bumbuQty, '0.10', 4)];
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => 9, 'qty_per_unit' => '0.1500', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
-            // L3 Pengemasan (RM + JASA)
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 8, 'qty_per_unit' => '1.0000', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 9, 'qty_per_unit' => '0.1000', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
-            // L4 Inspeksi Mutu / WO-QC (QC_CONSUMABLE)
             foreach ($qcItems as [$qcItemId, $qcQty]) {
                 $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l4Id, 'item_id' => $qcItemId, 'qty_per_unit' => $qcQty, 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
             }
@@ -348,36 +347,34 @@ class MasterDataSeeder extends Seeder
 
         $this->db->table('discount_schemes')->insertBatch([
             [
-                'id'                 => 1,
-                'name'               => 'Skema Diskon Progresif Reguler',
-                'item_id'            => null,
-                'method'             => 'PROGRESIF',
-                'min_margin_pct'     => '15.00',
-                'danger_zone_action' => 'AUTO_CAP',
-                'tiers'              => json_encode([
+                'id'              => 1,
+                'name'            => 'Skema Diskon Progresif Reguler',
+                'item_id'         => null,
+                'method'          => 'PROGRESIF',
+                'min_margin_pct'  => '15.00',
+                'tiers'           => json_encode([
                     ['tier_order' => 1, 'min_qty' => 0, 'max_qty' => 500, 'discount_pct' => 0.00],
                     ['tier_order' => 2, 'min_qty' => 501, 'max_qty' => 1500, 'discount_pct' => 5.00],
                     ['tier_order' => 3, 'min_qty' => 1501, 'max_qty' => null, 'discount_pct' => 10.00],
                 ]),
-                'is_active'          => true,
-                'created_at'         => $ts,
-                'updated_at'         => $ts,
+                'is_active'       => true,
+                'created_at'      => $ts,
+                'updated_at'      => $ts,
             ],
             [
-                'id'                 => 2,
-                'name'               => 'Skema Diskon All-Unit Balado',
-                'item_id'            => 3,
-                'method'             => 'ALL_UNIT',
-                'min_margin_pct'     => '15.00',
-                'danger_zone_action' => 'HARD_BLOCK',
-                'tiers'              => json_encode([
+                'id'              => 2,
+                'name'            => 'Skema Diskon All-Unit Balado',
+                'item_id'         => 3,
+                'method'          => 'ALL_UNIT',
+                'min_margin_pct'  => '15.00',
+                'tiers'           => json_encode([
                     ['tier_order' => 1, 'min_qty' => 0, 'max_qty' => 800, 'discount_pct' => 0.00],
                     ['tier_order' => 2, 'min_qty' => 801, 'max_qty' => 2000, 'discount_pct' => 8.00],
                     ['tier_order' => 3, 'min_qty' => 2001, 'max_qty' => null, 'discount_pct' => 15.00],
                 ]),
-                'is_active'          => true,
-                'created_at'         => $ts,
-                'updated_at'         => $ts,
+                'is_active'       => true,
+                'created_at'      => $ts,
+                'updated_at'      => $ts,
             ],
         ]);
 

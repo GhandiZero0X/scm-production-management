@@ -200,6 +200,11 @@ class CreateD4QualityLogisticsTables extends Migration
             'dispatched_at'         => ['type' => 'TIMESTAMPTZ', 'null' => true],
             'received_at'           => ['type' => 'TIMESTAMPTZ', 'null' => true],
             'received_confirmed_by' => ['type' => 'INTEGER', 'null' => true],
+            'payment_status'        => ['type' => 'VARCHAR', 'constraint' => 10, 'null' => true],
+            'payment_due_date'  => ['type' => 'DATE', 'null' => true],
+            'payment_reference' => ['type' => 'VARCHAR', 'constraint' => 50, 'null' => true],
+            'paid_at'           => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'paid_confirmed_by' => ['type' => 'INTEGER', 'null' => true],
             'created_by'            => ['type' => 'INTEGER', 'null' => false],
             'created_at'            => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
             'updated_at'            => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
@@ -210,8 +215,10 @@ class CreateD4QualityLogisticsTables extends Migration
         $this->forge->addKey('do_type');
         $this->forge->addKey('status');
         $this->forge->addKey('received_at');
+        $this->forge->addKey(['payment_status', 'payment_due_date'], false, false, 'idx_do_payment_due');
         $this->forge->addForeignKey('dispatched_by', 'users', 'id', '', 'RESTRICT', 'fk_do_dispatched');
         $this->forge->addForeignKey('received_confirmed_by', 'users', 'id', '', 'RESTRICT', 'fk_do_received_by');
+        $this->forge->addForeignKey('paid_confirmed_by', 'users', 'id', '', 'RESTRICT', 'fk_do_paid_by');
         $this->forge->addForeignKey('created_by', 'users', 'id', '', 'RESTRICT', 'fk_do_created');
         $this->forge->createTable('delivery_orders');
 

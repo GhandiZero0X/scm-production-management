@@ -226,6 +226,8 @@ class CreateCoreTables extends Migration
             'name'             => ['type' => 'VARCHAR', 'constraint' => 150, 'null' => false],
             'shipping_address' => ['type' => 'TEXT', 'null' => false],
             'contact_info'     => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => false],
+            'credit_limit'      => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false, 'default' => 0],
+            'payment_term_days' => ['type' => 'SMALLINT', 'null' => false, 'default' => 14],
             'is_active'        => ['type' => 'BOOLEAN', 'null' => false, 'default' => true],
             'created_at'       => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
             'updated_at'       => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
