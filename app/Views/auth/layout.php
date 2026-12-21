@@ -15,7 +15,6 @@
 </head>
 
 <body>
-  <!-- Subtle Floating Organic Potato & Chip Silhouettes -->
   <div class="bg-silhouettes" aria-hidden="true">
     <svg class="silhouette sil-1" viewBox="0 0 200 200">
       <path d="M46,-62C61,-50,74,-34,79,-16C84,2,81,22,71,39C61,56,44,70,24,75C4,80,-18,76,-37,65C-56,54,-72,36,-76,15C-80,-6,-72,-30,-57,-46C-42,-62,-21,-70,-1,-69C19,-68,31,-74,46,-62Z" transform="translate(100 100)" />
@@ -33,13 +32,7 @@
 
   <main class="page-stage" data-auth-shell>
     <div class="login-scene">
-      <!-- Peeking Mascot (Behind Card) -->
-      <div id="mascot" class="mascot-peeker state-idle" aria-hidden="true">
-        <img src="<?= base_url('assets/img/maskot.png') . '?v=' . (@filemtime(FCPATH . 'assets/img/maskot.png') ?: '1') ?>" alt="">
-      </div>
-
-      <!-- Clean White Auth Card -->
-      <section class="auth-card">
+      <aside class="auth-showcase" aria-label="PT Jatim Food Nusantara">
         <div class="brand-header">
           <img class="auth-logo" src="<?= base_url('assets/img/logo-snack-kentang.png') ?>" alt="Logo Snack Kentang">
           <div>
@@ -48,6 +41,17 @@
           </div>
         </div>
 
+        <div class="mascot-stage" aria-hidden="true">
+          <span class="mascot-ring mascot-ring-outer"></span>
+          <span class="mascot-ring mascot-ring-inner"></span>
+          <div id="mascot" class="mascot-peeker state-idle">
+            <img src="<?= base_url('assets/img/maskot.png') . '?v=' . (@filemtime(FCPATH . 'assets/img/maskot.png') ?: '1') ?>" alt="" width="2048" height="2048">
+          </div>
+          <span class="mascot-floor-shadow"></span>
+        </div>
+      </aside>
+
+      <section class="auth-card">
         <?= $this->renderSection('content') ?>
 
         <div class="card-footer">

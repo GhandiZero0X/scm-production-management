@@ -43,13 +43,15 @@ $tabCountClass = match (count($tabs)) {
 $defaultMethod = $tabs[0]['key'] ?? 'pin';
 ?>
 
-<nav class="auth-tabs <?= esc($tabCountClass) ?>" aria-label="Metode verifikasi">
-  <?php foreach ($tabs as $tab): ?>
-    <a class="<?= $method === $tab['key'] ? 'active' : '' ?>" href="<?= site_url('auth/verify?method=' . $tab['key']) ?>">
-      <?= esc($tab['label']) ?>
-    </a>
-  <?php endforeach ?>
-</nav>
+<?php if ($tabs !== []): ?>
+  <nav class="auth-tabs <?= esc($tabCountClass) ?>" aria-label="Metode verifikasi">
+    <?php foreach ($tabs as $tab): ?>
+      <a class="<?= $method === $tab['key'] ? 'active' : '' ?>" href="<?= site_url('auth/verify?method=' . $tab['key']) ?>">
+        <?= esc($tab['label']) ?>
+      </a>
+    <?php endforeach ?>
+  </nav>
+<?php endif ?>
 
 <?php if ($method === 'totp' && $totpEnabled): ?>
   <div class="auth-info">

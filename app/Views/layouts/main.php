@@ -14,6 +14,15 @@
       ?? (isset($pageTitle) && $pageTitle !== ''
           ? $pageTitle . ' — PT Jatim Food Nusantara'
           : 'SCM & Production Management — PT Jatim Food Nusantara');
+  $mascotWelcomeAt = (int) (session()->get('auth_mascot_welcome_at') ?? 0);
+  $showMascotWelcome = $mascotWelcomeAt > 0
+      && time() - $mascotWelcomeAt <= 120
+      && (int) (session()->get('user_id') ?? 0) > 0
+      && session()->get('is_logged_in') === true
+      && session()->get('mfa_verified') === true;
+  if ($mascotWelcomeAt > 0) {
+      session()->remove('auth_mascot_welcome_at');
+  }
   ?>
   <title><?= esc($resolvedTitle) ?></title>
   <link rel="icon" type="image/png" href="<?= base_url('assets/img/maskot.png') ?>">
@@ -31,6 +40,9 @@
   <!-- Global Stylesheet Kolaborasi D1–D4 -->
   <link href="<?= base_url('assets/css/main.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/main.css') ?: '1') ?>" rel="stylesheet">
   <link href="<?= base_url('assets/css/admin.css') ?>" rel="stylesheet">
+  <?php if ($showMascotWelcome): ?>
+    <link href="<?= base_url('assets/css/mascot-welcome.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/mascot-welcome.css') ?: '1') ?>" rel="stylesheet">
+  <?php endif; ?>
 
   <?= $this->renderSection('styles') ?>
 </head>
@@ -84,6 +96,14 @@ $notifPopupDuration = max(3, (int) (env('NOTIF_POPUP_DURATION_SECONDS', env('D2_
   data-d3-notif-popup-duration="<?= esc((string) $d3PopupDuration, 'attr') ?>"
   <?php endif; ?>
 >
+  <?php if ($showMascotWelcome): ?>
+    <div class="mascot-welcome" data-mascot-welcome role="status" aria-label="Login berhasil">
+      <div class="mascot-welcome-stage" aria-hidden="true">
+        <img src="<?= base_url('assets/img/maskot.png') . '?v=' . (@filemtime(FCPATH . 'assets/img/maskot.png') ?: '1') ?>" alt="" width="2048" height="2048">
+      </div>
+      <div class="mascot-welcome-hint" aria-hidden="true">Klik atau tekan tombol untuk lanjut</div>
+    </div>
+  <?php endif; ?>
   <div class="jfn-shell">
     <!-- Backdrop Mobile Drawer -->
     <div class="jfn-sidebar-backdrop"></div>
@@ -402,6 +422,10 @@ $notifPopupDuration = max(3, (int) (env('NOTIF_POPUP_DURATION_SECONDS', env('D2_
         if (ok) JfnERP.toast('Tindakan dikonfirmasi.', 'success');
       });
     </script>
+  <?php endif; ?>
+
+  <?php if ($showMascotWelcome): ?>
+    <script src="<?= base_url('assets/js/mascot-welcome.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/mascot-welcome.js') ?: '1') ?>"></script>
   <?php endif; ?>
 
   <?= $this->renderSection('scripts') ?>
