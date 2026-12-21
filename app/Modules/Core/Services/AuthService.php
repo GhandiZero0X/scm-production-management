@@ -917,9 +917,10 @@ class AuthService
             );
         }
 
+        $idleMinutes = max(1, (int) round($idleSeconds / 60));
         throw DomainValidationException::unauthorized(
             'VAL-009',
-            "Sesi berakhir karena tidak ada aktivitas selama {$idleSeconds} detik. Silakan login kembali."
+            "Sesi berakhir karena tidak ada aktivitas selama {$idleMinutes} menit. Silakan login kembali."
         );
     }
 

@@ -164,7 +164,8 @@ class AuthFilter implements FilterInterface
         if ($autoLogoutEnabled && $lastActivity > 0 && (time() - $lastActivity) > $idleSeconds) {
             $this->handleIdleTimeout($request, $session);
 
-            $message = "Sesi berakhir karena tidak ada aktivitas selama {$idleSeconds} detik. Silakan login kembali.";
+            $idleMinutes = max(1, (int) round($idleSeconds / 60));
+            $message     = "Sesi berakhir karena tidak ada aktivitas selama {$idleMinutes} menit. Silakan login kembali.";
             if ($isApi) {
                 return $this->expireAuthCookies($this->jsonError(401, 'VAL-009', $message), $request);
             }
