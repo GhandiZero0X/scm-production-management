@@ -16,6 +16,7 @@ use App\Modules\D2\Controllers\SpbbController;
 use App\Modules\D2\Controllers\StockCardController;
 use App\Modules\D2\Controllers\WarehouseDashboardController;
 use App\Modules\D2\Controllers\WarehouseExportController;
+use App\Modules\D2\Controllers\WarehouseNotificationController;
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
@@ -140,6 +141,9 @@ $routes->group('api/v1/inventory', static function (RouteCollection $routes): vo
 // -----------------------------------------------------------------------------
 $routes->get('warehouse/dashboard', [WarehouseDashboardController::class, 'index'], [
     'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
+]);
+$routes->get('d2/notifications/poll', [WarehouseNotificationController::class, 'poll'], [
+    'filter' => 'auth',
 ]);
 $routes->get('warehouse/dashboard/mutation-trend', [WarehouseDashboardController::class, 'mutationTrend'], [
     'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',

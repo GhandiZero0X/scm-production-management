@@ -46,6 +46,10 @@ $maxSessionSeconds  = $authSvc->getSessionMaxLifetimeSeconds();
 $loginStartedAt     = (int) ($sess->get('login_started_at') ?? time());
 $autoLogoutEnabled  = $sess->get('auto_logout_enabled') !== false;
 $serverNowUnix      = time();
+$currentRoleCode    = (string) ($sess->get('role_code') ?? '');
+$isWarehouseUser    = $isAuthenticated && $currentRoleCode === 'warehouse';
+$d2PollInterval     = max(3, (int) (env('D2_NOTIF_POLL_INTERVAL_SECONDS', 10) ?: 10));
+$d2PopupDuration    = max(3, (int) (env('D2_NOTIF_POPUP_DURATION_SECONDS', 15) ?: 15));
 ?>
 <body
   data-jfn-domain="<?= esc($domainCode ?? 'SYS') ?>"
@@ -59,6 +63,11 @@ $serverNowUnix      = time();
   data-jfn-server-now="<?= esc((string) $serverNowUnix, 'attr') ?>"
   data-jfn-heartbeat-url="<?= esc(site_url('auth/session/heartbeat'), 'attr') ?>"
   data-jfn-idle-logout-url="<?= esc(site_url('auth/session/idle-logout'), 'attr') ?>"
+  <?php if ($isWarehouseUser): ?>
+  data-d2-notif-poll-url="<?= esc(site_url('d2/notifications/poll'), 'attr') ?>"
+  data-d2-notif-poll-interval="<?= esc((string) $d2PollInterval, 'attr') ?>"
+  data-d2-notif-popup-duration="<?= esc((string) $d2PopupDuration, 'attr') ?>"
+  <?php endif; ?>
 >
   <div class="jfn-shell">
     <!-- Backdrop Mobile Drawer -->
@@ -325,6 +334,11 @@ $serverNowUnix      = time();
 
   <!-- Global JS Kolaborasi D1–D4 -->
   <script src="<?= base_url('assets/js/main.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/main.js') ?: '1') ?>"></script>
+
+  <?php if ($isWarehouseUser): ?>
+    <div id="d2NotifToastStack" class="position-fixed bottom-0 end-0 p-3 d-print-none" style="z-index: 1080;" aria-live="polite" aria-atomic="true"></div>
+    <script src="<?= base_url('assets/js/d2-notifications.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/d2-notifications.js') ?: '1') ?>"></script>
+  <?php endif; ?>
 
   <?php
   $flashSuccess = session()->getFlashdata('success');
