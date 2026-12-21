@@ -3,12 +3,12 @@
     <div class="jfn-card-header"><h2 class="jfn-h3">Riwayat QC</h2></div>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
-        <thead><tr><th scope="col">No. QCI</th><th scope="col">Urutan</th><th scope="col">Hasil</th><th scope="col">Catatan QC</th></tr></thead>
+        <thead><tr><th scope="col">Waktu</th><th scope="col">Kejadian</th><th scope="col">Hasil</th><th scope="col">Catatan QC</th></tr></thead>
         <tbody>
         <?php foreach ($qcInspections as $qci): ?>
           <tr>
-            <td><span class="jfn-doc-pill jfn-doc-qc"><?= esc($qci['inspection_number'] ?? $qci['qci_number'] ?? '-') ?></span></td>
-            <td>#<?= esc((string) ($qci['check_sequence'] ?? 1)) ?></td>
+            <td><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($qci['inspected_at'] ?? null)) ?></td>
+            <td>Pemeriksaan QC ke-<?= esc((string) ($qci['check_sequence'] ?? 1)) ?> <span class="jfn-doc-pill jfn-doc-qc"><?= esc($qci['inspection_number'] ?? $qci['qci_number'] ?? '-') ?></span></td>
             <td><span class="jfn-chip <?= ($qci['result_status'] ?? '') === 'LULUS' ? 'jfn-chip-green' : 'jfn-chip-red' ?>"><?= esc(match ((string) ($qci['result_status'] ?? '')) { 'LULUS' => 'Lulus QC', 'TIDAK_LULUS' => 'Tidak Lulus QC', default => (string) ($qci['result_status'] ?? '-') }) ?></span></td>
             <td><?= esc($qci['notes'] ?? $qci['findings'] ?? '-') ?></td>
           </tr>

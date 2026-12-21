@@ -73,16 +73,16 @@ if (($pro['status'] ?? '') === 'Completed') {
         $wl = ($w['wo_type'] ?? '') . ' - ' . ($w['level_name'] ?? '');
         if ($ws === 'Rework' || $qs === 'TIDAK_LULUS') {
             $nextActionBanner = ($w['wo_type'] ?? '') === 'QC'
-                ? ['class' => 'jfn-alert-danger', 'text' => "{$wl} tidak lulus. Tunggu inspeksi ulang WO-QC."]
-                : ['class' => 'jfn-alert-danger', 'text' => "{$wl} tidak lulus QC. Kerjakan Rework dengan bahan cadangan, lalu tunggu inspeksi ulang."];
+                ? ['class' => 'jfn-alert-danger', 'text' => "{$wl} tidak lulus. Tunggu inspeksi ulang QC Inspector.", 'wo_id' => (int) ($w['id'] ?? 0), 'wo_label' => 'Buka WO-QC']
+                : ['class' => 'jfn-alert-danger', 'text' => "{$wl} tidak lulus QC. Kerjakan Rework dengan bahan cadangan, lalu tunggu inspeksi ulang.", 'wo_id' => (int) ($w['id'] ?? 0), 'wo_label' => 'Buka WO Rework'];
             break;
         }
         if ($ws === 'Pending Material') {
-            $nextActionBanner = ['class' => 'jfn-alert-warning', 'text' => "{$wl} menunggu bahan dari gudang."];
+            $nextActionBanner = ['class' => 'jfn-alert-warning', 'text' => "{$wl} menunggu bahan dari gudang.", 'wo_id' => (int) ($w['id'] ?? 0), 'wo_label' => 'Buka WO'];
             break;
         }
         if ($ws === 'Completed' && $qs === 'PENDING') {
-            $nextActionBanner = ['class' => 'jfn-alert-warning', 'text' => "{$wl} menunggu hasil QC."];
+            $nextActionBanner = ['class' => 'jfn-alert-warning', 'text' => "{$wl} menunggu QC Inspector memeriksa. Hasilnya tampil di detail WO tab Status QC.", 'wo_id' => (int) ($w['id'] ?? 0), 'wo_label' => 'Lihat Status QC'];
             break;
         }
         if (in_array($ws, ['Draft', 'Released', 'In Progress'], true)) {
@@ -92,7 +92,7 @@ if (($pro['status'] ?? '') === 'Completed') {
             } elseif (($w['wo_type'] ?? '') === 'QC') {
                 $nextActionBanner = $ws === 'Draft'
                     ? ['class' => 'jfn-alert-info', 'text' => "Klik Rilis SPBB untuk meminta bahan ke gudang."]
-                    : ['class' => 'jfn-alert-warning', 'text' => "{$wl} menunggu inspeksi QC."];
+                    : ['class' => 'jfn-alert-warning', 'text' => "{$wl} menunggu QC Inspector memeriksa.", 'wo_id' => (int) ($w['id'] ?? 0), 'wo_label' => 'Buka WO-QC'];
             } else {
                 $nextActionBanner = ['class' => 'jfn-alert-info', 'text' => $ws === 'Draft' ? "Klik Rilis SPBB untuk meminta bahan {$wl} ke gudang." : "Kerjakan {$wl}, lalu selesaikan WO untuk diperiksa QC."];
             }
@@ -155,14 +155,18 @@ if (($pro['status'] ?? '') === 'Completed') {
         <button type="submit" class="btn-jfn-primary">Rilis SPBB</button>
       </form>
     <?php endif; ?>
-    <?php if ($canInputResult): ?>
-      <a class="btn-jfn-primary" href="<?= site_url('production/results/create?pro_id=' . (int) $pro['id']) ?>">Isi PRO Result</a>
-    <?php endif; ?>
   </div>
 </div>
 
 <?php if ($nextActionBanner !== null): ?>
-<div class="jfn-alert <?= esc($nextActionBanner['class']) ?> mb-3"><span><?= esc($nextActionBanner['text']) ?></span></div>
+<div class="jfn-alert <?= esc($nextActionBanner['class']) ?> mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <span><strong>Langkah berikutnya:</strong> <?= esc($nextActionBanner['text']) ?></span>
+  <?php if ($canInputResult): ?>
+    <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/results/create?pro_id=' . (int) $pro['id']) ?>">Buat PRO Result</a>
+  <?php elseif (! empty($nextActionBanner['wo_id'])): ?>
+    <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/work-orders/' . (int) $nextActionBanner['wo_id']) ?>"><?= esc($nextActionBanner['wo_label'] ?? 'Buka WO') ?></a>
+  <?php endif; ?>
+</div>
 <?php endif; ?>
 
 <?php

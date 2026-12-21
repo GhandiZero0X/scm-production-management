@@ -24,6 +24,14 @@ $canQcInspect  = ! empty($canQcInspect);
 // WO-QC hanya dirilis dan dipantau di sini. Form pelaksanaan untuk WO L1 sampai L3.
 $canExecute    = $canProductionManage && ! $isQcWo && in_array($wo['status'], ['Released', 'In Progress', 'Rework'], true) && $canExecuteSequence && (! $hasUnpostedSpbbAwal || $wo['status'] === 'Rework');
 $canDoRelease  = $canProductionManage && in_array($wo['status'], ['Draft', 'Pending Material'], true);
+// Nama operator bisa diedit Production sebelum WO selesai, walaupun
+// eksekusi masih terkunci urutan tahap atau SPBB belum diposting.
+$canEditOperator = $canProductionManage && ! $isQcWo && in_array($wo['status'], ['Draft', 'Pending Material', 'Released', 'In Progress', 'Rework'], true);
+$operatorLockReason = $canEditOperator ? '' : ($isQcWo
+    ? 'WO-QC tidak memakai operator produksi.'
+    : ($wo['status'] === 'Completed'
+        ? 'WO sudah selesai, nama operator terkunci. Hasil QC ada di tab Status QC.'
+        : 'Nama operator hanya bisa diubah Production sebelum WO selesai.'));
 $canInspectNow = $canQcInspect && ($wo['qc_status'] ?? '') !== 'LULUS' && (
     ($isQcWo && in_array($wo['status'], ['Released', 'In Progress', 'Rework', 'Completed'], true))
     || (! $isQcWo && $wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'PENDING')
@@ -178,15 +186,15 @@ foreach ($siblings as $s) {
 
 <?php if ($wo['status'] === 'Rework' && $isQcWo): ?>
   <div class="jfn-alert jfn-alert-danger d3-rework-alert mb-3">
-    <span><strong>WO-QC tidak lulus.</strong> Tunggu inspeksi ulang.</span>
+    <span><strong>Langkah berikutnya:</strong> WO-QC tidak lulus. Tunggu inspeksi ulang QC Inspector.</span>
   </div>
 <?php elseif ($wo['status'] === 'Rework'): ?>
   <div class="jfn-alert jfn-alert-danger d3-rework-alert mb-3">
-    <span><strong>Rework:</strong> pakai bahan cadangan dari SPBB awal. Jika cadangan habis, ajukan SPBB lanjutan. Setelah selesai, klik <em>Selesaikan WO</em> agar diperiksa ulang.</span>
+    <span><strong>Langkah berikutnya:</strong> kerjakan Rework di WO ini dengan bahan cadangan dari SPBB awal. Jika cadangan habis, ajukan SPBB lanjutan. Setelah selesai, klik <em>Selesaikan WO</em> di tab Pelaksanaan agar diperiksa ulang.<?php $lastFail = null; foreach ($qcInspections as $qciItem) { if ((string) ($qciItem['result_status'] ?? '') === 'TIDAK_LULUS') { $lastFail = $qciItem; break; } } if ($lastFail !== null && trim((string) ($lastFail['notes'] ?? '')) !== ''): ?> Alasan tidak lulus: <?= esc((string) $lastFail['notes']) ?><?php endif; ?></span>
   </div>
 <?php elseif ($canDoRelease && ! $canRelease): ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
-    <span><strong>Menunggu tahap sebelumnya lulus QC.</strong> WO ini belum bisa dirilis.</span>
+    <span><strong>Langkah berikutnya:</strong> menunggu tahap sebelumnya lulus QC. WO ini belum bisa dirilis.</span>
   </div>
 <?php elseif ($canDoRelease && ($wo['wo_type'] ?? '') === 'L1'): ?>
   <div class="jfn-alert jfn-alert-info mb-3">
@@ -198,7 +206,7 @@ foreach ($siblings as $s) {
   </div>
 <?php elseif (! $isQcWo && ! $canExecuteSequence && in_array($wo['status'], ['Released', 'In Progress'], true)): ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
-    <span><strong>Menunggu tahap sebelumnya lulus QC.</strong> Bahan sudah bisa disiapkan gudang, pengerjaan belum bisa dimulai.</span>
+    <span><strong>Langkah berikutnya:</strong> menunggu tahap sebelumnya lulus QC. Bahan sudah bisa disiapkan gudang, pengerjaan belum bisa dimulai.</span>
   </div>
 <?php elseif ($hasUnpostedSpbbAwal && ! $isQcWo && in_array($wo['status'], ['Released', 'In Progress'], true)): ?>
   <?php
@@ -210,13 +218,13 @@ foreach ($siblings as $s) {
   }
   ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
-    <span><strong>Menunggu gudang menyerahkan SPBB:</strong> <?= $unpostedSpbbLabels !== [] ? esc(implode(', ', $unpostedSpbbLabels)) : 'SPBB awal' ?>. WO belum bisa dikerjakan.</span>
+    <span><strong>Langkah berikutnya:</strong> menunggu gudang menyerahkan SPBB: <?= $unpostedSpbbLabels !== [] ? esc(implode(', ', $unpostedSpbbLabels)) : 'SPBB awal' ?>. WO belum bisa dikerjakan.</span>
   </div>
 <?php elseif ($wo['status'] === 'Pending Material'): ?>
   <?php $shortageItems = $detail['shortage_items'] ?? []; ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
     <div>
-      <div><strong>Bahan kurang:</strong> SPBB belum terbit karena stok gudang belum cukup. Setelah stok ditambah, klik <strong>Rilis SPBB</strong> lagi.</div>
+      <div><strong>Langkah berikutnya:</strong> menunggu bahan. SPBB belum terbit karena stok gudang belum cukup. Setelah stok ditambah, klik <strong>Rilis SPBB</strong> lagi.</div>
       <?php if ($shortageItems !== []): ?>
         <ul class="mb-0 mt-1 small">
           <?php foreach ($shortageItems as $sh): ?>
@@ -237,7 +245,7 @@ foreach ($siblings as $s) {
   </div>
 <?php elseif ($wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'PENDING'): ?>
   <div class="jfn-alert jfn-alert-info mb-3">
-    <span><strong>Menunggu hasil QC.</strong><?= $canQcInspect ? ' Isi QC untuk menentukan lulus atau tidak lulus.' : '' ?></span>
+    <span><strong>Langkah berikutnya:</strong> menunggu QC Inspector memeriksa WO ini. Hasilnya tampil di tab Status QC.<?= $canQcInspect ? ' Isi QC untuk menentukan lulus atau tidak lulus.' : '' ?></span>
   </div>
 <?php elseif ($wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'LULUS'): ?>
   <?php
@@ -258,11 +266,11 @@ foreach ($siblings as $s) {
   }
   ?>
   <div class="jfn-alert jfn-alert-success mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span><strong>WO selesai dan lulus QC.</strong></span>
+    <span><strong>Langkah berikutnya:</strong> WO selesai dan lulus QC.</span>
     <?php if ($allSiblingsPassed && $canProductionManage): ?>
-      <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/results/create?pro_id=' . (int) $wo['pro_id']) ?>">Isi PRO Result</a>
+      <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/results/create?pro_id=' . (int) $wo['pro_id']) ?>">Buat PRO Result</a>
     <?php elseif ($nextWo !== null && ($canView ?? false)): ?>
-      <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/work-orders/' . (int) $nextWo['id']) ?>">Lanjut ke <?= esc($nextWo['wo_type'] . ' - ' . $nextWo['level_name']) ?></a>
+      <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/work-orders/' . (int) $nextWo['id']) ?>">Buka WO Berikutnya: <?= esc($nextWo['wo_type'] . ' - ' . $nextWo['level_name']) ?></a>
     <?php endif; ?>
   </div>
 <?php endif; ?>
@@ -376,6 +384,18 @@ foreach ($siblings as $s) {
 
   </section>
 <?php endif; ?>
+<?php if (! $isQcWo): ?>
+  <div class="d3-action-bar">
+    <?php if ($wo['wo_type'] !== 'QC' && in_array($wo['status'], ['In Progress', 'Rework'], true) && $canProductionManage): ?>
+      <a href="<?= site_url('production/spbb-requests/create?wo_id=' . (int) $wo['id']) ?>" class="btn-jfn-danger-outline btn-jfn-sm">+ Ajukan SPBB Lanjutan</a>
+    <?php else: ?>
+      <span></span>
+    <?php endif; ?>
+    <div class="d3-action-bar__group">
+      <button type="button" class="btn-jfn-primary" data-wo-tab-target="#wo-tab-utilitas-btn">Lanjut ke Utilitas</button>
+    </div>
+  </div>
+<?php endif; ?>
 </div>
 <div class="tab-pane fade" id="wo-tab-utilitas" role="tabpanel" aria-labelledby="wo-tab-utilitas-btn">
 <?php if ($isQcWo): ?>
@@ -444,6 +464,14 @@ foreach ($siblings as $s) {
       </section>
     </div>
 <?php endif; ?>
+<?php if (! $isQcWo): ?>
+  <div class="d3-action-bar">
+    <button type="button" class="btn-jfn-secondary" data-wo-tab-target="#wo-tab-bahan-btn">Kembali ke Bahan</button>
+    <div class="d3-action-bar__group">
+      <button type="button" class="btn-jfn-primary" data-wo-tab-target="#wo-tab-pelaksanaan-btn">Lanjut ke Pelaksanaan</button>
+    </div>
+  </div>
+<?php endif; ?>
 </div>
 <div class="tab-pane fade" id="wo-tab-pelaksanaan" role="tabpanel" aria-labelledby="wo-tab-pelaksanaan-btn">
 <?php if ($isQcWo): ?>
@@ -506,7 +534,8 @@ foreach ($siblings as $s) {
           </div>
           <div class="d3-wo-field d3-wo-field--full">
             <label class="form-label jfn-label" for="operator_name">Operator</label>
-            <input class="form-control" id="operator_name" name="operator_name" maxlength="120" value="<?= esc((string) ($old['operator_name'] ?? ($wo['operator_name'] ?: ($userName ?? ''))), 'attr') ?>" <?= $canExecute ? '' : 'readonly' ?>>
+            <input class="form-control" id="operator_name" name="operator_name" maxlength="120" value="<?= esc((string) ($old['operator_name'] ?? ($wo['operator_name'] ?: ($userName ?? ''))), 'attr') ?>" <?= $canEditOperator ? '' : 'readonly' ?>>
+            <?php if ($operatorLockReason !== ''): ?><div class="jfn-caption mt-1"><?= esc($operatorLockReason) ?></div><?php endif; ?>
           </div>
           <div class="d3-wo-field d3-wo-field--full">
             <label class="form-label jfn-label" for="execution_notes">Catatan</label>
@@ -516,6 +545,20 @@ foreach ($siblings as $s) {
       </section>
     </div>
 
+<?php endif; ?>
+<?php if (! $isQcWo): ?>
+  <p class="d3-draft-status mb-2" data-d3-draft-status aria-live="polite"></p>
+  <div class="d3-action-bar">
+    <button type="button" class="btn-jfn-secondary" data-wo-tab-target="#wo-tab-utilitas-btn">Kembali ke Utilitas</button>
+    <div class="d3-action-bar__group">
+      <?php if ($canExecute): ?>
+        <button type="submit" name="submit_action" value="save_progress" class="btn-jfn-secondary" data-set-submit-action="save_progress">Simpan Progres</button>
+        <button type="button" id="btnCompleteWo" class="btn-jfn-primary">Selesaikan WO</button>
+      <?php elseif ($canEditOperator): ?>
+        <button type="submit" name="submit_action" value="save_operator" class="btn-jfn-primary" data-set-submit-action="save_operator">Simpan Operator</button>
+      <?php endif; ?>
+    </div>
+  </div>
 <?php endif; ?>
 </div>
 <div class="tab-pane fade" id="wo-tab-qc" role="tabpanel" aria-labelledby="wo-tab-qc-btn">
@@ -528,6 +571,16 @@ foreach ($siblings as $s) {
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Target</div><div class="fw-semibold"><?= esc($fmtNum($wo['qty_target'], $woUomDec)) ?> <?= esc($woUomLower) ?></div></div></div>
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Output</div><div class="fw-semibold"><?= esc($fmtNum($wo['qty_output'] ?? 0, $woUomDec)) ?> <?= esc($woUomLower) ?></div></div></div>
     </div>
+    <?php $lastInspection = $qcInspections[0] ?? null; ?>
+    <?php if ($lastInspection !== null): ?>
+      <div class="d3-stat-grid mt-3">
+        <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Pemeriksa</div><div class="fw-semibold">QC Inspector</div></div></div>
+        <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Diperiksa</div><div class="fw-semibold"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($lastInspection['inspected_at'] ?? null)) ?></div></div></div>
+        <div class="col-12 col-md-6"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Catatan QC</div><div class="fw-semibold"><?= esc(trim((string) ($lastInspection['notes'] ?? '')) !== '' ? (string) $lastInspection['notes'] : '-') ?></div></div></div>
+      </div>
+    <?php elseif (($wo['qc_status'] ?? '') === 'PENDING' && $wo['status'] === 'Completed'): ?>
+      <p class="jfn-caption mt-3 mb-0">Menunggu QC Inspector. Belum ada hasil pemeriksaan.</p>
+    <?php endif; ?>
     <?php if ($canInspectNow): ?><a class="btn-jfn-primary btn-jfn-sm mt-3" href="<?= site_url('qc/line-inspections/inspect/' . (int) $wo['id']) ?>"><?= $isQcWo ? 'Isi Inspeksi WO-QC' : 'Isi QC' ?></a><?php endif; ?>
   </section>
 <?php if (! $isQcWo): ?>
@@ -606,20 +659,6 @@ foreach ($siblings as $s) {
 <?php endif; ?>
 </div>
 <?php if (! $isQcWo): ?>
-    <?php if ($canExecute): ?>
-      <p class="d3-draft-status mb-2" data-d3-draft-status aria-live="polite"></p>
-      <div class="d3-action-bar">
-        <?php if ($wo['wo_type'] !== 'QC' && in_array($wo['status'], ['In Progress', 'Rework'], true)): ?>
-          <a href="<?= site_url('production/spbb-requests/create?wo_id=' . (int) $wo['id']) ?>" class="btn-jfn-danger-outline btn-jfn-sm">+ Ajukan SPBB Lanjutan</a>
-        <?php else: ?>
-          <span></span>
-        <?php endif; ?>
-        <div class="d3-action-bar__group">
-          <button type="submit" name="submit_action" value="save_progress" class="btn-jfn-secondary" data-set-submit-action="save_progress">Simpan Progres</button>
-          <button type="button" id="btnCompleteWo" class="btn-jfn-primary">Selesaikan WO</button>
-        </div>
-      </div>
-    <?php endif; ?>
 </form>
 <?php endif; ?>
 <?= $this->endSection() ?>

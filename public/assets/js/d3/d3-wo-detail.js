@@ -326,6 +326,8 @@
   }
   if (execForm) {
     execForm.addEventListener('submit', (e) => {
+      const action = e.submitter?.value || actionInput?.value || '';
+      if (action === 'save_operator') return;
       if (hasInvalidMeters()) {
         e.preventDefault();
         execForm.dataset.jfnSubmitting = 'false';
@@ -350,6 +352,59 @@
       if (!inp || inp.readOnly) return;
       inp.value = '0';
       inp.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  });
+
+  // Navigasi antar tab isian. Tab awal hanya Lanjut, Selesaikan WO
+  // hanya ada di tab Pelaksanaan.
+  const validatePane = (paneId) => {
+    let invalidEl = null;
+    let message = '';
+    if (paneId === 'wo-tab-bahan') {
+      document.querySelectorAll('.wo-leftover-input').forEach((inp) => {
+        if (!validateLeftover(inp) && !invalidEl) {
+          invalidEl = inp;
+          message = 'Sisa akhir layak pakai tidak boleh melebihi total bahan keluar.';
+        }
+      });
+    }
+    if (paneId === 'wo-tab-utilitas') {
+      document.querySelectorAll('tr[data-jasa-row]').forEach((tr) => {
+        const sEl = tr.querySelector('.meter-start');
+        const eEl = tr.querySelector('.meter-end');
+        const rawS = sEl?.value.trim() ?? '';
+        const rawE = eEl?.value.trim() ?? '';
+        if ((rawS === '') !== (rawE === '') && !invalidEl) {
+          invalidEl = rawS === '' ? sEl : eEl;
+          invalidEl?.classList.add('is-invalid');
+          message = 'Meter awal dan meter akhir utilitas harus diisi berpasangan.';
+        } else if (rawS !== '' && rawE !== '' && parseFloat(rawE) < parseFloat(rawS) && !invalidEl) {
+          invalidEl = eEl;
+          eEl?.classList.add('is-invalid');
+          message = 'Meter akhir tidak boleh lebih kecil dari meter awal.';
+        }
+      });
+    }
+    if (invalidEl) {
+      invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      invalidEl.focus();
+      window.JfnERP?.toast?.(message, 'warning');
+      return false;
+    }
+    return true;
+  };
+  document.querySelectorAll('[data-wo-tab-target]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const currentPane = btn.closest('.tab-pane');
+      if (currentPane && !validatePane(currentPane.id)) return;
+      const target = document.querySelector(btn.dataset.woTabTarget);
+      if (!target) return;
+      if (window.bootstrap?.Tab) {
+        window.bootstrap.Tab.getOrCreateInstance(target).show();
+      } else {
+        target.click();
+      }
+      target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   });
 
