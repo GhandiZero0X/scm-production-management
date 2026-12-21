@@ -46,12 +46,6 @@ D2_NOTIF_POLL_INTERVAL_SECONDS = 10
 D2_NOTIF_POPUP_DURATION_SECONDS = 15
 
 #--------------------------------------------------------------------
-# NOTIFIKASI PRODUKSI (D3) — POP-UP TOAST OTOMATIS
-#--------------------------------------------------------------------
-D3_NOTIF_POLL_INTERVAL_SECONDS = 10
-D3_NOTIF_POPUP_DURATION_SECONDS = 15
-
-#--------------------------------------------------------------------
 # DATABASE (PostgreSQL 18)
 #--------------------------------------------------------------------
 # Pakai konfigurasi server kantor di bawah ini, atau ubah hostname ke localhost
