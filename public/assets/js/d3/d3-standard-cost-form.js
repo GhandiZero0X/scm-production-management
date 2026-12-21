@@ -67,7 +67,7 @@
                 const unit = r.unit_code ? ' / ' + r.unit_code : '';
                 tr.appendChild(createCell(JfnERP.formatDate(r.effective_date), 'jfn-num jfn-nowrap'));
                 tr.appendChild(createCell(window.D3Format.rupiah(r.standard_cost) + unit, 'jfn-num fw-bold jfn-nowrap'));
-                tr.appendChild(createCell(r.actor_name || '-', 'jfn-nowrap'));
+                tr.appendChild(createCell((window.JfnERP && window.JfnERP.formatDateTimeWib ? window.JfnERP.formatDateTimeWib(r.updated_at, true) + ' WIB' : (r.updated_at || '-')) + ' oleh ' + (r.actor_name || '-'), 'jfn-nowrap'));
 
                 const statusTd = document.createElement('td');
                 statusTd.className = 'jfn-nowrap';

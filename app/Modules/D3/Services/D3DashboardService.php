@@ -545,7 +545,7 @@ class D3DashboardService
         $financialColumns = $includeFinancials ? ', po.hpp_per_unit, po.total_hpp' : '';
         $financialGroup = $includeFinancials ? ', po.hpp_per_unit, po.total_hpp' : '';
         $rows = $this->db->query(
-            "SELECT po.id, po.pro_number, po.pro_type, po.qty_target, po.status{$financialColumns},
+            "SELECT po.id, po.pro_number, po.pro_type, po.qty_target, po.status, po.created_at{$financialColumns},
                     i.code AS item_code, i.name AS item_name,
                     COALESCE(SUM(CASE WHEN wo.status = 'Completed' AND wo.qc_status = 'LULUS' THEN 1 ELSE 0 END), 0) AS wo_passed_count,
                     COUNT(wo.id) AS wo_total_count,
@@ -554,7 +554,7 @@ class D3DashboardService
              FROM production_orders po
              JOIN items i ON i.id = po.item_fg_id
              LEFT JOIN work_orders wo ON wo.pro_id = po.id
-             GROUP BY po.id, po.pro_number, po.pro_type, po.qty_target, po.status{$financialGroup}, i.code, i.name
+             GROUP BY po.id, po.pro_number, po.pro_type, po.qty_target, po.status, po.created_at{$financialGroup}, i.code, i.name
              ORDER BY po.created_at DESC, po.id DESC
              LIMIT " . max(1, $limit)
         )->getResultArray();
@@ -573,8 +573,8 @@ class D3DashboardService
     private function loadPriorityWorkOrders(int $limit): array
     {
         return $this->db->query(
-            "SELECT wo.id, wo.wo_number, wo.wo_type, wo.level_name, wo.status, wo.qc_status, wo.qty_target, wo.qty_output,
-                    po.pro_number, i.code AS item_code, i.name AS item_name
+            "SELECT wo.id, wo.wo_number, wo.wo_type, wo.level_name, wo.status, wo.qc_status, wo.qty_target, wo.qty_output, wo.created_at, wo.updated_at, wo.started_at, wo.completed_at,
+                    po.id AS pro_id, po.pro_number, i.code AS item_code, i.name AS item_name
              FROM work_orders wo
              JOIN production_orders po ON po.id = wo.pro_id
              JOIN items i ON i.id = po.item_fg_id
@@ -594,12 +594,12 @@ class D3DashboardService
     private function loadPendingMaterialWos(int $limit): array
     {
         return $this->db->query(
-            "SELECT wo.id, wo.wo_number, wo.level_name, wo.qty_target, po.pro_number, i.name AS item_name
+            "SELECT wo.id, wo.wo_number, wo.wo_type, wo.level_name, wo.qty_target, wo.created_at, wo.updated_at, po.id AS pro_id, po.pro_number, i.code AS item_code, i.name AS item_name
              FROM work_orders wo
              JOIN production_orders po ON po.id = wo.pro_id
              JOIN items i ON i.id = po.item_fg_id
              WHERE wo.status = 'Pending Material'
-             ORDER BY wo.id DESC
+             ORDER BY wo.updated_at DESC, wo.id DESC
              LIMIT " . max(1, $limit)
         )->getResultArray();
     }
@@ -663,13 +663,8 @@ class D3DashboardService
     private function loadPendingSpbbLanjutan(): array
     {
         try {
-            $svc  = $this->spbbQuery ?? Services::spbbQuery();
-            $docs = $svc->listByWorkOrder([
-                'spbb_type' => 'LANJUTAN',
-                'status'    => 'Requested',
-            ]);
-
-            return array_values(array_filter($docs, 'is_array'));
+            return (new SpbbLanjutanService($this->db, null, $this->spbbQuery))
+                ->listPendingSpbbLanjutan();
         } catch (Throwable) {
             return [];
         }

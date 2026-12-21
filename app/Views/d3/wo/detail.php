@@ -121,6 +121,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       Output: <strong><?= esc($fmtNum($wo['qty_output'] ?? 0, $woUomDec)) ?> <?= esc($woUomLower) ?></strong> |
       Operator: <strong><?= esc((string) ($wo['operator_name'] ?: '-')) ?></strong>
     </p>
+    <p class="jfn-caption mt-1 mb-0">Dibuat: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['created_at'] ?? null)) ?></strong><?php if (! empty($wo['started_at'])): ?> | Mulai: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['started_at'])) ?></strong><?php endif; ?><?php if (! empty($wo['completed_at'])): ?> | Selesai: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['completed_at'])) ?></strong><?php endif; ?></p>
   </div>
   <div class="jfn-page-actions">
     <?php if ($canDoRelease): ?>

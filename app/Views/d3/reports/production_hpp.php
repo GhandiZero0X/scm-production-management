@@ -31,7 +31,6 @@ $fmtDec   = static function (mixed $v, int $scale, bool $trimZeros = false): str
     }
     return $result;
 };
-$fmtDateWib = static fn (mixed $v): string => formatDisplayWib(is_string($v) ? $v : null, 'd/m/Y', '-');
 $fmtNum   = static fn (mixed $v): string => $fmtDec($v, 0);
 $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 ?>
@@ -78,11 +77,11 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
   <div class="jfn-card-header"><h2 class="jfn-h3">HPP per PRO</h2><span class="jfn-chip jfn-chip-green"><?= count($rows) ?> baris</span><?php if (! empty($truncated)): ?><span class="jfn-chip jfn-chip-amber"><?= esc((string) $rowLimit) ?> baris pertama. Persempit filter.</span><?php endif; ?></div>
   <div class="d3-report-tools d3-no-print" data-d3-column-settings data-report-key="production-hpp" data-target-table="productionHppTable"></div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table d3-table-cards" id="productionHppTable" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table d3-table-cards" id="productionHppTable" data-jfn-datatable="true" data-dt-order-col="1" data-dt-order-dir="desc">
       <thead>
         <tr>
           <th scope="col">No. PRO</th>
-          <th scope="col">Tanggal</th>
+          <th scope="col">Dibuat</th>
           <th scope="col">Tipe</th>
           <th scope="col">Produk</th>
           <th scope="col" class="jfn-num">Output</th>
@@ -105,7 +104,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
             'TUNGGAL'        => 'Tunggal',
             default          => (string) $r['pro_type'],
         };
-        $proDate = $fmtDateWib($r['created_at'] ?? null);
+        $proDate = \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($r['created_at'] ?? null);
         ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($r['pro_number']) ?></span></td>

@@ -85,10 +85,11 @@ class ProResults extends BaseController
     {
         $data  = $this->service->indexData($this->filters());
         $canViewFinancials = FinancialVisibility::canViewCurrent();
-        $lines = [$canViewFinancials ? ['No. PRO', 'Produk Jadi', 'Qty Target', 'Qty Hasil (PCS)', 'Total HPP Snapshot', 'HPP / Unit', 'Status'] : ['No. PRO', 'Produk Jadi', 'Qty Target', 'Qty Hasil (PCS)', 'Status']];
+        $lines = [$canViewFinancials ? ['No. PRO', 'Dicatat', 'Produk Jadi', 'Qty Target', 'Qty Hasil (PCS)', 'Total HPP Snapshot', 'HPP / Unit', 'Status'] : ['No. PRO', 'Dicatat', 'Produk Jadi', 'Qty Target', 'Qty Hasil (PCS)', 'Status']];
         foreach ($data['rows'] as $row) {
             $line = [
                 (string) $row['pro_number'],
+                \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null),
                 $row['item_code'] . ' - ' . $row['item_name'],
                 PpicMasterService::decimal($row['qty_target'], 4),
                 PpicMasterService::decimal($row['qty_produced'], 4),
@@ -124,6 +125,7 @@ class ProResults extends BaseController
         foreach ($data['rows'] as $row) {
             $pdfRow = [
                 (string) $row['pro_number'],
+                \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null),
                 $row['item_code'] . ' - ' . $row['item_name'],
                 number_format((float) $row['qty_produced'], 0, ',', '.') . ' pcs',
             ];
@@ -139,9 +141,9 @@ class ProResults extends BaseController
         $pdf = SimplePdfBuilder::buildTablePdf(
             $canViewFinancials ? 'PRO Result & Snapshot HPP - PT Jatim Food Nusantara' : 'PRO Result - PT Jatim Food Nusantara',
             $canViewFinancials ? 'Hasil produksi final dan snapshot HPP bersih terkunci setelah seluruh WO lulus QC.' : 'Hasil produksi final setelah seluruh WO lulus QC.',
-            $canViewFinancials ? ['No. PRO', 'Produk Jadi (FG)', 'Qty Hasil', 'Total HPP Snapshot', 'HPP / Unit', 'Status'] : ['No. PRO', 'Produk Jadi (FG)', 'Qty Hasil', 'Status'],
+            $canViewFinancials ? ['No. PRO', 'Dicatat', 'Produk Jadi (FG)', 'Qty Hasil', 'Total HPP Snapshot', 'HPP / Unit', 'Status'] : ['No. PRO', 'Dicatat', 'Produk Jadi (FG)', 'Qty Hasil', 'Status'],
             $rows,
-            $canViewFinancials ? [16, 30, 12, 16, 14, 12] : [20, 42, 16, 22],
+            $canViewFinancials ? [14, 16, 24, 10, 15, 11, 10] : [17, 18, 32, 13, 20],
             ['Total PRO Result: ' . count($rows)]
         );
 

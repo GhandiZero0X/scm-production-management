@@ -75,8 +75,15 @@ class D3Notifications extends BaseController
             $key
         );
 
+        $result = $this->notifications->listForUser(
+            (int) session()->get('user_id'),
+            (string) session()->get('role_code'),
+            1
+        );
+
         return $this->response->setStatusCode($ok ? 200 : 422)->setJSON([
             'ok' => $ok,
+            'unread_count' => $result['unread_count'],
             'csrf_hash' => csrf_hash(),
         ]);
     }
@@ -88,9 +95,16 @@ class D3Notifications extends BaseController
             (string) session()->get('role_code')
         );
 
+        $result = $this->notifications->listForUser(
+            (int) session()->get('user_id'),
+            (string) session()->get('role_code'),
+            1
+        );
+
         return $this->response->setJSON([
             'ok' => true,
             'marked' => $count,
+            'unread_count' => $result['unread_count'],
             'csrf_hash' => csrf_hash(),
         ]);
     }

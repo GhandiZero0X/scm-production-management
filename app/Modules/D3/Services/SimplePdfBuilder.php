@@ -102,7 +102,7 @@ class SimplePdfBuilder
             $summaryHtml = '<div class="summary">' . implode(' &nbsp;|&nbsp; ', array_map($esc, $summaryLines)) . '</div>';
         }
 
-        $printedAt = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
+        $printedAt = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i:s') . ' WIB';
 
         return <<<HTML
 <!DOCTYPE html>

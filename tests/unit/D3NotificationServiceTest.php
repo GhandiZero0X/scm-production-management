@@ -28,7 +28,7 @@ final class D3NotificationServiceTest extends CIUnitTestCase
         $auditQuery = $db->queries[0]['sql'];
         $this->assertStringNotContainsString('sync_hpp_info', $auditQuery);
         $this->assertStringNotContainsString('standard_cost_snapshot', $auditQuery);
-        $this->assertSame(['APPROVE', 'POST_SPBB', 'QC_PASS', 'QC_FAIL', 50], $db->queries[0]['binds']);
+        $this->assertSame(['APPROVE', 'POST_SPBB', 'QC_PASS', 'QC_FAIL', 1000], $db->queries[0]['binds']);
     }
 
     public function testPpicEventsIncludePendingMaterialAndSpbbLanjutanWithoutDuplicates(): void
@@ -47,7 +47,7 @@ final class D3NotificationServiceTest extends CIUnitTestCase
         $this->assertContains('pending_material', array_column($result['events'], 'type'));
         $this->assertContains('spbb_lanjutan', array_column($result['events'], 'type'));
         $this->assertSame(
-            ['APPROVE', 'POST_SPBB', 'QC_PASS', 'QC_FAIL', 'REQUEST_SPBB_LANJUTAN', 50],
+            ['APPROVE', 'POST_SPBB', 'QC_PASS', 'QC_FAIL', 'REQUEST_SPBB_LANJUTAN', 1000],
             $db->queries[0]['binds']
         );
     }
@@ -65,7 +65,49 @@ final class D3NotificationServiceTest extends CIUnitTestCase
         ));
         $this->assertCount(1, $inserts);
         $this->assertStringContainsString('ON CONFLICT (user_id, event_key) DO NOTHING', $inserts[0]['sql']);
-        $this->assertSame([7, 'audit:101'], $inserts[0]['binds']);
+        $this->assertSame([7, 'so-approved:15'], $inserts[0]['binds']);
+    }
+
+    public function testResolvedAndDuplicateEventsDoNotInflateBadge(): void
+    {
+        $rows = $this->auditRows();
+        // SO yang sama muncul dua kali di audit, tetapi sisa alokasinya habis.
+        $rows[3]['so_qty_remaining'] = 0;
+        $duplicate = $rows[3];
+        $duplicate['id'] = 100;
+        $duplicate['created_at'] = '2026-12-21 09:59:00+07';
+        $rows[] = $duplicate;
+        // SPBB sudah diserahkan dan WO sudah jalan.
+        $rows[2]['wo_status'] = 'In Progress';
+        $rows[2]['wo_started_at'] = '2026-12-21 10:12:00+07';
+        // QC gagal sudah diperiksa lagi.
+        $rows[1]['has_later_qc'] = true;
+
+        $service = new D3NotificationService(new FakeD3NotificationDb($rows, [], true));
+        $result = $service->listForUser(7, 'production', 50);
+
+        $this->assertSame(0, $result['unread_count']);
+        $this->assertCount(3, $result['events']);
+        $this->assertSame(['Selesai', 'Selesai', 'Selesai'], array_column($result['events'], 'status_label'));
+        $this->assertSame(
+            ['qc:31', 'spbb-posted:22', 'so-approved:15'],
+            array_column($result['events'], 'key')
+        );
+    }
+
+    public function testBadgeIsStableAcrossDisplayLimitsAndDropsAfterRead(): void
+    {
+        // Badge tidak boleh berubah hanya karena batas tampil daftar beda.
+        foreach ([1, 10, 50, 200] as $limit) {
+            $service = new D3NotificationService(new FakeD3NotificationDb($this->auditRows(), [], true));
+            $this->assertSame(3, $service->listForUser(7, 'production', $limit)['unread_count']);
+        }
+
+        // Sesudah satu kejadian ditandai dibaca, badge berkurang satu.
+        $afterRead = new D3NotificationService(
+            new FakeD3NotificationDb($this->auditRows(), [], true, ['so-approved:15'])
+        );
+        $this->assertSame(2, $afterRead->listForUser(7, 'production', 50)['unread_count']);
     }
 
     public function testMarkAllReadAndMissingStorageAreSafe(): void

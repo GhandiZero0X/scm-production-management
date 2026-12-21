@@ -320,9 +320,9 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table d3-table-cards d3-pro-wo-table">
-      <thead><tr><th scope="col">No. WO</th><th scope="col">Tahap</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="jfn-num">Output</th><th scope="col">Status WO</th><th scope="col">Status QC</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Level</th><?php endif; ?><th scope="col" class="d3-sticky-action">Aksi</th></tr></thead>
+      <thead><tr><th scope="col">No. WO</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="jfn-num">Output</th><th scope="col">Status WO</th><th scope="col">Status QC</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Level</th><?php endif; ?><th scope="col" class="d3-sticky-action">Aksi</th></tr></thead>
       <tbody>
-      <?php if ($workOrders === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO.', 'colspan' => ! empty($canViewFinancials) ? 8 : 7]) ?><?php endif; ?>
+      <?php if ($workOrders === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO.', 'colspan' => ! empty($canViewFinancials) ? 9 : 8]) ?><?php endif; ?>
       <?php foreach ($workOrders as $wo): ?>
         <?php
         $lockedBy = $woLockedBy($wo);
@@ -340,7 +340,8 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
         $woActionUrl = $canInspectWo ? site_url('qc/line-inspections/inspect/' . (int) $wo['id']) : site_url('production/work-orders/' . (int) $wo['id']);
         ?>
         <tr>
-          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['wo_number']) ?></span></td>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['wo_number']) ?></span><?php if (! empty($wo['created_at'])): ?><div class="jfn-caption">Dibuat <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['created_at'])) ?></div><?php endif; ?><?php if (! empty($wo['completed_at'])): ?><div class="jfn-caption">Selesai <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['completed_at'])) ?></div><?php endif; ?></td>
+          <td class="jfn-nowrap"><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) $pro['id']) ?>"><?= esc($pro['pro_number']) ?></a></td>
           <td><strong><?= esc($wo['wo_type']) ?></strong> - <?= esc($wo['level_name']) ?><?php if (! empty($wo['output_item_name']) && in_array($wo['wo_type'], ['L1', 'L2'], true)): ?><br><span class="jfn-caption"><?= esc($wo['output_item_name']) ?></span><?php endif; ?></td>
           <?php $wUom = strtolower((string) ($wo['output_uom'] ?? 'pcs')); $wDec = $wUom === 'kg' ? 2 : 0; ?>
           <td class="jfn-num"><?= esc($fmtNum($wo['qty_target'], $wDec)) ?> <?= esc($wUom) ?></td>
@@ -393,14 +394,16 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   <div class="jfn-card-header"><h2 class="jfn-h3">Riwayat PRO</h2></div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
-      <thead><tr><th scope="col">Waktu</th><th scope="col">Kejadian</th><th scope="col">Dokumen</th><th scope="col">Keterangan</th></tr></thead>
+      <thead><tr><th scope="col">Waktu</th><th scope="col">Kejadian</th><th scope="col">Dokumen</th><th scope="col">No. PRO</th><th scope="col">No. WO</th><th scope="col">Keterangan</th></tr></thead>
       <tbody>
-      <?php if ($history === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada riwayat.', 'colspan' => 4]) ?><?php endif; ?>
+      <?php if ($history === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada riwayat.', 'colspan' => 6]) ?><?php endif; ?>
       <?php foreach ($history as $event): ?>
         <tr>
           <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($event['occurred_at'] ?? null)) ?></td>
           <td><strong><?= esc($event['event_label'] ?? '-') ?></strong></td>
           <td><span class="jfn-doc-pill jfn-doc-code"><?= esc($event['document_number'] ?? '-') ?></span></td>
+          <td class="jfn-nowrap"><?php if (! empty($event['pro_id'])): ?><a href="<?= site_url('production/orders/' . (int) $event['pro_id']) ?>"><?= esc($event['pro_number'] ?? '-') ?></a><?php else: ?>-<?php endif; ?></td>
+          <td class="jfn-nowrap"><?php if (! empty($event['wo_id'])): ?><a href="<?= site_url('production/work-orders/' . (int) $event['wo_id']) ?>"><?= esc($event['wo_number'] ?? '-') ?></a><?php else: ?>-<?php endif; ?></td>
           <td><?= esc($event['detail_label'] ?? '-') ?></td>
         </tr>
       <?php endforeach; ?>

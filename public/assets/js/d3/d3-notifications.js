@@ -15,6 +15,8 @@
   var seen = new Set();
   var firstPoll = true;
   var timer = null;
+  var pollSeq = 0;
+  var appliedSeq = 0;
 
   function csrfHash() {
     var meta = document.querySelector('meta[name="csrf-hash"]');
@@ -40,12 +42,34 @@
       return response.json().catch(function () { return {}; });
     }).then(function (data) {
       updateCsrf(data.csrf_hash);
+      if (typeof data.unread_count === 'number') {
+        // Badge langsung mengikuti hitungan backend sesudah dibaca,
+        // tidak menunggu poll berikutnya.
+        appliedSeq = pollSeq;
+        updateBadgeOnly(data.unread_count);
+      }
       return data;
     }).catch(function () { return {}; });
   }
 
+  function updateBadgeOnly(unreadCount) {
+    var badge = document.getElementById('jfnNotifBadge');
+    var countEl = document.getElementById('jfnNotifHeaderCount');
+    var btn = document.getElementById('jfnNotifBtn');
+    if (badge) {
+      badge.textContent = String(unreadCount);
+      badge.classList.toggle('d-none', unreadCount <= 0);
+    }
+    if (btn) {
+      btn.setAttribute('aria-label', unreadCount > 0 ? 'Notifikasi, ' + unreadCount + ' belum dibaca' : 'Notifikasi');
+    }
+    if (countEl) {
+      countEl.textContent = unreadCount > 0 ? unreadCount + ' belum dibaca' : 'Tidak ada yang belum dibaca';
+    }
+  }
+
   function isImportant(event) {
-    return event.type === 'qc_fail' || event.type === 'pending_material' || event.type === 'spbb_lanjutan';
+    return !event.is_resolved && (event.type === 'qc_fail' || event.type === 'pending_material' || event.type === 'spbb_lanjutan');
   }
 
   function updateTopbar(unreadCount, events) {
@@ -88,8 +112,8 @@
       title.className = 'fw-semibold small';
       title.textContent = event.title;
       var chip = document.createElement('span');
-      chip.className = 'jfn-chip ' + (isImportant(event) ? 'jfn-chip-red' : (event.is_read ? 'jfn-chip-gray' : 'jfn-chip-amber'));
-      chip.textContent = isImportant(event) ? 'Penting' : (event.is_read ? 'Sudah dibaca' : 'Belum dibaca');
+      chip.className = 'jfn-chip ' + (event.is_resolved ? 'jfn-chip-green' : (isImportant(event) ? 'jfn-chip-red' : (event.is_read ? 'jfn-chip-gray' : 'jfn-chip-amber')));
+      chip.textContent = event.is_resolved ? 'Selesai' : (isImportant(event) ? 'Penting' : (event.is_read ? 'Sudah dibaca' : 'Belum dibaca'));
       topRow.append(title, chip);
 
       var message = document.createElement('div');
@@ -165,7 +189,7 @@
 
   function showPopup(event) {
     var stack = document.getElementById('d3NotifToastStack');
-    if (!stack || event.is_read) return;
+    if (!stack || event.is_read || event.is_resolved) return;
     injectStyles();
     var important = isImportant(event);
 
@@ -262,6 +286,7 @@
 
   function poll() {
     if (document.hidden) return Promise.resolve();
+    var seq = ++pollSeq;
     return fetch(pollUrl, {
       headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-Jfn-Background-Poll': '1' },
       credentials: 'same-origin'
@@ -279,6 +304,10 @@
       if (!response.ok) throw new Error('poll failed');
       return response.json();
     }).then(function (data) {
+      // Respons poll yang lebih lama tidak boleh menimpa badge yang lebih
+      // baru, misalnya poll yang berangkat sebelum klik tandai dibaca.
+      if (seq <= appliedSeq) return;
+      appliedSeq = seq;
       updateCsrf(data.csrf_hash);
       var events = data.events || [];
       updateTopbar(Number(data.unread_count || 0), events);

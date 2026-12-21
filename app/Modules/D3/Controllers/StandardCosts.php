@@ -242,7 +242,7 @@ class StandardCosts extends BaseController
     public function exportCsv(): ResponseInterface
     {
         $rows  = $this->service->list($this->filters(), $this->actor());
-        $lines = [['Kode Item', 'Nama Item', 'Tipe', 'Satuan', 'Harga Standar (Rp)', 'Berlaku', 'Diperbarui Oleh', 'Status']];
+        $lines = [['Kode Item', 'Nama Item', 'Tipe', 'Satuan', 'Harga Standar (Rp)', 'Berlaku', 'Diperbarui', 'Diperbarui Oleh', 'Status']];
 
         foreach ($rows as $row) {
             $lines[] = [
@@ -252,6 +252,7 @@ class StandardCosts extends BaseController
                 $this->sanitizeCsvCell((string) ($row['unit_code'] ?? '')),
                 bcadd((string) ($row['standard_cost'] ?? '0'), '0', 2),
                 $this->sanitizeCsvCell((string) ($row['effective_date'] ?? '')),
+                $this->sanitizeCsvCell(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['updated_at'] ?? null)),
                 $this->sanitizeCsvCell((string) ($row['actor_name'] ?? '-')),
                 ! empty($row['is_active']) ? 'Aktif' : 'Nonaktif',
             ];
@@ -286,6 +287,7 @@ class StandardCosts extends BaseController
                 (string) ($row['unit_code'] ?? ''),
                 'Rp ' . number_format((float) ($row['standard_cost'] ?? 0), 2, ',', '.'),
                 \App\Libraries\AppClock::formatDisplayWib(isset($row['effective_date']) ? (string) $row['effective_date'] : null, 'd/m/Y', '-'),
+                \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['updated_at'] ?? null),
                 ! empty($row['is_active']) ? 'Aktif' : 'Nonaktif',
             ];
         }
@@ -295,9 +297,9 @@ class StandardCosts extends BaseController
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Harga Standar - PT Jatim Food Nusantara',
             '',
-            ['Kode Item', 'Nama Item', 'Tipe', 'Satuan', 'Harga Standar', 'Berlaku', 'Status'],
+            ['Kode Item', 'Nama Item', 'Tipe', 'Satuan', 'Harga Standar', 'Berlaku', 'Diperbarui', 'Status'],
             $pdfRows,
-            [14, 30, 10, 10, 16, 10, 10],
+            [12, 25, 9, 9, 14, 9, 16, 6],
             ['Total data: ' . count($pdfRows)]
         );
 

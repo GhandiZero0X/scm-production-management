@@ -67,6 +67,6 @@
         sortRows();
       });
     });
-    if (dataRows().length > 1) sortRows(); else renderSortState();
+    if (sortCol >= 0 && dataRows().length > 1) sortRows(); else renderSortState();
   });
 })();

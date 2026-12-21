@@ -16,6 +16,12 @@
     if (!body) return;
 
     const pollUrl = body.dataset.notifPollUrl || '';
+    // Production dan PPIC punya poller D3 sendiri yang memegang badge dan
+    // daftar lonceng dari hitungan belum dibaca backend D3. Poller terpusat
+    // ini hanya boleh mengirim toast kategori yang tidak dicakup D3, supaya
+    // badge tidak ditimpa dua sumber hitungan yang berbeda.
+    const d3OwnsBell = Boolean(body.dataset.d3NotifPollUrl);
+    const d3CoveredCategories = ['so_open_pro', 'spbb_posted', 'wo_qc_result', 'spbb_lanjutan'];
     const roleCode = (body.dataset.notifRole || '').trim().toLowerCase();
     const userId = Math.max(0, parseInt(body.dataset.notifUserId || '0', 10) || 0);
     if (!pollUrl || !roleCode) return;
@@ -393,12 +399,16 @@
           knownCursors = writeCursors(mergeCursors(knownCursors, normalizeCursors(data.cursors)));
         }
 
-        updateTopbarBell(data.counts, data.recent_items);
+        if (!d3OwnsBell) {
+          updateTopbarBell(data.counts, data.recent_items);
+        }
 
         if (mode === 'poll' && Array.isArray(data.new_events) && data.new_events.length > 0) {
-          data.new_events.slice(0, MAX_VISIBLE_TOASTS).reverse().forEach((ev) => {
-            renderToast(ev);
-          });
+          data.new_events
+            .filter((ev) => !d3OwnsBell || !d3CoveredCategories.includes(String(ev.category || '')))
+            .slice(0, MAX_VISIBLE_TOASTS).reverse().forEach((ev) => {
+              renderToast(ev);
+            });
         }
       } catch (_) {
         // Silently ignore transient network blips
