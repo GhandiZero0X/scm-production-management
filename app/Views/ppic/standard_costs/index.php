@@ -81,7 +81,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                 <option value="all" <?= $status === 'all' ? 'selected' : '' ?>>Semua Status</option>
             </select>
         </div>
-        <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('master/standard-costs'), 'submitLabel' => 'Filter']) ?>
+        <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('master/standard-costs'), 'submitLabel' => 'Terapkan Filter']) ?>
     </form>
 
     <div class="jfn-table-wrap">

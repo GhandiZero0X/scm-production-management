@@ -10,7 +10,7 @@
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/spbb-requests') ?>">Kembali ke Daftar Request SPBB Lanjutan</a>
     <h1 class="jfn-h1">Ajukan Request SPBB Lanjutan</h1>
-    <p class="jfn-caption mt-1 mb-0">Hanya bahan fisik (RM) WO produksi L1-L3 yang dapat diajukan Production. WO-QC tidak diajukan lewat form ini, jasa utilitas juga tidak dapat diajukan.</p>
+    <p class="jfn-caption mt-1 mb-0">SPBB adalah surat permintaan bahan baku ke gudang. Hanya bahan fisik (RM) WO (perintah kerja) produksi L1 sampai L3 yang dapat diajukan Production. WO-QC tidak diajukan lewat form ini, jasa utilitas juga tidak dapat diajukan.</p>
   </div>
   <span class="jfn-chip jfn-chip-amber">Pengecualian Wajib Alasan</span>
 </div>

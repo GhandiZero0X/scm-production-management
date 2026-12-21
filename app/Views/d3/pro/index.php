@@ -13,8 +13,8 @@ $openOrders = $openOrders ?? [];
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Daftar Production Order (PRO) <?php if (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Read-Only</span><?php endif; ?></h1>
-    <p class="jfn-caption mt-1 mb-0">Kelola Production Order, antrean Sales Order Approved, dan Retur Approved.</p>
+    <h1 class="jfn-h1">Daftar Production Order (PRO) <?php if (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Hanya Baca</span><?php endif; ?></h1>
+    <p class="jfn-caption mt-1 mb-0">PRO adalah perintah produksi. Kelola Production Order, antrean Sales Order yang sudah disetujui, dan Retur yang sudah disetujui.</p>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExport ?? false): ?>
@@ -65,7 +65,7 @@ $openOrders = $openOrders ?? [];
       <label class="form-label jfn-label" for="date_to">Sampai</label>
       <input class="form-control" id="date_to" name="date_to" type="date" value="<?= esc($filters['date_to'] ?? '', 'attr') ?>">
     </div>
-    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/orders'), 'submitLabel' => 'Terapkan']) ?>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/orders'), 'submitLabel' => 'Terapkan Filter']) ?>
   </form>
 </section>
 
@@ -77,12 +77,12 @@ $openOrders = $openOrders ?? [];
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link fw-semibold" id="tab-so-open-btn" data-bs-toggle="tab" data-bs-target="#tab-so-open" type="button" role="tab">
-      Sales Order Approved Siap Produksi (<?= count($openOrders) ?>)
+      Sales Order Disetujui Siap Produksi (<?= count($openOrders) ?>)
     </button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link fw-semibold" id="tab-ret-open-btn" data-bs-toggle="tab" data-bs-target="#tab-ret-open" type="button" role="tab">
-      Retur Approved Siap Produksi (<?= count($openReturns ?? []) ?>)
+      Retur Disetujui Siap Produksi (<?= count($openReturns ?? []) ?>)
     </button>
   </li>
 </ul>
@@ -210,7 +210,7 @@ $openOrders = $openOrders ?? [];
             <?php if ($canManage): ?>
               <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/orders/create?sales_order_item_id=' . (int) $so['sales_order_item_id']) ?>">Buat PRO</a>
             <?php else: ?>
-              <span class="jfn-caption">Read-Only</span>
+              <span class="jfn-caption">Hanya Baca</span>
             <?php endif; ?>
           </td>
         </tr>
@@ -257,7 +257,7 @@ $openOrders = $openOrders ?? [];
             <?php if ($canManage): ?>
               <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/orders/create?sales_return_id=' . (int) $ret['sales_return_id']) ?>">Buat PRO Retur</a>
             <?php else: ?>
-              <span class="jfn-caption">Read-Only</span>
+              <span class="jfn-caption">Hanya Baca</span>
             <?php endif; ?>
           </td>
         </tr>

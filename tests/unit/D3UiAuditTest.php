@@ -106,7 +106,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $proIndex = $this->source('app/Views/d3/pro/index.php');
         $this->assertStringNotContainsString('Buat PRO dari SO Terbaru', $proIndex);
         $this->assertStringContainsString('+ Buat PRO Baru', $proIndex);
-        $this->assertStringContainsString('Sales Order Approved Siap Produksi', $proIndex);
+        $this->assertStringContainsString('Sales Order Disetujui Siap Produksi', $proIndex);
         $this->assertStringContainsString('Tanggal SO', $proIndex);
 
         $proForm = $this->source('app/Views/d3/pro/create.php');
@@ -398,5 +398,19 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('Diisi QC Inspector', $detail);
         $this->assertStringContainsString('Production dan PPIC hanya melihat status dan hasil QC', $detail);
         $this->assertLessThan(strpos($detail, 'Detail Work Order'), strpos($detail, 'Master Work Order'));
+    }
+
+    public function testOlderUserReadabilityLayerKeepsLargeTextAndTargets(): void
+    {
+        $css = $this->source('public/assets/css/ppic.css');
+
+        // Isi D3 17px, bantuan 16px, tombol 48px, input 52px.
+        $this->assertStringContainsString('Redesign keterbacaan orang tua', $css);
+        $this->assertStringContainsString('font-size: 17px;', $css);
+        $this->assertStringContainsString('min-height: 48px;', $css);
+        $this->assertStringContainsString('min-height: 52px;', $css);
+        $this->assertStringContainsString('Terapkan Filter', $this->source('app/Views/d3/partials/ui/filter_actions.php'));
+        $this->assertStringContainsString('Reset Filter', $this->source('app/Views/d3/partials/ui/filter_actions.php'));
+        $this->assertStringContainsString('No. WO dan No. PRO', $this->source('app/Views/d3/wo/index.php'));
     }
 }

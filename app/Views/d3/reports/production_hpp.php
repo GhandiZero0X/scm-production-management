@@ -39,7 +39,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
   <div>
     <h1 class="jfn-h1">Laporan Produksi &amp; Rekap HPP</h1>
     <p class="jfn-caption mt-1 mb-0">
-      Rekapitulasi berbasis snapshot historis: Bahan Fisik (RM), Jasa Utilitas (Listrik, Air, Gas), SPBB Lanjutan, dan Pengurang Sisa WH-PROD.
+      HPP adalah harga pokok produksi, yaitu biaya membuat satu produk. Rekapitulasi berbasis snapshot historis: Bahan Fisik (RM), Jasa Utilitas (Listrik, Air, Gas), SPBB Lanjutan, dan Pengurang Sisa WH-PROD.
     </p>
   </div>
   <div class="jfn-page-actions ppic-actions">

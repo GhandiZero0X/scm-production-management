@@ -1398,3 +1398,573 @@ body[data-jfn-domain="D3"] .jfn-main .d3-meter-table .form-control {
     margin-left: auto;
   }
 }
+
+/* ============================================================
+   Redesign keterbacaan orang tua, 21 Des 2026.
+   Lapisan terakhir ppic.css, hanya area isi D3. Layout, sidebar,
+   topbar, dan main.css milik Amel tidak diubah.
+   Prinsip: huruf isi 17px, bantuan 16px, tombol minimal 48px,
+   input 52px, tabel lega, kontras tinggi, status kata lengkap.
+   ============================================================ */
+body[data-jfn-domain="D3"] .jfn-main {
+  --d3-text: #111827;
+  --d3-muted: #3d4657;
+  --d3-border: #c3cad4;
+  --d3-border-strong: #8a94a6;
+  --d3-surface-subtle: #eef1f5;
+  --d3-primary: #8a4f0c;
+  --d3-primary-hover: #6f3f08;
+  --d3-success: #0c5a2e;
+  --d3-warning: #7a4d00;
+  --d3-danger: #a11c12;
+  --d3-info: #0f4cb3;
+  --d3-control-height: 48px;
+  --d3-control-height-sm: 44px;
+  font-size: 17px;
+  line-height: 1.6;
+}
+body[data-jfn-domain="D3"] .jfn-main p,
+body[data-jfn-domain="D3"] .jfn-main li,
+body[data-jfn-domain="D3"] .jfn-main dd,
+body[data-jfn-domain="D3"] .jfn-main dt { line-height: 1.6; }
+
+/* Judul bertingkat jelas. */
+body[data-jfn-domain="D3"] .jfn-main .jfn-h1 {
+  font-size: clamp(26px, 2.6vw, 32px); line-height: 1.3; font-weight: 800;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-h3,
+body[data-jfn-domain="D3"] .jfn-main .jfn-card-header .jfn-h3,
+body[data-jfn-domain="D3"] .jfn-main h2,
+body[data-jfn-domain="D3"] .jfn-main h3 {
+  font-size: 22px; line-height: 1.4; font-weight: 800;
+}
+body[data-jfn-domain="D3"] .jfn-main h4,
+body[data-jfn-domain="D3"] .jfn-main h5,
+body[data-jfn-domain="D3"] .jfn-main h6 {
+  font-size: 19px; line-height: 1.45; font-weight: 750;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-caption,
+body[data-jfn-domain="D3"] .jfn-main .small,
+body[data-jfn-domain="D3"] .jfn-main small {
+  font-size: 16px; line-height: 1.55; color: var(--d3-muted);
+}
+body[data-jfn-domain="D3"] .jfn-main .text-muted { color: var(--d3-muted); }
+body[data-jfn-domain="D3"] .jfn-main .jfn-page-header {
+  padding-bottom: 20px; margin-bottom: 24px;
+  border-bottom: 2px solid var(--d3-border);
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-back-link {
+  min-height: 48px; padding: 10px 18px;
+  font-size: 17px; font-weight: 700;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-card { padding: 24px; }
+body[data-jfn-domain="D3"] .jfn-main .jfn-card-header { margin-bottom: 16px; }
+
+/* Ringkasan penting: label dan nilai besar, satuan terbaca. */
+body[data-jfn-domain="D3"] .jfn-main .jfn-kpi-card {
+  min-height: 0; gap: 6px; padding: 22px 22px 22px 26px;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-kpi-title {
+  font-size: 16px; font-weight: 700; color: var(--d3-muted); line-height: 1.45;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-kpi-value {
+  font-size: clamp(26px, 2.4vw, 32px); line-height: 1.3;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-kpi-caption {
+  font-size: 16px; line-height: 1.5; color: var(--d3-muted);
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-kv-label,
+body[data-jfn-domain="D3"] .jfn-main .d3-hpp-level-label {
+  font-size: 16px; font-weight: 700; color: var(--d3-muted); line-height: 1.45;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-kv-value {
+  font-size: 18px; font-weight: 650; line-height: 1.5;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-hpp-level-value { font-size: 18px; }
+body[data-jfn-domain="D3"] .jfn-main .jfn-detail-box { padding: 18px; }
+
+/* Tombol besar, label kata lengkap, aksi utama paling jelas. */
+body[data-jfn-domain="D3"] .jfn-main .btn-jfn-primary,
+body[data-jfn-domain="D3"] .jfn-main .btn-jfn-secondary,
+body[data-jfn-domain="D3"] .jfn-main .btn-jfn-ghost,
+body[data-jfn-domain="D3"] .jfn-main .btn-jfn-danger,
+body[data-jfn-domain="D3"] .jfn-main .btn-jfn-danger-outline,
+body[data-jfn-domain="D3"] .jfn-main .btn {
+  min-height: 48px; padding: 12px 22px;
+  font-size: 17px; font-weight: 700; line-height: 1.4;
+}
+body[data-jfn-domain="D3"] .jfn-main .btn-jfn-sm,
+body[data-jfn-domain="D3"] .jfn-main .btn-sm {
+  min-height: 44px; padding: 10px 16px; font-size: 16px;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-primary,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-secondary,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-ghost,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-danger,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-danger-outline {
+  min-height: 44px; padding: 9px 14px; font-size: 16px; line-height: 1.35;
+}
+body[data-jfn-domain="D3"] .jfn-main .ppic-actions,
+body[data-jfn-domain="D3"] .jfn-main .ppic-row-actions,
+body[data-jfn-domain="D3"] .jfn-main .jfn-page-actions { gap: 12px; }
+body[data-jfn-domain="D3"] .jfn-main :focus-visible {
+  outline: 3px solid var(--d3-info); outline-offset: 3px;
+}
+
+/* Status kata lengkap, bukan warna saja. */
+body[data-jfn-domain="D3"] .jfn-main .jfn-chip {
+  min-height: 34px; padding: 5px 12px;
+  font-size: 16px; font-weight: 700; line-height: 1.4;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-doc-pill {
+  padding: 5px 12px; font-size: 16px; font-weight: 700; line-height: 1.4;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-alert {
+  padding: 18px 20px; font-size: 17px; line-height: 1.6;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-empty-state,
+body[data-jfn-domain="D3"] .jfn-main .d3-empty-state {
+  padding: 32px 24px; font-size: 17px; line-height: 1.6; color: var(--d3-muted);
+}
+
+/* Form: label di atas, input besar, bantuan dan error terbaca. */
+body[data-jfn-domain="D3"] .jfn-main .form-label,
+body[data-jfn-domain="D3"] .jfn-main .jfn-label {
+  margin-bottom: 8px; font-size: 17px; font-weight: 750; line-height: 1.45;
+}
+body[data-jfn-domain="D3"] .jfn-main .form-control,
+body[data-jfn-domain="D3"] .jfn-main .form-select {
+  min-height: 52px; padding: 12px 16px;
+  font-size: 17px; line-height: 1.5;
+  border-width: 1.5px;
+}
+body[data-jfn-domain="D3"] .jfn-main textarea.form-control { min-height: 96px; }
+body[data-jfn-domain="D3"] .jfn-main .form-control-sm,
+body[data-jfn-domain="D3"] .jfn-main .form-select-sm {
+  min-height: 48px; padding: 10px 14px; font-size: 16px;
+}
+body[data-jfn-domain="D3"] .jfn-main .form-text,
+body[data-jfn-domain="D3"] .jfn-main .invalid-feedback,
+body[data-jfn-domain="D3"] .jfn-main .d3-field-error {
+  margin-top: 8px; font-size: 16px; line-height: 1.55;
+}
+body[data-jfn-domain="D3"] .jfn-main .form-text { color: var(--d3-muted); }
+body[data-jfn-domain="D3"] .jfn-main .invalid-feedback,
+body[data-jfn-domain="D3"] .jfn-main .d3-field-error { font-weight: 650; }
+body[data-jfn-domain="D3"] .jfn-main .form-check-input {
+  width: 24px; height: 24px; margin-top: 4px;
+}
+body[data-jfn-domain="D3"] .jfn-main .form-check-label { font-size: 17px; line-height: 1.55; }
+body[data-jfn-domain="D3"] .jfn-main .input-group-text {
+  padding: 12px 16px; font-size: 17px; font-weight: 650;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-required::after {
+  content: " (Wajib)"; color: var(--d3-danger); font-weight: 750;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-error-summary a { font-size: 17px; }
+
+/* Filter sederhana: label jelas, tombol besar terpisah. */
+.jfn-main .ppic-filter-grid {
+  grid-template-columns: minmax(224px, 2fr) repeat(4, minmax(160px, 1fr)) auto;
+  gap: 16px;
+}
+.jfn-main .ppic-filter-grid--bom {
+  grid-template-columns: minmax(224px, 2fr) repeat(2, minmax(176px, 1fr)) auto;
+}
+.jfn-main .ppic-filter-grid--fields-4 {
+  grid-template-columns: minmax(224px, 2fr) repeat(3, minmax(168px, 1fr)) auto;
+}
+.jfn-main .ppic-filter-grid--fields-2 {
+  grid-template-columns: minmax(224px, 2fr) minmax(192px, 1fr) auto;
+}
+.jfn-main .ppic-filter-grid .form-control,
+.jfn-main .ppic-filter-grid .form-select { min-height: 52px; font-size: 17px; }
+body[data-jfn-domain] .jfn-main .ppic-filter-actions > *,
+body[data-jfn-domain] .jfn-main .d3-filter-actions > * {
+  min-height: 52px; padding: 12px 22px; font-size: 17px;
+}
+
+/* Tabel lega: header kontras, baris tinggi, angka penuh. */
+body[data-jfn-domain="D3"] .jfn-main .jfn-table {
+  font-size: 16.5px; line-height: 1.55;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-table thead th {
+  padding: 14px 14px; background: var(--d3-surface-subtle);
+  color: var(--d3-text); font-size: 16px; font-weight: 800; line-height: 1.45;
+  border-bottom: 2px solid var(--d3-border-strong);
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-table tbody td {
+  padding: 14px; line-height: 1.55;
+  border-bottom: 1px solid var(--d3-border);
+}
+body[data-jfn-domain="D3"] .jfn-main .ppic-table { min-width: 896px; }
+body[data-jfn-domain="D3"] .jfn-main .jfn-table th.d3-money,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-money { min-width: 168px; }
+body[data-jfn-domain="D3"] .jfn-main .jfn-table th.d3-sticky-action,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-sticky-action { min-width: 144px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-sort-button {
+  min-height: 44px; font-size: 16px; line-height: 1.4;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-sort-button::after { font-size: 14px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table,
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table,
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table,
+body[data-jfn-domain="D3"] .jfn-main .d3-meter-table { font-size: 16px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table { min-width: 1056px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table { min-width: 960px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table { min-width: 992px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th,
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table td,
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th,
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table td,
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th,
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table td,
+body[data-jfn-domain="D3"] .jfn-main .d3-meter-table th,
+body[data-jfn-domain="D3"] .jfn-main .d3-meter-table td {
+  padding: 13px 11px;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table .jfn-doc-pill,
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table .jfn-doc-pill,
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table .jfn-doc-pill {
+  font-size: 15px; padding: 4px 9px; white-space: normal;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-row-perpcs {
+  font-size: 15px; line-height: 1.45; color: var(--d3-muted);
+}
+
+/* Tab besar, aktif jelas bukan warna tipis saja. */
+body[data-jfn-domain="D3"] .jfn-main .nav-tabs { gap: 8px; border-bottom: 2px solid var(--d3-border); }
+body[data-jfn-domain="D3"] .jfn-main .nav-tabs .nav-link {
+  min-height: 52px; padding: 12px 20px;
+  font-size: 17px; font-weight: 700; line-height: 1.4; color: var(--d3-muted);
+}
+body[data-jfn-domain="D3"] .jfn-main .nav-tabs .nav-link.active {
+  color: var(--d3-text); font-weight: 800;
+  border-bottom: 4px solid var(--d3-primary); background: var(--d3-primary-soft);
+}
+body[data-jfn-domain="D3"] .jfn-main .pagination .page-link,
+body[data-jfn-domain="D3"] .jfn-main .jfn-pagination a,
+body[data-jfn-domain="D3"] .jfn-main .jfn-pagination span {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 48px; min-height: 48px; padding: 10px 14px;
+  font-size: 17px; font-weight: 650;
+}
+
+/* Langkah wizard dan stepper WO. */
+body[data-jfn-domain="D3"] .jfn-main .ppic-wizard-step,
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card { padding: 18px; min-height: 72px; }
+body[data-jfn-domain="D3"] .jfn-main .ppic-step-num {
+  width: 36px; height: 36px; font-size: 17px;
+}
+body[data-jfn-domain="D3"] .jfn-main .ppic-step-title { font-size: 17px; line-height: 1.45; }
+body[data-jfn-domain="D3"] .jfn-main .ppic-step-sub { font-size: 16px; line-height: 1.5; }
+body[data-jfn-domain="D3"] .jfn-main .d3-segmented button {
+  min-height: 48px; padding: 10px 16px; font-size: 17px;
+}
+body[data-jfn-domain="D3"] .jfn-main .pro-type-card { padding: 20px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-timeline li { padding: 12px 0; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-timeline__dot {
+  width: 40px; height: 40px; font-size: 17px;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-progress,
+body[data-jfn-domain="D3"] .jfn-main .progress { height: 14px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-progress--sm { height: 10px; }
+
+/* Ringkasan, antrean, utilitas. */
+body[data-jfn-domain="D3"] .jfn-main .d3-hpp-compare__row { font-size: 17px; line-height: 1.55; }
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary { padding: 20px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dt {
+  font-size: 16px; line-height: 1.45; color: var(--d3-muted);
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dd {
+  font-size: 18px; line-height: 1.5;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-warning { font-size: 17px; line-height: 1.55; }
+body[data-jfn-domain="D3"] .jfn-main .d3-queue-row,
+body[data-jfn-domain="D3"] .jfn-main .d3-alert-row { padding: 16px 0; }
+body[data-jfn-domain="D3"] .jfn-main .d3-qc-box,
+body[data-jfn-domain="D3"] .jfn-main .d3-wip-summary__item,
+body[data-jfn-domain="D3"] .jfn-main .d3-utility-summary__item { padding: 18px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-utility-summary__value {
+  font-size: 17px; line-height: 1.55; color: var(--d3-muted);
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-draft-status { font-size: 16px; line-height: 1.5; }
+body[data-jfn-domain="D3"] .jfn-main .d3-column-option {
+  padding: 8px 0; font-size: 17px; line-height: 1.5;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-action-bar { padding: 16px; gap: 12px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-skeleton__row { height: 18px; }
+
+/* Chart: legenda, label, dan angka terbaca tanpa hover. */
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-legend {
+  gap: 10px 20px; font-size: 16px; line-height: 1.5; color: var(--d3-muted);
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-swatch { width: 16px; height: 16px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-axis { font-size: 14px; fill: var(--d3-muted); }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-value { font-size: 14px; font-weight: 750; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-total { font-size: 36px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-center-label { font-size: 15px; fill: var(--d3-muted); }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend { gap: 12px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend li {
+  font-size: 16px; line-height: 1.5; color: var(--d3-muted);
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend small { font-size: 15px; line-height: 1.5; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-row-label { font-size: 17px; line-height: 1.45; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-row-value { font-size: 16px; line-height: 1.5; }
+body[data-jfn-domain="D3"] .jfn-main .d3-stacked-track { height: 28px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-label strong { font-size: 17px; line-height: 1.45; }
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-label span {
+  font-size: 16px; line-height: 1.5; color: var(--d3-muted);
+  overflow: visible; text-overflow: clip; white-space: normal;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-track { height: 22px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-period-bar { padding: 18px 20px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-period-options a {
+  min-height: 48px; padding: 12px 18px; font-size: 17px;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-period-select {
+  min-width: 208px; min-height: 52px; font-size: 17px;
+}
+
+/* Jarak antar bagian lebih lega dan konsisten. */
+body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid,
+body[data-jfn-domain="D3"] .jfn-main .d3-bom-kpi-grid,
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-grid,
+body[data-jfn-domain="D3"] .jfn-main .d3-qc-strip,
+body[data-jfn-domain="D3"] .jfn-main .pro-type-grid { gap: 20px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid,
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-grid { margin-bottom: 20px; }
+
+/* Tablet: filter dua kolom, tabel padat bertumpuk berlabel. */
+@media (max-width: 1199.98px) {
+  .jfn-main .ppic-filter-grid,
+  .jfn-main .ppic-filter-grid--bom,
+  .jfn-main .ppic-filter-grid--fields-4,
+  .jfn-main .ppic-filter-grid--fields-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 991.98px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td::before,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody td::before,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody td::before {
+    font-size: 16px; line-height: 1.5; color: var(--d3-muted);
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody td,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody td {
+    padding: 12px 0; font-size: 17px;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody tr,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody tr,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody tr {
+    padding: 12px 0;
+  }
+}
+/* Mobile: satu kolom, target sentuh penuh, label tabel jelas. */
+@media (max-width: 767.98px) {
+  body[data-jfn-domain="D3"] .jfn-main { font-size: 17px; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-card { padding: 20px; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-page-actions > *,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-page-header .ppic-actions > * {
+    flex: 1 1 auto; text-align: center;
+  }
+  .jfn-main .ppic-filter-grid,
+  .jfn-main .ppic-filter-grid--bom,
+  .jfn-main .ppic-filter-grid--fields-4,
+  .jfn-main .ppic-filter-grid--fields-2 { grid-template-columns: 1fr; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table:not(.d3-table-cards) {
+    min-width: 832px;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-table-cards tbody td {
+    padding: 12px 0; font-size: 17px; line-height: 1.55;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-table-cards tbody td::before {
+    font-size: 16px; line-height: 1.5; color: var(--d3-muted);
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-table-cards tbody tr { padding: 12px 0; }
+  body[data-jfn-domain="D3"] .jfn-main .nav-tabs .nav-link {
+    flex: 1 1 42%; text-align: center;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-trend-svg { min-width: 704px; }
+}
+@media (max-width: 575.98px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid,
+  body[data-jfn-domain="D3"] .jfn-main .d3-bom-kpi-grid,
+  body[data-jfn-domain="D3"] .jfn-main .d3-stat-grid { grid-template-columns: 1fr; }
+  body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid .jfn-kpi-value { font-size: 28px; }
+  body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid .jfn-kpi-title { font-size: 16px; }
+  body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid .jfn-kpi-caption { font-size: 16px; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-kpi-card { padding: 20px 20px 20px 24px; }
+  body[data-jfn-domain="D3"] .jfn-main .d3-meter-table { min-width: 640px; }
+}
+@media print {
+  body[data-jfn-domain="D3"] .jfn-main { font-size: 12pt; line-height: 1.5; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table { font-size: 11pt; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table thead th { font-size: 11pt; }
+}
+
+/* Dropdown khusus, satuan mono, dan label toggle ikut besar. */
+body[data-jfn-domain="D3"] .jfn-main .jfn-mono { font-size: 16px; }
+body[data-jfn-domain="D3"] .jfn-main .jfn-toggle-status { font-size: 16px; font-weight: 700; }
+body[data-jfn-domain="D3"] .jfn-main .text-truncate { font-size: 17px; }
+body[data-jfn-domain="D3"] .jfn-main .dropdown-menu,
+body[data-jfn-domain="D3"] .jfn-main .dropdown-item {
+  font-size: 17px; line-height: 1.55;
+}
+body[data-jfn-domain="D3"] .jfn-main .dropdown-item {
+  min-height: 48px; padding: 12px 16px;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-axis { font-size: 15px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-value { font-size: 15px; }
+body[data-jfn-domain="D3"] .jfn-main .modal-title { font-size: 22px; font-weight: 800; }
+body[data-jfn-domain="D3"] .jfn-main .modal-body { font-size: 17px; line-height: 1.6; }
+body[data-jfn-domain="D3"] .jfn-main .btn-close { width: 48px; height: 48px; }
+body[data-jfn-domain="D3"] .jfn-main .jfn-select-trigger,
+body[data-jfn-domain="D3"] .jfn-main .jfn-select-wrap--sm .jfn-select-trigger {
+  min-height: 52px; padding: 12px 44px 12px 16px;
+  font-size: 17px; line-height: 1.5; border-width: 1.5px;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-select-search {
+  min-height: 52px; padding: 12px 16px; font-size: 17px;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-select-option {
+  min-height: 52px; padding: 13px 16px; font-size: 17px; line-height: 1.5;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-so-totals-row { font-size: 17px; line-height: 1.55; }
+
+/* Perbaikan dari screenshot: filter dan tabel padat tidak bertumpuk. */
+.jfn-main .ppic-filter-grid {
+  grid-template-columns: minmax(176px, 2fr) repeat(4, minmax(128px, 1fr)) auto;
+}
+.jfn-main .ppic-filter-grid--bom {
+  grid-template-columns: minmax(176px, 2fr) repeat(2, minmax(144px, 1fr)) auto;
+}
+.jfn-main .ppic-filter-grid--fields-4 {
+  grid-template-columns: minmax(176px, 2fr) repeat(3, minmax(128px, 1fr)) auto;
+}
+.jfn-main .ppic-filter-grid--fields-2 {
+  grid-template-columns: minmax(176px, 2fr) minmax(160px, 1fr) auto;
+}
+@media (max-width: 1199.98px) {
+  .jfn-main .ppic-filter-grid,
+  .jfn-main .ppic-filter-grid--bom,
+  .jfn-main .ppic-filter-grid--fields-4,
+  .jfn-main .ppic-filter-grid--fields-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767.98px) {
+  .jfn-main .ppic-filter-grid,
+  .jfn-main .ppic-filter-grid--bom,
+  .jfn-main .ppic-filter-grid--fields-4,
+  .jfn-main .ppic-filter-grid--fields-2 { grid-template-columns: 1fr; }
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-chip,
+body[data-jfn-domain="D3"] .jfn-main .jfn-doc-pill {
+  overflow-wrap: normal; word-break: normal; text-align: center;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-table thead th { overflow-wrap: normal; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table { min-width: 1184px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(1) { width: 13%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(2) { width: 13%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(3) { width: 12%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(4) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(5) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(6) { width: 12%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(7) { width: 11%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(8) { width: 15%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(9) { width: 12%; }
+@media (max-width: 991.98px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table { min-width: 0; }
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table .jfn-doc-pill,
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table .jfn-doc-pill,
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table .jfn-doc-pill { font-size: 16px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table { min-width: 1040px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(1) { width: 17%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(2) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(3) { width: 15%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(4) { width: 11%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(5) { width: 13%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(6) { width: 12%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(7) { width: 18%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(8) { width: 14%; }
+@media (max-width: 991.98px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table { min-width: 0; }
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-chip { padding: 6px 10px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-sort-button { white-space: normal; }
+.jfn-main .ppic-filter-grid--fields-4 {
+  grid-template-columns: minmax(200px, 1.6fr) repeat(3, minmax(150px, 1fr)) auto;
+}
+@media (max-width: 1199.98px) {
+  .jfn-main .ppic-filter-grid--fields-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767.98px) {
+  .jfn-main .ppic-filter-grid--fields-4 { grid-template-columns: 1fr; }
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(1) { width: 16%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(2) { width: 12%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(3) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(4) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(5) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(6) { width: 13%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(7) { width: 21%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(8) { width: 14%; }
+/* Filter tidak menumpuk: tombol aksi turun ke baris sendiri bila sempit. */
+@media (max-width: 1499.98px) {
+  .jfn-main .ppic-filter-grid--fields-4 {
+    grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(160px, 1fr));
+  }
+  .jfn-main .ppic-filter-grid {
+    grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(144px, 1fr));
+  }
+  .jfn-main .ppic-filter-grid > .ppic-filter-actions,
+  .jfn-main .ppic-filter-grid > .d3-filter-actions {
+    grid-column: 1 / -1; justify-content: flex-end;
+  }
+}
+@media (max-width: 1199.98px) {
+  .jfn-main .ppic-filter-grid,
+  .jfn-main .ppic-filter-grid--bom,
+  .jfn-main .ppic-filter-grid--fields-4,
+  .jfn-main .ppic-filter-grid--fields-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767.98px) {
+  .jfn-main .ppic-filter-grid,
+  .jfn-main .ppic-filter-grid--bom,
+  .jfn-main .ppic-filter-grid--fields-4,
+  .jfn-main .ppic-filter-grid--fields-2 { grid-template-columns: 1fr; }
+  .jfn-main .ppic-filter-grid > .ppic-filter-actions,
+  .jfn-main .ppic-filter-grid > .d3-filter-actions { justify-content: stretch; }
+}
+
+/* Fallback lokal tab dan nav, tidak bergantung CDN Bootstrap. */
+body[data-jfn-domain="D3"] .jfn-main .nav {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin: 0; padding: 0; list-style: none;
+}
+body[data-jfn-domain="D3"] .jfn-main .nav-item { list-style: none; }
+body[data-jfn-domain="D3"] .jfn-main .nav-tabs .nav-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--d3-border-strong); border-radius: 8px 8px 0 0;
+  background: var(--d3-surface); cursor: pointer;
+}
+body[data-jfn-domain="D3"] .jfn-main .tab-content > .tab-pane { display: none; }
+body[data-jfn-domain="D3"] .jfn-main .tab-content > .active { display: block; }
+body[data-jfn-domain="D3"] .jfn-main .ppic-row-actions {
+  justify-content: flex-end; gap: 10px;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-sticky-action .btn-jfn-secondary,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-sticky-action .btn-jfn-ghost,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-sticky-action .btn-jfn-primary {
+  min-width: 92px;
+}
+.jfn-main .ppic-filter-grid > div { min-width: 0; }
+.jfn-main .ppic-filter-grid input,
+.jfn-main .ppic-filter-grid select { width: 100%; min-width: 0; }

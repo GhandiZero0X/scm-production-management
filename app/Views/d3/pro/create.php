@@ -50,7 +50,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/orders') ?>">Kembali ke Daftar PRO</a>
     <h1 class="jfn-h1">Buat Production Order (PRO) Baru</h1>
-    <p class="jfn-caption mt-1 mb-0">Pilih tipe PRO dan Produk Jadi (FG), lalu centang Sales Order atau Retur yang akan diproduksi.</p>
+    <p class="jfn-caption mt-1 mb-0">PRO adalah perintah produksi. Pilih tipe PRO dan Produk Jadi (FG), lalu centang Sales Order atau Retur yang akan diproduksi.</p>
   </div>
   <span class="jfn-chip jfn-chip-amber">Khusus Production Staff</span>
 </div>

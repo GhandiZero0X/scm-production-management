@@ -9,7 +9,7 @@
   <div>
     <h1 class="jfn-h1">Request SPBB Lanjutan</h1>
     <p class="jfn-caption mt-1 mb-0">
-      Pengecualian permintaan bahan baku tambahan bila cadangan dari Master BOM habis di Gudang Produksi. Wajib mencantumkan alasan &amp; otomatis mengirim notifikasi ke PPIC Manager.
+      SPBB adalah surat permintaan bahan baku ke gudang. Halaman ini untuk pengecualian permintaan bahan tambahan bila cadangan dari Master BOM (resep produksi) habis di Gudang Produksi. Wajib mencantumkan alasan &amp; otomatis mengirim notifikasi ke PPIC Manager.
     </p>
   </div>
   <div class="jfn-page-actions">

@@ -68,7 +68,7 @@ if ($detail !== null) {
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/bom') ?>">Kembali ke Daftar Master BOM</a>
     <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Master BOM' : 'Tambah Master BOM' ?></h1>
-    <p class="jfn-caption mt-1 mb-0">Susun resep produksi secara bertahap. BOM aktif atau yang sudah dipakai PRO otomatis disimpan sebagai versi baru.</p>
+    <p class="jfn-caption mt-1 mb-0">BOM adalah resep produksi. Susun resep secara bertahap. BOM aktif atau yang sudah dipakai PRO (perintah produksi) otomatis disimpan sebagai versi baru.</p>
   </div>
   <span class="jfn-chip jfn-chip-amber">Khusus PPIC Manager</span>
 </div>
@@ -94,7 +94,7 @@ if ($detail !== null) {
       </span>
       <span class="ppic-step-meta">
         <div class="ppic-step-title">L<?= (int) $levelNo ?> <?= esc($levelName) ?></div>
-        <div class="ppic-step-sub"><?= (int) $levelNo === 4 ? 'Read-only • Diisi QC' : ((int) $levelNo === 3 ? 'Bahan, jasa &amp; kirim QC' : 'Bahan fisik &amp; jasa') ?></div>
+        <div class="ppic-step-sub"><?= (int) $levelNo === 4 ? 'Hanya Baca, Diisi QC' : ((int) $levelNo === 3 ? 'Bahan, jasa &amp; kirim QC' : 'Bahan fisik &amp; jasa') ?></div>
       </span>
     </button>
   <?php endforeach; ?>
@@ -266,7 +266,7 @@ if ($detail !== null) {
             </h2>
           </div>
           <div class="d-flex align-items-center gap-2">
-            <span class="jfn-chip jfn-chip-gray">Read-Only • Diisi QC Inspector</span>
+            <span class="jfn-chip jfn-chip-gray">Hanya Baca, Diisi QC Inspector</span>
             <span class="jfn-chip jfn-chip-gold">Langkah 5 / 5</span>
           </div>
         </div>

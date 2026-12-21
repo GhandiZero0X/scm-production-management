@@ -29,7 +29,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   <div class="d3-header-main">
     <h1 class="jfn-h1">Dashboard Produksi</h1>
     <p class="jfn-caption mt-1 mb-0">
-      Ringkasan PRO, Work Order L1-L3, pantau WO-QC, dan kesiapan PRO Result. Hasil QC ditentukan QC Inspector.
+      Ringkasan PRO (perintah produksi), Work Order atau WO (perintah kerja per tahap) L1 sampai L3, pantau WO-QC (pemeriksaan mutu), dan kesiapan PRO Result (hasil akhir produksi). Hasil QC ditentukan QC Inspector.
     </p>
   </div>
   <div class="jfn-page-actions ms-auto flex-shrink-0">
@@ -78,13 +78,13 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <section class="jfn-card mb-3" aria-labelledby="prod-so-queue-title">
   <div class="jfn-card-header">
     <div>
-      <h2 class="jfn-h3" id="prod-so-queue-title">SO Approved Menunggu PRO</h2>
-      <div class="jfn-caption">Sales Order Approved atau sebagian terkirim yang sisanya belum dialokasikan ke PRO. Klik Buat PRO untuk langsung memilih SO ini.</div>
+      <h2 class="jfn-h3" id="prod-so-queue-title">SO Disetujui Menunggu PRO</h2>
+      <div class="jfn-caption">Sales Order yang sudah disetujui atau sebagian terkirim yang sisanya belum dialokasikan ke PRO. Klik Buat PRO untuk langsung memilih SO ini.</div>
     </div>
     <span class="jfn-chip <?= $openSos !== [] ? 'jfn-chip-amber' : 'jfn-chip-green' ?>"><?= count($openSos) ?> SO</span>
   </div>
   <?php if ($openSos === []): ?>
-    <p class="jfn-caption mb-0">Tidak ada SO Approved yang menunggu dibuatkan PRO.</p>
+    <p class="jfn-caption mb-0">Tidak ada SO yang sudah disetujui dan menunggu dibuatkan PRO.</p>
   <?php else: ?>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
@@ -97,7 +97,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
             <td><?= esc($so['customer_name'] ?? '-') ?></td>
             <td><strong><?= esc($firstItem['item_code'] ?? '-') ?></strong><br><span class="jfn-caption"><?= esc($firstItem['item_name'] ?? '') ?><?= count($so['items'] ?? []) > 1 ? ' +' . (count($so['items']) - 1) . ' item lain' : '' ?></span></td>
             <td class="jfn-num"><?= esc($fmtNum($so['qty_unallocated_total'] ?? 0)) ?> pcs</td>
-            <td><span class="jfn-chip jfn-chip-blue"><?= esc(($so['status'] ?? '') === 'Partially Delivered' ? 'Sebagian Terkirim' : 'Approved') ?></span></td>
+            <td><span class="jfn-chip jfn-chip-blue"><?= esc(($so['status'] ?? '') === 'Partially Delivered' ? 'Sebagian Terkirim' : 'Disetujui') ?></span></td>
             <td><?php if (! empty($canProductionManage) && ! empty($firstItem['sales_order_item_id'])): ?><a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/orders/create?sales_order_item_id=' . (int) $firstItem['sales_order_item_id']) ?>">Buat PRO</a><?php endif; ?></td>
           </tr>
         <?php endforeach; ?>

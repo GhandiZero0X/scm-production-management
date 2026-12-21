@@ -27,7 +27,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   <div class="d3-header-main">
     <h1 class="jfn-h1">Dashboard Perencanaan &amp; Pengendalian Produksi (PPIC)</h1>
     <p class="jfn-caption mt-1 mb-0">
-      Kelola Master BOM, Harga Standar Item, progres PRO/WO, serta status inspeksi QC.
+      Kelola Master BOM (resep produksi), Harga Standar Item, progres PRO (perintah produksi) dan WO (perintah kerja per tahap), serta status inspeksi QC (pemeriksaan mutu).
     </p>
   </div>
   <?php if (! empty($canPpicManage)): ?>

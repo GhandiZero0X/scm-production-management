@@ -31,9 +31,9 @@ $canViewWo    = $canViewWo ?? false;
 <!-- 1. Pending Material -->
 <section class="jfn-card mb-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">1. Work Order Tertahan (Pending Material)</h2></div>
-  <?php if ($pendingWos === []): ?><p class="jfn-caption mb-0">Tidak ada WO berstatus Pending Material.</p><?php else: ?>
-  <?php if ($spbbLanjutan === []): ?><p class="jfn-caption mb-0">Tidak ada pengajuan SPBB Lanjutan.</p><?php else: ?>
-  <?php if ($nearExpiry === []): ?><p class="jfn-caption mb-0">Tidak ada batch WH-PROD yang mendekati kedaluwarsa.</p><?php else: ?>
+  <?php if ($pendingWos === []): ?><p class="jfn-caption mb-0">Tidak ada WO (perintah kerja) yang menunggu bahan. Semua bahan yang dibutuhkan sudah tersedia.</p><?php else: ?>
+  <?php if ($spbbLanjutan === []): ?><p class="jfn-caption mb-0">Tidak ada pengajuan SPBB Lanjutan (permintaan bahan tambahan). Belum ada yang perlu ditindaklanjuti.</p><?php else: ?>
+  <?php if ($nearExpiry === []): ?><p class="jfn-caption mb-0">Tidak ada batch WH-PROD (gudang produksi) yang mendekati kedaluwarsa. Kondisi stok aman.</p><?php else: ?>
   <div class="jfn-table-wrap">
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead><tr><th scope="col">No. WO</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col">Produk FG</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="no-sort">Aksi</th></tr></thead>

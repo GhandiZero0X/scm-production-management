@@ -6,8 +6,8 @@
 <?php $queryStr = http_build_query($filters); ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Master BOM <?php if (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Read-Only</span><?php endif; ?></h1>
-    <p class="jfn-caption mt-1 mb-0">Kelola resep Master BOM per produk jadi (FG) dan versi aktifnya.</p>
+    <h1 class="jfn-h1">Master BOM <?php if (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Hanya Baca</span><?php endif; ?></h1>
+    <p class="jfn-caption mt-1 mb-0">BOM adalah resep produksi. Kelola resep Master BOM per produk jadi (FG) dan versi aktifnya.</p>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExport ?? false): ?>
@@ -30,7 +30,7 @@
     <div><label class="form-label jfn-label" for="q">Cari produk</label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="Kode atau nama produk"></div>
     <div><label class="form-label jfn-label" for="status">Status</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><option value="active" <?= $filters['status'] === 'active' ? 'selected' : '' ?>>Default Aktif</option><option value="waiting_qc" <?= $filters['status'] === 'waiting_qc' ? 'selected' : '' ?>>Menunggu QC</option><option value="inactive" <?= $filters['status'] === 'inactive' ? 'selected' : '' ?>>Nonaktif</option></select></div>
     <div><label class="form-label jfn-label" for="version">Versi</label><select class="form-select" id="version" name="version"><option value="">Semua versi</option><?php foreach (($versions ?? []) as $versionOption): ?><option value="<?= esc((string) $versionOption) ?>" <?= (string) $filters['version'] === (string) $versionOption ? 'selected' : '' ?>>v<?= esc((string) $versionOption) ?></option><?php endforeach; ?></select></div>
-    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/bom'), 'submitLabel' => 'Terapkan']) ?>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/bom'), 'submitLabel' => 'Terapkan Filter']) ?>
   </form>
 </section>
 <section class="jfn-card mt-3">

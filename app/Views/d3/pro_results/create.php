@@ -23,7 +23,7 @@ foreach ($errors ?? [] as $errMsg) {
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/results') ?>">Kembali ke Daftar PRO Result</a>
     <h1 class="jfn-h1">Input PRO Result</h1>
-    <p class="jfn-caption mt-1 mb-0">Production menginput hasil akhir hanya untuk PRO yang seluruh Work Order-nya (L1-L3 &amp; WO-QC) sudah Completed &amp; Lulus QC oleh QC Inspector.</p>
+    <p class="jfn-caption mt-1 mb-0">Production menginput hasil akhir hanya untuk PRO (perintah produksi) yang seluruh Work Order-nya (perintah kerja L1 sampai L3 dan WO-QC pemeriksaan mutu) sudah selesai dan lulus QC oleh QC Inspector.</p>
   </div>
   <span class="jfn-chip jfn-chip-green">Semua WO Lulus QC</span>
 </div>
