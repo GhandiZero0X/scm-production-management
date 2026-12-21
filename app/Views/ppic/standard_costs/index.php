@@ -125,7 +125,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                                 <span class="jfn-chip <?= $typeChip ?>"><?= esc($typeCode) ?></span>
                             </td>
                             <td class="jfn-mono jfn-nowrap"><?= esc((string) ($row['unit_code'] ?? '-')) ?></td>
-                            <td class="jfn-num fw-bold jfn-nowrap"><?= esc($costFmt) ?></td>
+                            <td class="jfn-num d3-money fw-bold jfn-nowrap"><?= esc($costFmt) ?></td>
                             <td class="jfn-num text-muted jfn-nowrap"><?= esc($effDateFmt) ?></td>
                             <td class="jfn-nowrap"><?= esc((string) ($row['actor_name'] ?? '-')) ?></td>
                             <td class="jfn-nowrap">
@@ -244,4 +244,5 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-format.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-standard-cost-index.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
-<?php $this->endSection() ?>
+<?php $this->endSection() ?<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
+>

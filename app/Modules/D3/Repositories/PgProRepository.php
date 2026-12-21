@@ -40,6 +40,16 @@ class PgProRepository implements ProRepositoryInterface
             $params[] = trim((string) $filters['pro_type']);
         }
 
+        if (! empty($filters['date_from'])) {
+            $where[]  = "(po.created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE ?";
+            $params[] = trim((string) $filters['date_from']);
+        }
+
+        if (! empty($filters['date_to'])) {
+            $where[]  = "(po.created_at AT TIME ZONE 'Asia/Jakarta')::date <= DATE ?";
+            $params[] = trim((string) $filters['date_to']);
+        }
+
         if (! empty($filters['status'])) {
             $where[]  = 'po.status = ?';
             $params[] = trim((string) $filters['status']);

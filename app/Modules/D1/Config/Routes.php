@@ -172,4 +172,9 @@ $routes->group('api/v1', ['namespace' => 'App\Modules\D1\Controllers\Api'], stat
     $routes->get('sales-orders/approval-queue', 'SalesOrderApiController::approvalQueue', ['filter' => 'auth:d1.so.approve']);
     $routes->match(['post', 'patch'], 'sales-orders/(:num)/approve', 'SalesOrderApiController::approve/$1', ['filter' => 'auth:d1.so.approve']);
     $routes->match(['post', 'patch'], 'sales-orders/(:num)/decide', 'SalesOrderApiController::decide/$1', ['filter' => 'auth:d1.so.approve']);
+    // SO Reject dibuat Sales, retur diajukan Sales dan di-ACC Manager SO.
+    $routes->post('sales-orders/reject', 'SalesOrderApiController::rejectStore', ['filter' => 'auth:d1.so.create']);
+    $routes->post('returns', 'SalesOrderApiController::returnStore', ['filter' => 'auth:d1.so.create']);
+    $routes->get('returns/approval-queue', 'SalesOrderApiController::returnApprovalQueue', ['filter' => 'auth:d1.so.approve']);
+    $routes->match(['post', 'patch'], 'returns/(:num)/approve', 'SalesOrderApiController::returnApprove/$1', ['filter' => 'auth:d1.so.approve']);
 });

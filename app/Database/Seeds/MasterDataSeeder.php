@@ -255,12 +255,12 @@ class MasterDataSeeder extends Seeder
         $tsV2 = '2026-11-25 09:00:00+07';
         $bomSpecs = [
             // [id, fgId, version, active, bumbuId, bumbuQty, qcItems[[itemId, qty]], notes, createdBy, updatedBy, createdAt, updatedAt]
-            [1, 1, 1, false, 6, '0.0200', [[12, '0.0500']], 'BOM Standar Keripik Kentang Original 100g v1 (terkunci PRO historis, takaran sudah dilebihkan sebagai cadangan perbaikan QC, Est. HPP Rp 8.000/PCS)', 4, 4, $ts, $tsV2],
-            [2, 2, 1, false, 7, '0.0200', [[12, '0.0500']], 'BOM Standar Keripik Kentang BBQ 100g v1 (terkunci PRO historis, takaran sudah dilebihkan sebagai cadangan perbaikan QC, Est. HPP Rp 8.200/PCS)', 4, 4, $ts, $tsV2],
-            [3, 3, 1, false, 7, '0.0250', [[12, '0.0500']], 'BOM Standar Keripik Kentang Balado 100g v1 (terkunci PRO historis, takaran sudah dilebihkan sebagai cadangan perbaikan QC, Est. HPP Rp 8.500/PCS)', 4, 4, $ts, $tsV2],
-            [4, 1, 2, true, 6, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Standar Keripik Kentang Original 100g v2 (lengkap L1-L4 WO-QC, takaran sudah dilebihkan sebagai cadangan perbaikan QC, Est. HPP Rp 8.000/PCS)', 4, null, $tsV2, $tsV2],
-            [5, 2, 2, true, 7, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Standar Keripik Kentang BBQ 100g v2 (lengkap L1-L4 WO-QC, takaran sudah dilebihkan sebagai cadangan perbaikan QC, Est. HPP Rp 8.200/PCS)', 4, null, $tsV2, $tsV2],
-            [6, 3, 2, true, 7, '0.0250', [[12, '0.0500'], [13, '0.0500']], 'BOM Standar Keripik Kentang Balado 100g v2 (lengkap L1-L4 WO-QC, takaran sudah dilebihkan sebagai cadangan perbaikan QC, Est. HPP Rp 8.500/PCS)', 4, null, $tsV2, $tsV2],
+            [1, 1, 1, false, 6, '0.0200', [[12, '0.0500']], 'BOM Standar Keripik Kentang Original 100g v1 (terkunci PRO historis, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.000/PCS)', 4, 4, $ts, $tsV2],
+            [2, 2, 1, false, 7, '0.0200', [[12, '0.0500']], 'BOM Standar Keripik Kentang BBQ 100g v1 (terkunci PRO historis, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.200/PCS)', 4, 4, $ts, $tsV2],
+            [3, 3, 1, false, 7, '0.0250', [[12, '0.0500']], 'BOM Standar Keripik Kentang Balado 100g v1 (terkunci PRO historis, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.500/PCS)', 4, 4, $ts, $tsV2],
+            [4, 1, 2, true, 6, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Standar Keripik Kentang Original 100g v2 (lengkap L1-L4 WO-QC, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.000/PCS)', 4, null, $tsV2, $tsV2],
+            [5, 2, 2, true, 7, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Standar Keripik Kentang BBQ 100g v2 (lengkap L1-L4 WO-QC, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.200/PCS)', 4, null, $tsV2, $tsV2],
+            [6, 3, 2, true, 7, '0.0250', [[12, '0.0500'], [13, '0.0500']], 'BOM Standar Keripik Kentang Balado 100g v2 (lengkap L1-L4 WO-QC, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.500/PCS)', 4, null, $tsV2, $tsV2],
             [7, 14, 1, false, 25, '0.0180', [[12, '0.0500']], 'BOM Keripik Kentang Keju Cheddar 100g v1 (versi lama, Est. HPP Rp 8.170/PCS)', 4, 4, $ts, $tsV2],
             [8, 14, 2, true, 25, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Keripik Kentang Keju Cheddar 100g v2 (aktif terkunci PRO, takaran cadangan QC, Est. HPP Rp 8.300/PCS)', 4, null, $tsV2, $tsV2],
             [9, 15, 1, false, 26, '0.0180', [[12, '0.0500']], 'BOM Keripik Kentang Rumput Laut 100g v1 (versi lama, Est. HPP Rp 8.260/PCS)', 4, 4, $ts, $tsV2],

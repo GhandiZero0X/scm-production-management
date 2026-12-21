@@ -44,7 +44,8 @@ class SpbbRequests extends BaseController
             $doc = (string) ($res['spbb_number'] ?? $res['doc_number'] ?? '');
 
             return redirect()->to(site_url('production/spbb-requests'))
-                ->with('success', 'Request SPBB Lanjutan ' . $doc . ' berhasil dikirim ke Gudang dan notifikasi dikirim ke PPIC Manager.');
+                ->with('success', 'Request SPBB Lanjutan ' . $doc . ' berhasil dikirim ke Gudang dan notifikasi dikirim ke PPIC Manager.')
+                ->with('success_link', ['url' => site_url('production/spbb-requests'), 'label' => 'Lihat SPBB Lanjutan']);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
 

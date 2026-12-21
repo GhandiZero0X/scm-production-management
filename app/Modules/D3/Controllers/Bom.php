@@ -71,7 +71,8 @@ class Bom extends BaseController
             $message = ($detail['status'] ?? '') === 'ACTIVE'
                 ? 'Kebutuhan QC Level 4 berhasil disimpan dan Master BOM versi ' . $detail['version'] . ' kini menjadi Default Aktif.'
                 : 'Kebutuhan QC Level 4 berhasil disimpan. Status Master BOM versi ' . $detail['version'] . ' tetap ' . ($detail['status_label'] ?? 'Nonaktif') . ' dan Default Aktif tidak berubah.';
-            return redirect()->to(site_url('production/bom/' . $detail['id']))->with('success', $message);
+            return redirect()->to(site_url('production/bom/' . $detail['id']))->with('success', $message)
+                ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => 'Lihat Master BOM']);
         } catch (DomainValidationException $e) {
             return redirect()->back()->withInput()->with('errors', $this->errors($e));
         }
@@ -87,7 +88,8 @@ class Bom extends BaseController
         try {
             $detail = $this->service->createBom($this->request->getPost(), $this->actor(), 'web');
             return redirect()->to(site_url('production/bom/' . $detail['id']))
-                ->with('success', 'Master BOM versi ' . $detail['version'] . ' berhasil dibuat.');
+                ->with('success', 'Master BOM versi ' . $detail['version'] . ' berhasil dibuat.')
+                ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => 'Lihat Master BOM']);
         } catch (DomainValidationException $e) {
             return redirect()->back()->withInput()->with('errors', $this->errors($e))->with('old', $this->request->getPost());
         }
@@ -109,7 +111,8 @@ class Bom extends BaseController
             $message = ! empty($detail['created_new_version'])
                 ? 'Perubahan disimpan sebagai Master BOM versi ' . $detail['version'] . '. Versi lama dan snapshot transaksi tidak berubah.'
                 : 'Master BOM berhasil diubah.';
-            return redirect()->to(site_url('production/bom/' . $detail['id']))->with('success', $message);
+            return redirect()->to(site_url('production/bom/' . $detail['id']))->with('success', $message)
+                ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => 'Lihat Master BOM']);
         } catch (DomainValidationException $e) {
             return redirect()->back()->withInput()->with('errors', $this->errors($e))->with('old', $this->request->getPost());
         }
@@ -121,7 +124,8 @@ class Bom extends BaseController
             $active = PpicMasterService::boolValue($this->request->getPost('is_active'));
             $detail = $this->service->toggleBom($id, $active, $this->actor(), 'web');
             return redirect()->to(site_url('production/bom/' . $detail['id']))
-                ->with('success', 'Master BOM versi ' . $detail['version'] . ' kini menjadi Default Aktif. Versi Default Aktif sebelumnya menjadi Nonaktif, PRO lama tidak berubah, dan PRO baru memakai versi ini.');
+                ->with('success', 'Master BOM versi ' . $detail['version'] . ' kini menjadi Default Aktif. Versi Default Aktif sebelumnya menjadi Nonaktif, PRO lama tidak berubah, dan PRO baru memakai versi ini.')
+                ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => 'Lihat Master BOM']);
         } catch (DomainValidationException $e) {
             return redirect()->back()->with('error', implode(' ', $this->errors($e)));
         }
@@ -165,7 +169,7 @@ class Bom extends BaseController
         $this->recordExportAudit('EXPORT_PDF', 'Master BOM PDF (' . count($rows) . ' baris)');
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Daftar Master BOM - PT Jatim Food Nusantara',
-            'Takaran bahan fisik sudah dilebihkan sebagai cadangan perbaikan QC.',
+            'Takaran masak dan cadangan Rework dipisah per komponen.',
             ['Kode FG', 'Nama Produk', 'Versi', 'Status', 'Komposisi', 'Estimasi HPP/PCS'],
             $rows,
             [14, 32, 8, 12, 16, 18],

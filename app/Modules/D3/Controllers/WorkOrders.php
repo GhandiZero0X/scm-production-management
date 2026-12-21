@@ -54,7 +54,8 @@ class WorkOrders extends BaseController
             $res = $this->service->releaseWorkOrder($id, $this->actor());
 
             return redirect()->to(site_url('production/work-orders/' . $id))
-                ->with($res['released'] ? 'success' : 'error', $res['message']);
+                ->with($res['released'] ? 'success' : 'error', $res['message'])
+                ->with('success_link', ['url' => site_url('production/work-orders/' . $id), 'label' => 'Lihat WO']);
         } catch (DomainValidationException $e) {
             return redirect()->to(site_url('production/work-orders/' . $id))->with('error', $e->getMessage());
         }
@@ -66,7 +67,8 @@ class WorkOrders extends BaseController
             $this->service->executeWorkOrder($id, $this->request->getPost(), $this->actor());
 
             return redirect()->to(site_url('production/work-orders/' . $id))
-                ->with('success', 'Data eksekusi Work Order berhasil disimpan.');
+                ->with('success', 'Data eksekusi Work Order berhasil disimpan.')
+                ->with('success_link', ['url' => site_url('production/work-orders/' . $id), 'label' => 'Lihat WO']);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
 

@@ -2,6 +2,7 @@
 <?= $this->section('styles') ?><link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>"><?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?= view('d3/partials/toast_link') ?>
 <?php
 $res = $detail['result'];
 $wos = $detail['work_orders'] ?? [];
@@ -36,7 +37,7 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
   <span><strong>Status QC Akhir:</strong> <?= ($res['status'] ?? '') === 'Inspected' ? 'Inspection Report sudah diisi QC Inspector.' : (! empty($canQcInspect) ? 'Silakan isi Inspection Report untuk menyelesaikan QC akhir.' : 'Production dan PPIC hanya memantau. Inspection Report diisi QC Inspector.') ?></span>
 </div>
 
-<div class="row g-3 mb-3">
+<div class="d3-kpi-grid">
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--blue"><div class="jfn-kpi-title">Qty Target PRO</div><div class="jfn-kpi-value"><?= esc(number_format((float) $res['qty_target'], 0, ',', '.')) ?> pcs</div><div class="jfn-kpi-caption">Satuan dasar PCS</div></div></div>
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--green"><div class="jfn-kpi-title">Qty Hasil Aktual</div><div class="jfn-kpi-value"><?= esc(number_format((float) $res['qty_produced'], 0, ',', '.')) ?> pcs</div><div class="jfn-kpi-caption">Siap / sudah IR akhir QC</div></div></div>
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">Total HPP Snapshot</div><div class="jfn-kpi-value"><?= esc($fmtRp($res['total_hpp_snapshot'])) ?></div><div class="jfn-kpi-caption">Terkunci permanen</div></div></div>
@@ -46,8 +47,8 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
 <section class="jfn-card">
   <div class="jfn-card-header"><h2 class="jfn-h3">Rincian HPP per Work Order</h2></div>
   <div class="jfn-table-wrap">
-    <table class="jfn-table">
-      <thead><tr><th scope="col">No. WO</th><th scope="col">Tahap</th><th scope="col">Status</th><th scope="col">QC</th><th scope="col" class="jfn-num">HPP Bahan</th><th scope="col" class="jfn-num">HPP Utilitas</th><th scope="col" class="jfn-num">HPP Level</th></tr></thead>
+    <table class="jfn-table d3-table-cards d3-result-hpp-table">
+      <thead><tr><th scope="col">No. WO</th><th scope="col">Tahap</th><th scope="col">Status</th><th scope="col">QC</th><th scope="col" class="jfn-num d3-money">HPP Bahan</th><th scope="col" class="jfn-num d3-money">HPP Utilitas</th><th scope="col" class="jfn-num d3-money">HPP Level</th></tr></thead>
       <tbody>
       <?php foreach ($wos as $wo): ?>
         <tr>
@@ -55,13 +56,18 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
           <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?><?= ($wo['wo_type'] ?? '') === 'QC' ? ' <span class="jfn-chip jfn-chip-blue ms-1">QC Inspector</span>' : '' ?></td>
           <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woStatusLabel((string) $wo['status'], ($wo['wo_type'] ?? '') === 'QC')) ?></span></td>
           <td><span class="jfn-chip <?= $wo['qc_status'] === 'LULUS' ? 'jfn-chip-green' : ($wo['qc_status'] === 'TIDAK_LULUS' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'])) ?></span></td>
-          <td class="jfn-num"><?= esc($fmtRp($wo['hpp_material_snapshot'])) ?></td>
-          <td class="jfn-num"><?= esc($fmtRp($wo['hpp_overhead_snapshot'])) ?></td>
-          <td class="jfn-num fw-semibold"><?= esc($fmtRp($wo['hpp_level_total'])) ?></td>
+          <td class="jfn-num d3-money"><span class="d3-hpp-level-value"><?= esc($fmtRp($wo['hpp_material_snapshot'])) ?></span></td>
+          <td class="jfn-num d3-money"><span class="d3-hpp-level-value"><?= esc($fmtRp($wo['hpp_overhead_snapshot'])) ?></span></td>
+          <td class="jfn-num d3-money fw-semibold"><span class="d3-hpp-level-value"><?= esc($fmtRp($wo['hpp_level_total'])) ?></span></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
     </table>
   </div>
 </section>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
 <?= $this->endSection() ?>
