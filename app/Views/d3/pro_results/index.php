@@ -4,6 +4,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?= view('d3/partials/toast_link') ?>
 <?php
 $queryStr = http_build_query($filters);
 $fmtNum   = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
@@ -36,9 +37,11 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 </div>
 
 <section class="jfn-card mb-3">
-  <form method="get" class="ppic-filter-grid ppic-filter-grid--fields-2">
+  <form method="get" class="ppic-filter-grid ppic-filter-grid--fields-4">
     <div><label class="form-label jfn-label" for="q">Cari PRO / Produk</label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q'] ?? '') ?>" placeholder="No. PRO, kode, atau nama FG"></div>
     <div><label class="form-label jfn-label" for="status">Status QC (IR)</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><option value="Pending QC" <?= ($filters['status'] ?? '') === 'Pending QC' ? 'selected' : '' ?>>Menunggu QC Akhir</option><option value="Inspected" <?= ($filters['status'] ?? '') === 'Inspected' ? 'selected' : '' ?>>Sudah Diinspeksi QC</option></select></div>
+    <div><label class="form-label jfn-label" for="date_from">Hasil Dicatat Dari</label><input class="form-control" id="date_from" name="date_from" type="date" value="<?= esc($filters['date_from'] ?? '', 'attr') ?>"></div>
+    <div><label class="form-label jfn-label" for="date_to">Sampai</label><input class="form-control" id="date_to" name="date_to" type="date" value="<?= esc($filters['date_to'] ?? '', 'attr') ?>"></div>
     <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/results'), 'submitLabel' => 'Terapkan']) ?>
   </form>
 </section>
@@ -49,7 +52,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     <span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span>
   </div>
   <div class="jfn-table-wrap">
-    <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
           <th scope="col">No. PRO</th>
@@ -69,8 +72,8 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['qty_target'], 'attr') ?>"><?= esc($fmtNum($row['qty_target'])) ?> pcs</td>
           <td class="jfn-num fw-semibold" data-order="<?= esc((string) $row['qty_produced'], 'attr') ?>"><?= esc($fmtNum($row['qty_produced'])) ?> pcs</td>
-          <td class="jfn-num" data-order="<?= esc((string) $row['total_hpp_snapshot'], 'attr') ?>"><?= esc($fmtRp($row['total_hpp_snapshot'])) ?></td>
-          <td class="jfn-num fw-semibold" data-order="<?= esc((string) $row['hpp_per_unit_snapshot'], 'attr') ?>"><?= esc($fmtRp($row['hpp_per_unit_snapshot'])) ?></td>
+          <td class="jfn-num d3-money" data-order="<?= esc((string) $row['total_hpp_snapshot'], 'attr') ?>"><?= esc($fmtRp($row['total_hpp_snapshot'])) ?></td>
+          <td class="jfn-num d3-money fw-semibold" data-order="<?= esc((string) $row['hpp_per_unit_snapshot'], 'attr') ?>"><?= esc($fmtRp($row['hpp_per_unit_snapshot'])) ?></td>
           <td data-order="<?= esc((string) $row['status'], 'attr') ?>"><span class="jfn-chip <?= $row['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($row['status'] === 'Inspected' ? 'Sudah Diinspeksi QC' : 'Menunggu QC Akhir') ?></span></td>
           <td>
             <?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/results/' . $row['id']) ?>">Detail</a><?php endif; ?>
@@ -87,4 +90,5 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 <?= $this->section('scripts') ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-shortcuts.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
 <?= $this->endSection() ?>

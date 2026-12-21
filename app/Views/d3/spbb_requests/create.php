@@ -4,6 +4,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?= view('d3/partials/toast_link') ?>
 <?php $selWoId = (int) ($old['wo_id'] ?? $selectedWoId ?? 0); ?>
 <div class="jfn-page-header">
   <div>
@@ -83,7 +84,7 @@ foreach ($errors ?? [] as $errMsg) {
     </div>
 
     <div class="mb-3">
-      <label class="form-label jfn-label" for="request_notes">Alasan Kenapa Bahan yang Sudah Dilebihkan Habis <span class="jfn-required">*</span></label>
+      <label class="form-label jfn-label" for="request_notes">Alasan Cadangan Rework Habis <span class="jfn-required">*</span></label>
       <textarea class="form-control <?= $errNotes !== null ? 'is-invalid' : '' ?>" id="request_notes" name="request_notes" rows="3" maxlength="500" required placeholder="Contoh: Bahan cadangan bumbu sudah habis terpakai saat perbaikan ke-2 (Rework)."><?= esc((string) ($old['request_notes'] ?? '')) ?></textarea>
       <?php if ($errNotes !== null): ?><div class="invalid-feedback d-block"><?= esc($errNotes) ?></div><?php endif; ?>
     </div>
@@ -104,4 +105,5 @@ foreach ($errors ?? [] as $errMsg) {
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-format.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-forms.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-spbb-create.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
 <?= $this->endSection() ?>

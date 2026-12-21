@@ -1,6 +1,24 @@
 <?php
 $charts = is_array($charts ?? null) ? $charts : [];
 $queue = $charts['wo_queue'] ?? ['stages' => [], 'statuses' => [], 'max' => 0, 'total' => 0];
+$trend = $charts['production_trend'] ?? ['rows' => [], 'max' => '0', 'total_target' => '0', 'total_result' => '0'];
+$queueTones = ['L1' => 'blue', 'L2' => 'green', 'L3' => 'amber', 'QC' => 'purple'];
+$queueSegments = [];
+foreach (($queue['stages'] ?? []) as $stage) {
+    $detail = [];
+    foreach (($stage['segments'] ?? []) as $segment) {
+        if ((int) $segment['value'] > 0) {
+            $detail[] = $segment['label'] . ' ' . $segment['value'];
+        }
+    }
+    $queueSegments[] = [
+        'label' => $stage['label'],
+        'value' => (int) $stage['total'],
+        'tone' => $queueTones[$stage['key']] ?? 'gray',
+        'url' => 'production/work-orders?wo_type=' . rawurlencode((string) $stage['key']),
+        'detail' => implode(', ', $detail),
+    ];
+}
 $obstacles = $charts['obstacles'] ?? [];
 $achievements = is_array($achievements ?? null) ? $achievements : [];
 $period = $charts['period'] ?? ['key' => 'month', 'label' => 'Bulan Ini', 'range_label' => ''];
@@ -15,45 +33,35 @@ foreach ($achievements as $row) {
 }
 ?>
 <?= view('dashboard/partials/period_selector', ['period' => $period, 'basePath' => 'dashboard/production']) ?>
-<div class="row g-3 mb-3">
-  <div class="col-12 col-xl-7">
+<?= view('dashboard/partials/trend_line_chart', ['trend' => $trend, 'period' => $period, 'idPrefix' => 'production-trend']) ?>
+<div class="d3-chart-grid d3-chart-grid--5-7">
+  <div class="col-12 col-xl-5">
     <section class="jfn-card h-100 d3-chart-card" aria-labelledby="production-queue-title">
       <div class="jfn-card-header">
         <div>
-          <h2 class="jfn-h3" id="production-queue-title">Antrean WO Aktif per Tahap (Snapshot Sekarang)</h2>
-          <div class="jfn-caption">Jumlah WO L1, L2, L3, dan WO-QC berdasarkan status. Klik tahap untuk daftar terfilter.</div>
+          <h2 class="jfn-h3" id="production-queue-title">Komposisi Antrean WO Aktif</h2>
+          <div class="jfn-caption">Proporsi WO aktif L1, L2, L3, dan WO-QC. Klik tahap untuk daftar terfilter, rincian status ada di legenda.</div>
         </div>
         <span class="jfn-chip jfn-chip-blue"><?= esc((string) ($queue['total'] ?? 0)) ?> WO aktif</span>
       </div>
       <?php if ((int) ($queue['total'] ?? 0) === 0): ?>
         <p class="jfn-caption mb-0">Tidak ada WO aktif saat ini.</p>
       <?php else: ?>
-        <div class="d3-stacked-chart">
-          <?php foreach (($queue['stages'] ?? []) as $stage): ?>
-            <div class="d3-stacked-row">
-              <a class="d3-chart-row-label" href="<?= site_url('production/work-orders?wo_type=' . rawurlencode((string) $stage['key'])) ?>"><?= esc($stage['label']) ?></a>
-              <div class="d3-stacked-track" role="img" aria-label="<?= esc($stage['label'] . ' total ' . $stage['total'] . ' WO aktif', 'attr') ?>">
-                <?php foreach (($stage['segments'] ?? []) as $segment): if ((int) $segment['value'] === 0) { continue; } ?>
-                  <span class="d3-stacked-segment d3-chart-fill--<?= esc($segment['tone']) ?>" style="--d3-chart-width: <?= round(((int) $segment['value'] / max(1, (int) $queue['max'])) * 100, 2) ?>%" title="<?= esc($stage['label'] . ' ' . $segment['label'] . ' ' . $segment['value'] . ' WO', 'attr') ?>"></span>
-                <?php endforeach; ?>
-              </div>
-              <strong class="d3-chart-row-value"><?= esc((string) $stage['total']) ?> WO</strong>
-            </div>
-          <?php endforeach; ?>
-        </div>
-        <div class="d3-chart-legend mt-3">
-          <?php foreach (($queue['statuses'] ?? []) as $status): ?>
-            <span><i class="d3-chart-swatch d3-chart-swatch--<?= esc($status['tone']) ?>"></i><?= esc($status['label']) ?></span>
-          <?php endforeach; ?>
-        </div>
+        <?= view('dashboard/partials/donut_chart', [
+            'segments' => $queueSegments,
+            'total' => (int) ($queue['total'] ?? 0),
+            'unit' => 'WO',
+            'centerLabel' => 'WO aktif',
+            'ariaLabel' => 'Komposisi antrean WO aktif per tahap',
+        ]) ?>
       <?php endif; ?>
     </section>
   </div>
-  <div class="col-12 col-xl-5">
+  <div class="col-12 col-xl-7">
     <section class="jfn-card h-100 d3-chart-card" aria-labelledby="production-obstacle-title">
       <div class="jfn-card-header">
         <div>
-          <h2 class="jfn-h3" id="production-obstacle-title">Hambatan dan Kesiapan Produksi (Snapshot Sekarang)</h2>
+          <h2 class="jfn-h3" id="production-obstacle-title">Hambatan dan Kesiapan Produksi</h2>
           <div class="jfn-caption">Klik baris untuk membuka daftar terkait.</div>
         </div>
       </div>

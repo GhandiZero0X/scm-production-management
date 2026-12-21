@@ -120,6 +120,22 @@ body[data-jfn-domain="D3"] .jfn-main .btn-jfn-danger-outline {
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 body[data-jfn-domain="D3"] .jfn-main .btn-jfn-sm { min-height: var(--d3-control-height-sm); }
+/* Table action buttons stay inside their row and action column.
+   Height grows with wrapped labels instead of fixed 32px spilling text. */
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-primary,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-secondary,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-ghost,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-danger,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-danger-outline {
+  box-sizing: border-box; max-width: 100%; height: auto;
+  min-height: var(--d3-control-height-sm);
+  padding: 0.375rem 0.625rem; line-height: 1.25;
+  white-space: normal; text-align: center; overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-sticky-action {
+  overflow: hidden;
+}
 body[data-jfn-domain="D3"] .jfn-main .btn-jfn-primary {
   border: 1px solid var(--d3-primary); background: var(--d3-primary); color: #ffffff;
 }
@@ -266,6 +282,23 @@ body[data-jfn-domain="D3"] .jfn-main .jfn-table th.jfn-num,
 body[data-jfn-domain="D3"] .jfn-main .jfn-table td.jfn-num,
 body[data-jfn-domain="D3"] .jfn-main .jfn-num {
   text-align: right; font-variant-numeric: tabular-nums;
+}
+/* Money columns never shrink below a full Rupiah figure. The table
+   wrapper scrolls sideways instead of clipping the amount. */
+body[data-jfn-domain="D3"] .jfn-main .jfn-table th.d3-money,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-money {
+  min-width: 8.75rem; white-space: nowrap; word-break: keep-all;
+}
+/* HPP Level is its own column or its own labelled row, never merged
+   into the stage cell. The amount always shows in full. */
+body[data-jfn-domain="D3"] .jfn-main .d3-hpp-level-label {
+  display: block; color: var(--d3-muted); font-size: 0.6875rem;
+  font-weight: 650; line-height: 1.3;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-hpp-level-value {
+  display: block; color: var(--d3-text); font-size: 0.875rem;
+  font-weight: 700; font-variant-numeric: tabular-nums;
+  line-height: 1.4; white-space: nowrap; word-break: keep-all;
 }
 body[data-jfn-domain="D3"] .jfn-main .jfn-table th.d3-sticky-action,
 body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-sticky-action {
@@ -809,6 +842,47 @@ body[data-jfn-domain="D3"] .jfn-main .d3-chart-swatch--gray,
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-fill--gray { background: #667085; }
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-swatch--purple,
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-fill--purple { background: #6941c6; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line-swatch {
+  width: 1.15rem; height: 0.22rem; border-radius: 999px; flex: 0 0 auto;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line-swatch--blue { background: #175cd3; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line-swatch--green { background: #067647; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line {
+  fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--blue { stroke: #175cd3; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--green { stroke: #067647; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-point { stroke: #fff; stroke-width: 1.6; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-point--blue { fill: #175cd3; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-point--green { fill: #067647; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-value--blue { fill: #175cd3; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-value--green { fill: #067647; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-layout {
+  display: grid; grid-template-columns: minmax(9rem, 11.5rem) minmax(0, 1fr);
+  gap: 1rem; align-items: center;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-svg { display: block; width: 100%; max-width: 11.5rem; height: auto; margin-inline: auto; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-track { fill: none; stroke: #eaecf0; stroke-width: 26; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment { fill: none; stroke-width: 26; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--blue { stroke: #175cd3; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--green { stroke: #067647; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--amber { stroke: #b54708; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--gold { stroke: #b54708; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--red { stroke: #b42318; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--gray { stroke: #667085; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--purple { stroke: #6941c6; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-total { fill: var(--d3-text); font-size: 30px; font-weight: 750; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-center-label { fill: var(--d3-muted); font-size: 12px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 0.25rem 0.55rem; align-items: center; color: var(--d3-muted); font-size: 0.82rem;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend a { color: var(--d3-text); font-weight: 650; text-decoration: none; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend a:hover { text-decoration: underline; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend strong { color: var(--d3-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-pct { min-width: 3.2rem; text-align: right; font-variant-numeric: tabular-nums; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-legend small { grid-column: 2 / -1; color: var(--d3-muted); font-size: 0.74rem; }
 body[data-jfn-domain="D3"] .jfn-main .d3-stacked-chart,
 body[data-jfn-domain="D3"] .jfn-main .d3-hbar-chart,
 body[data-jfn-domain="D3"] .jfn-main .d3-grouped-hbar-chart {
@@ -867,6 +941,8 @@ body[data-jfn-domain="D3"] .jfn-main .d3-bom-status { border-top: 1px solid #eae
     grid-column: 1 / -1; order: 3;
   }
   body[data-jfn-domain="D3"] .jfn-main .d3-trend-svg { min-width: 38rem; }
+  body[data-jfn-domain="D3"] .jfn-main .d3-donut-layout { grid-template-columns: minmax(0, 1fr); }
+  body[data-jfn-domain="D3"] .jfn-main .d3-donut-svg { max-width: 10rem; }
 }
 
 body[data-jfn-domain="D3"] .jfn-main .d3-period-bar {
@@ -888,4 +964,437 @@ body[data-jfn-domain="D3"] .jfn-main .d3-period-options a.is-active {
 @media (max-width: 767.98px) {
   body[data-jfn-domain="D3"] .jfn-main .d3-period-options { width: 100%; }
   body[data-jfn-domain="D3"] .jfn-main .d3-period-options a { flex: 1 1 42%; text-align: center; }
+}
+
+/* Audit UI 18 Des 2026: dropdown periode, chart halus, dashboard rapi. */
+body[data-jfn-domain="D3"] .jfn-main .d3-period-form { display: flex; gap: 0.5rem; align-items: center; }
+body[data-jfn-domain="D3"] .jfn-main .d3-period-select { width: auto; min-width: 11rem; min-height: 2.75rem; font-weight: 650; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line { stroke-width: 2.75; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-point { stroke-width: 2; transition: r 0.15s ease; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-point:hover { r: 6; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment { stroke-linecap: butt; }
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-track { height: 1rem; border-radius: 999px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-hbar-fill { border-radius: 999px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-card .jfn-card-header { align-items: flex-start; gap: 0.75rem 1rem; }
+@media (min-width: 1200px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-queue-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem; }
+}
+@media (max-width: 767.98px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-period-form,
+  body[data-jfn-domain="D3"] .jfn-main .d3-period-select { width: 100%; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table:not(.d3-table-cards) { min-width: 44rem; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table.d3-table-cards { min-width: 0; width: 100%; }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table td,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap .jfn-table th { white-space: normal; }
+}
+
+/* UX paket 18 Des: ringkasan sebelum simpan. */
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-point--link,
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--link { cursor: pointer; }
+body[data-jfn-domain="D3"] .jfn-main .d3-donut-segment--link:hover { opacity: 0.82; }
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary { border: 1px solid var(--d3-border); border-radius: 0.5rem; padding: 0.875rem 1rem; background: var(--d3-surface-subtle); }
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem 1.25rem; margin: 0; }
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dt { color: #475467; font-size: 0.75rem; font-weight: 700; }
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dd { margin: 0.125rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-warning { margin-top: 0.75rem; color: #b54708; font-size: 0.8125rem; font-weight: 650; }
+body[data-jfn-domain="D3"] .jfn-main .d3-row-perpcs { display: block; margin-top: 0.25rem; color: #475467; font-size: 0.72rem; text-align: right; }
+
+/* Card anti memanjang dan WO rapi, 18 Des 2026.
+   Grid KPI, chart, dan WO memakai CSS lokal D3 ini, jadi card tidak
+   lagi full width bertumpuk bila CDN Bootstrap gagal dimuat. Sisa
+   row/col dan utility kecil yang dipakai halaman D3 juga diberi
+   definisi lokal yang sama dengan Bootstrap, scoped ke domain D3,
+   supaya form WO, kotak status, dan input group tidak rusak. */
+body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--d3-space-3); margin-bottom: var(--d3-space-3);
+  align-items: stretch;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid > div { min-width: 0; display: flex; }
+body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid .jfn-kpi-card {
+  flex: 1 1 auto; width: 100%; min-width: 0; height: auto;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: var(--d3-space-3); margin-bottom: var(--d3-space-3);
+  align-items: stretch;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-grid > div { min-width: 0; display: flex; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-grid .d3-chart-card {
+  flex: 1 1 auto; width: 100%; min-width: 0; height: auto;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-trend-svg {
+  max-height: 17.5rem; margin-inline: auto;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-stat-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--d3-space-2); align-items: stretch;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-stat-grid > div { min-width: 0; display: flex; }
+body[data-jfn-domain="D3"] .jfn-main .d3-stat-grid > div > div {
+  flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-exec-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: var(--d3-space-3); margin-bottom: var(--d3-space-3);
+  align-items: start;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-exec-grid > div { min-width: 0; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-exec-grid .jfn-card { height: auto; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-form-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: var(--d3-space-2);
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-field { min-width: 0; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-field .form-control { width: 100%; min-width: 0; }
+@media (min-width: 576px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-field--full { grid-column: 1 / -1; }
+}
+@media (min-width: 768px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-stat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 992px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-exec-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+@media (min-width: 1200px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-chart-grid--7-5 {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-chart-grid--5-7 {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+@media (max-width: 575.98px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid { gap: var(--d3-space-2); }
+  body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid .jfn-kpi-value { font-size: 1.125rem; }
+  body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid .jfn-kpi-title { font-size: 0.75rem; }
+  body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid .jfn-kpi-caption { font-size: 0.7rem; }
+  body[data-jfn-domain="D3"] .jfn-main .wo-stepper,
+  body[data-jfn-domain="D3"] .jfn-main .wo-stepper--5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* Ringkasan sebelum simpan tidak memanjang ke bawah. */
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 992px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+
+/* Daftar WO: kolom dirapikan supaya muat desktop tanpa aksi menimpa
+   kolom HPP. */
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table {
+  min-width: 58rem; table-layout: fixed; font-size: 0.78rem;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th,
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table td {
+  padding: 0.5625rem 0.5rem; overflow-wrap: anywhere;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(1) { width: 13%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(2) { width: 13%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(3) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(4) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(5) { width: 9%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(6) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(7) { width: 9%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(8) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(9) { width: 12%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table {
+  min-width: 52rem; table-layout: fixed; font-size: 0.78rem;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th,
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table td {
+  padding: 0.5625rem 0.5rem; overflow-wrap: anywhere;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th:nth-child(1) { width: 16%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th:nth-child(2) { width: 18%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th:nth-child(3) { width: 12%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th:nth-child(4) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th:nth-child(5) { width: 15%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th:nth-child(6) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table th:nth-child(7) { width: 15%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table .jfn-doc-pill {
+  font-size: 0.72rem; padding: 0.125rem 0.375rem; white-space: nowrap;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table {
+  min-width: 54rem; table-layout: fixed; font-size: 0.78rem;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th,
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table td {
+  padding: 0.5625rem 0.5rem; overflow-wrap: anywhere;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(1) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(2) { width: 16%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(3) { width: 9%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(4) { width: 9%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(5) { width: 12%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(6) { width: 11%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(7) { width: 17%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table th:nth-child(8) { width: 12%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table .jfn-doc-pill {
+  font-size: 0.72rem; padding: 0.125rem 0.375rem; white-space: nowrap;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table td.d3-sticky-action {
+  min-width: 0; text-align: right;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table td.d3-sticky-action a {
+  white-space: normal; text-align: center; line-height: 1.3;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table .jfn-doc-pill {
+  font-size: 0.72rem; padding: 0.125rem 0.375rem; white-space: nowrap;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table .jfn-chip {
+  text-align: center; overflow-wrap: anywhere;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table td.d3-sticky-action {
+  min-width: 0; text-align: right;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table td.d3-sticky-action a {
+  white-space: normal; text-align: center; line-height: 1.3;
+}
+@media (max-width: 767.98px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table {
+    min-width: 0; table-layout: auto;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap:has(> .d3-table-cards) {
+    overflow-x: hidden;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-table-cards tbody td {
+    flex-wrap: wrap; justify-content: flex-start;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-table-cards tbody td::before {
+    flex: 0 0 36%;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-table-cards tbody td > :first-child {
+    margin-left: auto; text-align: right;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-table-cards tbody td.d3-sticky-action a {
+    margin-left: auto;
+  }
+}
+
+/* Fallback lokal row/col dan utility Bootstrap yang dipakai D3.
+   Nilainya sama dengan Bootstrap 5.3, jadi tampilan tidak berubah
+   saat CDN normal, dan tidak rusak saat CDN gagal. */
+body[data-jfn-domain="D3"] .jfn-main .row {
+  --d3-gutter-x: 1.5rem; --d3-gutter-y: 0;
+  display: flex; flex-wrap: wrap;
+  margin-top: calc(-1 * var(--d3-gutter-y));
+  margin-right: calc(-0.5 * var(--d3-gutter-x));
+  margin-left: calc(-0.5 * var(--d3-gutter-x));
+}
+body[data-jfn-domain="D3"] .jfn-main .row > * {
+  flex-shrink: 0; width: 100%; max-width: 100%;
+  padding-right: calc(var(--d3-gutter-x) * 0.5);
+  padding-left: calc(var(--d3-gutter-x) * 0.5);
+  margin-top: var(--d3-gutter-y);
+}
+body[data-jfn-domain="D3"] .jfn-main .g-2 { --d3-gutter-x: 0.5rem; --d3-gutter-y: 0.5rem; }
+body[data-jfn-domain="D3"] .jfn-main .g-3 { --d3-gutter-x: 1rem; --d3-gutter-y: 1rem; }
+body[data-jfn-domain="D3"] .jfn-main .col-6 { flex: 0 0 auto; width: 50%; }
+body[data-jfn-domain="D3"] .jfn-main .col-12 { flex: 0 0 auto; width: 100%; }
+@media (min-width: 576px) {
+  body[data-jfn-domain="D3"] .jfn-main .col-sm-6 { flex: 0 0 auto; width: 50%; }
+}
+@media (min-width: 768px) {
+  body[data-jfn-domain="D3"] .jfn-main .col-md-3 { flex: 0 0 auto; width: 25%; }
+  body[data-jfn-domain="D3"] .jfn-main .col-md-4 { flex: 0 0 auto; width: 33.33333333%; }
+  body[data-jfn-domain="D3"] .jfn-main .col-md-5 { flex: 0 0 auto; width: 41.66666667%; }
+  body[data-jfn-domain="D3"] .jfn-main .col-md-6 { flex: 0 0 auto; width: 50%; }
+  body[data-jfn-domain="D3"] .jfn-main .col-md-8 { flex: 0 0 auto; width: 66.66666667%; }
+}
+@media (min-width: 992px) {
+  body[data-jfn-domain="D3"] .jfn-main .col-lg-5 { flex: 0 0 auto; width: 41.66666667%; }
+  body[data-jfn-domain="D3"] .jfn-main .col-lg-7 { flex: 0 0 auto; width: 58.33333333%; }
+}
+@media (min-width: 1200px) {
+  body[data-jfn-domain="D3"] .jfn-main .col-xl-3 { flex: 0 0 auto; width: 25%; }
+  body[data-jfn-domain="D3"] .jfn-main .col-xl-4 { flex: 0 0 auto; width: 33.33333333%; }
+  body[data-jfn-domain="D3"] .jfn-main .col-xl-5 { flex: 0 0 auto; width: 41.66666667%; }
+  body[data-jfn-domain="D3"] .jfn-main .col-xl-7 { flex: 0 0 auto; width: 58.33333333%; }
+  body[data-jfn-domain="D3"] .jfn-main .col-xl-8 { flex: 0 0 auto; width: 66.66666667%; }
+}
+body[data-jfn-domain="D3"] .jfn-main .d-flex { display: flex; }
+body[data-jfn-domain="D3"] .jfn-main .d-inline-flex { display: inline-flex; }
+body[data-jfn-domain="D3"] .jfn-main .d-block { display: block; }
+body[data-jfn-domain="D3"] .jfn-main .d-none { display: none; }
+body[data-jfn-domain="D3"] .jfn-main .flex-wrap { flex-wrap: wrap; }
+body[data-jfn-domain="D3"] .jfn-main .flex-shrink-0 { flex-shrink: 0; }
+body[data-jfn-domain="D3"] .jfn-main .align-items-center { align-items: center; }
+body[data-jfn-domain="D3"] .jfn-main .align-items-end { align-items: flex-end; }
+body[data-jfn-domain="D3"] .jfn-main .justify-content-between { justify-content: space-between; }
+body[data-jfn-domain="D3"] .jfn-main .justify-content-end { justify-content: flex-end; }
+body[data-jfn-domain="D3"] .jfn-main .gap-2 { gap: 0.5rem; }
+body[data-jfn-domain="D3"] .jfn-main .h-100 { height: 100%; }
+body[data-jfn-domain="D3"] .jfn-main .w-auto { width: auto; }
+body[data-jfn-domain="D3"] .jfn-main .mb-0 { margin-bottom: 0; }
+body[data-jfn-domain="D3"] .jfn-main .mb-1 { margin-bottom: 0.25rem; }
+body[data-jfn-domain="D3"] .jfn-main .mb-2 { margin-bottom: 0.5rem; }
+body[data-jfn-domain="D3"] .jfn-main .mb-3 { margin-bottom: 1rem; }
+body[data-jfn-domain="D3"] .jfn-main .mt-1 { margin-top: 0.25rem; }
+body[data-jfn-domain="D3"] .jfn-main .mt-2 { margin-top: 0.5rem; }
+body[data-jfn-domain="D3"] .jfn-main .mt-3 { margin-top: 1rem; }
+body[data-jfn-domain="D3"] .jfn-main .ms-1 { margin-left: 0.25rem; }
+body[data-jfn-domain="D3"] .jfn-main .ms-2 { margin-left: 0.5rem; }
+body[data-jfn-domain="D3"] .jfn-main .ms-auto { margin-left: auto; }
+body[data-jfn-domain="D3"] .jfn-main .p-0 { padding: 0; }
+body[data-jfn-domain="D3"] .jfn-main .p-2 { padding: 0.5rem; }
+body[data-jfn-domain="D3"] .jfn-main .px-3 { padding-right: 1rem; padding-left: 1rem; }
+body[data-jfn-domain="D3"] .jfn-main .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+body[data-jfn-domain="D3"] .jfn-main .pt-3 { padding-top: 1rem; }
+body[data-jfn-domain="D3"] .jfn-main .pb-2 { padding-bottom: 0.5rem; }
+body[data-jfn-domain="D3"] .jfn-main .bg-light { background-color: #f8f9fa; }
+body[data-jfn-domain="D3"] .jfn-main .border { border: 1px solid var(--d3-border); }
+body[data-jfn-domain="D3"] .jfn-main .border-top { border-top: 1px solid var(--d3-border); }
+body[data-jfn-domain="D3"] .jfn-main .border-bottom { border-bottom: 1px solid var(--d3-border); }
+body[data-jfn-domain="D3"] .jfn-main .rounded-3 { border-radius: 0.5rem; }
+body[data-jfn-domain="D3"] .jfn-main .small { font-size: 0.875em; }
+body[data-jfn-domain="D3"] .jfn-main .fw-semibold { font-weight: 600; }
+body[data-jfn-domain="D3"] .jfn-main .fw-bold { font-weight: 700; }
+body[data-jfn-domain="D3"] .jfn-main .fs-5 { font-size: 1.25rem; }
+body[data-jfn-domain="D3"] .jfn-main .text-center { text-align: center; }
+body[data-jfn-domain="D3"] .jfn-main .text-end { text-align: right; }
+body[data-jfn-domain="D3"] .jfn-main .text-muted { color: var(--d3-muted); }
+body[data-jfn-domain="D3"] .jfn-main .text-danger { color: var(--d3-danger); }
+body[data-jfn-domain="D3"] .jfn-main .text-warning { color: var(--d3-warning); }
+body[data-jfn-domain="D3"] .jfn-main .text-dark { color: var(--d3-text); }
+body[data-jfn-domain="D3"] .jfn-main .visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0;
+  margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
+  white-space: nowrap; border: 0;
+}
+body[data-jfn-domain="D3"] .jfn-main .input-group {
+  display: flex; flex-wrap: nowrap; align-items: stretch; width: 100%;
+}
+body[data-jfn-domain="D3"] .jfn-main .input-group > .form-control {
+  flex: 1 1 auto; width: 1%; min-width: 0;
+}
+body[data-jfn-domain="D3"] .jfn-main .input-group-text {
+  display: flex; align-items: center; padding: 0.375rem 0.75rem;
+  border: 1px solid var(--d3-border-strong); border-left: 0;
+  border-radius: 0 var(--d3-radius) var(--d3-radius) 0;
+  background: var(--d3-surface-subtle); color: #475467;
+  font-size: 0.875rem; white-space: nowrap;
+}
+body[data-jfn-domain="D3"] .jfn-main .form-check-input {
+  width: 1rem; height: 1rem; margin-top: 0.125rem; vertical-align: top;
+}
+body[data-jfn-domain="D3"] .jfn-main .invalid-feedback {
+  color: var(--d3-danger); font-size: 0.75rem; margin-top: 0.25rem;
+}
+body[data-jfn-domain="D3"] .jfn-main .form-text {
+  color: var(--d3-muted); font-size: 0.75rem; margin-top: 0.25rem;
+}
+
+/* Wrapper col lama di dalam grid eksplisit tidak boleh lagi memberi
+   width persen, grid yang menentukan lebar kolomnya. */
+body[data-jfn-domain="D3"] .jfn-main .d3-kpi-grid > div,
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-grid > div,
+body[data-jfn-domain="D3"] .jfn-main .d3-stat-grid > div,
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-exec-grid > div {
+  width: auto; max-width: none; padding: 0; margin: 0;
+}
+body[data-jfn-domain="D3"] .jfn-main .form-label { display: block; }
+
+/* Tabel meter WO muat di card-nya, tidak kepotong ke kanan. */
+body[data-jfn-domain="D3"] .jfn-main .d3-meter-table {
+  table-layout: fixed; font-size: 0.78rem;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-meter-table th,
+body[data-jfn-domain="D3"] .jfn-main .d3-meter-table td {
+  padding: 0.5625rem 0.4375rem; overflow-wrap: anywhere;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-meter-table th:nth-child(1) { width: 24%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-meter-table th:nth-child(2) { width: 19%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-meter-table th:nth-child(3) { width: 19%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-meter-table th:nth-child(4) { width: 13%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-meter-table th:nth-child(5) { width: 11%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-meter-table th:nth-child(6) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-meter-table .form-control {
+  width: 100%; min-width: 0; padding-right: 0.375rem; padding-left: 0.375rem;
+}
+@media (max-width: 575.98px) {
+  body[data-jfn-domain="D3"] .jfn-main .d3-meter-table { min-width: 34rem; }
+}
+/* Daftar WO di tablet memakai baris bertumpuk seperti mobile,
+   supaya kolom aksi tidak menimpa kolom status. */
+@media (max-width: 991.98px) {
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap:has(> .d3-wo-table),
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap:has(> .d3-pro-wo-table),
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap:has(> .d3-result-hpp-table) {
+    overflow-x: hidden;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table {
+    min-width: 0; table-layout: auto;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table thead,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table thead,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody { display: grid; gap: 0; }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody tr,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody tr,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody tr {
+    display: block; padding: var(--d3-space-2) 0;
+    border-bottom: 1px solid #eaecf0; background: transparent;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody td,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody td {
+    display: flex; flex-wrap: wrap; align-items: baseline;
+    justify-content: flex-start; gap: var(--d3-space-3);
+    padding: var(--d3-space-2) 0; border-bottom: 1px solid #eaecf0;
+    background: transparent; text-align: right;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td:last-chil,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody td:last-child,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody td:last-child { border-bottom: 0; }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td::before,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody td::before,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody td::before {
+    content: attr(data-label); flex: 0 0 36%;
+    color: var(--d3-muted); font-size: 0.75rem; font-weight: 650;
+    text-align: left;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td > :first-child,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody td > :first-child,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody td > :first-child {
+    margin-left: auto; text-align: right;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td.d3-sticky-action,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody td.d3-sticky-action,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody td.d3-sticky-action {
+    position: static; min-width: 0;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table tbody td.d3-sticky-action a,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table tbody td.d3-sticky-action a,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table tbody td.d3-sticky-action a {
+    margin-left: auto;
+  }
 }

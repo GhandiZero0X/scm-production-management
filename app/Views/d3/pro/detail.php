@@ -4,6 +4,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?= view('d3/partials/toast_link') ?>
 <?php
 $pro         = $detail['pro'];
 $allocations = $detail['allocations'] ?? [];
@@ -277,7 +278,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   </ol>
 </section>
 
-<div class="row g-3 mb-3">
+<div class="d3-kpi-grid">
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--blue"><div class="jfn-kpi-title">HPP Bahan Baku (Snapshot)</div><div class="jfn-kpi-value"><?= esc($fmtRp($pro['total_hpp_material'])) ?></div><div class="jfn-kpi-caption">Belum dikurangi sisa WH-PROD</div></div></div>
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--amber"><div class="jfn-kpi-title">HPP Jasa Utilitas</div><div class="jfn-kpi-value"><?= esc($fmtRp($pro['total_hpp_overhead'])) ?></div><div class="jfn-kpi-caption">Listrik, air, gas (non-SPBB)</div></div></div>
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">Total HPP PRO</div><div class="jfn-kpi-value"><?= esc($fmtRp($pro['total_hpp'])) ?></div><div class="jfn-kpi-caption">SPBB Lanjutan: <?= esc($fmtRp($pro['total_hpp_spbb_lanjutan'])) ?> | Sisa: -<?= esc($fmtRp($pro['total_hpp_leftover_deduction'])) ?></div></div></div>
@@ -312,8 +313,8 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
     <h2 class="jfn-h3">Daftar Work Order (WO L1-L3 &amp; WO-QC)</h2>
   </div>
   <div class="jfn-table-wrap">
-    <table class="jfn-table">
-      <thead><tr><th scope="col">No. WO</th><th scope="col">Tahap</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="jfn-num">Output</th><th scope="col">Status WO</th><th scope="col">Status QC</th><th scope="col" class="jfn-num">HPP Level</th><th scope="col" class="d3-sticky-action">Aksi</th></tr></thead>
+    <table class="jfn-table d3-table-cards d3-pro-wo-table">
+      <thead><tr><th scope="col">No. WO</th><th scope="col">Tahap</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="jfn-num">Output</th><th scope="col">Status WO</th><th scope="col">Status QC</th><th scope="col" class="jfn-num d3-money">HPP Level</th><th scope="col" class="d3-sticky-action">Aksi</th></tr></thead>
       <tbody>
       <?php foreach ($workOrders as $wo): ?>
         <?php
@@ -339,7 +340,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
           <td class="jfn-num"><?= esc($fmtNum($wo['qty_output'], $wDec)) ?> <?= esc($wUom) ?></td>
           <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-gray') ?>"><?= esc($woStatusLabel((string) $wo['status'], $isQcWo)) ?></span></td>
           <td><span class="jfn-chip <?= $qcChipClass((string) $wo['qc_status'], (string) $wo['status'], $isQcWo) ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'], (string) $wo['status'], $isQcWo)) ?></span></td>
-          <td class="jfn-num"><?= esc($fmtRp($wo['hpp_level_total'])) ?></td>
+          <td class="jfn-num d3-money"><span class="d3-hpp-level-value"><?= esc($fmtRp($wo['hpp_level_total'])) ?></span></td>
           <td class="d3-sticky-action">
             <?php if ($lockedBy !== null): ?>
               <span class="jfn-chip jfn-chip-gray">Terkunci</span>
@@ -371,8 +372,8 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
           <td><span class="jfn-chip <?= $snap['item_type_snapshot'] === 'JASA' ? 'jfn-chip-blue' : ($snap['item_type_snapshot'] === 'QC_CONSUMABLE' ? 'jfn-chip-green' : 'jfn-chip-amber') ?>"><?= esc(match ($snap['item_type_snapshot']) { 'RM' => 'Bahan Baku', 'JASA' => 'Jasa Utilitas', 'QC_CONSUMABLE' => 'Bahan QC', default => (string) $snap['item_type_snapshot'] }) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $snap['qty_per_unit_snapshot'], 'attr') ?>"><?= esc($fmtNum($snap['qty_per_unit_snapshot'], 4)) ?> <?= esc($snap['unit_code']) ?></td>
           <td class="jfn-num" data-order="<?= esc((string) $snap['qty_required'], 'attr') ?>"><?= esc($fmtNum($snap['qty_required'], 4)) ?> <?= esc($snap['unit_code']) ?></td>
-          <td class="jfn-num" data-order="<?= esc((string) $snap['standard_cost_snapshot'], 'attr') ?>"><?= esc($fmtRp($snap['standard_cost_snapshot'])) ?></td>
-          <td class="jfn-num fw-semibold" data-order="<?= esc((string) $snap['subtotal_cost'], 'attr') ?>"><?= esc($fmtRp($snap['subtotal_cost'])) ?></td>
+          <td class="jfn-num d3-money" data-order="<?= esc((string) $snap['standard_cost_snapshot'], 'attr') ?>"><?= esc($fmtRp($snap['standard_cost_snapshot'])) ?></td>
+          <td class="jfn-num d3-money fw-semibold" data-order="<?= esc((string) $snap['subtotal_cost'], 'attr') ?>"><?= esc($fmtRp($snap['subtotal_cost'])) ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -383,4 +384,5 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
 
 <?= $this->section('scripts') ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
 <?= $this->endSection() ?>

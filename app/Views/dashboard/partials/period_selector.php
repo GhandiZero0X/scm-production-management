@@ -7,15 +7,21 @@ $options = [
     'year' => 'Tahun Ini',
     'last14' => '14 Hari Terakhir',
 ];
+$current = array_key_exists((string) ($period['key'] ?? ''), $options) ? (string) $period['key'] : 'month';
+$selectId = 'd3-period-' . str_replace('/', '-', $basePath);
 ?>
 <div class="d3-period-bar mb-3">
   <div>
-    <strong>Periode chart: <?= esc($period['label'] ?? 'Bulan Ini') ?></strong>
-    <span class="jfn-caption"><?= esc($period['range_label'] ?? '') ?>, zona Asia/Jakarta. Antrean dan status tetap snapshot sekarang.</span>
+    <strong>Periode chart</strong>
+    <span class="jfn-caption"><?= esc($period['range_label'] ?? '') ?>, zona Asia/Jakarta. Antrean dan status tetap kondisi sekarang.</span>
   </div>
-  <nav class="d3-period-options" aria-label="Pilih periode chart dashboard">
-    <?php foreach ($options as $key => $label): ?>
-      <a href="<?= site_url($basePath . '?period=' . $key) ?>" class="<?= ($period['key'] ?? 'month') === $key ? 'is-active' : '' ?>" <?= ($period['key'] ?? 'month') === $key ? 'aria-current="page"' : '' ?>><?= esc($label) ?></a>
-    <?php endforeach; ?>
-  </nav>
+  <form method="get" action="<?= site_url($basePath) ?>" class="d3-period-form">
+    <label class="visually-hidden" for="<?= esc($selectId, 'attr') ?>">Pilih periode chart dashboard</label>
+    <select class="form-select d3-period-select" id="<?= esc($selectId, 'attr') ?>" name="period" onchange="this.form.submit()">
+      <?php foreach ($options as $key => $label): ?>
+        <option value="<?= esc($key, 'attr') ?>" <?= $current === $key ? 'selected' : '' ?>><?= esc($label) ?></option>
+      <?php endforeach; ?>
+    </select>
+    <noscript><button type="submit" class="btn-jfn-secondary btn-jfn-sm">Terapkan</button></noscript>
+  </form>
 </div>

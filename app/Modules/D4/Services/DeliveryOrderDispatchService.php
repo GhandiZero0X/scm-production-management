@@ -57,7 +57,7 @@ class DeliveryOrderDispatchService implements DeliveryOrderDispatchServiceInterf
 
         try {
             $do = $this->db->query(
-                'SELECT id, do_number, status FROM delivery_orders WHERE id = ? FOR UPDATE',
+                'SELECT id, do_number, do_type, sales_order_id, sales_return_id, status FROM delivery_orders WHERE id = ? FOR UPDATE',
                 [$doId]
             )->getRowArray();
 
@@ -78,6 +78,77 @@ class DeliveryOrderDispatchService implements DeliveryOrderDispatchServiceInterf
                  WHERE id = ?',
                 ['Kirim', $actorId, $now, $now, $doId]
             );
+
+            $doItems = $this->db->query(
+                'SELECT sales_order_item_id, qty_delivered, qty_delivered_base FROM delivery_order_items WHERE delivery_order_id = ? ORDER BY id',
+                [$doId]
+            )->getResultArray();
+            $progressItems = [];
+            foreach ($doItems as $doItem) {
+                $progressItems[] = [
+                    'sales_order_item_id' => (int) $doItem['sales_order_item_id'],
+                    'qty_delta'           => (string) $doItem['qty_delivered'],
+                    'qty_delta_base'      => (string) $doItem['qty_delivered_base'],
+                ];
+            }
+            if ($progressItems !== []) {
+                \Config\Services::salesOrderProgress()->adjustProgress(
+                    (int) $do['sales_order_id'],
+                    [
+                        'reference_type'   => 'DELIVERY_ORDER',
+                        'reference_id'     => $doId,
+                        'reference_number' => (string) $do['do_number'],
+                        'direction'        => 'INCREASE',
+                        'sales_return_id'  => $do['sales_return_id'] !== null ? (int) $do['sales_return_id'] : null,
+                        'actor_id'         => $actorId,
+                        'items'            => $progressItems,
+                    ],
+                    ($idempotencyKey !== null && trim($idempotencyKey) !== '' ? trim($idempotencyKey) : 'do-dispatch-' . $doId) . '-so'
+                );
+            }
+
+            if (! empty($do['sales_return_id'])) {
+                $returnId = (int) $do['sales_return_id'];
+                $returnItems = $this->db->query(
+                    'SELECT id, sales_order_item_id, qty_return_base, qty_replaced_base FROM sales_return_items WHERE sales_return_id = ? ORDER BY id',
+                    [$returnId]
+                )->getResultArray();
+                $replacedBySoi = [];
+                foreach ($doItems as $doItem) {
+                    $replacedBySoi[(int) $doItem['sales_order_item_id']] = $doItem;
+                }
+                $itemsProgress = [];
+                $fullyReplaced = $returnItems !== [];
+                foreach ($returnItems as $returnItem) {
+                    $doItem = $replacedBySoi[(int) $returnItem['sales_order_item_id']] ?? null;
+                    $deltaBase = $doItem !== null ? (string) $doItem['qty_delivered_base'] : '0.0000';
+                    if ($doItem !== null) {
+                        $itemsProgress[] = [
+                            'sales_return_item_id' => (int) $returnItem['id'],
+                            'qty_replaced'         => (string) $doItem['qty_delivered'],
+                            'qty_replaced_base'    => $deltaBase,
+                        ];
+                    }
+                    $nextReplaced = bcadd((string) $returnItem['qty_replaced_base'], $deltaBase, 4);
+                    if (bccomp($nextReplaced, (string) $returnItem['qty_return_base'], 4) < 0) {
+                        $fullyReplaced = false;
+                    }
+                }
+                $returnRow = $this->db->query('SELECT status FROM sales_returns WHERE id = ?', [$returnId])->getRowArray();
+                $currentReturnStatus = (string) ($returnRow['status'] ?? 'Replacement In Progress');
+                \Config\Services::salesReturnState()->updateStatus(
+                    $returnId,
+                    [
+                        'target_status'  => $fullyReplaced ? 'Completed' : $currentReturnStatus,
+                        'actor_id'       => $actorId,
+                        'items_progress' => $itemsProgress,
+                        'reference_type' => 'DELIVERY_ORDER',
+                        'reference_id'   => $doId,
+                        'reference_number' => (string) $do['do_number'],
+                    ],
+                    ($idempotencyKey !== null && trim($idempotencyKey) !== '' ? trim($idempotencyKey) : 'do-dispatch-' . $doId) . '-ret'
+                );
+            }
 
             $this->auditLog->record([
                 'event_category'  => 'TRANSACTION',

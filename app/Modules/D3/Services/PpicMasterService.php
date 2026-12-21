@@ -1016,7 +1016,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         }
         $notes = trim((string) ($input['notes'] ?? ''));
         if ($notes === '') {
-            $notes = 'Takaran bahan fisik sudah dilebihkan sebagai cadangan perbaikan QC. Jasa utilitas masuk HPP dan tidak memicu SPBB.';
+            $notes = 'Takaran masak dan cadangan Rework dipisah per komponen. Jasa utilitas masuk HPP dan tidak memicu SPBB.';
         }
         $levelsInput = is_array($input['levels'] ?? null) ? $input['levels'] : [];
         $itemsInput = is_array($input['items'] ?? null) ? $input['items'] : [];

@@ -204,6 +204,85 @@ class ReceiptApiController extends BaseController
         }
     }
 
+
+    /**
+     * API Lihat Antrean Return Receipt.
+     *
+     * {id} adalah sales_return_id, sama seperti web
+     * ReceiptController::returnForm. Belum terposting: data form
+     * ReturnReceiptPostingService::getFormData. Sudah terposting:
+     * already_posted=true beserta detail Return Receipt-nya.
+     */
+    public function returnReceiptDetail(int $salesReturnId): ResponseInterface
+    {
+        try {
+            $service = Services::returnReceiptPosting();
+            $data    = $service->getFormData($salesReturnId);
+            if ($data === null) {
+                return $this->apiError('VAL-004', "Dokumen Sales Return #{$salesReturnId} tidak ditemukan.", 404);
+            }
+
+            if (! empty($data['already_posted'])) {
+                $detail = $service->getReceiptDetail((int) $data['existing_receipt_id']);
+                if ($detail !== null) {
+                    unset($detail['receipt']['idempotency_key']);
+                    $data['detail'] = $detail;
+                }
+            }
+
+            return $this->apiSuccess($data, 'Detail antrean Return Receipt berhasil dimuat.', 200, 'D2');
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
+    }
+
+    /**
+     * API Posting Return Receipt ke WH-DEFECT.
+     *
+     * {id} adalah sales_return_id. Memakai
+     * ReturnReceiptPostingService yang sama dengan web
+     * ReceiptController::returnPost. Actor dari session,
+     * Idempotency-Key wajib. Payload:
+     * {
+     *   "receipt_date": "2026-12-18",
+     *   "notes": "Barang retur diterima fisik",
+     *   "items": [{
+     *     "sales_return_item_id": 12,
+     *     "qty_received": "40.0000",
+     *     "expired_date": "2027-06-18",
+     *     "location_id": 8
+     *   }]
+     * }
+     * qty_received dalam PCS dasar, location_id wajib lokasi
+     * WH-DEFECT, source_batch_id opsional.
+     */
+    public function returnPost(int $salesReturnId): ResponseInterface
+    {
+        try {
+            $payload                    = $this->extractPayload();
+            $payload['sales_return_id'] = $salesReturnId;
+
+            $idempotencyKey = $this->requireIdempotencyKey($payload);
+            $actorId        = (int) (session()->get('user_id') ?? 0);
+
+            $posted = Services::returnReceiptPosting()->postReturnReceipt(
+                $payload,
+                $actorId,
+                $idempotencyKey,
+                $this->auditContext()
+            );
+            unset($posted['idempotency_key']);
+
+            return $this->apiCreated(
+                $posted,
+                "Return Receipt {$posted['rr_number']} berhasil diposting ke WH-DEFECT.",
+                'D2'
+            );
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */

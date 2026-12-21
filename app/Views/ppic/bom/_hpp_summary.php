@@ -4,6 +4,18 @@
           <span class="jfn-chip jfn-chip-gold">Live</span>
         </div>
         <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="jfn-caption">Produk Jadi</span>
+          <strong class="small text-end" data-presave-bom="product">-</strong>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="jfn-caption">Mode Takaran</span>
+          <strong class="small text-end" data-presave-bom="mode">Per 1 PCS</strong>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom">
+          <span class="jfn-caption">Status Sesudah Simpan</span>
+          <strong class="small text-end">Menunggu QC</strong>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-bottom">
           <span class="jfn-caption">L1 Penggorengan</span>
           <strong class="small" data-summary-level="1">Rp 0 / PCS</strong>
         </div>
@@ -32,7 +44,8 @@
           <input class="form-control-plaintext text-end fw-bold p-0 w-auto" id="bomBatchEstimateTotal" value="Rp 0,00" readonly>
         </div>
         <p class="jfn-caption mt-3 mb-0">
-          Takaran bahan baku fisik di Master BOM sudah dilebihkan sebagai cadangan perbaikan (Rework) agar tidak perlu SPBB lanjutan.
+          Takaran masak dan cadangan Rework dipisah. Plafon HPP memasukkan cadangan, HPP resep murni tidak.
         </p>
+        <p class="d3-presave-warning" data-presave-bom="warning" hidden></p>
         <p class="d3-draft-status mt-2 mb-0" data-d3-draft-status aria-live="polite"></p>
       </section>

@@ -12,7 +12,9 @@ use App\Controllers\BaseController;
 use App\Modules\D1\Exceptions\DomainValidationException;
 use App\Modules\D1\Repositories\SalesOrderRepository;
 use App\Modules\D1\Services\SalesOrderApprovalService;
+use App\Modules\D1\Services\SalesOrderRejectService;
 use App\Modules\D1\Services\SalesOrderService;
+use App\Modules\D1\Services\SalesReturnService;
 use App\Modules\D1\Traits\ApiResponseTrait;
 use Config\Services;
 use Modules\Core\Exceptions\DomainValidationException as CoreDomainValidationException;
@@ -28,6 +30,8 @@ class SalesOrderApiController extends BaseController
     private readonly SalesReturnStateServiceInterface $returnStateService;
     private readonly SalesOrderService $salesOrderService;
     private readonly SalesOrderApprovalService $approvalService;
+    private readonly SalesOrderRejectService $rejectService;
+    private readonly SalesReturnService $returnService;
     private readonly SalesOrderRepository $repository;
     private readonly IdempotencyGuard $idempotencyGuard;
 
@@ -38,6 +42,8 @@ class SalesOrderApiController extends BaseController
         ?SalesReturnStateServiceInterface $returnStateService = null,
         ?SalesOrderService $salesOrderService = null,
         ?SalesOrderApprovalService $approvalService = null,
+        ?SalesOrderRejectService $rejectService = null,
+        ?SalesReturnService $returnService = null,
         ?SalesOrderRepository $repository = null,
         ?IdempotencyGuard $idempotencyGuard = null
     ) {
@@ -47,6 +53,8 @@ class SalesOrderApiController extends BaseController
         $this->returnStateService = $returnStateService ?? Services::salesReturnState();
         $this->salesOrderService  = $salesOrderService ?? new SalesOrderService();
         $this->approvalService    = $approvalService ?? new SalesOrderApprovalService();
+        $this->rejectService      = $rejectService ?? new SalesOrderRejectService();
+        $this->returnService      = $returnService ?? new SalesReturnService();
         $this->repository         = $repository ?? new SalesOrderRepository();
         $this->idempotencyGuard   = $idempotencyGuard ?? Services::coreIdempotencyGuard();
     }
@@ -234,6 +242,112 @@ class SalesOrderApiController extends BaseController
         }
     }
 
+
+    /**
+     * API Buat Sales Order Reject (SO-REJ).
+     *
+     * Payload sama dengan form web SalesOrderRejectController::store():
+     * customer_id, so_date opsional, submit_action draft|submit, dan
+     * items[] berisi item_id, unit_id, qty_ordered. Harga khusus reject
+     * dan saldo WH-DEFECT Siap Jual divalidasi service yang sama.
+     * Header Idempotency-Key wajib, actor dari session.
+     */
+    public function rejectStore()
+    {
+        try {
+            $actorId = $this->actorId();
+            $input   = $this->normalizeStoreInput($this->jsonOrPostPayload(), 'submit');
+
+            $this->ensureIdempotent('d1_so_reject_create_' . $actorId);
+
+            $created = $this->rejectService->createRejectOrder($input, $actorId);
+            $created['sales_order_id'] = (int) $created['id'];
+            $created['customer_id']    = (int) $input['customer_id'];
+
+            return $this->apiCreated(
+                $created,
+                "Sales Order Reject {$created['so_number']} berhasil disimpan ({$created['status']})."
+            );
+        } catch (\Throwable $e) {
+            return $this->apiError($e);
+        }
+    }
+
+    /**
+     * API Buat Retur Penjualan.
+     *
+     * Payload sama dengan form web SalesReturnController::store():
+     * delivery_order_id, claim_notes opsional, dan items[] berisi
+     * delivery_order_item_id, unit_id opsional, qty_return. Batas
+     * 24 jam sejak DO Diterima divalidasi service yang sama.
+     * Header Idempotency-Key wajib, actor dari session.
+     */
+    public function returnStore()
+    {
+        try {
+            $actorId = $this->actorId();
+            $payload = $this->jsonOrPostPayload();
+            unset($payload['created_by'], $payload['actor_id'], $payload['user_id']);
+
+            $this->ensureIdempotent('d1_return_create_' . $actorId);
+
+            $created = $this->returnService->submitReturn($payload, $actorId);
+            $created['sales_return_id'] = (int) $created['id'];
+
+            return $this->apiCreated(
+                $created,
+                "Pengajuan Retur {$created['return_number']} berhasil disimpan ({$created['status']})."
+            );
+        } catch (\Throwable $e) {
+            return $this->apiError($e);
+        }
+    }
+
+    /**
+     * API Antrean Approval Retur Manager SO.
+     *
+     * Isi sama dengan SalesReturnController::approvalQueue() web,
+     * yaitu retur berstatus Verified Defect.
+     */
+    public function returnApprovalQueue()
+    {
+        try {
+            $data = $this->returnQueryService->listByStatus([
+                'status' => 'Verified Defect',
+                'limit'  => 100,
+            ]);
+
+            return $this->apiSuccess($data, 'Antrean approval Retur berhasil diambil.');
+        } catch (\Throwable $e) {
+            return $this->apiError($e);
+        }
+    }
+
+    /**
+     * API Approve Retur Verified Defect oleh Manager SO.
+     *
+     * Memakai SalesReturnService yang sama dengan web. Header
+     * Idempotency-Key wajib, actor dari session.
+     */
+    public function returnApprove(int $id)
+    {
+        try {
+            $managerId = $this->actorId();
+
+            $this->ensureIdempotent('d1_return_approve_' . $id . '_' . $managerId);
+
+            $status = $this->returnService->approveVerifiedDefect($id, $managerId);
+
+            return $this->apiSuccess([
+                'id'              => $id,
+                'sales_return_id' => $id,
+                'status'          => $status,
+            ], 'Dokumen Retur Verified Defect berhasil di-ACC (Approved).');
+        } catch (\Throwable $e) {
+            return $this->apiError($e);
+        }
+    }
+
     public function updateDeliveryProgress(int $id)
     {
         try {
@@ -316,11 +430,11 @@ class SalesOrderApiController extends BaseController
      * @param array<string, mixed> $payload
      * @return array<string, mixed>
      */
-    private function normalizeStoreInput(array $payload): array
+    private function normalizeStoreInput(array $payload, string $defaultAction = 'draft'): array
     {
         $submitAction = strtolower($this->stringField($payload, 'submit_action') !== ''
             ? $this->stringField($payload, 'submit_action')
-            : 'draft');
+            : $defaultAction);
         if (! in_array($submitAction, ['draft', 'submit'], true)) {
             throw DomainValidationException::badRequest('VAL-002', 'submit_action wajib draft atau submit.', [
                 'submit_action' => ['Nilai wajib draft atau submit.'],

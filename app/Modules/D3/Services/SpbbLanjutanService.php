@@ -137,7 +137,7 @@ class SpbbLanjutanService
             $errors[] = 'Work Order wajib dipilih.';
         }
         if ($reason === '') {
-            $errors[] = 'Alasan kenapa bahan yang sudah dilebihkan habis wajib diisi.';
+            $errors[] = 'Alasan kenapa cadangan Rework habis wajib diisi.';
         }
         if (! is_array($rawItems) || $rawItems === []) {
             $errors[] = 'Minimal 1 item bahan baku (RM) harus diajukan.';

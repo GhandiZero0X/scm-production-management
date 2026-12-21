@@ -11,6 +11,7 @@ $achievements = $dashboard['achievements'] ?? [];
 $activePros   = $dashboard['active_pros'] ?? [];
 $nearExpiry   = $dashboard['near_expiry'] ?? [];
 $spbbLanjutan = $dashboard['spbb_lanjutan'] ?? [];
+$openSos      = $dashboard['open_sales_orders'] ?? [];
 
 $fmtNum = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
 $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
@@ -23,6 +24,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?= view('d3/partials/toast_link') ?>
 <div class="jfn-page-header">
   <div class="d3-header-main">
     <h1 class="jfn-h1">Dashboard Produksi</h1>
@@ -41,7 +43,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?php endif; ?>
 
 <!-- 1. KPI Summary Cards -->
-<div class="row g-3 mb-3">
+<div class="d3-kpi-grid">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--blue">
       <div class="jfn-kpi-title">PRO Berjalan</div>
@@ -72,46 +74,54 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </div>
 </div>
 
-<?= view('dashboard/partials/production_charts', ['charts' => $dashboard['charts'] ?? [], 'achievements' => $achievements]) ?>
-
-<!-- 2. Status QC In-Process -->
-<section class="jfn-card mb-3">
+<!-- Antrean SO Approved menunggu PRO -->
+<section class="jfn-card mb-3" aria-labelledby="prod-so-queue-title">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">Status QC In-Process (QCI)</h2>
-    <span class="jfn-caption">Production hanya memantau hasil QC. Keputusan lulus atau tidak lulus diisi QC Inspector, WO berikutnya terkunci hingga tahap sebelumnya Completed &amp; Lulus QC.</span>
+    <div>
+      <h2 class="jfn-h3" id="prod-so-queue-title">SO Approved Menunggu PRO</h2>
+      <div class="jfn-caption">Sales Order Approved atau sebagian terkirim yang sisanya belum dialokasikan ke PRO. Klik Buat PRO untuk langsung memilih SO ini.</div>
+    </div>
+    <span class="jfn-chip <?= $openSos !== [] ? 'jfn-chip-amber' : 'jfn-chip-green' ?>"><?= count($openSos) ?> SO</span>
   </div>
-  <div class="d3-qc-strip">
-    <div class="d3-qc-box">
-      <div><div class="jfn-caption">Menunggu QC</div><span class="jfn-chip jfn-chip-amber">PENDING</span></div>
-      <div class="fs-4 fw-bold"><?= esc((string) ($qcSummary['PENDING'] ?? 0)) ?> WO</div>
+  <?php if ($openSos === []): ?>
+    <p class="jfn-caption mb-0">Tidak ada SO Approved yang menunggu dibuatkan PRO.</p>
+  <?php else: ?>
+    <div class="jfn-table-wrap">
+      <table class="jfn-table">
+        <thead><tr><th scope="col">No. SO</th><th scope="col">Customer</th><th scope="col">Produk Jadi</th><th scope="col" class="jfn-num">Sisa Belum Dialokasikan</th><th scope="col">Status SO</th><th scope="col" class="no-sort">Aksi</th></tr></thead>
+        <tbody>
+        <?php foreach ($openSos as $so): ?>
+          <?php $firstItem = $so['items'][0] ?? []; ?>
+          <tr>
+            <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-code"><?= esc($so['so_number'] ?? '-') ?></span></td>
+            <td><?= esc($so['customer_name'] ?? '-') ?></td>
+            <td><strong><?= esc($firstItem['item_code'] ?? '-') ?></strong><br><span class="jfn-caption"><?= esc($firstItem['item_name'] ?? '') ?><?= count($so['items'] ?? []) > 1 ? ' +' . (count($so['items']) - 1) . ' item lain' : '' ?></span></td>
+            <td class="jfn-num"><?= esc($fmtNum($so['qty_unallocated_total'] ?? 0)) ?> pcs</td>
+            <td><span class="jfn-chip jfn-chip-blue"><?= esc(($so['status'] ?? '') === 'Partially Delivered' ? 'Sebagian Terkirim' : 'Approved') ?></span></td>
+            <td><?php if (! empty($canProductionManage) && ! empty($firstItem['sales_order_item_id'])): ?><a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/orders/create?sales_order_item_id=' . (int) $firstItem['sales_order_item_id']) ?>">Buat PRO</a><?php endif; ?></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
     </div>
-    <div class="d3-qc-box">
-      <div><div class="jfn-caption">Lulus QC</div><span class="jfn-chip jfn-chip-green">LULUS</span></div>
-      <div class="fs-4 fw-bold text-success"><?= esc((string) ($qcSummary['LULUS'] ?? 0)) ?> WO</div>
-    </div>
-    <div class="d3-qc-box">
-      <div><div class="jfn-caption">Tidak Lulus QC</div><span class="jfn-chip jfn-chip-red">TIDAK_LULUS</span></div>
-      <div class="fs-4 fw-bold text-danger"><?= esc((string) ($qcSummary['TIDAK_LULUS'] ?? 0)) ?> WO</div>
-    </div>
-    <div class="d3-qc-box">
-      <div><div class="jfn-caption">Rework (Diperbaiki)</div><span class="jfn-chip jfn-chip-red">Rework</span></div>
-      <div class="fs-4 fw-bold"><?= esc((string) ($kpis['wo_rework'] ?? 0)) ?> WO</div>
-    </div>
-  </div>
+  <?php endif; ?>
 </section>
 
-<!-- 3. Antrean Prioritas Operasional & Capaian Produksi -->
+<?= view('dashboard/partials/production_charts', ['charts' => $dashboard['charts'] ?? [], 'achievements' => $achievements]) ?>
+
+<!-- 3. Antrean Prioritas Operasional -->
 <div class="row g-3 mb-3">
-  <div class="col-12 col-lg-7">
+  <div class="col-12">
     <section class="jfn-card h-100">
       <div class="jfn-card-header">
-        <h2 class="jfn-h3">Antrean Prioritas Operasional (WO &amp; Sisa Bahan)</h2>
+        <h2 class="jfn-h3">Antrean Prioritas Operasional</h2>
         <span class="jfn-chip jfn-chip-amber"><?= count($priorityWos) ?> WO aktif</span>
       </div>
 
       <?php if ($priorityWos === [] && $nearExpiry === []): ?>
         <p class="jfn-caption mb-0">Belum ada Work Order aktif atau bahan sisa Near-Expiry di WH-PROD.</p>
       <?php else: ?>
+        <div class="d3-queue-grid">
         <?php foreach ($priorityWos as $wo): ?>
           <?php
           $woChip = match ($wo['status']) {
@@ -145,7 +155,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
                 <span class="ms-1"><?= esc($wo['wo_number']) ?></span> - <?= esc(($wo['wo_type'] ?? '') . ' ' . $wo['level_name']) ?><?= $isQcWo ? ' <span class="jfn-chip jfn-chip-blue ms-1">QC Inspector</span>' : '' ?>
               </div>
               <div class="jfn-caption">
-                <?= esc($wo['item_name']) ?> - Target <?= esc($fmtNum($wo['qty_target'])) ?> pcs - <?= esc($qcStatusLabel) ?>
+                <?= esc($wo['item_name']) ?> - Target <?= esc($fmtNum($wo['qty_target'])) ?> <?= in_array($wo['wo_type'] ?? '', ['L1', 'L2'], true) ? 'kg' : 'pcs' ?> - <?= esc($qcStatusLabel) ?>
               </div>
             </div>
             <div class="d-flex align-items-center gap-2">
@@ -164,39 +174,11 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
             <span class="jfn-chip jfn-chip-amber">Near-Expiry</span>
           </div>
         <?php endforeach; ?>
+        </div>
       <?php endif; ?>
     </section>
   </div>
 
-  <div class="col-12 col-lg-5">
-    <section class="jfn-card h-100">
-      <div class="jfn-card-header">
-        <h2 class="jfn-h3">Capaian Produksi &amp; Rata-rata HPP</h2>
-        <span class="jfn-caption"><?= esc((string) ($kpis['bom_active_count'] ?? 0)) ?> BOM aktif</span>
-      </div>
-      <?php if ($achievements === []): ?>
-        <p class="jfn-caption mb-0">Belum ada data capaian PRO.</p>
-      <?php else: ?>
-        <?php foreach ($achievements as $ach): ?>
-          <?php
-          $target   = max(1.0, (float) ($ach['total_target'] ?? 0));
-          $produced = (float) ($ach['total_produced'] ?? 0);
-          $pct      = min(100, (int) round(($produced / $target) * 100));
-          ?>
-          <div class="mb-3">
-            <div class="d-flex justify-content-between align-items-baseline mb-1">
-              <strong class="small"><?= esc($ach['item_name']) ?></strong>
-              <span class="jfn-caption">HPP <?= esc($fmtRp($ach['avg_hpp'] ?? 0)) ?> / pcs</span>
-            </div>
-            <div class="d3-progress mb-1">
-              <div class="d3-progress-bar" style="--d3-progress: <?= $pct ?>%" role="progressbar" aria-valuenow="<?= $pct ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Capaian <?= esc($ach['item_name'], 'attr') ?>"></div>
-            </div>
-            <div class="jfn-caption"><?= $pct ?>% (<?= esc($fmtNum($produced)) ?> / <?= esc($fmtNum($ach['total_target'])) ?> pcs)</div>
-          </div>
-        <?php endforeach; ?>
-      <?php endif; ?>
-    </section>
-  </div>
 </div>
 
 <!-- 4. Daftar PRO & Work Order -->
@@ -209,7 +191,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <?php if (! empty($canProductionManage)): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders') ?>">Daftar PRO</a><?php endif; ?>
   </div>
   <div class="jfn-table-wrap">
-    <table class="jfn-table">
+    <table class="jfn-table d3-table-cards">
       <thead>
         <tr>
           <th scope="col">No. PRO</th>
@@ -233,7 +215,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
         ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($pro['pro_number']) ?></span></td>
-          <td><?= esc($pro['pro_type']) ?></td>
+          <td><?= esc(['TUNGGAL'=>'Tunggal','KONSOLIDASI'=>'Konsolidasi','TAMBAHAN_RETUR'=>'Tambahan Retur'][$pro['pro_type']] ?? $pro['pro_type']) ?></td>
           <td><strong><?= esc($pro['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($pro['item_name']) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $pro['qty_target']) ?>"><?= esc($fmtNum($pro['qty_target'])) ?></td>
           <td>
@@ -242,8 +224,8 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
               <span class="jfn-chip jfn-chip-red ms-1">Rework</span>
             <?php endif; ?>
           </td>
-          <td><span class="jfn-chip <?= $statusChip ?>"><?= esc($pro['status']) ?></span></td>
-          <td class="jfn-num" data-order="<?= esc((string) $pro['hpp_per_unit']) ?>"><?= esc($fmtRp($pro['hpp_per_unit'])) ?></td>
+          <td><span class="jfn-chip <?= $statusChip ?>"><?= esc(['Completed'=>'Selesai','In Progress'=>'Sedang Berjalan','Draft'=>'Draft'][$pro['status']] ?? $pro['status']) ?></span></td>
+          <td class="jfn-num d3-money" data-order="<?= esc((string) $pro['hpp_per_unit']) ?>"><?= esc($fmtRp($pro['hpp_per_unit'])) ?></td>
           <td><?php if (! empty($canProductionManage)): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . (int) $pro['id']) ?>">Detail PRO</a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
@@ -252,6 +234,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   </div>
 </section>
 
+<?php if ($spbbLanjutan !== []): ?>
 <!-- 5. Antrean SPBB Lanjutan Terkini -->
 <section class="jfn-card">
   <div class="jfn-card-header">
@@ -260,9 +243,6 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       <div class="jfn-caption">Pengecualian bila bahan cadangan Master BOM habis di Gudang Produksi.</div>
     </div>
     <span class="jfn-chip <?= $spbbLanjutan !== [] ? 'jfn-chip-amber' : 'jfn-chip-green' ?>"><?= count($spbbLanjutan) ?> dokumen</span>
-  </div>
-  <div class="jfn-alert jfn-alert-info mb-3">
-    <span><strong>Info SPBB:</strong> SPBB Awal sudah mencakup bahan cadangan dari Master BOM agar perbaikan Rework L1-L3 tidak perlu SPBB lanjutan. SPBB Lanjutan hanya pengecualian wajib alasan dan mengirim notifikasi ke PPIC Manager.</span>
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
@@ -293,5 +273,10 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     </table>
   </div>
 </section>
+<?php endif; ?>
 <?= $this->endSection() ?>
 
+<?= $this->section('scripts') ?>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
+<?= $this->endSection() ?>

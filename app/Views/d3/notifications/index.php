@@ -4,6 +4,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
+<?= view('d3/partials/toast_link') ?>
 <?php
 $pendingWos   = $notifData['pending_material'] ?? [];
 $spbbLanjutan = $notifData['spbb_lanjutan'] ?? [];
@@ -21,7 +22,7 @@ $canViewWo    = $canViewWo ?? false;
   <span class="jfn-chip jfn-chip-amber"><?= $totalNotif ?> Notifikasi Aktif</span>
 </div>
 
-<div class="row g-3 mb-3">
+<div class="d3-kpi-grid d3-kpi-grid--3">
   <div class="col-md-4"><div class="jfn-kpi-card jfn-kpi-card--red"><div class="jfn-kpi-title">WO Pending Material</div><div class="jfn-kpi-value"><?= count($pendingWos) ?> WO</div><div class="jfn-kpi-caption">Tertahan karena stok kurang</div></div></div>
   <div class="col-md-4"><div class="jfn-kpi-card jfn-kpi-card--amber"><div class="jfn-kpi-title">Pengajuan SPBB Lanjutan</div><div class="jfn-kpi-value"><?= count($spbbLanjutan) ?> Dokumen</div><div class="jfn-kpi-caption">Pengecualian bahan cadangan habis<?= count($spbbLanjutan) >= 100 ? ' (100 dokumen pertama)' : '' ?></div></div></div>
   <div class="col-md-4"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">WH-PROD Near-Expiry</div><div class="jfn-kpi-value"><?= count($nearExpiry) ?> Batch</div><div class="jfn-kpi-caption">Prioritas pemakaian FEFO<?= count($nearExpiry) >= 25 ? ' (25 batch pertama)' : '' ?></div></div></div>
@@ -30,26 +31,27 @@ $canViewWo    = $canViewWo ?? false;
 <!-- 1. Pending Material -->
 <section class="jfn-card mb-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">1. Work Order Tertahan (Pending Material)</h2></div>
+  <?php if ($pendingWos === []): ?><p class="jfn-caption mb-0">Tidak ada WO berstatus Pending Material.</p><?php else: ?>
+  <?php if ($spbbLanjutan === []): ?><p class="jfn-caption mb-0">Tidak ada pengajuan SPBB Lanjutan.</p><?php else: ?>
+  <?php if ($nearExpiry === []): ?><p class="jfn-caption mb-0">Tidak ada batch WH-PROD yang mendekati kedaluwarsa.</p><?php else: ?>
   <div class="jfn-table-wrap">
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead><tr><th scope="col">No. WO</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col">Produk FG</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="no-sort">Aksi</th></tr></thead>
       <tbody>
-      <?php if ($pendingWos === []): ?>
-        <tr><td colspan="6" class="text-center jfn-caption">Tidak ada WO berstatus Pending Material.</td></tr>
-      <?php endif; ?>
       <?php foreach ($pendingWos as $wo): ?>
         <tr>
           <td><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['wo_number']) ?></span></td>
           <td><a href="<?= site_url('production/orders/' . $wo['pro_id']) ?>"><?= esc($wo['pro_number']) ?></a></td>
           <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></td>
           <td><?= esc($wo['item_code'] . ' - ' . $wo['item_name']) ?></td>
-          <td class="jfn-num" data-order="<?= esc((string) $wo['qty_target'], 'attr') ?>"><?= esc(number_format((float) $wo['qty_target'], 0, ',', '.')) ?> pcs</td>
+          <td class="jfn-num" data-order="<?= esc((string) $wo['qty_target'], 'attr') ?>"><?= esc(number_format((float) $wo['qty_target'], 0, ',', '.')) ?> <?= in_array($wo['wo_type'] ?? '', ['L1','L2'], true) ? 'kg' : 'pcs' ?></td>
           <td><?php if ($canViewWo): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders/' . $wo['id']) ?>"><?= ($wo['wo_type'] ?? '') === 'QC' ? 'Pantau WO-QC' : 'Pantau WO' ?></a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
     </table>
   </div>
+  <?php endif; ?>
 </section>
 
 <!-- 2. Pengajuan SPBB Lanjutan -->
@@ -59,9 +61,6 @@ $canViewWo    = $canViewWo ?? false;
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead><tr><th scope="col">No. SPBB Lanjutan</th><th scope="col">Work Order</th><th scope="col">Acuan SPBB Awal</th><th scope="col">Alasan Bahan Habis</th><th scope="col">Status Gudang</th></tr></thead>
       <tbody>
-      <?php if ($spbbLanjutan === []): ?>
-        <tr><td colspan="5" class="text-center jfn-caption">Tidak ada pengajuan SPBB Lanjutan.</td></tr>
-      <?php endif; ?>
       <?php foreach ($spbbLanjutan as $spbb): ?>
         <?php $st = (string) ($spbb['status'] ?? 'Requested'); ?>
         <tr>
@@ -75,6 +74,7 @@ $canViewWo    = $canViewWo ?? false;
       </tbody>
     </table>
   </div>
+  <?php endif; ?>
 </section>
 
 <!-- 3. Near-Expiry WH-PROD -->
@@ -88,9 +88,6 @@ $canViewWo    = $canViewWo ?? false;
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="2" data-dt-order-dir="asc">
       <thead><tr><th scope="col">Item</th><th scope="col">Batch</th><th scope="col">Tgl Kedaluwarsa</th><th scope="col">Status Umur</th><th scope="col" class="jfn-num">Saldo WH-PROD</th></tr></thead>
       <tbody>
-      <?php if ($nearExpiry === []): ?>
-        <tr><td colspan="5" class="text-center jfn-caption">Tidak ada batch WH-PROD yang mendekati kedaluwarsa.</td></tr>
-      <?php endif; ?>
       <?php foreach ($nearExpiry as $batch): ?>
         <?php
         $age = (string) ($batch['age_status'] ?? 'NEAR_EXPIRY');
@@ -115,9 +112,11 @@ $canViewWo    = $canViewWo ?? false;
       </tbody>
     </table>
   </div>
+  <?php endif; ?>
 </section>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
+<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
 <?= $this->endSection() ?>

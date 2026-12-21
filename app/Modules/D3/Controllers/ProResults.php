@@ -53,7 +53,8 @@ class ProResults extends BaseController
             $resId  = (int) ($detail['result']['id'] ?? 0);
 
             return redirect()->to(site_url('production/results/' . $resId))
-                ->with('success', 'PRO Result berhasil disimpan. Snapshot HPP bersih terkunci permanen & dikirim ke QC (IR).');
+                ->with('success', 'PRO Result berhasil disimpan. Snapshot HPP bersih terkunci permanen & dikirim ke QC (IR).')
+                ->with('success_link', ['url' => site_url('production/results/' . $resId), 'label' => 'Lihat PRO Result']);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
 
@@ -162,9 +163,18 @@ class ProResults extends BaseController
     {
         $status = (string) $this->request->getGet('status');
         return [
-            'q'      => trim((string) $this->request->getGet('q')),
-            'status' => in_array($status, ['Pending QC', 'Inspected'], true) ? $status : '',
+            'q'         => trim((string) $this->request->getGet('q')),
+            'status'    => in_array($status, ['Pending QC', 'Inspected'], true) ? $status : '',
+            'date_from' => $this->validDate((string) $this->request->getGet('date_from')),
+            'date_to'   => $this->validDate((string) $this->request->getGet('date_to')),
         ];
+    }
+
+    private function validDate(string $value): string
+    {
+        $date = \DateTimeImmutable::createFromFormat('Y-m-d', trim($value));
+
+        return $date !== false && $date->format('Y-m-d') === trim($value) ? trim($value) : '';
     }
 
     private function hasPermission(string ...$codes): bool

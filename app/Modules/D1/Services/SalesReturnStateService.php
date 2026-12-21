@@ -99,7 +99,8 @@ class SalesReturnStateService implements SalesReturnStateServiceInterface
             }
 
             $currentStatus = (string) ($ret['status'] ?? '');
-            if ($currentStatus === $targetStatus) {
+            $itemsProgress = is_array($payload['items_progress'] ?? null) ? $payload['items_progress'] : [];
+            if ($currentStatus === $targetStatus && $itemsProgress === []) {
                 throw DomainValidationException::conflict(
                     'VAL-054',
                     "RET ini sudah berstatus '{$currentStatus}' dan tidak dapat diubah ke status yang sama."
@@ -107,7 +108,7 @@ class SalesReturnStateService implements SalesReturnStateServiceInterface
             }
 
             $allowedNext = self::ALLOWED_TRANSITIONS[$currentStatus] ?? [];
-            if (! in_array($targetStatus, $allowedNext, true)) {
+            if ($currentStatus !== $targetStatus && ! in_array($targetStatus, $allowedNext, true)) {
                 throw DomainValidationException::unprocessable(
                     'VAL-053',
                     "Transisi status retur dari '{$currentStatus}' ke '{$targetStatus}' tidak diizinkan."
@@ -168,6 +169,29 @@ class SalesReturnStateService implements SalesReturnStateServiceInterface
                 // Completed
                 $updateData['status'] = 'Completed';
                 $auditAction = 'COMPLETE';
+            }
+
+            foreach ($itemsProgress as $progress) {
+                $sriId = (int) ($progress['sales_return_item_id'] ?? 0);
+                if ($sriId <= 0) {
+                    continue;
+                }
+                $sri = $db->query(
+                    'SELECT * FROM sales_return_items WHERE id = ? AND sales_return_id = ? FOR UPDATE',
+                    [$sriId, $retId]
+                )->getRowArray();
+                if ($sri === null) {
+                    throw DomainValidationException::notFound('Baris item retur tidak ditemukan.');
+                }
+                $fields = [];
+                foreach (['qty_received_defect', 'qty_received_defect_base', 'qty_replaced', 'qty_replaced_base'] as $field) {
+                    if (isset($progress[$field])) {
+                        $fields[$field] = bcadd((string) ($sri[$field] ?? '0'), (string) $progress[$field], 4);
+                    }
+                }
+                if ($fields !== []) {
+                    $db->table('sales_return_items')->where('id', $sriId)->update($fields);
+                }
             }
 
             $this->returnModel()->update($retId, $updateData);
