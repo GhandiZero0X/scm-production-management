@@ -110,6 +110,28 @@ final class D3NotificationServiceTest extends CIUnitTestCase
         $this->assertSame(2, $afterRead->listForUser(7, 'production', 50)['unread_count']);
     }
 
+    public function testBadgeAndReadActionsCoverMoreThanDisplayLimit(): void
+    {
+        $rows = [];
+        for ($i = 1; $i <= 205; $i++) {
+            $row = $this->auditRows()[3];
+            $row['id'] = 1000 + $i;
+            $row['entity_id'] = 2000 + $i;
+            $row['document_number'] = 'SO-' . $i;
+            $row['so_number'] = 'SO-' . $i;
+            $row['so_qty_remaining'] = 10;
+            $row['created_at'] = sprintf('2026-12-21 10:%02d:%02d+07', intdiv($i, 60), $i % 60);
+            $rows[] = $row;
+        }
+
+        $service = new D3NotificationService(new FakeD3NotificationDb($rows, [], true));
+        $result = $service->listForUser(7, 'production', 200);
+        $this->assertCount(200, $result['events']);
+        $this->assertSame(205, $result['unread_count']);
+        $this->assertTrue($service->markRead(7, 'production', 'so-approved:2001'));
+        $this->assertSame(205, $service->markAllRead(7, 'production'));
+    }
+
     public function testMarkAllReadAndMissingStorageAreSafe(): void
     {
         $db = new FakeD3NotificationDb($this->auditRows(), [], true, ['audit:103']);

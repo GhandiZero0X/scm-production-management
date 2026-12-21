@@ -44,12 +44,13 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
   <div class="jfn-card-header"><h2 class="jfn-h3"><?= ! empty($canViewFinancials) ? 'Rincian HPP per WO' : 'Rincian WO' ?></h2></div>
   <div class="jfn-table-wrap">
     <table class="jfn-table d3-table-cards d3-result-hpp-table">
-      <thead><tr><th scope="col">No. WO</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col">Status</th><th scope="col">QC</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Bahan</th><th scope="col" class="jfn-num d3-money">HPP Utilitas</th><th scope="col" class="jfn-num d3-money">HPP Level</th><?php endif; ?></tr></thead>
+      <thead><tr><th scope="col">No. WO</th><th scope="col">Dibuat</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col">Status</th><th scope="col">QC</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Bahan</th><th scope="col" class="jfn-num d3-money">HPP Utilitas</th><th scope="col" class="jfn-num d3-money">HPP Level</th><?php endif; ?></tr></thead>
       <tbody>
-      <?php if ($wos === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO.', 'colspan' => ! empty($canViewFinancials) ? 8 : 5]) ?><?php endif; ?>
+      <?php if ($wos === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO.', 'colspan' => ! empty($canViewFinancials) ? 9 : 6]) ?><?php endif; ?>
       <?php foreach ($wos as $wo): ?>
         <tr>
-          <td><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/work-orders/' . (int) $wo['id']) ?>"><?= esc($wo['wo_number']) ?></a><?php if (! empty($wo['completed_at'])): ?><div class="jfn-caption">Selesai <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['completed_at'])) ?></div><?php elseif (! empty($wo['created_at'])): ?><div class="jfn-caption">Dibuat <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['created_at'])) ?></div><?php endif; ?></td>
+          <td><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/work-orders/' . (int) $wo['id']) ?>"><?= esc($wo['wo_number']) ?></a></td>
+          <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['created_at'] ?? null)) ?><?php if (! empty($wo['completed_at'])): ?><div class="jfn-caption">Selesai <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['completed_at'])) ?></div><?php endif; ?></td>
           <td class="jfn-nowrap"><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) $res['pro_id']) ?>"><?= esc($res['pro_number']) ?></a></td>
           <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></td>
           <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woStatusLabel((string) $wo['status'], ($wo['wo_type'] ?? '') === 'QC')) ?></span></td>

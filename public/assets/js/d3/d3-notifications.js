@@ -37,7 +37,8 @@
       method: 'POST',
       headers: { 'X-CSRF-TOKEN': csrfHash(), 'X-Requested-With': 'XMLHttpRequest' },
       body: form,
-      credentials: 'same-origin'
+      credentials: 'same-origin',
+      keepalive: true
     }).then(function (response) {
       return response.json().catch(function () { return {}; });
     }).then(function (data) {

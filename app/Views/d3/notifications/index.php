@@ -67,11 +67,12 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
   <?php else: ?>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
-      <thead><tr><th scope="col">No. WO</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col">Produk</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="no-sort">Aksi</th></tr></thead>
+      <thead><tr><th scope="col">No. WO</th><th scope="col">Diperbarui</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col">Produk</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="no-sort">Aksi</th></tr></thead>
       <tbody>
       <?php foreach ($pendingWos as $wo): ?>
         <tr>
-          <td><?php if ($canViewWo): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/work-orders/' . (int) $wo['id']) ?>"><?= esc($wo['wo_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['wo_number']) ?></span><?php endif; ?><?php if (! empty($wo['updated_at'])): ?><div class="jfn-caption">Diperbarui <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['updated_at'])) ?></div><?php endif; ?></td>
+          <td><?php if ($canViewWo): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/work-orders/' . (int) $wo['id']) ?>"><?= esc($wo['wo_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['wo_number']) ?></span><?php endif; ?></td>
+          <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['updated_at'] ?? null)) ?></td>
           <td><a href="<?= site_url('production/orders/' . $wo['pro_id']) ?>"><?= esc($wo['pro_number']) ?></a></td>
           <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></td>
           <td><?= esc($wo['item_code'] . ' - ' . $wo['item_name']) ?></td>
@@ -95,12 +96,13 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
   <?php else: ?>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
-      <thead><tr><th scope="col">No. SPBB Lanjutan</th><th scope="col">No. WO</th><th scope="col">No. PRO</th><th scope="col">SPBB Awal</th><th scope="col">Alasan</th><th scope="col">Status</th></tr></thead>
+      <thead><tr><th scope="col">No. SPBB Lanjutan</th><th scope="col">Dibuat</th><th scope="col">No. WO</th><th scope="col">No. PRO</th><th scope="col">SPBB Awal</th><th scope="col">Alasan</th><th scope="col">Status</th></tr></thead>
       <tbody>
       <?php foreach ($spbbLanjutan as $spbb): ?>
         <?php $st = (string) ($spbb['status'] ?? 'Requested'); ?>
         <tr>
-          <td><span class="jfn-doc-pill jfn-doc-code"><?= esc($spbb['spbb_number'] ?? $spbb['doc_number'] ?? '-') ?></span><?php if (! empty($spbb['created_at'])): ?><div class="jfn-caption">Dibuat <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($spbb['created_at'])) ?></div><?php endif; ?><?php if (! empty($spbb['posted_at'])): ?><div class="jfn-caption">Diserahkan <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($spbb['posted_at'])) ?></div><?php endif; ?></td>
+          <td><span class="jfn-doc-pill jfn-doc-code"><?= esc($spbb['spbb_number'] ?? $spbb['doc_number'] ?? '-') ?></span></td>
+          <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($spbb['created_at'] ?? null)) ?><?php if (! empty($spbb['posted_at'])): ?><div class="jfn-caption">Diserahkan <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($spbb['posted_at'])) ?></div><?php endif; ?></td>
           <td><?php if (! empty($spbb['work_order_id'] ?? $spbb['wo_id'] ?? null)): ?><a href="<?= site_url('production/work-orders/' . (int) ($spbb['work_order_id'] ?? $spbb['wo_id'])) ?>"><?= esc($spbb['wo_number'] ?? ('WO #' . ($spbb['work_order_id'] ?? $spbb['wo_id']))) ?></a><?php else: ?>-<?php endif; ?></td>
           <td><?php if (! empty($spbb['pro_id'])): ?><a href="<?= site_url('production/orders/' . (int) $spbb['pro_id']) ?>"><?= esc($spbb['pro_number'] ?? ('PRO #' . $spbb['pro_id'])) ?></a><?php else: ?>-<?php endif; ?></td>
           <td><?= esc($spbb['parent_spbb_number'] ?? ($spbb['parent_spbb_id'] ? 'SPBB #' . $spbb['parent_spbb_id'] : '-')) ?></td>
@@ -171,7 +173,8 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
       method: 'POST',
       headers: { 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
       body: body,
-      credentials: 'same-origin'
+      credentials: 'same-origin',
+      keepalive: true
     }).then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (data) {
         var meta = document.querySelector('meta[name="csrf-hash"]');

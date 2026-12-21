@@ -34,6 +34,15 @@ class D3NotificationService
         }
 
         $limit = max(1, min(200, $limit));
+        $result = $this->allEventsForUser($userId, $roleCode);
+        $result['events'] = array_slice($result['events'], 0, $limit);
+
+        return $result;
+    }
+
+    /** @return array{events: list<array<string, mixed>>, unread_count: int, storage_available: bool} */
+    private function allEventsForUser(int $userId, string $roleCode): array
+    {
         // Semesta kejadian yang dihitung badge selalu sama, tidak tergantung
         // batas tampil daftar. Kalau fetch mengikuti limit tampil, badge bisa
         // berubah hanya karena halaman meminta jumlah daftar yang berbeda.
@@ -86,7 +95,6 @@ class D3NotificationService
 
             return strcmp((string) $b['occurred_at'], (string) $a['occurred_at']);
         });
-        $events = array_slice($events, 0, $limit);
 
         return [
             'events' => $events,
@@ -101,7 +109,7 @@ class D3NotificationService
             return false;
         }
         $canonicalKey = null;
-        foreach ($this->listForUser($userId, $roleCode, 200)['events'] as $event) {
+        foreach ($this->allEventsForUser($userId, $roleCode)['events'] as $event) {
             if ($eventKey === $event['key'] || $eventKey === ($event['legacy_key'] ?? null)) {
                 $canonicalKey = (string) $event['key'];
                 break;
@@ -128,7 +136,7 @@ class D3NotificationService
             return 0;
         }
         $count = 0;
-        foreach ($this->listForUser($userId, $roleCode, 200)['events'] as $event) {
+        foreach ($this->allEventsForUser($userId, $roleCode)['events'] as $event) {
             if ($event['is_read'] || ! empty($event['is_resolved'])) {
                 continue;
             }

@@ -559,6 +559,22 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('if (!d3OwnsBell)', $centralJs);
         // Respons poll lama tidak boleh menimpa badge yang lebih baru.
         $this->assertStringContainsString('appliedSeq', $notificationJs);
+        // Klik notifikasi menandai dibaca dan request-nya tetap terkirim
+        // saat browser pindah ke dokumen tujuan.
+        $this->assertStringContainsString('keepalive: true', $notificationJs);
+        $this->assertStringContainsString('keepalive: true', $this->source('app/Views/d3/notifications/index.php'));
+        // Tabel utama memakai kolom waktu eksplisit, bukan hanya caption
+        // kecil di bawah nomor dokumen.
+        foreach ([
+            'app/Views/d3/wo/index.php',
+            'app/Views/dashboard/ppic.php',
+            'app/Views/dashboard/production.php',
+            'app/Views/d3/pro/detail.php',
+            'app/Views/d3/pro_results/detail.php',
+        ] as $view) {
+            $this->assertStringContainsString('<th scope="col">Dibuat</th>', $this->source($view), $view);
+        }
+        $this->assertStringContainsString('<th scope="col">Diperbarui</th>', $this->source('app/Views/d3/notifications/index.php'));
         // Badge awal dari server memakai hitungan D3 yang sama.
         $topbar = $this->source('app/Views/layouts/partials/topbar.php');
         $this->assertStringContainsString('D3NotificationService', $topbar);
