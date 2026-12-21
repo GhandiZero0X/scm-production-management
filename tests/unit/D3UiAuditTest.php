@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\D3\Support\FinancialVisibility;
 use CodeIgniter\Test\CIUnitTestCase;
 
 final class D3UiAuditTest extends CIUnitTestCase
@@ -303,7 +304,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('d3-chart-grid--5-7', $this->source('app/Views/dashboard/partials/production_charts.php'));
         $this->assertStringContainsString('d3-wo-table', $this->source('app/Views/d3/wo/index.php'));
         $woDetail = $this->source('app/Views/d3/wo/detail.php');
-        $this->assertStringContainsString('d3-wo-exec-grid', $woDetail);
+        $this->assertStringContainsString('woDetailTabs', $woDetail);
         $this->assertStringContainsString('d3-stat-grid', $woDetail);
     }
 
@@ -337,5 +338,65 @@ final class D3UiAuditTest extends CIUnitTestCase
         // Table action buttons grow with wrapped labels, stay in row.
         $this->assertStringContainsString('.jfn-table td .btn-jfn-primary', $css);
         $this->assertStringContainsString('max-width: 100%; height: auto;', $css);
+    }
+
+    public function testProductionStaffCannotSeeFinancialFigures(): void
+    {
+        $data = [
+            'qty_target' => '400',
+            'hpp_per_unit' => '8665',
+            'nested' => [
+                'standard_cost_snapshot' => '1200',
+                'subtotal_per_unit' => '300',
+                'qty_required' => '10',
+            ],
+        ];
+        $production = FinancialVisibility::sanitize($data, 'production');
+        $this->assertSame('400', $production['qty_target']);
+        $this->assertArrayNotHasKey('hpp_per_unit', $production);
+        $this->assertSame(['qty_required' => '10'], $production['nested']);
+        $this->assertSame($data, FinancialVisibility::sanitize($data, 'ppic_manager'));
+        $this->assertFalse(FinancialVisibility::canView('production'));
+        $this->assertTrue(FinancialVisibility::canView('ppic_manager'));
+        $this->assertNotSame([], FinancialVisibility::financialInputKeys(['standard_cost' => '1']));
+        $this->assertSame([], FinancialVisibility::financialInputKeys(['qty_output' => '10']));
+
+        $routes = $this->source('app/Modules/D3/Config/Routes.php');
+        $this->assertStringContainsString("admin_master,ppic_manager';", $routes);
+        $this->assertStringNotContainsString('admin_master,ppic_manager,production', $routes);
+        $this->assertStringContainsString("reports/production-hpp', '\\App\\Modules\\D3\\Controllers\\ProductionReports::productionHpp', ['filter' => 'auth:any,d3.ppic.manage,d1.so.approve,d1.report.laba_rugi']", $routes);
+        $this->assertStringContainsString("api/v1/production/hpp-estimate', '\\App\\Modules\\D3\\Controllers\\Api\\ProductionContractController::hppEstimate', ['filter' => 'auth:any,d1.so.create,d1.so.approve,d3.ppic.manage']", $routes);
+
+        foreach ([
+            'app/Views/ppic/bom/index.php',
+            'app/Views/ppic/bom/detail.php',
+            'app/Views/d3/pro/index.php',
+            'app/Views/d3/pro/detail.php',
+            'app/Views/d3/wo/index.php',
+            'app/Views/d3/wo/detail.php',
+            'app/Views/d3/pro_results/index.php',
+            'app/Views/d3/pro_results/detail.php',
+            'app/Views/d3/reports/material_usage.php',
+        ] as $view) {
+            $this->assertStringContainsString('canViewFinancials', $this->source($view), $view);
+        }
+        $this->assertStringNotContainsString('hpp_per_unit', $this->source('app/Views/dashboard/production.php'));
+        $this->assertStringNotContainsString('data-hpp', $this->source('app/Views/d3/pro/create.php'));
+        $this->assertStringNotContainsString('data-mat', $this->source('app/Views/d3/pro_results/create.php'));
+        $this->assertStringNotContainsString('Harga Std', $this->source('app/Views/d3/spbb_requests/create.php'));
+    }
+
+    public function testWorkOrderDetailIsMasterWithTabbedDetail(): void
+    {
+        $detail = $this->source('app/Views/d3/wo/detail.php');
+        $this->assertStringContainsString('Master Work Order', $detail);
+        foreach (['Bahan', 'Utilitas', 'Pelaksanaan', 'Status QC', 'Riwayat'] as $tab) {
+            $this->assertStringContainsString('>' . $tab . '</button>', $detail);
+        }
+        $this->assertStringContainsString('id="wo-tab-hpp-btn"', $detail);
+        $this->assertStringContainsString('Khusus PPIC', $detail);
+        $this->assertStringContainsString('Diisi QC Inspector', $detail);
+        $this->assertStringContainsString('Production dan PPIC hanya melihat status dan hasil QC', $detail);
+        $this->assertLessThan(strpos($detail, 'Detail Work Order'), strpos($detail, 'Master Work Order'));
     }
 }

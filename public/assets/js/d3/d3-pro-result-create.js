@@ -1,14 +1,12 @@
 (function () {
   const proSel = document.getElementById('pro_id');
   const qtyInp = document.getElementById('qty_produced');
-  const fmt = (n) => window.D3Format.rupiah(n);
   const update = () => {
     const opt = proSel.options[proSel.selectedIndex];
     if (!opt || !opt.value) return;
     const target = opt.dataset.target || '0';
     document.getElementById('qtyTargetDisp').value = parseInt(target, 10).toLocaleString('id-ID');
     if (!qtyInp.value) qtyInp.value = target;
-    const net = parseFloat(opt.dataset.net || '0') || 0;
     const rawQty = qtyInp.value.trim();
     const rawNum = parseFloat(rawQty);
     const qtyErrEl = document.getElementById('qtyProducedErr');
@@ -22,12 +20,6 @@
     if (qtyErrEl) { qtyErrEl.textContent = qtyErr; qtyErrEl.classList.toggle('d-none', qtyErr === ''); }
 
     const produced = Math.max(1, Number.isFinite(rawNum) ? rawNum : 1);
-    document.getElementById('pvMat').textContent = fmt(opt.dataset.mat);
-    document.getElementById('pvOvh').textContent = fmt(opt.dataset.ovh);
-    document.getElementById('pvSpbb').textContent = fmt(opt.dataset.spbb);
-    document.getElementById('pvLeft').textContent = '- ' + fmt(opt.dataset.left);
-    document.getElementById('pvNet').textContent = fmt(net);
-    document.getElementById('pvUnit').textContent = fmt(net / produced) + ' / pcs';
 
     const targetNum = parseFloat(target || '0') || 0;
     const diffEl = document.getElementById('qtyDiffInfo');

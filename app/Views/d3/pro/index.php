@@ -104,7 +104,7 @@ $openOrders = $openOrders ?? [];
           <th scope="col" class="jfn-num">Target (PCS)</th>
           <th scope="col">Progres WO</th>
           <th scope="col">Status</th>
-          <th scope="col" class="jfn-num">Estimasi / HPP Unit</th>
+          <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Estimasi / HPP Unit</th><?php endif; ?>
           <th scope="col" class="no-sort">Aksi</th>
         </tr>
       </thead>
@@ -161,7 +161,7 @@ $openOrders = $openOrders ?? [];
             <?php if ((int) ($row['has_pending_material'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-amber mt-1">Menunggu Bahan</span><?php endif; ?>
           </td>
           <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
-          <td class="jfn-num d3-money" data-order="<?= esc((string) $row['hpp_per_unit']) ?>"><?= esc($fmtRp($row['hpp_per_unit'])) ?></td>
+          <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money" data-order="<?= esc((string) $row['hpp_per_unit']) ?>"><?= esc($fmtRp($row['hpp_per_unit'])) ?></td><?php endif; ?>
           <td class="d3-sticky-action"><?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . $row['id']) ?>">Detail</a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>

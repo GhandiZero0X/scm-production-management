@@ -7,6 +7,7 @@ namespace App\Modules\D3\Controllers\Api;
 use App\Controllers\BaseController;
 use App\Modules\D3\Traits\ApiResponseTrait;
 use CodeIgniter\HTTP\ResponseInterface;
+use App\Modules\D3\Support\FinancialVisibility;
 use Config\Services;
 use Throwable;
 
@@ -53,7 +54,7 @@ class ProductionContractController extends BaseController
             }
 
             return $this->apiSuccess(
-                Services::workOrderQuery()->listByFilter($filter),
+                FinancialVisibility::sanitize(Services::workOrderQuery()->listByFilter($filter)),
                 'Data Work Order berhasil diambil.',
                 200,
                 'D3'
@@ -86,7 +87,7 @@ class ProductionContractController extends BaseController
             $input['user_agent']     = $this->request->getUserAgent()->getAgentString();
 
             return $this->apiSuccess(
-                Services::workOrderQcGate()->updateQcStatus($id, $input, $key),
+                FinancialVisibility::sanitize(Services::workOrderQcGate()->updateQcStatus($id, $input, $key)),
                 'Status QC Work Order berhasil diperbarui.',
                 200,
                 'D3'
@@ -128,7 +129,7 @@ class ProductionContractController extends BaseController
             $input['actor_id']  = (int) session()->get('user_id');
 
             return $this->apiSuccess(
-                Services::workOrderMaterialSync()->syncPostedSpbb($id, $input, $key),
+                FinancialVisibility::sanitize(Services::workOrderMaterialSync()->syncPostedSpbb($id, $input, $key)),
                 'Sinkronisasi SPBB Work Order berhasil diproses.',
                 200,
                 'D3'
@@ -150,7 +151,7 @@ class ProductionContractController extends BaseController
             }
 
             return $this->apiSuccess(
-                Services::proResultQuery()->listPendingQc($filter),
+                FinancialVisibility::sanitize(Services::proResultQuery()->listPendingQc($filter)),
                 'Data PRO Result berhasil diambil.',
                 200,
                 'D3'
@@ -183,7 +184,7 @@ class ProductionContractController extends BaseController
             }
 
             return $this->apiSuccess(
-                Services::proResult()->markInspected($id, $irId, $key),
+                FinancialVisibility::sanitize(Services::proResult()->markInspected($id, $irId, $key)),
                 'Status PRO Result berhasil diperbarui.',
                 200,
                 'D3'
@@ -249,7 +250,7 @@ class ProductionContractController extends BaseController
                 $data['spbb_query_error'] = $spbbError;
             }
 
-            return $this->apiSuccess($data, 'Seluruh Work Order berhasil dirilis.', 200, 'D3');
+            return $this->apiSuccess(FinancialVisibility::sanitize($data), 'Seluruh Work Order berhasil dirilis.', 200, 'D3');
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
@@ -263,7 +264,7 @@ class ProductionContractController extends BaseController
     public function workOrderDetail(int $id): ResponseInterface
     {
         try {
-            $detail = Services::workOrderService()->getWorkOrderDetail($id);
+            $detail = FinancialVisibility::sanitize(Services::workOrderService()->getWorkOrderDetail($id));
             if ($detail === null) {
                 return $this->apiError('VAL-004', 'Work Order tidak ditemukan.', 404);
             }
@@ -288,6 +289,9 @@ class ProductionContractController extends BaseController
             }
 
             $input = $this->input();
+            if (! FinancialVisibility::canViewCurrent() && FinancialVisibility::financialInputKeys($input) !== []) {
+                return $this->apiError('VAL-003', 'Production Staff tidak boleh mengirim harga atau HPP. Harga dihitung sistem dari snapshot PPIC.', 403);
+            }
             $submitAction = $input['submit_action'] ?? 'complete';
             if (! is_scalar($submitAction) || ! in_array((string) $submitAction, ['complete', 'save_progress'], true)) {
                 return $this->apiError('VAL-002', 'submit_action harus complete atau save_progress.', 422, [
@@ -316,7 +320,7 @@ class ProductionContractController extends BaseController
             ]));
 
             return $this->apiSuccess(
-                Services::workOrderService()->executeWorkOrder($id, $payload, $this->actor(), $key),
+                FinancialVisibility::sanitize(Services::workOrderService()->executeWorkOrder($id, $payload, $this->actor(), $key)),
                 'Data eksekusi Work Order berhasil disimpan.',
                 200,
                 'D3'
@@ -342,6 +346,9 @@ class ProductionContractController extends BaseController
             }
 
             $input = $this->input();
+            if (! FinancialVisibility::canViewCurrent() && FinancialVisibility::financialInputKeys($input) !== []) {
+                return $this->apiError('VAL-003', 'Production Staff tidak boleh mengirim harga atau HPP. Harga dihitung sistem dari snapshot PPIC.', 403);
+            }
             $proId = filter_var($input['pro_id'] ?? null, FILTER_VALIDATE_INT);
             if ($proId === false || $proId <= 0) {
                 return $this->apiError('VAL-002', 'pro_id wajib berupa bilangan bulat positif.', 422, [
@@ -355,13 +362,13 @@ class ProductionContractController extends BaseController
             }
 
             return $this->apiCreated(
-                Services::proResult()->recordResult(
+                FinancialVisibility::sanitize(Services::proResult()->recordResult(
                     ['pro_id' => $proId, 'qty_produced' => $input['qty_produced']],
                     $this->actor(),
                     'api',
                     $key
-                ),
-                'PRO Result berhasil disimpan. Snapshot HPP terkunci dan dikirim ke QC.',
+                )),
+                FinancialVisibility::canViewCurrent() ? 'PRO Result berhasil disimpan. Snapshot HPP terkunci dan dikirim ke QC.' : 'PRO Result berhasil disimpan dan dikirim ke QC.',
                 'D3'
             );
         } catch (Throwable $e) {

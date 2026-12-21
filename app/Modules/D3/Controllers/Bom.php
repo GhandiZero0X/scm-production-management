@@ -8,6 +8,7 @@ use App\Controllers\BaseController;
 use App\Modules\D3\Exceptions\DomainValidationException;
 use App\Modules\D3\Services\PpicMasterService;
 use App\Modules\D3\Services\SimplePdfBuilder;
+use App\Modules\D3\Support\FinancialVisibility;
 use Config\Services;
 use CodeIgniter\Exceptions\PageNotFoundException;
 
@@ -23,8 +24,8 @@ class Bom extends BaseController
     public function index()
     {
         $filters = $this->filters();
-        $result = $this->service->listBom($filters, 1, 10, true);
-        $allRows = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? ($result['rows'] ?? []) : ($this->service->listBom([], 1, 10, true)['rows'] ?? []);
+        $result = FinancialVisibility::sanitize($this->service->listBom($filters, 1, 10, true));
+        $allRows = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? ($result['rows'] ?? []) : (FinancialVisibility::sanitize($this->service->listBom([], 1, 10, true))['rows'] ?? []);
         $activeCount = count(array_filter($allRows, static fn (array $r): bool => ! empty($r['is_active'])));
         return view('ppic/bom/index', $this->viewData('Master BOM') + [
             'filters' => $filters,
@@ -41,7 +42,7 @@ class Bom extends BaseController
     public function detail(int $id)
     {
         $qty = (string) ($this->request->getGet('qty') ?: '1.0000');
-        $detail = $this->service->bomDetail($id, $qty);
+        $detail = FinancialVisibility::sanitize($this->service->bomDetail($id, $qty));
         if ($detail === null) {
             throw PageNotFoundException::forPageNotFound();
         }
@@ -51,9 +52,9 @@ class Bom extends BaseController
         ));
         return view('ppic/bom/detail', $this->viewData('Detail Master BOM') + [
             'detail'        => $detail,
-            'previousDetail' => $this->service->previousBomDetail($detail, $qty),
+            'previousDetail' => FinancialVisibility::sanitize($this->service->previousBomDetail($detail, $qty)),
             'canQcBom'      => $this->hasPermission('d4.qc.inspect'),
-            'qcConsumables' => $qcConsumables,
+            'qcConsumables' => FinancialVisibility::sanitize($qcConsumables),
             'errors'        => session()->getFlashdata('errors') ?? [],
         ]);
     }
@@ -133,10 +134,14 @@ class Bom extends BaseController
 
     public function exportCsv()
     {
-        $result = $this->service->listBom($this->filters(), 1, 10, true);
-        $lines = [['Kode Produk', 'Nama Produk', 'Versi', 'Status', 'Jumlah Level', 'Jumlah Item', 'Estimasi HPP per PCS', 'Keterangan']];
+        $result = FinancialVisibility::sanitize($this->service->listBom($this->filters(), 1, 10, true));
+        $canViewFinancials = FinancialVisibility::canViewCurrent();
+        $lines = [$canViewFinancials ? ['Kode Produk', 'Nama Produk', 'Versi', 'Status', 'Jumlah Level', 'Jumlah Item', 'Estimasi HPP per PCS', 'Keterangan'] : ['Kode Produk', 'Nama Produk', 'Versi', 'Status', 'Jumlah Level', 'Jumlah Item', 'Keterangan']];
         foreach ($result['rows'] as $row) {
-            $lines[] = [$row['item_code'], $row['item_name'], 'v' . $row['version'], $row['status_label'] ?? ($row['is_active'] ? 'Default Aktif' : 'Nonaktif'), (string) $row['level_count'], (string) $row['item_count'], PpicMasterService::decimal($row['estimated_hpp_per_unit'], 2), (string) ($row['notes'] ?? '')];
+            $line = [$row['item_code'], $row['item_name'], 'v' . $row['version'], $row['status_label'] ?? ($row['is_active'] ? 'Default Aktif' : 'Nonaktif'), (string) $row['level_count'], (string) $row['item_count']];
+            if ($canViewFinancials) { $line[] = PpicMasterService::decimal($row['estimated_hpp_per_unit'], 2); }
+            $line[] = (string) ($row['notes'] ?? '');
+            $lines[] = $line;
         }
         $this->recordExportAudit('EXPORT_CSV', 'Master BOM CSV (' . count($result['rows']) . ' baris)');
         $handle = fopen('php://temp', 'r+');
@@ -154,25 +159,27 @@ class Bom extends BaseController
 
     public function exportPdf()
     {
-        $result = $this->service->listBom($this->filters(), 1, 10, true);
+        $result = FinancialVisibility::sanitize($this->service->listBom($this->filters(), 1, 10, true));
+        $canViewFinancials = FinancialVisibility::canViewCurrent();
         $rows = [];
         foreach ($result['rows'] as $row) {
-            $rows[] = [
+            $pdfRow = [
                 (string) $row['item_code'],
                 (string) $row['item_name'],
                 'v' . $row['version'],
                 $row['status_label'] ?? ($row['is_active'] ? 'Default Aktif' : 'Nonaktif'),
                 $row['level_count'] . ' lvl / ' . $row['item_count'] . ' item',
-                'Rp ' . number_format((float) $row['estimated_hpp_per_unit'], 2, ',', '.'),
             ];
+            if ($canViewFinancials) { $pdfRow[] = 'Rp ' . number_format((float) $row['estimated_hpp_per_unit'], 2, ',', '.'); }
+            $rows[] = $pdfRow;
         }
         $this->recordExportAudit('EXPORT_PDF', 'Master BOM PDF (' . count($rows) . ' baris)');
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Daftar Master BOM - PT Jatim Food Nusantara',
             'Takaran masak dan cadangan Rework dipisah per komponen.',
-            ['Kode FG', 'Nama Produk', 'Versi', 'Status', 'Komposisi', 'Estimasi HPP/PCS'],
+            $canViewFinancials ? ['Kode FG', 'Nama Produk', 'Versi', 'Status', 'Komposisi', 'Estimasi HPP/PCS'] : ['Kode FG', 'Nama Produk', 'Versi', 'Status', 'Komposisi'],
             $rows,
-            [14, 32, 8, 12, 16, 18],
+            $canViewFinancials ? [14, 32, 8, 12, 16, 18] : [16, 38, 10, 16, 20],
             ['Total data: ' . count($rows)]
         );
         return $this->response->setHeader('Content-Type', 'application/pdf')
@@ -206,7 +213,7 @@ class Bom extends BaseController
         return [
             'detail' => $detail,
             'products' => $this->service->bomProducts($detail === null),
-            'components' => $this->service->bomComponentItems(),
+            'components' => FinancialVisibility::sanitize($this->service->bomComponentItems()),
             'levelNames' => PpicMasterService::LEVEL_NAMES,
             'old' => session()->getFlashdata('old') ?? [],
             'errors' => session()->getFlashdata('errors') ?? [],
@@ -239,6 +246,7 @@ class Bom extends BaseController
             'canManage' => $this->hasPermission('d3.ppic.manage'),
             'canExport' => $this->hasPermission('d3.ppic.manage', 'd3.production.manage'),
             'canView' => $this->hasPermission('d3.ppic.manage', 'd3.production.manage'),
+            'canViewFinancials' => FinancialVisibility::canViewCurrent(),
             'success' => session()->getFlashdata('success'), 'error' => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 ['label' => 'PPIC', 'url' => site_url('dashboard/ppic')],

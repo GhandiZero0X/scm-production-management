@@ -22,7 +22,7 @@ foreach ($errors ?? [] as $errMsg) {
 <div class="jfn-page-header">
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/results') ?>">Kembali ke Daftar PRO Result</a>
-    <h1 class="jfn-h1">Input PRO Result &amp; Kunci Snapshot HPP</h1>
+    <h1 class="jfn-h1">Input PRO Result</h1>
     <p class="jfn-caption mt-1 mb-0">Production menginput hasil akhir hanya untuk PRO yang seluruh Work Order-nya (L1-L3 &amp; WO-QC) sudah Completed &amp; Lulus QC oleh QC Inspector.</p>
   </div>
   <span class="jfn-chip jfn-chip-green">Semua WO Lulus QC</span>
@@ -39,28 +39,20 @@ foreach ($errors ?? [] as $errMsg) {
   </div>
 <?php endif; ?>
 
-<form method="post" action="<?= site_url('production/results') ?>" class="js-confirm-form" data-d3-validate data-jfn-lock-submit data-confirm-title="Simpan Hasil Produksi?" data-confirm-msg="Hasil produksi aktual dan biaya HPP bersih akan dikunci permanen lalu diteruskan ke QC Inspector." data-confirm-ok="Ya, Simpan &amp; Finalisasi" data-confirm-variant="primary">
+<form method="post" action="<?= site_url('production/results') ?>" class="js-confirm-form" data-d3-validate data-jfn-lock-submit data-confirm-title="Simpan Hasil Produksi?" data-confirm-msg="Hasil produksi aktual akan dikunci permanen lalu diteruskan ke QC Inspector." data-confirm-ok="Ya, Simpan &amp; Finalisasi" data-confirm-variant="primary">
   <?= csrf_field() ?>
   <div class="row g-3">
-    <div class="col-12 col-lg-7">
+    <div class="col-12">
       <section class="jfn-card">
         <div class="jfn-card-header"><h2 class="jfn-h3">Form Pencatatan Hasil Akhir Produksi</h2></div>
         <div class="mb-3">
           <label class="form-label jfn-label" for="pro_id">Pilih PRO Siap Input Result <span class="jfn-required">*</span></label>
           <select class="form-select <?= $errPro !== null ? 'is-invalid' : '' ?>" id="pro_id" name="pro_id" required>
             <option value="">Pilih Production Order</option>
-            <?php if ($selProId > 0 && ! in_array($selProId, array_map(static fn (array $pro): int => (int) $pro['id'], $readyPros), true)): ?><option value="<?= $selProId ?>" data-target="0" data-mat="0" data-ovh="0" data-spbb="0" data-left="0" data-net="0" selected>PRO terpilih #<?= $selProId ?> (tidak siap / tidak tersedia)</option><?php endif; ?>
+            <?php if ($selProId > 0 && ! in_array($selProId, array_map(static fn (array $pro): int => (int) $pro['id'], $readyPros), true)): ?><option value="<?= $selProId ?>" data-target="0" selected>PRO terpilih #<?= $selProId ?> (tidak siap / tidak tersedia)</option><?php endif; ?>
             <?php foreach ($readyPros as $p): ?>
-              <?php
-              $net = max(0.0, (float) $p['total_hpp_material'] + (float) $p['total_hpp_overhead'] + (float) $p['total_hpp_spbb_lanjutan'] - (float) $p['total_hpp_leftover_deduction']);
-              ?>
               <option value="<?= esc((string) $p['id']) ?>"
                 data-target="<?= esc((string) (int) (float) $p['qty_target']) ?>"
-                data-mat="<?= esc((string) $p['total_hpp_material']) ?>"
-                data-ovh="<?= esc((string) $p['total_hpp_overhead']) ?>"
-                data-spbb="<?= esc((string) $p['total_hpp_spbb_lanjutan']) ?>"
-                data-left="<?= esc((string) $p['total_hpp_leftover_deduction']) ?>"
-                data-net="<?= esc((string) $net) ?>"
                 <?= $selProId === (int) $p['id'] ? 'selected' : '' ?>>
                 <?= esc($p['pro_number'] . ' - ' . $p['item_code'] . ' (' . $p['item_name'] . ') | Target ' . number_format((float) $p['qty_target'], 0, ',', '.') . ' pcs') ?>
               </option>
@@ -94,27 +86,16 @@ foreach ($errors ?? [] as $errMsg) {
         </div>
 
         <div class="jfn-alert jfn-alert-info mb-3">
-          <span>Nilai HPP Bersih dikunci permanen setelah disimpan, status PRO Result menjadi <strong>Pending QC</strong> dan diteruskan ke QC Inspector untuk Inspection Report (IR).</span>
+          <span>Hasil produksi dikunci permanen setelah disimpan, status PRO Result menjadi <strong>Pending QC</strong> dan diteruskan ke QC Inspector untuk Inspection Report (IR).</span>
         </div>
 
         <div class="d-flex justify-content-end gap-2">
           <a class="btn-jfn-secondary" href="<?= site_url('production/results') ?>">Batal</a>
-          <button type="submit" class="btn-jfn-primary" <?= $readyPros === [] ? 'disabled' : '' ?>>Simpan Hasil Produksi &amp; Finalisasi Biaya</button>
+          <button type="submit" class="btn-jfn-primary" <?= $readyPros === [] ? 'disabled' : '' ?>>Simpan Hasil Produksi</button>
         </div>
       </section>
     </div>
 
-    <div class="col-12 col-lg-5">
-      <section class="jfn-card">
-        <div class="jfn-card-header"><h2 class="jfn-h3">Preview Rekap HPP Bersih</h2><span class="jfn-chip jfn-chip-gold">Snapshot</span></div>
-        <div class="d-flex justify-content-between py-2 border-bottom"><span>Bahan Fisik (RM)</span><strong id="pvMat">Rp 0,00</strong></div>
-        <div class="d-flex justify-content-between py-2 border-bottom"><span>Jasa Utilitas (L1-L3)</span><strong id="pvOvh">Rp 0,00</strong></div>
-        <div class="d-flex justify-content-between py-2 border-bottom"><span>SPBB Lanjutan</span><strong id="pvSpbb">Rp 0,00</strong></div>
-        <div class="d-flex justify-content-between py-2 border-bottom text-success"><span>Pengurang Sisa WH-PROD</span><strong id="pvLeft">- Rp 0,00</strong></div>
-        <div class="d-flex justify-content-between py-2 mt-2 fs-5"><strong>Total HPP Bersih</strong><strong id="pvNet">Rp 0,00</strong></div>
-        <div class="d-flex justify-content-between py-1 text-muted"><span>Estimasi HPP / Unit Aktual</span><strong id="pvUnit">Rp 0,00 / pcs</strong></div>
-      </section>
-    </div>
   </div>
 </form>
 <?= $this->endSection() ?>

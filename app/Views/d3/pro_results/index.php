@@ -12,7 +12,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">PRO Result &amp; Rekap HPP <?php if (! empty($canQcInspect)): ?><span class="jfn-chip jfn-chip-blue ms-2">QC Inspector</span><?php elseif (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Hanya Pantau</span><?php endif; ?></h1>
+    <h1 class="jfn-h1"><?= ! empty($canViewFinancials) ? 'PRO Result &amp; Rekap HPP' : 'PRO Result' ?> <?php if (! empty($canQcInspect)): ?><span class="jfn-chip jfn-chip-blue ms-2">QC Inspector</span><?php elseif (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Hanya Pantau</span><?php endif; ?></h1>
     <p class="jfn-caption mt-1 mb-0">Pencatatan hasil akhir produksi setelah seluruh WO L1-L3 &amp; WO-QC lulus QC.</p>
   </div>
   <div class="jfn-page-actions ppic-actions">
@@ -48,7 +48,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 
 <section class="jfn-card">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">Daftar PRO Result &amp; Snapshot HPP</h2>
+    <h2 class="jfn-h3"><?= ! empty($canViewFinancials) ? 'Daftar PRO Result &amp; Snapshot HPP' : 'Daftar PRO Result' ?></h2>
     <span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span>
   </div>
   <div class="jfn-table-wrap">
@@ -59,8 +59,8 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <th scope="col">Produk Jadi (FG)</th>
           <th scope="col" class="jfn-num">Target</th>
           <th scope="col" class="jfn-num">Hasil Aktual</th>
-          <th scope="col" class="jfn-num">Total HPP Snapshot</th>
-          <th scope="col" class="jfn-num">HPP / Unit Final</th>
+          <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Total HPP Snapshot</th>
+          <th scope="col" class="jfn-num">HPP / Unit Final</th><?php endif; ?>
           <th scope="col">Status QC (IR)</th>
           <th scope="col" class="no-sort">Aksi</th>
         </tr>
@@ -72,8 +72,8 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['qty_target'], 'attr') ?>"><?= esc($fmtNum($row['qty_target'])) ?> pcs</td>
           <td class="jfn-num fw-semibold" data-order="<?= esc((string) $row['qty_produced'], 'attr') ?>"><?= esc($fmtNum($row['qty_produced'])) ?> pcs</td>
-          <td class="jfn-num d3-money" data-order="<?= esc((string) $row['total_hpp_snapshot'], 'attr') ?>"><?= esc($fmtRp($row['total_hpp_snapshot'])) ?></td>
-          <td class="jfn-num d3-money fw-semibold" data-order="<?= esc((string) $row['hpp_per_unit_snapshot'], 'attr') ?>"><?= esc($fmtRp($row['hpp_per_unit_snapshot'])) ?></td>
+          <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money" data-order="<?= esc((string) $row['total_hpp_snapshot'], 'attr') ?>"><?= esc($fmtRp($row['total_hpp_snapshot'])) ?></td>
+          <td class="jfn-num d3-money fw-semibold" data-order="<?= esc((string) $row['hpp_per_unit_snapshot'], 'attr') ?>"><?= esc($fmtRp($row['hpp_per_unit_snapshot'])) ?></td><?php endif; ?>
           <td data-order="<?= esc((string) $row['status'], 'attr') ?>"><span class="jfn-chip <?= $row['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($row['status'] === 'Inspected' ? 'Sudah Diinspeksi QC' : 'Menunggu QC Akhir') ?></span></td>
           <td>
             <?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/results/' . $row['id']) ?>">Detail</a><?php endif; ?>

@@ -60,7 +60,6 @@
       summary.querySelector('[data-presave="version"]').textContent = versionLabel || '-';
       summary.querySelector('[data-presave="docs"]').textContent = checked.length ? checked.join(', ') : 'Belum dipilih';
       summary.querySelector('[data-presave="target"]').textContent = text('totalTargetLabel');
-      summary.querySelector('[data-presave="hpp"]').textContent = text('fgUnitHppLabel') + ', total ' + text('totalHppLabel');
       var warning = summary.querySelector('[data-presave="warning"]');
       var messages = [];
       if (!fg || !fg.value) messages.push('Produk Jadi belum dipilih.');

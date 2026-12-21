@@ -65,6 +65,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
 
 <!-- KPI Summary Cards -->
 <div class="d3-bom-kpi-grid">
+    <?php if (! empty($canViewFinancials)): ?>
     <div class="jfn-kpi-card jfn-kpi-card--gold">
       <div class="jfn-kpi-title">Plafon HPP / PCS</div>
       <div class="jfn-kpi-value">Rp <?= esc(number_format($detail['estimated_hpp_per_unit'], 2, ',', '.')) ?></div>
@@ -82,6 +83,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
       <div class="jfn-kpi-value">Rp <?= esc(number_format($detail['estimated_hpp_total'], 2, ',', '.')) ?></div>
       <div class="jfn-kpi-caption">Hasil simulasi kebutuhan</div>
     </div>
+    <?php endif; ?>
     <div class="jfn-kpi-card jfn-kpi-card--green">
       <div class="jfn-kpi-title">Komponen Resep</div>
       <div class="jfn-kpi-value"><?= esc((string) $totalItemsCount) ?> Item</div>
@@ -102,7 +104,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
       <input class="form-control" id="qty" name="qty" type="number" min="1" step="1" inputmode="numeric" data-jfn-int="1" value="<?= esc((string) (int) (float) $detail['qty']) ?>">
     </div>
     <button class="btn-jfn-primary" type="submit">Hitung Kebutuhan</button>
-    <div class="jfn-caption">Masukkan jumlah rencana produksi untuk melihat proyeksi kebutuhan bahan &amp; biaya per komponen di bawah.</div>
+    <div class="jfn-caption"><?= ! empty($canViewFinancials) ? 'Masukkan jumlah rencana produksi untuk melihat proyeksi kebutuhan bahan dan biaya per komponen di bawah.' : 'Masukkan jumlah rencana produksi untuk melihat proyeksi kebutuhan bahan per komponen di bawah.' ?></div>
   </form>
 </section>
 
@@ -134,7 +136,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
               <th scope="col" class="jfn-num">Resep Murni</th>
               <th scope="col" class="jfn-num">Cadangan Rework</th>
               <th scope="col" class="jfn-num">Total (<?= esc(number_format($detail['qty'], 0, ',', '.')) ?> PCS)</th>
-              <th scope="col" class="jfn-num">Subtotal Biaya</th>
+              <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Subtotal Biaya</th><?php endif; ?>
               <th scope="col">Alur Gudang (SPBB)</th>
             </tr>
           </thead>
@@ -146,7 +148,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
               <td class="jfn-num"><?= esc($fmtQty($row['qty_recipe'] ?? $row['qty_required'])) ?> <?= esc($row['unit_code']) ?></td>
               <td class="jfn-num"><?= (float) ($row['qty_reserve'] ?? 0) > 0 ? '<span class="text-warning-emphasis fw-semibold">+' . esc($fmtQty($row['qty_reserve'])) . ' ' . esc($row['unit_code']) . '</span>' : '-' ?></td>
               <td class="jfn-num fw-semibold"><?= esc($fmtQty($row['qty_required'])) ?> <?= esc($row['unit_code']) ?></td>
-              <td class="jfn-num d3-money fw-semibold">Rp <?= esc(number_format($row['subtotal'], 2, ',', '.')) ?></td>
+              <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money fw-semibold">Rp <?= esc(number_format($row['subtotal'], 2, ',', '.')) ?></td><?php endif; ?>
               <td><?= $row['needs_spbb'] ? '<span class="jfn-chip jfn-chip-amber">Ya (SPBB)</span>' : '<span class="jfn-chip jfn-chip-gray">Non-Gudang (Utilitas)</span>' ?></td>
             </tr>
           <?php endforeach; ?>
@@ -159,9 +161,9 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
     <?php foreach ($detail['levels'] as $level): ?>
       <?php $lno = (int) $level['level_no']; ?>
       <div class="tab-pane fade" id="tab-lvl-<?= $lno ?>" role="tabpanel">
-        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
+        <?php if (! empty($canViewFinancials)): ?><div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
           <span class="jfn-chip jfn-chip-green">Biaya Tahap: Rp <?= esc(number_format($level['estimated_cost_per_unit'], 2, ',', '.')) ?> / PCS</span>
-        </div>
+        </div><?php endif; ?>
         <div class="jfn-table-wrap ppic-table-wrap">
           <table class="jfn-table ppic-table">
             <thead>
@@ -171,15 +173,15 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
                 <th scope="col" class="jfn-num">Takaran Resep / PCS</th>
                 <th scope="col" class="jfn-num">Cadangan Rework</th>
                 <th scope="col" class="jfn-num">Kebutuhan Total</th>
-                <th scope="col" class="jfn-num">Harga Standar</th>
-                <th scope="col" class="jfn-num">Subtotal / PCS</th>
+                <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Harga Standar</th>
+                <th scope="col" class="jfn-num">Subtotal / PCS</th><?php endif; ?>
                 <th scope="col">Keterangan</th>
               </tr>
             </thead>
             <tbody>
             <?php if (empty($level['items'])): ?>
               <tr>
-                <td colspan="8" class="text-center py-3 jfn-caption">
+                <td colspan="<?= ! empty($canViewFinancials) ? 8 : 6 ?>" class="text-center py-3 jfn-caption">
                   <?php if ($lno === 4 && ! empty($detail['awaiting_qc'])): ?>
                     <strong>Menunggu QC Inspector:</strong> Kebutuhan consumable L4 (WO-QC) sedang menunggu diisi oleh QC Inspector untuk mengaktifkan Master BOM ini.
                   <?php elseif ($lno === 4): ?>
@@ -197,8 +199,8 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
                 <td class="jfn-num"><?= esc($fmtQty($item['qty_per_unit'])) ?> <?= esc($item['unit_code']) ?></td>
                 <td class="jfn-num"><?= (float) ($item['reserve_pct'] ?? 0) > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtQty($item['reserve_pct'])) . '% (' . esc($fmtQty($item['qty_reserve_per_unit'] ?? $item['qty_reserve'] ?? 0)) . ' ' . esc($item['unit_code']) . ')</span>' : '-' ?></td>
                 <td class="jfn-num"><?= esc($fmtQty($item['qty_required'])) ?> <?= esc($item['unit_code']) ?></td>
-                <td class="jfn-num"><?= $item['active_standard_cost'] === null ? '<span class="text-danger">Belum ada harga aktif</span>' : 'Rp ' . esc(number_format($item['active_standard_cost'], 2, ',', '.')) ?></td>
-                <td class="jfn-num fw-semibold"><?= $item['subtotal_per_unit'] === null ? '-' : 'Rp ' . esc(number_format($item['subtotal_per_unit'], 2, ',', '.')) ?></td>
+                <?php if (! empty($canViewFinancials)): ?><td class="jfn-num"><?= $item['active_standard_cost'] === null ? '<span class="text-danger">Belum ada harga aktif</span>' : 'Rp ' . esc(number_format($item['active_standard_cost'], 2, ',', '.')) ?></td>
+                <td class="jfn-num fw-semibold"><?= $item['subtotal_per_unit'] === null ? '-' : 'Rp ' . esc(number_format($item['subtotal_per_unit'], 2, ',', '.')) ?></td><?php endif; ?>
                 <td><?= esc($item['spbb_note']) ?></td>
               </tr>
             <?php endforeach; ?>

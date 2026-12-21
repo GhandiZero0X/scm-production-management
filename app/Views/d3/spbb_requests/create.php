@@ -76,9 +76,9 @@ foreach ($errors ?? [] as $errMsg) {
     </div>
     <div class="jfn-table-wrap mb-3">
       <table class="jfn-table" id="rmItemsTable">
-        <thead><tr><th scope="col">Bahan Fisik (BOM)</th><th scope="col">Satuan</th><th scope="col" class="jfn-num">Harga Std</th><th scope="col" class="jfn-num">Qty Tambahan</th><th scope="col" class="jfn-num">Tambahan HPP</th></tr></thead>
+        <thead><tr><th scope="col">Bahan Fisik (BOM)</th><th scope="col">Satuan</th><th scope="col" class="jfn-num">Qty Tambahan</th></tr></thead>
         <tbody id="rmItemsBody">
-          <tr><td colspan="5" class="text-center jfn-caption">Pilih Work Order terlebih dahulu untuk memuat daftar bahan fisik (RM).</td></tr>
+          <tr><td colspan="3" class="text-center jfn-caption">Pilih Work Order terlebih dahulu untuk memuat daftar bahan fisik (RM).</td></tr>
         </tbody>
       </table>
     </div>
@@ -90,7 +90,7 @@ foreach ($errors ?? [] as $errMsg) {
     </div>
 
     <div class="d-flex justify-content-between align-items-center">
-      <div>Estimasi Tambahan HPP: <strong id="estAddHpp">Rp 0,00</strong></div>
+      <div class="jfn-caption">Qty tambahan dicatat untuk Gudang dan PPIC.</div>
       <div class="d-flex gap-2">
         <a class="btn-jfn-secondary" href="<?= site_url('production/spbb-requests') ?>">Batal</a>
         <button type="submit" class="btn-jfn-primary" <?= $eligibleWos === [] ? 'disabled' : '' ?>>Kirim Request SPBB Lanjutan ke Gudang</button>

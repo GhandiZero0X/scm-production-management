@@ -196,7 +196,7 @@ $menuGroups = [
         'label' => 'Master BOM',
         'items' => [
             ['key' => 'ppic_bom',   'icon' => 'bom', 'label' => 'Master BOM',         'url' => 'production/bom',        'available' => true, 'roles' => ['ppic_manager', 'production']],
-            ['key' => 'ppic_costs', 'icon' => 'tag', 'label' => 'Harga Standar Item', 'url' => 'master/standard-costs', 'available' => true, 'roles' => ['ppic_manager', 'production']],
+            ['key' => 'ppic_costs', 'icon' => 'tag', 'label' => 'Harga Standar Item', 'url' => 'master/standard-costs', 'available' => true, 'roles' => ['ppic_manager']],
         ],
     ],
     [
@@ -206,7 +206,8 @@ $menuGroups = [
             ['key' => 'ppic_pro_wo',      'icon' => 'receipt',  'label' => 'Monitoring PRO',           'url' => 'production/orders',        'available' => true, 'roles' => ['ppic_manager']],
             ['key' => 'd3_wo',            'icon' => 'wrench',   'label' => 'Work Order (L1-L3 & QC)',  'url' => 'production/work-orders',   'available' => true, 'roles' => ['production', 'ppic_manager']],
             ['key' => 'd3_spbb_lanjutan', 'icon' => 'plus_doc', 'label' => 'Request SPBB Lanjutan',    'url' => 'production/spbb-requests', 'available' => true, 'roles' => ['production']],
-            ['key' => 'd3_pro_result',    'icon' => 'award',    'label' => 'Hasil Produksi & HPP',     'url' => 'production/results',       'available' => true, 'roles' => ['production', 'ppic_manager']],
+            ['key' => 'd3_pro_result',    'icon' => 'award',    'label' => 'Hasil Produksi',     'url' => 'production/results',       'available' => true, 'roles' => ['production']],
+            ['key' => 'd3_pro_result',    'icon' => 'award',    'label' => 'Hasil Produksi & HPP',     'url' => 'production/results',       'available' => true, 'roles' => ['ppic_manager']],
             ['key' => 'd3_stock_card',    'icon' => 'stock',    'label' => 'Kartu Stok & Saldo Batch', 'url' => 'warehouse/stock-card',     'available' => true, 'roles' => ['production', 'ppic_manager']],
         ],
     ],

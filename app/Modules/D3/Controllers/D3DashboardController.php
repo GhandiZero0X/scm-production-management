@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\D3\Controllers;
 
 use App\Controllers\BaseController;
+use App\Modules\D3\Support\FinancialVisibility;
 use Config\Services;
 
 /**
@@ -32,7 +33,8 @@ class D3DashboardController extends BaseController
             'canProductionManage' => self::hasPermission('d3.production.manage'),
             'canQcInspect' => self::hasPermission('d4.qc.inspect'),
             'canViewBom' => self::hasPermission('d3.ppic.manage', 'd3.production.manage'),
-            'canViewStandardCosts' => self::hasPermission('d3.ppic.manage', 'd3.production.manage', 'sys.master.manage'),
+            'canViewStandardCosts' => self::hasPermission('d3.ppic.manage', 'sys.master.manage'),
+            'canViewFinancials' => FinancialVisibility::canViewCurrent(),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 ['label' => 'Utama', 'url' => site_url('dashboard/ppic')],
@@ -44,7 +46,7 @@ class D3DashboardController extends BaseController
     public static function renderProductionDashboard(): string
     {
         $period = \App\Modules\D3\Services\D3DashboardService::normalizePeriod((string) Services::request()->getGet('period'));
-        $dashboard = Services::d3Dashboard()->getProductionDashboardData($period);
+        $dashboard = FinancialVisibility::sanitize(Services::d3Dashboard()->getProductionDashboardData($period));
 
         return view('dashboard/production', [
             'title'       => 'Dashboard Production Staff - PT Jatim Food Nusantara',
@@ -61,7 +63,8 @@ class D3DashboardController extends BaseController
             'canProductionManage' => self::hasPermission('d3.production.manage'),
             'canQcInspect' => self::hasPermission('d4.qc.inspect'),
             'canViewBom' => self::hasPermission('d3.ppic.manage', 'd3.production.manage'),
-            'canViewStandardCosts' => self::hasPermission('d3.ppic.manage', 'd3.production.manage', 'sys.master.manage'),
+            'canViewStandardCosts' => self::hasPermission('d3.ppic.manage', 'sys.master.manage'),
+            'canViewFinancials' => FinancialVisibility::canViewCurrent(),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 ['label' => 'Utama', 'url' => site_url('dashboard/production')],

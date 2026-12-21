@@ -38,7 +38,6 @@ $bomOptionsJson = json_encode(array_map(static fn (array $bom): array => [
     'version' => (int) $bom['version'],
     'status' => (string) ($bom['status'] ?? ''),
     'status_label' => (string) ($bom['status_label'] ?? ''),
-    'hpp' => (string) ($bom['estimated_hpp_per_unit'] ?? '0'),
 ], $bomOptions ?? []), JSON_HEX_TAG | JSON_HEX_AMP);
 $oldAllocations = [];
 foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $allocation) {
@@ -109,10 +108,9 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
         <label class="form-label jfn-label" for="item_fg_id">Produk Jadi (FG) dengan BOM Default Aktif <span class="jfn-required">*</span></label>
         <select class="form-select" id="item_fg_id" name="item_fg_id" required>
           <option value="">Pilih Produk Jadi</option>
-          <?php if ($selectedFgId > 0 && ! in_array($selectedFgId, array_map(static fn (array $bom): int => (int) $bom['item_fg_id'], $activeBoms), true)): ?><option value="<?= $selectedFgId ?>" data-hpp="0" data-bom="" selected>Produk terpilih #<?= $selectedFgId ?> (BOM aktif tidak tersedia)</option><?php endif; ?>
+          <?php if ($selectedFgId > 0 && ! in_array($selectedFgId, array_map(static fn (array $bom): int => (int) $bom['item_fg_id'], $activeBoms), true)): ?><option value="<?= $selectedFgId ?>" data-bom="" selected>Produk terpilih #<?= $selectedFgId ?> (BOM aktif tidak tersedia)</option><?php endif; ?>
           <?php foreach ($activeBoms as $bom): ?>
             <option value="<?= esc((string) $bom['item_fg_id']) ?>"
-              data-hpp="<?= esc((string) ($bom['estimated_hpp_per_unit'] ?? '0')) ?>"
               data-bom="v<?= esc((string) $bom['version']) ?>"
               <?= $selectedFgId === (int) $bom['item_fg_id'] ? 'selected' : '' ?>>
               <?= esc($bom['item_code'] . ' - ' . $bom['item_name'] . ' (BOM v' . $bom['version'] . ')') ?>
@@ -122,7 +120,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
       </div>
       <div class="col-md-6 d-flex align-items-end">
         <div class="jfn-alert jfn-alert-info w-100 mb-0">
-          <span><strong>Estimasi HPP Versi BOM Terpilih:</strong> <span id="fgUnitHppLabel">Rp 0 / pcs</span> - Total target: <strong id="totalTargetLabel">0 pcs</strong> (<span id="totalHppLabel">Rp 0</span>)</span>
+          <span>Total target: <strong id="totalTargetLabel">0 pcs</strong></span>
         </div>
       </div>
     </div>
@@ -204,7 +202,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   <section class="jfn-card mb-3 d-none" id="returnSection">
     <div class="jfn-card-header">
       <h2 class="jfn-h3">2. Pilih Referensi Retur Defect (Approved)</h2>
-      <span class="jfn-caption">HPP PRO Tambahan mengalir ke Laporan Laba Rugi D1<?= count($returns) >= 50 ? ' | Menampilkan 50 retur pertama dari service' : '' ?></span>
+      <span class="jfn-caption">PRO Tambahan untuk barang pengganti retur<?= count($returns) >= 50 ? ' | Menampilkan 50 retur pertama dari service' : '' ?></span>
     </div>
     <div class="jfn-table-wrap">
       <table class="jfn-table" id="retTable">
@@ -256,7 +254,6 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
         <div><dt>Versi BOM</dt><dd data-presave="version">-</dd></div>
         <div><dt>Dokumen Terpilih</dt><dd data-presave="docs">Belum dipilih</dd></div>
         <div><dt>Total Target</dt><dd data-presave="target">0 pcs</dd></div>
-        <div><dt>Estimasi HPP</dt><dd data-presave="hpp">-</dd></div>
       </dl>
       <p class="d3-presave-warning" data-presave="warning" hidden></p>
     </div>

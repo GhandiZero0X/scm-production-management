@@ -12,6 +12,7 @@ use App\Modules\D3\Services\SimplePdfBuilder;
 use App\Modules\D3\Traits\ApiResponseTrait;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
+use App\Modules\D3\Support\FinancialVisibility;
 use Config\Services;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -129,7 +130,7 @@ class ProductionReports extends BaseController
     {
         $filters = $this->usageFilters();
         try {
-            $data = $this->service->getMaterialUsageReport($filters);
+            $data = FinancialVisibility::sanitize($this->service->getMaterialUsageReport($filters));
         } catch (DomainValidationException $e) {
             return redirect()->to(site_url('reports/material-usage'))->with('error', $e->getMessage());
         }
@@ -150,9 +151,10 @@ class ProductionReports extends BaseController
         } catch (DomainValidationException $e) {
             return $this->apiError($e->getErrorCode(), $e->getMessage(), $e->getHttpStatus(), $e->getErrors());
         }
-        $lines = [['No. WO', 'No. PRO', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Resep', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai', 'Subtotal Biaya']];
+        $canViewFinancials = FinancialVisibility::canViewCurrent();
+        $lines = [$canViewFinancials ? ['No. WO', 'No. PRO', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Resep', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai', 'Subtotal Biaya'] : ['No. WO', 'No. PRO', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Resep', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai']];
         foreach ($data['rows'] as $r) {
-            $lines[] = [
+            $line = [
                 (string) $r['wo_number'],
                 (string) $r['pro_number'],
                 $r['wo_type'] . ' - ' . $r['level_name'],
@@ -166,8 +168,9 @@ class ProductionReports extends BaseController
                 $r['meter_start'] !== null ? PpicMasterService::decimal($r['meter_start'], 4) : '',
                 $r['meter_end'] !== null ? PpicMasterService::decimal($r['meter_end'], 4) : '',
                 PpicMasterService::decimal($r['qty_consumed'], 4),
-                PpicMasterService::decimal($r['subtotal_cost'], 2),
             ];
+            if ($canViewFinancials) { $line[] = PpicMasterService::decimal($r['subtotal_cost'], 2); }
+            $lines[] = $line;
         }
 
         $content = self::buildCsv($lines);
@@ -183,10 +186,11 @@ class ProductionReports extends BaseController
         } catch (DomainValidationException $e) {
             return $this->apiError($e->getErrorCode(), $e->getMessage(), $e->getHttpStatus(), $e->getErrors());
         }
+        $canViewFinancials = FinancialVisibility::canViewCurrent();
         $rows = [];
         foreach ($data['rows'] as $r) {
             $isJasa = ($r['item_type_snapshot'] ?? '') === 'JASA';
-            $rows[] = [
+            $pdfRow = [
                 (string) $r['wo_number'],
                 self::formatDateWib($r['wo_date'] ?? $r['pro_date'] ?? null),
                 (string) $r['item_name'],
@@ -196,25 +200,26 @@ class ProductionReports extends BaseController
                 $isJasa && $r['meter_end'] !== null ? self::formatDecimal($r['meter_end'], 2) : '0',
                 ! $isJasa ? self::formatDecimal($r['qty_leftover'], 2) . ' ' . $r['unit_code'] : '0',
                 self::formatDecimal($r['qty_consumed'], 2) . ' ' . $r['unit_code'],
-                'Rp ' . self::formatDecimal($r['subtotal_cost'], 0),
             ];
+            if ($canViewFinancials) { $pdfRow[] = 'Rp ' . self::formatDecimal($r['subtotal_cost'], 0); }
+            $rows[] = $pdfRow;
         }
 
         $kpis    = $data['kpis'];
-        $summary = [
+        $summary = $canViewFinancials ? [
             'Total Biaya Bahan (RM): Rp ' . self::formatDecimal($kpis['total_rm_cost'], 2),
             'Total Biaya Utilitas (JASA): Rp ' . self::formatDecimal($kpis['total_jasa_cost'], 2),
             'Total Biaya Bahan QC: Rp ' . self::formatDecimal($kpis['total_qc_cost'], 2),
-        ];
+        ] : ['Laporan qty pemakaian bahan dan meter utilitas.'];
         if ($data['truncated']) {
             $summary[] = 'Menampilkan ' . $data['row_limit'] . ' baris pertama, persempit filter untuk data lengkap.';
         }
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Laporan Pemakaian Bahan & Utilitas - PT Jatim Food Nusantara',
-            'Rincian pemakaian bahan fisik (RM), bahan QC, dan meter utilitas (JASA) per Work Order berdasarkan snapshot harga standar.',
-            ['No. WO', 'Tanggal', 'Nama Bahan / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa Akhir', 'Terpakai', 'Biaya'],
+            $canViewFinancials ? 'Rincian pemakaian bahan fisik (RM), bahan QC, dan meter utilitas (JASA) per Work Order berdasarkan snapshot harga standar.' : 'Rincian qty pemakaian bahan fisik (RM), bahan QC, dan meter utilitas (JASA) per Work Order.',
+            $canViewFinancials ? ['No. WO', 'Tanggal', 'Nama Bahan / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa Akhir', 'Terpakai', 'Biaya'] : ['No. WO', 'Tanggal', 'Nama Bahan / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa Akhir', 'Terpakai'],
             $rows,
-            [13, 8, 20, 8, 9, 8, 8, 8, 9, 9],
+            $canViewFinancials ? [13, 8, 20, 8, 9, 8, 8, 8, 9, 9] : [14, 9, 22, 9, 10, 9, 9, 9, 9],
             $summary
         );
         $this->recordAudit('EXPORT_PDF', 'Laporan Pemakaian Bahan PDF (' . count($rows) . ' baris' . self::truncatedNote($data) . ')');
@@ -369,7 +374,8 @@ class ProductionReports extends BaseController
             'userRole'    => session()->get('role_name'),
             'domainCode'  => 'D3',
             'activeMenu'  => $activeMenu,
-            'canExportHpp' => $this->hasPermission('d3.ppic.manage', 'd3.production.manage', 'd1.so.approve', 'd1.report.laba_rugi'),
+            'canExportHpp' => $this->hasPermission('d3.ppic.manage', 'd1.so.approve', 'd1.report.laba_rugi'),
+            'canViewFinancials' => FinancialVisibility::canViewCurrent(),
             'canExportMaterial' => $this->hasPermission('d3.ppic.manage', 'd3.production.manage'),
             'canViewPro' => $this->hasPermission('d3.ppic.manage', 'd3.production.manage'),
             'breadcrumbs' => [
