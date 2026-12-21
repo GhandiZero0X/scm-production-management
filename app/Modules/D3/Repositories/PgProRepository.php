@@ -112,12 +112,13 @@ class PgProRepository implements ProRepositoryInterface
         return $this->db->query(
             <<<'SQL'
             SELECT psa.*,
-                   so.so_number, so.status AS so_status,
+                   so.so_number, so.status AS so_status, so.created_at AS so_created_at, so.approved_at AS so_approved_at,
                    c.name AS customer_name,
                    soi.qty_ordered, soi.qty_ordered_base, soi.qty_delivered_base,
                    soi.conversion_factor_snapshot,
                    u.code AS so_unit_code,
-                   sr.return_number
+                   sr.return_number, sr.created_at AS return_created_at,
+                   sr.submitted_at AS return_submitted_at, sr.approved_at AS return_approved_at
             FROM pro_so_allocations psa
             INNER JOIN sales_orders so ON so.id = psa.sales_order_id
             INNER JOIN customers c ON c.id = so.customer_id

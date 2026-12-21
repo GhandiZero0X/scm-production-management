@@ -21,7 +21,7 @@ class SpbbRequests extends BaseController
 
     public function index(): string
     {
-        return view('d3/spbb_requests/index', $this->viewData('Request SPBB Lanjutan', 'd3_spbb_lanjutan') + [
+        return view('d3/spbb_requests/index', $this->viewData('SPBB Lanjutan', 'd3_spbb_lanjutan') + [
             'rows' => FinancialVisibility::sanitize($this->service->listSpbbLanjutan()),
         ]);
     }
@@ -30,7 +30,7 @@ class SpbbRequests extends BaseController
     {
         $selectedWoId = (int) ($this->request->getGet('wo_id') ?: 0);
 
-        return view('d3/spbb_requests/create', $this->viewData('Ajukan Request SPBB Lanjutan', 'd3_spbb_lanjutan') + [
+        return view('d3/spbb_requests/create', $this->viewData('Ajukan SPBB Lanjutan', 'd3_spbb_lanjutan') + [
             'eligibleWos'  => FinancialVisibility::sanitize($this->service->getEligibleWorkOrders()),
             'selectedWoId' => $selectedWoId,
             'old'          => FinancialVisibility::sanitize(session()->getFlashdata('old') ?? []),
@@ -49,7 +49,7 @@ class SpbbRequests extends BaseController
             $doc = (string) ($res['spbb_number'] ?? $res['doc_number'] ?? '');
 
             return redirect()->to(site_url('production/spbb-requests'))
-                ->with('success', 'Request SPBB Lanjutan ' . $doc . ' berhasil dikirim ke Gudang dan notifikasi dikirim ke PPIC Manager.')
+                ->with('success', 'SPBB Lanjutan ' . $doc . ' terkirim ke Gudang.')
                 ->with('success_link', ['url' => site_url('production/spbb-requests'), 'label' => 'Lihat SPBB Lanjutan']);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
@@ -58,16 +58,6 @@ class SpbbRequests extends BaseController
                 ->with('errors', is_array($errors) ? $errors : [$e->getMessage()])
                 ->with('old', FinancialVisibility::sanitize($this->request->getPost()));
         }
-    }
-
-    public function notifications(): string
-    {
-        $data = FinancialVisibility::sanitize($this->service->getPpicNotifications());
-
-        return view('d3/notifications/index', $this->viewData('Notifikasi Produksi (PPIC)', 'd3_ppic_notif') + [
-            'notifData'  => $data,
-            'notifCount' => count($data['pending_material'] ?? []) + count($data['spbb_lanjutan'] ?? []) + count($data['near_expiry'] ?? []),
-        ]);
     }
 
     /** @return array<string, mixed> */

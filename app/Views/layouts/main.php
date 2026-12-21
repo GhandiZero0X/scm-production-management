@@ -50,6 +50,7 @@ $currentRoleCode    = (string) ($sess->get('role_code') ?? '');
 $isWarehouseUser    = $isAuthenticated && $currentRoleCode === 'warehouse';
 $d2PollInterval     = max(3, (int) (env('D2_NOTIF_POLL_INTERVAL_SECONDS', 10) ?: 10));
 $d2PopupDuration    = max(3, (int) (env('D2_NOTIF_POPUP_DURATION_SECONDS', 15) ?: 15));
+$isProductionUser   = $isAuthenticated && in_array($currentRoleCode, ['ppic_manager', 'production'], true);
 ?>
 <body
   data-jfn-domain="<?= esc($domainCode ?? 'SYS') ?>"
@@ -67,6 +68,12 @@ $d2PopupDuration    = max(3, (int) (env('D2_NOTIF_POPUP_DURATION_SECONDS', 15) ?
   data-d2-notif-poll-url="<?= esc(site_url('d2/notifications/poll'), 'attr') ?>"
   data-d2-notif-poll-interval="<?= esc((string) $d2PollInterval, 'attr') ?>"
   data-d2-notif-popup-duration="<?= esc((string) $d2PopupDuration, 'attr') ?>"
+  <?php endif; ?>
+  <?php if ($isProductionUser): ?>
+  data-d3-notif-poll-url="<?= esc(site_url('production/notifications/poll'), 'attr') ?>"
+  data-d3-notif-read-url="<?= esc(site_url('production/notifications/read'), 'attr') ?>"
+  data-d3-notif-poll-interval="<?= esc((string) $d2PollInterval, 'attr') ?>"
+  data-d3-notif-popup-duration="<?= esc((string) $d2PopupDuration, 'attr') ?>"
   <?php endif; ?>
 >
   <div class="jfn-shell">
@@ -338,6 +345,11 @@ $d2PopupDuration    = max(3, (int) (env('D2_NOTIF_POPUP_DURATION_SECONDS', 15) ?
   <?php if ($isWarehouseUser): ?>
     <div id="d2NotifToastStack" class="position-fixed bottom-0 end-0 p-3 d-print-none" style="z-index: 1080;" aria-live="polite" aria-atomic="true"></div>
     <script src="<?= base_url('assets/js/d2-notifications.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/d2-notifications.js') ?: '1') ?>"></script>
+  <?php endif; ?>
+
+  <?php if ($isProductionUser): ?>
+    <div id="d3NotifToastStack" class="position-fixed bottom-0 end-0 p-3 d-print-none" style="z-index: 1080;" aria-live="polite" aria-atomic="true"></div>
+    <script src="<?= base_url('assets/js/d3/d3-notifications.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/d3/d3-notifications.js') ?: '1') ?>"></script>
   <?php endif; ?>
 
   <?php

@@ -184,7 +184,7 @@ class ItemStandardCostService
             ];
 
             $label = trim((string) ($created['item_code'] ?? ('ITEM#' . $itemId)))
-                . ' — ' . trim((string) ($created['item_name'] ?? ''))
+                . ' - ' . trim((string) ($created['item_name'] ?? ''))
                 . ' (Rp ' . $validated['standard_cost'] . ')';
 
             $this->recordAudit(
@@ -258,7 +258,7 @@ class ItemStandardCostService
             ]);
 
             $label = trim((string) ($updated['item_code'] ?? ('ITEM#' . $itemId)))
-                . ' — ' . trim((string) ($updated['item_name'] ?? ''))
+                . ' - ' . trim((string) ($updated['item_name'] ?? ''))
                 . ' (Rp ' . $validated['standard_cost'] . ')';
 
             $this->recordAudit(
@@ -317,7 +317,7 @@ class ItemStandardCostService
             ]);
 
             $label = trim((string) ($existing['item_code'] ?? ('ITEM#' . $itemId)))
-                . ' — ' . trim((string) ($existing['item_name'] ?? ''))
+                . ' - ' . trim((string) ($existing['item_name'] ?? ''))
                 . ' (Rp ' . $existing['standard_cost'] . ')';
 
             $this->recordAudit(
@@ -388,7 +388,7 @@ class ItemStandardCostService
             ]);
 
             $label = trim((string) ($existing['item_code'] ?? ('ITEM#' . $itemId)))
-                . ' — ' . trim((string) ($existing['item_name'] ?? ''))
+                . ' - ' . trim((string) ($existing['item_name'] ?? ''))
                 . ' (Rp ' . $existing['standard_cost'] . ')';
 
             $this->recordAudit(

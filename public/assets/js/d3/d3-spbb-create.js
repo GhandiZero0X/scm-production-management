@@ -30,7 +30,7 @@
     if (!opt || !opt.value) {
       parentIdInp.value = '';
       parentDisp.value = '-';
-      emptyRow('Pilih Work Order terlebih dahulu.');
+      emptyRow('Pilih WO dulu.');
       recalc();
       return;
     }

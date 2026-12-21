@@ -8,7 +8,7 @@ use CodeIgniter\Router\RouteCollection;
 $routes->get('dashboard/ppic', 'Dashboard::role/ppic', ['filter' => 'auth']);
 $routes->get('dashboard/production', 'Dashboard::role/production', ['filter' => 'auth']);
 
-// Master Harga Standar Item (RM & Jasa) — UC-30 / FR-D3-02 / VAL-133
+// Harga Standar, UC-30, FR-D3-02, VAL-133
 $scReadFilter   = 'd3_standard_cost_rbac:err=VAL-133,admin_master,ppic_manager';
 $scWriteFilter  = 'd3_standard_cost_rbac:err=VAL-133,admin_master,ppic_manager';
 $scDeleteFilter = 'd3_standard_cost_rbac:err=VAL-133,admin_master';
@@ -82,7 +82,10 @@ $routes->post('production/work-orders/(:num)/execute', '\App\Modules\D3\Controll
 $routes->get('production/spbb-requests', '\App\Modules\D3\Controllers\SpbbRequests::index', ['filter' => 'auth:any,d3.production.manage,d2.inventory.post']);
 $routes->get('production/spbb-requests/create', '\App\Modules\D3\Controllers\SpbbRequests::create', ['filter' => 'auth:d3.production.manage']);
 $routes->post('production/spbb-requests', '\App\Modules\D3\Controllers\SpbbRequests::store', ['filter' => 'auth:d3.production.manage']);
-$routes->get('production/notifications', '\App\Modules\D3\Controllers\SpbbRequests::notifications', ['filter' => 'auth:d3.ppic.manage']);
+$routes->get('production/notifications', '\App\Modules\D3\Controllers\D3Notifications::index', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
+$routes->get('production/notifications/poll', '\App\Modules\D3\Controllers\D3Notifications::poll', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
+$routes->post('production/notifications/read', '\App\Modules\D3\Controllers\D3Notifications::markRead', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
+$routes->post('production/notifications/read-all', '\App\Modules\D3\Controllers\D3Notifications::markAllRead', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 
 // PRO Result & HPP Web Routes
 $routes->get('production/results', '\App\Modules\D3\Controllers\ProResults::index', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d4.qc.inspect']);

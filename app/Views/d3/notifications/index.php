@@ -2,41 +2,72 @@
 <?= $this->section('styles') ?>
 <link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>">
 <?= $this->endSection() ?>
-
 <?= $this->section('content') ?>
 <?= view('d3/partials/toast_link') ?>
 <?php
-$pendingWos   = $notifData['pending_material'] ?? [];
+$events = is_array($events ?? null) ? $events : [];
+$pendingWos = $notifData['pending_material'] ?? [];
 $spbbLanjutan = $notifData['spbb_lanjutan'] ?? [];
-$nearExpiry   = $notifData['near_expiry'] ?? [];
-$totalNotif   = count($pendingWos) + count($spbbLanjutan) + count($nearExpiry);
-$canViewWo    = $canViewWo ?? false;
+$nearExpiry = $notifData['near_expiry'] ?? [];
+$totalNotif = count($pendingWos) + count($spbbLanjutan) + count($nearExpiry);
+$canViewWo = $canViewWo ?? false;
+$isPpic = ($roleCode ?? '') === 'ppic_manager';
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Notifikasi Produksi (PPIC)</h1>
-    <p class="jfn-caption mt-1 mb-0">
-      Pemantauan peringatan Pending Material, pengecualian pengajuan SPBB Lanjutan, dan sisa bahan baku WH-PROD mendekati kedaluwarsa.
-    </p>
+    <h1 class="jfn-h1">Notifikasi</h1>
   </div>
-  <span class="jfn-chip jfn-chip-amber"><?= $totalNotif ?> Notifikasi Aktif</span>
+  <div class="jfn-page-actions">
+    <span class="jfn-caption"><?= (int) ($unreadCount ?? 0) ?> belum dibaca</span>
+    <?php if (($unreadCount ?? 0) > 0 && ! empty($storageAvailable)): ?>
+      <button type="button" class="btn-jfn-secondary" data-d3-mark-all-read>Tandai Semua Dibaca</button>
+    <?php endif; ?>
+  </div>
 </div>
 
-<div class="d3-kpi-grid d3-kpi-grid--3">
-  <div class="col-md-4"><div class="jfn-kpi-card jfn-kpi-card--red"><div class="jfn-kpi-title">WO Pending Material</div><div class="jfn-kpi-value"><?= count($pendingWos) ?> WO</div><div class="jfn-kpi-caption">Tertahan karena stok kurang</div></div></div>
-  <div class="col-md-4"><div class="jfn-kpi-card jfn-kpi-card--amber"><div class="jfn-kpi-title">Pengajuan SPBB Lanjutan</div><div class="jfn-kpi-value"><?= count($spbbLanjutan) ?> Dokumen</div><div class="jfn-kpi-caption">Pengecualian bahan cadangan habis<?= count($spbbLanjutan) >= 100 ? ' (100 dokumen pertama)' : '' ?></div></div></div>
-  <div class="col-md-4"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">WH-PROD Near-Expiry</div><div class="jfn-kpi-value"><?= count($nearExpiry) ?> Batch</div><div class="jfn-kpi-caption">Prioritas pemakaian FEFO<?= count($nearExpiry) >= 25 ? ' (25 batch pertama)' : '' ?></div></div></div>
-</div>
+<?php if (empty($storageAvailable)): ?>
+  <div class="jfn-alert jfn-alert-warning mb-3">Notifikasi tetap tampil, tetapi tanda dibaca belum bisa disimpan. Jalankan migration terbaru.</div>
+<?php endif; ?>
 
-<!-- 1. Pending Material -->
 <section class="jfn-card mb-3">
-  <div class="jfn-card-header"><h2 class="jfn-h3">1. Work Order Tertahan (Pending Material)</h2></div>
-  <?php if ($pendingWos === []): ?><p class="jfn-caption mb-0">Tidak ada WO (perintah kerja) yang menunggu bahan. Semua bahan yang dibutuhkan sudah tersedia.</p><?php else: ?>
-  <?php if ($spbbLanjutan === []): ?><p class="jfn-caption mb-0">Tidak ada pengajuan SPBB Lanjutan (permintaan bahan tambahan). Belum ada yang perlu ditindaklanjuti.</p><?php else: ?>
-  <?php if ($nearExpiry === []): ?><p class="jfn-caption mb-0">Tidak ada batch WH-PROD (gudang produksi) yang mendekati kedaluwarsa. Kondisi stok aman.</p><?php else: ?>
+  <div class="jfn-card-header">
+    <h2 class="jfn-h3">Terbaru</h2>
+  </div>
+  <?php if ($events === []): ?>
+    <p class="jfn-caption mb-0">Belum ada notifikasi.</p>
+  <?php else: ?>
+    <div class="d3-notification-list">
+      <?php foreach ($events as $event): ?>
+        <article class="d3-notification-row<?= empty($event['is_read']) ? ' is-unread' : '' ?>">
+          <div>
+            <strong><?= esc($event['title']) ?></strong>
+            <div><?= esc($event['message']) ?></div>
+            <div class="jfn-caption"><?= esc($event['time_label']) ?>, <?= empty($event['is_read']) ? 'belum dibaca' : 'sudah dibaca' ?></div>
+          </div>
+          <div class="d3-notification-actions">
+            <a class="btn-jfn-primary btn-jfn-sm" href="<?= esc($event['url'], 'attr') ?>" data-d3-read-event="<?= esc($event['key'], 'attr') ?>">Lihat</a>
+            <?php if (empty($event['is_read']) && ! empty($storageAvailable)): ?>
+              <button type="button" class="btn-jfn-secondary btn-jfn-sm" data-d3-mark-read="<?= esc($event['key'], 'attr') ?>">Tandai Dibaca</button>
+            <?php endif; ?>
+          </div>
+        </article>
+      <?php endforeach; ?>
+    </div>
+  <?php endif; ?>
+</section>
+
+<?php if ($isPpic): ?>
+<section class="jfn-card mb-3">
+  <div class="jfn-card-header">
+    <h2 class="jfn-h3">WO Menunggu Bahan</h2>
+    <span class="jfn-caption"><?= count($pendingWos) ?> WO</span>
+  </div>
+  <?php if ($pendingWos === []): ?>
+    <p class="jfn-caption mb-0">Tidak ada WO menunggu bahan.</p>
+  <?php else: ?>
   <div class="jfn-table-wrap">
-    <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
-      <thead><tr><th scope="col">No. WO</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col">Produk FG</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="no-sort">Aksi</th></tr></thead>
+    <table class="jfn-table">
+      <thead><tr><th scope="col">No. WO</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col">Produk</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="no-sort">Aksi</th></tr></thead>
       <tbody>
       <?php foreach ($pendingWos as $wo): ?>
         <tr>
@@ -44,8 +75,8 @@ $canViewWo    = $canViewWo ?? false;
           <td><a href="<?= site_url('production/orders/' . $wo['pro_id']) ?>"><?= esc($wo['pro_number']) ?></a></td>
           <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></td>
           <td><?= esc($wo['item_code'] . ' - ' . $wo['item_name']) ?></td>
-          <td class="jfn-num" data-order="<?= esc((string) $wo['qty_target'], 'attr') ?>"><?= esc(number_format((float) $wo['qty_target'], 0, ',', '.')) ?> <?= in_array($wo['wo_type'] ?? '', ['L1','L2'], true) ? 'kg' : 'pcs' ?></td>
-          <td><?php if ($canViewWo): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders/' . $wo['id']) ?>"><?= ($wo['wo_type'] ?? '') === 'QC' ? 'Pantau WO-QC' : 'Pantau WO' ?></a><?php endif; ?></td>
+          <td class="jfn-num"><?= esc(number_format((float) $wo['qty_target'], 0, ',', '.')) ?> <?= in_array($wo['wo_type'] ?? '', ['L1', 'L2'], true) ? 'kg' : 'pcs' ?></td>
+          <td><?php if ($canViewWo): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders/' . $wo['id']) ?>">Lihat WO</a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -54,12 +85,17 @@ $canViewWo    = $canViewWo ?? false;
   <?php endif; ?>
 </section>
 
-<!-- 2. Pengajuan SPBB Lanjutan -->
 <section class="jfn-card mb-3">
-  <div class="jfn-card-header"><h2 class="jfn-h3">2. Notifikasi Pengajuan SPBB Lanjutan (Evaluasi Takaran BOM)</h2></div>
+  <div class="jfn-card-header">
+    <h2 class="jfn-h3">SPBB Lanjutan</h2>
+    <span class="jfn-caption"><?= count($spbbLanjutan) ?> pengajuan</span>
+  </div>
+  <?php if ($spbbLanjutan === []): ?>
+    <p class="jfn-caption mb-0">Tidak ada pengajuan SPBB Lanjutan.</p>
+  <?php else: ?>
   <div class="jfn-table-wrap">
-    <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
-      <thead><tr><th scope="col">No. SPBB Lanjutan</th><th scope="col">Work Order</th><th scope="col">Acuan SPBB Awal</th><th scope="col">Alasan Bahan Habis</th><th scope="col">Status Gudang</th></tr></thead>
+    <table class="jfn-table">
+      <thead><tr><th scope="col">No. SPBB Lanjutan</th><th scope="col">No. WO</th><th scope="col">SPBB Awal</th><th scope="col">Alasan</th><th scope="col">Status</th></tr></thead>
       <tbody>
       <?php foreach ($spbbLanjutan as $spbb): ?>
         <?php $st = (string) ($spbb['status'] ?? 'Requested'); ?>
@@ -77,25 +113,27 @@ $canViewWo    = $canViewWo ?? false;
   <?php endif; ?>
 </section>
 
-<!-- 3. Near-Expiry WH-PROD -->
 <section class="jfn-card mb-3">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">3. Sisa Bahan WH-PROD Mendekati Kedaluwarsa (Near-Expiry)</h2>
-    <span class="jfn-chip jfn-chip-gold"><?= count($nearExpiry) ?> batch</span>
+    <h2 class="jfn-h3">Sisa WH-PROD Mendekati Kedaluwarsa</h2>
+    <span class="jfn-caption"><?= count($nearExpiry) ?> batch</span>
   </div>
-  <?php if (count($nearExpiry) >= 25): ?><p class="jfn-caption">Menampilkan 25 batch pertama dari service stok. Prioritaskan batch dengan tanggal kedaluwarsa paling awal.</p><?php endif; ?>
+  <?php if ($nearExpiry === []): ?>
+    <p class="jfn-caption mb-0">Tidak ada batch mendekati kedaluwarsa.</p>
+  <?php else: ?>
+  <?php if (count($nearExpiry) >= 25): ?><p class="jfn-caption">Menampilkan 25 batch pertama. Pakai yang kedaluwarsanya paling awal dulu.</p><?php endif; ?>
   <div class="jfn-table-wrap">
-    <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="2" data-dt-order-dir="asc">
-      <thead><tr><th scope="col">Item</th><th scope="col">Batch</th><th scope="col">Tgl Kedaluwarsa</th><th scope="col">Status Umur</th><th scope="col" class="jfn-num">Saldo WH-PROD</th></tr></thead>
+    <table class="jfn-table">
+      <thead><tr><th scope="col">Item</th><th scope="col">Batch</th><th scope="col">Tanggal Kedaluwarsa</th><th scope="col">Status</th><th scope="col" class="jfn-num">Saldo WH-PROD</th></tr></thead>
       <tbody>
       <?php foreach ($nearExpiry as $batch): ?>
         <?php
         $age = (string) ($batch['age_status'] ?? 'NEAR_EXPIRY');
         $ageLabel = match ($age) {
-            'EXPIRED'     => 'Kedaluwarsa',
+            'EXPIRED' => 'Kedaluwarsa',
             'NEAR_EXPIRY' => 'Mendekati Kedaluwarsa',
-            'AKTIF'       => 'Aktif',
-            default       => $age,
+            'AKTIF' => 'Aktif',
+            default => $age,
         };
         $expiredDate = (string) ($batch['expired_date'] ?? '');
         $expiredLabel = formatDisplayWib($expiredDate !== '' ? $expiredDate : null, 'd/m/Y', '-');
@@ -104,9 +142,9 @@ $canViewWo    = $canViewWo ?? false;
         <tr>
           <td><strong><?= esc($batch['item_code'] ?? '-') ?></strong><br><span class="jfn-caption"><?= esc($batch['item_name'] ?? '-') ?></span></td>
           <td><span class="jfn-doc-pill jfn-doc-code"><?= esc($batch['batch_number'] ?? '-') ?></span></td>
-          <td data-order="<?= esc($expiredDate, 'attr') ?>"><?= esc($expiredLabel) ?></td>
+          <td><?= esc($expiredLabel) ?></td>
           <td><span class="jfn-chip <?= $age === 'EXPIRED' ? 'jfn-chip-red' : 'jfn-chip-amber' ?>"><?= esc($ageLabel) ?></span></td>
-          <td class="jfn-num" data-order="<?= esc((string) ($batch['qty_on_hand'] ?? 0), 'attr') ?>"><?= esc($qtyFormatted) ?> <?= esc($batch['unit_code'] ?? '') ?></td>
+          <td class="jfn-num"><?= esc($qtyFormatted) ?> <?= esc($batch['unit_code'] ?? '') ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -114,9 +152,48 @@ $canViewWo    = $canViewWo ?? false;
   </div>
   <?php endif; ?>
 </section>
+<?php endif; ?>
 <?= $this->endSection() ?>
-
 <?= $this->section('scripts') ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
+<script>
+(function () {
+  function csrf() {
+    var meta = document.querySelector('meta[name="csrf-hash"]');
+    return meta ? meta.getAttribute('content') || '' : '';
+  }
+  function post(url, key) {
+    var body = new FormData();
+    if (key) body.append('event_key', key);
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+      body: body,
+      credentials: 'same-origin'
+    }).then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (data) {
+        var meta = document.querySelector('meta[name="csrf-hash"]');
+        if (meta && data.csrf_hash) meta.setAttribute('content', data.csrf_hash);
+        return data;
+      });
+  }
+  document.querySelectorAll('[data-d3-mark-read]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      post('<?= site_url('production/notifications/read') ?>', button.dataset.d3MarkRead).then(function () { window.location.reload(); });
+    });
+  });
+  document.querySelectorAll('[data-d3-read-event]').forEach(function (link) {
+    link.addEventListener('click', function () {
+      post('<?= site_url('production/notifications/read') ?>', link.dataset.d3ReadEvent);
+    });
+  });
+  var all = document.querySelector('[data-d3-mark-all-read]');
+  if (all) {
+    all.addEventListener('click', function () {
+      post('<?= site_url('production/notifications/read-all') ?>').then(function () { window.location.reload(); });
+    });
+  }
+})();
+</script>
 <?= $this->endSection() ?>

@@ -12,14 +12,13 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Daftar Work Order (L1-L3 &amp; WO-QC)</h1>
-    <p class="jfn-caption mt-1 mb-0">WO adalah perintah kerja per tahap produksi. Daftar Work Order L1 sampai L3 dan WO-QC (pemeriksaan mutu).</p>
+    <h1 class="jfn-h1">Daftar WO</h1>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExport ?? false): ?>
     <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('production/work-orders/export.csv' . ($queryStr !== '' ? '?' . $queryStr : '')) ?>">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      <span>Export CSV</span>
+      <span>Unduh CSV</span>
     </a>
     <a class="btn-jfn-danger-outline d-inline-flex align-items-center gap-2" href="<?= site_url('production/work-orders/export.pdf' . ($queryStr !== '' ? '?' . $queryStr : '')) ?>">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
@@ -31,23 +30,22 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 
 <section class="jfn-card">
   <form method="get" class="ppic-filter-grid ppic-filter-grid--fields-4">
-    <div><label class="form-label jfn-label" for="q">Cari WO / PRO / Produk</label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="No. WO, No. PRO, atau FG"></div>
+    <div><label class="form-label jfn-label" for="q">Cari WO / PRO / Produk</label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="No. WO, No. PRO, atau produk"></div>
     <div><label class="form-label jfn-label" for="wo_type">Tahap</label><select class="form-select" id="wo_type" name="wo_type"><option value="">Semua tahap</option><option value="L1" <?= $filters['wo_type'] === 'L1' ? 'selected' : '' ?>>L1 Penggorengan</option><option value="L2" <?= $filters['wo_type'] === 'L2' ? 'selected' : '' ?>>L2 Pembumbuan</option><option value="L3" <?= $filters['wo_type'] === 'L3' ? 'selected' : '' ?>>L3 Pengemasan</option><option value="QC" <?= $filters['wo_type'] === 'QC' ? 'selected' : '' ?>>WO-QC</option></select></div>
-    <div><label class="form-label jfn-label" for="status">Status WO</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><?php foreach (['Draft' => 'Belum Dirilis', 'Pending Material' => 'Menunggu Bahan Gudang', 'Released' => 'Siap Dikerjakan', 'In Progress' => 'Sedang Dikerjakan', 'Rework' => 'Perbaikan (Rework)', 'Completed' => 'Selesai'] as $stVal => $stText): ?><option value="<?= $stVal ?>" <?= $filters['status'] === $stVal ? 'selected' : '' ?>><?= $stText ?></option><?php endforeach; ?></select></div>
-    <div><label class="form-label jfn-label" for="qc_status">Status QC</label><select class="form-select" id="qc_status" name="qc_status"><option value="">Semua QC</option><option value="PENDING" <?= $filters['qc_status'] === 'PENDING' ? 'selected' : '' ?>>Menunggu / Belum Diinspeksi</option><option value="LULUS" <?= $filters['qc_status'] === 'LULUS' ? 'selected' : '' ?>>Lulus QC</option><option value="TIDAK_LULUS" <?= $filters['qc_status'] === 'TIDAK_LULUS' ? 'selected' : '' ?>>Tidak Lulus (Rework)</option></select></div>
-    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/work-orders'), 'submitLabel' => 'Terapkan Filter']) ?>
+    <div><label class="form-label jfn-label" for="status">Status WO</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><?php foreach (['Draft' => 'Belum Dirilis', 'Pending Material' => 'Menunggu Bahan', 'Released' => 'Siap Dikerjakan', 'In Progress' => 'Sedang Dikerjakan', 'Rework' => 'Rework', 'Completed' => 'Selesai'] as $stVal => $stText): ?><option value="<?= $stVal ?>" <?= $filters['status'] === $stVal ? 'selected' : '' ?>><?= $stText ?></option><?php endforeach; ?></select></div>
+    <div><label class="form-label jfn-label" for="qc_status">Status QC</label><select class="form-select" id="qc_status" name="qc_status"><option value="">Semua QC</option><option value="PENDING" <?= $filters['qc_status'] === 'PENDING' ? 'selected' : '' ?>>Menunggu QC / Belum Diperiksa</option><option value="LULUS" <?= $filters['qc_status'] === 'LULUS' ? 'selected' : '' ?>>Lulus QC</option><option value="TIDAK_LULUS" <?= $filters['qc_status'] === 'TIDAK_LULUS' ? 'selected' : '' ?>>Tidak Lulus QC</option></select></div>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/work-orders'), 'submitLabel' => 'Terapkan']) ?>
   </form>
 </section>
 
 <section class="jfn-card mt-3">
-  <div class="jfn-card-header"><h2 class="jfn-h3">Daftar Work Order</h2><span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span></div>
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table d3-table-cards d3-wo-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th scope="col">No. WO dan No. PRO</th>
+          <th scope="col">No. WO / No. PRO</th>
           <th scope="col">Tahap</th>
-          <th scope="col">Produk Jadi (FG)</th>
+          <th scope="col">Produk Jadi</th>
           <th scope="col" class="jfn-num">Target / Output</th>
           <th scope="col">Status WO</th>
           <th scope="col">Status QC</th>
@@ -56,6 +54,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         </tr>
       </thead>
       <tbody>
+      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 8 : 7]) ?><?php endif; ?>
       <?php foreach ($rows as $row): ?>
         <?php
         $stChip = match ($row['status']) {
@@ -68,10 +67,10 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         $isQcWo = ($row['wo_type'] ?? '') === 'QC';
         $stLabel = match ($row['status']) {
             'Draft'            => 'Belum Dirilis',
-            'Pending Material' => 'Menunggu Bahan Gudang',
+            'Pending Material' => 'Menunggu Bahan',
             'Released'         => $isQcWo ? 'Siap Diinspeksi QC' : 'Siap Dikerjakan',
             'In Progress'      => $isQcWo ? 'Sedang Diinspeksi QC' : 'Sedang Dikerjakan',
-            'Rework'           => $isQcWo ? 'Inspeksi Ulang QC' : 'Perbaikan (Rework)',
+            'Rework'           => 'Rework',
             'Completed'        => 'Selesai',
             default            => (string) $row['status'],
         };
@@ -85,12 +84,12 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             default       => $readyForQc ? 'jfn-chip-amber' : 'jfn-chip-gray',
         };
         $qcLabel = match ($row['qc_status']) {
-            'PENDING'     => $readyForQc ? 'Menunggu QC' : 'Belum Diinspeksi',
+            'PENDING'     => $readyForQc ? 'Menunggu QC' : 'Belum Diperiksa',
             'LULUS'       => 'Lulus QC',
-            'TIDAK_LULUS' => 'Tidak Lulus (Rework)',
+            'TIDAK_LULUS' => 'Tidak Lulus QC',
             default       => (string) $row['qc_status'],
         };
-        $btnLabel = $isQcWo ? 'Lihat WO-QC' : 'Detail';
+        $btnLabel = $isQcWo ? 'Lihat WO-QC' : 'Lihat WO';
         $btnClass = 'btn-jfn-secondary';
         $btnUrl = site_url('production/work-orders/' . $row['id']);
         $canInspectRow = ! empty($canQcInspect) && ($row['qc_status'] ?? '') !== 'LULUS' && (
@@ -98,25 +97,25 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             || (! $isQcWo && $row['status'] === 'Completed' && ($row['qc_status'] ?? '') === 'PENDING')
         );
         if ($canInspectRow) {
-            $btnLabel = $isQcWo ? 'Isi Inspeksi WO-QC' : 'Isi QC In-Process';
+            $btnLabel = $isQcWo ? 'Isi Inspeksi WO-QC' : 'Isi QC';
             $btnClass = 'btn-jfn-primary';
             $btnUrl = site_url('qc/line-inspections/inspect/' . $row['id']);
         } elseif ($canManage) {
             if ($isQcWo) {
                 [$btnLabel, $btnClass] = match ($row['status']) {
-                    'Draft'                     => ['Rilis SPBB', 'btn-jfn-primary'],
-                    'Pending Material'          => ['Pantau Bahan', 'btn-jfn-secondary'],
-                    'Rework'                    => ['Pantau Rework QC', 'btn-jfn-danger-outline'],
-                    'Released', 'In Progress'   => ['Pantau WO-QC', 'btn-jfn-secondary'],
+                    'Draft'                     => ['Buka WO-QC', 'btn-jfn-primary'],
+                    'Pending Material'          => ['Lihat WO-QC', 'btn-jfn-secondary'],
+                    'Rework'                    => ['Lihat WO-QC', 'btn-jfn-danger-outline'],
+                    'Released', 'In Progress'   => ['Lihat WO-QC', 'btn-jfn-secondary'],
                     default                     => ['Lihat WO-QC', 'btn-jfn-secondary'],
                 };
             } else {
                 [$btnLabel, $btnClass] = match ($row['status']) {
-                    'Draft'                     => ['Rilis SPBB', 'btn-jfn-primary'],
-                    'Pending Material'          => ['Pantau Bahan', 'btn-jfn-secondary'],
+                    'Draft'                     => ['Buka WO', 'btn-jfn-primary'],
+                    'Pending Material'          => ['Lihat WO', 'btn-jfn-secondary'],
                     'Released', 'In Progress'   => ['Kerjakan', 'btn-jfn-primary'],
                     'Rework'                    => ['Perbaiki', 'btn-jfn-danger-outline'],
-                    default                     => ['Lihat', 'btn-jfn-secondary'],
+                    default                     => ['Lihat WO', 'btn-jfn-secondary'],
                 };
             }
         }

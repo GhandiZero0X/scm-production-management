@@ -57,7 +57,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $notifications = $this->source('app/Views/d3/notifications/index.php');
 
         $this->assertStringContainsString('count($pendingWos) + count($spbbLanjutan) + count($nearExpiry)', $notifications);
-        $this->assertStringContainsString('Sisa Bahan WH-PROD Mendekati Kedaluwarsa', $notifications);
+        $this->assertStringContainsString('Sisa WH-PROD Mendekati Kedaluwarsa', $notifications);
         $this->assertStringContainsString("\$batch['batch_number']", $notifications);
     }
 
@@ -88,12 +88,12 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('<?php if ($isQcWo): ?>', $detail);
         $this->assertStringContainsString('Status WO-QC', $detail);
         $this->assertStringNotContainsString('Hanya Pantau', $detail);
-        $this->assertStringContainsString('Halaman ini menampilkan kebutuhan, status, dan riwayat hasil WO-QC.', $detail);
+        $this->assertStringNotContainsString('Halaman ini menampilkan kebutuhan, status, dan riwayat hasil WO-QC.', $detail);
         $this->assertStringNotContainsString('PPIC hanya memantau', $detail);
         $this->assertStringContainsString('$canInspectNow', $detail);
         $this->assertStringContainsString("site_url('qc/line-inspections/inspect/'", $detail);
         $this->assertStringContainsString('Isi Inspeksi WO-QC', $detail);
-        $this->assertStringContainsString('Isi QC In-Process', $detail);
+        $this->assertStringContainsString('Isi QC', $detail);
 
         $controller = $this->source('app/Modules/D3/Controllers/WorkOrders.php');
         $this->assertStringContainsString('d4.qc.inspect', $controller);
@@ -106,42 +106,42 @@ final class D3UiAuditTest extends CIUnitTestCase
 
         $proIndex = $this->source('app/Views/d3/pro/index.php');
         $this->assertStringNotContainsString('Buat PRO dari SO Terbaru', $proIndex);
-        $this->assertStringContainsString('+ Buat PRO Baru', $proIndex);
-        $this->assertStringContainsString('Sales Order Disetujui Siap Produksi', $proIndex);
-        $this->assertStringContainsString('Tanggal SO', $proIndex);
+        $this->assertStringContainsString('+ Buat PRO', $proIndex);
+        $this->assertStringContainsString('SO Siap Produksi', $proIndex);
+        $this->assertStringContainsString('Dibuat', $proIndex);
 
         $proForm = $this->source('app/Views/d3/pro/create.php');
         $this->assertStringNotContainsString('id="latest_so_picker"', $proForm);
         $this->assertStringContainsString('so-prio-col', $proForm);
-        $this->assertStringContainsString('Tanggal SO', $proForm);
+        $this->assertStringContainsString('Dibuat', $proForm);
         $this->assertStringContainsString('fgSelect.value = row.dataset.fgId', $this->source('public/assets/js/d3/d3-pro-create.js'));
         $this->assertStringContainsString('data-so-item-id', $proForm);
 
         $woDetail = $this->source('app/Views/d3/wo/detail.php');
-        $this->assertStringContainsString('WO L1 bisa langsung dirilis dan dikerjakan', $woDetail);
-        $this->assertStringContainsString('WO-QC jalur paralel', $woDetail);
-        $this->assertStringContainsString('tidak menahan WO L1, L2, atau L3', $woDetail);
+        $this->assertStringContainsString('L1 bisa langsung dirilis.', $woDetail);
+        $this->assertStringNotContainsString('WO-QC jalur paralel', $woDetail);
+        $this->assertStringContainsString('WO-QC tidak menahan L1, L2, dan L3.', $woDetail);
     }
 
     public function testDashboardWoAndProResultButtonsFollowQcOwnership(): void
     {
         $woIndex = $this->source('app/Views/d3/wo/index.php');
-        $this->assertStringContainsString("'Pantau WO-QC'", $woIndex);
-        $this->assertStringContainsString("'Pantau Rework QC'", $woIndex);
+        $this->assertStringContainsString("'Lihat WO-QC'", $woIndex);
+        $this->assertStringContainsString("'Lihat WO'", $woIndex);
         $this->assertStringContainsString("'Isi Inspeksi WO-QC'", $woIndex);
 
         $productionDashboard = $this->source('app/Views/dashboard/production.php');
-        $this->assertStringContainsString("'Pantau WO-QC'", $productionDashboard);
-        $this->assertStringContainsString('Hasil QC ditentukan QC Inspector', $productionDashboard);
+        $this->assertStringContainsString("'Lihat WO-QC'", $productionDashboard);
+        $this->assertStringNotContainsString('Hasil QC ditentukan QC Inspector', $productionDashboard);
 
         $ppicDashboard = $this->source('app/Views/dashboard/ppic.php');
         $this->assertStringNotContainsString('PPIC hanya memantau', $ppicDashboard);
-        $this->assertStringContainsString('Pantau PRO', $ppicDashboard);
+        $this->assertStringContainsString('Lihat PRO', $ppicDashboard);
         $this->assertStringContainsString('dashboard/partials/ppic_charts', $ppicDashboard);
         $this->assertStringContainsString('dashboard/partials/production_charts', $productionDashboard);
 
         $ppicCharts = $this->source('app/Views/dashboard/partials/ppic_charts.php');
-        foreach (['HPP Rata-rata per Produk', 'Status Master BOM', 'dashboard/partials/trend_line_chart', 'dashboard/partials/donut_chart'] as $title) {
+        foreach (['Produk mana HPP-nya paling tinggi?', 'BOM mana yang belum bisa dipakai?', 'dashboard/partials/trend_line_chart', 'dashboard/partials/status_bars'] as $title) {
             $this->assertStringContainsString($title, $ppicCharts);
         }
         $periodSelector = $this->source('app/Views/dashboard/partials/period_selector.php');
@@ -151,21 +151,21 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringNotContainsString('Bottleneck', $ppicCharts);
         $productionCharts = $this->source('app/Views/dashboard/partials/production_charts.php');
         $this->assertStringNotContainsString('Snapshot Sekarang', $productionCharts);
-        foreach (['Komposisi Antrean WO Aktif', 'Hambatan dan Kesiapan Produksi', 'Target versus Hasil per Produk', 'dashboard/partials/trend_line_chart', 'dashboard/partials/donut_chart'] as $title) {
+        foreach (['WO menumpuk di tahap mana?', 'Apa yang harus dibereskan dulu?', 'Produk mana belum mencapai target?', 'dashboard/partials/trend_line_chart', 'd3-stage-bars', 'd3-priority-list', 'd3-bullet-chart'] as $title) {
             $this->assertStringContainsString($title, $productionCharts);
         }
 
         $trendLine = $this->source('app/Views/dashboard/partials/trend_line_chart.php');
-        $this->assertStringContainsString('Tren Target dan Hasil Produksi', $trendLine);
-        $this->assertStringContainsString('d3-chart-line--blue', $trendLine);
-        $this->assertStringContainsString('d3-chart-line--green', $trendLine);
-        $donut = $this->source('app/Views/dashboard/partials/donut_chart.php');
-        $this->assertStringContainsString('d3-donut-segment', $donut);
-        $this->assertStringContainsString('d3-donut-total', $donut);
+        $this->assertStringContainsString('Hasil produksi mengejar target?', $trendLine);
+        $this->assertStringContainsString('d3-chart-line--target', $trendLine);
+        $this->assertStringContainsString('d3-chart-line--result', $trendLine);
+        $this->assertStringNotContainsString('donut_chart', $ppicCharts);
+        $this->assertStringNotContainsString('donut_chart', $productionCharts);
+        $this->assertFileDoesNotExist(dirname(__DIR__, 2) . '/app/Views/dashboard/partials/donut_chart.php');
 
         $proResult = $this->source('app/Views/d3/pro_results/detail.php');
         $this->assertStringContainsString('canQcInspect', $proResult);
-        $this->assertStringContainsString('Isi IR QC Akhir', $proResult);
+        $this->assertStringContainsString('Isi QC Akhir', $proResult);
         $this->assertStringNotContainsString('Production dan PPIC hanya memantau', $proResult);
     }
 
@@ -190,7 +190,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('name="bom_header_id"', $proForm);
         $this->assertStringContainsString('data-bom-version-single', $proForm);
         $this->assertStringContainsString('name="bom_exception_reason"', $proForm);
-        $this->assertStringContainsString('hanya dipakai untuk PRO ini', $proForm);
+        $this->assertStringContainsString('Versi nonaktif hanya untuk PRO ini.', $proForm);
         $this->assertStringContainsString('bomOptionsData', $proForm);
 
         $proScript = $this->source('public/assets/js/d3/d3-pro-create.js');
@@ -223,12 +223,13 @@ final class D3UiAuditTest extends CIUnitTestCase
     {
         $css = $this->source('public/assets/css/ppic.css');
 
-        // The action group is a nowrap flex row with 44px targets, and
+        // The action group is a nowrap flex row with 40px desktop targets, and
         // the grid column count follows the field count so Terapkan and
         // Reset never squeeze into a field column and stack.
         $this->assertStringContainsString('.jfn-main .ppic-filter-actions,', $css);
         $this->assertStringContainsString('display: flex; flex-wrap: nowrap; align-items: center;', $css);
-        $this->assertStringContainsString('flex: 0 0 auto; min-height: 44px; white-space: nowrap;', $css);
+        $this->assertStringContainsString('min-height: 40px;', $css);
+        $this->assertStringContainsString('body[data-jfn-domain] .jfn-main .ppic-filter-actions > *,', $css);
         $this->assertStringContainsString('.ppic-filter-grid--fields-4', $css);
         $this->assertStringContainsString('.ppic-filter-grid--fields-2', $css);
         $this->assertStringNotContainsString('.ppic-filter-actions,\n\n/* Status badges', $css);
@@ -268,17 +269,17 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('proPresaveSummary', $ux);
         $this->assertStringContainsString('data-d3-toast-link', $ux);
 
-        $this->assertStringContainsString('Ringkasan Sebelum Simpan', $this->source('app/Views/d3/pro/create.php'));
+        $this->assertStringContainsString('Ringkasan', $this->source('app/Views/d3/pro/create.php'));
         $this->assertStringContainsString('data-presave-bom="product"', $this->source('app/Views/ppic/bom/_hpp_summary.php'));
         $this->assertStringContainsString('data-row-perpcs', $this->source('public/assets/js/d3/d3-bom-form.js'));
         $this->assertStringNotContainsString('Checklist Eksekusi WO', $this->source('app/Views/d3/wo/detail.php'));
         $trendLine = $this->source('app/Views/dashboard/partials/trend_line_chart.php');
         $this->assertStringContainsString('production/orders?date_from=', $trendLine);
         $this->assertStringContainsString('production/results?date_from=', $trendLine);
-        $this->assertStringContainsString('Hasil Dicatat Dari', $this->source('app/Views/d3/pro_results/index.php'));
+        $this->assertStringContainsString('Dicatat dari', $this->source('app/Views/d3/pro_results/index.php'));
         $this->assertStringContainsString('d3-table-cards', $this->source('app/Views/d3/pro_results/index.php'));
         $this->assertStringContainsString('jfn-num d3-money', $this->source('app/Views/d3/pro_results/index.php'));
-        $this->assertStringContainsString('.jfn-table:not(.d3-table-cards) { min-width: 44rem; }', $this->source('public/assets/css/ppic.css'));
+        $this->assertStringContainsString('min-width: 608px;', $this->source('public/assets/css/ppic.css'));
         $this->assertStringContainsString('td.d3-money', $this->source('public/assets/css/ppic.css'));
         $this->assertStringContainsString("(pr.created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE ?", $this->source('app/Modules/D3/Repositories/PgProResultRepository.php'));
         $this->assertStringNotContainsString('previous_label', $this->source('app/Modules/D3/Services/D3DashboardService.php'));
@@ -302,7 +303,7 @@ final class D3UiAuditTest extends CIUnitTestCase
             $this->assertStringContainsString('d3-kpi-grid', $this->source($view), $view);
         }
         $this->assertStringContainsString('d3-chart-grid--7-5', $this->source('app/Views/dashboard/partials/ppic_charts.php'));
-        $this->assertStringContainsString('d3-chart-grid--5-7', $this->source('app/Views/dashboard/partials/production_charts.php'));
+        $this->assertStringContainsString('d3-chart-grid--7-5', $this->source('app/Views/dashboard/partials/production_charts.php'));
         $this->assertStringContainsString('d3-wo-table', $this->source('app/Views/d3/wo/index.php'));
         $woDetail = $this->source('app/Views/d3/wo/detail.php');
         $this->assertStringContainsString('woDetailTabs', $woDetail);
@@ -390,34 +391,36 @@ final class D3UiAuditTest extends CIUnitTestCase
     public function testWorkOrderDetailIsMasterWithTabbedDetail(): void
     {
         $detail = $this->source('app/Views/d3/wo/detail.php');
-        $this->assertStringContainsString('Master Work Order', $detail);
+        $this->assertStringContainsString('Data WO', $detail);
         foreach (['Bahan', 'Utilitas', 'Pelaksanaan', 'Status QC', 'Riwayat'] as $tab) {
             $this->assertStringContainsString('>' . $tab . '</button>', $detail);
         }
         $this->assertStringContainsString('id="wo-tab-hpp-btn"', $detail);
         $this->assertStringNotContainsString('Khusus PPIC', $detail);
         $this->assertStringNotContainsString('Diisi QC Inspector', $detail);
-        $this->assertStringContainsString('Halaman ini menampilkan status dan hasil QC.', $detail);
-        $this->assertLessThan(strpos($detail, 'Detail Work Order'), strpos($detail, 'Master Work Order'));
+        $this->assertStringNotContainsString('Halaman ini menampilkan status dan hasil QC.', $detail);
+        $this->assertLessThan(strpos($detail, 'Rincian WO'), strpos($detail, 'Data WO'));
     }
 
     public function testNormalReadableScaleAndNoRoleLabelsInD3Content(): void
     {
         $css = $this->source('public/assets/css/ppic.css');
 
-        // Skala ERP normal: isi 16px, bantuan 14px, aksi utama 44px, tabel 14,5px.
+        // Skala ERP sekitar 80 persen dari sebelumnya: isi 14,5px, bantuan 13px, aksi desktop 40px, tabel 13,5px.
         $this->assertStringContainsString('Skala normal antislop', $css);
         $this->assertStringContainsString('--d3-text: #17202b;', $css);
-        $this->assertStringContainsString('font-size: 16px;', $css);
-        $this->assertStringContainsString('--d3-muted: #46536a;', $css);
-        $this->assertStringContainsString('font-size: 14px;', $css);
-        $this->assertStringContainsString('--d3-control-height: 44px;', $css);
         $this->assertStringContainsString('font-size: 14.5px;', $css);
-        $this->assertStringContainsString('[data-jfn-sidebar-toggle] { display: none !important; }', $css);
+        $this->assertStringContainsString('--d3-muted: #46536a;', $css);
+        $this->assertStringContainsString('font-size: 13px;', $css);
+        $this->assertStringContainsString('--d3-control-height: 40px;', $css);
+        $this->assertStringContainsString('font-size: 13.5px;', $css);
+        $this->assertStringContainsString('font-size: clamp(20px, 1.76vw, 24px);', $css);
+        $this->assertStringContainsString('display: none !important;', $css);
+        $this->assertStringContainsString('@media (max-width: 991.98px)', $css);
         $this->assertStringNotContainsString('Redesign keterbacaan orang tua', $css);
-        $this->assertStringContainsString('Terapkan Filter', $this->source('app/Views/d3/partials/ui/filter_actions.php'));
-        $this->assertStringContainsString('Reset Filter', $this->source('app/Views/d3/partials/ui/filter_actions.php'));
-        $this->assertStringContainsString('No. WO dan No. PRO', $this->source('app/Views/d3/wo/index.php'));
+        $this->assertStringContainsString('Terapkan', $this->source('app/Views/d3/partials/ui/filter_actions.php'));
+        $this->assertStringContainsString('Reset', $this->source('app/Views/d3/partials/ui/filter_actions.php'));
+        $this->assertStringContainsString('No. WO / No. PRO', $this->source('app/Views/d3/wo/index.php'));
 
         foreach ([
             'app/Views/d3/pro/create.php',
@@ -442,6 +445,98 @@ final class D3UiAuditTest extends CIUnitTestCase
             $source = $this->source($view);
             foreach (['Khusus Production', 'Khusus PPIC', 'Khusus QC', 'Hanya Baca', 'Hanya Pantau', 'Production Staff', 'PPIC Manager', 'Operator Production'] as $label) {
                 $this->assertStringNotContainsString($label, $source, $view . ' masih memuat ' . $label);
+            }
+        }
+    }
+
+    public function testProStatusSoQueueNotificationsAndCopyStayCurrent(): void
+    {
+        $presenter = $this->source('app/Modules/D3/Support/D3Presenter.php');
+        $this->assertStringContainsString("'Rework, Menunggu Bahan'", $presenter);
+        foreach ([
+            'app/Views/dashboard/ppic.php',
+            'app/Views/dashboard/production.php',
+            'app/Views/d3/pro/index.php',
+            'app/Views/d3/pro/detail.php',
+        ] as $view) {
+            $this->assertStringContainsString('proDisplayStatus', $this->source($view), $view);
+        }
+        foreach ([
+            'app/Views/dashboard/ppic.php',
+            'app/Views/dashboard/production.php',
+            'app/Views/d3/pro/index.php',
+        ] as $view) {
+            $source = $this->source($view);
+            $this->assertStringNotContainsString('chip-red\">Rework', $source, $view);
+            $this->assertStringNotContainsString('chip-amber\">Menunggu Bahan', $source, $view);
+        }
+
+        $soQueue = $this->source('app/Views/dashboard/partials/so_queue.php');
+        $this->assertStringContainsString('name="so_limit"', $soQueue);
+        $this->assertStringContainsString('[5, 10, 20, 50]', $soQueue);
+        $this->assertStringContainsString('dateTimeSeconds', $soQueue);
+        $dashboardService = $this->source('app/Modules/D3/Services/D3DashboardService.php');
+        $this->assertStringContainsString('ORDER BY so.created_at DESC, so.id DESC', $dashboardService);
+        $this->assertStringContainsString('normalizeSoLimit', $dashboardService);
+
+        foreach ([
+            'app/Views/d3/pro/index.php',
+            'app/Views/d3/pro/detail.php',
+            'app/Views/d3/pro/create.php',
+        ] as $view) {
+            $this->assertStringContainsString('dateTimeSeconds', $this->source($view), $view);
+        }
+
+        // Notifikasi D3 hanya di topbar, ikut pola D2 dan env yang sama.
+        $this->assertFileDoesNotExist(dirname(__DIR__, 2) . '/app/Views/d3/partials/notification_bar.php');
+        $this->assertStringNotContainsString('notification_bar', $this->source('app/Views/d3/partials/toast_link.php'));
+        $layout = $this->source('app/Views/layouts/main.php');
+        $this->assertStringContainsString("env('D2_NOTIF_POLL_INTERVAL_SECONDS', 10)", $layout);
+        $this->assertStringContainsString("env('D2_NOTIF_POPUP_DURATION_SECONDS', 15)", $layout);
+        $this->assertStringNotContainsString('D3_NOTIF', $layout);
+        $this->assertStringContainsString('data-d3-notif-poll-url', $layout);
+        $this->assertStringContainsString('data-d3-notif-poll-interval', $layout);
+        $this->assertStringContainsString('data-d3-notif-popup-duration', $layout);
+        $this->assertStringContainsString('assets/js/d3/d3-notifications.js', $layout);
+        $this->assertStringNotContainsString('D3_NOTIF', $this->source('env'));
+
+        $notificationJs = $this->source('public/assets/js/d3/d3-notifications.js');
+        $this->assertStringContainsString('d3NotifPollInterval', $notificationJs);
+        $this->assertStringContainsString('d3NotifPopupDuration', $notificationJs);
+        $this->assertStringContainsString('jfnNotifBadge', $notificationJs);
+        $this->assertStringContainsString('jfnNotifList', $notificationJs);
+        $this->assertStringContainsString('d3NotifToastStack', $notificationJs);
+        $this->assertStringContainsString("event.type === 'qc_fail'", $notificationJs);
+        $this->assertStringContainsString("event.type === 'pending_material'", $notificationJs);
+        $this->assertStringNotContainsString('12000', $notificationJs);
+        $this->assertStringNotContainsString('30000', $notificationJs);
+
+        $routes = $this->source('app/Modules/D3/Config/Routes.php');
+        foreach (['production/notifications/poll', 'production/notifications/read', 'production/notifications/read-all'] as $route) {
+            $this->assertStringContainsString($route, $routes);
+        }
+
+        foreach ([
+            'app/Views/dashboard/ppic.php',
+            'app/Views/dashboard/production.php',
+            'app/Views/d3/pro/index.php',
+            'app/Views/d3/pro/detail.php',
+            'app/Views/d3/pro/create.php',
+            'app/Views/d3/wo/index.php',
+            'app/Views/d3/wo/detail.php',
+            'app/Views/d3/pro_results/index.php',
+            'app/Views/d3/pro_results/detail.php',
+            'app/Views/d3/notifications/index.php',
+            'app/Views/ppic/bom/index.php',
+            'app/Views/ppic/bom/detail.php',
+            'app/Views/ppic/bom/form.php',
+            'app/Views/ppic/standard_costs/index.php',
+            'app/Views/ppic/standard_costs/detail.php',
+            'app/Views/ppic/standard_costs/form.php',
+        ] as $view) {
+            $source = $this->source($view);
+            foreach (['Pantau PRO', 'Pantau WO', 'API-29', 'service stok', 'Request SPBB', 'Menunggu Bahan Gudang'] as $copy) {
+                $this->assertStringNotContainsString($copy, $source, $view . ' masih memuat ' . $copy);
             }
         }
     }

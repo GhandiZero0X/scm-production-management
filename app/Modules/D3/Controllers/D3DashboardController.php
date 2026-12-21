@@ -16,7 +16,8 @@ class D3DashboardController extends BaseController
     public static function renderPpicDashboard(): string
     {
         $period = \App\Modules\D3\Services\D3DashboardService::normalizePeriod((string) Services::request()->getGet('period'));
-        $dashboard = Services::d3Dashboard()->getPpicDashboardData($period);
+        $soLimit = \App\Modules\D3\Services\D3DashboardService::normalizeSoLimit(Services::request()->getGet('so_limit'));
+        $dashboard = Services::d3Dashboard()->getPpicDashboardData($period, $soLimit);
 
         return view('dashboard/ppic', [
             'title'       => 'Dashboard - PT Jatim Food Nusantara',
@@ -46,7 +47,8 @@ class D3DashboardController extends BaseController
     public static function renderProductionDashboard(): string
     {
         $period = \App\Modules\D3\Services\D3DashboardService::normalizePeriod((string) Services::request()->getGet('period'));
-        $dashboard = FinancialVisibility::sanitize(Services::d3Dashboard()->getProductionDashboardData($period));
+        $soLimit = \App\Modules\D3\Services\D3DashboardService::normalizeSoLimit(Services::request()->getGet('so_limit'));
+        $dashboard = FinancialVisibility::sanitize(Services::d3Dashboard()->getProductionDashboardData($period, $soLimit));
 
         return view('dashboard/production', [
             'title'       => 'Dashboard - PT Jatim Food Nusantara',

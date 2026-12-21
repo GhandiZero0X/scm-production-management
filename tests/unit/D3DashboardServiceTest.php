@@ -57,6 +57,9 @@ final class D3DashboardServiceTest extends CIUnitTestCase
             "WHERE wo.status = 'Pending Material'" => [
                 ['id' => 9, 'wo_number' => 'WO-202612-0003-L1', 'level_name' => 'Penggorengan', 'qty_target' => '1000.0000', 'pro_number' => 'PRO-202612-0003', 'item_name' => 'Keripik Kentang Balado 100g'],
             ],
+            '/*d3-dashboard-so-queue*/' => [
+                ['sales_order_id' => 15, 'so_number' => 'SO-202612-0015', 'so_type' => 'REGULER', 'so_date' => '2026-12-21', 'status' => 'Approved', 'created_at' => '2026-12-21 09:08:07+07', 'approved_at' => '2026-12-21 09:10:00+07', 'customer_name' => 'Pelanggan A', 'sales_order_item_id' => 1, 'item_id' => 10, 'item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g', 'qty_unallocated_base' => '100.0000'],
+            ],
         ]);
 
         $stockQuery = new class implements StockBalanceQueryServiceInterface {
@@ -89,7 +92,7 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         };
 
         $service = new D3DashboardService($db, $stockQuery, $spbbQuery, $soQuery);
-        $data    = $service->getPpicDashboardData('year');
+        $data    = $service->getPpicDashboardData('year', 20);
 
         $this->assertSame(5, $data['kpis']['bom_active_count']);
         $this->assertSame(3, $data['kpis']['pro_active_count']);
@@ -104,7 +107,13 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         $this->assertSame(7, $data['near_expiry_total']);
         $this->assertSame(15, $data['notif_count']);
         $alertTitles = array_column($data['alerts'], 'title');
-        $this->assertNotEmpty(array_filter($alertTitles, static fn ($t): bool => str_contains((string) $t, 'SO-202612-0015')));
+        $this->assertEmpty(array_filter($alertTitles, static fn ($t): bool => str_contains((string) $t, 'SO-202612-0015')));
+        $this->assertSame(20, $data['so_limit']);
+        $this->assertSame('SO-202612-0015', $data['open_sales_orders'][0]['so_number']);
+        $this->assertSame('2026-12-21 09:08:07+07', $data['open_sales_orders'][0]['created_at']);
+        $this->assertSame('100.0000', $data['open_sales_orders'][0]['qty_unallocated_total']);
+        $this->assertSame(5, D3DashboardService::normalizeSoLimit(7));
+        $this->assertSame(50, D3DashboardService::normalizeSoLimit('50'));
         $this->assertSame(1, $data['badges']['wo_rework']);
         $this->assertSame('1200.0000', $data['charts']['production_trend']['total_target']);
         $this->assertSame('380.0000', $data['charts']['production_trend']['total_result']);
@@ -147,7 +156,10 @@ final class D3DashboardServiceTest extends CIUnitTestCase
             ],
             '/*d3-chart-pro-result-pending*/' => [['total' => 2]],
             'GROUP BY i.id, i.code, i.name' => [
-                ['item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g', 'total_target' => '1000.0000', 'total_produced' => '800.0000', 'avg_hpp' => '5200.00'],
+                ['item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g', 'total_target' => '1000.0000', 'total_produced' => '800.0000'],
+            ],
+            '/*d3-dashboard-so-queue*/' => [
+                ['sales_order_id' => 16, 'so_number' => 'SO-202612-0016', 'so_type' => 'REGULER', 'so_date' => '2026-12-21', 'status' => 'Approved', 'created_at' => '2026-12-21 10:11:12+07', 'approved_at' => '2026-12-21 10:12:00+07', 'customer_name' => 'Pelanggan B', 'sales_order_item_id' => 2, 'item_id' => 10, 'item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g', 'qty_unallocated_base' => '200.0000'],
             ],
         ]);
 
@@ -177,7 +189,7 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         };
 
         $service = new D3DashboardService($db, $stockQuery, $spbbQuery, $soQuery);
-        $data    = $service->getProductionDashboardData('week');
+        $data    = $service->getProductionDashboardData('week', 10);
 
         $this->assertSame(2, $data['kpis']['pro_active_count']);
         $this->assertSame(1, $data['kpis']['pro_draft_count']);
@@ -194,11 +206,32 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         $this->assertSame(2, $obstacles['pro_result_pending_qc']);
         $this->assertSame(1, $obstacles['ready_pro_result']);
         $this->assertSame('week', $data['charts']['period']['key']);
+        $this->assertSame(10, $data['so_limit']);
+        $this->assertSame('SO-202612-0016', $data['open_sales_orders'][0]['so_number']);
+        $productionPayload = json_encode([
+            'charts' => $data['charts'],
+            'achievements' => $data['achievements'],
+            'open_sales_orders' => $data['open_sales_orders'],
+        ]);
+        $this->assertIsString($productionPayload);
+        foreach (['avg_hpp', 'hpp_per_unit', 'total_hpp', 'standard_cost', 'unit_price', 'margin'] as $financialKey) {
+            $this->assertStringNotContainsString($financialKey, $productionPayload);
+        }
+        $soQueryLog = array_values(array_filter(
+            $db->queries,
+            static fn (array $query): bool => str_contains($query['sql'], '/*d3-dashboard-so-queue*/')
+        ));
+        $this->assertCount(1, $soQueryLog);
+        $this->assertStringContainsString('ORDER BY so.created_at DESC, so.id DESC', $soQueryLog[0]['sql']);
+        $this->assertSame([10], $soQueryLog[0]['binds']);
     }
 }
 
 final class FakeD3DashboardDb extends BaseConnection
 {
+    /** @var list<array{sql: string, binds: mixed}> */
+    public array $queries = [];
+
     /** @param array<string, list<array<string, mixed>>> $fixtures */
     public function __construct(private array $fixtures)
     {
@@ -228,6 +261,7 @@ final class FakeD3DashboardDb extends BaseConnection
 
     public function query(string $sql, $binds = null, bool $setEscapeFlags = true, string $queryClass = '')
     {
+        $this->queries[] = ['sql' => $sql, 'binds' => $binds];
         $rows = [];
         foreach ($this->fixtures as $needle => $fixtureRows) {
             if (str_contains($sql, $needle)) {

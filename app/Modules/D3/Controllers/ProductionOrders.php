@@ -30,7 +30,7 @@ class ProductionOrders extends BaseController
         $result  = FinancialVisibility::sanitize($this->service->listPros($filters));
         $kpis    = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? $result['kpis'] : FinancialVisibility::sanitize($this->service->listPros([]))['kpis'];
 
-        return view('d3/pro/index', $this->viewData('Daftar Production Order (PRO)') + [
+        return view('d3/pro/index', $this->viewData('Daftar PRO') + [
             'filters'     => $filters,
             'rows'        => $result['rows'],
             'kpis'        => $kpis,
@@ -75,7 +75,7 @@ class ProductionOrders extends BaseController
             }
         }
 
-        return view('d3/pro/create', $this->viewData('Buat Production Order (PRO) Baru') + [
+        return view('d3/pro/create', $this->viewData('Buat PRO') + [
             'activeBoms'          => $boms,
             'bomOptions'          => $bomOptions,
             'openOrders'          => $openOrders,
@@ -98,7 +98,7 @@ class ProductionOrders extends BaseController
             $proId  = (int) ($detail['pro']['id'] ?? 0);
 
             return redirect()->to(site_url('production/orders/' . $proId))
-                ->with('success', 'Production Order ' . ($detail['pro']['pro_number'] ?? '') . ' berhasil dibuat beserta 4 Work Order dan snapshot BOM.')
+                ->with('success', 'PRO ' . ($detail['pro']['pro_number'] ?? '') . ' dibuat dengan 4 WO.')
                 ->with('success_link', ['url' => site_url('production/orders/' . $proId), 'label' => 'Lihat PRO']);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
@@ -129,7 +129,7 @@ class ProductionOrders extends BaseController
                     if (is_array($doc)
                         && in_array(strtoupper((string) ($doc['spbb_type'] ?? '')), ['AWAL', 'WO_QC'], true)
                         && strtoupper((string) ($doc['status'] ?? '')) !== 'POSTED') {
-                        $unpostedSpbbByWo[$woId][] = (string) ($doc['spbb_number'] ?? 'SPBB') . ' (' . (string) ($doc['status'] ?? 'Requested') . ')';
+                        $unpostedSpbbByWo[$woId][] = (string) ($doc['spbb_number'] ?? 'SPBB') . ' (Menunggu Gudang)';
                     }
                 }
             }
@@ -147,9 +147,9 @@ class ProductionOrders extends BaseController
     {
         try {
             $res = Services::workOrderService()->releaseAllForPro($id, $this->actor());
-            $msg = $res['released_count'] . ' WO berhasil dirilis & diterbitkan SPBB ke Gudang.';
+            $msg = $res['released_count'] . ' WO dirilis dan SPBB terkirim ke Gudang.';
             if ($res['pending_count'] > 0) {
-                $msg .= ' ' . $res['pending_count'] . ' WO berstatus Pending Material karena stok kurang.';
+                $msg .= ' ' . $res['pending_count'] . ' WO menunggu bahan karena stok kurang.';
             }
 
             return redirect()->to(site_url('production/orders/' . $id))
@@ -300,7 +300,7 @@ class ProductionOrders extends BaseController
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 ['label' => $roleCode === 'ppic_manager' ? 'PPIC' : 'Production', 'url' => $dashUrl],
-                ['label' => 'Production Order (PRO)', 'url' => site_url('production/orders')],
+                ['label' => 'PRO', 'url' => site_url('production/orders')],
                 ['label' => $title, 'url' => null],
             ],
         ];

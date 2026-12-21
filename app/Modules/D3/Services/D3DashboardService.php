@@ -39,6 +39,13 @@ class D3DashboardService
         return in_array($period, ['week', 'month', 'year', 'last14'], true) ? $period : 'month';
     }
 
+    public static function normalizeSoLimit(mixed $limit): int
+    {
+        $limit = (int) $limit;
+
+        return in_array($limit, [5, 10, 20, 50], true) ? $limit : 5;
+    }
+
     /** @return array{key: string, label: string, start: string, end: string, bucket: string, range_label: string} */
     private function periodRange(string $period): array
     {
@@ -78,9 +85,10 @@ class D3DashboardService
     }
 
     /** @return array<string, mixed> */
-    public function getPpicDashboardData(string $period = 'month'): array
+    public function getPpicDashboardData(string $period = 'month', mixed $soLimit = 5): array
     {
         $period = self::normalizePeriod($period);
+        $soLimit = self::normalizeSoLimit($soLimit);
         $bomSummary    = $this->loadBomSummary();
         $proCounts     = $this->loadProSummary();
         $woCounts      = $this->loadWoStatusCounts();
@@ -88,12 +96,12 @@ class D3DashboardService
         $activePros    = $this->loadActivePros(15);
         $recentBoms    = $this->loadRecentBoms(6);
         $nearExpiry    = $this->loadWhProdNearExpiry(5);
-        $openSos       = $this->loadOpenSalesOrders(5);
+        $openSos       = $this->loadOpenSalesOrders($soLimit);
         $spbbAll       = $this->loadPendingSpbbLanjutan();
         $spbbLanjutan  = array_slice($spbbAll, 0, 5);
         $pendingWos    = $this->loadPendingMaterialWos(5);
 
-        $alerts = $this->buildPpicAlerts($pendingWos, $spbbLanjutan, $nearExpiry['rows'], $openSos);
+        $alerts = $this->buildPpicAlerts($pendingWos, $spbbLanjutan, $nearExpiry['rows'], []);
         // Notifikasi dihitung dari total sebenarnya, bukan potongan tampilan 5.
         $ppicNotifCount = (int) ($woCounts['pending_material'] ?? 0) + count($spbbAll) + (int) $nearExpiry['total'];
 
@@ -110,6 +118,9 @@ class D3DashboardService
             ],
             'qc_summary'     => $woCounts['qc'],
             'charts'         => $this->loadPpicCharts($period),
+            'open_sales_orders' => $openSos,
+            'so_limit'       => $soLimit,
+            'period'         => $period,
             'alerts'         => $alerts,
             'recent_boms'    => $recentBoms,
             'active_pros'    => $activePros,
@@ -127,20 +138,21 @@ class D3DashboardService
     }
 
     /** @return array<string, mixed> */
-    public function getProductionDashboardData(string $period = 'month'): array
+    public function getProductionDashboardData(string $period = 'month', mixed $soLimit = 5): array
     {
         $period = self::normalizePeriod($period);
+        $soLimit = self::normalizeSoLimit($soLimit);
         $bomSummary   = $this->loadBomSummary();
         $proCounts    = $this->loadProSummary();
         $woCounts     = $this->loadWoStatusCounts();
         $readyResult  = $this->loadReadyForProResultCount();
-        $activePros   = $this->loadActivePros(15);
+        $activePros   = $this->loadActivePros(15, false);
         $achievements = $this->loadProductionAchievements(5, $period);
         $nearExpiry   = $this->loadWhProdNearExpiry(5);
         $spbbAll      = $this->loadPendingSpbbLanjutan();
         $spbbLanjutan = array_slice($spbbAll, 0, 8);
         $priorityWos  = $this->loadPriorityWorkOrders(8);
-        $openSos      = $this->loadOpenSalesOrders(6);
+        $openSos      = $this->loadOpenSalesOrders($soLimit);
 
         $notifCount = (int) ($woCounts['rework'] ?? 0) + (int) ($woCounts['pending_material'] ?? 0);
 
@@ -158,6 +170,8 @@ class D3DashboardService
             'charts'        => $this->loadProductionCharts($woCounts, $readyResult, count($spbbAll), $period),
             'priority_wos'  => $priorityWos,
             'open_sales_orders' => $openSos,
+            'so_limit'      => $soLimit,
+            'period'        => $period,
             'achievements'  => $achievements,
             'active_pros'   => $activePros,
             'near_expiry'   => $nearExpiry['rows'],
@@ -315,12 +329,12 @@ class D3DashboardService
             'production_trend' => $this->loadProductionTrend($period),
             'wo_queue' => $this->loadWoStageStatusChart(),
             'obstacles' => [
-                ['key' => 'pending_material', 'label' => 'Pending Material', 'value' => (int) ($woCounts['pending_material'] ?? 0), 'unit' => 'WO', 'tone' => 'amber', 'url' => 'production/work-orders?status=' . rawurlencode('Pending Material')],
+                ['key' => 'pending_material', 'label' => 'Menunggu Bahan', 'value' => (int) ($woCounts['pending_material'] ?? 0), 'unit' => 'WO', 'tone' => 'amber', 'url' => 'production/work-orders?status=' . rawurlencode('Pending Material')],
                 ['key' => 'rework', 'label' => 'Rework', 'value' => (int) ($woCounts['rework'] ?? 0), 'unit' => 'WO', 'tone' => 'red', 'url' => 'production/work-orders?status=Rework'],
                 ['key' => 'waiting_qc', 'label' => 'Menunggu QC', 'value' => (int) ($qc['PENDING'] ?? 0), 'unit' => 'WO', 'tone' => 'gold', 'url' => 'production/work-orders?qc_status=PENDING'],
                 ['key' => 'spbb_lanjutan', 'label' => 'SPBB Lanjutan', 'value' => $spbbLanjutanTotal, 'unit' => 'dokumen', 'tone' => 'blue', 'url' => 'production/spbb-requests'],
-                ['key' => 'pro_result_pending_qc', 'label' => 'PRO Result Pending QC', 'value' => $this->loadProResultPendingQcCount(), 'unit' => 'PRO Result', 'tone' => 'purple', 'url' => 'production/results?status=' . rawurlencode('Pending QC')],
-                ['key' => 'ready_pro_result', 'label' => 'PRO Siap Input Result', 'value' => $readyResult, 'unit' => 'PRO', 'tone' => 'green', 'url' => 'production/results/create'],
+                ['key' => 'pro_result_pending_qc', 'label' => 'Hasil Produksi Menunggu QC', 'value' => $this->loadProResultPendingQcCount(), 'unit' => 'PRO Result', 'tone' => 'purple', 'url' => 'production/results?status=' . rawurlencode('Pending QC')],
+                ['key' => 'ready_pro_result', 'label' => 'PRO Siap Diisi Hasilnya', 'value' => $readyResult, 'unit' => 'PRO', 'tone' => 'green', 'url' => 'production/results/create'],
             ],
         ];
     }
@@ -386,7 +400,7 @@ class D3DashboardService
     {
         $statuses = [
             ['key' => 'Draft', 'label' => 'Belum Dirilis', 'tone' => 'gray'],
-            ['key' => 'Pending Material', 'label' => 'Pending Material', 'tone' => 'amber'],
+            ['key' => 'Pending Material', 'label' => 'Menunggu Bahan', 'tone' => 'amber'],
             ['key' => 'Released', 'label' => 'Siap Dikerjakan', 'tone' => 'green'],
             ['key' => 'In Progress', 'label' => 'Sedang Dikerjakan', 'tone' => 'blue'],
             ['key' => 'Rework', 'label' => 'Rework', 'tone' => 'red'],
@@ -526,10 +540,12 @@ class D3DashboardService
     }
 
     /** @return list<array<string, mixed>> */
-    private function loadActivePros(int $limit): array
+    private function loadActivePros(int $limit, bool $includeFinancials = true): array
     {
-        return $this->db->query(
-            "SELECT po.id, po.pro_number, po.pro_type, po.qty_target, po.status, po.hpp_per_unit, po.total_hpp,
+        $financialColumns = $includeFinancials ? ', po.hpp_per_unit, po.total_hpp' : '';
+        $financialGroup = $includeFinancials ? ', po.hpp_per_unit, po.total_hpp' : '';
+        $rows = $this->db->query(
+            "SELECT po.id, po.pro_number, po.pro_type, po.qty_target, po.status{$financialColumns},
                     i.code AS item_code, i.name AS item_name,
                     COALESCE(SUM(CASE WHEN wo.status = 'Completed' AND wo.qc_status = 'LULUS' THEN 1 ELSE 0 END), 0) AS wo_passed_count,
                     COUNT(wo.id) AS wo_total_count,
@@ -538,10 +554,19 @@ class D3DashboardService
              FROM production_orders po
              JOIN items i ON i.id = po.item_fg_id
              LEFT JOIN work_orders wo ON wo.pro_id = po.id
-             GROUP BY po.id, po.pro_number, po.pro_type, po.qty_target, po.status, po.hpp_per_unit, po.total_hpp, i.code, i.name
+             GROUP BY po.id, po.pro_number, po.pro_type, po.qty_target, po.status{$financialGroup}, i.code, i.name
              ORDER BY po.created_at DESC, po.id DESC
              LIMIT " . max(1, $limit)
         )->getResultArray();
+
+        if (! $includeFinancials) {
+            foreach ($rows as &$row) {
+                unset($row['hpp_per_unit'], $row['total_hpp']);
+            }
+            unset($row);
+        }
+
+        return $rows;
     }
 
     /** @return list<array<string, mixed>> */
@@ -583,11 +608,10 @@ class D3DashboardService
     private function loadProductionAchievements(int $limit, string $period = 'month'): array
     {
         $range = $this->periodRange($period);
-        return $this->db->query(
+        $rows = $this->db->query(
             "SELECT i.code AS item_code, i.name AS item_name,
                     COALESCE(SUM(po.qty_target), 0) AS total_target,
-                    COALESCE(SUM(pr.qty_produced), 0) AS total_produced,
-                    COALESCE(AVG(NULLIF(pr.hpp_per_unit_snapshot, 0)), COALESCE(AVG(NULLIF(po.hpp_per_unit, 0)), 0)) AS avg_hpp
+                    COALESCE(SUM(pr.qty_produced), 0) AS total_produced
              FROM production_orders po
              JOIN items i ON i.id = po.item_fg_id
              LEFT JOIN pro_results pr ON pr.pro_id = po.id
@@ -599,6 +623,13 @@ class D3DashboardService
              ORDER BY total_target DESC
              LIMIT " . max(1, $limit)
         )->getResultArray();
+
+        foreach ($rows as &$row) {
+            unset($row['avg_hpp'], $row['hpp_per_unit'], $row['total_hpp'], $row['standard_cost'], $row['unit_price'], $row['margin']);
+        }
+        unset($row);
+
+        return $rows;
     }
 
     /** @return array{rows: list<array<string, mixed>>, total: int} */
@@ -645,69 +676,99 @@ class D3DashboardService
     }
 
     /**
-     * SO Approved yang masih punya sisa belum dialokasikan ke PRO
-     * (kontrak D1 API-04: list polos berisi items per SO).
+     * SO reguler yang masih punya sisa belum dialokasikan ke PRO.
+     * Urutan dan batas jumlah diterapkan di query sesudah sisa dihitung.
+     * Kolom harga tidak dipilih.
      *
      * @return list<array<string, mixed>>
      */
     private function loadOpenSalesOrders(int $limit): array
     {
         try {
-            $svc  = $this->salesOrderQuery ?? Services::salesOrderQuery();
-            $rows = array_values(array_filter(
-                $svc->getOpenOrders(['status' => 'Approved', 'so_type' => 'REGULER']),
-                'is_array'
-            ));
+            $rows = $this->db->query(
+                "/*d3-dashboard-so-queue*/ WITH waiting_so AS (
+                     SELECT so.id, so.created_at
+                     FROM sales_orders so
+                     JOIN sales_order_items soi ON soi.sales_order_id = so.id
+                     LEFT JOIN (
+                         SELECT sales_order_item_id, COALESCE(SUM(qty_allocated), 0) AS qty_allocated
+                         FROM pro_so_allocations
+                         WHERE sales_return_id IS NULL
+                         GROUP BY sales_order_item_id
+                     ) alloc ON alloc.sales_order_item_id = soi.id
+                     WHERE so.so_type = 'REGULER'
+                       AND so.status IN ('Approved', 'Partially Delivered')
+                     GROUP BY so.id, so.created_at
+                     HAVING SUM(GREATEST(
+                         soi.qty_ordered_base - soi.qty_delivered_base - COALESCE(alloc.qty_allocated, 0),
+                         0
+                     )) > 0
+                     ORDER BY so.created_at DESC, so.id DESC
+                     LIMIT ?
+                 )
+                 SELECT so.id AS sales_order_id, so.so_number, so.so_type, so.so_date,
+                        so.status, so.created_at, so.approved_at,
+                        c.name AS customer_name,
+                        soi.id AS sales_order_item_id, soi.item_id,
+                        i.code AS item_code, i.name AS item_name,
+                        GREATEST(
+                            soi.qty_ordered_base - soi.qty_delivered_base - COALESCE(alloc.qty_allocated, 0),
+                            0
+                        ) AS qty_unallocated_base
+                 FROM waiting_so ws
+                 JOIN sales_orders so ON so.id = ws.id
+                 LEFT JOIN customers c ON c.id = so.customer_id
+                 JOIN sales_order_items soi ON soi.sales_order_id = so.id
+                 LEFT JOIN items i ON i.id = soi.item_id
+                 LEFT JOIN (
+                     SELECT sales_order_item_id, COALESCE(SUM(qty_allocated), 0) AS qty_allocated
+                     FROM pro_so_allocations
+                     WHERE sales_return_id IS NULL
+                     GROUP BY sales_order_item_id
+                 ) alloc ON alloc.sales_order_item_id = soi.id
+                 ORDER BY so.created_at DESC, so.id DESC, soi.id ASC",
+                [self::normalizeSoLimit($limit)]
+            )->getResultArray();
             if ($rows === []) {
                 return [];
             }
 
-            $allocated = [];
-            try {
-                $allocRows = $this->db->query(
-                    'SELECT sales_order_item_id, COALESCE(SUM(qty_allocated), 0) AS qty_allocated
-                     FROM pro_so_allocations GROUP BY sales_order_item_id'
-                )->getResultArray();
-                foreach ($allocRows as $allocRow) {
-                    $allocated[(int) $allocRow['sales_order_item_id']] = bcadd((string) $allocRow['qty_allocated'], '0', 4);
-                }
-            } catch (Throwable) {
-                $allocated = [];
-            }
-
             $waiting = [];
-            foreach ($rows as $so) {
-                $hasUnallocated = false;
-                $totalUnallocated = '0.0000';
-                $items = [];
-                foreach ((is_array($so['items'] ?? null) ? $so['items'] : []) as $item) {
-                    if (! is_array($item)) {
-                        continue;
-                    }
-                    $remaining = bcadd((string) ($item['qty_remaining_base'] ?? '0'), '0', 4);
-                    $used      = $allocated[(int) ($item['sales_order_item_id'] ?? 0)] ?? '0.0000';
-                    $unallocated = bcsub($remaining, $used, 4);
-                    if (bccomp($unallocated, '0', 4) < 0) {
-                        $unallocated = '0.0000';
-                    }
-                    $item['qty_unallocated_base'] = $unallocated;
-                    $items[] = $item;
-                    $totalUnallocated = bcadd($totalUnallocated, $unallocated, 4);
-                    if (bccomp($unallocated, '0', 4) > 0) {
-                        $hasUnallocated = true;
-                    }
+            foreach ($rows as $row) {
+                $soId = (int) ($row['sales_order_id'] ?? 0);
+                if ($soId <= 0) {
+                    continue;
                 }
-                if ($hasUnallocated || ! isset($so['items'])) {
-                    $so['items'] = $items;
-                    $so['qty_unallocated_total'] = $totalUnallocated;
-                    $waiting[] = $so;
+                if (! isset($waiting[$soId])) {
+                    $waiting[$soId] = [
+                        'sales_order_id' => $soId,
+                        'so_number' => (string) ($row['so_number'] ?? ''),
+                        'so_type' => (string) ($row['so_type'] ?? ''),
+                        'so_date' => (string) ($row['so_date'] ?? ''),
+                        'status' => (string) ($row['status'] ?? ''),
+                        'created_at' => (string) ($row['created_at'] ?? ''),
+                        'approved_at' => $row['approved_at'] ?? null,
+                        'customer_name' => (string) ($row['customer_name'] ?? ''),
+                        'items' => [],
+                        'qty_unallocated_total' => '0.0000',
+                    ];
                 }
-                if (count($waiting) >= $limit) {
-                    break;
-                }
+                $unallocated = bcadd((string) ($row['qty_unallocated_base'] ?? '0'), '0', 4);
+                $waiting[$soId]['items'][] = [
+                    'sales_order_item_id' => (int) ($row['sales_order_item_id'] ?? 0),
+                    'item_id' => (int) ($row['item_id'] ?? 0),
+                    'item_code' => (string) ($row['item_code'] ?? ''),
+                    'item_name' => (string) ($row['item_name'] ?? ''),
+                    'qty_unallocated_base' => $unallocated,
+                ];
+                $waiting[$soId]['qty_unallocated_total'] = bcadd(
+                    $waiting[$soId]['qty_unallocated_total'],
+                    $unallocated,
+                    4
+                );
             }
 
-            return $waiting;
+            return array_values($waiting);
         } catch (Throwable) {
             return [];
         }
@@ -726,25 +787,25 @@ class D3DashboardService
         foreach ($pendingWos as $wo) {
             $alerts[] = [
                 'tone'  => 'danger',
-                'title' => ($wo['wo_number'] ?? '-') . ' Tertahan (Pending Material)',
-                'desc'  => 'PRO ' . ($wo['pro_number'] ?? '-') . ' - ' . ($wo['item_name'] ?? '') . ' (' . ($wo['level_name'] ?? '') . ').',
-                'tag'   => 'Pending Material',
+                'title' => ($wo['wo_number'] ?? '-') . ' menunggu bahan',
+                'desc'  => 'PRO ' . ($wo['pro_number'] ?? '-') . ', ' . ($wo['item_name'] ?? '') . ', ' . ($wo['level_name'] ?? '') . '.',
+                'tag'   => 'Menunggu Bahan',
             ];
         }
         foreach ($spbbLanjutan as $spbb) {
             $alerts[] = [
                 'tone'  => 'warning',
-                'title' => 'Notifikasi SPBB Lanjutan: ' . ($spbb['spbb_number'] ?? $spbb['doc_number'] ?? 'Pengajuan Baru'),
-                'desc'  => 'Pengecualian bahan cadangan habis (' . ($spbb['status'] ?? 'Requested') . ').',
+                'title' => 'SPBB Lanjutan ' . ($spbb['spbb_number'] ?? $spbb['doc_number'] ?? 'baru'),
+                'desc'  => 'Bahan cadangan habis. Menunggu gudang menyerahkan bahan.',
                 'tag'   => 'SPBB Lanjutan',
             ];
         }
         foreach ($nearExpiry as $batch) {
             $alerts[] = [
                 'tone'  => 'amber',
-                'title' => 'Sisa Bahan WH-PROD Near-Expiry: ' . ($batch['item_name'] ?? $batch['item_code'] ?? '-'),
-                'desc'  => 'Batch ' . ($batch['batch_number'] ?? '-') . ' - Exp ' . ($batch['expired_date'] ?? '-') . '.',
-                'tag'   => 'FEFO Prioritas',
+                'title' => 'Bahan hampir kedaluwarsa: ' . ($batch['item_name'] ?? $batch['item_code'] ?? '-'),
+                'desc'  => 'Batch ' . ($batch['batch_number'] ?? '-') . ', kedaluwarsa ' . ($batch['expired_date'] ?? '-') . '. Pakai batch ini lebih dulu.',
+                'tag'   => 'Segera Pakai',
             ];
         }
         foreach ($openSos as $so) {

@@ -12,14 +12,13 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1"><?= ! empty($canViewFinancials) ? 'PRO Result &amp; Rekap HPP' : 'PRO Result' ?></h1>
-    <p class="jfn-caption mt-1 mb-0">PRO Result adalah hasil akhir produksi. Pencatatan dilakukan setelah seluruh WO (perintah kerja) L1 sampai L3 dan WO-QC (pemeriksaan mutu) lulus QC.</p>
+    <h1 class="jfn-h1"><?= ! empty($canViewFinancials) ? 'PRO Result dan HPP' : 'PRO Result' ?></h1>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExport ?? false): ?>
     <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('production/results/export.csv' . ($queryStr !== '' ? '?' . $queryStr : '')) ?>">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      <span>Export CSV</span>
+      <span>Unduh CSV</span>
     </a>
     <a class="btn-jfn-danger-outline d-inline-flex align-items-center gap-2" href="<?= site_url('production/results/export.pdf' . ($queryStr !== '' ? '?' . $queryStr : '')) ?>">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
@@ -28,9 +27,9 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     <?php endif; ?>
     <?php if ($canManage): ?>
       <?php if (count($readyPros) > 0): ?>
-        <a class="btn-jfn-primary" href="<?= site_url('production/results/create') ?>">+ Input PRO Result (<?= count($readyPros) ?> Siap)</a>
+        <a class="btn-jfn-primary" href="<?= site_url('production/results/create') ?>">+ Isi PRO Result (<?= count($readyPros) ?> siap)</a>
       <?php else: ?>
-        <button type="button" class="btn-jfn-secondary" disabled title="Belum ada PRO yang keempat WO-nya selesai &amp; lulus QC">Input PRO Result (0 Siap)</button>
+        <button type="button" class="btn-jfn-secondary" disabled title="Belum ada PRO yang semua WO-nya selesai dan lulus QC">Isi PRO Result (0 siap)</button>
       <?php endif; ?>
     <?php endif; ?>
   </div>
@@ -38,34 +37,31 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 
 <section class="jfn-card mb-3">
   <form method="get" class="ppic-filter-grid ppic-filter-grid--fields-4">
-    <div><label class="form-label jfn-label" for="q">Cari PRO / Produk</label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q'] ?? '') ?>" placeholder="No. PRO, kode, atau nama FG"></div>
-    <div><label class="form-label jfn-label" for="status">Status QC (IR)</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><option value="Pending QC" <?= ($filters['status'] ?? '') === 'Pending QC' ? 'selected' : '' ?>>Menunggu QC Akhir</option><option value="Inspected" <?= ($filters['status'] ?? '') === 'Inspected' ? 'selected' : '' ?>>Sudah Diinspeksi QC</option></select></div>
-    <div><label class="form-label jfn-label" for="date_from">Hasil Dicatat Dari</label><input class="form-control" id="date_from" name="date_from" type="date" value="<?= esc($filters['date_from'] ?? '', 'attr') ?>"></div>
+    <div><label class="form-label jfn-label" for="q">Cari PRO / Produk</label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q'] ?? '') ?>" placeholder="No. PRO, kode, atau nama produk"></div>
+    <div><label class="form-label jfn-label" for="status">Status QC Akhir</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><option value="Pending QC" <?= ($filters['status'] ?? '') === 'Pending QC' ? 'selected' : '' ?>>Menunggu QC Akhir</option><option value="Inspected" <?= ($filters['status'] ?? '') === 'Inspected' ? 'selected' : '' ?>>Sudah Diinspeksi QC</option></select></div>
+    <div><label class="form-label jfn-label" for="date_from">Dicatat dari</label><input class="form-control" id="date_from" name="date_from" type="date" value="<?= esc($filters['date_from'] ?? '', 'attr') ?>"></div>
     <div><label class="form-label jfn-label" for="date_to">Sampai</label><input class="form-control" id="date_to" name="date_to" type="date" value="<?= esc($filters['date_to'] ?? '', 'attr') ?>"></div>
-    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/results'), 'submitLabel' => 'Terapkan Filter']) ?>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/results'), 'submitLabel' => 'Terapkan']) ?>
   </form>
 </section>
 
 <section class="jfn-card">
-  <div class="jfn-card-header">
-    <h2 class="jfn-h3"><?= ! empty($canViewFinancials) ? 'Daftar PRO Result &amp; Snapshot HPP' : 'Daftar PRO Result' ?></h2>
-    <span class="jfn-chip jfn-chip-green"><?= count($rows) ?> data hasil filter</span>
-  </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
           <th scope="col">No. PRO</th>
-          <th scope="col">Produk Jadi (FG)</th>
+          <th scope="col">Produk Jadi</th>
           <th scope="col" class="jfn-num">Target</th>
-          <th scope="col" class="jfn-num">Hasil Aktual</th>
-          <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Total HPP Snapshot</th>
-          <th scope="col" class="jfn-num">HPP / Unit Final</th><?php endif; ?>
-          <th scope="col">Status QC (IR)</th>
+          <th scope="col" class="jfn-num">Hasil</th>
+          <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Total HPP</th>
+          <th scope="col" class="jfn-num">HPP per Unit</th><?php endif; ?>
+          <th scope="col">Status QC Akhir</th>
           <th scope="col" class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>
+      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada PRO Result yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 8 : 6]) ?><?php endif; ?>
       <?php foreach ($rows as $row): ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span></td>
@@ -77,7 +73,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <td data-order="<?= esc((string) $row['status'], 'attr') ?>"><span class="jfn-chip <?= $row['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($row['status'] === 'Inspected' ? 'Sudah Diinspeksi QC' : 'Menunggu QC Akhir') ?></span></td>
           <td>
             <?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/results/' . $row['id']) ?>">Detail</a><?php endif; ?>
-            <?php if (! empty($canQcInspect) && ($row['status'] ?? '') === 'Pending QC'): ?><a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('qc/inspection-reports/create?pro_result_id=' . (int) $row['id']) ?>">Isi IR QC</a><?php endif; ?>
+            <?php if (! empty($canQcInspect) && ($row['status'] ?? '') === 'Pending QC'): ?><a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('qc/inspection-reports/create?pro_result_id=' . (int) $row['id']) ?>">Isi QC Akhir</a><?php endif; ?>
           </td>
         </tr>
       <?php endforeach; ?>

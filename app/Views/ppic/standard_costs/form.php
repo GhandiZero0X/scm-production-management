@@ -35,17 +35,15 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('styles'); ?><link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>"><?php $this->endSection(); ?>
 <?php $this->section('content'); ?>
+<?= view('d3/partials/toast_link') ?>
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Harga / Tarif Standar Item (RM &amp; Jasa)' : 'Atur Harga / Tarif Standar Item (RM &amp; Jasa)' ?></h1>
-        <p class="jfn-caption mt-1 mb-0">
-            Tetapkan harga standar per satuan dasar untuk bahan baku (RM) atau tarif utilitas (Jasa) sebagai acuan HPP produksi
-        </p>
+        <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Harga Standar' : 'Tambah Harga Standar' ?></h1>
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('master/standard-costs') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-arrow-left"></i> Kembali ke Daftar
+            <i class="bi bi-arrow-left"></i> Kembali ke Harga Standar
         </a>
     </div>
 </div>
@@ -53,7 +51,7 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
 <?php if ($errors !== []): ?>
     <div class="jfn-alert jfn-alert-danger mb-3">
         <div>
-            <strong>Periksa kembali input Anda:</strong>
+            <strong>Periksa kembali:</strong>
             <ul class="mb-0 mt-1">
                 <?php foreach ($errors as $error): ?>
                     <li><?= esc((string) $error) ?></li>
@@ -67,16 +65,9 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
     <?= csrf_field() ?>
 
     <section class="jfn-card">
-        <div class="jfn-card-header">
-            <div>
-                <h2 class="jfn-h3 mb-0">Informasi Harga / Tarif Standar</h2>
-                <div class="jfn-caption">Pilih item bahan baku (RM) atau utilitas non-inventori (Jasa) untuk menetapkan tarif standar aktif per satuan dasarnya</div>
-            </div>
-        </div>
-
         <div class="row g-3 mb-3">
             <div class="col-md-6">
-                <label for="sc_item_id" class="form-label jfn-label jfn-required">Item (RM / Jasa)</label>
+                <label for="sc_item_id" class="form-label jfn-label jfn-required">Item</label>
                 <select id="sc_item_id" name="item_id" class="form-select" <?= $isEdit ? 'disabled' : 'required' ?>>
                     <?php
                     $renderOption = static function (array $item) use ($selectedItemId): void {
@@ -94,18 +85,18 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
                                 data-active-cost="<?= esc($actCost !== null ? (string) $actCost : '', 'attr') ?>"
                                 data-active-date="<?= esc($actDate, 'attr') ?>"
                                 <?= $id === $selectedItemId ? 'selected' : '' ?>>
-                            <?= esc((string) $item['code'] . ' - ' . (string) $item['name'] . ' (' . $type . ' • ' . $unitCode . ')') ?>
+                            <?= esc((string) $item['code'] . ' - ' . (string) $item['name'] . ' (' . ($type === 'JASA' ? 'Jasa Utilitas' : 'Bahan Baku') . ', ' . $unitCode . ')') ?>
                         </option>
                         <?php
                     };
                     ?>
                     <?php if ($rmItems !== []): ?>
-                        <optgroup label="Bahan Baku (RM)">
+                        <optgroup label="Bahan Baku">
                             <?php foreach ($rmItems as $item): $renderOption($item); endforeach; ?>
                         </optgroup>
                     <?php endif; ?>
                     <?php if ($jasaItems !== []): ?>
-                        <optgroup label="Jasa / Utilitas (Non-Inventori)">
+                        <optgroup label="Jasa Utilitas">
                             <?php foreach ($jasaItems as $item): $renderOption($item); endforeach; ?>
                         </optgroup>
                     <?php endif; ?>
@@ -116,12 +107,12 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
             </div>
 
             <div class="col-md-6">
-                <label for="sc_type_unit_display" class="form-label jfn-label">Tipe &amp; Satuan Dasar</label>
+                <label for="sc_type_unit_display" class="form-label jfn-label">Jenis dan Satuan</label>
                 <input type="text" id="sc_type_unit_display" class="form-control" readonly value="">
             </div>
 
             <div class="col-md-6">
-                <label for="sc_standard_cost" class="form-label jfn-label jfn-required">Harga / Tarif Standar per Satuan Dasar (Rp)</label>
+                <label for="sc_standard_cost" class="form-label jfn-label jfn-required">Harga Standar per Satuan (Rp)</label>
                 <div class="input-group">
                     <span class="input-group-text fw-semibold">Rp</span>
                     <input type="number"
@@ -151,25 +142,22 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
         <div class="p-3 jfn-detail-box mb-3">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="d-flex flex-wrap align-items-center gap-3 small">
-                    <span class="text-muted">Tarif Aktif Saat Ini: <strong class="text-dark jfn-num" id="cmpActiveCost">-</strong></span>
+                    <span class="text-muted">Harga aktif: <strong class="text-dark jfn-num" id="cmpActiveCost">-</strong></span>
                     <span class="text-muted d-none d-sm-inline">|</span>
-                    <span class="text-muted">Berlaku Sejak: <strong class="text-dark jfn-num" id="cmpActiveDate">-</strong></span>
+                    <span class="text-muted">Berlaku: <strong class="text-dark jfn-num" id="cmpActiveDate">-</strong></span>
                 </div>
-                <div class="d-flex align-items-center gap-2 small">
-                    <span class="text-muted">Dampak Transaksi Lama:</span>
-
-                </div>
+                <div class="small text-muted">Harga baru berlaku untuk PRO baru. HPP lama tidak berubah.</div>
             </div>
         </div>
 
         <!-- Active Toggle Box -->
         <div class="p-3 jfn-switch-box d-flex align-items-center justify-content-between gap-3">
             <div>
-                <div class="fw-semibold">Aktifkan Harga / Tarif Ini</div>
+                <div class="fw-semibold">Aktifkan harga ini</div>
                 <div class="jfn-caption">
                     <?= $lockToggleOn
-                        ? 'Menonaktifkan tarif aktif hanya dapat dilakukan oleh Admin Master Data. Simpan tarif baru untuk mengganti harga aktif.'
-                        : 'Mengaktifkan tarif baru otomatis menonaktifkan tarif sebelumnya untuk item yang sama' ?>
+                        ? 'Harga aktif ini tidak bisa dinonaktifkan di sini. Simpan harga baru untuk menggantinya.'
+                        : 'Satu item hanya punya satu harga aktif. Harga aktif sebelumnya menjadi Nonaktif.' ?>
                 </div>
             </div>
             <div class="d-inline-flex align-items-center gap-2 shrink-0">
@@ -201,21 +189,21 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
     </section>
 </form>
 
-<!-- Riwayat Perubahan Tarif Item -->
+<!-- Riwayat harga -->
 <section class="jfn-card mt-3">
     <div class="jfn-card-header">
         <div>
-            <h2 class="jfn-h3 mb-0">Riwayat Perubahan Tarif Item</h2>
-            <div class="jfn-caption" id="historyItemCaption">Menampilkan riwayat tarif untuk item terpilih</div>
+            <h2 class="jfn-h3 mb-0">Riwayat Harga</h2>
+            <div class="jfn-caption" id="historyItemCaption">Item terpilih</div>
         </div>
     </div>
     <div class="jfn-table-wrap">
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th scope="col">Tanggal Berlaku</th>
-                    <th scope="col" class="jfn-num">Harga / Tarif Standar</th>
-                    <th scope="col">Diperbarui Oleh</th>
+                    <th scope="col">Berlaku</th>
+                    <th scope="col" class="jfn-num">Harga Standar</th>
+                    <th scope="col">Diperbarui</th>
                     <th scope="col">Status</th>
                 </tr>
             </thead>

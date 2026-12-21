@@ -93,7 +93,7 @@
     if (hintEl) {
       hintEl.textContent = isKonsolidasi
         ? 'SO terbaru di atas. Urutan prioritas (1 = pertama) menentukan jatah stok FG bila hasil produksi kurang dari target.'
-        : 'SO terbaru di atas. Pilih 1 Sales Order untuk dibuatkan PRO.';
+        : 'SO terbaru di atas. Pilih 1 SO untuk dibuatkan PRO.';
     }
     filterRowsByFg();
     syncBomVersions();

@@ -359,12 +359,12 @@
       const ok = window.JfnERP?.confirm
         ? await window.JfnERP.confirm({
             title: 'Selesaikan Work Order?',
-            message: 'WO akan ditandai selesai dan dikirim ke QC Inspector untuk pemeriksaan mutu.',
+            message: 'WO ditandai selesai dan dikirim untuk pemeriksaan QC.',
             confirmText: 'Ya, Selesaikan WO',
             cancelText: 'Periksa Lagi',
             variant: 'primary',
           })
-        : window.confirm('Selesaikan Work Order dan kirim ke QC Inspector?');
+        : window.confirm('Selesaikan WO dan kirim untuk pemeriksaan QC?');
       if (!ok) return;
       actionInput.value = 'complete';
       delete execForm.dataset.jfnDirty;

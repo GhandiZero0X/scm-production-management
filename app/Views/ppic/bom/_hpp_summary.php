@@ -1,6 +1,6 @@
       <section class="jfn-card ppic-sticky-summary">
         <div class="jfn-card-header">
-          <h2 class="jfn-h3">Ringkasan Estimasi HPP</h2>
+          <h2 class="jfn-h3">Ringkasan HPP</h2>
         </div>
         <div class="d-flex justify-content-between py-2 border-bottom">
           <span class="jfn-caption">Produk Jadi</span>
@@ -11,7 +11,7 @@
           <strong class="small text-end" data-presave-bom="mode">Per 1 PCS</strong>
         </div>
         <div class="d-flex justify-content-between py-2 border-bottom">
-          <span class="jfn-caption">Status Sesudah Simpan</span>
+          <span class="jfn-caption">Status</span>
           <strong class="small text-end">Menunggu QC</strong>
         </div>
         <div class="d-flex justify-content-between py-2 border-bottom">
@@ -43,7 +43,7 @@
           <input class="form-control-plaintext text-end fw-bold p-0 w-auto" id="bomBatchEstimateTotal" value="Rp 0,00" readonly>
         </div>
         <p class="jfn-caption mt-3 mb-0">
-          Takaran masak dan cadangan Rework dipisah. Plafon HPP memasukkan cadangan, HPP resep murni tidak.
+          Plafon HPP termasuk cadangan Rework. HPP resep murni tidak termasuk cadangan.
         </p>
         <p class="d3-presave-warning" data-presave-bom="warning" hidden></p>
         <p class="d3-draft-status mt-2 mb-0" data-d3-draft-status aria-live="polite"></p>

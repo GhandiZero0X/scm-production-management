@@ -27,7 +27,7 @@ class ProResults extends BaseController
         $filters = $this->filters();
         $data    = FinancialVisibility::sanitize($this->service->indexData($filters));
 
-        return view('d3/pro_results/index', $this->viewData(FinancialVisibility::canViewCurrent() ? 'PRO Result & Rekap HPP' : 'PRO Result') + [
+        return view('d3/pro_results/index', $this->viewData('PRO Result') + [
             'filters'   => $filters,
             'rows'      => $data['rows'],
             'readyPros' => $data['ready_pros'],
@@ -39,7 +39,7 @@ class ProResults extends BaseController
         $data      = FinancialVisibility::sanitize($this->service->indexData());
         $selProId  = (int) ($this->request->getGet('pro_id') ?: 0);
 
-        return view('d3/pro_results/create', $this->viewData('Input PRO Result') + [
+        return view('d3/pro_results/create', $this->viewData('Isi PRO Result') + [
             'readyPros'     => $data['ready_pros'],
             'selectedProId' => $selProId,
             'old'           => FinancialVisibility::sanitize(session()->getFlashdata('old') ?? []),
@@ -58,7 +58,7 @@ class ProResults extends BaseController
             $resId  = (int) ($detail['result']['id'] ?? 0);
 
             return redirect()->to(site_url('production/results/' . $resId))
-                ->with('success', FinancialVisibility::canViewCurrent() ? 'PRO Result berhasil disimpan. Snapshot HPP bersih terkunci permanen & dikirim ke QC (IR).' : 'PRO Result berhasil disimpan dan dikirim ke QC (IR).')
+                ->with('success', FinancialVisibility::canViewCurrent() ? 'PRO Result tersimpan dan terkirim ke QC. HPP sudah terkunci.' : 'PRO Result tersimpan dan terkirim ke QC.')
                 ->with('success_link', ['url' => site_url('production/results/' . $resId), 'label' => 'Lihat PRO Result']);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
@@ -217,7 +217,7 @@ class ProResults extends BaseController
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 ['label' => $roleCode === 'ppic_manager' ? 'PPIC' : 'Production', 'url' => $dashUrl],
-                ['label' => FinancialVisibility::canViewCurrent() ? 'PRO Result & HPP' : 'PRO Result', 'url' => site_url('production/results')],
+                ['label' => 'PRO Result', 'url' => site_url('production/results')],
                 ['label' => $title, 'url' => null],
             ],
         ];

@@ -59,7 +59,7 @@ $initials = mb_strtoupper(
     <span class="jfn-doc-pill jfn-doc-code d-none d-md-inline-flex"><?= esc($domainCode) ?></span>
 
     <?php
-    $notifUrl = $notifUrl ?? ($roleCode === 'ppic_manager' ? site_url('production/notifications') : null);
+    $notifUrl = $notifUrl ?? (in_array($roleCode, ['ppic_manager', 'production'], true) ? site_url('production/notifications') : null);
     ?>
     <button type="button" id="jfnNotifBtn" class="btn-jfn-ghost btn-jfn-sm px-2 position-relative" data-jfn-popover-target="jfnNotifPopover" title="Notifikasi" aria-label="Notifikasi">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -378,6 +378,11 @@ $initials = mb_strtoupper(
         const count = Number(json?.data?.count || 0);
         syncSidebarBadges(json?.data?.badges);
         detectAndShowD4Popups(items);
+
+        // Badge dan daftar topbar dipegang polling domain (D2 gudang, D3 produksi).
+        if (document.body.dataset.d2NotifPollUrl || document.body.dataset.d3NotifPollUrl) {
+          return;
+        }
 
         if (count > 0) {
           badge.textContent = String(count);

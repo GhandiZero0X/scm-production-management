@@ -28,7 +28,7 @@ class WorkOrders extends BaseController
         $result  = FinancialVisibility::sanitize($this->service->listWorkOrders($filters));
         $kpis    = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? $result['kpis'] : FinancialVisibility::sanitize($this->service->listWorkOrders([]))['kpis'];
 
-        return view('d3/wo/index', $this->viewData('Daftar Work Order (L1-L3 & WO-QC)') + [
+        return view('d3/wo/index', $this->viewData('Daftar WO') + [
             'filters' => $filters,
             'rows'    => $result['rows'],
             'kpis'    => $kpis,
@@ -42,7 +42,7 @@ class WorkOrders extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        return view('d3/wo/detail', $this->viewData('Work Order ' . $detail['wo']['wo_number']) + [
+        return view('d3/wo/detail', $this->viewData('WO ' . $detail['wo']['wo_number']) + [
             'detail' => $detail,
             'old'    => FinancialVisibility::sanitize(session()->getFlashdata('old') ?? []),
             'errors' => session()->getFlashdata('errors') ?? [],
@@ -72,7 +72,7 @@ class WorkOrders extends BaseController
             $this->service->executeWorkOrder($id, $input, $this->actor());
 
             return redirect()->to(site_url('production/work-orders/' . $id))
-                ->with('success', 'Data eksekusi Work Order berhasil disimpan.')
+                ->with('success', 'Hasil kerja WO tersimpan.')
                 ->with('success_link', ['url' => site_url('production/work-orders/' . $id), 'label' => 'Lihat WO']);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
@@ -214,7 +214,7 @@ class WorkOrders extends BaseController
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 ['label' => $roleCode === 'ppic_manager' ? 'PPIC' : 'Production', 'url' => $dashUrl],
-                ['label' => 'Work Order (WO)', 'url' => site_url('production/work-orders')],
+                ['label' => 'WO', 'url' => site_url('production/work-orders')],
                 ['label' => $title, 'url' => null],
             ],
         ];
