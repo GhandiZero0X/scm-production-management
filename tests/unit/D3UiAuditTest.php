@@ -404,15 +404,24 @@ final class D3UiAuditTest extends CIUnitTestCase
     public function testWorkOrderDetailIsMasterWithTabbedDetail(): void
     {
         $detail = $this->source('app/Views/d3/wo/detail.php');
-        $this->assertStringContainsString('Data WO', $detail);
-        foreach (['Bahan', 'Utilitas', 'Pelaksanaan', 'Status QC', 'Riwayat'] as $tab) {
+        $this->assertStringNotContainsString('Data WO', $detail);
+        foreach (['Bahan', 'Utilitas', 'Pelaksanaan', 'Status QC'] as $tab) {
             $this->assertStringContainsString('>' . $tab . '</button>', $detail);
         }
+        $this->assertStringContainsString('Riwayat PRO', $detail);
+        $this->assertStringContainsString('#riwayat-pro', $detail);
+        $this->assertStringNotContainsString('wo-tab-riwayat', $detail);
+        $this->assertStringContainsString('Output:', $detail);
+        $this->assertStringContainsString('Operator:', $detail);
+        $this->assertStringContainsString('disabled aria-disabled="true">Menunggu QC Inspector</button>', $detail);
+        $proDetail = $this->source('app/Views/d3/pro/detail.php');
+        $this->assertStringContainsString('id="riwayat-pro"', $proDetail);
+        $this->assertStringContainsString('Riwayat PRO', $proDetail);
         $this->assertStringContainsString('id="wo-tab-hpp-btn"', $detail);
         $this->assertStringNotContainsString('Khusus PPIC', $detail);
         $this->assertStringNotContainsString('Diisi QC Inspector', $detail);
         $this->assertStringNotContainsString('Halaman ini menampilkan status dan hasil QC.', $detail);
-        $this->assertLessThan(strpos($detail, 'Rincian WO'), strpos($detail, 'Data WO'));
+        $this->assertLessThan(strpos($detail, 'Rincian WO'), strpos($detail, 'Langkah berikutnya'));
     }
 
     public function testNormalReadableScaleAndNoRoleLabelsInD3Content(): void
@@ -441,7 +450,6 @@ final class D3UiAuditTest extends CIUnitTestCase
             'app/Views/d3/pro/index.php',
             'app/Views/d3/wo/detail.php',
             'app/Views/d3/wo/index.php',
-            'app/Views/d3/wo/_history.php',
             'app/Views/d3/pro_results/index.php',
             'app/Views/d3/pro_results/detail.php',
             'app/Views/d3/spbb_requests/create.php',
@@ -523,6 +531,17 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString("event.type === 'pending_material'", $notificationJs);
         $this->assertStringNotContainsString('12000', $notificationJs);
         $this->assertStringNotContainsString('30000', $notificationJs);
+
+        $notificationService = $this->source('app/Modules/D3/Services/D3NotificationService.php');
+        $this->assertStringContainsString('fg.name AS product_name', $notificationService);
+        $this->assertStringNotContainsString('fg.item_name', $notificationService);
+        $this->assertStringContainsString('Langkah berikutnya: lanjut WO', $notificationService);
+        $css = $this->source('public/assets/css/ppic.css');
+        $this->assertStringContainsString('#jfnNotifPopover:not(.is-open)', $css);
+        $mainJs = $this->source('public/assets/js/main.js');
+        $this->assertStringContainsString('Sesi hampir berakhir', $mainJs);
+        $this->assertStringContainsString('showSessionExpiredModal', $mainJs);
+        $this->assertStringContainsString('Sesi login berakhir sekitar 5 menit lagi', $mainJs);
 
         $routes = $this->source('app/Modules/D3/Config/Routes.php');
         foreach (['production/notifications/poll', 'production/notifications/read', 'production/notifications/read-all'] as $route) {

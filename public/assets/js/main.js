@@ -765,10 +765,14 @@
         .then(async (res) => {
           const ct = res.headers.get('content-type') || '';
           const payload = ct.includes('application/json') ? await res.json().catch(() => null) : null;
-          window.location.href = (payload && payload.redirect_url) || fallbackRedirect;
+          this.config.loginUrl = (payload && payload.redirect_url) || fallbackRedirect;
+          this.showSessionExpiredModal(reason === 'SESSION_EXPIRED_24H'
+            ? 'Sesi login sudah mencapai batas maksimum. Login kembali untuk melanjutkan.'
+            : 'Sesi berakhir karena tidak ada aktivitas. Login kembali untuk melanjutkan.');
         })
         .catch(() => {
-          window.location.href = fallbackRedirect;
+          this.config.loginUrl = fallbackRedirect;
+          this.showSessionExpiredModal('Sesi berakhir. Login kembali untuk melanjutkan.');
         });
     },
 
@@ -845,6 +849,17 @@
           this._triggerAutoLogout('SESSION_EXPIRED_24H');
           return;
         }
+        if (
+          this.config.maxSessionMs > 300000
+          && this.config.loginStartedAtMs > 0
+          && now - this.config.loginStartedAtMs >= this.config.maxSessionMs - 300000
+          && !this._maxSessionWarned
+        ) {
+          this._maxSessionWarned = true;
+          if (window.JfnERP && window.JfnERP.toast) {
+            window.JfnERP.toast('Sesi login berakhir sekitar 5 menit lagi. Simpan pekerjaanmu.', 'warning');
+          }
+        }
 
         if (!idleEnabled) return;
 
@@ -895,7 +910,8 @@
             ? 'SESSION_EXPIRED_24H'
             : 'IDLE_TIMEOUT';
           const notice = reason === 'SESSION_EXPIRED_24H' ? 'expired_24h' : 'idle';
-          window.location.href = `${this.config.loginUrl}${this.config.loginUrl.includes('?') ? '&' : '?'}session_notice=${notice}`;
+          this.config.loginUrl = `${this.config.loginUrl}${this.config.loginUrl.includes('?') ? '&' : '?'}session_notice=${notice}`;
+          this.showSessionExpiredModal('Sesi berakhir di tab lain. Login kembali untuk melanjutkan.');
         }
       });
 

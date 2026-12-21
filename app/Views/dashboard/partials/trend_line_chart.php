@@ -45,8 +45,18 @@ if ($rowCount > 0) {
         $endLabels['target']['y'] = $mid - 9;
         $endLabels['result']['y'] = $mid + 9;
     }
+    // Jepit pasangan label sebagai satu blok supaya jarak pisahnya tidak
+    // hilang saat kedua nilai terakhir sama-sama di dasar atau puncak.
+    $labelTop = min($endLabels['target']['y'], $endLabels['result']['y']);
+    $labelBottom = max($endLabels['target']['y'], $endLabels['result']['y']);
+    $shift = 0.0;
+    if ($labelTop < 14) {
+        $shift = 14 - $labelTop;
+    } elseif ($labelBottom > 204) {
+        $shift = 204 - $labelBottom;
+    }
     foreach ($endLabels as $series => $label) {
-        $endLabels[$series]['y'] = max(14, min(204, $label['y']));
+        $endLabels[$series]['y'] = $label['y'] + $shift;
     }
 }
 

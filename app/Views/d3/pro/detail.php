@@ -10,6 +10,7 @@ $pro         = $detail['pro'];
 $allocations = $detail['allocations'] ?? [];
 $workOrders  = $detail['work_orders'] ?? [];
 $snapshots   = $detail['snapshots'] ?? [];
+$history     = $detail['history'] ?? [];
 
 $fmtNum = static function (mixed $v, int $dec = 0): string {
     $formatted = number_format((float) ($v ?? 0), $dec, ',', '.');
@@ -387,6 +388,27 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
     </table>
   </div>
 </section>
+
+<section class="jfn-card mb-3" id="riwayat-pro">
+  <div class="jfn-card-header"><h2 class="jfn-h3">Riwayat PRO</h2></div>
+  <div class="jfn-table-wrap">
+    <table class="jfn-table">
+      <thead><tr><th scope="col">Waktu</th><th scope="col">Kejadian</th><th scope="col">Dokumen</th><th scope="col">Keterangan</th></tr></thead>
+      <tbody>
+      <?php if ($history === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada riwayat.', 'colspan' => 4]) ?><?php endif; ?>
+      <?php foreach ($history as $event): ?>
+        <tr>
+          <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($event['occurred_at'] ?? null)) ?></td>
+          <td><strong><?= esc($event['event_label'] ?? '-') ?></strong></td>
+          <td><span class="jfn-doc-pill jfn-doc-code"><?= esc($event['document_number'] ?? '-') ?></span></td>
+          <td><?= esc($event['detail_label'] ?? '-') ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>

@@ -38,6 +38,18 @@ body[data-jfn-domain="D3"] .jfn-main {
 body[data-jfn-domain="D3"] .jfn-main *,
 body[data-jfn-domain="D3"] .jfn-main *::before,
 body[data-jfn-domain="D3"] .jfn-main *::after { box-sizing: border-box; }
+/* Fallback lokal bila CSS global atau Bootstrap terlambat dimuat:
+   panel lonceng tidak boleh tampil sebagai link biru di bawah topbar. */
+body[data-jfn-domain="D3"] #jfnNotifPopover:not(.is-open) { display: none !important; }
+body[data-jfn-domain="D3"] #jfnNotifPopover a {
+  color: inherit;
+  text-decoration: none;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-page-header a:not(.btn-jfn-primary):not(.btn-jfn-secondary) {
+  color: inherit;
+  text-decoration: none;
+}
+
 
 /* Flat page header: no pattern, gradient, or decorative shape. */
 body[data-jfn-domain="D3"] .jfn-main .jfn-page-header {

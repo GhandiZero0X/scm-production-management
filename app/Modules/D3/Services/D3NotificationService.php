@@ -162,7 +162,7 @@ class D3NotificationService
                      qc.work_order_id AS qc_wo_id,
                      wo.wo_number, wo.pro_id AS wo_pro_id, wo.status AS wo_status,
                      wo.wo_type, wo.level_name,
-                     po.pro_number, fg.item_name AS product_name,
+                     po.pro_number, fg.name AS product_name,
                      next_wo.id AS next_wo_id, next_wo.wo_number AS next_wo_number,
                      next_wo.wo_type AS next_wo_type, next_wo.level_name AS next_level_name,
                      so_item.product_name AS so_product_name, so_item.qty_total AS so_qty
@@ -182,12 +182,12 @@ class D3NotificationService
                        AND ((wo.wo_type = 'L1' AND next_wo.wo_type = 'L2')
                          OR (wo.wo_type = 'L2' AND next_wo.wo_type = 'L3'))
                  LEFT JOIN LATERAL (
-                        SELECT i.item_name AS product_name,
+                        SELECT i.name AS product_name,
                                SUM(soi.qty_ordered_base) AS qty_total
                         FROM sales_order_items soi
                         JOIN items i ON i.id = soi.item_id
                         WHERE soi.sales_order_id = so.id
-                        GROUP BY i.item_name
+                        GROUP BY i.name
                         ORDER BY MIN(soi.id) ASC
                         LIMIT 1
                  ) so_item ON log.action = 'APPROVE'
@@ -270,7 +270,7 @@ class D3NotificationService
                     'key' => $key,
                     'type' => 'spbb_lanjutan',
                     'title' => 'Ada SPBB Lanjutan',
-                    'message' => $doc . ' untuk WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['wo_number'] ?? '')) . (! empty($row['pro_number']) ? ' pada ' . $row['pro_number'] : '') . ' diajukan karena bahan cadangan habis. Langkah berikutnya: PPIC memeriksa kebutuhan bahan tambahan.',
+                    'message' => $doc . ' untuk WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['wo_number'] ?? '')) . (! empty($row['pro_number']) ? ' pada ' . $row['pro_number'] : '') . (! empty($row['product_name']) ? ' (' . $row['product_name'] . ')' : '') . ' diajukan karena bahan cadangan habis. Langkah berikutnya: PPIC memeriksa kebutuhan bahan tambahan.',
                     'url' => ! empty($row['entity_id'])
                         ? site_url('production/work-orders/' . (int) $row['entity_id'])
                         : site_url('production/notifications'),
@@ -313,9 +313,10 @@ class D3NotificationService
     {
         try {
             $rows = $this->db->query(
-                "/*d3-notification-pending*/ SELECT wo.id, wo.wo_number, wo.wo_type, wo.level_name, wo.updated_at, po.pro_number
+                "/*d3-notification-pending*/ SELECT wo.id, wo.wo_number, wo.wo_type, wo.level_name, wo.updated_at, po.pro_number, fg.name AS product_name
                  FROM work_orders wo
                  JOIN production_orders po ON po.id = wo.pro_id
+                 JOIN items fg ON fg.id = po.item_fg_id
                  WHERE wo.status = 'Pending Material'
                  ORDER BY wo.updated_at DESC, wo.id DESC
                  LIMIT ?",
@@ -329,7 +330,7 @@ class D3NotificationService
             'key' => 'pending-material:' . (int) $row['id'] . ':' . strtotime((string) $row['updated_at']),
             'type' => 'pending_material',
             'title' => 'WO menunggu bahan',
-            'message' => 'WO ' . trim(($row['wo_type'] ?? '') . ' ' . $row['wo_number']) . ' pada ' . $row['pro_number'] . ' menunggu bahan dari gudang dan belum bisa dikerjakan.',
+            'message' => 'WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['level_name'] ?? '') . ' ' . $row['wo_number']) . ' pada ' . $row['pro_number'] . (! empty($row['product_name']) ? ' (' . $row['product_name'] . ')' : '') . ' menunggu bahan dari gudang dan belum bisa dikerjakan. Langkah berikutnya: tunggu stok dan SPBB gudang.',
             'url' => site_url('production/work-orders/' . (int) $row['id']),
             'occurred_at' => (string) $row['updated_at'],
         ], $rows);

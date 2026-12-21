@@ -115,7 +115,9 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <p class="jfn-caption mt-1 mb-0">
       PRO: <?php if ($canView ?? false): ?><a href="<?= site_url('production/orders/' . $wo['pro_id']) ?>"><?= esc($wo['pro_number']) ?></a><?php else: ?><?= esc($wo['pro_number']) ?><?php endif; ?> |
       Produk: <strong><?= esc($wo['item_code'] . ' - ' . $wo['item_name']) ?></strong> |
-      Target: <strong><?= esc($fmtNum($wo['qty_target'], $woUomDec)) ?> <?= esc($woUomLower) ?></strong><?php if (! empty($wo['output_item_name']) && $woUom === 'KG'): ?> <span class="text-muted">(<?= esc($wo['output_item_name']) ?>)</span><?php endif; ?>
+      Target: <strong><?= esc($fmtNum($wo['qty_target'], $woUomDec)) ?> <?= esc($woUomLower) ?></strong><?php if (! empty($wo['output_item_name']) && $woUom === 'KG'): ?> <span class="text-muted">(<?= esc($wo['output_item_name']) ?>)</span><?php endif; ?> |
+      Output: <strong><?= esc($fmtNum($wo['qty_output'] ?? 0, $woUomDec)) ?> <?= esc($woUomLower) ?></strong> |
+      Operator: <strong><?= esc((string) ($wo['operator_name'] ?: '-')) ?></strong>
     </p>
   </div>
   <div class="jfn-page-actions">
@@ -169,20 +171,6 @@ foreach ($siblings as $s) {
 </div>
 
 
-
-<section class="jfn-card mb-3" aria-labelledby="woMasterTitle">
-  <div class="jfn-card-header"><h2 class="jfn-h3" id="woMasterTitle">Data WO</h2></div>
-  <div class="d3-stat-grid">
-    <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">No. WO</div><div class="fw-semibold"><?= esc($wo['wo_number']) ?></div></div></div>
-    <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">No. PRO</div><div class="fw-semibold"><?= esc($wo['pro_number']) ?></div></div></div>
-    <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Produk</div><div class="fw-semibold"><?= esc($wo['item_code'] . ' - ' . $wo['item_name']) ?></div></div></div>
-    <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Qty Target</div><div class="fw-semibold"><?= esc($fmtNum($wo['qty_target'], $woUomDec)) ?> <?= esc($woUomLower) ?></div></div></div>
-    <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Status WO</div><div class="fw-semibold"><?= esc($woStatusLabel((string) $wo['status'], $isQcWo)) ?></div></div></div>
-    <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Status QC</div><div class="fw-semibold"><?= esc($qcStatusLabel((string) $wo['qc_status'], (string) $wo['status'], $isQcWo)) ?></div></div></div>
-    <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Qty Output</div><div class="fw-semibold"><?= esc($fmtNum($wo['qty_output'] ?? 0, $woUomDec)) ?> <?= esc($woUomLower) ?></div></div></div>
-    <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Operator</div><div class="fw-semibold"><?= esc((string) ($wo['operator_name'] ?: '-')) ?></div></div></div>
-  </div>
-</section>
 
 <?php if ($wo['status'] === 'Rework' && $isQcWo): ?>
   <div class="jfn-alert jfn-alert-danger d3-rework-alert mb-3">
@@ -283,7 +271,7 @@ foreach ($siblings as $s) {
     <li class="nav-item" role="presentation"><button class="nav-link fw-semibold" id="wo-tab-pelaksanaan-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-pelaksanaan" type="button" role="tab" aria-controls="wo-tab-pelaksanaan" aria-selected="false">Pelaksanaan</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link fw-semibold" id="wo-tab-qc-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-qc" type="button" role="tab" aria-controls="wo-tab-qc" aria-selected="false">Status QC</button></li>
     <?php if (! empty($canViewFinancials)): ?><li class="nav-item" role="presentation"><button class="nav-link fw-semibold" id="wo-tab-hpp-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-hpp" type="button" role="tab" aria-controls="wo-tab-hpp" aria-selected="false">HPP</button></li><?php endif; ?>
-    <li class="nav-item" role="presentation"><button class="nav-link fw-semibold" id="wo-tab-riwayat-btn" data-bs-toggle="tab" data-bs-target="#wo-tab-riwayat" type="button" role="tab" aria-controls="wo-tab-riwayat" aria-selected="false">Riwayat</button></li>
+    <?php if ($canView ?? false): ?><li class="nav-item ms-auto"><a class="nav-link fw-semibold" href="<?= site_url('production/orders/' . (int) $wo['pro_id'] . '#riwayat-pro') ?>">Riwayat PRO</a></li><?php endif; ?>
   </ul>
 </section>
 <?php if (! $isQcWo): ?>
@@ -384,6 +372,33 @@ foreach ($siblings as $s) {
 
   </section>
 <?php endif; ?>
+<?php if ($woBatches !== []): ?>
+<!-- Sisa WH-PROD -->
+<section class="jfn-card">
+  <div class="jfn-card-header">
+    <h2 class="jfn-h3">Saldo Sisa WH-PROD</h2>
+    <span class="jfn-caption">Bahan kedaluwarsa tidak bisa dipakai.</span>
+  </div>
+  <div class="jfn-table-wrap">
+    <table class="jfn-table">
+      <thead><tr><th scope="col">Bahan</th><th scope="col">Batch</th><th scope="col">Kedaluwarsa</th><th scope="col">Status</th><th scope="col" class="jfn-num">Saldo</th></tr></thead>
+      <tbody>
+      <?php foreach ($woBatches as $b): ?>
+        <?php $age = (string) ($b['age_status'] ?? 'AKTIF'); ?>
+        <tr>
+          <td><?= esc(($b['item_code'] ?? '') . ' - ' . ($b['item_name'] ?? '')) ?></td>
+          <td><span class="jfn-doc-pill jfn-doc-code"><?= esc($b['batch_number'] ?? '-') ?></span></td>
+          <td data-order="<?= esc((string) ($b['expired_date'] ?? ''), 'attr') ?>"><?= esc($b['expired_date'] ?? '-') ?></td>
+          <td><span class="jfn-chip <?= $age === 'EXPIRED' ? 'jfn-chip-red' : ($age === 'NEAR_EXPIRY' ? 'jfn-chip-amber' : 'jfn-chip-green') ?>"><?= esc(match ($age) { 'EXPIRED' => 'Kedaluwarsa', 'NEAR_EXPIRY' => 'Hampir Kedaluwarsa', 'AKTIF' => 'Aktif', default => $age }) ?></span></td>
+          <td class="jfn-num" data-order="<?= esc((string) ($b['qty_on_hand'] ?? 0), 'attr') ?>"><?= esc($fmtNum($b['qty_on_hand'] ?? 0, 4)) ?> <?= esc($b['unit_code'] ?? '') ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+<?php endif; ?>
+
 <?php if (! $isQcWo): ?>
   <div class="d3-action-bar">
     <?php if ($wo['wo_type'] !== 'QC' && in_array($wo['status'], ['In Progress', 'Rework'], true) && $canProductionManage): ?>
@@ -556,6 +571,8 @@ foreach ($siblings as $s) {
         <button type="button" id="btnCompleteWo" class="btn-jfn-primary">Selesaikan WO</button>
       <?php elseif ($canEditOperator): ?>
         <button type="submit" name="submit_action" value="save_operator" class="btn-jfn-primary" data-set-submit-action="save_operator">Simpan Operator</button>
+      <?php elseif ($wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'PENDING'): ?>
+        <button type="button" class="btn-jfn-secondary" disabled aria-disabled="true">Menunggu QC Inspector</button>
       <?php endif; ?>
     </div>
   </div>
@@ -603,6 +620,20 @@ foreach ($siblings as $s) {
 <?php endif; ?>
 
 <?php endif; ?>
+<?php if ($qcInspections !== []): ?>
+  <section class="jfn-card mb-3">
+    <div class="jfn-card-header"><h2 class="jfn-h3">Pemeriksaan QC</h2></div>
+    <div class="jfn-table-wrap"><table class="jfn-table">
+      <thead><tr><th scope="col">Waktu</th><th scope="col">Pemeriksaan</th><th scope="col">Hasil</th><th scope="col">Catatan QC</th></tr></thead>
+      <tbody><?php foreach ($qcInspections as $qci): ?><tr>
+        <td><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($qci['inspected_at'] ?? null)) ?></td>
+        <td>Ke-<?= esc((string) ($qci['check_sequence'] ?? 1)) ?> <span class="jfn-doc-pill jfn-doc-qc"><?= esc($qci['inspection_number'] ?? $qci['qci_number'] ?? '-') ?></span></td>
+        <td><span class="jfn-chip <?= ($qci['result_status'] ?? '') === 'LULUS' ? 'jfn-chip-green' : 'jfn-chip-red' ?>"><?= esc(($qci['result_status'] ?? '') === 'LULUS' ? 'Lulus QC' : 'Tidak Lulus QC') ?></span></td>
+        <td><?= esc($qci['notes'] ?? $qci['findings'] ?? '-') ?></td>
+      </tr><?php endforeach; ?></tbody>
+    </table></div>
+  </section>
+<?php endif; ?>
 </div>
 <?php if (! empty($canViewFinancials)): ?>
 <div class="tab-pane fade" id="wo-tab-hpp" role="tabpanel" aria-labelledby="wo-tab-hpp-btn">
@@ -626,37 +657,6 @@ foreach ($siblings as $s) {
   </section>
 </div>
 <?php endif; ?>
-<div class="tab-pane fade" id="wo-tab-riwayat" role="tabpanel" aria-labelledby="wo-tab-riwayat-btn">
-<?php if ($woBatches !== []): ?>
-<!-- Sisa WH-PROD -->
-<section class="jfn-card">
-  <div class="jfn-card-header">
-    <h2 class="jfn-h3">Saldo Sisa WH-PROD</h2>
-    <span class="jfn-caption">Bahan kedaluwarsa tidak bisa dipakai.</span>
-  </div>
-  <div class="jfn-table-wrap">
-    <table class="jfn-table">
-      <thead><tr><th scope="col">Bahan</th><th scope="col">Batch</th><th scope="col">Kedaluwarsa</th><th scope="col">Status</th><th scope="col" class="jfn-num">Saldo</th></tr></thead>
-      <tbody>
-      <?php foreach ($woBatches as $b): ?>
-        <?php $age = (string) ($b['age_status'] ?? 'AKTIF'); ?>
-        <tr>
-          <td><?= esc(($b['item_code'] ?? '') . ' - ' . ($b['item_name'] ?? '')) ?></td>
-          <td><span class="jfn-doc-pill jfn-doc-code"><?= esc($b['batch_number'] ?? '-') ?></span></td>
-          <td data-order="<?= esc((string) ($b['expired_date'] ?? ''), 'attr') ?>"><?= esc($b['expired_date'] ?? '-') ?></td>
-          <td><span class="jfn-chip <?= $age === 'EXPIRED' ? 'jfn-chip-red' : ($age === 'NEAR_EXPIRY' ? 'jfn-chip-amber' : 'jfn-chip-green') ?>"><?= esc(match ($age) { 'EXPIRED' => 'Kedaluwarsa', 'NEAR_EXPIRY' => 'Hampir Kedaluwarsa', 'AKTIF' => 'Aktif', default => $age }) ?></span></td>
-          <td class="jfn-num" data-order="<?= esc((string) ($b['qty_on_hand'] ?? 0), 'attr') ?>"><?= esc($fmtNum($b['qty_on_hand'] ?? 0, 4)) ?> <?= esc($b['unit_code'] ?? '') ?></td>
-        </tr>
-      <?php endforeach; ?>
-      </tbody>
-    </table>
-  </div>
-</section>
-<?php endif; ?>
-
-<?= view('d3/wo/_history', ['qcInspections' => $qcInspections, 'wo' => $wo, 'isQcWo' => $isQcWo]) ?>
-</div>
-
 </div>
 <?php if (! $isQcWo): ?>
 </form>
