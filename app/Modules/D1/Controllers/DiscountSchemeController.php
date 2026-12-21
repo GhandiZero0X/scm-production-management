@@ -30,10 +30,9 @@ class DiscountSchemeController extends BaseController
     public function index()
     {
         $filters = [
-            'q'                  => trim((string) $this->request->getGet('q')),
-            'method'             => trim((string) $this->request->getGet('method')),
-            'danger_zone_action' => trim((string) $this->request->getGet('danger_zone_action')),
-            'status'             => trim((string) $this->request->getGet('status')),
+            'q'      => trim((string) $this->request->getGet('q')),
+            'method' => trim((string) $this->request->getGet('method')),
+            'status' => trim((string) $this->request->getGet('status')),
         ];
 
         $allRows    = $this->service->list($filters);
@@ -262,10 +261,9 @@ class DiscountSchemeController extends BaseController
     public function exportCsv()
     {
         $filters = [
-            'q'                  => trim((string) $this->request->getGet('q')),
-            'method'             => trim((string) $this->request->getGet('method')),
-            'danger_zone_action' => trim((string) $this->request->getGet('danger_zone_action')),
-            'status'             => trim((string) $this->request->getGet('status')),
+            'q'      => trim((string) $this->request->getGet('q')),
+            'method' => trim((string) $this->request->getGet('method')),
+            'status' => trim((string) $this->request->getGet('status')),
         ];
 
         $rows    = $this->service->list($filters);
@@ -276,7 +274,6 @@ class DiscountSchemeController extends BaseController
             (string) ($r['method'] ?? ''),
             count((array) ($r['tiers'] ?? [])),
             (string) ($r['min_margin_pct'] ?? '0.00'),
-            (string) ($r['danger_zone_action'] ?? ''),
             ! empty($r['is_active']) ? 'Aktif' : 'Nonaktif',
         ], $rows);
 
@@ -285,7 +282,7 @@ class DiscountSchemeController extends BaseController
                 'discount_schemes',
                 'Export CSV Skema Diskon Bertingkat',
                 'master_skema_diskon',
-                ['ID', 'Nama Skema', 'Cakupan Item', 'Metode', 'Jumlah Tier', 'Margin Minimum (%)', 'Aksi Zona Bahaya', 'Status'],
+                ['ID', 'Nama Skema', 'Cakupan Item', 'Metode', 'Jumlah Tier', 'Margin Minimum (%)', 'Status'],
                 $csvRows
             );
 

@@ -140,7 +140,6 @@
                 name: 'Skema Diskon Progresif Reguler',
                 method: 'PROGRESIF',
                 min_margin_pct: 15,
-                danger_zone_action: 'AUTO_CAP',
                 tiers: [
                     { tier_order: 1, min_qty: 0, max_qty: 1000, discount_pct: 0 },
                     { tier_order: 2, min_qty: 1001, max_qty: 2000, discount_pct: 3 },
@@ -339,7 +338,6 @@
 
             let hasDanger = false;
             let hasWarning = false;
-            let hasAutocap = false;
 
             rows.forEach((tr) => {
                 const idx = tr.dataset.rowIndex;
@@ -355,7 +353,6 @@
                 const scheme = this.getSchemeForItem(itemId);
 
                 const minMarginPct = this.cleanNum(scheme.min_margin_pct, 15);
-                const dangerAction = String(scheme.danger_zone_action || 'AUTO_CAP').toUpperCase();
 
                 const hppUnit = Math.round(hppBase * factor);
                 const floorBase = Math.round(hppBase * (1 + minMarginPct / 100));
@@ -369,15 +366,7 @@
                 const rawNet = Math.max(0, lineGross - rawDisc);
                 const rawNetBase = qtyBase > 0 ? Math.round(rawNet / qtyBase) : 0;
 
-                let autocapAdj = 0;
-                let finalDisc = rawDisc;
-
-                if (rawNetBase < hppBase && dangerAction === 'AUTO_CAP') {
-                    const maxSafeDisc = Math.max(0, lineGross - qty * floorUnit);
-                    autocapAdj = Math.max(0, rawDisc - maxSafeDisc);
-                    finalDisc = maxSafeDisc;
-                    hasAutocap = true;
-                }
+                const finalDisc = rawDisc;
 
                 const lineNet = Math.max(0, lineGross - finalDisc);
                 const netUnit = qty > 0 ? Math.round(lineNet / qty) : 0;
@@ -392,7 +381,7 @@
                 tr.querySelector('.js-cell-normal').textContent = `${this.formatMoney(normalUnit)}/${unitCode}`;
                 tr.querySelector('.js-cell-normal-base').textContent = `${this.formatMoney(normalBase)}/PCS`;
                 tr.querySelector('.js-tier-pop-btn').innerHTML = `- ${this.formatMoney(finalDisc)} <i class="bi bi-chevron-down small"></i>`;
-                tr.querySelector('.js-scheme-badge-note').textContent = `${scheme.method || 'PROGRESIF'} · ${dangerAction}`;
+                tr.querySelector('.js-scheme-badge-note').textContent = `${scheme.method || 'PROGRESIF'}`;
                 tr.querySelector('.js-cell-net-unit').textContent = `${this.formatMoney(netUnit)}/${unitCode}`;
                 tr.querySelector('.js-cell-net-base').textContent = `${this.formatMoney(netBase)}/PCS`;
                 tr.querySelector('.js-cell-subtotal').textContent = this.formatMoney(lineNet);
@@ -406,8 +395,6 @@
                 } else if (netBase < floorBase) {
                     hasWarning = true;
                     zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-amber">Zona Peringatan</span>`;
-                } else if (autocapAdj > 0) {
-                    zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-amber">Auto-Cap Aktif</span>`;
                 } else {
                     zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-green">Zona Aman</span>`;
                 }
@@ -422,9 +409,6 @@
                         .join('');
                     popBody.innerHTML =
                         (tierHtml || '<div class="jfn-caption">Kuantitas masih pada tier 0% diskon.</div>') +
-                        (autocapAdj > 0
-                            ? `<div class="jfn-so-tier-line"><span>Pemangkasan Auto-Cap (VAL-040)</span><span class="jfn-mono text-warning">+ ${this.formatMoney(autocapAdj)}</span></div>`
-                            : '') +
                         `<div class="jfn-so-tier-line fw-bold pt-2"><span>Total Diskon Otomatis</span><span class="jfn-mono">- ${this.formatMoney(finalDisc)}</span></div>`;
                 }
 
@@ -450,27 +434,18 @@
 
             if (hasDanger) {
                 topBanner.className = 'jfn-alert jfn-alert-danger';
-                topBanner.innerHTML = '<div><i class="bi bi-shield-x me-2"></i><strong>Harga netto di bawah HPP. Transaksi ditolak, sesuaikan diskon. (VAL-039)</strong></div>';
+                topBanner.innerHTML = '<div><i class="bi bi-shield-exclamation me-2"></i><strong>Zona Bahaya: Harga netto di bawah Estimasi HPP.</strong> Pengajuan diperbolehkan dengan mengisi alasan non-profit dan akan diteruskan ke approval Direksi.</div>';
                 topBanner.classList.remove('d-none');
 
                 zoneBox.classList.add('is-danger');
-                zoneBox.innerHTML = '<strong>Hard Block (Zona Bahaya — VAL-039):</strong> Harga netto berada di bawah Estimasi HPP. Pengajuan SO diblokir sistem sampai kuantitas/skema diskon disesuaikan.';
-                netRow.classList.add('is-blocked');
-                if (submitBtn) submitBtn.disabled = true;
+                zoneBox.innerHTML = '<strong>Zona HPP Dokumen: Zona Bahaya</strong> — Harga netto berada di bawah Estimasi HPP. Wajib isi alasan non-profit dan catatan; memerlukan persetujuan Direksi.';
             } else if (hasWarning) {
                 topBanner.className = 'jfn-alert jfn-alert-warning';
-                topBanner.innerHTML = '<div><i class="bi bi-exclamation-triangle me-2"></i><strong>Harga netto di bawah batas margin minimum. SO berstatus Pending Approval dan menunggu keputusan Manager SO. (VAL-038)</strong></div>';
+                topBanner.innerHTML = '<div><i class="bi bi-exclamation-triangle me-2"></i><strong>Harga netto di bawah batas margin minimum. SO berstatus Pending Approval dan menunggu keputusan Manager SO.</strong></div>';
                 topBanner.classList.remove('d-none');
 
                 zoneBox.classList.add('is-warning');
-                zoneBox.innerHTML = '<strong>Zona HPP Dokumen: Zona Peringatan (VAL-038)</strong> — Harga netto berada di antara HPP dan Floor Price. Memerlukan persetujuan Manager SO.';
-            } else if (hasAutocap) {
-                topBanner.className = 'jfn-alert jfn-alert-warning';
-                topBanner.innerHTML = '<div><i class="bi bi-magic me-2"></i><strong>Diskon dipangkas otomatis ke batas maksimal aman. (VAL-040)</strong></div>';
-                topBanner.classList.remove('d-none');
-
-                zoneBox.classList.add('is-warning');
-                zoneBox.innerHTML = '<strong>Auto-Cap Aktif (VAL-040):</strong> Diskon berlebih dipangkas otomatis sesuai skema sehingga harga netto berhenti tepat di Floor Price.';
+                zoneBox.innerHTML = '<strong>Zona HPP Dokumen: Zona Peringatan</strong> — Harga netto berada di antara HPP dan Floor Price. Memerlukan persetujuan Manager SO.';
             } else {
                 topBanner.classList.add('d-none');
                 zoneBox.innerHTML = '<strong>Zona Aman</strong> — Seluruh harga netto berada di atas Floor Price. Lolos validasi otomatis.';

@@ -499,7 +499,7 @@ class MasterDataExportService
      */
     private function mapDiscountSchemes(array $rows): array
     {
-        $headers = ['ID', 'Nama Skema', 'Target Item FG', 'Metode Tier', 'Jumlah Tier', 'Ringkasan Tier (PCS)', 'Margin Minimum (%)', 'Aksi Zona Bahaya', 'Status'];
+        $headers = ['ID', 'Nama Skema', 'Target Item FG', 'Metode Tier', 'Jumlah Tier', 'Ringkasan Tier (PCS)', 'Margin Minimum (%)', 'Status'];
         $mapped  = [];
         foreach ($rows as $r) {
             $tiers = $r['tiers'] ?? [];
@@ -535,7 +535,6 @@ class MasterDataExportService
                 count($tiers),
                 $tierLabels === [] ? '-' : implode(' | ', $tierLabels),
                 $this->formatDecimal($r['min_margin_pct'] ?? '0', 2),
-                (string) ($r['danger_zone_action'] ?? ''),
                 $this->toBool($r['is_active'] ?? false) ? 'Aktif' : 'Nonaktif',
             ];
         }

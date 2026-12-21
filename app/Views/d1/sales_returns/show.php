@@ -9,6 +9,21 @@ $chipClass = match ($st) {
     'Verified Defect'       => 'jfn-chip-bluegray',
     default                 => 'jfn-chip-blue',
 };
+
+$elapsedText = '—';
+$rcvSnap = (string) ($ret['do_received_at_snapshot'] ?? $ret['received_at'] ?? '');
+$subAt   = (string) ($ret['submitted_at'] ?? '');
+if ($rcvSnap !== '' && $subAt !== '') {
+    $rcvDt = \App\Libraries\AppClock::parseWib($rcvSnap);
+    $subDt = \App\Libraries\AppClock::parseWib($subAt);
+    if ($rcvDt !== null && $subDt !== null && $subDt->getTimestamp() >= $rcvDt->getTimestamp()) {
+        $totalMins = (int) floor(($subDt->getTimestamp() - $rcvDt->getTimestamp()) / 60);
+        $days = intdiv($totalMins, 1440);
+        $hrs  = intdiv($totalMins % 1440, 60);
+        $mins = $totalMins % 60;
+        $elapsedText = ($days > 0 ? "{$days} hari " : '') . "{$hrs} jam {$mins} menit";
+    }
+}
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
@@ -67,17 +82,27 @@ $chipClass = match ($st) {
                         </div>
                     </div>
                     <div class="col-6">
-                        <div class="jfn-kv-label">DO Diterima</div>
-                        <div class="jfn-kv-value jfn-mono"><?= formatDisplayWib(! empty($ret['received_at']) ? (string) $ret['received_at'] : null, 'd/m/Y H:i', '—') ?></div>
+                        <div class="jfn-kv-label">DO Diterima (Snapshot)</div>
+                        <div class="jfn-kv-value jfn-mono"><?= formatDisplayWib($rcvSnap !== '' ? $rcvSnap : null, 'd/m/Y H:i', '—') ?></div>
                     </div>
                     <div class="col-6">
                         <div class="jfn-kv-label">Diajukan Pada</div>
                         <div class="jfn-kv-value jfn-mono"><?= formatDisplayWib(! empty($ret['submitted_at']) ? (string) $ret['submitted_at'] : null, 'd/m/Y H:i', '—') ?></div>
                     </div>
                     <div class="col-12">
+                        <div class="jfn-kv-label">Durasi Sejak Diterima</div>
+                        <div class="jfn-kv-value"><span class="jfn-chip jfn-chip-gray"><i class="bi bi-clock"></i> <?= esc($elapsedText) ?></span></div>
+                    </div>
+                    <div class="col-12">
                         <div class="jfn-kv-label">Keluhan Customer</div>
                         <div class="jfn-kv-value"><?= esc((string) ($ret['claim_notes'] ?? '—')) ?></div>
                     </div>
+                    <?php if (! empty($ret['exception_notes'])): ?>
+                        <div class="col-12">
+                            <div class="jfn-kv-label text-warning">Catatan Pengecualian (<code>exception_notes</code>)</div>
+                            <div class="jfn-kv-value p-2 rounded border border-warning bg-warning-subtle"><?= esc((string) $ret['exception_notes']) ?></div>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -126,6 +151,7 @@ $chipClass = match ($st) {
                 <tr>
                     <th>Item FG</th>
                     <th>Satuan Klaim</th>
+                    <th>Flag Pengecualian</th>
                     <th class="text-end">Qty Retur</th>
                     <th class="text-end">Qty Diterima Defect (WH-DEFECT)</th>
                     <th class="text-end">Qty Diganti (DO Pengganti)</th>
@@ -134,7 +160,7 @@ $chipClass = match ($st) {
             <tbody>
                 <?php if ($items === []): ?>
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-4">Tidak ada item retur.</td>
+                        <td colspan="6" class="text-center text-muted py-4">Tidak ada item retur.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($items as $it): ?>
@@ -143,7 +169,22 @@ $chipClass = match ($st) {
                                 <span class="jfn-doc-pill jfn-doc-code"><?= esc((string) $it['item_code']) ?></span>
                                 <div class="fw-semibold mt-1"><?= esc((string) $it['item_name']) ?></div>
                             </td>
+                            <?php
+                            $excQty  = ! empty($it['exceeds_qty_limit']) && $it['exceeds_qty_limit'] !== 'f';
+                            $belowMo = ! empty($it['below_min_order_qty']) && $it['below_min_order_qty'] !== 'f';
+                            ?>
                             <td><span class="jfn-chip jfn-chip-gray"><?= esc((string) $it['unit_code']) ?></span></td>
+                            <td>
+                                <?php if ($excQty): ?>
+                                    <span class="jfn-chip jfn-chip-red">&gt; 20% Kumulatif</span>
+                                <?php endif; ?>
+                                <?php if ($belowMo): ?>
+                                    <span class="jfn-chip jfn-chip-amber">&lt; 1.000 PCS</span>
+                                <?php endif; ?>
+                                <?php if (! $excQty && ! $belowMo): ?>
+                                    <span class="jfn-caption text-muted">Normal</span>
+                                <?php endif; ?>
+                            </td>
                             <td class="text-end jfn-mono">
                                 <div class="fw-semibold"><?= number_format((float) $it['qty_return'], 0, ',', '.') ?> <?= esc((string) $it['unit_code']) ?></div>
                                 <div class="jfn-caption"><?= number_format((float) $it['qty_return_base'], 0, ',', '.') ?> PCS</div>

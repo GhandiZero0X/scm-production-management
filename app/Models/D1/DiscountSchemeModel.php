@@ -19,7 +19,6 @@ class DiscountSchemeModel extends Model
         'item_id',
         'method',
         'min_margin_pct',
-        'danger_zone_action',
         'tiers',
         'is_active',
     ];

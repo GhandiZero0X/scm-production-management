@@ -10,7 +10,7 @@
  */
 $rows         = $rows ?? [];
 $totalSchemes = $totalSchemes ?? count($rows);
-$filters      = $filters ?? ['q' => '', 'method' => '', 'danger_zone_action' => '', 'status' => ''];
+$filters      = $filters ?? ['q' => '', 'method' => '', 'status' => ''];
 $pagination   = $pagination ?? ['page' => 1, 'per_page' => 10, 'total' => count($rows), 'total_pages' => 1, 'from' => count($rows) > 0 ? 1 : 0, 'to' => count($rows)];
 $canWrite     = $canWrite ?? false;
 $canDelete    = $canDelete ?? false;
@@ -28,7 +28,7 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
 <div class="jfn-page-header">
     <div>
         <h1 class="jfn-h1">Skema Diskon Bertingkat</h1>
-        <p class="jfn-caption mt-1 mb-0">Kelola skema diskon progresif/all-unit, batas margin minimum (Floor Price), dan kebijakan Zona Bahaya</p>
+        <p class="jfn-caption mt-1 mb-0">Kelola skema diskon progresif/all-unit serta batas margin minimum (Floor Price). Transaksi di bawah HPP diteruskan ke approval Direksi.</p>
     </div>
     <div class="jfn-page-actions">
         <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
@@ -46,7 +46,7 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
 <!-- 1. Dedicated 4-Column Filter Card -->
 <section aria-label="Filter Skema Diskon" class="jfn-card mb-3">
     <form id="discountFilterForm" method="get" action="<?= site_url('master/discount-schemes') ?>" class="row g-3">
-        <div class="col-12 col-md-6 col-xl-3">
+        <div class="col-12 col-md-6 col-xl-4">
             <label for="filter-skema-search" class="form-label jfn-label">Cari Nama Skema / Item FG</label>
             <div class="jfn-input-icon-wrap">
                 <i class="bi bi-search jfn-input-icon-left" aria-hidden="true"></i>
@@ -56,7 +56,7 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
             </div>
         </div>
 
-        <div class="col-12 col-md-6 col-xl-3">
+        <div class="col-12 col-md-6 col-xl-4">
             <label for="filter-metode-diskon" class="form-label jfn-label">Metode Diskon</label>
             <select id="filter-metode-diskon" name="method" class="form-select js-auto-submit">
                 <option value="">Semua Metode</option>
@@ -65,16 +65,7 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
             </select>
         </div>
 
-        <div class="col-12 col-md-6 col-xl-3">
-            <label for="filter-zona-bahaya" class="form-label jfn-label">Aksi Zona Bahaya</label>
-            <select id="filter-zona-bahaya" name="danger_zone_action" class="form-select js-auto-submit">
-                <option value="">Semua Aksi</option>
-                <option value="AUTO_CAP" <?= ($filters['danger_zone_action'] ?? '') === 'AUTO_CAP' ? 'selected' : '' ?>>Auto-Cap</option>
-                <option value="HARD_BLOCK" <?= ($filters['danger_zone_action'] ?? '') === 'HARD_BLOCK' ? 'selected' : '' ?>>Hard Block</option>
-            </select>
-        </div>
-
-        <div class="col-12 col-md-6 col-xl-3">
+        <div class="col-12 col-md-6 col-xl-4">
             <label for="filter-status-skema" class="form-label jfn-label">Status</label>
             <select id="filter-status-skema" name="status" class="form-select js-auto-submit">
                 <option value="">Semua Status</option>
@@ -103,7 +94,6 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
                     <th>Metode</th>
                     <th class="jfn-num">Jumlah Tier</th>
                     <th class="jfn-num">Margin Minimum</th>
-                    <th>Aksi Zona Bahaya</th>
                     <th>Status</th>
                     <th class="text-end">Aksi</th>
                 </tr>
@@ -111,7 +101,7 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
             <tbody>
                 <?php if ($rows === []): ?>
                     <tr>
-                        <td colspan="8" class="jfn-empty-state">Tidak ada skema diskon sesuai filter.</td>
+                        <td colspan="7" class="jfn-empty-state">Tidak ada skema diskon sesuai filter.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($rows as $row): ?>
@@ -120,7 +110,6 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
                         $tiers       = is_array($row['tiers'] ?? null) ? $row['tiers'] : [];
                         $minMargin   = number_format((float) ($row['min_margin_pct'] ?? 0), 2, ',', '.') . '%';
                         $isGlobal    = ($row['item_id'] ?? null) === null;
-                        $isAutoCap   = ($row['danger_zone_action'] ?? '') === 'AUTO_CAP';
                         $isProgresif = ($row['method'] ?? '') === 'PROGRESIF';
                         ?>
                         <tr>
@@ -139,11 +128,6 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
                             </td>
                             <td class="jfn-num jfn-nowrap"><?= count($tiers) ?> Tier</td>
                             <td class="jfn-num fw-semibold jfn-nowrap"><?= esc($minMargin) ?></td>
-                            <td class="jfn-nowrap">
-                                <span class="jfn-chip <?= $isAutoCap ? 'jfn-chip-amber' : 'jfn-chip-red' ?>">
-                                    <?= $isAutoCap ? 'Auto-Cap' : 'Hard Block' ?>
-                                </span>
-                            </td>
                             <td class="jfn-nowrap">
                                 <?php if ($isActive): ?>
                                     <span class="jfn-chip jfn-chip-green">Aktif</span>

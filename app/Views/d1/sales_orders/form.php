@@ -1,12 +1,21 @@
 <?php
 $mode    = $mode ?? 'create';
-$order   = isset($order) && is_array($order) ? $order : [];
-$catalog = $catalog ?? ['customers' => [], 'items' => [], 'units' => [], 'conversions' => [], 'margins' => [], 'tiers' => [], 'hppMap' => []];
-$isEdit  = $mode === 'edit' && is_array($order);
+$order             = isset($order) && is_array($order) ? $order : [];
+$catalog           = $catalog ?? ['customers' => [], 'items' => [], 'units' => [], 'conversions' => [], 'margins' => [], 'tiers' => [], 'hppMap' => []];
+$customerCreditMap = isset($customerCreditMap) && is_array($customerCreditMap) ? $customerCreditMap : [];
+$isEdit            = $mode === 'edit' && is_array($order);
 
 $actionUrl          = $isEdit ? site_url('sales/orders/' . $order['id'] . '/update') : site_url('sales/orders');
 $selectedCustomerId = (string) old('customer_id', (string) ($order['customer_id'] ?? ''));
 $soDateValue        = (string) old('so_date', (string) ($order['so_date'] ?? $order['order_date'] ?? todayWib()));
+$oldNonProfitReason = (string) old('non_profit_reason', (string) ($order['non_profit_reason'] ?? ''));
+$oldNonProfitNotes  = (string) old('non_profit_notes', (string) ($order['non_profit_notes'] ?? ''));
+$oldSettlement      = (string) old('settlement_option', (string) ($order['settlement_option'] ?? ''));
+$oldGuaranteeType   = (string) old('guarantee_type', (string) ($order['guarantee_type'] ?? ''));
+$oldGuaranteeValue  = (string) old('guarantee_value', (string) ($order['guarantee_value'] ?? ''));
+$oldGuaranteeDoc    = (string) old('guarantee_doc_number', (string) ($order['guarantee_doc_number'] ?? ''));
+$oldGuaranteeDue    = (string) old('guarantee_due_date', (string) ($order['guarantee_due_date'] ?? ''));
+$oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarantee_notes'] ?? ''));
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
@@ -131,7 +140,7 @@ $soDateValue        = (string) old('so_date', (string) ($order['so_date'] ?? $or
                             <th class="jfn-num">Est. HPP</th>
                             <th class="jfn-num">Floor Price</th>
                             <th class="jfn-num">Harga Normal</th>
-                            <th class="jfn-num">Diskon &amp; Auto-Cap</th>
+                            <th class="jfn-num">Diskon</th>
                             <th class="jfn-num">Harga Netto/Unit</th>
                             <th class="jfn-num">Subtotal Netto</th>
                             <th>Zona</th>
@@ -140,6 +149,111 @@ $soDateValue        = (string) old('so_date', (string) ($order['so_date'] ?? $or
                     </thead>
                     <tbody id="soItemsBody"></tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- Indikator Kredit & Tunggakan Customer (ERD v3) -->
+        <div class="jfn-card" id="soCreditCard">
+            <div class="jfn-card-header">
+                <h2 class="jfn-h3 mb-0">Indikator Kredit &amp; Tunggakan Customer</h2>
+                <span id="soCreditStatusChip" class="jfn-chip jfn-chip-gray">Pilih Customer</span>
+            </div>
+            <div class="row g-3" id="soCreditMetrics">
+                <div class="col-md-3">
+                    <div class="p-3 rounded-3 border bg-light">
+                        <div class="jfn-caption">Batas Kredit (Limit)</div>
+                        <div class="fw-bold jfn-mono" id="soCredLimit">Rp 0</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 rounded-3 border bg-light">
+                        <div class="jfn-caption">Eksposur Berjalan</div>
+                        <div class="fw-bold jfn-mono" id="soCredExposure">Rp 0</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 rounded-3 border bg-light">
+                        <div class="jfn-caption">Proyeksi Setelah SO Ini</div>
+                        <div class="fw-bold jfn-mono" id="soCredProjected">Rp 0</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 rounded-3 border bg-light">
+                        <div class="jfn-caption">Tunggakan DO Jatuh Tempo</div>
+                        <div class="fw-bold jfn-mono" id="soCredArrears">Rp 0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="soCreditOptionBox" class="mt-3 pt-3 border-top <?= ($oldSettlement !== '') ? '' : 'd-none' ?>">
+                <div class="jfn-alert jfn-alert-warning py-2 mb-3">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    <span class="small">Customer melebihi batas kredit atau memiliki tunggakan DO lewat jatuh tempo. Pilih opsi penyelesaian di bawah ini (SO diteruskan ke approval Direksi).</span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="settlement_option" class="form-label jfn-label">Opsi Penyelesaian Kredit <span class="text-danger">*</span></label>
+                        <select name="settlement_option" id="settlement_option" class="form-select">
+                            <option value="">Pilih Opsi...</option>
+                            <option value="LUNAS_DULU" <?= $oldSettlement === 'LUNAS_DULU' ? 'selected' : '' ?>>LUNAS_DULU (Lunasi tunggakan terlebih dahulu)</option>
+                            <option value="JAMINAN" <?= $oldSettlement === 'JAMINAN' ? 'selected' : '' ?>>JAMINAN (Sertakan jaminan)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="soGuaranteeFields" class="row g-3 mt-1 <?= $oldSettlement === 'JAMINAN' ? '' : 'd-none' ?>">
+                    <div class="col-md-3">
+                        <label for="guarantee_type" class="form-label jfn-label">Jenis Jaminan <span class="text-danger">*</span></label>
+                        <select name="guarantee_type" id="guarantee_type" class="form-select">
+                            <option value="">Pilih Jenis...</option>
+                            <option value="DP" <?= $oldGuaranteeType === 'DP' ? 'selected' : '' ?>>DP (Down Payment)</option>
+                            <option value="GIRO_MUNDUR" <?= $oldGuaranteeType === 'GIRO_MUNDUR' ? 'selected' : '' ?>>Giro Mundur</option>
+                            <option value="SURAT_KOMITMEN" <?= $oldGuaranteeType === 'SURAT_KOMITMEN' ? 'selected' : '' ?>>Surat Komitmen</option>
+                            <option value="LAINNYA" <?= $oldGuaranteeType === 'LAINNYA' ? 'selected' : '' ?>>Lainnya</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="guarantee_value" class="form-label jfn-label">Nilai Jaminan (Rp) <span class="text-danger">*</span></label>
+                        <input type="number" step="0.01" min="0" name="guarantee_value" id="guarantee_value" class="form-control jfn-num" value="<?= esc($oldGuaranteeValue) ?>" placeholder="0.00">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="guarantee_doc_number" class="form-label jfn-label">Nomor Dokumen Jaminan</label>
+                        <input type="text" name="guarantee_doc_number" id="guarantee_doc_number" class="form-control jfn-mono" maxlength="50" value="<?= esc($oldGuaranteeDoc) ?>" placeholder="Contoh: BG-001234">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="guarantee_due_date" class="form-label jfn-label">Jatuh Tempo Jaminan</label>
+                        <input type="date" name="guarantee_due_date" id="guarantee_due_date" class="form-control" value="<?= esc($oldGuaranteeDue) ?>">
+                    </div>
+                    <div class="col-12">
+                        <label for="guarantee_notes" class="form-label jfn-label">Catatan Jaminan</label>
+                        <textarea name="guarantee_notes" id="guarantee_notes" rows="2" class="form-control" placeholder="Keterangan tambahan mengenai jaminan..."><?= esc($oldGuaranteeNotes) ?></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alasan Non-Profit (wajib saat hpp_zone = BAHAYA) -->
+        <div class="jfn-card <?= ($oldNonProfitReason !== '' || ($order['hpp_zone'] ?? '') === 'BAHAYA') ? '' : 'd-none' ?>" id="soNonProfitCard">
+            <div class="jfn-card-header">
+                <h2 class="jfn-h3 mb-0 text-danger"><i class="bi bi-shield-exclamation me-1"></i>Alasan Penjualan di Bawah HPP (Zona Bahaya)</h2>
+                <span class="jfn-chip jfn-chip-red">Perlu Approval Direksi</span>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label for="non_profit_reason" class="form-label jfn-label">Alasan Non-Profit <span class="text-danger">*</span></label>
+                    <select name="non_profit_reason" id="non_profit_reason" class="form-select">
+                        <option value="">Pilih Alasan...</option>
+                        <option value="SAMPEL" <?= $oldNonProfitReason === 'SAMPEL' ? 'selected' : '' ?>>Sampel</option>
+                        <option value="PROMO" <?= $oldNonProfitReason === 'PROMO' ? 'selected' : '' ?>>Promo</option>
+                        <option value="MENDEKATI_KEDALUWARSA" <?= $oldNonProfitReason === 'MENDEKATI_KEDALUWARSA' ? 'selected' : '' ?>>Mendekati Kedaluwarsa</option>
+                        <option value="CUSTOMER_STRATEGIS" <?= $oldNonProfitReason === 'CUSTOMER_STRATEGIS' ? 'selected' : '' ?>>Customer Strategis</option>
+                        <option value="LAINNYA" <?= $oldNonProfitReason === 'LAINNYA' ? 'selected' : '' ?>>Lainnya</option>
+                    </select>
+                </div>
+                <div class="col-md-8">
+                    <label for="non_profit_notes" class="form-label jfn-label">Catatan Alasan Non-Profit <span class="text-danger">*</span></label>
+                    <textarea name="non_profit_notes" id="non_profit_notes" rows="2" class="form-control" placeholder="Jelaskan alasan penjualan di bawah HPP untuk ditinjau Direksi..."><?= esc($oldNonProfitNotes) ?></textarea>
+                </div>
             </div>
         </div>
 
@@ -189,4 +303,86 @@ $soDateValue        = (string) old('so_date', (string) ($order['so_date'] ?? $or
 <?php $this->endSection(); ?>
 <?php $this->section('scripts'); ?>
 <script src="<?= base_url('assets/js/sales.js') ?>"></script>
+<script>
+(function () {
+    const creditMap = <?= json_encode($customerCreditMap, JSON_UNESCAPED_UNICODE) ?>;
+    const custSel   = document.getElementById('soCustomerSelect');
+    const netEl     = document.getElementById('soSummaryNet');
+    const optBox    = document.getElementById('soCreditOptionBox');
+    const optSel    = document.getElementById('settlement_option');
+    const guarBox   = document.getElementById('soGuaranteeFields');
+    const chipEl    = document.getElementById('soCreditStatusChip');
+    const npCard    = document.getElementById('soNonProfitCard');
+    const zoneBox   = document.getElementById('soZoneSummaryBox');
+
+    function parseRupiahText(txt) {
+        const cleaned = String(txt || '').replace(/[^0-9,-]/g, '').replace(/\./g, '').replace(',', '.');
+        const num = parseFloat(cleaned);
+        return Number.isFinite(num) ? num : 0;
+    }
+
+    function fmtRp(val) {
+        return 'Rp ' + Math.round(Number(val) || 0).toLocaleString('id-ID');
+    }
+
+    function refreshCreditPanel() {
+        const cid = custSel ? custSel.value : '';
+        const info = cid && creditMap[cid] ? creditMap[cid] : null;
+        if (!info) {
+            if (chipEl) { chipEl.textContent = 'Pilih Customer'; chipEl.className = 'jfn-chip jfn-chip-gray'; }
+            return;
+        }
+        const limit    = Number(info.credit_limit || 0);
+        const exposure = Number(info.credit_exposure || 0);
+        const arrears  = Number(info.arrears_amount || 0);
+        const orderNet = parseRupiahText(netEl ? netEl.textContent : '0');
+        const proj     = exposure + orderNet;
+
+        document.getElementById('soCredLimit').textContent     = fmtRp(limit);
+        document.getElementById('soCredExposure').textContent  = fmtRp(exposure);
+        document.getElementById('soCredProjected').textContent = fmtRp(proj);
+        document.getElementById('soCredArrears').textContent   = fmtRp(arrears);
+
+        const over = proj > limit;
+        const hasArr = arrears > 0;
+
+        if (over || hasArr) {
+            optBox.classList.remove('d-none');
+            chipEl.textContent = over && hasArr ? 'Melebihi Limit & Menunggak' : (hasArr ? 'Ada Tunggakan DO' : 'Melebihi Limit');
+            chipEl.className = 'jfn-chip jfn-chip-red';
+        } else {
+            optBox.classList.add('d-none');
+            chipEl.textContent = 'Kredit Aman';
+            chipEl.className = 'jfn-chip jfn-chip-green';
+        }
+    }
+
+    function refreshGuaranteeBox() {
+        if (!optSel || !guarBox) return;
+        guarBox.classList.toggle('d-none', optSel.value !== 'JAMINAN');
+    }
+
+    function refreshNonProfitVisibility() {
+        if (!npCard || !zoneBox) return;
+        const text = (zoneBox.textContent || '').toUpperCase();
+        if (text.includes('BAHAYA')) {
+            npCard.classList.remove('d-none');
+        }
+    }
+
+    if (custSel) custSel.addEventListener('change', refreshCreditPanel);
+    if (optSel) optSel.addEventListener('change', refreshGuaranteeBox);
+
+    if (netEl && window.MutationObserver) {
+        new MutationObserver(refreshCreditPanel).observe(netEl, { childList: true, characterData: true, subtree: true });
+    }
+    if (zoneBox && window.MutationObserver) {
+        new MutationObserver(refreshNonProfitVisibility).observe(zoneBox, { childList: true, characterData: true, subtree: true });
+    }
+
+    refreshCreditPanel();
+    refreshGuaranteeBox();
+    refreshNonProfitVisibility();
+})();
+</script>
 <?php $this->endSection(); ?>

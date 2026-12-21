@@ -125,6 +125,12 @@ class DeliveryOrderQueryService implements DeliveryOrderQueryServiceInterface
                    u_disp.full_name AS dispatched_by_name,
                    do_hdr.dispatched_at,
                    do_hdr.received_at,
+                   do_hdr.payment_status,
+                   do_hdr.payment_due_date,
+                   do_hdr.payment_reference,
+                   do_hdr.paid_at,
+                   do_hdr.paid_confirmed_by,
+                   u_paid.full_name AS paid_confirmed_by_name,
                    do_hdr.created_by,
                    u_cre.full_name AS created_by_name,
                    do_hdr.created_at
@@ -133,6 +139,7 @@ class DeliveryOrderQueryService implements DeliveryOrderQueryServiceInterface
             INNER JOIN customers c ON c.id = so.customer_id
             LEFT JOIN sales_returns sr ON sr.id = do_hdr.sales_return_id
             LEFT JOIN users u_disp ON u_disp.id = do_hdr.dispatched_by
+            LEFT JOIN users u_paid ON u_paid.id = do_hdr.paid_confirmed_by
             LEFT JOIN users u_cre ON u_cre.id = do_hdr.created_by
             WHERE {$whereSql}
             ORDER BY do_hdr.id DESC
@@ -173,6 +180,7 @@ class DeliveryOrderQueryService implements DeliveryOrderQueryServiceInterface
                    sr.return_number,
                    u_disp.full_name AS dispatched_by_name,
                    u_rcv.full_name AS received_confirmed_by_name,
+                   u_paid.full_name AS paid_confirmed_by_name,
                    u_cre.full_name AS created_by_name
             FROM delivery_orders do_hdr
             INNER JOIN sales_orders so ON so.id = do_hdr.sales_order_id
@@ -180,6 +188,7 @@ class DeliveryOrderQueryService implements DeliveryOrderQueryServiceInterface
             LEFT JOIN sales_returns sr ON sr.id = do_hdr.sales_return_id
             LEFT JOIN users u_disp ON u_disp.id = do_hdr.dispatched_by
             LEFT JOIN users u_rcv ON u_rcv.id = do_hdr.received_confirmed_by
+            LEFT JOIN users u_paid ON u_paid.id = do_hdr.paid_confirmed_by
             LEFT JOIN users u_cre ON u_cre.id = do_hdr.created_by
             WHERE do_hdr.id = ?
             LIMIT 1
@@ -204,7 +213,7 @@ class DeliveryOrderQueryService implements DeliveryOrderQueryServiceInterface
      */
     private function normalizeTimestamps(array $row): array
     {
-        foreach (['dispatched_at', 'received_at', 'created_at', 'updated_at'] as $col) {
+        foreach (['dispatched_at', 'received_at', 'paid_at', 'created_at', 'updated_at'] as $col) {
             if (isset($row[$col]) && is_string($row[$col]) && trim($row[$col]) !== '') {
                 $row[$col] = \App\Libraries\AppClock::toIsoWib($row[$col]) ?? $row[$col];
             }

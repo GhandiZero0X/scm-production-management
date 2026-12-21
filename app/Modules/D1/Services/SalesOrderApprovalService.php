@@ -21,8 +21,16 @@ class SalesOrderApprovalService
         return $this->audit ?? \Config\Services::auditLog();
     }
 
-    public function decide(int $soId, string $decision, string $notes, int $managerId): string
-    {
+    public const VALID_GUARANTEE_STATUSES = ['AKTIF', 'DICAIRKAN', 'DIKEMBALIKAN'];
+
+    public function decide(
+        int $soId,
+        string $decision,
+        string $notes,
+        int $approverId,
+        string $actorRole = '',
+        ?string $guaranteeStatus = null
+    ): string {
         $db = Database::connect();
         $db->transBegin();
 
@@ -40,37 +48,64 @@ class SalesOrderApprovalService
                 );
             }
 
-            if ((string) ($so['hpp_zone'] ?? '') === 'BAHAYA') {
-                throw DomainValidationException::unprocessable(
-                    'VAL-039',
-                    'Sales Order Zona Bahaya (di bawah HPP) tidak dapat disetujui.'
+            $approvalLevel = strtoupper(trim((string) ($so['approval_level'] ?? 'MANAGER_SO')));
+            $role = strtolower(trim($actorRole !== '' ? $actorRole : (string) (session()->get('role_code') ?? '')));
+
+            // Sinkronisasi guard permission d1.so.approve_direksi (Direksi) vs d1.so.approve (Manager SO)
+            if ($approvalLevel === 'DIREKSI' && $role !== 'manajemen') {
+                throw DomainValidationException::forbidden(
+                    'VAL-029',
+                    'Sales Order ini memerlukan persetujuan Direksi/Pimpinan (d1.so.approve_direksi).'
+                );
+            }
+            if ($approvalLevel !== 'DIREKSI' && ! in_array($role, ['manager_so', 'manajemen'], true)) {
+                throw DomainValidationException::forbidden(
+                    'VAL-029',
+                    'Anda tidak memiliki hak akses untuk menyetujui Sales Order ini.'
                 );
             }
 
             $normalizedDecision = strtoupper(trim($decision));
             $now = \App\Libraries\AppClock::dbNowWib();
 
+            $updateGuaranteeStatus = null;
+            if ($guaranteeStatus !== null && trim($guaranteeStatus) !== '' && ! empty($so['settlement_option']) && $so['settlement_option'] === 'JAMINAN') {
+                $gs = strtoupper(trim($guaranteeStatus));
+                if (! in_array($gs, self::VALID_GUARANTEE_STATUSES, true)) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Status jaminan tidak valid.');
+                }
+                $updateGuaranteeStatus = $gs;
+            }
+
             if ($normalizedDecision === 'APPROVE') {
                 $newStatus = 'Approved';
-                $this->soModel->update($soId, [
+                $updateData = [
                     'status'         => $newStatus,
-                    'approved_by'    => $managerId,
+                    'approved_by'    => $approverId,
                     'approved_at'    => $now,
                     'revision_notes' => null,
-                ]);
+                ];
+                if ($updateGuaranteeStatus !== null) {
+                    $updateData['guarantee_status'] = $updateGuaranteeStatus;
+                }
+                $this->soModel->update($soId, $updateData);
                 $action = 'APPROVE';
             } elseif ($normalizedDecision === 'REVISE') {
                 if (trim($notes) === '') {
                     throw DomainValidationException::unprocessable(
                         'VAL-045',
-                        'Catatan revisi Manager SO wajib diisi saat mengembalikan pesanan ke Draft.'
+                        'Catatan revisi wajib diisi saat mengembalikan pesanan ke Draft.'
                     );
                 }
                 $newStatus = 'Draft';
-                $this->soModel->update($soId, [
+                $updateData = [
                     'status'         => $newStatus,
                     'revision_notes' => trim($notes),
-                ]);
+                ];
+                if ($updateGuaranteeStatus !== null) {
+                    $updateData['guarantee_status'] = $updateGuaranteeStatus;
+                }
+                $this->soModel->update($soId, $updateData);
                 $action = 'RETURN_REVISION';
             } else {
                 throw DomainValidationException::badRequest('VAL-046', 'Keputusan approval tidak valid.');
@@ -85,10 +120,11 @@ class SalesOrderApprovalService
                 'entity_id'       => $soId,
                 'entity_label'    => (string) $so['so_number'],
                 'document_number' => (string) $so['so_number'],
-                'user_id'         => $managerId,
-                'old_values'      => ['status' => $currentStatus],
-                'new_values'      => ['status' => $newStatus],
-                'payload'         => ['notes' => trim($notes)],
+                'user_id'         => $approverId,
+                'role_code'       => $role !== '' ? $role : null,
+                'old_values'      => ['status' => $currentStatus, 'guarantee_status' => $so['guarantee_status'] ?? null],
+                'new_values'      => ['status' => $newStatus, 'guarantee_status' => $updateGuaranteeStatus ?? ($so['guarantee_status'] ?? null)],
+                'payload'         => ['notes' => trim($notes), 'approval_level' => $approvalLevel],
             ]);
 
             $db->transCommit();

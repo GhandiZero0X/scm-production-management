@@ -21,6 +21,7 @@ $returns = $returns ?? [];
                     <th>No. RET</th>
                     <th>DO &amp; SO Asal</th>
                     <th>Customer</th>
+                    <th>Flag &amp; Pengecualian</th>
                     <th>Hasil Verifikasi QC</th>
                     <th class="text-end">Aksi</th>
                 </tr>
@@ -28,7 +29,7 @@ $returns = $returns ?? [];
             <tbody>
                 <?php if ($returns === []): ?>
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-4">Tidak ada pengajuan retur berstatus Verified Defect.</td>
+                        <td colspan="6" class="text-center text-muted py-4">Tidak ada pengajuan retur berstatus Verified Defect.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($returns as $r): ?>
@@ -41,6 +42,19 @@ $returns = $returns ?? [];
                             <td>
                                 <span class="jfn-doc-pill jfn-doc-code"><?= esc((string) ($r['customer_code'] ?? '-')) ?></span>
                                 <div class="fw-semibold"><?= esc((string) ($r['customer_name'] ?? '-')) ?></div>
+                            </td>
+                            <td>
+                                <?php if (! empty($r['has_exceeds_qty_limit'])): ?>
+                                    <span class="jfn-chip jfn-chip-red">&gt; 20% Kumulatif</span>
+                                <?php endif; ?>
+                                <?php if (! empty($r['has_below_min_order_qty'])): ?>
+                                    <span class="jfn-chip jfn-chip-amber">&lt; 1.000 PCS</span>
+                                <?php endif; ?>
+                                <?php if (! empty($r['exception_notes'])): ?>
+                                    <div class="jfn-caption mt-1"><?= esc((string) $r['exception_notes']) ?></div>
+                                <?php elseif (empty($r['has_exceeds_qty_limit']) && empty($r['has_below_min_order_qty'])): ?>
+                                    <span class="jfn-caption text-muted">Normal</span>
+                                <?php endif; ?>
                             </td>
                             <td><?= esc((string) ($r['qc_verification_notes'] ?? '-')) ?></td>
                             <td class="text-end jfn-nowrap">

@@ -21,6 +21,7 @@ class SalesReturnModel extends Model
         'do_received_at_snapshot',
         'submitted_at',
         'claim_notes',
+        'exception_notes',
         'ir_evidence_id',
         'qc_verification_notes',
         'qc_verified_by',

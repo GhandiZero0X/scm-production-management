@@ -90,14 +90,13 @@ class SalesReturnController extends BaseController
         }
 
         $db = Database::connect();
-        // DO berstatus Diterima dengan received_at <= 24 jam
-        $cutoff = \App\Libraries\AppClock::nowWib()->modify('-24 hours')->format('Y-m-d H:i:sP');
+        // ERD v3: Tampilkan seluruh DO berstatus Diterima tanpa blokir 24 jam
         $eligibleDos = $db->table('delivery_orders d')
             ->select('d.id, d.do_number, d.sales_order_id, d.received_at, so.so_number, c.code AS customer_code, c.name AS customer_name')
             ->join('sales_orders so', 'so.id = d.sales_order_id', 'inner')
             ->join('customers c', 'c.id = so.customer_id', 'inner')
             ->where('d.status', 'Diterima')
-            ->where('d.received_at >=', $cutoff)
+            ->where('d.received_at IS NOT NULL', null, false)
             ->orderBy('d.received_at', 'DESC')
             ->get()
             ->getResultArray();
@@ -106,7 +105,8 @@ class SalesReturnController extends BaseController
         foreach ($eligibleDos as $do) {
             $doId = (int) $do['id'];
             $items = $db->table('delivery_order_items doi')
-                ->select('doi.*, i.code AS item_code, i.name AS item_name, i.unit_id AS base_unit_id, u.code AS unit_code')
+                ->select('doi.*, soi.qty_ordered_base AS so_qty_ordered_base, i.code AS item_code, i.name AS item_name, i.unit_id AS base_unit_id, u.code AS unit_code')
+                ->join('sales_order_items soi', 'soi.id = doi.sales_order_item_id', 'left')
                 ->join('items i', 'i.id = doi.item_id', 'inner')
                 ->join('units u', 'u.id = doi.unit_id', 'inner')
                 ->where('doi.delivery_order_id', $doId)
@@ -136,6 +136,15 @@ class SalesReturnController extends BaseController
                     continue;
                 }
                 $conv = max(1.0, (float) ($it['conversion_factor_snapshot'] ?? 1));
+                $soiId        = (int) ($it['sales_order_item_id'] ?? 0);
+                $prevSoiRow   = $soiId > 0 ? $db->table('sales_return_items sri')
+                    ->selectSum('sri.qty_return_base', 'prev_soi_base')
+                    ->join('sales_returns sr', 'sr.id = sri.sales_return_id', 'inner')
+                    ->where('sri.sales_order_item_id', $soiId)
+                    ->where('sr.status !=', 'Cancelled')
+                    ->get()->getRowArray() : null;
+                $it['so_qty_returned_base'] = (float) ($prevSoiRow['prev_soi_base'] ?? 0);
+                $it['so_qty_ordered_base']  = (float) ($it['so_qty_ordered_base'] ?? 0);
                 $it['qty_delivered_base'] = $remBase;
                 $it['qty_delivered']      = $remBase / $conv;
                 $filtered[]               = $it;
@@ -144,7 +153,7 @@ class SalesReturnController extends BaseController
         }
 
         return view('D1/sales_returns/form', [
-            'pageTitle'   => 'Ajukan Retur Penjualan (<= 24 Jam)',
+            'pageTitle'   => 'Ajukan Retur Penjualan',
             'roleCode'    => 'sales',
             'activeMenu'  => 'sales_returns',
             'breadcrumbs' => [
@@ -190,6 +199,17 @@ class SalesReturnController extends BaseController
             ->orderBy('sr.id', 'ASC')
             ->get()
             ->getResultArray();
+
+        foreach ($queue as &$qRow) {
+            $flags = $db->table('sales_return_items')
+                ->select('BOOL_OR(exceeds_qty_limit) AS has_exceeds, BOOL_OR(below_min_order_qty) AS has_below_min')
+                ->where('sales_return_id', (int) $qRow['id'])
+                ->get()
+                ->getRowArray();
+            $qRow['has_exceeds_qty_limit']   = ! empty($flags['has_exceeds']) && $flags['has_exceeds'] !== 'f';
+            $qRow['has_below_min_order_qty'] = ! empty($flags['has_below_min']) && $flags['has_below_min'] !== 'f';
+        }
+        unset($qRow);
 
         return view('D1/sales_returns/approval', [
             'pageTitle'   => 'Antrean Approval Retur Verified Defect',

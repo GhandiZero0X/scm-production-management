@@ -22,6 +22,22 @@ $grossAmt = (string) ($order['gross_amount'] ?? $order['subtotal_amount'] ?? '0.
 $discAmt  = (string) ($order['total_discount_amount'] ?? $order['discount_amount'] ?? '0.00');
 $netAmt   = (string) ($order['net_amount'] ?? $order['total_amount'] ?? '0.00');
 
+$approvalLevel = strtoupper(trim((string) ($order['approval_level'] ?? '')));
+$rawReasons    = $order['approval_reasons'] ?? [];
+if (is_string($rawReasons)) {
+    $decoded = json_decode($rawReasons, true);
+    $rawReasons = is_array($decoded) ? $decoded : [];
+}
+$approvalReasons = is_array($rawReasons) ? $rawReasons : [];
+$canApproveThis  = in_array($status, ['Submitted', 'Pending Approval'], true)
+    && ! empty($order['id'])
+    && (
+        ($approvalLevel === 'DIREKSI' && $roleCode === 'manajemen')
+        || ($approvalLevel !== 'DIREKSI' && in_array($roleCode, ['manager_so', 'manajemen'], true))
+    );
+$guaranteeStatus = strtoupper(trim((string) ($order['guarantee_status'] ?? '')));
+$hasCreditSnap   = ($order['credit_limit_snapshot'] ?? null) !== null || ($order['credit_exposure_snapshot'] ?? null) !== null;
+
 $totalBaseQty = '0.0000';
 foreach ($items as $it) {
     $totalBaseQty = bcadd($totalBaseQty, (string) ($it['qty_ordered_base'] ?? '0'), 4);
@@ -58,6 +74,11 @@ foreach ($items as $it) {
                     Zona <?= esc(ucfirst(strtolower($zone))) ?>
                 </span>
             <?php endif; ?>
+            <?php if ($approvalLevel !== ''): ?>
+                <span class="jfn-chip <?= $approvalLevel === 'DIREKSI' ? 'jfn-chip-red' : ($approvalLevel === 'MANAGER_SO' ? 'jfn-chip-amber' : 'jfn-chip-green') ?>">
+                    Approval: <?= esc($approvalLevel) ?>
+                </span>
+            <?php endif; ?>
         </div>
     </div>
     <div class="jfn-page-actions">
@@ -89,20 +110,30 @@ foreach ($items as $it) {
     </div>
 <?php endif; ?>
 
-<?php if ($roleCode === 'manager_so' && in_array($status, ['Submitted', 'Pending Approval'], true) && ! empty($order['id'])): ?>
+<?php if ($canApproveThis): ?>
     <div class="jfn-info-card jfn-info-card--amber mt-3">
         <div class="jfn-card-header">
-            <h2 class="jfn-h3">Keputusan Persetujuan Manager SO</h2>
-            <span class="jfn-chip jfn-chip-amber">Menunggu Persetujuan</span>
+            <h2 class="jfn-h3">Keputusan Persetujuan <?= $approvalLevel === 'DIREKSI' ? 'Direksi / Pimpinan' : 'Manager SO' ?></h2>
+            <span class="jfn-chip jfn-chip-amber">Level: <?= esc($approvalLevel !== '' ? $approvalLevel : 'MANAGER_SO') ?></span>
         </div>
         <form method="post" action="<?= site_url('manager-so/so-approval/' . $order['id'] . '/decide') ?>" data-jfn-lock-submit class="row g-2 align-items-end">
             <?= csrf_field() ?>
             <input type="hidden" name="decision" id="soApprovalDecision" value="<?= esc((string) old('decision', '')) ?>">
-            <div class="col-lg-7">
+            <?php if (($order['settlement_option'] ?? '') === 'JAMINAN'): ?>
+                <div class="col-lg-3">
+                    <label class="form-label jfn-label">Status Jaminan</label>
+                    <select name="guarantee_status" class="form-select">
+                        <option value="AKTIF" <?= $guaranteeStatus === 'AKTIF' ? 'selected' : '' ?>>AKTIF</option>
+                        <option value="DICAIRKAN" <?= $guaranteeStatus === 'DICAIRKAN' ? 'selected' : '' ?>>DICAIRKAN</option>
+                        <option value="DIKEMBALIKAN" <?= $guaranteeStatus === 'DIKEMBALIKAN' ? 'selected' : '' ?>>DIKEMBALIKAN</option>
+                    </select>
+                </div>
+            <?php endif; ?>
+            <div class="<?= ($order['settlement_option'] ?? '') === 'JAMINAN' ? 'col-lg-5' : 'col-lg-7' ?>">
                 <label class="form-label jfn-label">Catatan Persetujuan / Instruksi Revisi (Wajib diisi jika dikembalikan ke Draft)</label>
-                <input type="text" name="notes" class="form-control" value="<?= esc((string) old('notes', '')) ?>" placeholder="Contoh: Disetujui / Mohon sesuaikan diskon agar masuk Zona Aman">
+                <input type="text" name="notes" class="form-control" value="<?= esc((string) old('notes', '')) ?>" placeholder="Contoh: Disetujui / Mohon sesuaikan diskon atau jaminan">
             </div>
-            <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end gap-2">
+            <div class="<?= ($order['settlement_option'] ?? '') === 'JAMINAN' ? 'col-lg-4' : 'col-lg-5' ?> d-flex flex-wrap justify-content-lg-end gap-2">
                 <button type="submit" name="decision" value="REVISE" onclick="document.getElementById('soApprovalDecision').value='REVISE';" class="btn-jfn-danger-outline">
                     <i class="bi bi-arrow-return-left"></i> Kembalikan Revisi
                 </button>
@@ -111,6 +142,95 @@ foreach ($items as $it) {
                 </button>
             </div>
         </form>
+    </div>
+<?php elseif (in_array($status, ['Submitted', 'Pending Approval'], true) && $approvalLevel === 'DIREKSI' && $roleCode === 'manager_so'): ?>
+    <div class="jfn-alert jfn-alert-info mt-3">
+        <i class="bi bi-info-circle me-1"></i>
+        <span>SO ini membutuhkan persetujuan <strong>Direksi / Pimpinan</strong> (<code>d1.so.approve_direksi</code>). Manager SO hanya dapat melihat detail.</span>
+    </div>
+<?php endif; ?>
+
+<?php if ($approvalLevel !== '' || $approvalReasons !== [] || $hasCreditSnap || ! empty($order['non_profit_reason']) || ! empty($order['settlement_option'])): ?>
+    <div class="jfn-info-card mt-3">
+        <div class="jfn-card-header">
+            <h2 class="jfn-h3">Ringkasan Approval, Kredit, Non-Profit &amp; Jaminan</h2>
+            <?php if ($approvalLevel !== ''): ?>
+                <span class="jfn-chip <?= $approvalLevel === 'DIREKSI' ? 'jfn-chip-red' : ($approvalLevel === 'MANAGER_SO' ? 'jfn-chip-amber' : 'jfn-chip-green') ?>">
+                    <?= esc($approvalLevel) ?>
+                </span>
+            <?php endif; ?>
+        </div>
+        <div class="row g-3">
+            <?php if ($approvalReasons !== []): ?>
+                <div class="col-12">
+                    <div class="jfn-kv-label mb-1">Alasan Eskalasi Approval</div>
+                    <div class="d-flex flex-wrap gap-1">
+                        <?php foreach ($approvalReasons as $rs): ?>
+                            <span class="jfn-chip jfn-chip-amber"><?= esc((string) $rs) ?></span>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <div class="col-md-3">
+                <div class="jfn-kv-label">Snapshot Batas Kredit</div>
+                <div class="jfn-kv-value jfn-mono">Rp <?= number_format((float) ($order['credit_limit_snapshot'] ?? 0), 0, ',', '.') ?></div>
+            </div>
+            <div class="col-md-3">
+                <div class="jfn-kv-label">Snapshot Eksposur</div>
+                <div class="jfn-kv-value jfn-mono">Rp <?= number_format((float) ($order['credit_exposure_snapshot'] ?? 0), 0, ',', '.') ?></div>
+            </div>
+            <div class="col-md-3">
+                <div class="jfn-kv-label">Snapshot Tunggakan DO</div>
+                <div class="jfn-kv-value jfn-mono <?= (float) ($order['arrears_amount_snapshot'] ?? 0) > 0 ? 'text-danger fw-bold' : '' ?>">Rp <?= number_format((float) ($order['arrears_amount_snapshot'] ?? 0), 0, ',', '.') ?></div>
+            </div>
+            <div class="col-md-3">
+                <div class="jfn-kv-label">Kebutuhan Jaminan Min.</div>
+                <div class="jfn-kv-value jfn-mono">Rp <?= number_format((float) ($order['required_guarantee_amount'] ?? 0), 0, ',', '.') ?></div>
+            </div>
+
+            <?php if (! empty($order['non_profit_reason'])): ?>
+                <div class="col-md-4">
+                    <div class="jfn-kv-label">Alasan Non-Profit (Di Bawah HPP)</div>
+                    <div class="jfn-kv-value"><span class="jfn-chip jfn-chip-red"><?= esc((string) $order['non_profit_reason']) ?></span></div>
+                </div>
+                <div class="col-md-8">
+                    <div class="jfn-kv-label">Catatan Non-Profit</div>
+                    <div class="jfn-kv-value"><?= esc((string) ($order['non_profit_notes'] ?? '—')) ?></div>
+                </div>
+            <?php endif; ?>
+
+            <?php if (! empty($order['settlement_option'])): ?>
+                <div class="col-md-3">
+                    <div class="jfn-kv-label">Opsi Penyelesaian Kredit</div>
+                    <div class="jfn-kv-value"><span class="jfn-chip jfn-chip-indigo"><?= esc((string) $order['settlement_option']) ?></span></div>
+                </div>
+                <?php if ($order['settlement_option'] === 'JAMINAN'): ?>
+                    <div class="col-md-3">
+                        <div class="jfn-kv-label">Jenis &amp; Nilai Jaminan</div>
+                        <div class="jfn-kv-value jfn-mono"><?= esc((string) ($order['guarantee_type'] ?? '-')) ?> &bull; Rp <?= number_format((float) ($order['guarantee_value'] ?? 0), 0, ',', '.') ?></div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="jfn-kv-label">No. Dokumen / Jatuh Tempo</div>
+                        <div class="jfn-kv-value jfn-mono"><?= esc((string) ($order['guarantee_doc_number'] ?: '—')) ?> / <?= formatDisplayWib(! empty($order['guarantee_due_date']) ? (string) $order['guarantee_due_date'] : null, 'd/m/Y', '—') ?></div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="jfn-kv-label">Status Jaminan</div>
+                        <div class="jfn-kv-value">
+                            <span class="jfn-chip <?= $guaranteeStatus === 'DIKEMBALIKAN' ? 'jfn-chip-green' : ($guaranteeStatus === 'DICAIRKAN' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>">
+                                <?= esc($guaranteeStatus !== '' ? $guaranteeStatus : 'AKTIF') ?>
+                            </span>
+                        </div>
+                    </div>
+                    <?php if (! empty($order['guarantee_notes'])): ?>
+                        <div class="col-12">
+                            <div class="jfn-kv-label">Catatan Jaminan</div>
+                            <div class="jfn-kv-value"><?= esc((string) $order['guarantee_notes']) ?></div>
+                        </div>
+                    <?php endif; ?>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
     </div>
 <?php endif; ?>
 

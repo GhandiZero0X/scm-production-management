@@ -19,7 +19,6 @@ $schemeName   = (string) old('name', (string) ($record['name'] ?? ''));
 $selectedItem = old('item_id', $record['item_id'] ?? '');
 $schemeMethod = strtoupper((string) old('method', (string) ($record['method'] ?? 'PROGRESIF')));
 $minMarginPct = (string) old('min_margin_pct', (string) ($record['min_margin_pct'] ?? '15.00'));
-$dangerAction = strtoupper((string) old('danger_zone_action', (string) ($record['danger_zone_action'] ?? 'AUTO_CAP')));
 $isActive     = $isEdit ? ! empty($record['is_active']) : true;
 
 $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
@@ -104,30 +103,6 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
                 </div>
             </div>
 
-            <div class="col-md-6">
-                <label class="form-label jfn-label jfn-required">Aksi Zona Bahaya (Harga Netto &lt; HPP)</label>
-                <div class="row g-2" id="dangerRadioGroup">
-                    <div class="col-sm-6">
-                        <label class="jfn-radio-card <?= $dangerAction === 'AUTO_CAP' ? 'is-selected' : '' ?>">
-                            <input type="radio" name="danger_zone_action" value="AUTO_CAP" <?= $dangerAction === 'AUTO_CAP' ? 'checked' : '' ?>>
-                            <span>
-                                <strong class="d-block small">Auto-Cap</strong>
-                                <span class="jfn-caption">Pangkas ke batas aman</span>
-                            </span>
-                        </label>
-                    </div>
-                    <div class="col-sm-6">
-                        <label class="jfn-radio-card <?= $dangerAction === 'HARD_BLOCK' ? 'is-selected' : '' ?>">
-                            <input type="radio" name="danger_zone_action" value="HARD_BLOCK" <?= $dangerAction === 'HARD_BLOCK' ? 'checked' : '' ?>>
-                            <span>
-                                <strong class="d-block small">Hard Block</strong>
-                                <span class="jfn-caption">Tolak transaksi</span>
-                            </span>
-                        </label>
-                    </div>
-                </div>
-            </div>
-
             <div class="col-md-6 d-flex flex-column justify-content-end">
                 <label class="form-label jfn-label">Status Skema</label>
                 <div class="px-3 jfn-switch-box d-flex align-items-center justify-content-between" style="min-height: 44px;">
@@ -140,6 +115,12 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
                             <?= $isActive ? 'Aktif' : 'Nonaktif' ?>
                         </span>
                     </div>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="jfn-alert jfn-alert-info mb-0 py-2">
+                    <i class="bi bi-info-circle me-1"></i>
+                    <span class="small">Tidak ada pemangkasan otomatis atau blokir keras pada transaksi Zona Bahaya (Harga Netto &lt; HPP). Sales Order di bawah HPP akan memerlukan alasan non-profit dan eskalasi persetujuan Direksi.</span>
                 </div>
             </div>
         </div>
@@ -218,9 +199,6 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
 
     document.querySelectorAll('input[name="method"]').forEach((r) => {
         r.addEventListener('change', () => syncRadioCards('#methodRadioGroup'));
-    });
-    document.querySelectorAll('input[name="danger_zone_action"]').forEach((r) => {
-        r.addEventListener('change', () => syncRadioCards('#dangerRadioGroup'));
     });
 
     function syncStatusLabel() {
@@ -353,13 +331,11 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
         saveBtn.disabled = true;
         try {
             const methodEl = form.querySelector('input[name="method"]:checked');
-            const dangerEl = form.querySelector('input[name="danger_zone_action"]:checked');
             const payload = {
                 name: document.getElementById('ds_name').value,
                 item_id: itemSelect.value || null,
                 method: methodEl ? methodEl.value : '',
                 min_margin_pct: minMarginEl.value,
-                danger_zone_action: dangerEl ? dangerEl.value : '',
                 is_active: activeInput.checked ? 1 : 0,
                 tiers: collectTiers(),
             };

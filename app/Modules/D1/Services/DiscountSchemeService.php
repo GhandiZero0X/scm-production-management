@@ -36,11 +36,6 @@ class DiscountSchemeService
      */
     public const VALID_METHODS = ['PROGRESIF', 'ALL_UNIT'];
 
-    /**
-     * @var list<string>
-     */
-    public const VALID_DANGER_ACTIONS = ['AUTO_CAP', 'HARD_BLOCK'];
-
     private DiscountSchemeRepositoryInterface $repo;
     private HppEstimateServiceInterface $hppEstimate;
     private AuditLogServiceInterface $auditLog;
@@ -121,9 +116,8 @@ class DiscountSchemeService
                 'old_values'     => null,
                 'new_values'     => $created,
                 'payload'        => [
-                    'method'             => $validated['method'],
-                    'danger_zone_action' => $validated['danger_zone_action'],
-                    'tier_count'         => count($validated['tiers']),
+                    'method'     => $validated['method'],
+                    'tier_count' => count($validated['tiers']),
                 ],
                 'user_id'        => $resolved['user_id'] > 0 ? $resolved['user_id'] : null,
                 'actor_username' => $resolved['actor_username'],
@@ -167,9 +161,8 @@ class DiscountSchemeService
                 'old_values'     => $existing,
                 'new_values'     => $updated,
                 'payload'        => [
-                    'method'             => $validated['method'],
-                    'danger_zone_action' => $validated['danger_zone_action'],
-                    'tier_count'         => count($validated['tiers']),
+                    'method'     => $validated['method'],
+                    'tier_count' => count($validated['tiers']),
                 ],
                 'user_id'        => $resolved['user_id'] > 0 ? $resolved['user_id'] : null,
                 'actor_username' => $resolved['actor_username'],
@@ -208,13 +201,12 @@ class DiscountSchemeService
             }
 
             $this->repo->update($id, [
-                'name'               => (string) $existing['name'],
-                'item_id'            => $existing['item_id'] !== null ? (int) $existing['item_id'] : null,
-                'method'             => (string) $existing['method'],
-                'min_margin_pct'     => (string) $existing['min_margin_pct'],
-                'danger_zone_action' => (string) $existing['danger_zone_action'],
-                'tiers'              => (array) ($existing['tiers'] ?? []),
-                'is_active'          => $targetActive,
+                'name'           => (string) $existing['name'],
+                'item_id'        => $existing['item_id'] !== null ? (int) $existing['item_id'] : null,
+                'method'         => (string) $existing['method'],
+                'min_margin_pct' => (string) $existing['min_margin_pct'],
+                'tiers'          => (array) ($existing['tiers'] ?? []),
+                'is_active'      => $targetActive,
             ]);
 
             $updated = $this->repo->findById($id) ?? array_merge($existing, ['is_active' => $targetActive]);
@@ -260,13 +252,12 @@ class DiscountSchemeService
 
             if ($usedInSo) {
                 $this->repo->update($id, [
-                    'name'               => (string) $existing['name'],
-                    'item_id'            => $existing['item_id'] !== null ? (int) $existing['item_id'] : null,
-                    'method'             => (string) $existing['method'],
-                    'min_margin_pct'     => (string) $existing['min_margin_pct'],
-                    'danger_zone_action' => (string) $existing['danger_zone_action'],
-                    'tiers'              => (array) ($existing['tiers'] ?? []),
-                    'is_active'          => false,
+                    'name'           => (string) $existing['name'],
+                    'item_id'        => $existing['item_id'] !== null ? (int) $existing['item_id'] : null,
+                    'method'         => (string) $existing['method'],
+                    'min_margin_pct' => (string) $existing['min_margin_pct'],
+                    'tiers'          => (array) ($existing['tiers'] ?? []),
+                    'is_active'      => false,
                 ]);
 
                 $updated = $this->repo->findById($id) ?? array_merge($existing, ['is_active' => false]);
@@ -475,7 +466,6 @@ class DiscountSchemeService
      *   item_id: int|null,
      *   method: string,
      *   min_margin_pct: string,
-     *   danger_zone_action: string,
      *   tiers: list<array{tier_order: int, min_qty: string, max_qty: string|null, discount_pct: string}>,
      *   is_active: bool
      * }
@@ -535,14 +525,6 @@ class DiscountSchemeService
             );
         }
 
-        $dangerAction = strtoupper(trim((string) ($input['danger_zone_action'] ?? '')));
-        if (! in_array($dangerAction, self::VALID_DANGER_ACTIONS, true)) {
-            throw DomainValidationException::unprocessable(
-                'VAL-027',
-                'Aksi Zona Bahaya wajib dipilih (Auto-Cap atau Hard Block).'
-            );
-        }
-
         $rawTiers = $input['tiers'] ?? [];
         if (is_string($rawTiers)) {
             $decoded  = json_decode($rawTiers, true);
@@ -556,13 +538,12 @@ class DiscountSchemeService
         $tiers = $this->validateAndNormalizeTiers($rawTiers);
 
         return [
-            'name'               => $name,
-            'item_id'            => $itemId,
-            'method'             => $method,
-            'min_margin_pct'     => $minMarginPct,
-            'danger_zone_action' => $dangerAction,
-            'tiers'              => $tiers,
-            'is_active'          => $isActive,
+            'name'           => $name,
+            'item_id'        => $itemId,
+            'method'         => $method,
+            'min_margin_pct' => $minMarginPct,
+            'tiers'          => $tiers,
+            'is_active'      => $isActive,
         ];
     }
 

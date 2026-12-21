@@ -134,7 +134,7 @@ $roleCode  = $roleCode ?? 'sales';
                         $delUnit = (float) ($qs['delivered_unit'] ?? 0);
                         $delBase = $delUnit <= 0 ? 0.0 : (float) ($qs['delivered_base'] ?? 0);
                         $pct = $ordBase > 0 ? min(100, round(($delBase / $ordBase) * 100)) : 0;
-                        $zone = (string) ($ord['hpp_zone_status'] ?? 'ZONA_AMAN');
+                        $zone = strtoupper((string) ($ord['hpp_zone'] ?? 'AMAN'));
                         $status = (string) ($ord['status'] ?? 'Draft');
                         $canEdit = ($roleCode === 'sales') && in_array($status, ['Draft', 'Draft - Perlu Revisi'], true);
                         $detailUrl = site_url(($roleCode === 'manager_so' ? 'manager-so/so-approval/' : 'sales/orders/') . $ord['id']);
@@ -157,14 +157,15 @@ $roleCode  = $roleCode ?? 'sales';
                             <td class="jfn-nowrap">
                                 <?php if ($ord['so_type'] === 'REJECT'): ?>
                                     <span class="text-muted">—</span>
-                                <?php elseif ($zone === 'ZONA_BAHAYA'): ?>
+                                <?php elseif ($zone === 'BAHAYA' || $zone === 'ZONA_BAHAYA'): ?>
                                     <span class="jfn-chip jfn-chip-red">Zona Bahaya</span>
-                                <?php elseif ($zone === 'ZONA_PERINGATAN'): ?>
+                                <?php elseif ($zone === 'PERINGATAN' || $zone === 'ZONA_PERINGATAN'): ?>
                                     <span class="jfn-chip jfn-chip-amber">Zona Peringatan</span>
-                                <?php elseif ($zone === 'AUTO_CAP_AKTIF'): ?>
-                                    <span class="jfn-chip jfn-chip-amber">Auto-Cap Aktif</span>
                                 <?php else: ?>
                                     <span class="jfn-chip jfn-chip-green">Zona Aman</span>
+                                <?php endif; ?>
+                                <?php if (! empty($ord['approval_level'])): ?>
+                                    <div class="jfn-so-submeta mt-1"><?= esc((string) $ord['approval_level']) ?></div>
                                 <?php endif; ?>
                             </td>
                             <td class="jfn-nowrap">

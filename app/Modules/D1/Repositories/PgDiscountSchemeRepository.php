@@ -114,18 +114,6 @@ class PgDiscountSchemeRepository implements DiscountSchemeRepositoryInterface
             $binds[] = $method;
         }
 
-        $dangerAction = strtoupper(trim((string) ($filters['danger_zone_action'] ?? '')));
-        if (in_array($dangerAction, ['AUTO_CAP', 'HARD_BLOCK'], true)) {
-            $sql    .= ' AND ds.danger_zone_action = ?';
-            $binds[] = $dangerAction;
-        }
-
-        $itemId = (int) ($filters['item_id'] ?? 0);
-        if ($itemId > 0) {
-            $sql    .= ' AND ds.item_id = ?';
-            $binds[] = $itemId;
-        }
-
         $status = strtolower(trim((string) ($filters['status'] ?? '')));
         if ($status === 'active') {
             $sql .= ' AND ds.is_active = TRUE';
@@ -173,15 +161,14 @@ class PgDiscountSchemeRepository implements DiscountSchemeRepositoryInterface
         }
 
         $row = $this->db->query(
-            'INSERT INTO discount_schemes (name, item_id, method, min_margin_pct, danger_zone_action, tiers, is_active, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?::jsonb, ?, NOW(), NOW())
+            'INSERT INTO discount_schemes (name, item_id, method, min_margin_pct, tiers, is_active, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?::jsonb, ?, NOW(), NOW())
              RETURNING id',
             [
                 (string) $data['name'],
                 $data['item_id'] !== null ? (int) $data['item_id'] : null,
                 (string) $data['method'],
                 (string) $data['min_margin_pct'],
-                (string) $data['danger_zone_action'],
                 $tiersJson,
                 PricingMathHelper::toBool($data['is_active'] ?? true),
             ]
@@ -199,14 +186,13 @@ class PgDiscountSchemeRepository implements DiscountSchemeRepositoryInterface
 
         $this->db->query(
             'UPDATE discount_schemes
-             SET name = ?, item_id = ?, method = ?, min_margin_pct = ?, danger_zone_action = ?, tiers = ?::jsonb, is_active = ?, updated_at = NOW()
+             SET name = ?, item_id = ?, method = ?, min_margin_pct = ?, tiers = ?::jsonb, is_active = ?, updated_at = NOW()
              WHERE id = ?',
             [
                 (string) $data['name'],
                 $data['item_id'] !== null ? (int) $data['item_id'] : null,
                 (string) $data['method'],
                 (string) $data['min_margin_pct'],
-                (string) $data['danger_zone_action'],
                 $tiersJson,
                 PricingMathHelper::toBool($data['is_active'] ?? true),
                 $id,
