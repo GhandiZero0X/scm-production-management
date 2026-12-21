@@ -21,7 +21,6 @@ class SalesOrderPricingService
      *   net_amount: string,
      *   total_qty_base: string,
      *   hpp_zone: string,
-     *   has_autocap: bool,
      *   has_warning: bool,
      *   has_danger: bool
      * }
@@ -39,7 +38,6 @@ class SalesOrderPricingService
         $netAmount = '0.00';
         $totalQtyBase = '0.0000';
 
-        $hasAutocap = false;
         $hasWarning = false;
         $hasDanger = false;
 
@@ -111,7 +109,6 @@ class SalesOrderPricingService
             $minMarginPct = $schemeRow !== null
                 ? $this->normalizeDecimal((string) $schemeRow['min_margin_pct'], 2)
                 : '15.00';
-            $dangerAction = strtoupper((string) ($schemeRow['danger_zone_action'] ?? 'AUTO_CAP'));
 
             // Harga Jual Normal per satuan pesanan = (Estimasi HPP dasar × conversion_factor) × (1 + Margin Standar)
             $normalMultiplier = bcadd('1.0000', bcdiv($marginPct, '100', 4), 4);
@@ -136,26 +133,9 @@ class SalesOrderPricingService
             $rawNet = bcsub($lineGross, $rawDiscount, 2);
             $rawNetUnit = bcdiv($rawNet, $qtyOrdered, 2);
 
-            $autocapAdj = '0.00';
+            // ERD v3: Tidak ada auto-cap maupun hard-block pada diskon/zona bahaya.
+            // Transaksi di bawah HPP diteruskan ke approval Direksi dengan alasan non-profit.
             $finalDiscount = $rawDiscount;
-
-            // Validasi Pengaman HPP 3 Zona (BR-16, VAL-038, VAL-039, VAL-040)
-            if (bccomp($rawNetUnit, $hppPerSaleUnit, 2) < 0) {
-                if ($dangerAction === 'AUTO_CAP') {
-                    // VAL-040: Pangkas diskon otomatis ke Diskon Maksimal Aman (Floor Price)
-                    $maxSafeDiscount = bcsub($lineGross, bcmul($qtyOrdered, $floorPriceUnit, 2), 2);
-                    if (bccomp($maxSafeDiscount, '0.00', 2) < 0) {
-                        $maxSafeDiscount = '0.00';
-                    }
-                    $autocapAdj = bcsub($rawDiscount, $maxSafeDiscount, 2);
-                    $finalDiscount = $maxSafeDiscount;
-                    $hasAutocap = true;
-                } else {
-                    // VAL-039: Hard Block — ditolak
-                    $hasDanger = true;
-                }
-            }
-
             $lineNet = bcsub($lineGross, $finalDiscount, 2);
             $netUnitPrice = bcdiv($lineNet, $qtyOrdered, 2);
 
@@ -185,7 +165,6 @@ class SalesOrderPricingService
                 'base_unit_price'              => $baseUnitPrice,
                 'standard_margin_pct_snapshot' => $marginPct,
                 'tiered_discount_amount'       => $finalDiscount,
-                'auto_cap_adjustment'          => $autocapAdj,
                 'net_unit_price'               => $netUnitPrice,
                 'subtotal_net'                 => $lineNet,
                 'estimated_hpp_unit_snapshot'  => $hppPerSaleUnit,
@@ -206,7 +185,6 @@ class SalesOrderPricingService
             'net_amount'            => $netAmount,
             'total_qty_base'        => $totalQtyBase,
             'hpp_zone'              => $docZone,
-            'has_autocap'           => $hasAutocap,
             'has_warning'           => $hasWarning,
             'has_danger'            => $hasDanger,
         ];

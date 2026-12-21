@@ -22,6 +22,8 @@ class SalesReturnItemModel extends Model
         'conversion_factor_snapshot',
         'qty_return',
         'qty_return_base',
+        'exceeds_qty_limit',
+        'below_min_order_qty',
         'qty_received_defect',
         'qty_received_defect_base',
         'qty_replaced',

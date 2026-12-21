@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Modules\Core\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Modules\D1\Services\CreditExposureService;
 use Config\Services;
+use Modules\Core\Exceptions\UnauthorizedActionException;
 use Modules\Core\Repositories\CoreMasterDataRepository;
 use Modules\Core\Services\CoreCsvExportService;
 use Modules\Core\Services\CoreMasterDataService;
@@ -100,20 +102,61 @@ class CustomerMasterController extends BaseController
             return redirect()->to(site_url('admin/customers'))->with('error', 'Data customer tidak ditemukan.');
         }
 
+        $roleCode      = strtolower(trim((string) session()->get('role_code')));
+        $creditSummary = (new CreditExposureService())->getCustomerSummary($id);
+        $canEditCredit = in_array($roleCode, CreditExposureService::CREDIT_LIMIT_ROLES, true);
+        $canEditMaster = $roleCode === 'admin_master';
+
         return view('admin/customers/form', [
-            'title'       => 'Ubah Customer — ' . $customer['name'] . ' — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Ubah Customer — ' . $customer['name'],
-            'domainCode'  => 'SYS',
-            'activeMenu'  => 'admin_customers',
-            'breadcrumbs' => [
+            'title'         => 'Detail / Ubah Customer — ' . $customer['name'] . ' — PT Jatim Food Nusantara',
+            'pageTitle'     => 'Detail / Ubah Customer — ' . $customer['name'],
+            'domainCode'    => 'SYS',
+            'activeMenu'    => $canEditMaster ? 'admin_customers' : 'sales_customers',
+            'breadcrumbs'   => [
                 ['label' => 'Master Data Inti'],
-                ['label' => 'Master Customer', 'url' => site_url('admin/customers')],
-                ['label' => 'Ubah Customer'],
+                ['label' => 'Master Customer', 'url' => $canEditMaster ? site_url('admin/customers') : site_url('sales/master/customers')],
+                ['label' => 'Detail Customer'],
             ],
-            'mode'     => 'edit',
-            'customer' => $customer,
-            'nextCode' => $customer['code'],
+            'mode'          => 'edit',
+            'customer'      => $customer,
+            'nextCode'      => $customer['code'],
+            'creditSummary' => $creditSummary,
+            'canEditCredit' => $canEditCredit,
+            'canEditMaster' => $canEditMaster,
         ]);
+    }
+
+    public function updateCreditLimit(int $id)
+    {
+        $roleCode = strtolower(trim((string) session()->get('role_code')));
+        if (! in_array($roleCode, CreditExposureService::CREDIT_LIMIT_ROLES, true)) {
+            return $this->response->setStatusCode(403)
+                ->setBody('403 Forbidden: Hanya Manager SO atau Direksi/Pimpinan yang berhak mengubah batas kredit customer.');
+        }
+
+        $rules = [
+            'credit_limit' => 'required',
+            'reason'       => 'required',
+        ];
+        $messages = [
+            'credit_limit' => ['required' => 'Batas kredit baru wajib diisi.'],
+            'reason'       => ['required' => 'Alasan perubahan batas kredit wajib diisi.'],
+        ];
+
+        if (! $this->validate($rules, $messages)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        try {
+            $this->service->updateCustomerCreditLimit($id, $this->request->getPost());
+
+            return redirect()->to(site_url('master/customers/' . $id . '/credit'))
+                ->with('success', 'Batas kredit customer berhasil diperbarui.');
+        } catch (UnauthorizedActionException $e) {
+            return $this->response->setStatusCode(403)->setBody($e->getMessage());
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
     }
 
     public function update(int $id)

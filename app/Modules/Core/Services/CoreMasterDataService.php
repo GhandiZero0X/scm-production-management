@@ -212,18 +212,21 @@ class CoreMasterDataService
             }
 
             $now = \App\Libraries\AppClock::dbNowWib();
+            // ERD v3: Abaikan input credit_limit saat create; default credit_limit = 0 & payment_term_days = 14
             $row = $db->query(
-                'INSERT INTO customers (code, name, shipping_address, contact_info, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
+                'INSERT INTO customers (code, name, shipping_address, contact_info, credit_limit, payment_term_days, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, 0.00, 14, ?, ?, ?) RETURNING id',
                 [$finalCode, $name, $shippingAddress, $contactInfo, $isActive, $now, $now]
             )->getRowArray();
 
             $id = (int) ($row['id'] ?? 0);
             $this->recordAudit('CREATE', 'customers', $id, "{$finalCode} - {$name}", null, [
-                'code'             => $finalCode,
-                'name'             => $name,
-                'contact_info'     => $contactInfo,
-                'shipping_address' => $shippingAddress,
-                'is_active'        => $isActive,
+                'code'              => $finalCode,
+                'name'              => $name,
+                'contact_info'      => $contactInfo,
+                'shipping_address'  => $shippingAddress,
+                'credit_limit'      => '0.00',
+                'payment_term_days' => 14,
+                'is_active'         => $isActive,
             ], $actor);
 
             return $id;
@@ -270,6 +273,71 @@ class CoreMasterDataService
                 'shipping_address' => $shippingAddress,
                 'is_active'        => $isActive,
             ], $actor);
+        }, $this->db);
+    }
+
+    /**
+     * Ubah batas kredit (credit_limit) customer — khusus Manager SO dan Direksi/Pimpinan.
+     *
+     * @param array<string, mixed>      $input
+     * @param array<string, mixed>|null $actor
+     */
+    public function updateCustomerCreditLimit(int $id, array $input, ?array $actor = null): void
+    {
+        $roleCode = strtolower(trim((string) ($actor['role_code'] ?? session()->get('role_code') ?? '')));
+        if (! in_array($roleCode, ['manager_so', 'manajemen'], true)) {
+            throw \Modules\Core\Exceptions\UnauthorizedActionException::forbidden(
+                'VAL-029',
+                'Hanya Manager SO atau Direksi/Pimpinan yang berhak mengubah batas kredit customer.'
+            );
+        }
+
+        $existing = $this->repo->findCustomer($id);
+        if ($existing === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Data customer tidak ditemukan.');
+        }
+
+        $rawLimit = str_replace([',', ' '], ['.', ''], trim((string) ($input['credit_limit'] ?? '')));
+        if ($rawLimit === '' || ! is_numeric($rawLimit) || bccomp($rawLimit, '0.00', 2) < 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'Batas kredit harus berupa angka >= 0.');
+        }
+        $newLimit = bcadd($rawLimit, '0', 2);
+
+        $reason = trim((string) ($input['reason'] ?? ''));
+        if ($reason === '') {
+            throw DomainValidationException::unprocessable('VAL-016', 'Alasan perubahan batas kredit wajib diisi.');
+        }
+
+        $oldLimit = bcadd((string) ($existing['credit_limit'] ?? '0'), '0', 2);
+
+        $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $oldLimit, $newLimit, $reason, $actor, $roleCode): void {
+            $db->query(
+                'UPDATE customers SET credit_limit = ?, updated_at = ? WHERE id = ?',
+                [$newLimit, \App\Libraries\AppClock::dbNowWib(), $id]
+            );
+
+            $userId   = $actor['user_id'] ?? session()->get('user_id');
+            $username = $actor['actor_username'] ?? session()->get('username');
+
+            $this->audit->record([
+                'event_category' => 'MASTER',
+                'domain_code'    => 'D1',
+                'action'         => 'CREDIT_LIMIT_UPDATE',
+                'status'         => 'SUCCESS',
+                'entity_type'    => 'customers',
+                'entity_id'      => $id,
+                'entity_label'   => "{$existing['code']} - {$existing['name']}",
+                'old_values'     => ['credit_limit' => $oldLimit],
+                'new_values'     => ['credit_limit' => $newLimit],
+                'payload'        => [
+                    'old_credit_limit' => $oldLimit,
+                    'new_credit_limit' => $newLimit,
+                    'reason'           => $reason,
+                ],
+                'user_id'        => $userId !== null ? (int) $userId : null,
+                'actor_username' => $username !== null ? (string) $username : null,
+                'role_code'      => $roleCode !== '' ? $roleCode : null,
+            ]);
         }, $this->db);
     }
 

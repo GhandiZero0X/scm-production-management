@@ -13,7 +13,7 @@ $doItemsMap  = $doItemsMap ?? [];
             <i class="bi bi-arrow-left"></i> Kembali ke Retur Penjualan
         </a>
         <h1 class="jfn-h1">Buat Pengajuan Retur Penjualan</h1>
-        <p class="jfn-caption mt-1 mb-0">Pengajuan retur maksimal 24 jam sejak barang diterima (<code>received_at</code>). Satuan retur dapat mengikuti satuan DO atau satuan dasar.</p>
+        <p class="jfn-caption mt-1 mb-0">Tidak ada blokir waktu 24 jam. Sistem menampilkan durasi sejak <code>received_at</code> dan mewajibkan catatan pengecualian jika retur melebihi 20% kumulatif item SO atau pesanan &lt; 1.000 PCS.</p>
     </div>
 </div>
 
@@ -21,8 +21,8 @@ $doItemsMap  = $doItemsMap ?? [];
     <div class="jfn-alert jfn-alert-warning mt-3">
         <i class="bi bi-exclamation-triangle-fill"></i>
         <div>
-            <strong>Tidak ada DO yang memenuhi syarat retur.</strong>
-            Retur hanya dapat diajukan untuk DO berstatus <strong>Diterima</strong> dengan waktu terima maksimal 24 jam terakhir.
+            <strong>Tidak ada DO berstatus Diterima.</strong>
+            Retur hanya dapat diajukan untuk DO berstatus <strong>Diterima</strong> yang sudah memiliki waktu terima (<code>received_at</code>).
         </div>
     </div>
 <?php endif; ?>
@@ -39,7 +39,7 @@ $doItemsMap  = $doItemsMap ?? [];
                 <div class="col-md-4">
                     <label for="selectDoId" class="form-label fw-semibold">No. DO <span class="text-danger">*</span></label>
                     <select id="selectDoId" name="delivery_order_id" class="form-select" required>
-                        <option value="">-- Pilih DO Berstatus Diterima (&le; 24 Jam) --</option>
+                        <option value="">-- Pilih DO Berstatus Diterima --</option>
                         <?php foreach ($eligibleDos as $do): ?>
                             <option value="<?= (int) $do['id'] ?>" <?= (string) old('delivery_order_id') === (string) $do['id'] ? 'selected' : '' ?>>
                                 <?= esc((string) $do['do_number']) ?> (Diterima)
@@ -60,7 +60,7 @@ $doItemsMap  = $doItemsMap ?? [];
                     <input type="text" id="infoReceivedAt" class="form-control jfn-mono" readonly value="—" style="background-color: var(--jfn-surface-subtle);">
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold">Batas SLA 24 Jam</label>
+                    <label class="form-label fw-semibold">Durasi Sejak Diterima (<code>do_received_at_snapshot</code>)</label>
                     <div id="infoSlaBadge" class="form-control d-flex align-items-center" style="background-color: var(--jfn-surface-subtle);">
                         <span class="text-muted">Pilih DO terlebih dahulu</span>
                     </div>
@@ -101,6 +101,15 @@ $doItemsMap  = $doItemsMap ?? [];
             <label for="claimNotes" class="form-label fw-semibold">Keluhan Customer <span class="text-danger">*</span></label>
             <textarea id="claimNotes" name="claim_notes" rows="3" class="form-control" required placeholder="Contoh: 20 pcs kemasan bocor &amp; kempis (gas nitrogen keluar)"><?= esc((string) old('claim_notes', '')) ?></textarea>
             <div class="jfn-caption mt-2">Tidak perlu unggah foto atau video — verifikasi dilakukan QC berdasarkan dokumen IR historis.</div>
+
+            <div id="retExceptionWrap" class="mt-3 pt-3 border-top <?= old('exception_notes') ? '' : 'd-none' ?>">
+                <div class="jfn-alert jfn-alert-warning py-2 mb-2">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    <span class="small" id="retExceptionMsg">Item yang dipilih melampaui batas 20% kumulatif item SO atau berasal dari pesanan &lt; 1.000 PCS. Catatan pengecualian wajib diisi.</span>
+                </div>
+                <label for="exceptionNotes" class="form-label fw-semibold">Catatan Pengecualian (<code>exception_notes</code>) <span class="text-danger">*</span></label>
+                <textarea id="exceptionNotes" name="exception_notes" rows="2" class="form-control" placeholder="Jelaskan alasan pengecualian retur untuk tinjauan Manager SO..."><?= esc((string) old('exception_notes', '')) ?></textarea>
+            </div>
         </div>
     </div>
 
@@ -155,14 +164,14 @@ document.addEventListener('DOMContentLoaded', () => {
             : '—';
 
         if (recDate && !isNaN(recDate)) {
-            const diffMs = (recDate.getTime() + 86400000) - Date.now();
-            if (diffMs > 0) {
-                const hrs = Math.floor(diffMs / 3600000);
-                const mins = Math.floor((diffMs % 3600000) / 60000);
-                infoSlaBadge.innerHTML = `<span class="jfn-chip jfn-chip-amber"><i class="bi bi-clock"></i> Sisa waktu pengajuan: ${hrs} jam ${mins} menit</span>`;
-            } else {
-                infoSlaBadge.innerHTML = '<span class="jfn-chip jfn-chip-red">Melewati batas 24 jam</span>';
-            }
+            const elapsedMs = Math.max(0, Date.now() - recDate.getTime());
+            const totalMins = Math.floor(elapsedMs / 60000);
+            const days = Math.floor(totalMins / 1440);
+            const hrs  = Math.floor((totalMins % 1440) / 60);
+            const mins = totalMins % 60;
+            const durText = (days > 0 ? `${days} hari ` : '') + `${hrs} jam ${mins} menit`;
+            const chipCls = elapsedMs > 86400000 ? 'jfn-chip-amber' : 'jfn-chip-green';
+            infoSlaBadge.innerHTML = `<span class="jfn-chip ${chipCls}"><i class="bi bi-clock"></i> ${durText} sejak diterima</span>`;
         } else {
             infoSlaBadge.innerHTML = '<span class="text-muted">—</span>';
         }
@@ -197,6 +206,29 @@ document.addEventListener('DOMContentLoaded', () => {
             </tr>
         `).join('');
 
+        const excWrap  = document.getElementById('retExceptionWrap');
+        const excInput = document.getElementById('exceptionNotes');
+        const checkExceptions = () => {
+            let needsExc = false;
+            retItemsBody.querySelectorAll('.js-ret-check').forEach((chk) => {
+                if (!chk.checked) return;
+                const idx = Number(chk.dataset.idx);
+                const it = items[idx];
+                if (!it) return;
+                const qtyInput = retItemsBody.querySelector(`.js-ret-qty-${idx}`);
+                const qtyVal   = Number(qtyInput ? qtyInput.value : 0);
+                const conv     = Math.max(1, Number(it.conversion_factor_snapshot || 1));
+                const ordBase  = Number(it.so_qty_ordered_base || 0);
+                const prevBase = Number(it.so_qty_returned_base || 0);
+                const cumBase  = prevBase + (qtyVal * conv);
+                if ((ordBase > 0 && cumBase > ordBase * 0.2) || ordBase < 1000) {
+                    needsExc = true;
+                }
+            });
+            if (excWrap) excWrap.classList.toggle('d-none', !needsExc);
+            if (excInput) excInput.required = needsExc;
+        };
+
         retItemsBody.querySelectorAll('.js-ret-check').forEach((chk) => {
             chk.addEventListener('change', () => {
                 const idx = chk.dataset.idx;
@@ -209,8 +241,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     qtyInput.value = '';
                 }
+                checkExceptions();
             });
         });
+
+        retItemsBody.querySelectorAll('input[type="number"]').forEach((inp) => {
+            inp.addEventListener('input', checkExceptions);
+        });
+        checkExceptions();
     };
 
     selectDo.addEventListener('change', (e) => renderDo(e.target.value));

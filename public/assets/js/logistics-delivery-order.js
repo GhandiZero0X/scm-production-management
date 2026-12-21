@@ -338,12 +338,28 @@
     doTableBody.innerHTML = rows.slice(pg.startIndex, pg.endIndex).map((d) => {
       const id = Number(d.id || d.delivery_order_id);
       const isBill = isTruthy(d.is_billable);
-      const billHtml = isBill
-        ? '<span class="jfn-chip-neutral">Ditagihkan</span>'
-        : '<span class="jfn-chip-warning">Gratis (Non-Tagih)</span>';
+      const payStatus = String(d.payment_status || '').toUpperCase();
+      const dueDate = d.payment_due_date ? String(d.payment_due_date).slice(0, 10) : '';
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const isOverdue = isBill && payStatus === 'BELUM' && dueDate && dueDate < todayStr;
+
+      let billHtml = '<span class="jfn-chip-warning">Non-Billable</span>';
+      if (isBill) {
+        if (payStatus === 'LUNAS') {
+          billHtml = `<span class="jfn-chip-success">LUNAS</span>${dueDate ? `<div class="small text-muted">JT: ${escapeHtml(dueDate)}</div>` : ''}`;
+        } else if (payStatus === 'BELUM') {
+          billHtml = `<span class="jfn-chip-warning">${isOverdue ? 'JATUH TEMPO' : 'BELUM LUNAS'}</span>${dueDate ? `<div class="small ${isOverdue ? 'text-danger fw-semibold' : 'text-muted'}">JT: ${escapeHtml(dueDate)}</div>` : ''}`;
+        } else {
+          billHtml = '<span class="jfn-chip-neutral">Ditagihkan</span>';
+        }
+      }
 
       const confirmBtn = d.status === 'Kirim'
         ? `<button type="button" class="btn-jfn-primary btn-sm" data-goto-confirm="${id}">Konfirmasi</button>`
+        : '';
+
+      const payBtn = (state.canConfirmPayment && isBill && payStatus === 'BELUM')
+        ? `<button type="button" class="btn-jfn-secondary btn-sm" data-confirm-pay="${id}">Konfirmasi Lunas</button>`
         : '';
 
       const refHtml = d.return_number
@@ -366,6 +382,7 @@
           <td class="text-end">
             <div class="d-inline-flex gap-1 align-items-center">
               ${confirmBtn}
+              ${payBtn}
               <button type="button" class="btn-jfn-ghost btn-sm" data-view-do="${id}">Detail</button>
             </div>
           </td>
@@ -382,6 +399,10 @@
         openConfirmDetail(Number(btn.getAttribute('data-goto-confirm')));
         switchTab('confirm');
       });
+    });
+
+    doTableBody.querySelectorAll('[data-confirm-pay]').forEach((btn) => {
+      btn.addEventListener('click', () => openPaymentModal(Number(btn.getAttribute('data-confirm-pay'))));
     });
   }
 
@@ -788,6 +809,19 @@
         `).join('')
       : '<tr><td colspan="4" class="text-center text-muted">Tidak ada item.</td></tr>';
 
+    const isBill = isTruthy(d.is_billable);
+    const payInfoHtml = isBill
+      ? `<div class="p-3 rounded border bg-light mb-3">
+           <div class="text-muted small fw-bold mb-1">Informasi Penagihan &amp; Pembayaran</div>
+           <div class="row g-2 small">
+             <div class="col-md-3">Status: <strong>${escapeHtml(d.payment_status || '—')}</strong></div>
+             <div class="col-md-3">Jatuh Tempo: <strong>${escapeHtml(d.payment_due_date ? String(d.payment_due_date).slice(0, 10) : '—')}</strong></div>
+             <div class="col-md-3">Ref. Bayar: <strong class="font-monospace">${escapeHtml(d.payment_reference || '—')}</strong></div>
+             <div class="col-md-3">Lunas Pada: <strong>${escapeHtml(d.paid_at ? formatDateTime(d.paid_at) : '—')}</strong></div>
+           </div>
+         </div>`
+      : `<div class="p-3 rounded border bg-light mb-3 small text-muted">DO Non-Billable (Gratis / Pengganti) — tidak ada tagihan pembayaran.</div>`;
+
     detailModalBody.innerHTML = `
       <div class="row g-3 mb-3">
         <div class="col-md-6">
@@ -808,6 +842,7 @@
           </div>
         </div>
       </div>
+      ${payInfoHtml}
       ${d.delivery_notes ? `<div class="jfn-alert-info mb-3"><strong>Catatan:</strong> ${escapeHtml(d.delivery_notes)}</div>` : ''}
       <div class="jfn-table-wrap">
         <table class="jfn-table">
@@ -818,6 +853,61 @@
     `;
 
     bootstrap.Modal.getOrCreateInstance(detailModalEl).show();
+  }
+
+  // --------------------------------------------------------------------------
+  // Payment Confirmation Modal (Sales - d1.payment.confirm)
+  // --------------------------------------------------------------------------
+  const payModalEl = document.getElementById('doPaymentModal');
+  const payForm    = document.getElementById('doPaymentForm');
+  const payIdInput = document.getElementById('doPaymentTargetId');
+  const payLabel   = document.getElementById('doPaymentTargetLabel');
+  const payRef     = document.getElementById('doPaymentReference');
+  const payBtn     = document.getElementById('btnSubmitDoPayment');
+
+  function openPaymentModal(doId) {
+    const d = state.doList.find((r) => Number(r.id || r.delivery_order_id) === doId);
+    if (!d || !payModalEl) return;
+    if (payIdInput) payIdInput.value = String(doId);
+    if (payLabel) payLabel.textContent = `${d.do_number || '-'} · ${d.customer_name || '-'}`;
+    if (payRef) payRef.value = '';
+    bootstrap.Modal.getOrCreateInstance(payModalEl).show();
+  }
+
+  if (payForm) {
+    payForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const doId = Number(payIdInput ? payIdInput.value : 0);
+      const ref  = payRef ? payRef.value.trim() : '';
+      if (!doId || !ref) {
+        showToast('Referensi bukti bayar wajib diisi.', 'warning');
+        return;
+      }
+      if (payBtn) payBtn.disabled = true;
+      try {
+        const url = (state.urls.confirmPaymentBase || '').replace('__ID__', String(doId));
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body: JSON.stringify({ payment_reference: ref }),
+        });
+        const data = await res.json();
+        if (!res.ok || data.status !== 'ok') {
+          throw new Error(data.message || 'Gagal mengonfirmasi pembayaran.');
+        }
+        if (Array.isArray(data.doList)) state.doList = data.doList;
+        showToast(data.message || 'Pembayaran DO berhasil ditandai LUNAS.', 'success');
+        bootstrap.Modal.getInstance(payModalEl)?.hide();
+        renderDoTable();
+      } catch (err) {
+        showToast(err.message || 'Gagal mengonfirmasi pembayaran.', 'danger');
+      } finally {
+        if (payBtn) payBtn.disabled = false;
+      }
+    });
   }
 
   // Initialize

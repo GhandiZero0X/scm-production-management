@@ -11,7 +11,7 @@ $roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_so');
 <div class="jfn-page-header">
     <div>
         <h1 class="jfn-h1">Antrean Approval Sales Order</h1>
-        <p class="jfn-caption mt-1 mb-0">Tinjau Sales Order berstatus Submitted / Pending Approval (Zona Peringatan) untuk disetujui atau dikembalikan ke Draft dengan catatan revisi[cite: 7].</p>
+        <p class="jfn-caption mt-1 mb-0">Tinjau Sales Order berstatus Submitted / Pending Approval sesuai level approval (MANAGER_SO atau DIREKSI).</p>
     </div>
 </div>
 
@@ -47,6 +47,7 @@ $roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_so');
                     <th>Tipe</th>
                     <th>Status</th>
                     <th>Zona HPP</th>
+                    <th>Level Approval</th>
                     <th class="jfn-num">Total Netto</th>
                     <th class="text-end">Aksi</th>
                 </tr>
@@ -54,7 +55,7 @@ $roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_so');
             <tbody>
                 <?php if ($orders === []): ?>
                     <tr>
-                        <td colspan="8" class="text-center text-muted py-4">Tidak ada Sales Order pada antrean approval.</td>
+                        <td colspan="9" class="text-center text-muted py-4">Tidak ada Sales Order pada antrean approval.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($orders as $ord): ?>
@@ -67,6 +68,7 @@ $roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_so');
                             'PERINGATAN', 'ZONA_PERINGATAN' => 'PERINGATAN',
                             default                         => 'AMAN',
                         };
+                        $approvalLevel = strtoupper(trim((string) ($ord['approval_level'] ?? 'MANAGER_SO')));
                         $netAmt    = (float) ($ord['net_amount'] ?? $ord['total_amount'] ?? 0);
                         $detailUrl = site_url('manager-so/so-approval/' . $ord['id']);
                         ?>
@@ -89,6 +91,11 @@ $roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_so');
                                         Zona <?= esc(ucfirst(strtolower($zone))) ?>
                                     </span>
                                 <?php endif; ?>
+                            </td>
+                            <td>
+                                <span class="jfn-chip <?= $approvalLevel === 'DIREKSI' ? 'jfn-chip-red' : ($approvalLevel === 'MANAGER_SO' ? 'jfn-chip-amber' : 'jfn-chip-green') ?>">
+                                    <?= esc($approvalLevel) ?>
+                                </span>
                             </td>
                             <td class="jfn-num fw-bold jfn-mono">Rp <?= number_format($netAmt, 0, ',', '.') ?></td>
                             <td class="text-end jfn-nowrap">

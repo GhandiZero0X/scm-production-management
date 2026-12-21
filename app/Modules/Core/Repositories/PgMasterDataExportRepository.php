@@ -438,12 +438,6 @@ class PgMasterDataExportRepository implements MasterDataExportRepositoryInterfac
             $params[] = strtoupper($method);
         }
 
-        $danger = trim((string) ($filters['danger_zone_action'] ?? ''));
-        if ($danger !== '') {
-            $where[]  = 'ds.danger_zone_action = ?';
-            $params[] = strtoupper($danger);
-        }
-
         $status = trim((string) ($filters['status'] ?? ''));
         if ($status === 'active') {
             $where[] = 'ds.is_active = TRUE';
@@ -464,7 +458,6 @@ class PgMasterDataExportRepository implements MasterDataExportRepositoryInterfac
                 ds.method,
                 ds.tiers,
                 ds.min_margin_pct,
-                ds.danger_zone_action,
                 ds.is_active
             FROM discount_schemes ds
             LEFT JOIN items i ON i.id = ds.item_id

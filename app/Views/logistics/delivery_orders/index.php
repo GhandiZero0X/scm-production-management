@@ -1,24 +1,27 @@
 <?php
 $activeTab       = $activeTab ?? 'list';
-$canManageDo     = (bool) ($canManageDo ?? true);
-$kpis            = $kpis ?? [];
-$doList          = $doList ?? [];
-$openSalesOrders = $openSalesOrders ?? [];
-$approvedReturns = $approvedReturns ?? [];
+$canManageDo       = (bool) ($canManageDo ?? true);
+$canConfirmPayment = (bool) ($canConfirmPayment ?? false);
+$kpis              = $kpis ?? [];
+$doList            = $doList ?? [];
+$openSalesOrders   = $openSalesOrders ?? [];
+$approvedReturns   = $approvedReturns ?? [];
 
 $bootData = [
-    'activeTab'       => $activeTab,
-    'canManageDo'     => $canManageDo,
-    'kpis'            => $kpis,
-    'doList'          => $doList,
-    'openSalesOrders' => $openSalesOrders,
-    'approvedReturns' => $approvedReturns,
-    'urls'            => [
-        'store'       => site_url('logistics/delivery-orders'),
-        'confirmBase' => site_url('logistics/delivery-orders/__ID__/confirm-received'),
-        'printBase'   => site_url('logistics/delivery-orders/__ID__/print'),
-        'exportCsv'   => site_url('logistics/delivery-orders/export/csv'),
-        'exportPdf'   => site_url('logistics/delivery-orders/export/pdf'),
+    'activeTab'         => $activeTab,
+    'canManageDo'       => $canManageDo,
+    'canConfirmPayment' => $canConfirmPayment,
+    'kpis'              => $kpis,
+    'doList'            => $doList,
+    'openSalesOrders'   => $openSalesOrders,
+    'approvedReturns'   => $approvedReturns,
+    'urls'              => [
+        'store'              => site_url('logistics/delivery-orders'),
+        'confirmBase'        => site_url('logistics/delivery-orders/__ID__/confirm-received'),
+        'confirmPaymentBase' => site_url('logistics/delivery-orders/__ID__/confirm-payment'),
+        'printBase'          => site_url('logistics/delivery-orders/__ID__/print'),
+        'exportCsv'          => site_url('logistics/delivery-orders/export/csv'),
+        'exportPdf'          => site_url('logistics/delivery-orders/export/pdf'),
     ],
 ];
 ?>
@@ -34,7 +37,7 @@ $bootData = [
   <div class="jfn-page-title-wrap">
     <h1 class="jfn-page-title">Daftar &amp; Status Surat Jalan (DO)</h1>
     <p class="jfn-page-subtitle">
-      Pantau surat jalan tipe Reguler, Tolak, dan Pengganti beserta status penagihan, waktu kirim, dan batas retur 24 jam.
+      Pantau surat jalan tipe Reguler, Reject, dan Pengganti beserta status penagihan, jatuh tempo pembayaran, dan waktu terima pelanggan.
     </p>
   </div>
   <div class="jfn-page-actions">
@@ -184,7 +187,7 @@ $bootData = [
             <th>Tipe</th>
             <th>Ref SO / Retur</th>
             <th>Pelanggan</th>
-            <th>Penagihan</th>
+            <th>Penagihan &amp; Jatuh Tempo</th>
             <th>Waktu Kirim</th>
             <th>Waktu Diterima</th>
             <th>Status</th>
@@ -399,6 +402,38 @@ $bootData = [
       </div>
     </div>
   </section>
+</div>
+
+<!-- Modal Konfirmasi Pembayaran DO (Sales - d1.payment.confirm) -->
+<div class="modal fade jfn-modal" id="doPaymentModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="doPaymentModalTitle">Konfirmasi Pembayaran DO</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form id="doPaymentForm">
+        <div class="modal-body d-flex flex-column gap-3">
+          <div class="jfn-alert-info py-2 mb-0 small">
+            Pembayaran yang dikonfirmasi akan menandai DO sebagai <strong>LUNAS</strong> dan mencatat <code>paid_at</code> serta <code>paid_confirmed_by</code>.
+          </div>
+          <input type="hidden" id="doPaymentTargetId" value="">
+          <div>
+            <div class="text-muted small">Nomor DO &amp; Customer</div>
+            <div class="fw-bold" id="doPaymentTargetLabel">-</div>
+          </div>
+          <div>
+            <label for="doPaymentReference" class="form-label fw-semibold small">Referensi Bukti Bayar <span class="text-danger">*</span></label>
+            <input type="text" id="doPaymentReference" class="form-control font-monospace" maxlength="50" required placeholder="Contoh: TRF-BCA-20261221-001">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" id="btnSubmitDoPayment" class="btn-jfn-primary">Tandai Lunas</button>
+        </div>
+      </form>
+    </div>
+  </div>
 </div>
 
 <!-- Modal Detail DO -->

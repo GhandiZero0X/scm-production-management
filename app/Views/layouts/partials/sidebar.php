@@ -149,8 +149,8 @@ $menuGroups = [
     [
         'label' => 'Approval & Sales',
         'items' => [
-            ['key' => 'mso_so_approval',  'icon' => 'approve', 'label' => 'Antrean Approval SO',    'url' => 'manager-so/so-approval',     'badge_key' => 'approval_so',    'available' => true, 'roles' => ['manager_so']],
-            ['key' => 'mso_so_list',      'icon' => 'so',      'label' => 'Daftar Sales Order',     'url' => 'manager-so/sales-orders',    'available' => true, 'roles' => ['manager_so']],
+            ['key' => 'mso_so_approval',  'icon' => 'approve', 'label' => 'Antrean Approval SO',    'url' => 'manager-so/so-approval',     'badge_key' => 'approval_so',    'available' => true, 'roles' => ['manager_so', 'manajemen']],
+            ['key' => 'mso_so_list',      'icon' => 'so',      'label' => 'Daftar Sales Order',     'url' => 'manager-so/sales-orders',    'available' => true, 'roles' => ['manager_so', 'manajemen']],
             ['key' => 'mso_ret_approval', 'icon' => 'retur',   'label' => 'Antrean Approval Retur', 'url' => 'manager-so/return-approval', 'badge_key' => 'approval_retur', 'badge_type' => 'danger', 'available' => true, 'roles' => ['manager_so']],
             ['key' => 'mso_ret_list',     'icon' => 'receipt', 'label' => 'Daftar Retur Penjualan', 'url' => 'sales/returns',                'available' => true, 'roles' => ['manager_so']],
         ],
@@ -165,7 +165,7 @@ $menuGroups = [
     [
         'label' => 'Referensi Data',
         'items' => [
-            ['key' => 'mso_customer', 'icon' => 'users', 'label' => 'Customer', 'url' => 'sales/master/customers', 'available' => true, 'roles' => ['manager_so']],
+            ['key' => 'mso_customer', 'icon' => 'users', 'label' => 'Customer', 'url' => 'sales/master/customers', 'available' => true, 'roles' => ['manager_so', 'manajemen']],
             ['key' => 'mso_item_fg',  'icon' => 'box',   'label' => 'Item FG',  'url' => 'sales/master/items-fg',  'available' => true, 'roles' => ['manager_so']],
         ],
     ],
