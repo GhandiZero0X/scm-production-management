@@ -265,14 +265,14 @@ class AccountSecurityController extends BaseController
     {
         $isAjax          = $this->request->isAJAX() || str_contains((string) $this->request->getHeaderLine('Accept'), 'application/json');
         $userId          = (int) (session()->get('user_id') ?? 0);
-        $currentPassword = (string) ($this->request->getPost('current_password') ?? '');
+        $currentPin      = trim((string) ($this->request->getPost('current_pin') ?? $this->request->getPost('current_password') ?? ''));
         $newPin          = trim((string) ($this->request->getPost('new_pin') ?? ''));
         $confirmPin      = trim((string) ($this->request->getPost('confirm_pin') ?? ''));
 
         try {
             $result = Services::authService()->changePinBySelf(
                 $userId,
-                $currentPassword,
+                $currentPin,
                 $newPin,
                 $confirmPin,
                 $this->request->getIPAddress(),
