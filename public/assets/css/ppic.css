@@ -2032,6 +2032,21 @@ body[data-jfn-domain="D3"] .jfn-main .d3-chart-line {
   stroke-linejoin: round;
   stroke-linecap: round;
 }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-legend {
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-axis { font-size: 12px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-value {
+  font-size: 12px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--target { stroke: var(--d3-primary); }
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--result {
   stroke: var(--d3-success);

@@ -165,6 +165,10 @@ final class D3UiAuditTest extends CIUnitTestCase
         $css = $this->source('public/assets/css/ppic.css');
         $this->assertStringContainsString('stroke-linejoin: round', $css);
         $this->assertStringContainsString('stroke-linecap: round', $css);
+        // Label tren tidak bertumpuk: tick terbatas, label nilai selektif.
+        $this->assertStringContainsString('tickIndexes', $trendLine);
+        $this->assertStringContainsString('labelIndexes', $trendLine);
+        $this->assertStringContainsString('labelShift', $trendLine);
         $this->assertStringNotContainsString('donut_chart', $ppicCharts);
         $this->assertStringNotContainsString('donut_chart', $productionCharts);
         $this->assertFileDoesNotExist(dirname(__DIR__, 2) . '/app/Views/dashboard/partials/donut_chart.php');
