@@ -116,6 +116,11 @@ $routes->group('api/v1', ['filter' => 'auth'], static function (RouteCollection 
     $routes->get('notifications', '\Modules\Core\Controllers\Api\V1\NotificationApiController::index');
 });
 
+// Unified real-time pop-up notifications (8 operational roles, backward compatible with /d2/notifications/poll)
+$routes->get('notifications/poll', '\Modules\Core\Controllers\RoleNotificationController::poll', [
+    'filter' => 'auth',
+]);
+
 // API Tambahan (bukan nomor kontrak): master data baca dan buat customer
 // untuk alur customer -> Sales Order -> approval. Menurut rules.md,
 // Master Data adalah cakupan SYS/Core, sama seperti controller web
