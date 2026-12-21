@@ -13,7 +13,7 @@ $openOrders = $openOrders ?? [];
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Daftar Production Order (PRO) <?php if (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Hanya Baca</span><?php endif; ?></h1>
+    <h1 class="jfn-h1">Daftar Production Order (PRO)</h1>
     <p class="jfn-caption mt-1 mb-0">PRO adalah perintah produksi. Kelola Production Order, antrean Sales Order yang sudah disetujui, dan Retur yang sudah disetujui.</p>
   </div>
   <div class="jfn-page-actions ppic-actions">
@@ -210,7 +210,7 @@ $openOrders = $openOrders ?? [];
             <?php if ($canManage): ?>
               <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/orders/create?sales_order_item_id=' . (int) $so['sales_order_item_id']) ?>">Buat PRO</a>
             <?php else: ?>
-              <span class="jfn-caption">Hanya Baca</span>
+              <span class="jfn-caption">-</span>
             <?php endif; ?>
           </td>
         </tr>
@@ -257,7 +257,7 @@ $openOrders = $openOrders ?? [];
             <?php if ($canManage): ?>
               <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/orders/create?sales_return_id=' . (int) $ret['sales_return_id']) ?>">Buat PRO Retur</a>
             <?php else: ?>
-              <span class="jfn-caption">Hanya Baca</span>
+              <span class="jfn-caption">-</span>
             <?php endif; ?>
           </td>
         </tr>

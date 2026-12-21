@@ -12,7 +12,6 @@
     <h1 class="jfn-h1">Ajukan Request SPBB Lanjutan</h1>
     <p class="jfn-caption mt-1 mb-0">SPBB adalah surat permintaan bahan baku ke gudang. Hanya bahan fisik (RM) WO (perintah kerja) produksi L1 sampai L3 yang dapat diajukan Production. WO-QC tidak diajukan lewat form ini, jasa utilitas juga tidak dapat diajukan.</p>
   </div>
-  <span class="jfn-chip jfn-chip-amber">Pengecualian Wajib Alasan</span>
 </div>
 
 <?php if (! empty($errors)): ?>
@@ -39,7 +38,7 @@ foreach ($errors ?? [] as $errMsg) {
 }
 ?>
 
-<form method="post" action="<?= site_url('production/spbb-requests') ?>" id="spbbLjtForm" class="js-confirm-form" data-d3-validate data-old-wo-id="<?= (int) ($old['wo_id'] ?? 0) ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Kirim Request SPBB Lanjutan?" data-confirm-msg="Permintaan bahan tambahan ini akan dikirim ke Gudang dan memberi notifikasi ke PPIC Manager." data-confirm-ok="Ya, Kirim Request" data-confirm-variant="primary">
+<form method="post" action="<?= site_url('production/spbb-requests') ?>" id="spbbLjtForm" class="js-confirm-form" data-d3-validate data-old-wo-id="<?= (int) ($old['wo_id'] ?? 0) ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Kirim Request SPBB Lanjutan?" data-confirm-msg="Permintaan bahan tambahan ini akan dikirim ke Gudang dan memberi notifikasi penanggung jawab perencanaan." data-confirm-ok="Ya, Kirim Request" data-confirm-variant="primary">
   <?= csrf_field() ?>
   <input type="hidden" name="parent_spbb_id" id="parentSpbbIdInput" value="">
 

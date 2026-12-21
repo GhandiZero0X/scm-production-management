@@ -6,7 +6,7 @@
 <?php $queryStr = http_build_query($filters); ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Master BOM <?php if (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Hanya Baca</span><?php endif; ?></h1>
+    <h1 class="jfn-h1">Master BOM</h1>
     <p class="jfn-caption mt-1 mb-0">BOM adalah resep produksi. Kelola resep Master BOM per produk jadi (FG) dan versi aktifnya.</p>
   </div>
   <div class="jfn-page-actions ppic-actions">

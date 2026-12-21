@@ -9,7 +9,7 @@ use App\Modules\D3\Support\FinancialVisibility;
 use Config\Services;
 
 /**
- * Web UI Controller for PPIC Manager and Production Staff dashboards (Domain D3).
+ * Web UI controller for D3 dashboards.
  */
 class D3DashboardController extends BaseController
 {
@@ -19,7 +19,7 @@ class D3DashboardController extends BaseController
         $dashboard = Services::d3Dashboard()->getPpicDashboardData($period);
 
         return view('dashboard/ppic', [
-            'title'       => 'Dashboard PPIC Manager - PT Jatim Food Nusantara',
+            'title'       => 'Dashboard - PT Jatim Food Nusantara',
             'userName'    => session()->get('full_name') ?? 'Fajar PPIC',
             'roleCode'    => (string) (session()->get('role_code') ?? 'ppic_manager'),
             'userRole'    => session()->get('role_name') ?: 'PPIC Manager',
@@ -38,7 +38,7 @@ class D3DashboardController extends BaseController
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 ['label' => 'Utama', 'url' => site_url('dashboard/ppic')],
-                ['label' => 'Dashboard PPIC Manager', 'url' => null],
+                ['label' => 'Dashboard', 'url' => null],
             ],
         ]);
     }
@@ -49,7 +49,7 @@ class D3DashboardController extends BaseController
         $dashboard = FinancialVisibility::sanitize(Services::d3Dashboard()->getProductionDashboardData($period));
 
         return view('dashboard/production', [
-            'title'       => 'Dashboard Production Staff - PT Jatim Food Nusantara',
+            'title'       => 'Dashboard - PT Jatim Food Nusantara',
             'userName'    => session()->get('full_name') ?? 'Budi Produksi',
             'roleCode'    => (string) (session()->get('role_code') ?? 'production'),
             'userRole'    => session()->get('role_name') ?: 'Production Staff',
@@ -68,7 +68,7 @@ class D3DashboardController extends BaseController
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 ['label' => 'Utama', 'url' => site_url('dashboard/production')],
-                ['label' => 'Dashboard Production Staff', 'url' => null],
+                ['label' => 'Dashboard', 'url' => null],
             ],
         ]);
     }

@@ -1,6 +1,6 @@
 <?php
 /**
- * Dashboard PPIC Manager (Domain D3)
+ * Dashboard perencanaan (Domain D3)
  * Lokasi: app/Views/dashboard/ppic.php
  */
 
@@ -25,7 +25,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?= view('d3/partials/toast_link') ?>
 <div class="jfn-page-header">
   <div class="d3-header-main">
-    <h1 class="jfn-h1">Dashboard Perencanaan &amp; Pengendalian Produksi (PPIC)</h1>
+    <h1 class="jfn-h1">Dashboard Perencanaan &amp; Pengendalian Produksi</h1>
     <p class="jfn-caption mt-1 mb-0">
       Kelola Master BOM (resep produksi), Harga Standar Item, progres PRO (perintah produksi) dan WO (perintah kerja per tahap), serta status inspeksi QC (pemeriksaan mutu).
     </p>
@@ -78,12 +78,12 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 
 <?= view('dashboard/partials/ppic_charts', ['charts' => $dashboard['charts'] ?? []]) ?>
 
-<!-- 3. Peringatan Prioritas PPIC -->
+<!-- 3. Peringatan prioritas -->
 <div class="row g-3 mb-3">
   <div class="col-12">
     <section class="jfn-card h-100">
       <div class="jfn-card-header">
-        <h2 class="jfn-h3">Peringatan Prioritas PPIC</h2>
+        <h2 class="jfn-h3">Peringatan Prioritas</h2>
         <span class="jfn-chip <?= $alerts !== [] ? 'jfn-chip-amber' : 'jfn-chip-green' ?>"><?= count($alerts) ?> item</span>
       </div>
       <?php if ($alerts === []): ?>
@@ -108,14 +108,13 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 
 </div>
 
-<!-- 4. Monitoring PRO & WO Aktif PPIC -->
+<!-- 4. Monitoring PRO dan WO aktif -->
 <section class="jfn-card">
   <div class="jfn-card-header">
     <div>
-      <div><h2 class="jfn-h3">Monitoring Progres PRO &amp; Work Order</h2><div class="jfn-caption">PPIC hanya memantau, eksekusi oleh Production dan QC Inspector.</div></div>
-      <div class="jfn-caption">Pemantauan status produksi dan HPP. Production membuat PRO, mengeksekusi L1-L3, dan merilis WO-QC. QC Inspector mengisi WO-QC dan hasil QC In-Process.</div>
+      <h2 class="jfn-h3">Monitoring Progres PRO &amp; Work Order</h2>
+      <div class="jfn-caption">Status produksi dan HPP yang sedang berjalan.</div>
     </div>
-    <span class="jfn-chip jfn-chip-gray">Hanya Pantau</span>
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table d3-table-cards">

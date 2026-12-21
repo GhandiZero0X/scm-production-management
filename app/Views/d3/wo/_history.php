@@ -46,7 +46,7 @@
     </div>
     <div class="col-6 col-md-3">
       <div class="p-2 rounded-3 bg-light border">
-        <div class="jfn-caption"><?= $isQcWo ? 'Pelaksana QC Tercatat' : 'Operator Production' ?></div>
+        <div class="jfn-caption"><?= $isQcWo ? 'Pelaksana QC Tercatat' : 'Operator Pelaksana' ?></div>
         <div class="fw-semibold"><?= esc((string) ($wo['operator_name'] ?: '-')) ?></div>
       </div>
     </div>

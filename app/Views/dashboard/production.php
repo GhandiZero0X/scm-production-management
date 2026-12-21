@@ -1,6 +1,6 @@
 <?php
 /**
- * Dashboard Production Staff (Domain D3)
+ * Dashboard produksi (Domain D3)
  * Lokasi: app/Views/dashboard/production.php
  */
 
@@ -87,7 +87,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     <p class="jfn-caption mb-0">Tidak ada SO yang sudah disetujui dan menunggu dibuatkan PRO.</p>
   <?php else: ?>
     <div class="jfn-table-wrap">
-      <table class="jfn-table">
+      <table class="jfn-table d3-dashboard-so-table">
         <thead><tr><th scope="col">No. SO</th><th scope="col">Customer</th><th scope="col">Produk Jadi</th><th scope="col" class="jfn-num">Sisa Belum Dialokasikan</th><th scope="col">Status SO</th><th scope="col" class="no-sort">Aksi</th></tr></thead>
         <tbody>
         <?php foreach ($openSos as $so): ?>
@@ -152,7 +152,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
             <div>
               <div class="fw-semibold">
                 <span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['pro_number']) ?></span>
-                <span class="ms-1"><?= esc($wo['wo_number']) ?></span> - <?= esc(($wo['wo_type'] ?? '') . ' ' . $wo['level_name']) ?><?= $isQcWo ? ' <span class="jfn-chip jfn-chip-blue ms-1">QC Inspector</span>' : '' ?>
+                <span class="ms-1"><?= esc($wo['wo_number']) ?></span> - <?= esc(($wo['wo_type'] ?? '') . ' ' . $wo['level_name']) ?>
               </div>
               <div class="jfn-caption">
                 <?= esc($wo['item_name']) ?> - Target <?= esc($fmtNum($wo['qty_target'])) ?> <?= in_array($wo['wo_type'] ?? '', ['L1', 'L2'], true) ? 'kg' : 'pcs' ?> - <?= esc($qcStatusLabel) ?>

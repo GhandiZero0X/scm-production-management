@@ -65,7 +65,7 @@ $nextActionBanner = ['class' => 'jfn-alert-info', 'text' => 'Pantau perkembangan
 if (($pro['status'] ?? '') === 'Completed') {
     $nextActionBanner = ['class' => 'jfn-alert-success', 'text' => ! empty($canViewFinancials) ? 'Produksi selesai. Hasil akhir (PRO Result) dan biaya HPP sudah difinalisasi.' : 'Produksi selesai. Hasil akhir (PRO Result) sudah difinalisasi.'];
 } elseif ($allWosPassed) {
-    $nextActionBanner = ['class' => 'jfn-alert-success', 'text' => 'Semua tahap WO sudah selesai dan lulus QC. Langkah berikutnya: Production Staff menginput PRO Result.'];
+    $nextActionBanner = ['class' => 'jfn-alert-success', 'text' => 'Semua tahap WO sudah selesai dan lulus QC. Langkah berikutnya: isi PRO Result.'];
 } else {
     foreach ($workOrders as $w) {
         $ws = (string) ($w['status'] ?? '');
@@ -73,8 +73,8 @@ if (($pro['status'] ?? '') === 'Completed') {
         $wl = ($w['wo_type'] ?? '') . ' - ' . ($w['level_name'] ?? '');
         if ($ws === 'Rework' || $qs === 'TIDAK_LULUS') {
             $nextActionBanner = ($w['wo_type'] ?? '') === 'QC'
-                ? ['class' => 'jfn-alert-danger', 'text' => "Perhatian: {$wl} tidak lulus. QC Inspector melakukan inspeksi ulang WO-QC, Production dan PPIC hanya memantau kebutuhan dan status."]
-                : ['class' => 'jfn-alert-danger', 'text' => "Perhatian: {$wl} tidak lulus QC. Production Staff melakukan perbaikan (Rework) memakai bahan cadangan, lalu QC Inspector menentukan hasil inspeksi ulang."];
+                ? ['class' => 'jfn-alert-danger', 'text' => "Perhatian: {$wl} tidak lulus. Tunggu inspeksi ulang WO-QC. Kebutuhan dan status dapat dilihat di halaman ini."]
+                : ['class' => 'jfn-alert-danger', 'text' => "Perhatian: {$wl} tidak lulus QC. Lakukan perbaikan (Rework) memakai bahan cadangan, lalu tunggu hasil inspeksi ulang."];
             break;
         }
         if ($ws === 'Pending Material') {
@@ -82,7 +82,7 @@ if (($pro['status'] ?? '') === 'Completed') {
             break;
         }
         if ($ws === 'Completed' && $qs === 'PENDING') {
-            $nextActionBanner = ['class' => 'jfn-alert-warning', 'text' => "Menunggu QC Inspector (D4): {$wl} menunggu pengisian inspeksi dan keputusan lulus atau tidak lulus. Production dan PPIC hanya memantau."];
+            $nextActionBanner = ['class' => 'jfn-alert-warning', 'text' => "Menunggu hasil QC: {$wl} menunggu pengisian inspeksi dan keputusan lulus atau tidak lulus."];
             break;
         }
         if (in_array($ws, ['Draft', 'Released', 'In Progress'], true)) {
@@ -91,11 +91,11 @@ if (($pro['status'] ?? '') === 'Completed') {
                 $nextActionBanner = ['class' => 'jfn-alert-warning', 'text' => "Menunggu Gudang (D2): {$wl} menunggu Warehouse Staff memposting " . implode(', ', $unpostedDocs) . " di menu Warehouse -> SPBB FEFO sebelum dapat dikerjakan."];
             } elseif (($w['wo_type'] ?? '') === 'QC') {
                 $nextActionBanner = $ws === 'Draft'
-                    ? ['class' => 'jfn-alert-info', 'text' => "Langkah Berikutnya (Production): Klik Rilis Semua SPBB (L1-L4) di kanan atas untuk menerbitkan SPBB {$wl} dan bahan produksi ke Gudang."]
+                    ? ['class' => 'jfn-alert-info', 'text' => "Langkah berikutnya: Klik Rilis Semua SPBB (L1-L4) di kanan atas untuk menerbitkan SPBB {$wl} dan bahan produksi ke Gudang."]
                     : ['class' => 'jfn-alert-warning', 'text' => "Menunggu QC Inspector (D4): {$wl} sudah dirilis dan menunggu inspeksi QC Inspector."];
             } else {
                 $aksi = $ws === 'Draft' ? 'klik Rilis Semua SPBB (L1-L4) di kanan atas' : 'mengerjakan dan menyelesaikan WO lalu mengirimnya ke QC';
-                $nextActionBanner = ['class' => 'jfn-alert-info', 'text' => "Langkah Berikutnya (Production): {$wl} menunggu Production Staff untuk {$aksi}."];
+                $nextActionBanner = ['class' => 'jfn-alert-info', 'text' => "Langkah berikutnya: {$wl} menunggu untuk {$aksi}."];
             }
             break;
         }
@@ -270,7 +270,7 @@ foreach ($workOrders as $w) {
 $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'Completed' ? 'is-done' : ($allWosPassed ? 'is-active' : 'is-locked'), 'note' => ($pro['status'] ?? '') === 'Completed' ? 'Selesai dan terkunci' : ($allWosPassed ? 'Siap diinput' : 'Menunggu semua WO lulus QC')];
 ?>
 <section class="jfn-card mb-3">
-  <div class="jfn-card-header"><h2 class="jfn-h3">Perjalanan PRO</h2><span class="jfn-chip jfn-chip-gold">SO sampai PRO Result</span></div>
+  <div class="jfn-card-header"><h2 class="jfn-h3">Perjalanan PRO</h2></div>
   <ol class="d3-pro-timeline">
     <?php foreach ($timeline as $idx => $item): ?>
       <li class="<?= esc($item['state'], 'attr') ?>"><span class="d3-pro-timeline__dot"><?= $idx + 1 ?></span><span><strong><?= esc($item['label']) ?></strong><br><span class="jfn-caption"><?= esc($item['note']) ?></span></span><span class="jfn-chip <?= $item['state'] === 'is-done' ? 'jfn-chip-green' : ($item['state'] === 'is-fail' ? 'jfn-chip-red' : ($item['state'] === 'is-active' ? 'jfn-chip-amber' : 'jfn-chip-gray')) ?>"><?= $item['state'] === 'is-done' ? 'Selesai' : ($item['state'] === 'is-fail' ? 'Rework' : ($item['state'] === 'is-active' ? 'Berjalan' : 'Menunggu')) ?></span></li>

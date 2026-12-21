@@ -104,7 +104,6 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       <span class="jfn-chip jfn-chip-blue"><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></span>
       <span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woStatusLabel((string) $wo['status'], $isQcWo)) ?></span>
       <span class="jfn-chip <?= $qcChipClass((string) $wo['qc_status'], (string) $wo['status'], $isQcWo) ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'], (string) $wo['status'], $isQcWo)) ?></span>
-      <?php if ($isQcWo): ?><span class="jfn-chip jfn-chip-blue">Diisi QC Inspector</span><?php endif; ?>
     </div>
     <p class="jfn-caption mt-1 mb-0">
       PRO: <?php if ($canView ?? false): ?><a href="<?= site_url('production/orders/' . $wo['pro_id']) ?>"><?= esc($wo['pro_number']) ?></a><?php else: ?><?= esc($wo['pro_number']) ?><?php endif; ?> |
@@ -182,7 +181,7 @@ foreach ($siblings as $s) {
 
 <?php if ($wo['status'] === 'Rework' && $isQcWo): ?>
   <div class="jfn-alert jfn-alert-danger d3-rework-alert mb-3">
-    <span><strong>WO-QC Tidak Lulus:</strong> Hasil dan inspeksi ulang WO-QC diisi QC Inspector. Production dan PPIC hanya memantau kebutuhan, status, dan riwayat hasil QC pada halaman ini.</span>
+    <span><strong>WO-QC Tidak Lulus:</strong> Hasil dan inspeksi ulang WO-QC belum lulus. Kebutuhan, status, dan riwayat hasil QC dapat dilihat di halaman ini.</span>
   </div>
 <?php elseif ($wo['status'] === 'Rework'): ?>
   <div class="jfn-alert jfn-alert-danger d3-rework-alert mb-3">
@@ -241,7 +240,7 @@ foreach ($siblings as $s) {
   </div>
 <?php elseif ($wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'PENDING'): ?>
   <div class="jfn-alert jfn-alert-info mb-3">
-    <span><strong>Menunggu QC Inspector (D4):</strong> <?= $canQcInspect ? 'Silakan isi form inspeksi QC untuk menentukan lulus atau tidak lulus.' : 'Production dan PPIC hanya memantau sampai QC Inspector mengisi hasil inspeksi dan menentukan lulus atau tidak lulus.' ?></span>
+    <span><strong>Menunggu hasil QC:</strong> <?= $canQcInspect ? 'Silakan isi form inspeksi QC untuk menentukan lulus atau tidak lulus.' : 'Hasil inspeksi dan keputusan lulus atau tidak lulus belum diisi.' ?></span>
   </div>
 <?php elseif ($wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'LULUS'): ?>
   <?php
@@ -294,12 +293,12 @@ foreach ($siblings as $s) {
 <?php $displayQcReqs = $displayQcReqs ?? ($qcReqs !== [] ? $qcReqs : ($isQcWo ? $rmItems : [])); ?>
 <?php if ($isQcWo || $displayQcReqs !== []): ?>
   <section class="jfn-card mb-3">
-    <div class="jfn-card-header"><h2 class="jfn-h3">Kebutuhan Consumable WO-QC (API-29)</h2><span class="jfn-caption">Diisi QC Inspector, Production dan PPIC hanya melihat</span></div>
+    <div class="jfn-card-header"><h2 class="jfn-h3">Kebutuhan Consumable WO-QC (API-29)</h2></div>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
         <thead><tr><th scope="col">Item</th><th scope="col" class="jfn-num">Qty Dibutuhkan</th></tr></thead>
         <tbody>
-        <?php if ($displayQcReqs === []): ?><tr><td colspan="2" class="text-center jfn-caption">Kebutuhan consumable WO-QC belum diisi QC Inspector.</td></tr><?php endif; ?>
+        <?php if ($displayQcReqs === []): ?><tr><td colspan="2" class="text-center jfn-caption">Kebutuhan consumable WO-QC belum diisi.</td></tr><?php endif; ?>
         <?php foreach ($displayQcReqs as $qr): ?>
           <tr><td><?= esc(($qr['item_code'] ?? '') . ' - ' . ($qr['item_name'] ?? '')) ?></td><td class="jfn-num"><?= esc($fmtNum($qr['qty_required'] ?? 0, 4)) ?> <?= esc($qr['unit_code'] ?? '') ?></td></tr>
         <?php endforeach; ?>
@@ -453,8 +452,7 @@ foreach ($siblings as $s) {
 <?php if ($isQcWo): ?>
   <section class="jfn-card mb-3">
     <div class="jfn-card-header">
-      <h2 class="jfn-h3">Status WO-QC (Hanya Pantau untuk Production &amp; PPIC)</h2>
-      <span class="jfn-chip jfn-chip-blue">Form QC: QC Inspector</span>
+      <h2 class="jfn-h3">Status WO-QC</h2>
     </div>
     <div class="d3-stat-grid">
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Status WO-QC</div><div class="fw-semibold"><?= esc($woStatusLabel((string) $wo['status'], true)) ?></div></div></div>
@@ -465,11 +463,11 @@ foreach ($siblings as $s) {
     </div>
     <p class="jfn-caption mt-3 mb-0">
       <?php if ($canQcInspect): ?>
-        Anda memiliki permission QC Inspector. Gunakan tombol inspeksi QC bila tahap ini sudah siap diisi.
+        Gunakan tombol inspeksi QC bila tahap ini sudah siap diisi.
       <?php elseif ($canProductionManage): ?>
-        Production hanya merilis WO-QC serta melihat kebutuhan, status, dan riwayat hasil. Pengisian parameter, catatan temuan, dan keputusan lulus atau tidak lulus dilakukan QC Inspector.
+        Halaman ini menampilkan kebutuhan, status, dan riwayat hasil WO-QC.
       <?php else: ?>
-        PPIC hanya memantau kebutuhan, status, dan riwayat hasil WO-QC. Pengisian dan keputusan QC dilakukan QC Inspector.
+        Halaman ini menampilkan kebutuhan, status, dan riwayat hasil WO-QC.
       <?php endif; ?>
     </p>
   </section>
@@ -477,7 +475,7 @@ foreach ($siblings as $s) {
     <!-- Realisasi Output & Operator -->
     <div class="col-12">
       <section class="jfn-card h-100">
-        <div class="jfn-card-header"><h2 class="jfn-h3">Realisasi Eksekusi &amp; Operator Production</h2><?php if (! $canExecute): ?><span class="jfn-chip jfn-chip-gray">Hanya Pantau</span><?php endif; ?></div>
+        <div class="jfn-card-header"><h2 class="jfn-h3">Realisasi Pelaksanaan</h2></div>
         <div class="d3-wo-form-grid">
           <div class="d3-wo-field">
             <label class="form-label jfn-label">Qty Target</label>
@@ -534,26 +532,26 @@ foreach ($siblings as $s) {
 <div class="tab-pane fade" id="wo-tab-qc" role="tabpanel" aria-labelledby="wo-tab-qc-btn">
 
   <section class="jfn-card mb-3">
-    <div class="jfn-card-header"><h2 class="jfn-h3">Status QC</h2><span class="jfn-chip jfn-chip-blue">Diisi QC Inspector</span></div>
+    <div class="jfn-card-header"><h2 class="jfn-h3">Status QC</h2></div>
     <div class="d3-stat-grid">
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Status WO</div><div class="fw-semibold"><?= esc($woStatusLabel((string) $wo['status'], $isQcWo)) ?></div></div></div>
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Hasil QC</div><div class="fw-semibold"><?= esc($qcStatusLabel((string) $wo['qc_status'], (string) $wo['status'], $isQcWo)) ?></div></div></div>
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Target</div><div class="fw-semibold"><?= esc($fmtNum($wo['qty_target'], $woUomDec)) ?> <?= esc($woUomLower) ?></div></div></div>
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Output</div><div class="fw-semibold"><?= esc($fmtNum($wo['qty_output'] ?? 0, $woUomDec)) ?> <?= esc($woUomLower) ?></div></div></div>
     </div>
-    <p class="jfn-caption mt-3 mb-0">Production dan PPIC hanya melihat status dan hasil QC. Parameter inspeksi, catatan temuan, dan keputusan lulus atau tidak lulus diisi QC Inspector.</p>
+    <p class="jfn-caption mt-3 mb-0">Halaman ini menampilkan status dan hasil QC.</p>
     <?php if ($canInspectNow): ?><a class="btn-jfn-primary btn-jfn-sm mt-3" href="<?= site_url('qc/line-inspections/inspect/' . (int) $wo['id']) ?>"><?= $isQcWo ? 'Isi Inspeksi WO-QC' : 'Isi QC In-Process' ?></a><?php endif; ?>
   </section>
 <?php if (! $isQcWo): ?>
 <?php $displayQcReqs = $displayQcReqs ?? ($qcReqs !== [] ? $qcReqs : ($isQcWo ? $rmItems : [])); ?>
 <?php if ($isQcWo || $displayQcReqs !== []): ?>
   <section class="jfn-card mb-3">
-    <div class="jfn-card-header"><h2 class="jfn-h3">Kebutuhan Consumable WO-QC (API-29)</h2><span class="jfn-caption">Diisi QC Inspector, Production dan PPIC hanya melihat</span></div>
+    <div class="jfn-card-header"><h2 class="jfn-h3">Kebutuhan Consumable WO-QC (API-29)</h2></div>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
         <thead><tr><th scope="col">Item</th><th scope="col" class="jfn-num">Qty Dibutuhkan</th></tr></thead>
         <tbody>
-        <?php if ($displayQcReqs === []): ?><tr><td colspan="2" class="text-center jfn-caption">Kebutuhan consumable WO-QC belum diisi QC Inspector.</td></tr><?php endif; ?>
+        <?php if ($displayQcReqs === []): ?><tr><td colspan="2" class="text-center jfn-caption">Kebutuhan consumable WO-QC belum diisi.</td></tr><?php endif; ?>
         <?php foreach ($displayQcReqs as $qr): ?>
           <tr><td><?= esc(($qr['item_code'] ?? '') . ' - ' . ($qr['item_name'] ?? '')) ?></td><td class="jfn-num"><?= esc($fmtNum($qr['qty_required'] ?? 0, 4)) ?> <?= esc($qr['unit_code'] ?? '') ?></td></tr>
         <?php endforeach; ?>
@@ -599,7 +597,7 @@ foreach ($siblings as $s) {
 <?php if (! empty($canViewFinancials)): ?>
 <div class="tab-pane fade" id="wo-tab-hpp" role="tabpanel" aria-labelledby="wo-tab-hpp-btn">
   <section class="jfn-card mb-3">
-    <div class="jfn-card-header"><h2 class="jfn-h3">HPP Work Order</h2><span class="jfn-chip jfn-chip-gold">Khusus PPIC</span></div>
+    <div class="jfn-card-header"><h2 class="jfn-h3">HPP Work Order</h2></div>
     <?php
     $hppBahan = 0.0;
     foreach ($rmItems as $hppRm) { $hppBahan += (float) ($hppRm['subtotal_cost'] ?? 0); }

@@ -52,7 +52,6 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
     <h1 class="jfn-h1">Buat Production Order (PRO) Baru</h1>
     <p class="jfn-caption mt-1 mb-0">PRO adalah perintah produksi. Pilih tipe PRO dan Produk Jadi (FG), lalu centang Sales Order atau Retur yang akan diproduksi.</p>
   </div>
-  <span class="jfn-chip jfn-chip-amber">Khusus Production Staff</span>
 </div>
 
 <?php if ($preselectedSo !== null): ?>
@@ -71,7 +70,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
 
 <?php if ($activeBoms === []): ?>
   <div class="jfn-alert jfn-alert-warning mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span><strong>Belum ada Master BOM aktif.</strong> Hubungi PPIC Manager untuk mengaktifkan resep Master BOM sebelum membuat PRO.</span>
+    <span><strong>Belum ada Master BOM aktif.</strong> Hubungi penanggung jawab Master BOM untuk mengaktifkan resep Master BOM sebelum membuat PRO.</span>
     <?php if ($canViewBom ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/bom') ?>">Lihat Master BOM</a><?php endif; ?>
   </div>
 <?php endif; ?>
@@ -246,7 +245,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   <div id="allocHiddenContainer"></div>
 
   <section class="jfn-card mb-3" aria-labelledby="proPresaveTitle">
-    <div class="jfn-card-header"><h2 class="jfn-h3" id="proPresaveTitle">Ringkasan Sebelum Simpan</h2><span class="jfn-chip jfn-chip-gold">Live</span></div>
+    <div class="jfn-card-header"><h2 class="jfn-h3" id="proPresaveTitle">Ringkasan Sebelum Simpan</h2></div>
     <div class="d3-presave-summary" id="proPresaveSummary" aria-live="polite">
       <dl>
         <div><dt>Tipe PRO</dt><dd data-presave="type">-</dd></div>

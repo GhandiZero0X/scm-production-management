@@ -86,9 +86,10 @@ final class D3UiAuditTest extends CIUnitTestCase
         $detail = $this->source('app/Views/d3/wo/detail.php');
         $this->assertStringContainsString('$canExecute', $detail);
         $this->assertStringContainsString('<?php if ($isQcWo): ?>', $detail);
-        $this->assertStringContainsString('Status WO-QC (Hanya Pantau untuk Production &amp; PPIC)', $detail);
-        $this->assertStringContainsString('Production hanya merilis WO-QC', $detail);
-        $this->assertStringContainsString('PPIC hanya memantau kebutuhan', $detail);
+        $this->assertStringContainsString('Status WO-QC', $detail);
+        $this->assertStringNotContainsString('Hanya Pantau', $detail);
+        $this->assertStringContainsString('Halaman ini menampilkan kebutuhan, status, dan riwayat hasil WO-QC.', $detail);
+        $this->assertStringNotContainsString('PPIC hanya memantau', $detail);
         $this->assertStringContainsString('$canInspectNow', $detail);
         $this->assertStringContainsString("site_url('qc/line-inspections/inspect/'", $detail);
         $this->assertStringContainsString('Isi Inspeksi WO-QC', $detail);
@@ -134,7 +135,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('Hasil QC ditentukan QC Inspector', $productionDashboard);
 
         $ppicDashboard = $this->source('app/Views/dashboard/ppic.php');
-        $this->assertStringContainsString('PPIC hanya memantau', $ppicDashboard);
+        $this->assertStringNotContainsString('PPIC hanya memantau', $ppicDashboard);
         $this->assertStringContainsString('Pantau PRO', $ppicDashboard);
         $this->assertStringContainsString('dashboard/partials/ppic_charts', $ppicDashboard);
         $this->assertStringContainsString('dashboard/partials/production_charts', $productionDashboard);
@@ -165,7 +166,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $proResult = $this->source('app/Views/d3/pro_results/detail.php');
         $this->assertStringContainsString('canQcInspect', $proResult);
         $this->assertStringContainsString('Isi IR QC Akhir', $proResult);
-        $this->assertStringContainsString('Production dan PPIC hanya memantau', $proResult);
+        $this->assertStringNotContainsString('Production dan PPIC hanya memantau', $proResult);
     }
 
     public function testBomVersionFiltersDefaultActionAndProVersionPicker(): void
@@ -199,13 +200,13 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('bomReasonInput.required', $proScript);
     }
 
-    public function testDataTablesHaveNoCardFrameOrStatusRailButKpiSideLineStays(): void
+    public function testDataTablesAndKpiCardsHaveNoDecorativeFrameOrSideLine(): void
     {
         $css = $this->source('public/assets/css/ppic.css');
         $this->assertStringContainsString('.jfn-table-wrap,', $css);
         $this->assertStringContainsString('border-radius: 0; background: transparent; box-shadow: none;', $css);
         $this->assertStringNotContainsString('data-status-rail', $css);
-        $this->assertStringContainsString('.jfn-kpi-card::before', $css);
+        $this->assertStringContainsString('.jfn-kpi-card::after { content: none; }', $css);
 
         foreach ([
             'app/Views/ppic/bom/index.php',
@@ -394,23 +395,54 @@ final class D3UiAuditTest extends CIUnitTestCase
             $this->assertStringContainsString('>' . $tab . '</button>', $detail);
         }
         $this->assertStringContainsString('id="wo-tab-hpp-btn"', $detail);
-        $this->assertStringContainsString('Khusus PPIC', $detail);
-        $this->assertStringContainsString('Diisi QC Inspector', $detail);
-        $this->assertStringContainsString('Production dan PPIC hanya melihat status dan hasil QC', $detail);
+        $this->assertStringNotContainsString('Khusus PPIC', $detail);
+        $this->assertStringNotContainsString('Diisi QC Inspector', $detail);
+        $this->assertStringContainsString('Halaman ini menampilkan status dan hasil QC.', $detail);
         $this->assertLessThan(strpos($detail, 'Detail Work Order'), strpos($detail, 'Master Work Order'));
     }
 
-    public function testOlderUserReadabilityLayerKeepsLargeTextAndTargets(): void
+    public function testNormalReadableScaleAndNoRoleLabelsInD3Content(): void
     {
         $css = $this->source('public/assets/css/ppic.css');
 
-        // Isi D3 17px, bantuan 16px, tombol 48px, input 52px.
-        $this->assertStringContainsString('Redesign keterbacaan orang tua', $css);
-        $this->assertStringContainsString('font-size: 17px;', $css);
-        $this->assertStringContainsString('min-height: 48px;', $css);
-        $this->assertStringContainsString('min-height: 52px;', $css);
+        // Skala ERP normal: isi 16px, bantuan 14px, aksi utama 44px, tabel 14,5px.
+        $this->assertStringContainsString('Skala normal antislop', $css);
+        $this->assertStringContainsString('--d3-text: #17202b;', $css);
+        $this->assertStringContainsString('font-size: 16px;', $css);
+        $this->assertStringContainsString('--d3-muted: #46536a;', $css);
+        $this->assertStringContainsString('font-size: 14px;', $css);
+        $this->assertStringContainsString('--d3-control-height: 44px;', $css);
+        $this->assertStringContainsString('font-size: 14.5px;', $css);
+        $this->assertStringContainsString('[data-jfn-sidebar-toggle] { display: none !important; }', $css);
+        $this->assertStringNotContainsString('Redesign keterbacaan orang tua', $css);
         $this->assertStringContainsString('Terapkan Filter', $this->source('app/Views/d3/partials/ui/filter_actions.php'));
         $this->assertStringContainsString('Reset Filter', $this->source('app/Views/d3/partials/ui/filter_actions.php'));
         $this->assertStringContainsString('No. WO dan No. PRO', $this->source('app/Views/d3/wo/index.php'));
+
+        foreach ([
+            'app/Views/d3/pro/create.php',
+            'app/Views/d3/pro/detail.php',
+            'app/Views/d3/pro/index.php',
+            'app/Views/d3/wo/detail.php',
+            'app/Views/d3/wo/index.php',
+            'app/Views/d3/wo/_history.php',
+            'app/Views/d3/pro_results/index.php',
+            'app/Views/d3/pro_results/detail.php',
+            'app/Views/d3/spbb_requests/create.php',
+            'app/Views/d3/spbb_requests/index.php',
+            'app/Views/ppic/bom/detail.php',
+            'app/Views/ppic/bom/form.php',
+            'app/Views/ppic/bom/index.php',
+            'app/Views/ppic/bom/_hpp_summary.php',
+            'app/Views/ppic/standard_costs/index.php',
+            'app/Views/ppic/standard_costs/form.php',
+            'app/Views/dashboard/production.php',
+            'app/Views/dashboard/ppic.php',
+        ] as $view) {
+            $source = $this->source($view);
+            foreach (['Khusus Production', 'Khusus PPIC', 'Khusus QC', 'Hanya Baca', 'Hanya Pantau', 'Production Staff', 'PPIC Manager', 'Operator Production'] as $label) {
+                $this->assertStringNotContainsString($label, $source, $view . ' masih memuat ' . $label);
+            }
+        }
     }
 }

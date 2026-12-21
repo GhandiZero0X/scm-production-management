@@ -34,7 +34,7 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
 </div>
 
 <div class="jfn-alert <?= ($res['status'] ?? '') === 'Inspected' ? 'jfn-alert-success' : 'jfn-alert-warning' ?> mb-3">
-  <span><strong>Status QC Akhir:</strong> <?= ($res['status'] ?? '') === 'Inspected' ? 'Inspection Report sudah diisi QC Inspector.' : (! empty($canQcInspect) ? 'Silakan isi Inspection Report untuk menyelesaikan QC akhir.' : 'Production dan PPIC hanya memantau. Inspection Report diisi QC Inspector.') ?></span>
+  <span><strong>Status QC Akhir:</strong> <?= ($res['status'] ?? '') === 'Inspected' ? 'Inspection Report sudah diisi.' : (! empty($canQcInspect) ? 'Silakan isi Inspection Report untuk menyelesaikan QC akhir.' : 'Inspection Report belum diisi.') ?></span>
 </div>
 
 <div class="d3-kpi-grid">
@@ -53,7 +53,7 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
       <?php foreach ($wos as $wo): ?>
         <tr>
           <td><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['wo_number']) ?></span></td>
-          <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?><?= ($wo['wo_type'] ?? '') === 'QC' ? ' <span class="jfn-chip jfn-chip-blue ms-1">QC Inspector</span>' : '' ?></td>
+          <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></td>
           <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woStatusLabel((string) $wo['status'], ($wo['wo_type'] ?? '') === 'QC')) ?></span></td>
           <td><span class="jfn-chip <?= $wo['qc_status'] === 'LULUS' ? 'jfn-chip-green' : ($wo['qc_status'] === 'TIDAK_LULUS' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'])) ?></span></td>
           <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money"><span class="d3-hpp-level-value"><?= esc($fmtRp($wo['hpp_material_snapshot'])) ?></span></td>

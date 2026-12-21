@@ -1,7 +1,6 @@
       <section class="jfn-card ppic-sticky-summary">
         <div class="jfn-card-header">
           <h2 class="jfn-h3">Ringkasan Estimasi HPP</h2>
-          <span class="jfn-chip jfn-chip-gold">Live</span>
         </div>
         <div class="d-flex justify-content-between py-2 border-bottom">
           <span class="jfn-caption">Produk Jadi</span>
@@ -29,7 +28,7 @@
         </div>
         <div class="d-flex justify-content-between py-2 border-bottom">
           <span class="jfn-caption">L4 WO-QC</span>
-          <strong class="small" data-summary-level="4" data-l4-total="<?= esc((string) $l4Total, 'attr') ?>" data-l4-count="<?= count($l4Items) ?>"><?= $l4Items === [] ? 'Diisi QC Inspector (API-29)' : 'Rp ' . esc(number_format($l4Total, 2, ',', '.')) . ' / PCS (' . count($l4Items) . ' item, dipertahankan)' ?></strong>
+          <strong class="small" data-summary-level="4" data-l4-total="<?= esc((string) $l4Total, 'attr') ?>" data-l4-count="<?= count($l4Items) ?>"><?= $l4Items === [] ? 'Belum diisi' : 'Rp ' . esc(number_format($l4Total, 2, ',', '.')) . ' / PCS (' . count($l4Items) . ' item, dipertahankan)' ?></strong>
         </div>
         <div class="d-flex justify-content-between align-items-center pt-3 pb-2">
           <span class="fw-semibold">Estimasi HPP / PCS</span>

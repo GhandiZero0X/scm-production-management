@@ -28,9 +28,6 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
     <div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <h1 class="jfn-h1 mb-0">Master Harga Standar Item (RM &amp; Jasa)</h1>
-            <?php if (! $canWrite): ?>
-                <span class="jfn-chip jfn-chip-gray">Hanya Baca</span>
-            <?php endif; ?>
         </div>
         <p class="jfn-caption mt-1 mb-0">
             Pengaturan harga standar bahan baku (RM) dan tarif standar utilitas non-inventori (Jasa: listrik, air, gas) untuk perhitungan BOM &amp; HPP

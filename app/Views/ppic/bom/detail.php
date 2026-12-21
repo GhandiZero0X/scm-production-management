@@ -228,10 +228,9 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   <section class="jfn-card mt-3" id="qcBomL4Card">
     <div class="jfn-card-header">
       <div>
-        <h2 class="jfn-h3">Tahap 2 (QC Inspector): Kebutuhan Consumable L4 (WO-QC)</h2>
+        <h2 class="jfn-h3">Tahap 2: Kebutuhan Consumable L4 (WO-QC)</h2>
         <p class="jfn-caption mb-0">Isi kebutuhan bahan pengujian mutu per 1 PCS lalu simpan untuk mengaktifkan Master BOM ini.</p>
       </div>
-      <span class="jfn-chip jfn-chip-blue">Khusus QC Inspector</span>
     </div>
     <?php if (! empty($errors)): ?>
       <div class="jfn-alert jfn-alert-danger mb-3"><div><ul class="mb-0"><?php foreach ($errors as $err): ?><li><?= esc($err) ?></li><?php endforeach; ?></ul></div></div>

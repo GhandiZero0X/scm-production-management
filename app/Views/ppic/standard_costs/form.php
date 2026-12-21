@@ -157,7 +157,7 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
                 </div>
                 <div class="d-flex align-items-center gap-2 small">
                     <span class="text-muted">Dampak Transaksi Lama:</span>
-                    <span class="jfn-chip jfn-chip-green">Snapshot HPP Historis Aman</span>
+
                 </div>
             </div>
         </div>

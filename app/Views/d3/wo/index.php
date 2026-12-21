@@ -12,8 +12,8 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Daftar Work Order (L1-L3 &amp; WO-QC) <?php if (! empty($canQcInspect)): ?><span class="jfn-chip jfn-chip-blue ms-2">QC Inspector</span><?php elseif (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Hanya Pantau</span><?php endif; ?></h1>
-    <p class="jfn-caption mt-1 mb-0">WO adalah perintah kerja per tahap produksi. Daftar Work Order L1 sampai L3 (Production) dan WO-QC (pemeriksaan mutu oleh QC Inspector).</p>
+    <h1 class="jfn-h1">Daftar Work Order (L1-L3 &amp; WO-QC)</h1>
+    <p class="jfn-caption mt-1 mb-0">WO adalah perintah kerja per tahap produksi. Daftar Work Order L1 sampai L3 dan WO-QC (pemeriksaan mutu).</p>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExport ?? false): ?>

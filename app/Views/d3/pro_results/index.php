@@ -12,7 +12,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1"><?= ! empty($canViewFinancials) ? 'PRO Result &amp; Rekap HPP' : 'PRO Result' ?> <?php if (! empty($canQcInspect)): ?><span class="jfn-chip jfn-chip-blue ms-2">QC Inspector</span><?php elseif (! $canManage): ?><span class="jfn-chip jfn-chip-gray ms-2">Hanya Pantau</span><?php endif; ?></h1>
+    <h1 class="jfn-h1"><?= ! empty($canViewFinancials) ? 'PRO Result &amp; Rekap HPP' : 'PRO Result' ?></h1>
     <p class="jfn-caption mt-1 mb-0">PRO Result adalah hasil akhir produksi. Pencatatan dilakukan setelah seluruh WO (perintah kerja) L1 sampai L3 dan WO-QC (pemeriksaan mutu) lulus QC.</p>
   </div>
   <div class="jfn-page-actions ppic-actions">
