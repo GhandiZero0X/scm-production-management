@@ -2028,6 +2028,10 @@ body[data-jfn-domain="D3"] .jfn-main .d3-bullet-scale {
 
 /* Target garis penuh cokelat, hasil garis putus-putus hijau.
    Bentuk garis ikut membedakan, bukan warna saja. */
+body[data-jfn-domain="D3"] .jfn-main .d3-chart-line {
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--target { stroke: var(--d3-primary); }
 body[data-jfn-domain="D3"] .jfn-main .d3-chart-line--result {
   stroke: var(--d3-success);

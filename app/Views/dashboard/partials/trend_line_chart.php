@@ -12,13 +12,59 @@ foreach ($rows as $i => $row) {
     $points['target'][] = [$x, 190 - (((float) $row['target_pcs'] / $max) * 164)];
     $points['result'][] = [$x, 190 - (((float) $row['result_pcs'] / $max) * 164)];
 }
+// Garis halus monotone, setara cubicInterpolationMode monotone di
+// Chart.js. Kemiringan di puncak dan lembah dibuat datar dan dibatasi
+// supaya lengkungan tidak melewati nilai data dan tidak mengarang
+// puncak di antara dua titik.
 $linePath = static function (array $list): string {
-    if ($list === []) {
+    $count = count($list);
+    if ($count === 0) {
         return '';
     }
-    $parts = [];
-    foreach ($list as $i => $pt) {
-        $parts[] = ($i === 0 ? 'M ' : 'L ') . round($pt[0], 1) . ' ' . round($pt[1], 1);
+    $fmtPt = static fn (array $pt): string => round($pt[0], 1) . ' ' . round($pt[1], 1);
+    if ($count < 3) {
+        $parts = [];
+        foreach ($list as $i => $pt) {
+            $parts[] = ($i === 0 ? 'M ' : 'L ') . $fmtPt($pt);
+        }
+
+        return implode(' ', $parts);
+    }
+
+    $slopes = [];
+    for ($i = 0; $i < $count - 1; $i++) {
+        $dx = $list[$i + 1][0] - $list[$i][0];
+        $slopes[] = $dx === 0.0 ? 0.0 : ($list[$i + 1][1] - $list[$i][1]) / $dx;
+    }
+
+    $tangents = [$slopes[0]];
+    for ($i = 1; $i < $count - 1; $i++) {
+        $tangents[] = $slopes[$i - 1] * $slopes[$i] <= 0 ? 0.0 : ($slopes[$i - 1] + $slopes[$i]) / 2;
+    }
+    $tangents[] = $slopes[$count - 2];
+
+    for ($i = 0; $i < $count - 1; $i++) {
+        if ($slopes[$i] === 0.0) {
+            $tangents[$i] = 0.0;
+            $tangents[$i + 1] = 0.0;
+            continue;
+        }
+        $alpha = $tangents[$i] / $slopes[$i];
+        $beta = $tangents[$i + 1] / $slopes[$i];
+        $square = ($alpha * $alpha) + ($beta * $beta);
+        if ($square > 9) {
+            $tau = 3 / sqrt($square);
+            $tangents[$i] = $tau * $alpha * $slopes[$i];
+            $tangents[$i + 1] = $tau * $beta * $slopes[$i];
+        }
+    }
+
+    $parts = ['M ' . $fmtPt($list[0])];
+    for ($i = 0; $i < $count - 1; $i++) {
+        $dx = $list[$i + 1][0] - $list[$i][0];
+        $control1 = [$list[$i][0] + ($dx / 3), $list[$i][1] + ($tangents[$i] * $dx / 3)];
+        $control2 = [$list[$i + 1][0] - ($dx / 3), $list[$i + 1][1] - ($tangents[$i + 1] * $dx / 3)];
+        $parts[] = 'C ' . $fmtPt($control1) . ', ' . $fmtPt($control2) . ', ' . $fmtPt($list[$i + 1]);
     }
 
     return implode(' ', $parts);

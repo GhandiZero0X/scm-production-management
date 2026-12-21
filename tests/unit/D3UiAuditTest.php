@@ -159,6 +159,12 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('Hasil produksi mengejar target?', $trendLine);
         $this->assertStringContainsString('d3-chart-line--target', $trendLine);
         $this->assertStringContainsString('d3-chart-line--result', $trendLine);
+        // Garis tren halus monotone, bukan garis lurus patah antar titik.
+        $this->assertStringContainsString('monotone', $trendLine);
+        $this->assertStringContainsString("'C '", $trendLine);
+        $css = $this->source('public/assets/css/ppic.css');
+        $this->assertStringContainsString('stroke-linejoin: round', $css);
+        $this->assertStringContainsString('stroke-linecap: round', $css);
         $this->assertStringNotContainsString('donut_chart', $ppicCharts);
         $this->assertStringNotContainsString('donut_chart', $productionCharts);
         $this->assertFileDoesNotExist(dirname(__DIR__, 2) . '/app/Views/dashboard/partials/donut_chart.php');
