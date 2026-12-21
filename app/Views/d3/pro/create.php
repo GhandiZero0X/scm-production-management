@@ -78,7 +78,9 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   <?= csrf_field() ?>
   <input type="hidden" name="pro_type" id="proTypeInput" value="<?= esc($selectedType) ?>">
 
-  <?php $isFocusedCreate = ($preselectedSo !== null || $preselectedReturn !== null) && $old === []; ?>
+  <?php // SO terpilih tetap bisa memilih Tunggal atau Konsolidasi selama
+        // FG sama. Hanya retur yang tipenya tetap Tambahan Retur.
+        $isFocusedCreate = $preselectedReturn !== null && $old === []; ?>
   <section class="jfn-card mb-3">
     <div class="jfn-card-header">
       <h2 class="jfn-h3">1. Tipe PRO dan Produk Jadi</h2>

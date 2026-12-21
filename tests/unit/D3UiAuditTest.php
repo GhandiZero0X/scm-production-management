@@ -167,6 +167,9 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('stroke-linecap: round', $css);
         // Label tren tidak bertumpuk: tick terbatas, label nilai selektif.
         $this->assertStringContainsString('tickIndexes', $trendLine);
+        $proCreate = $this->source('app/Views/d3/pro/create.php');
+        $this->assertStringContainsString('$isFocusedCreate = $preselectedReturn !== null', $proCreate);
+        $this->assertStringNotContainsString('($preselectedSo !== null || $preselectedReturn !== null)', $proCreate);
         $this->assertStringContainsString('endLabels', $trendLine);
         $this->assertStringContainsString('Garis putus-putus adalah target. Garis penuh adalah hasil.', $trendLine);
         $this->assertStringNotContainsString('donut_chart', $ppicCharts);
