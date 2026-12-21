@@ -18,7 +18,7 @@
 (function (window, document) {
   'use strict';
 
-  const DEFAULT_IDLE_MS = 30 * 1000; // 30 detik default (override dari env)
+  const DEFAULT_IDLE_MS = 30 * 60 * 1000; // 30 menit default (override dari env)
   const DEFAULT_MAX_SESSION_MS = 24 * 60 * 60 * 1000; // 1 hari (86400 detik)
   const LS_LAST_ACTIVITY_KEY = 'jfn_last_activity_ms';
   const LS_LOGOUT_SIGNAL_KEY = 'jfn_session_logout_signal';
@@ -853,8 +853,33 @@
           lastActivityMs = stored;
         }
 
-        if (now - lastActivityMs >= idleTimeoutSeconds * 1000) {
+        const idleMs = now - lastActivityMs;
+        if (idleMs >= idleTimeoutSeconds * 1000) {
           this._triggerAutoLogout('IDLE_TIMEOUT');
+          return;
+        }
+        // Peringatan 2 menit sebelum sesi idle habis, dengan pilihan
+        // tetap login. Aktivitas apa pun menutup peringatan.
+        const warnBeforeMs = Math.min(120000, Math.floor(idleTimeoutSeconds * 1000 / 2));
+        if (idleTimeoutSeconds > 60 && idleMs >= idleTimeoutSeconds * 1000 - warnBeforeMs) {
+          if (!this._idleWarned) {
+            this._idleWarned = true;
+            const remainMin = Math.max(1, Math.round((idleTimeoutSeconds * 1000 - idleMs) / 60000));
+            if (window.JfnERP && window.JfnERP.confirm) {
+              window.JfnERP.confirm({
+                title: 'Sesi hampir berakhir',
+                message: 'Tidak ada aktivitas. Sesi berakhir sekitar ' + remainMin + ' menit lagi. Tetap login?',
+                confirmText: 'Tetap Login',
+                cancelText: 'Biarkan',
+                variant: 'primary',
+              }).then((ok) => {
+                this._idleWarned = false;
+                if (ok) recordRealActivity();
+              });
+            }
+          }
+        } else {
+          this._idleWarned = false;
         }
       };
 

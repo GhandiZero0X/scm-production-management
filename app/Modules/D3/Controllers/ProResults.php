@@ -10,6 +10,7 @@ use App\Modules\D3\Services\PpicMasterService;
 use App\Modules\D3\Services\ProResultService;
 use App\Modules\D3\Services\SimplePdfBuilder;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use App\Modules\D3\Support\FinancialVisibility;
 use Config\Services;
 
 class ProResults extends BaseController
@@ -24,9 +25,9 @@ class ProResults extends BaseController
     public function index(): string
     {
         $filters = $this->filters();
-        $data    = $this->service->indexData($filters);
+        $data    = FinancialVisibility::sanitize($this->service->indexData($filters));
 
-        return view('d3/pro_results/index', $this->viewData('PRO Result & Rekap HPP') + [
+        return view('d3/pro_results/index', $this->viewData('PRO Result') + [
             'filters'   => $filters,
             'rows'      => $data['rows'],
             'readyPros' => $data['ready_pros'],
@@ -35,13 +36,13 @@ class ProResults extends BaseController
 
     public function create(): string
     {
-        $data      = $this->service->indexData();
+        $data      = FinancialVisibility::sanitize($this->service->indexData());
         $selProId  = (int) ($this->request->getGet('pro_id') ?: 0);
 
-        return view('d3/pro_results/create', $this->viewData('Input PRO Result & Kunci HPP') + [
+        return view('d3/pro_results/create', $this->viewData('Isi PRO Result') + [
             'readyPros'     => $data['ready_pros'],
             'selectedProId' => $selProId,
-            'old'           => session()->getFlashdata('old') ?? [],
+            'old'           => FinancialVisibility::sanitize(session()->getFlashdata('old') ?? []),
             'errors'        => session()->getFlashdata('errors') ?? [],
         ]);
     }
@@ -49,11 +50,15 @@ class ProResults extends BaseController
     public function store()
     {
         try {
-            $detail = $this->service->recordResult($this->request->getPost(), $this->actor(), 'web');
+            $input = $this->request->getPost();
+            if (! FinancialVisibility::canViewCurrent() && FinancialVisibility::financialInputKeys($input) !== []) {
+                throw new DomainValidationException('VAL-003', 'Production Staff tidak boleh mengirim harga atau HPP. Harga dihitung sistem dari snapshot PPIC.', 403, ['validation' => ['Production Staff tidak boleh mengirim harga atau HPP.']]);
+            }
+            $detail = $this->service->recordResult($input, $this->actor(), 'web');
             $resId  = (int) ($detail['result']['id'] ?? 0);
 
             return redirect()->to(site_url('production/results/' . $resId))
-                ->with('success', 'PRO Result berhasil disimpan. Snapshot HPP bersih terkunci permanen & dikirim ke QC (IR).')
+                ->with('success', FinancialVisibility::canViewCurrent() ? 'PRO Result tersimpan dan terkirim ke QC. HPP sudah terkunci.' : 'PRO Result tersimpan dan terkirim ke QC.')
                 ->with('success_link', ['url' => site_url('production/results/' . $resId), 'label' => 'Lihat PRO Result']);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
@@ -66,7 +71,7 @@ class ProResults extends BaseController
 
     public function detail(int $id): string
     {
-        $detail = $this->service->getDetail($id);
+        $detail = FinancialVisibility::sanitize($this->service->getDetail($id));
         if ($detail === null) {
             throw PageNotFoundException::forPageNotFound();
         }
@@ -79,17 +84,21 @@ class ProResults extends BaseController
     public function exportCsv()
     {
         $data  = $this->service->indexData($this->filters());
-        $lines = [['No. PRO', 'Produk Jadi', 'Qty Target', 'Qty Hasil (PCS)', 'Total HPP Snapshot', 'HPP / Unit', 'Status']];
+        $canViewFinancials = FinancialVisibility::canViewCurrent();
+        $lines = [$canViewFinancials ? ['No. PRO', 'Produk Jadi', 'Qty Target', 'Qty Hasil (PCS)', 'Total HPP Snapshot', 'HPP / Unit', 'Status'] : ['No. PRO', 'Produk Jadi', 'Qty Target', 'Qty Hasil (PCS)', 'Status']];
         foreach ($data['rows'] as $row) {
-            $lines[] = [
+            $line = [
                 (string) $row['pro_number'],
                 $row['item_code'] . ' - ' . $row['item_name'],
                 PpicMasterService::decimal($row['qty_target'], 4),
                 PpicMasterService::decimal($row['qty_produced'], 4),
-                PpicMasterService::decimal($row['total_hpp_snapshot'], 2),
-                PpicMasterService::decimal($row['hpp_per_unit_snapshot'], 2),
-                (string) $row['status'],
             ];
+            if ($canViewFinancials) {
+                $line[] = PpicMasterService::decimal($row['total_hpp_snapshot'], 2);
+                $line[] = PpicMasterService::decimal($row['hpp_per_unit_snapshot'], 2);
+            }
+            $line[] = (string) $row['status'];
+            $lines[] = $line;
         }
 
         $this->recordExportAudit('EXPORT_CSV', 'PRO Result CSV (' . count($data['rows']) . ' baris)');
@@ -110,25 +119,29 @@ class ProResults extends BaseController
     public function exportPdf()
     {
         $data = $this->service->indexData($this->filters());
+        $canViewFinancials = FinancialVisibility::canViewCurrent();
         $rows = [];
         foreach ($data['rows'] as $row) {
-            $rows[] = [
+            $pdfRow = [
                 (string) $row['pro_number'],
                 $row['item_code'] . ' - ' . $row['item_name'],
                 number_format((float) $row['qty_produced'], 0, ',', '.') . ' pcs',
-                'Rp ' . number_format((float) $row['total_hpp_snapshot'], 2, ',', '.'),
-                'Rp ' . number_format((float) $row['hpp_per_unit_snapshot'], 2, ',', '.'),
-                (string) $row['status'],
             ];
+            if ($canViewFinancials) {
+                $pdfRow[] = 'Rp ' . number_format((float) $row['total_hpp_snapshot'], 2, ',', '.');
+                $pdfRow[] = 'Rp ' . number_format((float) $row['hpp_per_unit_snapshot'], 2, ',', '.');
+            }
+            $pdfRow[] = (string) $row['status'];
+            $rows[] = $pdfRow;
         }
 
         $this->recordExportAudit('EXPORT_PDF', 'PRO Result PDF (' . count($rows) . ' baris)');
         $pdf = SimplePdfBuilder::buildTablePdf(
-            'PRO Result & Snapshot HPP - PT Jatim Food Nusantara',
-            'Hasil produksi final dan snapshot HPP bersih terkunci setelah seluruh WO lulus QC.',
-            ['No. PRO', 'Produk Jadi (FG)', 'Qty Hasil', 'Total HPP Snapshot', 'HPP / Unit', 'Status'],
+            $canViewFinancials ? 'PRO Result & Snapshot HPP - PT Jatim Food Nusantara' : 'PRO Result - PT Jatim Food Nusantara',
+            $canViewFinancials ? 'Hasil produksi final dan snapshot HPP bersih terkunci setelah seluruh WO lulus QC.' : 'Hasil produksi final setelah seluruh WO lulus QC.',
+            $canViewFinancials ? ['No. PRO', 'Produk Jadi (FG)', 'Qty Hasil', 'Total HPP Snapshot', 'HPP / Unit', 'Status'] : ['No. PRO', 'Produk Jadi (FG)', 'Qty Hasil', 'Status'],
             $rows,
-            [16, 30, 12, 16, 14, 12],
+            $canViewFinancials ? [16, 30, 12, 16, 14, 12] : [20, 42, 16, 22],
             ['Total PRO Result: ' . count($rows)]
         );
 
@@ -199,11 +212,12 @@ class ProResults extends BaseController
             'canQcInspect' => $this->hasPermission('d4.qc.inspect'),
             'canExport'   => $this->hasPermission('d3.production.manage', 'd3.ppic.manage'),
             'canView'     => $this->hasPermission('d3.production.manage', 'd3.ppic.manage', 'd4.qc.inspect'),
+            'canViewFinancials' => FinancialVisibility::canViewCurrent(),
             'success'     => session()->getFlashdata('success'),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 ['label' => $roleCode === 'ppic_manager' ? 'PPIC' : 'Production', 'url' => $dashUrl],
-                ['label' => 'PRO Result & HPP', 'url' => site_url('production/results')],
+                ['label' => 'PRO Result', 'url' => site_url('production/results')],
                 ['label' => $title, 'url' => null],
             ],
         ];

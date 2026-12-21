@@ -9,13 +9,15 @@ $options = [
 ];
 $current = array_key_exists((string) ($period['key'] ?? ''), $options) ? (string) $period['key'] : 'month';
 $selectId = 'd3-period-' . str_replace('/', '-', $basePath);
+$soLimit = \App\Modules\D3\Services\D3DashboardService::normalizeSoLimit($soLimit ?? 5);
 ?>
 <div class="d3-period-bar mb-3">
   <div>
-    <strong>Periode chart</strong>
-    <span class="jfn-caption"><?= esc($period['range_label'] ?? '') ?>, zona Asia/Jakarta. Antrean dan status tetap kondisi sekarang.</span>
+    <strong>Periode</strong>
+    <span class="jfn-caption"><?= esc($period['range_label'] ?? '') ?> WIB</span>
   </div>
   <form method="get" action="<?= site_url($basePath) ?>" class="d3-period-form">
+    <input type="hidden" name="so_limit" value="<?= $soLimit ?>">
     <label class="visually-hidden" for="<?= esc($selectId, 'attr') ?>">Pilih periode chart dashboard</label>
     <select class="form-select d3-period-select" id="<?= esc($selectId, 'attr') ?>" name="period" onchange="this.form.submit()">
       <?php foreach ($options as $key => $label): ?>

@@ -107,7 +107,7 @@ class SalesReturnQueryService implements SalesReturnQueryServiceInterface
             }
         }
 
-        $headers = $builder->orderBy('sr.id', 'DESC')->get()->getResultArray();
+        $headers = $builder->orderBy('sr.created_at', 'DESC')->orderBy('sr.id', 'DESC')->get()->getResultArray();
         if ($headers === []) {
             return [];
         }

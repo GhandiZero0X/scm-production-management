@@ -97,7 +97,7 @@ class ProService implements ProAllocationServiceInterface
     /** @return list<array<string, mixed>> */
     public function getOpenSalesOrdersForForm(?int $itemFgId = null): array
     {
-        $filter = ['limit' => 100];
+        $filter = ['limit' => 100, 'order' => 'created_desc'];
         if ($itemFgId !== null && $itemFgId > 0) {
             $filter['item_fg_id'] = $itemFgId;
         }
@@ -139,6 +139,8 @@ class ProService implements ProAllocationServiceInterface
                     'sales_order_item_id' => $soItemId,
                     'so_number' => (string) ($order['so_number'] ?? ''),
                     'so_date' => (string) ($order['so_date'] ?? ''),
+                    'created_at' => (string) ($order['created_at'] ?? ''),
+                    'approved_at' => $order['approved_at'] ?? null,
                     'customer_name' => (string) ($order['customer_name'] ?? ''),
                     'item_fg_id' => (int) ($item['item_id'] ?? 0),
                     'item_code' => (string) ($item['item_code'] ?? ''),
@@ -151,7 +153,12 @@ class ProService implements ProAllocationServiceInterface
             }
         }
 
-        usort($out, static fn (array $a, array $b): int => [$b['sales_order_id'], $b['sales_order_item_id']] <=> [$a['sales_order_id'], $a['sales_order_item_id']]);
+        usort($out, static function (array $a, array $b): int {
+            $byTime = strcmp((string) $b['created_at'], (string) $a['created_at']);
+            return $byTime !== 0
+                ? $byTime
+                : ([$b['sales_order_id'], $b['sales_order_item_id']] <=> [$a['sales_order_id'], $a['sales_order_item_id']]);
+        });
 
         return array_slice($out, 0, 100);
     }
@@ -207,6 +214,9 @@ class ProService implements ProAllocationServiceInterface
                     'sales_order_id'      => (int) ($ret['sales_order_id'] ?? 0),
                     'so_number'           => $ret['so_number'] ?? '',
                     'customer_name'       => $ret['customer_name'] ?? '',
+                    'created_at'          => (string) ($ret['created_at'] ?? ''),
+                    'submitted_at'        => (string) ($ret['submitted_at'] ?? ''),
+                    'approved_at'         => $ret['approved_at'] ?? null,
                     'status'              => $ret['status'] ?? 'Approved',
                     'sales_order_item_id' => $soItemId,
                     'item_fg_id'          => (int) ($item['item_id'] ?? 0),
@@ -217,6 +227,13 @@ class ProService implements ProAllocationServiceInterface
                 ];
             }
         }
+
+        usort($out, static function (array $a, array $b): int {
+            $byTime = strcmp((string) $b['created_at'], (string) $a['created_at']);
+            return $byTime !== 0
+                ? $byTime
+                : ([$b['sales_return_id'], $b['sales_order_item_id']] <=> [$a['sales_return_id'], $a['sales_order_item_id']]);
+        });
 
         return $out;
     }

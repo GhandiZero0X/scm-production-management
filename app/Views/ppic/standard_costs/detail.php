@@ -10,26 +10,27 @@ $canWrite  = $canWrite ?? false;
 $canDelete = $canDelete ?? false;
 $history   = $detail['history'] ?? [];
 $typeCode  = (string) ($detail['item_type'] ?? '');
-$typeLabel = $typeCode === 'JASA' ? 'Jasa / Utilitas (Non-Inventori)' : 'Bahan Baku (RM)';
+$typeLabel = $typeCode === 'JASA' ? 'Jasa Utilitas' : 'Bahan Baku';
 $typeChip  = $typeCode === 'JASA' ? 'jfn-chip-indigo' : 'jfn-chip-blue';
 $isActive  = ! empty($detail['is_active']);
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('styles'); ?><link rel="stylesheet" href="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/css/ppic.css') ?>"><?php $this->endSection(); ?>
 <?php $this->section('content'); ?>
+<?= view('d3/partials/toast_link') ?>
 
 <div class="jfn-page-header">
     <div>
         <a class="jfn-back-link" href="<?= site_url('master/standard-costs') ?>">
-            <i class="bi bi-arrow-left"></i> Kembali ke Daftar Harga Standar
+            <i class="bi bi-arrow-left"></i> Kembali ke Harga Standar
         </a>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <h1 class="jfn-h1 mb-0"><?= esc((string) $detail['item_code']) ?> - <?= esc((string) $detail['item_name']) ?></h1>
-            <span class="jfn-chip <?= $typeChip ?>"><?= esc($typeCode) ?></span>
-            <span class="jfn-chip <?= $isActive ? 'jfn-chip-green' : 'jfn-chip-gray' ?>"><?= $isActive ? 'Aktif' : 'Riwayat' ?></span>
+            <span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span>
+            <span class="jfn-chip <?= $isActive ? 'jfn-chip-green' : 'jfn-chip-gray' ?>"><?= $isActive ? 'Aktif' : 'Nonaktif' ?></span>
         </div>
         <p class="jfn-caption mt-1 mb-0">
-            <?= esc($typeLabel) ?> &bull; Satuan dasar: <span class="jfn-mono fw-semibold"><?= esc((string) $detail['unit_code']) ?></span> (<?= esc((string) ($detail['unit_name'] ?? '')) ?>)
+            Satuan: <span class="jfn-mono fw-semibold"><?= esc((string) $detail['unit_code']) ?></span> (<?= esc((string) ($detail['unit_name'] ?? '')) ?>)
         </p>
     </div>
     <div class="jfn-page-actions">
@@ -43,7 +44,7 @@ $isActive  = ! empty($detail['is_active']);
                     class="<?= $isActive ? 'btn-jfn-danger-outline' : 'btn-jfn-secondary' ?> js-toggle-detail-cost"
                     data-url="<?= site_url('master/standard-costs/' . $detail['id'] . '/toggle-status') ?>"
                     data-title="<?= $isActive ? 'Nonaktifkan Harga Standar' : 'Aktifkan Harga Standar' ?>"
-                    data-msg="Yakin ingin <?= $isActive ? 'menonaktifkan' : 'mengaktifkan' ?> tarif standar ini?">
+                    data-msg="<?= $isActive ? 'Item ' . esc((string) $detail['item_code']) . ' tidak akan punya harga aktif.' : 'Harga aktif ' . esc((string) $detail['item_code']) . ' sebelumnya menjadi Nonaktif.' ?>">
                 <?= $isActive ? 'Nonaktifkan' : 'Aktifkan' ?>
             </button>
         <?php endif; ?>
@@ -54,30 +55,28 @@ $isActive  = ! empty($detail['is_active']);
 <div class="d3-kpi-grid">
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--gold">
-            <div class="jfn-kpi-title">Harga / Tarif Standar</div>
+            <div class="jfn-kpi-title">Harga Standar</div>
             <div class="jfn-kpi-value jfn-num">Rp <?= esc(number_format((float) $detail['standard_cost'], 2, ',', '.')) ?></div>
             <div class="jfn-kpi-caption">Per <?= esc((string) $detail['unit_code']) ?></div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--blue">
-            <div class="jfn-kpi-title">Tanggal Berlaku</div>
-            <div class="jfn-kpi-value jfn-num"><?= esc(formatDisplayWib((string) $detail['effective_date'], 'd/m/Y', '—')) ?></div>
-            <div class="jfn-kpi-caption">Acuan snapshot HPP saat PRO dibuat</div>
+            <div class="jfn-kpi-title">Berlaku</div>
+            <div class="jfn-kpi-value jfn-num"><?= esc(formatDisplayWib((string) $detail['effective_date'], 'd/m/Y', '-')) ?></div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--green">
-            <div class="jfn-kpi-title">Diperbarui Oleh</div>
+            <div class="jfn-kpi-title">Diperbarui</div>
             <div class="jfn-kpi-value"><?= esc((string) ($detail['actor_name'] ?? '-')) ?></div>
-            <div class="jfn-kpi-caption">Status item master: <?= ! empty($detail['item_is_active']) ? 'Aktif' : 'Nonaktif' ?></div>
+            <div class="jfn-kpi-caption">Item: <?= ! empty($detail['item_is_active']) ? 'Aktif' : 'Nonaktif' ?></div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--amber">
-            <div class="jfn-kpi-title">Riwayat Perubahan</div>
-            <div class="jfn-kpi-value"><?= esc((string) count($history)) ?> Versi</div>
-            <div class="jfn-kpi-caption">Snapshot HPP transaksi lama tetap terjaga</div>
+            <div class="jfn-kpi-title">Riwayat Harga</div>
+            <div class="jfn-kpi-value"><?= esc((string) count($history)) ?> versi</div>
         </div>
     </div>
 </div>
@@ -85,18 +84,18 @@ $isActive  = ! empty($detail['is_active']);
 <section class="jfn-card">
     <div class="jfn-card-header">
         <div>
-            <h2 class="jfn-h3 mb-0">Riwayat Perubahan Tarif Item</h2>
-            <div class="jfn-caption">Baris tersorot adalah versi tarif yang sedang dibuka</div>
+            <h2 class="jfn-h3 mb-0">Riwayat Harga</h2>
+            <div class="jfn-caption">Baris tersorot sedang dibuka</div>
         </div>
     </div>
     <div class="jfn-table-wrap">
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th scope="col">Tanggal Berlaku</th>
-                    <th scope="col" class="jfn-num">Harga / Tarif Standar</th>
-                    <th scope="col" class="jfn-num">Selisih vs Sebelumnya</th>
-                    <th scope="col">Diperbarui Oleh</th>
+                    <th scope="col">Berlaku</th>
+                    <th scope="col" class="jfn-num">Harga Standar</th>
+                    <th scope="col" class="jfn-num">Selisih</th>
+                    <th scope="col">Diperbarui</th>
                     <th scope="col">Status</th>
                     <th scope="col" class="text-end">Aksi</th>
                 </tr>
@@ -104,7 +103,7 @@ $isActive  = ! empty($detail['is_active']);
             <tbody>
                 <?php if ($history === []): ?>
                     <tr>
-                        <td colspan="6" class="jfn-empty-state">Belum ada riwayat perubahan tarif.</td>
+                        <td colspan="6" class="jfn-empty-state">Belum ada riwayat harga.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($history as $idx => $row): ?>
@@ -120,13 +119,13 @@ $isActive  = ! empty($detail['is_active']);
                         }
                         ?>
                         <tr class="<?= (int) $row['id'] === (int) $detail['id'] ? 'is-selected' : '' ?>">
-                            <td class="jfn-num jfn-nowrap"><?= esc(formatDisplayWib((string) $row['effective_date'], 'd/m/Y', '—')) ?></td>
+                            <td class="jfn-num jfn-nowrap"><?= esc(formatDisplayWib((string) $row['effective_date'], 'd/m/Y', '-')) ?></td>
                             <td class="jfn-num fw-bold jfn-nowrap">Rp <?= esc(number_format((float) $row['standard_cost'], 2, ',', '.')) ?></td>
                             <td class="jfn-num jfn-nowrap"><?= $deltaHtml ?></td>
                             <td class="jfn-nowrap"><?= esc((string) ($row['actor_name'] ?? '-')) ?></td>
                             <td class="jfn-nowrap">
                                 <span class="jfn-chip <?= ! empty($row['is_active']) ? 'jfn-chip-green' : 'jfn-chip-gray' ?>">
-                                    <?= ! empty($row['is_active']) ? 'Aktif' : 'Riwayat' ?>
+                                    <?= ! empty($row['is_active']) ? 'Aktif' : 'Nonaktif' ?>
                                 </span>
                             </td>
                             <td class="text-end jfn-nowrap">

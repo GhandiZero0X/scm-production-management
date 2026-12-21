@@ -35,7 +35,7 @@
     <div class="login-scene">
       <!-- Peeking Mascot (Behind Card) -->
       <div id="mascot" class="mascot-peeker state-idle" aria-hidden="true">
-        <img src="<?= base_url('assets/img/maskot.png') ?>" alt="">
+        <img src="<?= base_url('assets/img/maskot.png') . '?v=' . (@filemtime(FCPATH . 'assets/img/maskot.png') ?: '1') ?>" alt="">
       </div>
 
       <!-- Clean White Auth Card -->

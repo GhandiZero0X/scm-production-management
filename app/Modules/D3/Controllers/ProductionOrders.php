@@ -10,6 +10,7 @@ use App\Modules\D3\Services\PpicMasterService;
 use App\Modules\D3\Services\ProService;
 use App\Modules\D3\Services\SimplePdfBuilder;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use App\Modules\D3\Support\FinancialVisibility;
 use Config\Services;
 
 class ProductionOrders extends BaseController
@@ -26,27 +27,27 @@ class ProductionOrders extends BaseController
     public function index(): string
     {
         $filters = $this->filters();
-        $result  = $this->service->listPros($filters);
-        $kpis    = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? $result['kpis'] : $this->service->listPros([])['kpis'];
+        $result  = FinancialVisibility::sanitize($this->service->listPros($filters));
+        $kpis    = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? $result['kpis'] : FinancialVisibility::sanitize($this->service->listPros([]))['kpis'];
 
-        return view('d3/pro/index', $this->viewData('Daftar Production Order (PRO)') + [
+        return view('d3/pro/index', $this->viewData('Daftar PRO') + [
             'filters'     => $filters,
             'rows'        => $result['rows'],
             'kpis'        => $kpis,
-            'openOrders'  => $this->service->getOpenSalesOrdersForForm(),
-            'openReturns' => $this->service->getEligibleReturnsForForm(),
+            'openOrders'  => FinancialVisibility::sanitize($this->service->getOpenSalesOrdersForForm()),
+            'openReturns' => FinancialVisibility::sanitize($this->service->getEligibleReturnsForForm()),
         ]);
     }
 
     public function create(): string
     {
-        $allBoms    = $this->ppicService->listBom([], 1, 100, true)['rows'] ?? [];
+        $allBoms    = FinancialVisibility::sanitize($this->ppicService->listBom([], 1, 100, true))['rows'] ?? [];
         $boms       = array_values(array_filter($allBoms, static fn (array $bom): bool => ($bom['status'] ?? '') === 'ACTIVE'));
         // Opsi Versi BOM form PRO hanya versi ACTIVE atau INACTIVE yang
         // layak. WAITING_QC tidak pernah ditampilkan.
         $bomOptions = array_values(array_filter($allBoms, static fn (array $bom): bool => ! empty($bom['eligible_for_pro'])));
-        $openOrders = $this->service->getOpenSalesOrdersForForm();
-        $returns    = $this->service->getEligibleReturnsForForm();
+        $openOrders = FinancialVisibility::sanitize($this->service->getOpenSalesOrdersForForm());
+        $returns    = FinancialVisibility::sanitize($this->service->getEligibleReturnsForForm());
         $old        = session()->getFlashdata('old') ?? [];
         $preselectedSoItemId = 0;
         $preselectedReturnId = 0;
@@ -74,12 +75,12 @@ class ProductionOrders extends BaseController
             }
         }
 
-        return view('d3/pro/create', $this->viewData('Buat Production Order (PRO) Baru') + [
+        return view('d3/pro/create', $this->viewData('Buat PRO') + [
             'activeBoms'          => $boms,
             'bomOptions'          => $bomOptions,
             'openOrders'          => $openOrders,
             'returns'             => $returns,
-            'old'                 => $old,
+            'old'                 => FinancialVisibility::sanitize($old),
             'preselectedSoItemId' => $preselectedSoItemId,
             'preselectedReturnId' => $preselectedReturnId,
             'errors'              => session()->getFlashdata('errors') ?? [],
@@ -89,11 +90,15 @@ class ProductionOrders extends BaseController
     public function store()
     {
         try {
-            $detail = $this->service->createPro($this->request->getPost(), $this->actor(), 'web');
+            $input = $this->request->getPost();
+            if (! FinancialVisibility::canViewCurrent() && FinancialVisibility::financialInputKeys($input) !== []) {
+                throw new DomainValidationException('VAL-003', 'Production Staff tidak boleh mengirim harga atau HPP. Harga dihitung sistem dari snapshot PPIC.', 403, ['validation' => ['Production Staff tidak boleh mengirim harga atau HPP.']]);
+            }
+            $detail = $this->service->createPro($input, $this->actor(), 'web');
             $proId  = (int) ($detail['pro']['id'] ?? 0);
 
             return redirect()->to(site_url('production/orders/' . $proId))
-                ->with('success', 'Production Order ' . ($detail['pro']['pro_number'] ?? '') . ' berhasil dibuat beserta 4 Work Order dan snapshot BOM.')
+                ->with('success', 'PRO ' . ($detail['pro']['pro_number'] ?? '') . ' dibuat dengan 4 WO.')
                 ->with('success_link', ['url' => site_url('production/orders/' . $proId), 'label' => 'Lihat PRO']);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
@@ -106,7 +111,7 @@ class ProductionOrders extends BaseController
 
     public function detail(int $id): string
     {
-        $detail = $this->service->getProDetail($id);
+        $detail = FinancialVisibility::sanitize($this->service->getProDetail($id));
         if ($detail === null) {
             throw PageNotFoundException::forPageNotFound();
         }
@@ -124,7 +129,7 @@ class ProductionOrders extends BaseController
                     if (is_array($doc)
                         && in_array(strtoupper((string) ($doc['spbb_type'] ?? '')), ['AWAL', 'WO_QC'], true)
                         && strtoupper((string) ($doc['status'] ?? '')) !== 'POSTED') {
-                        $unpostedSpbbByWo[$woId][] = (string) ($doc['spbb_number'] ?? 'SPBB') . ' (' . (string) ($doc['status'] ?? 'Requested') . ')';
+                        $unpostedSpbbByWo[$woId][] = (string) ($doc['spbb_number'] ?? 'SPBB') . ' (Menunggu Gudang)';
                     }
                 }
             }
@@ -142,9 +147,9 @@ class ProductionOrders extends BaseController
     {
         try {
             $res = Services::workOrderService()->releaseAllForPro($id, $this->actor());
-            $msg = $res['released_count'] . ' WO berhasil dirilis & diterbitkan SPBB ke Gudang.';
+            $msg = $res['released_count'] . ' WO dirilis dan SPBB terkirim ke Gudang.';
             if ($res['pending_count'] > 0) {
-                $msg .= ' ' . $res['pending_count'] . ' WO berstatus Pending Material karena stok kurang.';
+                $msg .= ' ' . $res['pending_count'] . ' WO menunggu bahan karena stok kurang.';
             }
 
             return redirect()->to(site_url('production/orders/' . $id))
@@ -158,9 +163,10 @@ class ProductionOrders extends BaseController
     public function exportCsv()
     {
         $result = $this->service->listPros($this->filters());
-        $lines  = [['No. PRO', 'Tipe', 'Kode FG', 'Produk Jadi', 'Qty Target (PCS)', 'Progres WO', 'Status', 'Total HPP', 'HPP / Unit']];
+        $canViewFinancials = FinancialVisibility::canViewCurrent();
+        $lines  = [$canViewFinancials ? ['No. PRO', 'Tipe', 'Kode FG', 'Produk Jadi', 'Qty Target (PCS)', 'Progres WO', 'Status', 'Total HPP', 'HPP / Unit'] : ['No. PRO', 'Tipe', 'Kode FG', 'Produk Jadi', 'Qty Target (PCS)', 'Progres WO', 'Status']];
         foreach ($result['rows'] as $row) {
-            $lines[] = [
+            $line = [
                 (string) $row['pro_number'],
                 (string) $row['pro_type'],
                 (string) $row['item_code'],
@@ -168,9 +174,12 @@ class ProductionOrders extends BaseController
                 PpicMasterService::decimal($row['qty_target'], 4),
                 $row['wo_passed_count'] . '/' . $row['wo_total_count'] . ' WO',
                 (string) $row['status'],
-                PpicMasterService::decimal($row['total_hpp'], 2),
-                PpicMasterService::decimal($row['hpp_per_unit'], 2),
             ];
+            if ($canViewFinancials) {
+                $line[] = PpicMasterService::decimal($row['total_hpp'], 2);
+                $line[] = PpicMasterService::decimal($row['hpp_per_unit'], 2);
+            }
+            $lines[] = $line;
         }
 
         $this->recordExportAudit('EXPORT_CSV', 'Daftar PRO CSV (' . count($result['rows']) . ' baris)');
@@ -191,26 +200,28 @@ class ProductionOrders extends BaseController
     public function exportPdf()
     {
         $result = $this->service->listPros($this->filters());
+        $canViewFinancials = FinancialVisibility::canViewCurrent();
         $rows   = [];
         foreach ($result['rows'] as $row) {
-            $rows[] = [
+            $pdfRow = [
                 (string) $row['pro_number'],
                 (string) $row['pro_type'],
                 $row['item_code'] . ' - ' . $row['item_name'],
                 number_format((float) $row['qty_target'], 0, ',', '.') . ' pcs',
                 $row['wo_passed_count'] . '/' . $row['wo_total_count'] . ' Lulus',
                 (string) $row['status'],
-                'Rp ' . number_format((float) $row['hpp_per_unit'], 2, ',', '.'),
             ];
+            if ($canViewFinancials) { $pdfRow[] = 'Rp ' . number_format((float) $row['hpp_per_unit'], 2, ',', '.'); }
+            $rows[] = $pdfRow;
         }
 
         $this->recordExportAudit('EXPORT_PDF', 'Daftar PRO PDF (' . count($rows) . ' baris)');
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Daftar Production Order (PRO) - PT Jatim Food Nusantara',
             'Rekap Production Order dan status penyelesaian Work Order L1-L3 serta WO-QC.',
-            ['No. PRO', 'Tipe', 'Produk Jadi (FG)', 'Target', 'Progres WO', 'Status', 'HPP / Unit'],
+            $canViewFinancials ? ['No. PRO', 'Tipe', 'Produk Jadi (FG)', 'Target', 'Progres WO', 'Status', 'HPP / Unit'] : ['No. PRO', 'Tipe', 'Produk Jadi (FG)', 'Target', 'Progres WO', 'Status'],
             $rows,
-            [16, 13, 27, 11, 12, 10, 11],
+            $canViewFinancials ? [16, 13, 27, 11, 12, 10, 11] : [18, 15, 32, 13, 13, 9],
             ['Total PRO: ' . count($rows)]
         );
 
@@ -284,11 +295,12 @@ class ProductionOrders extends BaseController
             'canExport'   => $this->hasPermission('d3.production.manage', 'd3.ppic.manage'),
             'canView'     => $this->hasPermission('d3.production.manage', 'd3.ppic.manage', 'd4.qc.inspect'),
             'canViewBom'  => $this->hasPermission('d3.production.manage', 'd3.ppic.manage'),
+            'canViewFinancials' => FinancialVisibility::canViewCurrent(),
             'success'     => session()->getFlashdata('success'),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 ['label' => $roleCode === 'ppic_manager' ? 'PPIC' : 'Production', 'url' => $dashUrl],
-                ['label' => 'Production Order (PRO)', 'url' => site_url('production/orders')],
+                ['label' => 'PRO', 'url' => site_url('production/orders')],
                 ['label' => $title, 'url' => null],
             ],
         ];

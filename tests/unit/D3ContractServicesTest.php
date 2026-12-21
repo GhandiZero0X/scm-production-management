@@ -219,7 +219,7 @@ final class D3ContractServicesTest extends CIUnitTestCase
         $routes = (string) file_get_contents(APPPATH . 'Modules/D3/Config/Routes.php');
 
         $this->assertStringContainsString("get('api/v1/production/hpp-estimate'", $routes);
-        $this->assertStringContainsString('auth:any,d1.so.create,d1.so.approve,d3.ppic.manage,d3.production.manage', $routes);
+        $this->assertStringContainsString('auth:any,d1.so.create,d1.so.approve,d3.ppic.manage', $routes);
         $this->assertStringContainsString("get('api/v1/production/work-orders'", $routes);
         $this->assertStringContainsString('auth:any,d2.inventory.post,d4.qc.inspect,d3.ppic.manage,d3.production.manage', $routes);
         $this->assertStringContainsString("patch('api/v1/production/work-orders/(:num)/qc-status'", $routes);

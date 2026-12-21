@@ -8,6 +8,7 @@ use App\Controllers\BaseController;
 use App\Modules\D3\Services\ProService;
 use App\Modules\D3\Traits\ApiResponseTrait;
 use CodeIgniter\HTTP\ResponseInterface;
+use App\Modules\D3\Support\FinancialVisibility;
 use Config\Services;
 use Throwable;
 
@@ -30,7 +31,7 @@ class ProController extends BaseController
             'pro_type' => (string) $this->request->getGet('pro_type'),
             'status'   => (string) $this->request->getGet('status'),
         ];
-        $result = $this->service->listPros($filters);
+        $result = FinancialVisibility::sanitize($this->service->listPros($filters));
 
         return $this->apiSuccess($result['rows'], 'Data PRO berhasil diambil.', 200, 'D3', ['kpis' => $result['kpis']]);
         } catch (Throwable $e) {
@@ -41,7 +42,7 @@ class ProController extends BaseController
     public function show(int $id): ResponseInterface
     {
         try {
-        $detail = $this->service->getProDetail($id);
+        $detail = FinancialVisibility::sanitize($this->service->getProDetail($id));
         if ($detail === null) {
             return $this->apiError('VAL-004', 'Production Order tidak ditemukan.', 404);
         }
@@ -70,8 +71,11 @@ class ProController extends BaseController
                 'ip'         => $this->request->getIPAddress(),
                 'user_agent' => $this->request->getUserAgent()->getAgentString(),
             ];
+            if (! FinancialVisibility::canViewCurrent() && FinancialVisibility::financialInputKeys($input) !== []) {
+                return $this->apiError('VAL-003', 'Production Staff tidak boleh mengirim harga atau HPP. Harga dihitung sistem dari snapshot PPIC.', 403);
+            }
             $key    = $this->request->getHeaderLine('Idempotency-Key') ?: null;
-            $detail = $this->service->createPro($input, $actor, 'api', $key);
+            $detail = FinancialVisibility::sanitize($this->service->createPro($input, $actor, 'api', $key));
 
             return $this->apiCreated($detail, 'Production Order berhasil dibuat.', 'D3');
         } catch (Throwable $e) {
@@ -82,7 +86,7 @@ class ProController extends BaseController
     public function allocations(int $id): ResponseInterface
     {
         try {
-            return $this->apiSuccess(Services::proAllocation()->getOrderedAllocations($id), 'Data alokasi SO berhasil diambil.', 200, 'D3');
+            return $this->apiSuccess(FinancialVisibility::sanitize(Services::proAllocation()->getOrderedAllocations($id)), 'Data alokasi SO berhasil diambil.', 200, 'D3');
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
@@ -101,7 +105,7 @@ class ProController extends BaseController
                 ]);
             }
 
-            return $this->apiSuccess(Services::proAllocation()->recordFulfillment($id, $input, $key), 'Pemenuhan alokasi SO diperbarui.', 200, 'D3');
+            return $this->apiSuccess(FinancialVisibility::sanitize(Services::proAllocation()->recordFulfillment($id, $input, $key)), 'Pemenuhan alokasi SO diperbarui.', 200, 'D3');
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }

@@ -56,7 +56,7 @@ class SalesOrderQueryService implements SalesOrderQueryServiceInterface
         }
 
         $builder = $db->table('sales_orders so')
-            ->select('so.id AS sales_order_id, so.so_number, so.so_type, so.so_date, so.status, so.hpp_zone, so.customer_id, c.code AS customer_code, c.name AS customer_name, c.shipping_address')
+            ->select('so.id AS sales_order_id, so.so_number, so.so_type, so.so_date, so.status, so.hpp_zone, so.customer_id, so.created_at, so.approved_at, c.code AS customer_code, c.name AS customer_name, c.shipping_address')
             ->join('customers c', 'c.id = so.customer_id', 'left')
             ->whereIn('so.status', $statuses);
 
@@ -72,7 +72,12 @@ class SalesOrderQueryService implements SalesOrderQueryServiceInterface
             $builder->where('so.customer_id', (int) $filter['customer_id']);
         }
 
-        $orders = $builder->orderBy('so.id', 'ASC')->get()->getResultArray();
+        if (($filter['order'] ?? '') === 'created_desc') {
+            $builder->orderBy('so.created_at', 'DESC')->orderBy('so.id', 'DESC');
+        } else {
+            $builder->orderBy('so.id', 'ASC');
+        }
+        $orders = $builder->get()->getResultArray();
         if ($orders === []) {
             return [];
         }
@@ -152,6 +157,8 @@ class SalesOrderQueryService implements SalesOrderQueryServiceInterface
                 'so_number'        => (string) $ord['so_number'],
                 'so_type'          => (string) $ord['so_type'],
                 'so_date'          => (string) $ord['so_date'],
+                'created_at'       => \App\Libraries\AppClock::toIsoWib($ord['created_at'] ?? null) ?? '',
+                'approved_at'      => \App\Libraries\AppClock::toIsoWib($ord['approved_at'] ?? null),
                 'status'           => (string) $ord['status'],
                 'hpp_zone'         => $ord['hpp_zone'],
                 'customer_id'      => (int) $ord['customer_id'],

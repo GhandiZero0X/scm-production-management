@@ -61,7 +61,7 @@
                     statusTd.className = 'jfn-nowrap';
                     const chip = document.createElement('span');
                     chip.className = r.is_active ? 'jfn-chip jfn-chip-green' : 'jfn-chip jfn-chip-gray';
-                    chip.textContent = r.is_active ? 'Aktif' : 'Riwayat';
+                    chip.textContent = r.is_active ? 'Aktif' : 'Nonaktif';
                     statusTd.appendChild(chip);
                     tr.appendChild(statusTd);
 

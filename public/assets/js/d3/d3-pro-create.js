@@ -47,8 +47,7 @@
       opt.value = String(bom.id);
       opt.dataset.status = bom.status;
       opt.dataset.version = String(bom.version);
-      opt.dataset.hpp = String(bom.hpp || '0');
-      opt.textContent = 'BOM v' + bom.version + ' - ' + bom.status_label + ' - HPP ' + window.D3Format.rupiah(parseFloat(bom.hpp || '0') || 0) + ' / pcs';
+      opt.textContent = 'BOM v' + bom.version + ' - ' + bom.status_label;
       bomSelect.appendChild(opt);
     });
     const active = versions.find(bom => bom.status === 'ACTIVE');
@@ -94,7 +93,7 @@
     if (hintEl) {
       hintEl.textContent = isKonsolidasi
         ? 'SO terbaru di atas. Urutan prioritas (1 = pertama) menentukan jatah stok FG bila hasil produksi kurang dari target.'
-        : 'SO terbaru di atas. Pilih 1 Sales Order untuk dibuatkan PRO.';
+        : 'SO terbaru di atas. Pilih 1 SO untuk dibuatkan PRO.';
     }
     filterRowsByFg();
     syncBomVersions();
@@ -114,11 +113,6 @@
   };
 
   const recalc = () => {
-    const bomOpt = bomSelect?.options[bomSelect.selectedIndex];
-    const opt = fgSelect.options[fgSelect.selectedIndex];
-    const unitHpp = parseFloat(bomOpt?.dataset?.hpp || opt?.dataset?.hpp || '0') || 0;
-    document.getElementById('fgUnitHppLabel').textContent = window.D3Format.rupiah(unitHpp) + ' / pcs';
-
     let totalQty = 0;
     if (typeInput.value === 'TAMBAHAN_RETUR') {
       document.querySelectorAll('#retTable tbody tr').forEach(tr => {
@@ -141,7 +135,6 @@
     }
 
     document.getElementById('totalTargetLabel').textContent = totalQty.toLocaleString('id-ID') + ' pcs';
-    document.getElementById('totalHppLabel').textContent = window.D3Format.rupiah(totalQty * unitHpp);
   };
 
   document.getElementById('btnToggleProType')?.addEventListener('click', (e) => {

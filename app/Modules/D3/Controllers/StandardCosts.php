@@ -16,7 +16,7 @@ use Config\Services;
 use Throwable;
 
 /**
- * Thin Controller for Master Harga Standar Item (RM & JASA) — Domain D3.
+ * Controller Harga Standar D3.
  */
 class StandardCosts extends BaseController
 {
@@ -55,14 +55,14 @@ class StandardCosts extends BaseController
         if ($this->wantsJson()) {
             return $this->apiSuccess(
                 ['items' => $rows],
-                'Daftar harga standar item berhasil dimuat.',
+                'Harga Standar dimuat.',
                 200,
                 'D3',
                 ['pagination' => $pagination]
             );
         }
 
-        return view('ppic/standard_costs/index', $this->viewData('Master Harga Standar Item (RM & Jasa)') + [
+        return view('ppic/standard_costs/index', $this->viewData('Harga Standar') + [
             'filters'    => $filters,
             'rows'       => $rows,
             'pagination' => $pagination,
@@ -74,7 +74,7 @@ class StandardCosts extends BaseController
         $detail = $this->service->find($id, $this->actor());
         if ($detail === null) {
             if ($this->wantsJson()) {
-                return $this->apiError('VAL-004', 'Data harga standar item tidak ditemukan.', 404);
+                return $this->apiError('VAL-004', 'Harga Standar tidak ditemukan.', 404);
             }
             throw PageNotFoundException::forPageNotFound();
         }
@@ -83,10 +83,10 @@ class StandardCosts extends BaseController
         $detail['history'] = $historyData['history'];
 
         if ($this->wantsJson()) {
-            return $this->apiSuccess($detail, 'Detail harga standar item berhasil dimuat.');
+            return $this->apiSuccess($detail, 'Detail Harga Standar dimuat.');
         }
 
-        return view('ppic/standard_costs/detail', $this->viewData('Detail Harga Standar Item') + [
+        return view('ppic/standard_costs/detail', $this->viewData('Detail Harga Standar') + [
             'detail' => $detail,
         ]);
     }
@@ -96,7 +96,7 @@ class StandardCosts extends BaseController
         try {
             $data = $this->service->historyByItem($itemId, $this->actor());
 
-            return $this->apiSuccess($data, 'Riwayat perubahan tarif item berhasil dimuat.');
+            return $this->apiSuccess($data, 'Riwayat Tarif dimuat.');
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
@@ -106,7 +106,7 @@ class StandardCosts extends BaseController
     {
         $items = $this->service->listEligibleItems($this->actor());
 
-        return view('ppic/standard_costs/form', $this->viewData('Atur Harga / Tarif Standar Item') + [
+        return view('ppic/standard_costs/form', $this->viewData('Tambah Harga Standar') + [
             'mode'   => 'create',
             'items'  => $items,
             'detail' => null,
@@ -125,14 +125,14 @@ class StandardCosts extends BaseController
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiCreated(
                     $created,
-                    'Harga standar item berhasil disimpan. Tarif lama otomatis menjadi riwayat.',
+                    'Harga Standar tersimpan. Tarif lama menjadi Nonaktif.',
                     'D3',
                     ['redirect_url' => site_url('master/standard-costs')]
                 ));
             }
 
             return redirect()->to(site_url('master/standard-costs'))
-                ->with('success', 'Harga standar item berhasil disimpan.');
+                ->with('success', 'Harga Standar tersimpan.');
         } catch (Throwable $e) {
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiFromException($e));
@@ -151,12 +151,12 @@ class StandardCosts extends BaseController
         $detail = $this->service->find($id, $this->actor());
         if ($detail === null) {
             return redirect()->to(site_url('master/standard-costs'))
-                ->with('error', 'Data harga standar item tidak ditemukan.');
+                ->with('error', 'Harga Standar tidak ditemukan.');
         }
 
         $items = $this->service->listEligibleItems($this->actor());
 
-        return view('ppic/standard_costs/form', $this->viewData('Ubah Harga / Tarif Standar Item') + [
+        return view('ppic/standard_costs/form', $this->viewData('Ubah Harga Standar') + [
             'mode'   => 'edit',
             'items'  => $items,
             'detail' => $detail,
@@ -175,7 +175,7 @@ class StandardCosts extends BaseController
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiSuccess(
                     $updated,
-                    'Harga standar item berhasil diperbarui.',
+                    'Harga Standar diperbarui.',
                     200,
                     'D3',
                     ['redirect_url' => site_url('master/standard-costs')]
@@ -183,7 +183,7 @@ class StandardCosts extends BaseController
             }
 
             return redirect()->to(site_url('master/standard-costs'))
-                ->with('success', 'Harga standar item berhasil diperbarui.');
+                ->with('success', 'Harga Standar diperbarui.');
         } catch (Throwable $e) {
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiFromException($e));
@@ -202,8 +202,8 @@ class StandardCosts extends BaseController
         try {
             $updated = $this->service->toggleStatus($id, $this->actor());
             $msg     = ! empty($updated['is_active'])
-                ? 'Harga standar item berhasil diaktifkan.'
-                : 'Harga standar item berhasil dinonaktifkan.';
+                ? 'Harga Standar aktif.'
+                : 'Harga Standar nonaktif.';
 
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiSuccess($updated, $msg));
@@ -223,7 +223,7 @@ class StandardCosts extends BaseController
     {
         try {
             $result = $this->service->deactivate($id, $this->actor());
-            $msg    = 'Harga standar item berhasil dinonaktifkan.';
+            $msg    = 'Harga Standar nonaktif.';
 
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiSuccess($result, $msg));
@@ -242,7 +242,7 @@ class StandardCosts extends BaseController
     public function exportCsv(): ResponseInterface
     {
         $rows  = $this->service->list($this->filters(), $this->actor());
-        $lines = [['Kode Item', 'Nama Item', 'Tipe', 'Satuan Dasar', 'Harga / Tarif Standar (Rp)', 'Tanggal Berlaku', 'Diperbarui Oleh', 'Status']];
+        $lines = [['Kode Item', 'Nama Item', 'Tipe', 'Satuan', 'Harga Standar (Rp)', 'Berlaku', 'Diperbarui Oleh', 'Status']];
 
         foreach ($rows as $row) {
             $lines[] = [
@@ -253,11 +253,11 @@ class StandardCosts extends BaseController
                 bcadd((string) ($row['standard_cost'] ?? '0'), '0', 2),
                 $this->sanitizeCsvCell((string) ($row['effective_date'] ?? '')),
                 $this->sanitizeCsvCell((string) ($row['actor_name'] ?? '-')),
-                ! empty($row['is_active']) ? 'Aktif' : 'Riwayat',
+                ! empty($row['is_active']) ? 'Aktif' : 'Nonaktif',
             ];
         }
 
-        $this->recordExportAudit('CSV', 'Master Harga Standar Item CSV (' . count($rows) . ' baris)');
+        $this->recordExportAudit('CSV', 'Harga Standar CSV (' . count($rows) . ' baris)');
 
         $handle = fopen('php://temp', 'r+');
         fwrite($handle, "\xEF\xBB\xBF");
@@ -286,16 +286,16 @@ class StandardCosts extends BaseController
                 (string) ($row['unit_code'] ?? ''),
                 'Rp ' . number_format((float) ($row['standard_cost'] ?? 0), 2, ',', '.'),
                 \App\Libraries\AppClock::formatDisplayWib(isset($row['effective_date']) ? (string) $row['effective_date'] : null, 'd/m/Y', '-'),
-                ! empty($row['is_active']) ? 'Aktif' : 'Riwayat',
+                ! empty($row['is_active']) ? 'Aktif' : 'Nonaktif',
             ];
         }
 
-        $this->recordExportAudit('PDF', 'Master Harga Standar Item PDF (' . count($pdfRows) . ' baris)');
+        $this->recordExportAudit('PDF', 'Harga Standar PDF (' . count($pdfRows) . ' baris)');
 
         $pdf = SimplePdfBuilder::buildTablePdf(
-            'Master Harga Standar Item (RM & Jasa) - PT Jatim Food Nusantara',
-            'Daftar harga standar bahan baku (RM) dan tarif utilitas non-inventori (JASA).',
-            ['Kode Item', 'Nama Item', 'Tipe', 'Satuan', 'Harga / Tarif Standar', 'Berlaku', 'Status'],
+            'Harga Standar - PT Jatim Food Nusantara',
+            '',
+            ['Kode Item', 'Nama Item', 'Tipe', 'Satuan', 'Harga Standar', 'Berlaku', 'Status'],
             $pdfRows,
             [14, 30, 10, 10, 16, 10, 10],
             ['Total data: ' . count($pdfRows)]
@@ -359,7 +359,7 @@ class StandardCosts extends BaseController
             : ['label' => 'Master BOM', 'url' => $dashUrl];
 
         return [
-            'title'        => $title . ' — PT Jatim Food Nusantara',
+            'title'        => $title . ' - PT Jatim Food Nusantara',
             'pageTitle'    => $title,
             'userName'     => session()->get('full_name'),
             'roleCode'     => $roleCode,
@@ -376,7 +376,7 @@ class StandardCosts extends BaseController
             'error'        => session()->getFlashdata('error'),
             'breadcrumbs'  => [
                 $rootCrumb,
-                ['label' => 'Harga Standar Item (RM & Jasa)', 'url' => site_url('master/standard-costs')],
+                ['label' => 'Harga Standar', 'url' => site_url('master/standard-costs')],
             ],
         ];
     }

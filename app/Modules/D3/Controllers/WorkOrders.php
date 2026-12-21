@@ -10,6 +10,7 @@ use App\Modules\D3\Services\PpicMasterService;
 use App\Modules\D3\Services\SimplePdfBuilder;
 use App\Modules\D3\Services\WorkOrderService;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use App\Modules\D3\Support\FinancialVisibility;
 use Config\Services;
 
 class WorkOrders extends BaseController
@@ -24,10 +25,10 @@ class WorkOrders extends BaseController
     public function index(): string
     {
         $filters = $this->filters();
-        $result  = $this->service->listWorkOrders($filters);
-        $kpis    = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? $result['kpis'] : $this->service->listWorkOrders([])['kpis'];
+        $result  = FinancialVisibility::sanitize($this->service->listWorkOrders($filters));
+        $kpis    = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? $result['kpis'] : FinancialVisibility::sanitize($this->service->listWorkOrders([]))['kpis'];
 
-        return view('d3/wo/index', $this->viewData('Daftar Work Order (L1-L3 & WO-QC)') + [
+        return view('d3/wo/index', $this->viewData('Daftar WO') + [
             'filters' => $filters,
             'rows'    => $result['rows'],
             'kpis'    => $kpis,
@@ -36,14 +37,14 @@ class WorkOrders extends BaseController
 
     public function detail(int $id): string
     {
-        $detail = $this->service->getWorkOrderDetail($id);
+        $detail = FinancialVisibility::sanitize($this->service->getWorkOrderDetail($id));
         if ($detail === null) {
             throw PageNotFoundException::forPageNotFound();
         }
 
-        return view('d3/wo/detail', $this->viewData('Work Order ' . $detail['wo']['wo_number']) + [
+        return view('d3/wo/detail', $this->viewData('WO ' . $detail['wo']['wo_number']) + [
             'detail' => $detail,
-            'old'    => session()->getFlashdata('old') ?? [],
+            'old'    => FinancialVisibility::sanitize(session()->getFlashdata('old') ?? []),
             'errors' => session()->getFlashdata('errors') ?? [],
         ]);
     }
@@ -64,10 +65,14 @@ class WorkOrders extends BaseController
     public function execute(int $id)
     {
         try {
-            $this->service->executeWorkOrder($id, $this->request->getPost(), $this->actor());
+            $input = $this->request->getPost();
+            if (! FinancialVisibility::canViewCurrent() && FinancialVisibility::financialInputKeys($input) !== []) {
+                throw new DomainValidationException('VAL-003', 'Production Staff tidak boleh mengirim harga atau HPP. Harga dihitung sistem dari snapshot PPIC.', 403, ['validation' => ['Production Staff tidak boleh mengirim harga atau HPP.']]);
+            }
+            $this->service->executeWorkOrder($id, $input, $this->actor());
 
             return redirect()->to(site_url('production/work-orders/' . $id))
-                ->with('success', 'Data eksekusi Work Order berhasil disimpan.')
+                ->with('success', 'Hasil kerja WO tersimpan.')
                 ->with('success_link', ['url' => site_url('production/work-orders/' . $id), 'label' => 'Lihat WO']);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
@@ -81,9 +86,10 @@ class WorkOrders extends BaseController
     public function exportCsv()
     {
         $result = $this->service->listWorkOrders($this->filters());
-        $lines  = [['No. WO', 'No. PRO', 'Tahap', 'Produk Jadi', 'Target', 'Output', 'Status WO', 'Status QC', 'HPP Level']];
+        $canViewFinancials = FinancialVisibility::canViewCurrent();
+        $lines  = [$canViewFinancials ? ['No. WO', 'No. PRO', 'Tahap', 'Produk Jadi', 'Target', 'Output', 'Status WO', 'Status QC', 'HPP Level'] : ['No. WO', 'No. PRO', 'Tahap', 'Produk Jadi', 'Target', 'Output', 'Status WO', 'Status QC']];
         foreach ($result['rows'] as $row) {
-            $lines[] = [
+            $line = [
                 (string) $row['wo_number'],
                 (string) $row['pro_number'],
                 $row['wo_type'] . ' - ' . $row['level_name'],
@@ -92,8 +98,9 @@ class WorkOrders extends BaseController
                 PpicMasterService::decimal($row['qty_output'], 4),
                 (string) $row['status'],
                 (string) $row['qc_status'],
-                PpicMasterService::decimal($row['hpp_level_total'], 2),
             ];
+            if ($canViewFinancials) { $line[] = PpicMasterService::decimal($row['hpp_level_total'], 2); }
+            $lines[] = $line;
         }
 
         $this->recordExportAudit('EXPORT_CSV', 'Daftar WO CSV (' . count($result['rows']) . ' baris)');
@@ -114,9 +121,10 @@ class WorkOrders extends BaseController
     public function exportPdf()
     {
         $result = $this->service->listWorkOrders($this->filters());
+        $canViewFinancials = FinancialVisibility::canViewCurrent();
         $rows   = [];
         foreach ($result['rows'] as $row) {
-            $rows[] = [
+            $pdfRow = [
                 (string) $row['wo_number'],
                 (string) $row['pro_number'],
                 $row['wo_type'] . ' - ' . $row['level_name'],
@@ -124,17 +132,18 @@ class WorkOrders extends BaseController
                 number_format((float) $row['qty_output'], 0, ',', '.') . '/' . number_format((float) $row['qty_target'], 0, ',', '.'),
                 (string) $row['status'],
                 (string) $row['qc_status'],
-                'Rp ' . number_format((float) $row['hpp_level_total'], 2, ',', '.'),
             ];
+            if ($canViewFinancials) { $pdfRow[] = 'Rp ' . number_format((float) $row['hpp_level_total'], 2, ',', '.'); }
+            $rows[] = $pdfRow;
         }
 
         $this->recordExportAudit('EXPORT_PDF', 'Daftar WO PDF (' . count($rows) . ' baris)');
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Daftar Work Order (WO) - PT Jatim Food Nusantara',
             'Monitoring status rilis, eksekusi, Rework, dan QC In-Process Work Order L1-L3 & WO-QC.',
-            ['No. WO', 'No. PRO', 'Tahap', 'Produk FG', 'Out/Target', 'Status', 'QC', 'HPP Level'],
+            $canViewFinancials ? ['No. WO', 'No. PRO', 'Tahap', 'Produk FG', 'Out/Target', 'Status', 'QC', 'HPP Level'] : ['No. WO', 'No. PRO', 'Tahap', 'Produk FG', 'Out/Target', 'Status', 'QC'],
             $rows,
-            [15, 13, 14, 22, 10, 10, 8, 8],
+            $canViewFinancials ? [15, 13, 14, 22, 10, 10, 8, 8] : [17, 15, 16, 26, 12, 8, 6],
             ['Total WO: ' . count($rows)]
         );
 
@@ -200,11 +209,12 @@ class WorkOrders extends BaseController
             'canQcInspect' => $this->hasPermission('d4.qc.inspect'),
             'canExport'   => $this->hasPermission('d3.production.manage', 'd3.ppic.manage'),
             'canView'     => $this->hasPermission('d3.production.manage', 'd3.ppic.manage', 'd4.qc.inspect'),
+            'canViewFinancials' => FinancialVisibility::canViewCurrent(),
             'success'     => session()->getFlashdata('success'),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
                 ['label' => $roleCode === 'ppic_manager' ? 'PPIC' : 'Production', 'url' => $dashUrl],
-                ['label' => 'Work Order (WO)', 'url' => site_url('production/work-orders')],
+                ['label' => 'WO', 'url' => site_url('production/work-orders')],
                 ['label' => $title, 'url' => null],
             ],
         ];

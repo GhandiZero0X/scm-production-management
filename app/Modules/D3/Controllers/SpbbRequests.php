@@ -7,6 +7,7 @@ namespace App\Modules\D3\Controllers;
 use App\Controllers\BaseController;
 use App\Modules\D3\Exceptions\DomainValidationException;
 use App\Modules\D3\Services\SpbbLanjutanService;
+use App\Modules\D3\Support\FinancialVisibility;
 use Config\Services;
 
 class SpbbRequests extends BaseController
@@ -20,8 +21,8 @@ class SpbbRequests extends BaseController
 
     public function index(): string
     {
-        return view('d3/spbb_requests/index', $this->viewData('Request SPBB Lanjutan', 'd3_spbb_lanjutan') + [
-            'rows' => $this->service->listSpbbLanjutan(),
+        return view('d3/spbb_requests/index', $this->viewData('SPBB Lanjutan', 'd3_spbb_lanjutan') + [
+            'rows' => FinancialVisibility::sanitize($this->service->listSpbbLanjutan()),
         ]);
     }
 
@@ -29,10 +30,10 @@ class SpbbRequests extends BaseController
     {
         $selectedWoId = (int) ($this->request->getGet('wo_id') ?: 0);
 
-        return view('d3/spbb_requests/create', $this->viewData('Ajukan Request SPBB Lanjutan', 'd3_spbb_lanjutan') + [
-            'eligibleWos'  => $this->service->getEligibleWorkOrders(),
+        return view('d3/spbb_requests/create', $this->viewData('Ajukan SPBB Lanjutan', 'd3_spbb_lanjutan') + [
+            'eligibleWos'  => FinancialVisibility::sanitize($this->service->getEligibleWorkOrders()),
             'selectedWoId' => $selectedWoId,
-            'old'          => session()->getFlashdata('old') ?? [],
+            'old'          => FinancialVisibility::sanitize(session()->getFlashdata('old') ?? []),
             'errors'       => session()->getFlashdata('errors') ?? [],
         ]);
     }
@@ -40,29 +41,23 @@ class SpbbRequests extends BaseController
     public function store()
     {
         try {
-            $res = $this->service->submitRequest($this->request->getPost(), $this->actor());
+            $input = $this->request->getPost();
+            if (! FinancialVisibility::canViewCurrent() && FinancialVisibility::financialInputKeys($input) !== []) {
+                throw new DomainValidationException('VAL-003', 'Production Staff tidak boleh mengirim harga atau HPP. Harga dihitung sistem dari snapshot PPIC.', 403, ['validation' => ['Production Staff tidak boleh mengirim harga atau HPP.']]);
+            }
+            $res = $this->service->submitRequest($input, $this->actor());
             $doc = (string) ($res['spbb_number'] ?? $res['doc_number'] ?? '');
 
             return redirect()->to(site_url('production/spbb-requests'))
-                ->with('success', 'Request SPBB Lanjutan ' . $doc . ' berhasil dikirim ke Gudang dan notifikasi dikirim ke PPIC Manager.')
+                ->with('success', 'SPBB Lanjutan ' . $doc . ' terkirim ke Gudang.')
                 ->with('success_link', ['url' => site_url('production/spbb-requests'), 'label' => 'Lihat SPBB Lanjutan']);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
 
             return redirect()->back()->withInput()
                 ->with('errors', is_array($errors) ? $errors : [$e->getMessage()])
-                ->with('old', $this->request->getPost());
+                ->with('old', FinancialVisibility::sanitize($this->request->getPost()));
         }
-    }
-
-    public function notifications(): string
-    {
-        $data = $this->service->getPpicNotifications();
-
-        return view('d3/notifications/index', $this->viewData('Notifikasi Produksi (PPIC)', 'd3_ppic_notif') + [
-            'notifData'  => $data,
-            'notifCount' => count($data['pending_material'] ?? []) + count($data['spbb_lanjutan'] ?? []) + count($data['near_expiry'] ?? []),
-        ]);
     }
 
     /** @return array<string, mixed> */
@@ -80,6 +75,7 @@ class SpbbRequests extends BaseController
             'activeMenu'  => $activeMenu,
             'canManage'   => $this->hasPermission('d3.production.manage'),
             'canViewWo'   => $this->hasPermission('d3.production.manage', 'd3.ppic.manage'),
+            'canViewFinancials' => FinancialVisibility::canViewCurrent(),
             'success'     => session()->getFlashdata('success'),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [

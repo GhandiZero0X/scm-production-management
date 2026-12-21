@@ -50,7 +50,20 @@ final class D3Presenter
 
     public static function dateTime(mixed $value): string
     {
-        return self::date($value, 'd/m/Y H:i');
+        return self::dateTimeSeconds($value);
+    }
+
+    public static function dateTimeSeconds(mixed $value): string
+    {
+        if ($value === null || $value === '') {
+            return '-';
+        }
+
+        return \App\Libraries\AppClock::formatDisplayWib(
+            is_string($value) || $value instanceof \DateTimeInterface ? $value : (string) $value,
+            'd/m/Y H:i:s',
+            '-'
+        ) . ' WIB';
     }
 
     /** @return array{label: string, chip: string, rail: string} */
@@ -58,7 +71,7 @@ final class D3Presenter
     {
         return match ($status) {
             'Draft' => ['label' => 'Belum Dirilis', 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
-            'Pending Material' => ['label' => 'Menunggu Bahan Gudang', 'chip' => 'jfn-chip-amber', 'rail' => 'waiting'],
+            'Pending Material' => ['label' => 'Menunggu Bahan', 'chip' => 'jfn-chip-amber', 'rail' => 'waiting'],
             'Released' => ['label' => $isQcWo ? 'Siap Diinspeksi QC' : 'Siap Dikerjakan', 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
             'In Progress' => ['label' => 'Sedang Dikerjakan', 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
             'Rework' => ['label' => 'Perbaikan (Rework)', 'chip' => 'jfn-chip-red', 'rail' => 'fail'],
@@ -91,5 +104,30 @@ final class D3Presenter
             'Completed' => ['label' => 'Selesai', 'chip' => 'jfn-chip-green', 'rail' => 'done'],
             default => ['label' => $status, 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
         };
+    }
+
+    /**
+     * Label status PRO untuk tampilan. Keadaan WO yang menahan pekerjaan
+     * menggantikan label umum, bukan ditampilkan lagi di bawah progres.
+     *
+     * @return array{label: string, chip: string, rail: string}
+     */
+    public static function proDisplayStatus(string $status, mixed $hasRework = false, mixed $hasPendingMaterial = false): array
+    {
+        if ($status === 'In Progress') {
+            $rework = (int) $hasRework > 0;
+            $pending = (int) $hasPendingMaterial > 0;
+            if ($rework && $pending) {
+                return ['label' => 'Rework, Menunggu Bahan', 'chip' => 'jfn-chip-red', 'rail' => 'fail'];
+            }
+            if ($rework) {
+                return ['label' => 'Rework', 'chip' => 'jfn-chip-red', 'rail' => 'fail'];
+            }
+            if ($pending) {
+                return ['label' => 'Menunggu Bahan', 'chip' => 'jfn-chip-amber', 'rail' => 'waiting'];
+            }
+        }
+
+        return self::proStatus($status);
     }
 }

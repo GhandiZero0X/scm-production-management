@@ -10,13 +10,13 @@
     var tries = 0;
     var timer = setInterval(function () {
       tries += 1;
-      var box = document.querySelector('.jfn-toast, .toast, [class*="toast"]');
+      var box = document.querySelector('.jfn-toast');
       if (box && url && !box.querySelector('[data-d3-toast-anchor]')) {
         var anchor = document.createElement('a');
         anchor.href = url;
         anchor.textContent = label;
         anchor.setAttribute('data-d3-toast-anchor', '');
-        anchor.style.cssText = 'display:inline-block;margin-left:.5rem;font-weight:700;text-decoration:underline;';
+        anchor.className = 'btn-jfn-secondary btn-jfn-sm ms-2';
         box.appendChild(anchor);
         clearInterval(timer);
       } else if (tries > 20) {
@@ -60,7 +60,6 @@
       summary.querySelector('[data-presave="version"]').textContent = versionLabel || '-';
       summary.querySelector('[data-presave="docs"]').textContent = checked.length ? checked.join(', ') : 'Belum dipilih';
       summary.querySelector('[data-presave="target"]').textContent = text('totalTargetLabel');
-      summary.querySelector('[data-presave="hpp"]').textContent = text('fgUnitHppLabel') + ', total ' + text('totalHppLabel');
       var warning = summary.querySelector('[data-presave="warning"]');
       var messages = [];
       if (!fg || !fg.value) messages.push('Produk Jadi belum dipilih.');

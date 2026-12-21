@@ -1,6 +1,6 @@
 <?php
 /**
- * Dashboard PPIC Manager (Domain D3)
+ * Dashboard perencanaan (Domain D3)
  * Lokasi: app/Views/dashboard/ppic.php
  */
 
@@ -25,15 +25,12 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?= view('d3/partials/toast_link') ?>
 <div class="jfn-page-header">
   <div class="d3-header-main">
-    <h1 class="jfn-h1">Dashboard Perencanaan &amp; Pengendalian Produksi (PPIC)</h1>
-    <p class="jfn-caption mt-1 mb-0">
-      Kelola Master BOM, Harga Standar Item, progres PRO/WO, serta status inspeksi QC.
-    </p>
+    <h1 class="jfn-h1">Dashboard PPIC</h1>
   </div>
   <?php if (! empty($canPpicManage)): ?>
   <div class="jfn-page-actions ms-auto flex-shrink-0">
-    <a href="<?= site_url('master/standard-costs/create') ?>" class="btn-jfn-secondary">+ Harga Standar</a>
-    <a href="<?= site_url('production/bom/create') ?>" class="btn-jfn-primary">+ Buat Master BOM</a>
+    <a href="<?= site_url('master/standard-costs/create') ?>" class="btn-jfn-secondary">Tambah Harga Standar</a>
+    <a href="<?= site_url('production/bom/create') ?>" class="btn-jfn-primary">Tambah Master BOM</a>
   </div>
   <?php endif; ?>
 </div>
@@ -45,14 +42,14 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <!-- 1. KPI Summary Cards -->
 <div class="d3-kpi-grid">
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--green">
+    <div class="jfn-kpi-card">
       <div class="jfn-kpi-title">Master BOM Aktif</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['bom_active_count'] ?? 0)) ?> Produk</div>
       <div class="jfn-kpi-caption"><?= esc((string) ($kpis['std_cost_active'] ?? 0)) ?> harga standar aktif</div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--blue">
+    <div class="jfn-kpi-card">
       <div class="jfn-kpi-title">PRO Berjalan</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['pro_active_count'] ?? 0)) ?> / <?= esc((string) ($kpis['pro_total_count'] ?? 0)) ?> PRO</div>
       <div class="jfn-kpi-caption">
@@ -61,33 +58,34 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--amber">
-      <div class="jfn-kpi-title">WO Pending Material &amp; Rework</div>
-      <div class="jfn-kpi-value"><?= esc((string) ($kpis['wo_pending_material'] ?? 0)) ?> Pending / <?= esc((string) ($kpis['wo_rework'] ?? 0)) ?> Rework</div>
-      <div class="jfn-kpi-caption">Memerlukan pemantauan stok &amp; QC</div>
+    <div class="jfn-kpi-card">
+      <div class="jfn-kpi-title">WO Menunggu Bahan dan Rework</div>
+      <div class="jfn-kpi-value"><?= esc((string) ($kpis['wo_pending_material'] ?? 0)) ?> menunggu / <?= esc((string) ($kpis['wo_rework'] ?? 0)) ?> Rework</div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--gold">
-      <div class="jfn-kpi-title">Rata-rata HPP Aktual</div>
+    <div class="jfn-kpi-card">
+      <div class="jfn-kpi-title">Rata-rata HPP</div>
       <div class="jfn-kpi-value"><?= esc($fmtRp($kpis['avg_hpp_per_unit'] ?? 0)) ?></div>
-      <div class="jfn-kpi-caption">Snapshot HPP bersih per PCS</div>
+      <div class="jfn-kpi-caption">per PCS</div>
     </div>
   </div>
 </div>
 
-<?= view('dashboard/partials/ppic_charts', ['charts' => $dashboard['charts'] ?? []]) ?>
+<?= view('dashboard/partials/so_queue', ['openSos' => $dashboard['open_sales_orders'] ?? [], 'soLimit' => $dashboard['so_limit'] ?? 5, 'period' => $dashboard['period'] ?? 'month', 'basePath' => 'dashboard/ppic', 'canCreatePro' => false]) ?>
 
-<!-- 3. Peringatan Prioritas PPIC -->
+<?= view('dashboard/partials/ppic_charts', ['charts' => $dashboard['charts'] ?? [], 'soLimit' => $dashboard['so_limit'] ?? 5]) ?>
+
+<!-- 3. Peringatan prioritas -->
 <div class="row g-3 mb-3">
   <div class="col-12">
     <section class="jfn-card h-100">
       <div class="jfn-card-header">
-        <h2 class="jfn-h3">Peringatan Prioritas PPIC</h2>
-        <span class="jfn-chip <?= $alerts !== [] ? 'jfn-chip-amber' : 'jfn-chip-green' ?>"><?= count($alerts) ?> item</span>
+        <h2 class="jfn-h3">Peringatan</h2>
+        <span class="jfn-chip <?= $alerts !== [] ? 'jfn-chip-amber' : 'jfn-chip-green' ?>"><?= count($alerts) ?> peringatan</span>
       </div>
       <?php if ($alerts === []): ?>
-        <p class="jfn-caption mb-0">Tidak ada peringatan Pending Material, SPBB Lanjutan, atau Near-Expiry saat ini.</p>
+        <p class="jfn-caption mb-0">Tidak ada peringatan.</p>
       <?php else: ?>
         <div class="d3-scroll-list">
         <?php foreach ($alerts as $alert): ?>
@@ -108,15 +106,13 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 
 </div>
 
-<!-- 4. Monitoring PRO & WO Aktif PPIC -->
 <section class="jfn-card">
   <div class="jfn-card-header">
-    <div>
-      <div><h2 class="jfn-h3">Monitoring Progres PRO &amp; Work Order</h2><div class="jfn-caption">PPIC hanya memantau, eksekusi oleh Production dan QC Inspector.</div></div>
-      <div class="jfn-caption">Pemantauan status produksi dan HPP. Production membuat PRO, mengeksekusi L1-L3, dan merilis WO-QC. QC Inspector mengisi WO-QC dan hasil QC In-Process.</div>
-    </div>
-    <span class="jfn-chip jfn-chip-gray">Hanya Pantau</span>
+    <h2 class="jfn-h3">PRO Berjalan</h2>
   </div>
+  <?php if ($activePros === []): ?>
+    <p class="jfn-caption mb-0">Belum ada PRO berjalan.</p>
+  <?php else: ?>
   <div class="jfn-table-wrap">
     <table class="jfn-table d3-table-cards">
       <thead>
@@ -126,42 +122,29 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
           <th scope="col">Produk Jadi</th>
           <th scope="col" class="jfn-num">Target (PCS)</th>
           <th scope="col">Progres WO</th>
-          <th scope="col">Status PRO</th>
-          <th scope="col" class="jfn-num">HPP / Unit</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="jfn-num">HPP per Unit</th>
           <th scope="col" class="no-sort">Aksi</th>
         </tr>
       </thead>
       <tbody>
       <?php foreach ($activePros as $pro): ?>
-        <?php
-        $statusChip = match ($pro['status']) {
-            'Completed'   => 'jfn-chip-green',
-            'In Progress' => 'jfn-chip-blue',
-            default       => 'jfn-chip-gray',
-        };
-        ?>
+        <?php $displayStatus = \App\Modules\D3\Support\D3Presenter::proDisplayStatus((string) $pro['status'], $pro['has_rework'] ?? 0, $pro['has_pending_material'] ?? 0); ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($pro['pro_number']) ?></span></td>
           <td><?= esc(['TUNGGAL'=>'Tunggal','KONSOLIDASI'=>'Konsolidasi','TAMBAHAN_RETUR'=>'Tambahan Retur'][$pro['pro_type']] ?? $pro['pro_type']) ?></td>
           <td><strong><?= esc($pro['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($pro['item_name']) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $pro['qty_target']) ?>"><?= esc($fmtNum($pro['qty_target'])) ?></td>
-          <td>
-            <?= esc((string) $pro['wo_passed_count']) ?> / <?= esc((string) $pro['wo_total_count']) ?> WO Lulus
-            <?php if ((int) ($pro['has_rework'] ?? 0) > 0): ?>
-              <span class="jfn-chip jfn-chip-red ms-1">Rework</span>
-            <?php endif; ?>
-            <?php if ((int) ($pro['has_pending_material'] ?? 0) > 0): ?>
-              <span class="jfn-chip jfn-chip-amber ms-1">Pending Material</span>
-            <?php endif; ?>
-          </td>
-          <td><span class="jfn-chip <?= $statusChip ?>"><?= esc(['Completed'=>'Selesai','In Progress'=>'Sedang Berjalan','Draft'=>'Draft'][$pro['status']] ?? $pro['status']) ?></span></td>
+          <td><?= esc((string) $pro['wo_passed_count']) ?> / <?= esc((string) $pro['wo_total_count']) ?> WO lulus</td>
+          <td><span class="jfn-chip <?= esc($displayStatus['chip'], 'attr') ?>"><?= esc($displayStatus['label']) ?></span></td>
           <td class="jfn-num d3-money" data-order="<?= esc((string) $pro['hpp_per_unit']) ?>"><?= esc($fmtRp($pro['hpp_per_unit'])) ?></td>
-          <td><?php if (! empty($canPpicManage)): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . (int) $pro['id']) ?>">Pantau PRO</a><?php endif; ?></td>
+          <td><?php if (! empty($canPpicManage)): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . (int) $pro['id']) ?>">Lihat PRO</a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
     </table>
   </div>
+  <?php endif; ?>
 </section>
 <?= $this->endSection() ?>
 

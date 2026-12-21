@@ -8,11 +8,10 @@
 <?php $selWoId = (int) ($old['wo_id'] ?? $selectedWoId ?? 0); ?>
 <div class="jfn-page-header">
   <div>
-    <a class="jfn-back-link" href="<?= site_url('production/spbb-requests') ?>">Kembali ke Daftar Request SPBB Lanjutan</a>
-    <h1 class="jfn-h1">Ajukan Request SPBB Lanjutan</h1>
-    <p class="jfn-caption mt-1 mb-0">Hanya bahan fisik (RM) WO produksi L1-L3 yang dapat diajukan Production. WO-QC tidak diajukan lewat form ini, jasa utilitas juga tidak dapat diajukan.</p>
+    <a class="jfn-back-link" href="<?= site_url('production/spbb-requests') ?>">Kembali ke SPBB Lanjutan</a>
+    <h1 class="jfn-h1">Ajukan SPBB Lanjutan</h1>
+    <p class="jfn-caption mt-1 mb-0">Hanya bahan WO L1 sampai L3. WO-QC dan utilitas tidak diajukan di sini.</p>
   </div>
-  <span class="jfn-chip jfn-chip-amber">Pengecualian Wajib Alasan</span>
 </div>
 
 <?php if (! empty($errors)): ?>
@@ -21,8 +20,8 @@
 
 <?php if ($eligibleWos === []): ?>
   <div class="jfn-alert jfn-alert-warning mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span><strong>Belum ada Work Order aktif.</strong> Request SPBB Lanjutan hanya bisa diajukan untuk WO L1-L3 yang sedang dikerjakan (<em>Sedang Dikerjakan</em> atau <em>Rework</em>) dan sudah memiliki SPBB Awal.</span>
-    <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders') ?>">Buka Daftar Work Order</a>
+    <span><strong>Belum ada WO yang bisa diajukan.</strong> WO L1 sampai L3 harus sedang dikerjakan atau Rework dan sudah punya SPBB awal.</span>
+    <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders') ?>">Lihat Daftar WO</a>
   </div>
 <?php endif; ?>
 
@@ -39,32 +38,32 @@ foreach ($errors ?? [] as $errMsg) {
 }
 ?>
 
-<form method="post" action="<?= site_url('production/spbb-requests') ?>" id="spbbLjtForm" class="js-confirm-form" data-d3-validate data-old-wo-id="<?= (int) ($old['wo_id'] ?? 0) ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Kirim Request SPBB Lanjutan?" data-confirm-msg="Permintaan bahan tambahan ini akan dikirim ke Gudang dan memberi notifikasi ke PPIC Manager." data-confirm-ok="Ya, Kirim Request" data-confirm-variant="primary">
+<form method="post" action="<?= site_url('production/spbb-requests') ?>" id="spbbLjtForm" class="js-confirm-form" data-d3-validate data-old-wo-id="<?= (int) ($old['wo_id'] ?? 0) ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Kirim pengajuan SPBB lanjutan?" data-confirm-msg="Pengajuan dikirim ke gudang untuk disiapkan." data-confirm-ok="Ya, Kirim" data-confirm-variant="primary">
   <?= csrf_field() ?>
   <input type="hidden" name="parent_spbb_id" id="parentSpbbIdInput" value="">
 
   <section class="jfn-card mb-3">
-    <div class="jfn-card-header"><h2 class="jfn-h3">1. Pilih Work Order Aktif &amp; Acuan SPBB Awal</h2></div>
+    <div class="jfn-card-header"><h2 class="jfn-h3">1. Pilih WO</h2></div>
     <div class="row g-3">
       <div class="col-md-8">
-        <label class="form-label jfn-label" for="wo_id">Work Order L1-L3 (Status: Sedang Dikerjakan / Rework) <span class="jfn-required">*</span></label>
+        <label class="form-label jfn-label" for="wo_id">WO L1 sampai L3 yang sedang dikerjakan atau Rework <span class="jfn-required">*</span></label>
         <select class="form-select <?= $errWo !== null ? 'is-invalid' : '' ?>" id="wo_id" name="wo_id" required>
-          <option value="">Pilih Work Order</option>
-          <?php if ($selWoId > 0 && ! in_array($selWoId, array_map(static fn (array $wo): int => (int) $wo['id'], $eligibleWos), true)): ?><option value="<?= $selWoId ?>" data-parent-id="<?= esc((string) ($old['parent_spbb_id'] ?? ''), 'attr') ?>" data-parent-no="" data-items="[]" selected>Work Order terpilih #<?= $selWoId ?> (tidak tersedia)</option><?php endif; ?>
+          <option value="">Pilih WO</option>
+          <?php if ($selWoId > 0 && ! in_array($selWoId, array_map(static fn (array $wo): int => (int) $wo['id'], $eligibleWos), true)): ?><option value="<?= $selWoId ?>" data-parent-id="<?= esc((string) ($old['parent_spbb_id'] ?? ''), 'attr') ?>" data-parent-no="" data-items="[]" selected>WO terpilih #<?= $selWoId ?> (tidak tersedia)</option><?php endif; ?>
           <?php foreach ($eligibleWos as $wo): ?>
             <option value="<?= esc((string) $wo['id']) ?>"
               data-parent-id="<?= esc((string) ($wo['parent_spbb_id'] ?? '')) ?>"
               data-parent-no="<?= esc((string) ($wo['parent_spbb_number'] ?? 'Belum ada SPBB Awal')) ?>"
               data-items="<?= esc(json_encode($wo['rm_items'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT), 'attr') ?>"
               <?= $selWoId === (int) $wo['id'] ? 'selected' : '' ?>>
-              <?= esc($wo['wo_number'] . ' (' . $wo['status'] . ') - ' . $wo['pro_number'] . ' - ' . $wo['item_name']) ?>
+              <?= esc($wo['wo_number'] . ' (' . match ((string) $wo['status']) { 'In Progress' => 'Sedang Dikerjakan', 'Rework' => 'Rework', default => (string) $wo['status'] } . ') - ' . $wo['pro_number'] . ' - ' . $wo['item_name']) ?>
             </option>
           <?php endforeach; ?>
         </select>
         <?php if ($errWo !== null): ?><div class="invalid-feedback d-block"><?= esc($errWo) ?></div><?php endif; ?>
       </div>
       <div class="col-md-4">
-        <label class="form-label jfn-label">Acuan SPBB Awal</label>
+        <label class="form-label jfn-label">SPBB Awal</label>
         <input class="form-control fw-semibold" id="parentSpbbDisplay" value="-" readonly>
       </div>
     </div>
@@ -72,28 +71,27 @@ foreach ($errors ?? [] as $errMsg) {
 
   <section class="jfn-card mb-3">
     <div class="jfn-card-header">
-      <h2 class="jfn-h3">2. Rincian Bahan Fisik (RM) Tambahan &amp; Alasan</h2>
+      <h2 class="jfn-h3">2. Bahan Tambahan dan Alasan</h2>
     </div>
     <div class="jfn-table-wrap mb-3">
       <table class="jfn-table" id="rmItemsTable">
-        <thead><tr><th scope="col">Bahan Fisik (BOM)</th><th scope="col">Satuan</th><th scope="col" class="jfn-num">Harga Std</th><th scope="col" class="jfn-num">Qty Tambahan</th><th scope="col" class="jfn-num">Tambahan HPP</th></tr></thead>
+        <thead><tr><th scope="col">Bahan</th><th scope="col">Satuan</th><th scope="col" class="jfn-num">Qty Tambahan</th></tr></thead>
         <tbody id="rmItemsBody">
-          <tr><td colspan="5" class="text-center jfn-caption">Pilih Work Order terlebih dahulu untuk memuat daftar bahan fisik (RM).</td></tr>
+          <tr><td colspan="3" class="text-center jfn-caption">Pilih WO dulu untuk melihat bahan.</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="mb-3">
       <label class="form-label jfn-label" for="request_notes">Alasan Cadangan Rework Habis <span class="jfn-required">*</span></label>
-      <textarea class="form-control <?= $errNotes !== null ? 'is-invalid' : '' ?>" id="request_notes" name="request_notes" rows="3" maxlength="500" required placeholder="Contoh: Bahan cadangan bumbu sudah habis terpakai saat perbaikan ke-2 (Rework)."><?= esc((string) ($old['request_notes'] ?? '')) ?></textarea>
+      <textarea class="form-control <?= $errNotes !== null ? 'is-invalid' : '' ?>" id="request_notes" name="request_notes" rows="3" maxlength="500" required placeholder="Contoh: cadangan bumbu habis saat Rework."><?= esc((string) ($old['request_notes'] ?? '')) ?></textarea>
       <?php if ($errNotes !== null): ?><div class="invalid-feedback d-block"><?= esc($errNotes) ?></div><?php endif; ?>
     </div>
 
     <div class="d-flex justify-content-between align-items-center">
-      <div>Estimasi Tambahan HPP: <strong id="estAddHpp">Rp 0,00</strong></div>
       <div class="d-flex gap-2">
         <a class="btn-jfn-secondary" href="<?= site_url('production/spbb-requests') ?>">Batal</a>
-        <button type="submit" class="btn-jfn-primary" <?= $eligibleWos === [] ? 'disabled' : '' ?>>Kirim Request SPBB Lanjutan ke Gudang</button>
+        <button type="submit" class="btn-jfn-primary" <?= $eligibleWos === [] ? 'disabled' : '' ?>>Kirim Pengajuan</button>
       </div>
     </div>
   </section>

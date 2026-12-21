@@ -48,6 +48,12 @@ $autoLogoutEnabled  = $sess->get('auto_logout_enabled') !== false;
 $serverNowUnix      = time();
 $currentRoleCode    = strtolower(trim((string) ($sess->get('role_code') ?? '')));
 $currentUserId      = (int) ($sess->get('user_id') ?? 0);
+$isWarehouseUser    = $isAuthenticated && $currentRoleCode === 'warehouse';
+$d2PollInterval     = max(3, (int) (env('D2_NOTIF_POLL_INTERVAL_SECONDS', 10) ?: 10));
+$d2PopupDuration    = max(3, (int) (env('D2_NOTIF_POPUP_DURATION_SECONDS', 15) ?: 15));
+$isProductionUser   = $isAuthenticated && in_array($currentRoleCode, ['ppic_manager', 'production'], true);
+$d3PollInterval     = max(3, (int) (env('NOTIF_POLL_INTERVAL_SECONDS', 10) ?: 10));
+$d3PopupDuration    = max(3, (int) (env('NOTIF_POPUP_DURATION_SECONDS', 15) ?: 15));
 $isNotifRole        = $isAuthenticated && in_array($currentRoleCode, ['warehouse', 'logistics', 'qc_inspector', 'sales', 'manager_so', 'manajemen', 'production', 'ppic_manager'], true);
 $notifPollInterval  = max(3, (int) (env('NOTIF_POLL_INTERVAL_SECONDS', env('D2_NOTIF_POLL_INTERVAL_SECONDS', 10)) ?: 10));
 $notifPopupDuration = max(3, (int) (env('NOTIF_POPUP_DURATION_SECONDS', env('D2_NOTIF_POPUP_DURATION_SECONDS', 15)) ?: 15));
@@ -70,6 +76,12 @@ $notifPopupDuration = max(3, (int) (env('NOTIF_POPUP_DURATION_SECONDS', env('D2_
   data-notif-user-id="<?= esc((string) $currentUserId, 'attr') ?>"
   data-notif-interval-seconds="<?= esc((string) $notifPollInterval, 'attr') ?>"
   data-notif-popup-duration-seconds="<?= esc((string) $notifPopupDuration, 'attr') ?>"
+  <?php endif; ?>
+  <?php if ($isProductionUser): ?>
+  data-d3-notif-poll-url="<?= esc(site_url('production/notifications/poll'), 'attr') ?>"
+  data-d3-notif-read-url="<?= esc(site_url('production/notifications/read'), 'attr') ?>"
+  data-d3-notif-poll-interval="<?= esc((string) $d3PollInterval, 'attr') ?>"
+  data-d3-notif-popup-duration="<?= esc((string) $d3PopupDuration, 'attr') ?>"
   <?php endif; ?>
 >
   <div class="jfn-shell">
@@ -341,6 +353,11 @@ $notifPopupDuration = max(3, (int) (env('NOTIF_POPUP_DURATION_SECONDS', env('D2_
   <?php if ($isNotifRole): ?>
     <div id="jfnNotifToastStack" class="position-fixed bottom-0 end-0 p-3 d-print-none" style="z-index: 1080;" aria-live="polite" aria-atomic="true"></div>
     <script src="<?= base_url('assets/js/notifications.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/notifications.js') ?: '1') ?>"></script>
+  <?php endif; ?>
+
+  <?php if ($isProductionUser): ?>
+    <div id="d3NotifToastStack" class="position-fixed bottom-0 end-0 p-3 d-print-none" style="z-index: 1080;" aria-live="polite" aria-atomic="true"></div>
+    <script src="<?= base_url('assets/js/d3/d3-notifications.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/d3/d3-notifications.js') ?: '1') ?>"></script>
   <?php endif; ?>
 
   <?php

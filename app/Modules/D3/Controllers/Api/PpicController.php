@@ -9,6 +9,7 @@ use App\Modules\D3\Services\ItemStandardCostService;
 use App\Modules\D3\Services\PpicMasterService;
 use App\Modules\D3\Traits\ApiResponseTrait;
 use CodeIgniter\HTTP\ResponseInterface;
+use App\Modules\D3\Support\FinancialVisibility;
 use Config\Services;
 use Throwable;
 
@@ -142,7 +143,7 @@ class PpicController extends BaseController
         $page = max(1, (int) $this->request->getGet('page'));
         $perPage = min(100, max(1, (int) ($this->request->getGet('per_page') ?: 20)));
         $result = $this->service->listBom($filters, $page, $perPage);
-        return $this->apiSuccess($result['rows'], 'Data berhasil diambil.', 200, 'D3', ['total' => $result['total'], 'page' => $result['page'], 'per_page' => $result['per_page'], 'pages' => $result['pages']]);
+        return $this->apiSuccess(FinancialVisibility::sanitize($result['rows']), 'Data berhasil diambil.', 200, 'D3', ['total' => $result['total'], 'page' => $result['page'], 'per_page' => $result['per_page'], 'pages' => $result['pages']]);
         } catch (Throwable $e) {
         return $this->invalid($e);
       }
@@ -152,7 +153,7 @@ class PpicController extends BaseController
     {
           try {
             $detail = $this->service->bomDetail($id, (string) ($this->request->getGet('qty') ?: '1.0000'));
-            return $detail === null ? $this->notFound('Master BOM tidak ditemukan.') : $this->apiSuccess($detail, 'Data berhasil diambil.', 200, 'D3');
+            return $detail === null ? $this->notFound('Master BOM tidak ditemukan.') : $this->apiSuccess(FinancialVisibility::sanitize($detail), 'Data berhasil diambil.', 200, 'D3');
           } catch (Throwable $e) {
             return $this->invalid($e);
         }

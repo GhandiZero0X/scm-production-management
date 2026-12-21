@@ -15,7 +15,7 @@ class AuthService
     public const LOCKOUT_SECONDS              = 900;
     public const PENDING_TTL_SECONDS          = 600;
     public const SESSION_MAX_LIFETIME_SECONDS = 86400;
-    public const IDLE_TIMEOUT_SECONDS         = 30;
+    public const IDLE_TIMEOUT_SECONDS         = 1800;
     public const RESET_TOKEN_TTL_SECONDS      = 1800;
     public const REMEMBER_TOKEN_TTL_SECONDS   = 86400;
     public const BEARER_TOKEN_TTL_SECONDS     = 86400;

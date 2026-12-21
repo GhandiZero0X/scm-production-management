@@ -551,6 +551,31 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             if (($wo['wo_type'] ?? '') === 'QC') {
                 throw DomainValidationException::forbidden('VAL-003', 'WO-QC bukan Work Order produksi biasa. Production hanya merilis kebutuhan dan SPBB WO-QC; penyelesaian WO-QC dilakukan QC Inspector melalui inspeksi QC.');
             }
+            if ($submitAction === 'save_operator') {
+                // Nama operator boleh diubah Production sebelum WO selesai,
+                // walaupun eksekusi terkunci urutan tahap atau SPBB.
+                if (! in_array($wo['status'], ['Draft', 'Pending Material', 'Released', 'In Progress', 'Rework'], true)) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'WO sudah selesai, nama operator terkunci.');
+                }
+                $operatorOnly = is_scalar($input['operator_name'] ?? null) ? trim((string) $input['operator_name']) : '';
+                if ($operatorOnly === '') {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Nama operator wajib diisi.');
+                }
+                if (mb_strlen($operatorOnly) > 120) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Nama operator maksimal 120 karakter.');
+                }
+                $this->repo->updateWorkOrder($woId, [
+                    'operator_name' => $operatorOnly,
+                    'updated_at'    => \App\Libraries\AppClock::nowWib()->format('Y-m-d H:i:sP'),
+                ]);
+                $this->recordAudit('UPDATE_WO_OPERATOR', $woId, (string) $wo['wo_number'], $actor, ['operator_name' => (string) ($wo['operator_name'] ?? '')], ['operator_name' => $operatorOnly], $cleanKey);
+                if ($this->db->transStatus() === false) {
+                    throw new \RuntimeException('Transaksi simpan operator WO gagal.');
+                }
+                $this->db->transCommit();
+
+                return $this->getWorkOrderDetail($woId) ?? [];
+            }
             if (! in_array($wo['status'], ['Released', 'In Progress', 'Rework'], true)) {
                 throw DomainValidationException::unprocessable('VAL-002', 'Work Order hanya bisa dieksekusi pada status Released, In Progress, atau Rework.');
             }

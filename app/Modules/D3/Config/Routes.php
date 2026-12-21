@@ -8,8 +8,8 @@ use CodeIgniter\Router\RouteCollection;
 $routes->get('dashboard/ppic', 'Dashboard::role/ppic', ['filter' => 'auth']);
 $routes->get('dashboard/production', 'Dashboard::role/production', ['filter' => 'auth']);
 
-// Master Harga Standar Item (RM & Jasa) — UC-30 / FR-D3-02 / VAL-133
-$scReadFilter   = 'd3_standard_cost_rbac:err=VAL-133,admin_master,ppic_manager,production';
+// Harga Standar, UC-30, FR-D3-02, VAL-133
+$scReadFilter   = 'd3_standard_cost_rbac:err=VAL-133,admin_master,ppic_manager';
 $scWriteFilter  = 'd3_standard_cost_rbac:err=VAL-133,admin_master,ppic_manager';
 $scDeleteFilter = 'd3_standard_cost_rbac:err=VAL-133,admin_master';
 $scCsvFilter    = 'd3_standard_cost_rbac:err=VAL-133,admin_master,ppic_manager';
@@ -49,7 +49,7 @@ $routes->patch('api/v1/ppic/standard-costs/(:num)', '\App\Modules\D3\Controllers
 $routes->patch('api/v1/ppic/standard-costs/(:num)/toggle-status', '\App\Modules\D3\Controllers\Api\PpicController::toggleStandardCostStatus/$1', ['filter' => $scDeleteFilter]);
 $routes->delete('api/v1/ppic/standard-costs/(:num)', '\App\Modules\D3\Controllers\Api\PpicController::deactivateStandardCost/$1', ['filter' => $scDeleteFilter]);
 $routes->get('api/v1/ppic/bom', '\App\Modules\D3\Controllers\Api\PpicController::bom', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
-$routes->get('api/v1/ppic/bom/product/(:num)/estimate', '\App\Modules\D3\Controllers\Api\PpicController::bomEstimate/$1', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
+$routes->get('api/v1/ppic/bom/product/(:num)/estimate', '\App\Modules\D3\Controllers\Api\PpicController::bomEstimate/$1', ['filter' => 'auth:d3.ppic.manage']);
 $routes->get('api/v1/ppic/bom/(:num)', '\App\Modules\D3\Controllers\Api\PpicController::bomDetail/$1', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->post('api/v1/ppic/bom', '\App\Modules\D3\Controllers\Api\PpicController::createBom', ['filter' => 'auth:d3.ppic.manage']);
 $routes->put('api/v1/ppic/bom/(:num)', '\App\Modules\D3\Controllers\Api\PpicController::updateBom/$1', ['filter' => 'auth:d3.ppic.manage']);
@@ -82,7 +82,10 @@ $routes->post('production/work-orders/(:num)/execute', '\App\Modules\D3\Controll
 $routes->get('production/spbb-requests', '\App\Modules\D3\Controllers\SpbbRequests::index', ['filter' => 'auth:any,d3.production.manage,d2.inventory.post']);
 $routes->get('production/spbb-requests/create', '\App\Modules\D3\Controllers\SpbbRequests::create', ['filter' => 'auth:d3.production.manage']);
 $routes->post('production/spbb-requests', '\App\Modules\D3\Controllers\SpbbRequests::store', ['filter' => 'auth:d3.production.manage']);
-$routes->get('production/notifications', '\App\Modules\D3\Controllers\SpbbRequests::notifications', ['filter' => 'auth:d3.ppic.manage']);
+$routes->get('production/notifications', '\App\Modules\D3\Controllers\D3Notifications::index', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
+$routes->get('production/notifications/poll', '\App\Modules\D3\Controllers\D3Notifications::poll', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
+$routes->post('production/notifications/read', '\App\Modules\D3\Controllers\D3Notifications::markRead', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
+$routes->post('production/notifications/read-all', '\App\Modules\D3\Controllers\D3Notifications::markAllRead', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 
 // PRO Result & HPP Web Routes
 $routes->get('production/results', '\App\Modules\D3\Controllers\ProResults::index', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d4.qc.inspect']);
@@ -93,16 +96,16 @@ $routes->get('production/results/export.pdf', '\App\Modules\D3\Controllers\ProRe
 $routes->get('production/results/(:num)', '\App\Modules\D3\Controllers\ProResults::detail/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d4.qc.inspect']);
 
 // Laporan Produksi, Pemakaian Bahan & Rekap HPP (UC-27, UC-29, API-20)
-$routes->get('reports/production-hpp', '\App\Modules\D3\Controllers\ProductionReports::productionHpp', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,d1.so.approve,d1.report.laba_rugi']);
-$routes->get('reports/production-hpp/export.csv', '\App\Modules\D3\Controllers\ProductionReports::exportProductionHppCsv', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,d1.so.approve,d1.report.laba_rugi']);
-$routes->get('reports/production-hpp/export.pdf', '\App\Modules\D3\Controllers\ProductionReports::exportProductionHppPdf', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,d1.so.approve,d1.report.laba_rugi']);
+$routes->get('reports/production-hpp', '\App\Modules\D3\Controllers\ProductionReports::productionHpp', ['filter' => 'auth:any,d3.ppic.manage,d1.so.approve,d1.report.laba_rugi']);
+$routes->get('reports/production-hpp/export.csv', '\App\Modules\D3\Controllers\ProductionReports::exportProductionHppCsv', ['filter' => 'auth:any,d3.ppic.manage,d1.so.approve,d1.report.laba_rugi']);
+$routes->get('reports/production-hpp/export.pdf', '\App\Modules\D3\Controllers\ProductionReports::exportProductionHppPdf', ['filter' => 'auth:any,d3.ppic.manage,d1.so.approve,d1.report.laba_rugi']);
 $routes->get('reports/material-usage', '\App\Modules\D3\Controllers\ProductionReports::materialUsage', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('reports/material-usage/export.csv', '\App\Modules\D3\Controllers\ProductionReports::exportMaterialUsageCsv', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('reports/material-usage/export.pdf', '\App\Modules\D3\Controllers\ProductionReports::exportMaterialUsagePdf', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
-$routes->get('api/v1/production/hpp-summary', '\App\Modules\D3\Controllers\Api\ProController::hppSummary', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,d1.so.approve,d1.report.laba_rugi']);
+$routes->get('api/v1/production/hpp-summary', '\App\Modules\D3\Controllers\Api\ProController::hppSummary', ['filter' => 'auth:any,d3.ppic.manage,d1.so.approve,d1.report.laba_rugi']);
 
 // Kontrak lintas domain D3 API-19, API-21, API-22, API-23, API-26, API-27.
-$routes->get('api/v1/production/hpp-estimate', '\App\Modules\D3\Controllers\Api\ProductionContractController::hppEstimate', ['filter' => 'auth:any,d1.so.create,d1.so.approve,d3.ppic.manage,d3.production.manage']);
+$routes->get('api/v1/production/hpp-estimate', '\App\Modules\D3\Controllers\Api\ProductionContractController::hppEstimate', ['filter' => 'auth:any,d1.so.create,d1.so.approve,d3.ppic.manage']);
 $routes->get('api/v1/production/work-orders', '\App\Modules\D3\Controllers\Api\ProductionContractController::workOrders', ['filter' => 'auth:any,d2.inventory.post,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
 $routes->patch('api/v1/production/work-orders/(:num)/qc-status', '\App\Modules\D3\Controllers\Api\ProductionContractController::updateQcStatus/$1', ['filter' => 'auth:d4.qc.inspect']);
 $routes->patch('api/v1/production/work-orders/(:num)/spbb-sync', '\App\Modules\D3\Controllers\Api\ProductionContractController::syncPostedSpbb/$1', ['filter' => 'auth:d2.inventory.post']);

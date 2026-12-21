@@ -115,7 +115,7 @@
         });
         if (filled === 0) warnings.push('Level ' + section.dataset.level + ' belum ada komponen.');
       });
-      warnings.push('Sesudah simpan BOM berstatus Menunggu QC, QC Inspector mengisi L4 lalu mengaktifkan.');
+      warnings.push('Sesudah disimpan, BOM menunggu QC. Bahan QC L4 diisi lalu BOM diaktifkan.');
       warningEl.textContent = warnings.join(' ');
       warningEl.hidden = false;
     }

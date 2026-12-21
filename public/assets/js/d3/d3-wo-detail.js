@@ -326,6 +326,8 @@
   }
   if (execForm) {
     execForm.addEventListener('submit', (e) => {
+      const action = e.submitter?.value || actionInput?.value || '';
+      if (action === 'save_operator') return;
       if (hasInvalidMeters()) {
         e.preventDefault();
         execForm.dataset.jfnSubmitting = 'false';
@@ -353,18 +355,71 @@
     });
   });
 
+  // Navigasi antar tab isian. Tab awal hanya Lanjut, Selesaikan WO
+  // hanya ada di tab Pelaksanaan.
+  const validatePane = (paneId) => {
+    let invalidEl = null;
+    let message = '';
+    if (paneId === 'wo-tab-bahan') {
+      document.querySelectorAll('.wo-leftover-input').forEach((inp) => {
+        if (!validateLeftover(inp) && !invalidEl) {
+          invalidEl = inp;
+          message = 'Sisa akhir layak pakai tidak boleh melebihi total bahan keluar.';
+        }
+      });
+    }
+    if (paneId === 'wo-tab-utilitas') {
+      document.querySelectorAll('tr[data-jasa-row]').forEach((tr) => {
+        const sEl = tr.querySelector('.meter-start');
+        const eEl = tr.querySelector('.meter-end');
+        const rawS = sEl?.value.trim() ?? '';
+        const rawE = eEl?.value.trim() ?? '';
+        if ((rawS === '') !== (rawE === '') && !invalidEl) {
+          invalidEl = rawS === '' ? sEl : eEl;
+          invalidEl?.classList.add('is-invalid');
+          message = 'Meter awal dan meter akhir utilitas harus diisi berpasangan.';
+        } else if (rawS !== '' && rawE !== '' && parseFloat(rawE) < parseFloat(rawS) && !invalidEl) {
+          invalidEl = eEl;
+          eEl?.classList.add('is-invalid');
+          message = 'Meter akhir tidak boleh lebih kecil dari meter awal.';
+        }
+      });
+    }
+    if (invalidEl) {
+      invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      invalidEl.focus();
+      window.JfnERP?.toast?.(message, 'warning');
+      return false;
+    }
+    return true;
+  };
+  document.querySelectorAll('[data-wo-tab-target]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const currentPane = btn.closest('.tab-pane');
+      if (currentPane && !validatePane(currentPane.id)) return;
+      const target = document.querySelector(btn.dataset.woTabTarget);
+      if (!target) return;
+      if (window.bootstrap?.Tab) {
+        window.bootstrap.Tab.getOrCreateInstance(target).show();
+      } else {
+        target.click();
+      }
+      target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  });
+
   if (completeBtn && execForm && actionInput) {
     completeBtn.addEventListener('click', async () => {
       if (hasInvalidMeters(true) || !execForm.reportValidity()) return;
       const ok = window.JfnERP?.confirm
         ? await window.JfnERP.confirm({
             title: 'Selesaikan Work Order?',
-            message: 'WO akan ditandai selesai dan dikirim ke QC Inspector untuk pemeriksaan mutu.',
+            message: 'WO ditandai selesai dan dikirim untuk pemeriksaan QC.',
             confirmText: 'Ya, Selesaikan WO',
             cancelText: 'Periksa Lagi',
             variant: 'primary',
           })
-        : window.confirm('Selesaikan Work Order dan kirim ke QC Inspector?');
+        : window.confirm('Selesaikan WO dan kirim untuk pemeriksaan QC?');
       if (!ok) return;
       actionInput.value = 'complete';
       delete execForm.dataset.jfnDirty;
