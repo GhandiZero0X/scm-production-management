@@ -789,14 +789,15 @@ class DoDispatchService
                 $savedAllocations[]   = $alloc;
             }
 
-            // 2. API-33: Update DO status Siap Kirim -> Kirim
+            // 2. API-33: Update DO status Siap Kirim -> Kirim (SO & Return sync handled explicitly below)
             $doDispatchRes = $this->doDispatch->markDispatched(
                 $doId,
                 [
-                    'target_status' => 'Kirim',
-                    'actor_id'      => $actorUserId,
-                    'dispatched_by' => $actorUserId,
-                    'dispatched_at' => $nowWib,
+                    'target_status'        => 'Kirim',
+                    'actor_id'             => $actorUserId,
+                    'dispatched_by'        => $actorUserId,
+                    'dispatched_at'        => $nowWib,
+                    'skip_downstream_sync' => true,
                 ],
                 $cleanKey . '-do'
             );
@@ -806,6 +807,7 @@ class DoDispatchService
             foreach ($do['items'] ?? [] as $doi) {
                 $soProgressItems[] = [
                     'sales_order_item_id' => (int) $doi['sales_order_item_id'],
+                    'qty_delta'           => bcadd((string) ($doi['qty_delivered'] ?? '0'), '0', 4),
                     'qty_delta_base'      => bcadd((string) ($doi['qty_delivered_base'] ?? '0'), '0', 4),
                 ];
             }

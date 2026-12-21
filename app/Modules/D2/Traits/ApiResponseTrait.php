@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\D2\Traits;
 
+use App\Modules\D1\Exceptions\DomainValidationException as D1DomainValidationException;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -75,7 +76,7 @@ trait ApiResponseTrait
 
     protected function apiFromException(Throwable $e): ResponseInterface
     {
-        if ($e instanceof DomainValidationException) {
+        if ($e instanceof DomainValidationException || $e instanceof D1DomainValidationException) {
             return $this->apiError(
                 $e->getErrorCode(),
                 $e->getMessage(),
