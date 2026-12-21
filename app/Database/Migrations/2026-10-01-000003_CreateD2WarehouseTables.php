@@ -62,7 +62,8 @@ class CreateD2WarehouseTables extends Migration
         $this->forge->addField([
             'id'               => ['type' => 'INTEGER', 'auto_increment' => true],
             'receiving_number' => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => false, 'unique' => true],
-            'supplier_doc_ref' => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => false],
+            'supplier_type'    => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false, 'default' => 'PERUSAHAAN'],
+            'supplier_doc_ref' => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => true],
             'receipt_date'     => ['type' => 'DATE', 'null' => false, 'default' => $curr],
             'warehouse_id'     => ['type' => 'INTEGER', 'null' => false],
             'notes'            => ['type' => 'TEXT', 'null' => true],
@@ -71,6 +72,7 @@ class CreateD2WarehouseTables extends Migration
             'created_at'       => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
         ]);
         $this->forge->addKey('id', true);
+        $this->forge->addKey('supplier_type');
         $this->forge->addKey('receipt_date');
         $this->forge->addKey('warehouse_id');
         $this->forge->addForeignKey('warehouse_id', 'warehouses', 'id', '', 'RESTRICT', 'fk_rcv_wh');

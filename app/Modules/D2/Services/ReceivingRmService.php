@@ -24,6 +24,14 @@ class ReceivingRmService
     private const RECEIVABLE_ITEM_TYPES = ['RM', 'QC_CONSUMABLE'];
 
     /**
+     * @var array<string, string>
+     */
+    public const SUPPLIER_TYPE_LABELS = [
+        'PERUSAHAAN' => 'Perusahaan',
+        'UMKM'       => 'UMKM / Toko Kelontong',
+    ];
+
+    /**
      * @var array<int, string>
      */
     private const MONTH_NAMES_ID = [
@@ -121,7 +129,7 @@ class ReceivingRmService
             $where[]  = <<<'SQL'
                 (
                     r.receiving_number ILIKE ?
-                    OR r.supplier_doc_ref ILIKE ?
+                    OR COALESCE(r.supplier_doc_ref, '') ILIKE ?
                     OR EXISTS (
                         SELECT 1
                         FROM rm_receiving_items rri_q
@@ -166,6 +174,7 @@ class ReceivingRmService
             <<<SQL
             SELECT r.id,
                    r.receiving_number,
+                   r.supplier_type,
                    r.supplier_doc_ref,
                    r.receipt_date,
                    r.notes,
@@ -182,7 +191,7 @@ class ReceivingRmService
             LEFT JOIN warehouse_locations wl ON wl.id = rri.location_id
             LEFT JOIN items i ON i.id = rri.item_id
             WHERE {$whereSql}
-            GROUP BY r.id, r.receiving_number, r.supplier_doc_ref, r.receipt_date, r.notes, r.created_at, w.code, u.full_name
+            GROUP BY r.id, r.receiving_number, r.supplier_type, r.supplier_doc_ref, r.receipt_date, r.notes, r.created_at, w.code, u.full_name
             ORDER BY r.receipt_date DESC, r.id DESC
             LIMIT ? OFFSET ?
             SQL,
@@ -190,19 +199,22 @@ class ReceivingRmService
         )->getResultArray();
 
         $items = array_map(static function (array $row): array {
+            $supplierType = strtoupper((string) ($row['supplier_type'] ?? 'PERUSAHAAN'));
             return [
-                'id'               => (int) $row['id'],
-                'receiving_number' => (string) $row['receiving_number'],
-                'supplier_doc_ref' => (string) $row['supplier_doc_ref'],
-                'receipt_date'     => (string) $row['receipt_date'],
-                'notes'            => $row['notes'] !== null ? (string) $row['notes'] : null,
-                'created_at'       => (string) $row['created_at'],
-                'warehouse_code'   => (string) $row['warehouse_code'],
-                'created_by_name'  => (string) $row['created_by_name'],
-                'location_codes'   => (string) $row['location_codes'],
-                'item_names'       => (string) $row['item_names'],
-                'batch_count'      => (int) $row['batch_count'],
-                'status'           => 'Selesai',
+                'id'                  => (int) $row['id'],
+                'receiving_number'    => (string) $row['receiving_number'],
+                'supplier_type'       => $supplierType,
+                'supplier_type_label' => self::SUPPLIER_TYPE_LABELS[$supplierType] ?? $supplierType,
+                'supplier_doc_ref'    => $row['supplier_doc_ref'] !== null ? (string) $row['supplier_doc_ref'] : null,
+                'receipt_date'        => (string) $row['receipt_date'],
+                'notes'               => $row['notes'] !== null ? (string) $row['notes'] : null,
+                'created_at'          => (string) $row['created_at'],
+                'warehouse_code'      => (string) $row['warehouse_code'],
+                'created_by_name'     => (string) $row['created_by_name'],
+                'location_codes'      => (string) $row['location_codes'],
+                'item_names'          => (string) $row['item_names'],
+                'batch_count'         => (int) $row['batch_count'],
+                'status'              => 'Selesai',
             ];
         }, $rows);
 
@@ -439,11 +451,25 @@ class ReceivingRmService
             $primaryMsg  ??= $msg;
         };
 
-        $supplierDocRef = trim((string) ($payload['supplier_doc_ref'] ?? ''));
-        if ($supplierDocRef === '') {
-            $recordFailure('supplier_doc_ref', 'VAL-002', 'Nomor dokumen supplier wajib diisi.');
-        } elseif (mb_strlen($supplierDocRef) > 100) {
-            $recordFailure('supplier_doc_ref', 'VAL-002', 'Nomor dokumen supplier maksimal 100 karakter.');
+        $rawSupplierType = isset($payload['supplier_type']) ? strtoupper(trim((string) $payload['supplier_type'])) : '';
+        $supplierType    = $rawSupplierType === '' ? 'PERUSAHAAN' : $rawSupplierType;
+        if (! array_key_exists($supplierType, self::SUPPLIER_TYPE_LABELS)) {
+            $recordFailure('supplier_type', 'VAL-002', 'Jenis supplier harus Perusahaan atau UMKM / Toko Kelontong.');
+        }
+
+        if ($supplierType === 'UMKM') {
+            $supplierDocRef = null;
+        } else {
+            $docRefTrim = trim((string) ($payload['supplier_doc_ref'] ?? ''));
+            if ($docRefTrim === '') {
+                $recordFailure('supplier_doc_ref', 'VAL-002', 'Nomor dokumen supplier wajib diisi untuk supplier Perusahaan.');
+                $supplierDocRef = null;
+            } elseif (mb_strlen($docRefTrim) > 100) {
+                $recordFailure('supplier_doc_ref', 'VAL-002', 'Nomor dokumen supplier maksimal 100 karakter.');
+                $supplierDocRef = null;
+            } else {
+                $supplierDocRef = $docRefTrim;
+            }
         }
 
         $receiptDate = trim((string) ($payload['receipt_date'] ?? ''));
@@ -587,13 +613,14 @@ class ReceivingRmService
             $rcvRow = $this->db->query(
                 <<<'SQL'
                 INSERT INTO rm_receivings (
-                    receiving_number, supplier_doc_ref, receipt_date,
+                    receiving_number, supplier_type, supplier_doc_ref, receipt_date,
                     warehouse_id, notes, idempotency_key, created_by, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 SQL,
                 [
                     $receivingNumber,
+                    $supplierType,
                     $supplierDocRef,
                     $receiptDate,
                     $whRmId,
@@ -634,6 +661,10 @@ class ReceivingRmService
                     [$receivingId, $row['item_id'], $row['location_id'], $batchId, $row['qty_received'], $row['expired_date']]
                 )->getRowArray();
 
+                $ledgerNote = $supplierType === 'UMKM'
+                    ? 'Receiving RM (UMKM / Toko Kelontong)'
+                    : "Receiving RM ({$supplierDocRef})";
+
                 $mutation = $this->stockMutation->stockIn([
                     'reference_type'   => 'RECEIVING_RM',
                     'reference_id'     => $receivingId,
@@ -645,7 +676,7 @@ class ReceivingRmService
                     'sales_order_id'   => null,
                     'qty'              => $row['qty_received'],
                     'created_by'       => $actorUserId,
-                    'notes'            => "Receiving RM ({$supplierDocRef})",
+                    'notes'            => $ledgerNote,
                 ]);
 
                 $createdItems[] = [
@@ -676,6 +707,7 @@ class ReceivingRmService
                 'document_number' => $receivingNumber,
                 'new_values'      => [
                     'receiving_number' => $receivingNumber,
+                    'supplier_type'    => $supplierType,
                     'supplier_doc_ref' => $supplierDocRef,
                     'receipt_date'     => $receiptDate,
                     'warehouse_code'   => 'WH-RM',
@@ -683,6 +715,7 @@ class ReceivingRmService
                 ],
                 'payload'         => [
                     'idempotency_key' => $cleanKey,
+                    'supplier_type'   => $supplierType,
                     'items'           => array_map(static fn (array $ci): array => [
                         'item_code'    => $ci['item_code'],
                         'location'     => $ci['location_code'],
@@ -731,13 +764,15 @@ class ReceivingRmService
         }
 
         return [
-            'id'               => $receivingId,
-            'receiving_number' => $receivingNumber,
-            'supplier_doc_ref' => $supplierDocRef,
-            'receipt_date'     => $receiptDate,
-            'warehouse_code'   => 'WH-RM',
-            'status'           => 'Selesai',
-            'items'            => $createdItems,
+            'id'                  => $receivingId,
+            'receiving_number'    => $receivingNumber,
+            'supplier_type'       => $supplierType,
+            'supplier_type_label' => self::SUPPLIER_TYPE_LABELS[$supplierType] ?? $supplierType,
+            'supplier_doc_ref'    => $supplierDocRef,
+            'receipt_date'        => $receiptDate,
+            'warehouse_code'      => 'WH-RM',
+            'status'              => 'Selesai',
+            'items'               => $createdItems,
         ];
     }
 
@@ -756,6 +791,7 @@ class ReceivingRmService
             <<<'SQL'
             SELECT r.id,
                    r.receiving_number,
+                   r.supplier_type,
                    r.supplier_doc_ref,
                    r.receipt_date,
                    r.notes,
@@ -831,19 +867,23 @@ class ReceivingRmService
             ];
         }
 
+        $supplierType = strtoupper((string) ($header['supplier_type'] ?? 'PERUSAHAAN'));
+
         return [
-            'id'               => (int) $header['id'],
-            'receiving_number' => (string) $header['receiving_number'],
-            'supplier_doc_ref' => (string) $header['supplier_doc_ref'],
-            'receipt_date'     => (string) $header['receipt_date'],
-            'notes'            => $header['notes'] !== null ? (string) $header['notes'] : null,
-            'created_at'       => (string) $header['created_at'],
-            'warehouse_id'     => (int) $header['warehouse_id'],
-            'warehouse_code'   => (string) $header['warehouse_code'],
-            'warehouse_name'   => (string) $header['warehouse_name'],
-            'created_by_name'  => (string) $header['created_by_name'],
-            'status'           => 'Selesai',
-            'items'            => $items,
+            'id'                  => (int) $header['id'],
+            'receiving_number'    => (string) $header['receiving_number'],
+            'supplier_type'       => $supplierType,
+            'supplier_type_label' => self::SUPPLIER_TYPE_LABELS[$supplierType] ?? $supplierType,
+            'supplier_doc_ref'    => $header['supplier_doc_ref'] !== null ? (string) $header['supplier_doc_ref'] : null,
+            'receipt_date'        => (string) $header['receipt_date'],
+            'notes'               => $header['notes'] !== null ? (string) $header['notes'] : null,
+            'created_at'          => (string) $header['created_at'],
+            'warehouse_id'        => (int) $header['warehouse_id'],
+            'warehouse_code'      => (string) $header['warehouse_code'],
+            'warehouse_name'      => (string) $header['warehouse_name'],
+            'created_by_name'     => (string) $header['created_by_name'],
+            'status'              => 'Selesai',
+            'items'               => $items,
         ];
     }
 

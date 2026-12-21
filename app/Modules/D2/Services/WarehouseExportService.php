@@ -792,6 +792,7 @@ class WarehouseExportService
             'subtitle'        => 'Ringkasan Posisi Saldo Batch/Lot pada 4 Gudang',
             'headers'         => $headers,
             'rows'            => $rows,
+            'item_groups'     => BatchBalanceRecapService::groupBatchesByItem($items),
             'numeric_cols'    => [8, 9, 10],
             'row_count'       => count($rows),
             'entity_id'       => null,
@@ -1154,13 +1155,56 @@ class WarehouseExportService
         }
 
         $tbodyHtml = '';
-        foreach ($rows as $r) {
-            $tbodyHtml .= '<tr>';
-            foreach ($r as $idx => $cell) {
-                $cls        = in_array($idx, $numericCols, true) ? ' class="num"' : '';
-                $tbodyHtml .= "<td{$cls}>" . $this->esc((string) $cell) . '</td>';
+        if (! empty($dataset['item_groups']) && is_array($dataset['item_groups'])) {
+            $colCount = count($headers);
+            foreach ($dataset['item_groups'] as $group) {
+                $gTitle = $this->esc((string) ($group['item_code'] ?? '') . ' • ' . (string) ($group['item_name'] ?? ''))
+                    . ' (' . (int) ($group['batch_count'] ?? 0) . ' Batch)';
+                $tbodyHtml .= '<tr style="background-color:#F6F4EF;"><td colspan="' . $colCount . '"><strong>' . $gTitle . '</strong></td></tr>';
+                foreach ($group['batches'] ?? [] as $item) {
+                    $itemLabel = trim((string) ($item['item_name'] ?? ''));
+                    $itemCode  = trim((string) ($item['item_code'] ?? ''));
+                    if ($itemCode !== '') {
+                        $itemLabel .= ' (' . $itemCode . ')';
+                    }
+                    $r = [
+                        (string) ($item['batch_number'] ?? ''),
+                        (string) ($item['source_label'] ?? ''),
+                        $itemLabel,
+                        (string) ($item['warehouse_code'] ?? ''),
+                        (string) ($item['location_code'] ?? ''),
+                        $this->formatShortDate($item['expired_date'] ?? null),
+                        (string) ($item['age_status_label'] ?? '-'),
+                        (string) ($item['so_disposition_label'] ?? '-'),
+                        $this->formatNumeric($item['total_in'] ?? '0', 4),
+                        $this->formatNumeric($item['total_out'] ?? '0', 4),
+                        $this->formatNumeric($item['saldo_akhir'] ?? '0', 4),
+                        (string) ($item['unit_code'] ?? ''),
+                    ];
+                    $tbodyHtml .= '<tr>';
+                    foreach ($r as $idx => $cell) {
+                        $cls        = in_array($idx, $numericCols, true) ? ' class="num"' : '';
+                        $tbodyHtml .= "<td{$cls}>" . $this->esc((string) $cell) . '</td>';
+                    }
+                    $tbodyHtml .= '</tr>';
+                }
+                $tbodyHtml .= '<tr style="background-color:#FAFAF8;">'
+                    . '<td colspan="8" class="num"><strong>Total Item</strong></td>'
+                    . '<td class="num"><strong>' . $this->esc($this->formatNumeric($group['total_in'] ?? '0', 4)) . '</strong></td>'
+                    . '<td class="num"><strong>' . $this->esc($this->formatNumeric($group['total_out'] ?? '0', 4)) . '</strong></td>'
+                    . '<td class="num"><strong>' . $this->esc($this->formatNumeric($group['total_ending_balance'] ?? '0', 4)) . '</strong></td>'
+                    . '<td><strong>' . $this->esc((string) ($group['unit_code'] ?? '')) . '</strong></td>'
+                    . '</tr>';
             }
-            $tbodyHtml .= '</tr>';
+        } else {
+            foreach ($rows as $r) {
+                $tbodyHtml .= '<tr>';
+                foreach ($r as $idx => $cell) {
+                    $cls        = in_array($idx, $numericCols, true) ? ' class="num"' : '';
+                    $tbodyHtml .= "<td{$cls}>" . $this->esc((string) $cell) . '</td>';
+                }
+                $tbodyHtml .= '</tr>';
+            }
         }
 
         return <<<HTML

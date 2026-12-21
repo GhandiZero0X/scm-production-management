@@ -56,6 +56,9 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         // D2 Warehouse & Inventory
         ['batches', 'chk_batch_source', "source_type IN ('RECEIVING_RM','IR_RECEIPT','RETURN_RECEIPT')"],
         ['batches', 'chk_batch_reject_disp', "reject_disposition IN ('NONE','SIAP_JUAL_REJECT')"],
+        ['rm_receivings', 'chk_rcv_supplier_type', "supplier_type IN ('PERUSAHAAN','UMKM')"],
+        ['rm_receivings', 'chk_rcv_supplier_doc_req', "supplier_type <> 'PERUSAHAAN' OR (supplier_doc_ref IS NOT NULL AND btrim(supplier_doc_ref) <> '')"],
+        ['rm_receivings', 'chk_rcv_umkm_no_doc', "supplier_type <> 'UMKM' OR supplier_doc_ref IS NULL"],
         ['rm_receiving_items', 'chk_rcv_item_qty', 'qty_received > 0'],
         ['spbb_documents', 'chk_spbb_type', "spbb_type IN ('AWAL','LANJUTAN','WO_QC')"],
         ['spbb_documents', 'chk_spbb_status', "status IN ('Requested','Posted')"],
