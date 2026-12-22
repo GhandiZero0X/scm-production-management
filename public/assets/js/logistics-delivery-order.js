@@ -974,17 +974,12 @@
       if (payBtn) payBtn.disabled = true;
       try {
         const url = (state.urls.confirmPaymentBase || '').replace('__ID__', String(doId));
-        const res = await fetch(url, {
+        const data = await window.JfnERP.apiFetch(url, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-          },
           body: JSON.stringify({ payment_reference: ref }),
         });
-        const data = await res.json();
-        if (!res.ok || data.status !== 'ok') {
-          throw new Error(data.message || 'Gagal mengonfirmasi pembayaran.');
+        if (!data || data.status !== 'ok') {
+          throw new Error((data && data.message) || 'Gagal mengonfirmasi pembayaran.');
         }
         if (Array.isArray(data.doList)) state.doList = data.doList;
         showToast(data.message || 'Pembayaran DO berhasil ditandai LUNAS.', 'success');
