@@ -278,10 +278,6 @@ $initialChartPayload = [
       <div class="jfn-caption">Daftar tugas gudang yang menunggu diproses hari ini</div>
     </div>
     <div class="d-flex align-items-center gap-2">
-      <span class="jfn-chip jfn-chip-green" title="Antrean diperbarui otomatis setiap 5 detik">
-        <span class="jfn-live-dot" aria-hidden="true"></span>
-        <span>Otomatis</span>
-      </span>
       <span class="jfn-chip jfn-chip-bluegray"><?= (int) ($queues['total_queue'] ?? 0) ?> Total Tugas</span>
     </div>
   </div>

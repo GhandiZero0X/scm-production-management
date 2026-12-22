@@ -64,7 +64,7 @@
           || document.querySelector('.jfn-page-header')
           || document.querySelector('.jfn-main');
         if (anchor) {
-          anchor.appendChild(existing);
+          anchor.prepend(existing);
         } else {
           return null;
         }
