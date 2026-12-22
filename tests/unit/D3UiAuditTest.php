@@ -131,7 +131,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString("'Isi Inspeksi WO-QC'", $woIndex);
 
         $productionDashboard = $this->source('app/Views/dashboard/production.php');
-        $this->assertStringContainsString("'Lihat WO-QC'", $productionDashboard);
+        $this->assertStringNotContainsString('WO Perlu Dikerjakan', $productionDashboard);
         $this->assertStringNotContainsString('Hasil QC ditentukan QC Inspector', $productionDashboard);
 
         $ppicDashboard = $this->source('app/Views/dashboard/ppic.php');

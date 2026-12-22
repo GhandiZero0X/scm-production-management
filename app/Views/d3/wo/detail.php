@@ -583,13 +583,8 @@ foreach ($siblings as $s) {
             <?php if ($operatorLockReason !== ''): ?><div class="jfn-caption mt-1"><?= esc($operatorLockReason) ?></div><?php endif; ?>
           </div>
           <div class="d3-wo-field d3-wo-field--full">
-            <label class="form-label jfn-label" for="variance_reason">Alasan Selisih dari Target</label>
-            <textarea class="form-control<?= $canExecute ? '' : ' d3-locked-control' ?>" id="variance_reason" name="variance_reason" rows="2" maxlength="500" placeholder="Wajib bila hasil jadi tidak sama dengan target, misalnya susut penggorengan atau bumbu tumpah" <?= $canExecute ? '' : $lockedAttrs ?>><?= esc((string) ($old['variance_reason'] ?? ($wo['variance_reason'] ?? ''))) ?></textarea>
-            <div class="jfn-caption mt-1">Qty bagus, reject, dan rework ditentukan QC Inspector, bukan diisi di sini.</div>
-          </div>
-          <div class="d3-wo-field d3-wo-field--full">
             <label class="form-label jfn-label" for="execution_notes">Catatan</label>
-            <textarea class="form-control<?= $canExecute ? '' : ' d3-locked-control' ?>" id="execution_notes" name="execution_notes" rows="2" maxlength="500" <?= $canExecute ? '' : $lockedAttrs ?>><?= esc((string) ($old['execution_notes'] ?? ($wo['execution_notes'] ?? ''))) ?></textarea>
+            <textarea class="form-control<?= $canExecute ? '' : ' d3-locked-control' ?>" id="execution_notes" name="execution_notes" rows="2" maxlength="500" placeholder="Wajib bila hasil jadi tidak sama dengan target (misalnya susut penggorengan atau bumbu tumpah)" <?= $canExecute ? '' : $lockedAttrs ?>><?= esc((string) ($old['execution_notes'] ?? ($old['variance_reason'] ?? ($wo['execution_notes'] ?? ($wo['variance_reason'] ?? ''))))) ?></textarea>
           </div>
         </div>
       </section>
