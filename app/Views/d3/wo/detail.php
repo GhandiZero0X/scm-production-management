@@ -18,25 +18,20 @@ $qcReqs        = $detail['qc_requirements'] ?? [];
 $canRelease    = ! empty($detail['can_release']);
 $canExecuteSequence = array_key_exists('can_execute_sequence', $detail) ? ! empty($detail['can_execute_sequence']) : true;
 $hasUnpostedSpbbAwal = ! empty($detail['has_unposted_spbb_awal']);
-$isQcWo        = ($wo['wo_type'] ?? '') === 'QC';
+$isQcWo        = false;
 $canProductionManage = ! empty($canManage);
 $canQcInspect  = ! empty($canQcInspect);
-// WO-QC hanya dirilis dan dipantau di sini. Form pelaksanaan untuk WO L1 sampai L3.
-$canExecute    = $canProductionManage && ! $isQcWo && in_array($wo['status'], ['Released', 'In Progress', 'Rework'], true) && $canExecuteSequence && (! $hasUnpostedSpbbAwal || $wo['status'] === 'Rework');
+$canExecute    = $canProductionManage && in_array($wo['status'], ['Released', 'In Progress', 'Rework'], true) && $canExecuteSequence && (! $hasUnpostedSpbbAwal || $wo['status'] === 'Rework');
 $canDoRelease  = $canProductionManage && in_array($wo['status'], ['Draft', 'Pending Material'], true);
 // Nama operator otomatis diambil dari akun staf produksi yang mengerjakan WO (selalu terkunci).
 $canEditOperator = false;
 $operatorLockReason = '';
-$isWaitingQc   = ! $isQcWo && $wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'PENDING';
+$isWaitingQc   = $wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'PENDING';
 $lockedAttrs   = 'disabled aria-disabled="true" tabindex="-1"';
 $inspectionReady = ! empty($detail['inspection_ready']);
 $canInspectNow = $canQcInspect && $inspectionReady;
 $displayStatus = (string) ($wo['display_status'] ?? '');
 $batchNumber = trim((string) ($wo['batch_number'] ?? ''));
-$qtyGood = (float) ($wo['qty_good'] ?? 0);
-$qtyReject = (float) ($wo['qty_reject'] ?? 0);
-$qtyRework = (float) ($wo['qty_rework'] ?? 0);
-$varianceQty = $qtyGood - (float) ($wo['qty_target'] ?? 0);
 $canRequestSpbbLanjutan = ! empty($detail['can_request_spbb_lanjutan']);
 $woStatusLabel = static fn (string $status, bool $isQc = false): string => match ($status) {
     'Draft'            => 'Belum Dirilis',
@@ -120,23 +115,19 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       Batch: <?php if ($batchNumber !== ''): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($batchNumber) ?></span><?php else: ?><strong>Belum mulai</strong><?php endif; ?> |
       Target: <strong><?= esc($fmtNum($wo['qty_target'], $woUomDec)) ?> <?= esc($woUomLower) ?></strong><?php if (! empty($wo['output_item_name']) && $woUom === 'KG'): ?> <span class="text-muted">(<?= esc($wo['output_item_name']) ?>)</span><?php endif; ?> |
       Hasil Produksi: <strong><?= esc($fmtNum($wo['qty_output'] ?? 0, $woUomDec)) ?> <?= esc($woUomLower) ?></strong> |
-      Lolos QC: <strong><?= esc($fmtNum($qtyGood, $woUomDec)) ?> <?= esc($woUomLower) ?></strong> |
-      Rusak: <strong><?= esc($fmtNum($qtyReject, $woUomDec)) ?></strong> |
-      Perlu Perbaikan: <strong><?= esc($fmtNum($qtyRework, $woUomDec)) ?></strong> |
-      Selisih: <strong><?= esc(($varianceQty > 0 ? '+' : '') . $fmtNum($varianceQty, $woUomDec)) ?> <?= esc($woUomLower) ?></strong> |
       Operator: <strong><?= esc((string) ($wo['operator_name'] ?: '-')) ?></strong>
     </p>
     <p class="jfn-caption mt-1 mb-0">Dibuat: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['created_at'] ?? null)) ?></strong><?php if (! empty($wo['started_at'])): ?> | Mulai: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['started_at'])) ?></strong><?php endif; ?><?php if (! empty($wo['completed_at'])): ?> | Selesai: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['completed_at'])) ?></strong><?php endif; ?></p>
   </div>
   <div class="jfn-page-actions">
     <?php if ($canDoRelease): ?>
-      <form method="post" action="<?= site_url('production/orders/' . (int) $wo['pro_id'] . '/release-all') ?>" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="Rilis SPBB?" data-confirm-msg="SPBB L1, L2, L3, dan WO-QC akan dikirim ke gudang untuk disiapkan. WO yang bahannya kurang tetap menunggu bahan." data-confirm-ok="Ya, Rilis" data-confirm-variant="primary">
+      <form method="post" action="<?= site_url('production/orders/' . (int) $wo['pro_id'] . '/release-all') ?>" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="Rilis SPBB?" data-confirm-msg="SPBB L1, L2, dan L3 akan dikirim ke gudang untuk disiapkan. WO yang bahannya kurang tetap menunggu bahan." data-confirm-ok="Ya, Rilis" data-confirm-variant="primary">
         <?= csrf_field() ?>
         <button type="submit" class="btn-jfn-primary">Rilis SPBB</button>
       </form>
     <?php endif; ?>
     <?php if ($canInspectNow): ?>
-      <a class="<?= $canDoRelease ? 'btn-jfn-secondary' : 'btn-jfn-primary' ?>" href="<?= site_url('qc/line-inspections/inspect/' . (int) $wo['id']) ?>"><?= $isQcWo ? 'Isi Inspeksi WO-QC' : 'Isi QC' ?></a>
+      <a class="<?= $canDoRelease ? 'btn-jfn-secondary' : 'btn-jfn-primary' ?>" href="<?= site_url('qc/line-inspections/inspect/' . (int) $wo['id']) ?>">Isi QC</a>
     <?php endif; ?>
   </div>
 </div>
@@ -151,13 +142,16 @@ foreach ($siblings as $s) {
 }
 ?>
 <div class="wo-stepper mb-3">
-  <?php foreach ($siblings as $sib): ?>
-    <?php
+  <?php
+  $visibleSiblings = array_values(array_filter(
+      $siblings,
+      static fn (array $s): bool => (string) ($s['wo_type'] ?? '') !== 'QC'
+  ));
+  foreach ($visibleSiblings as $sibIdx => $sib):
     $sibType = (string) ($sib['wo_type'] ?? '');
     $prevType = match ($sibType) {
         'L2' => 'L1',
         'L3' => 'L2',
-        'QC' => 'L3',
         default => null,
     };
     $prevSib = $prevType !== null ? ($siblingByType[$prevType] ?? null) : null;
@@ -174,26 +168,19 @@ foreach ($siblings as $s) {
       <div class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?> <?= $isLocked ? 'is-locked' : $sibState ?>" <?= $isLocked ? 'title="Menunggu ' . esc($prevType, 'attr') . ' selesai dan lulus QC"' : '' ?>>
     <?php endif; ?>
       <div class="fw-bold small"><?= esc($sib['wo_type'] . ' - ' . $sib['level_name']) ?></div>
-      <div class="jfn-caption"><?= $isLocked ? ($sibType === 'QC' ? 'Menunggu L3 Pengemasan' : 'Terkunci &bull; Menunggu ' . esc($prevType)) : esc((string) ($sib['display_status'] ?? $woStatusLabel((string) $sib['status'], $sibType === 'QC'))) . ' | ' . esc($qcStatusLabel((string) $sib['qc_status'], (string) $sib['status'], $sibType === 'QC')) ?></div>
+      <div class="jfn-caption"><?= $isLocked ? 'Terkunci &bull; Menunggu ' . esc($prevType) : esc((string) ($sib['display_status'] ?? $woStatusLabel((string) $sib['status'], false))) . ' | ' . esc($qcStatusLabel((string) $sib['qc_status'], (string) $sib['status'], false)) ?></div>
     <?php if (! $isLocked && ($canView ?? false)): ?></a><?php else: ?></div><?php endif; ?>
+    <?php if ($sibIdx < count($visibleSiblings) - 1): ?>
+      <div class="wo-step-arrow <?= $sibDone ? 'is-done' : '' ?>" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 5 7 7-7 7"/></svg>
+      </div>
+    <?php endif; ?>
   <?php endforeach; ?>
 </div>
 
 
 
-<?php if ($isQcWo && ! $inspectionReady && ($wo['qc_status'] ?? '') !== 'LULUS'): ?>
-  <div class="jfn-alert jfn-alert-warning mb-3">
-    <span><strong>Langkah berikutnya:</strong> Menunggu tahap pengemasan (L3) selesai dan lolos QC. Daftar bahan QC bisa dilihat di tab Bahan.</span>
-  </div>
-<?php elseif ($isQcWo && $inspectionReady): ?>
-  <div class="jfn-alert jfn-alert-info mb-3">
-    <span><strong>Langkah berikutnya:</strong> Menunggu QC Inspector. L3 sudah selesai dan lulus QC, inspeksi WO-QC siap diisi QC Inspector.</span>
-  </div>
-<?php elseif ($wo['status'] === 'Rework' && $isQcWo): ?>
-  <div class="jfn-alert jfn-alert-danger d3-rework-alert mb-3">
-    <span><strong>Langkah berikutnya:</strong> WO-QC tidak lulus. Tunggu inspeksi ulang QC Inspector.</span>
-  </div>
-<?php elseif ($wo['status'] === 'Rework'): ?>
+<?php if ($wo['status'] === 'Rework'): ?>
   <div class="jfn-alert jfn-alert-danger d3-rework-alert mb-3">
     <span><strong>Perlu diperbaiki:</strong> gunakan bahan cadangan dari SPBB awal. Jika kurang, ajukan SPBB tambahan. Setelah selesai, klik <em>Selesaikan WO</em> di tab Pelaksanaan untuk diperiksa ulang QC.<?php $lastFail = null; foreach ($qcInspections as $qciItem) { if ((string) ($qciItem['result_status'] ?? '') === 'TIDAK_LULUS') { $lastFail = $qciItem; break; } } if ($lastFail !== null && trim((string) ($lastFail['notes'] ?? '')) !== ''): ?> Alasan tidak lulus: <?= esc((string) $lastFail['notes']) ?><?php endif; ?></span>
   </div>
@@ -203,11 +190,7 @@ foreach ($siblings as $s) {
   </div>
 <?php elseif ($canDoRelease && ($wo['wo_type'] ?? '') === 'L1'): ?>
   <div class="jfn-alert jfn-alert-info mb-3">
-    <span><strong>L1 bisa langsung dirilis.</strong> WO-QC tidak menahan L1. L1 yang lulus QC membuka L2.</span>
-  </div>
-<?php elseif ($canDoRelease && $isQcWo): ?>
-  <div class="jfn-alert jfn-alert-info mb-3">
-    <span><strong>WO-QC tidak menahan L1, L2, dan L3.</strong> Hasil WO-QC wajib lulus sebelum PRO Result diisi.</span>
+    <span><strong>L1 bisa langsung dirilis.</strong> L1 yang lulus QC membuka L2.</span>
   </div>
 <?php elseif (! $isQcWo && ! $canExecuteSequence && in_array($wo['status'], ['Released', 'In Progress'], true)): ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
@@ -578,7 +561,7 @@ foreach ($siblings as $s) {
           </div>
           <div class="d3-wo-field d3-wo-field--full">
             <label class="form-label jfn-label" for="execution_notes">Catatan</label>
-            <textarea class="form-control<?= $canExecute ? '' : ' d3-locked-control' ?>" id="execution_notes" name="execution_notes" rows="2" maxlength="500" placeholder="Wajib bila hasil jadi tidak sama dengan target (misalnya susut penggorengan atau bumbu tumpah)" <?= $canExecute ? '' : $lockedAttrs ?>><?= esc((string) ($old['execution_notes'] ?? ($old['variance_reason'] ?? ($wo['execution_notes'] ?? ($wo['variance_reason'] ?? ''))))) ?></textarea>
+            <textarea class="form-control<?= $canExecute ? '' : ' d3-locked-control' ?>" id="execution_notes" name="execution_notes" rows="2" maxlength="500" placeholder="Wajib bila hasil jadi tidak sama dengan target (misalnya susut penggorengan atau bumbu tumpah)" <?= $canExecute ? '' : $lockedAttrs ?>><?= esc((string) ($old['execution_notes'] ?? ($wo['execution_notes'] ?? ''))) ?></textarea>
           </div>
         </div>
       </section>
@@ -612,11 +595,6 @@ foreach ($siblings as $s) {
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Target</div><div class="fw-semibold"><?= esc($fmtNum($wo['qty_target'], $woUomDec)) ?> <?= esc($woUomLower) ?></div></div></div>
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Hasil Produksi</div><div class="fw-semibold"><?= esc($fmtNum($wo['qty_output'] ?? 0, $woUomDec)) ?> <?= esc($woUomLower) ?></div></div></div>
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Batch</div><div class="fw-semibold"><?php if ($batchNumber !== ''): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($batchNumber) ?></span><?php else: ?>Belum mulai<?php endif; ?></div></div></div>
-      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Lolos QC</div><div class="fw-semibold"><?= esc($fmtNum($qtyGood, $woUomDec)) ?> <?= esc($woUomLower) ?></div></div></div>
-      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Rusak</div><div class="fw-semibold"><?= esc($fmtNum($qtyReject, $woUomDec)) ?> <?= esc($woUomLower) ?></div></div></div>
-      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Perlu Perbaikan</div><div class="fw-semibold"><?= esc($fmtNum($qtyRework, $woUomDec)) ?> <?= esc($woUomLower) ?></div></div></div>
-      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Selisih</div><div class="fw-semibold"><?= esc(($varianceQty > 0 ? '+' : '') . $fmtNum($varianceQty, $woUomDec)) ?> <?= esc($woUomLower) ?></div></div></div>
-      <div class="col-12 col-md-6"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Alasan Selisih</div><div class="fw-semibold"><?= esc(trim((string) ($wo['variance_reason'] ?? '')) !== '' ? (string) $wo['variance_reason'] : '-') ?></div></div></div>
     </div>
     <?php $lastInspection = $qcInspections[0] ?? null; ?>
     <?php if ($lastInspection !== null): ?>
@@ -654,17 +632,12 @@ foreach ($siblings as $s) {
   <section class="jfn-card mb-3">
     <div class="jfn-card-header"><h2 class="jfn-h3">Pemeriksaan QC</h2></div>
     <div class="jfn-table-wrap"><table class="jfn-table">
-      <thead><tr><th scope="col">Waktu</th><th scope="col">Pemeriksaan</th><th scope="col">Hasil</th><th scope="col" class="jfn-num">Diperiksa</th><th scope="col" class="jfn-num">Lolos</th><th scope="col" class="jfn-num">Rusak</th><th scope="col" class="jfn-num">Perlu Perbaikan</th><th scope="col" class="jfn-num">Berat Sampel Min / Rata-rata</th><th scope="col">Alasan Selisih</th><th scope="col">Catatan QC</th></tr></thead>
+      <thead><tr><th scope="col">Waktu</th><th scope="col">Pemeriksaan</th><th scope="col">Hasil</th><th scope="col" class="jfn-num">Berat Sampel Min / Rata-rata</th><th scope="col">Catatan QC</th></tr></thead>
       <tbody><?php foreach ($qcInspections as $qci): ?><tr>
         <td><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($qci['inspected_at'] ?? null)) ?></td>
         <td>Ke-<?= esc((string) ($qci['check_sequence'] ?? 1)) ?> <span class="jfn-doc-pill jfn-doc-qc"><?= esc($qci['inspection_number'] ?? $qci['qci_number'] ?? '-') ?></span></td>
         <td><span class="jfn-chip <?= ($qci['result_status'] ?? '') === 'LULUS' ? 'jfn-chip-green' : 'jfn-chip-red' ?>"><?= esc(($qci['result_status'] ?? '') === 'LULUS' ? 'Lulus QC' : 'Tidak Lulus QC') ?></span></td>
-        <td class="jfn-num"><?= esc($fmtNum($qci['qty_inspected'] ?? 0, $woUomDec)) ?></td>
-        <td class="jfn-num"><?= esc($fmtNum($qci['qty_good'] ?? 0, $woUomDec)) ?></td>
-        <td class="jfn-num"><?= esc($fmtNum($qci['qty_reject'] ?? 0, $woUomDec)) ?></td>
-        <td class="jfn-num"><?= esc($fmtNum($qci['qty_rework'] ?? 0, $woUomDec)) ?></td>
         <td class="jfn-num"><?= isset($qci['sample_weight_min_g']) && $qci['sample_weight_min_g'] !== null ? esc($fmtNum($qci['sample_weight_min_g'], 1)) . ' g / ' . esc($fmtNum($qci['sample_weight_avg_g'] ?? 0, 1)) . ' g' : '-' ?></td>
-        <td><?= esc(trim((string) ($qci['variance_reason'] ?? '')) !== '' ? (string) $qci['variance_reason'] : '-') ?></td>
         <td><?= esc($qci['notes'] ?? $qci['findings'] ?? '-') ?></td>
       </tr><?php endforeach; ?></tbody>
     </table></div>

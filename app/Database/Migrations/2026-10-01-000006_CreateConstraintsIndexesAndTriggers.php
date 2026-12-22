@@ -65,18 +65,19 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         // D2 Warehouse & Inventory
         ['batches', 'chk_batch_source', "source_type IN ('RECEIVING_RM','IR_RECEIPT','RETURN_RECEIPT')"],
         ['batches', 'chk_batch_reject_disp', "reject_disposition IN ('NONE','SIAP_JUAL_REJECT')"],
+        ['batches', 'chk_batches_kind', "batch_kind IN ('STANDARD','GOOD','REJECT')"],
         ['rm_receivings', 'chk_rcv_supplier_type', "supplier_type IN ('PERUSAHAAN','UMKM')"],
         ['rm_receivings', 'chk_rcv_supplier_doc_req', "supplier_type <> 'PERUSAHAAN' OR (supplier_doc_ref IS NOT NULL AND btrim(supplier_doc_ref) <> '')"],
         ['rm_receivings', 'chk_rcv_umkm_no_doc', "supplier_type <> 'UMKM' OR supplier_doc_ref IS NULL"],
         ['rm_receiving_items', 'chk_rcv_item_qty', 'qty_received > 0'],
-        ['spbb_documents', 'chk_spbb_type', "spbb_type IN ('AWAL','LANJUTAN','WO_QC')"],
+        ['spbb_documents', 'chk_spbb_type', "spbb_type IN ('AWAL','LANJUTAN')"],
         ['spbb_documents', 'chk_spbb_status', "status IN ('Requested','Posted')"],
         ['spbb_documents', 'chk_spbb_parent', "spbb_type <> 'LANJUTAN' OR parent_spbb_id IS NOT NULL"],
         ['spbb_documents', 'chk_spbb_lanjutan_notes', "spbb_type <> 'LANJUTAN' OR (request_notes IS NOT NULL AND btrim(request_notes) <> '')"],
         ['spbb_items', 'chk_spbb_item_req', 'qty_requested > 0'],
         ['spbb_items', 'chk_spbb_item_iss', 'qty_issued >= 0'],
         ['ir_receipt_items', 'chk_ir_rcv_cat', "qc_category IN ('ACCEPTED','REJECTED')"],
-        ['ir_receipt_items', 'chk_ir_rcv_so_lock', "qc_category <> 'ACCEPTED' OR sales_order_id IS NOT NULL"],
+        ['ir_receipt_items', 'chk_ir_rcv_so_lock', "qc_category <> 'REJECTED' OR sales_order_id IS NULL"],
         ['ir_receipt_items', 'chk_ir_rcv_qty', 'qty_received > 0'],
         ['return_receipt_items', 'chk_rr_item_qty', 'qty_received > 0'],
         ['do_dispatch_allocations', 'chk_do_alloc_qty', 'qty_picked > 0'],
@@ -88,10 +89,10 @@ class CreateConstraintsIndexesAndTriggers extends Migration
 
         // D3 Production
         ['item_standard_costs', 'chk_item_std_cost_nonneg', 'standard_cost >= 0'],
-        ['bom_levels', 'chk_bom_level_no', 'level_no IN (1, 2, 3, 4)'],
-        ['bom_levels', 'chk_bom_qc_zero_overhead', 'level_no <> 4 OR overhead_utility_rate = 0'],
+        ['bom_levels', 'chk_bom_level_no', 'level_no IN (1, 2, 3)'],
         ['bom_levels', 'chk_bom_overhead_nonneg', 'overhead_utility_rate >= 0'],
         ['bom_items', 'chk_bom_item_qty', 'qty_per_unit > 0'],
+        ['production_orders', 'chk_pro_batch_number', "batch_number IS NULL OR BTRIM(batch_number) <> ''"],
         ['production_orders', 'chk_pro_type', "pro_type IN ('TUNGGAL','KONSOLIDASI','TAMBAHAN_RETUR')"],
         ['production_orders', 'chk_pro_status', "status IN ('Draft','In Progress','Completed')"],
         ['production_orders', 'chk_pro_qty', 'qty_target > 0'],
@@ -101,17 +102,17 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['pro_so_allocations', 'chk_pro_alloc_prio', 'priority_order >= 1'],
         ['pro_so_allocations', 'chk_pro_alloc_qty', 'qty_allocated > 0'],
         ['pro_so_allocations', 'chk_pro_alloc_fulf', 'qty_fulfilled >= 0 AND qty_fulfilled <= qty_allocated'],
-        ['work_orders', 'chk_wo_type', "wo_type IN ('L1','L2','L3','QC')"],
+        ['work_orders', 'chk_wo_type', "wo_type IN ('L1','L2','L3')"],
         ['work_orders', 'chk_wo_status', "status IN ('Draft','Pending Material','Released','In Progress','Rework','Completed')"],
         ['work_orders', 'chk_wo_qc_status', "qc_status IN ('PENDING','LULUS','TIDAK_LULUS')"],
         ['work_orders', 'chk_wo_qty', 'qty_target > 0 AND qty_output >= 0'],
         ['work_orders', 'chk_wo_time', 'completed_at IS NULL OR started_at IS NULL OR completed_at >= started_at'],
-        ['work_orders', 'chk_wo_qc_zero_overhead', "wo_type <> 'QC' OR overhead_rate_snapshot = 0"],
         ['work_orders', 'chk_wo_hpp_nonneg', 'overhead_rate_snapshot >= 0 AND hpp_material_snapshot >= 0 AND hpp_overhead_snapshot >= 0 AND hpp_level_total >= 0'],
         ['wo_bom_snapshots', 'chk_wo_snap_type', "item_type_snapshot IN ('RM','JASA','QC_CONSUMABLE')"],
         ['wo_bom_snapshots', 'chk_wo_snap_qty_nonneg', 'qty_per_unit_snapshot >= 0 AND qty_required >= 0'],
         ['wo_bom_snapshots', 'chk_wo_snap_qty_pos_non_jasa', "item_type_snapshot = 'JASA' OR (qty_per_unit_snapshot > 0 AND qty_required > 0)"],
         ['wo_bom_snapshots', 'chk_wo_snap_wh_prod', 'qty_from_wh_prod >= 0 AND qty_from_wh_prod <= qty_required'],
+        ['wo_bom_snapshots', 'chk_wo_snap_reserve_used', 'qty_reserve_used >= 0 AND qty_reserve_used <= qty_reserve'],
         ['wo_bom_snapshots', 'chk_wo_snap_usage', 'qty_leftover >= 0 AND qty_consumed >= 0'],
         ['wo_bom_snapshots', 'chk_wo_snap_jasa_no_wh', "item_type_snapshot NOT IN ('JASA','QC_CONSUMABLE') OR (qty_from_wh_prod = 0 AND qty_leftover = 0)"],
         ['wo_bom_snapshots', 'chk_wo_snap_meter_jasa_only', "item_type_snapshot = 'JASA' OR (meter_start IS NULL AND meter_end IS NULL)"],
@@ -120,19 +121,20 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['wo_bom_snapshots', 'chk_wo_snap_cost', 'standard_cost_snapshot >= 0 AND subtotal_cost >= 0'],
         ['pro_results', 'chk_pro_res_status', "status IN ('Pending QC','Inspected')"],
         ['pro_results', 'chk_pro_res_qty', 'qty_produced > 0'],
+        ['pro_results', 'chk_pro_result_disposition_nonneg', 'qty_good >= 0 AND qty_reject >= 0 AND qty_rework >= 0'],
         ['pro_results', 'chk_pro_res_hpp_nonneg', 'total_hpp_snapshot >= 0 AND hpp_per_unit_snapshot >= 0'],
 
         // D4 Quality & Logistics
-        ['qc_parameters', 'chk_qcp_stage', "inspection_stage IN ('WO_L1','WO_L2','WO_L3','WO_QC','FINAL_IR')"],
+        ['qc_parameters', 'chk_qcp_stage', "inspection_stage IN ('WO_L1','WO_L2','WO_L3','FINAL_IR')"],
         ['qc_parameters', 'chk_qcp_dtype', "data_type IN ('BOOLEAN_STATUS','NUMERIC_MIN','NUMERIC_MAX','NUMERIC_RANGE')"],
         ['qc_parameters', 'chk_qcp_min_req', "data_type <> 'NUMERIC_MIN' OR min_value IS NOT NULL"],
         ['qc_parameters', 'chk_qcp_max_req', "data_type <> 'NUMERIC_MAX' OR max_value IS NOT NULL"],
         ['qc_parameters', 'chk_qcp_range_req', "data_type <> 'NUMERIC_RANGE' OR (min_value IS NOT NULL AND max_value IS NOT NULL AND max_value >= min_value)"],
-        ['wo_qc_requirements', 'chk_wo_qc_req_qty', 'qty_required > 0'],
-        ['wo_qc_inspections', 'chk_wo_qci_type', "wo_type IN ('L1','L2','L3','QC')"],
+        ['wo_qc_inspections', 'chk_wo_qci_type', "wo_type IN ('L1','L2','L3')"],
         ['wo_qc_inspections', 'chk_wo_qci_seq', 'check_sequence >= 1'],
         ['wo_qc_inspections', 'chk_wo_qci_res', "result_status IN ('LULUS','TIDAK_LULUS')"],
         ['wo_qc_inspections', 'chk_wo_qci_fail_notes', "result_status <> 'TIDAK_LULUS' OR notes IS NOT NULL"],
+        ['wo_qc_inspections', 'chk_qci_sample_weight', '(sample_weight_min_g IS NULL OR sample_weight_min_g > 0) AND (sample_weight_avg_g IS NULL OR sample_weight_avg_g > 0) AND (sample_weight_min_g IS NULL OR sample_weight_avg_g IS NULL OR sample_weight_avg_g >= sample_weight_min_g)'],
         ['inspection_reports', 'chk_ir_qty_nonneg', 'qty_accepted >= 0 AND qty_hold >= 0 AND qty_rejected >= 0'],
         ['inspection_reports', 'chk_ir_qty_balance', 'qty_accepted + qty_hold + qty_rejected = qty_inspected'],
         ['inspection_reports', 'chk_ir_hold_rem', 'qty_hold_remaining >= 0 AND qty_hold_remaining <= qty_hold'],
@@ -168,6 +170,8 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         $this->db->query('CREATE UNIQUE INDEX uq_bom_headers_active ON bom_headers (item_fg_id) WHERE is_active = true');
         $this->db->query("CREATE UNIQUE INDEX uq_spbb_awal_per_wo ON spbb_documents (wo_id) WHERE spbb_type = 'AWAL'");
         $this->db->query('CREATE UNIQUE INDEX uq_ir_receipts_initial_post ON ir_receipts (inspection_report_id) WHERE hold_resolution_id IS NULL');
+        $this->db->query('CREATE UNIQUE INDEX uq_pro_batch_number ON production_orders (batch_number) WHERE batch_number IS NOT NULL');
+        $this->db->query('ALTER TABLE batches ADD CONSTRAINT fk_batches_pro FOREIGN KEY (pro_id) REFERENCES production_orders(id) ON DELETE RESTRICT');
 
         // 3. PostgreSQL 18 UNIQUE NULLS NOT DISTINCT on stock_balances
         $this->db->query('ALTER TABLE stock_balances ADD CONSTRAINT uq_stock_bal_key UNIQUE NULLS NOT DISTINCT (item_id, warehouse_id, location_id, batch_id, sales_order_id)');
@@ -197,11 +201,7 @@ class CreateConstraintsIndexesAndTriggers extends Migration
                 SELECT item_type INTO v_item_type FROM items WHERE id = NEW.item_id;
                 IF TG_TABLE_NAME = 'bom_items' THEN
                     SELECT level_no INTO v_level_no FROM bom_levels WHERE id = NEW.bom_level_id;
-                    IF v_level_no = 4 THEN
-                        IF v_item_type <> 'QC_CONSUMABLE' THEN
-                            RAISE EXCEPTION 'Level 4 (WO-QC) pada Master BOM hanya boleh menggunakan item bertipe QC_CONSUMABLE.';
-                        END IF;
-                    ELSIF v_item_type NOT IN ('RM', 'JASA') THEN
+                    IF v_item_type NOT IN ('RM', 'JASA') THEN
                         RAISE EXCEPTION 'Level 1-3 pada Master BOM hanya boleh menggunakan item bertipe RM atau JASA.';
                     END IF;
                 END IF;

@@ -114,7 +114,7 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
       ['url' => 'master/discount-schemes', 'icon' => 'bi-percent',        'title' => 'Skema Diskon Bertingkat',      'desc' => 'Tier diskon & margin minimum'],
       ['url' => 'master/warehouses',       'icon' => 'bi-building',       'title' => 'Gudang & Lokasi Rak',          'desc' => 'WH-RM, WH-PROD, WH-FG, WH-DEFECT'],
       ['url' => 'master/standard-costs',   'icon' => 'bi-cash-coin',      'title' => 'Harga Standar Item (RM & Jasa)','desc' => 'Tarif standar bahan & utilitas'],
-      ['url' => 'qc/parameters',           'icon' => 'bi-clipboard-check','title' => 'Master Parameter QC',          'desc' => 'Standar uji L1–L3, WO-QC, & IR'],
+      ['url' => 'qc/parameters',           'icon' => 'bi-clipboard-check','title' => 'Master Parameter QC',          'desc' => 'Standar uji L1–L3 & Final IR'],
       ['url' => 'admin/logs',              'icon' => 'bi-clock-history',  'title' => 'Buka Master Log Activity',     'desc' => 'Jejak audit & keamanan akun'],
   ];
   ?>

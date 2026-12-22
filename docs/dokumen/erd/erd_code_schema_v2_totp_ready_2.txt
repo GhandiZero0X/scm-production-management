@@ -247,6 +247,7 @@ Table items {
   name varchar(150) [not null]
   item_type varchar(20) [not null, note: 'FG | RM | JASA (listrik, air, gas — non-inventori, tidak masuk gudang/SPBB, langsung masuk HPP) | QC_CONSUMABLE']
   unit_id integer [not null, note: 'Satuan dasar (Base UoM) untuk inventori, BOM, & HPP (mis. PCS untuk FG, KG untuk RM, KWH/M3/KG untuk JASA) — dipilih via dropdown units']
+  net_weight_grams numeric(10,2) [default: null, note: 'Berat bersih per unit (gram), khusus FG']
   is_active boolean [not null, default: true, note: 'Tidak dihapus bila sudah dipakai transaksi (BR-01)']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
@@ -636,7 +637,7 @@ Table spbb_documents {
   }
 
   checks {
-    `spbb_type IN ('AWAL','LANJUTAN','WO_QC')` [name: 'chk_spbb_type']
+    `spbb_type IN ('AWAL','LANJUTAN')` [name: 'chk_spbb_type']
     `status IN ('Requested','Posted')` [name: 'chk_spbb_status']
     `spbb_type <> 'LANJUTAN' OR parent_spbb_id IS NOT NULL` [name: 'chk_spbb_parent']
     `spbb_type <> 'LANJUTAN' OR (request_notes IS NOT NULL AND btrim(request_notes) <> '')` [name: 'chk_spbb_lanjutan_notes']
@@ -865,6 +866,7 @@ Table bom_headers {
   item_fg_id integer [not null, note: 'Item FG pemilik resep dalam satuan dasar (FR-D3-01)']
   version integer [not null, default: 1]
   is_active boolean [not null, default: true, note: 'Hanya 1 BOM aktif per FG']
+  status varchar(20) [not null, default: 'WAITING_QC', note: 'WAITING_QC | ACTIVE | INACTIVE']
   notes text
   created_by integer [not null]
   updated_by integer
@@ -902,6 +904,8 @@ Table bom_items {
   bom_level_id integer [not null]
   item_id integer [not null, note: 'Komponen resep dari tabel items: Level 1-3 memakai item_type = RM (bahan baku fisik -> cek stok & SPBB) atau item_type = JASA (listrik/air/gas -> langsung masuk HPP tanpa gudang/SPBB); Level 4 (WO-QC) khusus item_type = QC_CONSUMABLE']
   qty_per_unit numeric(15,4) [not null, note: 'Takaran RM yang sudah dilebihkan sebagai cadangan perbaikan QC, pemakaian JASA, atau kebutuhan QC_CONSUMABLE per 1 unit dasar FG (> 0, VAL-030)']
+  reserve_pct numeric(5,2) [not null, default: 0, note: 'Persentase cadangan rework bahan baku per unit']
+  qty_reserve_per_unit numeric(15,4) [not null, default: 0, note: 'Qty cadangan rework per 1 unit dasar FG']
 
   indexes {
     (bom_level_id, item_id) [unique, name: 'uq_bom_level_item']
@@ -981,8 +985,10 @@ Table work_orders {
   level_name varchar(50) [not null, note: 'Penggorengan | Pembumbuan | Pengemasan | Inspeksi Mutu']
   status varchar(20) [not null, default: 'Draft', note: 'Draft | Pending Material | Released | In Progress | Rework | Completed. QC tidak lulus masuk Rework dan diperbaiki memakai bahan yang sudah dilebihkan sampai lulus']
   qc_status varchar(20) [not null, default: 'PENDING', note: 'PENDING | LULUS | TIDAK_LULUS (berlaku untuk L1, L2, L3, dan QC). Diperbarui oleh D4 (wo_qc_inspections); mulai eksekusi (In Progress) WO berikutnya & input PRO Result diblokir selama WO sebelumnya belum Completed & qc_status = LULUS']
-  qty_target numeric(15,4) [not null, note: 'Dalam satuan dasar (PCS)']
+  qty_target numeric(15,4) [not null, note: 'Dalam satuan dasar (KG untuk WIP L1/L2, PCS untuk FG L3)']
   qty_output numeric(15,4) [not null, default: 0, note: '>= 0 (VAL-063)']
+  output_uom varchar(15) [not null, default: 'PCS', note: 'Satuan output WO (KG untuk L1/L2, PCS untuk L3)']
+  output_item_name varchar(120) [note: 'Nama produk output WO (mis. WIP-L1 Keripik Kentang Tawar, WIP-L2 Keripik Kentang Berbumbu, atau nama FG)']
   overhead_rate_snapshot numeric(15,2) [not null, default: 0, note: 'Total tarif utilitas (JASA) per unit dasar FG dari wo_bom_snapshots; 0 untuk WO-QC (UC-20)']
   hpp_material_snapshot numeric(15,2) [not null, default: 0, note: 'SUM(wo_bom_snapshots.subtotal_cost) untuk item_type_snapshot = RM']
   hpp_overhead_snapshot numeric(15,2) [not null, default: 0, note: 'SUM(wo_bom_snapshots.subtotal_cost) untuk item_type_snapshot = JASA']
@@ -1003,12 +1009,11 @@ Table work_orders {
   }
 
   checks {
-    `wo_type IN ('L1','L2','L3','QC')` [name: 'chk_wo_type']
+    `wo_type IN ('L1','L2','L3')` [name: 'chk_wo_type']
     `status IN ('Draft','Pending Material','Released','In Progress','Rework','Completed')` [name: 'chk_wo_status']
     `qc_status IN ('PENDING','LULUS','TIDAK_LULUS')` [name: 'chk_wo_qc_status']
     `qty_target > 0 AND qty_output >= 0` [name: 'chk_wo_qty']
     `completed_at IS NULL OR started_at IS NULL OR completed_at >= started_at` [name: 'chk_wo_time']
-    `wo_type <> 'QC' OR overhead_rate_snapshot = 0` [name: 'chk_wo_qc_zero_overhead']
     `overhead_rate_snapshot >= 0 AND hpp_material_snapshot >= 0 AND hpp_overhead_snapshot >= 0 AND hpp_level_total >= 0` [name: 'chk_wo_hpp_nonneg']
   }
 
@@ -1023,6 +1028,9 @@ Table wo_bom_snapshots {
   item_standard_cost_id integer [note: 'Ref ke item_standard_costs aktif saat PRO dibuat']
   qty_per_unit_snapshot numeric(15,4) [not null, default: 0, note: 'Snapshot takaran bom_items.qty_per_unit saat PRO dibuat (0 diperbolehkan khusus JASA non-BOM pada level WO terkait, BR-18g)']
   qty_required numeric(15,4) [not null, default: 0, note: 'qty_per_unit_snapshot x wo.qty_target (0 diperbolehkan khusus JASA non-BOM pada level WO terkait)']
+  qty_recipe numeric(15,4) [not null, default: 0, note: 'Takaran resep pokok sebelum cadangan rework']
+  qty_reserve numeric(15,4) [not null, default: 0, note: 'Qty cadangan rework yang dialokasikan']
+  qty_reserve_used numeric(15,4) [not null, default: 0, note: 'Qty cadangan rework yang terpakai aktual']
   qty_from_wh_prod numeric(15,4) [not null, default: 0, note: 'Khusus RM: porsi kebutuhan yang dipenuhi dari saldo sisa aktif WH-PROD (FEFO, belum Expired) saat WO dirilis; selalu 0 untuk JASA & QC_CONSUMABLE']
   qty_leftover numeric(15,4) [not null, default: 0, note: 'Khusus RM: qty sisa bahan baku layak pakai di WH-PROD saat WO selesai (sebelum PRO Result dikunci); selalu 0 untuk JASA & QC_CONSUMABLE']
   meter_start numeric(15,4) [note: 'Khusus JASA: angka meteran awal sebelum eksekusi WO (NULL untuk RM & QC_CONSUMABLE)']
@@ -1081,7 +1089,7 @@ Table qc_parameters {
   id integer [pk, increment]
   code varchar(30) [not null, unique, note: 'Kode unik parameter QC: QCP-L1-01..03, QCP-L2-01..02, QCP-L3-01..03, QCP-QC-01..02, QCP-FIN-01..03']
   name varchar(120) [not null, note: 'Nama parameter mutu, mis. Suhu Minyak Penggorengan, Kadar Air Keripik (%), Berat per Pak (gram), Deteksi Benda Asing (Metal Detector)']
-  inspection_stage varchar(15) [not null, note: 'WO_L1 | WO_L2 | WO_L3 | WO_QC | FINAL_IR']
+  inspection_stage varchar(15) [not null, note: 'WO_L1 | WO_L2 | WO_L3 | FINAL_IR']
   data_type varchar(20) [not null, default: 'BOOLEAN_STATUS', note: 'BOOLEAN_STATUS | NUMERIC_MIN (>= min) | NUMERIC_MAX (<= max) | NUMERIC_RANGE (min <= val <= max)']
   min_value numeric(10,2) [note: 'Batas minimum untuk NUMERIC_MIN atau NUMERIC_RANGE (mis. 100.00 gram, 160.00 °C)']
   max_value numeric(10,2) [note: 'Batas maksimum untuk NUMERIC_MAX atau NUMERIC_RANGE (mis. 2.00 %, 180.00 °C)']
@@ -1101,7 +1109,7 @@ Table qc_parameters {
   }
 
   checks {
-    `inspection_stage IN ('WO_L1','WO_L2','WO_L3','WO_QC','FINAL_IR')` [name: 'chk_qcp_stage']
+    `inspection_stage IN ('WO_L1','WO_L2','WO_L3','FINAL_IR')` [name: 'chk_qcp_stage']
     `data_type IN ('BOOLEAN_STATUS','NUMERIC_MIN','NUMERIC_MAX','NUMERIC_RANGE')` [name: 'chk_qcp_dtype']
     `data_type <> 'NUMERIC_MIN' OR min_value IS NOT NULL` [name: 'chk_qcp_min_req']
     `data_type <> 'NUMERIC_MAX' OR max_value IS NOT NULL` [name: 'chk_qcp_max_req']
@@ -1111,32 +1119,16 @@ Table qc_parameters {
   Note: 'Master Parameter QC (dikelola Admin Master Data / QC Inspector). Mengatur seluruh parameter mutu untuk setiap lini WO (WO_L1, WO_L2, WO_L3, WO_QC) maupun QC akhir (FINAL_IR).'
 }
 
-Table wo_qc_requirements {
-  id integer [pk, increment]
-  work_order_id integer [not null, note: 'Ref lintas domain ke D3 work_orders bertipe QC (UC-20)']
-  item_id integer [not null, note: 'Consumable uji mutu, plastik sampel, label karantina (item_type = QC_CONSUMABLE)']
-  qty_required numeric(15,4) [not null, note: '> 0; terkunci setelah WO-QC Released (VAL-098)']
-  created_by integer [not null]
-  created_at timestamptz [not null, default: `now()`]
-  updated_at timestamptz [not null, default: `now()`]
-
-  indexes {
-    (work_order_id, item_id) [unique, name: 'uq_wo_qc_req_item']
-  }
-
-  checks {
-    `qty_required > 0` [name: 'chk_wo_qc_req_qty']
-  }
-}
-
 Table wo_qc_inspections {
   id integer [pk, increment]
   inspection_number varchar(30) [not null, unique, note: 'Format QCI-YYYYMM-XXXX']
   pro_id integer [not null, note: 'Ref lintas domain ke D3 production_orders']
-  work_order_id integer [not null, note: 'Ref lintas domain ke D3 work_orders (L1, L2, L3, atau QC yang diperiksa)']
-  wo_type varchar(10) [not null, note: 'L1 | L2 | L3 | QC']
+  work_order_id integer [not null, note: 'Ref lintas domain ke D3 work_orders (L1, L2, atau L3 yang diperiksa)']
+  wo_type varchar(10) [not null, note: 'L1 | L2 | L3']
   check_sequence smallint [not null, default: 1, note: 'Urutan pengecekan pada WO yang sama (1 = cek pertama, 2 = cek ulang setelah perbaikan jika sebelumnya TIDAK_LULUS)']
   result_status varchar(15) [not null, note: 'LULUS | TIDAK_LULUS (otomatis dihitung server dari seluruh parameter wajib di wo_qc_inspection_details; memperbarui work_orders.qc_status via Service Contract D3)']
+  sample_weight_min_g numeric(10,2)
+  sample_weight_avg_g numeric(10,2)
   notes text [note: 'Catatan temuan QC pada lini WO (wajib diisi bila result_status = TIDAK_LULUS)']
   inspector_id integer [not null]
   inspected_at timestamptz [not null, default: `now()`]
@@ -1150,13 +1142,14 @@ Table wo_qc_inspections {
   }
 
   checks {
-    `wo_type IN ('L1','L2','L3','QC')` [name: 'chk_wo_qci_type']
+    `wo_type IN ('L1','L2','L3')` [name: 'chk_wo_qci_type']
     `check_sequence >= 1` [name: 'chk_wo_qci_seq']
     `result_status IN ('LULUS','TIDAK_LULUS')` [name: 'chk_wo_qci_res']
     `result_status <> 'TIDAK_LULUS' OR notes IS NOT NULL` [name: 'chk_wo_qci_fail_notes']
+    `(sample_weight_min_g IS NULL OR sample_weight_min_g > 0) AND (sample_weight_avg_g IS NULL OR sample_weight_avg_g > 0) AND (sample_weight_min_g IS NULL OR sample_weight_avg_g IS NULL OR sample_weight_avg_g >= sample_weight_min_g)` [name: 'chk_qci_sample_weight']
   }
 
-  Note: 'Pengecekan mutu QC in-process pada setiap lini WO (L1 Penggorengan, L2 Pembumbuan, L3 Pengemasan, dan WO-QC). Bila ada >= 1 parameter wajib gagal (is_passed = false), result_status otomatis TIDAK_LULUS dan menahan mulai eksekusi (In Progress) WO berikutnya / input PRO Result hingga inspeksi ulang lulus.'
+  Note: 'Pengecekan mutu QC in-process pada setiap lini WO (L1 Penggorengan, L2 Pembumbuan, dan L3 Pengemasan). Tahap WO-QC telah dihapus; setelah L3 lulus QC, alur berlanjut ke PRO Result -> Final IR (parameter FINAL_IR) -> IR Receipt.'
 }
 
 Table wo_qc_inspection_details {
@@ -1466,8 +1459,7 @@ Ref fk_pro_res_pro: pro_results.pro_id - production_orders.id [delete: restrict]
 Ref fk_pro_res_user: pro_results.created_by > users.id [delete: restrict]
 
 // D4 Quality & Logistics
-Ref fk_wo_qc_item: wo_qc_requirements.item_id > items.id [delete: restrict]
-Ref fk_wo_qc_user: wo_qc_requirements.created_by > users.id [delete: restrict]
+// (wo_qc_requirements telah dihapus bersama tahap WO-QC)
 Ref fk_wo_qci_inspector: wo_qc_inspections.inspector_id > users.id [delete: restrict]
 Ref fk_wo_qci_det_hdr: wo_qc_inspection_details.wo_qc_inspection_id > wo_qc_inspections.id [delete: restrict]
 Ref fk_wo_qci_det_param: wo_qc_inspection_details.qc_parameter_id > qc_parameters.id [delete: restrict]

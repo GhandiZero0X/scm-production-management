@@ -200,7 +200,7 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
         }
         $qtyTarget  = bcadd((string) ($pro['qty_target'] ?? '0'), '0', 4);
         $goodRow    = $this->db->query(
-            "SELECT COALESCE(MAX(qty_good), 0) AS qty_good FROM work_orders WHERE pro_id = ? AND wo_type IN ('L3', 'QC')",
+            "SELECT COALESCE(MAX(qty_output), 0) AS qty_good FROM work_orders WHERE pro_id = ? AND wo_type = 'L3'",
             [$proId]
         )->getRowArray();
         $qtyGood    = bcadd((string) ($goodRow['qty_good'] ?? '0'), '0', 4);

@@ -48,6 +48,9 @@ class CreateD2WarehouseTables extends Migration
             'source_type'        => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false],
             'expired_date'       => ['type' => 'DATE', 'null' => false],
             'reject_disposition' => ['type' => 'VARCHAR', 'constraint' => 25, 'null' => false, 'default' => 'NONE'],
+            'pro_id'             => ['type' => 'INTEGER', 'null' => true],
+            'parent_batch_id'    => ['type' => 'INTEGER', 'null' => true],
+            'batch_kind'         => ['type' => 'VARCHAR', 'constraint' => 15, 'null' => false, 'default' => 'STANDARD'],
             'created_at'         => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
             'updated_at'         => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
         ]);
@@ -55,7 +58,10 @@ class CreateD2WarehouseTables extends Migration
         $this->forge->addKey(['item_id', 'expired_date'], false, false, 'idx_batches_fefo');
         $this->forge->addKey('expired_date');
         $this->forge->addKey('reject_disposition');
+        $this->forge->addKey('pro_id', false, false, 'idx_batches_pro');
+        $this->forge->addKey('parent_batch_id', false, false, 'idx_batches_parent');
         $this->forge->addForeignKey('item_id', 'items', 'id', '', 'RESTRICT', 'fk_batch_item');
+        $this->forge->addForeignKey('parent_batch_id', 'batches', 'id', '', 'RESTRICT', 'fk_batches_parent');
         $this->forge->createTable('batches');
 
         // 4. rm_receivings

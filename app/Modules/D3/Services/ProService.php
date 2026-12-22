@@ -360,8 +360,8 @@ class ProService implements ProAllocationServiceInterface
             $totalOverhead = '0.00';
             $woPrepared    = [];
 
-            foreach ([1 => 'L1', 2 => 'L2', 3 => 'L3', 4 => 'QC'] as $lvlNo => $woType) {
-                $lvl          = $levelMap[$lvlNo] ?? ['level_name' => 'Inspeksi Mutu', 'overhead_utility_rate' => '0.00', 'items' => []];
+            foreach ([1 => 'L1', 2 => 'L2', 3 => 'L3'] as $lvlNo => $woType) {
+                $lvl          = $levelMap[$lvlNo] ?? ['level_name' => 'Tahap ' . $woType, 'overhead_utility_rate' => '0.00', 'items' => []];
                 $lvlMat       = '0.00';
                 $lvlOverhead  = '0.00';
                 $snapshots    = [];

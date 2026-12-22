@@ -456,10 +456,21 @@ body[data-jfn-domain="D3"] .jfn-main .ppic-step-sub {
   color: var(--d3-muted); font-size: 0.75rem; overflow-wrap: anywhere;
 }
 body[data-jfn-domain="D3"] .jfn-main .wo-stepper {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--d3-space-2);
+  display: flex; align-items: stretch; gap: var(--d3-space-2);
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-stepper > .wo-step-card {
+  flex: 1 1 0; min-width: 0;
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-stepper > .wo-step-arrow {
+  display: flex; align-items: center; justify-content: center;
+  flex: 0 0 auto; color: var(--d3-muted); font-size: 1rem;
+  user-select: none; padding: 0 2px;
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-stepper > .wo-step-arrow.is-done {
+  color: #15803d;
 }
 body[data-jfn-domain="D3"] .jfn-main .wo-stepper--5 {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex; align-items: stretch; gap: var(--d3-space-2);
 }
 
 /* Segmented pcs or batch control stays, without sliding decoration. */
@@ -588,7 +599,12 @@ body[data-jfn-domain="D3"] .jfn-main :focus-visible {
 }
 @media (max-width: 991.98px) {
   body[data-jfn-domain="D3"] .jfn-main .wo-stepper,
-  body[data-jfn-domain="D3"] .jfn-main .wo-stepper--5,
+  body[data-jfn-domain="D3"] .jfn-main .wo-stepper--5 {
+    flex-direction: column;
+  }
+  body[data-jfn-domain="D3"] .jfn-main .wo-stepper > .wo-step-arrow {
+    transform: rotate(90deg); padding: 2px 0;
+  }
   body[data-jfn-domain="D3"] .jfn-main .ppic-wizard-steps,
   body[data-jfn-domain="D3"] .jfn-main .ppic-wizard-steps--5 {
     grid-template-columns: repeat(2, minmax(0, 1fr));

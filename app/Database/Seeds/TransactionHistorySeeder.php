@@ -76,21 +76,11 @@ class TransactionHistorySeeder extends Seeder
             ]);
         }
 
-        // Disposition dasar dari hasil QC yang sudah ada.
-        $this->db->query(
-            "UPDATE work_orders
-             SET qty_good = CASE WHEN qc_status = 'LULUS' THEN qty_output ELSE 0 END,
-                 qty_reject = 0,
-                 qty_rework = CASE WHEN status = 'Rework' THEN qty_output ELSE 0 END"
-        );
+        // Sampel berat L3 untuk inspeksi yang sudah ada.
         $this->db->query(
             "UPDATE wo_qc_inspections qci
-             SET qty_inspected = wo.qty_output,
-                 qty_good = CASE WHEN qci.result_status = 'LULUS' THEN wo.qty_output ELSE 0 END,
-                 qty_reject = 0,
-                 qty_rework = CASE WHEN qci.result_status = 'TIDAK_LULUS' THEN wo.qty_output ELSE 0 END,
-                 sample_weight_min_g = CASE WHEN qci.wo_type IN ('L3', 'QC') THEN 101.20 ELSE NULL END,
-                 sample_weight_avg_g = CASE WHEN qci.wo_type IN ('L3', 'QC') THEN 104.50 ELSE NULL END
+             SET sample_weight_min_g = CASE WHEN qci.wo_type = 'L3' THEN 101.20 ELSE NULL END,
+                 sample_weight_avg_g = CASE WHEN qci.wo_type = 'L3' THEN 104.50 ELSE NULL END
              FROM work_orders wo
              WHERE wo.id = qci.work_order_id"
         );
@@ -109,19 +99,7 @@ class TransactionHistorySeeder extends Seeder
              SET qty_reserve_used = LEAST(GREATEST(qty_consumed - qty_recipe, 0), qty_reserve)'
         );
 
-        // PRO 9 rework L2: sebagian bagus, sebagian rework memakai cadangan.
-        $this->db->query(
-            "UPDATE work_orders
-             SET qty_good = 40.0000, qty_reject = 0, qty_rework = 8.0000,
-                 variance_reason = 'Bumbu menggumpal, 8 kg pembumbuan ulang memakai cadangan WH-PROD'
-             WHERE pro_id = 9 AND wo_type = 'L2'"
-        );
-        $this->db->query(
-            "UPDATE wo_qc_inspections
-             SET qty_inspected = 48.0000, qty_good = 40.0000, qty_reject = 0, qty_rework = 8.0000,
-                 variance_reason = 'Bumbu menggumpal, rework memakai cadangan WH-PROD'
-             WHERE pro_id = 9 AND wo_type = 'L2' AND result_status = 'TIDAK_LULUS'"
-        );
+        // PRO 9 rework L2: sebagian cadangan WH-PROD terpakai.
         $this->db->query(
             "UPDATE wo_bom_snapshots wbs
              SET qty_reserve_used = ROUND(wbs.qty_reserve * 0.6, 4)
@@ -130,61 +108,17 @@ class TransactionHistorySeeder extends Seeder
                AND wbs.item_type_snapshot = 'RM'"
         );
 
-        // PRO 12 siap PRO Result: target 400, L3 hasil jadi 398, bagus 396,
-        // reject 2, lalu WO-QC bagus akhir 392 dan reject 4.
+        // PRO 12 siap PRO Result: target 400, L3 hasil jadi 398.
         $this->db->query(
             "UPDATE work_orders
-             SET qty_output = 398.0000, qty_good = 396.0000, qty_reject = 2.0000, qty_rework = 0,
-                 variance_reason = 'Dua pcs segel kemasan tidak rapat, hasil jadi 398 dari target 400'
+             SET qty_output = 398.0000
              WHERE pro_id = 12 AND wo_type = 'L3'"
-        );
-        $this->db->query(
-            "UPDATE work_orders
-             SET status = 'Completed', qc_status = 'LULUS',
-                 qty_target = 396.0000, qty_output = 396.0000,
-                 qty_good = 392.0000, qty_reject = 4.0000, qty_rework = 0,
-                 variance_reason = 'Empat pcs label buram ditolak QC, qty bagus akhir 392 dari target PRO 400',
-                 completed_at = '2026-12-14 10:30:00+07',
-                 execution_notes = 'Inspeksi WO-QC selesai, qty bagus akhir 392 pcs siap PRO Result'
-             WHERE pro_id = 12 AND wo_type = 'QC'"
         );
         $this->db->query(
             "UPDATE wo_qc_inspections
-             SET qty_inspected = 398.0000, qty_good = 396.0000, qty_reject = 2.0000, qty_rework = 0,
-                 sample_weight_min_g = 100.80, sample_weight_avg_g = 103.60,
-                 variance_reason = 'Dua pcs segel kemasan tidak rapat'
+             SET sample_weight_min_g = 100.80, sample_weight_avg_g = 103.60
              WHERE pro_id = 12 AND wo_type = 'L3'"
         );
-        // Inspeksi WO-QC PRO 12 belum ada di seed lama karena sebelumnya
-        // masih berjalan, tambahkan hasil akhirnya.
-        $qcWo = $this->db->table('work_orders')->where('pro_id', 12)->where('wo_type', 'QC')->get()->getRowArray();
-        if ($qcWo !== null) {
-            $exists = $this->db->table('wo_qc_inspections')->where('work_order_id', (int) $qcWo['id'])->countAllResults();
-            if ($exists === 0) {
-                $maxId = (int) ($this->db->query('SELECT COALESCE(MAX(id), 0) AS m FROM wo_qc_inspections')->getRowArray()['m'] ?? 0);
-                $this->db->table('wo_qc_inspections')->insert([
-                    'id' => $maxId + 1,
-                    'inspection_number' => 'QCI-202612-0099',
-                    'pro_id' => 12,
-                    'work_order_id' => (int) $qcWo['id'],
-                    'wo_type' => 'QC',
-                    'check_sequence' => 1,
-                    'result_status' => 'LULUS',
-                    'qty_inspected' => '396.0000',
-                    'qty_good' => '392.0000',
-                    'qty_reject' => '4.0000',
-                    'qty_rework' => '0.0000',
-                    'sample_weight_min_g' => '101.10',
-                    'sample_weight_avg_g' => '104.20',
-                    'variance_reason' => 'Empat pcs label buram ditolak QC',
-                    'notes' => 'Label buram dipisahkan sebagai reject, sisanya lulus metal detector',
-                    'inspector_id' => 7,
-                    'inspected_at' => '2026-12-14 10:30:00+07',
-                    'created_at' => '2026-12-14 10:30:00+07',
-                    'updated_at' => '2026-12-14 10:30:00+07',
-                ]);
-            }
-        }
     }
 
     /**
@@ -482,25 +416,19 @@ class TransactionHistorySeeder extends Seeder
                 ['L1', 'Penggorengan', $l1Rm, $l1Oh, '08:00:00', '08:30:00', '11:30:00'],
                 ['L2', 'Pembumbuan', $l2Rm, $l2Oh, '12:30:00', '13:00:00', '15:00:00'],
                 ['L3', 'Pengemasan', $l3Rm, $l3Oh, '15:30:00', '16:00:00', '18:00:00'],
-                ['QC', 'Inspeksi Mutu', 0, 0, '08:00:00', '08:30:00', '09:30:00'],
             ];
 
             foreach ($levels as $idx => [$type, $lvlName, $rmRate, $ohRate, $relT, $startT, $endT]) {
+                $woId      = ($proId - 1) * 4 + $idx + 1;
                 $status    = 'Completed';
                 $qcStatus  = 'LULUS';
                 $qtyOut    = $qty;
-                $woDate    = $type === 'QC' ? \App\Libraries\AppClock::parseWib($baseDate)->modify('+1 day')->format('Y-m-d') : $baseDate;
+                $woDate    = $baseDate;
                 $relAt     = "{$woDate} {$relT}+07";
                 $startAt   = "{$woDate} {$startT}+07";
                 $endAt     = "{$woDate} {$endT}+07";
                 $relBy     = 5;
                 $execNotes = null;
-
-                if ($type === 'QC' && $proId <= 7) {
-                    $execNotes = $proId === 6
-                        ? 'Label batch sempat buram pada inspeksi awal, sudah cetak ulang dan lulus metal detector'
-                        : 'Inspeksi label kemasan, kode batch, dan uji metal detector selesai lulus';
-                }
 
                 if ($proId === 8) {
                     if ($type === 'L1') {
@@ -752,26 +680,6 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 6, 'pro_id' => 6, 'qty_produced' => '400.0000', 'status' => 'Inspected', 'total_hpp_snapshot' => '3200000.00', 'hpp_per_unit_snapshot' => '8000.00', 'created_by' => 5, 'created_at' => '2026-12-04 12:00:00+07'],
             ['id' => 7, 'pro_id' => 7, 'qty_produced' => '20.0000', 'status' => 'Inspected', 'total_hpp_snapshot' => '160000.00', 'hpp_per_unit_snapshot' => '8000.00', 'created_by' => 5, 'created_at' => '2026-12-08 12:00:00+07'],
         ]);
-
-        // WO-QC requirements sinkron dengan BOM Level 4 (PRO 1..7 & PRO 12 aktif)
-        $qcReqSpecs = [
-            [4, '2026-10-05 08:00:00+07', [[12, '40.0000']]],
-            [8, '2026-10-11 08:00:00+07', [[12, '40.0000']]],
-            [12, '2026-10-17 08:00:00+07', [[12, '20.0000']]],
-            [16, '2026-11-05 08:00:00+07', [[12, '50.0000']]],
-            [20, '2026-11-14 08:00:00+07', [[12, '20.0000']]],
-            [24, '2026-12-04 08:00:00+07', [[12, '20.0000'], [13, '20.0000']]],
-            [28, '2026-12-08 08:00:00+07', [[12, '1.0000'], [13, '1.0000']]],
-            [48, '2026-12-14 08:00:00+07', [[12, '20.0000'], [13, '20.0000']]],
-        ];
-        $qcReqRows = [];
-        $reqId     = 1;
-        foreach ($qcReqSpecs as [$woQcId, $reqTs, $qcItems]) {
-            foreach ($qcItems as [$qcItemId, $qcQty]) {
-                $qcReqRows[] = ['id' => $reqId++, 'work_order_id' => $woQcId, 'item_id' => $qcItemId, 'qty_required' => $qcQty, 'created_by' => 7, 'created_at' => $reqTs, 'updated_at' => $reqTs];
-            }
-        }
-        $this->db->table('wo_qc_requirements')->insertBatch($qcReqRows);
     }
 
     private function seedSpbbDocuments(): void
@@ -795,6 +703,9 @@ class TransactionHistorySeeder extends Seeder
             bool $consume = true,
             string $status = 'Posted'
         ) use (&$spbbDocs, &$spbbItems, &$docId, &$itemRowId): int {
+            if ($type === 'WO_QC') {
+                return 0;
+            }
             $id = $docId++;
             $ym = substr(str_replace('-', '', $ts), 0, 6);
             $this->spbbSeqByPeriod[$ym] = ($this->spbbSeqByPeriod[$ym] ?? 0) + 1;
@@ -1171,67 +1082,6 @@ class TransactionHistorySeeder extends Seeder
             $details[] = ['id' => $detId++, 'wo_qc_inspection_id' => $idL3, 'qc_parameter_id' => 6, 'measured_value' => null, 'result_label' => 'Lulus', 'is_passed' => true, 'notes' => 'Segel rapat'];
             $details[] = ['id' => $detId++, 'wo_qc_inspection_id' => $idL3, 'qc_parameter_id' => 7, 'measured_value' => '102.50', 'result_label' => 'Memenuhi Standar', 'is_passed' => true, 'notes' => 'Berat >= 100g'];
             $details[] = ['id' => $detId++, 'wo_qc_inspection_id' => $idL3, 'qc_parameter_id' => 8, 'measured_value' => null, 'result_label' => 'OK', 'is_passed' => true, 'notes' => 'Kemasan & gas OK'];
-
-            if ($proId === 12) {
-                continue; // PRO 12 WO-QC masih In Progress
-            }
-
-            // WO_QC: PRO 6 memiliki riwayat gagal label lalu lulus cek ulang
-            if ($proId === 6) {
-                $idQcFail = $qciId++;
-                $inspections[] = [
-                    'id'                => $idQcFail,
-                    'inspection_number' => sprintf('QCI-%s-%04d', $ym, $periodSeq[$ym]++),
-                    'pro_id'            => $proId,
-                    'work_order_id'     => $baseWoId + 3,
-                    'wo_type'           => 'QC',
-                    'check_sequence'    => 1,
-                    'result_status'     => 'TIDAK_LULUS',
-                    'notes'             => 'Cetakan kode batch & tanggal kedaluwarsa buram pada 12 kemasan; cetak ulang label dan inspeksi ulang.',
-                    'inspector_id'      => 7,
-                    'inspected_at'      => "{$dQc} 09:15:00+07",
-                    'created_at'        => "{$dQc} 09:15:00+07",
-                    'updated_at'        => "{$dQc} 09:15:00+07",
-                ];
-                $details[] = ['id' => $detId++, 'wo_qc_inspection_id' => $idQcFail, 'qc_parameter_id' => 9, 'measured_value' => null, 'result_label' => 'Tidak Sesuai', 'is_passed' => false, 'notes' => 'Kode batch buram di 12 pcs'];
-                $details[] = ['id' => $detId++, 'wo_qc_inspection_id' => $idQcFail, 'qc_parameter_id' => 10, 'measured_value' => null, 'result_label' => 'Lulus', 'is_passed' => true, 'notes' => 'Bebas kontaminan logam'];
-
-                $idQcPass = $qciId++;
-                $inspections[] = [
-                    'id'                => $idQcPass,
-                    'inspection_number' => sprintf('QCI-%s-%04d', $ym, $periodSeq[$ym]++),
-                    'pro_id'            => $proId,
-                    'work_order_id'     => $baseWoId + 3,
-                    'wo_type'           => 'QC',
-                    'check_sequence'    => 2,
-                    'result_status'     => 'LULUS',
-                    'notes'             => 'Cek ulang WO-QC lulus: label kode batch tercetak jelas & bebas kontaminan logam',
-                    'inspector_id'      => 7,
-                    'inspected_at'      => "{$dQc} 09:50:00+07",
-                    'created_at'        => "{$dQc} 09:50:00+07",
-                    'updated_at'        => "{$dQc} 09:50:00+07",
-                ];
-                $details[] = ['id' => $detId++, 'wo_qc_inspection_id' => $idQcPass, 'qc_parameter_id' => 9, 'measured_value' => null, 'result_label' => 'Sesuai', 'is_passed' => true, 'notes' => 'Label & kode batch jelas'];
-                $details[] = ['id' => $detId++, 'wo_qc_inspection_id' => $idQcPass, 'qc_parameter_id' => 10, 'measured_value' => null, 'result_label' => 'Lulus', 'is_passed' => true, 'notes' => 'Bebas kontaminan logam'];
-            } else {
-                $idQc = $qciId++;
-                $inspections[] = [
-                    'id'                => $idQc,
-                    'inspection_number' => sprintf('QCI-%s-%04d', $ym, $periodSeq[$ym]++),
-                    'pro_id'            => $proId,
-                    'work_order_id'     => $baseWoId + 3,
-                    'wo_type'           => 'QC',
-                    'check_sequence'    => 1,
-                    'result_status'     => 'LULUS',
-                    'notes'             => 'WO-QC lulus label & metal detector',
-                    'inspector_id'      => 7,
-                    'inspected_at'      => "{$dQc} 09:45:00+07",
-                    'created_at'        => "{$dQc} 09:45:00+07",
-                    'updated_at'        => "{$dQc} 09:45:00+07",
-                ];
-                $details[] = ['id' => $detId++, 'wo_qc_inspection_id' => $idQc, 'qc_parameter_id' => 9, 'measured_value' => null, 'result_label' => 'Sesuai', 'is_passed' => true, 'notes' => 'Label & kode produksi sesuai'];
-                $details[] = ['id' => $detId++, 'wo_qc_inspection_id' => $idQc, 'qc_parameter_id' => 10, 'measured_value' => null, 'result_label' => 'Lulus', 'is_passed' => true, 'notes' => 'Bebas kontaminan logam'];
-            }
         }
 
         $this->qciSeqByPeriod = [

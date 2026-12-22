@@ -38,7 +38,6 @@ $defects = array_merge([
 $queues = $queues ?? [
     ['label' => '2 Work Order Perlu Inspeksi Ulang (Cek ke-2)', 'url' => site_url('qc/line-inspections?tab=recheck-qci')],
     ['label' => '2 Dokumen IR Menunggu Penyelesaian Hold', 'url' => site_url('qc/inspection-reports/hold')],
-    ['label' => '2 Kebutuhan WO-QC Menunggu Input Consumables', 'url' => site_url('qc/wo-requirements')],
     ['label' => '3 Retur Pelanggan Menunggu Inspeksi IRR', 'url' => site_url('qc/return-inspections')],
 ];
 

@@ -187,7 +187,6 @@ $tabs = [
             <option value="">Semua Tipe</option>
             <option value="AWAL" <?= ($filters['spbb_type'] ?? '') === 'AWAL' ? 'selected' : '' ?>>AWAL</option>
             <option value="LANJUTAN" <?= ($filters['spbb_type'] ?? '') === 'LANJUTAN' ? 'selected' : '' ?>>LANJUTAN</option>
-            <option value="WO_QC" <?= ($filters['spbb_type'] ?? '') === 'WO_QC' ? 'selected' : '' ?>>WO-QC</option>
           </select>
         </div>
 
@@ -224,7 +223,6 @@ $tabs = [
               <option value="">Semua Tipe</option>
               <option value="AWAL" <?= ($filters['spbb_type'] ?? '') === 'AWAL' ? 'selected' : '' ?>>AWAL</option>
               <option value="LANJUTAN" <?= ($filters['spbb_type'] ?? '') === 'LANJUTAN' ? 'selected' : '' ?>>LANJUTAN</option>
-              <option value="WO_QC" <?= ($filters['spbb_type'] ?? '') === 'WO_QC' ? 'selected' : '' ?>>WO-QC</option>
             </select>
           </div>
         <?php endif; ?>
@@ -236,7 +234,6 @@ $tabs = [
             <option value="L1" <?= ($filters['wo_type'] ?? '') === 'L1' ? 'selected' : '' ?>>L1 Penggorengan</option>
             <option value="L2" <?= ($filters['wo_type'] ?? '') === 'L2' ? 'selected' : '' ?>>L2 Pembumbuan</option>
             <option value="L3" <?= ($filters['wo_type'] ?? '') === 'L3' ? 'selected' : '' ?>>L3 Pengemasan</option>
-            <option value="QC" <?= ($filters['wo_type'] ?? '') === 'QC' ? 'selected' : '' ?>>Inspeksi Mutu (WO-QC)</option>
           </select>
         </div>
 
