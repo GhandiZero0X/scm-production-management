@@ -102,18 +102,21 @@ class SalesOrderController extends BaseController
         }
 
         $listUrl = $role === 'manager_so' ? site_url('manager-so/sales-orders') : site_url('sales/orders');
+        $perms   = (array) (session()->get('permissions') ?? []);
+        $canConfirmPayment = strtolower(trim($role)) === 'sales' || in_array('d1.payment.confirm', $perms, true);
 
         return view('D1/sales_orders/show', [
-            'pageTitle'   => $order['so_number'],
-            'roleCode'    => $role,
-            'activeMenu'  => $role === 'manager_so' ? 'mso_so_list' : 'sales_so',
-            'breadcrumbs' => [
+            'pageTitle'         => $order['so_number'],
+            'roleCode'          => $role,
+            'activeMenu'        => $role === 'manager_so' ? 'mso_so_list' : 'sales_so',
+            'breadcrumbs'       => [
                 ['label' => $role === 'manager_so' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_so' ? 'dashboard/manager-so' : 'dashboard/sales')],
                 ['label' => 'Daftar SO', 'url' => $listUrl],
                 ['label' => $order['so_number']],
             ],
-            'order'       => $order,
-            'backUrl'     => $listUrl,
+            'order'             => $order,
+            'backUrl'           => $listUrl,
+            'canConfirmPayment' => $canConfirmPayment,
         ]);
     }
 
