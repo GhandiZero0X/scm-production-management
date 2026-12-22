@@ -1561,6 +1561,52 @@ class WarehouseExportService
                 || ($rawProdSign !== '' && strcasecmp($rawQcSign, $rawProdSign) === 0);
             $signQcDisplay = $qcInvalid ? '( ............................ )' : '( ' . $this->esc($rawQcSign) . ' )';
 
+            $refSpbb   = ! empty($spbb) ? $spbb : (($pro['spbb_documents'][0] ?? []));
+            $refId     = (int) ($refSpbb['id'] ?? $refSpbb['spbb_id'] ?? 0);
+            $refNum    = (string) ($refSpbb['spbb_number'] ?? '');
+            $refStatus = (string) ($refSpbb['status'] ?? '');
+
+            $qrWhRecap = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+                'spbb_documents',
+                $refId,
+                'POSTED',
+                ! empty($refSpbb['posted_by']) ? (int) $refSpbb['posted_by'] : null,
+                ! empty($refSpbb['posted_at']) ? (string) $refSpbb['posted_at'] : null,
+                $refNum,
+                $refStatus,
+                48
+            );
+            $qrProdRecap = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+                'spbb_documents',
+                $refId,
+                'REQUESTER',
+                ! empty($refSpbb['requested_by']) ? (int) $refSpbb['requested_by'] : null,
+                ! empty($refSpbb['created_at']) ? (string) $refSpbb['created_at'] : null,
+                $refNum,
+                $refStatus,
+                48
+            );
+
+            $qcDoc = null;
+            foreach (($pro['spbb_documents'] ?? []) as $dItem) {
+                if (strtoupper((string) ($dItem['spbb_type'] ?? '')) === 'WO_QC' && ! empty($dItem['requested_by'])) {
+                    $qcDoc = $dItem;
+                    break;
+                }
+            }
+            $qrQcRecap = $qcDoc !== null && ! $qcInvalid
+                ? \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+                    'spbb_documents',
+                    (int) ($qcDoc['id'] ?? 0),
+                    'REQUESTER',
+                    (int) $qcDoc['requested_by'],
+                    (string) ($qcDoc['created_at'] ?? ''),
+                    (string) ($qcDoc['spbb_number'] ?? ''),
+                    (string) ($qcDoc['status'] ?? ''),
+                    48
+                )
+                : '<div class="jfn-sig-space"></div>';
+
             $signatureHtml = <<<HTML
               <div class="jfn-keep-together">
                 {$notesHtml}
@@ -1569,21 +1615,21 @@ class WarehouseExportService
                     <td style="width:33.33%;">
                       <div class="jfn-sig-label">Diserahkan Oleh,</div>
                       <div class="jfn-sig-unit">Staff Gudang (WH-RM)</div>
-                      <div class="jfn-sig-space"></div>
+                      {$qrWhRecap}
                       <div class="jfn-sig-line"></div>
                       <div class="jfn-sig-name">{$signWhDisplay}</div>
                     </td>
                     <td style="width:33.33%;">
                       <div class="jfn-sig-label">Diterima Oleh,</div>
                       <div class="jfn-sig-unit">Staff Produksi</div>
-                      <div class="jfn-sig-space"></div>
+                      {$qrProdRecap}
                       <div class="jfn-sig-line"></div>
                       <div class="jfn-sig-name">{$signProdDisplay}</div>
                     </td>
                     <td style="width:33.33%;">
                       <div class="jfn-sig-label">Diterima Oleh,</div>
                       <div class="jfn-sig-unit">Tim Quality Control</div>
-                      <div class="jfn-sig-space"></div>
+                      {$qrQcRecap}
                       <div class="jfn-sig-line"></div>
                       <div class="jfn-sig-name">{$signQcDisplay}</div>
                     </td>
