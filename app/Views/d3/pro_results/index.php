@@ -38,13 +38,12 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 
 <section class="jfn-card">
   <div class="jfn-table-wrap">
-    <table class="jfn-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="1" data-dt-order-dir="desc">
+    <table class="jfn-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th scope="col">No. PRO</th>
           <th scope="col">Dicatat</th>
-          <th scope="col">Batch</th>
-          <th scope="col">Produk Jadi</th>
+          <th scope="col">No. PRO</th>
+          <th scope="col" style="min-width:185px;">Produk Jadi</th>
           <th scope="col" class="jfn-num">Target</th>
           <th scope="col" class="jfn-num">Qty Bagus</th>
           <th scope="col" class="jfn-num">Reject</th>
@@ -52,16 +51,15 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Total HPP</th>
           <th scope="col" class="jfn-num">HPP per Unit</th><?php endif; ?>
           <th scope="col">Status QC Akhir</th>
-          <th scope="col" class="no-sort">Aksi</th>
+          <th scope="col" class="no-sort d3-sticky-action">Aksi</th>
         </tr>
       </thead>
       <tbody>
-      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada PRO Result yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 12 : 10]) ?><?php endif; ?>
+      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada PRO Result yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 11 : 9]) ?><?php endif; ?>
       <?php foreach ($rows as $row): ?>
         <tr>
-          <td class="jfn-nowrap"><?php if (! empty($row['pro_id'])): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) $row['pro_id']) ?>"><?= esc($row['pro_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span><?php endif; ?></td>
           <td class="jfn-nowrap" data-order="<?= esc((string) ($row['created_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null)) ?></td>
-          <td><?php if (! empty($row['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($row['batch_number']) ?></span><?php else: ?>-<?php endif; ?></td>
+          <td class="jfn-nowrap"><?php if (! empty($row['pro_id'])): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) $row['pro_id']) ?>"><?= esc($row['pro_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span><?php endif; ?></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['qty_target'], 'attr') ?>"><?= esc($fmtNum($row['qty_target'])) ?> pcs</td>
           <td class="jfn-num fw-semibold" data-order="<?= esc((string) ($row['qty_good'] ?? $row['qty_produced']), 'attr') ?>"><?= esc($fmtNum($row['qty_good'] ?? $row['qty_produced'])) ?> pcs</td>
@@ -71,7 +69,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money" data-order="<?= esc((string) $row['total_hpp_snapshot'], 'attr') ?>"><?= esc($fmtRp($row['total_hpp_snapshot'])) ?></td>
           <td class="jfn-num d3-money fw-semibold" data-order="<?= esc((string) $row['hpp_per_unit_snapshot'], 'attr') ?>"><?= esc($fmtRp($row['hpp_per_unit_snapshot'])) ?></td><?php endif; ?>
           <td data-order="<?= esc((string) $row['status'], 'attr') ?>"><span class="jfn-chip <?= $row['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($row['status'] === 'Inspected' ? 'Sudah Diinspeksi QC' : 'Menunggu QC Akhir') ?></span></td>
-          <td>
+          <td class="d3-sticky-action">
             <?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/results/' . $row['id']) ?>">Detail</a><?php endif; ?>
             <?php if (! empty($canQcInspect) && ($row['status'] ?? '') === 'Pending QC'): ?><a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('qc/inspection-reports/create?pro_result_id=' . (int) $row['id']) ?>">Isi QC Akhir</a><?php endif; ?>
           </td>

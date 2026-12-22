@@ -2410,10 +2410,130 @@ body[data-jfn-domain="D3"] .jfn-main .d3-dashboard-so-table { min-width: 624px; 
 body[data-jfn-domain="D3"] .jfn-main .d3-dashboard-so-table td:last-child { white-space: nowrap; }
 body[data-jfn-domain="D3"] .jfn-main .d3-dashboard-so-table td:last-child .btn-jfn-primary { white-space: nowrap; }
 
-/* Warna nomor dokumen D3 dari Amel: IRR ungu, WO oranye, BATCH cokelat. */
+/* Warna nomor dokumen D3: IRR ungu, WO oranye lembut, BATCH cokelat. */
 body[data-jfn-domain="D3"] .jfn-main .jfn-doc-pill.jfn-doc-irr { background: #462C7D; color: #FFFFFF; }
-body[data-jfn-domain="D3"] .jfn-main .jfn-doc-pill.jfn-doc-wo { background: #FE8504; color: #1F1300; }
+body[data-jfn-domain="D3"] .jfn-main .jfn-doc-pill.jfn-doc-wo { background: #FFF7ED; color: #9A3412; border: 1px solid #FDBA74; }
 body[data-jfn-domain="D3"] .jfn-main .jfn-doc-pill.jfn-doc-batch { background: #533416; color: #FFFFFF; }
 body[data-jfn-domain="D3"] .jfn-main a.jfn-doc-pill.jfn-doc-irr:hover,
 body[data-jfn-domain="D3"] .jfn-main a.jfn-doc-pill.jfn-doc-wo:hover,
 body[data-jfn-domain="D3"] .jfn-main a.jfn-doc-pill.jfn-doc-batch:hover { text-decoration: underline; }
+
+/* Perbaikan global tabel D3/PPIC: jangan memaksa ngepas/menumpuk, scroll horizontal rapi. */
+@media (min-width: 992px) {
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table-wrap,
+  body[data-jfn-domain="D3"] .jfn-main .ppic-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table,
+  body[data-jfn-domain="D3"] .jfn-main .ppic-table,
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table,
+  body[data-jfn-domain="D3"] .jfn-main .d3-meter-table,
+  body[data-jfn-domain="D3"] .jfn-main .d3-dashboard-so-table {
+    width: 100%;
+    min-width: 100%;
+    table-layout: auto;
+  }
+
+  /* Reset lebar persentase lama (total 115%) yang membuat kolom saling menimpa. */
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(n) {
+    width: auto;
+  }
+
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table th,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table td {
+    padding: 10px 12px;
+    vertical-align: middle;
+  }
+
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table thead th,
+  body[data-jfn-domain="D3"] .jfn-main .d3-sort-button {
+    white-space: nowrap;
+  }
+
+  /* Nomor dokumen, chip status, angka & nominal uang selalu utuh 1 baris. */
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table .jfn-doc-pill,
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table .jfn-doc-pill,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table .jfn-doc-pill,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table .jfn-doc-pill,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table .jfn-chip,
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table .jfn-chip,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table td.jfn-num,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table th.jfn-num,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-money,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table th.d3-money,
+  body[data-jfn-domain="D3"] .jfn-main .d3-hpp-level-value,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table td.jfn-num .jfn-caption {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table th.d3-money,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-money {
+    min-width: 140px;
+  }
+
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table td:nth-child(4),
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table td:nth-child(5) {
+    min-width: 185px;
+    white-space: normal;
+  }
+
+  /* Tombol aksi di tabel (Detail, Lihat WO, Kerjakan, dll.) tidak boleh patah per huruf. */
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-primary,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-secondary,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-ghost,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-danger,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table td .btn-jfn-danger-outline,
+  body[data-jfn-domain="D3"] .jfn-main .d3-wo-table td.d3-sticky-action a,
+  body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table td.d3-sticky-action a,
+  body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table td.d3-sticky-action a {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+    max-width: none;
+    width: auto;
+    min-height: 34px;
+    padding: 0.35rem 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table th.d3-sticky-action,
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-sticky-action {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    min-width: 108px;
+    width: 1%;
+    white-space: nowrap;
+    overflow: visible;
+    text-align: center;
+    background-color: var(--d3-surface, #FFFFFF);
+    box-shadow: -6px 0 10px -8px rgba(15, 23, 42, 0.22);
+  }
+
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table thead th.d3-sticky-action {
+    z-index: 3;
+    background-color: var(--jfn-table-header, #E5E7EB);
+  }
+
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table tbody tr:nth-child(even) td.d3-sticky-action {
+    background-color: var(--jfn-table-zebra, #F8FAFC);
+  }
+
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table tbody tr:hover td.d3-sticky-action {
+    background-color: #FFFBEB;
+  }
+
+  body[data-jfn-domain="D3"] .jfn-main .jfn-table td:last-child:not(.d3-sticky-action) {
+    white-space: nowrap;
+  }
+}
