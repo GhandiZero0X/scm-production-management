@@ -194,7 +194,7 @@ class PpicController extends BaseController
     {
           try {
             $detail = $this->service->updateBom($id, $this->input(), $this->actor(), 'api', $this->idempotencyKey());
-            return $this->apiSuccess($detail, ! empty($detail['created_new_version']) ? 'Master BOM disimpan sebagai versi baru.' : 'Master BOM berhasil diubah.', 200, 'D3');
+            return $this->apiSuccess($detail, 'Master BOM disimpan sebagai versi baru dan menunggu QC.', 200, 'D3');
           } catch (Throwable $e) {
             return $this->invalid($e);
         }

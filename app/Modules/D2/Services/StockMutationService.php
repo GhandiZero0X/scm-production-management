@@ -200,7 +200,10 @@ class StockMutationService
             );
         }
 
-        if ($warehouse['code'] === 'WH-FG' && ($salesOrderId === null || $salesOrderId <= 0)) {
+        // Stok bebas hasil kelebihan produksi hanya boleh lewat jalur
+        // eksplisit IR Receipt (allow_free_stock), bukan mutasi umum.
+        if ($warehouse['code'] === 'WH-FG' && ($salesOrderId === null || $salesOrderId <= 0)
+            && empty($params['allow_free_stock'])) {
             throw DomainValidationException::unprocessable(
                 'VAL-095',
                 'Stok WH-FG wajib terkunci pada sales_order_id yang valid.',

@@ -246,7 +246,17 @@ class D3DashboardService
     /** @return array<string, mixed> */
     private function loadWoStatusCounts(): array
     {
-        $rows = $this->db->query('SELECT status, qc_status, wo_type, COUNT(*) AS cnt FROM work_orders GROUP BY status, qc_status, wo_type')->getResultArray();
+        $rows = $this->db->query(
+            "SELECT wo.status, wo.qc_status, wo.wo_type,
+                    CASE WHEN wo.wo_type = 'QC' AND EXISTS (
+                        SELECT 1 FROM work_orders l3
+                        WHERE l3.pro_id = wo.pro_id AND l3.wo_type = 'L3'
+                          AND l3.status = 'Completed' AND l3.qc_status = 'LULUS'
+                    ) THEN 1 ELSE 0 END AS l3_passed,
+                    COUNT(*) AS cnt
+             FROM work_orders wo
+             GROUP BY wo.status, wo.qc_status, wo.wo_type, l3_passed"
+        )->getResultArray();
 
         $pendingMaterial = 0;
         $inProgress      = 0;
@@ -266,13 +276,14 @@ class D3DashboardService
                 $rework += $cnt;
             }
 
-            // Menunggu QC: L1-L3 yang sudah Completed, dan WO-QC yang sudah
-            // dirilis Production. WO Draft/berjalan memang qc_status PENDING
-            // sejak dibuat, bukan antrean QC.
+            // Menunggu QC: L1-L3 Completed, dan WO-QC hanya sesudah L3
+            // selesai dan lulus QC. WO-QC yang baru dirilis untuk persiapan
+            // bahan belum masuk antrean QC.
             if ($qcStatus === 'PENDING') {
                 $woType = (string) ($r['wo_type'] ?? '');
-                if ($status === 'Completed'
-                    || ($woType === 'QC' && in_array($status, ['Released', 'In Progress'], true))) {
+                if (($woType !== 'QC' && $status === 'Completed')
+                    || ($woType === 'QC' && (int) ($r['l3_passed'] ?? 0) === 1
+                        && in_array($status, ['Released', 'In Progress', 'Rework', 'Completed'], true))) {
                     $qc['PENDING'] += $cnt;
                 }
             } elseif (isset($qc[$qcStatus])) {
@@ -573,12 +584,23 @@ class D3DashboardService
     private function loadPriorityWorkOrders(int $limit): array
     {
         return $this->db->query(
-            "SELECT wo.id, wo.wo_number, wo.wo_type, wo.level_name, wo.status, wo.qc_status, wo.qty_target, wo.qty_output, wo.created_at, wo.updated_at, wo.started_at, wo.completed_at,
-                    po.id AS pro_id, po.pro_number, i.code AS item_code, i.name AS item_name
+            "SELECT wo.id, wo.wo_number, wo.wo_type, wo.level_name, wo.status, wo.qc_status, wo.qty_target, wo.qty_output, wo.qty_good, wo.qty_reject, wo.qty_rework, wo.created_at, wo.updated_at, wo.started_at, wo.completed_at,
+                    po.id AS pro_id, po.pro_number, po.batch_number, i.code AS item_code, i.name AS item_name,
+                    CASE WHEN wo.wo_type = 'QC' AND EXISTS (
+                        SELECT 1 FROM work_orders l3
+                        WHERE l3.pro_id = wo.pro_id AND l3.wo_type = 'L3'
+                          AND l3.status = 'Completed' AND l3.qc_status = 'LULUS'
+                    ) THEN 1 ELSE 0 END AS l3_passed
              FROM work_orders wo
              JOIN production_orders po ON po.id = wo.pro_id
              JOIN items i ON i.id = po.item_fg_id
              WHERE wo.status IN ('Rework', 'Pending Material', 'In Progress', 'Released', 'Draft')
+               AND NOT (wo.wo_type = 'QC' AND wo.status IN ('Released', 'In Progress')
+                        AND NOT EXISTS (
+                            SELECT 1 FROM work_orders l3
+                            WHERE l3.pro_id = wo.pro_id AND l3.wo_type = 'L3'
+                              AND l3.status = 'Completed' AND l3.qc_status = 'LULUS'
+                        ))
              ORDER BY CASE wo.status
                  WHEN 'Rework' THEN 1
                  WHEN 'Pending Material' THEN 2

@@ -19,6 +19,7 @@
       <h1 class="jfn-h1">Input Inspeksi QC Lini Work Order</h1>
       <span class="jfn-doc-pill jfn-doc-wo"><?= esc($selectedWo['wo_number']) ?></span>
       <span class="jfn-doc-pill jfn-doc-pro"><?= esc($selectedWo['pro_number']) ?></span>
+      <?php if (! empty($selectedWo['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-code">Batch <?= esc($selectedWo['batch_number']) ?></span><?php endif; ?>
       <span class="jfn-chip <?= $selectedWo['qc_status'] === 'TIDAK_LULUS' ? 'jfn-chip-red' : 'jfn-chip-amber' ?>">
         <?= $selectedWo['qc_status'] === 'TIDAK_LULUS' ? 'Rework • Cek Ulang' : 'Pending QC' ?>
       </span>
@@ -29,6 +30,21 @@
   </div>
 </div>
 
+<?php
+$inspectionReady = ! empty($selectedWo['inspection_ready']);
+$formLocked = ! $canInspect || ! $inspectionReady;
+$finishedQty = ($selectedWo['wo_type'] ?? '') === 'QC'
+    ? (float) ($selectedWo['l3_qty_good'] ?? $selectedWo['qty_target'] ?? 0)
+    : (float) ($selectedWo['qty_output'] ?? 0);
+$remainingQty = max(0.0, $finishedQty - (float) ($selectedWo['qty_good'] ?? 0) - (float) ($selectedWo['qty_reject'] ?? 0));
+$dispUom = in_array($selectedWo['wo_type'] ?? '', ['L1', 'L2'], true) ? 'kg' : 'pcs';
+$dispStep = $dispUom === 'kg' ? '0.01' : '1';
+?>
+<?php if (! $inspectionReady): ?>
+  <div class="jfn-alert jfn-alert-warning">
+    <span><strong>Menunggu L3 Pengemasan.</strong> Form ini hanya untuk melihat kebutuhan dan status. Inspeksi terkunci sampai L3 selesai dan lulus QC.</span>
+  </div>
+<?php endif; ?>
 <?php if (! $canInspect): ?>
   <div class="jfn-alert jfn-alert-info">
     <span><strong>Mode Tinjau (Read-Only):</strong> Peran aktif Anda hanya memiliki akses melihat. Posting hasil inspeksi dilakukan oleh QC Inspector.</span>
@@ -160,6 +176,20 @@
       </div>
     </div>
 
+    <fieldset <?= $formLocked ? 'disabled' : '' ?>>
+    <div class="row g-3 mb-3">
+      <div class="col-12"><strong>Disposition QC</strong> <span class="jfn-caption">Target <?= esc(number_format((float) ($selectedWo['qty_target'] ?? 0), $dispUom === 'kg' ? 2 : 0, ',', '.')) ?> <?= $dispUom ?>, hasil jadi <?= esc(number_format($finishedQty, $dispUom === 'kg' ? 2 : 0, ',', '.')) ?> <?= $dispUom ?>, sisa diperiksa <?= esc(number_format($remainingQty, $dispUom === 'kg' ? 2 : 0, ',', '.')) ?> <?= $dispUom ?>. Bagus ditambah reject ditambah rework harus sama dengan sisa diperiksa.</span></div>
+      <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-qty-good">Qty Bagus (<?= $dispUom ?>)</label><input id="input-qty-good" type="number" min="0" step="<?= $dispStep ?>" class="form-control" value="<?= esc(rtrim(rtrim(number_format($remainingQty, 2, '.', ''), '0'), '.')) ?>"></div>
+      <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-qty-reject">Qty Reject (<?= $dispUom ?>)</label><input id="input-qty-reject" type="number" min="0" step="<?= $dispStep ?>" class="form-control" value="0"></div>
+      <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-qty-rework">Qty Rework (<?= $dispUom ?>)</label><input id="input-qty-rework" type="number" min="0" step="<?= $dispStep ?>" class="form-control" value="0"></div>
+      <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-qty-inspected">Qty Diperiksa (<?= $dispUom ?>)</label><input id="input-qty-inspected" type="number" min="0" step="<?= $dispStep ?>" class="form-control" readonly value="<?= esc(rtrim(rtrim(number_format($remainingQty, 2, '.', ''), '0'), '.')) ?>"></div>
+      <?php if (in_array($selectedWo['wo_type'] ?? '', ['L3', 'QC'], true)): ?>
+      <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-sample-min">Berat Sampel Minimum (g)</label><input id="input-sample-min" type="number" min="0" step="0.1" class="form-control" placeholder="Standar minimum <?= esc(number_format((float) ($selectedWo['net_weight_grams'] ?? 100), 0, ',', '.')) ?> g"></div>
+      <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-sample-avg">Berat Sampel Rata Rata (g)</label><input id="input-sample-avg" type="number" min="0" step="0.1" class="form-control"></div>
+      <?php endif; ?>
+      <div class="col-12"><label class="form-label jfn-label" for="input-variance-reason">Alasan Variansi</label><textarea id="input-variance-reason" rows="2" class="form-control" placeholder="Wajib bila qty bagus akhir tidak sama dengan target"><?= esc((string) ($selectedWo['variance_reason'] ?? '')) ?></textarea></div>
+    </div>
+    </fieldset>
     <div>
       <label for="input-qc-notes" class="form-label jfn-label">
         Catatan Temuan QC <span id="notes-required-star" class="text-danger fw-bold" hidden>*</span>
@@ -181,7 +211,7 @@
     <a href="<?= site_url('qc/line-inspections' . ($selectedWo['qc_status'] === 'TIDAK_LULUS' ? '?tab=recheck-qci' : '')) ?>" class="btn-jfn-secondary">Batal &amp; Kembali</a>
     <div class="d-flex align-items-center gap-2">
       <button type="button" id="btn-reset-form" class="btn-jfn-ghost">Reset Input</button>
-      <button type="button" id="btn-post-qci" class="btn-jfn-primary" <?= ! $canInspect ? 'disabled' : '' ?>>
+      <button type="button" id="btn-post-qci" class="btn-jfn-primary" <?= $formLocked ? 'disabled aria-disabled="true"' : '' ?>>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <line x1="22" y1="2" x2="11" y2="13"/>
           <polygon points="22 2 15 22 11 13 2 9 22 2"/>

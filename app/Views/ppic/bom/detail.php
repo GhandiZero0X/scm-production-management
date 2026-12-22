@@ -27,11 +27,11 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
       <span class="jfn-chip <?= ($detail['status'] ?? '') === 'ACTIVE' ? 'jfn-chip-green' : (($detail['status'] ?? '') === 'WAITING_QC' ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>"><?= esc($detail['status_label'] ?? 'Nonaktif') ?></span>
     </div>
     <?php if (! empty($detail['notes'])): ?><p class="jfn-caption mt-1 mb-0"><?= esc((string) $detail['notes']) ?></p><?php endif; ?>
-    <p class="jfn-caption mt-1 mb-0">Dibuat: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($detail['created_at'] ?? null)) ?></strong> | Diperbarui: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($detail['updated_at'] ?? null)) ?></strong></p>
+    <p class="jfn-caption mt-1 mb-0">Dibuat: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($detail['created_at'] ?? null)) ?></strong></p>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canManage): ?>
-      <a class="btn-jfn-primary" href="<?= site_url('production/bom/' . $detail['id'] . '/edit') ?>">Ubah BOM</a>
+      <a class="btn-jfn-primary" href="<?= site_url('production/bom/' . $detail['id'] . '/edit') ?>">Buat Versi Baru</a>
       <?php if (! empty($detail['eligible_for_default'])): ?>
         <?php $confirmDefault = ! empty($detail['active_version'])
             ? 'BOM v' . $detail['active_version'] . ' menjadi Nonaktif. PRO baru memakai BOM v' . $detail['version'] . '. PRO lama tidak berubah.'
@@ -86,7 +86,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
     <div class="jfn-kpi-card jfn-kpi-card--amber">
       <div class="jfn-kpi-title">Pemakaian di PRO</div>
       <div class="jfn-kpi-value"><?= esc((string) $detail['used_by_pro']) ?> PRO</div>
-      <div class="jfn-kpi-caption">Mengubah BOM membuat versi baru</div>
+      <div class="jfn-kpi-caption">Versi ini tidak diedit, pembaruan membuat versi baru</div>
     </div>
 </div>
 
@@ -208,7 +208,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   </div>
 </section>
 
-<?php if (! empty($canQcBom)): ?>
+<?php if (! empty($canQcBom) && ! empty($detail['awaiting_qc'])): ?>
   <?php
   $l4Existing = [];
   foreach (($detail['levels'] ?? []) as $lvl) {
@@ -274,7 +274,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   </section>
 <?php endif; ?>
 <?= $this->endSection() ?>
-<?php if (! empty($canQcBom)): ?>
+<?php if (! empty($canQcBom) && ! empty($detail['awaiting_qc'])): ?>
 <?= $this->section('scripts') ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-forms.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-bom-detail.js') ?>"></script>

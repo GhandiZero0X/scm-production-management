@@ -18,9 +18,6 @@ $scPdfFilter    = 'd3_standard_cost_rbac:err=VAL-133,ppic_manager';
 $routes->get('master/standard-costs', '\App\Modules\D3\Controllers\StandardCosts::index', ['filter' => $scReadFilter]);
 $routes->get('master/standard-costs/create', '\App\Modules\D3\Controllers\StandardCosts::create', ['filter' => $scWriteFilter]);
 $routes->post('master/standard-costs', '\App\Modules\D3\Controllers\StandardCosts::store', ['filter' => $scWriteFilter]);
-$routes->get('master/standard-costs/export.csv', '\App\Modules\D3\Controllers\StandardCosts::exportCsv', ['filter' => $scCsvFilter]);
-$routes->get('master/standard-costs/export-csv', '\App\Modules\D3\Controllers\StandardCosts::exportCsv', ['filter' => $scCsvFilter]);
-$routes->get('master/standard-costs/export.pdf', '\App\Modules\D3\Controllers\StandardCosts::exportPdf', ['filter' => $scPdfFilter]);
 $routes->get('master/standard-costs/item/(:num)/history', '\App\Modules\D3\Controllers\StandardCosts::history/$1', ['filter' => $scReadFilter]);
 $routes->get('master/standard-costs/(:num)', '\App\Modules\D3\Controllers\StandardCosts::detail/$1', ['filter' => $scReadFilter]);
 $routes->get('master/standard-costs/(:num)/edit', '\App\Modules\D3\Controllers\StandardCosts::edit/$1', ['filter' => $scWriteFilter]);
@@ -33,8 +30,6 @@ $routes->delete('master/standard-costs/(:num)', '\App\Modules\D3\Controllers\Sta
 $routes->get('production/bom', '\App\Modules\D3\Controllers\Bom::index', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,d4.qc.inspect']);
 $routes->get('production/bom/create', '\App\Modules\D3\Controllers\Bom::create', ['filter' => 'auth:d3.ppic.manage']);
 $routes->post('production/bom', '\App\Modules\D3\Controllers\Bom::store', ['filter' => 'auth:d3.ppic.manage']);
-$routes->get('production/bom/export.csv', '\App\Modules\D3\Controllers\Bom::exportCsv', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
-$routes->get('production/bom/export.pdf', '\App\Modules\D3\Controllers\Bom::exportPdf', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('production/bom/(:num)', '\App\Modules\D3\Controllers\Bom::detail/$1', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage,d4.qc.inspect']);
 $routes->get('production/bom/(:num)/edit', '\App\Modules\D3\Controllers\Bom::edit/$1', ['filter' => 'auth:d3.ppic.manage']);
 $routes->post('production/bom/(:num)/update', '\App\Modules\D3\Controllers\Bom::update/$1', ['filter' => 'auth:d3.ppic.manage']);
@@ -59,8 +54,6 @@ $routes->patch('api/v1/ppic/bom/(:num)', '\App\Modules\D3\Controllers\Api\PpicCo
 $routes->get('production/orders', '\App\Modules\D3\Controllers\ProductionOrders::index', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d2.inventory.post']);
 $routes->get('production/orders/create', '\App\Modules\D3\Controllers\ProductionOrders::create', ['filter' => 'auth:d3.production.manage']);
 $routes->post('production/orders', '\App\Modules\D3\Controllers\ProductionOrders::store', ['filter' => 'auth:d3.production.manage']);
-$routes->get('production/orders/export.csv', '\App\Modules\D3\Controllers\ProductionOrders::exportCsv', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
-$routes->get('production/orders/export.pdf', '\App\Modules\D3\Controllers\ProductionOrders::exportPdf', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
 $routes->get('production/orders/(:num)', '\App\Modules\D3\Controllers\ProductionOrders::detail/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d2.inventory.post']);
 $routes->post('production/orders/(:num)/release-all', '\App\Modules\D3\Controllers\ProductionOrders::releaseAll/$1', ['filter' => 'auth:d3.production.manage']);
 
@@ -72,8 +65,6 @@ $routes->patch('api/v1/production/pro/(:num)/so-allocations/fulfillment', '\App\
 
 // Work Order (WO) Web Routes
 $routes->get('production/work-orders', '\App\Modules\D3\Controllers\WorkOrders::index', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d4.qc.inspect,d2.inventory.post']);
-$routes->get('production/work-orders/export.csv', '\App\Modules\D3\Controllers\WorkOrders::exportCsv', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
-$routes->get('production/work-orders/export.pdf', '\App\Modules\D3\Controllers\WorkOrders::exportPdf', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
 $routes->get('production/work-orders/(:num)', '\App\Modules\D3\Controllers\WorkOrders::detail/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d4.qc.inspect,d2.inventory.post']);
 $routes->post('production/work-orders/(:num)/release', '\App\Modules\D3\Controllers\WorkOrders::release/$1', ['filter' => 'auth:d3.production.manage']);
 $routes->post('production/work-orders/(:num)/execute', '\App\Modules\D3\Controllers\WorkOrders::execute/$1', ['filter' => 'auth:d3.production.manage']);
@@ -89,8 +80,6 @@ $routes->get('production/notifications/poll', '\App\Modules\D3\Controllers\D3Not
 $routes->get('production/results', '\App\Modules\D3\Controllers\ProResults::index', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d4.qc.inspect']);
 $routes->get('production/results/create', '\App\Modules\D3\Controllers\ProResults::create', ['filter' => 'auth:d3.production.manage']);
 $routes->post('production/results', '\App\Modules\D3\Controllers\ProResults::store', ['filter' => 'auth:d3.production.manage']);
-$routes->get('production/results/export.csv', '\App\Modules\D3\Controllers\ProResults::exportCsv', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
-$routes->get('production/results/export.pdf', '\App\Modules\D3\Controllers\ProResults::exportPdf', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage']);
 $routes->get('production/results/(:num)', '\App\Modules\D3\Controllers\ProResults::detail/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d4.qc.inspect']);
 
 // Laporan Produksi, Pemakaian Bahan & Rekap HPP (UC-27, UC-29, API-20)

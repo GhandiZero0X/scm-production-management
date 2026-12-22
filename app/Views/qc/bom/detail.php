@@ -31,7 +31,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
       </span>
     </div>
     <p class="jfn-caption mt-1 mb-0"><?= esc((string) ($detail['notes'] ?: 'Resep terpadu per unit beserta cadangan perbaikan QC.')) ?></p>
-    <p class="jfn-caption mt-1 mb-0">Dibuat: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($detail['created_at'] ?? null)) ?></strong> | Diperbarui: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($detail['updated_at'] ?? null)) ?></strong></p>
+    <p class="jfn-caption mt-1 mb-0">Dibuat: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($detail['created_at'] ?? null)) ?></strong></p>
   </div>
 </div>
 
@@ -148,7 +148,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   </div>
 </section>
 
-<?php if (! empty($canQcBom)): ?>
+<?php if (! empty($canQcBom) && ! empty($detail['awaiting_qc'])): ?>
   <?php
   $l4Existing = [];
   foreach (($detail['levels'] ?? []) as $lvl) {
@@ -217,7 +217,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   </section>
 <?php endif; ?>
 <?= $this->endSection() ?>
-<?php if (! empty($canQcBom)): ?>
+<?php if (! empty($canQcBom) && ! empty($detail['awaiting_qc'])): ?>
 <?= $this->section('scripts') ?>
 <script>
 (function () {

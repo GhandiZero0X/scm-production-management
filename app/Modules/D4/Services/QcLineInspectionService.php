@@ -97,6 +97,12 @@ class QcLineInspectionService
                 'qc_status'  => (string) $wo['qc_status'],
                 'qty_target' => (float) $wo['qty_target'],
                 'qty_output' => (float) $wo['qty_output'],
+                'qty_good' => (string) ($wo['qty_good'] ?? '0.0000'),
+                'qty_reject' => (string) ($wo['qty_reject'] ?? '0.0000'),
+                'qty_rework' => (string) ($wo['qty_rework'] ?? '0.0000'),
+                'batch_number' => (string) ($wo['batch_number'] ?? ''),
+                'display_status' => (string) ($wo['display_status'] ?? ''),
+                'inspection_ready' => (bool) ($wo['inspection_ready'] ?? false),
                 'pro_number' => (string) ($wo['pro_number'] ?? ''),
                 'pro_type'   => (string) ($wo['pro_type'] ?? ''),
                 'pro_status' => (string) ($wo['pro_status'] ?? ''),
@@ -227,6 +233,17 @@ class QcLineInspectionService
             'qc_status'      => (string) $wo['qc_status'],
             'qty_target'     => (float) $wo['qty_target'],
             'qty_output'     => (float) $wo['qty_output'],
+            'qty_good'       => (string) ($wo['qty_good'] ?? '0.0000'),
+            'qty_reject'     => (string) ($wo['qty_reject'] ?? '0.0000'),
+            'qty_rework'     => (string) ($wo['qty_rework'] ?? '0.0000'),
+            'variance_reason' => (string) ($wo['variance_reason'] ?? ''),
+            'batch_number'   => (string) ($wo['batch_number'] ?? ''),
+            'display_status' => (string) ($wo['display_status'] ?? ''),
+            'inspection_ready' => $this->isInspectable($wo),
+            'l3_status'      => (string) ($wo['l3_status'] ?? ''),
+            'l3_qc_status'   => (string) ($wo['l3_qc_status'] ?? ''),
+            'l3_qty_good'    => (string) ($wo['l3_qty_good'] ?? '0.0000'),
+            'net_weight_grams' => (string) ($wo['net_weight_grams'] ?? '100.00'),
             'pro_number'     => (string) ($wo['pro_number'] ?? ''),
             'pro_type'       => (string) ($wo['pro_type'] ?? ''),
             'pro_status'     => (string) ($wo['pro_status'] ?? ''),
@@ -256,6 +273,8 @@ class QcLineInspectionService
                 'qci.wo_type',
                 'qci.check_sequence',
                 'qci.result_status',
+                'qci.qty_inspected', 'qci.qty_good', 'qci.qty_reject', 'qci.qty_rework',
+                'qci.sample_weight_min_g', 'qci.sample_weight_avg_g', 'qci.variance_reason',
                 'qci.notes',
                 'qci.inspector_id',
                 'qci.inspected_at',
@@ -315,6 +334,14 @@ class QcLineInspectionService
                 'fg_name'           => (string) ($woMeta['fg_name'] ?? ''),
                 'check_sequence'    => (int) $row['check_sequence'],
                 'result_status'     => (string) $row['result_status'],
+                'qty_inspected'     => (string) ($row['qty_inspected'] ?? '0.0000'),
+                'qty_good'          => (string) ($row['qty_good'] ?? '0.0000'),
+                'qty_reject'        => (string) ($row['qty_reject'] ?? '0.0000'),
+                'qty_rework'        => (string) ($row['qty_rework'] ?? '0.0000'),
+                'sample_weight_min_g' => $row['sample_weight_min_g'] ?? null,
+                'sample_weight_avg_g' => $row['sample_weight_avg_g'] ?? null,
+                'variance_reason'   => (string) ($row['variance_reason'] ?? ''),
+                'batch_number'      => (string) ($woMeta['batch_number'] ?? ''),
                 'notes'             => (string) ($row['notes'] ?? ''),
                 'inspector_name'    => (string) $row['inspector_name'],
                 'inspected_at'      => (string) $row['inspected_at'],
@@ -489,7 +516,100 @@ class QcLineInspectionService
         $allMandatoryPassed = ($mandatoryTotal > 0 && $mandatoryPassCount === $mandatoryTotal)
             || ($mandatoryTotal === 0 && ! in_array(false, array_column($evaluatedDetails, 'is_passed'), true));
 
-        $resultStatus = $allMandatoryPassed ? 'LULUS' : 'TIDAK_LULUS';
+        $parameterStatus = $allMandatoryPassed ? 'LULUS' : 'TIDAK_LULUS';
+        $varianceReason = trim((string) ($payload['variance_reason'] ?? ''));
+        $finishedQty = (string) $wo['wo_type'] === 'QC'
+            ? bcadd((string) ($wo['l3_qty_good'] ?? $wo['qty_target'] ?? '0'), '0', 4)
+            : bcadd((string) ($wo['qty_output'] ?? '0'), '0', 4);
+        $remainingQty = bcsub(
+            $finishedQty,
+            bcadd(bcadd((string) ($wo['qty_good'] ?? '0'), '0', 4), bcadd((string) ($wo['qty_reject'] ?? '0'), '0', 4), 4),
+            4
+        );
+        if (bccomp($remainingQty, '0.0000', 4) < 0) {
+            $remainingQty = '0.0000';
+        }
+        $parseQty = static function (mixed $value, string $label): string {
+            if (! is_scalar($value) || ! preg_match('/^-?\d+(\.\d+)?$/', str_replace(',', '.', trim((string) $value)))) {
+                throw new QcValidationException($label . ' harus berupa angka yang valid.', [$label => 'Angka tidak valid.']);
+            }
+            return bcadd(str_replace(',', '.', trim((string) $value)), '0', 4);
+        };
+        $hasDisposition = array_key_exists('qty_good', $payload)
+            || array_key_exists('qty_reject', $payload)
+            || array_key_exists('qty_rework', $payload)
+            || array_key_exists('qty_inspected', $payload);
+        if ($hasDisposition) {
+            $qtyGood = $parseQty($payload['qty_good'] ?? '0', 'qty_good');
+            $qtyReject = $parseQty($payload['qty_reject'] ?? '0', 'qty_reject');
+            $qtyRework = $parseQty($payload['qty_rework'] ?? '0', 'qty_rework');
+            $qtyInspected = array_key_exists('qty_inspected', $payload)
+                ? $parseQty($payload['qty_inspected'], 'qty_inspected')
+                : bcadd(bcadd($qtyGood, $qtyReject, 4), $qtyRework, 4);
+        } else {
+            $qtyInspected = $remainingQty;
+            $qtyGood = $parameterStatus === 'LULUS' ? $remainingQty : '0.0000';
+            $qtyReject = '0.0000';
+            $qtyRework = $parameterStatus === 'TIDAK_LULUS' ? $remainingQty : '0.0000';
+        }
+        foreach (['qty_inspected' => $qtyInspected, 'qty_good' => $qtyGood, 'qty_reject' => $qtyReject, 'qty_rework' => $qtyRework] as $field => $value) {
+            if (bccomp($value, '0.0000', 4) < 0) {
+                throw new QcValidationException($field . ' tidak boleh negatif.', [$field => 'Tidak boleh negatif.']);
+            }
+            if (in_array((string) $wo['wo_type'], ['L3', 'QC'], true) && preg_match('/\.[0-9]*[1-9]/', $value) === 1) {
+                throw new QcValidationException($field . ' (PCS) harus bilangan bulat.', [$field => 'Harus bilangan bulat.']);
+            }
+        }
+        if (bccomp(bcadd(bcadd($qtyGood, $qtyReject, 4), $qtyRework, 4), $qtyInspected, 4) !== 0) {
+            throw new QcValidationException('Qty bagus ditambah reject ditambah rework harus sama dengan qty diperiksa.', [
+                'qty_inspected' => 'Total disposition tidak sama dengan qty diperiksa.',
+            ]);
+        }
+        if (bccomp($qtyInspected, $remainingQty, 4) !== 0) {
+            throw new QcValidationException('Qty diperiksa harus sama dengan sisa hasil jadi yang belum ditetapkan QC (' . $remainingQty . ').', [
+                'qty_inspected' => 'Qty diperiksa tidak sama dengan sisa hasil jadi.',
+            ]);
+        }
+        if ($parameterStatus === 'TIDAK_LULUS' && bccomp($qtyGood, '0.0000', 4) > 0) {
+            throw new QcValidationException('Parameter QC tidak lulus, qty bagus harus 0.', [
+                'qty_good' => 'Qty bagus harus 0 bila parameter tidak lulus.',
+            ]);
+        }
+        $sampleMin = null;
+        $sampleAvg = null;
+        if (in_array((string) $wo['wo_type'], ['L3', 'QC'], true)) {
+            if (isset($payload['sample_weight_min_g']) && $payload['sample_weight_min_g'] !== '') {
+                $sampleMin = bcadd($parseQty($payload['sample_weight_min_g'], 'sample_weight_min_g'), '0', 2);
+            }
+            if (isset($payload['sample_weight_avg_g']) && $payload['sample_weight_avg_g'] !== '') {
+                $sampleAvg = bcadd($parseQty($payload['sample_weight_avg_g'], 'sample_weight_avg_g'), '0', 2);
+            }
+            $netWeight = bcadd((string) ($wo['net_weight_grams'] ?? '100'), '0', 2);
+            if (bccomp($netWeight, '0.00', 2) <= 0) {
+                $netWeight = '100.00';
+            }
+            if ($sampleMin !== null && bccomp($sampleMin, $netWeight, 2) < 0 && bccomp($qtyGood, '0.0000', 4) > 0) {
+                throw new QcValidationException('Berat sampel minimum di bawah standar ' . $netWeight . 'g, qty bagus tidak boleh lulus.', [
+                    'sample_weight_min_g' => 'Berat minimum di bawah standar.',
+                ]);
+            }
+            if ($sampleMin !== null && $sampleAvg !== null && bccomp($sampleAvg, $sampleMin, 2) < 0) {
+                throw new QcValidationException('Berat sampel rata rata tidak boleh lebih kecil dari minimum.', [
+                    'sample_weight_avg_g' => 'Rata rata lebih kecil dari minimum.',
+                ]);
+            }
+        }
+        $aggregateGood = bcadd(bcadd((string) ($wo['qty_good'] ?? '0'), '0', 4), $qtyGood, 4);
+        if (bccomp($aggregateGood, bcadd((string) ($wo['qty_target'] ?? '0'), '0', 4), 4) !== 0
+            && $varianceReason === '' && trim((string) ($wo['variance_reason'] ?? '')) === '') {
+            throw new QcValidationException('Alasan selisih qty bagus QC dari target wajib diisi.', [
+                'variance_reason' => 'Alasan variansi wajib diisi.',
+            ]);
+        }
+        $resultStatus = $parameterStatus === 'LULUS'
+            && bccomp($qtyRework, '0.0000', 4) === 0
+            && bccomp($aggregateGood, '0.0000', 4) > 0
+            ? 'LULUS' : 'TIDAK_LULUS';
 
         if ($resultStatus === 'TIDAK_LULUS' && $notes === '') {
             throw new QcValidationException('Catatan temuan QC wajib diisi ketika status TIDAK LULUS.', [
@@ -531,6 +651,13 @@ class QcLineInspectionService
                 'wo_type'           => (string) $wo['wo_type'],
                 'check_sequence'    => $nextSequence,
                 'result_status'     => $resultStatus,
+                'qty_inspected'     => $qtyInspected,
+                'qty_good'          => $qtyGood,
+                'qty_reject'        => $qtyReject,
+                'qty_rework'        => $qtyRework,
+                'sample_weight_min_g' => $sampleMin,
+                'sample_weight_avg_g' => $sampleAvg,
+                'variance_reason'   => $varianceReason !== '' ? $varianceReason : null,
                 'notes'             => $notes !== '' ? $notes : null,
                 'inspector_id'      => $actor['id'],
                 'inspected_at'      => $nowSql,
@@ -568,6 +695,13 @@ class QcLineInspectionService
                 'role_code'           => $actor['role_code'],
                 'inspected_at'        => $nowSql,
                 'notes'               => $notes,
+                'qty_inspected'       => $qtyInspected,
+                'qty_good'            => $qtyGood,
+                'qty_reject'          => $qtyReject,
+                'qty_rework'          => $qtyRework,
+                'sample_weight_min_g' => $sampleMin,
+                'sample_weight_avg_g' => $sampleAvg,
+                'variance_reason'     => $varianceReason,
                 'failed_params'       => $failedCodes,
                 'ip_address'          => $requestMeta['ip_address'] ?? null,
                 'user_agent'          => substr((string) ($requestMeta['user_agent'] ?? ''), 0, 255),
@@ -586,6 +720,14 @@ class QcLineInspectionService
                 'wo_type'           => (string) $wo['wo_type'],
                 'check_sequence'    => $nextSequence,
                 'result_status'     => $resultStatus,
+                'batch_number'      => (string) ($gateResult['batch_number'] ?? $wo['batch_number'] ?? ''),
+                'qty_inspected'     => $qtyInspected,
+                'qty_good'          => (string) ($gateResult['qty_good'] ?? $aggregateGood),
+                'qty_reject'        => (string) ($gateResult['qty_reject'] ?? $qtyReject),
+                'qty_rework'        => (string) ($gateResult['qty_rework'] ?? $qtyRework),
+                'sample_weight_min_g' => $sampleMin,
+                'sample_weight_avg_g' => $sampleAvg,
+                'variance_reason'   => $varianceReason,
                 'wo_status'         => (string) ($gateResult['wo_status'] ?? $wo['status']),
                 'inspected_at'      => $nowSql,
                 'inspected_at_fmt'  => $nowWib->format('d/m/Y H:i'),

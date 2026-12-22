@@ -54,13 +54,15 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
 
         return $this->db->query(
             <<<SQL
-            SELECT wo.*, po.pro_number, po.pro_type, po.status AS pro_status,
+            SELECT wo.*, po.pro_number, po.pro_type, po.status AS pro_status, po.batch_number, po.batch_started_at,
+                   l3.status AS l3_status, l3.qc_status AS l3_qc_status,
                    i.code AS item_code, i.name AS item_name,
                    u.full_name AS released_by_name
             FROM work_orders wo
             INNER JOIN production_orders po ON po.id = wo.pro_id
             INNER JOIN items i ON i.id = po.item_fg_id
             LEFT JOIN users u ON u.id = wo.released_by
+            LEFT JOIN work_orders l3 ON l3.pro_id = wo.pro_id AND l3.wo_type = 'L3'
             WHERE {$whereSql}
             ORDER BY po.created_at DESC,
                      CASE wo.wo_type WHEN 'L1' THEN 1 WHEN 'L2' THEN 2 WHEN 'L3' THEN 3 ELSE 4 END ASC
@@ -74,7 +76,8 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
         $row = $this->db->query(
             <<<'SQL'
             SELECT wo.*, po.pro_number, po.pro_type, po.status AS pro_status,
-                   po.item_fg_id, po.qty_target AS pro_qty_target,
+                   po.item_fg_id, po.qty_target AS pro_qty_target, po.batch_number, po.batch_started_at,
+                   l3.status AS l3_status, l3.qc_status AS l3_qc_status,
                    i.code AS item_code, i.name AS item_name,
                    un.code AS unit_code,
                    u.full_name AS released_by_name
@@ -83,6 +86,7 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
             INNER JOIN items i ON i.id = po.item_fg_id
             INNER JOIN units un ON un.id = i.unit_id
             LEFT JOIN users u ON u.id = wo.released_by
+            LEFT JOIN work_orders l3 ON l3.pro_id = wo.pro_id AND l3.wo_type = 'L3'
             WHERE wo.id = ?
             LIMIT 1
             SQL,
@@ -96,10 +100,13 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
     {
         return $this->db->query(
             <<<'SQL'
-            SELECT *
-            FROM work_orders
-            WHERE pro_id = ?
-            ORDER BY CASE wo_type WHEN 'L1' THEN 1 WHEN 'L2' THEN 2 WHEN 'L3' THEN 3 ELSE 4 END ASC
+            SELECT wo.*, po.batch_number, po.batch_started_at,
+                   l3.status AS l3_status, l3.qc_status AS l3_qc_status
+            FROM work_orders wo
+            INNER JOIN production_orders po ON po.id = wo.pro_id
+            LEFT JOIN work_orders l3 ON l3.pro_id = wo.pro_id AND l3.wo_type = 'L3'
+            WHERE wo.pro_id = ?
+            ORDER BY CASE wo.wo_type WHEN 'L1' THEN 1 WHEN 'L2' THEN 2 WHEN 'L3' THEN 3 ELSE 4 END ASC
             SQL,
             [$proId]
         )->getResultArray();
@@ -124,7 +131,7 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
     {
         $row = $this->db->query(
             <<<'SQL'
-            SELECT wo.*, po.pro_number, po.pro_type, po.item_fg_id,
+            SELECT wo.*, po.pro_number, po.pro_type, po.item_fg_id, po.batch_number, po.batch_started_at,
                    i.code AS fg_code, i.name AS fg_name, i.net_weight_grams
             FROM work_orders wo
             INNER JOIN production_orders po ON po.id = wo.pro_id
@@ -192,7 +199,13 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
             $totalHpp = '0.00';
         }
         $qtyTarget  = bcadd((string) ($pro['qty_target'] ?? '0'), '0', 4);
-        $hppPerUnit = bccomp($qtyTarget, '0.0000', 4) > 0 ? bcdiv($totalHpp, $qtyTarget, 2) : '0.00';
+        $goodRow    = $this->db->query(
+            "SELECT COALESCE(MAX(qty_good), 0) AS qty_good FROM work_orders WHERE pro_id = ? AND wo_type IN ('L3', 'QC')",
+            [$proId]
+        )->getRowArray();
+        $qtyGood    = bcadd((string) ($goodRow['qty_good'] ?? '0'), '0', 4);
+        $basisQty   = bccomp($qtyGood, '0.0000', 4) > 0 ? $qtyGood : $qtyTarget;
+        $hppPerUnit = bccomp($basisQty, '0.0000', 4) > 0 ? bcdiv($totalHpp, $basisQty, 2) : '0.00';
 
         $this->updatePro($proId, [
             'total_hpp_material'           => $totalMat,

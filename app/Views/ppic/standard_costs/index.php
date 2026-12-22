@@ -32,16 +32,8 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
         </div>
     </div>
     <div class="jfn-page-actions">
-        <?php if ($canExportCsv): ?>
-            <a href="<?= site_url('master/export/standard_costs') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
-                <i class="bi bi-download"></i> Unduh CSV
-            </a>
-        <?php endif; ?>
-        <?php if ($canExportPdf): ?>
-            <a href="<?= site_url('master/standard-costs/export.pdf') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-danger-outline">
-                <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
-            </a>
-        <?php endif; ?>
+
+
         <?php if ($canWrite): ?>
             <a href="<?= site_url('master/standard-costs/create') ?>" class="btn-jfn-primary">
                 <i class="bi bi-plus-lg"></i> Tambah Harga Standar
