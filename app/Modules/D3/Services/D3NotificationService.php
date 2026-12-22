@@ -25,12 +25,12 @@ class D3NotificationService
         $this->db = $db ?? Database::connect();
     }
 
-    /** @return array{events: list<array<string, mixed>>, unread_count: int, storage_available: bool} */
+    /** @return array{events: list<array<string, mixed>>, pending_count: int} */
     public function listForUser(int $userId, string $roleCode, int $limit = 50): array
     {
         $roleCode = trim($roleCode);
         if ($userId <= 0 || ! in_array($roleCode, ['ppic_manager', 'production'], true)) {
-            return ['events' => [], 'unread_count' => 0, 'storage_available' => $this->storageAvailable()];
+            return ['events' => [], 'pending_count' => 0];
         }
 
         $limit = max(1, min(200, $limit));
@@ -40,7 +40,7 @@ class D3NotificationService
         return $result;
     }
 
-    /** @return array{events: list<array<string, mixed>>, unread_count: int, storage_available: bool} */
+    /** @return array{events: list<array<string, mixed>>, pending_count: int} */
     private function allEventsForUser(int $userId, string $roleCode): array
     {
         // Semesta kejadian yang dihitung badge selalu sama, tidak tergantung
@@ -64,33 +64,24 @@ class D3NotificationService
         }
 
         $events = array_values($events);
-        $readKeys = $this->readKeys($userId);
-        $unread = 0;
+        $pending = 0;
         foreach ($events as &$event) {
             $event['is_resolved'] = ! empty($event['is_resolved']);
-            $event['is_read'] = $event['is_resolved']
-                || isset($readKeys[$event['key']])
-                || (! empty($event['legacy_key']) && isset($readKeys[$event['legacy_key']]));
-            $event['status_label'] = $event['is_resolved']
-                ? 'Selesai'
-                : ($event['is_read'] ? 'Sudah dibaca' : 'Belum dibaca');
+            $event['status_label'] = $event['is_resolved'] ? 'Selesai' : 'Perlu ditindaklanjuti';
             $event['time_label'] = D3Presenter::dateTimeSeconds($event['occurred_at']);
-            if (! $event['is_read']) {
-                $unread++;
+            if (! $event['is_resolved']) {
+                $pending++;
             }
         }
         unset($event);
 
-        // Yang masih perlu tindakan selalu di atas. Di dalam kelompok yang
-        // sama urutannya terbaru dulu. Badge dihitung sebelum daftar dipotong.
+        // Badge hanya menghitung pekerjaan yang belum selesai. Klik
+        // notifikasi tidak mengubah badge, badge turun saat pekerjaan
+        // yang diminta sudah dikerjakan.
         usort($events, static function (array $a, array $b): int {
             $resolvedOrder = ((int) $a['is_resolved']) <=> ((int) $b['is_resolved']);
             if ($resolvedOrder !== 0) {
                 return $resolvedOrder;
-            }
-            $readOrder = ((int) $a['is_read']) <=> ((int) $b['is_read']);
-            if ($readOrder !== 0) {
-                return $readOrder;
             }
 
             return strcmp((string) $b['occurred_at'], (string) $a['occurred_at']);
@@ -98,90 +89,8 @@ class D3NotificationService
 
         return [
             'events' => $events,
-            'unread_count' => $unread,
-            'storage_available' => $this->storageAvailable(),
+            'pending_count' => $pending,
         ];
-    }
-
-    public function markRead(int $userId, string $roleCode, string $eventKey): bool
-    {
-        if (! $this->storageAvailable() || $eventKey === '') {
-            return false;
-        }
-        $canonicalKey = null;
-        foreach ($this->allEventsForUser($userId, $roleCode)['events'] as $event) {
-            if ($eventKey === $event['key'] || $eventKey === ($event['legacy_key'] ?? null)) {
-                $canonicalKey = (string) $event['key'];
-                break;
-            }
-        }
-        if ($canonicalKey === null) {
-            return false;
-        }
-        $eventKey = $canonicalKey;
-
-        $this->db->query(
-            'INSERT INTO d3_notification_reads (user_id, event_key, read_at)
-             VALUES (?, ?, NOW())
-             ON CONFLICT (user_id, event_key) DO NOTHING',
-            [$userId, $eventKey]
-        );
-
-        return true;
-    }
-
-    public function markAllRead(int $userId, string $roleCode): int
-    {
-        if (! $this->storageAvailable()) {
-            return 0;
-        }
-        $count = 0;
-        foreach ($this->allEventsForUser($userId, $roleCode)['events'] as $event) {
-            if ($event['is_read'] || ! empty($event['is_resolved'])) {
-                continue;
-            }
-            $this->db->query(
-                'INSERT INTO d3_notification_reads (user_id, event_key, read_at)
-                 VALUES (?, ?, NOW())
-                 ON CONFLICT (user_id, event_key) DO NOTHING',
-                [$userId, $event['key']]
-            );
-            $count++;
-        }
-
-        return $count;
-    }
-
-    public function storageAvailable(): bool
-    {
-        try {
-            return $this->db->tableExists('d3_notification_reads');
-        } catch (Throwable) {
-            return false;
-        }
-    }
-
-    /** @return array<string, true> */
-    private function readKeys(int $userId): array
-    {
-        if (! $this->storageAvailable()) {
-            return [];
-        }
-        try {
-            $rows = $this->db->query(
-                'SELECT event_key FROM d3_notification_reads WHERE user_id = ?',
-                [$userId]
-            )->getResultArray();
-        } catch (Throwable) {
-            return [];
-        }
-
-        $keys = [];
-        foreach ($rows as $row) {
-            $keys[(string) $row['event_key']] = true;
-        }
-
-        return $keys;
     }
 
     /** @return list<array<string, mixed>> */

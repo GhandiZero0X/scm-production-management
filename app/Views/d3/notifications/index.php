@@ -18,37 +18,27 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
     <h1 class="jfn-h1">Notifikasi</h1>
   </div>
   <div class="jfn-page-actions">
-    <span class="jfn-caption"><?= (int) ($unreadCount ?? 0) ?> belum dibaca</span>
-    <?php if (($unreadCount ?? 0) > 0 && ! empty($storageAvailable)): ?>
-      <button type="button" class="btn-jfn-secondary" data-d3-mark-all-read>Tandai Semua Dibaca</button>
-    <?php endif; ?>
+    <span class="jfn-caption"><?= (int) ($pendingCount ?? 0) ?> perlu ditindaklanjuti</span>
   </div>
 </div>
 
-<?php if (empty($storageAvailable)): ?>
-  <div class="jfn-alert jfn-alert-warning mb-3">Notifikasi tetap tampil, tetapi tanda dibaca belum bisa disimpan. Jalankan migration terbaru.</div>
-<?php endif; ?>
-
 <section class="jfn-card mb-3">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">Terbaru</h2>
+    <h2 class="jfn-h3">Perlu Ditindaklanjuti dan Selesai</h2>
   </div>
   <?php if ($events === []): ?>
     <p class="jfn-caption mb-0">Belum ada notifikasi.</p>
   <?php else: ?>
     <div class="d3-notification-list">
       <?php foreach ($events as $event): ?>
-        <article class="d3-notification-row<?= empty($event['is_read']) ? ' is-unread' : '' ?>">
+        <article class="d3-notification-row<?= empty($event['is_resolved']) ? ' is-unread' : '' ?>">
           <div>
             <strong><?= esc($event['title']) ?></strong>
             <div><?= esc($event['message']) ?></div>
-            <div class="jfn-caption"><?= esc($event['time_label']) ?>, <?= esc($event['status_label'] ?? (empty($event['is_read']) ? 'Belum dibaca' : 'Sudah dibaca')) ?><?php if (! empty($event['is_resolved']) && ! empty($event['resolved_label'])): ?> - <?= esc($event['resolved_label']) ?><?php endif; ?></div>
+            <div class="jfn-caption"><?= esc($event['time_label']) ?>, <?= esc($event['status_label'] ?? (empty($event['is_resolved']) ? 'Perlu ditindaklanjuti' : 'Selesai')) ?><?php if (! empty($event['is_resolved']) && ! empty($event['resolved_label'])): ?> - <?= esc($event['resolved_label']) ?><?php endif; ?></div>
           </div>
           <div class="d3-notification-actions">
-            <a class="btn-jfn-primary btn-jfn-sm" href="<?= esc($event['url'], 'attr') ?>" data-d3-read-event="<?= esc($event['key'], 'attr') ?>">Lihat</a>
-            <?php if (empty($event['is_read']) && ! empty($storageAvailable)): ?>
-              <button type="button" class="btn-jfn-secondary btn-jfn-sm" data-d3-mark-read="<?= esc($event['key'], 'attr') ?>">Tandai Dibaca</button>
-            <?php endif; ?>
+            <a class="btn-jfn-primary btn-jfn-sm" href="<?= esc($event['url'], 'attr') ?>">Lihat</a>
           </div>
         </article>
       <?php endforeach; ?>
@@ -160,44 +150,4 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
 <?= $this->section('scripts') ?>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-table.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
-<script>
-(function () {
-  function csrf() {
-    var meta = document.querySelector('meta[name="csrf-hash"]');
-    return meta ? meta.getAttribute('content') || '' : '';
-  }
-  function post(url, key) {
-    var body = new FormData();
-    if (key) body.append('event_key', key);
-    return fetch(url, {
-      method: 'POST',
-      headers: { 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
-      body: body,
-      credentials: 'same-origin',
-      keepalive: true
-    }).then(function (r) { return r.json().catch(function () { return {}; }); })
-      .then(function (data) {
-        var meta = document.querySelector('meta[name="csrf-hash"]');
-        if (meta && data.csrf_hash) meta.setAttribute('content', data.csrf_hash);
-        return data;
-      });
-  }
-  document.querySelectorAll('[data-d3-mark-read]').forEach(function (button) {
-    button.addEventListener('click', function () {
-      post('<?= site_url('production/notifications/read') ?>', button.dataset.d3MarkRead).then(function () { window.location.reload(); });
-    });
-  });
-  document.querySelectorAll('[data-d3-read-event]').forEach(function (link) {
-    link.addEventListener('click', function () {
-      post('<?= site_url('production/notifications/read') ?>', link.dataset.d3ReadEvent);
-    });
-  });
-  var all = document.querySelector('[data-d3-mark-all-read]');
-  if (all) {
-    all.addEventListener('click', function () {
-      post('<?= site_url('production/notifications/read-all') ?>').then(function () { window.location.reload(); });
-    });
-  }
-})();
-</script>
 <?= $this->endSection() ?>

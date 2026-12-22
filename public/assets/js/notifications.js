@@ -17,7 +17,7 @@
 
     const pollUrl = body.dataset.notifPollUrl || '';
     // Production dan PPIC punya poller D3 sendiri yang memegang badge dan
-    // daftar lonceng dari hitungan belum dibaca backend D3. Poller terpusat
+    // daftar lonceng dari hitungan pekerjaan belum selesai backend D3. Poller terpusat
     // ini hanya boleh mengirim toast kategori yang tidak dicakup D3, supaya
     // badge tidak ditimpa dua sumber hitungan yang berbeda.
     const d3OwnsBell = Boolean(body.dataset.d3NotifPollUrl);

@@ -9,7 +9,6 @@
   if (!body || !body.dataset.d3NotifPollUrl) return;
 
   var pollUrl = body.dataset.d3NotifPollUrl;
-  var readUrl = body.dataset.d3NotifReadUrl || '';
   var pollIntervalMs = Math.max(3, parseInt(body.dataset.d3NotifPollInterval || '10', 10) || 10) * 1000;
   var popupDurationMs = Math.max(3, parseInt(body.dataset.d3NotifPopupDuration || '15', 10) || 15) * 1000;
   var seen = new Set();
@@ -29,43 +28,19 @@
     if (meta) meta.setAttribute('content', hash);
   }
 
-  function markRead(key) {
-    if (!readUrl) return Promise.resolve({});
-    var form = new FormData();
-    form.append('event_key', key);
-    return fetch(readUrl, {
-      method: 'POST',
-      headers: { 'X-CSRF-TOKEN': csrfHash(), 'X-Requested-With': 'XMLHttpRequest' },
-      body: form,
-      credentials: 'same-origin',
-      keepalive: true
-    }).then(function (response) {
-      return response.json().catch(function () { return {}; });
-    }).then(function (data) {
-      updateCsrf(data.csrf_hash);
-      if (typeof data.unread_count === 'number') {
-        // Badge langsung mengikuti hitungan backend sesudah dibaca,
-        // tidak menunggu poll berikutnya.
-        appliedSeq = pollSeq;
-        updateBadgeOnly(data.unread_count);
-      }
-      return data;
-    }).catch(function () { return {}; });
-  }
-
-  function updateBadgeOnly(unreadCount) {
+  function updateBadgeOnly(pendingCount) {
     var badge = document.getElementById('jfnNotifBadge');
     var countEl = document.getElementById('jfnNotifHeaderCount');
     var btn = document.getElementById('jfnNotifBtn');
     if (badge) {
-      badge.textContent = String(unreadCount);
-      badge.classList.toggle('d-none', unreadCount <= 0);
+      badge.textContent = String(pendingCount);
+      badge.classList.toggle('d-none', pendingCount <= 0);
     }
     if (btn) {
-      btn.setAttribute('aria-label', unreadCount > 0 ? 'Notifikasi, ' + unreadCount + ' belum dibaca' : 'Notifikasi');
+      btn.setAttribute('aria-label', pendingCount > 0 ? 'Notifikasi, ' + pendingCount + ' perlu ditindaklanjuti' : 'Notifikasi');
     }
     if (countEl) {
-      countEl.textContent = unreadCount > 0 ? unreadCount + ' belum dibaca' : 'Tidak ada yang belum dibaca';
+      countEl.textContent = pendingCount > 0 ? pendingCount + ' perlu ditindaklanjuti' : 'Tidak ada yang perlu ditindaklanjuti';
     }
   }
 
@@ -73,21 +48,21 @@
     return !event.is_resolved && (event.type === 'qc_fail' || event.type === 'pending_material' || event.type === 'spbb_lanjutan');
   }
 
-  function updateTopbar(unreadCount, events) {
+  function updateTopbar(pendingCount, events) {
     var badge = document.getElementById('jfnNotifBadge');
     var countEl = document.getElementById('jfnNotifHeaderCount');
     var listEl = document.getElementById('jfnNotifList');
     var btn = document.getElementById('jfnNotifBtn');
 
     if (badge) {
-      badge.textContent = String(unreadCount);
-      badge.classList.toggle('d-none', unreadCount <= 0);
+      badge.textContent = String(pendingCount);
+      badge.classList.toggle('d-none', pendingCount <= 0);
     }
     if (btn) {
-      btn.setAttribute('aria-label', unreadCount > 0 ? 'Notifikasi, ' + unreadCount + ' belum dibaca' : 'Notifikasi');
+      btn.setAttribute('aria-label', pendingCount > 0 ? 'Notifikasi, ' + pendingCount + ' perlu ditindaklanjuti' : 'Notifikasi');
     }
     if (countEl) {
-      countEl.textContent = unreadCount > 0 ? unreadCount + ' belum dibaca' : 'Tidak ada yang belum dibaca';
+      countEl.textContent = pendingCount > 0 ? pendingCount + ' perlu ditindaklanjuti' : 'Tidak ada yang perlu ditindaklanjuti';
     }
     if (!listEl) return;
 
@@ -105,7 +80,6 @@
       item.href = event.url;
       item.className = 'd-block p-2 rounded text-decoration-none text-reset mb-1';
       item.style.border = '1px solid var(--jfn-border)';
-      item.addEventListener('click', function () { markRead(event.key); });
 
       var topRow = document.createElement('div');
       topRow.className = 'd-flex align-items-center justify-content-between gap-2';
@@ -113,8 +87,8 @@
       title.className = 'fw-semibold small';
       title.textContent = event.title;
       var chip = document.createElement('span');
-      chip.className = 'jfn-chip ' + (event.is_resolved ? 'jfn-chip-green' : (isImportant(event) ? 'jfn-chip-red' : (event.is_read ? 'jfn-chip-gray' : 'jfn-chip-amber')));
-      chip.textContent = event.is_resolved ? 'Selesai' : (isImportant(event) ? 'Penting' : (event.is_read ? 'Sudah dibaca' : 'Belum dibaca'));
+      chip.className = 'jfn-chip ' + (event.is_resolved ? 'jfn-chip-green' : (isImportant(event) ? 'jfn-chip-red' : 'jfn-chip-amber'));
+      chip.textContent = event.is_resolved ? 'Selesai' : (isImportant(event) ? 'Penting' : 'Perlu ditindaklanjuti');
       topRow.append(title, chip);
 
       var message = document.createElement('div');
@@ -190,7 +164,7 @@
 
   function showPopup(event) {
     var stack = document.getElementById('d3NotifToastStack');
-    if (!stack || event.is_read || event.is_resolved) return;
+    if (!stack || event.is_resolved) return;
     injectStyles();
     var important = isImportant(event);
 
@@ -235,7 +209,6 @@
     open.className = 'd3-notif-toast__link';
     open.href = event.url;
     open.textContent = 'Lihat →';
-    open.addEventListener('click', function () { markRead(event.key); });
     var hint = document.createElement('span');
     hint.className = 'jfn-caption';
     hint.textContent = important ? 'Tutup manual' : Math.round(popupDurationMs / 1000) + ' dtk';
@@ -306,12 +279,12 @@
       return response.json();
     }).then(function (data) {
       // Respons poll yang lebih lama tidak boleh menimpa badge yang lebih
-      // baru, misalnya poll yang berangkat sebelum klik tandai dibaca.
+      // baru dari poll lain.
       if (seq <= appliedSeq) return;
       appliedSeq = seq;
       updateCsrf(data.csrf_hash);
       var events = data.events || [];
-      updateTopbar(Number(data.unread_count || 0), events);
+      updateTopbar(Number(data.pending_count || 0), events);
       events.forEach(function (event) {
         if (!seen.has(event.key)) {
           seen.add(event.key);

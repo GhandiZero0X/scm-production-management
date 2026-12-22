@@ -559,10 +559,12 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('if (!d3OwnsBell)', $centralJs);
         // Respons poll lama tidak boleh menimpa badge yang lebih baru.
         $this->assertStringContainsString('appliedSeq', $notificationJs);
-        // Klik notifikasi menandai dibaca dan request-nya tetap terkirim
-        // saat browser pindah ke dokumen tujuan.
-        $this->assertStringContainsString('keepalive: true', $notificationJs);
-        $this->assertStringContainsString('keepalive: true', $this->source('app/Views/d3/notifications/index.php'));
+        // Badge hanya pekerjaan belum selesai. Klik hanya membuka dokumen,
+        // tidak ada tanda dibaca di browser atau tabel baru.
+        $this->assertStringContainsString('pending_count', $notificationJs);
+        $this->assertStringContainsString('Perlu ditindaklanjuti', $notificationJs);
+        $this->assertStringNotContainsString('markRead', $notificationJs);
+        $this->assertStringNotContainsString('Tandai Semua Dibaca', $this->source('app/Views/d3/notifications/index.php'));
         // Tabel utama memakai kolom waktu eksplisit, bukan hanya caption
         // kecil di bawah nomor dokumen.
         foreach ([
@@ -592,9 +594,8 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('Sesi login berakhir sekitar 5 menit lagi', $mainJs);
 
         $routes = $this->source('app/Modules/D3/Config/Routes.php');
-        foreach (['production/notifications/poll', 'production/notifications/read', 'production/notifications/read-all'] as $route) {
-            $this->assertStringContainsString($route, $routes);
-        }
+        $this->assertStringContainsString('production/notifications/poll', $routes);
+        $this->assertStringNotContainsString('production/notifications/read', $routes);
 
         foreach ([
             'app/Views/dashboard/ppic.php',

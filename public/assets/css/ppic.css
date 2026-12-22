@@ -2137,7 +2137,7 @@ body[data-jfn-domain="D3"] .jfn-main .d3-so-limit-form .form-select {
   min-width: 96px;
 }
 
-/* Daftar notifikasi berupa baris datar. Belum dibaca ditandai latar
+/* Daftar notifikasi berupa baris datar. Perlu ditindaklanjuti ditandai latar
    lembut dan teks status yang sudah ada di view. */
 body[data-jfn-domain="D3"] .jfn-main .d3-notification-list { display: grid; }
 body[data-jfn-domain="D3"] .jfn-main .d3-notification-row {

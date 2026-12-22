@@ -21,14 +21,14 @@ $userName    = $userName ?? session('full_name') ?? 'Andi Pratama';
 $userRole    = $userRole ?? session('role_name') ?? ($roleLabels[$roleCode] ?? 'Pengguna Internal');
 $domainCode  = strtoupper((string) ($domainCode ?? 'SYS'));
 $notifCount  = (int) ($notifCount ?? 0);
-// Badge awal Production dan PPIC selalu dari hitungan belum dibaca backend
+// Badge awal Production dan PPIC selalu dari hitungan pekerjaan belum selesai backend
 // D3 yang sama dengan polling, bukan angka antrean dari controller halaman.
 // Tanpa ini badge berubah setiap pindah halaman atau refresh.
 if (in_array($roleCode, ['ppic_manager', 'production'], true) && (int) session('user_id') > 0) {
     try {
         $d3Notif = (new \App\Modules\D3\Services\D3NotificationService())
             ->listForUser((int) session('user_id'), $roleCode, 1);
-        $notifCount = (int) $d3Notif['unread_count'];
+        $notifCount = (int) $d3Notif['pending_count'];
     } catch (\Throwable) {
         // Tetap pakai angka dari controller bila layanan notifikasi gagal.
     }
