@@ -74,7 +74,7 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
   </div>
 <?php endif; ?>
 
-<form method="post" action="<?= site_url('production/orders') ?>" id="createProForm" class="js-confirm-form" data-d3-validate data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Buat PRO?" data-confirm-msg="PRO dan 4 WO (L1, L2, L3, WO-QC) akan dibuat. Bahan belum diminta ke gudang sampai SPBB dirilis." data-confirm-ok="Ya, Buat" data-confirm-variant="primary">
+<form method="post" action="<?= site_url('production/orders') ?>" id="createProForm" class="js-confirm-form" data-d3-validate data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Buat PRO?" data-confirm-msg="PRO dan 3 WO (L1, L2, L3) akan dibuat. Bahan belum diminta ke gudang sampai SPBB dirilis." data-confirm-ok="Ya, Buat" data-confirm-variant="primary">
   <?= csrf_field() ?>
   <input type="hidden" name="pro_type" id="proTypeInput" value="<?= esc($selectedType) ?>">
 

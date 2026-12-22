@@ -211,8 +211,8 @@ $menuGroups = [
         'items' => [
             ['key' => 'd3_pro',           'icon' => 'gear',     'label' => 'Production Order (PRO)',   'url' => 'production/orders',        'sidebar_badge_key' => 'd3.pro_queue',     'badge_type' => 'blue',   'available' => true, 'roles' => ['production']],
             ['key' => 'ppic_pro_wo',      'icon' => 'receipt',  'label' => 'Monitoring PRO',           'url' => 'production/orders',        'available' => true, 'roles' => ['ppic_manager']],
-            ['key' => 'd3_wo',            'icon' => 'wrench',   'label' => 'Work Order (L1-L3 & QC)',  'url' => 'production/work-orders',   'sidebar_badge_key' => 'd3.wo_action',     'badge_type' => 'amber',  'available' => true, 'roles' => ['production']],
-            ['key' => 'd3_wo',            'icon' => 'wrench',   'label' => 'Work Order (L1-L3 & QC)',  'url' => 'production/work-orders',   'sidebar_badge_key' => 'd3.wo_rework',     'badge_type' => 'danger', 'available' => true, 'roles' => ['ppic_manager']],
+            ['key' => 'd3_wo',            'icon' => 'wrench',   'label' => 'Work Order (L1–L3)',       'url' => 'production/work-orders',   'sidebar_badge_key' => 'd3.wo_action',     'badge_type' => 'amber',  'available' => true, 'roles' => ['production']],
+            ['key' => 'd3_wo',            'icon' => 'wrench',   'label' => 'Work Order (L1–L3)',       'url' => 'production/work-orders',   'sidebar_badge_key' => 'd3.wo_rework',     'badge_type' => 'danger', 'available' => true, 'roles' => ['ppic_manager']],
             ['key' => 'd3_spbb_lanjutan', 'icon' => 'plus_doc', 'label' => 'Request SPBB Lanjutan',    'url' => 'production/spbb-requests', 'available' => true, 'roles' => ['production']],
             ['key' => 'd3_spbb_lanjutan', 'icon' => 'plus_doc', 'label' => 'Antrean SPBB Lanjutan',    'url' => 'production/notifications', 'sidebar_badge_key' => 'd3.spbb_lanjutan', 'badge_type' => 'danger', 'available' => true, 'roles' => ['ppic_manager']],
             ['key' => 'd3_pro_result',    'icon' => 'award',    'label' => 'Hasil Produksi',     'url' => 'production/results',       'available' => true, 'roles' => ['production']],
@@ -223,8 +223,6 @@ $menuGroups = [
     [
         'label' => 'Quality Control',
         'items' => [
-            ['key' => 'qc_bom',        'icon' => 'bom',       'label' => 'Master BOM QC',        'url' => 'qc/bom',                'available' => true, 'roles' => ['qc_inspector']],
-            ['key' => 'qc_wo_req',     'icon' => 'plus_doc',  'label' => 'Kebutuhan WO-QC',      'url' => 'qc/wo-requirements',    'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_line',       'icon' => 'qc_search', 'label' => 'Inspeksi QC Lini',     'url' => 'qc/line-inspections',   'sidebar_badge_key' => 'd4.wo_qc_line', 'badge_type' => 'amber',  'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_ir',         'icon' => 'receipt',   'label' => 'Laporan Inspeksi (IR)','url' => 'qc/inspection-reports', 'sidebar_badge_key' => 'd4.ir_pending', 'badge_type' => 'blue',   'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_irr',        'icon' => 'retur',     'label' => 'Inspeksi Retur (IRR)', 'url' => 'qc/return-inspections', 'sidebar_badge_key' => 'd4.return_qc',  'badge_type' => 'danger', 'available' => true, 'roles' => ['qc_inspector']],

@@ -34,36 +34,22 @@ class CreateD4QualityLogisticsTables extends Migration
         $this->forge->addKey('is_active');
         $this->forge->createTable('qc_parameters');
 
-        // 2. wo_qc_requirements
+        // 2. wo_qc_inspections
         $this->forge->addField([
-            'id'            => ['type' => 'INTEGER', 'auto_increment' => true],
-            'work_order_id' => ['type' => 'INTEGER', 'null' => false],
-            'item_id'       => ['type' => 'INTEGER', 'null' => false],
-            'qty_required'  => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false],
-            'created_by'    => ['type' => 'INTEGER', 'null' => false],
-            'created_at'    => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
-            'updated_at'    => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
-        ]);
-        $this->forge->addKey('id', true);
-        $this->forge->addUniqueKey(['work_order_id', 'item_id'], 'uq_wo_qc_req_item');
-        $this->forge->addForeignKey('item_id', 'items', 'id', '', 'RESTRICT', 'fk_wo_qc_item');
-        $this->forge->addForeignKey('created_by', 'users', 'id', '', 'RESTRICT', 'fk_wo_qc_user');
-        $this->forge->createTable('wo_qc_requirements');
-
-        // 3. wo_qc_inspections
-        $this->forge->addField([
-            'id'                => ['type' => 'INTEGER', 'auto_increment' => true],
-            'inspection_number' => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => false, 'unique' => true],
-            'pro_id'            => ['type' => 'INTEGER', 'null' => false],
-            'work_order_id'     => ['type' => 'INTEGER', 'null' => false],
-            'wo_type'           => ['type' => 'VARCHAR', 'constraint' => 10, 'null' => false],
-            'check_sequence'    => ['type' => 'SMALLINT', 'null' => false, 'default' => 1],
-            'result_status'     => ['type' => 'VARCHAR', 'constraint' => 15, 'null' => false],
-            'notes'             => ['type' => 'TEXT', 'null' => true],
-            'inspector_id'      => ['type' => 'INTEGER', 'null' => false],
-            'inspected_at'      => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
-            'created_at'        => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
-            'updated_at'        => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'id'                  => ['type' => 'INTEGER', 'auto_increment' => true],
+            'inspection_number'   => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => false, 'unique' => true],
+            'pro_id'              => ['type' => 'INTEGER', 'null' => false],
+            'work_order_id'       => ['type' => 'INTEGER', 'null' => false],
+            'wo_type'             => ['type' => 'VARCHAR', 'constraint' => 10, 'null' => false],
+            'check_sequence'      => ['type' => 'SMALLINT', 'null' => false, 'default' => 1],
+            'result_status'       => ['type' => 'VARCHAR', 'constraint' => 15, 'null' => false],
+            'sample_weight_min_g' => ['type' => 'NUMERIC', 'constraint' => '10,2', 'null' => true],
+            'sample_weight_avg_g' => ['type' => 'NUMERIC', 'constraint' => '10,2', 'null' => true],
+            'notes'               => ['type' => 'TEXT', 'null' => true],
+            'inspector_id'        => ['type' => 'INTEGER', 'null' => false],
+            'inspected_at'        => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'created_at'          => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'updated_at'          => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addUniqueKey(['work_order_id', 'check_sequence'], 'uq_wo_qci_seq');
@@ -254,7 +240,6 @@ class CreateD4QualityLogisticsTables extends Migration
         $this->forge->dropTable('inspection_reports', true);
         $this->forge->dropTable('wo_qc_inspection_details', true);
         $this->forge->dropTable('wo_qc_inspections', true);
-        $this->forge->dropTable('wo_qc_requirements', true);
         $this->forge->dropTable('qc_parameters', true);
     }
 }

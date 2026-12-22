@@ -38,6 +38,7 @@ class CreateD3ProductionTables extends Migration
             'item_fg_id' => ['type' => 'INTEGER', 'null' => false],
             'version'    => ['type' => 'INTEGER', 'null' => false, 'default' => 1],
             'is_active'  => ['type' => 'BOOLEAN', 'null' => false, 'default' => true],
+            'status'     => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false, 'default' => 'WAITING_QC'],
             'notes'      => ['type' => 'TEXT', 'null' => true],
             'created_by' => ['type' => 'INTEGER', 'null' => false],
             'updated_by' => ['type' => 'INTEGER', 'null' => true],
@@ -67,10 +68,12 @@ class CreateD3ProductionTables extends Migration
 
         // 4. bom_items
         $this->forge->addField([
-            'id'           => ['type' => 'INTEGER', 'auto_increment' => true],
-            'bom_level_id' => ['type' => 'INTEGER', 'null' => false],
-            'item_id'      => ['type' => 'INTEGER', 'null' => false],
-            'qty_per_unit' => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false],
+            'id'                   => ['type' => 'INTEGER', 'auto_increment' => true],
+            'bom_level_id'         => ['type' => 'INTEGER', 'null' => false],
+            'item_id'              => ['type' => 'INTEGER', 'null' => false],
+            'qty_per_unit'         => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false],
+            'reserve_pct'          => ['type' => 'NUMERIC', 'constraint' => '5,2', 'null' => false, 'default' => 0],
+            'qty_reserve_per_unit' => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addUniqueKey(['bom_level_id', 'item_id'], 'uq_bom_level_item');
@@ -93,6 +96,8 @@ class CreateD3ProductionTables extends Migration
             'total_hpp_leftover_deduction' => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false, 'default' => 0],
             'total_hpp'                    => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false, 'default' => 0],
             'hpp_per_unit'                 => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false, 'default' => 0],
+            'batch_number'                 => ['type' => 'VARCHAR', 'constraint' => 40, 'null' => true],
+            'batch_started_at'             => ['type' => 'TIMESTAMPTZ', 'null' => true],
             'created_by'                   => ['type' => 'INTEGER', 'null' => false],
             'created_at'                   => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
             'updated_at'                   => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
@@ -137,6 +142,8 @@ class CreateD3ProductionTables extends Migration
             'qc_status'              => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false, 'default' => 'PENDING'],
             'qty_target'             => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false],
             'qty_output'             => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'output_uom'             => ['type' => 'VARCHAR', 'constraint' => 15, 'null' => false, 'default' => 'PCS'],
+            'output_item_name'       => ['type' => 'VARCHAR', 'constraint' => 120, 'null' => true],
             'overhead_rate_snapshot' => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false, 'default' => 0],
             'hpp_material_snapshot'  => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false, 'default' => 0],
             'hpp_overhead_snapshot'  => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false, 'default' => 0],
@@ -167,6 +174,9 @@ class CreateD3ProductionTables extends Migration
             'item_standard_cost_id'  => ['type' => 'INTEGER', 'null' => true],
             'qty_per_unit_snapshot'  => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
             'qty_required'           => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'qty_recipe'             => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'qty_reserve'            => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'qty_reserve_used'       => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
             'qty_from_wh_prod'       => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
             'qty_leftover'           => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
             'meter_start'            => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => true],
@@ -188,6 +198,10 @@ class CreateD3ProductionTables extends Migration
             'id'                    => ['type' => 'INTEGER', 'auto_increment' => true],
             'pro_id'                => ['type' => 'INTEGER', 'null' => false, 'unique' => true],
             'qty_produced'          => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false],
+            'qty_good'              => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'qty_reject'            => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'qty_rework'            => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'variance_reason'       => ['type' => 'TEXT', 'null' => true],
             'status'                => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false, 'default' => 'Pending QC'],
             'total_hpp_snapshot'    => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false],
             'hpp_per_unit_snapshot' => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false],

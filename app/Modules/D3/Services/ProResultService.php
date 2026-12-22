@@ -131,30 +131,21 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
             foreach ($workOrders as $wo) {
                 $byType[(string) ($wo['wo_type'] ?? '')] = $wo;
             }
-            $finalWo = $byType['QC'] ?? $byType['L3'] ?? null;
+            $finalWo = $byType['L3'] ?? null;
             if ($finalWo === null) {
-                throw DomainValidationException::unprocessable('VAL-002', 'WO L3 dan WO-QC belum tersedia untuk PRO Result.');
+                throw DomainValidationException::unprocessable('VAL-002', 'WO L3 belum tersedia untuk PRO Result.');
             }
-            $qtyGood = PpicMasterService::decimal($finalWo['qty_good'] ?? '0', 4);
-            if (bccomp($qtyGood, '0.0000', 4) <= 0 && isset($byType['L3'])) {
-                $qtyGood = PpicMasterService::decimal($byType['L3']['qty_good'] ?? '0', 4);
+            $qtyOutput = PpicMasterService::decimal($finalWo['qty_output'] ?? '0', 4);
+            if (bccomp($qtyOutput, '0.0000', 4) <= 0) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Qty hasil produksi WO L3 masih 0, PRO Result belum dapat dicatat.');
             }
-            if (bccomp($qtyGood, '0.0000', 4) <= 0) {
-                throw DomainValidationException::unprocessable('VAL-002', 'Qty bagus akhir QC masih 0, PRO Result belum dapat dicatat.');
+            if ($submittedQty !== null && bccomp($submittedQty, $qtyOutput, 4) !== 0) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Qty PRO Result harus sama dengan qty hasil produksi WO L3 (' . $qtyOutput . ' PCS).');
             }
-            if ($submittedQty !== null && bccomp($submittedQty, $qtyGood, 4) !== 0) {
-                throw DomainValidationException::unprocessable('VAL-002', 'Qty PRO Result harus sama dengan qty bagus akhir QC (' . $qtyGood . ' PCS), bukan angka bebas Production.');
-            }
-            $qtyProduced = $qtyGood;
-            $qtyReject = bcadd(
-                PpicMasterService::decimal($byType['L3']['qty_reject'] ?? '0', 4),
-                PpicMasterService::decimal($byType['QC']['qty_reject'] ?? '0', 4),
-                4
-            );
-            $qtyRework = PpicMasterService::decimal($finalWo['qty_rework'] ?? '0', 4);
-            if (bccomp($qtyRework, '0.0000', 4) > 0) {
-                throw DomainValidationException::unprocessable('VAL-002', 'Masih ada qty rework, PRO Result ditahan sampai rework selesai dan lulus QC.');
-            }
+            $qtyProduced = $qtyOutput;
+            $qtyGood     = $qtyOutput;
+            $qtyReject   = '0.0000';
+            $qtyRework   = '0.0000';
             $qtyTarget = PpicMasterService::decimal($pro['qty_target'] ?? '0', 4);
             $varianceReason = $inputVarianceReason !== ''
                 ? $inputVarianceReason

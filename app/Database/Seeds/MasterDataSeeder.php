@@ -254,7 +254,7 @@ class MasterDataSeeder extends Seeder
             ['id' => 31, 'item_id' => 33, 'standard_cost' => '300.00', 'effective_date' => '2026-08-01', 'is_active' => false, 'created_by' => 4, 'updated_by' => 4, 'created_at' => $tsOld, 'updated_at' => $ts],
         ]);
 
-        // 12. bom_headers, bom_levels (L1-L4 termasuk WO-QC), bom_items (22 BOM: 13 aktif + 9 versi lama/nonaktif)
+        // 12. bom_headers, bom_levels (L1-L3), bom_items (22 BOM: 13 aktif + 9 versi lama/nonaktif)
         $tsV2 = '2026-11-25 09:00:00+07';
         $bomSpecs = [
             [1, 1, 1, false, 6, '0.0200', [[12, '0.0500']], 'BOM Standar Keripik Kentang Original 100g v1 (terkunci PRO historis, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.000/PCS)', 4, 4, $ts, $tsV2],
@@ -304,12 +304,10 @@ class MasterDataSeeder extends Seeder
             $l1Id = $lvlId++;
             $l2Id = $lvlId++;
             $l3Id = $lvlId++;
-            $l4Id = $lvlId++;
 
             $bomLevels[] = ['id' => $l1Id, 'bom_header_id' => $bomId, 'level_no' => 1, 'level_name' => 'Penggorengan', 'overhead_utility_rate' => '500.00'];
             $bomLevels[] = ['id' => $l2Id, 'bom_header_id' => $bomId, 'level_no' => 2, 'level_name' => 'Pembumbuan', 'overhead_utility_rate' => '300.00'];
             $bomLevels[] = ['id' => $l3Id, 'bom_header_id' => $bomId, 'level_no' => 3, 'level_name' => 'Pengemasan', 'overhead_utility_rate' => '200.00'];
-            $bomLevels[] = ['id' => $l4Id, 'bom_header_id' => $bomId, 'level_no' => 4, 'level_name' => 'Inspeksi Mutu', 'overhead_utility_rate' => '0.00'];
 
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 4, 'qty_per_unit' => '0.2500', 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => '0.0250'];
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 5, 'qty_per_unit' => '0.0500', 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => '0.0050'];
@@ -320,9 +318,6 @@ class MasterDataSeeder extends Seeder
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => 9, 'qty_per_unit' => '0.1500', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 8, 'qty_per_unit' => '1.0000', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 9, 'qty_per_unit' => '0.1000', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
-            foreach ($qcItems as [$qcItemId, $qcQty]) {
-                $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l4Id, 'item_id' => $qcItemId, 'qty_per_unit' => $qcQty, 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
-            }
         }
 
         $this->db->table('bom_headers')->insertBatch($bomHeaders);
@@ -391,7 +386,7 @@ class MasterDataSeeder extends Seeder
         $rejectRows[] = ['id' => $rejId++, 'item_id' => 24, 'reject_price' => '3500.00', 'is_active' => false, 'created_at' => $tsOld, 'updated_at' => $ts];
         $this->db->table('reject_price_schemes')->insertBatch($rejectRows);
 
-        // 14. qc_parameters (10 WO line parameters: WO_L1: 3, WO_L2: 2, WO_L3: 3, WO_QC: 2)
+        // 14. qc_parameters (10 parameters: WO_L1: 3, WO_L2: 2, WO_L3: 3, FINAL_IR: 2)
         $this->db->table('qc_parameters')->insertBatch([
             ['id' => 1, 'code' => 'QCP-L1-01', 'name' => 'Suhu Minyak Penggorengan', 'inspection_stage' => 'WO_L1', 'data_type' => 'NUMERIC_RANGE', 'min_value' => '160.00', 'max_value' => '180.00', 'unit_label' => '°C', 'pass_label' => 'Memenuhi Standar', 'fail_label' => 'Di Luar Standar', 'description' => 'Memastikan suhu minyak penggorengan berada pada rentang standar 160,00 - 180,00 °C', 'is_mandatory' => true, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 2, 'code' => 'QCP-L1-02', 'name' => 'Kadar Air Keripik (%)', 'inspection_stage' => 'WO_L1', 'data_type' => 'NUMERIC_MAX', 'min_value' => null, 'max_value' => '2.00', 'unit_label' => '%', 'pass_label' => 'Memenuhi Standar', 'fail_label' => 'Di Atas Standar', 'description' => 'Memastikan kadar air keripik matang maksimal 2,00% agar tetap renyah dan tahan simpan.', 'is_mandatory' => true, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
@@ -401,8 +396,8 @@ class MasterDataSeeder extends Seeder
             ['id' => 6, 'code' => 'QCP-L3-01', 'name' => 'Kerapatan Segel', 'inspection_stage' => 'WO_L3', 'data_type' => 'BOOLEAN_STATUS', 'min_value' => null, 'max_value' => null, 'unit_label' => null, 'pass_label' => 'Lulus', 'fail_label' => 'Bocor', 'description' => 'Memastikan kemasan tertutup rapat dan tidak bocor.', 'is_mandatory' => true, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 7, 'code' => 'QCP-L3-02', 'name' => 'Berat per Pak (gram)', 'inspection_stage' => 'WO_L3', 'data_type' => 'NUMERIC_MIN', 'min_value' => '100.00', 'max_value' => null, 'unit_label' => 'gram', 'pass_label' => 'Memenuhi Standar', 'fail_label' => 'Di Bawah Standar', 'description' => 'Memastikan berat produk minimal 100,00 gram per pak sesuai standar mutu.', 'is_mandatory' => true, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 8, 'code' => 'QCP-L3-03', 'name' => 'Visual Kemasan & Integritas Gas', 'inspection_stage' => 'WO_L3', 'data_type' => 'BOOLEAN_STATUS', 'min_value' => null, 'max_value' => null, 'unit_label' => null, 'pass_label' => 'OK', 'fail_label' => 'Tidak OK', 'description' => 'Memastikan kemasan utuh dan tidak penyok.', 'is_mandatory' => true, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 9, 'code' => 'QCP-QC-01', 'name' => 'Kode Produksi & Label Kemasan', 'inspection_stage' => 'WO_QC', 'data_type' => 'BOOLEAN_STATUS', 'min_value' => null, 'max_value' => null, 'unit_label' => null, 'pass_label' => 'Sesuai', 'fail_label' => 'Tidak Sesuai', 'description' => 'Memastikan kode batch, tanggal kedaluwarsa, dan label tercetak jelas, terbaca, dan sesuai dengan WO.', 'is_mandatory' => true, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 10, 'code' => 'QCP-QC-02', 'name' => 'Deteksi Benda Asing (Metal Detector)', 'inspection_stage' => 'WO_QC', 'data_type' => 'BOOLEAN_STATUS', 'min_value' => null, 'max_value' => null, 'unit_label' => null, 'pass_label' => 'Lulus', 'fail_label' => 'Terdeteksi', 'description' => 'Memastikan produk bebas dari kontaminan logam atau benda asing.', 'is_mandatory' => true, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 9, 'code' => 'QCP-FIN-01', 'name' => 'Kode Produksi & Label Kemasan', 'inspection_stage' => 'FINAL_IR', 'data_type' => 'BOOLEAN_STATUS', 'min_value' => null, 'max_value' => null, 'unit_label' => null, 'pass_label' => 'Sesuai', 'fail_label' => 'Tidak Sesuai', 'description' => 'Memastikan kode batch, tanggal kedaluwarsa, dan label tercetak jelas, terbaca, dan sesuai dengan WO.', 'is_mandatory' => true, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 10, 'code' => 'QCP-FIN-02', 'name' => 'Deteksi Benda Asing (Metal Detector)', 'inspection_stage' => 'FINAL_IR', 'data_type' => 'BOOLEAN_STATUS', 'min_value' => null, 'max_value' => null, 'unit_label' => null, 'pass_label' => 'Lulus', 'fail_label' => 'Terdeteksi', 'description' => 'Memastikan produk bebas dari kontaminan logam atau benda asing.', 'is_mandatory' => true, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
         ]);
     }
 }

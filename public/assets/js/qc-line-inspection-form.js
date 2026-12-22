@@ -14,7 +14,6 @@
       L1: { full: 'WO L1 – Penggorengan', short: 'L1 • Penggorengan' },
       L2: { full: 'WO L2 – Pembumbuan', short: 'L2 • Pembumbuan' },
       L3: { full: 'WO L3 – Pengemasan', short: 'L3 • Pengemasan' },
-      QC: { full: 'WO-QC – Inspeksi Mutu', short: 'QC • Inspeksi Mutu' },
     };
 
     const API_POST_URL = initial.apiPostUrl || '';
@@ -302,13 +301,6 @@
       const ev = evaluateInspection();
       const notesVal = notesEl.value.trim();
 
-      const dispSum = ['input-qty-good', 'input-qty-reject', 'input-qty-rework']
-        .reduce((sum, id) => sum + (Number((document.getElementById(id) || {}).value) || 0), 0);
-      const inspectedVal = Number((document.getElementById('input-qty-inspected') || {}).value) || 0;
-      if (Math.abs(dispSum - inspectedVal) > 0.0001) {
-        JfnERP.toast('Qty bagus ditambah reject ditambah rework harus sama dengan qty diperiksa.', 'warning');
-        return;
-      }
       if (!ev.allPass && notesVal === '') {
         notesEl.classList.add('is-invalid');
         JfnERP.toast('Catatan temuan QC wajib diisi apabila status TIDAK LULUS.', 'warning');

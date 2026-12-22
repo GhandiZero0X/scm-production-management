@@ -183,14 +183,15 @@ class CreateCoreTables extends Migration
 
         // 10. items
         $this->forge->addField([
-            'id'         => ['type' => 'INTEGER', 'auto_increment' => true],
-            'code'       => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => false, 'unique' => true],
-            'name'       => ['type' => 'VARCHAR', 'constraint' => 150, 'null' => false],
-            'item_type'  => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false],
-            'unit_id'    => ['type' => 'INTEGER', 'null' => false],
-            'is_active'  => ['type' => 'BOOLEAN', 'null' => false, 'default' => true],
-            'created_at' => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
-            'updated_at' => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'id'               => ['type' => 'INTEGER', 'auto_increment' => true],
+            'code'             => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => false, 'unique' => true],
+            'name'             => ['type' => 'VARCHAR', 'constraint' => 150, 'null' => false],
+            'item_type'        => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false],
+            'unit_id'          => ['type' => 'INTEGER', 'null' => false],
+            'net_weight_grams' => ['type' => 'NUMERIC', 'constraint' => '10,2', 'null' => true, 'default' => null],
+            'is_active'        => ['type' => 'BOOLEAN', 'null' => false, 'default' => true],
+            'created_at'       => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'updated_at'       => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addKey('item_type');

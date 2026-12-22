@@ -176,20 +176,18 @@ $dispStep = $dispUom === 'kg' ? '0.01' : '1';
       </div>
     </div>
 
+    <input id="input-qty-good" type="hidden" value="<?= esc(rtrim(rtrim(number_format($remainingQty, 2, '.', ''), '0'), '.')) ?>">
+    <input id="input-qty-reject" type="hidden" value="0">
+    <input id="input-qty-rework" type="hidden" value="0">
+    <input id="input-qty-inspected" type="hidden" value="<?= esc(rtrim(rtrim(number_format($remainingQty, 2, '.', ''), '0'), '.')) ?>">
+    <?php if (in_array($selectedWo['wo_type'] ?? '', ['L3', 'QC'], true)): ?>
     <fieldset <?= $formLocked ? 'disabled' : '' ?>>
     <div class="row g-3 mb-3">
-      <div class="col-12"><strong>Disposition QC</strong> <span class="jfn-caption">Target <?= esc(number_format((float) ($selectedWo['qty_target'] ?? 0), $dispUom === 'kg' ? 2 : 0, ',', '.')) ?> <?= $dispUom ?>, hasil jadi <?= esc(number_format($finishedQty, $dispUom === 'kg' ? 2 : 0, ',', '.')) ?> <?= $dispUom ?>, sisa diperiksa <?= esc(number_format($remainingQty, $dispUom === 'kg' ? 2 : 0, ',', '.')) ?> <?= $dispUom ?>. Bagus ditambah reject ditambah rework harus sama dengan sisa diperiksa.</span></div>
-      <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-qty-good">Qty Bagus (<?= $dispUom ?>)</label><input id="input-qty-good" type="number" min="0" step="<?= $dispStep ?>" class="form-control" value="<?= esc(rtrim(rtrim(number_format($remainingQty, 2, '.', ''), '0'), '.')) ?>"></div>
-      <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-qty-reject">Qty Reject (<?= $dispUom ?>)</label><input id="input-qty-reject" type="number" min="0" step="<?= $dispStep ?>" class="form-control" value="0"></div>
-      <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-qty-rework">Qty Rework (<?= $dispUom ?>)</label><input id="input-qty-rework" type="number" min="0" step="<?= $dispStep ?>" class="form-control" value="0"></div>
-      <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-qty-inspected">Qty Diperiksa (<?= $dispUom ?>)</label><input id="input-qty-inspected" type="number" min="0" step="<?= $dispStep ?>" class="form-control" readonly value="<?= esc(rtrim(rtrim(number_format($remainingQty, 2, '.', ''), '0'), '.')) ?>"></div>
-      <?php if (in_array($selectedWo['wo_type'] ?? '', ['L3', 'QC'], true)): ?>
       <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-sample-min">Berat Sampel Minimum (g)</label><input id="input-sample-min" type="number" min="0" step="0.1" class="form-control" placeholder="Standar minimum <?= esc(number_format((float) ($selectedWo['net_weight_grams'] ?? 100), 0, ',', '.')) ?> g"></div>
       <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-sample-avg">Berat Sampel Rata Rata (g)</label><input id="input-sample-avg" type="number" min="0" step="0.1" class="form-control"></div>
-      <?php endif; ?>
-      <div class="col-12"><label class="form-label jfn-label" for="input-variance-reason">Alasan Variansi</label><textarea id="input-variance-reason" rows="2" class="form-control" placeholder="Wajib bila qty bagus akhir tidak sama dengan target"><?= esc((string) ($selectedWo['variance_reason'] ?? '')) ?></textarea></div>
     </div>
     </fieldset>
+    <?php endif; ?>
     <div>
       <label for="input-qc-notes" class="form-label jfn-label">
         Catatan Temuan QC <span id="notes-required-star" class="text-danger fw-bold" hidden>*</span>
