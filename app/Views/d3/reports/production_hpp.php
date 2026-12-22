@@ -111,7 +111,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
           <td class="jfn-nowrap" data-order="<?= esc((string) ($r['created_at'] ?? ''), 'attr') ?>"><?= esc($proDate) ?></td>
           <td><?= esc($typeLabel) ?></td>
           <td><?= esc($r['item_name']) ?></td>
-          <td class="jfn-num" data-order="<?= esc((string) ($r['qty_produced'] > 0 ? $r['qty_produced'] : $r['qty_target']), 'attr') ?>"><?= esc($fmtNum($r['qty_produced'] > 0 ? $r['qty_produced'] : $r['qty_target'])) ?> pcs</td>
+          <td class="jfn-num" data-order="<?= esc((string) ($r['qty_good'] ?? $r['qty_produced'] ?? 0), 'attr') ?>"><?= esc($fmtNum($r['qty_good'] ?? $r['qty_produced'] ?? 0)) ?> pcs</td>
           <td class="jfn-num d3-money" data-order="<?= esc((string) $r['total_hpp_material'], 'attr') ?>"><?= esc($fmtRp($r['total_hpp_material'])) ?></td>
           <td class="jfn-num d3-money" data-order="<?= esc((string) $r['total_hpp_overhead'], 'attr') ?>"><?= esc($fmtRp($r['total_hpp_overhead'])) ?></td>
           <td class="jfn-num d3-money fw-semibold" data-order="<?= esc((string) $r['effective_total_hpp'], 'attr') ?>"><?= esc($fmtRp($r['effective_total_hpp'])) ?></td>

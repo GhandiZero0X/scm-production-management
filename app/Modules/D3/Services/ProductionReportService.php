@@ -141,7 +141,12 @@ class ProductionReportService implements HppReportServiceInterface
             'item_fg_id'                     => $itemFgId,
             'total_qty_recipe'               => PpicMasterService::decimal($snapshot['total_qty_recipe'] ?? '0', 4),
             'total_qty_reserve'              => PpicMasterService::decimal($snapshot['total_qty_reserve'] ?? '0', 4),
+            'total_qty_reserve_used'         => PpicMasterService::decimal($snapshot['total_qty_reserve_used'] ?? '0', 4),
             'total_qty_required'             => PpicMasterService::decimal($snapshot['total_qty_required'] ?? '0', 4),
+            'total_qty_recipe_qc'            => PpicMasterService::decimal($snapshot['total_qty_recipe_qc'] ?? '0', 4),
+            'total_qty_consumed_qc'          => PpicMasterService::decimal($snapshot['total_qty_consumed_qc'] ?? '0', 4),
+            'total_qty_leftover_qc'          => PpicMasterService::decimal($snapshot['total_qty_leftover_qc'] ?? '0', 4),
+            'total_hpp_qc'                   => PpicMasterService::decimal($snapshot['total_hpp_qc'] ?? '0', 2),
             'total_hpp_recipe'               => $totalRecipe,
             'total_hpp_reserve_used'         => $totalReserveUsed,
             'total_hpp_material'             => $totalMaterial,
@@ -160,7 +165,7 @@ class ProductionReportService implements HppReportServiceInterface
     /** @return array<string, mixed> */
     private function getSnapshotSummary(string $startDate, string $endDate, ?int $itemFgId): array
     {
-        $where  = ["wbs.item_type_snapshot <> 'JASA'"];
+        $where  = ["wbs.item_type_snapshot IN ('RM', 'QC_CONSUMABLE')"];
         $params = [];
 
         if (trim($startDate) !== '') {
@@ -180,11 +185,16 @@ class ProductionReportService implements HppReportServiceInterface
 
         return $this->db->query(
             <<<SQL
-            SELECT COUNT(*) AS snapshot_rows,
-                   COALESCE(SUM(wbs.qty_recipe), 0) AS total_qty_recipe,
-                   COALESCE(SUM(wbs.qty_reserve), 0) AS total_qty_reserve,
-                   COALESCE(SUM(wbs.qty_required), 0) AS total_qty_required,
-                   COALESCE(SUM(wbs.qty_recipe * wbs.standard_cost_snapshot), 0) AS total_hpp_recipe
+            SELECT COUNT(*) FILTER (WHERE wbs.item_type_snapshot = 'RM') AS snapshot_rows,
+                   COALESCE(SUM(wbs.qty_recipe) FILTER (WHERE wbs.item_type_snapshot = 'RM'), 0) AS total_qty_recipe,
+                   COALESCE(SUM(wbs.qty_reserve) FILTER (WHERE wbs.item_type_snapshot = 'RM'), 0) AS total_qty_reserve,
+                   COALESCE(SUM(wbs.qty_reserve_used) FILTER (WHERE wbs.item_type_snapshot = 'RM'), 0) AS total_qty_reserve_used,
+                   COALESCE(SUM(wbs.qty_required) FILTER (WHERE wbs.item_type_snapshot = 'RM'), 0) AS total_qty_required,
+                   COALESCE(SUM(wbs.qty_recipe * wbs.standard_cost_snapshot) FILTER (WHERE wbs.item_type_snapshot = 'RM'), 0) AS total_hpp_recipe,
+                   COALESCE(SUM(wbs.qty_recipe) FILTER (WHERE wbs.item_type_snapshot = 'QC_CONSUMABLE'), 0) AS total_qty_recipe_qc,
+                   COALESCE(SUM(wbs.qty_consumed) FILTER (WHERE wbs.item_type_snapshot = 'QC_CONSUMABLE'), 0) AS total_qty_consumed_qc,
+                   COALESCE(SUM(wbs.qty_leftover) FILTER (WHERE wbs.item_type_snapshot = 'QC_CONSUMABLE'), 0) AS total_qty_leftover_qc,
+                   COALESCE(SUM(wbs.subtotal_cost) FILTER (WHERE wbs.item_type_snapshot = 'QC_CONSUMABLE'), 0) AS total_hpp_qc
             FROM wo_bom_snapshots wbs
             INNER JOIN work_orders wo ON wo.id = wbs.work_order_id
             INNER JOIN production_orders po ON po.id = wo.pro_id
@@ -240,7 +250,7 @@ class ProductionReportService implements HppReportServiceInterface
         // baris pro_results tidak terduplikasi di daftar maupun KPI.
         $resultJoin = <<<'SQL'
             LEFT JOIN LATERAL (
-                SELECT qty_produced, qty_good, qty_reject, qty_rework, variance_reason, total_hpp_snapshot, hpp_per_unit_snapshot, status
+                SELECT qty_produced, qty_good, qty_reject, qty_rework, total_hpp_snapshot, hpp_per_unit_snapshot, status
                 FROM pro_results
                 WHERE pro_id = po.id
                 ORDER BY id DESC
@@ -259,7 +269,7 @@ class ProductionReportService implements HppReportServiceInterface
                    COALESCE(pr.qty_good, pr.qty_produced, 0) AS qty_good,
                    COALESCE(pr.qty_reject, 0) AS qty_reject,
                    COALESCE(pr.qty_rework, 0) AS qty_rework,
-                   pr.variance_reason,
+                   (SELECT wo3.execution_notes FROM work_orders wo3 WHERE wo3.pro_id = po.id AND wo3.wo_type = 'L3' ORDER BY wo3.id DESC LIMIT 1) AS variance_reason,
                    COALESCE(pr.total_hpp_snapshot, po.total_hpp) AS effective_total_hpp,
                    COALESCE(pr.hpp_per_unit_snapshot, po.hpp_per_unit) AS effective_hpp_per_unit,
                    pr.status AS result_status,
@@ -270,7 +280,7 @@ class ProductionReportService implements HppReportServiceInterface
             {$resultJoin}
             LEFT JOIN work_orders wo ON wo.pro_id = po.id
             WHERE {$whereSql}
-            GROUP BY po.id, i.code, i.name, pr.qty_produced, pr.qty_good, pr.qty_reject, pr.qty_rework, pr.variance_reason, pr.total_hpp_snapshot, pr.hpp_per_unit_snapshot, pr.status
+            GROUP BY po.id, i.code, i.name, pr.qty_produced, pr.qty_good, pr.qty_reject, pr.qty_rework, pr.total_hpp_snapshot, pr.hpp_per_unit_snapshot, pr.status
             ORDER BY po.created_at DESC, po.id DESC
             LIMIT {$fetchRows}
             SQL,
@@ -292,7 +302,7 @@ class ProductionReportService implements HppReportServiceInterface
                    COALESCE(SUM(po.total_hpp_overhead), 0) AS total_overhead,
                    COALESCE(SUM(po.total_hpp_spbb_lanjutan), 0) AS total_spbb_lanjutan,
                    COALESCE(SUM(po.total_hpp_leftover_deduction), 0) AS total_leftover_deduction,
-                   COALESCE(SUM(CASE WHEN COALESCE(pr.qty_produced, 0) > 0 THEN pr.qty_produced ELSE po.qty_target END), 0) AS total_output
+                   COALESCE(SUM(COALESCE(pr.qty_good, pr.qty_produced, 0)), 0) AS total_output
             FROM production_orders po
             INNER JOIN items i ON i.id = po.item_fg_id
             {$resultJoin}
@@ -352,7 +362,7 @@ class ProductionReportService implements HppReportServiceInterface
             $where[]  = 'wo.wo_type = ?';
             $params[] = $woType;
         }
-        $itemType = self::enumFilter($filters, 'item_type', 'Jenis item', ['RM', 'JASA']);
+        $itemType = self::enumFilter($filters, 'item_type', 'Jenis item', ['RM', 'JASA', 'QC_CONSUMABLE']);
         if ($itemType !== null) {
             $where[]  = 'wbs.item_type_snapshot = ?';
             $params[] = $itemType;
@@ -403,6 +413,13 @@ class ProductionReportService implements HppReportServiceInterface
             SELECT COUNT(*) AS total_rows_count,
                    COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'RM' THEN wbs.subtotal_cost ELSE 0 END), 0) AS total_rm_cost,
                    COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'JASA' THEN wbs.subtotal_cost ELSE 0 END), 0) AS total_jasa_cost,
+                   COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'QC_CONSUMABLE' THEN wbs.subtotal_cost ELSE 0 END), 0) AS total_qc_cost,
+                   COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'QC_CONSUMABLE' THEN wbs.qty_recipe ELSE 0 END), 0) AS total_qc_qty_recipe,
+                   COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'QC_CONSUMABLE' THEN wbs.qty_consumed ELSE 0 END), 0) AS total_qc_qty_consumed,
+                   COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'QC_CONSUMABLE' THEN wbs.qty_leftover ELSE 0 END), 0) AS total_qc_qty_leftover,
+                   COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'RM' THEN wbs.qty_recipe ELSE 0 END), 0) AS total_rm_qty_recipe,
+                   COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'RM' THEN wbs.qty_reserve ELSE 0 END), 0) AS total_rm_qty_reserve,
+                   COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'RM' THEN wbs.qty_reserve_used ELSE 0 END), 0) AS total_rm_qty_reserve_used,
                    COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'RM' THEN wbs.qty_from_wh_prod ELSE 0 END), 0) AS total_wh_prod,
                    COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'RM' THEN wbs.qty_leftover ELSE 0 END), 0) AS total_leftover
             {$fromSql}
@@ -415,6 +432,13 @@ class ProductionReportService implements HppReportServiceInterface
                 'total_rows'      => (int) ($agg['total_rows_count'] ?? 0),
                 'total_rm_cost'   => PpicMasterService::decimal($agg['total_rm_cost'] ?? '0', 2),
                 'total_jasa_cost' => PpicMasterService::decimal($agg['total_jasa_cost'] ?? '0', 2),
+                'total_qc_cost' => PpicMasterService::decimal($agg['total_qc_cost'] ?? '0', 2),
+                'total_qc_qty_recipe' => PpicMasterService::decimal($agg['total_qc_qty_recipe'] ?? '0', 4),
+                'total_qc_qty_consumed' => PpicMasterService::decimal($agg['total_qc_qty_consumed'] ?? '0', 4),
+                'total_qc_qty_leftover' => PpicMasterService::decimal($agg['total_qc_qty_leftover'] ?? '0', 4),
+                'total_rm_qty_recipe' => PpicMasterService::decimal($agg['total_rm_qty_recipe'] ?? '0', 4),
+                'total_rm_qty_reserve' => PpicMasterService::decimal($agg['total_rm_qty_reserve'] ?? '0', 4),
+                'total_rm_qty_reserve_used' => PpicMasterService::decimal($agg['total_rm_qty_reserve_used'] ?? '0', 4),
                 'total_wh_prod'   => PpicMasterService::decimal($agg['total_wh_prod'] ?? '0', 4),
                 'total_leftover'  => PpicMasterService::decimal($agg['total_leftover'] ?? '0', 4),
             ],

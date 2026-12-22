@@ -151,107 +151,20 @@ class ProductionOrders extends BaseController
             if ($res['pending_count'] > 0) {
                 $msg .= ' ' . $res['pending_count'] . ' WO menunggu bahan karena stok kurang.';
             }
+            if (($res['failed_count'] ?? 0) > 0) {
+                $msg .= ' ' . $res['failed_count'] . ' WO gagal dirilis, periksa detail WO.';
+            }
 
             return redirect()->to(site_url('production/orders/' . $id))
-                ->with($res['pending_count'] > 0 && $res['released_count'] === 0 ? 'error' : 'success', $msg)
+                ->with(($res['failed_count'] ?? 0) > 0 || ($res['pending_count'] > 0 && $res['released_count'] === 0) ? 'error' : 'success', $msg)
                 ->with('success_link', ['url' => site_url('production/orders/' . $id), 'label' => 'Lihat PRO dan SPBB']);
         } catch (DomainValidationException $e) {
             return redirect()->to(site_url('production/orders/' . $id))->with('error', $e->getMessage());
         }
     }
 
-    public function exportCsv()
-    {
-        $result = $this->service->listPros($this->filters());
-        $canViewFinancials = FinancialVisibility::canViewCurrent();
-        $lines  = [$canViewFinancials ? ['No. PRO', 'Dibuat', 'Tipe', 'Kode FG', 'Produk Jadi', 'Qty Target (PCS)', 'Progres WO', 'Status', 'Total HPP', 'HPP / Unit'] : ['No. PRO', 'Dibuat', 'Tipe', 'Kode FG', 'Produk Jadi', 'Qty Target (PCS)', 'Progres WO', 'Status']];
-        foreach ($result['rows'] as $row) {
-            $line = [
-                (string) $row['pro_number'],
-                \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null),
-                (string) $row['pro_type'],
-                (string) $row['item_code'],
-                (string) $row['item_name'],
-                PpicMasterService::decimal($row['qty_target'], 4),
-                $row['wo_passed_count'] . '/' . $row['wo_total_count'] . ' WO',
-                (string) $row['status'],
-            ];
-            if ($canViewFinancials) {
-                $line[] = PpicMasterService::decimal($row['total_hpp'], 2);
-                $line[] = PpicMasterService::decimal($row['hpp_per_unit'], 2);
-            }
-            $lines[] = $line;
-        }
 
-        $this->recordExportAudit('EXPORT_CSV', 'Daftar PRO CSV (' . count($result['rows']) . ' baris)');
-        $handle = fopen('php://temp', 'r+');
-        fwrite($handle, "\xEF\xBB\xBF");
-        foreach ($lines as $line) {
-            fputcsv($handle, $line, ';');
-        }
-        rewind($handle);
-        $content = stream_get_contents($handle);
-        fclose($handle);
 
-        return $this->response->setHeader('Content-Type', 'text/csv; charset=UTF-8')
-            ->setHeader('Content-Disposition', 'attachment; filename="daftar-pro.csv"')
-            ->setBody((string) $content);
-    }
-
-    public function exportPdf()
-    {
-        $result = $this->service->listPros($this->filters());
-        $canViewFinancials = FinancialVisibility::canViewCurrent();
-        $rows   = [];
-        foreach ($result['rows'] as $row) {
-            $pdfRow = [
-                (string) $row['pro_number'],
-                \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null),
-                (string) $row['pro_type'],
-                $row['item_code'] . ' - ' . $row['item_name'],
-                number_format((float) $row['qty_target'], 0, ',', '.') . ' pcs',
-                $row['wo_passed_count'] . '/' . $row['wo_total_count'] . ' Lulus',
-                (string) $row['status'],
-            ];
-            if ($canViewFinancials) { $pdfRow[] = 'Rp ' . number_format((float) $row['hpp_per_unit'], 2, ',', '.'); }
-            $rows[] = $pdfRow;
-        }
-
-        $this->recordExportAudit('EXPORT_PDF', 'Daftar PRO PDF (' . count($rows) . ' baris)');
-        $pdf = SimplePdfBuilder::buildTablePdf(
-            'Daftar Production Order (PRO) - PT Jatim Food Nusantara',
-            'Rekap Production Order dan status penyelesaian Work Order L1-L3.',
-            $canViewFinancials ? ['No. PRO', 'Dibuat', 'Tipe', 'Produk Jadi (FG)', 'Target', 'Progres WO', 'Status', 'HPP / Unit'] : ['No. PRO', 'Dibuat', 'Tipe', 'Produk Jadi (FG)', 'Target', 'Progres WO', 'Status'],
-            $rows,
-            $canViewFinancials ? [13, 15, 11, 22, 10, 11, 9, 9] : [15, 16, 13, 26, 11, 11, 8],
-            ['Total PRO: ' . count($rows)]
-        );
-
-        return $this->response->setHeader('Content-Type', 'application/pdf')
-            ->setHeader('Content-Disposition', 'attachment; filename="daftar-pro.pdf"')
-            ->setBody($pdf);
-    }
-
-    private function recordExportAudit(string $action, string $label): void
-    {
-        $actor = $this->actor();
-        if (($actor['id'] ?? 0) <= 0) {
-            return;
-        }
-        Services::auditLog()->record([
-            'event_category' => 'EXPORT',
-            'domain_code'    => 'D3',
-            'action'         => $action,
-            'status'         => 'SUCCESS',
-            'entity_type'    => 'production_orders',
-            'entity_label'   => $label,
-            'user_id'        => $actor['id'],
-            'username'       => $actor['username'],
-            'role_code'      => $actor['role_code'],
-            'ip_address'     => $actor['ip'],
-            'user_agent'     => $actor['user_agent'],
-        ]);
-    }
 
     /** @return array<string, string> */
     private function filters(): array

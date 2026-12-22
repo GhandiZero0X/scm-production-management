@@ -47,6 +47,7 @@ class InventoryAvailabilityService implements InventoryAvailabilityServiceInterf
         $todayStr = $this->clockDate
             ?? (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
 
+        $reservedInCall       = [];
         $isSufficient         = true;
         $hasNearExpiryWarning = false;
         $resultItems          = [];
@@ -102,6 +103,7 @@ class InventoryAvailabilityService implements InventoryAvailabilityServiceInterf
                 INNER JOIN batches b ON b.id = sb.batch_id
                 WHERE sb.item_id = ?
                   AND w.code IN ('WH-PROD', 'WH-RM')
+                  AND sb.sales_order_id IS NULL
                   AND sb.qty_on_hand > 0
                 GROUP BY w.code, b.id, b.batch_number, b.expired_date
                 ORDER BY b.expired_date ASC, b.id ASC
@@ -150,7 +152,20 @@ class InventoryAvailabilityService implements InventoryAvailabilityServiceInterf
                 }
             }
 
-            $fromWhProd = bccomp($whProdActive, $qtyRequired, 4) >= 0 ? $qtyRequired : $whProdActive;
+            // Saldo WH-PROD yang sudah dijanjikan ke WO lain yang belum
+            // konsumsi neto tidak boleh dialokasikan lagi.
+            $committedRow = $this->db->query(
+                "/*wh-prod-committed*/ SELECT COALESCE(SUM(wbs.qty_from_wh_prod), 0) AS committed FROM wo_bom_snapshots wbs INNER JOIN work_orders wo ON wo.id = wbs.work_order_id WHERE wbs.item_id = ? AND wbs.qty_from_wh_prod > 0 AND NOT (wo.status = 'Completed' AND wo.qc_status = 'LULUS')",
+                [$itemId]
+            )->getRowArray();
+            $committed = bcadd((string) ($committedRow['committed'] ?? '0'), '0', 4);
+            $committed = bcadd($committed, $reservedInCall[$itemId] ?? '0.0000', 4);
+            $whProdAvailable = bcsub($whProdActive, $committed, 4);
+            if (bccomp($whProdAvailable, '0.0000', 4) < 0) {
+                $whProdAvailable = '0.0000';
+            }
+            $fromWhProd = bccomp($whProdAvailable, $qtyRequired, 4) >= 0 ? $qtyRequired : $whProdAvailable;
+            $reservedInCall[$itemId] = bcadd($reservedInCall[$itemId] ?? '0.0000', $fromWhProd, 4);
             $netSpbbQty = bcsub($qtyRequired, $fromWhProd, 4);
             $shortage   = bccomp($netSpbbQty, $whRmActive, 4) > 0
                 ? bcsub($netSpbbQty, $whRmActive, 4)
@@ -166,7 +181,8 @@ class InventoryAvailabilityService implements InventoryAvailabilityServiceInterf
                 'item_name'                => (string) $item['name'],
                 'unit_base'                => (string) $item['unit_code'],
                 'qty_required'             => $qtyRequired,
-                'wh_prod_active_qty'       => $whProdActive,
+                'wh_prod_active_qty'       => $whProdAvailable,
+                'wh_prod_committed_qty'    => $committed,
                 'wh_rm_active_qty'         => $whRmActive,
                 'expired_qty_blocked'      => $expiredBlocked,
                 'recommended_from_wh_prod' => $fromWhProd,

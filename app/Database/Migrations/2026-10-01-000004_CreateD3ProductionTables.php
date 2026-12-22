@@ -220,14 +220,14 @@ class CreateD3ProductionTables extends Migration
 
     public function down()
     {
-        $this->forge->dropTable('pro_results', true);
-        $this->forge->dropTable('wo_bom_snapshots', true);
-        $this->forge->dropTable('work_orders', true);
-        $this->forge->dropTable('pro_so_allocations', true);
-        $this->forge->dropTable('production_orders', true);
-        $this->forge->dropTable('bom_items', true);
-        $this->forge->dropTable('bom_levels', true);
-        $this->forge->dropTable('bom_headers', true);
-        $this->forge->dropTable('item_standard_costs', true);
+        $this->forge->dropTable('pro_results', true, true);
+        $this->forge->dropTable('wo_bom_snapshots', true, true);
+        $this->forge->dropTable('work_orders', true, true);
+        $this->forge->dropTable('pro_so_allocations', true, true);
+        $this->forge->dropTable('production_orders', true, true);
+        $this->forge->dropTable('bom_items', true, true);
+        $this->forge->dropTable('bom_levels', true, true);
+        $this->forge->dropTable('bom_headers', true, true);
+        $this->forge->dropTable('item_standard_costs', true, true);
     }
 }

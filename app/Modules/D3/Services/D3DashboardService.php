@@ -221,23 +221,26 @@ class D3DashboardService
         $range = $this->periodRange($period);
         try {
             $row = $this->db->query(
-                "SELECT COALESCE(SUM(qty_good), 0) AS qty_good,
-                        COALESCE(SUM(qty_reject), 0) AS qty_reject,
-                        COALESCE(SUM(qty_rework), 0) AS qty_rework
-                 FROM pro_results
-                 WHERE (created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE '{$range['start']}'
-                   AND (created_at AT TIME ZONE 'Asia/Jakarta')::date < DATE '{$range['end']}'"
+                "SELECT COALESCE(SUM(pr.qty_good), 0) AS qty_good,
+                        COALESCE(SUM(pr.qty_reject), 0) AS qty_reject,
+                        COALESCE(SUM(pr.qty_rework), 0) AS qty_rework,
+                        COALESCE(SUM(po.qty_target), 0) AS qty_target
+                 FROM pro_results pr
+                 INNER JOIN production_orders po ON po.id = pr.pro_id
+                 WHERE (pr.created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE '{$range['start']}'
+                   AND (pr.created_at AT TIME ZONE 'Asia/Jakarta')::date < DATE '{$range['end']}'"
             )->getRowArray();
             $good   = (float) ($row['qty_good'] ?? 0);
             $reject = (float) ($row['qty_reject'] ?? 0);
             $rework = (float) ($row['qty_rework'] ?? 0);
-            $total  = $good + $reject + $rework;
-            $pct    = $total > 0 ? round(($good / $total) * 100, 1) : 0.0;
+            $target = (float) ($row['qty_target'] ?? 0);
+            $pct    = $target > 0 ? round(($good / $target) * 100, 1) : 0.0;
 
             return [
                 'qty_good'   => $good,
                 'qty_reject' => $reject,
                 'qty_rework' => $rework,
+                'qty_target' => $target,
                 'yield_pct'  => $pct,
             ];
         } catch (Throwable) {
@@ -245,6 +248,7 @@ class D3DashboardService
                 'qty_good'   => 0.0,
                 'qty_reject' => 0.0,
                 'qty_rework' => 0.0,
+                'qty_target' => 0.0,
                 'yield_pct'  => 0.0,
             ];
         }
@@ -605,6 +609,7 @@ class D3DashboardService
              FROM production_orders po
              JOIN items i ON i.id = po.item_fg_id
              LEFT JOIN work_orders wo ON wo.pro_id = po.id
+             WHERE po.status IN ('Draft', 'In Progress')
              GROUP BY po.id, po.pro_number, po.pro_type, po.qty_target, po.status, po.created_at{$financialGroup}, i.code, i.name
              ORDER BY po.created_at DESC, po.id DESC
              LIMIT " . max(1, $limit)

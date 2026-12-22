@@ -131,7 +131,7 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
     {
         $row = $this->db->query(
             <<<'SQL'
-            SELECT wo.*, po.pro_number, po.pro_type, po.item_fg_id, po.batch_number, po.batch_started_at,
+            SELECT wo.*, po.pro_number, po.pro_type, po.item_fg_id, po.qty_target AS pro_qty_target, po.batch_number, po.batch_started_at,
                    i.code AS fg_code, i.name AS fg_name, i.net_weight_grams
             FROM work_orders wo
             INNER JOIN production_orders po ON po.id = wo.pro_id

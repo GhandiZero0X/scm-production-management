@@ -323,18 +323,19 @@ foreach ($siblings as $s) {
           $rmRecipe  = (float) ($rm['qty_recipe'] ?? 0) > 0 ? $rm['qty_recipe'] : $rm['qty_required'];
           $rmReserve = (float) ($rm['qty_reserve'] ?? 0);
           ?>
-          <tr data-rm-row data-qty-req="<?= esc((string) ($rm['qty_required'] ?? '0')) ?>" data-qty-reserve="<?= esc((string) $rmReserve, 'attr') ?>"<?php if (! empty($canViewFinancials)): ?> data-std-cost="<?= esc((string) ($rm['standard_cost_snapshot'] ?? '0')) ?>"<?php endif; ?>>
+          <tr data-rm-row data-qty-req="<?= esc((string) ($rm['qty_allocation'] ?? $rm['qty_required'] ?? '0')) ?>" data-qty-consumed="<?= esc((string) ($rm['qty_consumed'] ?? '0'), 'attr') ?>" data-qty-reserve="<?= esc((string) $rmReserve, 'attr') ?>"<?php if (! empty($canViewFinancials)): ?> data-std-cost="<?= esc((string) ($rm['standard_cost_snapshot'] ?? '0')) ?>"<?php endif; ?>>
             <td><strong><?= esc($rm['item_code']) ?></strong> - <?= esc($rm['item_name']) ?> (<?= esc($rm['unit_code']) ?>)</td>
             <td class="jfn-num fw-semibold"><?= esc($fmtNum($rmRecipe, 2)) ?></td>
             <?php $rmReserveUsed = (float) ($rm['qty_reserve_used'] ?? 0); $rmReserveLeft = max(0.0, $rmReserve - $rmReserveUsed); ?>
             <td class="jfn-num"><?= $rmReserve > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtNum($rmReserve, 2)) . '</span>' : '-' ?></td>
             <td class="jfn-num"><?= esc($fmtNum($rmReserveUsed, 2)) ?></td>
             <td class="jfn-num fw-semibold"><?= esc($fmtNum($rmReserveLeft, 2)) ?></td>
-            <td class="jfn-num"><?= esc($fmtNum($rm['qty_required'], 2)) ?></td>
+            <td class="jfn-num"><?= esc($fmtNum($rm['qty_allocation'] ?? $rm['qty_required'], 2)) ?></td>
             <td class="jfn-num"><?= esc($fmtNum($rm['qty_from_wh_prod'], 2)) ?></td>
             <td class="d3-col-165">
               <?php $rmIsInt = in_array(strtoupper(trim((string) ($rm['unit_code'] ?? ''))), ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'], true); ?>
-              <input class="form-control form-control-sm text-end wo-leftover-input<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Sisa akhir layak pakai <?= esc($rm['item_name'], 'attr') ?>" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" step="<?= $rmIsInt ? '1' : '0.01' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-max-leftover="<?= esc((string) ($rm['qty_required'] ?? '0.00')) ?>" value="<?= esc($fmtInput($oldRm[$rm['id']]['qty_leftover'] ?? $rm['qty_leftover']), 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
+              <?php $rmLeftoverRecorded = (float) ($rm['qty_consumed'] ?? 0) > 0 || (float) ($rm['qty_leftover'] ?? 0) > 0 || (float) ($rm['qty_reserve_used'] ?? 0) > 0 || ($wo['status'] ?? '') === 'Completed'; ?>
+              <input class="form-control form-control-sm text-end wo-leftover-input<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Sisa akhir layak pakai <?= esc($rm['item_name'], 'attr') ?>" name="rm[<?= (int) $rm['id'] ?>][qty_leftover]" type="number" min="0" max="<?= esc((string) ($rm['qty_allocation'] ?? $rm['qty_required'] ?? '0.00'), 'attr') ?>" step="<?= $rmIsInt ? '1' : '0.01' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-max-leftover="<?= esc((string) ($rm['qty_allocation'] ?? $rm['qty_required'] ?? '0.00')) ?>" placeholder="Belum diisi" value="<?= esc(isset($oldRm[$rm['id']]['qty_leftover']) ? $fmtInput($oldRm[$rm['id']]['qty_leftover']) : ($rmLeftoverRecorded ? $fmtInput($rm['qty_leftover']) : ''), 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
               <div class="invalid-feedback d-block d-none rm-leftover-err"></div>
             </td>
             <td class="jfn-num rm-used"><?= esc($fmtNum($rm['qty_consumed'], 4)) ?></td>
@@ -559,7 +560,7 @@ foreach ($siblings as $s) {
     <div class="d3-action-bar__group">
       <?php if ($canExecute): ?>
         <button type="submit" name="submit_action" value="save_progress" class="btn-jfn-secondary" data-set-submit-action="save_progress">Simpan Progres</button>
-        <button type="button" id="btnCompleteWo" class="btn-jfn-primary">Selesaikan WO</button>
+        <button type="submit" name="submit_action" value="complete" id="btnCompleteWo" class="btn-jfn-primary" data-set-submit-action="complete">Selesaikan WO</button>
       <?php elseif ($canEditOperator): ?>
         <button type="submit" name="submit_action" value="save_operator" class="btn-jfn-primary" data-set-submit-action="save_operator">Simpan Operator</button>
       <?php elseif ($wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'PENDING'): ?>

@@ -143,16 +143,33 @@ class ProductionContractController extends BaseController
     {
         try {
             $filter = [];
-            foreach (['status', 'limit'] as $key) {
+            foreach (['status', 'limit', 'offset', 'page'] as $key) {
                 $value = $this->request->getGet($key);
                 if ($value !== null && $value !== '') {
                     $filter[$key] = $value;
                 }
             }
 
+            $page = Services::proResultQuery()->listPendingQcPage($filter);
+
             return $this->apiSuccess(
-                FinancialVisibility::sanitize(Services::proResultQuery()->listPendingQc($filter)),
+                FinancialVisibility::sanitize($page['data']),
                 'Data PRO Result berhasil diambil.',
+                200,
+                'D3',
+                $page['meta']
+            );
+        } catch (Throwable $e) {
+            return $this->apiFromException($e);
+        }
+    }
+
+    public function proResultDetail(int $id): ResponseInterface
+    {
+        try {
+            return $this->apiSuccess(
+                FinancialVisibility::sanitize(Services::proResultQuery()->getById($id)),
+                'Detail PRO Result berhasil diambil.',
                 200,
                 'D3'
             );
@@ -253,7 +270,11 @@ class ProductionContractController extends BaseController
                 $data['spbb_query_error'] = $spbbError;
             }
 
-            return $this->apiSuccess(FinancialVisibility::sanitize($data), 'Seluruh Work Order berhasil dirilis.', 200, 'D3');
+            $message = ! empty($result['partial'])
+                ? 'Sebagian Work Order dirilis. ' . (int) ($result['failed_count'] ?? 0) . ' WO gagal, periksa results.'
+                : 'Seluruh Work Order berhasil dirilis.';
+
+            return $this->apiSuccess(FinancialVisibility::sanitize($data), $message, 200, 'D3');
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }

@@ -274,6 +274,31 @@
   fgSelect.addEventListener('change', () => { filterRowsByFg(); syncBomVersions(); recalc(); });
 
   form.addEventListener('submit', (e) => {
+    const fail = (message, el) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el?.focus();
+      window.JfnERP?.toast?.(message, 'warning');
+    };
+    if (!fgSelect.value) { fail('Pilih produk jadi dulu.', fgSelect); return; }
+    if (bomSelect && !bomSelect.value) { fail('Versi BOM belum tersedia untuk produk ini.', bomSelect); return; }
+    if (typeInput.value === 'TAMBAHAN_RETUR') {
+      if (!document.querySelector('#retTable .ret-check:checked')) {
+        fail('Pilih 1 retur dulu.', document.querySelector('#retTable .ret-check'));
+        return;
+      }
+    } else {
+      const checked = document.querySelectorAll('#soTable .so-check:checked').length;
+      if (typeInput.value === 'TUNGGAL' && checked !== 1) {
+        fail('PRO Tunggal wajib memilih tepat 1 SO.', document.querySelector('#soTable .so-check'));
+        return;
+      }
+      if (typeInput.value === 'KONSOLIDASI' && checked < 2) {
+        fail('PRO Konsolidasi wajib memilih minimal 2 SO.', document.querySelector('#soTable .so-check'));
+        return;
+      }
+    }
     const dupPrio = typeInput.value === 'KONSOLIDASI' ? validatePriorities() : null;
     if (dupPrio) {
       e.preventDefault();
@@ -335,7 +360,7 @@
         }
       });
     }
-  });
+  }, true);
 
   syncMode();
 })();

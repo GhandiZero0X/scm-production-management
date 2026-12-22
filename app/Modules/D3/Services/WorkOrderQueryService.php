@@ -73,23 +73,29 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
             $params  = array_merge($params, $qcStatuses);
         }
 
+        if (! empty($filter['inspection_ready'])) {
+            $where[] = "wo.status = 'Completed' AND wo.qc_status = 'PENDING'";
+        }
         $limit    = min(500, max(1, (int) ($filter['limit'] ?? 100)));
         $whereSql = implode(' AND ', $where);
+        $orderSql = (($filter['order'] ?? '') === 'oldest')
+            ? 'wo.completed_at ASC NULLS LAST, wo.created_at ASC, wo.id ASC'
+            : 'wo.pro_id DESC, CASE wo.wo_type WHEN \'L1\' THEN 1 WHEN \'L2\' THEN 2 ELSE 3 END ASC';
 
         $rows = $this->db->query(
             "SELECT wo.id, wo.pro_id, po.pro_number, po.pro_type, po.status AS pro_status,
                     po.qty_target AS pro_qty_target, po.item_fg_id, po.batch_number, po.batch_started_at,
                     fg.code AS fg_code, fg.name AS fg_name, fg.net_weight_grams,
                     wo.wo_number, wo.wo_type, wo.level_name,
-                    wo.status, wo.qc_status, wo.qty_target, wo.qty_output,
-                    wo.output_uom, wo.output_item_name, wo.created_at,
+                    wo.status, wo.qc_status, wo.qty_target, wo.qty_output, wo.execution_notes,
+                    wo.output_uom, wo.output_item_name, wo.created_at, wo.completed_at,
                     l3.status AS l3_status, l3.qc_status AS l3_qc_status, l3.qty_output AS l3_qty_output
              FROM work_orders wo
              INNER JOIN production_orders po ON po.id = wo.pro_id
              INNER JOIN items fg ON fg.id = po.item_fg_id
              LEFT JOIN work_orders l3 ON l3.pro_id = wo.pro_id AND l3.wo_type = 'L3'
              WHERE {$whereSql}
-             ORDER BY wo.pro_id DESC, CASE wo.wo_type WHEN 'L1' THEN 1 WHEN 'L2' THEN 2 ELSE 3 END ASC
+             ORDER BY {$orderSql}
              LIMIT {$limit}",
             $params
         )->getResultArray();
@@ -143,6 +149,15 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
             [$woId]
         )->getResultArray();
 
+        // API-21 dipakai D2 dan D4: harga dan HPP tidak dibawa sama sekali.
+        $bom = array_map(static function (array $row): array {
+            foreach (array_keys($row) as $key) {
+                if (str_contains(strtolower((string) $key), 'cost') || str_contains(strtolower((string) $key), 'hpp')) {
+                    unset($row[$key]);
+                }
+            }
+            return $row;
+        }, $bom);
         $normalized                = $this->normalizeWorkOrder($header, $this->contractSnapshots($bom));
         $normalized['bom_items']   = $bom;
         $normalized['bom_snapshots'] = $bom;
@@ -163,17 +178,17 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
 
         $rows = $this->db->query(
             'SELECT work_order_id, item_id, item_type_snapshot, qty_recipe, qty_reserve, qty_reserve_used, qty_required,
-                    qty_from_wh_prod, qty_leftover, qty_consumed, standard_cost_snapshot
+                    qty_from_wh_prod, qty_leftover, qty_consumed, id AS snapshot_id
              FROM wo_bom_snapshots
              WHERE work_order_id IN (' . $this->placeholders(count($workOrderIds)) . ")
-               AND item_type_snapshot = 'RM'
+               AND item_type_snapshot IN ('RM', 'QC_CONSUMABLE')
              ORDER BY work_order_id ASC, id ASC",
             $workOrderIds
         )->getResultArray();
 
         $grouped = [];
         foreach ($rows as $row) {
-            $grouped[(int) $row['work_order_id']][] = $this->normalizeSnapshot($row);
+            $grouped[(int) $row['work_order_id']][] = $row;
         }
 
         return $grouped;
@@ -186,14 +201,7 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
      */
     private function contractSnapshots(array $rows): array
     {
-        $snapshots = [];
-        foreach ($rows as $row) {
-            if ((string) ($row['item_type_snapshot'] ?? '') === 'RM') {
-                $snapshots[] = $this->normalizeSnapshot($row);
-            }
-        }
-
-        return $snapshots;
+        return array_values(array_filter($rows, static fn (array $row): bool => in_array((string) ($row['item_type_snapshot'] ?? ''), ['RM', 'QC_CONSUMABLE'], true)));
     }
 
     /**
@@ -229,7 +237,7 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
 
         $inspectionReady = in_array($woType, ['L1', 'L2', 'L3'], true)
             && $status === 'Completed'
-            && in_array($qcStatus, ['PENDING', 'TIDAK_LULUS'], true);
+            && $qcStatus === 'PENDING';
 
         $row['id']                 = (int) $row['id'];
         $row['work_order_id']      = (int) $row['id'];
@@ -249,13 +257,42 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
             'Released' => 'Siap Dikerjakan',
             'In Progress' => 'Sedang Dikerjakan',
             'Rework' => 'Rework',
-            'Completed' => $qcStatus === 'PENDING' ? 'Menunggu QC Inspector' : 'Selesai',
+            'Completed' => $qcStatus === 'PENDING' ? 'Menunggu QC Inspector' : ($qcStatus === 'TIDAK_LULUS' ? 'Tidak Lulus QC' : 'Selesai'),
             default => $status,
         };
         $row['l3_status']          = $l3Status;
         $row['l3_qc_status']       = $l3QcStatus;
         $row['l3_qty_output']      = PpicMasterService::decimal($row['l3_qty_output'] ?? '0', 4);
-        $row['rm_bom_snapshots']   = $snapshots;
+        $rmSnapshots = [];
+        $qcSnapshots = [];
+        foreach ($snapshots as $snap) {
+            if (($snap['item_type_snapshot'] ?? '') === 'QC_CONSUMABLE') {
+                $qcSnapshots[] = [
+                    'snapshot_id' => (int) ($snap['snapshot_id'] ?? $snap['id'] ?? 0),
+                    'wo_bom_snapshot_id' => (int) ($snap['snapshot_id'] ?? $snap['id'] ?? 0),
+                    'item_id' => (int) ($snap['item_id'] ?? 0),
+                    'item_type_snapshot' => 'QC_CONSUMABLE',
+                    'qty_recipe' => PpicMasterService::decimal($snap['qty_recipe'] ?? '0', 4),
+                    'qty_reserve' => PpicMasterService::decimal($snap['qty_reserve'] ?? '0', 4),
+                    'qty_reserve_used' => PpicMasterService::decimal($snap['qty_reserve_used'] ?? '0', 4),
+                    'qty_required' => PpicMasterService::decimal($snap['qty_required'] ?? '0', 4),
+                    'qty_additional' => PpicMasterService::decimal($snap['qty_additional'] ?? '0', 4),
+                    'qty_consumed' => PpicMasterService::decimal($snap['qty_consumed'] ?? '0', 4),
+                    'qty_leftover' => PpicMasterService::decimal($snap['qty_leftover'] ?? '0', 4),
+                ];
+            } elseif (isset($snap['qty_recipe']) || isset($snap['item_id'])) {
+                $rmSnapshots[] = isset($snap['net_spbb_qty']) ? $snap : $this->normalizeSnapshot($snap);
+            }
+        }
+        $row['rm_bom_snapshots']   = $rmSnapshots;
+        $row['qc_consumables']     = $qcSnapshots;
+        $row['variance_reason']    = trim((string) ($row['execution_notes'] ?? '')) !== '' ? (string) $row['execution_notes'] : null;
+        foreach (array_keys($row) as $key) {
+            $lower = strtolower((string) $key);
+            if (str_contains($lower, 'hpp') || str_contains($lower, 'cost') || str_contains($lower, 'overhead')) {
+                unset($row[$key]);
+            }
+        }
         if (isset($row['created_at']) && is_string($row['created_at'])) {
             $row['created_at'] = $this->formatIsoWib($row['created_at']);
         }
@@ -293,7 +330,6 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
             'qty_required'           => $qtyRequired,
             'qty_from_wh_prod'       => $qtyFromWh,
             'net_spbb_qty'           => $netSpbbQty,
-            'standard_cost_snapshot' => PpicMasterService::decimal($row['standard_cost_snapshot'] ?? '0', 2),
         ];
     }
 

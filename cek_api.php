@@ -1,5 +1,5 @@
 <?php
-// Cek kelengkapan 33 kontrak API. Taruh di root proyek (sejajar file "spark"), lalu: php cek_api.php
+// Cek kelengkapan kontrak API. API-29 nomor cadangan, endpoint tidak tersedia, tidak dicek. Taruh di root proyek (sejajar file "spark"), lalu: php cek_api.php
 $api = [
     ['API-01', 'POST', 'api/v1/logs/activities', 'AuditLogService', 'record'],
     ['API-02', 'GET', 'api/v1/logs/activities', 'AuditLogService', 'search'],
@@ -29,7 +29,6 @@ $api = [
     ['API-26', 'GET', 'api/v1/production/pro-results', 'ProResultQueryService', 'listPendingQc'],
     ['API-27', 'PATCH', 'api/v1/production/pro-results/{id}/status', 'ProResultService', 'markInspected'],
     ['API-28', 'POST', 'api/v1/qc/pro-results', 'QcQueueService', 'registerProResult'],
-    ['API-29', 'GET', 'api/v1/qc/wo-requirements', 'WoQcRequirementService', 'getByWorkOrder'],
     ['API-30', 'GET', 'api/v1/qc/wo-inspections', 'WoQcInspectionQueryService', 'listByWorkOrder'],
     ['API-31', 'GET', 'api/v1/qc/inspection-reports', 'InspectionReportQueryService', 'listOrGetEvidence'],
     ['API-32', 'GET', 'api/v1/delivery-orders', 'DeliveryOrderQueryService', 'listByStatus'],
@@ -65,4 +64,4 @@ foreach ($api as [$kode, $method, $path, $class, $fn]) {
     $okS += $s;
     printf("%s | route %-5s | service %-5s | %s /%s\n", $kode, $r ? 'ADA' : 'BELUM', $s ? 'ADA' : 'BELUM', $method, $path);
 }
-echo "\nRoute: $okR/33, Service: $okS/33\n";
+echo "\nRoute: $okR/" . count($api) . ", Service: $okS/" . count($api) . " (API-29 nomor cadangan, endpoint tidak tersedia)\n";

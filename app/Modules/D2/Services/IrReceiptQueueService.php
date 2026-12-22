@@ -105,7 +105,24 @@ class IrReceiptQueueService implements IrReceiptQueueServiceInterface
             );
         }
 
+        $irRow = $this->db->query(
+            'SELECT id, ir_number, qty_accepted, qty_hold, qty_rejected FROM inspection_reports WHERE id = ? LIMIT 1',
+            [$irId]
+        )->getRowArray();
+        if ($irRow === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Inspection Report tidak ditemukan.');
+        }
+        if ($holdResolutionId === null
+            && (bccomp($qtyAccepted, bcadd((string) $irRow['qty_accepted'], '0', 4), 4) !== 0
+                || bccomp($qtyHold, bcadd((string) $irRow['qty_hold'], '0', 4), 4) !== 0
+                || bccomp($qtyRejected, bcadd((string) $irRow['qty_rejected'], '0', 4), 4) !== 0)) {
+            throw DomainValidationException::unprocessable('VAL-002', 'Qty Accepted, Hold, dan Rejected harus sama dengan Inspection Report.');
+        }
+
         $actorId = (int) ($payload['actor_id'] ?? $payload['user_id'] ?? 0);
+        if ($actorId <= 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'actor_id wajib diisi dari sesi pengguna yang sah.');
+        }
         if ($actorId > 0) {
             $irNumber     = trim((string) ($payload['ir_number'] ?? "IR#{$irId}"));
             $auditPayload = [

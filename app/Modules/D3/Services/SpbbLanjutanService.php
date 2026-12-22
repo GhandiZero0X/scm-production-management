@@ -88,6 +88,22 @@ class SpbbLanjutanService
         foreach ($wos as $wo) {
             $woId   = (int) $wo['id'];
             $parent = $this->findPostedParentSpbb($woId);
+            $existingLanjutan = $this->fetchSpbb(['wo_id' => $woId, 'spbb_type' => 'LANJUTAN'], true);
+            $pendingItemIds = [];
+            $lanjutanIssued = [];
+            foreach ($existingLanjutan as $doc) {
+                foreach ((is_array($doc['items'] ?? null) ? $doc['items'] : []) as $docItem) {
+                    if (! is_array($docItem)) { continue; }
+                    $docItemId = (int) ($docItem['item_id'] ?? 0);
+                    if ($docItemId <= 0) { continue; }
+                    if ((string) ($doc['status'] ?? '') === 'Requested') {
+                        $pendingItemIds[$docItemId] = true;
+                    }
+                    if ((string) ($doc['status'] ?? '') === 'Posted') {
+                        $lanjutanIssued[$docItemId] = bcadd($lanjutanIssued[$docItemId] ?? '0.0000', PpicMasterService::decimal($docItem['qty_issued'] ?? '0', 4), 4);
+                    }
+                }
+            }
             $isCompletedWaitingQc = (string) $wo['status'] === 'Completed';
 
             $physicalItems = $this->db->query(
@@ -115,9 +131,11 @@ class SpbbLanjutanService
                 $initial = PpicMasterService::decimal($item['qty_reserve'] ?? '0', 4);
                 $used = PpicMasterService::decimal($item['qty_reserve_used'] ?? '0', 4);
                 $remaining = bccomp($initial, $used, 4) > 0 ? bcsub($initial, $used, 4) : '0.0000';
+                $extraSnapshot = PpicMasterService::decimal($item['qty_additional'] ?? '0', 4);
+                $extraIssued = $lanjutanIssued[(int) $item['item_id']] ?? '0.0000';
                 $allocation = bcadd(
                     PpicMasterService::decimal($item['qty_required'] ?? '0', 4),
-                    PpicMasterService::decimal($item['qty_additional'] ?? '0', 4),
+                    bccomp($extraSnapshot, $extraIssued, 4) >= 0 ? $extraSnapshot : $extraIssued,
                     4
                 );
                 $allocationRemaining = bcsub($allocation, PpicMasterService::decimal($item['qty_consumed'] ?? '0', 4), 4);
@@ -134,11 +152,13 @@ class SpbbLanjutanService
                 $item['usage_basis_label'] = PpicMasterService::usageBasisLabel((string) ($item['usage_basis_snapshot'] ?? 'PER_UNIT'));
                 if (($item['item_type_snapshot'] ?? '') === 'QC_CONSUMABLE') {
                     $item['can_request_spbb_lanjutan'] = $item['reserve_exhausted']
-                        && bccomp($allocationRemaining, '0.0000', 4) === 0;
+                        && bccomp($allocationRemaining, '0.0000', 4) === 0
+                        && ! isset($pendingItemIds[(int) $item['item_id']]);
                     $qcCanRequest = $qcCanRequest || $item['can_request_spbb_lanjutan'];
                     $qcItems[] = $item;
                 } else {
-                    $item['can_request_spbb_lanjutan'] = ! $isCompletedWaitingQc && $item['reserve_exhausted'];
+                    $item['can_request_spbb_lanjutan'] = ! $isCompletedWaitingQc && $item['reserve_exhausted']
+                        && ! isset($pendingItemIds[(int) $item['item_id']]);
                     $rmItems[] = $item;
                 }
                 $canRequest = $canRequest || $item['can_request_spbb_lanjutan'];
@@ -151,7 +171,12 @@ class SpbbLanjutanService
             $wo['can_request_spbb_lanjutan'] = $parent !== null && $canRequest;
             $wo['rm_items']           = $rmItems;
             $wo['qc_items']           = $qcItems;
-            $result[]                 = $wo;
+            // Form hanya menampilkan WO yang benar-benar bisa diajukan:
+            // ada SPBB Awal Posted dan minimal satu item cadangannya habis
+            // serta tidak sedang menunggu posting lanjutan sebelumnya.
+            if ($wo['can_request_spbb_lanjutan']) {
+                $result[] = $wo;
+            }
         }
 
         return $result;
@@ -170,7 +195,7 @@ class SpbbLanjutanService
             throw DomainValidationException::unprocessable('VAL-002', 'Pengguna tidak valid.');
         }
         $role = trim((string) ($actor['role_code'] ?? ''));
-        if ($role !== '' && $role !== 'production') {
+        if ($role !== 'production') {
             throw DomainValidationException::forbidden('VAL-003', 'Hanya Production Staff yang dapat mengajukan SPBB Lanjutan. PPIC menerima notifikasinya.');
         }
         $woId         = (int) ($input['wo_id'] ?? 0);
@@ -216,7 +241,7 @@ class SpbbLanjutanService
                 throw DomainValidationException::unprocessable('VAL-002', 'SPBB Lanjutan hanya dapat diajukan saat WO In Progress, Rework, atau Completed menunggu inspeksi QC.');
             }
 
-            $parent = $this->findPostedParentSpbb($woId);
+            $parent = $this->findPostedParentSpbb($woId, true);
             if ($parent === null) {
                 throw DomainValidationException::unprocessable('VAL-002', 'WO ini belum memiliki SPBB Awal yang sudah diposting gudang, jadi SPBB Lanjutan belum dapat diajukan. Bila seluruh bahan ditutup sisa WH-PROD, hubungi PPIC dan Gudang untuk penerbitan dokumen awalnya.');
             }
@@ -225,6 +250,19 @@ class SpbbLanjutanService
                 throw DomainValidationException::unprocessable('VAL-002', 'SPBB Awal acuan tidak cocok dengan Work Order yang dipilih atau belum diposting gudang.');
             }
             $parentSpbbId = $validParentId;
+
+            $existingForAllocation = $this->fetchSpbb(['wo_id' => $woId, 'spbb_type' => 'LANJUTAN'], true);
+            $lanjutanIssuedByItem = [];
+            foreach ($existingForAllocation as $doc) {
+                if ((string) ($doc['status'] ?? '') !== 'Posted') { continue; }
+                foreach ((is_array($doc['items'] ?? null) ? $doc['items'] : []) as $docItem) {
+                    if (! is_array($docItem)) { continue; }
+                    $docItemId = (int) ($docItem['item_id'] ?? 0);
+                    if ($docItemId > 0) {
+                        $lanjutanIssuedByItem[$docItemId] = bcadd($lanjutanIssuedByItem[$docItemId] ?? '0.0000', PpicMasterService::decimal($docItem['qty_issued'] ?? '0', 4), 4);
+                    }
+                }
+            }
 
             $snapshotRows = $this->db->query(
                 "SELECT wbs.item_id, wbs.item_type_snapshot, i.code AS item_code, i.name AS item_name,
@@ -264,8 +302,11 @@ class SpbbLanjutanService
                         4
                     );
                 }
+                $extraIssued = $lanjutanIssuedByItem[$itemId] ?? '0.0000';
+                $extra = bccomp($snapByItem[$itemId]['qty_additional'], $extraIssued, 4) >= 0
+                    ? $snapByItem[$itemId]['qty_additional'] : $extraIssued;
                 $allocationRemaining = bcsub(
-                    bcadd($snapByItem[$itemId]['qty_required'], $snapByItem[$itemId]['qty_additional'], 4),
+                    bcadd($snapByItem[$itemId]['qty_required'], $extra, 4),
                     $snapByItem[$itemId]['qty_consumed'],
                     4
                 );
@@ -351,7 +392,7 @@ class SpbbLanjutanService
 
             // Pengajuan lanjutan yang masih Requested untuk item sama tidak
             // boleh diduplikasi sebelum gudang memposting yang sebelumnya.
-            $existingLanjutan = $this->fetchSpbb(['wo_id' => $woId, 'spbb_type' => 'LANJUTAN']);
+            $existingLanjutan = $this->fetchSpbb(['wo_id' => $woId, 'spbb_type' => 'LANJUTAN'], true);
             foreach ($existingLanjutan as $doc) {
                 if ((string) ($doc['status'] ?? '') !== 'Requested') {
                     continue;
@@ -511,9 +552,9 @@ class SpbbLanjutanService
      *
      * @return array<string, mixed>|null
      */
-    private function findPostedParentSpbb(int $woId): ?array
+    private function findPostedParentSpbb(int $woId, bool $strict = false): ?array
     {
-        $docs = $this->fetchSpbb(['wo_id' => $woId, 'spbb_type' => 'AWAL', 'status' => 'Posted']);
+        $docs = $this->fetchSpbb(['wo_id' => $woId, 'spbb_type' => 'AWAL', 'status' => 'Posted'], $strict);
 
         return $docs[0] ?? null;
     }
@@ -523,14 +564,19 @@ class SpbbLanjutanService
      *
      * @return list<array<string, mixed>>
      */
-    private function fetchSpbb(array $filter): array
+    private function fetchSpbb(array $filter, bool $strict = false): array
     {
         try {
             $svc  = $this->spbbQuery ?? Services::spbbQuery();
             $docs = array_values(array_filter($svc->listByWorkOrder($filter), 'is_array'));
 
-            return $this->enrichSpbbDocuments($docs);
-        } catch (Throwable) {
+            return $this->enrichSpbbDocuments($docs, $strict);
+        } catch (Throwable $e) {
+            if ($strict) {
+                // Submit tidak boleh lanjut tanpa verifikasi parent dan
+                // dokumen lanjutan yang sudah ada.
+                throw DomainValidationException::unprocessable('VAL-002', 'Data SPBB tidak dapat diverifikasi, pengajuan ditahan. Coba lagi.');
+            }
             return [];
         }
     }
@@ -542,7 +588,7 @@ class SpbbLanjutanService
      * @param list<array<string, mixed>> $docs
      * @return list<array<string, mixed>>
      */
-    private function enrichSpbbDocuments(array $docs): array
+    private function enrichSpbbDocuments(array $docs, bool $strict = false): array
     {
         $ids = [];
         foreach ($docs as $doc) {
@@ -568,7 +614,10 @@ class SpbbLanjutanService
                  WHERE spbb.id IN ({$placeholders})",
                 $ids
             )->getResultArray();
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            if ($strict) {
+                throw $e;
+            }
             return $docs;
         }
 
