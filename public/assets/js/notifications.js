@@ -45,6 +45,8 @@
     const knownBadgeCounts = {};
     const knownDomainSignatures = {};
     const pendingRefreshDomains = new Set();
+    const seenEventKeys = new Set();
+    let hasSeededSeenEvents = false;
     let liveStatusEl = null;
 
     const getZonesOnPage = () => Array.from(document.querySelectorAll('[data-live-refresh-zone]'));
@@ -642,12 +644,53 @@
           handleDomainSignatures(data.domain_signatures);
         }
 
-        if (mode === 'poll' && Array.isArray(data.new_events) && data.new_events.length > 0) {
-          data.new_events
-            .filter((ev) => !d3OwnsBell || !d3CoveredCategories.includes(String(ev.category || '')))
-            .slice(0, MAX_VISIBLE_TOASTS).reverse().forEach((ev) => {
-              renderToast(ev);
+        const toToast = [];
+        const queuedKeys = new Set();
+        const pushToastCandidate = (ev) => {
+          if (!ev || typeof ev !== 'object') return;
+          const key = String(ev.event_key || `${ev.category || 'ev'}:${ev.id || ''}`);
+          if (!key || queuedKeys.has(key) || seenEventKeys.has(key)) return;
+          if (d3OwnsBell && d3CoveredCategories.includes(String(ev.category || ''))) return;
+          queuedKeys.add(key);
+          seenEventKeys.add(key);
+          toToast.push(ev);
+        };
+
+        if (!hasSeededSeenEvents) {
+          if (Array.isArray(data.recent_items)) {
+            data.recent_items.forEach((ev) => {
+              if (!ev || typeof ev !== 'object') return;
+              const key = String(ev.event_key || `${ev.category || 'ev'}:${ev.id || ''}`);
+              if (key) seenEventKeys.add(key);
             });
+          }
+          if (Array.isArray(data.new_events)) {
+            data.new_events.forEach((ev) => {
+              if (!ev || typeof ev !== 'object') return;
+              const key = String(ev.event_key || `${ev.category || 'ev'}:${ev.id || ''}`);
+              if (key) seenEventKeys.add(key);
+            });
+          }
+          hasSeededSeenEvents = true;
+        } else {
+          if (Array.isArray(data.new_events)) {
+            data.new_events.forEach(pushToastCandidate);
+          }
+          // Tangkap juga dokumen dengan ID lebih kecil yang baru berubah status masuk antrean aktif
+          // (mis. Retur lama baru Approved, DO lama baru Siap Kirim, SPBB lama baru Requested).
+          if (Array.isArray(data.recent_items)) {
+            data.recent_items.forEach(pushToastCandidate);
+          }
+        }
+
+        if (toToast.length > 0) {
+          toToast.slice(0, MAX_VISIBLE_TOASTS).reverse().forEach((ev) => {
+            try {
+              renderToast(ev);
+            } catch (_) {
+              // skip malformed event without blocking other toasts
+            }
+          });
         }
       } catch (_) {
         // Silently ignore transient network blips
