@@ -57,7 +57,7 @@ foreach ($items as $it) {
     <div>
         <a href="<?= esc($backUrl) ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> Kembali ke Daftar SO</a>
         <div class="jfn-so-title-row">
-            <span class="jfn-doc-pill jfn-doc-so jfn-mono" style="font-size: 1.35rem; font-weight: 800; padding: 6px 16px; border-radius: 999px;">
+            <span class="jfn-doc-pill jfn-doc-so jfn-mono" style="font-size: 1.35rem; font-weight: 700; padding: 6px 14px; border-radius: 4px;">
                 <?= esc((string) ($order['so_number'] ?? '-')) ?>
             </span>
             <span class="jfn-chip <?= $isReject ? 'jfn-chip-amber' : 'jfn-chip-gray' ?>"><?= esc(ucfirst(strtolower($soType))) ?></span>
@@ -101,7 +101,7 @@ foreach ($items as $it) {
 <?php if ($isReject): ?>
     <div class="jfn-alert jfn-alert-warning mt-3">
         <div>
-            <strong>SO Barang Reject (SO-REJ):</strong> Memakai Harga Khusus Reject per satuan pesanan, mengacu ke saldo <code>WH-DEFECT</code> (Siap Jual Reject), dan tidak memicu PRO/WO di D3[cite: 3].
+            <strong>SO Barang Reject (SO-REJ):</strong> Memakai Harga Khusus Reject per satuan pesanan, mengacu ke saldo <code>WH-DEFECT</code> (Siap Jual Reject), dan tidak memicu PRO/WO di Produksi.
         </div>
     </div>
 <?php endif; ?>

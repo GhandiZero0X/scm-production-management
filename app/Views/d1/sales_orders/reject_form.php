@@ -30,7 +30,10 @@ $selectedCust = (string) old('customer_id', '');
 
         <div class="jfn-card">
             <div class="jfn-card-header">
-                <h2 class="jfn-h3">Informasi Header SO Reject</h2>
+                <h2 class="jfn-section-title">
+                    <span class="jfn-step-num" aria-hidden="true">1</span>
+                    <span>Informasi Header SO Reject</span>
+                </h2>
             </div>
 
             <div class="row g-3">
@@ -85,8 +88,11 @@ $selectedCust = (string) old('customer_id', '');
         <div class="jfn-card">
             <div class="jfn-card-header">
                 <div>
-                    <h2 class="jfn-h3">Detail Item Barang Reject</h2>
-                    <p class="jfn-caption mb-0">Qty pesanan dalam PCS tidak boleh melebihi saldo <code>WH-DEFECT</code> Siap Jual Reject (VAL-041).</p>
+                    <h2 class="jfn-section-title">
+                        <span class="jfn-step-num" aria-hidden="true">2</span>
+                        <span>Detail Item Barang Reject</span>
+                    </h2>
+                    <p class="jfn-caption mb-0">Qty pesanan dalam PCS tidak boleh melebihi saldo <code>WH-DEFECT</code> Siap Jual Reject.</p>
                 </div>
                 <button type="button" id="btnAddRejRow" class="btn-jfn-secondary btn-jfn-sm">
                     <i class="bi bi-plus-lg"></i> Tambah Item
@@ -207,14 +213,14 @@ $selectedCust = (string) old('customer_id', '');
 
             tr.innerHTML = `
             <td style="min-width:220px;">
-                <select name="items[${idx}][item_id]" class="form-select form-select-sm js-rej-item" required>${opts}</select>
+                <select name="items[${idx}][item_id]" class="form-select js-rej-item" required>${opts}</select>
             </td>
             <td style="min-width:155px;">
-                <select name="items[${idx}][unit_id]" class="form-select form-select-sm js-rej-unit" required></select>
+                <select name="items[${idx}][unit_id]" class="form-select js-rej-unit" required></select>
             </td>
             <td class="jfn-num jfn-mono js-rej-stock">0 PCS</td>
             <td style="min-width:120px;">
-                <input type="number" step="1" min="1" name="items[${idx}][qty_ordered]" value="1" class="form-control form-control-sm text-end jfn-mono js-rej-qty" required>
+                <input type="number" step="1" min="1" name="items[${idx}][qty_ordered]" value="1" class="form-control text-end jfn-mono js-rej-qty" required>
                 <span class="jfn-so-submeta text-end js-rej-base-note">= 1 PCS</span>
             </td>
             <td class="jfn-num jfn-mono js-rej-price">Rp 0</td>

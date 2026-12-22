@@ -18,86 +18,19 @@ $e = static fn(mixed $val): string => htmlspecialchars((string) ($val ?? ''), EN
 <head>
     <meta charset="UTF-8">
     <title>PT Jatim Food Nusantara — Laporan Master Log Activity</title>
+    <?php
+    $pageSize     = 'A4 landscape';
+    $pageMargin   = '10mm 10mm 14mm 10mm';
+    $baseFontSize = '7.8pt';
+    $__sharedDir  = defined('APPPATH') ? rtrim((string) APPPATH, '/\\') . '/Views/pdf/' : dirname(__DIR__, 2) . '/pdf/';
+    require $__sharedDir . '_official_styles.php';
+    ?>
     <style>
-        @page {
-            size: A4 landscape;
-            margin: 11mm 10mm 15mm 10mm;
-        }
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: "DejaVu Sans", sans-serif;
-            font-size: 8px;
-            line-height: 1.35;
-            color: #1F2937;
-        }
-
-        .letterhead {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 6px;
-        }
-
-        .letterhead td {
-            vertical-align: middle;
-            padding: 0;
-        }
-
-        .logo-cell {
-            width: 52px;
-        }
-
-        .logo-img {
-            width: 44px;
-            height: 44px;
-            border: none;
-            display: block;
-        }
-
-        .doc-heading {
-            font-size: 13px;
-            font-weight: bold;
-            color: #111827;
-            margin: 0 0 2px 0;
-        }
-
-        .doc-sub {
-            font-size: 8.5px;
-            color: #4B5563;
-            margin: 0;
-        }
-
-        .doc-badge-cell {
-            text-align: right;
-            vertical-align: middle;
-        }
-
-        .doc-pill {
-            display: inline-block;
-            padding: 3px 8px;
-            font-size: 7.5px;
-            font-weight: bold;
-            color: #374151;
-            background-color: #F3F4F6;
-            border: 1px solid #D1D5DB;
-            border-radius: 3px;
-        }
-
-        .divider {
-            border-top: 2px solid #D97706;
-            margin: 5px 0 8px 0;
-        }
-
         .meta-box {
             width: 100%;
             border-collapse: collapse;
-            background-color: #F9FAFB;
-            border: 1px solid #D1D5DB;
+            background-color: #F8FAFC;
+            border: 1px solid #CBD5E1;
             margin-bottom: 8px;
         }
 
@@ -210,22 +143,13 @@ $e = static fn(mixed $val): string => htmlspecialchars((string) ($val ?? ''), EN
     </style>
 </head>
 <body>
-    <table class="letterhead">
-        <tr>
-            <td class="logo-cell">
-                <img src="<?= $e($logoDataUri) ?>" alt="Logo PT Jatim Food Nusantara" class="logo-img">
-            </td>
-            <td>
-                <div class="doc-heading">PT Jatim Food Nusantara — Laporan Master Log Activity</div>
-                <p class="doc-sub">Sistem SCM &amp; Production Management &bull; Catatan Audit Trail Lintas Modul (Append-Only)</p>
-            </td>
-            <td class="doc-badge-cell">
-                <span class="doc-pill">DOKUMEN AUDIT RESMI</span>
-            </td>
-        </tr>
-    </table>
-
-    <div class="divider"></div>
+    <?php
+    $divisionName = 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — AUDIT TRAIL & KEPATUHAN';
+    $docTitle     = 'LAPORAN MASTER LOG ACTIVITY';
+    $docSubtitle  = 'DOKUMEN AUDIT RESMI';
+    $docNumber    = '';
+    require $__sharedDir . '_official_letterhead.php';
+    ?>
 
     <table class="meta-box">
         <tr>

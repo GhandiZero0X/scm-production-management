@@ -37,10 +37,10 @@
   <div class="jfn-card-header"><h2 class="jfn-h3">Master BOM</h2><span class="jfn-chip jfn-chip-green"><?= esc((string) $result['total']) ?> baris</span></div>
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="asc">
-      <thead><tr><th scope="col">Produk</th><th scope="col">Versi</th><th scope="col">Status</th><th scope="col">Level / Item</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">HPP / PCS</th><?php endif; ?><th scope="col" class="no-sort d3-sticky-action">Aksi</th></tr></thead>
+      <thead><tr><th scope="col">Produk</th><th scope="col">Versi</th><th scope="col">Status</th><th scope="col">Level / Item</th><th scope="col">Dibuat</th><th scope="col">Diperbarui</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">HPP / PCS</th><?php endif; ?><th scope="col" class="no-sort d3-sticky-action">Aksi</th></tr></thead>
       <tbody>
       <?php if ($result['rows'] === []): ?>
-        <tr><td colspan="<?= ! empty($canViewFinancials) ? 6 : 5 ?>" class="jfn-empty-state">Belum ada Master BOM sesuai filter.</td></tr>
+        <tr><td colspan="<?= ! empty($canViewFinancials) ? 8 : 7 ?>" class="jfn-empty-state">Belum ada Master BOM sesuai filter.</td></tr>
       <?php endif; ?>
       <?php foreach ($result['rows'] as $row): ?>
         <tr>
@@ -52,6 +52,8 @@
             </span>
           </td>
           <td data-order="<?= esc((string) $row['item_count'], 'attr') ?>"><?= esc((string) $row['level_count']) ?> level / <?= esc((string) $row['item_count']) ?> item</td>
+          <td class="jfn-nowrap" data-order="<?= esc((string) ($row['created_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null)) ?></td>
+          <td class="jfn-nowrap" data-order="<?= esc((string) ($row['updated_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['updated_at'] ?? null)) ?></td>
           <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money" data-order="<?= esc((string) $row['estimated_hpp_per_unit']) ?>">Rp <?= esc(number_format($row['estimated_hpp_per_unit'], 2, ',', '.')) ?></td><?php endif; ?>
           <td class="d3-sticky-action">
             <div class="ppic-row-actions">

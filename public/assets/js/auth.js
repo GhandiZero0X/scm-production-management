@@ -1,9 +1,25 @@
 document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
+  button.setAttribute('aria-pressed', 'false');
   button.addEventListener('click', function () {
     var input = document.getElementById(button.getAttribute('data-toggle-password'));
     if (!input) return;
-    input.type = input.type === 'password' ? 'text' : 'password';
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    button.setAttribute('aria-pressed', show ? 'true' : 'false');
+    button.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
     input.focus();
+  });
+});
+
+document.querySelectorAll('[data-toggle-digits]').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var wrap = button.closest('.auth-digits-wrap');
+    if (!wrap) return;
+    var boxes = wrap.querySelectorAll('.auth-digits input[maxlength="1"]');
+    var show = button.getAttribute('aria-pressed') !== 'true';
+    boxes.forEach(function (box) { box.type = show ? 'text' : 'password'; });
+    button.setAttribute('aria-pressed', show ? 'true' : 'false');
+    button.setAttribute('aria-label', show ? 'Sembunyikan PIN' : 'Tampilkan PIN');
   });
 });
 

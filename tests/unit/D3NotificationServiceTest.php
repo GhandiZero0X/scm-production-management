@@ -11,15 +11,14 @@ final class D3NotificationServiceTest extends CIUnitTestCase
 {
     public function testProductionEventsExcludePpicOnlyAndFinancialFields(): void
     {
-        $db = new FakeD3NotificationDb($this->auditRows(), [], true);
+        $db = new FakeD3NotificationDb($this->auditRows(), []);
         $service = new D3NotificationService($db);
 
         $result = $service->listForUser(7, 'production', 50);
         $types = array_column($result['events'], 'type');
 
         $this->assertSame(['qc_fail', 'spbb_posted', 'so_approved'], $types);
-        $this->assertSame(3, $result['unread_count']);
-        $this->assertTrue($result['storage_available']);
+        $this->assertSame(3, $result['pending_count']);
         $payload = json_encode($result['events']);
         $this->assertIsString($payload);
         foreach (['hpp', 'standard_cost', 'unit_price', 'margin', 'Rp'] as $financialText) {
@@ -28,7 +27,7 @@ final class D3NotificationServiceTest extends CIUnitTestCase
         $auditQuery = $db->queries[0]['sql'];
         $this->assertStringNotContainsString('sync_hpp_info', $auditQuery);
         $this->assertStringNotContainsString('standard_cost_snapshot', $auditQuery);
-        $this->assertSame(['APPROVE', 'POST_SPBB', 'QC_PASS', 'QC_FAIL', 50], $db->queries[0]['binds']);
+        $this->assertSame(['APPROVE', 'POST_SPBB', 'QC_PASS', 'QC_FAIL', 1000], $db->queries[0]['binds']);
     }
 
     public function testPpicEventsIncludePendingMaterialAndSpbbLanjutanWithoutDuplicates(): void
@@ -37,7 +36,7 @@ final class D3NotificationServiceTest extends CIUnitTestCase
         $rows[] = $rows[0];
         $db = new FakeD3NotificationDb($rows, [
             ['id' => 44, 'wo_number' => 'WO-44-L1', 'level_name' => 'Penggorengan', 'updated_at' => '2026-12-21 11:00:00+07', 'pro_number' => 'PRO-44'],
-        ], true);
+        ]);
         $service = new D3NotificationService($db);
 
         $result = $service->listForUser(8, 'ppic_manager', 50);
@@ -47,38 +46,89 @@ final class D3NotificationServiceTest extends CIUnitTestCase
         $this->assertContains('pending_material', array_column($result['events'], 'type'));
         $this->assertContains('spbb_lanjutan', array_column($result['events'], 'type'));
         $this->assertSame(
-            ['APPROVE', 'POST_SPBB', 'QC_PASS', 'QC_FAIL', 'REQUEST_SPBB_LANJUTAN', 50],
+            ['APPROVE', 'POST_SPBB', 'QC_PASS', 'QC_FAIL', 'REQUEST_SPBB_LANJUTAN', 1000],
             $db->queries[0]['binds']
         );
     }
 
-    public function testMarkReadValidatesRoleEventAndUsesUniqueInsert(): void
+    public function testOpeningNotificationDoesNotReducePendingBadge(): void
     {
-        $db = new FakeD3NotificationDb($this->auditRows(), [], true);
-        $service = new D3NotificationService($db);
+        $service = new D3NotificationService(new FakeD3NotificationDb($this->auditRows(), []));
 
-        $this->assertFalse($service->markRead(7, 'production', 'audit:104'));
-        $this->assertTrue($service->markRead(7, 'production', 'audit:101'));
-        $inserts = array_values(array_filter(
-            $db->queries,
-            static fn (array $query): bool => str_contains($query['sql'], 'INSERT INTO d3_notification_reads')
-        ));
-        $this->assertCount(1, $inserts);
-        $this->assertStringContainsString('ON CONFLICT (user_id, event_key) DO NOTHING', $inserts[0]['sql']);
-        $this->assertSame([7, 'audit:101'], $inserts[0]['binds']);
+        // Klik hanya membuka dokumen. Selama pekerjaan belum selesai,
+        // badge tetap sama berapa kali daftar dibuka.
+        $this->assertSame(3, $service->listForUser(7, 'production', 50)['pending_count']);
+        $this->assertSame(3, $service->listForUser(7, 'production', 50)['pending_count']);
+        $this->assertFalse(method_exists($service, 'markRead'));
+        $this->assertFalse(method_exists($service, 'markAllRead'));
     }
 
-    public function testMarkAllReadAndMissingStorageAreSafe(): void
+    public function testResolvedAndDuplicateEventsDoNotInflateBadge(): void
     {
-        $db = new FakeD3NotificationDb($this->auditRows(), [], true, ['audit:103']);
-        $service = new D3NotificationService($db);
-        $this->assertSame(2, $service->markAllRead(7, 'production'));
+        $rows = $this->auditRows();
+        // SO yang sama muncul dua kali di audit, tetapi sisa alokasinya habis.
+        $rows[3]['so_qty_remaining'] = 0;
+        $duplicate = $rows[3];
+        $duplicate['id'] = 100;
+        $duplicate['created_at'] = '2026-12-21 09:59:00+07';
+        $rows[] = $duplicate;
+        // SPBB sudah diserahkan dan WO sudah jalan.
+        $rows[2]['wo_status'] = 'In Progress';
+        $rows[2]['wo_started_at'] = '2026-12-21 10:12:00+07';
+        // QC gagal sudah diperiksa lagi.
+        $rows[1]['has_later_qc'] = true;
 
-        $missing = new D3NotificationService(new FakeD3NotificationDb($this->auditRows(), [], false));
-        $result = $missing->listForUser(7, 'production');
-        $this->assertFalse($result['storage_available']);
-        $this->assertFalse($missing->markRead(7, 'production', 'audit:101'));
-        $this->assertSame(0, $missing->markAllRead(7, 'production'));
+        $service = new D3NotificationService(new FakeD3NotificationDb($rows, []));
+        $result = $service->listForUser(7, 'production', 50);
+
+        $this->assertSame(0, $result['pending_count']);
+        $this->assertCount(3, $result['events']);
+        $this->assertSame(['Selesai', 'Selesai', 'Selesai'], array_column($result['events'], 'status_label'));
+        $this->assertSame(
+            ['qc:31', 'spbb-posted:22', 'so-approved:15'],
+            array_column($result['events'], 'key')
+        );
+    }
+
+    public function testBadgeIsStableAcrossDisplayLimitsAndDropsWhenWorkDone(): void
+    {
+        foreach ([1, 10, 50, 200] as $limit) {
+            $service = new D3NotificationService(new FakeD3NotificationDb($this->auditRows(), []));
+            $this->assertSame(3, $service->listForUser(7, 'production', $limit)['pending_count']);
+        }
+
+        // SO sudah dibuat PRO, badge turun satu tanpa tanda dibaca.
+        $rows = $this->auditRows();
+        $rows[3]['so_qty_remaining'] = 0;
+        $afterWorkDone = new D3NotificationService(new FakeD3NotificationDb($rows, []));
+        $result = $afterWorkDone->listForUser(7, 'production', 50);
+        $this->assertSame(2, $result['pending_count']);
+        $this->assertSame('Selesai', $result['events'][2]['status_label']);
+    }
+
+    public function testBadgeCoversMoreThanDisplayLimit(): void
+    {
+        $rows = [];
+        for ($i = 1; $i <= 205; $i++) {
+            $row = $this->auditRows()[3];
+            $row['id'] = 1000 + $i;
+            $row['entity_id'] = 2000 + $i;
+            $row['document_number'] = 'SO-' . $i;
+            $row['so_number'] = 'SO-' . $i;
+            $row['so_qty_remaining'] = 10;
+            $row['created_at'] = sprintf('2026-12-21 10:%02d:%02d+07', intdiv($i, 60), $i % 60);
+            $rows[] = $row;
+        }
+
+        $service = new D3NotificationService(new FakeD3NotificationDb($rows, []));
+        $result = $service->listForUser(7, 'production', 200);
+        $this->assertCount(200, $result['events']);
+        $this->assertSame(205, $result['pending_count']);
+
+        // Satu SO selesai dibuat PRO, badge turun walau di luar batas tampil.
+        $rows[0]['so_qty_remaining'] = 0;
+        $afterWorkDone = new D3NotificationService(new FakeD3NotificationDb($rows, []));
+        $this->assertSame(204, $afterWorkDone->listForUser(7, 'production', 200)['pending_count']);
     }
 
     /** @return list<array<string, mixed>> */
@@ -133,13 +183,10 @@ final class FakeD3NotificationDb extends BaseConnection
     /**
      * @param list<array<string, mixed>> $auditRows
      * @param list<array<string, mixed>> $pendingRows
-     * @param list<string> $readKeys
      */
     public function __construct(
         private array $auditRows,
-        private array $pendingRows,
-        private bool $storageAvailable,
-        private array $readKeys = []
+        private array $pendingRows
     ) {
         parent::__construct(['database' => 'fake', 'DBDriver' => 'Postgre']);
     }
@@ -153,7 +200,7 @@ final class FakeD3NotificationDb extends BaseConnection
     public function affectedRows(): int { return 0; }
     public function error(): array { return ['code' => 0, 'message' => '']; }
     public function insertID() { return 0; }
-    public function tableExists(string $tableName, bool $cached = true): bool { return $this->storageAvailable; }
+    public function tableExists(string $tableName, bool $cached = true): bool { return true; }
 
     protected function execute(string $sql) { return true; }
     protected function prepQuery(string $sql) { return $sql; }
@@ -172,10 +219,6 @@ final class FakeD3NotificationDb extends BaseConnection
         $rows = match (true) {
             str_contains($sql, '/*d3-notification-audit*/') => $this->auditRows,
             str_contains($sql, '/*d3-notification-pending*/') => $this->pendingRows,
-            str_contains($sql, 'SELECT event_key FROM d3_notification_reads') => array_map(
-                static fn (string $key): array => ['event_key' => $key],
-                $this->readKeys
-            ),
             str_contains($sql, 'FROM sales_order_items soi') => [['id' => 99]],
             default => [],
         };

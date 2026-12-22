@@ -42,14 +42,14 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <!-- 1. KPI Summary Cards -->
 <div class="d3-kpi-grid">
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card">
+    <div class="jfn-kpi-card jfn-kpi-card--gold">
       <div class="jfn-kpi-title">Master BOM Aktif</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['bom_active_count'] ?? 0)) ?> Produk</div>
       <div class="jfn-kpi-caption"><?= esc((string) ($kpis['std_cost_active'] ?? 0)) ?> harga standar aktif</div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card">
+    <div class="jfn-kpi-card jfn-kpi-card--blue">
       <div class="jfn-kpi-title">PRO Berjalan</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['pro_active_count'] ?? 0)) ?> / <?= esc((string) ($kpis['pro_total_count'] ?? 0)) ?> PRO</div>
       <div class="jfn-kpi-caption">
@@ -58,13 +58,13 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card">
+    <div class="jfn-kpi-card jfn-kpi-card--red">
       <div class="jfn-kpi-title">WO Menunggu Bahan dan Rework</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['wo_pending_material'] ?? 0)) ?> menunggu / <?= esc((string) ($kpis['wo_rework'] ?? 0)) ?> Rework</div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card">
+    <div class="jfn-kpi-card jfn-kpi-card--green">
       <div class="jfn-kpi-title">Rata-rata HPP</div>
       <div class="jfn-kpi-value"><?= esc($fmtRp($kpis['avg_hpp_per_unit'] ?? 0)) ?></div>
       <div class="jfn-kpi-caption">per PCS</div>
@@ -118,6 +118,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       <thead>
         <tr>
           <th scope="col">No. PRO</th>
+          <th scope="col">Dibuat</th>
           <th scope="col">Tipe</th>
           <th scope="col">Produk Jadi</th>
           <th scope="col" class="jfn-num">Target (PCS)</th>
@@ -132,6 +133,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
         <?php $displayStatus = \App\Modules\D3\Support\D3Presenter::proDisplayStatus((string) $pro['status'], $pro['has_rework'] ?? 0, $pro['has_pending_material'] ?? 0); ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($pro['pro_number']) ?></span></td>
+          <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($pro['created_at'] ?? null)) ?></td>
           <td><?= esc(['TUNGGAL'=>'Tunggal','KONSOLIDASI'=>'Konsolidasi','TAMBAHAN_RETUR'=>'Tambahan Retur'][$pro['pro_type']] ?? $pro['pro_type']) ?></td>
           <td><strong><?= esc($pro['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($pro['item_name']) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $pro['qty_target']) ?>"><?= esc($fmtNum($pro['qty_target'])) ?></td>

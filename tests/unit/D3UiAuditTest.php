@@ -404,15 +404,32 @@ final class D3UiAuditTest extends CIUnitTestCase
     public function testWorkOrderDetailIsMasterWithTabbedDetail(): void
     {
         $detail = $this->source('app/Views/d3/wo/detail.php');
-        $this->assertStringContainsString('Data WO', $detail);
-        foreach (['Bahan', 'Utilitas', 'Pelaksanaan', 'Status QC', 'Riwayat'] as $tab) {
+        $this->assertStringNotContainsString('Data WO', $detail);
+        foreach (['Bahan', 'Utilitas', 'Pelaksanaan', 'Status QC'] as $tab) {
             $this->assertStringContainsString('>' . $tab . '</button>', $detail);
         }
+        $this->assertStringContainsString('Riwayat PRO', $detail);
+        $this->assertStringContainsString('#riwayat-pro', $detail);
+        $this->assertStringNotContainsString('wo-tab-riwayat', $detail);
+        $this->assertStringContainsString('Output:', $detail);
+        $this->assertStringContainsString('Operator:', $detail);
+        $this->assertStringContainsString('disabled aria-disabled="true">Menunggu QC Inspector</button>', $detail);
+        $this->assertStringContainsString('Terkunci · Menunggu QC', $detail);
+        $this->assertStringContainsString('Hasil tercatat dan terkunci selama menunggu QC.', $detail);
+        $this->assertStringContainsString('$lockedAttrs', $detail);
+        $this->assertStringContainsString('disabled aria-disabled="true" tabindex="-1"', $detail);
+        $this->assertStringNotContainsString("'readonly'", $detail);
+        $css = $this->source('public/assets/css/ppic.css');
+        $this->assertStringContainsString('.d3-locked-control', $css);
+        $this->assertStringContainsString('cursor: not-allowed;', $css);
+        $proDetail = $this->source('app/Views/d3/pro/detail.php');
+        $this->assertStringContainsString('id="riwayat-pro"', $proDetail);
+        $this->assertStringContainsString('Riwayat PRO', $proDetail);
         $this->assertStringContainsString('id="wo-tab-hpp-btn"', $detail);
         $this->assertStringNotContainsString('Khusus PPIC', $detail);
         $this->assertStringNotContainsString('Diisi QC Inspector', $detail);
         $this->assertStringNotContainsString('Halaman ini menampilkan status dan hasil QC.', $detail);
-        $this->assertLessThan(strpos($detail, 'Rincian WO'), strpos($detail, 'Data WO'));
+        $this->assertLessThan(strpos($detail, 'Rincian WO'), strpos($detail, 'Langkah berikutnya'));
     }
 
     public function testNormalReadableScaleAndNoRoleLabelsInD3Content(): void
@@ -433,7 +450,19 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringNotContainsString('Redesign keterbacaan orang tua', $css);
         $this->assertStringContainsString('Terapkan', $this->source('app/Views/d3/partials/ui/filter_actions.php'));
         $this->assertStringContainsString('Reset', $this->source('app/Views/d3/partials/ui/filter_actions.php'));
-        $this->assertStringContainsString('No. WO / No. PRO', $this->source('app/Views/d3/wo/index.php'));
+        // No. WO dan No. PRO kolom terpisah, bukan satu kolom gabungan.
+        $woIndex = $this->source('app/Views/d3/wo/index.php');
+        $this->assertStringContainsString('>No. WO<', $woIndex);
+        $this->assertStringContainsString('>No. PRO<', $woIndex);
+        $this->assertStringNotContainsString('No. WO / No. PRO</th>', $woIndex);
+        // Master BOM daftar PPIC dan QC punya kolom Dibuat dan Diperbarui.
+        foreach (['app/Views/ppic/bom/index.php', 'app/Views/qc/bom/index.php'] as $bomIndex) {
+            $bomSource = $this->source($bomIndex);
+            $this->assertStringContainsString('Dibuat', $bomSource);
+            $this->assertStringContainsString('Diperbarui', $bomSource);
+            $this->assertStringContainsString("dateTimeSeconds(\$row['created_at']", $bomSource);
+            $this->assertStringContainsString("dateTimeSeconds(\$row['updated_at']", $bomSource);
+        }
 
         foreach ([
             'app/Views/d3/pro/create.php',
@@ -441,7 +470,6 @@ final class D3UiAuditTest extends CIUnitTestCase
             'app/Views/d3/pro/index.php',
             'app/Views/d3/wo/detail.php',
             'app/Views/d3/wo/index.php',
-            'app/Views/d3/wo/_history.php',
             'app/Views/d3/pro_results/index.php',
             'app/Views/d3/pro_results/detail.php',
             'app/Views/d3/spbb_requests/create.php',
@@ -522,12 +550,52 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString("event.type === 'qc_fail'", $notificationJs);
         $this->assertStringContainsString("event.type === 'pending_material'", $notificationJs);
         $this->assertStringNotContainsString('12000', $notificationJs);
+        // Badge Production dan PPIC satu sumber dari backend D3. Poller
+        // terpusat tidak boleh menimpa badge atau daftar lonceng D3, dan
+        // toast kategori yang sudah dicakup D3 tidak tampil dua kali.
+        $centralJs = $this->source('public/assets/js/notifications.js');
+        $this->assertStringContainsString('d3OwnsBell', $centralJs);
+        $this->assertStringContainsString('d3CoveredCategories', $centralJs);
+        $this->assertStringContainsString('if (!d3OwnsBell)', $centralJs);
+        // Respons poll lama tidak boleh menimpa badge yang lebih baru.
+        $this->assertStringContainsString('appliedSeq', $notificationJs);
+        // Badge hanya pekerjaan belum selesai. Klik hanya membuka dokumen,
+        // tidak ada tanda dibaca di browser atau tabel baru.
+        $this->assertStringContainsString('pending_count', $notificationJs);
+        $this->assertStringContainsString('Perlu ditindaklanjuti', $notificationJs);
+        $this->assertStringNotContainsString('markRead', $notificationJs);
+        $this->assertStringNotContainsString('Tandai Semua Dibaca', $this->source('app/Views/d3/notifications/index.php'));
+        // Tabel utama memakai kolom waktu eksplisit, bukan hanya caption
+        // kecil di bawah nomor dokumen.
+        foreach ([
+            'app/Views/d3/wo/index.php',
+            'app/Views/dashboard/ppic.php',
+            'app/Views/dashboard/production.php',
+            'app/Views/d3/pro/detail.php',
+            'app/Views/d3/pro_results/detail.php',
+        ] as $view) {
+            $this->assertStringContainsString('<th scope="col">Dibuat</th>', $this->source($view), $view);
+        }
+        $this->assertStringContainsString('<th scope="col">Diperbarui</th>', $this->source('app/Views/d3/notifications/index.php'));
+        // Badge awal dari server memakai hitungan D3 yang sama.
+        $topbar = $this->source('app/Views/layouts/partials/topbar.php');
+        $this->assertStringContainsString('D3NotificationService', $topbar);
         $this->assertStringNotContainsString('30000', $notificationJs);
 
+        $notificationService = $this->source('app/Modules/D3/Services/D3NotificationService.php');
+        $this->assertStringContainsString('fg.name AS product_name', $notificationService);
+        $this->assertStringNotContainsString('fg.item_name', $notificationService);
+        $this->assertStringContainsString('Langkah berikutnya: lanjut WO', $notificationService);
+        $css = $this->source('public/assets/css/ppic.css');
+        $this->assertStringContainsString('#jfnNotifPopover:not(.is-open)', $css);
+        $mainJs = $this->source('public/assets/js/main.js');
+        $this->assertStringContainsString('Sesi hampir berakhir', $mainJs);
+        $this->assertStringContainsString('showSessionExpiredModal', $mainJs);
+        $this->assertStringContainsString('Sesi login berakhir sekitar 5 menit lagi', $mainJs);
+
         $routes = $this->source('app/Modules/D3/Config/Routes.php');
-        foreach (['production/notifications/poll', 'production/notifications/read', 'production/notifications/read-all'] as $route) {
-            $this->assertStringContainsString($route, $routes);
-        }
+        $this->assertStringContainsString('production/notifications/poll', $routes);
+        $this->assertStringNotContainsString('production/notifications/read', $routes);
 
         foreach ([
             'app/Views/dashboard/ppic.php',

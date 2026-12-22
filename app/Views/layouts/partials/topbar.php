@@ -21,6 +21,18 @@ $userName    = $userName ?? session('full_name') ?? 'Andi Pratama';
 $userRole    = $userRole ?? session('role_name') ?? ($roleLabels[$roleCode] ?? 'Pengguna Internal');
 $domainCode  = strtoupper((string) ($domainCode ?? 'SYS'));
 $notifCount  = (int) ($notifCount ?? 0);
+// Badge awal Production dan PPIC selalu dari hitungan pekerjaan belum selesai backend
+// D3 yang sama dengan polling, bukan angka antrean dari controller halaman.
+// Tanpa ini badge berubah setiap pindah halaman atau refresh.
+if (in_array($roleCode, ['ppic_manager', 'production'], true) && (int) session('user_id') > 0) {
+    try {
+        $d3Notif = (new \App\Modules\D3\Services\D3NotificationService())
+            ->listForUser((int) session('user_id'), $roleCode, 1);
+        $notifCount = (int) $d3Notif['pending_count'];
+    } catch (\Throwable) {
+        // Tetap pakai angka dari controller bila layanan notifikasi gagal.
+    }
+}
 $breadcrumbs = $breadcrumbs ?? [
     ['label' => $breadcrumbParent ?? 'Utama', 'url' => site_url('dashboard')],
     ['label' => $breadcrumbCurrent ?? 'Dashboard', 'url' => null],
@@ -61,8 +73,8 @@ $initials = mb_strtoupper(
     <?php
     $notifUrl = $notifUrl ?? (in_array($roleCode, ['ppic_manager', 'production'], true) ? site_url('production/notifications') : null);
     ?>
-    <button type="button" id="jfnNotifBtn" class="btn-jfn-ghost btn-jfn-sm px-2 position-relative" data-jfn-popover-target="jfnNotifPopover" title="Notifikasi" aria-label="Notifikasi">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+    <button type="button" id="jfnNotifBtn" class="btn-jfn-ghost btn-jfn-sm px-2 position-relative" data-jfn-popover-target="jfnNotifPopover" title="Notifikasi" aria-label="Notifikasi" style="min-height: 44px; min-width: 44px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
       <span id="jfnNotifBadge" class="jfn-nav-badge ms-1 <?= $notifCount > 0 ? '' : 'd-none' ?>"><?= $notifCount ?></span>
     </button>
 
@@ -89,17 +101,17 @@ $initials = mb_strtoupper(
   </div>
 </header>
 
-<div id="jfnNotifPopover" class="jfn-popover-panel p-0" style="width: 320px;" aria-label="Daftar Notifikasi">
+<div id="jfnNotifPopover" class="jfn-popover-panel p-0" style="width: 340px;" aria-label="Daftar Notifikasi">
   <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
-    <span class="fw-semibold small">Notifikasi</span>
+    <span class="fw-bold" style="font-size: 15px;">Notifikasi</span>
     <span class="jfn-caption" id="jfnNotifHeaderCount">Memuat...</span>
   </div>
-  <div id="jfnNotifList" class="p-2" style="max-height: 300px; overflow-y: auto;">
+  <div id="jfnNotifList" class="p-2" style="max-height: 320px; overflow-y: auto;">
     <div class="jfn-caption text-center py-3">Memuat notifikasi...</div>
   </div>
   <?php if ($notifUrl !== null): ?>
     <div class="border-top px-3 py-2 text-center">
-      <a href="<?= esc($notifUrl) ?>" class="small fw-semibold text-decoration-none">Lihat semua notifikasi produksi</a>
+      <a href="<?= esc($notifUrl) ?>" class="fw-bold text-decoration-none" style="font-size: 14px; color: var(--jfn-primary);">Lihat semua notifikasi produksi</a>
     </div>
   <?php endif; ?>
 </div>

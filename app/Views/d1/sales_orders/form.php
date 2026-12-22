@@ -59,7 +59,7 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
 
         <div class="jfn-card">
             <div class="jfn-card-header">
-                <h2 class="jfn-h3">Informasi Header Sales Order</h2>
+                <h2 class="jfn-section-title"><span class="jfn-step-num" aria-hidden="true">1</span><span>Informasi Header Sales Order</span></h2>
                 <?php if ($isEdit): ?>
                     <span class="jfn-caption"><i class="bi bi-lock me-1"></i>Nomor &amp; tipe dokumen tidak dapat diubah</span>
                 <?php endif; ?>
@@ -122,7 +122,7 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
         <div class="jfn-card">
             <div class="jfn-card-header">
                 <div>
-                    <h2 class="jfn-h3">Detail Item Finished Goods (FG)</h2>
+                    <h2 class="jfn-section-title"><span class="jfn-step-num" aria-hidden="true">2</span><span>Detail Item Finished Goods (FG)</span></h2>
                     <p class="jfn-caption mb-0">Harga Jual Normal = (Estimasi HPP dasar &times; Konversi Satuan) &times; (1 + Margin Standar). Tier diskon &amp; pengaman HPP dievaluasi berdasarkan total satuan dasar (PCS).</p>
                 </div>
                 <button type="button" id="btnAddSoItem" class="btn-jfn-secondary btn-jfn-sm">
@@ -160,25 +160,25 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
             </div>
             <div class="row g-3" id="soCreditMetrics">
                 <div class="col-md-3">
-                    <div class="p-3 rounded-3 border bg-light">
+                    <div class="p-3 border" style="background-color:#F8FAFC; border-radius:4px;">
                         <div class="jfn-caption">Batas Kredit (Limit)</div>
                         <div class="fw-bold jfn-mono" id="soCredLimit">Rp 0</div>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="p-3 rounded-3 border bg-light">
+                    <div class="p-3 border" style="background-color:#F8FAFC; border-radius:4px;">
                         <div class="jfn-caption">Eksposur Berjalan</div>
                         <div class="fw-bold jfn-mono" id="soCredExposure">Rp 0</div>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="p-3 rounded-3 border bg-light">
+                    <div class="p-3 border" style="background-color:#F8FAFC; border-radius:4px;">
                         <div class="jfn-caption">Proyeksi Setelah SO Ini</div>
                         <div class="fw-bold jfn-mono" id="soCredProjected">Rp 0</div>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="p-3 rounded-3 border bg-light">
+                    <div class="p-3 border" style="background-color:#F8FAFC; border-radius:4px;">
                         <div class="jfn-caption">Tunggakan DO Jatuh Tempo</div>
                         <div class="fw-bold jfn-mono" id="soCredArrears">Rp 0</div>
                     </div>
@@ -188,7 +188,7 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
             <div id="soCreditOptionBox" class="mt-3 pt-3 border-top <?= ($oldSettlement !== '') ? '' : 'd-none' ?>">
                 <div class="jfn-alert jfn-alert-warning py-2 mb-3">
                     <i class="bi bi-exclamation-triangle me-1"></i>
-                    <span class="small" id="soCreditAlertText">Customer melebihi batas kredit atau memiliki tunggakan DO lewat jatuh tempo. Pilih opsi penyelesaian di bawah ini (SO diteruskan ke approval Direksi).</span>
+                    <span id="soCreditAlertText" style="font-size:14.5px;">Customer melebihi batas kredit atau memiliki tunggakan DO lewat jatuh tempo. Pilih opsi penyelesaian di bawah ini (SO diteruskan ke approval Direksi).</span>
                 </div>
                 <div class="row g-3">
                     <div class="col-md-4" id="soSettlementSelectWrap">
@@ -254,7 +254,7 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
 
         <div class="jfn-card">
             <div class="jfn-card-header">
-                <h2 class="jfn-h3">Ringkasan &amp; Validasi 3 Zona</h2>
+                <h2 class="jfn-section-title"><span class="jfn-step-num" aria-hidden="true">3</span><span>Ringkasan &amp; Validasi 3 Zona</span></h2>
             </div>
 
             <div class="row g-3 align-items-stretch">
@@ -269,11 +269,11 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
                 <div class="col-lg-5">
                     <div class="jfn-so-totals-box">
                         <div class="jfn-so-totals-row">
-                            <span class="text-muted">Penjualan Kotor (Bruto)</span>
+                            <span style="color:var(--jfn-text-secondary);">Penjualan Kotor (Bruto)</span>
                             <span id="soSummaryGross" class="jfn-mono fw-semibold">Rp 0</span>
                         </div>
                         <div class="jfn-so-totals-row">
-                            <span class="text-muted">Total Diskon</span>
+                            <span style="color:var(--jfn-text-secondary);">Total Diskon</span>
                             <span id="soSummaryDisc" class="jfn-mono text-danger">- Rp 0</span>
                         </div>
                         <div id="soGrandNetRow" class="jfn-so-totals-row is-grand">
@@ -287,7 +287,7 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
             <div class="jfn-card-footer">
                 <a href="<?= site_url('sales/orders') ?>" class="btn-jfn-ghost">Batal</a>
                 <button type="submit" name="submit_action" value="draft" class="btn-jfn-secondary">Simpan Draft</button>
-                <button type="submit" id="btnSubmitSo" name="submit_action" value="submit" class="btn-jfn-primary">
+                <button type="submit" id="btnSubmitSo" name="submit_action" value="submit" class="btn-jfn-primary" style="min-height: 46px; padding: 0 24px;">
                     <?= $isEdit ? 'Simpan & Ajukan Ulang' : 'Simpan & Ajukan SO' ?>
                 </button>
             </div>

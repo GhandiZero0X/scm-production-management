@@ -48,6 +48,18 @@ class SimplePdfBuilder
         $dompdf->setPaper('A4', $orientation);
         $dompdf->render();
 
+        $canvas = $dompdf->getCanvas();
+        $font   = $dompdf->getFontMetrics()->getFont('DejaVu Sans', 'normal');
+        $w      = $canvas->get_width();
+        $h      = $canvas->get_height();
+        $y      = $h - 24;
+        $color  = [0.39, 0.45, 0.55];
+        $nowStr = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
+
+        $canvas->line(28, $y - 5, $w - 28, $y - 5, [0.80, 0.84, 0.88], 0.5);
+        $canvas->page_text(28, $y, 'Dicetak pada: ' . $nowStr, $font, 7.2, $color);
+        $canvas->page_text($w - 110, $y, 'Halaman {PAGE_NUM} dari {PAGE_COUNT}', $font, 7.2, $color);
+
         return $dompdf->output();
     }
 
@@ -103,41 +115,65 @@ class SimplePdfBuilder
         }
 
         $printedAt = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
+        $sharedDir = defined('APPPATH')
+            ? rtrim((string) APPPATH, '/\\') . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'pdf' . DIRECTORY_SEPARATOR
+            : dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'pdf' . DIRECTORY_SEPARATOR;
+
+        $stylesHtml = self::renderPartial($sharedDir . '_official_styles.php', [
+            'pageSize'     => 'A4 landscape',
+            'pageMargin'   => '10mm 10mm 14mm 10mm',
+            'baseFontSize' => '8pt',
+        ]);
+        $letterheadHtml = self::renderPartial($sharedDir . '_official_letterhead.php', [
+            'divisionName' => 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI PPIC & PRODUKSI',
+            'docTitle'     => strtoupper($title),
+            'docSubtitle'  => $subtitle,
+        ]);
 
         return <<<HTML
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<title>{$esc($title)} — PT Jatim Food Nusantara</title>
+{$stylesHtml}
 <style>
-  @page { margin: 16mm 14mm 16mm 14mm; }
-  body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5px; color: #2B2622; margin: 0; }
-  .header { border-bottom: 2px solid #E07A15; padding-bottom: 8px; margin-bottom: 10px; }
-  .company { font-size: 9px; font-weight: bold; color: #E07A15; text-transform: uppercase; letter-spacing: 0.5px; }
-  h1 { font-size: 14px; margin: 2px 0 4px 0; color: #1F1B18; }
-  .subtitle { font-size: 9px; color: #6B645C; margin: 0; }
-  .summary { font-size: 8.5px; color: #4A433D; background: #FBF8F3; border: 1px solid #E6DFD3; padding: 6px 8px; border-radius: 4px; margin-bottom: 10px; }
-  table { width: 100%; border-collapse: collapse; }
-  th { background: #F5F1EA; color: #2B2622; font-weight: bold; text-align: left; padding: 6px 7px; border: 1px solid #DDD5C7; font-size: 8.5px; }
-  td { padding: 5px 7px; border: 1px solid #E8E2D7; font-size: 8.5px; vertical-align: top; }
-  tr:nth-child(even) td { background: #FCFBF8; }
-  .footer { margin-top: 10px; font-size: 8px; color: #7C746B; text-align: right; }
+  .summary { font-size: 7.5pt; color: #334155; background: #F8FAFC; border: 1px solid #CBD5E1; padding: 5px 8px; border-radius: 2px; margin-bottom: 8px; }
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table thead { display: table-header-group; }
+  .data-table th { background: #1E293B; color: #FFFFFF; font-weight: bold; text-align: left; padding: 5px 6px; border: 1px solid #334155; font-size: 7.5pt; }
+  .data-table td { padding: 4.5px 6px; border: 1px solid #CBD5E1; font-size: 7.5pt; vertical-align: top; }
+  .data-table tbody tr:nth-child(even) td { background: #F8FAFC; }
+  .data-table tr { page-break-inside: avoid; }
 </style>
 </head>
 <body>
-  <div class="header">
-    <div class="company">PT Jatim Food Nusantara - SCM &amp; Production (D3)</div>
-    <h1>{$esc($title)}</h1>
-    <p class="subtitle">{$esc($subtitle)}</p>
-  </div>
+  {$letterheadHtml}
   {$summaryHtml}
-  <table>
+  <table class="data-table">
     <thead><tr>{$ths}</tr></thead>
     <tbody>{$trs}</tbody>
   </table>
-  <div class="footer">Dicetak pada: {$esc($printedAt)}</div>
 </body>
 </html>
 HTML;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private static function renderPartial(string $path, array $data = []): string
+    {
+        if (! is_file($path)) {
+            return '';
+        }
+        ob_start();
+        $render = static function (string $__path, array $__data): void {
+            extract($__data, EXTR_SKIP);
+            require $__path;
+        };
+        $render($path, $data);
+
+        return (string) ob_get_clean();
     }
 }

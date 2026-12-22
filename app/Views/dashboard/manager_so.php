@@ -75,13 +75,9 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
         <div class="jfn-kpi-card jfn-kpi-card--gold">
             <div class="jfn-kpi-title">
                 <span>Antrean Approval SO</span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E07A15" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="9 11 12 14 22 4" />
-                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-                </svg>
             </div>
             <div class="jfn-kpi-value"><?= $urgentSoCount ?></div>
-            <div class="jfn-kpi-caption"><?= $submittedSoCount ?> Submitted • <?= $warningSoCount ?> Zona Peringatan</div>
+            <div class="jfn-kpi-caption"><?= $submittedSoCount ?> Submitted &bull; <?= $warningSoCount ?> Zona Peringatan</div>
         </div>
     </div>
 
@@ -89,11 +85,6 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
         <div class="jfn-kpi-card jfn-kpi-card--red">
             <div class="jfn-kpi-title">
                 <span>Antrean ACC Retur</span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="4" width="18" height="16" rx="2" />
-                    <line x1="12" y1="9" x2="12" y2="15" />
-                    <line x1="9" y1="12" x2="15" y2="12" />
-                </svg>
             </div>
             <div class="jfn-kpi-value"><?= $pendingRetCount ?></div>
             <div class="jfn-kpi-caption">Verified Defect dari QC</div>
@@ -104,12 +95,8 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
         <div class="jfn-kpi-card jfn-kpi-card--green">
             <div class="jfn-kpi-title">
                 <span>Laba Kotor Bulan Ini</span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
-                    <polyline points="16 7 22 7 22 13" />
-                </svg>
             </div>
-            <div class="jfn-kpi-value" style="font-size: 24px;"><?= $fmtRp($grossProfit) ?></div>
+            <div class="jfn-kpi-value" style="font-size: 26px;"><?= $fmtRp($grossProfit) ?></div>
             <div class="jfn-kpi-caption">Margin Kotor <?= number_format($grossMarginPct, 1, ',', '.') ?>% (Net vs HPP)</div>
         </div>
     </div>
@@ -118,10 +105,6 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
         <div class="jfn-kpi-card jfn-kpi-card--blue">
             <div class="jfn-kpi-title">
                 <span>SO Disetujui Bulan Ini</span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="m9 12 2 2 4-4" />
-                </svg>
             </div>
             <div class="jfn-kpi-value"><?= $approvedSoMonth ?></div>
             <div class="jfn-kpi-caption"><?= $approvedReguler ?> Reguler • <?= $approvedReject ?> Reject</div>
@@ -222,16 +205,16 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
                     </div>
                 <?php else: ?>
                     <?php foreach ($pendingReturns as $ret): ?>
-                        <div class="p-3 rounded-3" style="border: 1px solid var(--jfn-border); background: var(--jfn-surface);">
+                        <div class="p-3" style="border: 1px solid var(--jfn-border-input); border-radius: 4px; background: var(--jfn-surface);">
                             <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
                                 <span class="jfn-mono fw-bold"><?= esc((string) $ret['ret_number']) ?></span>
                                 <span class="jfn-chip jfn-chip-blue">Verified Defect</span>
                             </div>
                             <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
-                                <div class="jfn-kv-value" style="font-size: 13px;">
-                                    <?= esc((string) $ret['do_number']) ?> • <?= esc((string) $ret['customer_name']) ?>
+                                <div class="jfn-kv-value" style="font-size: 14.5px;">
+                                    <?= esc((string) $ret['do_number']) ?> &bull; <?= esc((string) $ret['customer_name']) ?>
                                 </div>
-                                <span class="fw-bold jfn-nowrap" style="color: var(--jfn-red-soft-text); font-size: 13px;">
+                                <span class="fw-bold jfn-nowrap" style="color: var(--jfn-red-soft-text); font-size: 14px; font-variant-numeric: tabular-nums;">
                                     <?= (int) $ret['defect_qty'] ?> pcs Defect
                                 </span>
                             </div>
@@ -261,7 +244,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
         </a>
     </div>
 
-    <div class="p-3 rounded-3 d-flex flex-wrap align-items-center justify-content-between gap-3" style="border: 1px solid var(--jfn-border); background: var(--jfn-surface-subtle);">
+    <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-3" style="border: 1px solid var(--jfn-border); border-radius: 4px; background: #F8FAFC;">
         <div>
             <div class="jfn-caption">Net Sales (Bulan Berjalan)</div>
             <div class="fw-bold" style="font-size: 20px; color: var(--jfn-text-primary);"><?= $fmtRp($netSalesMonth) ?></div>

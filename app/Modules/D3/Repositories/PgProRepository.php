@@ -170,6 +170,147 @@ class PgProRepository implements ProRepositoryInterface
         )->getResultArray();
     }
 
+    public function findProHistory(int $proId): array
+    {
+        return $this->db->query(
+            <<<'SQL'
+            SELECT occurred_at, event_label, document_number, detail_label, pro_id, pro_number, wo_id, wo_number
+            FROM (
+                SELECT so.created_at AS occurred_at,
+                       'SO dibuat' AS event_label,
+                       so.so_number AS document_number,
+                       c.name AS detail_label,
+                       10 AS sort_order,
+                       po.id AS pro_id, po.pro_number,
+                       NULL::integer AS wo_id, NULL::varchar AS wo_number
+                FROM pro_so_allocations psa
+                INNER JOIN production_orders po ON po.id = psa.pro_id
+                INNER JOIN sales_orders so ON so.id = psa.sales_order_id
+                INNER JOIN customers c ON c.id = so.customer_id
+                WHERE psa.pro_id = ?
+
+                UNION ALL
+
+                SELECT so.approved_at, 'SO disetujui', so.so_number, c.name, 20,
+                       po.id, po.pro_number, NULL::integer, NULL::varchar
+                FROM pro_so_allocations psa
+                INNER JOIN production_orders po ON po.id = psa.pro_id
+                INNER JOIN sales_orders so ON so.id = psa.sales_order_id
+                INNER JOIN customers c ON c.id = so.customer_id
+                WHERE psa.pro_id = ? AND so.approved_at IS NOT NULL
+
+                UNION ALL
+
+                SELECT sr.created_at, 'Retur dibuat', sr.return_number, so.so_number, 25,
+                       po.id, po.pro_number, NULL::integer, NULL::varchar
+                FROM pro_so_allocations psa
+                INNER JOIN production_orders po ON po.id = psa.pro_id
+                INNER JOIN sales_returns sr ON sr.id = psa.sales_return_id
+                INNER JOIN sales_orders so ON so.id = sr.sales_order_id
+                WHERE psa.pro_id = ?
+
+                UNION ALL
+
+                SELECT sr.approved_at, 'Retur disetujui', sr.return_number, so.so_number, 26,
+                       po.id, po.pro_number, NULL::integer, NULL::varchar
+                FROM pro_so_allocations psa
+                INNER JOIN production_orders po ON po.id = psa.pro_id
+                INNER JOIN sales_returns sr ON sr.id = psa.sales_return_id
+                INNER JOIN sales_orders so ON so.id = sr.sales_order_id
+                WHERE psa.pro_id = ? AND sr.approved_at IS NOT NULL
+
+                UNION ALL
+
+                SELECT po.created_at, 'PRO dibuat', po.pro_number,
+                       i.code || ' - ' || i.name, 30,
+                       po.id, po.pro_number, NULL::integer, NULL::varchar
+                FROM production_orders po
+                INNER JOIN items i ON i.id = po.item_fg_id
+                WHERE po.id = ?
+
+                UNION ALL
+
+                SELECT spbb.created_at,
+                       CASE WHEN spbb.spbb_type = 'LANJUTAN' THEN 'SPBB Lanjutan diajukan' ELSE 'SPBB diterbitkan' END,
+                       spbb.spbb_number,
+                       wo.wo_type || ' - ' || wo.level_name,
+                       40,
+                       spbb.pro_id, po.pro_number, wo.id, wo.wo_number
+                FROM spbb_documents spbb
+                INNER JOIN work_orders wo ON wo.id = spbb.wo_id
+                INNER JOIN production_orders po ON po.id = spbb.pro_id
+                WHERE spbb.pro_id = ?
+
+                UNION ALL
+
+                SELECT spbb.posted_at, 'SPBB diserahkan gudang', spbb.spbb_number,
+                       wo.wo_type || ' - ' || wo.level_name,
+                       41,
+                       spbb.pro_id, po.pro_number, wo.id, wo.wo_number
+                FROM spbb_documents spbb
+                INNER JOIN work_orders wo ON wo.id = spbb.wo_id
+                INNER JOIN production_orders po ON po.id = spbb.pro_id
+                WHERE spbb.pro_id = ? AND spbb.posted_at IS NOT NULL
+
+                UNION ALL
+
+                SELECT wo.released_at, 'WO dirilis', wo.wo_number,
+                       wo.wo_type || ' - ' || wo.level_name, 50,
+                       po.id, po.pro_number, wo.id, wo.wo_number
+                FROM work_orders wo
+                INNER JOIN production_orders po ON po.id = wo.pro_id
+                WHERE wo.pro_id = ? AND wo.released_at IS NOT NULL
+
+                UNION ALL
+
+                SELECT wo.started_at, 'WO mulai dikerjakan', wo.wo_number,
+                       wo.wo_type || ' - ' || wo.level_name ||
+                       CASE WHEN COALESCE(wo.operator_name, '') <> '' THEN ' oleh ' || wo.operator_name ELSE '' END,
+                       51,
+                       po.id, po.pro_number, wo.id, wo.wo_number
+                FROM work_orders wo
+                INNER JOIN production_orders po ON po.id = wo.pro_id
+                WHERE wo.pro_id = ? AND wo.started_at IS NOT NULL
+
+                UNION ALL
+
+                SELECT wo.completed_at, 'WO selesai', wo.wo_number,
+                       wo.wo_type || ' - ' || wo.level_name, 52,
+                       po.id, po.pro_number, wo.id, wo.wo_number
+                FROM work_orders wo
+                INNER JOIN production_orders po ON po.id = wo.pro_id
+                WHERE wo.pro_id = ? AND wo.completed_at IS NOT NULL
+
+                UNION ALL
+
+                SELECT qc.inspected_at,
+                       CASE WHEN qc.result_status = 'LULUS' THEN 'QC lulus' ELSE 'QC tidak lulus, Rework' END,
+                       qc.inspection_number,
+                       wo.wo_type || ' - ' || wo.level_name ||
+                       CASE WHEN COALESCE(qc.notes, '') <> '' THEN ' - ' || qc.notes ELSE '' END,
+                       60,
+                       po.id, po.pro_number, wo.id, wo.wo_number
+                FROM wo_qc_inspections qc
+                INNER JOIN work_orders wo ON wo.id = qc.work_order_id
+                INNER JOIN production_orders po ON po.id = wo.pro_id
+                WHERE qc.pro_id = ?
+
+                UNION ALL
+
+                SELECT pr.created_at, 'PRO Result dibuat', po.pro_number,
+                       pr.qty_produced::text || ' pcs', 70,
+                       po.id, po.pro_number, NULL::integer, NULL::varchar
+                FROM pro_results pr
+                INNER JOIN production_orders po ON po.id = pr.pro_id
+                WHERE pr.pro_id = ?
+            ) history
+            WHERE occurred_at IS NOT NULL
+            ORDER BY occurred_at DESC, sort_order DESC, document_number DESC
+            SQL,
+            array_fill(0, 12, $proId)
+        )->getResultArray();
+    }
+
     public function findActiveBomForProduct(int $itemFgId): ?array
     {
         return (new PpicMasterService())->activeBomForProduct($itemFgId, '1.0000');

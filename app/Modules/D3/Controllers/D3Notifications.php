@@ -39,10 +39,9 @@ class D3Notifications extends BaseController
             'success' => session()->getFlashdata('success'),
             'error' => session()->getFlashdata('error'),
             'events' => $result['events'],
-            'unreadCount' => $result['unread_count'],
-            'storageAvailable' => $result['storage_available'],
+            'pendingCount' => $result['pending_count'],
             'notifData' => $ppicData,
-            'notifCount' => $result['unread_count'],
+            'notifCount' => $result['pending_count'],
             'breadcrumbs' => [
                 ['label' => $roleCode === 'ppic_manager' ? 'PPIC' : 'Production', 'url' => site_url($roleCode === 'ppic_manager' ? 'dashboard/ppic' : 'dashboard/production')],
                 ['label' => 'Notifikasi', 'url' => null],
@@ -60,37 +59,7 @@ class D3Notifications extends BaseController
 
         return $this->response->setJSON([
             'events' => $result['events'],
-            'unread_count' => $result['unread_count'],
-            'storage_available' => $result['storage_available'],
-            'csrf_hash' => csrf_hash(),
-        ]);
-    }
-
-    public function markRead()
-    {
-        $key = trim((string) $this->request->getPost('event_key'));
-        $ok = $this->notifications->markRead(
-            (int) session()->get('user_id'),
-            (string) session()->get('role_code'),
-            $key
-        );
-
-        return $this->response->setStatusCode($ok ? 200 : 422)->setJSON([
-            'ok' => $ok,
-            'csrf_hash' => csrf_hash(),
-        ]);
-    }
-
-    public function markAllRead()
-    {
-        $count = $this->notifications->markAllRead(
-            (int) session()->get('user_id'),
-            (string) session()->get('role_code')
-        );
-
-        return $this->response->setJSON([
-            'ok' => true,
-            'marked' => $count,
+            'pending_count' => $result['pending_count'],
             'csrf_hash' => csrf_hash(),
         ]);
     }

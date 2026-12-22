@@ -126,10 +126,13 @@ $processConfig = [
 <?php endif; ?>
 
 <form id="spbbProcessForm" novalidate>
-  <!-- 2. TOP CARD — Informasi Dokumen / Referensi -->
+  <!-- 2. Panel 1 — Informasi Dokumen / Referensi -->
   <section class="jfn-info-card mb-3" aria-label="<?= esc($topCardTitle) ?>">
     <div class="jfn-card-header">
-      <h2 class="jfn-h3"><?= esc($topCardTitle) ?></h2>
+      <h2 class="jfn-section-title">
+        <span class="jfn-step-num" aria-hidden="true">1</span>
+        <span><?= esc($topCardTitle) ?></span>
+      </h2>
     </div>
 
     <div class="row g-3 pb-3 mb-3 border-bottom">
@@ -232,11 +235,14 @@ $processConfig = [
     <?php endif; ?>
   </section>
 
-  <!-- 3. MIDDLE CARD — Alokasi Batch FEFO / Perlengkapan QC -->
+  <!-- 3. Panel 2 — Alokasi Batch FEFO / Perlengkapan QC -->
   <section class="jfn-card mb-3" aria-label="<?= esc($midCardTitle) ?>">
     <div class="jfn-card-header">
       <div>
-        <h2 class="jfn-h3"><?= esc($midCardTitle) ?></h2>
+        <h2 class="jfn-section-title">
+          <span class="jfn-step-num" aria-hidden="true">2</span>
+          <span><?= esc($midCardTitle) ?></span>
+        </h2>
         <div class="jfn-caption">
           <?= $isWoQc
               ? 'Item consumable inspeksi dikeluarkan langsung dari WH-RM ke Tim QC tanpa masuk ke WH-PROD.'
@@ -483,11 +489,14 @@ $processConfig = [
     <?php endif; ?>
   </section>
 
-  <!-- 4. BOTTOM CARD — Pratinjau Mutasi Stok Live -->
+  <!-- 4. Panel 3 — Pratinjau Mutasi Stok Live -->
   <section class="jfn-card" aria-label="Pratinjau Mutasi Stok">
     <div class="jfn-card-header">
       <div>
-        <h2 class="jfn-h3">Pratinjau Mutasi Stok</h2>
+        <h2 class="jfn-section-title">
+          <span class="jfn-step-num" aria-hidden="true">3</span>
+          <span>Pratinjau Mutasi Stok</span>
+        </h2>
         <div class="jfn-caption">
           <?= $isWoQc
               ? 'Mutasi keluar langsung (SPBB_WO_QC) dari WH-RM tanpa pemindahan ke WH-PROD.'
@@ -518,7 +527,7 @@ $processConfig = [
 
     <div class="jfn-card-footer">
       <a href="<?= site_url('warehouse/spbb') ?>" class="btn-jfn-secondary">Batal</a>
-      <button type="submit" class="btn-jfn-primary" id="btnSubmitSpbb">
+      <button type="submit" class="btn-jfn-primary" id="btnSubmitSpbb" style="min-height: 46px; padding: 0 24px;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
         </svg>

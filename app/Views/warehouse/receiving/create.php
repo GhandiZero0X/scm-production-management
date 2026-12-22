@@ -31,11 +31,11 @@ $bootstrapConfig = [
 <?= $this->section('styles') ?>
 <style>
   .jfn-locked-field {
-    min-height: 38px;
-    padding: 6px 12px;
+    min-height: 44px;
+    padding: 8px 12px;
     border: 1px solid var(--jfn-border);
-    border-radius: var(--jfn-radius-control);
-    background-color: var(--jfn-table-header);
+    border-radius: 4px;
+    background-color: #F1F5F9;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -48,6 +48,25 @@ $bootstrapConfig = [
     gap: 8px;
     min-width: 0;
     color: var(--jfn-text-primary);
+    font-size: 15px;
+  }
+
+  .jfn-supplier-toggle .btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14.5px;
+    font-weight: 700;
+    border-color: var(--jfn-border-input);
+    color: var(--jfn-text-primary);
+    background-color: #FFFFFF;
+  }
+
+  .jfn-supplier-toggle .btn-check:checked + .btn {
+    background: var(--jfn-primary-gradient);
+    border-color: transparent;
+    color: #FFFFFF;
   }
 </style>
 <?= $this->endSection() ?>
@@ -72,10 +91,13 @@ $bootstrapConfig = [
   <input type="hidden" name="warehouse_id" value="<?= (int) $warehouse['id'] ?>">
   <input type="hidden" name="warehouse_code" value="<?= esc($warehouse['code']) ?>">
 
-  <!-- 2. TOP CARD — Data Penerimaan -->
+  <!-- 2. Panel 1 — Data Penerimaan -->
   <section class="jfn-info-card mb-3" aria-label="Data Penerimaan">
     <div class="jfn-card-header">
-      <h2 class="jfn-h3">Data Penerimaan</h2>
+      <h2 class="jfn-section-title">
+        <span class="jfn-step-num" aria-hidden="true">1</span>
+        <span>Data Dokumen Penerimaan</span>
+      </h2>
     </div>
 
     <div class="row g-3 mb-3">
@@ -121,7 +143,7 @@ $bootstrapConfig = [
       <?php $oldSupplierType = strtoupper((string) old('supplier_type', 'PERUSAHAAN')); ?>
       <div class="col-12 col-md-6 col-xl-4">
         <label class="form-label jfn-label jfn-required">Jenis Supplier</label>
-        <div class="btn-group w-100" role="group" aria-label="Pilih Jenis Supplier">
+        <div class="btn-group w-100 jfn-supplier-toggle" role="group" aria-label="Pilih Jenis Supplier">
           <input type="radio"
                  class="btn-check js-supplier-type"
                  name="supplier_type"
@@ -163,11 +185,14 @@ $bootstrapConfig = [
     </div>
   </section>
 
-  <!-- 3. MIDDLE CARD — Detail Bahan Baku -->
+  <!-- 3. Panel 2 — Detail Bahan Baku -->
   <section class="jfn-card mb-3" aria-label="Detail Bahan Baku">
     <div class="jfn-card-header">
       <div>
-        <h2 class="jfn-h3">Detail Bahan Baku</h2>
+        <h2 class="jfn-section-title">
+          <span class="jfn-step-num" aria-hidden="true">2</span>
+          <span>Daftar Barang Bahan Baku</span>
+        </h2>
       </div>
       <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnAddReceivingRow">
         + Tambah Baris
@@ -198,11 +223,14 @@ $bootstrapConfig = [
     </p>
   </section>
 
-  <!-- 4. BOTTOM CARD — Pratinjau Mutasi Stok (WH-RM) -->
+  <!-- 4. Panel 3 — Pratinjau Mutasi Stok (WH-RM) -->
   <section class="jfn-card" aria-label="Pratinjau Mutasi Stok (WH-RM)">
     <div class="jfn-card-header">
       <div>
-        <h2 class="jfn-h3">Pratinjau Mutasi Stok (WH-RM)</h2>
+        <h2 class="jfn-section-title">
+          <span class="jfn-step-num" aria-hidden="true">3</span>
+          <span>Pratinjau Mutasi Stok (WH-RM)</span>
+        </h2>
         <div class="jfn-caption">Diperbarui otomatis sesuai baris bahan baku yang diinput sebelum posting.</div>
       </div>
     </div>
@@ -230,7 +258,7 @@ $bootstrapConfig = [
     <!-- Inline Card Footer -->
     <div class="jfn-card-footer">
       <button type="button" class="btn-jfn-secondary" id="btnResetReceivingForm">Batal / Reset</button>
-      <button type="submit" class="btn-jfn-primary" id="btnSubmitReceiving" data-jfn-loading-text="Memposting...">
+      <button type="submit" class="btn-jfn-primary" id="btnSubmitReceiving" data-jfn-loading-text="Memposting..." style="min-height: 46px; padding: 0 24px;">
         Simpan &amp; Posting Receiving
       </button>
     </div>

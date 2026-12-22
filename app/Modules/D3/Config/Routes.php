@@ -84,8 +84,6 @@ $routes->get('production/spbb-requests/create', '\App\Modules\D3\Controllers\Spb
 $routes->post('production/spbb-requests', '\App\Modules\D3\Controllers\SpbbRequests::store', ['filter' => 'auth:d3.production.manage']);
 $routes->get('production/notifications', '\App\Modules\D3\Controllers\D3Notifications::index', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('production/notifications/poll', '\App\Modules\D3\Controllers\D3Notifications::poll', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
-$routes->post('production/notifications/read', '\App\Modules\D3\Controllers\D3Notifications::markRead', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
-$routes->post('production/notifications/read-all', '\App\Modules\D3\Controllers\D3Notifications::markAllRead', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 
 // PRO Result & HPP Web Routes
 $routes->get('production/results', '\App\Modules\D3\Controllers\ProResults::index', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d4.qc.inspect']);

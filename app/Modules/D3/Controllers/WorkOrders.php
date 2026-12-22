@@ -87,11 +87,13 @@ class WorkOrders extends BaseController
     {
         $result = $this->service->listWorkOrders($this->filters());
         $canViewFinancials = FinancialVisibility::canViewCurrent();
-        $lines  = [$canViewFinancials ? ['No. WO', 'No. PRO', 'Tahap', 'Produk Jadi', 'Target', 'Output', 'Status WO', 'Status QC', 'HPP Level'] : ['No. WO', 'No. PRO', 'Tahap', 'Produk Jadi', 'Target', 'Output', 'Status WO', 'Status QC']];
+        $lines  = [$canViewFinancials ? ['No. WO', 'No. PRO', 'Dibuat', 'Selesai', 'Tahap', 'Produk Jadi', 'Target', 'Output', 'Status WO', 'Status QC', 'HPP Level'] : ['No. WO', 'No. PRO', 'Dibuat', 'Selesai', 'Tahap', 'Produk Jadi', 'Target', 'Output', 'Status WO', 'Status QC']];
         foreach ($result['rows'] as $row) {
             $line = [
                 (string) $row['wo_number'],
                 (string) $row['pro_number'],
+                \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null),
+                \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['completed_at'] ?? null),
                 $row['wo_type'] . ' - ' . $row['level_name'],
                 $row['item_code'] . ' - ' . $row['item_name'],
                 PpicMasterService::decimal($row['qty_target'], 4),
@@ -127,6 +129,8 @@ class WorkOrders extends BaseController
             $pdfRow = [
                 (string) $row['wo_number'],
                 (string) $row['pro_number'],
+                \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null),
+                \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['completed_at'] ?? null),
                 $row['wo_type'] . ' - ' . $row['level_name'],
                 $row['item_code'] . ' - ' . $row['item_name'],
                 number_format((float) $row['qty_output'], 0, ',', '.') . '/' . number_format((float) $row['qty_target'], 0, ',', '.'),
@@ -141,9 +145,9 @@ class WorkOrders extends BaseController
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Daftar Work Order (WO) - PT Jatim Food Nusantara',
             'Monitoring status rilis, eksekusi, Rework, dan QC In-Process Work Order L1-L3 & WO-QC.',
-            $canViewFinancials ? ['No. WO', 'No. PRO', 'Tahap', 'Produk FG', 'Out/Target', 'Status', 'QC', 'HPP Level'] : ['No. WO', 'No. PRO', 'Tahap', 'Produk FG', 'Out/Target', 'Status', 'QC'],
+            $canViewFinancials ? ['No. WO', 'No. PRO', 'Dibuat', 'Selesai', 'Tahap', 'Produk FG', 'Out/Target', 'Status', 'QC', 'HPP Level'] : ['No. WO', 'No. PRO', 'Dibuat', 'Selesai', 'Tahap', 'Produk FG', 'Out/Target', 'Status', 'QC'],
             $rows,
-            $canViewFinancials ? [15, 13, 14, 22, 10, 10, 8, 8] : [17, 15, 16, 26, 12, 8, 6],
+            $canViewFinancials ? [12, 11, 14, 14, 11, 16, 8, 7, 6, 7] : [13, 12, 15, 15, 12, 18, 8, 7, 6],
             ['Total WO: ' . count($rows)]
         );
 

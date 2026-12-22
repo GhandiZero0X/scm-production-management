@@ -86,9 +86,9 @@ $tabs = [
     </p>
   </div>
   <div class="jfn-page-actions">
-    <span class="jfn-chip jfn-chip-green d-inline-flex align-items-center gap-1" title="Antrean diperbarui otomatis setiap 5 detik">
-      <span class="spinner-grow spinner-grow-sm" style="width: 0.45rem; height: 0.45rem;" aria-hidden="true"></span>
-      <span>Live</span>
+    <span class="jfn-chip jfn-chip-green d-inline-flex align-items-center gap-2" title="Antrean diperbarui otomatis setiap 5 detik">
+      <span class="jfn-live-dot" aria-hidden="true"></span>
+      <span>Otomatis</span>
     </span>
     <a href="<?= site_url('warehouse/spbb?' . http_build_query(['tab' => $activeTab])) ?>" class="btn-jfn-secondary" data-jfn-realtime-refresh>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -280,7 +280,7 @@ $tabs = [
               </svg>
               <span class="jfn-mono fw-bold"><?= esc($group['pro_number']) ?></span>
               <span class="jfn-chip <?= esc($proChipClass) ?>"><?= esc($proChipLabel) ?></span>
-              <span style="font-size:13px;">
+              <span style="font-size:15px;">
                 <span class="jfn-mono jfn-caption"><?= esc($group['fg_code']) ?></span>
                 &bull; <?= esc($group['fg_name']) ?>
                 (Target <?= esc(number_format((float) $group['pro_qty_target'], 0, ',', '.')) ?> PCS)

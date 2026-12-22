@@ -166,16 +166,16 @@ final class ProductionReportServiceTest extends CIUnitTestCase
 
     public function testPdfDatesAndPrintedAtUseWib(): void
     {
-        $formatDate = new ReflectionMethod(ProductionReports::class, 'formatDateWib');
+        $formatDate = new ReflectionMethod(ProductionReports::class, 'formatDateTimeWib');
         // 17:30 UTC = 00:30 WIB keesokan hari.
-        $this->assertSame('02/12/2026', $formatDate->invoke(null, '2026-12-01 17:30:00+00'));
-        $this->assertSame('01/12/2026', $formatDate->invoke(null, '2026-12-01 10:00:00+07'));
+        $this->assertSame('02/12/2026 00:30:00 WIB', $formatDate->invoke(null, '2026-12-01 17:30:00+00'));
+        $this->assertSame('01/12/2026 10:00:00 WIB', $formatDate->invoke(null, '2026-12-01 10:00:00+07'));
         $this->assertSame('-', $formatDate->invoke(null, null));
 
         $render = new ReflectionMethod(SimplePdfBuilder::class, 'renderTableHtml');
-        $before = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i') . ' WIB';
+        $before = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i:s') . ' WIB';
         $html   = $render->invoke(null, 'Judul', 'Sub', ['A'], [['1']], [10], []);
-        $after  = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i') . ' WIB';
+        $after  = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i:s') . ' WIB';
         $this->assertTrue(str_contains($html, $before) || str_contains($html, $after));
     }
 }

@@ -12,7 +12,7 @@ $fmtNum = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',
     <form method="get" action="<?= site_url($basePath) ?>" class="d3-so-limit-form">
       <input type="hidden" name="period" value="<?= esc($period, 'attr') ?>">
       <label for="d3-so-limit">Tampilkan</label>
-      <select class="form-select form-select-sm" id="d3-so-limit" name="so_limit" onchange="this.form.submit()">
+      <select class="form-select" id="d3-so-limit" name="so_limit" onchange="this.form.submit()">
         <?php foreach ([5, 10, 20, 50] as $option): ?>
           <option value="<?= $option ?>" <?= $soLimit === $option ? 'selected' : '' ?>><?= $option ?> SO</option>
         <?php endforeach; ?>

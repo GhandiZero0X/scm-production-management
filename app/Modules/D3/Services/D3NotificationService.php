@@ -25,119 +25,72 @@ class D3NotificationService
         $this->db = $db ?? Database::connect();
     }
 
-    /** @return array{events: list<array<string, mixed>>, unread_count: int, storage_available: bool} */
+    /** @return array{events: list<array<string, mixed>>, pending_count: int} */
     public function listForUser(int $userId, string $roleCode, int $limit = 50): array
     {
         $roleCode = trim($roleCode);
         if ($userId <= 0 || ! in_array($roleCode, ['ppic_manager', 'production'], true)) {
-            return ['events' => [], 'unread_count' => 0, 'storage_available' => $this->storageAvailable()];
+            return ['events' => [], 'pending_count' => 0];
         }
 
         $limit = max(1, min(200, $limit));
+        $result = $this->allEventsForUser($userId, $roleCode);
+        $result['events'] = array_slice($result['events'], 0, $limit);
+
+        return $result;
+    }
+
+    /** @return array{events: list<array<string, mixed>>, pending_count: int} */
+    private function allEventsForUser(int $userId, string $roleCode): array
+    {
+        // Semesta kejadian yang dihitung badge selalu sama, tidak tergantung
+        // batas tampil daftar. Kalau fetch mengikuti limit tampil, badge bisa
+        // berubah hanya karena halaman meminta jumlah daftar yang berbeda.
+        // Duplikat dokumen yang sama digabung dan kejadian yang sudah
+        // selesai tidak lagi dihitung.
+        $fetchLimit = 1000;
         $events = [];
-        foreach ($this->auditEvents($roleCode, $limit) as $event) {
-            $events[$event['key']] = $event;
+        foreach ($this->auditEvents($roleCode, $fetchLimit) as $event) {
+            $key = (string) $event['key'];
+            if (! isset($events[$key])
+                || strcmp((string) $event['occurred_at'], (string) $events[$key]['occurred_at']) > 0) {
+                $events[$key] = $event;
+            }
         }
         if ($roleCode === 'ppic_manager') {
-            foreach ($this->pendingMaterialEvents($limit) as $event) {
+            foreach ($this->pendingMaterialEvents($fetchLimit) as $event) {
                 $events[$event['key']] = $event;
             }
         }
 
         $events = array_values($events);
-        usort($events, static fn (array $a, array $b): int => strcmp((string) $b['occurred_at'], (string) $a['occurred_at']));
-        $events = array_slice($events, 0, $limit);
-
-        $readKeys = $this->readKeys($userId);
-        $unread = 0;
+        $pending = 0;
         foreach ($events as &$event) {
-            $event['is_read'] = isset($readKeys[$event['key']]);
+            $event['is_resolved'] = ! empty($event['is_resolved']);
+            $event['status_label'] = $event['is_resolved'] ? 'Selesai' : 'Perlu ditindaklanjuti';
             $event['time_label'] = D3Presenter::dateTimeSeconds($event['occurred_at']);
-            if (! $event['is_read']) {
-                $unread++;
+            if (! $event['is_resolved']) {
+                $pending++;
             }
         }
         unset($event);
 
+        // Badge hanya menghitung pekerjaan yang belum selesai. Klik
+        // notifikasi tidak mengubah badge, badge turun saat pekerjaan
+        // yang diminta sudah dikerjakan.
+        usort($events, static function (array $a, array $b): int {
+            $resolvedOrder = ((int) $a['is_resolved']) <=> ((int) $b['is_resolved']);
+            if ($resolvedOrder !== 0) {
+                return $resolvedOrder;
+            }
+
+            return strcmp((string) $b['occurred_at'], (string) $a['occurred_at']);
+        });
+
         return [
             'events' => $events,
-            'unread_count' => $unread,
-            'storage_available' => $this->storageAvailable(),
+            'pending_count' => $pending,
         ];
-    }
-
-    public function markRead(int $userId, string $roleCode, string $eventKey): bool
-    {
-        if (! $this->storageAvailable() || $eventKey === '') {
-            return false;
-        }
-        $known = array_column($this->listForUser($userId, $roleCode, 200)['events'], 'key');
-        if (! in_array($eventKey, $known, true)) {
-            return false;
-        }
-
-        $this->db->query(
-            'INSERT INTO d3_notification_reads (user_id, event_key, read_at)
-             VALUES (?, ?, NOW())
-             ON CONFLICT (user_id, event_key) DO NOTHING',
-            [$userId, $eventKey]
-        );
-
-        return true;
-    }
-
-    public function markAllRead(int $userId, string $roleCode): int
-    {
-        if (! $this->storageAvailable()) {
-            return 0;
-        }
-        $count = 0;
-        foreach ($this->listForUser($userId, $roleCode, 200)['events'] as $event) {
-            if ($event['is_read']) {
-                continue;
-            }
-            $this->db->query(
-                'INSERT INTO d3_notification_reads (user_id, event_key, read_at)
-                 VALUES (?, ?, NOW())
-                 ON CONFLICT (user_id, event_key) DO NOTHING',
-                [$userId, $event['key']]
-            );
-            $count++;
-        }
-
-        return $count;
-    }
-
-    public function storageAvailable(): bool
-    {
-        try {
-            return $this->db->tableExists('d3_notification_reads');
-        } catch (Throwable) {
-            return false;
-        }
-    }
-
-    /** @return array<string, true> */
-    private function readKeys(int $userId): array
-    {
-        if (! $this->storageAvailable()) {
-            return [];
-        }
-        try {
-            $rows = $this->db->query(
-                'SELECT event_key FROM d3_notification_reads WHERE user_id = ?',
-                [$userId]
-            )->getResultArray();
-        } catch (Throwable) {
-            return [];
-        }
-
-        $keys = [];
-        foreach ($rows as $row) {
-            $keys[(string) $row['event_key']] = true;
-        }
-
-        return $keys;
     }
 
     /** @return list<array<string, mixed>> */
@@ -157,20 +110,39 @@ class D3NotificationService
                      log.new_values->>'result_status' AS result_status,
                      log.payload->>'wo_number' AS payload_wo_number,
                      so.so_number, so.status AS so_status,
+                     COALESCE(so_remaining.qty_remaining, 0) AS so_qty_remaining,
                      spbb.spbb_number, spbb.spbb_type, spbb.status AS spbb_status,
                      spbb.wo_id AS spbb_wo_id, spbb.pro_id AS spbb_pro_id,
+                     requested_spbb.status AS requested_spbb_status,
+                     requested_spbb.posted_at AS requested_spbb_posted_at,
                      qc.work_order_id AS qc_wo_id,
+                     EXISTS (
+                         SELECT 1 FROM wo_qc_inspections later_qc
+                         WHERE later_qc.work_order_id = qc.work_order_id
+                           AND later_qc.id > qc.id
+                     ) AS has_later_qc,
                      wo.wo_number, wo.pro_id AS wo_pro_id, wo.status AS wo_status,
+                     wo.qc_status AS wo_qc_status, wo.started_at AS wo_started_at,
+                     wo.completed_at AS wo_completed_at,
                      wo.wo_type, wo.level_name,
-                     po.pro_number, fg.item_name AS product_name,
+                     po.pro_number, po.status AS pro_status, fg.name AS product_name,
+                     EXISTS (
+                         SELECT 1 FROM pro_results pr WHERE pr.pro_id = po.id
+                     ) AS has_pro_result,
                      next_wo.id AS next_wo_id, next_wo.wo_number AS next_wo_number,
                      next_wo.wo_type AS next_wo_type, next_wo.level_name AS next_level_name,
+                     next_wo.status AS next_wo_status,
+                     next_wo.started_at AS next_wo_started_at,
+                     next_wo.completed_at AS next_wo_completed_at,
                      so_item.product_name AS so_product_name, so_item.qty_total AS so_qty
                  FROM master_log_activities log
                  LEFT JOIN sales_orders so
                         ON log.action = 'APPROVE' AND so.id = log.entity_id
                  LEFT JOIN spbb_documents spbb
                         ON log.action = 'POST_SPBB' AND spbb.id = log.entity_id
+                 LEFT JOIN spbb_documents requested_spbb
+                        ON log.action = 'REQUEST_SPBB_LANJUTAN'
+                       AND requested_spbb.spbb_number = log.document_number
                  LEFT JOIN wo_qc_inspections qc
                         ON log.action IN ('QC_PASS', 'QC_FAIL') AND qc.id = log.entity_id
                  LEFT JOIN work_orders wo
@@ -180,14 +152,29 @@ class D3NotificationService
                  LEFT JOIN work_orders next_wo
                         ON next_wo.pro_id = wo.pro_id
                        AND ((wo.wo_type = 'L1' AND next_wo.wo_type = 'L2')
-                         OR (wo.wo_type = 'L2' AND next_wo.wo_type = 'L3'))
+                         OR (wo.wo_type = 'L2' AND next_wo.wo_type = 'L3')
+                         OR (wo.wo_type = 'L3' AND next_wo.wo_type = 'QC'))
                  LEFT JOIN LATERAL (
-                        SELECT i.item_name AS product_name,
+                        SELECT COALESCE(SUM(GREATEST(
+                            soi.qty_ordered_base - soi.qty_delivered_base - COALESCE(alloc.qty_allocated, 0),
+                            0
+                        )), 0) AS qty_remaining
+                        FROM sales_order_items soi
+                        LEFT JOIN (
+                            SELECT sales_order_item_id, COALESCE(SUM(qty_allocated), 0) AS qty_allocated
+                            FROM pro_so_allocations
+                            WHERE sales_return_id IS NULL
+                            GROUP BY sales_order_item_id
+                        ) alloc ON alloc.sales_order_item_id = soi.id
+                        WHERE soi.sales_order_id = so.id
+                 ) so_remaining ON log.action = 'APPROVE'
+                 LEFT JOIN LATERAL (
+                        SELECT i.name AS product_name,
                                SUM(soi.qty_ordered_base) AS qty_total
                         FROM sales_order_items soi
                         JOIN items i ON i.id = soi.item_id
                         WHERE soi.sales_order_id = so.id
-                        GROUP BY i.item_name
+                        GROUP BY i.name
                         ORDER BY MIN(soi.id) ASC
                         LIMIT 1
                  ) so_item ON log.action = 'APPROVE'
@@ -217,14 +204,23 @@ class D3NotificationService
     private function eventFromAuditRow(array $row, string $roleCode): ?array
     {
         $action = (string) ($row['action'] ?? '');
-        $key = 'audit:' . (int) ($row['id'] ?? 0);
+        $legacyKey = 'audit:' . (int) ($row['id'] ?? 0);
         $time = (string) ($row['created_at'] ?? '');
         $doc = (string) ($row['document_number'] ?? $row['entity_label'] ?? '');
+        $woStarted = ! empty($row['wo_started_at'])
+            || in_array((string) ($row['wo_status'] ?? ''), ['In Progress', 'Rework', 'Completed'], true);
+        $nextWoStarted = ! empty($row['next_wo_started_at'])
+            || ! empty($row['next_wo_completed_at'])
+            || in_array((string) ($row['next_wo_status'] ?? ''), ['In Progress', 'Rework', 'Completed'], true);
 
         return match ($action) {
             'APPROVE' => ($row['new_status'] ?? '') === 'Approved' && ! empty($row['so_number'])
                 ? [
-                    'key' => $key,
+                    'key' => 'so-approved:' . (int) $row['entity_id'],
+                    'legacy_key' => $legacyKey,
+                    'is_resolved' => (float) ($row['so_qty_remaining'] ?? 1) <= 0
+                        || in_array((string) ($row['so_status'] ?? ''), ['Fully Delivered', 'Completed', 'Cancelled', 'Closed'], true),
+                    'resolved_label' => 'SO sudah dibuat PRO',
                     'type' => 'so_approved',
                     'title' => 'SO baru, buat PRO',
                     'message' => $row['so_number'] . ' sudah disetujui' . (! empty($row['so_product_name']) ? ' untuk ' . $row['so_product_name'] : '') . (! empty($row['so_qty']) ? ' sebanyak ' . rtrim(rtrim(number_format((float) $row['so_qty'], 2, ',', '.'), '0'), ',') . ' pcs' : '') . '. Langkah berikutnya: buat PRO dari SO ini.',
@@ -236,7 +232,10 @@ class D3NotificationService
                 : null,
             'POST_SPBB' => ($row['spbb_status'] ?? '') === 'Posted'
                 ? [
-                    'key' => $key,
+                    'key' => 'spbb-posted:' . (int) $row['entity_id'],
+                    'legacy_key' => $legacyKey,
+                    'is_resolved' => $woStarted,
+                    'resolved_label' => 'WO sudah dikerjakan',
                     'type' => 'spbb_posted',
                     'title' => 'Bahan SPBB sudah diserahkan',
                     'message' => ($row['spbb_number'] ?? $doc) . ' untuk WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['wo_number'] ?? '')) . (! empty($row['pro_number']) ? ' pada ' . $row['pro_number'] : '') . (! empty($row['product_name']) ? ' (' . $row['product_name'] . ')' : '') . ' sudah diposting gudang. Bahan bisa dipakai untuk mengerjakan WO ini.',
@@ -247,7 +246,15 @@ class D3NotificationService
                 ]
                 : null,
             'QC_PASS', 'QC_FAIL' => [
-                'key' => $key,
+                'key' => 'qc:' . (int) ($row['qc_wo_id'] ?? $row['entity_id'] ?? 0),
+                'legacy_key' => $legacyKey,
+                'is_resolved' => $action === 'QC_PASS'
+                    ? ($nextWoStarted
+                        || ! empty($row['has_pro_result'])
+                        || (string) ($row['pro_status'] ?? '') === 'Completed')
+                    : (! empty($row['has_later_qc'])
+                        || (string) ($row['wo_qc_status'] ?? '') === 'LULUS'),
+                'resolved_label' => $action === 'QC_PASS' ? 'Tahap berikutnya sudah jalan' : 'Rework sudah diperiksa lagi',
                 'type' => $action === 'QC_PASS' ? 'qc_pass' : 'qc_fail',
                 'title' => $action === 'QC_PASS' ? 'WO lulus QC' : 'WO tidak lulus QC',
                 'message' => 'WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['wo_number'] ?? $row['payload_wo_number'] ?? $doc))
@@ -267,10 +274,15 @@ class D3NotificationService
             ],
             'REQUEST_SPBB_LANJUTAN' => $roleCode === 'ppic_manager'
                 ? [
-                    'key' => $key,
+                    'key' => 'spbb-lanjutan:' . ($doc !== '' ? $doc : (int) $row['entity_id']),
+                    'legacy_key' => $legacyKey,
+                    'is_resolved' => (string) ($row['requested_spbb_status'] ?? '') === 'Posted'
+                        || ! empty($row['requested_spbb_posted_at'])
+                        || (string) ($row['wo_status'] ?? '') === 'Completed',
+                    'resolved_label' => 'SPBB Lanjutan sudah diserahkan',
                     'type' => 'spbb_lanjutan',
                     'title' => 'Ada SPBB Lanjutan',
-                    'message' => $doc . ' untuk WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['wo_number'] ?? '')) . (! empty($row['pro_number']) ? ' pada ' . $row['pro_number'] : '') . ' diajukan karena bahan cadangan habis. Langkah berikutnya: PPIC memeriksa kebutuhan bahan tambahan.',
+                    'message' => $doc . ' untuk WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['wo_number'] ?? '')) . (! empty($row['pro_number']) ? ' pada ' . $row['pro_number'] : '') . (! empty($row['product_name']) ? ' (' . $row['product_name'] . ')' : '') . ' diajukan karena bahan cadangan habis. Langkah berikutnya: PPIC memeriksa kebutuhan bahan tambahan.',
                     'url' => ! empty($row['entity_id'])
                         ? site_url('production/work-orders/' . (int) $row['entity_id'])
                         : site_url('production/notifications'),
@@ -313,9 +325,10 @@ class D3NotificationService
     {
         try {
             $rows = $this->db->query(
-                "/*d3-notification-pending*/ SELECT wo.id, wo.wo_number, wo.wo_type, wo.level_name, wo.updated_at, po.pro_number
+                "/*d3-notification-pending*/ SELECT wo.id, wo.wo_number, wo.wo_type, wo.level_name, wo.updated_at, po.pro_number, fg.name AS product_name
                  FROM work_orders wo
                  JOIN production_orders po ON po.id = wo.pro_id
+                 JOIN items fg ON fg.id = po.item_fg_id
                  WHERE wo.status = 'Pending Material'
                  ORDER BY wo.updated_at DESC, wo.id DESC
                  LIMIT ?",
@@ -326,10 +339,12 @@ class D3NotificationService
         }
 
         return array_map(static fn (array $row): array => [
-            'key' => 'pending-material:' . (int) $row['id'] . ':' . strtotime((string) $row['updated_at']),
+            'key' => 'pending-material:' . (int) $row['id'],
+            'legacy_key' => 'pending-material:' . (int) $row['id'] . ':' . strtotime((string) $row['updated_at']),
+            'is_resolved' => false,
             'type' => 'pending_material',
             'title' => 'WO menunggu bahan',
-            'message' => 'WO ' . trim(($row['wo_type'] ?? '') . ' ' . $row['wo_number']) . ' pada ' . $row['pro_number'] . ' menunggu bahan dari gudang dan belum bisa dikerjakan.',
+            'message' => 'WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['level_name'] ?? '') . ' ' . $row['wo_number']) . ' pada ' . $row['pro_number'] . (! empty($row['product_name']) ? ' (' . $row['product_name'] . ')' : '') . ' menunggu bahan dari gudang dan belum bisa dikerjakan. Langkah berikutnya: tunggu stok dan SPBB gudang.',
             'url' => site_url('production/work-orders/' . (int) $row['id']),
             'occurred_at' => (string) $row['updated_at'],
         ], $rows);

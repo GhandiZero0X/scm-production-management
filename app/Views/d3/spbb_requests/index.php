@@ -20,23 +20,27 @@
     <span class="jfn-chip jfn-chip-amber"><?= count($rows) ?> dokumen<?= count($rows) >= 100 ? ' (100 pertama)' : '' ?></span>
   </div>
   <div class="jfn-table-wrap">
-    <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="1" data-dt-order-dir="desc">
       <thead>
         <tr>
           <th scope="col">No. SPBB Lanjutan</th>
-          <th scope="col">WO</th>
+          <th scope="col">Dibuat</th>
+          <th scope="col">No. WO</th>
+          <th scope="col">No. PRO</th>
           <th scope="col">SPBB Awal</th>
           <th scope="col">Alasan</th>
           <th scope="col">Status</th>
         </tr>
       </thead>
       <tbody>
-      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada pengajuan SPBB lanjutan.', 'colspan' => 5]) ?><?php endif; ?>
+      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada pengajuan SPBB lanjutan.', 'colspan' => 7]) ?><?php endif; ?>
       <?php foreach ($rows as $row): ?>
         <?php $st = (string) ($row['status'] ?? 'Requested'); ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-code"><?= esc($row['spbb_number'] ?? $row['doc_number'] ?? '-') ?></span></td>
-          <td><?= esc($row['wo_number'] ?? ('WO #' . ($row['work_order_id'] ?? '-'))) ?></td>
+          <td class="jfn-nowrap" data-order="<?= esc((string) ($row['created_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null)) ?><?php if (! empty($row['posted_at'])): ?><div class="jfn-caption">Diserahkan <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['posted_at'])) ?></div><?php endif; ?></td>
+          <td><?php if (! empty($row['work_order_id'] ?? $row['wo_id'] ?? null)): ?><a href="<?= site_url('production/work-orders/' . (int) ($row['work_order_id'] ?? $row['wo_id'])) ?>"><?= esc($row['wo_number'] ?? ('WO #' . ($row['work_order_id'] ?? $row['wo_id']))) ?></a><?php else: ?>-<?php endif; ?></td>
+          <td><?php if (! empty($row['pro_id'])): ?><a href="<?= site_url('production/orders/' . (int) $row['pro_id']) ?>"><?= esc($row['pro_number'] ?? ('PRO #' . $row['pro_id'])) ?></a><?php else: ?>-<?php endif; ?></td>
           <td><?= esc($row['parent_spbb_number'] ?? ($row['parent_spbb_id'] ? 'SPBB #' . $row['parent_spbb_id'] : '-')) ?></td>
           <td><?= esc($row['request_notes'] ?? $row['notes'] ?? '-') ?></td>
           <td><span class="jfn-chip <?= $st === 'Posted' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc(match ($st) { 'Posted' => 'Sudah Diserahkan', 'Draft' => 'Belum Dirilis', default => 'Menunggu Gudang' }) ?></span></td>

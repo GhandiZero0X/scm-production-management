@@ -65,10 +65,13 @@ $formConfig = [
 </div>
 
 <form id="returnReceiptForm" novalidate>
-  <!-- 2. CARD 1 (HEADER) — Data Penerimaan Retur -->
+  <!-- 2. Panel 1 — Data Penerimaan Retur -->
   <section class="jfn-info-card mb-3" aria-label="Data Penerimaan Retur">
     <div class="jfn-card-header">
-      <h2 class="jfn-h3">Data Penerimaan Retur</h2>
+      <h2 class="jfn-section-title">
+        <span class="jfn-step-num" aria-hidden="true">1</span>
+        <span>Data Dokumen Penerimaan Retur</span>
+      </h2>
     </div>
 
     <!-- Row 1: 3-Column Form Grid -->
@@ -88,7 +91,7 @@ $formConfig = [
 
       <div class="col-12 col-md-4">
         <label class="form-label jfn-label">Gudang Tujuan</label>
-        <div class="jfn-locked-field jfn-locked-field--danger" title="Validasi VAL-090: Barang retur defect wajib masuk WH-DEFECT">
+        <div class="jfn-locked-field jfn-locked-field--danger" title="Barang retur defect wajib masuk WH-DEFECT">
           <div class="jfn-locked-field-left">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-danger flex-shrink-0" aria-hidden="true">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
@@ -142,10 +145,13 @@ $formConfig = [
     </div>
   </section>
 
-  <!-- 3. CARD 2 (DETAIL) — Detail & Verifikasi Fisik Barang Retur -->
+  <!-- 3. Panel 2 — Detail & Verifikasi Fisik Barang Retur -->
   <section class="jfn-card mb-3" aria-label="Detail dan Verifikasi Fisik Barang Retur">
     <div class="jfn-card-header">
-      <h2 class="jfn-h3">Detail &amp; Verifikasi Fisik Barang Retur</h2>
+      <h2 class="jfn-section-title">
+        <span class="jfn-step-num" aria-hidden="true">2</span>
+        <span>Daftar &amp; Verifikasi Fisik Barang Retur</span>
+      </h2>
     </div>
 
     <div class="jfn-table-wrap mb-2">
@@ -253,10 +259,13 @@ $formConfig = [
     </div>
   </section>
 
-  <!-- 4. CARD 3 (BOTTOM) — Pratinjau Mutasi Stok (WH-DEFECT) -->
+  <!-- 4. Panel 3 — Pratinjau Mutasi Stok (WH-DEFECT) -->
   <section class="jfn-card" aria-label="Pratinjau Mutasi Stok WH-DEFECT">
     <div class="jfn-card-header">
-      <h2 class="jfn-h3">Pratinjau Mutasi Stok (WH-DEFECT)</h2>
+      <h2 class="jfn-section-title">
+        <span class="jfn-step-num" aria-hidden="true">3</span>
+        <span>Pratinjau Mutasi Stok (WH-DEFECT)</span>
+      </h2>
     </div>
 
     <div class="jfn-table-wrap mb-3">
@@ -278,7 +287,7 @@ $formConfig = [
 
     <div class="jfn-card-footer">
       <a href="<?= site_url('warehouse/receipts?tab=return_queue') ?>" class="btn-jfn-secondary">Batal</a>
-      <button type="submit" id="btnPostReturnReceipt" class="btn-jfn-primary">
+      <button type="submit" id="btnPostReturnReceipt" class="btn-jfn-primary" style="min-height: 46px; padding: 0 24px;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
         </svg>

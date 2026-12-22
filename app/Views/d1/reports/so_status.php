@@ -26,15 +26,15 @@ $customers = $customers ?? [];
 <div class="jfn-card mt-3">
     <form method="get" action="<?= site_url('reports/so-status') ?>" class="row g-2 align-items-end">
         <div class="col-md-2">
-            <label class="form-label small fw-semibold mb-1">Periode Dari</label>
+            <label class="form-label jfn-label">Periode Dari</label>
             <input type="date" name="start_date" class="form-control" value="<?= esc((string) ($filters['start_date'] ?? '')) ?>">
         </div>
         <div class="col-md-2">
-            <label class="form-label small fw-semibold mb-1">Sampai</label>
+            <label class="form-label jfn-label">Sampai</label>
             <input type="date" name="end_date" class="form-control" value="<?= esc((string) ($filters['end_date'] ?? '')) ?>">
         </div>
         <div class="col-md-3">
-            <label class="form-label small fw-semibold mb-1">Customer</label>
+            <label class="form-label jfn-label">Customer</label>
             <select name="customer_id" class="form-select">
                 <option value="0">Semua Customer</option>
                 <?php foreach ($customers as $c): ?>
@@ -45,7 +45,7 @@ $customers = $customers ?? [];
             </select>
         </div>
         <div class="col-md-2">
-            <label class="form-label small fw-semibold mb-1">Status SO</label>
+            <label class="form-label jfn-label">Status SO</label>
             <select name="status" class="form-select">
                 <option value="">Semua</option>
                 <?php foreach (['Draft', 'Submitted', 'Pending Approval', 'Approved', 'Partially Delivered', 'Fully Delivered'] as $stOpt): ?>
@@ -54,7 +54,7 @@ $customers = $customers ?? [];
             </select>
         </div>
         <div class="col-md-1">
-            <label class="form-label small fw-semibold mb-1">Tipe SO</label>
+            <label class="form-label jfn-label">Tipe SO</label>
             <select name="so_type" class="form-select">
                 <option value="">Semua</option>
                 <option value="REGULER" <?= ($filters['so_type'] ?? '') === 'REGULER' ? 'selected' : '' ?>>Reguler</option>
@@ -162,7 +162,7 @@ $customers = $customers ?? [];
                                     <div class="jfn-progress flex-grow-1">
                                         <div class="jfn-progress-bar" style="width:<?= (float) $r['progress_pct'] ?>%;"></div>
                                     </div>
-                                    <span class="jfn-mono small"><?= number_format((float) $r['progress_pct'], 0) ?>%</span>
+                                    <span class="jfn-mono fw-semibold" style="font-size: 14px;"><?= number_format((float) $r['progress_pct'], 0) ?>%</span>
                                 </div>
                             </td>
                             <td class="jfn-nowrap"><span class="jfn-chip <?= $stClass ?>"><?= esc($st) ?></span></td>

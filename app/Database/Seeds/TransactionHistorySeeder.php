@@ -1301,12 +1301,12 @@ class TransactionHistorySeeder extends Seeder
             'arrears_amount_snapshot'   => '3584000.00',
             'required_guarantee_amount' => '8308000.00',
             'settlement_option'         => 'JAMINAN',
-            'guarantee_type'            => 'GIRO_MUNDUR',
+            'guarantee_type'            => 'DP',
             'guarantee_value'           => '10000000.00',
-            'guarantee_doc_number'      => 'GIRO-BCA-0012345',
+            'guarantee_doc_number'      => 'DP-BCA-0012345',
             'guarantee_due_date'        => '2026-12-30',
             'guarantee_status'          => 'AKTIF',
-            'guarantee_notes'           => 'Giro mundur menutup kelebihan batas kredit; tunggakan DO-202611-0002 masih berjalan',
+            'guarantee_notes'           => 'DP menutup kelebihan batas kredit; tunggakan DO-202611-0002 masih berjalan',
         ]);
     }
 
@@ -1398,7 +1398,7 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 13, 'event_category' => 'TRANSACTION', 'domain_code' => 'D3', 'action' => 'RELEASE', 'status' => 'FAILED', 'entity_type' => 'work_orders', 'entity_id' => 42, 'entity_label' => 'WO-202612-0006-L2', 'document_number' => 'WO-202612-0006-L2', 'parent_spbb_id' => null, 'old_values' => json_encode(['status' => 'Draft']), 'new_values' => json_encode(['status' => 'Pending Material']), 'payload' => json_encode(['item_code' => 'RM-BMB-KJU', 'qty_required' => 16, 'qty_available' => 6]), 'source' => 'app', 'user_id' => 5, 'actor_username' => 'prod_jfn', 'role_code' => 'production', 'ip_address' => '192.168.1.20', 'user_agent' => 'Mozilla/5.0', 'created_at' => '2026-12-14 09:00:00+07'],
             ['id' => 14, 'event_category' => 'AUTH', 'domain_code' => 'SYS', 'action' => 'LOGIN_SUCCESS', 'status' => 'SUCCESS', 'entity_type' => 'auth_session', 'entity_id' => 1, 'entity_label' => 'admin_jfn', 'document_number' => null, 'parent_spbb_id' => null, 'old_values' => null, 'new_values' => null, 'payload' => json_encode(['method' => 'TOTP']), 'source' => 'app', 'user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master', 'ip_address' => '192.168.1.5', 'user_agent' => 'Mozilla/5.0', 'created_at' => '2026-12-13 08:00:00+07'],
             ['id' => 15, 'event_category' => 'TRANSACTION', 'domain_code' => 'D1', 'action' => 'PAYMENT_PAID', 'status' => 'SUCCESS', 'entity_type' => 'delivery_orders', 'entity_id' => 4, 'entity_label' => 'DO-202611-0001', 'document_number' => 'DO-202611-0001', 'parent_spbb_id' => null, 'old_values' => json_encode(['payment_status' => 'BELUM']), 'new_values' => json_encode(['payment_status' => 'LUNAS', 'payment_reference' => 'TRF-BCA-20261122-001']), 'payload' => json_encode(['payment_due_date' => '2026-11-24']), 'source' => 'app', 'user_id' => 2, 'actor_username' => 'sales_jfn', 'role_code' => 'sales', 'ip_address' => '192.168.1.10', 'user_agent' => 'Mozilla/5.0', 'created_at' => '2026-11-22 10:15:00+07'],
-            ['id' => 16, 'event_category' => 'TRANSACTION', 'domain_code' => 'D1', 'action' => 'SUBMIT_WITH_GUARANTEE', 'status' => 'SUCCESS', 'entity_type' => 'sales_orders', 'entity_id' => 10, 'entity_label' => 'SO-202612-0003', 'document_number' => 'SO-202612-0003', 'parent_spbb_id' => null, 'old_values' => json_encode(['status' => 'Draft']), 'new_values' => json_encode(['status' => 'Pending Approval', 'approval_level' => 'DIREKSI']), 'payload' => json_encode(['guarantee_type' => 'GIRO_MUNDUR', 'guarantee_value' => 10000000, 'required_guarantee_amount' => 8308000]), 'source' => 'app', 'user_id' => 2, 'actor_username' => 'sales_jfn', 'role_code' => 'sales', 'ip_address' => '192.168.1.10', 'user_agent' => 'Mozilla/5.0', 'created_at' => '2026-12-12 10:05:00+07'],
+            ['id' => 16, 'event_category' => 'TRANSACTION', 'domain_code' => 'D1', 'action' => 'SUBMIT_WITH_GUARANTEE', 'status' => 'SUCCESS', 'entity_type' => 'sales_orders', 'entity_id' => 10, 'entity_label' => 'SO-202612-0003', 'document_number' => 'SO-202612-0003', 'parent_spbb_id' => null, 'old_values' => json_encode(['status' => 'Draft']), 'new_values' => json_encode(['status' => 'Pending Approval', 'approval_level' => 'DIREKSI']), 'payload' => json_encode(['guarantee_type' => 'DP', 'guarantee_value' => 10000000, 'required_guarantee_amount' => 8308000]), 'source' => 'app', 'user_id' => 2, 'actor_username' => 'sales_jfn', 'role_code' => 'sales', 'ip_address' => '192.168.1.10', 'user_agent' => 'Mozilla/5.0', 'created_at' => '2026-12-12 10:05:00+07'],
         ]);
     }
 }

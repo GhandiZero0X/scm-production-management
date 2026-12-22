@@ -62,7 +62,7 @@ $bootData = [
         <select class="form-select" id="wqrItemFilter">
           <option value="all">Semua</option>
           <option value="filled">Sudah Terisi</option>
-          <option value="empty">Kosong (VAL-096)</option>
+          <option value="empty">Kosong</option>
         </select>
       </div>
       <div class="ppic-filter-actions d3-filter-actions">
@@ -111,12 +111,12 @@ $bootData = [
   <div id="wqrBannerDraft" class="jfn-alert jfn-alert-warning mb-3" hidden>
     <span>
       <strong>Menunggu QC Inspector:</strong>
-      Lengkapi kebutuhan consumable Level 4 (WO-QC) pada form di bagian bawah halaman ini sebelum WO-QC dirilis oleh Production (<code>VAL-096</code>).
+      Lengkapi kebutuhan consumable Level 4 (WO-QC) pada form di bagian bawah halaman ini sebelum WO-QC dirilis oleh Production.
     </span>
   </div>
   <div id="wqrBannerLocked" class="jfn-alert jfn-alert-info mb-3" hidden>
     <span>
-      <strong>Mode Baca Saja (Read-Only · VAL-098):</strong>
+      <strong>Mode Baca Saja:</strong>
       Work Order QC sudah berstatus <strong id="wqrLockedStatusLabel">Released</strong> sehingga kebutuhan consumable tidak dapat diubah lagi.
     </span>
   </div>

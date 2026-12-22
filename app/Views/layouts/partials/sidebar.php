@@ -28,7 +28,13 @@ $dashboardSlugs = [
 ];
 
 $defaultDashboardUrl = 'dashboard/' . ($dashboardSlugs[$roleCode] ?? '');
-$dashboardUrl        = (string) ($dashboardUrl ?? $defaultDashboardUrl);
+$dashboardUrl        = trim((string) ($dashboardUrl ?? $defaultDashboardUrl));
+if ($dashboardUrl === '') {
+    $dashboardUrl = $defaultDashboardUrl;
+}
+$dashboardHref = preg_match('#^https?://#i', $dashboardUrl) === 1
+    ? $dashboardUrl
+    : site_url($dashboardUrl);
 
 $roleSubtitles = [
     'sales'        => 'Sales & Penjualan',
@@ -274,8 +280,8 @@ $isItemActive = static function (array $item, string $activeMenu, string $curren
 ?>
 
 <aside class="jfn-sidebar" id="jfnSidebar" aria-label="Navigasi Utama">
-    <a href="<?= site_url($dashboardUrl) ?>" class="jfn-sidebar-brand">
-        <img src="<?= esc($logoSrc) ?>" alt="Snack Kentang" width="44" height="44">
+    <a href="<?= esc($dashboardHref) ?>" class="jfn-sidebar-brand">
+        <img src="<?= esc($logoSrc) ?>" alt="Snack Kentang" width="44" height="44" style="border:0; box-shadow:none; background:transparent;">
         <div>
             <div class="jfn-brand-title">Snack Kentang</div>
             <div class="jfn-brand-subtitle"><?= esc($sidebarSubtitle) ?></div>

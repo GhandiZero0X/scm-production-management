@@ -203,7 +203,7 @@ if ($isPro) {
     </div>
 
     <?php if (! empty($spbb['request_notes'])): ?>
-      <div class="mt-3 px-3 py-2 rounded border" style="background-color: var(--jfn-surface-subtle); font-size:12.5px;">
+      <div class="mt-3 px-3 py-2 border" style="background-color: #F8FAFC; border-radius: 4px; font-size:14px;">
         <strong><?= $spbb['spbb_type'] === 'LANJUTAN' ? 'Alasan SPBB Lanjutan:' : 'Catatan:' ?></strong>
         <?= esc($spbb['request_notes']) ?>
       </div>
@@ -325,7 +325,7 @@ if ($isPro) {
                   <td class="jfn-num"><?= $idx + 1 ?></td>
                   <td>
                     <div class="jfn-mono fw-semibold jfn-nowrap"><?= esc($crow['spbb_number']) ?></div>
-                    <span class="jfn-chip <?= esc($ctClass) ?> mt-1" style="font-size:10.5px;padding:1px 7px;">
+                    <span class="jfn-chip <?= esc($ctClass) ?> mt-1" style="font-size:12px;padding:2px 7px;">
                       <?= esc($ctLabel) ?><?= ! empty($crow['parent_spbb_number']) ? ' • Induk: ' . esc($crow['parent_spbb_number']) : '' ?>
                     </span>
                   </td>
