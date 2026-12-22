@@ -246,7 +246,7 @@ class D3NotificationService
                 ]
                 : null,
             'QC_PASS', 'QC_FAIL' => [
-                'key' => 'qc:' . (int) ($row['qc_wo_id'] ?? $row['entity_id'] ?? 0),
+                'key' => 'qc:' . (int) ($row['qc_wo_id'] ?? 0) . ':' . (int) ($row['entity_id'] ?? 0),
                 'legacy_key' => $legacyKey,
                 'is_resolved' => $action === 'QC_PASS'
                     ? ($nextWoStarted
@@ -254,7 +254,7 @@ class D3NotificationService
                         || (string) ($row['pro_status'] ?? '') === 'Completed')
                     : (! empty($row['has_later_qc'])
                         || (string) ($row['wo_qc_status'] ?? '') === 'LULUS'),
-                'resolved_label' => $action === 'QC_PASS' ? 'Tahap berikutnya sudah jalan' : 'Rework sudah diperiksa lagi',
+                'resolved_label' => $action === 'QC_PASS' ? 'Tahap berikutnya sudah jalan' : 'Sudah diperiksa ulang QC',
                 'type' => $action === 'QC_PASS' ? 'qc_pass' : 'qc_fail',
                 'title' => $action === 'QC_PASS' ? 'WO lulus QC' : 'WO tidak lulus QC',
                 'message' => 'WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['wo_number'] ?? $row['payload_wo_number'] ?? $doc))
