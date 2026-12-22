@@ -16,13 +16,13 @@ $bootData = [
     'openSalesOrders'   => $openSalesOrders,
     'approvedReturns'   => $approvedReturns,
     'urls'              => [
-        'store'              => site_url('logistics/delivery-orders'),
-        'cancelBase'         => site_url('logistics/delivery-orders/__ID__/cancel'),
-        'confirmBase'        => site_url('logistics/delivery-orders/__ID__/confirm-received'),
-        'confirmPaymentBase' => site_url('logistics/delivery-orders/__ID__/confirm-payment'),
-        'printBase'          => site_url('logistics/delivery-orders/__ID__/print'),
-        'exportCsv'          => site_url('logistics/delivery-orders/export/csv'),
-        'exportPdf'          => site_url('logistics/delivery-orders/export/pdf'),
+        'store'              => site_url('delivery-orders'),
+        'cancelBase'         => site_url('delivery-orders/__ID__/cancel'),
+        'confirmBase'        => site_url('delivery-orders/__ID__/confirm-received'),
+        'confirmPaymentBase' => site_url('delivery-orders/__ID__/confirm-payment'),
+        'printBase'          => site_url('delivery-orders/__ID__/print'),
+        'exportCsv'          => site_url('delivery-orders/export/csv'),
+        'exportPdf'          => site_url('delivery-orders/export/pdf'),
     ],
 ];
 ?>
@@ -42,10 +42,10 @@ $bootData = [
     </p>
   </div>
   <div class="jfn-page-actions">
-    <a id="btnDoExportCsv" href="<?= site_url('logistics/delivery-orders/export/csv') ?>" class="btn-jfn-secondary">
+    <a id="btnDoExportCsv" href="<?= site_url('delivery-orders/export/csv') ?>" class="btn-jfn-secondary">
       Unduh CSV
     </a>
-    <a id="btnDoExportPdf" href="<?= site_url('logistics/delivery-orders/export/pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
+    <a id="btnDoExportPdf" href="<?= site_url('delivery-orders/export/pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
       Unduh PDF
     </a>
   </div>

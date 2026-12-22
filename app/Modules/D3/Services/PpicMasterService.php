@@ -215,7 +215,7 @@ class PpicMasterService implements HppEstimateServiceInterface
     }
 
     /**
-     * Syarat versi BOM layak dipakai: produk aktif, Level 1 sampai 4 punya
+     * Syarat versi BOM layak dipakai: produk aktif, Level 1 sampai 3 punya
      * komponen, komponen aktif, dan semua komponen punya harga standar aktif.
      *
      * @param array<string, mixed> $detail hasil bomDetail()
@@ -231,7 +231,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         foreach (($detail['levels'] ?? []) as $level) {
             $levelMap[(int) ($level['level_no'] ?? 0)] = $level;
         }
-        foreach ([1, 2, 3, 4] as $levelNo) {
+        foreach ([1, 2, 3] as $levelNo) {
             if (($levelMap[$levelNo]['items'] ?? []) === []) {
                 $errors[] = 'Master BOM belum memiliki komponen untuk Level ' . $levelNo . '.';
             }

@@ -23,10 +23,10 @@ $recentDos       = $recentDos ?? [];
     </p>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('logistics/delivery-orders?tab=list') ?>" class="btn-jfn-primary">
+    <a href="<?= site_url('delivery-orders?tab=list') ?>" class="btn-jfn-primary">
       + Buat Surat Jalan (DO)
     </a>
-    <a href="<?= site_url('logistics/delivery-orders?tab=confirm') ?>" class="btn-jfn-secondary">
+    <a href="<?= site_url('delivery-orders?tab=confirm') ?>" class="btn-jfn-secondary">
       Konfirmasi Diterima
     </a>
   </div>
@@ -99,7 +99,7 @@ $recentDos       = $recentDos ?? [];
                   </td>
                   <td><span class="jfn-chip jfn-chip-blue"><?= esc((string) ($so['status'] ?? '-')) ?></span></td>
                   <td class="text-end">
-                    <a href="<?= site_url('logistics/delivery-orders?tab=list') ?>" class="btn-jfn-primary btn-sm">Buat DO</a>
+                    <a href="<?= site_url('delivery-orders?tab=list') ?>" class="btn-jfn-primary btn-sm">Buat DO</a>
                   </td>
                 </tr>
               <?php endforeach; ?>
@@ -144,7 +144,7 @@ $recentDos       = $recentDos ?? [];
                   </td>
                   <td class="small text-muted"><?= esc(! empty($do['dispatched_at']) ? substr((string) $do['dispatched_at'], 0, 16) : '-') ?></td>
                   <td class="text-end">
-                    <a href="<?= site_url('logistics/delivery-orders?tab=confirm') ?>" class="btn-jfn-secondary btn-sm">Konfirmasi</a>
+                    <a href="<?= site_url('delivery-orders?tab=confirm') ?>" class="btn-jfn-secondary btn-sm">Konfirmasi</a>
                   </td>
                 </tr>
               <?php endforeach; ?>

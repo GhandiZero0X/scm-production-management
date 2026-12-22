@@ -32,6 +32,7 @@ final class SafeRedirect
         'ppic',
         'qc',
         'logistics',
+        'delivery-orders',
         'reports',
         'notifications',
         'preview-ui',
