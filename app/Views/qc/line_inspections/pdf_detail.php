@@ -109,7 +109,16 @@ $inspAtText  = formatDisplayWib((string) ($record['inspected_at'] ?? ''), 'd/m/Y
     <tr>
       <td>
         <div>Diperiksa Oleh,</div>
-        <div class="sign-space"></div>
+        <?= \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+            'wo_qc_inspections',
+            (int) ($record['id'] ?? 0),
+            'INSPECTOR',
+            ! empty($record['inspector_id']) ? (int) $record['inspector_id'] : null,
+            isset($record['inspected_at']) ? (string) $record['inspected_at'] : null,
+            (string) ($record['inspection_number'] ?? ''),
+            '',
+            60
+        ) ?>
         <div class="sign-name"><?= esc((string) ($record['inspector_name'] ?? $printedBy)) ?></div>
         <div style="font-size:7pt; color:#475569; margin-top:2px;">Inspektur Quality Control</div>
       </td>

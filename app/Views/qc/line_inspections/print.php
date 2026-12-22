@@ -148,6 +148,16 @@ $statusChipClass = $result === 'TIDAK_LULUS'
         <div class="do-print-sig-title">Diperiksa Oleh,</div>
         <div class="do-print-sig-role">Inspektur Quality Control</div>
       </div>
+      <?= \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+          'wo_qc_inspections',
+          (int) ($record['id'] ?? 0),
+          'INSPECTOR',
+          ! empty($record['inspector_id']) ? (int) $record['inspector_id'] : null,
+          isset($record['inspected_at']) ? (string) $record['inspected_at'] : null,
+          (string) ($record['inspection_number'] ?? ''),
+          '',
+          72
+      ) ?>
       <div class="do-print-sig-line"><?= esc((string) ($record['inspector_name'] ?? $printedBy)) ?></div>
     </div>
     <div class="do-print-sig-box">

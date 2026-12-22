@@ -83,11 +83,38 @@ $inspAt      = formatDisplayWib((string) ($irr['inspected_at'] ?? $row['qc_verif
     </div>
   <?php endif; ?>
 
+  <?php
+  $srId = (int) ($row['sales_return_id'] ?? $row['id'] ?? 0);
+  $qrIrr = '<div class="sign-space"></div>';
+  if ($irr !== null && ! empty($irr['id']) && ! empty($irr['inspector_id'])) {
+      $qrIrr = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+          'return_inspections',
+          (int) $irr['id'],
+          'INSPECTOR',
+          (int) $irr['inspector_id'],
+          isset($irr['inspected_at']) ? (string) $irr['inspected_at'] : null,
+          (string) ($irr['ir_return_number'] ?? ''),
+          '',
+          60
+      );
+  } elseif (! empty($row['qc_verified_by']) && $srId > 0) {
+      $qrIrr = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+          'sales_returns',
+          $srId,
+          'QC',
+          (int) $row['qc_verified_by'],
+          isset($row['qc_verified_at']) ? (string) $row['qc_verified_at'] : null,
+          (string) ($row['return_number'] ?? ''),
+          $status,
+          60
+      );
+  }
+  ?>
   <table class="sign-table">
     <tr>
       <td>
         <div>Diperiksa Oleh,</div>
-        <div class="sign-space"></div>
+        <?= $qrIrr ?>
         <div class="sign-name"><?= esc((string) ($irr['inspector_name'] ?? $printedBy)) ?></div>
         <div style="font-size:7pt; color:#475569; margin-top:2px;">Inspektur Quality Control</div>
       </td>

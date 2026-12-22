@@ -51,29 +51,7 @@
 
     const getZonesOnPage = () => Array.from(document.querySelectorAll('[data-live-refresh-zone]'));
 
-    const ensureLiveStatusIndicator = () => {
-      if (liveStatusEl && liveStatusEl.isConnected) return liveStatusEl;
-      if (getZonesOnPage().length === 0) return null;
-
-      let existing = document.querySelector('[data-live-status]');
-      if (!existing) {
-        existing = document.createElement('span');
-        existing.setAttribute('data-live-status', '1');
-        existing.className = 'jfn-live-status d-inline-flex align-items-center gap-1';
-        existing.innerHTML = '<span class="jfn-live-status__dot" aria-hidden="true"></span><span class="jfn-live-status__text">Live</span>';
-
-        const anchor = document.querySelector('.jfn-page-actions')
-          || document.querySelector('.jfn-page-header')
-          || document.querySelector('.jfn-main');
-        if (anchor) {
-          anchor.prepend(existing);
-        } else {
-          return null;
-        }
-      }
-      liveStatusEl = existing;
-      return liveStatusEl;
-    };
+    const ensureLiveStatusIndicator = () => null;
 
     const formatWibTime = () => {
       try {
@@ -90,12 +68,7 @@
       }
     };
 
-    const updateLiveStatusText = (label) => {
-      const el = ensureLiveStatusIndicator();
-      if (!el) return;
-      const textEl = el.querySelector('.jfn-live-status__text') || el;
-      textEl.textContent = label;
-    };
+    const updateLiveStatusText = () => {};
 
     const updateSidebarBadges = (sidebarBadges) => {
       if (!sidebarBadges || typeof sidebarBadges !== 'object') return;
@@ -758,8 +731,6 @@
       '.jfn-rt-toast.is-paused .jfn-rt-toast__progress > span { animation-play-state: paused; }',
       '@keyframes jfnRtSlideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }',
       '@keyframes jfnRtShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }',
-      '.jfn-live-status { font-size: 12px; font-weight: 600; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 4px; padding: 4px 10px; line-height: 1.25; white-space: nowrap; }',
-      '.jfn-live-status__dot { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; display: inline-block; flex-shrink: 0; }',
     ].join('\n');
     document.head.appendChild(style);
   }
