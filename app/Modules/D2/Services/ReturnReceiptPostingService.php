@@ -565,10 +565,12 @@ class ReturnReceiptPostingService
             $sriRows = $this->db->query(
                 <<<'SQL'
                 SELECT sri.id, sri.delivery_order_item_id, sri.sales_order_item_id, sri.item_id,
-                       sri.conversion_factor_snapshot, sri.qty_return, sri.qty_return_base
+                       sri.conversion_factor_snapshot, sri.qty_return, sri.qty_return_base,
+                       soi.conversion_factor_snapshot AS so_conversion_factor_snapshot
                 FROM sales_return_items sri
+                LEFT JOIN sales_order_items soi ON soi.id = sri.sales_order_item_id
                 WHERE sri.sales_return_id = ?
-                FOR UPDATE
+                FOR UPDATE OF sri
                 SQL,
                 [$salesReturnId]
             )->getResultArray();
@@ -725,9 +727,15 @@ class ReturnReceiptPostingService
                 }
                 $qtyDefectClaimUnit = bcdiv($qtyReceived, $retFactor, 4);
 
+                $soFactor = bcadd((string) ($sri['so_conversion_factor_snapshot'] ?? '1.0000'), '0', 4);
+                if (bccomp($soFactor, '0.0000', 4) <= 0) {
+                    $soFactor = '1.0000';
+                }
+                $qtyDeltaSoUnit = bcdiv($qtyReceived, $soFactor, 4);
+
                 $soProgressItems[] = [
                     'sales_order_item_id' => $soiId,
-                    'qty_delta'           => $qtyDefectClaimUnit,
+                    'qty_delta'           => $qtyDeltaSoUnit,
                     'qty_delta_base'      => $qtyReceived,
                 ];
 

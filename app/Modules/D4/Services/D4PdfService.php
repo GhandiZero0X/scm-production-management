@@ -25,6 +25,17 @@ final class D4PdfService
         $dompdf->setPaper($paper, $orientation);
         $dompdf->render();
 
+        $canvas = $dompdf->getCanvas();
+        $font   = $dompdf->getFontMetrics()->getFont('DejaVu Sans', 'normal');
+        $w      = $canvas->get_width();
+        $h      = $canvas->get_height();
+        $y      = $h - 22;
+        $color  = [0.39, 0.45, 0.55];
+
+        $canvas->line(28, $y - 5, $w - 28, $y - 5, [0.80, 0.84, 0.88], 0.5);
+        $canvas->page_text(28, $y, 'PT Jatim Food Nusantara — Sistem SCM & Production', $font, 7.2, $color);
+        $canvas->page_text($w - 110, $y, 'Halaman {PAGE_NUM} dari {PAGE_COUNT}', $font, 7.2, $color);
+
         return $dompdf->output();
     }
 

@@ -48,19 +48,16 @@ foreach ($items as $it) {
 <head>
   <meta charset="UTF-8">
   <title><?= esc($title ?? 'Surat Jalan (Delivery Order)') ?></title>
+  <?php
+  $pageSize     = 'A4 portrait';
+  $pageMargin   = '10mm 10mm 14mm 10mm';
+  $baseFontSize = '8.5pt';
+  $__sharedDir  = defined('APPPATH') ? rtrim((string) APPPATH, '/\\') . '/Views/pdf/' : dirname(__DIR__, 2) . '/pdf/';
+  require $__sharedDir . '_official_styles.php';
+  ?>
   <style>
-    @page { margin: 24px 28px; }
-    body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10px; color: #1f2937; margin: 0; line-height: 1.45; }
     table { width: 100%; border-collapse: collapse; }
-    .header-table { border-bottom: 2px solid #111827; padding-bottom: 12px; margin-bottom: 16px; }
-    .header-table td { vertical-align: top; }
-    .logo-box { width: 46px; height: 46px; border: 1px solid #e5e7eb; border-radius: 6px; padding: 3px; background: #f9fafb; }
-    .company-name { font-size: 13.5px; font-weight: bold; color: #111827; margin: 0; }
-    .company-sub { font-size: 8.8px; color: #6b7280; margin: 2px 0 0; }
-    .official-badge { display: inline-block; padding: 2px 7px; font-size: 7.5px; font-weight: bold; background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; border-radius: 3px; text-transform: uppercase; margin-bottom: 4px; }
-    .doctype { font-size: 12.5px; font-weight: bold; color: #111827; margin-bottom: 4px; }
-    .docmeta { font-size: 8.8px; color: #4b5563; }
-    .mono { font-family: "DejaVu Sans Mono", monospace; font-weight: bold; color: #111827; }
+    .mono { font-family: "DejaVu Sans Mono", monospace; font-weight: bold; color: #0f172a; }
     .info-grid { width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 16px; }
     .info-cell { width: 48.5%; border: 1px solid #d1d5db; border-radius: 6px; padding: 10px 12px; vertical-align: top; background: #ffffff; }
     .info-gap { width: 3%; }
@@ -83,38 +80,13 @@ foreach ($items as $it) {
   </style>
 </head>
 <body>
-  <table class="header-table">
-    <tr>
-      <td style="width: 55%;">
-        <table>
-          <tr>
-            <?php if ($logoDataUri !== '') : ?>
-              <td style="width: 56px; padding-right: 10px;">
-                <div class="logo-box">
-                  <img src="<?= $logoDataUri ?>" alt="Logo" style="width: 40px; height: 40px;">
-                </div>
-              </td>
-            <?php endif; ?>
-            <td style="vertical-align: middle;">
-              <div class="company-name">PT JATIM FOOD NUSANTARA</div>
-              <div class="company-sub">
-                Divisi Gudang Barang Jadi &amp; Logistik Distribusi<br>
-                Kawasan Industri Rungkut, Surabaya &mdash; Jawa Timur
-              </div>
-            </td>
-          </tr>
-        </table>
-      </td>
-      <td style="width: 45%; text-align: right;">
-        <div class="official-badge">DOKUMEN PENGIRIMAN RESMI</div>
-        <div class="doctype">SURAT JALAN (DELIVERY ORDER)</div>
-        <div class="docmeta">
-          No. Surat Jalan: <span class="mono"><?= esc($do['do_number'] ?? '-') ?></span><br>
-          Tanggal Terbit: <span class="mono"><?= esc($issuedDateFormatted) ?></span>
-        </div>
-      </td>
-    </tr>
-  </table>
+  <?php
+  $divisionName = 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI GUDANG BARANG JADI & LOGISTIK';
+  $docTitle     = 'SURAT JALAN (DELIVERY ORDER)';
+  $docNumber    = (string) ($do['do_number'] ?? '');
+  $docSubtitle  = 'Tanggal Terbit: ' . $issuedDateFormatted;
+  require $__sharedDir . '_official_letterhead.php';
+  ?>
 
   <table class="info-grid">
     <tr>

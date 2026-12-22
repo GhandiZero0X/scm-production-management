@@ -1365,10 +1365,12 @@ class SpbbPostingService
             SELECT sd.*,
                    p.spbb_number AS parent_spbb_number,
                    req_u.full_name AS requested_by_name,
+                   req_r.code AS requested_by_role_code,
                    post_u.full_name AS posted_by_name
             FROM spbb_documents sd
             LEFT JOIN spbb_documents p ON p.id = sd.parent_spbb_id
             LEFT JOIN users req_u ON req_u.id = sd.requested_by
+            LEFT JOIN roles req_r ON req_r.id = req_u.role_id
             LEFT JOIN users post_u ON post_u.id = sd.posted_by
             WHERE sd.id = ?
             LIMIT 1
@@ -1400,10 +1402,12 @@ class SpbbPostingService
             SELECT sd.*,
                    p.spbb_number AS parent_spbb_number,
                    req_u.full_name AS requested_by_name,
+                   req_r.code AS requested_by_role_code,
                    post_u.full_name AS posted_by_name
             FROM spbb_documents sd
             LEFT JOIN spbb_documents p ON p.id = sd.parent_spbb_id
             LEFT JOIN users req_u ON req_u.id = sd.requested_by
+            LEFT JOIN roles req_r ON req_r.id = req_u.role_id
             LEFT JOIN users post_u ON post_u.id = sd.posted_by
             WHERE sd.pro_id = ?
               AND sd.status = 'Posted'
@@ -1445,8 +1449,11 @@ class SpbbPostingService
                 $warehouseSigners[$pd['posted_by_name']] = true;
             }
             if (! empty($pd['requested_by_name'])) {
+                $reqRole = strtolower(trim((string) ($pd['requested_by_role_code'] ?? '')));
                 if ($pdType === 'WO_QC') {
-                    $qcSigners[$pd['requested_by_name']] = true;
+                    if ($reqRole === 'qc_inspector') {
+                        $qcSigners[$pd['requested_by_name']] = true;
+                    }
                 } else {
                     $prodSigners[$pd['requested_by_name']] = true;
                 }
@@ -1470,22 +1477,23 @@ class SpbbPostingService
             ];
 
             $spbbDocuments[] = [
-                'id'                 => $pdId,
-                'spbb_number'        => (string) $pd['spbb_number'],
-                'spbb_type'          => $pdType,
-                'pro_id'             => $proId,
-                'wo_id'              => $pdWoId,
-                'parent_spbb_id'     => $pd['parent_spbb_id'] !== null ? (int) $pd['parent_spbb_id'] : null,
-                'parent_spbb_number' => $pd['parent_spbb_number'],
-                'status'             => (string) $pd['status'],
-                'request_notes'      => $pd['request_notes'],
-                'requested_by_name'  => $pd['requested_by_name'] ?? '-',
-                'posted_by_name'     => $pd['posted_by_name'] ?? '-',
-                'posted_at'          => (string) ($pd['posted_at'] ?? ''),
-                'wo_number'          => (string) $pdWoCtx['wo_number'],
-                'wo_type'            => (string) $pdWoCtx['wo_type'],
-                'level_name'         => (string) $pdWoCtx['level_name'],
-                'items'              => $docItems,
+                'id'                     => $pdId,
+                'spbb_number'            => (string) $pd['spbb_number'],
+                'spbb_type'              => $pdType,
+                'pro_id'                 => $proId,
+                'wo_id'                  => $pdWoId,
+                'parent_spbb_id'         => $pd['parent_spbb_id'] !== null ? (int) $pd['parent_spbb_id'] : null,
+                'parent_spbb_number'     => $pd['parent_spbb_number'],
+                'status'                 => (string) $pd['status'],
+                'request_notes'          => $pd['request_notes'],
+                'requested_by_name'      => $pd['requested_by_name'] ?? '-',
+                'requested_by_role_code' => (string) ($pd['requested_by_role_code'] ?? ''),
+                'posted_by_name'         => $pd['posted_by_name'] ?? '-',
+                'posted_at'              => (string) ($pd['posted_at'] ?? ''),
+                'wo_number'              => (string) $pdWoCtx['wo_number'],
+                'wo_type'                => (string) $pdWoCtx['wo_type'],
+                'level_name'             => (string) $pdWoCtx['level_name'],
+                'items'                  => $docItems,
             ];
 
             foreach ($docItems as $item) {
@@ -1501,9 +1509,9 @@ class SpbbPostingService
             }
         }
 
-        // Resolve QC signer fallback from wo_qc_requirements / users if none captured on request
+        // Resolve QC signer strictly: never fall back to a production user's name
         $prodSigner = array_key_first($prodSigners) ?? ($target['requested_by_name'] ?? 'Staf Produksi');
-        $qcSigner   = array_key_first($qcSigners) ?? 'Tim QC';
+        $qcSigner   = array_key_first($qcSigners) ?? '';
         $whSigner   = array_key_first($warehouseSigners) ?? ($target['posted_by_name'] ?? 'Staf Gudang');
 
         return [
@@ -1511,22 +1519,23 @@ class SpbbPostingService
             'mode'         => $normalizedMode,
             'printed_at'   => (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i') . ' WIB',
             'spbb'         => [
-                'id'                 => $spbbId,
-                'spbb_number'        => (string) $target['spbb_number'],
-                'spbb_type'          => (string) $target['spbb_type'],
-                'pro_id'             => $proId,
-                'wo_id'              => (int) $target['wo_id'],
-                'parent_spbb_id'     => $target['parent_spbb_id'] !== null ? (int) $target['parent_spbb_id'] : null,
-                'parent_spbb_number' => $target['parent_spbb_number'],
-                'status'             => (string) $target['status'],
-                'request_notes'      => $target['request_notes'],
-                'requested_by_name'  => $target['requested_by_name'] ?? '-',
-                'posted_by_name'     => $target['posted_by_name'] ?? '-',
-                'posted_at'          => (string) ($target['posted_at'] ?? ''),
-                'wo_number'          => (string) $targetWoCtx['wo_number'],
-                'wo_type'            => (string) $targetWoCtx['wo_type'],
-                'level_name'         => (string) $targetWoCtx['level_name'],
-                'items'              => $singleItems,
+                'id'                     => $spbbId,
+                'spbb_number'            => (string) $target['spbb_number'],
+                'spbb_type'              => (string) $target['spbb_type'],
+                'pro_id'                 => $proId,
+                'wo_id'                  => (int) $target['wo_id'],
+                'parent_spbb_id'         => $target['parent_spbb_id'] !== null ? (int) $target['parent_spbb_id'] : null,
+                'parent_spbb_number'     => $target['parent_spbb_number'],
+                'status'                 => (string) $target['status'],
+                'request_notes'          => $target['request_notes'],
+                'requested_by_name'      => $target['requested_by_name'] ?? '-',
+                'requested_by_role_code' => (string) ($target['requested_by_role_code'] ?? ''),
+                'posted_by_name'         => $target['posted_by_name'] ?? '-',
+                'posted_at'              => (string) ($target['posted_at'] ?? ''),
+                'wo_number'              => (string) $targetWoCtx['wo_number'],
+                'wo_type'                => (string) $targetWoCtx['wo_type'],
+                'level_name'             => (string) $targetWoCtx['level_name'],
+                'items'                  => $singleItems,
             ],
             'pro'          => [
                 'pro_id'            => $proId,
