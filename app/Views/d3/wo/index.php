@@ -34,13 +34,12 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 
 <section class="jfn-card mt-3">
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table d3-table-cards d3-wo-table" data-jfn-datatable="true" data-dt-order-col="-1" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table d3-table-cards d3-wo-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th scope="col">No. WO</th>
           <th scope="col">Dibuat</th>
+          <th scope="col">No. WO</th>
           <th scope="col">No. PRO</th>
-          <th scope="col">Batch</th>
           <th scope="col">Tahap</th>
           <th scope="col">Produk Jadi</th>
           <th scope="col" class="jfn-num">Target / Output</th>
@@ -50,7 +49,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         </tr>
       </thead>
       <tbody>
-      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 10 : 9]) ?><?php endif; ?>
+      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 9 : 8]) ?><?php endif; ?>
       <?php foreach ($rows as $row): ?>
         <?php
         $stChip = match ($row['status']) {
@@ -100,12 +99,11 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         }
         ?>
         <tr>
+          <td class="jfn-nowrap" data-order="<?= esc((string) ($row['created_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null)) ?><?php if (! empty($row['completed_at'])): ?><div class="jfn-caption">Selesai <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['completed_at'])) ?></div><?php endif; ?></td>
           <td data-order="<?= esc((string) $row['wo_number'], 'attr') ?>">
             <?php if ($canView ?? false): ?><a class="jfn-doc-pill jfn-doc-wo" href="<?= site_url('production/work-orders/' . $row['id']) ?>"><?= esc($row['wo_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-wo"><?= esc($row['wo_number']) ?></span><?php endif; ?>
           </td>
-          <td class="jfn-nowrap" data-order="<?= esc((string) ($row['created_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null)) ?><?php if (! empty($row['completed_at'])): ?><div class="jfn-caption">Selesai <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['completed_at'])) ?></div><?php endif; ?></td>
           <td data-order="<?= esc((string) $row['pro_number'], 'attr') ?>"><?php if ($canView ?? false): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . $row['pro_id']) ?>"><?= esc($row['pro_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span><?php endif; ?></td>
-          <td><?php if (! empty($row['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($row['batch_number']) ?></span><?php else: ?><span class="jfn-caption">Belum mulai</span><?php endif; ?></td>
           <td><strong><?= esc($row['wo_type']) ?></strong> - <?= esc($row['level_name']) ?><?php if (! empty($row['output_item_name']) && in_array($row['wo_type'], ['L1', 'L2'], true)): ?><br><span class="jfn-caption"><?= esc($row['output_item_name']) ?></span><?php endif; ?></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
           <?php $rowUom = strtolower((string) ($row['output_uom'] ?? 'pcs')); $rowDec = $rowUom === 'kg' ? 2 : 0; ?>

@@ -81,23 +81,22 @@ $openOrders = $openOrders ?? [];
 <div class="tab-pane fade show active" id="tab-pro-list" role="tabpanel">
 <section class="jfn-card mt-3">
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="1" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th scope="col">No. PRO</th>
           <th scope="col">Dibuat</th>
-          <th scope="col">Batch</th>
+          <th scope="col">No. PRO</th>
           <th scope="col">Tipe</th>
-          <th scope="col">Produk Jadi</th>
+          <th scope="col" style="min-width:185px;">Produk Jadi</th>
           <th scope="col" class="jfn-num">Target (PCS)</th>
           <th scope="col">Progres WO</th>
           <th scope="col">Status</th>
           <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Estimasi HPP per Unit</th><?php endif; ?>
-          <th scope="col" class="no-sort">Aksi</th>
+          <th scope="col" class="no-sort d3-sticky-action">Aksi</th>
         </tr>
       </thead>
       <tbody>
-      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada PRO yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 10 : 9]) ?><?php endif; ?>
+      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada PRO yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 9 : 8]) ?><?php endif; ?>
       <?php foreach ($rows as $row): ?>
         <?php
         $typeChip = match ($row['pro_type']) {
@@ -114,9 +113,8 @@ $openOrders = $openOrders ?? [];
         $displayStatus = \App\Modules\D3\Support\D3Presenter::proDisplayStatus((string) $row['status'], $row['has_rework'] ?? 0, $row['has_pending_material'] ?? 0);
         ?>
         <tr>
-          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span></td>
           <td class="jfn-nowrap" data-order="<?= esc((string) ($row['created_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null)) ?></td>
-          <td><?php if (! empty($row['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($row['batch_number']) ?></span><?php else: ?><span class="jfn-caption">Belum mulai</span><?php endif; ?></td>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span></td>
           <td><span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?> (BOM v<?= esc((string) $row['bom_version']) ?>)</span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['qty_target']) ?>"><?= esc($fmtNum($row['qty_target'])) ?></td>
@@ -154,16 +152,16 @@ $openOrders = $openOrders ?? [];
 <section class="jfn-card mt-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">SO Siap Produksi</h2></div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="1" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th scope="col">No. SO</th>
           <th scope="col">Dibuat</th>
+          <th scope="col">No. SO</th>
           <th scope="col">Pelanggan</th>
-          <th scope="col">Produk Jadi</th>
+          <th scope="col" style="min-width:185px;">Produk Jadi</th>
           <th scope="col">Status SO</th>
           <th scope="col" class="jfn-num">Sisa (PCS)</th>
-          <th scope="col" class="no-sort">Aksi</th>
+          <th scope="col" class="no-sort d3-sticky-action">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -173,8 +171,8 @@ $openOrders = $openOrders ?? [];
       <?php foreach ($openOrders as $so): ?>
         <?php $soCreated = ! empty($so['created_at']) ? \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($so['created_at']) : formatDisplayWib(! empty($so['so_date']) ? (string) $so['so_date'] : null, 'd/m/Y', '-'); ?>
         <tr>
-          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-so"><?= esc($so['so_number']) ?></span></td>
           <td class="jfn-nowrap" data-order="<?= esc((string) ($so['created_at'] ?? $so['so_date'] ?? ''), 'attr') ?>"><?= esc($soCreated) ?></td>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-so"><?= esc($so['so_number']) ?></span></td>
           <td><?= esc($so['customer_name']) ?></td>
           <td><?= esc($so['item_name']) ?></td>
           <td><span class="jfn-chip jfn-chip-green"><?= esc(match ((string) $so['status']) { 'Approved' => 'Disetujui', 'Partially Delivered' => 'Sebagian Terkirim', default => (string) $so['status'] }) ?></span></td>
@@ -198,17 +196,17 @@ $openOrders = $openOrders ?? [];
 <section class="jfn-card mt-3">
   <div class="jfn-card-header"><h2 class="jfn-h3">Retur Siap Produksi</h2></div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="1" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th scope="col">No. Retur</th>
           <th scope="col">Dibuat</th>
           <th scope="col">Disetujui</th>
+          <th scope="col">No. Retur</th>
           <th scope="col">No. SO</th>
           <th scope="col">Pelanggan</th>
-          <th scope="col">Produk Jadi</th>
+          <th scope="col" style="min-width:185px;">Produk Jadi</th>
           <th scope="col" class="jfn-num">Qty Retur (PCS)</th>
-          <th scope="col" class="no-sort">Aksi</th>
+          <th scope="col" class="no-sort d3-sticky-action">Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -217,9 +215,9 @@ $openOrders = $openOrders ?? [];
       <?php endif; ?>
       <?php foreach (($openReturns ?? []) as $ret): ?>
         <tr>
-          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-ret"><?= esc($ret['return_number']) ?></span></td>
           <td class="jfn-nowrap" data-order="<?= esc((string) ($ret['created_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($ret['created_at'] ?? null)) ?></td>
           <td class="jfn-nowrap" data-order="<?= esc((string) ($ret['approved_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($ret['approved_at'] ?? null)) ?></td>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-ret"><?= esc($ret['return_number']) ?></span></td>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-so"><?= esc($ret['so_number']) ?></span></td>
           <td><?= esc($ret['customer_name']) ?></td>
           <td><?= esc(($ret['item_code'] ?? '') . ' - ' . ($ret['item_name'] ?? '')) ?></td>
