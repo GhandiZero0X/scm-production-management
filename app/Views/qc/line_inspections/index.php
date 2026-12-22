@@ -276,6 +276,7 @@ $lulusHistoryCount = count(array_filter(
       </div>
       <div class="modal-body d-flex flex-column gap-3" id="detail-modal-body"></div>
       <div class="modal-footer">
+        <a id="qciDetailPrintBtn" href="#" target="_blank" rel="noopener" class="btn-jfn-secondary">Cetak Hasil Inspeksi</a>
         <button type="button" class="btn-jfn-secondary" data-bs-dismiss="modal">Tutup</button>
       </div>
     </div>
@@ -289,6 +290,7 @@ $lulusHistoryCount = count(array_filter(
     'inspectBaseUrl' => site_url('qc/line-inspections/inspect'),
     'exportCsvBase'  => site_url('qc/line-inspections/export/csv'),
     'exportPdfBase'  => site_url('qc/line-inspections/export/pdf'),
+    'printBaseUrl'   => site_url('qc/line-inspections/__ID__/print'),
     'canInspect'     => $canInspect,
     'workOrders'     => $workOrders,
     'recheckQueue'   => $recheckQueue,

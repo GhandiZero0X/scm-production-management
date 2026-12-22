@@ -137,6 +137,7 @@
   const detailModalEl = document.getElementById('irDetailModal');
   const detailModalBody = document.getElementById('irDetailModalBody');
   const detailModalTitle = document.getElementById('irDetailModalTitle');
+  const detailPrintBtn = document.getElementById('irDetailPrintBtn');
   const confirmModalEl = document.getElementById('irConfirmModal');
   const confirmModalTitle = document.getElementById('irConfirmModalTitle');
   const confirmModalBody = document.getElementById('irConfirmModalBody');
@@ -976,6 +977,7 @@
             <td class="text-end">
               <div class="d-inline-flex gap-2 align-items-center">
                 ${holdBtn}
+                ${state.urls.printBase ? `<a href="${escapeHtml(state.urls.printBase.replace('__ID__', String(ir.id)))}" target="_blank" rel="noopener" class="btn-jfn-secondary btn-sm">Cetak</a>` : ''}
                 <button type="button" class="btn-jfn-ghost btn-sm" data-view-ir="${ir.id}">Detail</button>
               </div>
             </td>
@@ -1014,6 +1016,9 @@
 
     if (detailModalTitle) {
       detailModalTitle.textContent = `Detail Laporan Inspeksi · ${ir.ir_number}`;
+    }
+    if (detailPrintBtn && state.urls.printBase) {
+      detailPrintBtn.href = state.urls.printBase.replace('__ID__', String(irId));
     }
 
     const paramsHtml = (ir.parameters || []).length > 0

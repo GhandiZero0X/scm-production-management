@@ -104,6 +104,7 @@
   const detailModalEl = document.getElementById('irrDetailModal');
   const detailModalTitle = document.getElementById('irrDetailModalTitle');
   const detailModalBody = document.getElementById('irrDetailModalBody');
+  const detailPrintBtn = document.getElementById('irrDetailPrintBtn');
   const confirmModalEl = document.getElementById('irrConfirmModal');
   const confirmTitle = document.getElementById('irrConfirmTitle');
   const confirmBody = document.getElementById('irrConfirmBody');
@@ -790,6 +791,9 @@
     const disp = row.reject_disposition;
 
     detailModalTitle.textContent = irr ? `Detail ${irr.ir_return_number}` : `Detail ${row.return_number}`;
+    if (detailPrintBtn && state.urls.printBase) {
+      detailPrintBtn.href = state.urls.printBase.replace('__ID__', String(salesReturnId));
+    }
     detailModalBody.innerHTML = `
       <div class="row g-3 mb-3">
         <div class="col-md-6">
