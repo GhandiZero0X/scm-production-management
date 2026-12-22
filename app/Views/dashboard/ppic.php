@@ -42,14 +42,14 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <!-- 1. KPI Summary Cards -->
 <div class="d3-kpi-grid">
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card">
+    <div class="jfn-kpi-card jfn-kpi-card--gold">
       <div class="jfn-kpi-title">Master BOM Aktif</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['bom_active_count'] ?? 0)) ?> Produk</div>
       <div class="jfn-kpi-caption"><?= esc((string) ($kpis['std_cost_active'] ?? 0)) ?> harga standar aktif</div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card">
+    <div class="jfn-kpi-card jfn-kpi-card--blue">
       <div class="jfn-kpi-title">PRO Berjalan</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['pro_active_count'] ?? 0)) ?> / <?= esc((string) ($kpis['pro_total_count'] ?? 0)) ?> PRO</div>
       <div class="jfn-kpi-caption">
@@ -58,13 +58,13 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card">
+    <div class="jfn-kpi-card jfn-kpi-card--red">
       <div class="jfn-kpi-title">WO Menunggu Bahan dan Rework</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['wo_pending_material'] ?? 0)) ?> menunggu / <?= esc((string) ($kpis['wo_rework'] ?? 0)) ?> Rework</div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card">
+    <div class="jfn-kpi-card jfn-kpi-card--green">
       <div class="jfn-kpi-title">Rata-rata HPP</div>
       <div class="jfn-kpi-value"><?= esc($fmtRp($kpis['avg_hpp_per_unit'] ?? 0)) ?></div>
       <div class="jfn-kpi-caption">per PCS</div>

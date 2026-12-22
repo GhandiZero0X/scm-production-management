@@ -183,7 +183,7 @@ $roleCode  = $roleCode ?? 'sales';
                                 <span class="jfn-chip <?= $stClass ?>"><?= esc($status) ?></span>
                             </td>
                             <td style="min-width:130px;">
-                                <div class="small fw-semibold jfn-mono">
+                                <div class="fw-semibold jfn-mono" style="font-size: 14px;">
                                     <?= number_format((float) ($qs['delivered_unit'] ?? 0), 0, ',', '.') ?> / <?= number_format((float) ($qs['ordered_unit'] ?? 0), 0, ',', '.') ?> <?= esc((string) ($qs['unit_code'] ?? 'PCS')) ?>
                                 </div>
                                 <div class="jfn-so-submeta mb-1"><?= number_format($delBase, 0, ',', '.') ?> / <?= number_format($ordBase, 0, ',', '.') ?> PCS</div>

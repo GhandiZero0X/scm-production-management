@@ -8,141 +8,156 @@
  */
 
 :root {
-  /* --- Brand Gradients (STRICT MAX 5% PER SCREEN) --- */
+  /* --- Brand Primary (Exact Brand Gradient #F9B115 -> #E07A15) --- */
+  --jfn-primary: #E07A15;
+  --jfn-primary-gradient: linear-gradient(135deg, #F9B115 0%, #E07A15 100%);
+  --jfn-primary-gradient-v: linear-gradient(180deg, #F9B115 0%, #E07A15 100%);
+  --jfn-primary-hover: linear-gradient(135deg, #EEA40E 0%, #CE6D10 100%);
+  --jfn-primary-active: linear-gradient(135deg, #DF940A 0%, #B85E0C 100%);
+  --jfn-primary-text: #FFFFFF;
+
+  /* Backward-compatible aliases for D1–D4 */
   --jfn-gold-gradient: linear-gradient(135deg, #F9B115 0%, #E07A15 100%);
   --jfn-gold-gradient-v: linear-gradient(180deg, #F9B115 0%, #E07A15 100%);
   --jfn-gold-hover: linear-gradient(135deg, #EEA40E 0%, #CE6D10 100%);
   --jfn-gold-active: linear-gradient(135deg, #DF940A 0%, #B85E0C 100%);
-  --jfn-gold-text: #3E2723;
+  --jfn-gold-text: #FFFFFF;
   --jfn-gold-solid: #E07A15;
   --jfn-gold-light: #F9B115;
 
-  --jfn-red-gradient: linear-gradient(135deg, #E53935 0%, #B71C1C 100%);
-  --jfn-red-hover: linear-gradient(135deg, #D32F2F 0%, #9E1616 100%);
-  --jfn-red-active: linear-gradient(135deg, #B71C1C 0%, #871111 100%);
+  --jfn-red-gradient: #B91C1C;
+  --jfn-red-hover: #991B1B;
+  --jfn-red-active: #7F1D1D;
   --jfn-red-text: #FFFFFF;
 
-  /* --- Flat Neutrals (95% PURE WHITE & NEUTRAL) --- */
+  /* --- Flat High-Contrast Neutrals (WCAG AA/AAA) --- */
   --jfn-bg: #FFFFFF;
   --jfn-surface: #FFFFFF;
-  --jfn-surface-subtle: #FAFAF8;
-  --jfn-border: #E9E6E0;
-  --jfn-table-header: #F6F4EF;
-  --jfn-row-hover: #FBF9F4;
-  --jfn-row-selected: #FFF8E6;
-  --jfn-text-primary: #2B2622;
-  --jfn-text-secondary: #6B645C;
-  --jfn-disabled: #D9D5CE;
-  --jfn-disabled-text: #8C857B;
+  --jfn-surface-subtle: #F8FAFC;
+  --jfn-border: #CBD5E1;
+  --jfn-border-input: #94A3B8;
+  --jfn-table-header: #E5E7EB;
+  --jfn-table-zebra: #F8FAFC;
+  --jfn-row-hover: #FEF9C3;
+  --jfn-row-selected: #FEF3C7;
+  --jfn-text-primary: #111827;
+  --jfn-text-secondary: #374151;
+  --jfn-disabled: #E5E7EB;
+  --jfn-disabled-text: #4B5563;
 
-  /* --- Semantic Flat Soft Tints --- */
-  --jfn-green-bg: #ECFDF5;
-  --jfn-green-text: #047857;
-  --jfn-green-bar: #16A34A;
-  --jfn-green-border: #A7F3D0;
+  /* --- Semantic Flat High-Contrast Tints --- */
+  --jfn-green-bg: #DCFCE7;
+  --jfn-green-text: #14532D;
+  --jfn-green-bar: #15803D;
+  --jfn-green-border: #86EFAC;
 
-  --jfn-amber-bg: #FFFBEB;
-  --jfn-amber-text: #B45309;
-  --jfn-amber-bar: #D97706;
-  --jfn-amber-border: #FDE68A;
+  --jfn-amber-bg: #FEF3C7;
+  --jfn-amber-text: #92400E;
+  --jfn-amber-bar: #B45309;
+  --jfn-amber-border: #F59E0B;
 
   --jfn-red-bg: #FEF2F2;
-  --jfn-red-soft-text: #B91C1C;
-  --jfn-red-bar: #DC2626;
-  --jfn-red-border: #FECACA;
+  --jfn-red-soft-text: #991B1B;
+  --jfn-red-bar: #B91C1C;
+  --jfn-red-border: #FCA5A5;
 
-  --jfn-blue-bg: #EFF6FF;
-  --jfn-blue-text: #1D4ED8;
-  --jfn-blue-bar: #2563EB;
-  --jfn-blue-border: #BFDBFE;
+  --jfn-blue-bg: #DBEAFE;
+  --jfn-blue-text: #1E3A8A;
+  --jfn-blue-bar: #1D4ED8;
+  --jfn-blue-border: #93C5FD;
 
-  --jfn-cyan-bg: #F0F9FF;
-  --jfn-cyan-text: #0369A1;
-  --jfn-cyan-border: #BAE6FD;
+  --jfn-cyan-bg: #E0F2FE;
+  --jfn-cyan-text: #0C4A6E;
+  --jfn-cyan-border: #7DD3FC;
 
-  --jfn-purple-bg: #F5F3FF;
-  --jfn-purple-text: #6D28D9;
-  --jfn-purple-border: #DDD6FE;
+  --jfn-purple-bg: #EDE9FE;
+  --jfn-purple-text: #4C1D95;
+  --jfn-purple-border: #C4B5FD;
 
   --jfn-bluegray-bg: #F1F5F9;
-  --jfn-bluegray-text: #334155;
-  --jfn-bluegray-bar: #64748B;
-  --jfn-bluegray-border: #CBD5E1;
+  --jfn-bluegray-text: #1E293B;
+  --jfn-bluegray-bar: #475569;
+  --jfn-bluegray-border: #94A3B8;
 
-  --jfn-gray-bg: #F5F4F1;
-  --jfn-gray-text: #57524C;
-  --jfn-gray-border: #E5E2DC;
+  --jfn-gray-bg: #F3F4F6;
+  --jfn-gray-text: #374151;
+  --jfn-gray-border: #CBD5E1;
 
-  /* --- Typography & Layout Tokens --- */
+  /* --- Typography & Layout Tokens (Senior Accessible) --- */
   --jfn-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --jfn-font-mono: 'Spline Sans Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --jfn-sidebar-w: 260px;
   --jfn-topbar-h: 64px;
-  --jfn-radius-card: 12px;
-  --jfn-radius-control: 8px;
-  --jfn-shadow-card: 0 1px 2px rgba(43, 38, 34, 0.04);
-  --jfn-shadow-popover: 0 10px 25px -5px rgba(43, 38, 34, 0.12), 0 4px 10px -4px rgba(43, 38, 34, 0.06);
+  --jfn-radius-card: 4px;
+  --jfn-radius-control: 4px;
+  --jfn-radius-badge: 3px;
+  --jfn-control-h: 44px;
+  --jfn-shadow-card: none;
+  --jfn-shadow-popover: 0 4px 12px rgba(17, 24, 39, 0.14);
 
   /* --- Bootstrap 5.3.9 Variable Bridge --- */
   --bs-body-font-family: var(--jfn-font-sans);
-  --bs-body-font-size: 0.875rem;
+  --bs-body-font-size: 0.9375rem;
   --bs-body-color: var(--jfn-text-primary);
   --bs-body-bg: var(--jfn-bg);
   --bs-border-color: var(--jfn-border);
-  --bs-border-radius: var(--jfn-radius-control);
+  --bs-border-radius: 4px;
+  --bs-border-radius-sm: 3px;
+  --bs-border-radius-lg: 4px;
+  --bs-border-radius-pill: 3px;
 }
 
 /* ============================================================================
- * 1. BASE & TYPOGRAPHY
+ * 1. BASE & TYPOGRAPHY (RAMAH PENGGUNA USIA 45–60+ TAHUN)
  * ============================================================================ */
 html,
 body {
   background-color: var(--jfn-bg);
   color: var(--jfn-text-primary);
   font-family: var(--jfn-font-sans);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
 
 .jfn-h1 {
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 700;
   line-height: 1.25;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   color: var(--jfn-text-primary);
   margin: 0;
 }
 
 .jfn-h2 {
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.3;
-  letter-spacing: -0.01em;
   color: var(--jfn-text-primary);
   margin: 0;
 }
 
 .jfn-h3 {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
   line-height: 1.35;
   color: var(--jfn-text-primary);
   margin: 0;
 }
 
 .jfn-caption {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--jfn-text-secondary);
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .jfn-mono {
   font-family: var(--jfn-font-mono);
-  font-size: 12.5px;
-  letter-spacing: -0.01em;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
 }
 
 .jfn-num {
@@ -155,6 +170,41 @@ body {
 .jfn-nowrap {
   white-space: nowrap !important;
   word-break: keep-all !important;
+}
+
+/* Form sections numbered header (clean ERP structure) */
+.jfn-section-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--jfn-text-primary);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jfn-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 3px;
+  background: var(--jfn-primary-gradient);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* Classic accessible status indicator dot (no pulsing animation) */
+.jfn-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background-color: var(--jfn-green-bar);
+  display: inline-block;
+  flex-shrink: 0;
 }
 
 /* ============================================================================
@@ -198,17 +248,20 @@ body {
   object-fit: contain;
   flex-shrink: 0;
   background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
 }
 
 .jfn-brand-title {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--jfn-text-primary);
   line-height: 1.25;
 }
 
 .jfn-brand-subtitle {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--jfn-text-secondary);
   line-height: 1.25;
 }
@@ -225,10 +278,9 @@ body {
 }
 
 .jfn-nav-group-label {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--jfn-text-secondary);
   padding: 0 12px;
   margin-bottom: 6px;
@@ -240,7 +292,7 @@ body {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 .jfn-nav-link {
@@ -249,35 +301,36 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: var(--jfn-radius-control);
-  font-size: 13.5px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--jfn-text-secondary);
   text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .jfn-nav-link:hover {
-  background-color: var(--jfn-row-hover);
+  background-color: var(--jfn-bg);
   color: var(--jfn-text-primary);
 }
 
 .jfn-nav-link.active {
   background-color: var(--jfn-row-selected);
-  color: var(--jfn-text-primary);
-  font-weight: 600;
+  color: var(--jfn-amber-text);
+  font-weight: 700;
 }
 
 .jfn-nav-link.active::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 4px;
-  bottom: 4px;
+  top: 0;
+  bottom: 0;
   width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--jfn-gold-gradient-v);
+  border-radius: 0;
+  background: var(--jfn-primary-gradient-v);
 }
 
 .jfn-nav-link-inner {
@@ -288,17 +341,18 @@ body {
 }
 
 .jfn-nav-badge {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   padding: 2px 7px;
-  border-radius: 999px;
-  background: var(--jfn-gold-gradient);
-  color: var(--jfn-gold-text);
-  line-height: 1.2;
+  border-radius: 3px;
+  background: var(--jfn-primary-gradient);
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
 }
 
 .jfn-nav-badge--danger {
-  background: var(--jfn-red-bg);
+  background-color: var(--jfn-red-bg);
   color: var(--jfn-red-soft-text);
   border: 1px solid var(--jfn-red-border);
 }
@@ -324,7 +378,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--jfn-text-secondary);
   margin: 0;
   padding: 0;
@@ -338,17 +392,18 @@ body {
 
 .jfn-breadcrumb a:hover {
   color: var(--jfn-text-primary);
+  text-decoration: underline;
 }
 
 .jfn-breadcrumb .current {
   color: var(--jfn-text-primary);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .jfn-topbar-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .jfn-user-chip {
@@ -356,17 +411,17 @@ body {
   align-items: center;
   gap: 10px;
   padding: 4px 8px;
-  border-radius: var(--jfn-radius-control);
+  border-radius: 4px;
 }
 
 .jfn-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
   background-color: var(--jfn-row-selected);
-  border: 1px solid #F3DCA8;
-  color: var(--jfn-gold-text);
-  font-size: 12px;
+  border: 1px solid var(--jfn-amber-border);
+  color: var(--jfn-amber-text);
+  font-size: 13px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -375,14 +430,14 @@ body {
 }
 
 .jfn-user-name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--jfn-text-primary);
   line-height: 1.2;
 }
 
 .jfn-user-role {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--jfn-text-secondary);
   line-height: 1.2;
 }
@@ -428,11 +483,11 @@ body {
 .jfn-so-badge-number {
   display: inline-flex;
   align-items: center;
-  padding: 6px 16px;
-  border-radius: 999px;
+  padding: 6px 14px;
+  border-radius: 4px;
   font-family: var(--jfn-font-mono);
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   background-color: var(--jfn-green-bg);
   color: var(--jfn-green-text);
@@ -442,24 +497,24 @@ body {
 .jfn-back-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  margin-bottom: 8px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  margin-bottom: 10px;
   background-color: var(--jfn-surface);
-  border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-control);
-  font-size: 12.5px;
+  border: 1px solid var(--jfn-border-input);
+  border-radius: 4px;
+  font-size: 15px;
   font-weight: 600;
-  color: var(--jfn-text-secondary);
+  color: var(--jfn-text-primary);
   text-decoration: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .jfn-back-link:hover {
   background-color: var(--jfn-row-selected);
-  border-color: #E5B974;
-  color: var(--jfn-gold-text);
+  border-color: var(--jfn-primary);
+  color: var(--jfn-amber-text);
 }
 
 .jfn-sidebar-backdrop {
@@ -500,55 +555,29 @@ body {
 }
 
 /* ============================================================================
- * 3. CARDS, INFO CARDS (4px LEFT ACCENT BAR) & KPI CARDS
+ * 3. CARDS, INFO CARDS & KPI CARDS (FLAT 4px CORNERS, NO LEFT ACCENT STRIP)
  * ============================================================================ */
 .jfn-card {
   background-color: var(--jfn-surface);
   border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-card);
-  box-shadow: var(--jfn-shadow-card);
+  border-radius: 4px;
+  box-shadow: none;
   padding: 20px;
 }
 
-/* Info Card with crisp 4px vertical Sunset Gold left bar (no overflow clipping) */
 .jfn-info-card {
   position: relative;
   background-color: var(--jfn-surface);
   border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-card);
-  box-shadow: var(--jfn-shadow-card);
-  padding: 20px 20px 20px 24px;
+  border-radius: 4px;
+  box-shadow: none;
+  padding: 20px;
 }
 
-.jfn-info-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 4px;
-  border-radius: var(--jfn-radius-card) 0 0 var(--jfn-radius-card);
-  background: var(--jfn-gold-gradient-v);
-}
-
-.jfn-info-card--danger::before {
-  background: var(--jfn-red-bar);
-}
-
-.jfn-info-card--amber::before {
-  background: var(--jfn-amber-bar);
-}
-
-.jfn-info-card--success::before {
-  background: var(--jfn-green-bar);
-}
-
-.jfn-info-card--info::before {
-  background: var(--jfn-blue-bar);
-}
-
-.jfn-info-card--slate::before {
-  background: var(--jfn-bluegray-bar);
+.jfn-info-card::before,
+.jfn-kpi-card::before {
+  content: none !important;
+  display: none !important;
 }
 
 .jfn-card-header {
@@ -557,7 +586,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 /* Inline Card Footer (NEVER float fixed at viewport bottom) */
@@ -569,42 +598,31 @@ body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 12px;
 }
 
 .jfn-card-footer--between {
   justify-content: space-between;
 }
 
-/* KPI Summary Card (Pure White BG + 4px Left Colored Bar + Large ExtraBold Number) */
+/* KPI Summary Card (Flat White + Solid 1px Border + Large Accessible Figure) */
 .jfn-kpi-card {
   position: relative;
   background-color: var(--jfn-surface);
   border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-card);
-  box-shadow: var(--jfn-shadow-card);
-  padding: 18px 18px 18px 22px;
+  border-radius: 4px;
+  box-shadow: none;
+  padding: 18px 20px;
   height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 6px;
-}
-
-.jfn-kpi-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 4px;
-  border-radius: var(--jfn-radius-card) 0 0 var(--jfn-radius-card);
-  background: var(--jfn-gold-gradient-v);
+  gap: 8px;
 }
 
 .jfn-kpi-title {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--jfn-text-secondary);
   display: flex;
   align-items: center;
@@ -613,62 +631,38 @@ body {
 }
 
 .jfn-kpi-value {
-  font-size: 28px;
-  font-weight: 800;
+  font-size: 30px;
+  font-weight: 700;
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
-  color: #D97706;
+  color: var(--jfn-text-primary);
 }
 
 .jfn-kpi-caption {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--jfn-text-secondary);
-  line-height: 1.35;
-}
-
-.jfn-kpi-card--gold::before {
-  background: var(--jfn-gold-gradient-v);
+  line-height: 1.4;
 }
 
 .jfn-kpi-card--gold .jfn-kpi-value {
-  color: #D97706;
-}
-
-.jfn-kpi-card--blue::before {
-  background: var(--jfn-blue-bar);
+  color: var(--jfn-amber-text);
 }
 
 .jfn-kpi-card--blue .jfn-kpi-value {
-  color: var(--jfn-blue-text);
-}
-
-.jfn-kpi-card--green::before {
-  background: var(--jfn-green-bar);
+  color: var(--jfn-blue-bar);
 }
 
 .jfn-kpi-card--green .jfn-kpi-value {
-  color: #15803D;
-}
-
-.jfn-kpi-card--red::before {
-  background: var(--jfn-red-bar);
+  color: var(--jfn-green-bar);
 }
 
 .jfn-kpi-card--red .jfn-kpi-value {
-  color: var(--jfn-red-soft-text);
-}
-
-.jfn-kpi-card--amber::before {
-  background: var(--jfn-amber-bar);
+  color: var(--jfn-red-bar);
 }
 
 .jfn-kpi-card--amber .jfn-kpi-value {
   color: var(--jfn-amber-text);
-}
-
-.jfn-kpi-card--slate::before {
-  background: var(--jfn-bluegray-bar);
 }
 
 .jfn-kpi-card--slate .jfn-kpi-value {
@@ -677,15 +671,15 @@ body {
 
 /* Key-Value Read-Only Grid (Detail & Review Pages) */
 .jfn-kv-label {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 700;
   color: var(--jfn-text-secondary);
-  margin-bottom: 3px;
+  margin-bottom: 4px;
 }
 
 .jfn-kv-value {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--jfn-text-primary);
   overflow-wrap: break-word;
   word-break: normal;
@@ -693,7 +687,7 @@ body {
 
 .jfn-so-totals-box {
   border: 1px solid var(--jfn-border);
-  border-radius: 10px;
+  border-radius: 4px;
   background-color: var(--jfn-surface-subtle);
   padding: 12px 14px;
   display: flex;
@@ -706,20 +700,20 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13.5px;
+  font-size: 15px;
 }
 
 .jfn-so-totals-row.is-grand {
   margin-top: 2px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 4px;
   background-color: var(--jfn-row-selected);
   font-weight: 700;
   color: var(--jfn-text-primary);
 }
 
 /* ============================================================================
- * 4. BUTTONS (38px DEFAULT, 32px SMALL, RADIUS 8px)
+ * 4. BUTTONS (MIN 44px DEFAULT, 40px COMPACT TABLE ACTION, RADIUS 4px)
  * ============================================================================ */
 .btn-jfn-primary,
 .btn-jfn-secondary,
@@ -729,121 +723,136 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 38px;
-  padding: 0 16px;
-  border-radius: var(--jfn-radius-control);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
-  transition: all 0.16s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
   white-space: nowrap;
 }
 
 .btn-jfn-sm {
-  height: 32px;
-  padding: 0 12px;
-  font-size: 12.5px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
 }
 
-/* Primary — Sunset Gold Gradient */
+/* Primary — Brand Gold-Orange Gradient (#F9B115 -> #E07A15) + White Text */
 .btn-jfn-primary {
-  background: var(--jfn-gold-gradient);
-  color: var(--jfn-gold-text);
+  background: var(--jfn-primary-gradient);
+  color: #FFFFFF;
   border: 1px solid transparent;
 }
 
 .btn-jfn-primary:hover:not(:disabled) {
-  background: var(--jfn-gold-hover);
-  color: var(--jfn-gold-text);
-  box-shadow: 0 4px 12px rgba(224, 122, 21, 0.24);
+  background: var(--jfn-primary-hover);
+  border-color: transparent;
+  color: #FFFFFF;
 }
 
 .btn-jfn-primary:active:not(:disabled) {
-  background: var(--jfn-gold-active);
-  color: var(--jfn-gold-text);
+  background: var(--jfn-primary-active);
+  border-color: transparent;
+  color: #FFFFFF;
 }
 
-/* Secondary — Pure White + Gold Border */
+/* Secondary — White + Crisp Neutral Border */
 .btn-jfn-secondary {
   background-color: var(--jfn-surface);
   color: var(--jfn-text-primary);
-  border: 1px solid #E5B974;
+  border: 1px solid var(--jfn-border-input);
 }
 
 .btn-jfn-secondary:hover:not(:disabled) {
   background-color: var(--jfn-row-selected);
-  border-color: var(--jfn-gold-solid);
-  color: var(--jfn-gold-text);
+  border-color: var(--jfn-primary);
+  color: var(--jfn-amber-text);
 }
 
-/* Ghost — Text Only */
+/* Ghost — Subtle Text Button */
 .btn-jfn-ghost {
   background-color: transparent;
-  color: var(--jfn-text-secondary);
+  color: var(--jfn-text-primary);
   border: 1px solid transparent;
 }
 
 .btn-jfn-ghost:hover:not(:disabled) {
-  background-color: var(--jfn-row-hover);
+  background-color: var(--jfn-bg);
+  border-color: var(--jfn-border);
   color: var(--jfn-text-primary);
 }
 
-/* Danger Solid — Spicy Red Gradient */
+/* Danger Solid — High-Contrast Red (#B91C1C) */
 .btn-jfn-danger {
-  background: var(--jfn-red-gradient);
-  color: var(--jfn-red-text);
-  border: 1px solid transparent;
+  background-color: var(--jfn-red-bar);
+  color: #FFFFFF;
+  border: 1px solid var(--jfn-red-bar);
 }
 
 .btn-jfn-danger:hover:not(:disabled) {
-  background: var(--jfn-red-hover);
-  color: var(--jfn-red-text);
-  box-shadow: 0 4px 12px rgba(183, 28, 28, 0.24);
+  background-color: #991B1B;
+  border-color: #991B1B;
+  color: #FFFFFF;
 }
 
 .btn-jfn-danger:active:not(:disabled) {
-  background: var(--jfn-red-active);
-  color: var(--jfn-red-text);
+  background-color: #7F1D1D;
+  border-color: #7F1D1D;
+  color: #FFFFFF;
 }
 
-/* Danger Outline — For "Nonaktifkan" Master Data (BR-01) */
+/* Danger Outline */
 .btn-jfn-danger-outline {
   background-color: var(--jfn-surface);
   color: var(--jfn-red-soft-text);
-  border: 1px solid var(--jfn-red-border);
+  border: 1px solid var(--jfn-red-bar);
 }
 
 .btn-jfn-danger-outline:hover:not(:disabled) {
   background-color: var(--jfn-red-bg);
-  border-color: var(--jfn-red-bar);
-  color: var(--jfn-red-soft-text);
+  border-color: #991B1B;
+  color: #7F1D1D;
 }
 
-/* Disabled State (Flat #D9D5CE) */
+/* Visible Keyboard Focus Ring */
+.btn-jfn-primary:focus-visible,
+.btn-jfn-secondary:focus-visible,
+.btn-jfn-ghost:focus-visible,
+.btn-jfn-danger:focus-visible,
+.btn-jfn-danger-outline:focus-visible,
+.jfn-nav-link:focus-visible,
+.jfn-back-link:focus-visible {
+  outline: 2px solid var(--jfn-primary);
+  outline-offset: 2px;
+}
+
+/* Disabled State */
 .btn-jfn-primary:disabled,
 .btn-jfn-secondary:disabled,
 .btn-jfn-danger:disabled,
 .btn-jfn-danger-outline:disabled,
 .btn-jfn-ghost:disabled {
-  background: var(--jfn-disabled) !important;
+  background-color: var(--jfn-disabled) !important;
   color: var(--jfn-disabled-text) !important;
-  border-color: var(--jfn-disabled) !important;
+  border-color: var(--jfn-border) !important;
   box-shadow: none !important;
   cursor: not-allowed;
   pointer-events: none;
 }
 
 /* ============================================================================
- * 5. FORM CONTROLS (BOOTSTRAP 5.3.9 OVERRIDES)
+ * 5. FORM CONTROLS (MIN 44px HEIGHT, BOLD 15px LABEL, CLEAR #94A3B8 BORDER)
  * ============================================================================ */
 .form-label.jfn-label {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   color: var(--jfn-text-primary);
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
 
 .jfn-required::after {
@@ -854,31 +863,31 @@ body {
 
 .form-control,
 .form-select {
-  min-height: 38px;
-  font-size: 13.5px;
+  min-height: 44px;
+  font-size: 15px;
   color: var(--jfn-text-primary);
   background-color: var(--jfn-surface);
-  border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-control);
+  border: 1px solid var(--jfn-border-input);
+  border-radius: 4px;
 }
 
 .form-control-sm,
 .form-select-sm {
-  min-height: 32px;
-  font-size: 13px;
+  min-height: 40px;
+  font-size: 14px;
 }
 
 .form-control:focus,
 .form-select:focus {
-  border-color: var(--jfn-gold-light);
-  box-shadow: 0 0 0 2px rgba(249, 177, 21, 0.25);
+  border-color: var(--jfn-primary);
+  box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.22);
   color: var(--jfn-text-primary);
 }
 
 .form-control:disabled,
 .form-control[readonly],
 .form-select:disabled {
-  background-color: var(--jfn-table-header);
+  background-color: #F1F5F9;
   border-color: var(--jfn-border);
   color: var(--jfn-text-secondary);
 }
@@ -892,28 +901,29 @@ body {
 .form-control.is-invalid:focus,
 .form-select.is-invalid:focus {
   border-color: var(--jfn-red-bar);
-  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2);
+  box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.2);
 }
 
 .invalid-feedback {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--jfn-red-soft-text);
   margin-top: 4px;
 }
 
 /* ============================================================================
- * 6. COLORED MONOSPACE DOCUMENT PILLS & SEMANTIC STATUS CHIPS (D1–D4)
+ * 6. MONOSPACE DOCUMENT BADGES & SEMANTIC STATUS CHIPS (SQUARE 3px RADIUS)
  * ============================================================================ */
 .jfn-doc-pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 9px;
-  border-radius: 999px;
+  padding: 3px 8px;
+  border-radius: 3px;
   font-family: var(--jfn-font-mono);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.35;
   white-space: nowrap;
   text-decoration: none;
 }
@@ -952,27 +962,27 @@ body {
 /* RET, RR, WH-DEFECT */
 .jfn-doc-ret,
 .jfn-doc-defect {
-  background-color: var(--jfn-row-selected);
+  background-color: var(--jfn-amber-bg);
   color: var(--jfn-amber-text);
   border: 1px solid var(--jfn-amber-border);
 }
 
-/* Master Codes: CUST-..., FG-..., RM-..., JSA-..., BTH-..., LOC-..., RCV-... */
+/* Master Codes */
 .jfn-doc-code {
-  background-color: var(--jfn-table-header);
-  color: var(--jfn-gold-text);
+  background-color: #F1F5F9;
+  color: var(--jfn-text-primary);
   border: 1px solid var(--jfn-border);
 }
 
-/* Semantic Status Chips (Flat Soft Tint) */
+/* Semantic Status Chips (Square 3px, High Contrast) */
 .jfn-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 700;
   line-height: 1.35;
   white-space: nowrap;
 }
@@ -980,13 +990,13 @@ body {
 .jfn-chip-green {
   background-color: var(--jfn-green-bg);
   color: var(--jfn-green-text);
-  border: 1px solid var(--jfn-green-border);
+  border: 1px solid var(--jfn-green-bar);
 }
 
 .jfn-chip-green-outline {
   background-color: var(--jfn-surface);
   color: var(--jfn-green-text);
-  border: 1.5px solid var(--jfn-green-bar);
+  border: 1px solid var(--jfn-green-bar);
 }
 
 .jfn-chip-amber {
@@ -998,13 +1008,13 @@ body {
 .jfn-chip-red {
   background-color: var(--jfn-red-bg);
   color: var(--jfn-red-soft-text);
-  border: 1px solid var(--jfn-red-border);
+  border: 1px solid var(--jfn-red-bar);
 }
 
 .jfn-chip-blue {
   background-color: var(--jfn-blue-bg);
   color: var(--jfn-blue-text);
-  border: 1px solid var(--jfn-blue-border);
+  border: 1px solid var(--jfn-blue-bar);
 }
 
 .jfn-chip-bluegray {
@@ -1020,13 +1030,13 @@ body {
 }
 
 /* ============================================================================
- * 7. ENTERPRISE TABLES (SEPARATED COLUMNS & ZERO TEXT TRUNCATION)
+ * 7. ENTERPRISE TABLES (ZEBRA STRIPING, HIGH CONTRAST, 14–15px READABLE)
  * ============================================================================ */
 .jfn-table-wrap {
   width: 100%;
   overflow-x: auto;
   border: 1px solid var(--jfn-border);
-  border-radius: 10px;
+  border-radius: 4px;
   background-color: var(--jfn-surface);
 }
 
@@ -1034,32 +1044,35 @@ body {
   width: 100%;
   margin-bottom: 0;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14.5px;
   color: var(--jfn-text-primary);
 }
 
 .jfn-table thead th {
   background-color: var(--jfn-table-header);
   color: var(--jfn-text-primary);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  padding: 11px 12px;
-  border-bottom: 1px solid var(--jfn-border);
+  padding: 12px 14px;
+  border-bottom: 2px solid var(--jfn-border-input);
   vertical-align: middle;
   white-space: nowrap;
   line-height: 1.3;
 }
 
-/* Multi-line word wrapping for descriptive text without mid-word splitting */
 .jfn-table tbody td {
-  padding: 12px 12px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--jfn-border);
-  vertical-align: top;
+  vertical-align: middle;
   white-space: normal;
   word-break: normal;
   overflow-wrap: break-word;
-  line-height: 1.4;
+  line-height: 1.45;
   background-color: var(--jfn-surface);
+}
+
+.jfn-table tbody tr:nth-child(even) td {
+  background-color: var(--jfn-table-zebra);
 }
 
 .jfn-table td.jfn-num,
@@ -1083,37 +1096,43 @@ body {
 }
 
 .jfn-table tbody tr.is-danger-row td {
-  background-color: var(--jfn-red-bg);
+  background-color: #FEF2F2;
+  color: #991B1B;
+}
+
+.jfn-table tbody tr.is-danger-row:hover td {
+  background-color: #FEE2E2;
 }
 
 .jfn-table tfoot td,
 .jfn-table tfoot th {
   background-color: var(--jfn-table-header);
   font-weight: 700;
-  padding: 12px 12px;
-  border-top: 1.5px solid var(--jfn-border);
+  padding: 12px 14px;
+  border-top: 2px solid var(--jfn-border-input);
   vertical-align: middle;
 }
 
-/* Thin Progress Bar (Neutral Track + Sunset Gold Fill) */
+/* Progress Bar (Flat 3px Radius) */
 .jfn-progress {
-  height: 6px;
+  height: 10px;
   width: 100%;
   min-width: 64px;
-  background-color: var(--jfn-border);
-  border-radius: 999px;
+  background-color: var(--jfn-table-header);
+  border: 1px solid var(--jfn-border);
+  border-radius: 3px;
   overflow: hidden;
 }
 
 .jfn-progress-bar {
   height: 100%;
-  background: var(--jfn-gold-gradient);
-  border-radius: 999px;
-  transition: width 0.25s ease;
+  background: var(--jfn-primary-gradient);
+  border-radius: 2px;
+  transition: width 0.2s ease;
 }
 
 /* ============================================================================
- * 8. FEEDBACK: ALERTS, FLOATING POPOVERS, TOASTS, TIMELINE, EMPTY STATE
+ * 8. FEEDBACK: ALERTS, POPOVERS, TOASTS, TIMELINE, EMPTY STATE
  * ============================================================================ */
 .jfn-alert {
   position: relative;
@@ -1121,20 +1140,17 @@ body {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px 12px 18px;
-  border-radius: var(--jfn-radius-control);
-  font-size: 13px;
-  line-height: 1.45;
+  padding: 14px 16px;
+  border-radius: 4px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
   overflow: hidden;
 }
 
 .jfn-alert::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 4px;
+  content: none;
+  display: none;
 }
 
 .jfn-alert-warning {
@@ -1143,41 +1159,25 @@ body {
   border: 1px solid var(--jfn-amber-border);
 }
 
-.jfn-alert-warning::before {
-  background: var(--jfn-amber-bar);
-}
-
 .jfn-alert-danger {
   background-color: var(--jfn-red-bg);
   color: var(--jfn-red-soft-text);
-  border: 1px solid var(--jfn-red-border);
-}
-
-.jfn-alert-danger::before {
-  background: var(--jfn-red-gradient);
+  border: 1px solid var(--jfn-red-bar);
 }
 
 .jfn-alert-info {
-  background-color: var(--jfn-bluegray-bg);
-  color: var(--jfn-bluegray-text);
-  border: 1px solid var(--jfn-bluegray-border);
-}
-
-.jfn-alert-info::before {
-  background: var(--jfn-blue-bar);
+  background-color: var(--jfn-blue-bg);
+  color: var(--jfn-blue-text);
+  border: 1px solid var(--jfn-blue-border);
 }
 
 .jfn-alert-success {
   background-color: var(--jfn-green-bg);
   color: var(--jfn-green-text);
-  border: 1px solid var(--jfn-green-border);
+  border: 1px solid var(--jfn-green-bar);
 }
 
-.jfn-alert-success::before {
-  background: var(--jfn-green-bar);
-}
-
-/* Discount / HPP Breakdown Popover (Rendered via body portal, never clipped) */
+/* Discount / HPP Breakdown Popover */
 .jfn-popover-anchor {
   position: relative;
   display: inline-block;
@@ -1187,11 +1187,11 @@ body {
   display: none;
   position: fixed;
   z-index: 1080;
-  width: 320px;
+  width: 340px;
   max-width: calc(100vw - 24px);
   background-color: var(--jfn-surface);
-  border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-card);
+  border: 1px solid var(--jfn-border-input);
+  border-radius: 4px;
   box-shadow: var(--jfn-shadow-popover);
   padding: 14px 16px;
   text-align: left;
@@ -1211,23 +1211,24 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-width: 380px;
+  max-width: 400px;
   width: calc(100% - 32px);
 }
 
 .jfn-toast {
   background-color: var(--jfn-surface);
-  border: 1px solid var(--jfn-border);
+  border: 1px solid var(--jfn-border-input);
   border-left-width: 4px;
-  border-radius: 10px;
+  border-radius: 4px;
   box-shadow: var(--jfn-shadow-popover);
-  padding: 12px 14px;
+  padding: 14px 16px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  font-size: 13px;
-  animation: jfnSlideIn 0.2s ease;
+  font-size: 14.5px;
+  color: var(--jfn-text-primary);
+  animation: jfnSlideIn 0.16s ease;
 }
 
 .jfn-toast--success {
@@ -1277,11 +1278,11 @@ body {
   content: '';
   position: absolute;
   left: -24px;
-  top: 4px;
+  top: 6px;
   width: 10px;
   height: 10px;
-  border-radius: 999px;
-  background-color: var(--jfn-disabled);
+  border-radius: 2px;
+  background-color: var(--jfn-border-input);
   border: 2px solid var(--jfn-surface);
 }
 
@@ -1303,26 +1304,14 @@ body {
 .jfn-skeleton {
   display: inline-block;
   height: 14px;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #F3F1EC 25%, #FAF9F6 50%, #F3F1EC 75%);
-  background-size: 200% 100%;
-  animation: jfnShimmer 1.4s infinite linear;
-}
-
-@keyframes jfnShimmer {
-  0% {
-    background-position: 200% 0;
-  }
-
-  100% {
-    background-position: -200% 0;
-  }
+  border-radius: 3px;
+  background-color: #E5E7EB;
 }
 
 /* Modal Polish (Bootstrap 5.3.9) */
 .modal-content.jfn-modal {
-  border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-card);
+  border: 1px solid var(--jfn-border-input);
+  border-radius: 4px;
   box-shadow: var(--jfn-shadow-popover);
 }
 
@@ -1359,13 +1348,13 @@ body {
 
 .jfn-select-trigger {
   width: 100%;
-  min-height: 38px;
-  padding: 6px 34px 6px 12px;
+  min-height: 44px;
+  padding: 8px 34px 8px 12px;
   background-color: var(--jfn-surface);
-  border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-control);
+  border: 1px solid var(--jfn-border-input);
+  border-radius: 4px;
   font-family: var(--jfn-font-sans);
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--jfn-text-primary);
   text-align: left;
@@ -1374,13 +1363,13 @@ body {
   justify-content: space-between;
   cursor: pointer;
   position: relative;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
 }
 
 .jfn-select-wrap--sm .jfn-select-trigger {
-  min-height: 32px;
-  padding: 4px 30px 4px 10px;
-  font-size: 13px;
+  min-height: 40px;
+  padding: 6px 30px 6px 10px;
+  font-size: 14px;
 }
 
 .jfn-select-trigger::after {
@@ -1422,34 +1411,34 @@ body {
   position: fixed;
   z-index: 1085;
   background-color: var(--jfn-surface);
-  border: 1px solid var(--jfn-border);
-  border-radius: 10px;
+  border: 1px solid var(--jfn-border-input);
+  border-radius: 4px;
   box-shadow: var(--jfn-shadow-popover);
-  padding: 5px;
-  max-height: 240px;
+  padding: 6px;
+  max-height: 260px;
   overflow-y: auto;
 }
 
 .jfn-select-menu.is-open {
   display: block;
-  animation: jfnSlideIn 0.14s ease;
+  animation: jfnSlideIn 0.12s ease;
 }
 
 .jfn-select-search {
   width: 100%;
-  height: 32px;
-  padding: 4px 10px;
-  margin-bottom: 5px;
-  border: 1px solid var(--jfn-border);
-  border-radius: 6px;
-  font-size: 12.5px;
+  height: 40px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--jfn-border-input);
+  border-radius: 4px;
+  font-size: 14px;
   color: var(--jfn-text-primary);
-  background-color: var(--jfn-surface-subtle);
+  background-color: var(--jfn-surface);
 }
 
 .jfn-select-search:focus {
   outline: none;
-  border-color: var(--jfn-gold-light);
+  border-color: var(--jfn-primary);
   background-color: var(--jfn-surface);
 }
 
@@ -1457,10 +1446,11 @@ body {
   width: 100%;
   border: 0;
   background: transparent;
+  min-height: 40px;
   padding: 8px 10px;
-  border-radius: 7px;
+  border-radius: 3px;
   font-family: var(--jfn-font-sans);
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 500;
   color: var(--jfn-text-primary);
   text-align: left;
@@ -1469,7 +1459,7 @@ body {
   justify-content: space-between;
   gap: 8px;
   cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition: background-color 0.1s ease, color 0.1s ease;
 }
 
 .jfn-select-option:hover:not(:disabled) {
@@ -1478,15 +1468,15 @@ body {
 
 .jfn-select-option.is-selected {
   background-color: var(--jfn-row-selected);
-  color: var(--jfn-gold-text);
-  font-weight: 600;
+  color: var(--jfn-amber-text);
+  font-weight: 700;
 }
 
 .jfn-select-option.is-selected::after {
   content: '✓';
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  color: var(--jfn-gold-solid);
+  color: var(--jfn-primary);
 }
 
 .jfn-select-option:disabled {
@@ -1532,10 +1522,10 @@ button.jfn-chip:hover {
 }
 
 .jfn-nav-soon {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   padding: 2px 6px;
-  border-radius: 999px;
+  border-radius: 3px;
   background-color: var(--jfn-table-header);
   color: var(--jfn-text-secondary);
   white-space: nowrap;
@@ -1547,9 +1537,9 @@ button.jfn-chip:hover {
   height: 100%;
   background-color: var(--jfn-surface);
   border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-control);
+  border-radius: 4px;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
 .jfn-perm-card:hover {
@@ -1558,32 +1548,26 @@ button.jfn-chip:hover {
 
 .jfn-perm-card.is-checked {
   background-color: var(--jfn-row-selected);
-  border-color: var(--jfn-gold-light);
+  border-color: var(--jfn-primary);
 }
 
 .jfn-perm-search-input {
   max-width: 260px;
 }
 
-/* Garis aksen di dalam kartu, melengkung mengikuti sudut */
+/* Pastikan kartu info/KPI tetap datar tanpa garis aksen kiri */
 .jfn-info-card::before,
 .jfn-kpi-card::before {
-  inset: 0;
-  width: auto;
-  padding-left: 4px;
-  border-radius: calc(var(--jfn-radius-card) - 1px);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  pointer-events: none;
+  content: none !important;
+  display: none !important;
 }
 
 .jfn-nav-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
@@ -1591,4 +1575,62 @@ button.jfn-chip:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Uniform Toast Pop-up D2/Global (4px corners, high contrast, senior readable) */
+.jfn-rt-toast {
+  border-radius: 4px !important;
+  border: 1px solid var(--jfn-border-input) !important;
+  border-left-width: 4px !important;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.16) !important;
+}
+.jfn-rt-toast__badge {
+  border-radius: 3px !important;
+  font-size: 12px !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+.jfn-rt-toast__title {
+  font-size: 15px !important;
+  color: var(--jfn-text-primary) !important;
+}
+.jfn-rt-toast__summary {
+  font-size: 14px !important;
+  color: var(--jfn-text-secondary) !important;
+}
+.jfn-rt-toast__time,
+.jfn-rt-toast__link {
+  font-size: 13.5px !important;
+}
+
+/* Accessible neutral pagination override */
+.pagination .page-link {
+  min-width: 40px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px !important;
+  border-color: var(--jfn-border-input);
+  color: var(--jfn-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pagination .page-item.active .page-link {
+  background: var(--jfn-primary-gradient);
+  border-color: transparent;
+  color: #FFFFFF;
+}
+
+/* Form check accessibility */
+.form-check-input {
+  width: 1.2em;
+  height: 1.2em;
+  border-color: var(--jfn-border-input);
+  border-radius: 3px;
+}
+.form-check-input:checked {
+  background: var(--jfn-primary-gradient);
+  border-color: #E07A15;
 }

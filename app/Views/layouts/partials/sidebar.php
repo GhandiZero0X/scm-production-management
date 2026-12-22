@@ -281,7 +281,7 @@ $isItemActive = static function (array $item, string $activeMenu, string $curren
 
 <aside class="jfn-sidebar" id="jfnSidebar" aria-label="Navigasi Utama">
     <a href="<?= esc($dashboardHref) ?>" class="jfn-sidebar-brand">
-        <img src="<?= esc($logoSrc) ?>" alt="Snack Kentang" width="44" height="44">
+        <img src="<?= esc($logoSrc) ?>" alt="Snack Kentang" width="44" height="44" style="border:0; box-shadow:none; background:transparent;">
         <div>
             <div class="jfn-brand-title">Snack Kentang</div>
             <div class="jfn-brand-subtitle"><?= esc($sidebarSubtitle) ?></div>
