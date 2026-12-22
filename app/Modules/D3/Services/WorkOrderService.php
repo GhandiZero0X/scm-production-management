@@ -607,6 +607,9 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             $operator  = is_scalar($input['operator_name'] ?? null) ? trim((string) $input['operator_name']) : '';
             $notes     = is_scalar($input['execution_notes'] ?? null) ? trim((string) $input['execution_notes']) : '';
             $varianceReason = is_scalar($input['variance_reason'] ?? null) ? trim((string) $input['variance_reason']) : '';
+            if ($varianceReason === '' && $notes !== '') {
+                $varianceReason = $notes;
+            }
             foreach (['qty_good', 'qty_reject', 'qty_rework', 'hpp', 'standard_cost', 'price', 'margin'] as $forbiddenField) {
                 if (array_key_exists($forbiddenField, $input)) {
                     throw DomainValidationException::forbidden('VAL-003', 'Production hanya mencatat hasil jadi. Qty bagus, reject, rework, HPP, dan harga tidak diisi Production.');
