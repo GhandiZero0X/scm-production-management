@@ -47,7 +47,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       <div class="jfn-kpi-card jfn-kpi-card--gold">
         <div class="jfn-kpi-title">BOM Menunggu QC</div>
         <div class="jfn-kpi-value"><?= esc((string) $waitingQc) ?> BOM</div>
-        <div class="jfn-kpi-caption"><?= esc((string) ($kpis['bom_active_count'] ?? 0)) ?> BOM aktif · <?= esc((string) ($kpis['std_cost_active'] ?? 0)) ?> harga std</div>
+        <div class="jfn-kpi-caption"><?= esc((string) ($kpis['bom_active_count'] ?? 0)) ?> BOM aktif · <?= esc((string) ($kpis['std_cost_active'] ?? 0)) ?> harga standar</div>
       </div>
     </a>
   </div>

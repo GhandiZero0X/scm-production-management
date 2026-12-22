@@ -849,7 +849,7 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             $updateWo = [
                 'status'                => $newStatus,
                 'qty_output'            => $qtyOutput,
-                'operator_name'         => $operator !== '' ? $operator : $wo['operator_name'],
+                'operator_name'         => $operator !== '' ? $operator : (trim((string) ($wo['operator_name'] ?? '')) !== '' ? $wo['operator_name'] : (trim((string) ($actor['full_name'] ?? $actor['name'] ?? $actor['username'] ?? '')) ?: null)),
                 'execution_notes'       => $notes !== '' ? $notes : $wo['execution_notes'],
                 'variance_reason'       => $varianceReason !== '' ? $varianceReason : ($wo['variance_reason'] ?? null),
                 'hpp_material_snapshot' => $hppMaterial,

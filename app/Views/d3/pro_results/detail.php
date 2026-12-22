@@ -34,11 +34,11 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
 </div>
 
 <div class="d3-kpi-grid">
-  <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--blue"><div class="jfn-kpi-title">Qty Target</div><div class="jfn-kpi-value"><?= esc(number_format((float) $res['qty_target'], 0, ',', '.')) ?> pcs</div></div></div>
-  <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--green"><div class="jfn-kpi-title">Qty Bagus Akhir QC</div><div class="jfn-kpi-value"><?= esc(number_format((float) ($res['qty_good'] ?? $res['qty_produced']), 0, ',', '.')) ?> pcs</div></div></div>
-  <div class="col-md-3"><div class="jfn-kpi-card"><div class="jfn-kpi-title">Reject</div><div class="jfn-kpi-value"><?= esc(number_format((float) ($res['qty_reject'] ?? 0), 0, ',', '.')) ?> pcs</div></div></div>
+  <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--blue"><div class="jfn-kpi-title">Target</div><div class="jfn-kpi-value"><?= esc(number_format((float) $res['qty_target'], 0, ',', '.')) ?> pcs</div></div></div>
+  <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--green"><div class="jfn-kpi-title">Lolos QC</div><div class="jfn-kpi-value"><?= esc(number_format((float) ($res['qty_good'] ?? $res['qty_produced']), 0, ',', '.')) ?> pcs</div></div></div>
+  <div class="col-md-3"><div class="jfn-kpi-card"><div class="jfn-kpi-title">Rusak</div><div class="jfn-kpi-value"><?= esc(number_format((float) ($res['qty_reject'] ?? 0), 0, ',', '.')) ?> pcs</div></div></div>
   <?php $resVar = (float) ($res['qty_good'] ?? $res['qty_produced']) - (float) $res['qty_target']; ?>
-  <div class="col-md-3"><div class="jfn-kpi-card"><div class="jfn-kpi-title">Selisih dari Target</div><div class="jfn-kpi-value"><?= esc(($resVar > 0 ? '+' : '') . number_format($resVar, 0, ',', '.')) ?> pcs</div><?php if (! empty($res['variance_reason'])): ?><div class="jfn-caption"><?= esc($res['variance_reason']) ?></div><?php endif; ?></div></div>
+  <div class="col-md-3"><div class="jfn-kpi-card"><div class="jfn-kpi-title">Selisih</div><div class="jfn-kpi-value"><?= esc(($resVar > 0 ? '+' : '') . number_format($resVar, 0, ',', '.')) ?> pcs</div><?php if (! empty($res['variance_reason'])): ?><div class="jfn-caption"><?= esc($res['variance_reason']) ?></div><?php endif; ?></div></div>
   <?php if (! empty($canViewFinancials)): ?><div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">Total HPP</div><div class="jfn-kpi-value"><?= esc($fmtRp($res['total_hpp_snapshot'])) ?></div></div></div>
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--amber"><div class="jfn-kpi-title">HPP per Unit</div><div class="jfn-kpi-value"><?= esc($fmtRp($res['hpp_per_unit_snapshot'])) ?></div></div></div><?php endif; ?>
 </div>
@@ -47,7 +47,7 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
   <div class="jfn-card-header"><h2 class="jfn-h3"><?= ! empty($canViewFinancials) ? 'Rincian HPP per WO' : 'Rincian WO' ?></h2></div>
   <div class="jfn-table-wrap">
     <table class="jfn-table d3-table-cards d3-result-hpp-table">
-      <thead><tr><th scope="col">No. WO</th><th scope="col">Dibuat</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col">Status</th><th scope="col">QC</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Bahan</th><th scope="col" class="jfn-num d3-money">HPP Utilitas</th><th scope="col" class="jfn-num d3-money">HPP Level</th><?php endif; ?></tr></thead>
+      <thead><tr><th scope="col">No. WO</th><th scope="col">Dibuat</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col">Status</th><th scope="col">QC</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Bahan</th><th scope="col" class="jfn-num d3-money">HPP Utilitas</th><th scope="col" class="jfn-num d3-money">HPP Tahap</th><?php endif; ?></tr></thead>
       <tbody>
       <?php if ($wos === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO.', 'colspan' => ! empty($canViewFinancials) ? 9 : 6]) ?><?php endif; ?>
       <?php foreach ($wos as $wo): ?>

@@ -45,8 +45,8 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <th scope="col">No. PRO</th>
           <th scope="col" style="min-width:185px;">Produk Jadi</th>
           <th scope="col" class="jfn-num">Target</th>
-          <th scope="col" class="jfn-num">Qty Bagus</th>
-          <th scope="col" class="jfn-num">Reject</th>
+          <th scope="col" class="jfn-num">Lolos QC</th>
+          <th scope="col" class="jfn-num">Rusak</th>
           <th scope="col" class="jfn-num">Selisih</th>
           <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Total HPP</th>
           <th scope="col" class="jfn-num">HPP per Unit</th><?php endif; ?>
