@@ -851,7 +851,6 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 'qty_output'            => $qtyOutput,
                 'operator_name'         => $operator !== '' ? $operator : (trim((string) ($wo['operator_name'] ?? '')) !== '' ? $wo['operator_name'] : (trim((string) ($actor['full_name'] ?? $actor['name'] ?? $actor['username'] ?? '')) ?: null)),
                 'execution_notes'       => $notes !== '' ? $notes : $wo['execution_notes'],
-                'variance_reason'       => $varianceReason !== '' ? $varianceReason : ($wo['variance_reason'] ?? null),
                 'hpp_material_snapshot' => $hppMaterial,
                 'hpp_overhead_snapshot' => $hppOverhead,
                 'hpp_level_total'       => bcadd($hppMaterial, $hppOverhead, 2),
@@ -1069,10 +1068,6 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                 'qc_status'       => $qcStatus,
                 'status'          => $newWoStatus,
                 'qty_output'      => $finishedQty,
-                'qty_good'        => $newQtyGood,
-                'qty_reject'      => $newQtyReject,
-                'qty_rework'      => $newQtyRework,
-                'variance_reason' => $effectiveVarianceReason !== '' ? $effectiveVarianceReason : null,
                 'updated_at'      => $now,
             ];
             if ($isWoQc && $qcStatus === 'LULUS') {

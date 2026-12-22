@@ -119,7 +119,7 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
             'SELECT wo.*, po.pro_number, po.pro_type, po.status AS pro_status,
                     po.qty_target AS pro_qty_target, po.item_fg_id, po.batch_number, po.batch_started_at,
                     fg.code AS fg_code, fg.name AS fg_name, fg.net_weight_grams,
-                    l3.status AS l3_status, l3.qc_status AS l3_qc_status, l3.qty_good AS l3_qty_good
+                    l3.status AS l3_status, l3.qc_status AS l3_qc_status, l3.qty_output AS l3_qty_good
              FROM work_orders wo
              INNER JOIN production_orders po ON po.id = wo.pro_id
              INNER JOIN items fg ON fg.id = po.item_fg_id
