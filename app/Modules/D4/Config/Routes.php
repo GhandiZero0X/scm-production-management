@@ -85,7 +85,7 @@ $routes->group('api/v1/qc', static function (RouteCollection $routes): void {
 });
 
 // Web UI — Logistics Delivery Order (Surat Jalan)
-$routes->get('logistics/deliveries', static fn() => redirect()->to(site_url('logistics/delivery-orders')));
+$routes->get('logistics/deliveries', static fn() => redirect()->to(site_url('logistics/delivery-orders')), ['filter' => 'auth']);
 
 $routes->group('logistics/delivery-orders', ['filter' => 'auth'], static function (RouteCollection $routes): void {
     $routes->get('/', [DeliveryOrderController::class, 'index']);

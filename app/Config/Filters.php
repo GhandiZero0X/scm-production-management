@@ -81,6 +81,7 @@ class Filters extends BaseFilters
             'csrf' => ['except' => ['api/v1/*']],
         ],
         'after' => [
+            'secureheaders',
             'toolbar' => ['except' => ['api/*', 'auth/otp/*', 'auth/session/*', 'd2/notifications/*', 'notifications/*']],
         ],
     ];
