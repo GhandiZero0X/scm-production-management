@@ -315,6 +315,59 @@ class QcLineInspectionController extends BaseController
     }
 
     /**
+     * Cetak hasil Inspeksi Per Lini WO individual (GET /qc/line-inspections/{id}/print).
+     */
+    public function printReport(int $qciId): string|ResponseInterface
+    {
+        $history = $this->qcLineService->getHistoryList([]);
+        $record  = null;
+        foreach ($history as $row) {
+            if ((int) ($row['id'] ?? 0) === $qciId) {
+                $record = $row;
+                break;
+            }
+        }
+
+        if ($record === null) {
+            return redirect()->to(site_url('qc/line-inspections'))
+                ->with('error', 'Dokumen Inspeksi QC Lini WO tidak ditemukan.');
+        }
+
+        $actor  = $this->resolveActor();
+        $nowWib = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
+
+        if ((string) ($this->request->getGet('format') ?? '') === 'pdf') {
+            $html = view('qc/line_inspections/pdf_detail', [
+                'title'       => 'Hasil Inspeksi Lini WO · ' . ($record['inspection_number'] ?? ''),
+                'record'      => $record,
+                'printedBy'   => $actor['full_name'] !== '' ? $actor['full_name'] : 'QC Inspector',
+                'printedAt'   => $nowWib,
+                'logoDataUri' => D4PdfService::logoDataUri(),
+            ]);
+
+            $filename = 'inspeksi_lini_' . ($record['inspection_number'] ?? ('qci_' . $qciId)) . '.pdf';
+
+            return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'portrait');
+        }
+
+        return view('qc/line_inspections/print', [
+            'title'       => 'Cetak Inspeksi Lini WO · ' . ($record['inspection_number'] ?? '') . ' — Snack Kentang ERP',
+            'domainCode'  => 'D4',
+            'activeMenu'  => 'qc_inspections',
+            'roleCode'    => $actor['role_code'],
+            'userName'    => $actor['full_name'],
+            'breadcrumbs' => [
+                ['label' => 'Quality Control', 'url' => null],
+                ['label' => 'Inspeksi Per Lini WO', 'url' => site_url('qc/line-inspections')],
+                ['label' => 'Cetak Hasil Inspeksi', 'url' => null],
+            ],
+            'record'      => $record,
+            'printedBy'   => $actor['full_name'] !== '' ? $actor['full_name'] : 'QC Inspector',
+            'printedAt'   => $nowWib,
+        ]);
+    }
+
+    /**
      * Identitas pengguna aktif dari session. Tanpa sesi tidak ada fallback
      * QC Inspector; route filter menolak lebih dulu.
      *

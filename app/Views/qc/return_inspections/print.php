@@ -1,0 +1,151 @@
+<?php
+$row       = $row ?? [];
+$irr       = is_array($row['return_inspection'] ?? null) ? $row['return_inspection'] : null;
+$rr        = is_array($row['return_receipt'] ?? null) ? $row['return_receipt'] : null;
+$disp      = is_array($row['reject_disposition'] ?? null) ? $row['reject_disposition'] : null;
+$printedBy = $printedBy ?? 'QC Inspector';
+$printedAt = $printedAt ?? formatDisplayWib(nowWib(), 'd/m/Y H:i') . ' WIB';
+$srId      = (int) ($row['sales_return_id'] ?? $row['id'] ?? 0);
+$docNum    = (string) ($irr['ir_return_number'] ?? $row['return_number'] ?? '-');
+$status    = (string) ($row['status'] ?? '-');
+$inspAt    = formatDisplayWib((string) ($irr['inspected_at'] ?? $row['qc_verified_at'] ?? ''), 'd/m/Y H:i', '-');
+if ($inspAt !== '-') {
+    $inspAt .= ' WIB';
+}
+?>
+<?= $this->extend('layouts/main') ?>
+
+<?= $this->section('styles') ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/logistics-delivery-order-print.css') ?>">
+<?= $this->endSection() ?>
+
+<?= $this->section('content') ?>
+<div class="do-preview-header">
+  <div class="do-preview-header-left">
+    <a href="<?= site_url('qc/return-inspections') ?>" class="do-preview-back-btn">
+      &larr; Kembali ke Inspeksi Retur
+    </a>
+    <div>
+      <div class="do-preview-title-row">
+        <h1 class="do-preview-title">Cetak Inspeksi Retur (IRR)</h1>
+        <span class="do-preview-status-chip"><?= esc($status) ?> &bull; Siap Cetak</span>
+      </div>
+      <p class="do-preview-subtitle">
+        Pratinjau dokumen resmi pemeriksaan retur <strong class="do-print-mono"><?= esc($docNum) ?></strong>.
+      </p>
+    </div>
+  </div>
+  <a href="<?= site_url('qc/return-inspections/' . $srId . '/print?format=pdf') ?>" target="_blank" rel="noopener" class="do-preview-print-btn" style="text-decoration:none;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="6 9 6 2 18 2 18 9"/>
+      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+      <rect x="6" y="14" width="12" height="8"/>
+    </svg>
+    <span>Cetak Inspeksi Retur</span>
+  </a>
+</div>
+
+<div class="do-print-sheet">
+  <div class="do-print-header">
+    <div class="do-print-brand">
+      <div class="do-print-logo-box">
+        <img src="<?= base_url('assets/img/logo-snack-kentang.png') ?>" alt="Logo PT Jatim Food Nusantara">
+      </div>
+      <div>
+        <h2 class="do-print-company">PT JATIM FOOD NUSANTARA</h2>
+        <p class="do-print-company-sub">
+          Divisi Quality Control &amp; Jaminan Mutu<br>
+          Kawasan Industri Rungkut, Surabaya &mdash; Jawa Timur
+        </p>
+      </div>
+    </div>
+
+    <div class="do-print-meta-right">
+      <div class="do-print-official-badge">DOKUMEN RETUR RESMI</div>
+      <div class="do-print-doctype">INSPEKSI RETUR (IRR)</div>
+      <div class="do-print-doc-meta">
+        <span>No. Dokumen: <strong class="do-print-mono"><?= esc($docNum) ?></strong></span>
+        <span>Waktu Inspeksi: <strong class="do-print-mono"><?= esc($inspAt) ?></strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="do-print-grid-2">
+    <div class="do-print-box">
+      <div class="do-print-box-title">Informasi Retur &amp; Pelanggan</div>
+      <div class="do-print-kv">
+        <span class="do-print-k">Nomor Retur</span>
+        <span class="do-print-v do-print-mono"><?= esc((string) ($row['return_number'] ?? '-')) ?></span>
+      </div>
+      <div class="do-print-kv">
+        <span class="do-print-k">Pelanggan</span>
+        <span class="do-print-v"><?= esc((string) ($row['customer_name'] ?? '-')) ?></span>
+      </div>
+      <div class="do-print-kv">
+        <span class="do-print-k">Produk</span>
+        <span class="do-print-v"><?= esc((string) ($row['item_name'] ?? '-')) ?></span>
+      </div>
+      <div class="do-print-kv">
+        <span class="do-print-k">Qty Retur</span>
+        <span class="do-print-v do-print-mono"><?= number_format((float) ($row['qty_return'] ?? $row['qty_return_base'] ?? 0), 0, ',', '.') ?> <?= esc((string) ($row['unit_code'] ?? 'PCS')) ?></span>
+      </div>
+    </div>
+
+    <div class="do-print-box">
+      <div class="do-print-box-title">Tanda Terima &amp; Pemeriksa</div>
+      <div class="do-print-kv">
+        <span class="do-print-k">No. Return Receipt</span>
+        <span class="do-print-v do-print-mono"><?= esc((string) ($rr['rr_number'] ?? '-')) ?></span>
+      </div>
+      <div class="do-print-kv">
+        <span class="do-print-k">Status Retur</span>
+        <span class="do-print-v"><?= esc($status) ?></span>
+      </div>
+      <div class="do-print-kv">
+        <span class="do-print-k">Inspektur QC</span>
+        <span class="do-print-v"><?= esc((string) ($irr['inspector_name'] ?? $printedBy)) ?></span>
+      </div>
+      <?php if ($disp !== null): ?>
+        <div class="do-print-kv">
+          <span class="do-print-k">Disposisi Reject</span>
+          <span class="do-print-v"><?= esc((string) ($disp['disposition_type'] ?? '-')) ?></span>
+        </div>
+      <?php endif; ?>
+    </div>
+  </div>
+
+  <div class="do-print-box" style="margin-bottom: 16px;">
+    <div class="do-print-box-title">Klasifikasi Kerusakan &amp; Kondisi Fisik</div>
+    <div class="do-print-kv">
+      <span class="do-print-k">Klasifikasi</span>
+      <span class="do-print-v"><strong><?= esc((string) ($irr['defect_classification'] ?? 'Belum ada data IRR Tahap 2')) ?></strong></span>
+    </div>
+    <div style="font-size: 13px; margin-top: 8px;">
+      <?= esc((string) ($irr['physical_condition_notes'] ?? $row['qc_verification_notes'] ?? $row['claim_notes'] ?? '-')) ?>
+    </div>
+  </div>
+
+  <?php if (! empty($row['claim_notes'])): ?>
+    <div class="do-print-notes">
+      <strong>Keluhan Customer:</strong> <?= esc((string) $row['claim_notes']) ?>
+    </div>
+  <?php endif; ?>
+
+  <div class="do-print-signatures" style="grid-template-columns: repeat(2, 1fr);">
+    <div class="do-print-sig-box">
+      <div>
+        <div class="do-print-sig-title">Diperiksa Oleh,</div>
+        <div class="do-print-sig-role">Inspektur Quality Control</div>
+      </div>
+      <div class="do-print-sig-line"><?= esc((string) ($irr['inspector_name'] ?? $printedBy)) ?></div>
+    </div>
+    <div class="do-print-sig-box">
+      <div>
+        <div class="do-print-sig-title">Mengetahui,</div>
+        <div class="do-print-sig-role">Manager SO / Gudang</div>
+      </div>
+      <div class="do-print-sig-line">Nama &amp; Tanda Tangan</div>
+    </div>
+  </div>
+</div>
+<?= $this->endSection() ?>

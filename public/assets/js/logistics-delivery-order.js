@@ -75,6 +75,7 @@
   const confirmTableBody = document.getElementById('doConfirmTableBody');
   const btnBackToConfirmList = document.getElementById('btnBackToConfirmList');
   const confirmTargetBadge = document.getElementById('doConfirmTargetBadge');
+  const btnPrintDoConfirm = document.getElementById('btnPrintDoConfirm');
   const confirmTargetCustomer = document.getElementById('doConfirmTargetCustomer');
   const confirmTargetAddress = document.getElementById('doConfirmTargetAddress');
   const confirmItemsBody = document.getElementById('doConfirmItemsBody');
@@ -733,6 +734,9 @@
     if (confirmDetailSection) confirmDetailSection.hidden = false;
 
     if (confirmTargetBadge) confirmTargetBadge.textContent = target.do_number;
+    if (btnPrintDoConfirm && state.urls.printBase) {
+      btnPrintDoConfirm.href = state.urls.printBase.replace('__ID__', String(doId));
+    }
     if (confirmTargetCustomer) confirmTargetCustomer.textContent = `${target.so_number || '-'} · ${target.customer_name || '-'}`;
     if (confirmTargetAddress) confirmTargetAddress.textContent = target.shipping_address || '-';
     if (confirmDispatcher) confirmDispatcher.value = target.dispatched_by_name || 'Staf Gudang';

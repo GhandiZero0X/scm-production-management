@@ -306,6 +306,52 @@ class InspectionReportController extends BaseController
         return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'landscape');
     }
 
+    /**
+     * Cetak Laporan Inspeksi (IR) individual (GET /qc/inspection-reports/{id}/print).
+     */
+    public function printReport(int $irId): string|ResponseInterface
+    {
+        try {
+            $ir = $this->irService->getIrDetail($irId);
+        } catch (Throwable) {
+            return redirect()->to(site_url('qc/inspection-reports'))
+                ->with('error', 'Dokumen Laporan Inspeksi (IR) tidak ditemukan.');
+        }
+
+        $actor  = $this->resolveActor();
+        $nowWib = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
+
+        if ((string) ($this->request->getGet('format') ?? '') === 'pdf') {
+            $html = view('qc/inspection_reports/pdf_detail', [
+                'title'       => 'Laporan Inspeksi · ' . ($ir['ir_number'] ?? ''),
+                'ir'          => $ir,
+                'printedBy'   => $actor['full_name'],
+                'printedAt'   => $nowWib,
+                'logoDataUri' => D4PdfService::logoDataUri(),
+            ]);
+
+            $filename = 'laporan_inspeksi_' . ($ir['ir_number'] ?? ('ir_' . $irId)) . '.pdf';
+
+            return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'portrait');
+        }
+
+        return view('qc/inspection_reports/print', [
+            'title'       => 'Cetak Laporan Inspeksi · ' . ($ir['ir_number'] ?? '') . ' — Snack Kentang ERP',
+            'domainCode'  => 'D4',
+            'activeMenu'  => 'qc_ir',
+            'roleCode'    => $actor['role_code'],
+            'userName'    => $actor['full_name'],
+            'breadcrumbs' => [
+                ['label' => 'Quality Control', 'url' => null],
+                ['label' => 'Laporan Inspeksi (IR)', 'url' => site_url('qc/inspection-reports')],
+                ['label' => 'Cetak Laporan Inspeksi', 'url' => null],
+            ],
+            'ir'          => $ir,
+            'printedBy'   => $actor['full_name'],
+            'printedAt'   => $nowWib,
+        ]);
+    }
+
     private function renderWorkspace(string $activeTab, int $selectedHoldIrId = 0, int $selectedProId = 0): string
     {
         $actor             = $this->resolveActor();

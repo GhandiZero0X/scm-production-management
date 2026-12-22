@@ -323,7 +323,10 @@ $bootData = [
           <span class="jfn-tag-gold">Detail Konfirmasi</span>
           <h2 class="h6 fw-bold mb-0">Detail Konfirmasi Diterima: <span id="doConfirmTargetBadge" class="font-monospace">DO-</span></h2>
         </div>
-        <button type="button" id="btnBackToConfirmList" class="btn-jfn-ghost btn-sm">&larr; Kembali ke Antrean Konfirmasi</button>
+        <div class="d-flex align-items-center gap-2">
+          <a id="btnPrintDoConfirm" href="#" target="_blank" rel="noopener" class="btn-jfn-secondary btn-sm">Cetak Surat Jalan</a>
+          <button type="button" id="btnBackToConfirmList" class="btn-jfn-ghost btn-sm">&larr; Kembali ke Antrean Konfirmasi</button>
+        </div>
       </div>
 
       <div class="row g-3 mb-4">

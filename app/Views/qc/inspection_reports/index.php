@@ -23,6 +23,7 @@ $bootData = [
     'urls'              => [
         'store'           => site_url('qc/inspection-reports'),
         'resolveHoldBase' => site_url('qc/inspection-reports/__ID__/resolve-hold'),
+        'printBase'       => site_url('qc/inspection-reports/__ID__/print'),
         'exportCsv'       => site_url('qc/inspection-reports/export/csv'),
         'exportPdf'       => site_url('qc/inspection-reports/export/pdf'),
     ],
@@ -566,6 +567,7 @@ $bootData = [
       </div>
       <div class="modal-body" id="irDetailModalBody"></div>
       <div class="modal-footer">
+        <a id="irDetailPrintBtn" href="#" target="_blank" rel="noopener" class="btn-jfn-secondary">Cetak Laporan Inspeksi</a>
         <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Tutup</button>
       </div>
     </div>
