@@ -237,11 +237,11 @@ $menuGroups = [
     [
         'label' => 'Laporan & Audit',
         'items' => [
-            ['key' => 'mso_rep_sales',      'icon' => 'chart_bar',  'label' => 'Laporan Penjualan',        'url' => 'reports/sales',          'available' => true, 'roles' => ['manager_so']],
-            ['key' => 'mso_rep_so_status',  'icon' => 'chart_pie',  'label' => 'Status & Pemenuhan SO',    'url' => 'reports/so-status',      'available' => true, 'roles' => ['manager_so']],
-            ['key' => 'mso_rep_pnl',        'icon' => 'chart_line', 'label' => 'Laporan Laba Rugi',        'url' => 'reports/profit-loss',    'available' => true, 'roles' => ['manager_so']],
-            ['key' => 'mso_rep_hpp',        'icon' => 'gear',       'label' => 'Laporan Produksi & HPP',   'url' => 'reports/production-hpp', 'available' => true, 'roles' => ['manager_so']],
-            ['key' => 'mso_audit_logs',     'icon' => 'history',    'label' => 'Master Log Activity',      'url' => 'audit/activity-logs',    'available' => true, 'roles' => ['manager_so']],
+            ['key' => 'mso_rep_sales',      'icon' => 'chart_bar',  'label' => 'Laporan Penjualan',        'url' => 'reports/sales',          'available' => true, 'roles' => ['manager_so', 'manajemen']],
+            ['key' => 'mso_rep_so_status',  'icon' => 'chart_pie',  'label' => 'Status & Pemenuhan SO',    'url' => 'reports/so-status',      'available' => true, 'roles' => ['manager_so', 'manajemen']],
+            ['key' => 'mso_rep_pnl',        'icon' => 'chart_line', 'label' => 'Laporan Laba Rugi',        'url' => 'reports/profit-loss',    'available' => true, 'roles' => ['manager_so', 'manajemen']],
+            ['key' => 'mso_rep_hpp',        'icon' => 'gear',       'label' => 'Laporan Produksi & HPP',   'url' => 'reports/production-hpp', 'available' => true, 'roles' => ['manager_so', 'manajemen']],
+            ['key' => 'mso_audit_logs',     'icon' => 'history',    'label' => 'Master Log Activity',      'url' => 'audit/activity-logs',    'available' => true, 'roles' => ['manager_so', 'manajemen']],
         ],
     ],
 ];
@@ -281,7 +281,7 @@ $isItemActive = static function (array $item, string $activeMenu, string $curren
 
 <aside class="jfn-sidebar" id="jfnSidebar" aria-label="Navigasi Utama">
     <a href="<?= esc($dashboardHref) ?>" class="jfn-sidebar-brand">
-        <img src="<?= esc($logoSrc) ?>" alt="Snack Kentang" width="44" height="44">
+        <img src="<?= esc($logoSrc) ?>" alt="Snack Kentang" width="44" height="44" style="border:0; box-shadow:none; background:transparent;">
         <div>
             <div class="jfn-brand-title">Snack Kentang</div>
             <div class="jfn-brand-subtitle"><?= esc($sidebarSubtitle) ?></div>

@@ -38,6 +38,11 @@ $canApproveThis  = in_array($status, ['Submitted', 'Pending Approval'], true)
 $guaranteeStatus = strtoupper(trim((string) ($order['guarantee_status'] ?? '')));
 $hasCreditSnap   = ($order['credit_limit_snapshot'] ?? null) !== null || ($order['credit_exposure_snapshot'] ?? null) !== null;
 
+$perms             = (array) (session('permissions') ?? []);
+$canConfirmPayment = (bool) ($canConfirmPayment ?? (strtolower(trim($roleCode)) === 'sales' || in_array('d1.payment.confirm', $perms, true)));
+$relatedDos        = is_array($related['dos'] ?? null) ? $related['dos'] : [];
+$todayWib          = \App\Libraries\AppClock::todayWib();
+
 $totalBaseQty = '0.0000';
 foreach ($items as $it) {
     $totalBaseQty = bcadd($totalBaseQty, (string) ($it['qty_ordered_base'] ?? '0'), 4);
@@ -52,7 +57,7 @@ foreach ($items as $it) {
     <div>
         <a href="<?= esc($backUrl) ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> Kembali ke Daftar SO</a>
         <div class="jfn-so-title-row">
-            <span class="jfn-doc-pill jfn-doc-so jfn-mono" style="font-size: 1.35rem; font-weight: 800; padding: 6px 16px; border-radius: 999px;">
+            <span class="jfn-doc-pill jfn-doc-so jfn-mono" style="font-size: 1.35rem; font-weight: 700; padding: 6px 14px; border-radius: 4px;">
                 <?= esc((string) ($order['so_number'] ?? '-')) ?>
             </span>
             <span class="jfn-chip <?= $isReject ? 'jfn-chip-amber' : 'jfn-chip-gray' ?>"><?= esc(ucfirst(strtolower($soType))) ?></span>
@@ -96,7 +101,7 @@ foreach ($items as $it) {
 <?php if ($isReject): ?>
     <div class="jfn-alert jfn-alert-warning mt-3">
         <div>
-            <strong>SO Barang Reject (SO-REJ):</strong> Memakai Harga Khusus Reject per satuan pesanan, mengacu ke saldo <code>WH-DEFECT</code> (Siap Jual Reject), dan tidak memicu PRO/WO di D3[cite: 3].
+            <strong>SO Barang Reject (SO-REJ):</strong> Memakai Harga Khusus Reject per satuan pesanan, mengacu ke saldo <code>WH-DEFECT</code> (Siap Jual Reject), dan tidak memicu PRO/WO di Produksi.
         </div>
     </div>
 <?php endif; ?>
@@ -374,6 +379,120 @@ foreach ($items as $it) {
 </div>
 
 <div class="row g-3 mt-1">
+    <?php if ($relatedDos !== []): ?>
+        <div class="col-12">
+            <div class="jfn-info-card">
+                <div class="jfn-card-header">
+                    <h2 class="jfn-h3">Status Pembayaran &amp; Surat Jalan (DO)</h2>
+                    <span class="jfn-caption"><?= count($relatedDos) ?> Surat Jalan terkait</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="jfn-table">
+                        <thead>
+                            <tr>
+                                <th>No. DO</th>
+                                <th>Status DO</th>
+                                <th class="jfn-num">Nilai Tagihan</th>
+                                <th>Jatuh Tempo</th>
+                                <th>Status Bayar</th>
+                                <?php if ($canConfirmPayment): ?>
+                                    <th class="text-end">Aksi</th>
+                                <?php endif; ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($relatedDos as $do): ?>
+                                <?php
+                                $doId        = (int) ($do['id'] ?? 0);
+                                $doNum       = (string) ($do['do_number'] ?? '-');
+                                $doType      = strtoupper((string) ($do['do_type'] ?? 'REGULER'));
+                                $doStatus    = (string) ($do['status'] ?? '-');
+                                $isBillable  = ($do['is_billable'] ?? true) === true
+                                    || ($do['is_billable'] ?? '') === 't'
+                                    || ($do['is_billable'] ?? 0) === 1
+                                    || ($do['is_billable'] ?? '') === '1';
+                                $payStatus   = strtoupper(trim((string) ($do['payment_status'] ?? '')));
+                                $dueDate     = (string) ($do['payment_due_date'] ?? '');
+                                $payRef      = (string) ($do['payment_reference'] ?? '');
+                                $paidAt      = (string) ($do['paid_at'] ?? '');
+                                $doAmount    = (float) ($do['total_amount'] ?? 0);
+                                $isOverdue   = $isBillable && $payStatus === 'BELUM' && $dueDate !== '' && $dueDate < $todayWib;
+                                $doChipClass = match ($doStatus) {
+                                    'Diterima'   => 'jfn-chip-green',
+                                    'Kirim'      => 'jfn-chip-blue',
+                                    'Siap Kirim' => 'jfn-chip-amber',
+                                    default      => 'jfn-chip-gray',
+                                };
+                                $canPayDo = $canConfirmPayment && $isBillable && $payStatus !== 'LUNAS' && $doStatus === 'Diterima';
+                                ?>
+                                <tr>
+                                    <td class="jfn-nowrap">
+                                        <span class="jfn-doc-pill jfn-doc-do jfn-mono"><?= esc($doNum) ?></span>
+                                        <span class="jfn-so-submeta"><?= esc($doType) ?></span>
+                                    </td>
+                                    <td class="jfn-nowrap">
+                                        <span class="jfn-chip <?= $doChipClass ?>"><?= esc($doStatus) ?></span>
+                                    </td>
+                                    <td class="jfn-num jfn-mono fw-semibold">
+                                        <?= $isBillable ? 'Rp ' . number_format($doAmount, 0, ',', '.') : '<span class="text-muted">Non-Billable</span>' ?>
+                                    </td>
+                                    <td class="jfn-nowrap">
+                                        <?php if (! $isBillable): ?>
+                                            <span class="text-muted">—</span>
+                                        <?php elseif ($dueDate !== ''): ?>
+                                            <div class="jfn-mono <?= $isOverdue ? 'text-danger fw-bold' : '' ?>">
+                                                <?= formatDisplayWib($dueDate, 'd/m/Y', $dueDate) ?>
+                                            </div>
+                                            <?php if ($isOverdue): ?>
+                                                <span class="jfn-chip jfn-chip-red mt-1">Lewat Jatuh Tempo</span>
+                                            <?php endif; ?>
+                                        <?php else: ?>
+                                            <span class="jfn-caption">Menunggu DO Diterima</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="jfn-nowrap">
+                                        <?php if (! $isBillable): ?>
+                                            <span class="jfn-chip jfn-chip-gray">Gratis / Pengganti</span>
+                                        <?php elseif ($payStatus === 'LUNAS'): ?>
+                                            <span class="jfn-chip jfn-chip-green">LUNAS</span>
+                                            <?php if ($payRef !== ''): ?>
+                                                <div class="jfn-so-submeta jfn-mono"><?= esc($payRef) ?></div>
+                                            <?php endif; ?>
+                                            <?php if ($paidAt !== ''): ?>
+                                                <div class="jfn-so-submeta"><?= formatDisplayWib($paidAt, 'd/m/Y H:i', '') ?></div>
+                                            <?php endif; ?>
+                                        <?php elseif ($payStatus === 'BELUM'): ?>
+                                            <span class="jfn-chip <?= $isOverdue ? 'jfn-chip-red' : 'jfn-chip-amber' ?>">BELUM LUNAS</span>
+                                        <?php else: ?>
+                                            <span class="jfn-chip jfn-chip-gray">Belum Ditagih</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <?php if ($canConfirmPayment): ?>
+                                        <td class="text-end jfn-nowrap">
+                                            <?php if ($canPayDo): ?>
+                                                <button
+                                                    type="button"
+                                                    class="btn-jfn-primary btn-sm js-open-so-payment"
+                                                    data-do-id="<?= $doId ?>"
+                                                    data-do-number="<?= esc($doNum, 'attr') ?>"
+                                                    data-do-amount="<?= esc('Rp ' . number_format($doAmount, 0, ',', '.'), 'attr') ?>"
+                                                >
+                                                    <i class="bi bi-check2-circle"></i> Tandai Lunas
+                                                </button>
+                                            <?php else: ?>
+                                                <span class="text-muted">—</span>
+                                            <?php endif; ?>
+                                        </td>
+                                    <?php endif; ?>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+
     <div class="col-lg-7">
         <div class="jfn-info-card h-100">
             <div class="jfn-card-header">
@@ -447,5 +566,120 @@ foreach ($items as $it) {
         </div>
     </div>
 </div>
+
+<?php if ($canConfirmPayment && $relatedDos !== []): ?>
+    <div class="modal fade jfn-modal" id="soDoPaymentModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Konfirmasi Pembayaran DO</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <form id="soDoPaymentForm">
+                    <div class="modal-body d-flex flex-column gap-3">
+                        <div class="jfn-alert-info py-2 mb-0 small">
+                            Pembayaran yang dikonfirmasi akan menandai DO sebagai <strong>LUNAS</strong> dan mencatat <code>paid_at</code> serta <code>paid_confirmed_by</code>.
+                        </div>
+                        <div id="soDoPaymentAlert" class="alert alert-danger py-2 mb-0 small d-none"></div>
+                        <input type="hidden" id="soDoPaymentTargetId" value="">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <div class="text-muted small">Nomor DO &amp; Customer</div>
+                                <div class="fw-bold" id="soDoPaymentTargetLabel">-</div>
+                            </div>
+                            <div class="text-end">
+                                <div class="text-muted small">Nilai Tagihan</div>
+                                <div class="fw-bold jfn-mono" id="soDoPaymentTargetAmount">-</div>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="soDoPaymentReference" class="form-label fw-semibold small">Referensi Bukti Bayar <span class="text-danger">*</span></label>
+                            <input type="text" id="soDoPaymentReference" class="form-control font-monospace" maxlength="50" required placeholder="Contoh: TRF-BCA-20261221-001">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" id="btnSubmitSoDoPayment" class="btn-jfn-primary">Tandai Lunas</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        const modalEl   = document.getElementById('soDoPaymentModal');
+        const formEl    = document.getElementById('soDoPaymentForm');
+        const idInput   = document.getElementById('soDoPaymentTargetId');
+        const labelEl   = document.getElementById('soDoPaymentTargetLabel');
+        const amountEl  = document.getElementById('soDoPaymentTargetAmount');
+        const refInput  = document.getElementById('soDoPaymentReference');
+        const alertEl   = document.getElementById('soDoPaymentAlert');
+        const submitBtn = document.getElementById('btnSubmitSoDoPayment');
+        const custName   = <?= json_encode((string) ($order['customer_name'] ?? '-'), JSON_UNESCAPED_UNICODE) ?>;
+        const payUrlTpl  = <?= json_encode(site_url('logistics/delivery-orders/__ID__/confirm-payment')) ?>;
+        const csrfHeader = <?= json_encode(csrf_header()) ?>;
+        const csrfToken  = <?= json_encode(csrf_token()) ?>;
+        let csrfHash     = <?= json_encode(csrf_hash()) ?>;
+
+        if (!modalEl || !formEl) return;
+
+        document.querySelectorAll('.js-open-so-payment').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                idInput.value        = btn.dataset.doId || '';
+                labelEl.textContent  = `${btn.dataset.doNumber || '-'} · ${custName}`;
+                amountEl.textContent = btn.dataset.doAmount || '-';
+                refInput.value       = '';
+                alertEl.classList.add('d-none');
+                alertEl.textContent  = '';
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            });
+        });
+
+        formEl.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const doId = Number(idInput.value || 0);
+            const ref  = (refInput.value || '').trim();
+            if (!doId || !ref) {
+                alertEl.textContent = 'Referensi bukti bayar wajib diisi.';
+                alertEl.classList.remove('d-none');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            alertEl.classList.add('d-none');
+
+            try {
+                const url = payUrlTpl.replace('__ID__', String(doId));
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        [csrfHeader]: csrfHash,
+                    },
+                    body: JSON.stringify({
+                        payment_reference: ref,
+                        [csrfToken]: csrfHash,
+                    }),
+                });
+                const data = await res.json();
+                if (data && data.csrf_hash) {
+                    csrfHash = data.csrf_hash;
+                }
+                if (!res.ok || data.status !== 'ok') {
+                    throw new Error(data.message || 'Gagal mengonfirmasi pembayaran.');
+                }
+                window.location.reload();
+            } catch (err) {
+                alertEl.textContent = err.message || 'Gagal mengonfirmasi pembayaran.';
+                alertEl.classList.remove('d-none');
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+    })();
+    </script>
+<?php endif; ?>
 
 <?php $this->endSection(); ?>

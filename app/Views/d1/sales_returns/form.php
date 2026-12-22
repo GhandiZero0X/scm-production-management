@@ -105,7 +105,7 @@ $doItemsMap  = $doItemsMap ?? [];
             <div id="retExceptionWrap" class="mt-3 pt-3 border-top <?= old('exception_notes') ? '' : 'd-none' ?>">
                 <div class="jfn-alert jfn-alert-warning py-2 mb-2">
                     <i class="bi bi-exclamation-triangle me-1"></i>
-                    <span class="small" id="retExceptionMsg">Item yang dipilih melampaui batas 20% kumulatif item SO atau berasal dari pesanan &lt; 1.000 PCS. Catatan pengecualian wajib diisi.</span>
+                    <span id="retExceptionMsg" style="font-size:14.5px;">Item yang dipilih melampaui batas 20% kumulatif item SO atau berasal dari pesanan &lt; 1.000 PCS. Catatan pengecualian wajib diisi.</span>
                 </div>
                 <label for="exceptionNotes" class="form-label fw-semibold">Catatan Pengecualian (<code>exception_notes</code>) <span class="text-danger">*</span></label>
                 <textarea id="exceptionNotes" name="exception_notes" rows="2" class="form-control" placeholder="Jelaskan alasan pengecualian retur untuk tinjauan Manager SO..."><?= esc((string) old('exception_notes', '')) ?></textarea>
@@ -115,7 +115,7 @@ $doItemsMap  = $doItemsMap ?? [];
 
     <div class="d-flex justify-content-end gap-2">
         <a href="<?= site_url('sales/returns') ?>" class="btn-jfn-secondary">Batal</a>
-        <button type="submit" class="btn-jfn-primary" <?= $eligibleDos === [] ? 'disabled' : '' ?>>
+        <button type="submit" class="btn-jfn-primary" style="min-height: 46px; padding: 0 24px;" <?= $eligibleDos === [] ? 'disabled' : '' ?>>
             <i class="bi bi-send"></i> Ajukan Retur
         </button>
     </div>
@@ -182,10 +182,14 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        retItemsBody.innerHTML = items.map((it, idx) => `
+        retItemsBody.innerHTML = items.map((it, idx) => {
+            const deliveredPcs = Number(it.qty_delivered_base || 0);
+            const maxReturnPcs = Math.floor(deliveredPcs * 0.2);
+            const baseUnitId   = Number(it.base_unit_id || it.unit_id);
+            return `
             <tr>
                 <td class="text-center">
-                    <input type="checkbox" class="form-check-input js-ret-check" data-idx="${idx}" data-max="${Number(it.qty_delivered)}">
+                    <input type="checkbox" class="form-check-input js-ret-check" data-idx="${idx}" data-max="${maxReturnPcs}">
                 </td>
                 <td>
                     <span class="jfn-doc-pill jfn-doc-code">${escHtml(it.item_code)}</span>
@@ -194,17 +198,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 </td>
                 <td class="text-end jfn-mono">
                     <div class="fw-semibold">${formatNum(it.qty_delivered)} ${escHtml(it.unit_code)}</div>
-                    <div class="jfn-caption">${formatNum(it.qty_delivered_base)} PCS</div>
+                    <div class="jfn-caption">${formatNum(deliveredPcs)} PCS</div>
                 </td>
                 <td>
-                    <input type="hidden" name="items[${idx}][unit_id]" value="${Number(it.unit_id)}" disabled class="js-ret-field-${idx}">
-                    <span class="jfn-chip jfn-chip-gray">${escHtml(it.unit_code)}</span>
+                    <input type="hidden" name="items[${idx}][unit_id]" value="${baseUnitId}" disabled class="js-ret-field-${idx}">
+                    <span class="jfn-chip jfn-chip-gray">PCS</span>
                 </td>
                 <td>
-                    <input type="number" step="any" min="0" max="${Number(it.qty_delivered)}" name="items[${idx}][qty_return]" class="form-control jfn-mono text-end js-ret-qty-${idx} js-ret-field-${idx}" value="" placeholder="0" disabled>
+                    <input type="number" step="1" min="0" max="${maxReturnPcs}" name="items[${idx}][qty_return]" class="form-control jfn-mono text-end js-ret-qty-${idx} js-ret-field-${idx}" value="" placeholder="0" data-max="${maxReturnPcs}" disabled>
+                    <div class="jfn-caption text-end mt-1">Maks. 20%: ${formatNum(maxReturnPcs)} PCS</div>
                 </td>
             </tr>
-        `).join('');
+        `;
+        }).join('');
 
         const excWrap  = document.getElementById('retExceptionWrap');
         const excInput = document.getElementById('exceptionNotes');
@@ -216,11 +222,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const it = items[idx];
                 if (!it) return;
                 const qtyInput = retItemsBody.querySelector(`.js-ret-qty-${idx}`);
-                const qtyVal   = Number(qtyInput ? qtyInput.value : 0);
-                const conv     = Math.max(1, Number(it.conversion_factor_snapshot || 1));
+                const qtyPcs   = Number(qtyInput ? qtyInput.value : 0);
                 const ordBase  = Number(it.so_qty_ordered_base || 0);
                 const prevBase = Number(it.so_qty_returned_base || 0);
-                const cumBase  = prevBase + (qtyVal * conv);
+                const cumBase  = prevBase + qtyPcs;
                 if ((ordBase > 0 && cumBase > ordBase * 0.2) || ordBase < 1000) {
                     needsExc = true;
                 }
@@ -246,7 +251,18 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         retItemsBody.querySelectorAll('input[type="number"]').forEach((inp) => {
-            inp.addEventListener('input', checkExceptions);
+            inp.addEventListener('input', () => {
+                const maxAllowed = Number(inp.dataset.max || 0);
+                if (inp.value !== '') {
+                    const num = Number(inp.value);
+                    if (num > maxAllowed) {
+                        inp.value = String(maxAllowed);
+                    } else if (num < 0) {
+                        inp.value = '0';
+                    }
+                }
+                checkExceptions();
+            });
         });
         checkExceptions();
     };

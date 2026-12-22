@@ -15,21 +15,27 @@ $items     = $items ?? [];
         <h1 class="jfn-h1">Laporan Penjualan</h1>
         <p class="jfn-caption mt-1 mb-0">Rekapitulasi penjualan bruto, diskon bertingkat, retur, penjualan reject, dan Net Sales.</p>
     </div>
+    <div class="jfn-page-actions">
+        <?php $repQs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '' && $v !== 0 && $v !== '0')); ?>
+        <a href="<?= site_url('reports/sales/export-pdf') . ($repQs !== '' ? '?' . $repQs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
+            <i class="bi bi-file-earmark-pdf"></i> Export PDF
+        </a>
+    </div>
 </div>
 
 <!-- Filter Bar -->
 <div class="jfn-card mt-3">
     <form method="get" action="<?= site_url('reports/sales') ?>" class="row g-2 align-items-end">
         <div class="col-md-2">
-            <label class="form-label small fw-semibold mb-1">Periode Dari *</label>
+            <label class="form-label jfn-label">Periode Dari *</label>
             <input type="date" name="start_date" class="form-control" value="<?= esc((string) ($filters['start_date'] ?? '')) ?>">
         </div>
         <div class="col-md-2">
-            <label class="form-label small fw-semibold mb-1">Sampai *</label>
+            <label class="form-label jfn-label">Sampai *</label>
             <input type="date" name="end_date" class="form-control" value="<?= esc((string) ($filters['end_date'] ?? '')) ?>">
         </div>
         <div class="col-md-3">
-            <label class="form-label small fw-semibold mb-1">Customer</label>
+            <label class="form-label jfn-label">Customer</label>
             <select name="customer_id" class="form-select">
                 <option value="0">Semua</option>
                 <?php foreach ($customers as $c): ?>
@@ -40,7 +46,7 @@ $items     = $items ?? [];
             </select>
         </div>
         <div class="col-md-2">
-            <label class="form-label small fw-semibold mb-1">Item FG</label>
+            <label class="form-label jfn-label">Item FG</label>
             <select name="item_id" class="form-select">
                 <option value="0">Semua</option>
                 <?php foreach ($items as $it): ?>
@@ -51,7 +57,7 @@ $items     = $items ?? [];
             </select>
         </div>
         <div class="col-md-1">
-            <label class="form-label small fw-semibold mb-1">Tipe SO</label>
+            <label class="form-label jfn-label">Tipe SO</label>
             <select name="so_type" class="form-select">
                 <option value="">Semua</option>
                 <option value="REGULER" <?= ($filters['so_type'] ?? '') === 'REGULER' ? 'selected' : '' ?>>Reguler</option>

@@ -59,6 +59,7 @@
   const selectedSoCustomer = document.getElementById('doSelectedSoCustomer');
   const selectedSoTypeChip = document.getElementById('doSelectedSoTypeChip');
   const inputDoType = document.getElementById('doInputType');
+  const inputDoTypeDisplay = document.getElementById('doInputTypeDisplay');
   const inputSrRef = document.getElementById('doInputSrRef');
   const inputAddress = document.getElementById('doInputAddress');
   const inputNotes = document.getElementById('doInputNotes');
@@ -201,22 +202,39 @@
     if (!openSoTableBody) return;
 
     if (state.openSalesOrders.length === 0) {
-      openSoTableBody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-muted">Tidak ada Sales Order terbuka yang siap dibuatkan Surat Jalan.</td></tr>';
+      openSoTableBody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted">Tidak ada Sales Order terbuka yang siap dibuatkan Surat Jalan.</td></tr>';
       return;
     }
 
-    openSoTableBody.innerHTML = state.openSalesOrders.map((so) => `
+    openSoTableBody.innerHTML = state.openSalesOrders.map((so) => {
+      const items = Array.isArray(so.items) ? so.items : [];
+      const activeItems = items.filter((it) => Number(it.qty_remaining ?? 0) > 0.0001);
+      const displayItems = activeItems.length > 0 ? activeItems : items;
+      const productHtml = displayItems.length > 0
+        ? displayItems.map((it) => {
+            const qtyText = formatNumber(it.qty_remaining ?? it.qty_ordered ?? 0, 0);
+            const unitText = it.unit_code || it.unit_name || '';
+            return `<div class="small lh-sm mb-1">
+              <span class="fw-medium text-dark">${escapeHtml(it.item_name || it.item_code || '-')}</span>
+              <span class="text-muted">(${escapeHtml(qtyText)}${unitText ? ' ' + escapeHtml(unitText) : ''})</span>
+            </div>`;
+          }).join('')
+        : '<span class="text-muted small">-</span>';
+
+      return `
       <tr data-open-so-row="${so.sales_order_id}" style="cursor:pointer;">
         <td><span class="jfn-doc-pill">${escapeHtml(so.so_number)}</span></td>
         <td>${typeChip(so.so_type || 'REGULER')}</td>
         <td class="fw-medium text-dark">${escapeHtml(so.customer_name || '-')}</td>
-        <td class="small text-muted text-truncate" style="max-width:240px;">${escapeHtml(so.shipping_address || '-')}</td>
+        <td style="min-width:190px;">${productHtml}</td>
+        <td class="small text-muted text-truncate" style="max-width:220px;">${escapeHtml(so.shipping_address || '-')}</td>
         <td><span class="jfn-chip-info">${escapeHtml(so.status || 'Approved')}</span></td>
         <td class="text-end">
           <button type="button" class="btn-jfn-primary btn-sm" data-create-do-so="${so.sales_order_id}">Buat DO</button>
         </td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
 
     openSoTableBody.querySelectorAll('[data-open-so-row]').forEach((row) => {
       row.addEventListener('click', (e) => {
@@ -425,8 +443,20 @@
     });
   }
 
+  function syncDoTypeDisplay() {
+    if (!inputDoType || !inputDoTypeDisplay) return;
+    if (inputDoType.value === 'REJECT') {
+      inputDoTypeDisplay.value = 'TOLAK / REJECT (Gudang Cacat • SO-REJ)';
+    } else if (inputDoType.value === 'PENGGANTI') {
+      inputDoTypeDisplay.value = 'PENGGANTI (Retur Penjualan)';
+    } else {
+      inputDoTypeDisplay.value = 'REGULER (Gudang Barang Jadi)';
+    }
+  }
+
   function onDoTypeChanged() {
     if (!inputDoType) return;
+    syncDoTypeDisplay();
     const isPengganti = inputDoType.value === 'PENGGANTI';
     if (inputSrRef) {
       inputSrRef.disabled = !isPengganti;
@@ -447,6 +477,10 @@
 
   function onSoChanged() {
     const so = getSelectedSo();
+    if (inputDoType) {
+      inputDoType.value = (so && so.so_type === 'REJECT') ? 'REJECT' : 'REGULER';
+      syncDoTypeDisplay();
+    }
     if (selectedSoCard) selectedSoCard.hidden = !so;
     if (selectedSoNumber) selectedSoNumber.textContent = so ? so.so_number : '-';
     if (selectedSoCustomer) selectedSoCustomer.textContent = so ? so.customer_name : '-';

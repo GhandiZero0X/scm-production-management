@@ -33,12 +33,12 @@
     <h2 class="jfn-h3">Menu dan Tanggung Jawab <?= esc($definition['label']) ?></h2>
   </div>
   <p class="jfn-caption">
-    Hak akses halaman mengikuti SRS. Menu modul yang halamannya belum dibuat ditandai menyusul dan belum bisa dibuka.
+    Hak akses halaman mengikuti pengaturan peran. Menu modul yang halamannya belum dibuat ditandai menyusul dan belum bisa dibuka.
   </p>
   <div class="row g-3">
     <?php foreach ($definition['menus'] as $menu): ?>
       <div class="col-12 col-md-6 col-xl-4">
-        <article class="h-100 border rounded-3 p-3 bg-white">
+        <article class="h-100 border p-3 bg-white" style="border-radius: 4px;">
           <div class="d-flex justify-content-between align-items-start gap-2">
             <h3 class="h6 mb-2"><?= esc($menu[0]) ?></h3>
             <?php if (! empty($menu[3])): ?><span class="jfn-chip jfn-chip-green">Tersedia</span><?php else: ?><span class="jfn-chip jfn-chip-amber">Menyusul</span><?php endif; ?>

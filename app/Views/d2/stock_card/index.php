@@ -286,7 +286,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
         <div class="col-12 col-md-6 col-xl-2 d-flex align-items-end pb-2">
           <div class="form-check">
             <input class="form-check-input" type="checkbox" id="filterIncludeZero" name="include_zero" value="1" <?= $filters['include_zero'] === '1' ? 'checked' : '' ?>>
-            <label class="form-check-label jfn-caption" for="filterIncludeZero">Tampilkan saldo 0</label>
+            <label class="form-check-label fw-semibold" style="font-size: 14px;" for="filterIncludeZero">Tampilkan saldo 0</label>
           </div>
         </div>
       <?php endif; ?>
@@ -300,8 +300,8 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
     </div>
 
     <div class="jfn-card-footer mt-3 pt-3">
-      <a href="<?= site_url('warehouse/stock-card?tab=' . esc($activeTab)) ?>" class="btn-jfn-secondary btn-jfn-sm">Reset</a>
-      <button type="submit" class="btn-jfn-primary btn-jfn-sm">Terapkan Filter</button>
+      <a href="<?= site_url('warehouse/stock-card?tab=' . esc($activeTab)) ?>" class="btn-jfn-secondary">Reset</a>
+      <button type="submit" class="btn-jfn-primary">Terapkan Filter</button>
     </div>
   </form>
 </section>

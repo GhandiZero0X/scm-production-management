@@ -10,51 +10,37 @@ $logoDataUri = $logoDataUri ?? '';
 <head>
   <meta charset="UTF-8">
   <title>Laporan Daftar Inspeksi Retur (IRR) — PT Jatim Food Nusantara</title>
+  <?php
+  $pageSize     = 'A4 landscape';
+  $pageMargin   = '10mm 10mm 14mm 10mm';
+  $baseFontSize = '8pt';
+  $__sharedDir  = defined('APPPATH') ? rtrim((string) APPPATH, '/\\') . '/Views/pdf/' : dirname(__DIR__, 2) . '/pdf/';
+  require $__sharedDir . '_official_styles.php';
+  ?>
   <style>
-    @page { margin: 16px 20px; }
-    body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9px; color: #1f2937; margin: 0; }
     table { width: 100%; border-collapse: collapse; }
-    .header-table { border-bottom: 2px solid #e07a15; padding-bottom: 8px; margin-bottom: 10px; }
-    .header-table td { vertical-align: top; }
-    .brand-title { font-size: 13px; font-weight: bold; color: #111827; margin: 0; }
-    .brand-sub { font-size: 8.5px; color: #6b7280; margin: 2px 0 0; }
-    .meta { text-align: right; font-size: 8.5px; color: #4b5563; line-height: 1.45; }
     .kpi-table { margin-bottom: 10px; border-spacing: 6px 0; border-collapse: separate; margin-left: -6px; margin-right: -6px; width: calc(100% + 12px); }
-    .kpi-cell { border: 1px solid #e5e7eb; border-radius: 4px; background: #faf8f5; padding: 6px 8px; width: 25%; }
-    .kpi-label { font-size: 7.5px; color: #6b7280; text-transform: uppercase; font-weight: bold; }
-    .kpi-val { font-size: 14px; font-weight: bold; color: #111827; margin-top: 2px; }
-    .data-table th, .data-table td { border: 1px solid #d1d5db; padding: 5px 6px; text-align: left; vertical-align: top; }
-    .data-table th { background: #faf8f5; font-weight: bold; font-size: 8px; color: #374151; text-transform: uppercase; }
-    .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8px; }
-    .muted { color: #6b7280; font-size: 7.8px; }
+    .kpi-cell { border: 1px solid #cbd5e1; border-radius: 3px; background: #f8fafc; padding: 6px 8px; width: 25%; }
+    .kpi-label { font-size: 7pt; color: #475569; text-transform: uppercase; font-weight: bold; }
+    .kpi-val { font-size: 13pt; font-weight: bold; color: #0f172a; margin-top: 2px; }
+    .data-table th, .data-table td { border: 1px solid #cbd5e1; padding: 5px 6px; text-align: left; vertical-align: top; }
+    .data-table th { background: #1e293b; color: #ffffff; font-weight: bold; font-size: 7.5pt; text-transform: uppercase; }
+    .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 7.5pt; }
+    .muted { color: #475569; font-size: 7pt; }
     .text-center { text-align: center !important; }
-    .footer-note { margin-top: 10px; font-size: 7.5px; color: #6b7280; text-align: right; }
   </style>
 </head>
 <body>
-  <table class="header-table">
-    <tr>
-      <td style="width: 68%;">
-        <table>
-          <tr>
-            <?php if ($logoDataUri !== '') : ?>
-              <td style="width: 44px; padding-right: 8px; vertical-align: middle;">
-                <img src="<?= $logoDataUri ?>" alt="Logo" style="width: 38px; height: 38px;">
-              </td>
-            <?php endif; ?>
-            <td style="vertical-align: middle;">
-              <div class="brand-title">Daftar &amp; Status Inspeksi Retur (IRR)</div>
-              <div class="brand-sub">PT Jatim Food Nusantara &mdash; Domain D4 Quality Control</div>
-            </td>
-          </tr>
-        </table>
-      </td>
-      <td class="meta" style="width: 32%;">
-        <div>Dicetak: <span class="mono"><?= esc($generatedAt) ?> WIB</span></div>
-        <div>Oleh: <strong><?= esc($actorName) ?></strong></div>
-      </td>
-    </tr>
-  </table>
+  <?php
+  $divisionName = 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI QUALITY CONTROL';
+  $docTitle     = 'LAPORAN INSPEKSI RETUR (IRR)';
+  $docNumber    = '';
+  $docSubtitle  = 'Daftar & Status Pemeriksaan Retur Pelanggan';
+  require $__sharedDir . '_official_letterhead.php';
+  ?>
+  <div class="jfn-filter-strip">
+    <strong>Dicetak oleh:</strong> <?= esc($actorName) ?> &bull; <strong>Waktu Cetak:</strong> <?= esc($generatedAt) ?> WIB
+  </div>
 
   <table class="kpi-table">
     <tr>
@@ -110,7 +96,5 @@ $logoDataUri = $logoDataUri ?? '';
       <?php endif; ?>
     </tbody>
   </table>
-
-  <div class="footer-note">PT Jatim Food Nusantara &bull; Sistem SCM &amp; Production &bull; Dicetak otomatis via DomPDF</div>
 </body>
 </html>

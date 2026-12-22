@@ -42,27 +42,27 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <!-- 1. KPI Summary Cards -->
 <div class="d3-kpi-grid">
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card">
+    <div class="jfn-kpi-card jfn-kpi-card--gold">
       <div class="jfn-kpi-title">PRO Berjalan</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['pro_active_count'] ?? 0)) ?> PRO</div>
       <div class="jfn-kpi-caption"><?= esc((string) ($kpis['pro_draft_count'] ?? 0)) ?> PRO belum dirilis</div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card">
+    <div class="jfn-kpi-card jfn-kpi-card--blue">
       <div class="jfn-kpi-title">WO Berjalan / Dirilis</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['wo_in_progress'] ?? 0)) ?> WO</div>
       <div class="jfn-kpi-caption"><?= esc((string) ($kpis['wo_pending_material'] ?? 0)) ?> WO menunggu bahan</div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card">
+    <div class="jfn-kpi-card jfn-kpi-card--red">
       <div class="jfn-kpi-title">WO Rework</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['wo_rework'] ?? 0)) ?> WO</div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="jfn-kpi-card">
+    <div class="jfn-kpi-card jfn-kpi-card--green">
       <div class="jfn-kpi-title">PRO Result Siap Diisi</div>
       <div class="jfn-kpi-value"><?= esc((string) ($kpis['ready_pro_result'] ?? 0)) ?> PRO</div>
       <div class="jfn-kpi-caption">Semua WO lulus QC</div>

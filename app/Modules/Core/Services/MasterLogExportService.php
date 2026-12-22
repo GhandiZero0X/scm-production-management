@@ -213,7 +213,9 @@ class MasterLogExportService
         } else {
             $filename    = sprintf('master_log_activity_%s.pdf', $nowWib->format('Ymd_His'));
             $htmlPreview = $this->renderPdfHtml($rows, $activeFilters, $resolvedActor, $nowWib);
-            $content     = $this->renderPdfBinary($htmlPreview);
+            $downloader  = trim((string) ($resolvedActor['full_name'] ?: ($resolvedActor['actor_username'] ?: 'Pengguna Sistem')));
+            $printedAt   = $nowWib->format('d/m/Y H:i') . ' WIB';
+            $content     = $this->renderPdfBinary($htmlPreview, 'Dicetak oleh: ' . $downloader . ' • ' . $printedAt);
             $mime        = 'application/pdf';
         }
 
@@ -613,7 +615,7 @@ class MasterLogExportService
         }
     }
 
-    private function renderPdfBinary(string $html): string
+    private function renderPdfBinary(string $html, string $footerLeft = ''): string
     {
         try {
             if ($this->pdfRenderer !== null) {
@@ -637,22 +639,15 @@ class MasterLogExportService
 
             $canvas = $dompdf->getCanvas();
             $font   = $dompdf->getFontMetrics()->getFont('DejaVu Sans', 'normal');
-            $canvas->page_text(
-                28,
-                566,
-                'PT Jatim Food Nusantara — Laporan Master Log Activity (Append-Only)',
-                $font,
-                7.5,
-                [0.42, 0.40, 0.38]
-            );
-            $canvas->page_text(
-                740,
-                566,
-                'Halaman {PAGE_NUM} dari {PAGE_COUNT}',
-                $font,
-                7.5,
-                [0.42, 0.40, 0.38]
-            );
+            $w      = $canvas->get_width();
+            $h      = $canvas->get_height();
+            $y      = $h - 24;
+            $color  = [0.39, 0.45, 0.55];
+
+            $canvas->line(28, $y - 5, $w - 28, $y - 5, [0.80, 0.84, 0.88], 0.5);
+            $leftText = $footerLeft !== '' ? $footerLeft : 'PT Jatim Food Nusantara — Laporan Master Log Activity';
+            $canvas->page_text(28, $y, $leftText, $font, 7.2, $color);
+            $canvas->page_text($w - 110, $y, 'Halaman {PAGE_NUM} dari {PAGE_COUNT}', $font, 7.2, $color);
 
             $output = $dompdf->output();
             if (! is_string($output) || $output === '') {

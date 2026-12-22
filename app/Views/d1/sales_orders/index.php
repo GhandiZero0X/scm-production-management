@@ -16,8 +16,12 @@ $roleCode  = $roleCode ?? 'sales';
         <p class="jfn-caption mt-1 mb-0">Kelola pesanan Reguler &amp; Reject multi-satuan (PCS, Pack, Dus, Karton, Pallet) dengan validasi Pengaman HPP 3 Zona.</p>
     </div>
     <div class="jfn-page-actions">
-        <a href="<?= site_url('sales/orders/export-csv') ?>" class="btn-jfn-secondary">
+        <?php $soQs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
+        <a href="<?= site_url('sales/orders/export-csv') . ($soQs !== '' ? '?' . $soQs : '') ?>" class="btn-jfn-secondary">
             <i class="bi bi-download"></i> Export CSV
+        </a>
+        <a href="<?= site_url('sales/orders/export-pdf') . ($soQs !== '' ? '?' . $soQs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
+            <i class="bi bi-file-earmark-pdf"></i> Export PDF
         </a>
         <?php if ($roleCode === 'sales'): ?>
             <a href="<?= site_url('sales/orders/reject/create') ?>" class="btn-jfn-secondary">
@@ -183,7 +187,7 @@ $roleCode  = $roleCode ?? 'sales';
                                 <span class="jfn-chip <?= $stClass ?>"><?= esc($status) ?></span>
                             </td>
                             <td style="min-width:130px;">
-                                <div class="small fw-semibold jfn-mono">
+                                <div class="fw-semibold jfn-mono" style="font-size: 14px;">
                                     <?= number_format((float) ($qs['delivered_unit'] ?? 0), 0, ',', '.') ?> / <?= number_format((float) ($qs['ordered_unit'] ?? 0), 0, ',', '.') ?> <?= esc((string) ($qs['unit_code'] ?? 'PCS')) ?>
                                 </div>
                                 <div class="jfn-so-submeta mb-1"><?= number_format($delBase, 0, ',', '.') ?> / <?= number_format($ordBase, 0, ',', '.') ?> PCS</div>

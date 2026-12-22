@@ -115,18 +115,18 @@ $warehousePills = [
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 36px;
-    padding: 0 14px;
-    border-radius: var(--jfn-radius-control);
-    border: 1px solid var(--jfn-border);
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 4px;
+    border: 1px solid var(--jfn-border-input);
     background-color: var(--jfn-surface);
-    color: var(--jfn-text-secondary);
-    font-size: 13px;
+    color: var(--jfn-text-primary);
+    font-size: 14.5px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-decoration: none;
     white-space: nowrap;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
   }
 
   .jfn-wh-pill:hover {
@@ -135,9 +135,9 @@ $warehousePills = [
   }
 
   .jfn-wh-pill.is-active {
-    background-color: var(--jfn-row-selected);
-    border-color: var(--jfn-gold-light);
-    color: var(--jfn-text-primary);
+    background: var(--jfn-primary-gradient);
+    border-color: transparent;
+    color: #FFFFFF;
   }
 
   .jfn-search-icon-wrap {
@@ -159,73 +159,72 @@ $warehousePills = [
 
   .jfn-batch-link {
     font-family: var(--jfn-font-mono);
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 700;
     color: var(--jfn-text-primary);
     text-decoration: none;
-    border-bottom: 1px dashed var(--jfn-gold-solid);
+    border-bottom: 1px solid var(--jfn-primary);
   }
 
   .jfn-batch-link:hover {
-    color: var(--jfn-gold-solid);
-    border-bottom-style: solid;
+    color: var(--jfn-amber-text);
   }
 
   .jfn-so-lock-pill {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 2px 8px;
-    border-radius: 999px;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 3px;
     background-color: var(--jfn-row-selected);
-    border: 1px solid var(--jfn-gold-light);
-    color: var(--jfn-gold-text);
+    border: 1px solid var(--jfn-amber-border);
+    color: var(--jfn-amber-text);
     font-family: var(--jfn-font-mono);
-    font-size: 11.5px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 700;
     white-space: nowrap;
   }
 
   .jfn-batch-table thead th,
   .jfn-batch-table tbody td,
   .jfn-batch-table tfoot td {
-    padding: 10px 9px;
-    font-size: 12.5px;
+    padding: 12px 10px;
+    font-size: 14px;
   }
 
   .jfn-batch-table tfoot td {
     background-color: var(--jfn-table-header);
-    border-top: 1px solid var(--jfn-border);
+    border-top: 2px solid var(--jfn-border-input);
     font-weight: 700;
   }
 
-  /* Item Group Accordion (SPBB Style) */
+  /* Item Group Accordion (Square 4px, Crisp Border) */
   .jfn-item-group {
     border: 1px solid var(--jfn-border);
-    border-radius: 10px;
+    border-radius: 4px;
     overflow: hidden;
     background-color: var(--jfn-surface);
   }
 
   .jfn-item-group-header {
     width: 100%;
-    background-color: var(--jfn-surface-subtle);
+    background-color: #F8FAFC;
     border: 0;
     border-bottom: 1px solid var(--jfn-border);
-    padding: 12px 16px;
+    padding: 14px 16px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px 18px;
+    gap: 12px 20px;
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.14s ease;
+    transition: background-color 0.12s ease;
   }
 
   .jfn-item-group.is-collapsed .jfn-item-group-header {
     border-bottom: 0;
-    background-color: var(--jfn-surface);
+    background-color: #F8FAFC;
   }
 
   .jfn-item-group-header:hover {
@@ -242,8 +241,8 @@ $warehousePills = [
   }
 
   .jfn-item-chevron {
-    transition: transform 0.18s ease;
-    color: var(--jfn-text-secondary);
+    transition: transform 0.16s ease;
+    color: var(--jfn-text-primary);
     flex-shrink: 0;
   }
 
@@ -264,27 +263,25 @@ $warehousePills = [
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
+    gap: 20px;
   }
 
   .jfn-metric-col {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    min-width: 82px;
+    min-width: 92px;
     line-height: 1.25;
   }
 
   .jfn-metric-label {
-    font-size: 10.5px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+    font-size: 12.5px;
+    font-weight: 700;
     color: var(--jfn-text-secondary);
   }
 
   .jfn-metric-value {
-    font-size: 13.5px;
+    font-size: 17px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -293,13 +290,13 @@ $warehousePills = [
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 48px;
-    padding: 4px 10px;
-    border-radius: 6px;
-    border: 1px solid var(--jfn-border);
-    background-color: var(--jfn-table-header);
+    min-width: 56px;
+    padding: 6px 12px;
+    border-radius: 3px;
+    border: 1px solid var(--jfn-border-input);
+    background-color: #FFFFFF;
     font-family: var(--jfn-font-mono);
-    font-size: 11.5px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--jfn-text-primary);
   }
@@ -473,7 +470,7 @@ $warehousePills = [
               <svg class="jfn-item-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="6 9 12 15 18 9"/>
               </svg>
-              <span class="fw-bold" style="font-size:14px;">
+              <span class="fw-bold" style="font-size:16px;">
                 <span class="jfn-mono"><?= esc($group['item_code']) ?></span>
                 <span class="text-secondary fw-normal mx-1">&bull;</span>
                 <span><?= esc($group['item_name']) ?></span>
@@ -491,11 +488,11 @@ $warehousePills = [
             <div class="jfn-item-group-metrics">
               <div class="jfn-metric-col">
                 <span class="jfn-metric-label">Masuk (IN)</span>
-                <span class="jfn-metric-value <?= $gHasIn ? 'text-success' : 'text-secondary' ?>"><?= esc($fmtQty($gTotalIn)) ?></span>
+                <span class="jfn-metric-value <?= $gHasIn ? 'text-success' : 'text-body' ?>"><?= esc($fmtQty($gTotalIn)) ?></span>
               </div>
               <div class="jfn-metric-col">
                 <span class="jfn-metric-label">Keluar (OUT)</span>
-                <span class="jfn-metric-value <?= $gHasOut ? 'text-danger' : 'text-secondary' ?>"><?= esc($fmtQty($gTotalOut)) ?></span>
+                <span class="jfn-metric-value <?= $gHasOut ? 'text-danger' : 'text-body' ?>"><?= esc($fmtQty($gTotalOut)) ?></span>
               </div>
               <div class="jfn-metric-col">
                 <span class="jfn-metric-label">Saldo Akhir</span>
@@ -575,10 +572,10 @@ $warehousePills = [
                           <span class="jfn-caption">-</span>
                         <?php endif; ?>
                       </td>
-                      <td class="jfn-num fw-semibold <?= $hasIn ? 'text-success' : 'text-secondary' ?>">
+                      <td class="jfn-num fw-bold <?= $hasIn ? 'text-success' : 'text-body' ?>">
                         <?= esc($fmtQty($totalInRaw)) ?>
                       </td>
-                      <td class="jfn-num fw-semibold <?= $hasOut ? 'text-danger' : 'text-secondary' ?>">
+                      <td class="jfn-num fw-bold <?= $hasOut ? 'text-danger' : 'text-body' ?>">
                         <?= esc($fmtQty($totalOutRaw)) ?>
                       </td>
                       <td class="jfn-num fw-bold">

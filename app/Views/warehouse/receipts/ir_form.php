@@ -78,10 +78,13 @@ $formConfig = [
 </div>
 
 <form id="irReceiptForm" novalidate>
-  <!-- 2. TOP CARD — Informasi Dokumen & Hasil Inspeksi QC -->
+  <!-- 2. Panel 1 — Informasi Dokumen & Hasil Inspeksi QC -->
   <section class="jfn-info-card mb-3" aria-label="Informasi Dokumen dan Hasil Inspeksi QC">
     <div class="jfn-card-header">
-      <h2 class="jfn-h3">Informasi Dokumen &amp; Hasil Inspeksi QC</h2>
+      <h2 class="jfn-section-title">
+        <span class="jfn-step-num" aria-hidden="true">1</span>
+        <span>Data Dokumen &amp; Hasil Inspeksi QC</span>
+      </h2>
     </div>
 
     <div class="row g-3 pb-3 mb-3 border-bottom">
@@ -181,7 +184,10 @@ $formConfig = [
   <?php if (bccomp($postableAcc, '0.0000', 4) > 0): ?>
     <section class="jfn-card jfn-card-accent-green mb-3" aria-label="Barang Bagus Masuk WH-FG">
       <div class="jfn-card-header">
-        <h2 class="jfn-h3">Barang Bagus (Accepted &rarr; WH-FG)</h2>
+        <h2 class="jfn-section-title">
+          <span class="jfn-step-num" aria-hidden="true">2</span>
+          <span>Barang Bagus (Accepted &rarr; WH-FG)</span>
+        </h2>
         <span class="jfn-chip jfn-chip-green">
           Total Masuk: <?= esc($fmtQty($postableAcc)) ?> / <?= esc($fmtQty((string) ($pro['qty_target'] ?? $postableAcc))) ?> <?= esc($unitCode) ?>
         </span>
@@ -189,7 +195,7 @@ $formConfig = [
 
       <div class="row g-3 mb-3">
         <div class="col-12 col-md-6">
-          <label for="inputIrExpiredDate" class="form-label jfn-label jfn-required">Tgl Kedaluwarsa Kemasan (VAL-087)</label>
+          <label for="inputIrExpiredDate" class="form-label jfn-label jfn-required">Tgl Kedaluwarsa Kemasan</label>
           <input type="date" id="inputIrExpiredDate" name="expired_date" class="form-control" value="<?= esc((string) ($data['default_expired_date'] ?? '')) ?>" required>
           <div class="jfn-caption mt-1">Wajib lebih besar dari tanggal terima.</div>
         </div>
@@ -289,7 +295,7 @@ $formConfig = [
     <section class="jfn-card mb-3">
       <div class="row g-3">
         <div class="col-12 col-md-6">
-          <label for="inputIrExpiredDate" class="form-label jfn-label jfn-required">Tgl Kedaluwarsa Batch Reject (VAL-087)</label>
+          <label for="inputIrExpiredDate" class="form-label jfn-label jfn-required">Tgl Kedaluwarsa Batch Reject</label>
           <input type="date" id="inputIrExpiredDate" name="expired_date" class="form-control" value="<?= esc((string) ($data['default_expired_date'] ?? '')) ?>" required>
         </div>
       </div>
@@ -360,8 +366,11 @@ $formConfig = [
   <section class="jfn-card" aria-label="Pratinjau Mutasi Stok">
     <div class="jfn-card-header">
       <div>
-        <h2 class="jfn-h3">Pratinjau Mutasi Stok (Stock Ledger)</h2>
-        <div class="jfn-caption">Seluruh baris mutasi dicatat atomik bersama saldo rak dan batch pada satu DB Transaction</div>
+        <h2 class="jfn-section-title">
+          <span class="jfn-step-num" aria-hidden="true">3</span>
+          <span>Pratinjau Mutasi Stok</span>
+        </h2>
+        <div class="jfn-caption">Seluruh baris mutasi dicatat atomik bersama saldo rak dan batch pada satu transaksi.</div>
       </div>
     </div>
 
@@ -384,7 +393,7 @@ $formConfig = [
 
     <div class="jfn-card-footer">
       <a href="<?= site_url('warehouse/receipts?tab=ir_queue') ?>" class="btn-jfn-secondary">Batal</a>
-      <button type="submit" id="btnPostIrReceipt" class="btn-jfn-primary">
+      <button type="submit" id="btnPostIrReceipt" class="btn-jfn-primary" style="min-height: 46px; padding: 0 24px;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="20 6 9 17 4 12"/>
         </svg>

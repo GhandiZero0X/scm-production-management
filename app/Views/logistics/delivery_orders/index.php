@@ -130,6 +130,7 @@ $bootData = [
               <th>Nomor SO</th>
               <th>Tipe</th>
               <th>Pelanggan</th>
+              <th>Produk</th>
               <th>Alamat Pengiriman</th>
               <th>Status SO</th>
               <th class="text-end">Aksi</th>
@@ -230,11 +231,10 @@ $bootData = [
 
       <div class="row g-3 mb-3">
         <div class="col-md-6">
-          <label for="doInputType" class="form-label fw-semibold small">Tipe DO <span class="text-danger">*</span></label>
-          <select id="doInputType" class="form-select">
-            <option value="REGULER">REGULER (Gudang Barang Jadi)</option>
-            <option value="REJECT">TOLAK / REJECT (Gudang Cacat • SO-REJ)</option>
-          </select>
+          <label for="doInputTypeDisplay" class="form-label fw-semibold small">Tipe DO</label>
+          <input type="hidden" id="doInputType" value="REGULER">
+          <input type="text" id="doInputTypeDisplay" class="form-control bg-light fw-medium" readonly value="REGULER (Gudang Barang Jadi)">
+          <div class="form-text small">Otomatis mengikuti tipe Sales Order (SO) yang dipilih.</div>
         </div>
       </div>
 

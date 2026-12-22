@@ -319,6 +319,198 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
         $this->assertSame('VAL-129', $audit129->records[0]['payload']['error_code']);
     }
 
+    public function testAllSpbbPdfModesUseLandscapeOfficialLetterheadWideSignatureAndNoTechnicalLabels(): void
+    {
+        $whActor = ['user_id' => 6, 'username' => 'wh_jfn', 'full_name' => 'Agus Gudang', 'role_code' => 'warehouse'];
+
+        // Build preview with a WO_QC document requested by a production user (bug regression test)
+        $qcPreview = [
+            'is_requested' => false,
+            'spbb'         => [
+                'id'                     => 47,
+                'spbb_number'            => 'SPBB-202612-0047',
+                'spbb_type'              => 'WO_QC',
+                'status'                 => 'Posted',
+                'wo_number'              => 'WO-202612-0015-QC',
+                'level_name'             => 'Sampling QC',
+                'posted_at'              => '2026-12-15 10:00:00+07:00',
+                'posted_by_name'         => 'Agus Gudang',
+                'requested_by_name'      => 'Budi Produksi',
+                'requested_by_role_code' => 'production',
+                'items'                  => [[
+                    'item_code'            => 'RM-KNT-01',
+                    'item_name'            => 'Kentang Dieng Grade A',
+                    'batch_number'         => 'B-20261215-01',
+                    'expired_date'         => '2027-01-30',
+                    'source_location_code' => 'RAK-A1',
+                    'dest_location_code'   => 'QC-LAB',
+                    'qty_issued'           => '2.5000',
+                    'unit_code'            => 'KG',
+                ]],
+            ],
+            'pro' => [
+                'pro_id'            => 15,
+                'pro_number'        => 'PRO-202612-0015',
+                'fg_code'           => 'FG-KRP-100',
+                'fg_name'           => 'Keripik Kentang Original 100g',
+                'pro_qty_target'    => '500.00',
+                'spbb_count'        => 2,
+                'min_posted_at'     => '2026-12-15',
+                'max_posted_at'     => '2026-12-15',
+                'consolidated_rows' => [[
+                    'spbb_number'          => 'SPBB-202612-0047',
+                    'spbb_type'            => 'WO_QC',
+                    'wo_type'              => 'QC',
+                    'level_name'           => 'Sampling QC',
+                    'item_code'            => 'RM-KNT-01',
+                    'item_name'            => 'Kentang Dieng Grade A',
+                    'batch_number'         => 'B-20261215-01',
+                    'expired_date'         => '2027-01-30',
+                    'source_location_code' => 'RAK-A1',
+                    'dest_location_code'   => 'QC-LAB',
+                    'qty_issued'           => '2.5000',
+                    'unit_code'            => 'KG',
+                ]],
+                'spbb_documents'    => [[
+                    'id'                     => 47,
+                    'spbb_number'            => 'SPBB-202612-0047',
+                    'spbb_type'              => 'WO_QC',
+                    'status'                 => 'Posted',
+                    'wo_number'              => 'WO-202612-0015-QC',
+                    'level_name'             => 'Sampling QC',
+                    'posted_at'              => '2026-12-15 10:00:00+07:00',
+                    'posted_by_name'         => 'Agus Gudang',
+                    'requested_by_name'      => 'Budi Produksi',
+                    'requested_by_role_code' => 'production',
+                    'items'                  => [[
+                        'item_code'            => 'RM-KNT-01',
+                        'item_name'            => 'Kentang Dieng Grade A',
+                        'batch_number'         => 'B-20261215-01',
+                        'expired_date'         => '2027-01-30',
+                        'source_location_code' => 'RAK-A1',
+                        'dest_location_code'   => 'QC-LAB',
+                        'qty_issued'           => '2.5000',
+                        'unit_code'            => 'KG',
+                    ]],
+                ]],
+            ],
+            'signers' => [
+                'warehouse'  => 'Agus Gudang',
+                'production' => 'Budi Produksi',
+                'qc'         => 'Budi Produksi', // Simulate bad legacy input
+            ],
+        ];
+
+        $spbbStub = $this->createStub(SpbbPostingService::class);
+        $spbbStub->method('getPrintPreviewData')->willReturn($qcPreview);
+        $spbbStub->method('getProRecapPreviewData')->willReturn($qcPreview);
+
+        $audit   = new InMemoryAuditLogService();
+        $service = $this->createService(spbbPostingService: $spbbStub, auditLog: $audit);
+
+        foreach ([
+            WarehouseExportService::SCOPE_SINGLE_SPBB     => ['scope' => 'SINGLE_SPBB', 'spbb_id' => 47],
+            WarehouseExportService::SCOPE_PER_SPBB_BY_PRO => ['scope' => 'PER_SPBB_BY_PRO', 'pro_id' => 15],
+            WarehouseExportService::SCOPE_RECAP_BY_PRO    => ['scope' => 'RECAP_BY_PRO', 'pro_id' => 15],
+        ] as $scope => $filters) {
+            $result = $service->export(WarehouseExportService::TYPE_SPBB, 'pdf', $filters, $whActor);
+            $html   = (string) $result['html_preview'];
+
+            $this->assertStringContainsString('size: A4 landscape;', $html, "Mode {$scope} must use A4 landscape");
+            $this->assertStringContainsString('data-component="official-letterhead"', $html, "Mode {$scope} must use shared letterhead");
+            $this->assertStringContainsString('PT JATIM FOOD NUSANTARA', $html);
+            $this->assertStringContainsString('jfn-lh-rule-top', $html);
+            $this->assertStringContainsString('jfn-lh-rule-bottom', $html);
+            $this->assertStringContainsString('height: 80px;', $html, "Mode {$scope} must have >=75px signature space");
+            $this->assertStringContainsString('Tim Quality Control', $html);
+            $this->assertStringContainsString('( ............................ )', $html, "Mode {$scope} must not print production user in QC slot");
+            $this->assertStringContainsString('&#8594;', $html);
+
+            // Must NOT leak internal technical labels
+            $this->assertStringNotContainsString('SINGLE_SPBB', $html);
+            $this->assertStringNotContainsString('PER_SPBB_BY_PRO', $html);
+            $this->assertStringNotContainsString('RECAP_BY_PRO', $html);
+            $this->assertStringNotContainsString('ID SPBB:', $html);
+            $this->assertStringNotContainsString('ID PRO:', $html);
+
+            if ($scope !== WarehouseExportService::SCOPE_RECAP_BY_PRO) {
+                $this->assertStringNotContainsString('( Budi Produksi )', $html, "WO_QC {$scope} must not display Budi Produksi as QC signer");
+            }
+        }
+
+        // Verify all 3 SPBB PDF exports logged EXPORT audit
+        $this->assertCount(3, $audit->records);
+        foreach ($audit->records as $rec) {
+            $this->assertSame('EXPORT', $rec['event_category']);
+            $this->assertSame('D2', $rec['domain_code']);
+            $this->assertSame('EXPORT', $rec['action']);
+            $this->assertSame('SUCCESS', $rec['status']);
+            $this->assertSame('spbb', $rec['payload']['report_type'] ?? null);
+            $this->assertSame('PDF', $rec['payload']['format'] ?? null);
+        }
+    }
+
+    public function testReportPdfsUseOfficialLetterheadIndonesianNumbersAndRecordExportAudit(): void
+    {
+        $whActor = ['user_id' => 6, 'username' => 'wh_jfn', 'full_name' => 'Agus Gudang', 'role_code' => 'warehouse'];
+
+        $ledgerQuery = $this->createStub(StockLedgerQueryServiceInterface::class);
+        $ledgerQuery->method('getStockCard')->willReturn([
+            'movements' => [[
+                'created_at'       => '2026-12-15 08:00:00+07:00',
+                'movement_type'    => 'IN',
+                'reference_type'   => 'RECEIVING_RM',
+                'reference_number' => 'RCV-202612-0001',
+                'item_code'        => 'RM-KNT-01',
+                'item_name'        => 'Kentang Dieng Grade A',
+                'warehouse_code'   => 'WH-RM',
+                'location_code'    => 'RAK-A1',
+                'batch_number'     => 'B-20261215-01',
+                'age_status'       => 'near_expiry',
+                'so_number'        => '-',
+                'qty_in'           => '1600.0000',
+                'qty_out'          => '0.0000',
+                'running_balance'  => '105.2000',
+                'unit_code'        => 'KG',
+                'notes'            => 'Test ID format',
+            ]],
+            'pagination' => ['page' => 1, 'per_page' => 200, 'total' => 1, 'total_pages' => 1],
+        ]);
+
+        $audit   = new InMemoryAuditLogService();
+        $service = $this->createService(ledgerQuery: $ledgerQuery, auditLog: $audit);
+
+        $stockCard = $service->export(WarehouseExportService::TYPE_STOCK_CARD, 'pdf', ['age_status' => 'near_expiry'], $whActor);
+        $scHtml    = (string) $stockCard['html_preview'];
+
+        $this->assertStringContainsString('data-component="official-letterhead"', $scHtml);
+        $this->assertStringContainsString('size: A4 landscape;', $scHtml);
+        $this->assertStringContainsString('1.600,00', $scHtml);
+        $this->assertStringContainsString('105,20', $scHtml);
+        $this->assertStringNotContainsString('1600.0000', $scHtml);
+        $this->assertStringNotContainsString('0.0000', $scHtml);
+        $this->assertStringNotContainsString('Stock Ledger (Append-Only)', $scHtml);
+        $this->assertStringContainsString('Mendekati Kedaluwarsa', $scHtml);
+        $this->assertStringNotContainsString('near_expiry', $scHtml);
+
+        $expiry = $service->export(WarehouseExportService::TYPE_EXPIRY_MONITOR, 'pdf', ['age_filter' => 'near_expiry'], $whActor);
+        $this->assertStringContainsString('data-component="official-letterhead"', (string) $expiry['html_preview']);
+
+        $balance = $service->export(WarehouseExportService::TYPE_STOCK_BALANCES, 'pdf', [], $whActor);
+        $this->assertStringContainsString('data-component="official-letterhead"', (string) $balance['html_preview']);
+
+        $this->assertCount(3, $audit->records);
+        foreach ($audit->records as $idx => $expectedType) {
+            $rec = $audit->records[$idx];
+            $this->assertSame('EXPORT', $rec['event_category']);
+            $this->assertSame('D2', $rec['domain_code']);
+            $this->assertSame('EXPORT', $rec['action']);
+            $this->assertSame('SUCCESS', $rec['status']);
+            $this->assertSame('PDF', $rec['payload']['format'] ?? null);
+            $this->assertNotEmpty($rec['payload']['report_type'] ?? null);
+        }
+    }
+
     private function createService(
         ?StockLedgerQueryServiceInterface $ledgerQuery = null,
         ?StockBalanceQueryServiceInterface $balanceQuery = null,

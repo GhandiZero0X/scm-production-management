@@ -101,7 +101,7 @@ $alertSummary  = $alertSummary ?? ['revisi_count' => 0, 'revisi_so_number' => ''
         <div class="jfn-card h-100">
             <div class="jfn-card-header">
                 <h2 class="jfn-h3 mb-0">Sales Order Terbaru &amp; Perlu Tindak Lanjut</h2>
-                <a href="<?= site_url('sales/orders') ?>" class="small fw-semibold text-decoration-none text-dark">
+                <a href="<?= site_url('sales/orders') ?>" class="btn-jfn-secondary btn-jfn-sm">
                     Lihat Semua SO &rarr;
                 </a>
             </div>
@@ -180,12 +180,12 @@ $alertSummary  = $alertSummary ?? ['revisi_count' => 0, 'revisi_so_number' => ''
                     <?php foreach ($returnWindows as $do): ?>
                         <div class="jfn-sd-do-card">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="jfn-mono fw-bold small"><?= esc((string) $do['do_number']) ?></span>
+                                <span class="jfn-mono fw-bold" style="font-size: 14.5px;"><?= esc((string) $do['do_number']) ?></span>
                                 <span class="jfn-sd-badge-timer <?= ! empty($do['is_urgent']) ? 'is-urgent' : '' ?>">
                                     <i class="bi bi-clock me-1"></i><?= esc((string) $do['remaining_text']) ?>
                                 </span>
                             </div>
-                            <div class="small text-dark mb-2">
+                            <div class="fw-medium mb-2" style="font-size: 14.5px; color: var(--jfn-text-primary);">
                                 <?= esc((string) ($do['so_number'] ?? '-')) ?> &middot; <?= esc((string) ($do['customer_name'] ?? '-')) ?>
                             </div>
                             <div class="d-flex justify-content-between align-items-center">
@@ -205,7 +205,7 @@ $alertSummary  = $alertSummary ?? ['revisi_count' => 0, 'revisi_so_number' => ''
 <div class="jfn-card mt-3">
     <div class="jfn-card-header">
         <h2 class="jfn-h3 mb-0">Status Retur Penjualan Aktif</h2>
-        <a href="<?= site_url('sales/returns') ?>" class="small fw-semibold text-decoration-none text-dark">
+        <a href="<?= site_url('sales/returns') ?>" class="btn-jfn-secondary btn-jfn-sm">
             Lihat Semua Retur &rarr;
         </a>
     </div>
