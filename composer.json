@@ -12,6 +12,7 @@
     "require": {
         "php": "^8.2",
         "bacon/bacon-qr-code": "*",
+        "chillerlan/php-qrcode": "^6.0",
         "codeigniter4/framework": "^4.7",
         "dompdf/dompdf": "^3.1",
         "spomky-labs/otphp": "*"

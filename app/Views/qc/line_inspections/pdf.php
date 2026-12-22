@@ -76,6 +76,9 @@ $logoDataUri = $logoDataUri ?? '';
               <span class="<?= ($row['result_status'] ?? '') === 'LULUS' ? 'status-pass' : 'status-fail' ?>">
                 <?= ($row['result_status'] ?? '') === 'LULUS' ? 'LULUS' : 'TIDAK LULUS' ?>
               </span>
+              <?php if (! empty($row['id']) && ! empty($row['inspector_id'])): ?>
+                <?= \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml('wo_qc_inspections', (int) $row['id'], 'INSPECTOR', (int) $row['inspector_id'], (string) ($row['inspected_at'] ?? ''), (string) ($row['inspection_number'] ?? ''), '', 34) ?>
+              <?php endif; ?>
             </td>
           </tr>
         <?php endforeach; ?>

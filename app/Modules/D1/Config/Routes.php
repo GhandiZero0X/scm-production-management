@@ -139,6 +139,7 @@ $routes->group('sales', [
     $routes->post('orders/reject', 'SalesOrderRejectController::store');
     $routes->get('orders/export-csv', 'SalesOrderController::exportCsv');
     $routes->get('orders/export-pdf', 'SalesOrderController::exportPdf');
+    $routes->get('orders/(:num)/export-pdf', 'SalesOrderController::exportDetailPdf/$1');
     $routes->get('orders/(:num)', 'SalesOrderController::show/$1');
     $routes->get('orders/(:num)/edit', 'SalesOrderController::edit/$1');
     $routes->post('orders/(:num)/update', 'SalesOrderController::update/$1');
@@ -147,6 +148,7 @@ $routes->group('sales', [
     $routes->get('returns', 'SalesReturnController::index');
     $routes->get('returns/create', 'SalesReturnController::create');
     $routes->post('returns', 'SalesReturnController::store');
+    $routes->get('returns/(:num)/export-pdf', 'SalesReturnController::exportDetailPdf/$1');
     $routes->get('returns/(:num)', 'SalesReturnController::show/$1');
 });
 
