@@ -109,7 +109,7 @@ $roleCode  = $roleCode ?? 'sales';
         </div>
     </form>
 
-    <div class="jfn-table-wrap">
+    <div class="jfn-table-wrap" data-live-refresh-zone="d1-so-list" data-live-domain="D1">
         <table class="jfn-table">
             <thead>
                 <tr>

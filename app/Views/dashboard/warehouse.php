@@ -228,7 +228,7 @@ $initialChartPayload = [
 <?php endif; ?>
 
 <!-- 2. 4 Kotak Ringkasan Angka (KPI Datar Ber-border) -->
-<section aria-label="Ringkasan KPI Gudang">
+<section aria-label="Ringkasan KPI Gudang" data-live-refresh-zone="d2-wh-dash-kpi" data-live-domain="D2">
   <div class="row g-3">
     <div class="col-12 col-sm-6 col-xl-3">
       <div class="jfn-kpi-card jfn-kpi-card--gold">
@@ -271,7 +271,7 @@ $initialChartPayload = [
 </section>
 
 <!-- 3. Antrean Operasional Harian (DI ATAS, tepat di bawah KPI) -->
-<section class="jfn-card" aria-label="Antrean Operasional Harian" data-jfn-realtime-queue="5000" data-jfn-realtime-section="op_queues">
+<section class="jfn-card" aria-label="Antrean Operasional Harian" data-jfn-realtime-queue="5000" data-jfn-realtime-section="op_queues" data-live-refresh-zone="d2-wh-dash-queues" data-live-domain="D2">
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h2">Antrean Operasional Harian</h2>
@@ -458,7 +458,7 @@ $initialChartPayload = [
 </section>
 
 <!-- 5. Monitoring Umur Bahan Baku (WH-RM) — Maks. 10 Batch Paling Mendesak (FEFO) -->
-<section class="jfn-card" aria-label="Monitoring Umur Bahan Baku">
+<section class="jfn-card" aria-label="Monitoring Umur Bahan Baku" data-live-refresh-zone="d2-wh-dash-expiry" data-live-domain="D2">
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h2">Monitoring Umur Bahan Baku (WH-RM)</h2>
@@ -573,7 +573,7 @@ $initialChartPayload = [
 </section>
 
 <!-- 6. Alokasi Stok Barang Jadi (WH-FG) per Sales Order & Ringkasan 4 Gudang -->
-<section class="jfn-card" aria-label="Alokasi Stok Barang Jadi per Sales Order">
+<section class="jfn-card" aria-label="Alokasi Stok Barang Jadi per Sales Order" data-live-refresh-zone="d2-wh-dash-fg-alloc" data-live-domain="D2">
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h3">Alokasi Stok Barang Jadi (WH-FG) per Sales Order</h2>

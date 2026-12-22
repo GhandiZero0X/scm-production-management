@@ -19,7 +19,7 @@
     <h2 class="jfn-h3">Riwayat Pengajuan</h2>
     <span class="jfn-chip jfn-chip-amber"><?= count($rows) ?> dokumen<?= count($rows) >= 100 ? ' (100 pertama)' : '' ?></span>
   </div>
-  <div class="jfn-table-wrap">
+  <div class="jfn-table-wrap" data-live-refresh-zone="d3-spbb-requests" data-live-domain="D3">
     <table class="jfn-table" data-jfn-datatable="true" data-dt-order-col="1" data-dt-order-dir="desc">
       <thead>
         <tr>

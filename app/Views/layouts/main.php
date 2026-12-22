@@ -57,6 +57,14 @@ $d3PopupDuration    = max(3, (int) (env('NOTIF_POPUP_DURATION_SECONDS', 15) ?: 1
 $isNotifRole        = $isAuthenticated && in_array($currentRoleCode, ['warehouse', 'logistics', 'qc_inspector', 'sales', 'manager_so', 'manajemen', 'production', 'ppic_manager'], true);
 $notifPollInterval  = max(3, (int) (env('NOTIF_POLL_INTERVAL_SECONDS', env('D2_NOTIF_POLL_INTERVAL_SECONDS', 10)) ?: 10));
 $notifPopupDuration = max(3, (int) (env('NOTIF_POPUP_DURATION_SECONDS', env('D2_NOTIF_POPUP_DURATION_SECONDS', 15)) ?: 15));
+$initialSidebarBadges = [];
+if ($isAuthenticated && $currentRoleCode !== '') {
+    try {
+        $initialSidebarBadges = (new \Modules\Core\Services\LiveSyncService())->getSidebarBadges($currentRoleCode);
+    } catch (\Throwable) {
+        $initialSidebarBadges = [];
+    }
+}
 ?>
 <body
   data-jfn-domain="<?= esc($domainCode ?? 'SYS') ?>"
@@ -88,7 +96,14 @@ $notifPopupDuration = max(3, (int) (env('NOTIF_POPUP_DURATION_SECONDS', env('D2_
     <div class="jfn-sidebar-backdrop"></div>
 
     <!-- SIDEBAR GLOBAL (LOGO + IKON SVG + RBAC 9 AKTOR) -->
-    <?= $this->include('layouts/partials/sidebar') ?>
+    <?= view('layouts/partials/sidebar', [
+        'domainCode'    => $domainCode ?? 'SYS',
+        'activeMenu'    => $activeMenu ?? '',
+        'roleCode'      => $currentRoleCode !== '' ? $currentRoleCode : null,
+        'badges'        => $badges ?? [],
+        'sidebarBadges' => $initialSidebarBadges,
+        'dashboardUrl'  => $dashboardUrl ?? null,
+    ]) ?>
 
     <!-- TOP HEADER BAR GLOBAL -->
     <?= $this->include('layouts/partials/topbar') ?>

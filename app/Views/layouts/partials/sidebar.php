@@ -5,9 +5,10 @@
  * Lokasi: app/Views/layouts/partials/sidebar.php
  */
 
-$roleCode   = (string) ($roleCode ?? session('role_code') ?? 'admin_master');
-$activeMenu = (string) ($activeMenu ?? '');
-$badges     = is_array($badges ?? null) ? $badges : [];
+$roleCode      = (string) ($roleCode ?? session('role_code') ?? 'admin_master');
+$activeMenu    = (string) ($activeMenu ?? '');
+$badges        = is_array($badges ?? null) ? $badges : [];
+$sidebarBadges = is_array($sidebarBadges ?? null) ? $sidebarBadges : [];
 
 $request    = service('request');
 $rawUri     = trim((string) uri_string(), '/');
@@ -148,16 +149,16 @@ $menuGroups = [
     [
         'label' => 'Sales',
         'items' => [
-            ['key' => 'sales_so',      'icon' => 'so',    'label' => 'Daftar SO',       'url' => 'sales/orders',  'available' => true, 'roles' => ['sales']],
-            ['key' => 'sales_returns', 'icon' => 'retur', 'label' => 'Retur Penjualan', 'url' => 'sales/returns', 'available' => true, 'roles' => ['sales']],
+            ['key' => 'sales_so',      'icon' => 'so',    'label' => 'Daftar SO',       'url' => 'sales/orders',  'sidebar_badge_key' => 'd1.so_revision',  'badge_type' => 'danger', 'available' => true, 'roles' => ['sales']],
+            ['key' => 'sales_returns', 'icon' => 'retur', 'label' => 'Retur Penjualan', 'url' => 'sales/returns', 'sidebar_badge_key' => 'd1.return_active', 'badge_type' => 'amber',  'available' => true, 'roles' => ['sales']],
         ],
     ],
     [
         'label' => 'Approval & Sales',
         'items' => [
-            ['key' => 'mso_so_approval',  'icon' => 'approve', 'label' => 'Antrean Approval SO',    'url' => 'manager-so/so-approval',     'badge_key' => 'approval_so',    'available' => true, 'roles' => ['manager_so', 'manajemen']],
+            ['key' => 'mso_so_approval',  'icon' => 'approve', 'label' => 'Antrean Approval SO',    'url' => 'manager-so/so-approval',     'badge_key' => 'approval_so',    'sidebar_badge_key' => 'd1.so_approval',     'badge_type' => 'amber',  'available' => true, 'roles' => ['manager_so', 'manajemen']],
             ['key' => 'mso_so_list',      'icon' => 'so',      'label' => 'Daftar Sales Order',     'url' => 'manager-so/sales-orders',    'available' => true, 'roles' => ['manager_so', 'manajemen']],
-            ['key' => 'mso_ret_approval', 'icon' => 'retur',   'label' => 'Antrean Approval Retur', 'url' => 'manager-so/return-approval', 'badge_key' => 'approval_retur', 'badge_type' => 'danger', 'available' => true, 'roles' => ['manager_so']],
+            ['key' => 'mso_ret_approval', 'icon' => 'retur',   'label' => 'Antrean Approval Retur', 'url' => 'manager-so/return-approval', 'badge_key' => 'approval_retur', 'sidebar_badge_key' => 'd1.return_approval', 'badge_type' => 'danger', 'available' => true, 'roles' => ['manager_so']],
             ['key' => 'mso_ret_list',     'icon' => 'receipt', 'label' => 'Daftar Retur Penjualan', 'url' => 'sales/returns',                'available' => true, 'roles' => ['manager_so']],
         ],
     ],
@@ -179,15 +180,15 @@ $menuGroups = [
         'label' => 'Penerimaan & Produksi',
         'items' => [
             ['key' => 'd2_receiving', 'icon' => 'receiving', 'label' => 'Receiving RM', 'url' => 'warehouse/receiving',             'available' => true, 'roles' => ['warehouse']],
-            ['key' => 'd2_spbb',      'icon' => 'spbb',      'label' => 'SPBB FEFO',    'url' => 'warehouse/spbb',                  'badge_key' => 'pending_spbb',   'available' => true, 'roles' => ['warehouse']],
-            ['key' => 'd2_receipts',  'icon' => 'receipt',   'label' => 'IR Receipt',   'url' => 'warehouse/receipts?tab=ir_queue', 'badge_key' => 'pending_ir_rcv', 'badge_type' => 'blue', 'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'd2_spbb',      'icon' => 'spbb',      'label' => 'SPBB FEFO',    'url' => 'warehouse/spbb',                  'badge_key' => 'pending_spbb',   'sidebar_badge_key' => 'd2.spbb',       'badge_type' => 'amber', 'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'd2_receipts',  'icon' => 'receipt',   'label' => 'IR Receipt',   'url' => 'warehouse/receipts?tab=ir_queue', 'badge_key' => 'pending_ir_rcv', 'sidebar_badge_key' => 'd2.ir_receipt', 'badge_type' => 'blue',  'available' => true, 'roles' => ['warehouse']],
         ],
     ],
     [
         'label' => 'Pengiriman & Retur',
         'items' => [
-            ['key' => 'd2_do_out',         'icon' => 'truck', 'label' => 'Barang Keluar DO', 'url' => 'warehouse/do-dispatch',               'badge_key' => 'ready_dispatch', 'badge_type' => 'green', 'available' => true, 'roles' => ['warehouse']],
-            ['key' => 'wh_return_receipt', 'icon' => 'retur', 'label' => 'Return Receipt',   'url' => 'warehouse/receipts?tab=return_queue', 'badge_key' => 'pending_rr',     'badge_type' => 'blue',  'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'd2_do_out',         'icon' => 'truck', 'label' => 'Barang Keluar DO', 'url' => 'warehouse/do-dispatch',               'badge_key' => 'ready_dispatch', 'sidebar_badge_key' => 'd2.do_dispatch',    'badge_type' => 'green', 'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'wh_return_receipt', 'icon' => 'retur', 'label' => 'Return Receipt',   'url' => 'warehouse/receipts?tab=return_queue', 'badge_key' => 'pending_rr',     'sidebar_badge_key' => 'd2.return_receipt', 'badge_type' => 'blue',  'available' => true, 'roles' => ['warehouse']],
         ],
     ],
     [
@@ -208,10 +209,12 @@ $menuGroups = [
     [
         'label' => 'Produksi & Stok',
         'items' => [
-            ['key' => 'd3_pro',           'icon' => 'gear',     'label' => 'Production Order (PRO)',   'url' => 'production/orders',        'available' => true, 'roles' => ['production']],
+            ['key' => 'd3_pro',           'icon' => 'gear',     'label' => 'Production Order (PRO)',   'url' => 'production/orders',        'sidebar_badge_key' => 'd3.pro_queue',     'badge_type' => 'blue',   'available' => true, 'roles' => ['production']],
             ['key' => 'ppic_pro_wo',      'icon' => 'receipt',  'label' => 'Monitoring PRO',           'url' => 'production/orders',        'available' => true, 'roles' => ['ppic_manager']],
-            ['key' => 'd3_wo',            'icon' => 'wrench',   'label' => 'Work Order (L1-L3 & QC)',  'url' => 'production/work-orders',   'available' => true, 'roles' => ['production', 'ppic_manager']],
+            ['key' => 'd3_wo',            'icon' => 'wrench',   'label' => 'Work Order (L1-L3 & QC)',  'url' => 'production/work-orders',   'sidebar_badge_key' => 'd3.wo_action',     'badge_type' => 'amber',  'available' => true, 'roles' => ['production']],
+            ['key' => 'd3_wo',            'icon' => 'wrench',   'label' => 'Work Order (L1-L3 & QC)',  'url' => 'production/work-orders',   'sidebar_badge_key' => 'd3.wo_rework',     'badge_type' => 'danger', 'available' => true, 'roles' => ['ppic_manager']],
             ['key' => 'd3_spbb_lanjutan', 'icon' => 'plus_doc', 'label' => 'Request SPBB Lanjutan',    'url' => 'production/spbb-requests', 'available' => true, 'roles' => ['production']],
+            ['key' => 'd3_spbb_lanjutan', 'icon' => 'plus_doc', 'label' => 'Antrean SPBB Lanjutan',    'url' => 'production/notifications', 'sidebar_badge_key' => 'd3.spbb_lanjutan', 'badge_type' => 'danger', 'available' => true, 'roles' => ['ppic_manager']],
             ['key' => 'd3_pro_result',    'icon' => 'award',    'label' => 'Hasil Produksi',     'url' => 'production/results',       'available' => true, 'roles' => ['production']],
             ['key' => 'd3_pro_result',    'icon' => 'award',    'label' => 'Hasil Produksi & HPP',     'url' => 'production/results',       'available' => true, 'roles' => ['ppic_manager']],
             ['key' => 'd3_stock_card',    'icon' => 'stock',    'label' => 'Kartu Stok & Saldo Batch', 'url' => 'warehouse/stock-card',     'available' => true, 'roles' => ['production', 'ppic_manager']],
@@ -222,16 +225,17 @@ $menuGroups = [
         'items' => [
             ['key' => 'qc_bom',        'icon' => 'bom',       'label' => 'Master BOM QC',        'url' => 'qc/bom',                'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'qc_wo_req',     'icon' => 'plus_doc',  'label' => 'Kebutuhan WO-QC',      'url' => 'qc/wo-requirements',    'available' => true, 'roles' => ['qc_inspector']],
-            ['key' => 'qc_line',       'icon' => 'qc_search', 'label' => 'Inspeksi QC Lini',     'url' => 'qc/line-inspections',   'available' => true, 'roles' => ['qc_inspector']],
-            ['key' => 'qc_ir',         'icon' => 'receipt',   'label' => 'Laporan Inspeksi (IR)','url' => 'qc/inspection-reports', 'available' => true, 'roles' => ['qc_inspector']],
-            ['key' => 'qc_irr',        'icon' => 'retur',     'label' => 'Inspeksi Retur (IRR)', 'url' => 'qc/return-inspections', 'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_line',       'icon' => 'qc_search', 'label' => 'Inspeksi QC Lini',     'url' => 'qc/line-inspections',   'sidebar_badge_key' => 'd4.wo_qc_line', 'badge_type' => 'amber',  'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_ir',         'icon' => 'receipt',   'label' => 'Laporan Inspeksi (IR)','url' => 'qc/inspection-reports', 'sidebar_badge_key' => 'd4.ir_pending', 'badge_type' => 'blue',   'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_irr',        'icon' => 'retur',     'label' => 'Inspeksi Retur (IRR)', 'url' => 'qc/return-inspections', 'sidebar_badge_key' => 'd4.return_qc',  'badge_type' => 'danger', 'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'd4_qc_params',  'icon' => 'sliders',   'label' => 'Parameter QC',         'url' => 'qc/parameters',         'available' => true, 'roles' => ['qc_inspector']],
         ],
     ],
     [
         'label' => 'Logistik',
         'items' => [
-            ['key' => 'logistics_do', 'icon' => 'truck', 'label' => 'Delivery Order', 'url' => 'logistics/delivery-orders', 'available' => true, 'roles' => ['logistics']],
+            ['key' => 'logistics_do',         'icon' => 'truck',   'label' => 'Delivery Order', 'url' => 'logistics/delivery-orders',         'sidebar_badge_key' => 'd4.do_ready',      'badge_type' => 'green', 'available' => true, 'roles' => ['logistics']],
+            ['key' => 'logistics_do_confirm', 'icon' => 'approve', 'label' => 'Konfirmasi DO',  'url' => 'logistics/delivery-orders/confirm', 'sidebar_badge_key' => 'd4.do_in_transit', 'badge_type' => 'blue',  'available' => true, 'roles' => ['logistics']],
         ],
     ],
     [
@@ -309,11 +313,23 @@ $isItemActive = static function (array $item, string $activeMenu, string $curren
                         $isActive   = $isItemActive($item, $activeMenu, $currentUri, $currentTab);
                         $iconKey    = (string) ($item['icon'] ?? 'dashboard');
                         $iconSvg    = $svgIcons[$iconKey] ?? $svgIcons['dashboard'];
-                        $badgeKey   = (string) ($item['badge_key'] ?? '');
-                        $badgeCount = ($badgeKey !== '' && isset($badges[$badgeKey])) ? (int) $badges[$badgeKey] : 0;
-                        $badgeType  = (string) ($item['badge_type'] ?? 'amber');
-                        $isLocked   = ! empty($item['locked']);
-                        $href       = site_url((string) $item['url']);
+                        $badgeKey        = (string) ($item['badge_key'] ?? '');
+                        $sidebarBadgeKey = (string) ($item['sidebar_badge_key'] ?? '');
+                        $badgeCount      = 0;
+                        if ($sidebarBadgeKey !== '' && array_key_exists($sidebarBadgeKey, $sidebarBadges)) {
+                            $badgeCount = max(0, (int) $sidebarBadges[$sidebarBadgeKey]);
+                        } elseif ($badgeKey !== '' && isset($badges[$badgeKey])) {
+                            $badgeCount = max(0, (int) $badges[$badgeKey]);
+                        }
+                        $badgeType       = (string) ($item['badge_type'] ?? 'amber');
+                        $badgeModClass   = match ($badgeType) {
+                            'danger' => 'jfn-nav-badge--danger',
+                            'blue'   => 'jfn-nav-badge--blue',
+                            'green'  => 'jfn-nav-badge--green',
+                            default  => '',
+                        };
+                        $isLocked        = ! empty($item['locked']);
+                        $href            = site_url((string) $item['url']);
                         ?>
                         <li class="jfn-nav-item">
                             <a
@@ -324,8 +340,16 @@ $isItemActive = static function (array $item, string $activeMenu, string $curren
                                     <span class="jfn-nav-icon"><?= $iconSvg ?></span>
                                     <span class="jfn-nav-label"><?= esc((string) $item['label']) ?></span>
                                 </span>
-                                <?php if ($badgeCount > 0): ?>
-                                    <span class="jfn-nav-badge <?= $badgeType === 'danger' ? 'jfn-nav-badge--danger' : '' ?>">
+                                <?php if ($sidebarBadgeKey !== ''): ?>
+                                    <span
+                                        class="jfn-nav-badge <?= $badgeModClass ?> <?= $badgeCount > 0 ? 'd-inline-flex' : 'd-none' ?>"
+                                        data-sidebar-badge="<?= esc($sidebarBadgeKey, 'attr') ?>"
+                                        data-badge-value="<?= $badgeCount ?>"
+                                        aria-live="polite">
+                                        <?= $badgeCount ?>
+                                    </span>
+                                <?php elseif ($badgeCount > 0): ?>
+                                    <span class="jfn-nav-badge <?= $badgeModClass ?> d-inline-flex">
                                         <?= $badgeCount ?>
                                     </span>
                                 <?php endif; ?>

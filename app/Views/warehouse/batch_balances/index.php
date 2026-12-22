@@ -448,7 +448,7 @@ $warehousePills = [
       </div>
     </div>
 
-    <div class="d-flex flex-column gap-3" id="itemGroupAccordionList">
+    <div class="d-flex flex-column gap-3" id="itemGroupAccordionList" data-live-refresh-zone="d2-batch-balances" data-live-domain="D2">
       <?php foreach ($itemGroups as $group): ?>
         <?php
         [$typeChipClass, $typeChipLabel] = $itemTypeBadge((string) ($group['item_type'] ?? 'RM'));

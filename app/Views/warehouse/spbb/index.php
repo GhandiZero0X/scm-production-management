@@ -157,7 +157,7 @@ $tabs = [
 </section>
 
 <!-- 3. Main Card: Segmented Tabs + Filters + PRO Group Accordions -->
-<section class="jfn-card" aria-label="Antrean & Daftar SPBB FEFO" data-jfn-realtime-queue="5000">
+<section class="jfn-card" aria-label="Antrean & Daftar SPBB FEFO" data-jfn-realtime-queue="5000" data-live-refresh-zone="d2-spbb-list" data-live-domain="D2">
   <!-- Segmented Tabs -->
   <div class="jfn-spbb-tabs" role="tablist" aria-label="Filter Kategori Antrean SPBB" data-jfn-realtime-section="tabs">
     <?php foreach ($tabs as $tabKey => $tabLabel): ?>

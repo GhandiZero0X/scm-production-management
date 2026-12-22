@@ -22,7 +22,7 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
   </div>
 </div>
 
-<section class="jfn-card mb-3">
+<section class="jfn-card mb-3" data-live-refresh-zone="d3-notifications-events" data-live-domain="D3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Perlu Ditindaklanjuti dan Selesai</h2>
   </div>
@@ -47,7 +47,7 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
 </section>
 
 <?php if ($isPpic): ?>
-<section class="jfn-card mb-3">
+<section class="jfn-card mb-3" data-live-refresh-zone="d3-notifications-pending-wo" data-live-domain="D3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">WO Menunggu Bahan</h2>
     <span class="jfn-caption"><?= count($pendingWos) ?> WO</span>
@@ -76,7 +76,7 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
   <?php endif; ?>
 </section>
 
-<section class="jfn-card mb-3">
+<section class="jfn-card mb-3" data-live-refresh-zone="d3-notifications-spbb-lanjutan" data-live-domain="D3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">SPBB Lanjutan</h2>
     <span class="jfn-caption"><?= count($spbbLanjutan) ?> pengajuan</span>
@@ -106,7 +106,7 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
   <?php endif; ?>
 </section>
 
-<section class="jfn-card mb-3">
+<section class="jfn-card mb-3" data-live-refresh-zone="d3-notifications-near-expiry" data-live-domain="D3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3">Sisa WH-PROD Mendekati Kedaluwarsa</h2>
     <span class="jfn-caption"><?= count($nearExpiry) ?> batch</span>
