@@ -61,7 +61,7 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
       <tbody>
       <?php foreach ($pendingWos as $wo): ?>
         <tr>
-          <td><?php if ($canViewWo): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/work-orders/' . (int) $wo['id']) ?>"><?= esc($wo['wo_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['wo_number']) ?></span><?php endif; ?></td>
+          <td><?php if ($canViewWo): ?><a class="jfn-doc-pill jfn-doc-wo" href="<?= site_url('production/work-orders/' . (int) $wo['id']) ?>"><?= esc($wo['wo_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-wo"><?= esc($wo['wo_number']) ?></span><?php endif; ?></td>
           <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['updated_at'] ?? null)) ?></td>
           <td><a href="<?= site_url('production/orders/' . $wo['pro_id']) ?>"><?= esc($wo['pro_number']) ?></a></td>
           <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></td>
@@ -134,7 +134,7 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
         ?>
         <tr>
           <td><strong><?= esc($batch['item_code'] ?? '-') ?></strong><br><span class="jfn-caption"><?= esc($batch['item_name'] ?? '-') ?></span></td>
-          <td><span class="jfn-doc-pill jfn-doc-code"><?= esc($batch['batch_number'] ?? '-') ?></span></td>
+          <td><span class="jfn-doc-pill jfn-doc-batch"><?= esc($batch['batch_number'] ?? '-') ?></span></td>
           <td><?= esc($expiredLabel) ?></td>
           <td><span class="jfn-chip <?= $age === 'EXPIRED' ? 'jfn-chip-red' : 'jfn-chip-amber' ?>"><?= esc($ageLabel) ?></span></td>
           <td class="jfn-num"><?= esc($qtyFormatted) ?> <?= esc($batch['unit_code'] ?? '') ?></td>

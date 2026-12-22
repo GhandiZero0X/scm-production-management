@@ -709,35 +709,31 @@ class PpicMasterService implements HppEstimateServiceInterface
         if (empty($input['item_fg_id'])) {
             $input['item_fg_id'] = $old['item_fg_id'];
         }
+        if ((int) $input['item_fg_id'] !== (int) $old['item_fg_id']) {
+            throw $this->validationException(['Versi baru Master BOM harus untuk barang jadi yang sama. Buat Master BOM baru bila barang jadinya berbeda.']);
+        }
         [$data, $errors] = $this->validateBom($input, $old);
         if ($errors !== []) {
             throw $this->validationException($errors);
         }
-        $mustVersion = $old['used_by_pro'] > 0 || $old['is_active'] || (int) $data['item_fg_id'] !== (int) $old['item_fg_id'];
         $this->db->transBegin();
         try {
             $this->repository->lockBomHeader($id);
             $this->repository->lockBomHeadersForProduct((int) $data['item_fg_id']);
-            if ($mustVersion) {
-                $newId = $this->insertBomVersion($data, $actor, $old);
-                $detail = $this->bomDetail($newId);
-                $detail['created_new_version'] = true;
-                $this->log('UPDATE_BOM', 'bom_headers', $newId, $detail['item_code'] . ' versi ' . $detail['version'], $old, $detail, $actor, $source, $idempotencyKey);
-                $this->db->transCommit();
-                return $detail;
-            }
-            // Edit di tempat hanya untuk versi yang belum jadi default dan
-            // belum dipakai PRO. Hasilnya selalu menunggu QC lagi, PPIC
-            // tidak bisa mengaktifkan langsung melewati QC Inspector.
-            $this->db->table('bom_headers')->where('id', $id)->update([
-                'notes' => $data['notes'], 'is_active' => false,
-                'status' => 'WAITING_QC',
-                'updated_by' => $actor['id'], 'updated_at' => \App\Libraries\AppClock::dbNowWib(),
+            // Satu versi BOM tidak pernah diedit di tempat. Memperbarui
+            // resep selalu membuat header versi berikutnya yang Menunggu
+            // QC, sedangkan versi lama dan riwayatnya tetap utuh.
+            $newId = $this->insertBomVersion($data, $actor, $old);
+            $detail = $this->bomDetail($newId);
+            $detail['created_new_version'] = true;
+            $detail['previous_bom_header_id'] = $id;
+            $detail['previous_version'] = (int) $old['version'];
+            $this->log('UPDATE_BOM', 'bom_headers', $newId, $detail['item_code'] . ' versi ' . $detail['version'], $old, $detail, $actor, $source, $idempotencyKey, [
+                'previous_bom_header_id' => $id,
+                'previous_version' => (int) $old['version'],
+                'new_bom_header_id' => $newId,
+                'new_version' => (int) $detail['version'],
             ]);
-            $this->replaceBomLevels($id, $data['levels']);
-            $detail = $this->bomDetail($id);
-            $detail['created_new_version'] = false;
-            $this->log('UPDATE_BOM', 'bom_headers', $id, $detail['item_code'] . ' versi ' . $detail['version'], $old, $detail, $actor, $source, $idempotencyKey);
             $this->db->transCommit();
             return $detail;
         } catch (Throwable $e) {
@@ -824,6 +820,9 @@ class PpicMasterService implements HppEstimateServiceInterface
         if ($old === null) {
             throw $this->notFoundException('Master BOM tidak ditemukan.');
         }
+        if (self::bomStatusOf($old) !== 'WAITING_QC') {
+            throw $this->validationException(['Bahan QC L4 hanya bisa diisi pada versi Master BOM yang Menunggu QC. Versi yang sudah aktif atau nonaktif tidak diedit, buat versi baru bila resep perlu diperbarui.']);
+        }
 
         $errors = [];
         $rows = [];
@@ -888,6 +887,9 @@ class PpicMasterService implements HppEstimateServiceInterface
             $this->repository->lockBomHeader($bomId);
             $this->repository->lockBomHeadersForProduct((int) $old['item_fg_id']);
             $old = $this->bomDetail($bomId) ?? $old;
+            if (self::bomStatusOf($old) !== 'WAITING_QC') {
+                throw $this->validationException(['Bahan QC L4 hanya bisa diisi pada versi Master BOM yang Menunggu QC.']);
+            }
             $lvlRow = $this->db->table('bom_levels')->where('bom_header_id', $bomId)->where('level_no', 4)->get()->getRowArray();
             if ($lvlRow === null) {
                 $this->db->table('bom_levels')->insert([
@@ -908,11 +910,11 @@ class PpicMasterService implements HppEstimateServiceInterface
                     'qty_per_unit' => $r['qty_per_unit'],
                 ]);
             }
-            // QC hanya mengaktifkan versi yang Menunggu QC. Mengubah L4
-            // versi Nonaktif atau Default Aktif tidak mengubah default,
-            // karena pergantian default adalah keputusan PPIC.
+            // QC melengkapi L4 versi baru yang Menunggu QC sebelum versi
+            // itu aktif. Versi lama tidak disentuh selain status Default
+            // Aktif lama menjadi Nonaktif saat versi baru diaktifkan.
             $oldStatus = self::bomStatusOf($old);
-            $becomesActive = $activate && $oldStatus === 'WAITING_QC';
+            $becomesActive = $activate;
             if ($becomesActive) {
                 $fresh = $this->bomDetail($bomId);
                 $eligibilityErrors = self::bomEligibilityErrors($fresh ?? []);

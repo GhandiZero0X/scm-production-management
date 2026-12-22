@@ -516,8 +516,15 @@ class IrReceiptPostingService
         $periodYm = $todayObj->format('Ym');
 
         $previewIrrRcv = $this->sequence->previewNext('IRR-RCV', $periodYm)['document_number'];
-        $previewBthFg  = $this->sequence->previewNext('BTH-FG', $periodYm)['document_number'];
-        $previewBthDef = $this->sequence->previewNext('BTH-DEF', $periodYm)['document_number'];
+        $proBatchRow = $this->db->query(
+            'SELECT batch_number FROM production_orders WHERE id = ?',
+            [$proId]
+        )->getRowArray();
+        $productionBatch = trim((string) ($proBatchRow['batch_number'] ?? ''));
+        $previewBthFg  = $productionBatch !== '' ? $productionBatch
+            : $this->sequence->previewNext('BTH-FG', $periodYm)['document_number'];
+        $previewBthDef = $productionBatch !== '' ? $productionBatch . '-RJ'
+            : $this->sequence->previewNext('BTH-DEF', $periodYm)['document_number'];
 
         $defaultExp = $todayObj->modify('+6 months')->format('Y-m-d');
 
@@ -535,7 +542,10 @@ class IrReceiptPostingService
                 'pro_number' => $allocData['pro_number'] ?? ($ir['pro_number'] ?? ''),
                 'pro_type'   => $allocData['pro_type'] ?? ($ir['pro_type'] ?? 'TUNGGAL'),
                 'qty_target' => $allocData['qty_target'] ?? ($ir['qty_target'] ?? '0.0000'),
+                'batch_number' => $productionBatch,
             ],
+            'batch_number'            => $productionBatch,
+            'free_stock_qty'          => $distribution['unallocated_excess'],
             'so_distribution'         => $distribution['distributions'],
             'unallocated_excess'      => $distribution['unallocated_excess'],
             'wh_fg'                   => $whFg,
@@ -631,7 +641,7 @@ class IrReceiptPostingService
         try {
             $irRow = $this->db->query(
                 'SELECT ir.id, ir.ir_number, ir.pro_result_id, ir.qty_accepted, ir.qty_hold, ir.qty_rejected,
-                        pr.pro_id, po.pro_number, po.item_fg_id
+                        pr.pro_id, po.pro_number, po.item_fg_id, po.batch_number AS production_batch_number
                  FROM inspection_reports ir
                  INNER JOIN pro_results pr ON pr.id = ir.pro_result_id
                  INNER JOIN production_orders po ON po.id = pr.pro_id
@@ -725,24 +735,15 @@ class IrReceiptPostingService
                 $allocData = $this->proAllocation->getOrderedAllocations($proId);
                 $distRes   = $this->computeSoDistribution($postableAccepted, $allocData['allocations'] ?? []);
 
-                if (bccomp($distRes['unallocated_excess'], '0.0000', 4) > 0) {
-                    throw DomainValidationException::unprocessable(
-                        'VAL-002',
-                        "Sisa alokasi SO pada PRO tidak mencukupi untuk menampung seluruh qty Accepted ({$postableAccepted})."
-                    );
-                }
-
-                $fgBatchNumber = $this->sequence->generateNext('BTH-FG', $periodYm)['document_number'];
-                $fgBatchRow    = $this->db->query(
-                    <<<'SQL'
-                    INSERT INTO batches (
-                        batch_number, item_id, source_type, expired_date, reject_disposition, created_at, updated_at
-                    ) VALUES (?, ?, 'IR_RECEIPT', ?, 'NONE', ?, ?)
-                    RETURNING id
-                    SQL,
-                    [$fgBatchNumber, $itemFgId, $expiredDate, $nowWib, $nowWib]
-                )->getRowArray();
-                $fgBatchId = (int) ($fgBatchRow['id'] ?? 0);
+                // Kelebihan hasil bagus di atas alokasi SO masuk stok bebas
+                // WH-FG dengan batch produksi yang sama, SO hanya mengambil
+                // sesuai pesanannya.
+                $productionBatch = trim((string) ($irRow['production_batch_number'] ?? ''));
+                $fgBatchNumber = $productionBatch !== '' ? $productionBatch
+                    : $this->sequence->generateNext('BTH-FG', $periodYm)['document_number'];
+                $fgBatchId = $this->ensureBatchRow(
+                    $fgBatchNumber, $itemFgId, $expiredDate, $nowWib, $proId, null, 'GOOD'
+                );
 
                 $fgLocBySoInput = is_array($payload['fg_locations'] ?? null) ? $payload['fg_locations'] : [];
                 $defaultFgLocId = isset($payload['fg_location_id']) ? (int) $payload['fg_location_id'] : 0;
@@ -809,6 +810,48 @@ class IrReceiptPostingService
                     ];
                 }
 
+                $freeStockQty = $distRes['unallocated_excess'];
+                if (bccomp($freeStockQty, '0.0000', 4) > 0) {
+                    $freeLocId = (int) ($fgLocBySoInput['free'] ?? $defaultFgLocId);
+                    $this->assertValidWarehouseLocation($freeLocId, $whFgId, 'WH-FG');
+                    $this->db->query(
+                        <<<'SQL'
+                        INSERT INTO ir_receipt_items (
+                            ir_receipt_id, item_id, qc_category, sales_order_id,
+                            warehouse_id, location_id, batch_id, qty_received, expired_date
+                        ) VALUES (?, ?, 'ACCEPTED', NULL, ?, ?, ?, ?, ?)
+                        SQL,
+                        [$irReceiptId, $itemFgId, $whFgId, $freeLocId, $fgBatchId, $freeStockQty, $expiredDate]
+                    );
+                    $this->stockMutation->stockIn([
+                        'movement_type'    => StockMutationService::MOVEMENT_IN,
+                        'reference_type'   => 'IR_RECEIPT',
+                        'reference_id'     => $irReceiptId,
+                        'reference_number' => $irReceiptNumber,
+                        'item_id'          => $itemFgId,
+                        'warehouse_id'     => $whFgId,
+                        'location_id'      => $freeLocId,
+                        'batch_id'         => $fgBatchId,
+                        'sales_order_id'   => null,
+                        'allow_free_stock' => true,
+                        'qty'              => $freeStockQty,
+                        'created_by'       => $actorUserId,
+                        'notes'            => 'Kelebihan hasil bagus masuk stok bebas batch ' . $fgBatchNumber,
+                    ]);
+                    $postedItems[] = [
+                        'qc_category'    => 'ACCEPTED',
+                        'sales_order_id' => null,
+                        'so_number'      => null,
+                        'free_stock'     => true,
+                        'warehouse_code' => 'WH-FG',
+                        'location_id'    => $freeLocId,
+                        'batch_id'       => $fgBatchId,
+                        'batch_number'   => $fgBatchNumber,
+                        'qty_received'   => $freeStockQty,
+                        'expired_date'   => $expiredDate,
+                    ];
+                }
+
                 if ($fulfillmentAllocations !== []) {
                     $this->proAllocation->recordFulfillment(
                         $proId,
@@ -827,17 +870,21 @@ class IrReceiptPostingService
                 $defLocId = (int) ($payload['defect_location_id'] ?? 0);
                 $this->assertValidWarehouseLocation($defLocId, $whDefId, 'WH-DEFECT');
 
-                $defBatchNumber = $this->sequence->generateNext('BTH-DEF', $periodYm)['document_number'];
-                $defBatchRow    = $this->db->query(
-                    <<<'SQL'
-                    INSERT INTO batches (
-                        batch_number, item_id, source_type, expired_date, reject_disposition, created_at, updated_at
-                    ) VALUES (?, ?, 'IR_RECEIPT', ?, 'NONE', ?, ?)
-                    RETURNING id
-                    SQL,
-                    [$defBatchNumber, $itemFgId, $defectExpiredDate, $nowWib, $nowWib]
-                )->getRowArray();
-                $defBatchId = (int) ($defBatchRow['id'] ?? 0);
+                $productionBatch = trim((string) ($irRow['production_batch_number'] ?? ''));
+                if ($productionBatch !== '') {
+                    $parentBatchId = $this->ensureBatchRow(
+                        $productionBatch, $itemFgId, $expiredDate, $nowWib, $proId, null, 'GOOD'
+                    );
+                    $defBatchNumber = $productionBatch . '-RJ';
+                    $defBatchId = $this->ensureBatchRow(
+                        $defBatchNumber, $itemFgId, $defectExpiredDate, $nowWib, $proId, $parentBatchId, 'REJECT'
+                    );
+                } else {
+                    $defBatchNumber = $this->sequence->generateNext('BTH-DEF', $periodYm)['document_number'];
+                    $defBatchId = $this->ensureBatchRow(
+                        $defBatchNumber, $itemFgId, $defectExpiredDate, $nowWib, $proId, null, 'REJECT'
+                    );
+                }
 
                 $this->db->query(
                     <<<'SQL'
@@ -1110,5 +1157,39 @@ class IrReceiptPostingService
         }
 
         return (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+    }
+
+    /**
+     * Baris batch gudang untuk nomor batch produksi yang sama. Posting
+     * berikutnya (misalnya penyelesaian hold) memakai baris yang sama,
+     * bukan membuat nomor batch baru.
+     */
+    private function ensureBatchRow(
+        string $batchNumber,
+        int $itemId,
+        string $expiredDate,
+        string $nowWib,
+        ?int $proId,
+        ?int $parentBatchId,
+        string $batchKind
+    ): int {
+        $existing = $this->db->query(
+            'SELECT id FROM batches WHERE batch_number = ? FOR UPDATE',
+            [$batchNumber]
+        )->getRowArray();
+        if ($existing !== null) {
+            return (int) $existing['id'];
+        }
+        $row = $this->db->query(
+            <<<'SQL'
+            INSERT INTO batches (
+                batch_number, item_id, source_type, expired_date, reject_disposition,
+                pro_id, parent_batch_id, batch_kind, created_at, updated_at
+            ) VALUES (?, ?, 'IR_RECEIPT', ?, 'NONE', ?, ?, ?, ?, ?)
+            RETURNING id
+            SQL,
+            [$batchNumber, $itemId, $expiredDate, $proId, $parentBatchId, $batchKind, $nowWib, $nowWib]
+        )->getRowArray();
+        return (int) ($row['id'] ?? 0);
     }
 }

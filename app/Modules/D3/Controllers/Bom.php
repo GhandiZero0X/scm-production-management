@@ -102,16 +102,14 @@ class Bom extends BaseController
         if ($detail === null) {
             throw PageNotFoundException::forPageNotFound();
         }
-        return view('ppic/bom/form', $this->viewData('Ubah Master BOM') + $this->formData($detail));
+        return view('ppic/bom/form', $this->viewData('Buat Versi Baru Master BOM') + $this->formData($detail));
     }
 
     public function update(int $id)
     {
         try {
             $detail = $this->service->updateBom($id, $this->request->getPost(), $this->actor(), 'web');
-            $message = ! empty($detail['created_new_version'])
-                ? 'Perubahan tersimpan sebagai Master BOM versi ' . $detail['version'] . ' dan menunggu QC. PRO lama tidak berubah.'
-                : 'Master BOM diubah.';
+            $message = 'Versi baru Master BOM v' . $detail['version'] . ' dibuat dan menunggu QC. Versi lama tidak berubah.';
             return redirect()->to(site_url('production/bom/' . $detail['id']))->with('success', $message)
                 ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => 'Lihat Master BOM']);
         } catch (DomainValidationException $e) {

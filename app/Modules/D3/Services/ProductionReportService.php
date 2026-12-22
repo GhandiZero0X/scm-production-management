@@ -240,7 +240,7 @@ class ProductionReportService implements HppReportServiceInterface
         // baris pro_results tidak terduplikasi di daftar maupun KPI.
         $resultJoin = <<<'SQL'
             LEFT JOIN LATERAL (
-                SELECT qty_produced, total_hpp_snapshot, hpp_per_unit_snapshot, status
+                SELECT qty_produced, qty_good, qty_reject, qty_rework, variance_reason, total_hpp_snapshot, hpp_per_unit_snapshot, status
                 FROM pro_results
                 WHERE pro_id = po.id
                 ORDER BY id DESC
@@ -250,12 +250,16 @@ class ProductionReportService implements HppReportServiceInterface
 
         $rows = $this->db->query(
             <<<SQL
-            SELECT po.id, po.pro_number, po.pro_type, po.qty_target, po.status,
+            SELECT po.id, po.pro_number, po.batch_number, po.pro_type, po.qty_target, po.status,
                    po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
                    po.total_hpp, po.hpp_per_unit, po.created_at,
                    i.code AS item_code, i.name AS item_name,
                    COALESCE(pr.qty_produced, 0) AS qty_produced,
+                   COALESCE(pr.qty_good, pr.qty_produced, 0) AS qty_good,
+                   COALESCE(pr.qty_reject, 0) AS qty_reject,
+                   COALESCE(pr.qty_rework, 0) AS qty_rework,
+                   pr.variance_reason,
                    COALESCE(pr.total_hpp_snapshot, po.total_hpp) AS effective_total_hpp,
                    COALESCE(pr.hpp_per_unit_snapshot, po.hpp_per_unit) AS effective_hpp_per_unit,
                    pr.status AS result_status,
@@ -266,7 +270,7 @@ class ProductionReportService implements HppReportServiceInterface
             {$resultJoin}
             LEFT JOIN work_orders wo ON wo.pro_id = po.id
             WHERE {$whereSql}
-            GROUP BY po.id, i.code, i.name, pr.qty_produced, pr.total_hpp_snapshot, pr.hpp_per_unit_snapshot, pr.status
+            GROUP BY po.id, i.code, i.name, pr.qty_produced, pr.qty_good, pr.qty_reject, pr.qty_rework, pr.variance_reason, pr.total_hpp_snapshot, pr.hpp_per_unit_snapshot, pr.status
             ORDER BY po.created_at DESC, po.id DESC
             LIMIT {$fetchRows}
             SQL,
@@ -378,7 +382,7 @@ class ProductionReportService implements HppReportServiceInterface
             <<<SQL
             SELECT wbs.*, wo.wo_number, wo.wo_type, wo.level_name,
                    {$woDateExpr} AS wo_date,
-                   po.id AS pro_id, po.pro_number, po.created_at AS pro_date,
+                   po.id AS pro_id, po.pro_number, po.batch_number, po.created_at AS pro_date,
                    fg.code AS fg_code, fg.name AS fg_name,
                    i.code AS item_code, i.name AS item_name, u.code AS unit_code
             {$fromSql}

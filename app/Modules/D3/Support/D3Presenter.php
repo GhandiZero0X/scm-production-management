@@ -13,7 +13,7 @@ final class D3Presenter
     public static function asset(string $path): string
     {
         $path = ltrim($path, '/');
-        $version = @filemtime(FCPATH . $path) ?: '1';
+        $version = is_file(FCPATH . $path) ? substr(md5_file(FCPATH . $path), 0, 12) : '1';
 
         return base_url($path) . '?v=' . $version;
     }
@@ -67,12 +67,15 @@ final class D3Presenter
     }
 
     /** @return array{label: string, chip: string, rail: string} */
-    public static function woStatus(string $status, bool $isQcWo = false): array
+    public static function woStatus(string $status, bool $isQcWo = false, ?string $displayStatus = null): array
     {
+        if ($displayStatus !== null && $displayStatus !== '') {
+            return ['label' => $displayStatus, 'chip' => $displayStatus === 'Menunggu L3 Pengemasan' ? 'jfn-chip-amber' : 'jfn-chip-blue', 'rail' => 'waiting'];
+        }
         return match ($status) {
             'Draft' => ['label' => 'Belum Dirilis', 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
             'Pending Material' => ['label' => 'Menunggu Bahan', 'chip' => 'jfn-chip-amber', 'rail' => 'waiting'],
-            'Released' => ['label' => $isQcWo ? 'Siap Diinspeksi QC' : 'Siap Dikerjakan', 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
+            'Released' => ['label' => $isQcWo ? 'Menunggu L3 Pengemasan' : 'Siap Dikerjakan', 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
             'In Progress' => ['label' => 'Sedang Dikerjakan', 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
             'Rework' => ['label' => 'Perbaikan (Rework)', 'chip' => 'jfn-chip-red', 'rail' => 'fail'],
             'Completed' => ['label' => 'Selesai', 'chip' => 'jfn-chip-green', 'rail' => 'done'],

@@ -29,7 +29,8 @@ class PgProRepository implements ProRepositoryInterface
 
         if (! empty($filters['q'])) {
             $like     = '%' . trim((string) $filters['q']) . '%';
-            $where[]  = '(po.pro_number ILIKE ? OR i.code ILIKE ? OR i.name ILIKE ?)';
+            $where[]  = '(po.pro_number ILIKE ? OR po.batch_number ILIKE ? OR i.code ILIKE ? OR i.name ILIKE ?)';
+            $params[] = $like;
             $params[] = $like;
             $params[] = $like;
             $params[] = $like;
@@ -59,7 +60,7 @@ class PgProRepository implements ProRepositoryInterface
 
         return $this->db->query(
             <<<SQL
-            SELECT po.id, po.pro_number, po.pro_type, po.item_fg_id, po.bom_header_id,
+            SELECT po.id, po.pro_number, po.batch_number, po.batch_started_at, po.pro_type, po.item_fg_id, po.bom_header_id,
                    po.qty_target, po.status, po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
                    po.total_hpp, po.hpp_per_unit, po.created_by, po.created_at,

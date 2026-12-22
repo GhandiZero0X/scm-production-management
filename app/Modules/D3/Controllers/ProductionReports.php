@@ -55,16 +55,27 @@ class ProductionReports extends BaseController
         } catch (DomainValidationException $e) {
             return $this->apiError($e->getErrorCode(), $e->getMessage(), $e->getHttpStatus(), $e->getErrors());
         }
-        $lines = [['No. PRO', 'Dibuat', 'Tipe', 'Kode FG', 'Produk Jadi', 'Target', 'Output', 'Bahan Fisik', 'Jasa Utilitas', 'SPBB Lanjutan', 'Pengurang Sisa', 'Total HPP', 'HPP/Unit']];
+        $filters = $this->hppFilters();
+        $lines = [];
+        foreach ($this->reportMetaLines('Laporan Produksi dan HPP', $filters) as $meta) {
+            $lines[] = [$meta];
+        }
+        $lines[] = [];
+        $lines[] = ['No. PRO', 'Batch', 'Dibuat', 'Tipe', 'Kode FG', 'Produk Jadi', 'Target (PCS)', 'Qty Bagus (PCS)', 'Reject (PCS)', 'Selisih Variansi (PCS)', 'Alasan Variansi', 'Bahan Fisik', 'Jasa Utilitas', 'SPBB Lanjutan', 'Pengurang Sisa', 'Total HPP', 'HPP per Qty Bagus'];
         foreach ($data['pro_rows'] as $r) {
+            $qtyGood = PpicMasterService::decimal($r['qty_good'] ?? $r['qty_produced'] ?? '0', 4);
             $lines[] = [
                 (string) $r['pro_number'],
+                (string) ($r['batch_number'] ?? ''),
                 self::formatDateTimeWib($r['created_at'] ?? null),
                 (string) $r['pro_type'],
                 (string) $r['item_code'],
                 (string) $r['item_name'],
                 PpicMasterService::decimal($r['qty_target'], 4),
-                PpicMasterService::decimal($r['qty_produced'], 4),
+                $qtyGood,
+                PpicMasterService::decimal($r['qty_reject'] ?? '0', 4),
+                bcsub($qtyGood, PpicMasterService::decimal($r['qty_target'], 4), 4),
+                (string) ($r['variance_reason'] ?? ''),
                 PpicMasterService::decimal($r['total_hpp_material'], 2),
                 PpicMasterService::decimal($r['total_hpp_overhead'], 2),
                 PpicMasterService::decimal($r['total_hpp_spbb_lanjutan'], 2),
@@ -74,10 +85,18 @@ class ProductionReports extends BaseController
             ];
         }
 
+        $kpis = $data['kpis'];
+        $lines[] = ['TOTAL', '', '', '', '', '', '', '', '', '', '',
+            PpicMasterService::decimal($kpis['total_material'], 2),
+            PpicMasterService::decimal($kpis['total_overhead'], 2),
+            PpicMasterService::decimal($kpis['total_spbb_lanjutan'], 2),
+            PpicMasterService::decimal($kpis['total_leftover_deduction'], 2),
+            PpicMasterService::decimal($kpis['total_hpp'], 2),
+            PpicMasterService::decimal($kpis['avg_hpp_per_unit'], 2)];
         $content = self::buildCsv($lines);
         $this->recordAudit('EXPORT_CSV', 'Laporan Produksi & HPP CSV (' . count($data['pro_rows']) . ' baris' . self::truncatedNote($data) . ')');
 
-        return $this->downloadResponse('laporan-produksi-hpp.csv', 'text/csv; charset=UTF-8', $content);
+        return $this->downloadResponse($this->reportFilename('Laporan_Produksi_Hpp', $filters, 'csv'), 'text/csv; charset=UTF-8', $content);
     }
 
     public function exportProductionHppPdf(): ResponseInterface
@@ -92,12 +111,15 @@ class ProductionReports extends BaseController
             $output = bccomp(PpicMasterService::decimal($r['qty_produced'] ?? '0', 4), '0.0000', 4) > 0
                 ? $r['qty_produced']
                 : $r['qty_target'];
+            $qtyGood = PpicMasterService::decimal($r['qty_good'] ?? $output, 4);
+            $variance = bcsub($qtyGood, PpicMasterService::decimal($r['qty_target'], 4), 4);
             $rows[] = [
                 (string) $r['pro_number'],
-                self::formatDateTimeWib($r['created_at'] ?? null),
-                (string) $r['pro_type'],
+                (string) ($r['batch_number'] ?? '-'),
                 (string) $r['item_name'],
-                self::formatDecimal($output, 0) . ' pcs',
+                self::formatDecimal($r['qty_target'], 0) . ' pcs',
+                self::formatDecimal($qtyGood, 0) . ' pcs',
+                (bccomp($variance, '0.0000', 4) > 0 ? '+' : '') . self::formatDecimal($variance, 0),
                 'Rp ' . self::formatDecimal($r['total_hpp_material'], 0),
                 'Rp ' . self::formatDecimal($r['total_hpp_overhead'], 0),
                 'Rp ' . self::formatDecimal($r['effective_total_hpp'], 0),
@@ -105,26 +127,27 @@ class ProductionReports extends BaseController
             ];
         }
 
+        $filters = $this->hppFilters();
         $kpis    = $data['kpis'];
-        $summary = [
+        $summary = array_merge($this->reportMetaLines('Laporan Produksi dan HPP', $filters), [
             'Total PRO: ' . $kpis['total_pro'],
             'Total HPP: Rp ' . self::formatDecimal($kpis['total_hpp'], 2),
-            'Rata-rata HPP/Unit: Rp ' . self::formatDecimal($kpis['avg_hpp_per_unit'], 2),
-        ];
+            'Rata-rata HPP per Qty Bagus: Rp ' . self::formatDecimal($kpis['avg_hpp_per_unit'], 2),
+        ]);
         if ($data['truncated']) {
             $summary[] = 'Menampilkan ' . $data['row_limit'] . ' baris pertama, persempit filter untuk data lengkap.';
         }
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Laporan Produksi & Rekap HPP - PT Jatim Food Nusantara',
             'Rekapitulasi berbasis snapshot historis: Bahan Fisik, Jasa Utilitas, SPBB Lanjutan, dan Pengurang Sisa WH-PROD.',
-            ['No. PRO', 'Dibuat', 'Tipe', 'Produk Jadi', 'Output', 'Bahan Fisik', 'Utilitas', 'Total HPP', 'HPP/Unit'],
+            ['No. PRO', 'Batch', 'Produk Jadi', 'Target', 'Qty Bagus', 'Selisih', 'Bahan Fisik', 'Utilitas', 'Total HPP', 'HPP/Qty Bagus'],
             $rows,
-            [12, 15, 9, 18, 8, 10, 9, 10, 9],
+            [11, 14, 16, 7, 8, 7, 9, 8, 10, 10],
             $summary
         );
         $this->recordAudit('EXPORT_PDF', 'Laporan Produksi & HPP PDF (' . count($rows) . ' baris' . self::truncatedNote($data) . ')');
 
-        return $this->downloadResponse('laporan-produksi-hpp.pdf', 'application/pdf', $pdf);
+        return $this->downloadResponse($this->reportFilename('Laporan_Produksi_Hpp', $filters, 'pdf'), 'application/pdf', $pdf);
     }
 
     public function materialUsage(): string|RedirectResponse
@@ -153,18 +176,30 @@ class ProductionReports extends BaseController
             return $this->apiError($e->getErrorCode(), $e->getMessage(), $e->getHttpStatus(), $e->getErrors());
         }
         $canViewFinancials = FinancialVisibility::canViewCurrent();
-        $lines = [$canViewFinancials ? ['No. WO', 'Waktu WO', 'No. PRO', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Resep', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai', 'Subtotal Biaya'] : ['No. WO', 'Waktu WO', 'No. PRO', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Resep', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai']];
+        $filters = $this->usageFilters();
+        $lines = [];
+        foreach ($this->reportMetaLines('Laporan Pemakaian Bahan Baku', $filters) as $meta) {
+            $lines[] = [$meta];
+        }
+        $lines[] = [];
+        $lines[] = $canViewFinancials ? ['No. WO', 'Waktu WO', 'No. PRO', 'Batch', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Takaran Resep', 'Cadangan Awal', 'Cadangan Terpakai', 'Cadangan Sisa', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai', 'Subtotal Biaya'] : ['No. WO', 'Waktu WO', 'No. PRO', 'Batch', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Takaran Resep', 'Cadangan Awal', 'Cadangan Terpakai', 'Cadangan Sisa', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai'];
         foreach ($data['rows'] as $r) {
+            $reserveInitial = PpicMasterService::decimal($r['qty_reserve'] ?? '0', 4);
+            $reserveUsed = PpicMasterService::decimal($r['qty_reserve_used'] ?? '0', 4);
             $line = [
                 (string) $r['wo_number'],
                 self::formatDateTimeWib($r['wo_date'] ?? $r['pro_date'] ?? null),
                 (string) $r['pro_number'],
+                (string) ($r['batch_number'] ?? ''),
                 $r['wo_type'] . ' - ' . $r['level_name'],
                 (string) $r['item_code'],
                 (string) $r['item_name'],
                 (string) $r['item_type_snapshot'],
                 (string) $r['unit_code'],
-                PpicMasterService::decimal($r['qty_required'], 4),
+                PpicMasterService::decimal($r['qty_recipe'] ?? $r['qty_required'], 4),
+                $reserveInitial,
+                $reserveUsed,
+                bccomp($reserveInitial, $reserveUsed, 4) > 0 ? bcsub($reserveInitial, $reserveUsed, 4) : '0.0000',
                 PpicMasterService::decimal($r['qty_from_wh_prod'], 4),
                 PpicMasterService::decimal($r['qty_leftover'], 4),
                 $r['meter_start'] !== null ? PpicMasterService::decimal($r['meter_start'], 4) : '',
@@ -178,7 +213,7 @@ class ProductionReports extends BaseController
         $content = self::buildCsv($lines);
         $this->recordAudit('EXPORT_CSV', 'Laporan Pemakaian Bahan CSV (' . count($data['rows']) . ' baris' . self::truncatedNote($data) . ')');
 
-        return $this->downloadResponse('laporan-pemakaian-bahan.csv', 'text/csv; charset=UTF-8', $content);
+        return $this->downloadResponse($this->reportFilename('Laporan_Pemakaian_Bahan_Baku', $filters, 'csv'), 'text/csv; charset=UTF-8', $content);
     }
 
     public function exportMaterialUsagePdf(): ResponseInterface
@@ -208,12 +243,13 @@ class ProductionReports extends BaseController
             $rows[] = $pdfRow;
         }
 
+        $filters = $this->usageFilters();
         $kpis    = $data['kpis'];
-        $summary = $canViewFinancials ? [
+        $summary = array_merge($this->reportMetaLines('Laporan Pemakaian Bahan Baku', $filters), $canViewFinancials ? [
             'Total Biaya Bahan (RM): Rp ' . self::formatDecimal($kpis['total_rm_cost'], 2),
             'Total Biaya Utilitas (JASA): Rp ' . self::formatDecimal($kpis['total_jasa_cost'], 2),
             'Total Biaya Bahan QC: Rp ' . self::formatDecimal($kpis['total_qc_cost'], 2),
-        ] : ['Laporan qty pemakaian bahan dan meter utilitas.'];
+        ] : ['Laporan qty pemakaian bahan dan meter utilitas.']);
         if ($data['truncated']) {
             $summary[] = 'Menampilkan ' . $data['row_limit'] . ' baris pertama, persempit filter untuk data lengkap.';
         }
@@ -227,7 +263,50 @@ class ProductionReports extends BaseController
         );
         $this->recordAudit('EXPORT_PDF', 'Laporan Pemakaian Bahan PDF (' . count($rows) . ' baris' . self::truncatedNote($data) . ')');
 
-        return $this->downloadResponse('laporan-pemakaian-bahan.pdf', 'application/pdf', $pdf);
+        return $this->downloadResponse($this->reportFilename('Laporan_Pemakaian_Bahan_Baku', $filters, 'pdf'), 'application/pdf', $pdf);
+    }
+
+    /**
+     * Nama file seperti dokumen perusahaan: jenis laporan, periode filter,
+     * lalu tanggal jam menit detik WIB saat dibuat.
+     *
+     * @param array<string, mixed> $filters
+     */
+    private function reportFilename(string $jenis, array $filters, string $ext): string
+    {
+        $from = trim((string) ($filters['date_from'] ?? ''));
+        $to = trim((string) ($filters['date_to'] ?? ''));
+        $periode = ($from !== '' && $to !== '') ? "_{$from}_sampai_{$to}"
+            : ($from !== '' ? "_mulai_{$from}" : ($to !== '' ? "_sampai_{$to}" : '_Semua_Periode'));
+        $dibuat = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d_H-i-s');
+        return "{$jenis}{$periode}_Dibuat_{$dibuat}_WIB.{$ext}";
+    }
+
+    /** @param array<string, mixed> $filters @return list<string> */
+    private function reportMetaLines(string $judul, array $filters): array
+    {
+        $from = trim((string) ($filters['date_from'] ?? ''));
+        $to = trim((string) ($filters['date_to'] ?? ''));
+        $periode = ($from !== '' || $to !== '')
+            ? trim(($from !== '' ? $from : 'awal') . ' sampai ' . ($to !== '' ? $to : 'akhir'))
+            : 'Semua periode';
+        $filterText = [];
+        foreach (['q' => 'Pencarian', 'pro_type' => 'Tipe PRO', 'wo_type' => 'Tahap WO', 'item_type' => 'Jenis item'] as $key => $label) {
+            if (trim((string) ($filters[$key] ?? '')) !== '') {
+                $filterText[] = $label . ': ' . trim((string) $filters[$key]);
+            }
+        }
+        $dibuat = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i:s') . ' WIB';
+        $pembuat = trim((string) (session()->get('full_name') ?? session()->get('username') ?? ''));
+        $role = trim((string) (session()->get('role_code') ?? ''));
+        return [
+            $judul,
+            'PT Jatim Food Nusantara',
+            'Periode: ' . $periode,
+            'Dibuat: ' . $dibuat,
+            'Pembuat: ' . ($pembuat !== '' ? $pembuat : '-') . ($role !== '' ? ' (' . $role . ')' : ''),
+            'Filter: ' . ($filterText !== [] ? implode(', ', $filterText) : 'tanpa filter tambahan'),
+        ];
     }
 
     /** @param array<string, mixed> $data */

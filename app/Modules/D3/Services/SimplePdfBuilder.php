@@ -54,7 +54,7 @@ class SimplePdfBuilder
         $h      = $canvas->get_height();
         $y      = $h - 24;
         $color  = [0.39, 0.45, 0.55];
-        $nowStr = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
+        $nowStr = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i:s') . ' WIB';
 
         $canvas->line(28, $y - 5, $w - 28, $y - 5, [0.80, 0.84, 0.88], 0.5);
         $canvas->page_text(28, $y, 'Dicetak pada: ' . $nowStr, $font, 7.2, $color);

@@ -81,7 +81,7 @@ final class SpbbLanjutanServiceTest extends CIUnitTestCase
     {
         $db = new FakeSpbbLanjutanDb([
             'FROM work_orders' => [['id' => 1, 'pro_id' => 10, 'wo_number' => 'WO-1-L1', 'status' => 'Rework']],
-            'FROM wo_bom_snapshots' => [['item_id' => 4, 'qty_leftover' => '2.0000', 'standard_cost_snapshot' => '18000.00']],
+            'FROM wo_bom_snapshots' => [['item_id' => 4, 'qty_leftover' => '2.0000', 'qty_recipe' => '10.0000', 'qty_reserve' => '2.0000', 'qty_reserve_used' => '0.0000', 'standard_cost_snapshot' => '18000.00']],
         ]);
         $svc = new SpbbLanjutanService($db, $this->fakeSpbbReq(), $this->fakeSpbbQuery(), $this->fakeBal(), $this->fakeAudit());
         $this->expectException(DomainValidationException::class);
