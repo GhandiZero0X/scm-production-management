@@ -52,7 +52,7 @@ foreach ($errors ?? [] as $errMsg) {
               <option value="<?= esc((string) $p['id']) ?>"
                 data-target="<?= esc((string) (int) (float) $p['qty_target']) ?>"
                 data-qty-good="<?= esc((string) (int) (float) ($p['qty_good'] ?? 0)) ?>"
-                data-batch="<?= esc((string) ($p['batch_number'] ?? ''), 'attr') ?>" 
+                data-batch="<?= esc((string) ($p['batch_number'] ?? ''), 'attr') ?>"
                 <?= $selProId === (int) $p['id'] ? 'selected' : '' ?>>
                 <?= esc($p['pro_number'] . ' - ' . $p['item_code'] . ' (' . $p['item_name'] . ') | Batch ' . ($p['batch_number'] ?? '-') . ' | Target ' . number_format((float) $p['qty_target'], 0, ',', '.') . ' pcs | Bagus QC ' . number_format((float) ($p['qty_good'] ?? 0), 0, ',', '.') . ' pcs') ?>
               </option>

@@ -16,7 +16,7 @@ $openOrders = $openOrders ?? [];
     <h1 class="jfn-h1">Daftar PRO</h1>
   </div>
   <div class="jfn-page-actions ppic-actions">
-    
+
     <?php if ($canManage): ?>
       <a class="btn-jfn-primary" href="<?= site_url('production/orders/create') ?>">+ Buat PRO</a>
     <?php endif; ?>

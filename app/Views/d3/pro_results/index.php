@@ -15,7 +15,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     <h1 class="jfn-h1"><?= ! empty($canViewFinancials) ? 'PRO Result dan HPP' : 'PRO Result' ?></h1>
   </div>
   <div class="jfn-page-actions ppic-actions">
-    
+
     <?php if ($canManage): ?>
       <?php if (count($readyPros) > 0): ?>
         <a class="btn-jfn-primary" href="<?= site_url('production/results/create') ?>">+ Isi PRO Result (<?= count($readyPros) ?> siap)</a>

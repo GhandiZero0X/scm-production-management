@@ -10,7 +10,7 @@
     <h1 class="jfn-h1">Master BOM</h1>
   </div>
   <div class="jfn-page-actions ppic-actions">
-    
+
     <?php if ($canManage): ?>
       <a class="btn-jfn-primary" href="<?= site_url('production/bom/create') ?>">+ Tambah Master BOM</a>
     <?php endif; ?>

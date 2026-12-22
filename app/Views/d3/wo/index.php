@@ -18,7 +18,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     <h1 class="jfn-h1">Daftar WO</h1>
   </div>
   <div class="jfn-page-actions ppic-actions">
-    
+
   </div>
 </div>
 

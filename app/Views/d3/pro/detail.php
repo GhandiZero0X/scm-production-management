@@ -150,7 +150,7 @@ if (($pro['status'] ?? '') === 'Completed') {
     </p>
   </div>
   <div class="jfn-page-actions ppic-actions">
-    
+
     <?php
     $hasDraftOrPendingWo = false;
     foreach ($workOrders as $woItem) {

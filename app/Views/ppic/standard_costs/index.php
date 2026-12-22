@@ -32,8 +32,8 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
         </div>
     </div>
     <div class="jfn-page-actions">
-        
-        
+
+
         <?php if ($canWrite): ?>
             <a href="<?= site_url('master/standard-costs/create') ?>" class="btn-jfn-primary">
                 <i class="bi bi-plus-lg"></i> Tambah Harga Standar
