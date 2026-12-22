@@ -105,7 +105,7 @@ $doItemsMap  = $doItemsMap ?? [];
             <div id="retExceptionWrap" class="mt-3 pt-3 border-top <?= old('exception_notes') ? '' : 'd-none' ?>">
                 <div class="jfn-alert jfn-alert-warning py-2 mb-2">
                     <i class="bi bi-exclamation-triangle me-1"></i>
-                    <span class="small" id="retExceptionMsg">Item yang dipilih melampaui batas 20% kumulatif item SO atau berasal dari pesanan &lt; 1.000 PCS. Catatan pengecualian wajib diisi.</span>
+                    <span id="retExceptionMsg" style="font-size:14.5px;">Item yang dipilih melampaui batas 20% kumulatif item SO atau berasal dari pesanan &lt; 1.000 PCS. Catatan pengecualian wajib diisi.</span>
                 </div>
                 <label for="exceptionNotes" class="form-label fw-semibold">Catatan Pengecualian (<code>exception_notes</code>) <span class="text-danger">*</span></label>
                 <textarea id="exceptionNotes" name="exception_notes" rows="2" class="form-control" placeholder="Jelaskan alasan pengecualian retur untuk tinjauan Manager SO..."><?= esc((string) old('exception_notes', '')) ?></textarea>
@@ -115,7 +115,7 @@ $doItemsMap  = $doItemsMap ?? [];
 
     <div class="d-flex justify-content-end gap-2">
         <a href="<?= site_url('sales/returns') ?>" class="btn-jfn-secondary">Batal</a>
-        <button type="submit" class="btn-jfn-primary" <?= $eligibleDos === [] ? 'disabled' : '' ?>>
+        <button type="submit" class="btn-jfn-primary" style="min-height: 46px; padding: 0 24px;" <?= $eligibleDos === [] ? 'disabled' : '' ?>>
             <i class="bi bi-send"></i> Ajukan Retur
         </button>
     </div>

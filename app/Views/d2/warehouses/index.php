@@ -94,7 +94,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
     ?>
     <div class="col-12 col-md-6 col-xl-3">
       <div class="jfn-kpi-card <?= $isSelected ? 'jfn-kpi-card--gold' : 'jfn-kpi-card--slate' ?> position-relative h-100 d-flex flex-column justify-content-between"
-        style="cursor: pointer; <?= $isSelected ? 'background-color: var(--jfn-row-selected); border-color: var(--jfn-gold-solid);' : '' ?>">
+        style="cursor: pointer; <?= $isSelected ? 'background-color: var(--jfn-row-selected); border-color: var(--jfn-primary); border-width: 2px;' : '' ?>">
         <div>
           <div class="d-flex align-items-center justify-content-between gap-2">
             <a href="<?= site_url('master/warehouses') . '?warehouse_code=' . urlencode((string) $wh['code']) ?>"
@@ -175,13 +175,13 @@ $locations = $selectedWarehouse['locations'] ?? [];
       <div class="jfn-caption">Klik "Lihat Saldo" pada lokasi rak untuk meninjau rincian batch dan saldo aktif secara real-time.</div>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <input type="text" id="locSearchInput" class="form-control form-control-sm" style="width: 220px;" placeholder="Cari kode atau nama lokasi...">
-      <select id="locStatusFilter" class="form-select form-select-sm" style="width: 150px;" data-jfn-native aria-label="Filter Status Lokasi">
+      <input type="text" id="locSearchInput" class="form-control" style="width: 240px;" placeholder="Cari kode atau nama lokasi...">
+      <select id="locStatusFilter" class="form-select" style="width: 170px;" data-jfn-native aria-label="Filter Status Lokasi">
         <option value="all" selected>Semua Status</option>
         <option value="active">Aktif</option>
         <option value="inactive">Nonaktif</option>
       </select>
-      <select id="locStockFilter" class="form-select form-select-sm" style="width: 175px;" data-jfn-native aria-label="Filter Status Saldo">
+      <select id="locStockFilter" class="form-select" style="width: 195px;" data-jfn-native aria-label="Filter Status Saldo">
         <option value="all" selected>Semua Status Saldo</option>
         <option value="stocked">Memiliki Saldo</option>
         <option value="empty">Kosong</option>

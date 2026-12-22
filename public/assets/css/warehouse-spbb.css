@@ -1,5 +1,5 @@
 /*!
- * SPBB FEFO Module Stylesheet (Domain D2 / UC-16)
+ * SPBB FEFO Module Stylesheet (Domain D2)
  * Lokasi: public/assets/css/warehouse-spbb.css
  */
 
@@ -17,18 +17,18 @@
 .jfn-spbb-tab {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--jfn-radius-control);
-  border: 1px solid var(--jfn-border);
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 4px;
+  border: 1px solid var(--jfn-border-input);
   background-color: var(--jfn-surface);
-  color: var(--jfn-text-secondary);
-  font-size: 13px;
+  color: var(--jfn-text-primary);
+  font-size: 14.5px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .jfn-spbb-tab:hover {
@@ -37,12 +37,12 @@
 }
 
 .jfn-spbb-tab.is-active {
-  background-color: var(--jfn-row-selected);
-  border-color: var(--jfn-gold-light);
-  color: var(--jfn-text-primary);
+  background: var(--jfn-primary-gradient);
+  border-color: transparent;
+  color: #FFFFFF;
 }
 
-/* Segmented Mode Switcher Pill (Show Print Preview) */
+/* Segmented Mode Switcher (Show Print Preview) */
 .jfn-spbb-mode-pill {
   display: inline-flex;
   flex-wrap: wrap;
@@ -50,22 +50,23 @@
   gap: 4px;
   background-color: var(--jfn-table-header);
   padding: 4px;
-  border-radius: var(--jfn-radius-control);
+  border-radius: 4px;
   border: 1px solid var(--jfn-border);
 }
 
 .jfn-spbb-mode-tab {
   display: inline-flex;
   align-items: center;
-  padding: 6px 12px;
-  border-radius: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 4px;
   border: 1px solid transparent;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--jfn-text-secondary);
   text-decoration: none;
   white-space: nowrap;
-  transition: all 0.14s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .jfn-spbb-mode-tab:hover {
@@ -74,33 +75,33 @@
 
 .jfn-spbb-mode-tab.is-active {
   background-color: var(--jfn-surface);
-  border-color: var(--jfn-gold-light);
-  color: var(--jfn-text-primary);
+  border-color: var(--jfn-primary);
+  color: var(--jfn-amber-text);
   font-weight: 700;
-  box-shadow: var(--jfn-shadow-card);
+  box-shadow: none;
 }
 
-/* PRO Group Accordion */
+/* PRO Group Accordion (Square 4px, Crisp Border) */
 .jfn-pro-group {
   border: 1px solid var(--jfn-border);
-  border-radius: 10px;
+  border-radius: 4px;
   overflow: hidden;
   background-color: var(--jfn-surface);
 }
 
 .jfn-pro-group-header {
   width: 100%;
-  background-color: var(--jfn-surface-subtle);
+  background-color: #F8FAFC;
   border: 0;
   border-bottom: 1px solid var(--jfn-border);
-  padding: 12px 16px;
+  padding: 14px 16px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px 14px;
   text-align: left;
-  transition: background-color 0.14s ease;
+  transition: background-color 0.12s ease;
 }
 
 .jfn-pro-group.is-collapsed .jfn-pro-group-header {
@@ -124,11 +125,12 @@
   text-align: left;
   cursor: pointer;
   color: var(--jfn-text-primary);
+  font-size: 15px;
 }
 
 .jfn-pro-chevron {
-  transition: transform 0.18s ease;
-  color: var(--jfn-text-secondary);
+  transition: transform 0.16s ease;
+  color: var(--jfn-text-primary);
   flex-shrink: 0;
 }
 
@@ -145,11 +147,11 @@
   border-radius: 0;
 }
 
-/* Warehouse Flow Pills (WH-RM -> WH-PROD / Tim QC) */
+/* Warehouse Flow Badges (WH-RM -> WH-PROD / Tim QC) */
 .jfn-flow-stack {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .jfn-flow-pills {
@@ -157,22 +159,22 @@
   align-items: center;
   gap: 4px;
   font-family: var(--jfn-font-mono);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .jfn-flow-badge {
   padding: 2px 6px;
-  border-radius: 5px;
+  border-radius: 3px;
   border: 1px solid var(--jfn-border);
-  background-color: var(--jfn-table-header);
+  background-color: #F1F5F9;
   color: var(--jfn-text-primary);
 }
 
 .jfn-flow-badge--prod {
   background-color: var(--jfn-blue-bg);
-  border-color: var(--jfn-blue-border);
+  border-color: var(--jfn-blue-bar);
   color: var(--jfn-blue-text);
 }
 
@@ -183,7 +185,7 @@
 }
 
 .jfn-flow-arrow {
-  color: var(--jfn-gold-solid);
+  color: var(--jfn-primary);
   font-weight: 700;
 }
 
@@ -193,11 +195,11 @@
 
 /* Locked Field (Process Page) */
 .jfn-locked-field {
-  min-height: 38px;
-  padding: 6px 12px;
+  min-height: 44px;
+  padding: 8px 12px;
   border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-control);
-  background-color: var(--jfn-table-header);
+  border-radius: 4px;
+  background-color: #F1F5F9;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -215,13 +217,13 @@
 /* Warm Note Callout for SPBB Lanjutan */
 .jfn-spbb-reason-box {
   background-color: var(--jfn-row-selected);
-  border: 1px solid var(--jfn-gold-light);
-  border-radius: var(--jfn-radius-control);
+  border: 1px solid var(--jfn-amber-border);
+  border-radius: 4px;
   padding: 12px 14px;
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--jfn-text-primary);
 }
 
@@ -232,9 +234,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  background-color: var(--jfn-surface-subtle);
+  background-color: #F8FAFC;
   border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-control);
+  border-radius: 4px;
   padding: 12px 14px;
   margin-bottom: 10px;
 }
@@ -242,7 +244,8 @@
 /* Expired Locked Batch Row */
 .jfn-table tbody tr.jfn-spbb-expired-row td {
   background-color: #FEF2F2;
-  color: var(--jfn-text-secondary);
+  color: #991B1B;
+  font-weight: 600;
 }
 
 .jfn-table tbody tr.jfn-spbb-expired-row:hover td {
@@ -250,16 +253,17 @@
 }
 
 .jfn-spbb-qty-input {
-  width: 120px;
+  width: 124px;
+  min-height: 40px;
   text-align: right;
   font-family: var(--jfn-font-mono);
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .jfn-spbb-qty-input:disabled {
-  background-color: #E5E2DC;
-  color: #6B645C;
+  background-color: #E5E7EB;
+  color: #4B5563;
   cursor: not-allowed;
 }
 
@@ -276,7 +280,7 @@
   max-width: 920px;
   background-color: var(--jfn-surface);
   border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-control);
+  border-radius: 4px;
   padding: 28px;
   display: flex;
   flex-direction: column;
@@ -289,9 +293,9 @@
 
 .jfn-a4-signature-line {
   width: 190px;
-  border-top: 1px solid var(--jfn-border);
+  border-top: 1px solid var(--jfn-border-input);
   padding-top: 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--jfn-text-primary);
 }

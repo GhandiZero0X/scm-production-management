@@ -372,7 +372,7 @@ $bootData = [
           </select>
         </div>
         <div class="col-md-7">
-          <label for="t2PhysNotes" class="form-label fw-semibold small">Catatan Kondisi Fisik <span class="text-danger">*</span></label>
+          <label for="t2PhysNotes" class="form-label jfn-label">Catatan Kondisi Fisik <span class="text-danger">*</span></label>
           <input id="t2PhysNotes" type="text" class="form-control" placeholder="Jelaskan kondisi fisik barang retur yang diterima di WH-DEFECT...">
         </div>
       </div>
@@ -382,18 +382,18 @@ $bootData = [
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <div class="d-flex align-items-center gap-2">
             <span class="jfn-tag-gold">Disposisi Stok</span>
-            <h3 class="h6 fw-bold mb-0">Dasar Disposisi Stok Retur (WH-DEFECT · API-14)</h3>
+            <h3 class="h6 fw-bold mb-0">Dasar Disposisi Stok Retur (WH-DEFECT)</h3>
           </div>
           <span class="jfn-chip-warning">Rujukan Stok Retur</span>
         </div>
 
         <div class="row g-3">
           <div class="col-md-4">
-            <label for="t2BatchNumber" class="form-label fw-semibold small">Batch Gudang Cacat (WH-DEFECT)</label>
+            <label for="t2BatchNumber" class="form-label jfn-label">Batch Gudang Cacat (WH-DEFECT)</label>
             <input id="t2BatchNumber" type="text" class="form-control font-monospace" readonly>
           </div>
           <div class="col-md-5">
-            <label for="t2DispositionAction" class="form-label fw-semibold small">Rekomendasi Tindak Lanjut</label>
+            <label for="t2DispositionAction" class="form-label jfn-label">Rekomendasi Tindak Lanjut</label>
             <select id="t2DispositionAction" class="form-select">
               <option value="DIJUAL_KEMBALI">Layak Jual Produk Reject (DIJUAL_KEMBALI / DO Reject)</option>
               <option value="NONE">Tidak Layak Jual / Tanpa Disposisi Jual</option>

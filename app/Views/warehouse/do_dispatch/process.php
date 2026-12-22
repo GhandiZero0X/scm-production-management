@@ -92,15 +92,18 @@ $formConfig = [
 
 <?php if (empty($data['all_sufficient'])): ?>
   <div class="jfn-alert jfn-alert-danger" role="alert">
-    <span><strong>Saldo Tidak Mencukupi:</strong> Saldo aktif pada gudang <?= esc($sourceWh) ?> belum mencukupi kebutuhan DO ini. Posting keluar diblokir (VAL-094).</span>
+    <span><strong>Saldo Tidak Mencukupi:</strong> Saldo aktif pada gudang <?= esc($sourceWh) ?> belum mencukupi kebutuhan DO ini. Posting keluar diblokir.</span>
   </div>
 <?php endif; ?>
 
 <form id="doDispatchForm" novalidate>
-  <!-- 2. TOP CARD — Informasi Pengiriman & Delivery Order -->
+  <!-- 2. Panel 1 — Informasi Pengiriman & Delivery Order -->
   <section class="jfn-info-card mb-3" aria-label="Informasi Pengiriman dan Delivery Order">
     <div class="jfn-card-header">
-      <h2 class="jfn-h3">Informasi Pengiriman &amp; Delivery Order</h2>
+      <h2 class="jfn-section-title">
+        <span class="jfn-step-num" aria-hidden="true">1</span>
+        <span>Data Pengiriman &amp; Delivery Order</span>
+      </h2>
     </div>
 
     <div class="row g-3 pb-3 mb-3 border-bottom">
@@ -188,11 +191,14 @@ $formConfig = [
     <?php endforeach; ?>
   </section>
 
-  <!-- 3. MIDDLE CARD — Alokasi Picking Batch & Lokasi Rak -->
+  <!-- 3. Panel 2 — Alokasi Picking Batch & Lokasi Rak -->
   <section class="jfn-card mb-3" aria-label="Alokasi Picking Batch dan Lokasi Rak">
     <div class="jfn-card-header">
       <div>
-        <h2 class="jfn-h3">Alokasi Picking Batch &amp; Lokasi Rak (<?= esc($sourceWh) ?>)</h2>
+        <h2 class="jfn-section-title">
+          <span class="jfn-step-num" aria-hidden="true">2</span>
+          <span>Alokasi Picking Batch &amp; Lokasi Rak (<?= esc($sourceWh) ?>)</span>
+        </h2>
         <div class="jfn-caption">Mendukung split batch/rak. Total terpilih per item wajib sama dengan Target Picking (PCS).</div>
       </div>
     </div>
@@ -321,11 +327,14 @@ $formConfig = [
     </div>
   </section>
 
-  <!-- 4. BOTTOM CARD — Pratinjau Mutasi Stok -->
+  <!-- 4. Panel 3 — Pratinjau Mutasi Stok -->
   <section class="jfn-card" aria-label="Pratinjau Mutasi Stok">
     <div class="jfn-card-header">
       <div>
-        <h2 class="jfn-h3">Pratinjau Mutasi Stok (<?= esc($sourceWh) ?>)</h2>
+        <h2 class="jfn-section-title">
+          <span class="jfn-step-num" aria-hidden="true">3</span>
+          <span>Pratinjau Mutasi Stok (<?= esc($sourceWh) ?>)</span>
+        </h2>
         <div class="jfn-caption">Mutasi keluar (DO_OUT) akan memotong stock_balances secara atomik dan tercatat di stock_ledger dalam satuan dasar PCS.</div>
       </div>
     </div>
@@ -352,7 +361,7 @@ $formConfig = [
 
     <div class="jfn-card-footer">
       <a href="<?= site_url('warehouse/do-dispatch?tab=queue') ?>" class="btn-jfn-secondary">Batal</a>
-      <button type="submit" id="btnPostDispatch" class="btn-jfn-primary" <?= empty($data['all_sufficient']) ? 'disabled' : '' ?>>
+      <button type="submit" id="btnPostDispatch" class="btn-jfn-primary" style="min-height: 46px; padding: 0 24px;" <?= empty($data['all_sufficient']) ? 'disabled' : '' ?>>
         Posting Kirim
       </button>
     </div>

@@ -1,5 +1,5 @@
 /*!
- * Barang Keluar DO Stylesheet (Domain D2 / UC-19)
+ * Barang Keluar DO Stylesheet (Domain D2)
  * Lokasi: public/assets/css/warehouse-do-dispatch.css
  */
 
@@ -8,7 +8,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--jfn-border);
   margin-bottom: 16px;
@@ -17,18 +17,18 @@
 .jfn-do-tab {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--jfn-radius-control);
-  border: 1px solid var(--jfn-border);
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 4px;
+  border: 1px solid var(--jfn-border-input);
   background-color: var(--jfn-surface);
-  color: var(--jfn-text-secondary);
-  font-size: 13px;
+  color: var(--jfn-text-primary);
+  font-size: 14.5px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .jfn-do-tab:hover {
@@ -37,28 +37,29 @@
 }
 
 .jfn-do-tab.is-active {
-  background-color: var(--jfn-row-selected);
-  border-color: var(--jfn-gold-light);
-  color: var(--jfn-text-primary);
+  background: var(--jfn-primary-gradient);
+  border-color: transparent;
+  color: #FFFFFF;
 }
 
 .jfn-do-tab-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 22px;
-  height: 22px;
+  min-width: 24px;
+  height: 24px;
   padding: 0 6px;
-  border-radius: 9999px;
-  font-size: 11px;
+  border-radius: 3px;
+  font-size: 13px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   background-color: var(--jfn-table-header);
   color: var(--jfn-text-primary);
 }
 
 .jfn-do-tab.is-active .jfn-do-tab-count {
-  background-color: var(--jfn-gold-light);
-  color: var(--jfn-gold-text);
+  background-color: #FFFFFF;
+  color: var(--jfn-amber-text);
 }
 
 .jfn-filter-pills {
@@ -72,17 +73,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 9999px;
-  border: 1px solid var(--jfn-border);
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 4px;
+  border: 1px solid var(--jfn-border-input);
   background-color: var(--jfn-surface);
-  color: var(--jfn-text-secondary);
-  font-size: 12px;
+  color: var(--jfn-text-primary);
+  font-size: 14px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .jfn-filter-pill:hover {
@@ -92,16 +93,17 @@
 
 .jfn-filter-pill.is-active {
   background-color: var(--jfn-row-selected);
-  border-color: var(--jfn-gold-light);
-  color: var(--jfn-gold-text);
+  border-color: var(--jfn-primary);
+  color: var(--jfn-amber-text);
+  font-weight: 700;
 }
 
 .jfn-locked-field {
-  min-height: 38px;
-  padding: 6px 12px;
+  min-height: 44px;
+  padding: 8px 12px;
   border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-control);
-  background-color: var(--jfn-table-header);
+  border-radius: 4px;
+  background-color: #F1F5F9;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -117,11 +119,11 @@
 }
 
 .jfn-conversion-banner {
-  background-color: var(--jfn-surface-subtle);
+  background-color: #F8FAFC;
   border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-control);
-  padding: 9px 14px;
-  font-size: 12.5px;
+  border-radius: 4px;
+  padding: 12px 14px;
+  font-size: 14px;
   color: var(--jfn-text-secondary);
   display: flex;
   align-items: center;
@@ -129,9 +131,9 @@
 }
 
 .jfn-item-strip {
-  background-color: var(--jfn-surface-subtle);
+  background-color: #F8FAFC;
   border: 1px solid var(--jfn-border);
-  border-radius: var(--jfn-radius-control);
+  border-radius: 4px;
   padding: 12px 14px;
   display: flex;
   flex-wrap: wrap;
@@ -141,10 +143,11 @@
 }
 
 .jfn-qty-input {
-  min-width: 110px;
-  max-width: 140px;
+  min-width: 116px;
+  max-width: 144px;
+  min-height: 40px;
   text-align: right;
   font-family: var(--jfn-font-mono);
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

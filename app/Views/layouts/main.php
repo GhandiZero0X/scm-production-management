@@ -225,10 +225,10 @@ $notifPopupDuration = max(3, (int) (env('NOTIF_POPUP_DURATION_SECONDS', env('D2_
 
             <div class="d-flex flex-column gap-2 mb-4">
               <div class="jfn-alert jfn-alert-warning">
-                <span><strong>Zona Peringatan (VAL-038):</strong> Harga netto di bawah batas margin minimum (Floor Price). Memerlukan keputusan Manager SO.</span>
+                <span><strong>Zona Peringatan:</strong> Harga netto di bawah batas margin minimum (Floor Price). Memerlukan keputusan Manager SO.</span>
               </div>
               <div class="jfn-alert jfn-alert-danger">
-                <span><strong>Zona Bahaya — Hard Block (VAL-039):</strong> Harga netto di bawah HPP. Transaksi ditolak, sesuaikan diskon.</span>
+                <span><strong>Zona Bahaya:</strong> Harga netto di bawah HPP. Transaksi ditolak, sesuaikan diskon.</span>
               </div>
               <div class="jfn-alert jfn-alert-info">
                 <span><strong>Info Sistem:</strong> Hasil rekalkulasi Estimasi HPP terbaru dari modul Produksi (D3) ditampilkan sebelum keputusan.</span>
