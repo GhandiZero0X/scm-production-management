@@ -119,14 +119,18 @@ $routes->get('sales/master/unit-conversions', '\Modules\Core\Controllers\Admin\U
 
 // Laporan Penjualan & Status Pemenuhan SO (UC-26 / FR-D1-10 & FR-D1-13)
 $routes->get('reports/sales', 'SalesReportController::sales', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_so,manajemen,admin_master']);
+$routes->get('reports/sales/export-pdf', 'SalesReportController::exportSalesPdf', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_so,manajemen,admin_master']);
 $routes->get('reports/so-status', 'SalesReportController::soStatus', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_so,manajemen,admin_master']);
+$routes->get('reports/so-status/export-pdf', 'SalesReportController::exportSoStatusPdf', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_so,manajemen,admin_master']);
+$routes->get('reports/profit-loss', 'SalesReportController::profitLoss', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,manager_so,manajemen,admin_master']);
+$routes->get('reports/profit-loss/export-pdf', 'SalesReportController::exportProfitLossPdf', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,manager_so,manajemen,admin_master']);
 
 // -----------------------------------------------------------------------------
 // Sales Order, SO Reject (SO-REJ), Retur (RET) & Approval
 // -----------------------------------------------------------------------------
 $routes->group('sales', [
     'namespace' => 'App\Modules\D1\Controllers',
-    'filter'    => 'd1_pricing_rbac:err=VAL-019,sales,manager_so,admin_master',
+    'filter'    => 'd1_pricing_rbac:err=VAL-019,sales,manager_so,manajemen,admin_master',
 ], static function (RouteCollection $routes): void {
     $routes->get('orders', 'SalesOrderController::index');
     $routes->get('orders/create', 'SalesOrderController::create');
@@ -134,6 +138,7 @@ $routes->group('sales', [
     $routes->get('orders/reject/create', 'SalesOrderRejectController::create');
     $routes->post('orders/reject', 'SalesOrderRejectController::store');
     $routes->get('orders/export-csv', 'SalesOrderController::exportCsv');
+    $routes->get('orders/export-pdf', 'SalesOrderController::exportPdf');
     $routes->get('orders/(:num)', 'SalesOrderController::show/$1');
     $routes->get('orders/(:num)/edit', 'SalesOrderController::edit/$1');
     $routes->post('orders/(:num)/update', 'SalesOrderController::update/$1');

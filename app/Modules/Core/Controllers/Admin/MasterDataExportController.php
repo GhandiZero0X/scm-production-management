@@ -51,10 +51,12 @@ class MasterDataExportController extends BaseController
         try {
             $result = $this->exportService->export($type, $format, $filters, $actor);
 
+            $disposition = ($result['mime'] === 'application/pdf') ? 'inline' : 'attachment';
+
             return $this->response
                 ->setStatusCode(200)
                 ->setHeader('Content-Type', $result['mime'])
-                ->setHeader('Content-Disposition', 'attachment; filename="' . $result['filename'] . '"')
+                ->setHeader('Content-Disposition', $disposition . '; filename="' . $result['filename'] . '"')
                 ->setHeader('X-Content-Type-Options', 'nosniff')
                 ->setBody($result['content']);
         } catch (DomainValidationException $e) {

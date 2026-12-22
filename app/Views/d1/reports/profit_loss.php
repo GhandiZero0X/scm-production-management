@@ -20,8 +20,12 @@ $lossCount      = (int) ($kpi['loss_count'] ?? 0);
         <p class="jfn-caption mt-1 mb-0">Perbandingan pendapatan bersih (Net Sales) terhadap snapshot estimasi HPP per item Sales Order aktif.</p>
     </div>
     <div class="jfn-page-actions">
+        <?php $repQs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '' && $v !== 0 && $v !== '0')); ?>
+        <a href="<?= site_url('reports/profit-loss/export-pdf') . ($repQs !== '' ? '?' . $repQs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
+            <i class="bi bi-file-earmark-pdf"></i> Export PDF
+        </a>
         <button type="button" onclick="window.print()" class="btn-jfn-secondary">
-            <i class="bi bi-printer"></i> Cetak / Export PDF
+            <i class="bi bi-printer"></i> Cetak
         </button>
     </div>
 </div>

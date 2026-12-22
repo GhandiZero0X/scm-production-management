@@ -15,6 +15,12 @@ $items     = $items ?? [];
         <h1 class="jfn-h1">Laporan Penjualan</h1>
         <p class="jfn-caption mt-1 mb-0">Rekapitulasi penjualan bruto, diskon bertingkat, retur, penjualan reject, dan Net Sales.</p>
     </div>
+    <div class="jfn-page-actions">
+        <?php $repQs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '' && $v !== 0 && $v !== '0')); ?>
+        <a href="<?= site_url('reports/sales/export-pdf') . ($repQs !== '' ? '?' . $repQs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
+            <i class="bi bi-file-earmark-pdf"></i> Export PDF
+        </a>
+    </div>
 </div>
 
 <!-- Filter Bar -->

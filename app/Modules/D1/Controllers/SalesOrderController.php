@@ -214,4 +214,67 @@ class SalesOrderController extends BaseController
         fclose($out);
         exit;
     }
+
+    public function exportPdf()
+    {
+        $filters = [
+            'q'           => trim((string) $this->request->getGet('q')),
+            'so_type'     => trim((string) $this->request->getGet('so_type')),
+            'status'      => trim((string) $this->request->getGet('status')),
+            'customer_id' => trim((string) $this->request->getGet('customer_id')),
+            'start_date'  => trim((string) $this->request->getGet('start_date')),
+            'end_date'    => trim((string) $this->request->getGet('end_date')),
+        ];
+
+        $rows = $this->repo->searchOrders($filters);
+
+        \Config\Services::auditLog()->record([
+            'event_category' => 'EXPORT',
+            'domain_code'    => 'D1',
+            'action'         => 'EXPORT_SALES_ORDERS_PDF',
+            'status'         => 'SUCCESS',
+            'entity_type'    => 'sales_orders',
+            'entity_label'   => 'Export PDF Daftar Sales Order',
+            'user_id'        => (int) (session()->get('user_id') ?? 0),
+            'role_code'      => (string) (session()->get('role_code') ?? ''),
+            'payload'        => ['format' => 'PDF', 'row_count' => count($rows), 'filters' => array_filter($filters)],
+        ]);
+
+        $pdfRows   = [];
+        $totalNet  = 0.0;
+        foreach ($rows as $r) {
+            $net = (float) ($r['net_amount'] ?? 0);
+            $totalNet += $net;
+            $pdfRows[] = [
+                (string) ($r['so_number'] ?? '-'),
+                ! empty($r['so_date']) ? \App\Libraries\AppClock::formatDisplayWib((string) $r['so_date'], 'd/m/Y') : '-',
+                trim(((string) ($r['customer_code'] ?? '')) . ' - ' . ((string) ($r['customer_name'] ?? ''))),
+                (string) ($r['so_type'] ?? '-'),
+                (string) ($r['hpp_zone'] ?? '-'),
+                (string) ($r['approval_level'] ?? '-'),
+                'Rp ' . number_format($net, 0, ',', '.'),
+                (string) ($r['status'] ?? '-'),
+            ];
+        }
+
+        $filename = 'daftar_sales_order_' . \App\Libraries\AppClock::fileTimestampWib() . '.pdf';
+
+        return \App\Modules\D1\Services\D1PdfExportService::responseInline($this->response, [
+            'title'        => 'DAFTAR SALES ORDER',
+            'subtitle'     => 'Rekapitulasi Pesanan Reguler & Reject',
+            'filter_label' => \App\Modules\D1\Services\D1PdfExportService::formatFilterLabel($filters, [
+                'q'           => 'Pencarian',
+                'so_type'     => 'Tipe SO',
+                'status'      => 'Status',
+                'customer_id' => 'ID Customer',
+                'start_date'  => 'Dari Tgl',
+                'end_date'    => 'Sampai Tgl',
+            ]),
+            'headers'      => ['No. SO', 'Tanggal', 'Customer', 'Tipe', 'Zona HPP', 'Approval', 'Total Netto', 'Status'],
+            'rows'         => $pdfRows,
+            'numeric_cols' => [6],
+            'mono_cols'    => [0],
+            'summary_row'  => ['', '', '', '', '', 'TOTAL', 'Rp ' . number_format($totalNet, 0, ',', '.'), ''],
+        ], $filename);
+    }
 }

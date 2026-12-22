@@ -23,6 +23,11 @@ $status   = $filters['status'] ?? 'active';
         <a href="<?= site_url('master/export/selling_prices') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
             <i class="bi bi-download"></i> Export CSV
         </a>
+        <?php if (in_array((string) session()->get('role_code'), ['sales', 'manager_so', 'manajemen'], true)): ?>
+            <a href="<?= site_url('master/export/selling_prices/pdf') . ($qs !== '' ? '?' . $qs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
+                <i class="bi bi-file-earmark-pdf"></i> Export PDF
+            </a>
+        <?php endif; ?>
         <?php if ($canWrite): ?>
             <a href="<?= site_url('master/selling-prices/create') ?>" class="btn-jfn-primary">
                 <i class="bi bi-plus-lg"></i> Atur Margin Baru
