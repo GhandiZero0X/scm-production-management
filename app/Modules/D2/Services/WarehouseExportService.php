@@ -1551,6 +1551,31 @@ class WarehouseExportService
             $rawProdSign = trim((string) ($signers['production'] ?? ''));
             $rawQcSign   = trim((string) ($signers['qc'] ?? ''));
 
+            $proDocsForSig = ! empty($pro['spbb_documents']) ? $pro['spbb_documents'] : ($pro['consolidated_rows'] ?? []);
+            $hasProdSpbb   = false;
+            $hasQcSpbb     = false;
+            $prodDoc       = null;
+            $qcDoc         = null;
+
+            foreach ($proDocsForSig as $dItem) {
+                $dType = strtoupper(trim((string) ($dItem['spbb_type'] ?? '')));
+                if ($dType === 'WO_QC') {
+                    $hasQcSpbb = true;
+                    if ($qcDoc === null && ! empty($dItem['requested_by'])) {
+                        $qcDoc = $dItem;
+                    }
+                } else {
+                    $hasProdSpbb = true;
+                    if ($prodDoc === null && ! empty($dItem['requested_by'])) {
+                        $prodDoc = $dItem;
+                    }
+                }
+            }
+
+            if (! $hasProdSpbb && ! $hasQcSpbb) {
+                $hasProdSpbb = true;
+            }
+
             $signWhDisplay   = $rawWhSign !== '' ? '( ' . $this->esc($rawWhSign) . ' )' : '( ............................ )';
             $signProdDisplay = $rawProdSign !== '' ? '( ' . $this->esc($rawProdSign) . ' )' : '( ............................ )';
 
@@ -1576,45 +1601,78 @@ class WarehouseExportService
                 $refStatus,
                 48
             );
-            $qrProdRecap = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
-                'spbb_documents',
-                $refId,
-                'REQUESTER',
-                ! empty($refSpbb['requested_by']) ? (int) $refSpbb['requested_by'] : null,
-                ! empty($refSpbb['created_at']) ? (string) $refSpbb['created_at'] : null,
-                $refNum,
-                $refStatus,
-                48
-            );
 
-            $qrQcRecap = '<div class="jfn-sig-space"></div>';
+            $sigColumns = [
+                [
+                    'label' => 'Diserahkan Oleh,',
+                    'unit'  => 'Staff Gudang (WH-RM)',
+                    'qr'    => $qrWhRecap,
+                    'name'  => $signWhDisplay,
+                ],
+            ];
+
+            if ($hasProdSpbb) {
+                $prodRef = $prodDoc ?? $refSpbb;
+                $qrProdRecap = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+                    'spbb_documents',
+                    (int) ($prodRef['id'] ?? $prodRef['spbb_id'] ?? 0),
+                    'REQUESTER',
+                    ! empty($prodRef['requested_by']) ? (int) $prodRef['requested_by'] : null,
+                    ! empty($prodRef['created_at']) ? (string) $prodRef['created_at'] : null,
+                    (string) ($prodRef['spbb_number'] ?? ''),
+                    (string) ($prodRef['status'] ?? ''),
+                    48
+                );
+                $sigColumns[] = [
+                    'label' => 'Diterima Oleh,',
+                    'unit'  => 'Staff Produksi',
+                    'qr'    => $qrProdRecap,
+                    'name'  => $signProdDisplay,
+                ];
+            }
+
+            if ($hasQcSpbb) {
+                $qrQcRecap = $qcDoc !== null && ! $qcInvalid
+                    ? \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+                        'spbb_documents',
+                        (int) ($qcDoc['id'] ?? 0),
+                        'REQUESTER',
+                        (int) $qcDoc['requested_by'],
+                        (string) ($qcDoc['created_at'] ?? ''),
+                        (string) ($qcDoc['spbb_number'] ?? ''),
+                        (string) ($qcDoc['status'] ?? ''),
+                        48
+                    )
+                    : '<div class="jfn-sig-space"></div>';
+
+                $sigColumns[] = [
+                    'label' => 'Diterima Oleh,',
+                    'unit'  => 'Tim Quality Control',
+                    'qr'    => $qrQcRecap,
+                    'name'  => $signQcDisplay,
+                ];
+            }
+
+            $colWidth     = number_format(100 / count($sigColumns), 2, '.', '');
+            $sigCellsHtml = '';
+            foreach ($sigColumns as $col) {
+                $sigCellsHtml .= <<<HTML
+                    <td style="width:{$colWidth}%;">
+                      <div class="jfn-sig-label">{$col['label']}</div>
+                      <div class="jfn-sig-unit">{$col['unit']}</div>
+                      {$col['qr']}
+                      <div class="jfn-sig-line"></div>
+                      <div class="jfn-sig-name">{$col['name']}</div>
+                    </td>
+                HTML;
+            }
 
             $signatureHtml = <<<HTML
               <div class="jfn-keep-together">
                 {$notesHtml}
                 <table class="jfn-sig-table">
                   <tr>
-                    <td style="width:33.33%;">
-                      <div class="jfn-sig-label">Diserahkan Oleh,</div>
-                      <div class="jfn-sig-unit">Staff Gudang (WH-RM)</div>
-                      {$qrWhRecap}
-                      <div class="jfn-sig-line"></div>
-                      <div class="jfn-sig-name">{$signWhDisplay}</div>
-                    </td>
-                    <td style="width:33.33%;">
-                      <div class="jfn-sig-label">Diterima Oleh,</div>
-                      <div class="jfn-sig-unit">Staff Produksi</div>
-                      {$qrProdRecap}
-                      <div class="jfn-sig-line"></div>
-                      <div class="jfn-sig-name">{$signProdDisplay}</div>
-                    </td>
-                    <td style="width:33.33%;">
-                      <div class="jfn-sig-label">Diterima Oleh,</div>
-                      <div class="jfn-sig-unit">Tim Quality Control</div>
-                      {$qrQcRecap}
-                      <div class="jfn-sig-line"></div>
-                      <div class="jfn-sig-name">{$signQcDisplay}</div>
-                    </td>
+                    {$sigCellsHtml}
                   </tr>
                 </table>
               </div>

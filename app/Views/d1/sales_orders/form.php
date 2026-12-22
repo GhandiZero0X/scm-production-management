@@ -202,26 +202,19 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
                 </div>
 
                 <div id="soGuaranteeFields" class="row g-3 mt-1 <?= $oldSettlement === 'JAMINAN' ? '' : 'd-none' ?>">
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label jfn-label">Jenis Jaminan</label>
                         <input type="hidden" name="guarantee_type" id="guarantee_type" value="DP">
                         <div class="form-control bg-light fw-semibold">DP (Down Payment)</div>
                     </div>
-                    <div class="col-md-3">
-                        <label for="guarantee_value" class="form-label jfn-label">Nilai DP (Rp) <span class="text-danger">*</span></label>
-                        <input type="number" step="0.01" min="0" name="guarantee_value" id="guarantee_value" class="form-control jfn-num" value="<?= esc($oldGuaranteeValue) ?>" placeholder="0.00">
+                    <div class="col-md-4">
+                        <label for="guarantee_value" class="form-label jfn-label">Rencana Nominal DP (Rp)</label>
+                        <input type="text" inputmode="numeric" name="guarantee_value" id="guarantee_value" class="form-control jfn-num jfn-rp-input" value="<?= esc($oldGuaranteeValue !== '' && is_numeric($oldGuaranteeValue) ? number_format((float) $oldGuaranteeValue, 0, ',', '.') : $oldGuaranteeValue) ?>" placeholder="0">
+                        <div class="form-text">Pembayaran &amp; bukti transfer DP dikonfirmasi di halaman Detail SO setelah Draft tersimpan.</div>
                     </div>
-                    <div class="col-md-3">
-                        <label for="guarantee_doc_number" class="form-label jfn-label">No. Bukti / Ref. Transfer DP</label>
-                        <input type="text" name="guarantee_doc_number" id="guarantee_doc_number" class="form-control jfn-mono" maxlength="50" value="<?= esc($oldGuaranteeDoc) ?>" placeholder="Contoh: TRF-BCA-20261221-001">
-                    </div>
-                    <div class="col-md-3">
-                        <label for="guarantee_due_date" class="form-label jfn-label">Tanggal / Batas Bayar DP</label>
-                        <input type="date" name="guarantee_due_date" id="guarantee_due_date" class="form-control" value="<?= esc($oldGuaranteeDue) ?>">
-                    </div>
-                    <div class="col-12">
-                        <label for="guarantee_notes" class="form-label jfn-label">Catatan DP</label>
-                        <textarea name="guarantee_notes" id="guarantee_notes" rows="2" class="form-control" placeholder="Keterangan tambahan mengenai pembayaran DP..."><?= esc($oldGuaranteeNotes) ?></textarea>
+                    <div class="col-md-4">
+                        <label for="guarantee_notes" class="form-label jfn-label">Catatan Rencana DP</label>
+                        <input type="text" name="guarantee_notes" id="guarantee_notes" class="form-control" value="<?= esc($oldGuaranteeNotes) ?>" placeholder="Opsional: keterangan rencana DP">
                     </div>
                 </div>
             </div>
@@ -328,28 +321,50 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
             return;
         }
         const limit    = Number(info.credit_limit || 0);
-        const exposure = Number(info.credit_exposure || 0);
+        const piutang  = Number(info.unpaid_do_exposure || 0);
+        const openSo   = Number(info.open_so_exposure || 0);
+        const exposure = piutang + openSo;
+        const avail    = limit - exposure;
         const arrears  = Number(info.arrears_amount || 0);
         const orderNet = parseRupiahText(netEl ? netEl.textContent : '0');
         const proj     = exposure + orderNet;
+        const kurang   = Math.max(0, orderNet - avail);
 
         document.getElementById('soCredLimit').textContent     = fmtRp(limit);
         document.getElementById('soCredExposure').textContent  = fmtRp(exposure);
         document.getElementById('soCredProjected').textContent = fmtRp(proj);
         document.getElementById('soCredArrears').textContent   = fmtRp(arrears);
 
-        const over = proj > limit;
-        const hasArr = arrears > 0;
-        const alertTextEl = document.getElementById('soCreditAlertText');
-        const lunasOpt    = optSel ? optSel.querySelector('option[value="LUNAS_DULU"]') : null;
-        const guarTypeSel = document.getElementById('guarantee_type');
+        const over           = kurang > 0;
+        const hasReceivables = piutang > 0;
+        const canLunasDulu   = over && hasReceivables && piutang >= kurang;
+        const alertTextEl    = document.getElementById('soCreditAlertText');
+        const lunasOpt       = optSel ? optSel.querySelector('option[value="LUNAS_DULU"]') : null;
+        const guarTypeSel    = document.getElementById('guarantee_type');
+        const gVal           = document.getElementById('guarantee_value');
 
-        if (over || hasArr) {
+        const submitBtn      = document.getElementById('btnSubmitSo');
+        if (over) {
+            if (submitBtn) {
+                submitBtn.textContent = 'Simpan Draft (Menunggu Pembayaran)';
+            }
             optBox.classList.remove('d-none');
 
-            if (!hasArr) {
-                // Tidak ada tunggakan sebelumnya -> sembunyikan LUNAS_DULU, auto pilih JAMINAN + DP
-                if (lunasOpt) { lunasOpt.hidden = true; lunasOpt.disabled = true; }
+            if (canLunasDulu) {
+                if (lunasOpt) { lunasOpt.hidden = false; lunasOpt.disabled = false; lunasOpt.textContent = 'LUNAS_DULU (Lunasi piutang terlebih dahulu)'; }
+                if (alertTextEl) {
+                    alertTextEl.textContent = 'Limit tersedia ' + fmtRp(avail) + ', kurang ' + fmtRp(kurang) + '. Piutang customer ' + fmtRp(piutang) + ' mencukupi. Pilih LUNAS_DULU atau DP. SO akan disimpan sebagai Draft.';
+                }
+                chipEl.textContent = 'Kurang ' + fmtRp(kurang);
+                chipEl.className = 'jfn-chip jfn-chip-red';
+            } else {
+                if (lunasOpt) {
+                    lunasOpt.hidden = false;
+                    lunasOpt.disabled = true;
+                    lunasOpt.textContent = hasReceivables
+                        ? 'LUNAS_DULU (Nonaktif — pelunasan belum cukup)'
+                        : 'LUNAS_DULU (Nonaktif — tidak ada piutang)';
+                }
                 if (optSel && optSel.value !== 'JAMINAN') {
                     optSel.value = 'JAMINAN';
                 }
@@ -357,32 +372,27 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
                     guarTypeSel.value = 'DP';
                 }
                 if (alertTextEl) {
-                    alertTextEl.textContent = limit <= 0
-                        ? 'Customer baru belum memiliki batas kredit (Limit Rp 0) dan tidak memiliki tunggakan. Otomatis menggunakan Jaminan DP untuk persetujuan Direksi.'
-                        : 'Proyeksi melebihi batas kredit dan customer tidak memiliki tunggakan sebelumnya. Otomatis menggunakan Jaminan DP untuk persetujuan Direksi.';
+                    alertTextEl.textContent = hasReceivables
+                        ? 'Limit tersedia ' + fmtRp(avail) + ', kurang ' + fmtRp(kurang) + '. Piutang (' + fmtRp(piutang) + ') belum cukup untuk menutupi kekurangan. Hanya opsi DP yang aktif. SO akan disimpan sebagai Draft.'
+                        : 'Limit tersedia ' + fmtRp(avail) + ', kurang ' + fmtRp(kurang) + '. Customer tidak memiliki piutang untuk dilunasi. Hanya opsi DP yang aktif. SO akan disimpan sebagai Draft.';
                 }
-                chipEl.textContent = limit <= 0 ? 'Limit Rp 0 (Wajib DP)' : 'Melebihi Limit';
+                chipEl.textContent = 'Wajib DP (' + fmtRp(kurang) + ')';
                 chipEl.className = 'jfn-chip jfn-chip-amber';
-            } else {
-                // Ada tunggakan DO -> tampilkan LUNAS_DULU dan JAMINAN
-                if (lunasOpt) { lunasOpt.hidden = false; lunasOpt.disabled = false; }
-                if (alertTextEl) {
-                    alertTextEl.textContent = over
-                        ? 'Customer memiliki tunggakan DO lewat jatuh tempo dan melebihi batas kredit. Pilih LUNAS_DULU atau JAMINAN (DP) untuk persetujuan Direksi.'
-                        : 'Customer memiliki tunggakan DO lewat jatuh tempo. Pilih LUNAS_DULU atau JAMINAN (DP) untuk persetujuan Direksi.';
-                }
-                chipEl.textContent = over ? 'Melebihi Limit & Menunggak' : 'Ada Tunggakan DO';
-                chipEl.className = 'jfn-chip jfn-chip-red';
+            }
+            if (gVal && (!gVal.value || parseRupiahText(gVal.value) < kurang)) {
+                gVal.placeholder = 'Min. ' + Math.round(kurang).toLocaleString('id-ID');
             }
             refreshGuaranteeBox();
         } else {
+            if (submitBtn) {
+                submitBtn.textContent = '<?= $isEdit ? 'Simpan & Ajukan Ulang' : 'Simpan & Ajukan SO' ?>';
+            }
             optBox.classList.add('d-none');
-            if (lunasOpt) { lunasOpt.hidden = false; lunasOpt.disabled = false; }
+            if (lunasOpt) { lunasOpt.hidden = false; lunasOpt.disabled = false; lunasOpt.textContent = 'LUNAS_DULU (Lunasi piutang terlebih dahulu)'; }
             if (optSel) optSel.value = '';
             if (guarBox) guarBox.classList.add('d-none');
-            const gVal = document.getElementById('guarantee_value');
             if (gVal) gVal.required = false;
-            chipEl.textContent = 'Kredit Aman';
+            chipEl.textContent = 'Kredit Aman (Tersedia ' + fmtRp(avail) + ')';
             chipEl.className = 'jfn-chip jfn-chip-green';
         }
     }
@@ -399,6 +409,15 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
             npCard.classList.remove('d-none');
         }
     }
+
+    function formatRupiahInput(el) {
+        const digits = String(el.value || '').replace(/\D/g, '');
+        el.value = digits === '' ? '' : Number(digits).toLocaleString('id-ID');
+    }
+
+    document.querySelectorAll('.jfn-rp-input').forEach(function (el) {
+        el.addEventListener('input', function () { formatRupiahInput(el); });
+    });
 
     if (custSel) custSel.addEventListener('change', refreshCreditPanel);
     if (optSel) optSel.addEventListener('change', refreshGuaranteeBox);

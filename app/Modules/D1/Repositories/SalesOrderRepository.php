@@ -293,6 +293,20 @@ class SalesOrderRepository
                 ->getResultArray();
         }
 
+        $hppMap     = [];
+        $pricingSvc = new \App\Modules\D1\Services\SalesOrderPricingService();
+        foreach ($items as $it) {
+            $itemId = (int) ($it['id'] ?? 0);
+            if ($itemId <= 0) {
+                continue;
+            }
+            try {
+                $hppMap[(string) $itemId] = (float) $pricingSvc->fetchLatestUnitHppFromD3($itemId);
+            } catch (\Throwable) {
+                // Jika BOM belum tersedia untuk item ini, biarkan tidak terisi
+            }
+        }
+
         return [
             'customers'   => $customers,
             'items'       => $items,
@@ -300,6 +314,7 @@ class SalesOrderRepository
             'conversions' => $conversions,
             'margins'     => $margins,
             'schemes'     => $schemes,
+            'hppMap'      => $hppMap,
         ];
     }
 }

@@ -129,11 +129,11 @@ class NotificationService
         } elseif ($roleCode === 'logistics') {
             $soOpen = $countQuery("SELECT COUNT(*) AS cnt FROM sales_orders WHERE status IN ('Approved', 'Partially Delivered')");
             if ($soOpen > 0) {
-                $add('Sales Order Siap DO', "{$soOpen} Sales Order menunggu pembuatan Surat Jalan (DO).", 'amber', 'logistics/delivery-orders', $soOpen);
+                $add('Sales Order Siap DO', "{$soOpen} Sales Order menunggu pembuatan Surat Jalan (DO).", 'amber', 'delivery-orders', $soOpen);
             }
             $doActive = $countQuery("SELECT COUNT(*) AS cnt FROM delivery_orders WHERE status IN ('Siap Kirim', 'Kirim')");
             if ($doActive > 0) {
-                $add('Pengiriman DO', "{$doActive} Delivery Order dalam proses kirim / siap kirim.", 'info', 'logistics/delivery-orders?tab=history', $doActive);
+                $add('Pengiriman DO', "{$doActive} Delivery Order dalam proses kirim / siap kirim.", 'info', 'delivery-orders?tab=history', $doActive);
             }
         } elseif ($roleCode === 'manajemen') {
             $failedLogs = $countQuery("SELECT COUNT(*) AS cnt FROM master_log_activities WHERE status = 'FAILED' AND (created_at AT TIME ZONE 'Asia/Jakarta')::date = (NOW() AT TIME ZONE 'Asia/Jakarta')::date");

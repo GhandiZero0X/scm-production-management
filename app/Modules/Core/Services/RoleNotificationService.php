@@ -177,7 +177,7 @@ class RoleNotificationService
                     'max_sql'     => "SELECT COALESCE(MAX(so.id), 0) AS max_id FROM sales_orders so WHERE so.status IN ('Approved', 'Partially Delivered') AND EXISTS (SELECT 1 FROM stock_balances sb INNER JOIN warehouses w ON w.id = sb.warehouse_id WHERE sb.qty_on_hand > 0 AND ((w.code = 'WH-FG' AND sb.sales_order_id = so.id) OR (w.code = 'WH-DEFECT' AND EXISTS (SELECT 1 FROM batches bt WHERE bt.id = sb.batch_id AND bt.reject_disposition = 'SIAP_JUAL_REJECT'))))",
                     'rows_sql'    => "SELECT so.id, so.so_number AS doc_number, so.status, COALESCE(so.updated_at, so.created_at) AS event_at FROM sales_orders so WHERE so.status IN ('Approved', 'Partially Delivered') AND so.id > ? AND EXISTS (SELECT 1 FROM stock_balances sb INNER JOIN warehouses w ON w.id = sb.warehouse_id WHERE sb.qty_on_hand > 0 AND ((w.code = 'WH-FG' AND sb.sales_order_id = so.id) OR (w.code = 'WH-DEFECT' AND EXISTS (SELECT 1 FROM batches bt WHERE bt.id = sb.batch_id AND bt.reject_disposition = 'SIAP_JUAL_REJECT')))) ORDER BY so.id DESC LIMIT ?",
                     'summary_fn'  => static fn (array $r): string => ($r['doc_number'] ?? "SO-{$r['id']}") . ' memiliki stok siap kirim untuk penerbitan Surat Jalan (DO).',
-                    'url_fn'      => static fn (array $r): string => 'logistics/delivery-orders',
+                    'url_fn'      => static fn (array $r): string => 'delivery-orders',
                 ],
                 'do_ready_replacement' => [
                     'category'    => 'return_replacement',
@@ -188,7 +188,7 @@ class RoleNotificationService
                     'max_sql'     => "SELECT COALESCE(MAX(sr.id), 0) AS max_id FROM sales_returns sr WHERE sr.status = 'Replacement In Progress' AND EXISTS (SELECT 1 FROM stock_balances sb INNER JOIN warehouses w ON w.id = sb.warehouse_id WHERE w.code = 'WH-FG' AND sb.qty_on_hand > 0)",
                     'rows_sql'    => "SELECT sr.id, sr.return_number AS doc_number, COALESCE(sr.updated_at, sr.created_at) AS event_at FROM sales_returns sr WHERE sr.status = 'Replacement In Progress' AND sr.id > ? AND EXISTS (SELECT 1 FROM stock_balances sb INNER JOIN warehouses w ON w.id = sb.warehouse_id WHERE w.code = 'WH-FG' AND sb.qty_on_hand > 0) ORDER BY sr.id DESC LIMIT ?",
                     'summary_fn'  => static fn (array $r): string => ($r['doc_number'] ?? "RET-{$r['id']}") . ' stok pengganti sudah tersedia di WH-FG untuk dikirim.',
-                    'url_fn'      => static fn (array $r): string => 'logistics/delivery-orders',
+                    'url_fn'      => static fn (array $r): string => 'delivery-orders',
                 ],
                 'do_dispatched' => [
                     'category'    => 'delivery_confirm',
@@ -199,7 +199,7 @@ class RoleNotificationService
                     'max_sql'     => "SELECT COALESCE(MAX(id), 0) AS max_id FROM delivery_orders WHERE status = 'Kirim'",
                     'rows_sql'    => "SELECT id, do_number AS doc_number, COALESCE(dispatched_at, created_at) AS event_at FROM delivery_orders WHERE status = 'Kirim' AND id > ? ORDER BY id DESC LIMIT ?",
                     'summary_fn'  => static fn (array $r): string => ($r['doc_number'] ?? "DO-{$r['id']}") . ' dalam perjalanan dan siap dikonfirmasi diterima.',
-                    'url_fn'      => static fn (array $r): string => 'logistics/delivery-orders/confirm',
+                    'url_fn'      => static fn (array $r): string => 'delivery-orders/confirm',
                 ],
             ],
 

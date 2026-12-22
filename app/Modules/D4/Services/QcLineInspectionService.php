@@ -313,6 +313,7 @@ class QcLineInspectionService
                 'sample_weight_avg_g' => $row['sample_weight_avg_g'] ?? null,
                 'batch_number'      => (string) ($woMeta['batch_number'] ?? ''),
                 'notes'             => (string) ($row['notes'] ?? ''),
+                'inspector_id'      => (int) ($row['inspector_id'] ?? 0),
                 'inspector_name'    => (string) $row['inspector_name'],
                 'inspected_at'      => (string) $row['inspected_at'],
                 'inspected_at_fmt'  => $this->formatIndoTimestamp((string) $row['inspected_at']),

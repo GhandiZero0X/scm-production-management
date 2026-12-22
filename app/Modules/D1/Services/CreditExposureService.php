@@ -30,23 +30,170 @@ class CreditExposureService
     }
 
     /**
+     * Kunci baris customer di dalam transaksi database agar dua draft SO
+     * tidak memakai limit yang sama secara bersamaan.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function lockCustomerForUpdate(int $customerId): ?array
+    {
+        $row = $this->db->query(
+            'SELECT id, code, name, credit_limit, payment_term_days, is_active FROM customers WHERE id = ? FOR UPDATE',
+            [$customerId]
+        )->getRowArray();
+
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * Fungsi murni perhitungan limit, tersedia, kurang, dan opsi penyelesaian.
+     * Digunakan oleh runtime maupun unit test skenario a/b/c.
+     *
+     * @return array<string, mixed>
+     */
+    public static function computeCreditDecision(
+        string $creditLimit,
+        string $unpaidDoExposure,
+        string $openSoExposure,
+        string $orderNetAmount,
+        string $confirmedDpAmount = '0.00'
+    ): array {
+        $limit   = bcadd($creditLimit, '0', 2);
+        $piutang = bcadd($unpaidDoExposure, '0', 2);
+        $openSo  = bcadd($openSoExposure, '0', 2);
+        $net     = bcadd($orderNetAmount, '0', 2);
+        $dp      = bccomp($confirmedDpAmount, '0.00', 2) > 0 ? bcadd($confirmedDpAmount, '0', 2) : '0.00';
+
+        // Eksposur berjalan = piutang (terkirim belum lunas) + open SO (sudah diajukan/approved belum terkirim, net DP)
+        $exposure  = bcadd($piutang, $openSo, 2);
+        $available = bcsub($limit, $exposure, 2);
+
+        // DP mengurangi nilai SO yang memotong limit
+        $effectiveOrder = bcsub($net, $dp, 2);
+        if (bccomp($effectiveOrder, '0.00', 2) < 0) {
+            $effectiveOrder = '0.00';
+        }
+
+        // Kekurangan limit berdasarkan nilai SO efektif dibanding limit tersedia
+        $rawShortage    = bcsub($effectiveOrder, $available, 2);
+        $shortageAmount = bccomp($rawShortage, '0.00', 2) > 0 ? $rawShortage : '0.00';
+        $exceedsLimit   = bccomp($shortageAmount, '0.00', 2) > 0;
+
+        // Kekurangan awal (sebelum DP) — dipakai untuk menentukan minimal DP saat belum bayar DP
+        $rawInitialShortage = bcsub($net, $available, 2);
+        $initialShortage    = bccomp($rawInitialShortage, '0.00', 2) > 0 ? $rawInitialShortage : '0.00';
+
+        $projected = bcadd($exposure, $effectiveOrder, 2);
+
+        $hasReceivables          = bccomp($piutang, '0.00', 2) > 0;
+        $canLunasDulu            = $exceedsLimit && $hasReceivables && bccomp($piutang, $shortageAmount, 2) >= 0;
+        $lunasDuluDisabledReason = null;
+        if ($exceedsLimit && ! $canLunasDulu) {
+            $lunasDuluDisabledReason = $hasReceivables
+                ? 'Total piutang belum cukup untuk menutupi kekurangan limit. Gunakan opsi DP.'
+                : 'Customer tidak memiliki piutang untuk dilunasi. Gunakan opsi DP.';
+        }
+
+        return [
+            'credit_limit'               => $limit,
+            'unpaid_do_exposure'         => $piutang,
+            'open_so_exposure'           => $openSo,
+            'credit_exposure'            => $exposure,
+            'available_credit'           => $available,
+            'order_net_amount'           => $net,
+            'confirmed_dp_amount'        => $dp,
+            'effective_order_amount'     => $effectiveOrder,
+            'projected_exposure'         => $projected,
+            'shortage_amount'            => $shortageAmount,
+            'initial_shortage_amount'    => $initialShortage,
+            'over_limit_amount'          => $shortageAmount,
+            'exceeds_limit'              => $exceedsLimit,
+            'has_receivables'            => $hasReceivables,
+            'can_lunas_dulu'             => $canLunasDulu,
+            'can_dp'                     => $exceedsLimit,
+            'lunas_dulu_disabled_reason' => $lunasDuluDisabledReason,
+            'required_guarantee_amount'  => $initialShortage,
+        ];
+    }
+
+    /**
+     * Ambil total DP berstatus CONFIRMED untuk satu Sales Order.
+     */
+    public function getConfirmedDpForSo(int $salesOrderId): string
+    {
+        if ($salesOrderId <= 0 || ! $this->db->tableExists('payment_confirmations')) {
+            return '0.00';
+        }
+
+        $row = $this->db->query(
+            "SELECT COALESCE(SUM(amount), 0) AS total_dp
+             FROM payment_confirmations
+             WHERE sales_order_id = ?
+               AND payment_type = 'DP'
+               AND status = 'CONFIRMED'",
+            [$salesOrderId]
+        )->getRowArray();
+
+        return bcadd((string) ($row['total_dp'] ?? '0'), '0', 2);
+    }
+
+    /**
+     * Daftar DO billable yang belum lunas (piutang customer).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getUnpaidDos(int $customerId): array
+    {
+        $today = AppClock::todayWib();
+
+        $rows = $this->db->query(
+            "SELECT
+                d.id,
+                d.do_number,
+                d.sales_order_id,
+                so.so_number,
+                d.payment_due_date,
+                d.received_at,
+                CASE
+                    WHEN d.payment_due_date IS NOT NULL AND d.payment_due_date < ?::date
+                    THEN (?::date - d.payment_due_date)
+                    ELSE 0
+                END AS days_overdue,
+                COALESCE(SUM(doi.qty_delivered * soi.net_unit_price), 0) AS amount
+             FROM delivery_orders d
+             JOIN sales_orders so ON so.id = d.sales_order_id
+             JOIN delivery_order_items doi ON doi.delivery_order_id = d.id
+             JOIN sales_order_items soi ON soi.id = doi.sales_order_item_id
+             WHERE so.customer_id = ?
+               AND d.is_billable = TRUE
+               AND d.payment_status = 'BELUM'
+             GROUP BY d.id, d.do_number, d.sales_order_id, so.so_number, d.payment_due_date, d.received_at
+             ORDER BY d.payment_due_date ASC NULLS LAST, d.id ASC",
+            [$today, $today, $customerId]
+        )->getResultArray();
+
+        $result = [];
+        foreach ($rows as $r) {
+            $result[] = [
+                'id'               => (int) $r['id'],
+                'do_number'        => (string) $r['do_number'],
+                'sales_order_id'   => (int) $r['sales_order_id'],
+                'so_number'        => (string) $r['so_number'],
+                'payment_due_date' => $r['payment_due_date'] !== null ? (string) $r['payment_due_date'] : null,
+                'received_at'      => $r['received_at'] !== null ? (string) $r['received_at'] : null,
+                'days_overdue'     => max(0, (int) ($r['days_overdue'] ?? 0)),
+                'amount'           => bcadd((string) ($r['amount'] ?? '0'), '0', 2),
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
      * Hitung ringkasan kredit, eksposur berjalan, dan tunggakan DO lewat jatuh tempo.
+     * Draft tidak memotong limit. DP terkonfirmasi mengurangi eksposur open SO.
      *
-     * Eksposur berjalan =
-     *   (a) Nilai DO billable yang belum lunas (payment_status = 'BELUM')
-     *   (b) Sisa nilai item belum terkirim pada SO aktif (Submitted / Pending Approval / Approved / Partially Delivered)
-     *
-     * @return array{
-     *   customer_id: int,
-     *   credit_limit: string,
-     *   payment_term_days: int,
-     *   unpaid_do_exposure: string,
-     *   open_so_exposure: string,
-     *   credit_exposure: string,
-     *   arrears_amount: string,
-     *   overdue_do_count: int,
-     *   overdue_dos: list<array{id: int, do_number: string, so_number: string, payment_due_date: string, days_overdue: int, amount: string}>
-     * }
+     * @return array<string, mixed>
      */
     public function getCustomerSummary(int $customerId, ?int $excludeSalesOrderId = null): array
     {
@@ -63,30 +210,38 @@ class CreditExposureService
                 'unpaid_do_exposure' => '0.00',
                 'open_so_exposure'   => '0.00',
                 'credit_exposure'    => '0.00',
+                'available_credit'   => '0.00',
                 'arrears_amount'     => '0.00',
                 'overdue_do_count'   => 0,
                 'overdue_dos'        => [],
+                'unpaid_dos'         => [],
             ];
         }
 
-        $today = AppClock::todayWib();
+        $unpaidDos = $this->getUnpaidDos($customerId);
+        $unpaidDoExposure = '0.00';
+        $arrearsAmount    = '0.00';
+        $overdueDos       = [];
 
-        // (a) Unpaid billable DOs
-        $unpaidDoRow = $this->db->query(
-            "SELECT COALESCE(SUM(doi.qty_delivered * soi.net_unit_price), 0) AS total_unpaid
-             FROM delivery_orders d
-             JOIN sales_orders so ON so.id = d.sales_order_id
-             JOIN delivery_order_items doi ON doi.delivery_order_id = d.id
-             JOIN sales_order_items soi ON soi.id = doi.sales_order_item_id
-             WHERE so.customer_id = ?
-               AND d.is_billable = TRUE
-               AND d.payment_status = 'BELUM'",
-            [$customerId]
-        )->getRowArray();
-        $unpaidDoExposure = bcadd((string) ($unpaidDoRow['total_unpaid'] ?? '0'), '0', 2);
+        foreach ($unpaidDos as $d) {
+            $unpaidDoExposure = bcadd($unpaidDoExposure, $d['amount'], 2);
+            if ($d['days_overdue'] > 0) {
+                $arrearsAmount = bcadd($arrearsAmount, $d['amount'], 2);
+                $overdueDos[]  = $d;
+            }
+        }
 
-        // (b) Undelivered portion of active SOs (exclude self when re-evaluating an SO)
-        $openSoSql = "SELECT COALESCE(SUM(GREATEST(0, soi.qty_ordered - soi.qty_delivered) * soi.net_unit_price), 0) AS total_open
+        // Sisa nilai item belum terkirim pada SO aktif (Draft tidak dihitung)
+        // Dikurangi DP terkonfirmasi per SO agar DP mengurangi potongan limit SO tersebut.
+        $hasPayConf = $this->db->tableExists('payment_confirmations');
+        $dpSubquery = $hasPayConf
+            ? "(SELECT COALESCE(SUM(pc.amount), 0) FROM payment_confirmations pc WHERE pc.sales_order_id = so.id AND pc.payment_type = 'DP' AND pc.status = 'CONFIRMED')"
+            : '0';
+
+        $openSoSql = "SELECT
+                        so.id,
+                        COALESCE(SUM(GREATEST(0, soi.qty_ordered - soi.qty_delivered) * soi.net_unit_price), 0) AS undelivered_amount,
+                        {$dpSubquery} AS confirmed_dp
                       FROM sales_orders so
                       JOIN sales_order_items soi ON soi.sales_order_id = so.id
                       WHERE so.customer_id = ?
@@ -96,59 +251,35 @@ class CreditExposureService
             $openSoSql  .= ' AND so.id <> ?';
             $openBinds[] = $excludeSalesOrderId;
         }
-        $openSoRow = $this->db->query($openSoSql, $openBinds)->getRowArray();
-        $openSoExposure = bcadd((string) ($openSoRow['total_open'] ?? '0'), '0', 2);
+        $openSoSql .= ' GROUP BY so.id';
 
-        $creditExposure = bcadd($unpaidDoExposure, $openSoExposure, 2);
-
-        // Overdue billable DOs
-        $overdueRows = $this->db->query(
-            "SELECT
-                d.id,
-                d.do_number,
-                so.so_number,
-                d.payment_due_date,
-                (?::date - d.payment_due_date) AS days_overdue,
-                COALESCE(SUM(doi.qty_delivered * soi.net_unit_price), 0) AS amount
-             FROM delivery_orders d
-             JOIN sales_orders so ON so.id = d.sales_order_id
-             JOIN delivery_order_items doi ON doi.delivery_order_id = d.id
-             JOIN sales_order_items soi ON soi.id = doi.sales_order_item_id
-             WHERE so.customer_id = ?
-               AND d.is_billable = TRUE
-               AND d.payment_status = 'BELUM'
-               AND d.payment_due_date IS NOT NULL
-               AND d.payment_due_date < ?::date
-             GROUP BY d.id, d.do_number, so.so_number, d.payment_due_date
-             ORDER BY d.payment_due_date ASC, d.id ASC",
-            [$today, $customerId, $today]
-        )->getResultArray();
-
-        $arrearsAmount = '0.00';
-        $overdueDos    = [];
-        foreach ($overdueRows as $row) {
-            $amt = bcadd((string) ($row['amount'] ?? '0'), '0', 2);
-            $arrearsAmount = bcadd($arrearsAmount, $amt, 2);
-            $overdueDos[] = [
-                'id'               => (int) $row['id'],
-                'do_number'        => (string) $row['do_number'],
-                'so_number'        => (string) $row['so_number'],
-                'payment_due_date' => (string) $row['payment_due_date'],
-                'days_overdue'     => max(0, (int) ($row['days_overdue'] ?? 0)),
-                'amount'           => $amt,
-            ];
+        $openRows = $this->db->query($openSoSql, $openBinds)->getResultArray();
+        $openSoExposure = '0.00';
+        foreach ($openRows as $r) {
+            $undeliv = bcadd((string) ($r['undelivered_amount'] ?? '0'), '0', 2);
+            $dp      = bcadd((string) ($r['confirmed_dp'] ?? '0'), '0', 2);
+            $netOpen = bcsub($undeliv, $dp, 2);
+            if (bccomp($netOpen, '0.00', 2) > 0) {
+                $openSoExposure = bcadd($openSoExposure, $netOpen, 2);
+            }
         }
+
+        $limit          = bcadd((string) ($cust['credit_limit'] ?? '0'), '0', 2);
+        $creditExposure = bcadd($unpaidDoExposure, $openSoExposure, 2);
+        $available      = bcsub($limit, $creditExposure, 2);
 
         return [
             'customer_id'        => $customerId,
-            'credit_limit'       => bcadd((string) ($cust['credit_limit'] ?? '0'), '0', 2),
+            'credit_limit'       => $limit,
             'payment_term_days'  => (int) ($cust['payment_term_days'] ?? 14),
             'unpaid_do_exposure' => $unpaidDoExposure,
             'open_so_exposure'   => $openSoExposure,
             'credit_exposure'    => $creditExposure,
+            'available_credit'   => $available,
             'arrears_amount'     => $arrearsAmount,
             'overdue_do_count'   => count($overdueDos),
             'overdue_dos'        => $overdueDos,
+            'unpaid_dos'         => $unpaidDos,
         ];
     }
 
@@ -159,32 +290,102 @@ class CreditExposureService
      */
     public function evaluateForOrder(int $customerId, string $orderNetAmount, ?int $excludeSalesOrderId = null): array
     {
-        $summary   = $this->getCustomerSummary($customerId, $excludeSalesOrderId);
-        $net       = bcadd($orderNetAmount, '0', 2);
-        $limit     = $summary['credit_limit'];
-        $exposure  = $summary['credit_exposure'];
-        $arrears   = $summary['arrears_amount'];
-        $projected = bcadd($exposure, $net, 2);
+        $summary     = $this->getCustomerSummary($customerId, $excludeSalesOrderId);
+        $confirmedDp = $excludeSalesOrderId !== null && $excludeSalesOrderId > 0
+            ? $this->getConfirmedDpForSo($excludeSalesOrderId)
+            : '0.00';
 
-        $exceedsLimit    = bccomp($projected, $limit, 2) > 0;
-        $hasArrears      = bccomp($arrears, '0.00', 2) > 0;
-        $overLimitAmount = $exceedsLimit ? bcsub($projected, $limit, 2) : '0.00';
+        $decision   = self::computeCreditDecision(
+            $summary['credit_limit'],
+            $summary['unpaid_do_exposure'],
+            $summary['open_so_exposure'],
+            $orderNetAmount,
+            $confirmedDp
+        );
+        $arrears    = $summary['arrears_amount'];
+        $hasArrears = bccomp($arrears, '0.00', 2) > 0;
 
-        // Karena tunggakan sudah termasuk di dalam credit_exposure,
-        // nilai jaminan minimum adalah yang terbesar antara kelebihan limit atau nilai tunggakan.
-        $requiredGuarantee = '0.00';
-        if ($exceedsLimit || $hasArrears) {
-            $requiredGuarantee = bccomp($overLimitAmount, $arrears, 2) >= 0 ? $overLimitAmount : $arrears;
+        return array_merge($summary, $decision, [
+            'has_arrears'            => $hasArrears,
+            'requires_credit_option' => $decision['exceeds_limit'],
+        ]);
+    }
+
+    /**
+     * Status kesiapan Draft SO terkait limit/pembayaran untuk ditampilkan di Detail SO & Dashboard Sales.
+     *
+     * @param array<string, mixed> $so
+     * @return array{state: string, label: string, shortage_amount: string, confirmed_dp_amount: string, available_credit: string, exceeds_limit: bool, can_lunas_dulu: bool, can_dp: bool, lunas_dulu_disabled_reason: ?string, unpaid_dos: list<array<string, mixed>>}
+     */
+    public function getDraftReadiness(array $so): array
+    {
+        $soId       = (int) ($so['id'] ?? 0);
+        $customerId = (int) ($so['customer_id'] ?? 0);
+        $netAmount  = (string) ($so['net_amount'] ?? '0.00');
+        $status     = (string) ($so['status'] ?? 'Draft');
+        $option     = strtoupper(trim((string) ($so['settlement_option'] ?? '')));
+
+        if ($customerId <= 0) {
+            return [
+                'state'                      => 'NORMAL',
+                'label'                      => '',
+                'shortage_amount'            => '0.00',
+                'confirmed_dp_amount'        => '0.00',
+                'available_credit'           => '0.00',
+                'exceeds_limit'              => false,
+                'can_lunas_dulu'             => false,
+                'can_dp'                     => false,
+                'lunas_dulu_disabled_reason' => null,
+                'unpaid_dos'                 => [],
+            ];
         }
 
-        return array_merge($summary, [
-            'order_net_amount'          => $net,
-            'projected_exposure'        => $projected,
-            'exceeds_limit'             => $exceedsLimit,
-            'has_arrears'               => $hasArrears,
-            'requires_credit_option'    => $exceedsLimit || $hasArrears,
-            'over_limit_amount'         => $overLimitAmount,
-            'required_guarantee_amount' => $requiredGuarantee,
-        ]);
+        $eval = $this->evaluateForOrder($customerId, $netAmount, $soId > 0 ? $soId : null);
+
+        if ($status !== 'Draft') {
+            return [
+                'state'                      => 'NORMAL',
+                'label'                      => '',
+                'shortage_amount'            => $eval['shortage_amount'],
+                'confirmed_dp_amount'        => $eval['confirmed_dp_amount'],
+                'available_credit'           => $eval['available_credit'],
+                'exceeds_limit'              => $eval['exceeds_limit'],
+                'can_lunas_dulu'             => $eval['can_lunas_dulu'],
+                'can_dp'                     => $eval['can_dp'],
+                'lunas_dulu_disabled_reason' => $eval['lunas_dulu_disabled_reason'],
+                'unpaid_dos'                 => $eval['unpaid_dos'],
+            ];
+        }
+
+        if ($eval['exceeds_limit']) {
+            $isDp = $option === 'JAMINAN';
+            return [
+                'state'                      => $isDp ? 'WAITING_DP' : 'WAITING_SETTLEMENT',
+                'label'                      => $isDp ? 'Menunggu DP' : 'Menunggu pelunasan',
+                'shortage_amount'            => $eval['shortage_amount'],
+                'confirmed_dp_amount'        => $eval['confirmed_dp_amount'],
+                'available_credit'           => $eval['available_credit'],
+                'exceeds_limit'              => true,
+                'can_lunas_dulu'             => $eval['can_lunas_dulu'],
+                'can_dp'                     => $eval['can_dp'],
+                'lunas_dulu_disabled_reason' => $eval['lunas_dulu_disabled_reason'],
+                'unpaid_dos'                 => $eval['unpaid_dos'],
+            ];
+        }
+
+        $wasCreditHeld = $option !== '' || bccomp((string) ($so['required_guarantee_amount'] ?? '0'), '0.00', 2) > 0;
+
+        return [
+            'state'                      => $wasCreditHeld ? 'READY' : 'NORMAL',
+            'label'                      => $wasCreditHeld ? 'Siap dilanjutkan' : '',
+            'shortage_amount'            => '0.00',
+            'confirmed_dp_amount'        => $eval['confirmed_dp_amount'],
+            'available_credit'           => $eval['available_credit'],
+            'exceeds_limit'              => false,
+            'can_lunas_dulu'             => false,
+            'can_dp'                     => false,
+            'lunas_dulu_disabled_reason' => null,
+            'unpaid_dos'                 => $eval['unpaid_dos'],
+        ];
     }
 }

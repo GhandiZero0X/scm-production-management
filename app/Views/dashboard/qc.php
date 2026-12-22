@@ -219,22 +219,26 @@ $failOffset    = -($passDash + $holdDash);
       <!-- Bottom Section: Defect Causes Stacked Bar -->
       <div>
         <div class="fw-semibold small text-dark mb-2">Penyebab Temuan Mutu — <?= (int) $defects['total_cases'] ?> Kasus</div>
-        <div class="qcd-stacked-bar mb-2" role="img" aria-label="Komposisi temuan mutu">
-          <?php foreach ($defects['items'] as $dItem) : ?>
-            <div style="width: <?= (float) $dItem['pct'] ?>%; background: <?= esc($dItem['color']) ?>;"></div>
-          <?php endforeach; ?>
-        </div>
-        <div class="row g-2 small">
-          <?php foreach ($defects['items'] as $dItem) : ?>
-            <div class="col-4 d-flex align-items-center gap-2">
-              <span class="qcd-legend-dot qcd-legend-dot--circle" style="background: <?= esc($dItem['color']) ?>;"></span>
-              <div class="text-truncate">
-                <div class="text-muted text-truncate" style="font-size:11.5px;"><?= esc($dItem['label']) ?></div>
-                <div class="fw-bold text-dark"><?= (int) $dItem['pct'] ?>%</div>
+        <?php if (empty($defects['items'])) : ?>
+          <div class="small text-muted py-2">Belum ada temuan ketidaksesuaian mutu yang tercatat.</div>
+        <?php else : ?>
+          <div class="qcd-stacked-bar mb-2" role="img" aria-label="Komposisi temuan mutu">
+            <?php foreach ($defects['items'] as $dItem) : ?>
+              <div style="width: <?= (float) $dItem['pct'] ?>%; background: <?= esc($dItem['color']) ?>;"></div>
+            <?php endforeach; ?>
+          </div>
+          <div class="row g-2 small">
+            <?php foreach ($defects['items'] as $dItem) : ?>
+              <div class="col-4 d-flex align-items-center gap-2">
+                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background: <?= esc($dItem['color']) ?>;"></span>
+                <div class="text-truncate">
+                  <div class="text-muted text-truncate" style="font-size:11.5px;"><?= esc($dItem['label']) ?></div>
+                  <div class="fw-bold text-dark"><?= (int) $dItem['pct'] ?>%</div>
+                </div>
               </div>
-            </div>
-          <?php endforeach; ?>
-        </div>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
       </div>
     </div>
   </div>

@@ -2,8 +2,9 @@
 $stats     = $stats ?? ['draft_revisi' => 0, 'pending_approval' => 0, 'in_progress' => 0, 'total_active_amount' => '0.00'];
 $filters   = $filters ?? ['q' => '', 'so_type' => '', 'status' => '', 'customer_id' => '', 'start_date' => '', 'end_date' => ''];
 $orders    = $orders ?? [];
-$customers = $customers ?? [];
-$roleCode  = $roleCode ?? 'sales';
+$customers        = $customers ?? [];
+$roleCode         = $roleCode ?? 'sales';
+$creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $creditHeldDrafts : [];
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
@@ -37,6 +38,34 @@ $roleCode  = $roleCode ?? 'sales';
         <?php endif; ?>
     </div>
 </div>
+
+<?php if ($creditHeldDrafts !== []): ?>
+    <div class="jfn-card mt-3 border-warning">
+        <div class="jfn-card-header">
+            <h2 class="jfn-h3 mb-0"><i class="bi bi-wallet2 text-warning me-2"></i>Draft SO Menunggu Pelunasan / DP / Siap Dilanjutkan</h2>
+            <span class="jfn-chip jfn-chip-amber"><?= count($creditHeldDrafts) ?> SO</span>
+        </div>
+        <div class="d-flex flex-column gap-2">
+            <?php foreach ($creditHeldDrafts as $ch): ?>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 border rounded" style="background:#FFFBEB;">
+                    <div>
+                        <span class="jfn-doc-pill jfn-doc-so me-2"><?= esc($ch['so_number']) ?></span>
+                        <strong><?= esc($ch['customer_name']) ?></strong>
+                        <span class="jfn-chip ms-2 <?= $ch['state'] === 'READY' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>">
+                            <?= esc($ch['label']) ?>
+                        </span>
+                        <?php if ((float) $ch['shortage_amount'] > 0): ?>
+                            <span class="jfn-caption ms-2">Kurang: <strong class="jfn-mono">Rp <?= number_format((float) $ch['shortage_amount'], 0, ',', '.') ?></strong></span>
+                        <?php endif; ?>
+                    </div>
+                    <a href="<?= site_url('sales/orders/' . $ch['id']) ?>" class="btn-jfn-primary btn-jfn-sm">
+                        Buka SO
+                    </a>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+<?php endif; ?>
 
 <div class="row g-3">
     <div class="col-md-3">

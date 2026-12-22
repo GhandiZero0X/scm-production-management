@@ -61,6 +61,12 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['sales_return_items', 'chk_reti_rcvd_base', 'qty_received_defect_base >= 0 AND qty_received_defect_base <= qty_return_base'],
         ['sales_return_items', 'chk_reti_repl', 'qty_replaced >= 0 AND qty_replaced <= qty_received_defect'],
         ['sales_return_items', 'chk_reti_repl_base', 'qty_replaced_base >= 0 AND qty_replaced_base <= qty_received_defect_base'],
+        ['payment_confirmations', 'chk_payconf_type', "payment_type IN ('PELUNASAN_DO','DP')"],
+        ['payment_confirmations', 'chk_payconf_method', "payment_method IN ('TRANSFER','TUNAI','GIRO','LAINNYA')"],
+        ['payment_confirmations', 'chk_payconf_amount_pos', 'amount > 0'],
+        ['payment_confirmations', 'chk_payconf_status', "status IN ('CONFIRMED','REFUNDED')"],
+        ['payment_confirmations', 'chk_payconf_target', "(payment_type = 'DP' AND sales_order_id IS NOT NULL) OR (payment_type = 'PELUNASAN_DO' AND delivery_order_id IS NOT NULL)"],
+        ['payment_confirmations', 'chk_payconf_transfer_proof', "payment_method <> 'TRANSFER' OR proof_path IS NOT NULL"],
 
         // D2 Warehouse & Inventory
         ['batches', 'chk_batch_source', "source_type IN ('RECEIVING_RM','IR_RECEIPT','RETURN_RECEIPT')"],
@@ -285,11 +291,11 @@ class CreateConstraintsIndexesAndTriggers extends Migration
 
         // 4. Drop CHECK Constraints in reverse
         foreach (array_reverse($this->checks) as [$table, $name]) {
-            $this->db->query("ALTER TABLE {$table} DROP CONSTRAINT IF EXISTS {$name}");
+            $this->db->query("ALTER TABLE IF EXISTS {$table} DROP CONSTRAINT IF EXISTS {$name}");
         }
 
         // 3. Drop UNIQUE NULLS NOT DISTINCT constraint
-        $this->db->query('ALTER TABLE stock_balances DROP CONSTRAINT IF EXISTS uq_stock_bal_key');
+        $this->db->query('ALTER TABLE IF EXISTS stock_balances DROP CONSTRAINT IF EXISTS uq_stock_bal_key');
 
         // 2. Drop Partial Unique Indexes
         $this->db->query('DROP INDEX IF EXISTS uq_ir_receipts_initial_post');
