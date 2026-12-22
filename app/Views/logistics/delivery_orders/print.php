@@ -190,12 +190,40 @@ foreach ($items as $it) {
     <?= esc(! empty($do['delivery_notes']) ? $do['delivery_notes'] : 'Pastikan barang diterima dalam kondisi baik dan tersegel.') ?>
   </div>
 
+  <?php
+  $doId = (int) ($do['id'] ?? $do['delivery_order_id'] ?? 0);
+  $doNum = (string) ($do['do_number'] ?? '');
+  $senderUserId = ! empty($do['dispatched_by']) ? (int) $do['dispatched_by'] : (! empty($do['created_by']) ? (int) $do['created_by'] : null);
+  $senderRole   = ! empty($do['dispatched_by']) ? 'DISPATCHED' : 'CREATED';
+  $senderAt     = ! empty($do['dispatched_by']) ? ($do['dispatched_at'] ?? null) : ($do['created_at'] ?? null);
+  $qrSender = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+      'delivery_orders',
+      $doId,
+      $senderRole,
+      $senderUserId,
+      $senderAt !== null ? (string) $senderAt : null,
+      $doNum,
+      $status,
+      72
+  );
+  $qrReceived = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+      'delivery_orders',
+      $doId,
+      'RECEIVED',
+      ! empty($do['received_confirmed_by']) ? (int) $do['received_confirmed_by'] : null,
+      isset($do['received_at']) ? (string) $do['received_at'] : null,
+      $doNum,
+      $status,
+      72
+  );
+  ?>
   <div class="do-print-signatures">
     <div class="do-print-sig-box">
       <div>
         <div class="do-print-sig-title">Pengirim,</div>
         <div class="do-print-sig-role">Admin Gudang / Logistik</div>
       </div>
+      <?= $qrSender ?>
       <div class="do-print-sig-line"><?= esc($printedBy) ?></div>
     </div>
     <div class="do-print-sig-box">
@@ -210,6 +238,7 @@ foreach ($items as $it) {
         <div class="do-print-sig-title">Diterima Oleh,</div>
         <div class="do-print-sig-role">Pelanggan / Penerima Barang</div>
       </div>
+      <?= $qrReceived ?>
       <div class="do-print-sig-line">Nama, Cap &amp; Tanda Tangan</div>
     </div>
   </div>

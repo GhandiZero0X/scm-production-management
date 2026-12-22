@@ -162,7 +162,16 @@ $inspAtText  = formatDisplayWib((string) ($ir['inspected_at'] ?? ''), 'd/m/Y H:i
     <tr>
       <td>
         <div>Diperiksa Oleh,</div>
-        <div class="sign-space"></div>
+        <?= \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+            'inspection_reports',
+            (int) ($ir['id'] ?? 0),
+            'INSPECTOR',
+            ! empty($ir['inspector_id']) ? (int) $ir['inspector_id'] : null,
+            isset($ir['inspected_at']) ? (string) $ir['inspected_at'] : null,
+            (string) ($ir['ir_number'] ?? ''),
+            (string) ($ir['status'] ?? ''),
+            60
+        ) ?>
         <div class="sign-name"><?= esc((string) ($ir['inspector_name'] ?? 'QC Inspector')) ?></div>
         <div style="font-size:7pt; color:#475569; margin-top:2px;">Inspektur Quality Control</div>
       </td>

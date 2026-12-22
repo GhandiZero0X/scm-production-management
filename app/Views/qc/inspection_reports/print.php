@@ -197,6 +197,16 @@ if ($inspDateFormatted !== '-') {
         <div class="do-print-sig-title">Diperiksa Oleh,</div>
         <div class="do-print-sig-role">Inspektur Quality Control</div>
       </div>
+      <?= \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+          'inspection_reports',
+          (int) ($ir['id'] ?? 0),
+          'INSPECTOR',
+          ! empty($ir['inspector_id']) ? (int) $ir['inspector_id'] : null,
+          isset($ir['inspected_at']) ? (string) $ir['inspected_at'] : null,
+          (string) ($ir['ir_number'] ?? ''),
+          (string) ($ir['status'] ?? ''),
+          72
+      ) ?>
       <div class="do-print-sig-line"><?= esc((string) ($ir['inspector_name'] ?? $printedBy)) ?></div>
     </div>
     <div class="do-print-sig-box">

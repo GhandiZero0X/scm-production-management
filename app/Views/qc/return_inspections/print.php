@@ -131,12 +131,39 @@ if ($inspAt !== '-') {
     </div>
   <?php endif; ?>
 
+  <?php
+  $qrIrr = '';
+  if ($irr !== null && ! empty($irr['id']) && ! empty($irr['inspector_id'])) {
+      $qrIrr = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+          'return_inspections',
+          (int) $irr['id'],
+          'INSPECTOR',
+          (int) $irr['inspector_id'],
+          isset($irr['inspected_at']) ? (string) $irr['inspected_at'] : null,
+          (string) ($irr['ir_return_number'] ?? ''),
+          '',
+          72
+      );
+  } elseif (! empty($row['qc_verified_by']) && $srId > 0) {
+      $qrIrr = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+          'sales_returns',
+          $srId,
+          'QC',
+          (int) $row['qc_verified_by'],
+          isset($row['qc_verified_at']) ? (string) $row['qc_verified_at'] : null,
+          (string) ($row['return_number'] ?? ''),
+          $status,
+          72
+      );
+  }
+  ?>
   <div class="do-print-signatures" style="grid-template-columns: repeat(2, 1fr);">
     <div class="do-print-sig-box">
       <div>
         <div class="do-print-sig-title">Diperiksa Oleh,</div>
         <div class="do-print-sig-role">Inspektur Quality Control</div>
       </div>
+      <?= $qrIrr ?>
       <div class="do-print-sig-line"><?= esc((string) ($irr['inspector_name'] ?? $printedBy)) ?></div>
     </div>
     <div class="do-print-sig-box">
