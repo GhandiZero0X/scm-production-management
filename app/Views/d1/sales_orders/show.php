@@ -42,6 +42,10 @@ $perms             = (array) (session('permissions') ?? []);
 $canConfirmPayment = (bool) ($canConfirmPayment ?? (strtolower(trim($roleCode)) === 'sales' || in_array('d1.payment.confirm', $perms, true)));
 $relatedDos        = is_array($related['dos'] ?? null) ? $related['dos'] : [];
 $todayWib          = \App\Libraries\AppClock::todayWib();
+$draftReadiness    = isset($draftReadiness) && is_array($draftReadiness) ? $draftReadiness : ['state' => 'NORMAL', 'label' => '', 'shortage_amount' => '0.00', 'confirmed_dp_amount' => '0.00', 'available_credit' => '0.00', 'exceeds_limit' => false, 'can_lunas_dulu' => false, 'can_dp' => false, 'lunas_dulu_disabled_reason' => null, 'unpaid_dos' => []];
+$paymentHistory    = isset($paymentHistory) && is_array($paymentHistory) ? $paymentHistory : [];
+$readyState        = (string) ($draftReadiness['state'] ?? 'NORMAL');
+$unpaidDos         = is_array($draftReadiness['unpaid_dos'] ?? null) ? $draftReadiness['unpaid_dos'] : [];
 
 $totalBaseQty = '0.0000';
 foreach ($items as $it) {
@@ -115,6 +119,338 @@ foreach ($items as $it) {
             <strong>Catatan Revisi Manager SO:</strong> <?= esc((string) $order['revision_notes']) ?>
         </div>
     </div>
+<?php endif; ?>
+
+<?php if ($readyState !== 'NORMAL' && $status === 'Draft'): ?>
+    <div class="jfn-info-card mt-3 <?= $readyState === 'READY' ? 'border-success' : 'jfn-info-card--amber' ?>">
+        <div class="jfn-card-header">
+            <h2 class="jfn-h3 mb-0">
+                <i class="bi <?= $readyState === 'READY' ? 'bi-check-circle-fill text-success' : 'bi-hourglass-split text-warning' ?> me-2"></i>
+                Status Limit Kredit Draft: <?= esc((string) $draftReadiness['label']) ?>
+            </h2>
+            <span class="jfn-chip <?= $readyState === 'READY' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc((string) $draftReadiness['label']) ?></span>
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <div class="jfn-kv-label">Limit Kredit Tersedia</div>
+                <div class="jfn-kv-value jfn-mono">Rp <?= number_format((float) ($draftReadiness['available_credit'] ?? 0), 0, ',', '.') ?></div>
+            </div>
+            <div class="col-md-4">
+                <div class="jfn-kv-label">Nominal Kekurangan</div>
+                <div class="jfn-kv-value jfn-mono <?= (float) ($draftReadiness['shortage_amount'] ?? 0) > 0 ? 'text-danger fw-bold' : 'text-success fw-bold' ?>">
+                    Rp <?= number_format((float) ($draftReadiness['shortage_amount'] ?? 0), 0, ',', '.') ?>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="jfn-kv-label">DP Terkonfirmasi SO Ini</div>
+                <div class="jfn-kv-value jfn-mono">Rp <?= number_format((float) ($draftReadiness['confirmed_dp_amount'] ?? 0), 0, ',', '.') ?></div>
+                <?php
+                $plannedDp   = (float) ($order['guarantee_value'] ?? 0);
+                $confirmedDp = (float) ($draftReadiness['confirmed_dp_amount'] ?? 0);
+                ?>
+                <?php if ($plannedDp > $confirmedDp): ?>
+                    <div class="jfn-caption text-warning mt-1">
+                        Rencana DP di form: <strong class="jfn-mono">Rp <?= number_format($plannedDp, 0, ',', '.') ?></strong> (belum dikonfirmasi — klik <strong>Konfirmasi DP</strong> di bawah).
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <?php if (! empty($draftReadiness['lunas_dulu_disabled_reason'])): ?>
+            <div class="jfn-alert jfn-alert-info py-2 mb-3">
+                <i class="bi bi-info-circle me-1"></i>
+                <span><?= esc((string) $draftReadiness['lunas_dulu_disabled_reason']) ?></span>
+            </div>
+        <?php endif; ?>
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <?php if ($roleCode === 'sales' && $readyState === 'READY'): ?>
+                <form method="post" action="<?= site_url('sales/orders/' . $order['id'] . '/submit') ?>" data-jfn-lock-submit class="d-inline">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn-jfn-primary">
+                        <i class="bi bi-send-check me-1"></i> Submit SO ke Approval
+                    </button>
+                </form>
+            <?php endif; ?>
+
+            <?php if ($roleCode === 'sales' && ! empty($draftReadiness['exceeds_limit'])): ?>
+                <button type="button" class="btn-jfn-primary" data-bs-toggle="modal" data-bs-target="#modalConfirmDp">
+                    <i class="bi bi-cash-coin me-1"></i> Konfirmasi DP
+                </button>
+            <?php endif; ?>
+
+            <?php if ($roleCode === 'sales' && (float) ($draftReadiness['confirmed_dp_amount'] ?? 0) > 0): ?>
+                <form method="post" action="<?= site_url('sales/orders/' . $order['id'] . '/refund-dp') ?>" onsubmit="return confirm('Tandai seluruh DP terkonfirmasi pada Draft SO ini sebagai REFUNDED?');" class="d-inline">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="refund_notes" value="DP direfund karena pembatalan/revisi Draft SO.">
+                    <button type="submit" class="btn-jfn-danger-outline">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i> Refund DP
+                    </button>
+                </form>
+            <?php endif; ?>
+
+            <a href="<?= site_url('logistics/delivery-orders') ?>" class="btn-jfn-secondary">
+                <i class="bi bi-box-arrow-up-right me-1"></i> Ke Halaman Pembayaran DO
+            </a>
+        </div>
+
+        <?php if ($unpaidDos !== []): ?>
+            <div class="border-top pt-3">
+                <div class="jfn-kv-label mb-2">Daftar Piutang Customer (DO Billable Belum Lunas)</div>
+                <div class="jfn-table-wrap">
+                    <table class="jfn-table">
+                        <thead>
+                            <tr>
+                                <th>No. DO</th>
+                                <th>No. SO</th>
+                                <th>Jatuh Tempo</th>
+                                <th class="jfn-num">Nilai Tagihan</th>
+                                <th class="text-end">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($unpaidDos as $udo): ?>
+                                <tr>
+                                    <td class="jfn-mono fw-semibold"><?= esc((string) $udo['do_number']) ?></td>
+                                    <td class="jfn-mono"><?= esc((string) $udo['so_number']) ?></td>
+                                    <td class="jfn-mono">
+                                        <?= formatDisplayWib($udo['payment_due_date'] ?? null, 'd/m/Y', '—') ?>
+                                        <?php if ((int) ($udo['days_overdue'] ?? 0) > 0): ?>
+                                            <span class="jfn-chip jfn-chip-red ms-1">Lewat <?= (int) $udo['days_overdue'] ?> hr</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="jfn-num jfn-mono fw-bold">Rp <?= number_format((float) $udo['amount'], 0, ',', '.') ?></td>
+                                    <td class="text-end">
+                                        <?php if ($roleCode === 'sales'): ?>
+                                            <button type="button" class="btn-jfn-secondary btn-jfn-sm"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalConfirmDoPay"
+                                                data-do-id="<?= (int) $udo['id'] ?>"
+                                                data-do-number="<?= esc((string) $udo['do_number'], 'attr') ?>"
+                                                data-do-amount="<?= esc((string) $udo['amount'], 'attr') ?>">
+                                                Konfirmasi Lunas
+                                            </button>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
+
+<?php if ($paymentHistory !== []): ?>
+    <div class="jfn-info-card mt-3">
+        <div class="jfn-card-header">
+            <h2 class="jfn-h3 mb-0"><i class="bi bi-receipt-cutoff me-1"></i>Riwayat Pembayaran &amp; Bukti Transfer</h2>
+            <span class="jfn-chip jfn-chip-indigo"><?= count($paymentHistory) ?> Catatan</span>
+        </div>
+        <div class="jfn-table-wrap">
+            <table class="jfn-table">
+                <thead>
+                    <tr>
+                        <th>Tanggal Bayar</th>
+                        <th>Jenis</th>
+                        <th>Metode</th>
+                        <th>No. Referensi</th>
+                        <th class="jfn-num">Nominal</th>
+                        <th>Status</th>
+                        <th>Dikonfirmasi Oleh</th>
+                        <th class="text-end">Bukti</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($paymentHistory as $ph): ?>
+                        <tr>
+                            <td class="jfn-mono"><?= formatDisplayWib($ph['payment_date'] ?? null, 'd/m/Y', '—') ?></td>
+                            <td>
+                                <span class="jfn-chip <?= ($ph['payment_type'] ?? '') === 'DP' ? 'jfn-chip-blue' : 'jfn-chip-gray' ?>">
+                                    <?= esc((string) ($ph['payment_type'] ?? '-')) ?>
+                                </span>
+                                <?php if (! empty($ph['do_number'])): ?>
+                                    <div class="jfn-caption jfn-mono"><?= esc((string) $ph['do_number']) ?></div>
+                                <?php endif; ?>
+                            </td>
+                            <td><?= esc((string) ($ph['payment_method'] ?? '-')) ?></td>
+                            <td class="jfn-mono fw-semibold"><?= esc((string) ($ph['payment_reference'] ?? '-')) ?></td>
+                            <td class="jfn-num jfn-mono fw-bold">Rp <?= number_format((float) ($ph['amount'] ?? 0), 0, ',', '.') ?></td>
+                            <td>
+                                <span class="jfn-chip <?= ($ph['status'] ?? '') === 'REFUNDED' ? 'jfn-chip-red' : 'jfn-chip-green' ?>">
+                                    <?= esc((string) ($ph['status'] ?? 'CONFIRMED')) ?>
+                                </span>
+                            </td>
+                            <td>
+                                <div><?= esc((string) ($ph['confirmed_by_name'] ?? 'Sales')) ?></div>
+                                <div class="jfn-caption"><?= formatDisplayWib($ph['confirmed_at'] ?? null, 'd/m/Y H:i', '—') ?></div>
+                            </td>
+                            <td class="text-end">
+                                <?php if (! empty($ph['proof_path'])): ?>
+                                    <a href="<?= site_url('sales/payments/' . (int) $ph['id'] . '/proof') ?>" target="_blank" rel="noopener" class="btn-jfn-secondary btn-jfn-sm">
+                                        <i class="bi bi-file-earmark-arrow-down me-1"></i>Lihat Bukti
+                                    </a>
+                                <?php else: ?>
+                                    <span class="text-muted">—</span>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+<?php endif; ?>
+
+<?php if ($roleCode === 'sales' && $status === 'Draft' && ! empty($order['id'])): ?>
+    <div class="modal fade" id="modalConfirmDp" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <form method="post" action="<?= site_url('sales/orders/' . $order['id'] . '/confirm-dp') ?>" enctype="multipart/form-data" class="modal-content">
+                <?= csrf_field() ?>
+                <div class="modal-header">
+                    <h5 class="modal-title">Konfirmasi Pembayaran DP — <?= esc((string) ($order['so_number'] ?? '')) ?></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body row g-3">
+                    <div class="col-12">
+                        <div class="alert alert-warning py-2 mb-0">
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+                            <strong>Pastikan dana sudah diterima</strong> sebelum mengonfirmasi DP. File bukti transfer wajib diunggah untuk metode Transfer (JPG, PNG, atau PDF maks. 2 MB).
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label jfn-label">Nominal DP (Rp) *</label>
+                        <?php
+                        $prefillDp = max(
+                            (float) ($draftReadiness['shortage_amount'] ?? 0),
+                            (float) ($order['guarantee_value'] ?? 0) - (float) ($draftReadiness['confirmed_dp_amount'] ?? 0)
+                        );
+                        ?>
+                        <input type="text" inputmode="numeric" name="amount" class="form-control jfn-num jfn-rp-input" value="<?= esc(number_format(round($prefillDp), 0, ',', '.')) ?>" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label jfn-label">Tanggal Bayar *</label>
+                        <input type="date" name="payment_date" class="form-control" value="<?= esc($todayWib) ?>" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label jfn-label">Metode Pembayaran *</label>
+                        <select name="payment_method" class="form-select" required>
+                            <option value="TRANSFER">Transfer Bank</option>
+                            <option value="TUNAI">Tunai</option>
+                            <option value="GIRO">Giro</option>
+                            <option value="LAINNYA">Lainnya</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label jfn-label">Nomor Referensi (Unik) *</label>
+                        <input type="text" name="payment_reference" class="form-control jfn-mono" maxlength="80" placeholder="Contoh: TRF-BCA-20261222-001" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label jfn-label">File Bukti Transfer (JPG/PNG/PDF, maks. 2 MB)</label>
+                        <input type="file" name="proof_file" class="form-control" accept=".jpg,.jpeg,.png,.pdf">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label jfn-label">Catatan</label>
+                        <textarea name="notes" rows="2" class="form-control" placeholder="Keterangan tambahan pembayaran DP..."></textarea>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="confirm_received" value="1" id="chkConfirmDpReceived" required>
+                            <label class="form-check-label fw-semibold" for="chkConfirmDpReceived">Pastikan dana sudah diterima di rekening/kas perusahaan.</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn-jfn-primary">Konfirmasi DP</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalConfirmDoPay" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <form method="post" id="formConfirmDoPay" action="" enctype="multipart/form-data" class="modal-content">
+                <?= csrf_field() ?>
+                <input type="hidden" name="return_so_id" value="<?= (int) $order['id'] ?>">
+                <div class="modal-header">
+                    <h5 class="modal-title">Konfirmasi Pelunasan DO <span id="modalDoPayNumber" class="jfn-mono"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body row g-3">
+                    <div class="col-12">
+                        <div class="alert alert-warning py-2 mb-0">
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+                            <strong>Pastikan dana sudah diterima</strong> sebelum menandai DO sebagai LUNAS.
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label jfn-label">Nominal (Rp) *</label>
+                        <input type="text" inputmode="numeric" name="amount" id="modalDoPayAmount" class="form-control jfn-num jfn-rp-input" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label jfn-label">Tanggal Bayar *</label>
+                        <input type="date" name="payment_date" class="form-control" value="<?= esc($todayWib) ?>" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label jfn-label">Metode Pembayaran *</label>
+                        <select name="payment_method" class="form-select" required>
+                            <option value="TRANSFER">Transfer Bank</option>
+                            <option value="TUNAI">Tunai</option>
+                            <option value="GIRO">Giro</option>
+                            <option value="LAINNYA">Lainnya</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label jfn-label">Nomor Referensi (Unik) *</label>
+                        <input type="text" name="payment_reference" class="form-control jfn-mono" maxlength="80" placeholder="Contoh: TRF-MANDIRI-20261222-002" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label jfn-label">File Bukti Transfer (JPG/PNG/PDF, maks. 2 MB)</label>
+                        <input type="file" name="proof_file" class="form-control" accept=".jpg,.jpeg,.png,.pdf">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label jfn-label">Catatan</label>
+                        <textarea name="notes" rows="2" class="form-control" placeholder="Keterangan pelunasan DO..."></textarea>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="confirm_received" value="1" id="chkConfirmDoReceived" required>
+                            <label class="form-check-label fw-semibold" for="chkConfirmDoReceived">Pastikan dana sudah diterima di rekening/kas perusahaan.</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn-jfn-primary">Konfirmasi Lunas</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        (function () {
+            function formatRpInput(el) {
+                const digits = String(el.value || '').replace(/\D/g, '');
+                el.value = digits === '' ? '' : Number(digits).toLocaleString('id-ID');
+            }
+            document.querySelectorAll('.jfn-rp-input').forEach(function (el) {
+                el.addEventListener('input', function () { formatRpInput(el); });
+            });
+            const modalEl = document.getElementById('modalConfirmDoPay');
+            if (!modalEl) return;
+            modalEl.addEventListener('show.bs.modal', function (evt) {
+                const btn = evt.relatedTarget;
+                if (!btn) return;
+                const doId = btn.getAttribute('data-do-id') || '0';
+                const doNum = btn.getAttribute('data-do-number') || '';
+                const doAmt = Number(btn.getAttribute('data-do-amount') || 0);
+                document.getElementById('formConfirmDoPay').action = '<?= site_url('sales/payments/do') ?>/' + doId + '/confirm';
+                document.getElementById('modalDoPayNumber').textContent = doNum;
+                document.getElementById('modalDoPayAmount').value = doAmt > 0 ? Math.round(doAmt).toLocaleString('id-ID') : '';
+            });
+        })();
+    </script>
 <?php endif; ?>
 
 <?php if ($canApproveThis): ?>

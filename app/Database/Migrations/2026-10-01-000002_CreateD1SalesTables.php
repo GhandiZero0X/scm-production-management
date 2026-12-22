@@ -201,10 +201,48 @@ class CreateD1SalesTables extends Migration
         $this->forge->addForeignKey('item_id', 'items', 'id', '', 'RESTRICT', 'fk_reti_item');
         $this->forge->addForeignKey('unit_id', 'units', 'id', '', 'RESTRICT', 'fk_reti_unit');
         $this->forge->createTable('sales_return_items');
+
+        // 8. payment_confirmations (Pelunasan DO & DP Sales Order — dikonfirmasi Sales Staff)
+        // Catatan: tidak menambah FK delivery_order_id di sini karena tabel delivery_orders dibuat di migrasi 000005.
+        $this->forge->addField([
+            'id'                  => ['type' => 'INTEGER', 'auto_increment' => true],
+            'customer_id'         => ['type' => 'INTEGER', 'null' => false],
+            'sales_order_id'      => ['type' => 'INTEGER', 'null' => true],
+            'delivery_order_id'   => ['type' => 'INTEGER', 'null' => true],
+            'payment_type'        => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false],
+            'payment_method'      => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false],
+            'amount'              => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false],
+            'payment_date'        => ['type' => 'DATE', 'null' => false],
+            'payment_reference'   => ['type' => 'VARCHAR', 'constraint' => 80, 'null' => false, 'unique' => true],
+            'proof_path'          => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
+            'proof_original_name' => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
+            'proof_mime_type'     => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => true],
+            'proof_size_bytes'    => ['type' => 'INTEGER', 'null' => true],
+            'status'              => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false, 'default' => 'CONFIRMED'],
+            'notes'               => ['type' => 'TEXT', 'null' => true],
+            'confirmed_by'        => ['type' => 'INTEGER', 'null' => false],
+            'confirmed_at'        => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'refunded_by'         => ['type' => 'INTEGER', 'null' => true],
+            'refunded_at'         => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'refund_notes'        => ['type' => 'TEXT', 'null' => true],
+            'created_at'          => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'updated_at'          => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+        ]);
+        $this->forge->addKey('id', true);
+        $this->forge->addKey('customer_id');
+        $this->forge->addKey('sales_order_id');
+        $this->forge->addKey('delivery_order_id');
+        $this->forge->addKey(['payment_type', 'status']);
+        $this->forge->addForeignKey('customer_id', 'customers', 'id', '', 'RESTRICT', 'fk_payconf_customer');
+        $this->forge->addForeignKey('sales_order_id', 'sales_orders', 'id', '', 'RESTRICT', 'fk_payconf_so');
+        $this->forge->addForeignKey('confirmed_by', 'users', 'id', '', 'RESTRICT', 'fk_payconf_confirmed_by');
+        $this->forge->addForeignKey('refunded_by', 'users', 'id', '', 'RESTRICT', 'fk_payconf_refunded_by');
+        $this->forge->createTable('payment_confirmations');
     }
 
     public function down()
     {
+        $this->forge->dropTable('payment_confirmations', true);
         $this->forge->dropTable('sales_return_items', true);
         $this->forge->dropTable('sales_returns', true);
         $this->forge->dropTable('sales_order_items', true);

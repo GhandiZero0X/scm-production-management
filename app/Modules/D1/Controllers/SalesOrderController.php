@@ -28,19 +28,41 @@ class SalesOrderController extends BaseController
         ];
 
         $catalog = $this->repo->getFormCatalog();
+        $orders  = $this->repo->searchOrders($filters);
+
+        // Notifikasi draft SO yang terkena limit (Menunggu pelunasan / Menunggu DP / Siap dilanjutkan)
+        $creditSvc        = new \App\Modules\D1\Services\CreditExposureService();
+        $creditHeldDrafts = [];
+        foreach ($orders as $ord) {
+            if ((string) ($ord['status'] ?? '') !== 'Draft') {
+                continue;
+            }
+            $r = $creditSvc->getDraftReadiness($ord);
+            if ($r['state'] !== 'NORMAL') {
+                $creditHeldDrafts[] = [
+                    'id'              => (int) $ord['id'],
+                    'so_number'       => (string) ($ord['so_number'] ?? ''),
+                    'customer_name'   => (string) ($ord['customer_name'] ?? ''),
+                    'state'           => $r['state'],
+                    'label'           => $r['label'],
+                    'shortage_amount' => $r['shortage_amount'],
+                ];
+            }
+        }
 
         return view('D1/sales_orders/index', [
-            'pageTitle'   => 'Daftar Sales Order',
-            'roleCode'    => $role,
-            'activeMenu'  => $role === 'manager_so' ? 'mso_so_list' : 'sales_so',
-            'breadcrumbs' => [
+            'pageTitle'        => 'Daftar Sales Order',
+            'roleCode'         => $role,
+            'activeMenu'       => $role === 'manager_so' ? 'mso_so_list' : 'sales_so',
+            'breadcrumbs'      => [
                 ['label' => $role === 'manager_so' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_so' ? 'dashboard/manager-so' : 'dashboard/sales')],
                 ['label' => 'Daftar SO'],
             ],
-            'stats'     => $this->repo->getKpiStats(),
-            'orders'    => $this->repo->searchOrders($filters),
-            'customers' => $catalog['customers'],
-            'filters'   => $filters,
+            'stats'            => $this->repo->getKpiStats(),
+            'orders'           => $orders,
+            'customers'        => $catalog['customers'],
+            'filters'          => $filters,
+            'creditHeldDrafts' => $creditHeldDrafts,
         ]);
     }
 
@@ -85,9 +107,12 @@ class SalesOrderController extends BaseController
         try {
             $actorId = (int) (session()->get('user_id') ?? 0);
             $created = $this->service->createReguler($this->request->getPost(), $actorId);
+            $msg     = ! empty($created['held_as_draft'])
+                ? "SO {$created['so_number']} disimpan sebagai Draft karena melebihi limit kredit (kurang Rp " . number_format((float) $created['shortage_amount'], 0, ',', '.') . "). Selesaikan pelunasan atau konfirmasi DP lalu tekan Submit."
+                : "Sales Order {$created['so_number']} berhasil disimpan ({$created['status']}).";
 
             return redirect()->to(site_url('sales/orders/' . $created['id']))
-                ->with('success', "Sales Order {$created['so_number']} berhasil disimpan ({$created['status']}).");
+                ->with('success', $msg);
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
@@ -105,6 +130,11 @@ class SalesOrderController extends BaseController
         $perms   = (array) (session()->get('permissions') ?? []);
         $canConfirmPayment = strtolower(trim($role)) === 'sales' || in_array('d1.payment.confirm', $perms, true);
 
+        $creditSvc      = new \App\Modules\D1\Services\CreditExposureService();
+        $draftReadiness = $creditSvc->getDraftReadiness($order);
+        $paySvc         = new \App\Modules\D1\Services\PaymentConfirmationService();
+        $paymentHistory = $paySvc->getPaymentsForOrder($id, (int) ($order['customer_id'] ?? 0));
+
         return view('D1/sales_orders/show', [
             'pageTitle'         => $order['so_number'],
             'roleCode'          => $role,
@@ -117,6 +147,8 @@ class SalesOrderController extends BaseController
             'order'             => $order,
             'backUrl'           => $listUrl,
             'canConfirmPayment' => $canConfirmPayment,
+            'draftReadiness'    => $draftReadiness,
+            'paymentHistory'    => $paymentHistory,
         ]);
     }
 
@@ -170,11 +202,31 @@ class SalesOrderController extends BaseController
         try {
             $actorId = (int) (session()->get('user_id') ?? 0);
             $updated = $this->service->updateDraftReguler($id, $this->request->getPost(), $actorId);
+            $msg     = ! empty($updated['held_as_draft'])
+                ? "SO {$updated['so_number']} tetap berstatus Draft karena melebihi limit kredit (kurang Rp " . number_format((float) $updated['shortage_amount'], 0, ',', '.') . ")."
+                : "Perubahan Sales Order {$updated['so_number']} berhasil disimpan ({$updated['status']}).";
 
             return redirect()->to(site_url('sales/orders/' . $updated['id']))
-                ->with('success', "Perubahan Sales Order {$updated['so_number']} berhasil disimpan ({$updated['status']}).");
+                ->with('success', $msg);
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
+    }
+
+    public function submit(int $id)
+    {
+        if ((string) session()->get('role_code') !== 'sales') {
+            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'VAL-003: Hanya Sales Staff yang dapat mengajukan SO.');
+        }
+
+        try {
+            $actorId = (int) (session()->get('user_id') ?? 0);
+            $res     = $this->service->submitDraft($id, $actorId);
+
+            return redirect()->to(site_url('sales/orders/' . $id))
+                ->with('success', "Sales Order {$res['so_number']} berhasil diajukan ({$res['status']}) ke approval {$res['approval_level']}.");
+        } catch (\Throwable $e) {
+            return redirect()->to(site_url('sales/orders/' . $id))->with('error', $e->getMessage());
         }
     }
 

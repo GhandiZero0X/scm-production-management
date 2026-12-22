@@ -13,12 +13,18 @@ class SalesOrderApprovalService
 {
     public function __construct(
         private readonly SalesOrderModel $soModel = new SalesOrderModel(),
-        private readonly ?AuditLogServiceInterface $audit = null
+        private readonly ?AuditLogServiceInterface $audit = null,
+        private readonly ?CreditExposureService $creditExposure = null
     ) {}
 
     private function auditService(): AuditLogServiceInterface
     {
         return $this->audit ?? \Config\Services::auditLog();
+    }
+
+    private function creditService(): CreditExposureService
+    {
+        return $this->creditExposure ?? new CreditExposureService();
     }
 
     public const VALID_GUARANTEE_STATUSES = ['AKTIF', 'DICAIRKAN', 'DIKEMBALIKAN'];
@@ -78,12 +84,28 @@ class SalesOrderApprovalService
             }
 
             if ($normalizedDecision === 'APPROVE') {
+                // Kunci baris customer & hitung ulang limit saat approve agar tidak dua SO memakai limit yang sama
+                $customerId = (int) ($so['customer_id'] ?? 0);
+                $this->creditService()->lockCustomerForUpdate($customerId);
+                $credit = $this->creditService()->evaluateForOrder($customerId, (string) ($so['net_amount'] ?? '0'), $soId);
+                if ($credit['exceeds_limit']) {
+                    $shortageFmt = number_format((float) $credit['shortage_amount'], 0, ',', '.');
+                    $availFmt    = number_format((float) $credit['available_credit'], 0, ',', '.');
+                    throw DomainValidationException::unprocessable(
+                        'VAL-040',
+                        "Approval ditolak: limit kredit customer tidak mencukupi (tersedia Rp {$availFmt}, kurang Rp {$shortageFmt}). Minta pelunasan piutang atau konfirmasi DP terlebih dahulu."
+                    );
+                }
+
                 $newStatus = 'Approved';
                 $updateData = [
-                    'status'         => $newStatus,
-                    'approved_by'    => $approverId,
-                    'approved_at'    => $now,
-                    'revision_notes' => null,
+                    'status'                   => $newStatus,
+                    'approved_by'              => $approverId,
+                    'approved_at'              => $now,
+                    'revision_notes'           => null,
+                    'credit_limit_snapshot'    => $credit['credit_limit'],
+                    'credit_exposure_snapshot' => $credit['credit_exposure'],
+                    'arrears_amount_snapshot'  => $credit['arrears_amount'],
                 ];
                 if ($updateGuaranteeStatus !== null) {
                     $updateData['guarantee_status'] = $updateGuaranteeStatus;
