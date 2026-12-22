@@ -50,6 +50,8 @@ if (is_file(APPPATH . 'Modules/D3/Config/Routes.php')) {
     require APPPATH . 'Modules/D3/Config/Routes.php';
 }
 
+$routes->get('verify/doc/(:segment)/(:num)/(:segment)', '\Modules\Core\Controllers\DocumentVerifyController::verify/$1/$2/$3', ['as' => 'verify.document']);
+
 $routes->get('dashboard', 'Dashboard::index', ['filter' => 'auth']);
 $routes->get('dashboard/(:segment)', 'Dashboard::role/$1', ['filter' => 'auth']);
 

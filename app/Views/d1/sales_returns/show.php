@@ -44,8 +44,13 @@ if ($rcvSnap !== '' && $subAt !== '') {
             <span class="jfn-chip <?= $chipClass ?>"><?= esc($st) ?></span>
         </div>
     </div>
-    <?php if (($roleCode ?? '') === 'manager_so' && $st === 'Verified Defect'): ?>
-        <div class="jfn-page-actions">
+    <div class="jfn-page-actions">
+        <?php if (! empty($ret['id'])): ?>
+            <a href="<?= site_url('sales/returns/' . $ret['id'] . '/export-pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
+                <i class="bi bi-file-earmark-pdf"></i> Cetak / Export PDF
+            </a>
+        <?php endif; ?>
+        <?php if (($roleCode ?? '') === 'manager_so' && $st === 'Verified Defect'): ?>
             <form method="post" action="<?= site_url('manager-so/return-approval/' . $ret['id'] . '/approve') ?>" class="d-inline js-confirm-form"
                 data-confirm-title="Konfirmasi ACC Retur Defect"
                 data-confirm-msg="Setujui pengajuan retur <?= esc((string) $ret['return_number']) ?>? Status akan menjadi Approved dan diteruskan ke Gudang (WH-DEFECT).">
@@ -54,8 +59,8 @@ if ($rcvSnap !== '' && $subAt !== '') {
                     <i class="bi bi-check2-circle"></i> ACC Verified Defect
                 </button>
             </form>
-        </div>
-    <?php endif; ?>
+        <?php endif; ?>
+    </div>
 </div>
 
 <div class="row g-3 mt-1">

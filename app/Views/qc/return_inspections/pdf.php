@@ -96,5 +96,21 @@ $logoDataUri = $logoDataUri ?? '';
       <?php endif; ?>
     </tbody>
   </table>
+  <table style="width:100%;margin-top:16px;border-collapse:collapse;">
+    <tr>
+      <td style="width:70%;"></td>
+      <td style="width:30%;text-align:center;font-size:8px;vertical-align:top;">
+        <div><strong>Diverifikasi Oleh (QC Inspector)</strong></div>
+        <?php
+        $firstRet = is_array($rows ?? null) && $rows !== [] ? $rows[0] : [];
+        if (! empty($firstRet['id']) && ! empty($firstRet['inspector_id'])):
+            echo \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml('return_inspections', (int) $firstRet['id'], 'INSPECTOR', (int) $firstRet['inspector_id'], (string) ($firstRet['inspected_at'] ?? ''), (string) ($firstRet['ir_return_number'] ?? ''), '', 44);
+        endif;
+        ?>
+        <div style="border-top:1px solid #374151;width:75%;margin:4px auto 2px auto;"></div>
+        <div><strong><?= esc($actorName) ?></strong></div>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>

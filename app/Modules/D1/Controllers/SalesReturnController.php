@@ -83,6 +83,53 @@ class SalesReturnController extends BaseController
         ]);
     }
 
+    public function exportDetailPdf(int $id)
+    {
+        $db = Database::connect();
+
+        $return = $db->table('sales_returns sr')
+            ->select('sr.*, d.do_number, d.received_at, so.so_number, c.code AS customer_code, c.name AS customer_name, uc.full_name AS created_by_name, uq.full_name AS qc_verified_by_name, ua.full_name AS approved_by_name')
+            ->join('delivery_orders d', 'd.id = sr.delivery_order_id', 'left')
+            ->join('sales_orders so', 'so.id = sr.sales_order_id', 'left')
+            ->join('customers c', 'c.id = so.customer_id', 'left')
+            ->join('users uc', 'uc.id = sr.created_by', 'left')
+            ->join('users uq', 'uq.id = sr.qc_verified_by', 'left')
+            ->join('users ua', 'ua.id = sr.approved_by', 'left')
+            ->where('sr.id', $id)
+            ->get()
+            ->getRowArray();
+
+        if ($return === null) {
+            return redirect()->to(site_url('sales/returns'))->with('error', 'Data Retur Penjualan tidak ditemukan.');
+        }
+
+        $items = $db->table('sales_return_items sri')
+            ->select('sri.*, i.code AS item_code, i.name AS item_name, u.code AS unit_code')
+            ->join('items i', 'i.id = sri.item_id', 'inner')
+            ->join('units u', 'u.id = sri.unit_id', 'inner')
+            ->where('sri.sales_return_id', $id)
+            ->get()
+            ->getResultArray();
+
+        \Config\Services::auditLog()->record([
+            'event_category'  => 'EXPORT',
+            'domain_code'     => 'D1',
+            'action'          => 'EXPORT_SALES_RETURN_DETAIL_PDF',
+            'status'          => 'SUCCESS',
+            'entity_type'     => 'sales_returns',
+            'entity_id'       => $id,
+            'entity_label'    => (string) ($return['return_number'] ?? ''),
+            'document_number' => (string) ($return['return_number'] ?? ''),
+            'user_id'         => (int) (session()->get('user_id') ?? 0),
+            'role_code'       => (string) (session()->get('role_code') ?? ''),
+            'payload'         => ['format' => 'PDF'],
+        ]);
+
+        $filename = 'retur_penjualan_' . ((string) ($return['return_number'] ?? $id)) . '.pdf';
+
+        return \App\Modules\D1\Services\D1PdfExportService::responseSalesReturnDetail($this->response, $return, $items, $filename);
+    }
+
     public function create()
     {
         if ((string) session()->get('role_code') !== 'sales') {
