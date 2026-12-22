@@ -169,13 +169,38 @@ foreach ($items as $it) {
     <?= esc(! empty($do['delivery_notes']) ? $do['delivery_notes'] : 'Pastikan barang diterima dalam kondisi baik dan tersegel.') ?>
   </div>
 
+  <?php
+  $doId     = (int) ($do['id'] ?? $do['delivery_order_id'] ?? 0);
+  $doNum    = (string) ($do['do_number'] ?? '');
+  $doStatus = (string) ($do['status'] ?? '');
+  $qrSender = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+      'delivery_orders',
+      $doId,
+      ! empty($do['dispatched_by']) ? 'DISPATCHED' : 'CREATED',
+      ! empty($do['dispatched_by']) ? (int) $do['dispatched_by'] : (! empty($do['created_by']) ? (int) $do['created_by'] : null),
+      ! empty($do['dispatched_at']) ? (string) $do['dispatched_at'] : (! empty($do['created_at']) ? (string) $do['created_at'] : null),
+      $doNum,
+      $doStatus,
+      50
+  );
+  $qrReceived = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+      'delivery_orders',
+      $doId,
+      'RECEIVED',
+      ! empty($do['received_confirmed_by']) ? (int) $do['received_confirmed_by'] : null,
+      ! empty($do['received_at']) ? (string) $do['received_at'] : null,
+      $doNum,
+      $doStatus,
+      50
+  );
+  ?>
   <table class="sig-table">
     <tr>
       <td class="sig-box">
         <div class="sig-title">Pengirim,</div>
         <div class="sig-role">Admin Gudang / Logistik</div>
-        <div class="sig-space"></div>
-        <div class="sig-line"><?= esc($printedBy) ?></div>
+        <?= $qrSender ?>
+        <div class="sig-line"><?= esc((string) ($do['dispatched_by_name'] ?? $do['created_by_name'] ?? $printedBy)) ?></div>
       </td>
       <td class="sig-box">
         <div class="sig-title">Pengemudi / Ekspedisi,</div>
@@ -185,9 +210,9 @@ foreach ($items as $it) {
       </td>
       <td class="sig-box">
         <div class="sig-title">Diterima Oleh,</div>
-        <div class="sig-role">Pelanggan / Penerima Barang</div>
-        <div class="sig-space"></div>
-        <div class="sig-line">Nama, Cap &amp; Tanda Tangan</div>
+        <div class="sig-role">Pelanggan / Konfirmasi Sistem</div>
+        <?= $qrReceived ?>
+        <div class="sig-line"><?= esc((string) ($do['received_confirmed_by_name'] ?? 'Nama, Cap & Tanda Tangan')) ?></div>
       </td>
     </tr>
   </table>

@@ -118,6 +118,9 @@ $logoDataUri = $logoDataUri ?? '';
             <td>
               <div><strong><?= esc((string) ($r['inspector_name'] ?? '-')) ?></strong></div>
               <div class="muted mono"><?= esc(substr((string) ($r['inspected_at'] ?? ''), 0, 16)) ?></div>
+              <?php if (! empty($r['id']) && ! empty($r['inspector_id'])): ?>
+                <?= \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml('inspection_reports', (int) $r['id'], 'INSPECTOR', (int) $r['inspector_id'], (string) ($r['inspected_at'] ?? ''), (string) ($r['ir_number'] ?? ''), (string) ($r['status'] ?? ''), 34) ?>
+              <?php endif; ?>
             </td>
           </tr>
         <?php endforeach; ?>

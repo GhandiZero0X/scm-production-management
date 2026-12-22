@@ -1820,6 +1820,30 @@ class WarehouseExportService
                 : '( ............................ )';
         }
 
+        $spbbId     = (int) ($spbb['id'] ?? $spbb['spbb_id'] ?? 0);
+        $spbbNumber = (string) ($spbb['spbb_number'] ?? '');
+        $spbbStatus = (string) ($spbb['status'] ?? '');
+        $qrWh = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+            'spbb_documents',
+            $spbbId,
+            'POSTED',
+            ! empty($spbb['posted_by']) ? (int) $spbb['posted_by'] : null,
+            ! empty($spbb['posted_at']) ? (string) $spbb['posted_at'] : null,
+            $spbbNumber,
+            $spbbStatus,
+            52
+        );
+        $qrRecv = \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
+            'spbb_documents',
+            $spbbId,
+            'REQUESTER',
+            ! empty($spbb['requested_by']) ? (int) $spbb['requested_by'] : null,
+            ! empty($spbb['created_at']) ? (string) $spbb['created_at'] : null,
+            $spbbNumber,
+            $spbbStatus,
+            52
+        );
+
         $signatureHtml = <<<HTML
           <div class="jfn-keep-together">
             {$notesHtml}
@@ -1828,14 +1852,14 @@ class WarehouseExportService
                 <td style="width:50%;">
                   <div class="jfn-sig-label">Diserahkan Oleh,</div>
                   <div class="jfn-sig-unit">Staff Gudang (WH-RM)</div>
-                  <div class="jfn-sig-space"></div>
+                  {$qrWh}
                   <div class="jfn-sig-line"></div>
                   <div class="jfn-sig-name">{$signWh}</div>
                 </td>
                 <td style="width:50%;">
                   <div class="jfn-sig-label">Diterima Oleh,</div>
                   <div class="jfn-sig-unit">{$recvUnit}</div>
-                  <div class="jfn-sig-space"></div>
+                  {$qrRecv}
                   <div class="jfn-sig-line"></div>
                   <div class="jfn-sig-name">{$signRecv}</div>
                 </td>

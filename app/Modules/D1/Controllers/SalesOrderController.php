@@ -277,4 +277,30 @@ class SalesOrderController extends BaseController
             'summary_row'  => ['', '', '', '', '', 'TOTAL', 'Rp ' . number_format($totalNet, 0, ',', '.'), ''],
         ], $filename);
     }
+
+    public function exportDetailPdf(int $id)
+    {
+        $order = $this->repo->findDetailById($id);
+        if ($order === null) {
+            return redirect()->to(site_url('sales/orders'))->with('error', 'Data Sales Order tidak ditemukan.');
+        }
+
+        \Config\Services::auditLog()->record([
+            'event_category'  => 'EXPORT',
+            'domain_code'     => 'D1',
+            'action'          => 'EXPORT_SALES_ORDER_DETAIL_PDF',
+            'status'          => 'SUCCESS',
+            'entity_type'     => 'sales_orders',
+            'entity_id'       => $id,
+            'entity_label'    => (string) ($order['so_number'] ?? ''),
+            'document_number' => (string) ($order['so_number'] ?? ''),
+            'user_id'         => (int) (session()->get('user_id') ?? 0),
+            'role_code'       => (string) (session()->get('role_code') ?? ''),
+            'payload'         => ['format' => 'PDF'],
+        ]);
+
+        $filename = 'sales_order_' . ((string) ($order['so_number'] ?? $id)) . '.pdf';
+
+        return \App\Modules\D1\Services\D1PdfExportService::responseSalesOrderDetail($this->response, $order, $filename);
+    }
 }

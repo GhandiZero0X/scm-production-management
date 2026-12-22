@@ -38,9 +38,11 @@ foreach ($items as $it) {
                 <i class="bi bi-pencil"></i> Ubah Draft
             </a>
         <?php endif; ?>
-        <button type="button" onclick="window.print()" class="btn-jfn-secondary">
-            <i class="bi bi-printer"></i> Cetak / Export PDF
-        </button>
+        <?php if (! empty($order['id'])): ?>
+            <a href="<?= site_url('sales/orders/' . $order['id'] . '/export-pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
+                <i class="bi bi-file-earmark-pdf"></i> Cetak / Export PDF
+            </a>
+        <?php endif; ?>
     </div>
 </div>
 
