@@ -108,6 +108,7 @@ class D3DashboardService
         return [
             'kpis' => [
                 'bom_active_count'     => $bomSummary['active_count'],
+                'bom_waiting_qc_count' => $bomSummary['waiting_qc_count'],
                 'std_cost_active'      => $bomSummary['std_cost_active'],
                 'pro_active_count'     => $proCounts['in_progress'],
                 'pro_total_count'      => $proCounts['total'],
@@ -153,6 +154,7 @@ class D3DashboardService
         $spbbLanjutan = array_slice($spbbAll, 0, 8);
         $priorityWos  = $this->loadPriorityWorkOrders(8);
         $openSos      = $this->loadOpenSalesOrders($soLimit);
+        $yieldSummary = $this->loadYieldSummary($period);
 
         $notifCount = (int) ($woCounts['rework'] ?? 0) + (int) ($woCounts['pending_material'] ?? 0);
 
@@ -167,6 +169,7 @@ class D3DashboardService
                 'ready_pro_result'    => $readyResult,
             ],
             'qc_summary'    => $woCounts['qc'],
+            'yield_summary' => $yieldSummary,
             'charts'        => $this->loadProductionCharts($woCounts, $readyResult, count($spbbAll), $period),
             'priority_wos'  => $priorityWos,
             'open_sales_orders' => $openSos,
@@ -187,16 +190,65 @@ class D3DashboardService
         ];
     }
 
-    /** @return array{active_count: int, std_cost_active: int} */
+    /** @return array{active_count: int, waiting_qc_count: int, std_cost_active: int} */
     private function loadBomSummary(): array
     {
         $bomRow = $this->db->query('SELECT COUNT(*) AS total FROM bom_headers WHERE is_active = TRUE')->getRowArray();
         $stdRow = $this->db->query('SELECT COUNT(*) AS total FROM item_standard_costs WHERE is_active = TRUE')->getRowArray();
+        $waitingQc = 0;
+        try {
+            $waitRow = $this->db->query(
+                "SELECT COUNT(*) AS total
+                 FROM bom_headers bh
+                 JOIN items i ON i.id = bh.item_fg_id
+                 WHERE bh.status = 'WAITING_QC' AND i.is_active = TRUE"
+            )->getRowArray();
+            $waitingQc = (int) ($waitRow['total'] ?? 0);
+        } catch (Throwable) {
+            $waitingQc = 0;
+        }
 
         return [
-            'active_count'    => (int) ($bomRow['total'] ?? 0),
-            'std_cost_active' => (int) ($stdRow['total'] ?? 0),
+            'active_count'     => (int) ($bomRow['total'] ?? 0),
+            'waiting_qc_count' => $waitingQc,
+            'std_cost_active'  => (int) ($stdRow['total'] ?? 0),
         ];
+    }
+
+    /** @return array{qty_good: float, qty_reject: float, qty_rework: float, yield_pct: float} */
+    private function loadYieldSummary(string $period = 'month'): array
+    {
+        $range = $this->periodRange($period);
+        try {
+            $row = $this->db->query(
+                "SELECT COALESCE(SUM(qty_good), 0) AS qty_good,
+                        COALESCE(SUM(qty_reject), 0) AS qty_reject,
+                        COALESCE(SUM(qty_rework), 0) AS qty_rework
+                 FROM work_orders
+                 WHERE wo_type IN ('L1', 'L2', 'L3')
+                   AND (COALESCE(completed_at, updated_at, created_at) AT TIME ZONE 'Asia/Jakarta')::date >= DATE '{$range['start']}'
+                   AND (COALESCE(completed_at, updated_at, created_at) AT TIME ZONE 'Asia/Jakarta')::date < DATE '{$range['end']}'"
+            )->getRowArray();
+            $good   = (float) ($row['qty_good'] ?? 0);
+            $reject = (float) ($row['qty_reject'] ?? 0);
+            $rework = (float) ($row['qty_rework'] ?? 0);
+            $total  = $good + $reject + $rework;
+            $pct    = $total > 0 ? round(($good / $total) * 100, 1) : 0.0;
+
+            return [
+                'qty_good'   => $good,
+                'qty_reject' => $reject,
+                'qty_rework' => $rework,
+                'yield_pct'  => $pct,
+            ];
+        } catch (Throwable) {
+            return [
+                'qty_good'   => 0.0,
+                'qty_reject' => 0.0,
+                'qty_rework' => 0.0,
+                'yield_pct'  => 0.0,
+            ];
+        }
     }
 
     /** @return array{total: int, draft: int, in_progress: int, completed: int, types: array<string, int>} */
@@ -570,9 +622,37 @@ class D3DashboardService
              LIMIT " . max(1, $limit)
         )->getResultArray();
 
-        if (! $includeFinancials) {
+        if ($rows !== []) {
+            $proIds = array_values(array_unique(array_map(static fn (array $r): int => (int) ($r['id'] ?? 0), $rows)));
+            $proIds = array_filter($proIds, static fn (int $id): bool => $id > 0);
+            $stepsByPro = [];
+            if ($proIds !== []) {
+                try {
+                    $idList = implode(',', $proIds);
+                    $woRows = $this->db->query(
+                        "SELECT pro_id, wo_type, status, qc_status
+                         FROM work_orders
+                         WHERE pro_id IN ({$idList})"
+                    )->getResultArray();
+                    foreach ($woRows as $woRow) {
+                        $pid = (int) ($woRow['pro_id'] ?? 0);
+                        $type = strtoupper((string) ($woRow['wo_type'] ?? ''));
+                        if ($pid > 0 && in_array($type, ['L1', 'L2', 'L3', 'QC'], true)) {
+                            $stepsByPro[$pid][$type] = [
+                                'status'    => (string) ($woRow['status'] ?? 'Draft'),
+                                'qc_status' => (string) ($woRow['qc_status'] ?? 'PENDING'),
+                            ];
+                        }
+                    }
+                } catch (Throwable) {
+                    $stepsByPro = [];
+                }
+            }
             foreach ($rows as &$row) {
-                unset($row['hpp_per_unit'], $row['total_hpp']);
+                $row['wo_steps'] = $stepsByPro[(int) ($row['id'] ?? 0)] ?? [];
+                if (! $includeFinancials) {
+                    unset($row['hpp_per_unit'], $row['total_hpp']);
+                }
             }
             unset($row);
         }
