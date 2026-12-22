@@ -41,7 +41,6 @@ $fmtDate = static function (?string $ts, bool $withTime = false): string {
 $typeBadge = static function (string $type): array {
     return match ($type) {
         'LANJUTAN' => ['jfn-chip-amber', 'LANJUTAN'],
-        'WO_QC'    => ['jfn-chip-bluegray', 'WO-QC'],
         default    => ['jfn-chip jfn-doc-ret', 'AWAL'],
     };
 };
@@ -50,7 +49,7 @@ $typeBadge = static function (string $type): array {
 $proCount   = (int) ($pro['spbb_count'] ?? 1);
 $minDateStr = $fmtDate($pro['min_posted_at'] ?? null);
 $maxDateStr = $fmtDate($pro['max_posted_at'] ?? null);
-$periodText = $minDateStr === $maxDateStr ? $minDateStr : ($minDateStr . ' – ' . $maxDateStr);
+$periodText = $minDateStr === $maxDateStr ? $minDateStr : ($minDateStr . ' - ' . $maxDateStr);
 
 $selectorRows = $pro['spbb_selector'] ?? [];
 $isProOrigin  = ! empty($isProOrigin);
@@ -282,7 +281,7 @@ if ($isPro) {
             <div><span class="text-secondary">Tanggal Posting:</span> <strong><?= esc($fmtDate($spbb['posted_at'], true)) ?></strong></div>
             <div>
               <span class="text-secondary">Alur Gudang:</span>
-              <strong class="jfn-mono"><?= $spbb['spbb_type'] === 'WO_QC' ? 'WH-RM → Tim QC' : 'WH-RM → WH-PROD' ?></strong>
+              <strong class="jfn-mono">WH-RM &rarr; WH-PROD</strong>
             </div>
             <div><span class="text-secondary">Produk Target:</span> <strong><?= esc($pro['fg_code'] . ' • ' . $pro['fg_name']) ?></strong></div>
           </div>
@@ -311,7 +310,7 @@ if ($isPro) {
                 <th>Batch/Lot</th>
                 <th>Tgl Kedaluwarsa</th>
                 <th>Asal (WH-RM)</th>
-                <th><?= $spbb['spbb_type'] === 'WO_QC' ? 'Tujuan' : 'Tujuan (WH-PROD)' ?></th>
+                <th>Tujuan (WH-PROD)</th>
                 <th class="jfn-num">Qty Keluar</th>
                 <th>Satuan</th>
               </tr>
@@ -342,7 +341,7 @@ if ($isPro) {
                   </td>
                   <td class="jfn-mono jfn-nowrap">
                     <?= esc((string) ($crow['source_location_code'] ?? '-')) ?> &rarr;
-                    <?= $crow['spbb_type'] === 'WO_QC' ? 'Tim QC' : esc((string) ($crow['dest_location_code'] ?? '-')) ?>
+                    <?= esc((string) ($crow['dest_location_code'] ?? '-')) ?>
                   </td>
                   <td class="jfn-num fw-bold"><?= esc($fmtQty($crow['qty_issued'])) ?></td>
                   <td class="jfn-mono jfn-nowrap"><?= esc($crow['unit_code']) ?></td>
@@ -357,7 +356,7 @@ if ($isPro) {
                   <td class="jfn-nowrap"><?= esc($fmtDate($sitem['expired_date'] ?? null)) ?></td>
                   <td class="jfn-mono jfn-nowrap"><?= esc((string) ($sitem['source_location_code'] ?? '-')) ?></td>
                   <td class="jfn-mono jfn-nowrap">
-                    <?= $spbb['spbb_type'] === 'WO_QC' ? 'Tim QC' : esc((string) ($sitem['dest_location_code'] ?? '-')) ?>
+                    <?= esc((string) ($sitem['dest_location_code'] ?? '-')) ?>
                   </td>
                   <td class="jfn-num fw-bold"><?= esc($fmtQty($sitem['qty_issued'])) ?></td>
                   <td class="jfn-mono jfn-nowrap"><?= esc($sitem['unit_code']) ?></td>
@@ -396,7 +395,7 @@ if ($isPro) {
             <div class="jfn-a4-signature-line"><?= esc($signers['production']) ?></div>
           </div>
           <div class="col-12 col-sm-4 d-flex flex-column align-items-center gap-5">
-            <span class="text-secondary" style="font-size:13px;">Diterima Oleh (Tim QC)</span>
+            <span class="text-secondary" style="font-size:13px;">Diketahui Oleh (QC)</span>
             <div class="jfn-a4-signature-line"><?= esc($signers['qc']) ?></div>
           </div>
         </div>
@@ -408,9 +407,9 @@ if ($isPro) {
           </div>
           <div class="col-12 col-sm-6 d-flex flex-column align-items-center gap-5">
             <span class="text-secondary" style="font-size:13px;">
-              <?= $spbb['spbb_type'] === 'WO_QC' ? 'Diterima Oleh (Tim QC)' : 'Diterima Oleh (Produksi)' ?>
+              Diterima Oleh (Produksi)
             </span>
-            <div class="jfn-a4-signature-line"><?= esc((string) ($spbb['requested_by_name'] ?? ($spbb['spbb_type'] === 'WO_QC' ? $signers['qc'] : $signers['production']))) ?></div>
+            <div class="jfn-a4-signature-line"><?= esc((string) ($spbb['requested_by_name'] ?? $signers['production'])) ?></div>
           </div>
         </div>
       <?php endif; ?>

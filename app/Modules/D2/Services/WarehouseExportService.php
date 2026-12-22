@@ -1508,7 +1508,7 @@ class WarehouseExportService
                     ? '<div class="jfn-muted-sm">Exp: ' . $this->esc($this->formatShortDate((string) $crow['expired_date'])) . '</div>'
                     : '';
                 $srcLoc     = $this->esc((string) ($crow['source_location_code'] ?? '-'));
-                $dstLoc     = $cType === 'WO_QC' ? 'Tim Quality Control' : $this->esc((string) ($crow['dest_location_code'] ?? '-'));
+                $dstLoc     = $this->esc((string) ($crow['dest_location_code'] ?? '-'));
                 $qtyOut     = $this->esc($this->formatIdNumberPdf($crow['qty_issued'] ?? '0'));
                 $unitCode   = $this->esc((string) ($crow['unit_code'] ?? ''));
 
@@ -1587,25 +1587,7 @@ class WarehouseExportService
                 48
             );
 
-            $qcDoc = null;
-            foreach (($pro['spbb_documents'] ?? []) as $dItem) {
-                if (strtoupper((string) ($dItem['spbb_type'] ?? '')) === 'WO_QC' && ! empty($dItem['requested_by'])) {
-                    $qcDoc = $dItem;
-                    break;
-                }
-            }
-            $qrQcRecap = $qcDoc !== null && ! $qcInvalid
-                ? \App\Services\DocumentQrSignatureService::renderPdfSignatureHtml(
-                    'spbb_documents',
-                    (int) ($qcDoc['id'] ?? 0),
-                    'REQUESTER',
-                    (int) $qcDoc['requested_by'],
-                    (string) ($qcDoc['created_at'] ?? ''),
-                    (string) ($qcDoc['spbb_number'] ?? ''),
-                    (string) ($qcDoc['status'] ?? ''),
-                    48
-                )
-                : '<div class="jfn-sig-space"></div>';
+            $qrQcRecap = '<div class="jfn-sig-space"></div>';
 
             $signatureHtml = <<<HTML
               <div class="jfn-keep-together">
@@ -1750,11 +1732,7 @@ class WarehouseExportService
         $docTitle  = 'SURAT PENGELUARAN BAHAN BAKU';
         $docCode   = (string) ($spbb['spbb_number'] ?? '');
         $spbbType  = strtoupper((string) ($spbb['spbb_type'] ?? 'AWAL'));
-        $docBadge  = match ($spbbType) {
-            'WO_QC'    => 'PENGELUARAN SAMPEL QC',
-            'LANJUTAN' => 'SPBB LANJUTAN',
-            default    => 'SPBB AWAL',
-        };
+        $docBadge  = $spbbType === 'LANJUTAN' ? 'SPBB LANJUTAN' : 'SPBB AWAL';
         if ($pageBadge !== null) {
             $docBadge .= ' • ' . $pageBadge;
         }
@@ -1772,7 +1750,7 @@ class WarehouseExportService
         $woNumber  = $this->esc((string) ($spbb['wo_number'] ?? '-'));
         $lvlName   = $this->esc((string) ($spbb['level_name'] ?? '-'));
         $postedAt  = $this->esc($this->formatWibDateTime((string) ($spbb['posted_at'] ?? ''), false));
-        $flowText  = $spbbType === 'WO_QC' ? 'WH-RM &#8594; Tim Quality Control' : 'WH-RM &#8594; WH-PROD';
+        $flowText  = 'WH-RM &#8594; WH-PROD';
         $thirdLeft = $spbbType === 'LANJUTAN'
             ? '<div><span class="jfn-muted">SPBB Induk:</span> <strong class="jfn-mono">' . $this->esc((string) ($spbb['parent_spbb_number'] ?? '-')) . '</strong></div>'
             : '<div><span class="jfn-muted">Pemohon:</span> <strong>' . $this->esc((string) ($spbb['requested_by_name'] ?? '-')) . '</strong></div>';
@@ -1789,7 +1767,7 @@ class WarehouseExportService
           <div><span class="jfn-muted">Produk Target:</span> <strong>{$fgLabel}</strong></div>
         HTML;
 
-        $destHead  = $spbbType === 'WO_QC' ? 'Tujuan' : 'Tujuan (WH-PROD)';
+        $destHead  = 'Tujuan (WH-PROD)';
         $theadHtml = <<<HTML
           <tr>
             <th style="width:4%;" class="num">No</th>
@@ -1810,7 +1788,7 @@ class WarehouseExportService
             $batchNum = $this->esc((string) ($sitem['batch_number'] ?? '-'));
             $expStr   = $this->esc($this->formatShortDate($sitem['expired_date'] ?? null));
             $srcLoc   = $this->esc((string) ($sitem['source_location_code'] ?? '-'));
-            $dstLoc   = $spbbType === 'WO_QC' ? 'Tim Quality Control' : $this->esc((string) ($sitem['dest_location_code'] ?? '-'));
+            $dstLoc   = $this->esc((string) ($sitem['dest_location_code'] ?? '-'));
             $qtyOut   = $this->esc($this->formatIdNumberPdf($sitem['qty_issued'] ?? '0'));
             $unitCode = $this->esc((string) ($sitem['unit_code'] ?? ''));
 
@@ -1839,32 +1817,11 @@ class WarehouseExportService
             ? '( ' . $this->esc($rawWhSign) . ' )'
             : '( ............................ )';
 
-        if ($spbbType === 'WO_QC') {
-            $recvUnit    = 'Tim Quality Control';
-            $reqRole     = strtolower(trim((string) ($spbb['requested_by_role_code'] ?? '')));
-            $rawReqName  = trim((string) ($spbb['requested_by_name'] ?? ''));
-            $rawQcSigner = trim((string) ($signers['qc'] ?? ''));
-            $rawProdRef  = trim((string) ($signers['production'] ?? ''));
-
-            if ($reqRole === 'qc_inspector' && $rawReqName !== '' && $rawReqName !== '-') {
-                $signRecv = '( ' . $this->esc($rawReqName) . ' )';
-            } elseif (
-                $rawQcSigner !== ''
-                && strtolower($rawQcSigner) !== 'tim qc'
-                && strtolower($rawQcSigner) !== 'tim quality control'
-                && ($rawProdRef === '' || strcasecmp($rawQcSigner, $rawProdRef) !== 0)
-            ) {
-                $signRecv = '( ' . $this->esc($rawQcSigner) . ' )';
-            } else {
-                $signRecv = '( ............................ )';
-            }
-        } else {
-            $recvUnit    = 'Staff Produksi';
-            $rawProdName = trim((string) ($spbb['requested_by_name'] ?? $signers['production'] ?? ''));
-            $signRecv    = $rawProdName !== '' && $rawProdName !== '-'
-                ? '( ' . $this->esc($rawProdName) . ' )'
-                : '( ............................ )';
-        }
+        $recvUnit    = 'Staff Produksi';
+        $rawProdName = trim((string) ($spbb['requested_by_name'] ?? $signers['production'] ?? ''));
+        $signRecv    = $rawProdName !== '' && $rawProdName !== '-'
+            ? '( ' . $this->esc($rawProdName) . ' )'
+            : '( ............................ )';
 
         $spbbId     = (int) ($spbb['id'] ?? $spbb['spbb_id'] ?? 0);
         $spbbNumber = (string) ($spbb['spbb_number'] ?? '');

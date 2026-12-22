@@ -42,20 +42,18 @@ $woDisplayLabel = static function (array $w): string {
         default => (string) ($w['status'] ?? ''),
     };
 };
-$woStatusLabel = static fn (string $s, bool $isQc = false): string => match ($s) {
+$woStatusLabel = static fn (string $s): string => match ($s) {
     'Draft'            => 'Belum Dirilis',
     'Pending Material' => 'Menunggu Bahan',
-    'Released'         => $isQc ? 'Menunggu L3 Pengemasan' : 'Siap Dikerjakan',
-    'In Progress'      => $isQc ? 'Sedang Diinspeksi QC' : 'Sedang Dikerjakan',
+    'Released'         => 'Siap Dikerjakan',
+    'In Progress'      => 'Sedang Dikerjakan',
     'Rework'           => 'Rework',
     'Completed'        => 'Selesai',
     default            => $s,
 };
-$qcStatusLabel = static function (string $q, string $woStatus = '', bool $isQc = false): string {
+$qcStatusLabel = static function (string $q, string $woStatus = ''): string {
     if ($q === 'PENDING') {
-        $readyForQc = $isQc
-            ? in_array($woStatus, ['Released', 'In Progress', 'Rework', 'Completed'], true)
-            : $woStatus === 'Completed';
+        $readyForQc = $woStatus === 'Completed';
         return $readyForQc ? 'Menunggu QC' : 'Belum Diinspeksi';
     }
     return match ($q) {
@@ -64,16 +62,14 @@ $qcStatusLabel = static function (string $q, string $woStatus = '', bool $isQc =
         default       => $q,
     };
 };
-$qcChipClass = static function (string $q, string $woStatus = '', bool $isQc = false): string {
+$qcChipClass = static function (string $q, string $woStatus = ''): string {
     if ($q === 'LULUS') {
         return 'jfn-chip-green';
     }
     if ($q === 'TIDAK_LULUS') {
         return 'jfn-chip-red';
     }
-    $readyForQc = $isQc
-        ? in_array($woStatus, ['Released', 'In Progress', 'Rework', 'Completed'], true)
-        : $woStatus === 'Completed';
+    $readyForQc = $woStatus === 'Completed';
     return $readyForQc ? 'jfn-chip-amber' : 'jfn-chip-gray';
 };
 
@@ -378,7 +374,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
         <tr>
           <td><?= esc($snap['wo_type'] . ' - ' . $snap['level_name']) ?></td>
           <td><strong><?= esc($snap['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($snap['item_name']) ?></span></td>
-          <td><span class="jfn-chip <?= $snap['item_type_snapshot'] === 'JASA' ? 'jfn-chip-blue' : ($snap['item_type_snapshot'] === 'QC_CONSUMABLE' ? 'jfn-chip-green' : 'jfn-chip-amber') ?>"><?= esc(match ($snap['item_type_snapshot']) { 'RM' => 'Bahan Baku', 'JASA' => 'Utilitas', 'QC_CONSUMABLE' => 'Bahan QC', default => (string) $snap['item_type_snapshot'] }) ?></span></td>
+          <td><span class="jfn-chip <?= $snap['item_type_snapshot'] === 'JASA' ? 'jfn-chip-blue' : 'jfn-chip-amber' ?>"><?= esc(match ($snap['item_type_snapshot']) { 'RM' => 'Bahan Baku', 'JASA' => 'Utilitas', default => (string) $snap['item_type_snapshot'] }) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $snap['qty_per_unit_snapshot'], 'attr') ?>"><?= esc($fmtNum($snap['qty_per_unit_snapshot'], 4)) ?> <?= esc($snap['unit_code']) ?></td>
           <td class="jfn-num" data-order="<?= esc((string) $snap['qty_required'], 'attr') ?>"><?= esc($fmtNum($snap['qty_required'], 4)) ?> <?= esc($snap['unit_code']) ?></td>
           <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money" data-order="<?= esc((string) $snap['standard_cost_snapshot'], 'attr') ?>"><?= esc($fmtRp($snap['standard_cost_snapshot'])) ?></td>

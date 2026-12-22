@@ -1,6 +1,6 @@
 <?php
 /**
- * Proses & Posting SPBB FEFO (Adaptif: AWAL, LANJUTAN, WO_QC — Domain D2 / UC-16)
+ * Proses & Posting SPBB FEFO (AWAL dan LANJUTAN, Domain D2 / UC-16)
  * Lokasi: app/Views/warehouse/spbb/process.php
  */
 
@@ -15,7 +15,6 @@ $spbbNumber = (string) ($spbb['spbb_number'] ?? '');
 $spbbType   = (string) ($spbb['spbb_type'] ?? 'AWAL');
 $isAwal     = $spbbType === 'AWAL';
 $isLanjutan = $spbbType === 'LANJUTAN';
-$isWoQc     = $spbbType === 'WO_QC';
 
 $fmtQty = static function (?string $raw): string {
     $val   = bcadd((string) ($raw ?? '0'), '0', 2);
@@ -37,44 +36,37 @@ $fmtDate = static function (?string $ymd): string {
 };
 
 $headerTitle = match ($spbbType) {
-    'LANJUTAN' => "Posting SPBB Lanjutan — {$spbbNumber}",
-    'WO_QC'    => "Posting SPBB WO-QC — {$spbbNumber}",
-    default    => "Posting SPBB FEFO — {$spbbNumber}",
+    'LANJUTAN' => "Posting SPBB Lanjutan - {$spbbNumber}",
+    default    => "Posting SPBB FEFO - {$spbbNumber}",
 };
 
 $badgeClass = match ($spbbType) {
     'LANJUTAN' => 'jfn-chip-amber',
-    'WO_QC'    => 'jfn-chip-bluegray',
     default    => 'jfn-chip jfn-doc-ret',
 };
 
 $badgeLabel = match ($spbbType) {
     'LANJUTAN' => 'SPBB LANJUTAN',
-    'WO_QC'    => 'SPBB WO-QC',
     default    => 'SPBB AWAL',
 };
 
 $typeInputLabel = match ($spbbType) {
     'LANJUTAN' => 'SPBB Lanjutan',
-    'WO_QC'    => 'SPBB WO-QC',
     default    => 'SPBB Awal',
 };
 
 $topCardTitle = match ($spbbType) {
     'LANJUTAN' => 'Referensi SPBB Induk & Permintaan Tambahan',
-    'WO_QC'    => 'Informasi Permintaan Inspeksi QC',
     default    => 'Informasi Dokumen SPBB',
 };
 
 $midCardTitle = match ($spbbType) {
     'LANJUTAN' => 'Alokasi Batch Tambahan (FEFO)',
-    'WO_QC'    => 'Daftar Perlengkapan Inspeksi QC',
     default    => 'Alokasi Batch Bahan Baku (Urutan FEFO)',
 };
 
 $submitLabel = match ($spbbType) {
     'LANJUTAN' => 'Konfirmasi & Posting SPBB Lanjutan',
-    'WO_QC'    => 'Posting SPBB WO-QC',
     default    => 'Konfirmasi & Posting SPBB',
 };
 
@@ -182,23 +174,6 @@ $processConfig = [
           <div class="jfn-kv-label">Alur Gudang</div>
           <div class="jfn-kv-value fw-semibold">WH-RM &rarr; WH-PROD</div>
         </div>
-      <?php elseif ($isWoQc): ?>
-        <div class="col-12 col-sm-6 col-xl-3">
-          <div class="jfn-kv-label">No. PRO</div>
-          <div class="jfn-kv-value jfn-mono fw-semibold"><?= esc($wo['pro_number']) ?></div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-          <div class="jfn-kv-label">No. WO-QC</div>
-          <div class="jfn-kv-value jfn-mono fw-semibold"><?= esc($wo['wo_number']) ?></div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-          <div class="jfn-kv-label">Pemohon QC</div>
-          <div class="jfn-kv-value fw-semibold"><?= esc((string) ($spbb['requested_by_name'] ?? '-')) ?></div>
-        </div>
-        <div class="col-12 col-sm-6 col-xl-3">
-          <div class="jfn-kv-label">Alur Mutasi</div>
-          <div class="jfn-kv-value fw-semibold">Keluar Langsung dari WH-RM</div>
-        </div>
       <?php else: ?>
         <div class="col-12 col-sm-6 col-xl-3">
           <div class="jfn-kv-label">No. PRO</div>
@@ -235,7 +210,7 @@ $processConfig = [
     <?php endif; ?>
   </section>
 
-  <!-- 3. Panel 2 — Alokasi Batch FEFO / Perlengkapan QC -->
+  <!-- 3. Panel 2 - Alokasi Batch FEFO -->
   <section class="jfn-card mb-3" aria-label="<?= esc($midCardTitle) ?>">
     <div class="jfn-card-header">
       <div>
@@ -244,121 +219,11 @@ $processConfig = [
           <span><?= esc($midCardTitle) ?></span>
         </h2>
         <div class="jfn-caption">
-          <?= $isWoQc
-              ? 'Item consumable inspeksi dikeluarkan langsung dari WH-RM ke Tim QC tanpa masuk ke WH-PROD.'
-              : 'Batch diurutkan otomatis berdasarkan tanggal kedaluwarsa terdekat (FEFO). Batch Expired diblokir permanen (Qty = 0).' ?>
+          Batch diurutkan otomatis berdasarkan tanggal kedaluwarsa terdekat (FEFO). Batch Expired diblokir permanen (Qty = 0).
         </div>
       </div>
     </div>
 
-    <?php if ($isWoQc): ?>
-      <!-- WO_QC Unified Table (Tanpa lokasi tujuan WH-PROD) -->
-      <div class="jfn-table-wrap mb-3">
-        <table class="jfn-table" id="spbbWoQcTable">
-          <thead>
-            <tr>
-              <th>Kode Item</th>
-              <th>Nama Item</th>
-              <th>Lokasi Asal WH-RM</th>
-              <th>Batch/Lot</th>
-              <th>Tgl Kedaluwarsa</th>
-              <th>Status Umur</th>
-              <th class="jfn-num">Saldo Tersedia</th>
-              <th class="jfn-num">Qty Diminta</th>
-              <th class="jfn-num">Qty Keluar</th>
-              <th>Satuan</th>
-            </tr>
-          </thead>
-          <tbody>
-            <?php foreach ($itemGroups as $ig): ?>
-              <?php
-              $batches = $ig['fefo']['batches'] ?? [];
-              if ($batches === []):
-              ?>
-                <tr class="jfn-spbb-expired-row">
-                  <td class="jfn-mono fw-semibold"><?= esc($ig['item_code']) ?></td>
-                  <td><?= esc($ig['item_name']) ?></td>
-                  <td>-</td>
-                  <td>-</td>
-                  <td>-</td>
-                  <td>
-                    <span class="jfn-chip jfn-chip-red">Stok Kosong</span>
-                    <div class="mt-1">
-                      <a class="btn-jfn-danger-outline btn-jfn-sm" href="<?= site_url('warehouse/receiving/create?item_id=' . (int) $ig['item_id'] . '&qty=' . urlencode((string) $ig['qty_requested'])) ?>">+ Terima RM</a>
-                    </div>
-                  </td>
-                  <td class="jfn-num">0,00</td>
-                  <td class="jfn-num fw-bold"><?= esc($fmtQty($ig['qty_requested'])) ?></td>
-                  <td class="jfn-num">
-                    <input type="text" class="form-control form-control-sm jfn-spbb-qty-input" value="0" disabled>
-                  </td>
-                  <td class="jfn-mono fw-semibold"><?= esc($ig['unit_code']) ?></td>
-                </tr>
-              <?php
-              else:
-                  foreach ($batches as $bIdx => $batch):
-                      $isExp = ! empty($batch['is_expired']);
-                      $badgeChip = $isExp
-                          ? 'jfn-chip-red'
-                          : ($batch['age_status'] === 'NEAR_EXPIRY' ? 'jfn-chip-amber' : 'jfn-chip-green');
-              ?>
-                <tr class="<?= $isExp ? 'jfn-spbb-expired-row' : '' ?> js-spbb-alloc-row"
-                    data-item-id="<?= (int) $ig['item_id'] ?>"
-                    data-item-code="<?= esc($ig['item_code']) ?>"
-                    data-item-name="<?= esc($ig['item_name']) ?>"
-                    data-unit-code="<?= esc($ig['unit_code']) ?>"
-                    data-qty-requested="<?= esc($ig['qty_requested']) ?>"
-                    data-batch-id="<?= (int) $batch['batch_id'] ?>"
-                    data-batch-number="<?= esc($batch['batch_number']) ?>"
-                    data-location-id="<?= (int) $batch['location_id'] ?>"
-                    data-location-code="<?= esc($batch['location_code']) ?>"
-                    data-qty-on-hand="<?= esc($batch['qty_on_hand']) ?>"
-                    data-expired="<?= $isExp ? '1' : '0' ?>">
-                  <td class="jfn-nowrap jfn-mono fw-semibold"><?= esc($ig['item_code']) ?></td>
-                  <td class="fw-medium"><?= esc($ig['item_name']) ?></td>
-                  <td class="jfn-nowrap jfn-mono"><?= esc($batch['location_code']) ?></td>
-                  <td class="jfn-nowrap jfn-mono"><?= esc($batch['batch_number']) ?></td>
-                  <td class="jfn-nowrap"><?= esc($fmtDate($batch['expired_date'])) ?></td>
-                  <td class="jfn-nowrap"><span class="jfn-chip <?= esc($badgeChip) ?>"><?= esc($batch['status_badge']) ?></span></td>
-                  <td class="jfn-num fw-bold"><?= esc($fmtQty($batch['qty_on_hand'])) ?></td>
-                  <td class="jfn-num fw-bold"><?= $bIdx === 0 ? esc($fmtQty($ig['qty_requested'])) : '—' ?></td>
-                  <td class="jfn-num">
-                    <?php if ($isExp): ?>
-                      <input type="text"
-                             class="form-control form-control-sm jfn-spbb-qty-input"
-                             value="0"
-                             disabled
-                             aria-label="Qty Keluar <?= esc($batch['batch_number']) ?>">
-                    <?php else: ?>
-                      <input type="number"
-                             step="0.0001"
-                             min="0"
-                             max="<?= esc($batch['qty_on_hand']) ?>"
-                             class="form-control form-control-sm jfn-spbb-qty-input js-spbb-qty-input"
-                             value="<?= esc(rtrim(rtrim($batch['recommended_qty'], '0'), '.') ?: '0') ?>"
-                             aria-label="Qty Keluar <?= esc($batch['batch_number']) ?>">
-                    <?php endif; ?>
-                  </td>
-                  <td class="jfn-nowrap jfn-mono fw-semibold"><?= esc($ig['unit_code']) ?></td>
-                </tr>
-              <?php
-                  endforeach;
-              endif;
-              ?>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-
-      <div>
-        <label for="inputPostingNotes" class="form-label jfn-label">Catatan Penyerahan ke Tim QC</label>
-        <textarea id="inputPostingNotes"
-                  name="posting_notes"
-                  rows="2"
-                  class="form-control"
-                  placeholder="Contoh: Diserahkan langsung ke Tim QC untuk inspeksi mutu produksi."><?= esc((string) ($spbb['request_notes'] ?? '')) ?></textarea>
-      </div>
-    <?php else: ?>
       <!-- AWAL / LANJUTAN Grouped Item Tables -->
       <div class="d-flex flex-column gap-4">
         <?php foreach ($itemGroups as $ig): ?>
@@ -486,10 +351,9 @@ $processConfig = [
           </div>
         <?php endforeach; ?>
       </div>
-    <?php endif; ?>
   </section>
 
-  <!-- 4. Panel 3 — Pratinjau Mutasi Stok Live -->
+  <!-- 4. Panel 3 - Pratinjau Mutasi Stok Live -->
   <section class="jfn-card" aria-label="Pratinjau Mutasi Stok">
     <div class="jfn-card-header">
       <div>
@@ -498,9 +362,7 @@ $processConfig = [
           <span>Pratinjau Mutasi Stok</span>
         </h2>
         <div class="jfn-caption">
-          <?= $isWoQc
-              ? 'Mutasi keluar langsung (SPBB_WO_QC) dari WH-RM tanpa pemindahan ke WH-PROD.'
-              : 'Simulasi mutasi ganda atomik: Keluar WH-RM (SPBB_OUT_RM) dan Masuk WH-PROD (SPBB_IN_PROD) berbatch asli.' ?>
+          Simulasi mutasi ganda atomik: Keluar WH-RM (SPBB_OUT_RM) dan Masuk WH-PROD (SPBB_IN_PROD) berbatch asli.
         </div>
       </div>
     </div>

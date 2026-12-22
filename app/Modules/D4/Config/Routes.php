@@ -6,29 +6,14 @@ use App\Modules\D4\Controllers\Api\DeliveryOrderApiController;
 use App\Modules\D4\Controllers\Api\QcApiController;
 use App\Modules\D4\Controllers\DeliveryOrderController;
 use App\Modules\D4\Controllers\InspectionReportController;
-use App\Modules\D4\Controllers\QcBomController;
 use App\Modules\D4\Controllers\QcLineInspectionController;
 use App\Modules\D4\Controllers\QcParameters;
 use App\Modules\D4\Controllers\ReturnInspectionController;
-use App\Modules\D4\Controllers\WoQcRequirementController;
 use CodeIgniter\Router\RouteCollection;
 
 /** @var RouteCollection $routes */
-// Master BOM (Isi Level 4 QC Inspector)
-$routes->group('qc/bom', static function (RouteCollection $routes): void {
-    $routes->get('/', [QcBomController::class, 'index'], ['filter' => 'auth:any,d4.qc.inspect']);
-    $routes->get('(:num)', [QcBomController::class, 'detail/$1'], ['filter' => 'auth:any,d4.qc.inspect']);
-    $routes->post('(:num)/qc-items', [QcBomController::class, 'saveQcItems/$1'], ['filter' => 'auth:d4.qc.inspect']);
-});
-
-// Kebutuhan Consumable WO-QC (API-29 / VAL-096..098): baca D2/D3/D4, tulis QC Inspector saat Draft.
-$routes->group('qc/wo-requirements', static function (RouteCollection $routes): void {
-    $routes->get('/', [WoQcRequirementController::class, 'index'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage,d2.inventory.post']);
-    $routes->post('/', [WoQcRequirementController::class, 'store'], ['filter' => 'auth:d4.qc.inspect']);
-});
-
 // Inspeksi QC In-Process (UC-32): PPIC dan Production hanya membaca
-// kebutuhan, status, dan hasil; hanya QC Inspector yang menulis hasil.
+// status dan hasil; hanya QC Inspector yang menulis hasil.
 $routes->get('qc/inspections', static fn() => redirect()->to(site_url('qc/line-inspections')), ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
 
 $routes->group('qc/line-inspections', static function (RouteCollection $routes): void {
@@ -70,8 +55,6 @@ $routes->group('qc/return-inspections', static function (RouteCollection $routes
 $routes->group('api/v1/qc', static function (RouteCollection $routes): void {
     $routes->get('dashboard', [QcApiController::class, 'dashboard'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
     $routes->post('pro-results', [QcApiController::class, 'registerProResult'], ['filter' => 'auth:any,d3.production.manage,d4.qc.inspect']);
-    $routes->get('wo-requirements', [QcApiController::class, 'woRequirements'], ['filter' => 'auth:any,d4.qc.inspect,d3.production.manage,d3.ppic.manage,d2.inventory.post']);
-    $routes->post('wo-requirements', [QcApiController::class, 'saveWoRequirements'], ['filter' => 'auth:d4.qc.inspect']);
     $routes->get('wo-inspections', [QcApiController::class, 'woInspections'], ['filter' => 'auth:any,d4.qc.inspect,d3.production.manage,d3.ppic.manage']);
     $routes->post('wo-inspections', [QcApiController::class, 'createWoInspection'], ['filter' => 'auth:d4.qc.inspect']);
     $routes->get('inspection-reports', [QcApiController::class, 'inspectionReports'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d2.inventory.post']);

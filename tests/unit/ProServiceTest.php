@@ -15,7 +15,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 
 final class ProServiceTest extends CIUnitTestCase
 {
-    public function testCreateTunggalProGeneratesProAllocationsFourWosAndSnapshots(): void
+    public function testCreateTunggalProGeneratesProAllocationsThreeWosAndSnapshots(): void
     {
         $repo = new InMemoryProRepository();
         $seq  = new class implements DocumentSequenceServiceInterface {
@@ -59,12 +59,11 @@ final class ProServiceTest extends CIUnitTestCase
         $this->assertSame('PRO-202612-0099', $detail['pro']['pro_number']);
         $this->assertSame('100.0000', $detail['pro']['qty_target']);
         $this->assertCount(1, $repo->allocations);
-        $this->assertCount(4, $repo->workOrders);
-        $this->assertSame('QC', $repo->workOrders[3]['wo_type']);
-        $this->assertSame('0.00', $repo->workOrders[3]['overhead_rate_snapshot']);
-        $this->assertCount(5, $repo->snapshots); // 3 RM + 1 JASA L1..L3 + 1 QC_CONSUMABLE WO-QC
-        $this->assertSame('522500.00', $detail['pro']['total_hpp']); // (2000+1500+1000+25)*100 + 700*100 = 522500
-        $this->assertSame('5225.00', $detail['pro']['hpp_per_unit']);
+        $this->assertCount(3, $repo->workOrders);
+        $this->assertSame(['L1', 'L2', 'L3'], array_column($repo->workOrders, 'wo_type'));
+        $this->assertCount(4, $repo->snapshots); // 3 RM + 1 JASA pada L1..L3
+        $this->assertSame('520000.00', $detail['pro']['total_hpp']); // (2000+1500+1000)*100 + 700*100 = 520000
+        $this->assertSame('5200.00', $detail['pro']['hpp_per_unit']);
         $this->assertCount(1, $audit->records);
         $this->assertSame('CREATE_PRO', $audit->records[0]['action']);
         $this->assertSame('prod_jfn', $audit->records[0]['actor_username']);
@@ -170,7 +169,7 @@ final class ProServiceTest extends CIUnitTestCase
 
         $this->assertSame(2, $detail['pro']['bom_header_id']);
         // Versi Nonaktif memakai takaran kentang dua kali lipat dari default.
-        $this->assertSame('7225.00', $detail['pro']['hpp_per_unit']);
+        $this->assertSame('7200.00', $detail['pro']['hpp_per_unit']);
         $payload = $audit->records[0]['payload'];
         $this->assertSame(2, $payload['bom_header_id']);
         $this->assertSame(1, $payload['bom_version']);
@@ -212,16 +211,16 @@ final class ProServiceTest extends CIUnitTestCase
         $this->assertSame([], $repo->pros);
     }
 
-    public function testCreateProRejectsWaitingQcBomVersion(): void
+    public function testCreateProRejectsWaitingActivationBomVersion(): void
     {
         $repo = new InMemoryProRepository();
         $service = $this->makeProService($repo, $this->recordingAudit());
 
         try {
             $service->createPro($this->proInput(['bom_header_id' => 4]), ['id' => 5, 'role_code' => 'production']);
-            $this->fail('PRO dengan BOM Menunggu QC seharusnya ditolak.');
+            $this->fail('PRO dengan BOM Menunggu Aktivasi seharusnya ditolak.');
         } catch (DomainValidationException $e) {
-            $this->assertStringContainsString('Menunggu QC', $e->getMessage());
+            $this->assertStringContainsString('menunggu aktivasi PPIC', $e->getMessage());
         }
         $this->assertSame([], $repo->pros);
     }
@@ -333,9 +332,6 @@ final class InMemoryProRepository implements ProRepositoryInterface
                 ]],
                 ['level_no' => 3, 'level_name' => 'Pengemasan', 'overhead_utility_rate' => '0.00', 'items' => [
                     $item(['item_id' => 8, 'item_code' => 'RM-KMS-01', 'item_type' => 'RM', 'qty_per_unit' => '1.0000', 'active_standard_cost' => '1000.00', 'standard_cost_id' => 4]),
-                ]],
-                ['level_no' => 4, 'level_name' => 'Inspeksi Mutu', 'overhead_utility_rate' => '0.00', 'items' => [
-                    $item(['item_id' => 12, 'item_code' => 'QC-SGL-01', 'item_type' => 'QC_CONSUMABLE', 'qty_per_unit' => '0.0500', 'active_standard_cost' => '500.00', 'standard_cost_id' => 5]),
                 ]],
             ],
         ];

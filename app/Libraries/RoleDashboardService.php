@@ -51,7 +51,7 @@ class RoleDashboardService
             'description' => 'Mengelola Master BOM dan harga standar, lalu memantau PRO, WO, QC, dan HPP.',
             'menus' => [
                 ['Master BOM', 'Kelola takaran bahan dan jasa. Takaran bahan sudah dilebihkan sebagai cadangan.', 'Tambah, ubah, lihat', 'production/bom'],
-                ['Master Harga Standar Item', 'Kelola harga standar bahan, jasa, dan bahan QC.', 'Tambah, ubah, lihat', 'master/standard-costs'],
+                ['Master Harga Standar Item', 'Kelola harga standar bahan dan jasa.', 'Tambah, ubah, lihat', 'master/standard-costs'],
                 ['Pantau PRO dan Work Order', 'Lihat PRO, WO, status QC, Pending Material, dan Rework.', 'Hanya lihat'],
                 ['Laporan Produksi dan HPP', 'Pantau hasil produksi, pemakaian bahan, dan HPP.', 'Lihat dan ekspor'],
                 ['Notifikasi Produksi', 'Pending material dan pengecualian SPBB lanjutan.', 'Lihat'],
@@ -62,7 +62,7 @@ class RoleDashboardService
             'description' => 'Membuat PRO, menjalankan Work Order, dan mencatat hasil produksi.',
             'menus' => [
                 ['Production Order', 'Buat PRO tunggal, konsolidasi SO, dan tambahan retur.', 'Buat, ubah, lihat'],
-                ['Work Order', 'Rilis dan eksekusi WO L1, L2, L3, WO-QC, termasuk Rework.', 'Eksekusi'],
+                ['Work Order', 'Rilis dan eksekusi WO L1, L2, dan L3, termasuk Rework.', 'Eksekusi'],
                 ['SPBB Lanjutan', 'Ajukan hanya bila bahan yang sudah dilebihkan habis, wajib alasan.', 'Ajukan pengecualian'],
                 ['PRO Result dan HPP', 'Input hasil produksi dan rekap HPP sesudah QC lulus.', 'Input dan lihat'],
                 ['Master BOM dan Harga Standar', 'Lihat takaran dan harga yang dipakai produksi.', 'Hanya lihat', 'production/bom'],
@@ -84,8 +84,7 @@ class RoleDashboardService
             'description' => 'Melakukan inspeksi QC lini, IR akhir, hold, dan disposisi reject.',
             'menus' => [
                 ['Master Parameter QC', 'Kelola parameter inspeksi tiap lini.', 'Kelola', 'qc/parameters'],
-                ['Kebutuhan Inspeksi WO-QC', 'Pantau kebutuhan barang untuk inspeksi.', 'Lihat dan inspeksi'],
-                ['Inspeksi QC Lini WO', 'Inspeksi WO L1, L2, L3, dan WO-QC.', 'Inspeksi'],
+                ['Inspeksi QC Lini WO', 'Inspeksi WO L1, L2, dan L3. Hasil berlaku untuk seluruh batch.', 'Inspeksi'],
                 ['Inspection Report', 'Catat hasil akhir Accepted, Hold, dan Rejected.', 'Inspeksi'],
                 ['Hold, Reject, dan IR Retur', 'Tangani hold, disposisi reject, dan verifikasi retur.', 'Inspeksi dan disposisi'],
             ],

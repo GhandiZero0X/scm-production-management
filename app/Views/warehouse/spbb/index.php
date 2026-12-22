@@ -38,7 +38,6 @@ $fmtDateTime = static function (?string $ts): array {
 $typeChip = static function (string $type): array {
     return match ($type) {
         'LANJUTAN' => ['jfn-chip-amber', 'LANJUTAN'],
-        'WO_QC'    => ['jfn-chip-bluegray', 'WO-QC'],
         default    => ['jfn-chip jfn-doc-ret', 'AWAL'],
     };
 };
@@ -63,7 +62,6 @@ $tabs = [
     'queue'    => "Antrean Menunggu ({$pendingTotal})",
     'awal'     => 'SPBB Awal',
     'lanjutan' => 'SPBB Lanjutan',
-    'wo_qc'    => 'SPBB WO-QC',
     'history'  => 'Riwayat SPBB',
 ];
 ?>
@@ -82,7 +80,7 @@ $tabs = [
     <p class="jfn-caption mt-1 mb-0">
       <?= $isHistory
           ? 'Riwayat dokumen SPBB yang telah diposting dan siap cetak PDF'
-          : 'Antrean permintaan bahan baku untuk produksi dan perlengkapan inspeksi QC' ?>
+          : 'Antrean permintaan bahan baku untuk produksi' ?>
     </p>
   </div>
   <div class="jfn-page-actions">
@@ -113,10 +111,10 @@ $tabs = [
   </div>
 <?php endif; ?>
 
-<!-- 2. Row 1 — 4 KPI Cards -->
+<!-- 2. Row 1 - KPI Cards -->
 <section aria-label="Ringkasan Antrean SPBB FEFO" data-jfn-realtime-section="kpi">
   <div class="row g-3">
-    <div class="col-12 col-sm-6 col-xl-3">
+    <div class="col-12 col-sm-6 col-xl-4">
       <div class="jfn-kpi-card jfn-kpi-card--gold">
         <div class="jfn-kpi-title">SPBB Awal</div>
         <div class="jfn-kpi-value"><?= (int) ($kpiData['pending_awal'] ?? 0) ?> Antrean</div>
@@ -124,7 +122,7 @@ $tabs = [
       </div>
     </div>
 
-    <div class="col-12 col-sm-6 col-xl-3">
+    <div class="col-12 col-sm-6 col-xl-4">
       <div class="jfn-kpi-card jfn-kpi-card--amber">
         <div class="jfn-kpi-title">SPBB Lanjutan</div>
         <div class="jfn-kpi-value"><?= (int) ($kpiData['pending_lanjutan'] ?? 0) ?> Antrean</div>
@@ -132,15 +130,8 @@ $tabs = [
       </div>
     </div>
 
-    <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kpi-card jfn-kpi-card--slate">
-        <div class="jfn-kpi-title">SPBB WO-QC</div>
-        <div class="jfn-kpi-value"><?= (int) ($kpiData['pending_wo_qc'] ?? 0) ?> Antrean</div>
-        <div class="jfn-kpi-caption">Perlengkapan inspeksi mutu</div>
-      </div>
-    </div>
 
-    <div class="col-12 col-sm-6 col-xl-3">
+    <div class="col-12 col-sm-6 col-xl-4">
       <div class="jfn-kpi-card jfn-kpi-card--green">
         <div class="jfn-kpi-title">SPBB Selesai Bulan Ini</div>
         <div class="jfn-kpi-value"><?= (int) ($kpiData['posted_month_docs'] ?? 0) ?> Dokumen</div>
@@ -340,7 +331,6 @@ $tabs = [
                   <?php foreach ($group['rows'] as $row): ?>
                     <?php
                     [$tClass, $tLabel] = $typeChip((string) $row['spbb_type']);
-                    $isQc       = $row['spbb_type'] === 'WO_QC';
                     $primaryIt  = $row['primary_item'];
                     $extraCount = (int) ($row['extra_item_count'] ?? 0);
                     ?>
@@ -380,12 +370,12 @@ $tabs = [
                           <div class="jfn-flow-stack">
                             <div class="jfn-flow-pills">
                               <span class="jfn-flow-badge">WH-RM</span>
-                              <span class="<?= $isQc ? 'jfn-flow-arrow--qc' : 'jfn-flow-arrow' ?>">&rarr;</span>
-                              <span class="jfn-flow-badge <?= $isQc ? 'jfn-flow-badge--qc' : 'jfn-flow-badge--prod' ?>">
-                                <?= $isQc ? 'Tim QC' : 'WH-PROD' ?>
+                              <span class="jfn-flow-arrow">&rarr;</span>
+                              <span class="jfn-flow-badge jfn-flow-badge--prod">
+                                WH-PROD
                               </span>
                             </div>
-                            <span class="jfn-caption"><?= $isQc ? 'Keluar Langsung' : 'Pindah ke Gudang Produksi' ?></span>
+                            <span class="jfn-caption">Pindah ke Gudang Produksi</span>
                           </div>
                         </td>
                         <td class="jfn-nowrap jfn-mono">
@@ -438,12 +428,12 @@ $tabs = [
                           <div class="jfn-flow-stack">
                             <div class="jfn-flow-pills">
                               <span class="jfn-flow-badge">WH-RM</span>
-                              <span class="<?= $isQc ? 'jfn-flow-arrow--qc' : 'jfn-flow-arrow' ?>">&rarr;</span>
-                              <span class="jfn-flow-badge <?= $isQc ? 'jfn-flow-badge--qc' : 'jfn-flow-badge--prod' ?>">
-                                <?= $isQc ? 'Tim QC' : 'WH-PROD' ?>
+                              <span class="jfn-flow-arrow">&rarr;</span>
+                              <span class="jfn-flow-badge jfn-flow-badge--prod">
+                                WH-PROD
                               </span>
                             </div>
-                            <span class="jfn-caption"><?= $isQc ? 'Keluar Langsung (Tanpa WH-PROD)' : 'Pindah ke Gudang Produksi' ?></span>
+                            <span class="jfn-caption">Pindah ke Gudang Produksi</span>
                           </div>
                         </td>
                         <td>

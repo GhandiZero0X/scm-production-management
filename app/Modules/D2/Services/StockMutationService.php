@@ -36,7 +36,6 @@ class StockMutationService
         'SPBB_OUT_RM',
         'SPBB_IN_PROD',
         'PROD_CONSUME',
-        'SPBB_WO_QC',
         'IR_RECEIPT',
         'RETURN_RECEIPT',
         'DO_OUT',
@@ -58,7 +57,6 @@ class StockMutationService
     private const OUT_REFERENCE_TYPES = [
         'SPBB_OUT_RM',
         'PROD_CONSUME',
-        'SPBB_WO_QC',
         'DO_OUT',
     ];
 

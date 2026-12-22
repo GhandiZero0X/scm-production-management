@@ -323,16 +323,16 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
     {
         $whActor = ['user_id' => 6, 'username' => 'wh_jfn', 'full_name' => 'Agus Gudang', 'role_code' => 'warehouse'];
 
-        // Build preview with a WO_QC document requested by a production user (bug regression test)
+        // Build preview with an AWAL document requested by a production user (signer regression test)
         $qcPreview = [
             'is_requested' => false,
             'spbb'         => [
                 'id'                     => 47,
                 'spbb_number'            => 'SPBB-202612-0047',
-                'spbb_type'              => 'WO_QC',
+                'spbb_type'              => 'AWAL',
                 'status'                 => 'Posted',
-                'wo_number'              => 'WO-202612-0015-QC',
-                'level_name'             => 'Sampling QC',
+                'wo_number'              => 'WO-202612-0015-L3',
+                'level_name'             => 'Pengemasan',
                 'posted_at'              => '2026-12-15 10:00:00+07:00',
                 'posted_by_name'         => 'Agus Gudang',
                 'requested_by_name'      => 'Budi Produksi',
@@ -343,7 +343,7 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
                     'batch_number'         => 'B-20261215-01',
                     'expired_date'         => '2027-01-30',
                     'source_location_code' => 'RAK-A1',
-                    'dest_location_code'   => 'QC-LAB',
+                    'dest_location_code'   => 'LOC-PROD-L3',
                     'qty_issued'           => '2.5000',
                     'unit_code'            => 'KG',
                 ]],
@@ -359,25 +359,25 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
                 'max_posted_at'     => '2026-12-15',
                 'consolidated_rows' => [[
                     'spbb_number'          => 'SPBB-202612-0047',
-                    'spbb_type'            => 'WO_QC',
-                    'wo_type'              => 'QC',
-                    'level_name'           => 'Sampling QC',
+                    'spbb_type'            => 'AWAL',
+                    'wo_type'              => 'L3',
+                    'level_name'           => 'Pengemasan',
                     'item_code'            => 'RM-KNT-01',
                     'item_name'            => 'Kentang Dieng Grade A',
                     'batch_number'         => 'B-20261215-01',
                     'expired_date'         => '2027-01-30',
                     'source_location_code' => 'RAK-A1',
-                    'dest_location_code'   => 'QC-LAB',
+                    'dest_location_code'   => 'LOC-PROD-L3',
                     'qty_issued'           => '2.5000',
                     'unit_code'            => 'KG',
                 ]],
                 'spbb_documents'    => [[
                     'id'                     => 47,
                     'spbb_number'            => 'SPBB-202612-0047',
-                    'spbb_type'              => 'WO_QC',
+                    'spbb_type'              => 'AWAL',
                     'status'                 => 'Posted',
-                    'wo_number'              => 'WO-202612-0015-QC',
-                    'level_name'             => 'Sampling QC',
+                    'wo_number'              => 'WO-202612-0015-L3',
+                    'level_name'             => 'Pengemasan',
                     'posted_at'              => '2026-12-15 10:00:00+07:00',
                     'posted_by_name'         => 'Agus Gudang',
                     'requested_by_name'      => 'Budi Produksi',
@@ -388,7 +388,7 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
                         'batch_number'         => 'B-20261215-01',
                         'expired_date'         => '2027-01-30',
                         'source_location_code' => 'RAK-A1',
-                        'dest_location_code'   => 'QC-LAB',
+                        'dest_location_code'   => 'LOC-PROD-L3',
                         'qty_issued'           => '2.5000',
                         'unit_code'            => 'KG',
                     ]],
@@ -422,8 +422,13 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
             $this->assertStringContainsString('jfn-lh-rule-top', $html);
             $this->assertStringContainsString('jfn-lh-rule-bottom', $html);
             $this->assertStringContainsString('height: 80px;', $html, "Mode {$scope} must have >=75px signature space");
-            $this->assertStringContainsString('Tim Quality Control', $html);
-            $this->assertStringContainsString('( ............................ )', $html, "Mode {$scope} must not print production user in QC slot");
+            if ($scope === WarehouseExportService::SCOPE_RECAP_BY_PRO) {
+                $this->assertStringContainsString('Tim Quality Control', $html);
+                $this->assertStringContainsString('( ............................ )', $html, "Mode {$scope} must not print production user in QC slot");
+            } else {
+                $this->assertStringContainsString('Staff Produksi', $html);
+                $this->assertStringNotContainsString('Tim Quality Control', $html);
+            }
             $this->assertStringContainsString('&#8594;', $html);
 
             // Must NOT leak internal technical labels
@@ -433,9 +438,6 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
             $this->assertStringNotContainsString('ID SPBB:', $html);
             $this->assertStringNotContainsString('ID PRO:', $html);
 
-            if ($scope !== WarehouseExportService::SCOPE_RECAP_BY_PRO) {
-                $this->assertStringNotContainsString('( Budi Produksi )', $html, "WO_QC {$scope} must not display Budi Produksi as QC signer");
-            }
         }
 
         // Verify all 3 SPBB PDF exports logged EXPORT audit

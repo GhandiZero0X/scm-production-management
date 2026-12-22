@@ -103,7 +103,7 @@ class InspectionReportService
     }
 
     /**
-     * Daftar PRO Result berstatus 'Pending QC' via API-26 beserta data hasil WO-QC (API-30).
+     * Daftar PRO Result berstatus 'Pending QC' via API-26 beserta hasil inspeksi QC L3 terakhir.
      *
      * @return list<array<string, mixed>>
      */
@@ -118,10 +118,10 @@ class InspectionReportService
             return [];
         }
 
-        // Ambil riwayat inspeksi WO-QC melalui kontrak API-30 & daftar WO-QC via API-21
+        // Ambil inspeksi QC L3 terakhir dan WO L3 melalui kontrak query.
         $qciByPro = [];
         try {
-            foreach ($this->woQcInspectionQuery->listByWorkOrder(['wo_type' => 'QC', 'limit' => 200]) as $insp) {
+            foreach ($this->woQcInspectionQuery->listByWorkOrder(['wo_type' => 'L3', 'limit' => 200]) as $insp) {
                 $pId = (int) ($insp['pro_id'] ?? 0);
                 if ($pId > 0 && ! isset($qciByPro[$pId])) {
                     $qciByPro[$pId] = $insp;
@@ -131,23 +131,23 @@ class InspectionReportService
             $qciByPro = [];
         }
 
-        $woQcByPro = [];
+        $l3ByPro = [];
         try {
-            foreach ($this->workOrderQuery->listByFilter(['wo_type' => 'QC', 'limit' => 200]) as $wo) {
+            foreach ($this->workOrderQuery->listByFilter(['wo_type' => 'L3', 'limit' => 200]) as $wo) {
                 $pId = (int) ($wo['pro_id'] ?? 0);
                 if ($pId > 0) {
-                    $woQcByPro[$pId] = $wo;
+                    $l3ByPro[$pId] = $wo;
                 }
             }
         } catch (Throwable) {
-            $woQcByPro = [];
+            $l3ByPro = [];
         }
 
         $result = [];
         foreach ($rows as $row) {
             $proId = (int) $row['pro_id'];
             $qci   = $qciByPro[$proId] ?? null;
-            $woQc  = $woQcByPro[$proId] ?? null;
+            $l3Wo  = $l3ByPro[$proId] ?? null;
 
             $result[] = [
                 'id'                      => (int) $row['id'],
@@ -159,12 +159,16 @@ class InspectionReportService
                 'qty_produced'            => (float) ($row['qty_produced'] ?? 0),
                 'status'                  => (string) ($row['status'] ?? 'Pending QC'),
                 'created_at'              => (string) ($row['created_at'] ?? ''),
-                'wo_qc_number'            => (string) ($qci['wo_number'] ?? ($woQc['wo_number'] ?? '')),
+                'l3_wo_number'            => (string) ($qci['wo_number'] ?? ($l3Wo['wo_number'] ?? '')),
+                'l3_inspection_number'    => (string) ($qci['inspection_number'] ?? ''),
+                'l3_qc_result_status'     => (string) ($qci['result_status'] ?? ($l3Wo['qc_status'] ?? '')),
+                'l3_inspected_at'         => (string) ($qci['inspected_at'] ?? ''),
+                'l3_qc_notes'             => (string) ($qci['notes'] ?? ''),
+                'l3_qc_details'           => is_array($qci['details'] ?? null) ? $qci['details'] : [],
+                // Alias lama untuk JS publik antrean IR yang belum bisa diubah.
+                'wo_qc_number'            => (string) ($qci['wo_number'] ?? ($l3Wo['wo_number'] ?? '')),
                 'wo_qc_inspection_number' => (string) ($qci['inspection_number'] ?? ''),
-                'wo_qc_result_status'     => (string) ($qci['result_status'] ?? ($woQc['qc_status'] ?? '')),
-                'wo_qc_inspected_at'      => (string) ($qci['inspected_at'] ?? ''),
-                'wo_qc_notes'             => (string) ($qci['notes'] ?? ''),
-                'wo_qc_details'           => is_array($qci['details'] ?? null) ? $qci['details'] : [],
+                'wo_qc_result_status'     => (string) ($qci['result_status'] ?? ($l3Wo['qc_status'] ?? '')),
             ];
         }
 
@@ -179,16 +183,6 @@ class InspectionReportService
     public function getFinalIrParameters(): array
     {
         return $this->qcParameterModel->getActiveFinalIr();
-    }
-
-    /**
-     * Parameter QC aktif untuk tahap WO_QC (digunakan pada Verifikasi Hold).
-     *
-     * @return list<array<string, mixed>>
-     */
-    public function getWoQcParameters(): array
-    {
-        return $this->qcParameterModel->getActiveByInspectionStage('WO_QC');
     }
 
     /**
@@ -441,8 +435,8 @@ class InspectionReportService
         if (! $allParamsPass && bccomp($qtyAccepted, '0', self::SCALE) > 0) {
             throw new QcValidationException(
                 'VAL-002',
-                'Jika ada parameter WO_QC yang tidak lolos, Qty Accepted harus 0 (alokasikan ke Hold atau Rejected).',
-                ['qty_accepted' => 'Qty Accepted harus 0 karena parameter WO_QC tidak memenuhi standar.']
+                'Jika ada parameter FINAL_IR yang tidak lolos, Qty Accepted harus 0 (alokasikan ke Hold atau Rejected).',
+                ['qty_accepted' => 'Qty Accepted harus 0 karena parameter FINAL_IR tidak memenuhi standar.']
             );
         }
 

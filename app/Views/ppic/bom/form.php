@@ -31,13 +31,13 @@ $overheadForLevel = static function (int $levelNo) use ($oldLevels, $detail): mi
             }
         }
     }
-    return $levelNo === 4 ? 0 : '';
+    return '';
 };
 $componentOptions = static function (int $levelNo, mixed $selected) use ($components): string {
     $html = '<option value="">Pilih item</option>';
     $selectedFound = (int) $selected <= 0;
     foreach ($components as $component) {
-        $allowed = $levelNo === 4 ? $component['item_type'] === 'QC_CONSUMABLE' : in_array($component['item_type'], ['RM', 'JASA'], true);
+        $allowed = in_array($component['item_type'], ['RM', 'JASA'], true);
         if (! $allowed) {
             continue;
         }
@@ -45,7 +45,7 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
             $selectedFound = true;
         }
         $cost = $component['active_standard_cost'] === null ? '' : (string) $component['active_standard_cost'];
-        $typeText = match ($component['item_type']) { 'RM' => 'Bahan Baku', 'JASA' => 'Jasa Utilitas', 'QC_CONSUMABLE' => 'Bahan QC', default => $component['item_type'] };
+        $typeText = match ($component['item_type']) { 'RM' => 'Bahan Baku', 'JASA' => 'Jasa Utilitas', default => $component['item_type'] };
         $html .= '<option value="' . esc((string) $component['id'], 'attr') . '" data-cost="' . esc($cost, 'attr') . '" data-unit="' . esc($component['unit_code'], 'attr') . '" data-type="' . esc($component['item_type'], 'attr') . '"' . ((int) $selected === (int) $component['id'] ? ' selected' : '') . '>'
             . esc($component['code'] . ' - ' . $component['name'] . ' (' . $typeText . ', ' . $component['unit_code'] . ')')
             . '</option>';
@@ -55,22 +55,12 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
     }
     return $html;
 };
-$l4Items = [];
-$l4Total = 0.0;
-if ($detail !== null) {
-    foreach (($detail['levels'] ?? []) as $level) {
-        if ((int) ($level['level_no'] ?? 0) === 4) {
-            $l4Items = $level['items'] ?? [];
-            $l4Total = (float) ($level['estimated_cost_per_unit'] ?? 0);
-        }
-    }
-}
 ?>
 <div class="jfn-page-header">
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/bom') ?>">Kembali ke Daftar Master BOM</a>
     <h1 class="jfn-h1"><?= $isEdit ? 'Buat Versi Baru Master BOM' : 'Tambah Master BOM' ?></h1>
-    <p class="jfn-caption mt-1 mb-0">Versi lama tidak diedit. Simpan untuk membuat versi berikutnya yang Menunggu QC.</p>
+    <p class="jfn-caption mt-1 mb-0">Versi lama tidak diedit. Simpan untuk membuat versi berikutnya yang menunggu aktivasi PPIC.</p>
   </div>
 </div>
 
@@ -78,24 +68,17 @@ if ($detail !== null) {
   <?= view('d3/partials/ui/error_summary', ['errors' => $errors]) ?>
 <?php endif; ?>
 
-<!-- Wizard Stepper 5 Tahap -->
-<div class="ppic-wizard-steps ppic-wizard-steps--5" id="bomWizardNav" role="tablist">
+<!-- Wizard Stepper 4 Tahap -->
+<div class="ppic-wizard-steps ppic-wizard-steps--4" id="bomWizardNav" role="tablist">
   <button type="button" class="ppic-wizard-step is-active" data-step-target="0">
     <span class="ppic-step-num">1</span>
     <span class="ppic-step-meta"><div class="ppic-step-title">Produk &amp; Batch</div></span>
   </button>
   <?php foreach ($levelNames as $levelNo => $levelName): ?>
     <button type="button" class="ppic-wizard-step" data-step-target="<?= (int) $levelNo ?>">
-      <span class="ppic-step-num">
-        <?php if ((int) $levelNo === 4): ?>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        <?php else: ?>
-          <?= (int) $levelNo + 1 ?>
-        <?php endif; ?>
-      </span>
+      <span class="ppic-step-num"><?= (int) $levelNo + 1 ?></span>
       <span class="ppic-step-meta">
         <div class="ppic-step-title">L<?= (int) $levelNo ?> <?= esc($levelName) ?></div>
-        <?php if ((int) $levelNo === 4): ?><div class="ppic-step-sub">Bahan QC</div><?php endif; ?>
       </span>
     </button>
   <?php endforeach; ?>
@@ -103,8 +86,6 @@ if ($detail !== null) {
 
 <form method="post" action="<?= $isEdit ? site_url('production/bom/' . $detail['id'] . '/update') : site_url('production/bom') ?>" id="bomForm" data-d3-validate data-d3-draft data-draft-scope="<?= esc(substr(hash('sha256', (string) (session()->get('user_id') ?? '') . '|' . (string) (session()->get('username') ?? '')), 0, 16), 'attr') ?>" data-draft-key="<?= $isEdit ? 'bom-edit-' . (int) $detail['id'] : 'bom-create' ?>" data-has-old="<?= ! empty($old) ? '1' : '0' ?>" data-is-edit="<?= $isEdit ? 'true' : 'false' ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit>
   <?= csrf_field() ?>
-  <input type="hidden" name="levels[4][overhead_utility_rate]" value="0">
-  <?php if ($isEdit): ?><input type="hidden" name="preserve_level_4" value="1"><?php endif; ?>
   <div class="row g-3">
     <!-- Kolom Kiri: Panel Tahapan -->
     <div class="col-12 col-xl-8">
@@ -144,7 +125,7 @@ if ($detail !== null) {
           <div class="col-12">
             <input type="hidden" name="is_active" value="0">
             <div class="jfn-alert jfn-alert-info mb-0">
-              <span>Setelah disimpan, versi ini berstatus <strong>Menunggu QC</strong> untuk pengisian Bahan QC L4 (WO-QC).</span>
+              <span>Setelah disimpan, versi ini berstatus <strong>Menunggu Aktivasi</strong>. PPIC menjadikannya Default Aktif sebelum dipakai PRO.</span>
             </div>
           </div>
           <div class="col-12">
@@ -159,9 +140,8 @@ if ($detail !== null) {
         </div>
       </section>
 
-      <!-- Tahap 2-4: L1 sampai L3. L4 diisi sesudah BOM disimpan. -->
+      <!-- Tahap 2-4: L1 sampai L3 -->
       <?php foreach ($levelNames as $levelNo => $levelName): ?>
-        <?php if ((int) $levelNo === 4) continue; ?>
         <?php $stepIdx = (int) $levelNo; $isLast = $stepIdx === 3; ?>
         <section class="jfn-card ppic-bom-level ppic-wizard-panel d-none" data-level="<?= $levelNo ?>" data-step-panel="<?= $stepIdx ?>">
           <div class="jfn-card-header">
@@ -237,7 +217,7 @@ if ($detail !== null) {
               <div class="fw-semibold small mb-2">Sebelum Simpan</div>
               <div class="row g-2 small">
                 <div class="col-12 col-md-5"><span class="jfn-caption">Produk:</span><div class="fw-semibold" id="preSubFg">Belum dipilih</div></div>
-                <div class="col-12 col-md-4"><span class="jfn-caption">Komponen:</span><div class="fw-semibold" id="preSubCounts">L1: 0 | L2: 0 | L3: 0 | L4: <?= count($l4Items) ?> item</div></div>
+                <div class="col-12 col-md-4"><span class="jfn-caption">Komponen:</span><div class="fw-semibold" id="preSubCounts">L1: 0 | L2: 0 | L3: 0</div></div>
                 <div class="col-12 col-md-3"><span class="jfn-caption">Estimasi HPP / PCS:</span><div class="fw-bold text-dark" id="preSubHpp">Rp 0,00</div></div>
               </div>
             </div>
@@ -246,10 +226,7 @@ if ($detail !== null) {
           <div class="d3-action-bar">
             <button type="button" class="btn-jfn-secondary" data-step-prev>&larr; Sebelumnya</button>
             <?php if ($isLast): ?>
-              <div class="d-flex flex-wrap gap-2">
-                <button type="button" class="btn-jfn-secondary" data-step-next>Lihat L4 WO-QC</button>
-                <button class="btn-jfn-primary" type="submit"><?= $isEdit ? 'Simpan Versi Baru dan Kirim ke QC' : 'Simpan dan Kirim ke QC' ?></button>
-              </div>
+              <button class="btn-jfn-primary" type="submit"><?= $isEdit ? 'Simpan Versi Baru' : 'Simpan Master BOM' ?></button>
             <?php else: ?>
               <button type="button" class="btn-jfn-primary" data-step-next>Lanjut ke Tahap Berikutnya &rarr;</button>
             <?php endif; ?>
@@ -257,64 +234,11 @@ if ($detail !== null) {
         </section>
       <?php endforeach; ?>
 
-      <!-- Tahap 5: L4 Bahan QC (WO-QC), hanya lihat -->
-      <section class="jfn-card ppic-wizard-panel d-none" data-step-panel="4">
-        <div class="jfn-card-header">
-          <div>
-            <h2 class="jfn-h3 d-flex align-items-center gap-2">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              <span>Tahap 5: L4 Bahan QC (WO-QC)</span>
-            </h2>
-          </div>
-        </div>
-
-        <div class="jfn-alert jfn-alert-info mb-3">
-          <span>
-            <?= $isEdit
-                ? 'Bahan QC L4 dari versi lama disalin ke versi baru. Setelah disimpan, versi baru berstatus <strong>Menunggu QC</strong> untuk ditinjau dan diaktifkan.'
-                : 'Bahan QC L4 diisi setelah BOM ini disimpan.' ?>
-          </span>
-        </div>
-
-        <div class="jfn-table-wrap mb-3">
-          <table class="jfn-table">
-            <thead>
-              <tr>
-                <th scope="col">Bahan QC</th>
-                <th scope="col" class="jfn-num">Takaran / PCS</th>
-                <th scope="col" class="jfn-num">Harga Standar</th>
-                <th scope="col" class="jfn-num">Subtotal / PCS</th>
-              </tr>
-            </thead>
-            <tbody>
-            <?php if ($l4Items === []): ?>
-              <tr>
-                <td colspan="4" class="text-center py-3 jfn-caption">Belum ada Bahan QC L4. Diisi setelah BOM disimpan.</td>
-              </tr>
-            <?php else: ?>
-              <?php foreach ($l4Items as $l4): ?>
-                <tr>
-                  <td><strong><?= esc($l4['item_code'] ?? '') ?></strong><br><span class="jfn-caption"><?= esc($l4['item_name'] ?? '') ?></span></td>
-                  <td class="jfn-num"><?= esc(rtrim(rtrim(number_format((float) ($l4['qty_per_unit'] ?? 0), 4, ',', '.'), '0'), ',')) ?> <?= esc($l4['unit_code'] ?? '') ?></td>
-                  <td class="jfn-num"><?= ($l4['active_standard_cost'] ?? null) === null ? '-' : 'Rp ' . esc(number_format((float) $l4['active_standard_cost'], 2, ',', '.')) ?></td>
-                  <td class="jfn-num fw-semibold"><?= ($l4['subtotal_per_unit'] ?? null) === null ? '-' : 'Rp ' . esc(number_format((float) $l4['subtotal_per_unit'], 2, ',', '.')) ?></td>
-                </tr>
-              <?php endforeach; ?>
-            <?php endif; ?>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="d3-action-bar">
-          <button type="button" class="btn-jfn-secondary" data-step-prev>&larr; Kembali ke L3 Pengemasan</button>
-          <button class="btn-jfn-primary" type="submit"><?= $isEdit ? 'Simpan Versi Baru dan Kirim ke QC' : 'Simpan dan Kirim ke QC' ?></button>
-        </div>
-      </section>
     </div>
 
     <!-- Kolom Kanan: Ringkasan HPP Live Sticky -->
     <div class="col-12 col-xl-4">
-      <?= view('ppic/bom/_hpp_summary', ['l4Items' => $l4Items, 'l4Total' => $l4Total]) ?>
+      <?= view('ppic/bom/_hpp_summary') ?>
     </div>
   </div>
 </form>

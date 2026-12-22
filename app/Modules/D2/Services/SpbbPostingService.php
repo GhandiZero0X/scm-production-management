@@ -6,12 +6,10 @@ namespace App\Modules\D2\Services;
 
 use App\Contracts\D3\WorkOrderMaterialSyncServiceInterface;
 use App\Contracts\D3\WorkOrderQueryServiceInterface;
-use App\Contracts\D4\WoQcRequirementServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D3\Services\WorkOrderMaterialSyncService;
 use App\Modules\D3\Services\WorkOrderQueryService;
-use App\Modules\D4\Services\WoQcRequirementService;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use DateTimeImmutable;
@@ -22,7 +20,7 @@ use Throwable;
  * Core Engine for SPBB FEFO (UC-16, FR-D2-06, FR-D2-07, VAL-081..085):
  * - Automatic FEFO batch recommendation & split-batch calculation
  * - Strict Expired batch blocking (VAL-084)
- * - Atomic 1-DB-Transaction SPBB posting (AWAL, LANJUTAN, WO_QC)
+ * - Atomic 1-DB-Transaction SPBB posting (AWAL, LANJUTAN)
  * - Queue & History PRO Group Accordion queries + A4 Print Preview data
  */
 class SpbbPostingService
@@ -51,7 +49,6 @@ class SpbbPostingService
     private IdempotencyGuard $idempotency;
     private WorkOrderQueryServiceInterface $woQuery;
     private WorkOrderMaterialSyncServiceInterface $woMaterialSync;
-    private WoQcRequirementServiceInterface $woQcReq;
     private ?string $clockDate;
 
     public function __construct(
@@ -61,7 +58,6 @@ class SpbbPostingService
         ?IdempotencyGuard $idempotency = null,
         ?WorkOrderQueryServiceInterface $woQuery = null,
         ?WorkOrderMaterialSyncServiceInterface $woMaterialSync = null,
-        ?WoQcRequirementServiceInterface $woQcReq = null,
         ?string $clockDate = null
     ) {
         $this->db             = $db ?? Database::connect();
@@ -70,7 +66,6 @@ class SpbbPostingService
         $this->idempotency    = $idempotency ?? new IdempotencyGuard($this->db);
         $this->woQuery        = $woQuery ?? new WorkOrderQueryService($this->db);
         $this->woMaterialSync = $woMaterialSync ?? new WorkOrderMaterialSyncService($this->db, $this->auditLog, $this->idempotency);
-        $this->woQcReq        = $woQcReq ?? new WoQcRequirementService($this->db);
         $this->clockDate      = $clockDate;
     }
 
@@ -93,7 +88,6 @@ class SpbbPostingService
             SELECT
                 COUNT(*) FILTER (WHERE spbb_type = 'AWAL') AS pending_awal,
                 COUNT(*) FILTER (WHERE spbb_type = 'LANJUTAN') AS pending_lanjutan,
-                COUNT(*) FILTER (WHERE spbb_type = 'WO_QC') AS pending_wo_qc,
                 COUNT(*) AS pending_total
             FROM spbb_documents
             WHERE status = 'Requested'
@@ -115,7 +109,6 @@ class SpbbPostingService
         return [
             'pending_awal'      => (int) ($pendingRow['pending_awal'] ?? 0),
             'pending_lanjutan'  => (int) ($pendingRow['pending_lanjutan'] ?? 0),
-            'pending_wo_qc'     => (int) ($pendingRow['pending_wo_qc'] ?? 0),
             'pending_total'     => (int) ($pendingRow['pending_total'] ?? 0),
             'posted_month_docs' => (int) ($postedRow['posted_docs'] ?? 0),
             'posted_month_pros' => (int) ($postedRow['posted_pros'] ?? 0),
@@ -255,7 +248,6 @@ class SpbbPostingService
         $tabTypeMap = [
             'awal'     => 'AWAL',
             'lanjutan' => 'LANJUTAN',
-            'wo_qc'    => 'WO_QC',
         ];
         if (isset($tabTypeMap[$tab])) {
             $type = $tabTypeMap[$tab];
@@ -264,7 +256,7 @@ class SpbbPostingService
         $where  = ["sd.status = 'Requested'"];
         $params = [];
 
-        if (in_array($type, ['AWAL', 'LANJUTAN', 'WO_QC'], true)) {
+        if (in_array($type, ['AWAL', 'LANJUTAN'], true)) {
             $where[]  = 'sd.spbb_type = ?';
             $params[] = $type;
         }
@@ -437,7 +429,7 @@ class SpbbPostingService
         $where  = ["sd.status = 'Posted'"];
         $params = [];
 
-        if (in_array($type, ['AWAL', 'LANJUTAN', 'WO_QC'], true)) {
+        if (in_array($type, ['AWAL', 'LANJUTAN'], true)) {
             $where[]  = 'sd.spbb_type = ?';
             $params[] = $type;
         }
@@ -665,40 +657,32 @@ class SpbbPostingService
 
         $whProdLocations = [];
         $defaultDestId   = null;
-        if ((string) $doc['spbb_type'] !== 'WO_QC') {
-            $locRows = $this->db->query(
-                <<<'SQL'
-                SELECT wl.id, wl.code, wl.name
-                FROM warehouse_locations wl
-                INNER JOIN warehouses w ON w.id = wl.warehouse_id
-                WHERE w.code = 'WH-PROD'
-                  AND wl.is_active = true
-                ORDER BY wl.code ASC
-                SQL
-            )->getResultArray();
+        $locRows = $this->db->query(
+            <<<'SQL'
+            SELECT wl.id, wl.code, wl.name
+            FROM warehouse_locations wl
+            INNER JOIN warehouses w ON w.id = wl.warehouse_id
+            WHERE w.code = 'WH-PROD'
+              AND wl.is_active = true
+            ORDER BY wl.code ASC
+            SQL
+        )->getResultArray();
 
-            $woType = strtoupper((string) ($woCtx['wo_type'] ?? 'L1'));
-            foreach ($locRows as $lr) {
-                $locId   = (int) $lr['id'];
-                $locCode = (string) $lr['code'];
-                $whProdLocations[] = [
-                    'id'   => $locId,
-                    'code' => $locCode,
-                    'name' => (string) $lr['name'],
-                ];
-                if ($defaultDestId === null && str_ends_with($locCode, '-' . $woType)) {
-                    $defaultDestId = $locId;
-                }
-            }
-            if ($defaultDestId === null && $whProdLocations !== []) {
-                $defaultDestId = $whProdLocations[0]['id'];
+        $woType = strtoupper((string) ($woCtx['wo_type'] ?? 'L1'));
+        foreach ($locRows as $lr) {
+            $locId   = (int) $lr['id'];
+            $locCode = (string) $lr['code'];
+            $whProdLocations[] = [
+                'id'   => $locId,
+                'code' => $locCode,
+                'name' => (string) $lr['name'],
+            ];
+            if ($defaultDestId === null && str_ends_with($locCode, '-' . $woType)) {
+                $defaultDestId = $locId;
             }
         }
-
-        $qcRequirements = [];
-        if ((string) $doc['spbb_type'] === 'WO_QC') {
-            $reqData        = $this->woQcReq->getByWorkOrder((int) $doc['wo_id']);
-            $qcRequirements = $reqData['requirements'] ?? [];
+        if ($defaultDestId === null && $whProdLocations !== []) {
+            $defaultDestId = $whProdLocations[0]['id'];
         }
 
         $itemGroups = [];
@@ -752,7 +736,6 @@ class SpbbPostingService
             ],
             'item_groups'       => $itemGroups,
             'wh_prod_locations' => $whProdLocations,
-            'qc_requirements'   => $qcRequirements,
             'all_sufficient'    => $allSufficient,
         ];
     }
@@ -868,10 +851,13 @@ class SpbbPostingService
             // Validate WO status via API-21
             $wo = $this->woQuery->getById($woId);
             $woStatus = (string) ($wo['status'] ?? '');
-            if (in_array($spbbType, ['AWAL', 'WO_QC'], true) && $woStatus !== 'Released') {
+            if (! in_array($spbbType, ['AWAL', 'LANJUTAN'], true)) {
+                throw DomainValidationException::unprocessable('VAL-002', 'spbb_type harus AWAL atau LANJUTAN.');
+            }
+            if ($spbbType === 'AWAL' && $woStatus !== 'Released') {
                 throw DomainValidationException::unprocessable(
                     'VAL-081',
-                    'SPBB Awal dan WO-QC hanya dapat diposting untuk Work Order berstatus Released.'
+                    'SPBB Awal hanya dapat diposting untuk Work Order berstatus Released.'
                 );
             }
             if ($spbbType === 'LANJUTAN') {
@@ -934,10 +920,10 @@ class SpbbPostingService
             $requestedByItem = [];
             foreach ($origItems as $oi) {
                 $itemId = (int) $oi['item_id'];
-                if ((string) $oi['item_type'] === 'JASA' || (string) $oi['item_type'] === 'FG') {
+                if ((string) $oi['item_type'] !== 'RM') {
                     throw DomainValidationException::unprocessable(
                         'VAL-077',
-                        'Item bertipe JASA atau FG dilarang diproses melalui SPBB.'
+                        'SPBB hanya memproses bahan baku. Item jasa, barang jadi, dan consumable QC dilarang.'
                     );
                 }
                 if (! isset($requestedByItem[$itemId])) {
@@ -968,9 +954,7 @@ class SpbbPostingService
                 $itemId    = (int) ($entry['item_id'] ?? 0);
                 $batchId   = (int) ($entry['batch_id'] ?? 0);
                 $srcLocId  = (int) ($entry['source_location_id'] ?? 0);
-                $dstLocId  = ($spbbType === 'WO_QC')
-                    ? null
-                    : (isset($entry['dest_location_id']) && $entry['dest_location_id'] !== '' ? (int) $entry['dest_location_id'] : null);
+                $dstLocId  = isset($entry['dest_location_id']) && $entry['dest_location_id'] !== '' ? (int) $entry['dest_location_id'] : null;
                 $qtyIssued = $this->normalizePositiveQtyForSpbb($entry['qty_issued'] ?? null, "allocations.{$idx}.qty_issued");
 
                 if (! isset($requestedByItem[$itemId])) {
@@ -1029,37 +1013,35 @@ class SpbbPostingService
                     );
                 }
 
-                if ($spbbType !== 'WO_QC') {
-                    if ($dstLocId === null || $dstLocId <= 0) {
-                        throw DomainValidationException::unprocessable(
-                            'VAL-002',
-                            'Lokasi tujuan WH-PROD wajib dipilih untuk SPBB Awal / Lanjutan.',
-                            ["allocations.{$idx}.dest_location_id" => ['Lokasi tujuan WH-PROD wajib diisi.']]
-                        );
-                    }
+                if ($dstLocId === null || $dstLocId <= 0) {
+                    throw DomainValidationException::unprocessable(
+                        'VAL-002',
+                        'Lokasi tujuan WH-PROD wajib dipilih untuk SPBB Awal / Lanjutan.',
+                        ["allocations.{$idx}.dest_location_id" => ['Lokasi tujuan WH-PROD wajib diisi.']]
+                    );
+                }
 
-                    $dstLocRow = $this->db->query(
-                        <<<'SQL'
-                        SELECT wl.id, wl.is_active, w.code AS warehouse_code
-                        FROM warehouse_locations wl
-                        INNER JOIN warehouses w ON w.id = wl.warehouse_id
-                        WHERE wl.id = ?
-                        LIMIT 1
-                        SQL,
-                        [$dstLocId]
-                    )->getRowArray();
+                $dstLocRow = $this->db->query(
+                    <<<'SQL'
+                    SELECT wl.id, wl.is_active, w.code AS warehouse_code
+                    FROM warehouse_locations wl
+                    INNER JOIN warehouses w ON w.id = wl.warehouse_id
+                    WHERE wl.id = ?
+                    LIMIT 1
+                    SQL,
+                    [$dstLocId]
+                )->getRowArray();
 
-                    $dstActive = $dstLocRow !== null && (is_bool($dstLocRow['is_active'])
-                        ? $dstLocRow['is_active']
-                        : in_array($dstLocRow['is_active'], [true, 1, '1', 't', 'true', 'TRUE'], true));
+                $dstActive = $dstLocRow !== null && (is_bool($dstLocRow['is_active'])
+                    ? $dstLocRow['is_active']
+                    : in_array($dstLocRow['is_active'], [true, 1, '1', 't', 'true', 'TRUE'], true));
 
-                    if ($dstLocRow === null || (string) $dstLocRow['warehouse_code'] !== 'WH-PROD' || ! $dstActive) {
-                        throw DomainValidationException::unprocessable(
-                            'VAL-002',
-                            'Lokasi tujuan harus lokasi aktif di gudang WH-PROD.',
-                            ["allocations.{$idx}.dest_location_id" => ['Lokasi tujuan WH-PROD tidak valid.']]
-                        );
-                    }
+                if ($dstLocRow === null || (string) $dstLocRow['warehouse_code'] !== 'WH-PROD' || ! $dstActive) {
+                    throw DomainValidationException::unprocessable(
+                        'VAL-002',
+                        'Lokasi tujuan harus lokasi aktif di gudang WH-PROD.',
+                        ["allocations.{$idx}.dest_location_id" => ['Lokasi tujuan WH-PROD tidak valid.']]
+                    );
                 }
 
                 $issuedSumByItem[$itemId] = bcadd($issuedSumByItem[$itemId] ?? '0.0000', $qtyIssued, 4);
@@ -1119,56 +1101,38 @@ class SpbbPostingService
                 )->getRowArray();
 
                 try {
-                    if ($spbbType === 'WO_QC') {
-                        $outMut = $this->stockMutation->stockOut([
-                            'movement_type'    => StockMutationService::MOVEMENT_OUT,
-                            'reference_type'   => 'SPBB_WO_QC',
-                            'reference_id'     => $spbbId,
-                            'reference_number' => $spbbNumber,
-                            'item_id'          => $line['item_id'],
-                            'warehouse_id'     => $whRmId,
-                            'location_id'      => $line['source_location_id'],
-                            'batch_id'         => $line['batch_id'],
-                            'sales_order_id'   => null,
-                            'qty'              => $line['qty_issued'],
-                            'created_by'       => $actorUserId,
-                            'notes'            => "SPBB WO-QC keluar langsung WH-RM {$spbbNumber}",
-                        ]);
-                        $mutations[] = $outMut;
-                    } else {
-                        $outMut = $this->stockMutation->stockOut([
-                            'movement_type'    => StockMutationService::MOVEMENT_OUT,
-                            'reference_type'   => 'SPBB_OUT_RM',
-                            'reference_id'     => $spbbId,
-                            'reference_number' => $spbbNumber,
-                            'item_id'          => $line['item_id'],
-                            'warehouse_id'     => $whRmId,
-                            'location_id'      => $line['source_location_id'],
-                            'batch_id'         => $line['batch_id'],
-                            'sales_order_id'   => null,
-                            'qty'              => $line['qty_issued'],
-                            'created_by'       => $actorUserId,
-                            'notes'            => "Keluar WH-RM {$spbbNumber}",
-                        ]);
+                    $outMut = $this->stockMutation->stockOut([
+                        'movement_type'    => StockMutationService::MOVEMENT_OUT,
+                        'reference_type'   => 'SPBB_OUT_RM',
+                        'reference_id'     => $spbbId,
+                        'reference_number' => $spbbNumber,
+                        'item_id'          => $line['item_id'],
+                        'warehouse_id'     => $whRmId,
+                        'location_id'      => $line['source_location_id'],
+                        'batch_id'         => $line['batch_id'],
+                        'sales_order_id'   => null,
+                        'qty'              => $line['qty_issued'],
+                        'created_by'       => $actorUserId,
+                        'notes'            => "Keluar WH-RM {$spbbNumber}",
+                    ]);
 
-                        $inMut = $this->stockMutation->stockIn([
-                            'movement_type'    => StockMutationService::MOVEMENT_IN,
-                            'reference_type'   => 'SPBB_IN_PROD',
-                            'reference_id'     => $spbbId,
-                            'reference_number' => $spbbNumber,
-                            'item_id'          => $line['item_id'],
-                            'warehouse_id'     => $whProdId,
-                            'location_id'      => $line['dest_location_id'],
-                            'batch_id'         => $line['batch_id'],
-                            'sales_order_id'   => null,
-                            'qty'              => $line['qty_issued'],
-                            'created_by'       => $actorUserId,
-                            'notes'            => "Masuk WH-PROD {$spbbNumber}",
-                        ]);
+                    $inMut = $this->stockMutation->stockIn([
+                        'movement_type'    => StockMutationService::MOVEMENT_IN,
+                        'reference_type'   => 'SPBB_IN_PROD',
+                        'reference_id'     => $spbbId,
+                        'reference_number' => $spbbNumber,
+                        'item_id'          => $line['item_id'],
+                        'warehouse_id'     => $whProdId,
+                        'location_id'      => $line['dest_location_id'],
+                        'batch_id'         => $line['batch_id'],
+                        'sales_order_id'   => null,
+                        'qty'              => $line['qty_issued'],
+                        'created_by'       => $actorUserId,
+                        'notes'            => "Masuk WH-PROD {$spbbNumber}",
+                    ]);
 
-                        $mutations[] = $outMut;
-                        $mutations[] = $inMut;
-                    }
+                    $mutations[] = $outMut;
+                    $mutations[] = $inMut;
                 } catch (DomainValidationException $e) {
                     if ($e->getErrorCode() === 'VAL-094') {
                         throw DomainValidationException::unprocessable(
@@ -1197,10 +1161,7 @@ class SpbbPostingService
                 $postedLines[] = array_merge($line, ['spbb_item_id' => (int) ($insertedItem['id'] ?? 0)]);
             }
 
-            $updatedNotes = $doc['request_notes'];
-            if ($spbbType === 'WO_QC' && $postingNotes !== null) {
-                $updatedNotes = $postingNotes;
-            }
+            $updatedNotes = $postingNotes !== null ? $postingNotes : $doc['request_notes'];
 
             $this->db->query(
                 <<<'SQL'
@@ -1217,30 +1178,28 @@ class SpbbPostingService
             );
 
             $syncResult = null;
-            if (in_array($spbbType, ['AWAL', 'LANJUTAN'], true)) {
-                $syncItems = array_map(static function (array $si): array {
-                    return [
-                        'item_id'                => $si['item_id'],
-                        'qty_issued'             => $si['qty_issued'],
-                        'standard_cost_snapshot' => $si['standard_cost_snapshot'],
-                        'subtotal_cost'          => bcmul($si['qty_issued'], $si['standard_cost_snapshot'], 2),
-                    ];
-                }, array_values($syncItemMap));
+            $syncItems = array_map(static function (array $si): array {
+                return [
+                    'item_id'                => $si['item_id'],
+                    'qty_issued'             => $si['qty_issued'],
+                    'standard_cost_snapshot' => $si['standard_cost_snapshot'],
+                    'subtotal_cost'          => bcmul($si['qty_issued'], $si['standard_cost_snapshot'], 2),
+                ];
+            }, array_values($syncItemMap));
 
-                $syncResult = $this->woMaterialSync->syncPostedSpbb(
-                    $woId,
-                    [
-                        'spbb_id'        => $spbbId,
-                        'spbb_number'    => $spbbNumber,
-                        'spbb_type'      => $spbbType,
-                        'parent_spbb_id' => $parentSpbbId,
-                        'posted_at'      => $postedAt,
-                        'actor_id'       => $actorUserId,
-                        'items'          => $syncItems,
-                    ],
-                    "spbb-sync-{$spbbId}-{$cleanKey}"
-                );
-            }
+            $syncResult = $this->woMaterialSync->syncPostedSpbb(
+                $woId,
+                [
+                    'spbb_id'        => $spbbId,
+                    'spbb_number'    => $spbbNumber,
+                    'spbb_type'      => $spbbType,
+                    'parent_spbb_id' => $parentSpbbId,
+                    'posted_at'      => $postedAt,
+                    'actor_id'       => $actorUserId,
+                    'items'          => $syncItems,
+                ],
+                "spbb-sync-{$spbbId}-{$cleanKey}"
+            );
 
             $this->auditLog->record([
                 'event_category'  => 'TRANSACTION',
@@ -1428,7 +1387,6 @@ class SpbbPostingService
         $maxPosted       = null;
         $warehouseSigners = [];
         $prodSigners      = [];
-        $qcSigners        = [];
         $spbbSelector     = [];
         $spbbDocuments    = [];
 
@@ -1449,14 +1407,7 @@ class SpbbPostingService
                 $warehouseSigners[$pd['posted_by_name']] = true;
             }
             if (! empty($pd['requested_by_name'])) {
-                $reqRole = strtolower(trim((string) ($pd['requested_by_role_code'] ?? '')));
-                if ($pdType === 'WO_QC') {
-                    if ($reqRole === 'qc_inspector') {
-                        $qcSigners[$pd['requested_by_name']] = true;
-                    }
-                } else {
-                    $prodSigners[$pd['requested_by_name']] = true;
-                }
+                $prodSigners[$pd['requested_by_name']] = true;
             }
 
             if (! empty($pd['request_notes'])) {
@@ -1512,20 +1463,9 @@ class SpbbPostingService
             }
         }
 
-        $woQcIds = [];
-        foreach ($proDocs as $pd) {
-            if ((string) ($pd['spbb_type'] ?? '') === 'WO_QC' && ! empty($pd['wo_id'])) {
-                $woQcIds[] = (int) $pd['wo_id'];
-            }
-        }
-        $woQcIds = array_values(array_unique($woQcIds));
-
-        // Resolve QC signer strictly: never fall back to a production user's name
+        // Penandatangan QC diambil dari inspeksi lini atau IR akhir PRO ini.
         $prodSigner = array_key_first($prodSigners) ?? ($target['requested_by_name'] ?? 'Staf Produksi');
-        $qcSigner   = array_key_first($qcSigners) ?? '';
-        if ($qcSigner === '' && ($woQcIds !== [] || (string) ($target['spbb_type'] ?? '') === 'WO_QC')) {
-            $qcSigner = $this->resolveQcSignerForPro($proId, $woQcIds);
-        }
+        $qcSigner   = $this->resolveQcSignerForPro($proId);
         $whSigner   = array_key_first($warehouseSigners) ?? ($target['posted_by_name'] ?? 'Staf Gudang');
 
         return [
@@ -1579,110 +1519,37 @@ class SpbbPostingService
     }
 
     /**
-     * Mencari nama Inspector QC (role_code = qc_inspector) yang terkait dengan WO-QC / PRO:
-     * 1. Pembuat kebutuhan consumable WO-QC (wo_qc_requirements.created_by)
-     * 2. Inspector QC lini terbaru pada WO-QC / PRO (wo_qc_inspections.inspector_id)
-     * 3. Inspector Laporan Inspeksi akhir (inspection_reports.inspector_id)
-     * 4. Fallback user qc_inspector aktif bila SPBB WO_QC sudah diposting sebelum QC mengisi form
-     *
-     * @param list<int> $woQcIds
+     * Nama Inspector QC terkait PRO dari inspeksi QC lini terbaru, lalu
+     * Laporan Inspeksi akhir terbaru. Kosong bila belum ada inspeksi.
      */
-    private function resolveQcSignerForPro(int $proId, array $woQcIds): string
+    private function resolveQcSignerForPro(int $proId): string
     {
-        // 1. Dari wo_qc_requirements (QC yang mengatur kebutuhan consumable WO-QC)
-        if ($woQcIds !== []) {
+        foreach ([
+            "SELECT u.full_name
+             FROM wo_qc_inspections wqi
+             INNER JOIN users u ON u.id = wqi.inspector_id
+             INNER JOIN roles r ON r.id = u.role_id
+             WHERE wqi.pro_id = ? AND r.code = 'qc_inspector'
+             ORDER BY wqi.id DESC LIMIT 1",
+            "SELECT u.full_name
+             FROM inspection_reports ir
+             INNER JOIN pro_results pr ON pr.id = ir.pro_result_id
+             INNER JOIN users u ON u.id = ir.inspector_id
+             INNER JOIN roles r ON r.id = u.role_id
+             WHERE pr.pro_id = ? AND r.code = 'qc_inspector'
+             ORDER BY ir.id DESC LIMIT 1",
+        ] as $sql) {
             try {
-                $placeholders = implode(',', array_fill(0, count($woQcIds), '?'));
-                $row          = $this->db->query(
-                    <<<SQL
-                    SELECT u.full_name
-                    FROM wo_qc_requirements wqr
-                    INNER JOIN users u ON u.id = wqr.created_by
-                    INNER JOIN roles r ON r.id = u.role_id
-                    WHERE wqr.work_order_id IN ({$placeholders})
-                      AND r.code = 'qc_inspector'
-                    ORDER BY wqr.updated_at DESC, wqr.id DESC
-                    LIMIT 1
-                    SQL,
-                    $woQcIds
-                )->getRowArray();
-
+                $row = $this->db->query($sql, [$proId])->getRowArray();
                 $name = trim((string) ($row['full_name'] ?? ''));
                 if ($name !== '') {
                     return $name;
                 }
             } catch (\Throwable) {
-                // lanjut ke sumber berikutnya
+                continue;
             }
         }
-
-        // 2. Dari wo_qc_inspections terbaru pada PRO terkait
-        try {
-            $row = $this->db->query(
-                <<<'SQL'
-                SELECT u.full_name
-                FROM wo_qc_inspections wqi
-                INNER JOIN users u ON u.id = wqi.inspector_id
-                INNER JOIN roles r ON r.id = u.role_id
-                WHERE wqi.pro_id = ?
-                  AND r.code = 'qc_inspector'
-                ORDER BY wqi.id DESC
-                LIMIT 1
-                SQL,
-                [$proId]
-            )->getRowArray();
-
-            $name = trim((string) ($row['full_name'] ?? ''));
-            if ($name !== '') {
-                return $name;
-            }
-        } catch (\Throwable) {
-            // lanjut ke sumber berikutnya
-        }
-
-        // 3. Dari inspection_reports (IR akhir) terbaru pada PRO terkait
-        try {
-            $row = $this->db->query(
-                <<<'SQL'
-                SELECT u.full_name
-                FROM inspection_reports ir
-                INNER JOIN pro_results pr ON pr.id = ir.pro_result_id
-                INNER JOIN users u ON u.id = ir.inspector_id
-                INNER JOIN roles r ON r.id = u.role_id
-                WHERE pr.pro_id = ?
-                  AND r.code = 'qc_inspector'
-                ORDER BY ir.id DESC
-                LIMIT 1
-                SQL,
-                [$proId]
-            )->getRowArray();
-
-            $name = trim((string) ($row['full_name'] ?? ''));
-            if ($name !== '') {
-                return $name;
-            }
-        } catch (\Throwable) {
-            // lanjut ke sumber berikutnya
-        }
-
-        // 4. Fallback: user qc_inspector aktif pertama
-        try {
-            $row = $this->db->query(
-                <<<'SQL'
-                SELECT u.full_name
-                FROM users u
-                INNER JOIN roles r ON r.id = u.role_id
-                WHERE r.code = 'qc_inspector'
-                  AND u.is_active = TRUE
-                ORDER BY u.id ASC
-                LIMIT 1
-                SQL
-            )->getRowArray();
-
-            return trim((string) ($row['full_name'] ?? ''));
-        } catch (\Throwable) {
-            return '';
-        }
+        return '';
     }
 
     /**

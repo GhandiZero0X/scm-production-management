@@ -12,7 +12,7 @@
         </div>
         <div class="d-flex justify-content-between py-2 border-bottom">
           <span class="jfn-caption">Status</span>
-          <strong class="small text-end">Menunggu QC</strong>
+          <strong class="small text-end">Menunggu Aktivasi</strong>
         </div>
         <div class="d-flex justify-content-between py-2 border-bottom">
           <span class="jfn-caption">L1 Penggorengan</span>
@@ -25,10 +25,6 @@
         <div class="d-flex justify-content-between py-2 border-bottom">
           <span class="jfn-caption">L3 Pengemasan</span>
           <strong class="small" data-summary-level="3">Rp 0 / PCS</strong>
-        </div>
-        <div class="d-flex justify-content-between py-2 border-bottom">
-          <span class="jfn-caption">L4 WO-QC</span>
-          <strong class="small" data-summary-level="4" data-l4-total="<?= esc((string) $l4Total, 'attr') ?>" data-l4-count="<?= count($l4Items) ?>"><?= $l4Items === [] ? 'Belum diisi' : 'Rp ' . esc(number_format($l4Total, 2, ',', '.')) . ' / PCS (' . count($l4Items) . ' item, dipertahankan)' ?></strong>
         </div>
         <div class="d-flex justify-content-between align-items-center pt-3 pb-2">
           <span class="fw-semibold">Estimasi HPP / PCS</span>

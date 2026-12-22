@@ -127,7 +127,7 @@ class ProductionOrders extends BaseController
                 $docs = $spbbQuery->listByWorkOrder(['wo_id' => $woId]);
                 foreach ($docs as $doc) {
                     if (is_array($doc)
-                        && in_array(strtoupper((string) ($doc['spbb_type'] ?? '')), ['AWAL', 'WO_QC'], true)
+                        && strtoupper((string) ($doc['spbb_type'] ?? '')) === 'AWAL'
                         && strtoupper((string) ($doc['status'] ?? '')) !== 'POSTED') {
                         $unpostedSpbbByWo[$woId][] = (string) ($doc['spbb_number'] ?? 'SPBB') . ' (Menunggu Gudang)';
                     }
@@ -220,7 +220,7 @@ class ProductionOrders extends BaseController
         $this->recordExportAudit('EXPORT_PDF', 'Daftar PRO PDF (' . count($rows) . ' baris)');
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Daftar Production Order (PRO) - PT Jatim Food Nusantara',
-            'Rekap Production Order dan status penyelesaian Work Order L1-L3 serta WO-QC.',
+            'Rekap Production Order dan status penyelesaian Work Order L1-L3.',
             $canViewFinancials ? ['No. PRO', 'Dibuat', 'Tipe', 'Produk Jadi (FG)', 'Target', 'Progres WO', 'Status', 'HPP / Unit'] : ['No. PRO', 'Dibuat', 'Tipe', 'Produk Jadi (FG)', 'Target', 'Progres WO', 'Status'],
             $rows,
             $canViewFinancials ? [13, 15, 11, 22, 10, 11, 9, 9] : [15, 16, 13, 26, 11, 11, 8],

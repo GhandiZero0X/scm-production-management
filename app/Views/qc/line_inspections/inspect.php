@@ -25,7 +25,7 @@
       </span>
     </div>
     <p class="jfn-caption mt-1 mb-0">
-      Pemeriksaan mutu in-process untuk tahap <?= esc($selectedWo['wo_type'] . ' – ' . $selectedWo['level_name']) ?> berdasarkan master parameter QC aktif.
+      Pemeriksaan mutu in-process untuk tahap <?= esc($selectedWo['wo_type'] . ' - ' . $selectedWo['level_name']) ?> berdasarkan master parameter QC aktif.
     </p>
   </div>
 </div>
@@ -33,16 +33,11 @@
 <?php
 $inspectionReady = ! empty($selectedWo['inspection_ready']);
 $formLocked = ! $canInspect || ! $inspectionReady;
-$finishedQty = ($selectedWo['wo_type'] ?? '') === 'QC'
-    ? (float) ($selectedWo['l3_qty_good'] ?? $selectedWo['qty_target'] ?? 0)
-    : (float) ($selectedWo['qty_output'] ?? 0);
-$remainingQty = max(0.0, $finishedQty - (float) ($selectedWo['qty_good'] ?? 0) - (float) ($selectedWo['qty_reject'] ?? 0));
-$dispUom = in_array($selectedWo['wo_type'] ?? '', ['L1', 'L2'], true) ? 'kg' : 'pcs';
-$dispStep = $dispUom === 'kg' ? '0.01' : '1';
+$finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
 ?>
 <?php if (! $inspectionReady): ?>
   <div class="jfn-alert jfn-alert-warning">
-    <span><strong>Menunggu L3 Pengemasan.</strong> Form ini hanya untuk melihat kebutuhan dan status. Inspeksi terkunci sampai L3 selesai dan lulus QC.</span>
+    <span><strong>Belum bisa diinspeksi.</strong> Inspeksi dibuka setelah WO selesai dikerjakan Production.</span>
   </div>
 <?php endif; ?>
 <?php if (! $canInspect): ?>
@@ -79,7 +74,7 @@ $dispStep = $dispUom === 'kg' ? '0.01' : '1';
         type="text"
         readonly
         class="form-control fw-semibold"
-        value="<?= esc($selectedWo['wo_number'] . ' • ' . $selectedWo['level_name'] . ' — ' . $selectedWo['pro_number'] . ' (' . $selectedWo['fg_name'] . ')') ?>"
+        value="<?= esc($selectedWo['wo_number'] . ' • ' . $selectedWo['level_name'] . ' - ' . $selectedWo['pro_number'] . ' (' . $selectedWo['fg_name'] . ')') ?>"
       >
       <div class="jfn-caption mt-1">Otomatis terkunci sesuai baris Work Order yang dipilih dari daftar.</div>
     </div>
@@ -107,15 +102,14 @@ $dispStep = $dispUom === 'kg' ? '0.01' : '1';
     </div>
   </div>
 
-  <!-- Stage Indicator & Consumables Strip -->
+  <!-- Stage Indicator -->
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
     <div class="d-flex flex-wrap align-items-center gap-2">
       <?php
       $stages = [
-          'L1' => 'WO L1 – Penggorengan',
-          'L2' => 'WO L2 – Pembumbuan',
-          'L3' => 'WO L3 – Pengemasan',
-          'QC' => 'WO-QC – Inspeksi Mutu',
+          'L1' => 'WO L1 - Penggorengan',
+          'L2' => 'WO L2 - Pembumbuan',
+          'L3' => 'WO L3 - Pengemasan',
       ];
       foreach ($stages as $code => $label):
           $isCurrent = ($selectedWo['wo_type'] === $code);
@@ -125,26 +119,7 @@ $dispStep = $dispUom === 'kg' ? '0.01' : '1';
         </span>
       <?php endforeach; ?>
     </div>
-
-    <div class="jfn-chip jfn-chip-gray">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-      </svg>
-      <span>
-        <?php if (! empty($selectedWo['qc_consumables'])): ?>
-          <?php
-          $parts = array_map(
-              static fn (array $c): string => $c['item_name'] . ' ' . number_format((float) $c['qty'], 2, ',', '.') . ' ' . $c['unit_code'],
-              $selectedWo['qc_consumables']
-          );
-          ?>
-          Consumables WO-QC (Terkunci): <?= esc(implode(' • ', $parts)) ?>
-        <?php else: ?>
-          Consumables WO-QC (Terkunci): Belum ada alokasi consumable pada PRO ini
-        <?php endif; ?>
-      </span>
-    </div>
+    <span class="jfn-chip jfn-chip-gray">Hasil produksi: <?= esc(rtrim(rtrim(number_format($finishedQty, 2, ',', '.'), '0'), ',')) ?> <?= in_array($selectedWo['wo_type'] ?? '', ['L1', 'L2'], true) ? 'kg' : 'pcs' ?> (seluruh batch dinilai lulus atau tidak lulus)</span>
   </div>
 </section>
 
@@ -170,17 +145,13 @@ $dispStep = $dispUom === 'kg' ? '0.01' : '1';
           <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
         </svg>
         <div>
-          <div class="fw-semibold">Parameter Wajib Tidak Memenuhi Standar — Status Otomatis TIDAK LULUS</div>
+          <div class="fw-semibold">Parameter Wajib Tidak Memenuhi Standar - Status Otomatis TIDAK LULUS</div>
           <div class="small">Lanjut ke WO berikutnya / PRO Result ditahan hingga perbaikan selesai dan inspeksi ulang dinyatakan LULUS. Catatan temuan wajib diisi.</div>
         </div>
       </div>
     </div>
 
-    <input id="input-qty-good" type="hidden" value="<?= esc(rtrim(rtrim(number_format($remainingQty, 2, '.', ''), '0'), '.')) ?>">
-    <input id="input-qty-reject" type="hidden" value="0">
-    <input id="input-qty-rework" type="hidden" value="0">
-    <input id="input-qty-inspected" type="hidden" value="<?= esc(rtrim(rtrim(number_format($remainingQty, 2, '.', ''), '0'), '.')) ?>">
-    <?php if (in_array($selectedWo['wo_type'] ?? '', ['L3', 'QC'], true)): ?>
+    <?php if (($selectedWo['wo_type'] ?? '') === 'L3'): ?>
     <fieldset <?= $formLocked ? 'disabled' : '' ?>>
     <div class="row g-3 mb-3">
       <div class="col-6 col-md-3"><label class="form-label jfn-label" for="input-sample-min">Berat Sampel Minimum (g)</label><input id="input-sample-min" type="number" min="0" step="0.1" class="form-control" placeholder="Standar minimum <?= esc(number_format((float) ($selectedWo['net_weight_grams'] ?? 100), 0, ',', '.')) ?> g"></div>
@@ -200,7 +171,7 @@ $dispStep = $dispUom === 'kg' ? '0.01' : '1';
 
     <div class="border-top pt-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
       <span id="evaluation-summary-text" class="fw-semibold">Ringkasan Evaluasi: 0 dari 0 Parameter Wajib Lulus</span>
-      <span id="evaluation-status-chip" class="jfn-chip jfn-chip-gray">Status Otomatis: —</span>
+      <span id="evaluation-status-chip" class="jfn-chip jfn-chip-gray">Status Otomatis: -</span>
     </div>
   </div>
 
@@ -243,8 +214,8 @@ $dispStep = $dispUom === 'kg' ? '0.01' : '1';
       <div class="modal-body d-flex flex-column gap-3">
         <div class="qci-confirm-block">
           <div class="jfn-kv-label text-uppercase">Dokumen &amp; Work Order</div>
-          <div id="confirm-doc-info" class="jfn-mono fw-semibold">—</div>
-          <div id="confirm-seq-info" class="jfn-caption mt-1">—</div>
+          <div id="confirm-doc-info" class="jfn-mono fw-semibold">-</div>
+          <div id="confirm-seq-info" class="jfn-caption mt-1">-</div>
         </div>
 
         <div class="qci-confirm-block">
@@ -257,7 +228,7 @@ $dispStep = $dispUom === 'kg' ? '0.01' : '1';
             <span class="jfn-kv-label text-uppercase mb-0">Status Otomatis</span>
             <span id="confirm-status-chip" class="jfn-chip jfn-chip-red">TIDAK LULUS</span>
           </div>
-          <div id="confirm-notes-text" class="jfn-caption mt-2 pt-2 border-top">Catatan Temuan: —</div>
+          <div id="confirm-notes-text" class="jfn-caption mt-2 pt-2 border-top">Catatan Temuan: -</div>
         </div>
       </div>
 

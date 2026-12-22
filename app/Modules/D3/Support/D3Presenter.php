@@ -67,15 +67,15 @@ final class D3Presenter
     }
 
     /** @return array{label: string, chip: string, rail: string} */
-    public static function woStatus(string $status, bool $isQcWo = false, ?string $displayStatus = null): array
+    public static function woStatus(string $status, ?string $displayStatus = null): array
     {
         if ($displayStatus !== null && $displayStatus !== '') {
-            return ['label' => $displayStatus, 'chip' => $displayStatus === 'Menunggu L3 Pengemasan' ? 'jfn-chip-amber' : 'jfn-chip-blue', 'rail' => 'waiting'];
+            return ['label' => $displayStatus, 'chip' => 'jfn-chip-blue', 'rail' => 'waiting'];
         }
         return match ($status) {
             'Draft' => ['label' => 'Belum Dirilis', 'chip' => 'jfn-chip-gray', 'rail' => 'waiting'],
             'Pending Material' => ['label' => 'Menunggu Bahan', 'chip' => 'jfn-chip-amber', 'rail' => 'waiting'],
-            'Released' => ['label' => $isQcWo ? 'Menunggu L3 Pengemasan' : 'Siap Dikerjakan', 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
+            'Released' => ['label' => 'Siap Dikerjakan', 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
             'In Progress' => ['label' => 'Sedang Dikerjakan', 'chip' => 'jfn-chip-blue', 'rail' => 'active'],
             'Rework' => ['label' => 'Perbaikan (Rework)', 'chip' => 'jfn-chip-red', 'rail' => 'fail'],
             'Completed' => ['label' => 'Selesai', 'chip' => 'jfn-chip-green', 'rail' => 'done'],
@@ -84,13 +84,13 @@ final class D3Presenter
     }
 
     /** @return array{label: string, chip: string, rail: string} */
-    public static function qcStatus(string $status, string $woStatus = '', bool $isQcWo = false): array
+    public static function qcStatus(string $status, string $woStatus = ''): array
     {
         return match ($status) {
             'LULUS' => ['label' => 'Lulus QC', 'chip' => 'jfn-chip-green', 'rail' => 'done'],
             'TIDAK_LULUS' => ['label' => 'Tidak Lulus QC', 'chip' => 'jfn-chip-red', 'rail' => 'fail'],
             'PENDING' => [
-                'label' => $woStatus === 'Completed' || $isQcWo ? 'Menunggu QC' : 'Belum Diperiksa QC',
+                'label' => $woStatus === 'Completed' ? 'Menunggu QC' : 'Belum Diperiksa QC',
                 'chip' => 'jfn-chip-amber',
                 'rail' => 'waiting',
             ],

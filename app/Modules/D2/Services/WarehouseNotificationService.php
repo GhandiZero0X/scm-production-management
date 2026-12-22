@@ -123,7 +123,6 @@ class WarehouseNotificationService
             $time                    = $this->formatTimestamp($row['created_at'] ?? null);
             $typeLabel               = match ($spbbType) {
                 'LANJUTAN' => 'SPBB Lanjutan',
-                'WO_QC'    => 'SPBB WO QC',
                 default    => 'SPBB Awal',
             };
 

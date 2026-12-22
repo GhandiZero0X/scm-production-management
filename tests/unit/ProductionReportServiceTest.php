@@ -49,31 +49,30 @@ final class ProductionReportServiceTest extends CIUnitTestCase
         $this->assertFalse($res['truncated']);
     }
 
-    public function testGetMaterialUsageReportAggregatesRmJasaAndQcCosts(): void
+    public function testGetMaterialUsageReportAggregatesRmAndJasaCosts(): void
     {
         $db = new FakeProductionReportDb([
             'AS total_rows_count' => [[
-                'total_rows_count' => 3, 'total_rm_cost' => '180000.00', 'total_jasa_cost' => '30000.00',
-                'total_qc_cost' => '12000.00', 'total_wh_prod' => '2.0000', 'total_leftover' => '1.0000',
+                'total_rows_count' => 2, 'total_rm_cost' => '180000.00', 'total_jasa_cost' => '30000.00',
+                'total_wh_prod' => '2.0000', 'total_leftover' => '1.0000',
             ]],
             'AS wo_date' => [
                 ['item_type_snapshot' => 'RM', 'qty_from_wh_prod' => '2.0000', 'qty_leftover' => '1.0000', 'subtotal_cost' => '180000.00'],
                 ['item_type_snapshot' => 'JASA', 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'subtotal_cost' => '30000.00'],
-                ['item_type_snapshot' => 'QC_CONSUMABLE', 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'subtotal_cost' => '12000.00'],
             ],
         ]);
 
         $svc = new ProductionReportService($db);
         $res = $svc->getMaterialUsageReport();
 
-        $this->assertSame(3, $res['kpis']['total_rows']);
+        $this->assertSame(2, $res['kpis']['total_rows']);
         $this->assertSame('180000.00', $res['kpis']['total_rm_cost']);
         $this->assertSame('30000.00', $res['kpis']['total_jasa_cost']);
-        $this->assertSame('12000.00', $res['kpis']['total_qc_cost']);
+        $this->assertArrayNotHasKey('total_qc_cost', $res['kpis']);
         $this->assertSame('1.0000', $res['kpis']['total_leftover']);
     }
 
-    public function testMaterialUsageFiltersUseWoDateEscapedIlikeAndQcFilters(): void
+    public function testMaterialUsageFiltersUseWoDateEscapedIlikeAndStageFilters(): void
     {
         $db  = new FakeProductionReportDb([
             'AS total_rows_count' => [['total_rows_count' => 0]],
@@ -84,8 +83,8 @@ final class ProductionReportServiceTest extends CIUnitTestCase
             'q'         => '100%_x\\',
             'date_from' => '2026-12-01',
             'date_to'   => '2026-12-31',
-            'wo_type'   => 'QC',
-            'item_type' => 'QC_CONSUMABLE',
+            'wo_type'   => 'L3',
+            'item_type' => 'RM',
         ]);
 
         $rowsQuery = $db->queries[0];
@@ -95,8 +94,8 @@ final class ProductionReportServiceTest extends CIUnitTestCase
         $this->assertStringContainsString("ESCAPE '\\'", $rowsQuery['sql']);
         $this->assertStringContainsString('LIMIT ' . (ProductionReportService::MAX_REPORT_ROWS + 1), $rowsQuery['sql']);
         $this->assertContains('%100\\%\\_x\\\\%', $rowsQuery['binds']);
-        $this->assertContains('QC', $rowsQuery['binds']);
-        $this->assertContains('QC_CONSUMABLE', $rowsQuery['binds']);
+        $this->assertContains('L3', $rowsQuery['binds']);
+        $this->assertContains('RM', $rowsQuery['binds']);
     }
 
     public function testMaterialUsageRowsAreBoundedAndFlaggedTruncated(): void

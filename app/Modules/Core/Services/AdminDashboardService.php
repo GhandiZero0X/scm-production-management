@@ -123,7 +123,7 @@ class AdminDashboardService
             SELECT
                 COUNT(*) AS total_count,
                 COUNT(*) FILTER (WHERE is_active = TRUE) AS active_count,
-                COUNT(*) FILTER (WHERE is_active = TRUE AND inspection_stage IN ('WO_L1', 'WO_L2', 'WO_L3', 'WO_QC')) AS wo_line_count,
+                COUNT(*) FILTER (WHERE is_active = TRUE AND inspection_stage IN ('WO_L1', 'WO_L2', 'WO_L3')) AS wo_line_count,
                 COUNT(*) FILTER (WHERE is_active = TRUE AND inspection_stage = 'FINAL_IR') AS final_ir_count,
                 COUNT(DISTINCT inspection_stage) FILTER (WHERE is_active = TRUE) AS stage_count
             FROM qc_parameters

@@ -152,8 +152,7 @@ class D3NotificationService
                  LEFT JOIN work_orders next_wo
                         ON next_wo.pro_id = wo.pro_id
                        AND ((wo.wo_type = 'L1' AND next_wo.wo_type = 'L2')
-                         OR (wo.wo_type = 'L2' AND next_wo.wo_type = 'L3')
-                         OR (wo.wo_type = 'L3' AND next_wo.wo_type = 'QC'))
+                         OR (wo.wo_type = 'L2' AND next_wo.wo_type = 'L3'))
                  LEFT JOIN LATERAL (
                         SELECT COALESCE(SUM(GREATEST(
                             soi.qty_ordered_base - soi.qty_delivered_base - COALESCE(alloc.qty_allocated, 0),

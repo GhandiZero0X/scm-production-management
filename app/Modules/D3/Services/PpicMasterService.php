@@ -21,7 +21,6 @@ class PpicMasterService implements HppEstimateServiceInterface
         1 => 'Penggorengan',
         2 => 'Pembumbuan',
         3 => 'Pengemasan',
-        4 => 'Inspeksi Mutu',
     ];
 
     private BaseConnection $db;
@@ -92,6 +91,9 @@ class PpicMasterService implements HppEstimateServiceInterface
         }
         foreach (($detail['levels'] ?? []) as $level) {
             foreach (($level['items'] ?? []) as $item) {
+                if (isset($item['item_type']) && ! in_array($item['item_type'], ['RM', 'JASA'], true)) {
+                    $errors[] = 'Komponen BOM ' . ($item['item_code'] ?? '') . ' harus bahan baku atau jasa utilitas.';
+                }
                 if (($item['active_standard_cost'] ?? null) === null) {
                     throw DomainValidationException::unprocessable('VAL-032b', 'Komponen BOM belum memiliki harga standar aktif.');
                 }
@@ -195,7 +197,10 @@ class PpicMasterService implements HppEstimateServiceInterface
         return $value === true || $value === 1 || $value === '1' || $value === 't' || $value === 'true';
     }
 
-    /** Status eksplisit BOM. Nilai kosong lama diturunkan dari is_active. */
+    /**
+     * Status eksplisit BOM. Nilai WAITING_QC dari schema berarti versi baru
+     * menunggu aktivasi PPIC, bukan menunggu QC. BOM hanya Level 1-3.
+     */
     public static function bomStatusOf(array $row): string
     {
         $status = strtoupper(trim((string) ($row['status'] ?? '')));
@@ -209,13 +214,13 @@ class PpicMasterService implements HppEstimateServiceInterface
     {
         return match (strtoupper(trim($status))) {
             'ACTIVE' => 'Default Aktif',
-            'WAITING_QC' => 'Menunggu QC',
+            'WAITING_QC' => 'Menunggu Aktivasi',
             default => 'Nonaktif',
         };
     }
 
     /**
-     * Syarat versi BOM layak dipakai: produk aktif, Level 1 sampai 4 punya
+     * Syarat versi BOM layak dipakai: produk aktif, Level 1 sampai 3 punya
      * komponen, komponen aktif, dan semua komponen punya harga standar aktif.
      *
      * @param array<string, mixed> $detail hasil bomDetail()
@@ -231,7 +236,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         foreach (($detail['levels'] ?? []) as $level) {
             $levelMap[(int) ($level['level_no'] ?? 0)] = $level;
         }
-        foreach ([1, 2, 3, 4] as $levelNo) {
+        foreach ([1, 2, 3] as $levelNo) {
             if (($levelMap[$levelNo]['items'] ?? []) === []) {
                 $errors[] = 'Master BOM belum memiliki komponen untuk Level ' . $levelNo . '.';
             }
@@ -240,6 +245,9 @@ class PpicMasterService implements HppEstimateServiceInterface
             foreach (($level['items'] ?? []) as $item) {
                 if (array_key_exists('item_is_active', $item) && ! self::boolValue($item['item_is_active'])) {
                     $errors[] = 'Komponen BOM ' . ($item['item_code'] ?? '') . ' sudah tidak aktif.';
+                }
+                if (isset($item['item_type']) && ! in_array($item['item_type'], ['RM', 'JASA'], true)) {
+                    $errors[] = 'Komponen BOM ' . ($item['item_code'] ?? '') . ' harus bahan baku atau jasa utilitas.';
                 }
                 if (($item['active_standard_cost'] ?? null) === null) {
                     $errors[] = 'Komponen BOM ' . ($item['item_code'] ?? '') . ' belum memiliki harga standar aktif.';
@@ -262,7 +270,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         $builder = $this->db->table('items')
             ->select('items.*, units.code AS unit_code, units.name AS unit_name')
             ->join('units', 'units.id = items.unit_id')
-            ->whereIn('items.item_type', ['RM', 'JASA', 'QC_CONSUMABLE']);
+            ->whereIn('items.item_type', ['RM', 'JASA']);
         if ($activeOnly) {
             $builder->where('items.is_active', true);
         }
@@ -275,7 +283,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         $apply = function ($builder) use ($filters) {
             $builder->join('items', 'items.id = item_standard_costs.item_id')
                 ->join('units', 'units.id = items.unit_id')
-                ->whereIn('items.item_type', ['RM', 'JASA', 'QC_CONSUMABLE']);
+                ->whereIn('items.item_type', ['RM', 'JASA']);
             if (! empty($filters['q'])) {
                 $builder->groupStart()
                     ->like('items.code', $filters['q'])
@@ -409,8 +417,8 @@ class PpicMasterService implements HppEstimateServiceInterface
         $errors = [];
         $itemId = (int) ($input['item_id'] ?? ($old['item_id'] ?? 0));
         $item = $itemId > 0 ? $this->db->table('items')->where('id', $itemId)->get()->getRowArray() : null;
-        if ($item === null || ! in_array($item['item_type'], ['RM', 'JASA', 'QC_CONSUMABLE'], true)) {
-            $errors[] = 'Item harus bahan baku, jasa utilitas, atau bahan QC.';
+        if ($item === null || ! in_array($item['item_type'], ['RM', 'JASA'], true)) {
+            $errors[] = 'Item harus bahan baku atau jasa utilitas.';
         } elseif (! self::boolValue($item['is_active']) && ($old === null || (int) $old['item_id'] !== $itemId)) {
             $errors[] = 'Item yang dipilih sudah tidak aktif.';
         }
@@ -475,7 +483,7 @@ class PpicMasterService implements HppEstimateServiceInterface
             ->join('units', 'units.id = items.unit_id')
             ->join('item_standard_costs', 'item_standard_costs.item_id = items.id AND item_standard_costs.is_active IS TRUE', 'left')
             ->where('items.is_active', true)
-            ->whereIn('items.item_type', ['RM', 'JASA', 'QC_CONSUMABLE'])
+            ->whereIn('items.item_type', ['RM', 'JASA'])
             ->orderBy('items.item_type')->orderBy('items.code')
             ->get()->getResultArray();
         foreach ($rows as &$row) {
@@ -494,7 +502,7 @@ class PpicMasterService implements HppEstimateServiceInterface
             $statusFilter = match (strtolower(trim((string) ($filters['status'] ?? '')))) {
                 'active' => 'ACTIVE',
                 'inactive' => 'INACTIVE',
-                'waiting_qc', 'waiting-qc', 'waiting' => 'WAITING_QC',
+                'waiting_activation', 'waiting-activation', 'waiting_qc', 'waiting-qc', 'waiting' => 'WAITING_QC',
                 default => '',
             };
             if ($statusFilter !== '') {
@@ -519,12 +527,11 @@ class PpicMasterService implements HppEstimateServiceInterface
             $row['estimated_hpp_per_unit'] = $detail['estimated_hpp_per_unit'] ?? '0.00';
             $row['level_count'] = count($detail['levels'] ?? []);
             $row['item_count'] = array_sum(array_map(static fn (array $level): int => count($level['items']), $detail['levels'] ?? []));
-            $row['l4_item_count'] = (int) ($detail['l4_item_count'] ?? 0);
-            $row['awaiting_qc'] = $row['status'] === 'WAITING_QC';
+            $row['awaiting_activation'] = $row['status'] === 'WAITING_QC';
             $row['status_label'] = self::bomStatusLabel($row['status']);
             $row['is_default'] = $row['status'] === 'ACTIVE';
             $row['eligibility_errors'] = $detail['eligibility_errors'] ?? [];
-            $row['eligible_for_default'] = $row['status'] === 'INACTIVE' && $row['eligibility_errors'] === [];
+            $row['eligible_for_default'] = in_array($row['status'], ['INACTIVE', 'WAITING_QC'], true) && $row['eligibility_errors'] === [];
             $row['eligible_for_pro'] = in_array($row['status'], ['ACTIVE', 'INACTIVE'], true) && $row['eligibility_errors'] === [];
             $row['active_version'] = $detail['active_version'] ?? null;
             $row['active_bom_header_id'] = $detail['active_bom_header_id'] ?? null;
@@ -584,7 +591,7 @@ class PpicMasterService implements HppEstimateServiceInterface
                     $recipeTotal = bcadd($recipeTotal, $recipeLine['subtotal_per_unit'], 2);
                 }
                 $item['needs_spbb'] = $item['item_type'] !== 'JASA';
-                $item['spbb_note'] = $item['item_type'] === 'JASA' ? 'Jasa utilitas, tidak memicu SPBB' : ($item['item_type'] === 'QC_CONSUMABLE' ? 'Kebutuhan WO-QC' : 'Bahan fisik dari SPBB');
+                $item['spbb_note'] = $item['item_type'] === 'JASA' ? 'Jasa utilitas, tidak memicu SPBB' : 'Bahan fisik dari SPBB';
                 if ($item['subtotal_per_unit'] !== null) {
                     $levelTotal = bcadd($levelTotal, $item['subtotal_per_unit'], 2);
                 }
@@ -613,20 +620,13 @@ class PpicMasterService implements HppEstimateServiceInterface
                     break;
                 }
             }
-            if (! $hasJasa && (int) $level['level_no'] < 4 && bccomp($level['overhead_utility_rate'], '0.00', 2) > 0) {
+            if (! $hasJasa && bccomp($level['overhead_utility_rate'], '0.00', 2) > 0) {
                 $levelTotal = bcadd($levelTotal, $level['overhead_utility_rate'], 2);
             }
             $level['items'] = $items;
             $level['estimated_cost_per_unit'] = $levelTotal;
             $level['estimated_cost'] = bcmul($levelTotal, $qty, 2);
             $total = bcadd($total, $levelTotal, 2);
-        }
-        $l4ItemCount = 0;
-        foreach ($levels as $lvl) {
-            if ((int) ($lvl['level_no'] ?? 0) === 4) {
-                $l4ItemCount = count($lvl['items'] ?? []);
-                break;
-            }
         }
         $header['levels'] = $levels;
         $header['qty'] = $qty;
@@ -635,12 +635,11 @@ class PpicMasterService implements HppEstimateServiceInterface
         $header['estimated_hpp_total'] = bcmul($total, $qty, 2);
         $header['requirements'] = array_values($requirements);
         $header['used_by_pro'] = $this->db->table('production_orders')->where('bom_header_id', $id)->countAllResults();
-        $header['l4_item_count'] = $l4ItemCount;
-        $header['awaiting_qc'] = $header['status'] === 'WAITING_QC';
+        $header['awaiting_activation'] = $header['status'] === 'WAITING_QC';
         $header['status_label'] = self::bomStatusLabel($header['status']);
         $header['is_default'] = $header['status'] === 'ACTIVE';
         $header['eligibility_errors'] = self::bomEligibilityErrors($header);
-        $header['eligible_for_default'] = $header['status'] === 'INACTIVE' && $header['eligibility_errors'] === [];
+        $header['eligible_for_default'] = in_array($header['status'], ['INACTIVE', 'WAITING_QC'], true) && $header['eligibility_errors'] === [];
         $header['eligible_for_pro'] = in_array($header['status'], ['ACTIVE', 'INACTIVE'], true) && $header['eligibility_errors'] === [];
         $activeRow = $this->db->table('bom_headers')->select('id, version')
             ->where('item_fg_id', $header['item_fg_id'])->where('status', 'ACTIVE')
@@ -721,8 +720,8 @@ class PpicMasterService implements HppEstimateServiceInterface
             $this->repository->lockBomHeader($id);
             $this->repository->lockBomHeadersForProduct((int) $data['item_fg_id']);
             // Satu versi BOM tidak pernah diedit di tempat. Memperbarui
-            // resep selalu membuat header versi berikutnya yang Menunggu
-            // QC, sedangkan versi lama dan riwayatnya tetap utuh.
+            // resep selalu membuat header versi berikutnya yang menunggu
+            // aktivasi PPIC, sedangkan versi lama tetap utuh.
             $newId = $this->insertBomVersion($data, $actor, $old);
             $detail = $this->bomDetail($newId);
             $detail['created_new_version'] = true;
@@ -743,11 +742,10 @@ class PpicMasterService implements HppEstimateServiceInterface
     }
 
     /**
-     * Jadikan versi INACTIVE yang layak sebagai Default Aktif.
-     * Versi WAITING_QC ditolak karena belum disetujui QC Inspector.
-     * Default Aktif tidak bisa dinonaktifkan tanpa pengganti, jadi
-     * $active = false selalu ditolak dan pergantian default hanya
-     * lewat mengaktifkan versi lain.
+     * Jadikan versi INACTIVE atau WAITING_QC yang layak sebagai Default
+     * Aktif. WAITING_QC berarti menunggu aktivasi PPIC. Default Aktif
+     * tidak bisa dinonaktifkan tanpa pengganti, jadi $active = false
+     * selalu ditolak dan pergantian default hanya lewat versi lain.
      */
     public function toggleBom(int $id, bool $active, array $actor, string $source = 'web'): array
     {
@@ -770,12 +768,9 @@ class PpicMasterService implements HppEstimateServiceInterface
                     throw $this->validationException(['BOM Default Aktif tidak bisa dinonaktifkan tanpa pengganti. Jadikan versi Nonaktif lain sebagai Default Aktif agar PRO baru tetap punya resep.']);
                 }
                 if ($status === 'WAITING_QC') {
-                    throw $this->validationException(['Master BOM masih Menunggu QC dan belum menjadi Default Aktif.']);
+                    throw $this->validationException(['Master BOM masih Menunggu Aktivasi dan belum menjadi Default Aktif.']);
                 }
                 throw $this->validationException(['Master BOM versi ini sudah Nonaktif.']);
-            }
-            if ($status === 'WAITING_QC') {
-                throw $this->validationException(['Master BOM masih Menunggu QC. QC Inspector harus mengisi atau mengonfirmasi Level 4 dulu sebelum versi ini bisa menjadi Default Aktif.']);
             }
             if ($status === 'ACTIVE') {
                 throw $this->validationException(['Master BOM versi ini sudah menjadi Default Aktif.']);
@@ -813,139 +808,12 @@ class PpicMasterService implements HppEstimateServiceInterface
         }
     }
 
-    public function saveBomQcItems(int $bomId, array $itemsInput, bool $activate, array $actor, string $source = 'web'): array
-    {
-        $actorId = $this->requireActor($actor);
-        $old = $this->bomDetail($bomId);
-        if ($old === null) {
-            throw $this->notFoundException('Master BOM tidak ditemukan.');
-        }
-        if (self::bomStatusOf($old) !== 'WAITING_QC') {
-            throw $this->validationException(['Bahan QC L4 hanya bisa diisi pada versi Master BOM yang Menunggu QC. Versi yang sudah aktif atau nonaktif tidak diedit, buat versi baru bila resep perlu diperbarui.']);
-        }
-
-        $errors = [];
-        $rows = [];
-        $seen = [];
-        foreach (array_values($itemsInput) as $idx => $row) {
-            if (! is_array($row)) {
-                continue;
-            }
-            $itemId = (int) ($row['item_id'] ?? 0);
-            $qtyRaw = $row['qty_per_unit'] ?? '';
-            if ($itemId <= 0 && ($qtyRaw === '' || $qtyRaw === null)) {
-                continue;
-            }
-            if ($itemId <= 0) {
-                $errors[] = 'Baris QC #' . ($idx + 1) . ': item wajib dipilih.';
-                continue;
-            }
-            if (isset($seen[$itemId])) {
-                $errors[] = 'Item QC tidak boleh duplikat pada Level 4.';
-                continue;
-            }
-            $seen[$itemId] = true;
-            $item = $this->db->table('items')->where('id', $itemId)->where('is_active', true)->get()->getRowArray();
-            if ($item === null || (string) ($item['item_type'] ?? '') !== 'QC_CONSUMABLE') {
-                $errors[] = 'Baris QC #' . ($idx + 1) . ': item harus bertipe QC_CONSUMABLE yang aktif.';
-                continue;
-            }
-            if (! is_numeric($qtyRaw) || bccomp((string) $qtyRaw, '0', 4) <= 0) {
-                $errors[] = 'Baris QC #' . ($idx + 1) . ': takaran / PCS harus lebih dari 0.';
-                continue;
-            }
-            $hasCost = $this->db->table('item_standard_costs')->where('item_id', $itemId)->where('is_active', true)->countAllResults() > 0;
-            if (! $hasCost) {
-                $errors[] = 'Komponen QC ' . ($item['code'] ?? '') . ' belum memiliki harga standar aktif.';
-                continue;
-            }
-            $rows[] = ['item_id' => $itemId, 'qty_per_unit' => self::decimal($qtyRaw, 4)];
-        }
-        if ($rows === []) {
-            $errors[] = 'Minimal 1 item kebutuhan QC (QC_CONSUMABLE) wajib diisi untuk Level 4.';
-        }
-        if ($activate) {
-            if (! self::boolValue($old['item_is_active'] ?? false)) {
-                $errors[] = 'Produk BOM sudah tidak aktif.';
-            }
-            $levelMap = [];
-            foreach (($old['levels'] ?? []) as $lvl) {
-                $levelMap[(int) $lvl['level_no']] = $lvl;
-            }
-            foreach ([1, 2, 3] as $reqLvl) {
-                if (($levelMap[$reqLvl]['items'] ?? []) === []) {
-                    $errors[] = 'Master BOM belum memiliki komponen untuk Level ' . $reqLvl . '.';
-                }
-            }
-        }
-        if ($errors !== []) {
-            throw $this->validationException($errors);
-        }
-
-        $this->db->transBegin();
-        try {
-            $this->repository->lockBomHeader($bomId);
-            $this->repository->lockBomHeadersForProduct((int) $old['item_fg_id']);
-            $old = $this->bomDetail($bomId) ?? $old;
-            if (self::bomStatusOf($old) !== 'WAITING_QC') {
-                throw $this->validationException(['Bahan QC L4 hanya bisa diisi pada versi Master BOM yang Menunggu QC.']);
-            }
-            $lvlRow = $this->db->table('bom_levels')->where('bom_header_id', $bomId)->where('level_no', 4)->get()->getRowArray();
-            if ($lvlRow === null) {
-                $this->db->table('bom_levels')->insert([
-                    'bom_header_id'         => $bomId,
-                    'level_no'              => 4,
-                    'level_name'            => 'Inspeksi Mutu',
-                    'overhead_utility_rate' => '0.00',
-                ]);
-                $lvlId = (int) $this->db->insertID();
-            } else {
-                $lvlId = (int) $lvlRow['id'];
-            }
-            $this->db->table('bom_items')->where('bom_level_id', $lvlId)->delete();
-            foreach ($rows as $r) {
-                $this->db->table('bom_items')->insert([
-                    'bom_level_id' => $lvlId,
-                    'item_id'      => $r['item_id'],
-                    'qty_per_unit' => $r['qty_per_unit'],
-                ]);
-            }
-            // QC melengkapi L4 versi baru yang Menunggu QC sebelum versi
-            // itu aktif. Versi lama tidak disentuh selain status Default
-            // Aktif lama menjadi Nonaktif saat versi baru diaktifkan.
-            $oldStatus = self::bomStatusOf($old);
-            $becomesActive = $activate;
-            if ($becomesActive) {
-                $fresh = $this->bomDetail($bomId);
-                $eligibilityErrors = self::bomEligibilityErrors($fresh ?? []);
-                if ($eligibilityErrors !== []) {
-                    throw $this->validationException($eligibilityErrors);
-                }
-                $this->db->table('bom_headers')->where('item_fg_id', $old['item_fg_id'])->where('id !=', $bomId)->where('status', 'ACTIVE')
-                    ->update(['is_active' => false, 'status' => 'INACTIVE', 'updated_by' => $actorId, 'updated_at' => \App\Libraries\AppClock::dbNowWib()]);
-            }
-            $this->db->table('bom_headers')->where('id', $bomId)->update([
-                'is_active'  => $becomesActive ? true : $old['is_active'],
-                'status'     => $becomesActive ? 'ACTIVE' : $oldStatus,
-                'updated_by' => $actorId,
-                'updated_at' => \App\Libraries\AppClock::dbNowWib(),
-            ]);
-            $detail = $this->bomDetail($bomId);
-            $this->log('UPDATE_BOM_QC', 'bom_headers', $bomId, $detail['item_code'] . ' versi ' . $detail['version'], $old, $detail, $actor, $source);
-            $this->db->transCommit();
-            return $detail;
-        } catch (Throwable $e) {
-            $this->db->transRollback();
-            throw $e;
-        }
-    }
-
     private function insertBomVersion(array $data, array $actor, ?array $old = null): int
     {
         $max = $this->db->table('bom_headers')->selectMax('version')->where('item_fg_id', $data['item_fg_id'])->get()->getRowArray();
         $version = (int) ($max['version'] ?? 0) + 1;
-        // Versi baru selalu Menunggu QC. Default lama tidak berubah sampai
-        // QC Inspector mengisi atau mengonfirmasi Level 4.
+        // Versi baru selalu menunggu aktivasi PPIC. Default lama tidak
+        // berubah sampai PPIC menjadikan versi ini Default Aktif.
         $this->db->table('bom_headers')->insert([
             'item_fg_id' => $data['item_fg_id'], 'version' => $version, 'is_active' => false,
             'status' => 'WAITING_QC',
@@ -968,7 +836,7 @@ class PpicMasterService implements HppEstimateServiceInterface
             $this->db->table('bom_levels')->insert([
                 'bom_header_id' => $bomId, 'level_no' => $levelNo,
                 'level_name' => self::LEVEL_NAMES[$levelNo],
-                'overhead_utility_rate' => $levelNo === 4 ? '0.00' : self::decimal($level['overhead_utility_rate'], 2),
+                'overhead_utility_rate' => self::decimal($level['overhead_utility_rate'], 2),
             ]);
             $levelId = (int) $this->db->insertID();
             foreach ($level['items'] as $item) {
@@ -981,31 +849,6 @@ class PpicMasterService implements HppEstimateServiceInterface
                 ]);
             }
         }
-    }
-
-    /** @return list<array{item_id: int, qty_per_unit: string, reserve_pct: string, qty_reserve_per_unit: string}> */
-    public static function preservedBomLevelItems(?array $old, int $levelNo): array
-    {
-        foreach (($old['levels'] ?? []) as $level) {
-            if ((int) ($level['level_no'] ?? 0) !== $levelNo) {
-                continue;
-            }
-            $items = [];
-            foreach (($level['items'] ?? []) as $item) {
-                $itemId = (int) ($item['item_id'] ?? 0);
-                $qty = self::decimal($item['qty_per_unit'] ?? '0', 4);
-                if ($itemId > 0 && bccomp($qty, '0', 4) > 0) {
-                    $items[] = [
-                        'item_id'              => $itemId,
-                        'qty_per_unit'         => $qty,
-                        'reserve_pct'          => self::decimal($item['reserve_pct'] ?? '0', 2),
-                        'qty_reserve_per_unit' => self::decimal($item['qty_reserve_per_unit'] ?? '0', 4),
-                    ];
-                }
-            }
-            return $items;
-        }
-        return [];
     }
 
     private function validateBom(array $input, ?array $old = null): array
@@ -1029,18 +872,6 @@ class PpicMasterService implements HppEstimateServiceInterface
                 $errors[] = 'Tarif overhead level ' . $levelNo . ' tidak boleh negatif.';
                 $overheadRaw = 0;
             }
-            if ($levelNo === 4 && bccomp($overheadRaw, '0', 2) > 0) {
-                $errors[] = 'Level WO-QC tidak memakai tarif overhead.';
-            }
-            $preserveLevel4 = $levelNo === 4 && $old !== null
-                && (! array_key_exists(4, $itemsInput) || self::boolValue($input['preserve_level_4'] ?? false));
-            if ($preserveLevel4) {
-                $levels[$levelNo] = [
-                    'overhead_utility_rate' => '0.00',
-                    'items' => self::preservedBomLevelItems($old, 4),
-                ];
-                continue;
-            }
             $rows = is_array($itemsInput[$levelNo] ?? null) ? $itemsInput[$levelNo] : [];
             $seen = [];
             $cleanRows = [];
@@ -1060,10 +891,7 @@ class PpicMasterService implements HppEstimateServiceInterface
                     $errors[] = 'Item level ' . $levelNo . ' tidak ditemukan atau sudah tidak aktif.';
                     continue;
                 }
-                if ($levelNo === 4 && $item['item_type'] !== 'QC_CONSUMABLE') {
-                    $errors[] = 'Level WO-QC hanya boleh memakai bahan QC.';
-                }
-                if ($levelNo < 4 && ! in_array($item['item_type'], ['RM', 'JASA'], true)) {
+                if (! in_array($item['item_type'], ['RM', 'JASA'], true)) {
                     $errors[] = 'Level ' . $levelNo . ' hanya boleh memakai bahan baku atau jasa utilitas.';
                 }
                 if (! is_numeric($qtyRaw) || bccomp($qtyRaw, '0', 4) <= 0) {
@@ -1073,7 +901,7 @@ class PpicMasterService implements HppEstimateServiceInterface
                 $qtyDec = self::decimal($qtyRaw, 4);
                 $inputMode = (string) ($input['qty_input_mode'] ?? 'pcs');
                 $batchQty  = max(1, (int) ($input['batch_qty'] ?? 1));
-                if ($levelNo < 4 && $inputMode === 'batch' && $batchQty > 1) {
+                if ($inputMode === 'batch' && $batchQty > 1) {
                     $qtyDec = self::decimal((string) round(((float) $qtyRaw) / $batchQty, 4), 4);
                     if (bccomp($qtyDec, '0.0000', 4) <= 0) {
                         $errors[] = 'Takaran item ' . $item['code'] . ' per 1 PCS setelah dibagi Batch (' . $batchQty . ') terlalu kecil (< 0,0001).';
@@ -1094,7 +922,7 @@ class PpicMasterService implements HppEstimateServiceInterface
                     'qty_reserve_per_unit' => $qtyResPerUnit,
                 ];
             }
-            if ($levelNo < 4 && $cleanRows === []) {
+            if ($cleanRows === []) {
                 $errors[] = 'Level ' . $levelNo . ' ' . $levelName . ' wajib punya minimal satu item.';
             }
             $levels[$levelNo] = ['overhead_utility_rate' => self::decimal($overheadRaw, 2), 'items' => $cleanRows];

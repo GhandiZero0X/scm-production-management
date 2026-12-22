@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Contracts\D2\InventoryAvailabilityServiceInterface;
 use App\Contracts\D2\SpbbQueryServiceInterface;
 use App\Contracts\D2\SpbbRequestServiceInterface;
-use App\Contracts\D4\WoQcRequirementServiceInterface;
 use App\Contracts\D2\WhProdConsumptionServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D3\Exceptions\DomainValidationException;
@@ -27,7 +26,7 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         $service->releaseWorkOrder(2, ['id' => 5]);
     }
 
-    public function testReleaseL1AndWoQcDoNotWaitForEachOther(): void
+    public function testReleaseL1AndRejectsNonLineWoType(): void
     {
         $repo = new InMemoryWorkOrderRepository();
         $repo->workOrders[1] = ['id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-L1', 'wo_type' => 'L1', 'level_name' => 'Penggorengan', 'status' => 'Draft', 'qc_status' => 'PENDING', 'qty_target' => '100', 'overhead_rate_snapshot' => '0'];
@@ -40,21 +39,20 @@ final class WorkOrderServiceTest extends CIUnitTestCase
                 return ['id' => count($this->calls)];
             }
         };
-        $qcReq = new class implements WoQcRequirementServiceInterface {
-            public function getByWorkOrder(int $workOrderId): array
-            {
-                return ['items' => [['item_id' => 12, 'qty_required' => '5.0000']]];
-            }
-        };
 
-        $service = new WorkOrderService($repo, $this->fakeAudit(), null, $spbb, null, null, $qcReq);
-        $this->assertTrue($service->releaseWorkOrder(1, ['id' => 5, 'role_code' => 'production'])['released']);
+        $service = new WorkOrderService($repo, $this->fakeAudit(), null, $spbb);
+        $res = $service->releaseWorkOrder(1, ['id' => 5, 'role_code' => 'production']);
+        $this->assertTrue($res['released']);
         $this->assertSame('Released', $repo->workOrders[1]['status']);
-        $this->assertSame('Draft', $repo->workOrders[4]['status']);
+        $this->assertSame('BTH-PRO-202612-000001', $res['batch_number'] ?? null);
 
-        $this->assertTrue($service->releaseWorkOrder(4, ['id' => 5, 'role_code' => 'production'])['released']);
-        $this->assertSame('Released', $repo->workOrders[4]['status']);
-        $this->assertCount(1, $spbb->calls);
+        try {
+            $service->releaseWorkOrder(4, ['id' => 5, 'role_code' => 'production']);
+            $this->fail('WO selain L1-L3 tidak boleh dirilis.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(422, $e->getHttpStatus());
+        }
+        $this->assertSame('Draft', $repo->workOrders[4]['status']);
     }
 
     public function testReleaseStillSendsSpbbDraftWhenStockInsufficient(): void
@@ -156,16 +154,16 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         }
     }
 
-    public function testExecuteRejectsWoQcAndNegativeQtyAndFutureDate(): void
+    public function testExecuteRejectsNonLineWoTypeAndNegativeQtyAndFutureDate(): void
     {
         $repo = new InMemoryWorkOrderRepository();
         $repo->workOrders[1] = ['id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-QC', 'wo_type' => 'QC', 'status' => 'Released', 'qc_status' => 'PENDING', 'qty_target' => '100', 'qty_output' => '0', 'overhead_rate_snapshot' => '0'];
         $service = new WorkOrderService($repo, $this->fakeAudit());
         try {
             $service->executeWorkOrder(1, ['submit_action' => 'complete', 'qty_output' => '100'], ['id' => 5, 'role_code' => 'production']);
-            $this->fail('WO-QC tidak boleh dieksekusi Production.');
+            $this->fail('WO selain L1-L3 tidak boleh dieksekusi Production.');
         } catch (DomainValidationException $e) {
-            $this->assertSame(403, $e->getHttpStatus());
+            $this->assertSame(422, $e->getHttpStatus());
         }
 
         $repo->workOrders[1]['wo_type'] = 'L1';
@@ -204,7 +202,7 @@ final class WorkOrderServiceTest extends CIUnitTestCase
                 return [['spbb_id' => 1, 'spbb_type' => 'AWAL', 'status' => 'Posted', 'items' => [['item_id' => 4, 'qty_issued' => '10.0000']]]];
             }
         };
-        $service = new WorkOrderService($repo, $this->fakeAudit(), null, null, $spbb, null, null, null, $consume);
+        $service = new WorkOrderService($repo, $this->fakeAudit(), null, null, $spbb, null, null, $consume);
 
         try {
             $service->updateQcStatus(1, ['qc_status' => 'LULUS', 'inspector_id' => 5, 'role_code' => 'production']);
@@ -213,13 +211,19 @@ final class WorkOrderServiceTest extends CIUnitTestCase
             $this->assertSame(403, $e->getHttpStatus());
         }
 
-        $service->updateQcStatus(1, ['qc_status' => 'TIDAK_LULUS', 'notes' => 'Segel bocor', 'inspector_id' => 7, 'role_code' => 'qc_inspector', 'check_sequence' => 1]);
+        $failRes = $service->updateQcStatus(1, ['qc_status' => 'TIDAK_LULUS', 'notes' => 'Segel bocor', 'inspector_id' => 7, 'role_code' => 'qc_inspector', 'check_sequence' => 1, 'qty_good' => '0', 'qty_reject' => '100']);
         $this->assertSame('Rework', $repo->workOrders[1]['status']);
+        $this->assertSame('100.0000', $failRes['qty_output']);
+        $this->assertArrayNotHasKey('qty_good', $failRes);
+        $this->assertArrayNotHasKey('qty_reject', $failRes);
+        $this->assertArrayNotHasKey('qty_rework', $failRes);
         $this->assertSame([], $consume->calls);
 
         $repo->workOrders[1]['status'] = 'Completed';
         $repo->workOrders[1]['qc_status'] = 'PENDING';
-        $service->updateQcStatus(1, ['qc_status' => 'LULUS', 'inspector_id' => 7, 'role_code' => 'qc_inspector', 'check_sequence' => 2]);
+        $passRes = $service->updateQcStatus(1, ['qc_status' => 'LULUS', 'inspector_id' => 7, 'role_code' => 'qc_inspector', 'check_sequence' => 2]);
+        $this->assertSame('100.0000', $passRes['qty_output']);
+        $this->assertSame('BTH-PRO-202612-000001', $passRes['batch_number']);
         $this->assertSame('Completed', $repo->workOrders[1]['status']);
         $this->assertSame('LULUS', $repo->workOrders[1]['qc_status']);
         $this->assertCount(1, $consume->calls);
@@ -276,6 +280,29 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         }
     }
 
+    public function testExecuteVarianceReasonStoredInExecutionNotes(): void
+    {
+        $repo = new InMemoryWorkOrderRepository();
+        $repo->workOrders[3] = [
+            'id' => 3, 'pro_id' => 1, 'wo_number' => 'WO-1-L3', 'wo_type' => 'L3', 'level_name' => 'Pengemasan',
+            'status' => 'Released', 'qc_status' => 'PENDING', 'qty_target' => '400.0000', 'qty_output' => '0.0000',
+            'overhead_rate_snapshot' => '0', 'execution_notes' => null,
+        ];
+        $repo->workOrders[1] = ['id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-L1', 'wo_type' => 'L1', 'status' => 'Completed', 'qc_status' => 'LULUS', 'qty_target' => '40', 'qty_output' => '40', 'overhead_rate_snapshot' => '0'];
+        $repo->workOrders[2] = ['id' => 2, 'pro_id' => 1, 'wo_number' => 'WO-1-L2', 'wo_type' => 'L2', 'status' => 'Completed', 'qc_status' => 'LULUS', 'qty_target' => '40', 'qty_output' => '40', 'overhead_rate_snapshot' => '0'];
+        $service = new WorkOrderService($repo, $this->fakeAudit());
+        $service->executeWorkOrder(3, [
+            'submit_action'   => 'complete',
+            'qty_output'      => '398',
+            'operator_name'   => 'Budi',
+            'variance_reason' => '2 pcs kemasan rusak saat pengemasan',
+        ], ['id' => 5, 'role_code' => 'production']);
+        $this->assertSame('Completed', $repo->workOrders[3]['status']);
+        $this->assertStringContainsString('2 pcs kemasan rusak', (string) $repo->workOrders[3]['execution_notes']);
+        $this->assertArrayNotHasKey('variance_reason', $repo->workOrders[3]);
+        $this->assertArrayNotHasKey('qty_good', $repo->workOrders[3]);
+    }
+
     private function fakeAudit(): AuditLogServiceInterface
     {
         return new class implements AuditLogServiceInterface {
@@ -307,6 +334,16 @@ final class InMemoryWorkOrderRepository implements WorkOrderRepositoryInterface
             public function transCommit(): bool { return true; }
             public function transRollback(): bool { return true; }
             public function transStatus(): bool { return true; }
+            public function query(string $sql, $binds = null, bool $setEscapeFlags = true, string $queryClass = '')
+            {
+                return new class {
+                    public function getRowArray(): array
+                    {
+                        return ['id' => 1, 'batch_number' => 'BTH-PRO-202612-000001', 'batch_started_at' => '2026-12-13 08:00:00+07'];
+                    }
+                    public function getResultArray(): array { return [$this->getRowArray()]; }
+                };
+            }
             protected function execute(string $sql) { return true; }
             protected function prepQuery(string $sql) { return $sql; }
             protected function _transBegin(): bool { return true; }

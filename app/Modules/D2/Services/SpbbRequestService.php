@@ -17,14 +17,14 @@ use DateTimeZone;
 use Throwable;
 
 /**
- * API-10: Creates SPBB request documents (AWAL | LANJUTAN | WO_QC) in Requested status.
+ * API-10: Creates SPBB request documents (AWAL | LANJUTAN) in Requested status.
  */
 class SpbbRequestService implements SpbbRequestServiceInterface
 {
     /**
      * @var list<string>
      */
-    private const VALID_TYPES = ['AWAL', 'LANJUTAN', 'WO_QC'];
+    private const VALID_TYPES = ['AWAL', 'LANJUTAN'];
 
     private BaseConnection $db;
     private DocumentSequenceServiceInterface $sequence;
@@ -62,7 +62,7 @@ class SpbbRequestService implements SpbbRequestServiceInterface
         $items        = $payload['items'] ?? [];
 
         if (! in_array($spbbType, self::VALID_TYPES, true)) {
-            throw DomainValidationException::unprocessable('VAL-002', 'spbb_type tidak valid (AWAL | LANJUTAN | WO_QC).');
+            throw DomainValidationException::unprocessable('VAL-002', 'spbb_type tidak valid (AWAL | LANJUTAN).');
         }
 
         if ($proId <= 0 || $woId <= 0 || $requestedBy <= 0 || ! is_array($items) || $items === []) {
@@ -87,6 +87,9 @@ class SpbbRequestService implements SpbbRequestServiceInterface
 
         $woStatus = (string) ($wo['status'] ?? '');
         $woType   = strtoupper(trim((string) ($wo['wo_type'] ?? '')));
+        if (! in_array($woType, ['L1', 'L2', 'L3'], true)) {
+            throw DomainValidationException::unprocessable('VAL-002', 'SPBB hanya untuk Work Order L1, L2, atau L3.');
+        }
 
         if ($spbbType === 'AWAL') {
             if ($woStatus !== 'Released') {
@@ -105,13 +108,6 @@ class SpbbRequestService implements SpbbRequestServiceInterface
                 throw DomainValidationException::conflict(
                     'VAL-082',
                     'SPBB untuk level Work Order ini sudah pernah diterbitkan.'
-                );
-            }
-        } elseif ($spbbType === 'WO_QC') {
-            if ($woType !== 'QC' || $woStatus !== 'Released') {
-                throw DomainValidationException::unprocessable(
-                    'VAL-081',
-                    'SPBB WO-QC hanya dapat dibuat untuk Work Order bertipe QC berstatus Released.'
                 );
             }
         } elseif ($spbbType === 'LANJUTAN') {
@@ -185,17 +181,10 @@ class SpbbRequestService implements SpbbRequestServiceInterface
                 : in_array($itemRow['is_active'], [true, 1, '1', 't', 'true', 'TRUE'], true);
 
             $itemType = (string) $itemRow['item_type'];
-            if (! $isActive || $itemType === 'JASA' || $itemType === 'FG') {
+            if (! $isActive || $itemType !== 'RM') {
                 throw DomainValidationException::unprocessable(
                     'VAL-077',
-                    'Item bertipe JASA, FG, atau tidak aktif tidak dapat diminta melalui SPBB.'
-                );
-            }
-
-            if ($spbbType === 'WO_QC' && $itemType !== 'QC_CONSUMABLE') {
-                throw DomainValidationException::unprocessable(
-                    'VAL-077',
-                    'SPBB WO-QC hanya diperbolehkan untuk item bertipe QC_CONSUMABLE.'
+                    'SPBB hanya untuk bahan baku aktif. Item jasa, barang jadi, dan consumable QC tidak diminta melalui SPBB.'
                 );
             }
 

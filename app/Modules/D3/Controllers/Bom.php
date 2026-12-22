@@ -46,37 +46,11 @@ class Bom extends BaseController
         if ($detail === null) {
             throw PageNotFoundException::forPageNotFound();
         }
-        $qcConsumables = array_values(array_filter(
-            $this->service->bomComponentItems(),
-            static fn (array $item): bool => ($item['item_type'] ?? '') === 'QC_CONSUMABLE'
-        ));
         return view('ppic/bom/detail', $this->viewData('Detail Master BOM') + [
             'detail'        => $detail,
             'previousDetail' => FinancialVisibility::sanitize($this->service->previousBomDetail($detail, $qty)),
-            'canQcBom'      => $this->hasPermission('d4.qc.inspect'),
-            'qcConsumables' => FinancialVisibility::sanitize($qcConsumables),
             'errors'        => session()->getFlashdata('errors') ?? [],
         ]);
-    }
-
-    public function saveQcItems(int $id)
-    {
-        try {
-            $detail = $this->service->saveBomQcItems(
-                $id,
-                (array) ($this->request->getPost('items') ?? []),
-                true,
-                $this->actor(),
-                'web'
-            );
-            $message = ($detail['status'] ?? '') === 'ACTIVE'
-                ? 'Bahan QC L4 tersimpan. Master BOM versi ' . $detail['version'] . ' sekarang Default Aktif.'
-                : 'Bahan QC L4 tersimpan. Master BOM versi ' . $detail['version'] . ' tetap ' . ($detail['status_label'] ?? 'Nonaktif') . '.';
-            return redirect()->to(site_url('production/bom/' . $detail['id']))->with('success', $message)
-                ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => 'Lihat Master BOM']);
-        } catch (DomainValidationException $e) {
-            return redirect()->back()->withInput()->with('errors', $this->errors($e));
-        }
     }
 
     public function create()
@@ -89,7 +63,7 @@ class Bom extends BaseController
         try {
             $detail = $this->service->createBom($this->request->getPost(), $this->actor(), 'web');
             return redirect()->to(site_url('production/bom/' . $detail['id']))
-                ->with('success', 'Master BOM versi ' . $detail['version'] . ' dibuat dan menunggu QC.')
+                ->with('success', 'Master BOM versi ' . $detail['version'] . ' dibuat dan menunggu aktivasi PPIC.')
                 ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => 'Lihat Master BOM']);
         } catch (DomainValidationException $e) {
             return redirect()->back()->withInput()->with('errors', $this->errors($e))->with('old', $this->request->getPost());
@@ -109,7 +83,7 @@ class Bom extends BaseController
     {
         try {
             $detail = $this->service->updateBom($id, $this->request->getPost(), $this->actor(), 'web');
-            $message = 'Versi baru Master BOM v' . $detail['version'] . ' dibuat dan menunggu QC. Versi lama tidak berubah.';
+            $message = 'Versi baru Master BOM v' . $detail['version'] . ' dibuat dan menunggu aktivasi PPIC. Versi lama tidak berubah.';
             return redirect()->to(site_url('production/bom/' . $detail['id']))->with('success', $message)
                 ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => 'Lihat Master BOM']);
         } catch (DomainValidationException $e) {
@@ -224,7 +198,7 @@ class Bom extends BaseController
         $version = (int) $this->request->getGet('version');
         return [
             'q' => trim((string) $this->request->getGet('q')),
-            'status' => in_array($status, ['active', 'inactive', 'waiting_qc'], true) ? $status : '',
+            'status' => in_array($status, ['active', 'inactive', 'waiting_activation', 'waiting_qc'], true) ? $status : '',
             'version' => $version > 0 ? (string) $version : '',
         ];
     }

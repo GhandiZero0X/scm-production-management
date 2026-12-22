@@ -19,7 +19,7 @@ use Throwable;
 class WorkOrderQueryService implements WorkOrderQueryServiceInterface
 {
     private const WO_STATUSES = ['Draft', 'Pending Material', 'Released', 'In Progress', 'Rework', 'Completed'];
-    private const WO_TYPES = ['L1', 'L2', 'L3', 'QC'];
+    private const WO_TYPES = ['L1', 'L2', 'L3'];
     private const QC_STATUSES = ['PENDING', 'LULUS', 'TIDAK_LULUS'];
 
     private BaseConnection $db;
@@ -83,13 +83,13 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
                     wo.wo_number, wo.wo_type, wo.level_name,
                     wo.status, wo.qc_status, wo.qty_target, wo.qty_output,
                     wo.output_uom, wo.output_item_name, wo.created_at,
-                    l3.status AS l3_status, l3.qc_status AS l3_qc_status, l3.qty_output AS l3_qty_good
+                    l3.status AS l3_status, l3.qc_status AS l3_qc_status, l3.qty_output AS l3_qty_output
              FROM work_orders wo
              INNER JOIN production_orders po ON po.id = wo.pro_id
              INNER JOIN items fg ON fg.id = po.item_fg_id
              LEFT JOIN work_orders l3 ON l3.pro_id = wo.pro_id AND l3.wo_type = 'L3'
              WHERE {$whereSql}
-             ORDER BY wo.pro_id DESC, CASE wo.wo_type WHEN 'L1' THEN 1 WHEN 'L2' THEN 2 WHEN 'L3' THEN 3 ELSE 4 END ASC
+             ORDER BY wo.pro_id DESC, CASE wo.wo_type WHEN 'L1' THEN 1 WHEN 'L2' THEN 2 ELSE 3 END ASC
              LIMIT {$limit}",
             $params
         )->getResultArray();
@@ -119,7 +119,7 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
             'SELECT wo.*, po.pro_number, po.pro_type, po.status AS pro_status,
                     po.qty_target AS pro_qty_target, po.item_fg_id, po.batch_number, po.batch_started_at,
                     fg.code AS fg_code, fg.name AS fg_name, fg.net_weight_grams,
-                    l3.status AS l3_status, l3.qc_status AS l3_qc_status, l3.qty_good AS l3_qty_good
+                    l3.status AS l3_status, l3.qc_status AS l3_qc_status, l3.qty_output AS l3_qty_output
              FROM work_orders wo
              INNER JOIN production_orders po ON po.id = wo.pro_id
              INNER JOIN items fg ON fg.id = po.item_fg_id
@@ -166,7 +166,7 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
                     qty_from_wh_prod, qty_leftover, qty_consumed, standard_cost_snapshot
              FROM wo_bom_snapshots
              WHERE work_order_id IN (' . $this->placeholders(count($workOrderIds)) . ")
-               AND item_type_snapshot IN ('RM', 'QC_CONSUMABLE')
+               AND item_type_snapshot = 'RM'
              ORDER BY work_order_id ASC, id ASC",
             $workOrderIds
         )->getResultArray();
@@ -188,7 +188,7 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
     {
         $snapshots = [];
         foreach ($rows as $row) {
-            if (in_array((string) ($row['item_type_snapshot'] ?? ''), ['RM', 'QC_CONSUMABLE'], true)) {
+            if ((string) ($row['item_type_snapshot'] ?? '') === 'RM') {
                 $snapshots[] = $this->normalizeSnapshot($row);
             }
         }
@@ -227,11 +227,9 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
             $netWeight = '100.00';
         }
 
-        $inspectionReady = $woType === 'QC'
-            ? in_array($status, ['Released', 'In Progress', 'Rework', 'Completed'], true)
-                && in_array($qcStatus, ['PENDING', 'TIDAK_LULUS'], true)
-                && $l3Status === 'Completed' && $l3QcStatus === 'LULUS'
-            : $status === 'Completed' && in_array($qcStatus, ['PENDING', 'TIDAK_LULUS'], true);
+        $inspectionReady = in_array($woType, ['L1', 'L2', 'L3'], true)
+            && $status === 'Completed'
+            && in_array($qcStatus, ['PENDING', 'TIDAK_LULUS'], true);
 
         $row['id']                 = (int) $row['id'];
         $row['work_order_id']      = (int) $row['id'];
@@ -242,26 +240,21 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
         $row['output_item_name']   = $outputName;
         $row['qty_target']         = PpicMasterService::decimal($row['qty_target'] ?? '0', 4);
         $row['qty_output']         = PpicMasterService::decimal($row['qty_output'] ?? '0', 4);
-        $row['qty_good']           = PpicMasterService::decimal($row['qty_good'] ?? '0', 4);
-        $row['qty_reject']         = PpicMasterService::decimal($row['qty_reject'] ?? '0', 4);
-        $row['qty_rework']         = PpicMasterService::decimal($row['qty_rework'] ?? '0', 4);
-        $row['variance_qty']       = bcsub($row['qty_good'], $row['qty_target'], 4);
+        $row['variance_qty']       = bcsub($row['qty_output'], $row['qty_target'], 4);
         $row['finished_variance_qty'] = bcsub($row['qty_output'], $row['qty_target'], 4);
         $row['inspection_ready']   = $inspectionReady;
-        $row['display_status']     = $woType === 'QC' && $qcStatus !== 'LULUS' && ! $inspectionReady
-            ? 'Menunggu L3 Pengemasan'
-            : ($woType === 'QC' && $inspectionReady ? 'Menunggu QC Inspector' : match ($status) {
-                'Draft' => 'Belum Dirilis',
-                'Pending Material' => 'Menunggu Bahan',
-                'Released' => 'Siap Dikerjakan',
-                'In Progress' => 'Sedang Dikerjakan',
-                'Rework' => 'Rework',
-                'Completed' => $qcStatus === 'PENDING' ? 'Menunggu QC Inspector' : 'Selesai',
-                default => $status,
-            });
+        $row['display_status']     = match ($status) {
+            'Draft' => 'Belum Dirilis',
+            'Pending Material' => 'Menunggu Bahan',
+            'Released' => 'Siap Dikerjakan',
+            'In Progress' => 'Sedang Dikerjakan',
+            'Rework' => 'Rework',
+            'Completed' => $qcStatus === 'PENDING' ? 'Menunggu QC Inspector' : 'Selesai',
+            default => $status,
+        };
         $row['l3_status']          = $l3Status;
         $row['l3_qc_status']       = $l3QcStatus;
-        $row['l3_qty_good']        = PpicMasterService::decimal($row['l3_qty_good'] ?? '0', 4);
+        $row['l3_qty_output']      = PpicMasterService::decimal($row['l3_qty_output'] ?? '0', 4);
         $row['rm_bom_snapshots']   = $snapshots;
         if (isset($row['created_at']) && is_string($row['created_at'])) {
             $row['created_at'] = $this->formatIsoWib($row['created_at']);

@@ -107,7 +107,7 @@ final class QcParameterServiceTest extends CIUnitTestCase
 
             public function countByStage(): array
             {
-                $counts = ['ALL' => 0, 'WO_L1' => 0, 'WO_L2' => 0, 'WO_L3' => 0, 'WO_QC' => 0, 'FINAL_IR' => 0];
+                $counts = ['ALL' => 0, 'WO_L1' => 0, 'WO_L2' => 0, 'WO_L3' => 0, 'FINAL_IR' => 0];
                 foreach ($this->rows as $row) {
                     $st = (string) $row['inspection_stage'];
                     if (array_key_exists($st, $counts)) {
@@ -223,11 +223,11 @@ final class QcParameterServiceTest extends CIUnitTestCase
         $this->assertNull($p3['max_value']);
         $this->assertSame('≥ 100,00 gram', $p3['standard_limit_display']);
 
-        // 4. WO_QC + BOOLEAN_STATUS (min_value, max_value, unit_label forced null)
+        // 4. FINAL_IR + BOOLEAN_STATUS (min_value, max_value, unit_label forced null)
         $p4 = $service->create([
-            'code'             => 'QCP-QC-01',
+            'code'             => 'QCP-FIN-02',
             'name'             => 'Deteksi Benda Asing (Metal Detector)',
-            'inspection_stage' => 'WO_QC',
+            'inspection_stage' => 'FINAL_IR',
             'data_type'        => 'BOOLEAN_STATUS',
             'min_value'        => '10',
             'max_value'        => '20',

@@ -83,7 +83,7 @@ class PgProResultRepository implements ProResultRepositoryInterface
             SELECT po.id, po.pro_number, po.batch_number, po.batch_started_at, po.pro_type, po.qty_target,
                    COALESCE((SELECT wo.qty_output FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3'), po.qty_target) AS qty_good,
                    0 AS qty_reject,
-                   '' AS variance_reason,
+                   COALESCE((SELECT wo.execution_notes FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3'), '') AS variance_reason,
                    po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
                    po.total_hpp, po.hpp_per_unit,

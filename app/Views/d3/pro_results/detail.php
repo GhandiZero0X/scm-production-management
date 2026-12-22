@@ -8,10 +8,10 @@ $res = $detail['result'];
 $wos = $detail['work_orders'] ?? [];
 $fmtRp = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 $resultStatusLabel = ($res['status'] ?? '') === 'Inspected' ? 'Sudah Diinspeksi QC' : 'Menunggu QC Akhir';
-$woStatusLabel = static fn (string $status, bool $isQc = false): string => match ($status) {
+$woStatusLabel = static fn (string $status): string => match ($status) {
     'Draft' => 'Belum Dirilis', 'Pending Material' => 'Menunggu Bahan',
-    'Released' => $isQc ? 'Menunggu L3 Pengemasan' : 'Siap Dikerjakan',
-    'In Progress' => $isQc ? 'Sedang Diinspeksi QC' : 'Sedang Dikerjakan',
+    'Released' => 'Siap Dikerjakan',
+    'In Progress' => 'Sedang Dikerjakan',
     'Rework' => 'Rework',
     'Completed' => 'Selesai', default => $status,
 };
@@ -56,7 +56,7 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
           <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['created_at'] ?? null)) ?><?php if (! empty($wo['completed_at'])): ?><div class="jfn-caption">Selesai <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['completed_at'])) ?></div><?php endif; ?></td>
           <td class="jfn-nowrap"><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) $res['pro_id']) ?>"><?= esc($res['pro_number']) ?></a></td>
           <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></td>
-          <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woStatusLabel((string) $wo['status'], ($wo['wo_type'] ?? '') === 'QC')) ?></span></td>
+          <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woStatusLabel((string) $wo['status'])) ?></span></td>
           <td><span class="jfn-chip <?= $wo['qc_status'] === 'LULUS' ? 'jfn-chip-green' : ($wo['qc_status'] === 'TIDAK_LULUS' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'])) ?></span></td>
           <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money"><span class="d3-hpp-level-value"><?= esc($fmtRp($wo['hpp_material_snapshot'])) ?></span></td>
           <td class="jfn-num d3-money"><span class="d3-hpp-level-value"><?= esc($fmtRp($wo['hpp_overhead_snapshot'])) ?></span></td>

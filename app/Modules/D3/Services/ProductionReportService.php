@@ -347,12 +347,12 @@ class ProductionReportService implements HppReportServiceInterface
             $where[]  = "({$woDateExpr} AT TIME ZONE 'Asia/Jakarta')::date <= ?";
             $params[] = $dateTo;
         }
-        $woType = self::enumFilter($filters, 'wo_type', 'Tahap WO', ['L1', 'L2', 'L3', 'QC']);
+        $woType = self::enumFilter($filters, 'wo_type', 'Tahap WO', ['L1', 'L2', 'L3']);
         if ($woType !== null) {
             $where[]  = 'wo.wo_type = ?';
             $params[] = $woType;
         }
-        $itemType = self::enumFilter($filters, 'item_type', 'Jenis item', ['RM', 'JASA', 'QC_CONSUMABLE']);
+        $itemType = self::enumFilter($filters, 'item_type', 'Jenis item', ['RM', 'JASA']);
         if ($itemType !== null) {
             $where[]  = 'wbs.item_type_snapshot = ?';
             $params[] = $itemType;
@@ -397,14 +397,12 @@ class ProductionReportService implements HppReportServiceInterface
             $rows = array_slice($rows, 0, self::MAX_REPORT_ROWS);
         }
 
-        // Biaya bahan QC (QC_CONSUMABLE) dipisah dari bahan baku RM, dan
-        // sisa WH-PROD hanya dari RM. KPI dari seluruh data terfilter.
+        // Sisa WH-PROD hanya dari RM. KPI dari seluruh data terfilter.
         $agg = $this->db->query(
             <<<SQL
             SELECT COUNT(*) AS total_rows_count,
                    COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'RM' THEN wbs.subtotal_cost ELSE 0 END), 0) AS total_rm_cost,
                    COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'JASA' THEN wbs.subtotal_cost ELSE 0 END), 0) AS total_jasa_cost,
-                   COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'QC_CONSUMABLE' THEN wbs.subtotal_cost ELSE 0 END), 0) AS total_qc_cost,
                    COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'RM' THEN wbs.qty_from_wh_prod ELSE 0 END), 0) AS total_wh_prod,
                    COALESCE(SUM(CASE WHEN wbs.item_type_snapshot = 'RM' THEN wbs.qty_leftover ELSE 0 END), 0) AS total_leftover
             {$fromSql}
@@ -417,7 +415,6 @@ class ProductionReportService implements HppReportServiceInterface
                 'total_rows'      => (int) ($agg['total_rows_count'] ?? 0),
                 'total_rm_cost'   => PpicMasterService::decimal($agg['total_rm_cost'] ?? '0', 2),
                 'total_jasa_cost' => PpicMasterService::decimal($agg['total_jasa_cost'] ?? '0', 2),
-                'total_qc_cost'   => PpicMasterService::decimal($agg['total_qc_cost'] ?? '0', 2),
                 'total_wh_prod'   => PpicMasterService::decimal($agg['total_wh_prod'] ?? '0', 4),
                 'total_leftover'  => PpicMasterService::decimal($agg['total_leftover'] ?? '0', 4),
             ],

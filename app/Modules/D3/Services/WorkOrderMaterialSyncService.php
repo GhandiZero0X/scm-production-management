@@ -57,6 +57,9 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
         }
 
         $spbbType     = strtoupper(trim((string) ($payload['spbb_type'] ?? 'AWAL')));
+        if (! in_array($spbbType, ['AWAL', 'LANJUTAN'], true)) {
+            throw DomainValidationException::unprocessable('VAL-002', 'spbb_type harus AWAL atau LANJUTAN.');
+        }
         $parentSpbbId = isset($payload['parent_spbb_id']) && $payload['parent_spbb_id'] !== ''
             ? (int) $payload['parent_spbb_id']
             : null;

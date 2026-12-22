@@ -119,7 +119,6 @@ class SpbbController extends BaseController
         $typeTitleMap = [
             'AWAL'     => 'Posting SPBB FEFO',
             'LANJUTAN' => 'Posting SPBB Lanjutan',
-            'WO_QC'    => 'Posting SPBB WO-QC',
         ];
         $pageTitle = ($typeTitleMap[$spbb['spbb_type']] ?? 'Posting SPBB') . ' — ' . $spbb['spbb_number'];
 

@@ -10,7 +10,7 @@
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/spbb-requests') ?>">Kembali ke SPBB Lanjutan</a>
     <h1 class="jfn-h1">Ajukan SPBB Lanjutan</h1>
-    <p class="jfn-caption mt-1 mb-0">Hanya bahan WO L1 sampai L3. WO-QC dan utilitas tidak diajukan di sini.</p>
+    <p class="jfn-caption mt-1 mb-0">Hanya bahan WO L1 sampai L3. Utilitas tidak diajukan di sini.</p>
   </div>
 </div>
 

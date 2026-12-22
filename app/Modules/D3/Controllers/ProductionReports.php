@@ -248,14 +248,13 @@ class ProductionReports extends BaseController
         $summary = array_merge($this->reportMetaLines('Laporan Pemakaian Bahan Baku', $filters), $canViewFinancials ? [
             'Total Biaya Bahan (RM): Rp ' . self::formatDecimal($kpis['total_rm_cost'], 2),
             'Total Biaya Utilitas (JASA): Rp ' . self::formatDecimal($kpis['total_jasa_cost'], 2),
-            'Total Biaya Bahan QC: Rp ' . self::formatDecimal($kpis['total_qc_cost'], 2),
         ] : ['Laporan qty pemakaian bahan dan meter utilitas.']);
         if ($data['truncated']) {
             $summary[] = 'Menampilkan ' . $data['row_limit'] . ' baris pertama, persempit filter untuk data lengkap.';
         }
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Laporan Pemakaian Bahan & Utilitas - PT Jatim Food Nusantara',
-            $canViewFinancials ? 'Rincian pemakaian bahan fisik (RM), bahan QC, dan meter utilitas (JASA) per Work Order berdasarkan snapshot harga standar.' : 'Rincian qty pemakaian bahan fisik (RM), bahan QC, dan meter utilitas (JASA) per Work Order.',
+            $canViewFinancials ? 'Rincian pemakaian bahan fisik (RM) dan meter utilitas (JASA) per Work Order berdasarkan snapshot harga standar.' : 'Rincian qty pemakaian bahan fisik (RM) dan meter utilitas (JASA) per Work Order.',
             $canViewFinancials ? ['No. WO', 'No. PRO', 'Waktu WO', 'Nama Bahan / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa Akhir', 'Terpakai', 'Biaya'] : ['No. WO', 'No. PRO', 'Waktu WO', 'Nama Bahan / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa Akhir', 'Terpakai'],
             $rows,
             $canViewFinancials ? [11, 11, 14, 15, 7, 7, 7, 7, 7, 7, 7] : [12, 12, 15, 17, 8, 8, 8, 8, 7, 8],

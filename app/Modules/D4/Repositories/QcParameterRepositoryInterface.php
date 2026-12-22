@@ -31,7 +31,7 @@ interface QcParameterRepositoryInterface
     public function search(array $filters = []): array;
 
     /**
-     * @return array{ALL: int, WO_L1: int, WO_L2: int, WO_L3: int, WO_QC: int, FINAL_IR: int}
+     * @return array{ALL: int, WO_L1: int, WO_L2: int, WO_L3: int, FINAL_IR: int}
      */
     public function countByStage(): array;
 

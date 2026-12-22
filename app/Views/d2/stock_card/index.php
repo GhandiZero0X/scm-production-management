@@ -51,7 +51,6 @@ $refLabelMap = [
     'SPBB_OUT_RM'    => 'SPBB Keluar',
     'SPBB_IN_PROD'   => 'SPBB Masuk Prod',
     'PROD_CONSUME'   => 'Pemakaian Prod',
-    'SPBB_WO_QC'     => 'SPBB Uji Mutu',
     'IR_RECEIPT'     => 'IR Receipt',
     'RETURN_RECEIPT' => 'Return Receipt',
     'DO_OUT'         => 'Kirim DO',

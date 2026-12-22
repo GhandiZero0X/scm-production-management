@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Contracts\D3\WorkOrderQcGateServiceInterface;
 use App\Contracts\D3\WorkOrderQueryServiceInterface;
-use App\Contracts\D4\WoQcRequirementServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Contracts\Sys\DocumentSequenceServiceInterface;
 use App\Modules\D4\Exceptions\QcValidationException;
@@ -14,7 +13,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 
 final class QcPermissionServiceTest extends CIUnitTestCase
 {
-    public function testOnlyQcInspectorCanPostInspectionAndSaveWoQcRequirements(): void
+    public function testOnlyQcInspectorCanPostInspection(): void
     {
         $service = $this->makeService();
 
@@ -31,15 +30,6 @@ final class QcPermissionServiceTest extends CIUnitTestCase
                 $this->assertSame('VAL-003', $e->getErrorCode());
             }
 
-            try {
-                $service->saveWoQcRequirements(
-                    ['work_order_id' => 1, 'items' => [['item_id' => 12, 'qty_required' => '1']]],
-                    ['id' => 5, 'username' => 'x', 'role_code' => $role]
-                );
-                $this->fail('Role ' . $role . ' harus ditolak mengisi kebutuhan WO-QC.');
-            } catch (QcValidationException $e) {
-                $this->assertSame(403, $e->getHttpStatus());
-            }
         }
     }
 
@@ -56,7 +46,8 @@ final class QcPermissionServiceTest extends CIUnitTestCase
         $routes = (string) file_get_contents(APPPATH . 'Modules/D4/Config/Routes.php');
         $this->assertStringContainsString("post('/', [QcLineInspectionController::class, 'store'], ['filter' => 'auth:d4.qc.inspect']", $routes);
         $this->assertStringContainsString("post('wo-inspections', [QcApiController::class, 'createWoInspection'], ['filter' => 'auth:d4.qc.inspect']", $routes);
-        $this->assertStringContainsString("post('wo-requirements', [QcApiController::class, 'saveWoRequirements'], ['filter' => 'auth:d4.qc.inspect']", $routes);
+        $this->assertStringNotContainsString('wo-requirements', $routes);
+        $this->assertStringNotContainsString('qc/bom', $routes);
         $this->assertStringContainsString('d3.production.manage', $routes);
     }
 
@@ -93,9 +84,6 @@ final class QcPermissionServiceTest extends CIUnitTestCase
             },
             new class implements WorkOrderQcGateServiceInterface {
                 public function updateQcStatus(int $woId, array $payload, ?string $idempotencyKey = null): array { return []; }
-            },
-            new class implements WoQcRequirementServiceInterface {
-                public function getByWorkOrder(int $workOrderId): array { return []; }
             },
             new class implements DocumentSequenceServiceInterface {
                 public function generateNext(string $docType, ?string $periodYm = null, ?string $suffix = null): array { return []; }

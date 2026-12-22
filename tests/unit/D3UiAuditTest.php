@@ -23,12 +23,13 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('oldQtyByItem', $this->source('public/assets/js/d3/d3-spbb-create.js'));
     }
 
-    public function testBomFormPreservesLevelFourAndCountsOverheadWithoutJasa(): void
+    public function testBomFormHasOnlyThreeLevelsAndCountsOverheadWithoutJasa(): void
     {
         $form = $this->source('app/Views/ppic/bom/form.php');
 
-        $this->assertStringContainsString('name="preserve_level_4"', $form);
-        $this->assertStringContainsString('data-l4-total', $this->source('app/Views/ppic/bom/_hpp_summary.php'));
+        $this->assertStringNotContainsString('preserve_level_4', $form);
+        $this->assertStringNotContainsString('levels[4]', $form);
+        $this->assertStringNotContainsString('data-l4-total', $this->source('app/Views/ppic/bom/_hpp_summary.php'));
         $bomScript = $this->source('public/assets/js/d3/d3-bom-form.js');
         $this->assertStringContainsString("opt.dataset.type === 'JASA'", $bomScript);
         $this->assertStringContainsString('if (!hasJasa && overhead > 0)', $bomScript);
@@ -47,8 +48,8 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('$canView', $proResults);
 
         $materialUsage = $this->source('app/Views/d3/reports/material_usage.php');
-        $this->assertStringContainsString('value="QC"', $materialUsage);
-        $this->assertStringContainsString('value="QC_CONSUMABLE"', $materialUsage);
+        $this->assertStringNotContainsString('value="QC"', $materialUsage);
+        $this->assertStringNotContainsString('value="QC_CONSUMABLE"', $materialUsage);
         $this->assertStringContainsString('$canExportMaterial', $materialUsage);
     }
 
@@ -81,25 +82,25 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString("\$oldAllocation['sales_return_id']", $proForm);
     }
 
-    public function testWoQcExecutionFormIsSeparatedFromProductionAndPpic(): void
+    public function testWoDetailHasNoWoQcBranchAndQcInspectAction(): void
     {
         $detail = $this->source('app/Views/d3/wo/detail.php');
         $this->assertStringContainsString('$canExecute', $detail);
-        $this->assertStringContainsString('<?php if ($isQcWo): ?>', $detail);
-        $this->assertStringContainsString('Status WO-QC', $detail);
+        $this->assertStringNotContainsString('$isQcWo', $detail);
+        $this->assertStringNotContainsString('WO-QC', $detail);
+        $this->assertStringContainsString('Status QC', $detail);
         $this->assertStringNotContainsString('Hanya Pantau', $detail);
         $this->assertStringNotContainsString('Halaman ini menampilkan kebutuhan, status, dan riwayat hasil WO-QC.', $detail);
         $this->assertStringNotContainsString('PPIC hanya memantau', $detail);
         $this->assertStringContainsString('$canInspectNow', $detail);
         $this->assertStringContainsString("site_url('qc/line-inspections/inspect/'", $detail);
-        $this->assertStringContainsString('Isi Inspeksi WO-QC', $detail);
         $this->assertStringContainsString('Isi QC', $detail);
 
         $controller = $this->source('app/Modules/D3/Controllers/WorkOrders.php');
         $this->assertStringContainsString('d4.qc.inspect', $controller);
     }
 
-    public function testHeaderActionsRightLatestSoPickerAndParallelWoQcCopy(): void
+    public function testHeaderActionsRightLatestSoPickerAndWoCopy(): void
     {
         $css = $this->source('public/assets/css/ppic.css');
         $this->assertStringContainsString('.jfn-page-header>.jfn-page-actions{margin-left:auto;justify-content:flex-end', $css);
@@ -120,15 +121,15 @@ final class D3UiAuditTest extends CIUnitTestCase
         $woDetail = $this->source('app/Views/d3/wo/detail.php');
         $this->assertStringContainsString('L1 bisa langsung dirilis.', $woDetail);
         $this->assertStringNotContainsString('WO-QC jalur paralel', $woDetail);
-        $this->assertStringContainsString('WO-QC tidak menahan L1, L2, dan L3.', $woDetail);
+        $this->assertStringNotContainsString('WO-QC', $woDetail);
     }
 
     public function testDashboardWoAndProResultButtonsFollowQcOwnership(): void
     {
         $woIndex = $this->source('app/Views/d3/wo/index.php');
-        $this->assertStringContainsString("'Lihat WO-QC'", $woIndex);
+        $this->assertStringNotContainsString('WO-QC', $woIndex);
         $this->assertStringContainsString("'Lihat WO'", $woIndex);
-        $this->assertStringContainsString("'Isi Inspeksi WO-QC'", $woIndex);
+        $this->assertStringContainsString("'Isi QC'", $woIndex);
 
         $productionDashboard = $this->source('app/Views/dashboard/production.php');
         $this->assertStringNotContainsString('WO Perlu Dikerjakan', $productionDashboard);
@@ -186,7 +187,7 @@ final class D3UiAuditTest extends CIUnitTestCase
     {
         $bomIndex = $this->source('app/Views/ppic/bom/index.php');
         $this->assertStringContainsString('Semua versi', $bomIndex);
-        $this->assertStringContainsString('value="waiting_qc"', $bomIndex);
+        $this->assertStringContainsString('value="waiting_activation"', $bomIndex);
         $this->assertStringContainsString('Default Aktif', $bomIndex);
         $this->assertStringNotContainsString('Jadikan Default', $bomIndex);
         $this->assertStringNotContainsString('eligible_for_default', $bomIndex);
@@ -257,11 +258,10 @@ final class D3UiAuditTest extends CIUnitTestCase
             $this->source('app/Views/d3/pro_results/index.php')
         );
 
-        // Standard costs and the QC BOM list use the shared partial
+        // Standard costs use the shared partial
         // instead of narrow Bootstrap button columns or inline buttons.
         foreach ([
             'app/Views/ppic/standard_costs/index.php',
-            'app/Views/qc/bom/index.php',
         ] as $view) {
             $this->assertStringContainsString('d3/partials/ui/filter_actions', $this->source($view), $view);
         }
@@ -470,8 +470,8 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('md5_file', $this->source('app/Views/auth/layout.php'));
         $this->assertStringContainsString('md5_file', $this->source('app/Modules/D3/Support/D3Presenter.php'));
         // Satu versi Master BOM tidak diedit di tempat, jadi daftar PPIC
-        // dan QC hanya menampilkan Dibuat, tanpa Diperbarui.
-        foreach (['app/Views/ppic/bom/index.php', 'app/Views/qc/bom/index.php'] as $bomIndex) {
+        // hanya menampilkan Dibuat, tanpa Diperbarui.
+        foreach (['app/Views/ppic/bom/index.php'] as $bomIndex) {
             $bomSource = $this->source($bomIndex);
             $this->assertStringContainsString('Dibuat', $bomSource);
             $this->assertStringNotContainsString('Diperbarui', $bomSource);
@@ -481,12 +481,12 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('Buat Versi Baru', $this->source('app/Views/ppic/bom/index.php'));
         $this->assertStringContainsString('Buat Versi Baru', $this->source('app/Views/ppic/bom/detail.php'));
         $this->assertStringContainsString('Buat Versi Baru Master BOM', $this->source('app/Views/ppic/bom/form.php'));
-        foreach (['app/Views/ppic/bom/detail.php', 'app/Views/qc/bom/detail.php'] as $bomDetail) {
+        foreach (['app/Views/ppic/bom/detail.php'] as $bomDetail) {
             $this->assertStringNotContainsString('Diperbarui', $this->source($bomDetail));
         }
         $ppicMaster = $this->source('app/Modules/D3/Services/PpicMasterService.php');
         $this->assertStringContainsString('Satu versi BOM tidak pernah diedit di tempat', $ppicMaster);
-        $this->assertStringContainsString('Bahan QC L4 hanya bisa diisi pada versi Master BOM yang Menunggu QC', $ppicMaster);
+        $this->assertStringNotContainsString('saveBomQcItems', $ppicMaster);
 
         foreach ([
             'app/Views/d3/pro/create.php',

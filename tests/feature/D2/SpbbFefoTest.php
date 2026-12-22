@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\D2;
 
 use App\Contracts\D3\WorkOrderQueryServiceInterface;
-use App\Contracts\D4\WoQcRequirementServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D2\Repositories\StockMutationRepositoryInterface;
@@ -23,7 +22,7 @@ use Tests\Support\D2\TestDbResult;
 
 /**
  * Automated tests for SPBB FEFO & WH-PROD Availability/Consumption:
- * - TC-D2-06-1..06-3 (SPBB Awal, Lanjutan, WO-QC)
+ * - TC-D2-06-1..06-3 (SPBB Awal, Lanjutan, penolakan WO-QC)
  * - TC-D2-07-1..07-3 (FEFO ordering, split batch, blokir Expired)
  * - TC-D2-08-1..08-2 (API-09 RM Availability WH-PROD+WH-RM & API-12 PROD_CONSUME netto)
  */
@@ -185,41 +184,23 @@ final class SpbbFefoTest extends CIUnitTestCase
         $this->assertSame(1, $postLog['parent_spbb_id']);
     }
 
-    public function testTcD2063SpbbWoQcDirectOutWithoutWhProdEntry(): void
+    public function testTcD2063SpbbWoQcTypeIsRejected(): void
     {
         $h = $this->createHarness();
 
-        $req = $h['requestService']->createRequest([
-            'spbb_type'    => 'WO_QC',
-            'pro_id'       => 10,
-            'wo_id'        => 102, // QC Released
-            'requested_by' => 5,
-            'items'        => [['item_id' => 12, 'qty_requested' => '100.0000', 'standard_cost_snapshot' => '2500.00']],
-        ], 'idem-tc-06-3-req');
-
-        $post = $h['postingService']->postSpbb(
-            $req['spbb_id'],
-            [
-                'posting_date' => self::CLOCK_DATE,
-                'allocations'  => [
-                    [
-                        'item_id'            => 12,
-                        'batch_id'           => 104,
-                        'source_location_id' => 2,
-                        'qty_issued'         => '100.0000',
-                    ],
-                ],
-            ],
-            6,
-            'idem-tc-06-3-post'
-        );
-
-        $this->assertSame('Posted', $post['status']);
-        $this->assertCount(1, $post['mutations']);
-        $this->assertSame('SPBB_WO_QC', $post['mutations'][0]['reference_type']);
-        $this->assertNull($post['items'][0]['dest_location_id']);
-        $this->assertSame('900.0000', $h['db']->getBalanceQty(12, 1, 2, 104));
-        $this->assertSame('0.0000', $h['db']->getBalanceQty(12, 2, 3, 104));
+        try {
+            $h['requestService']->createRequest([
+                'spbb_type'    => 'WO_QC',
+                'pro_id'       => 10,
+                'wo_id'        => 102,
+                'requested_by' => 5,
+                'items'        => [['item_id' => 12, 'qty_requested' => '100.0000', 'standard_cost_snapshot' => '2500.00']],
+            ], 'idem-tc-06-3-req');
+            $this->fail('Expected VAL-002 for SPBB WO_QC');
+        } catch (DomainValidationException $e) {
+            $this->assertSame('VAL-002', $e->getErrorCode());
+        }
+        $this->assertSame([], $h['db']->spbbDocuments);
     }
 
     public function testTcD2071FefoRecommendsEarliestActiveExpiryFirst(): void
@@ -432,12 +413,11 @@ final class SpbbFefoTest extends CIUnitTestCase
         $sequence      = new InMemorySequenceService(['SPBB' => 0]);
         $woQuery       = new SpbbFeatureWoQuery($db);
         $woSync        = new WorkOrderMaterialSyncService($db, $auditLog, $idempotency);
-        $woQcReq       = new SpbbFeatureWoQcReq();
 
         return [
             'db'                  => $db,
             'requestService'      => new SpbbRequestService($db, $sequence, $auditLog, $idempotency, $woQuery),
-            'postingService'      => new SpbbPostingService($db, $stockMutation, $auditLog, $idempotency, $woQuery, $woSync, $woQcReq, self::CLOCK_DATE),
+            'postingService'      => new SpbbPostingService($db, $stockMutation, $auditLog, $idempotency, $woQuery, $woSync, self::CLOCK_DATE),
             'availabilityService' => new InventoryAvailabilityService($db, $stockMutation, self::CLOCK_DATE),
             'whProdService'       => new WhProdConsumptionService($db, $stockMutation, $auditLog, $idempotency, self::CLOCK_DATE, $woQuery),
         ];
@@ -483,14 +463,6 @@ final class SpbbFeatureWoQuery implements WorkOrderQueryServiceInterface
         }
 
         return $this->db->workOrders[$workOrderId];
-    }
-}
-
-final class SpbbFeatureWoQcReq implements WoQcRequirementServiceInterface
-{
-    public function getByWorkOrder(int $workOrderId): array
-    {
-        return [];
     }
 }
 
@@ -625,7 +597,7 @@ final class SpbbFeatureDbConnection extends AbstractFakeDbConnection
     public array $workOrders = [
         100 => ['work_order_id' => 100, 'id' => 100, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0001', 'pro_qty_target' => '1000.0000', 'wo_number' => 'WO-202612-0001-L1', 'wo_type' => 'L1', 'status' => 'Released', 'level_name' => 'Penggorengan'],
         101 => ['work_order_id' => 101, 'id' => 101, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0001', 'pro_qty_target' => '1000.0000', 'wo_number' => 'WO-202612-0001-L2', 'wo_type' => 'L2', 'status' => 'In Progress', 'level_name' => 'Pembumbuan'],
-        102 => ['work_order_id' => 102, 'id' => 102, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0001', 'pro_qty_target' => '1000.0000', 'wo_number' => 'WO-202612-0001-QC', 'wo_type' => 'QC', 'status' => 'Released', 'level_name' => 'Inspeksi Mutu'],
+        102 => ['work_order_id' => 102, 'id' => 102, 'pro_id' => 10, 'pro_number' => 'PRO-202612-0001', 'pro_qty_target' => '1000.0000', 'wo_number' => 'WO-202612-0001-L3', 'wo_type' => 'L3', 'status' => 'Released', 'level_name' => 'Pengemasan'],
     ];
 
     /** @var array<int, array<string, mixed>> */

@@ -138,7 +138,7 @@ class SpbbApiController extends BaseController
      *   ]
      * }
      * posting_date opsional (default hari ini). dest_location_id wajib
-     * lokasi aktif WH-PROD untuk SPBB AWAL/LANJUTAN, diabaikan untuk WO_QC.
+     * lokasi aktif WH-PROD untuk SPBB AWAL/LANJUTAN.
      * Total qty_issued per item wajib sama dengan qty_requested.
      */
     public function postSpbb(int $id): ResponseInterface
