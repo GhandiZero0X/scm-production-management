@@ -388,9 +388,6 @@ $canExportPdf = $canExportPdf ?? true;
 
         function buildSummary(item) {
             const payload = item.payload || {};
-            if (payload.reason) return String(payload.reason);
-            if (payload.notes) return String(payload.notes);
-
             const label = item.document_number || item.entity_label || item.entity_type;
             const actionMap = {
                 CREATE: `Menambahkan data baru ${item.entity_label} (${item.entity_type})`,
@@ -409,8 +406,17 @@ $canExportPdf = $canExportPdf ?? true;
                 QC_FAIL: `Inspeksi QC ${label} dinyatakan TIDAK LULUS`,
                 RECORD_LEFTOVER: `Mencatat sisa bahan produksi pada ${label}`,
                 CONFIRM_RECEIVED: `Konfirmasi penerimaan pengiriman ${label}`,
+                DO_CREATED: `Membuat Surat Jalan ${label}`,
+                DO_CONFIRMED_RECEIVED: `Konfirmasi penerimaan Surat Jalan ${label}`,
+                DO_CANCELLED: `Membatalkan Surat Jalan ${label}${payload.reason ? ' — ' + payload.reason : ''}`,
                 RELEASE: `Merilis ${label}`,
             };
+
+            if (item.action === 'DO_CANCELLED') {
+                return actionMap.DO_CANCELLED;
+            }
+            if (payload.reason) return String(payload.reason);
+            if (payload.notes) return String(payload.notes);
 
             if (actionMap[item.action]) {
                 return actionMap[item.action];

@@ -84,12 +84,13 @@ $routes->group('api/v1/qc', static function (RouteCollection $routes): void {
 // Web UI — Logistics Delivery Order (Surat Jalan)
 $routes->get('logistics/deliveries', static fn() => redirect()->to(site_url('logistics/delivery-orders')));
 
-$routes->group('logistics/delivery-orders', static function (RouteCollection $routes): void {
+$routes->group('logistics/delivery-orders', ['filter' => 'auth'], static function (RouteCollection $routes): void {
     $routes->get('/', [DeliveryOrderController::class, 'index']);
     $routes->get('create', [DeliveryOrderController::class, 'create']);
     $routes->get('confirm', [DeliveryOrderController::class, 'confirm']);
     $routes->get('data', [DeliveryOrderController::class, 'data']);
     $routes->post('/', [DeliveryOrderController::class, 'store']);
+    $routes->post('(:num)/cancel', [DeliveryOrderController::class, 'cancel/$1']);
     $routes->post('(:num)/confirm-received', [DeliveryOrderController::class, 'confirmReceived/$1']);
     $routes->post('(:num)/confirm-payment', [DeliveryOrderController::class, 'confirmPayment/$1'], ['filter' => 'auth:d1.payment.confirm']);
     $routes->get('(:num)/print', [DeliveryOrderController::class, 'printSuratJalan/$1']);

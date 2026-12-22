@@ -17,6 +17,7 @@ $bootData = [
     'approvedReturns'   => $approvedReturns,
     'urls'              => [
         'store'              => site_url('logistics/delivery-orders'),
+        'cancelBase'         => site_url('logistics/delivery-orders/__ID__/cancel'),
         'confirmBase'        => site_url('logistics/delivery-orders/__ID__/confirm-received'),
         'confirmPaymentBase' => site_url('logistics/delivery-orders/__ID__/confirm-payment'),
         'printBase'          => site_url('logistics/delivery-orders/__ID__/print'),
@@ -86,20 +87,20 @@ $bootData = [
 <div class="jfn-card">
   <div class="jfn-tabs-bar" role="tablist" aria-label="Alur Surat Jalan">
     <button type="button"
-            class="jfn-tab-btn <?= in_array($activeTab, ['list', 'create'], true) ? 'is-active' : '' ?>"
-            data-do-tab="list"
-            role="tab"
-            aria-selected="<?= in_array($activeTab, ['list', 'create'], true) ? 'true' : 'false' ?>">
-      Daftar &amp; Status DO
-      <span id="tabOpenSoBadge" class="jfn-chip-info" <?= empty($openSalesOrders) ? 'hidden' : '' ?>><?= count($openSalesOrders) ?></span>
-    </button>
-    <button type="button"
             class="jfn-tab-btn <?= $activeTab === 'history' ? 'is-active' : '' ?>"
             data-do-tab="history"
             role="tab"
             aria-selected="<?= $activeTab === 'history' ? 'true' : 'false' ?>">
       Riwayat Surat Jalan
       <span id="tabHistoryDoBadge" class="jfn-chip-neutral" <?= empty($doList) ? 'hidden' : '' ?>><?= count($doList) ?></span>
+    </button>
+     <button type="button"
+            class="jfn-tab-btn <?= in_array($activeTab, ['list', 'create'], true) ? 'is-active' : '' ?>"
+            data-do-tab="list"
+            role="tab"
+            aria-selected="<?= in_array($activeTab, ['list', 'create'], true) ? 'true' : 'false' ?>">
+      Daftar &amp; Status DO
+      <span id="tabOpenSoBadge" class="jfn-chip-info" <?= empty($openSalesOrders) ? 'hidden' : '' ?>><?= count($openSalesOrders) ?></span>
     </button>
     <button type="button"
             class="jfn-tab-btn <?= $activeTab === 'confirm' ? 'is-active' : '' ?>"
@@ -288,9 +289,8 @@ $bootData = [
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
           <h2 class="h6 fw-bold mb-1">Antrean Konfirmasi Diterima (Status: Kirim)</h2>
-          <div class="text-muted small">Klik baris atau tombol <strong>Detail Konfirmasi</strong> untuk mencatat waktu terima sebagai patokan batas retur 24 jam.</div>
+          <div class="text-muted small">Klik baris atau tombol <strong>Detail Konfirmasi</strong> untuk mencatat waktu terima (<code>received_at</code>) sebagai acuan durasi retur &amp; jatuh tempo pembayaran.</div>
         </div>
-        <span class="jfn-chip-info">Batas Retur: 24 Jam sejak diterima</span>
       </div>
 
       <div id="doConfirmEmptyState" class="text-center py-5" hidden>
@@ -336,9 +336,9 @@ $bootData = [
         </div>
         <div class="col-md-4">
           <div class="p-3 rounded border bg-light h-100 d-flex flex-column justify-content-center">
-            <div class="text-muted small">Batas Waktu Pengajuan Retur</div>
-            <div class="fw-bold text-dark fs-5" id="doConfirmReturnWindowTitle">24 Jam</div>
-            <div class="small text-muted" id="doConfirmReturnWindowSub">Aktif setelah dikonfirmasi Diterima</div>
+            <div class="text-muted small">Ketentuan Pengajuan Retur</div>
+            <div class="fw-bold text-dark fs-6" id="doConfirmReturnWindowTitle">Tanpa Blokir 24 Jam</div>
+            <div class="small text-muted" id="doConfirmReturnWindowSub">Waktu terima dicatat sebagai acuan durasi retur</div>
           </div>
         </div>
       </div>
@@ -398,7 +398,7 @@ $bootData = [
       </div>
 
       <div class="d-flex justify-content-end gap-2 pt-3 border-top">
-        <button type="button" id="btnSubmitDoConfirm" class="btn-jfn-primary">Konfirmasi Diterima (Mulai Retur 24 Jam)</button>
+        <button type="button" id="btnSubmitDoConfirm" class="btn-jfn-primary">Konfirmasi Diterima</button>
       </div>
     </div>
   </section>
@@ -446,6 +446,7 @@ $bootData = [
       </div>
       <div class="modal-body" id="doDetailModalBody"></div>
       <div class="modal-footer">
+        <button type="button" id="doDetailCancelBtn" class="btn-jfn-danger-outline me-auto" hidden>Batalkan DO</button>
         <a id="doDetailPrintBtn" href="#" target="_blank" rel="noopener" class="btn-jfn-secondary">Cetak Surat Jalan</a>
         <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Tutup</button>
       </div>

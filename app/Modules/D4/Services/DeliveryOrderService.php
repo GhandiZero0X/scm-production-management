@@ -506,6 +506,92 @@ class DeliveryOrderService
     }
 
     /**
+     * Batalkan Surat Jalan (DO) khusus status 'Siap Kirim' (belum dikirim gudang).
+     *
+     * @param array<string, mixed> $payload
+     * @param array<string, mixed> $actor
+     * @param array<string, mixed> $requestMeta
+     *
+     * @return array<string, mixed>
+     */
+    public function cancelDeliveryOrder(int $doId, array $payload, array $actor, array $requestMeta = []): array
+    {
+        $reason = trim((string) ($payload['reason'] ?? ''));
+        if ($reason === '') {
+            $reason = 'Dibatalkan sebelum barang dikirim oleh pihak gudang.';
+        }
+
+        $actorId = (int) ($actor['user_id'] ?? 1);
+
+        $this->db->transException(true)->transStart();
+
+        $row = $this->db->query(
+            'SELECT * FROM delivery_orders WHERE id = ? FOR UPDATE',
+            [$doId]
+        )->getRowArray();
+
+        if (! $row) {
+            $this->db->transRollback();
+            throw DomainValidationException::notFound('DO-404', 'Surat Jalan tidak ditemukan.');
+        }
+
+        $status = (string) ($row['status'] ?? '');
+        if ($status !== 'Siap Kirim' || ! empty($row['dispatched_at'])) {
+            $this->db->transRollback();
+            throw DomainValidationException::conflict(
+                'ST-001',
+                'Surat Jalan sudah dikirim oleh pihak gudang dan tidak dapat dibatalkan.'
+            );
+        }
+
+        $items = $this->db->table('delivery_order_items')
+            ->where('delivery_order_id', $doId)
+            ->get()
+            ->getResultArray();
+
+        $this->auditLog->record([
+            'event_category'  => 'TRANSACTION',
+            'domain_code'     => 'D4',
+            'action'          => 'DO_CANCELLED',
+            'status'          => 'SUCCESS',
+            'entity_type'     => 'delivery_orders',
+            'entity_id'       => $doId,
+            'entity_label'    => (string) ($row['do_number'] ?? "DO-{$doId}"),
+            'document_number' => (string) ($row['do_number'] ?? "DO-{$doId}"),
+            'user_id'         => $actorId,
+            'role_code'       => (string) ($actor['role_code'] ?? 'logistics'),
+            'ip_address'      => (string) ($requestMeta['ip_address'] ?? '127.0.0.1'),
+            'user_agent'      => (string) ($requestMeta['user_agent'] ?? ''),
+            'source'          => 'app',
+            'old_values'      => [
+                'do_number'      => $row['do_number'] ?? null,
+                'do_type'        => $row['do_type'] ?? null,
+                'sales_order_id' => $row['sales_order_id'] ?? null,
+                'status'         => $status,
+                'items'          => $items,
+            ],
+            'new_values'      => [
+                'cancelled' => true,
+                'reason'    => $reason,
+            ],
+            'payload'         => [
+                'reason' => $reason,
+            ],
+        ]);
+
+        $this->db->table('delivery_order_items')->where('delivery_order_id', $doId)->delete();
+        $this->db->table('delivery_orders')->where('id', $doId)->delete();
+
+        $this->db->transComplete();
+
+        return [
+            'id'        => $doId,
+            'do_number' => (string) ($row['do_number'] ?? "DO-{$doId}"),
+            'reason'    => $reason,
+        ];
+    }
+
+    /**
      * Konfirmasi pembayaran DO lunas (permission d1.payment.confirm — Sales).
      *
      * @param array<string, mixed> $payload
