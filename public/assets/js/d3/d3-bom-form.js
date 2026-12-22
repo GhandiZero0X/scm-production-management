@@ -115,7 +115,7 @@
         });
         if (filled === 0) warnings.push('Level ' + section.dataset.level + ' belum ada komponen.');
       });
-      warnings.push('Sesudah disimpan, BOM menunggu QC. Bahan QC L4 diisi lalu BOM diaktifkan.');
+      warnings.push('Sesudah disimpan, BOM menunggu aktivasi PPIC.');
       warningEl.textContent = warnings.join(' ');
       warningEl.hidden = false;
     }
@@ -326,8 +326,7 @@
           });
           return c;
         };
-        const l4Count = document.querySelector('[data-l4-count]')?.dataset.l4Count || '0';
-        preCounts.textContent = 'L1: ' + countLvl(1) + ' | L2: ' + countLvl(2) + ' | L3: ' + countLvl(3) + ' | L4: ' + l4Count + ' item';
+        preCounts.textContent = 'L1: ' + countLvl(1) + ' | L2: ' + countLvl(2) + ' | L3: ' + countLvl(3) + ' item';
       }
       if (preHpp && unitEl) {
         preHpp.textContent = unitEl.textContent;

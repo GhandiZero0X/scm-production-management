@@ -343,13 +343,8 @@
       const payload = {
         work_order_id: selectedWo.id,
         notes: notesEl.value.trim(),
-        qty_inspected: numVal('input-qty-inspected'),
-        qty_good: numVal('input-qty-good'),
-        qty_reject: numVal('input-qty-reject'),
-        qty_rework: numVal('input-qty-rework'),
         sample_weight_min_g: numVal('input-sample-min'),
         sample_weight_avg_g: numVal('input-sample-avg'),
-        variance_reason: (document.getElementById('input-variance-reason') || {}).value || '',
         parameters: params.map((p) => ({
           qc_parameter_id: p.id,
           value: (paramDrafts[p.id] || {}).value ?? '',
