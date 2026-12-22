@@ -40,7 +40,238 @@
 
     let pollTimerId = null;
     let isFetching = false;
+    let isRefreshingDom = false;
     let stopped = false;
+    const knownBadgeCounts = {};
+    const knownDomainSignatures = {};
+    const pendingRefreshDomains = new Set();
+    let liveStatusEl = null;
+
+    const getZonesOnPage = () => Array.from(document.querySelectorAll('[data-live-refresh-zone]'));
+
+    const ensureLiveStatusIndicator = () => {
+      if (liveStatusEl && liveStatusEl.isConnected) return liveStatusEl;
+      if (getZonesOnPage().length === 0) return null;
+
+      let existing = document.querySelector('[data-live-status]');
+      if (!existing) {
+        existing = document.createElement('span');
+        existing.setAttribute('data-live-status', '1');
+        existing.className = 'jfn-live-status d-inline-flex align-items-center gap-1';
+        existing.innerHTML = '<span class="jfn-live-status__dot" aria-hidden="true"></span><span class="jfn-live-status__text">Live</span>';
+
+        const anchor = document.querySelector('.jfn-page-actions')
+          || document.querySelector('.jfn-page-header')
+          || document.querySelector('.jfn-main');
+        if (anchor) {
+          anchor.appendChild(existing);
+        } else {
+          return null;
+        }
+      }
+      liveStatusEl = existing;
+      return liveStatusEl;
+    };
+
+    const formatWibTime = () => {
+      try {
+        return new Intl.DateTimeFormat('id-ID', {
+          timeZone: 'Asia/Jakarta',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        }).format(new Date()).replace(/\./g, ':');
+      } catch (_) {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      }
+    };
+
+    const updateLiveStatusText = (label) => {
+      const el = ensureLiveStatusIndicator();
+      if (!el) return;
+      const textEl = el.querySelector('.jfn-live-status__text') || el;
+      textEl.textContent = label;
+    };
+
+    const updateSidebarBadges = (sidebarBadges) => {
+      if (!sidebarBadges || typeof sidebarBadges !== 'object') return;
+      document.querySelectorAll('[data-sidebar-badge]').forEach((el) => {
+        const key = el.getAttribute('data-sidebar-badge') || '';
+        if (!key || !Object.prototype.hasOwnProperty.call(sidebarBadges, key)) return;
+
+        const nextCount = Math.max(0, parseInt(sidebarBadges[key], 10) || 0);
+        const attrPrev = el.getAttribute('data-badge-value');
+        const prevCount = Object.prototype.hasOwnProperty.call(knownBadgeCounts, key)
+          ? knownBadgeCounts[key]
+          : (attrPrev !== null ? Math.max(0, parseInt(attrPrev, 10) || 0) : nextCount);
+
+        el.textContent = String(nextCount);
+        el.setAttribute('data-badge-value', String(nextCount));
+        el.classList.toggle('d-none', nextCount <= 0);
+        el.classList.toggle('d-inline-flex', nextCount > 0);
+
+        if (nextCount > prevCount) {
+          el.classList.remove('jfn-badge-updated');
+          void el.offsetWidth;
+          el.classList.add('jfn-badge-updated');
+          window.setTimeout(() => el.classList.remove('jfn-badge-updated'), 1000);
+        }
+
+        knownBadgeCounts[key] = nextCount;
+      });
+    };
+
+    const isSmartPaused = (domains) => {
+      if (document.visibilityState === 'hidden') return true;
+      if (document.querySelector('.modal.show')) return true;
+
+      const active = document.activeElement;
+      if (active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) {
+        const zone = active.closest('[data-live-refresh-zone]');
+        if (zone) {
+          const zoneDomain = (zone.getAttribute('data-live-domain') || '').toUpperCase();
+          if (domains.size === 0 || domains.has(zoneDomain)) {
+            return true;
+          }
+        }
+      }
+
+      return false;
+    };
+
+    const executePendingRefresh = async () => {
+      if (stopped || isRefreshingDom || pendingRefreshDomains.size === 0) return;
+      if (isSmartPaused(pendingRefreshDomains)) return;
+
+      const targetDomains = new Set(pendingRefreshDomains);
+      pendingRefreshDomains.clear();
+
+      const zones = getZonesOnPage().filter((el) => {
+        const d = (el.getAttribute('data-live-domain') || '').toUpperCase();
+        return d && targetDomains.has(d);
+      });
+      if (zones.length === 0) return;
+
+      isRefreshingDom = true;
+      try {
+        const res = await fetch(window.location.href, {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: {
+            Accept: 'text/html',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-Live-Refresh': '1',
+          },
+        });
+
+        if (res.status === 401 || res.status === 403 || (res.redirected && res.url && res.url.includes('/login'))) {
+          stopPolling();
+          return;
+        }
+        if (!res.ok) return;
+
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        let swappedCount = 0;
+
+        zones.forEach((zoneEl) => {
+          const zoneId = zoneEl.getAttribute('data-live-refresh-zone') || '';
+          if (!zoneId) return;
+
+          const incoming = doc.querySelector(`[data-live-refresh-zone="${CSS.escape(zoneId)}"]`);
+          if (!incoming) return;
+
+          const openCollapseIds = Array.from(zoneEl.querySelectorAll('.collapse.show[id]')).map((el) => el.id);
+          const scrollLefts = Array.from(zoneEl.querySelectorAll('.table-responsive, .jfn-table-wrap')).map((el) => el.scrollLeft);
+
+          zoneEl.innerHTML = incoming.innerHTML;
+
+          openCollapseIds.forEach((id) => {
+            const colEl = zoneEl.querySelector(`#${CSS.escape(id)}`);
+            if (colEl) {
+              colEl.classList.add('show');
+              const togglers = zoneEl.querySelectorAll(
+                `[data-bs-target="#${CSS.escape(id)}"], [href="#${CSS.escape(id)}"], [aria-controls="${CSS.escape(id)}"]`
+              );
+              togglers.forEach((btn) => {
+                btn.classList.remove('collapsed');
+                btn.setAttribute('aria-expanded', 'true');
+              });
+            }
+          });
+
+          const newScrollables = zoneEl.querySelectorAll('.table-responsive, .jfn-table-wrap');
+          scrollLefts.forEach((left, idx) => {
+            if (newScrollables[idx] && left > 0) {
+              newScrollables[idx].scrollLeft = left;
+            }
+          });
+
+          if (window.bootstrap && typeof window.bootstrap.Tooltip === 'function') {
+            zoneEl.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((tipEl) => {
+              try {
+                new window.bootstrap.Tooltip(tipEl);
+              } catch (_) {
+                // ignore tooltip init error
+              }
+            });
+          }
+
+          zoneEl.classList.remove('jfn-live-refresh-updated');
+          void zoneEl.offsetWidth;
+          zoneEl.classList.add('jfn-live-refresh-updated');
+          window.setTimeout(() => zoneEl.classList.remove('jfn-live-refresh-updated'), 1500);
+          swappedCount += 1;
+        });
+
+        if (swappedCount > 0) {
+          updateLiveStatusText(`Live \u2022 Diperbarui ${formatWibTime()} WIB`);
+        }
+      } catch (_) {
+        // Silently ignore transient refresh blips
+      } finally {
+        isRefreshingDom = false;
+      }
+    };
+
+    const handleDomainSignatures = (domainSignatures) => {
+      if (!domainSignatures || typeof domainSignatures !== 'object') return;
+      const zones = getZonesOnPage();
+      if (zones.length === 0) return;
+
+      ensureLiveStatusIndicator();
+
+      const activeDomains = new Set();
+      zones.forEach((el) => {
+        const d = (el.getAttribute('data-live-domain') || '').toUpperCase();
+        if (d) activeDomains.add(d);
+      });
+
+      const changedDomains = [];
+      activeDomains.forEach((domain) => {
+        if (!Object.prototype.hasOwnProperty.call(domainSignatures, domain)) return;
+        const nextSig = String(domainSignatures[domain] || '');
+        if (!nextSig) return;
+
+        if (!Object.prototype.hasOwnProperty.call(knownDomainSignatures, domain)) {
+          knownDomainSignatures[domain] = nextSig;
+          return;
+        }
+
+        if (knownDomainSignatures[domain] !== nextSig) {
+          knownDomainSignatures[domain] = nextSig;
+          changedDomains.push(domain);
+        }
+      });
+
+      if (changedDomains.length > 0) {
+        changedDomains.forEach((d) => pendingRefreshDomains.add(d));
+        executePendingRefresh();
+      }
+    };
 
     const normalizeCursors = (obj) => {
       const out = {};
@@ -403,6 +634,14 @@
           updateTopbarBell(data.counts, data.recent_items);
         }
 
+        if (data.sidebar_badges && typeof data.sidebar_badges === 'object') {
+          updateSidebarBadges(data.sidebar_badges);
+        }
+
+        if (data.domain_signatures && typeof data.domain_signatures === 'object') {
+          handleDomainSignatures(data.domain_signatures);
+        }
+
         if (mode === 'poll' && Array.isArray(data.new_events) && data.new_events.length > 0) {
           data.new_events
             .filter((ev) => !d3OwnsBell || !d3CoveredCategories.includes(String(ev.category || '')))
@@ -417,13 +656,25 @@
       }
     };
 
+    ensureLiveStatusIndicator();
     pollOnce();
     pollTimerId = window.setInterval(pollOnce, pollIntervalSec * 1000);
 
     document.addEventListener('visibilitychange', () => {
       if (stopped) return;
       if (document.visibilityState === 'visible') {
+        executePendingRefresh();
         pollOnce();
+      }
+    });
+
+    document.addEventListener('hidden.bs.modal', () => {
+      if (!stopped) executePendingRefresh();
+    });
+
+    document.addEventListener('focusout', () => {
+      if (!stopped && pendingRefreshDomains.size > 0) {
+        window.setTimeout(executePendingRefresh, 150);
       }
     });
   }
@@ -464,6 +715,8 @@
       '.jfn-rt-toast.is-paused .jfn-rt-toast__progress > span { animation-play-state: paused; }',
       '@keyframes jfnRtSlideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }',
       '@keyframes jfnRtShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }',
+      '.jfn-live-status { font-size: 12px; font-weight: 600; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 4px; padding: 4px 10px; line-height: 1.25; white-space: nowrap; }',
+      '.jfn-live-status__dot { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; display: inline-block; flex-shrink: 0; }',
     ].join('\n');
     document.head.appendChild(style);
   }

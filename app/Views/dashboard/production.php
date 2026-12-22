@@ -40,7 +40,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?php endif; ?>
 
 <!-- 1. KPI Summary Cards -->
-<div class="d3-kpi-grid">
+<div class="d3-kpi-grid" data-live-refresh-zone="d3-prod-dash-kpi" data-live-domain="D3">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--gold">
       <div class="jfn-kpi-title">PRO Berjalan</div>
@@ -77,7 +77,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <!-- 3. WO Perlu Dikerjakan -->
 <div class="row g-3 mb-3">
   <div class="col-12">
-    <section class="jfn-card h-100">
+    <section class="jfn-card h-100" data-live-refresh-zone="d3-prod-dash-wo" data-live-domain="D3">
       <div class="jfn-card-header">
         <h2 class="jfn-h3">WO Perlu Dikerjakan</h2>
         <span class="jfn-chip jfn-chip-amber"><?= count($priorityWos) ?> WO aktif</span>

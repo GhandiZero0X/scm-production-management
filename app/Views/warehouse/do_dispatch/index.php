@@ -197,7 +197,7 @@ $curStatus    = (string) ($filters['status'] ?? '');
 </div>
 
 <!-- 3. Main Full-Width Tabbed Card -->
-<section class="jfn-card" aria-label="Antrean dan Riwayat Delivery Order" data-jfn-realtime-queue="5000">
+<section class="jfn-card" aria-label="Antrean dan Riwayat Delivery Order" data-jfn-realtime-queue="5000" data-live-refresh-zone="d2-do-dispatch-list" data-live-domain="D2">
   <div class="jfn-do-tabs" data-jfn-realtime-section="tabs">
     <div class="d-flex flex-wrap align-items-center gap-2" role="tablist" aria-label="Tab Delivery Order">
       <a href="<?= site_url('warehouse/do-dispatch?tab=queue') ?>"

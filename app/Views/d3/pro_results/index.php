@@ -36,7 +36,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
   </form>
 </section>
 
-<section class="jfn-card">
+<section class="jfn-card" data-live-refresh-zone="d3-pro-results" data-live-domain="D3">
   <div class="jfn-table-wrap">
     <table class="jfn-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="1" data-dt-order-dir="desc">
       <thead>

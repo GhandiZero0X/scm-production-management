@@ -44,7 +44,7 @@ $alertSummary  = $alertSummary ?? ['revisi_count' => 0, 'revisi_so_number' => ''
     </div>
 <?php endif; ?>
 
-<div class="row g-3 mt-1">
+<div class="row g-3 mt-1" data-live-refresh-zone="d1-sales-dash-kpi" data-live-domain="D1">
     <div class="col-md-6 col-xl-3">
         <div class="jfn-sd-kpi">
             <div class="d-flex justify-content-between align-items-start">
@@ -98,7 +98,7 @@ $alertSummary  = $alertSummary ?? ['revisi_count' => 0, 'revisi_so_number' => ''
 
 <div class="row g-3 mt-1">
     <div class="col-xl-8">
-        <div class="jfn-card h-100">
+        <div class="jfn-card h-100" data-live-refresh-zone="d1-sales-dash-so" data-live-domain="D1">
             <div class="jfn-card-header">
                 <h2 class="jfn-h3 mb-0">Sales Order Terbaru &amp; Perlu Tindak Lanjut</h2>
                 <a href="<?= site_url('sales/orders') ?>" class="btn-jfn-secondary btn-jfn-sm">
@@ -167,7 +167,7 @@ $alertSummary  = $alertSummary ?? ['revisi_count' => 0, 'revisi_so_number' => ''
     </div>
 
     <div class="col-xl-4">
-        <div class="jfn-card h-100">
+        <div class="jfn-card h-100" data-live-refresh-zone="d1-sales-dash-do-window" data-live-domain="D1">
             <div class="jfn-card-header flex-column align-items-start gap-1">
                 <h2 class="jfn-h3 mb-0">DO Baru Diterima &mdash; Jendela Retur &le; 24 Jam</h2>
                 <span class="jfn-caption">Berdasarkan timestamp received_at dari Logistik</span>

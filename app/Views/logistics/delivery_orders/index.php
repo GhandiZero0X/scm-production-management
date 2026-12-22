@@ -83,7 +83,7 @@ $bootData = [
 </div>
 
 <!-- Workspace Card with 2 Tabs (Form Buat DO muncul saat pilih SO) -->
-<div class="jfn-card">
+<div class="jfn-card" data-live-refresh-zone="d4-logistics-do-list" data-live-domain="D4">
   <div class="jfn-tabs-bar" role="tablist" aria-label="Alur Surat Jalan">
     <button type="button"
             class="jfn-tab-btn <?= in_array($activeTab, ['list', 'create'], true) ? 'is-active' : '' ?>"

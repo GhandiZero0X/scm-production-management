@@ -33,7 +33,7 @@ $recentDos       = $recentDos ?? [];
 </div>
 
 <!-- 4 KPI Cards -->
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4" data-live-refresh-zone="d4-log-dash-kpi" data-live-domain="D4">
   <div class="col-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--gold">
       <div class="jfn-kpi-label">Total Surat Jalan (DO)</div>
@@ -67,7 +67,7 @@ $recentDos       = $recentDos ?? [];
 <div class="row g-4">
   <!-- Left: Antrean SO Siap DO -->
   <div class="col-lg-6">
-    <div class="jfn-card h-100">
+    <div class="jfn-card h-100" data-live-refresh-zone="d4-log-dash-so-queue" data-live-domain="D4">
       <div class="jfn-card-header">
         <div>
           <h2 class="jfn-h3 mb-0">Antrean Sales Order Siap DO</h2>

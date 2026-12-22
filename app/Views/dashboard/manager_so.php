@@ -70,7 +70,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
 <?php endif; ?>
 
 <!-- 4 KPI Cards -->
-<div class="row g-3">
+<div class="row g-3" data-live-refresh-zone="d1-manager-so-kpi" data-live-domain="D1">
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--gold">
             <div class="jfn-kpi-title">
@@ -116,7 +116,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
 <div class="row g-3">
     <!-- Left: Antrean Approval SO Mendesak -->
     <div class="col-12 col-lg-8">
-        <div class="jfn-card h-100">
+        <div class="jfn-card h-100" data-live-refresh-zone="d1-manager-so-queue" data-live-domain="D1">
             <div class="jfn-card-header">
                 <div class="d-flex align-items-center gap-2">
                     <h2 class="jfn-h3">Antrean Approval SO Mendesak</h2>

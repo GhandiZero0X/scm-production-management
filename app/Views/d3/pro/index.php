@@ -79,7 +79,7 @@ $openOrders = $openOrders ?? [];
 
 <div class="tab-content">
 <div class="tab-pane fade show active" id="tab-pro-list" role="tabpanel">
-<section class="jfn-card mt-3">
+<section class="jfn-card mt-3" data-live-refresh-zone="d3-pro-list" data-live-domain="D3">
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="1" data-dt-order-dir="desc">
       <thead>
@@ -151,7 +151,7 @@ $openOrders = $openOrders ?? [];
 </div>
 
 <div class="tab-pane fade" id="tab-so-open" role="tabpanel">
-<section class="jfn-card mt-3">
+<section class="jfn-card mt-3" data-live-refresh-zone="d3-pro-so-queue" data-live-domain="D3">
   <div class="jfn-card-header"><h2 class="jfn-h3">SO Siap Produksi</h2></div>
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="1" data-dt-order-dir="desc">
@@ -195,7 +195,7 @@ $openOrders = $openOrders ?? [];
 </div>
 
 <div class="tab-pane fade" id="tab-ret-open" role="tabpanel">
-<section class="jfn-card mt-3">
+<section class="jfn-card mt-3" data-live-refresh-zone="d3-pro-retur-queue" data-live-domain="D3">
   <div class="jfn-card-header"><h2 class="jfn-h3">Retur Siap Produksi</h2></div>
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="1" data-dt-order-dir="desc">

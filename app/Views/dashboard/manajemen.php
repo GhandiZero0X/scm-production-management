@@ -40,7 +40,7 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
 <?php endif; ?>
 
 <!-- 4 KPI Cards -->
-<div class="row g-3 mt-1">
+<div class="row g-3 mt-1" data-live-refresh-zone="d1-manajemen-kpi" data-live-domain="D1">
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--red">
             <div class="jfn-kpi-title">
@@ -87,7 +87,7 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
 </div>
 
 <!-- Antrean Approval SO Direksi -->
-<div class="jfn-card mt-3">
+<div class="jfn-card mt-3" data-live-refresh-zone="d1-manajemen-queue" data-live-domain="D1">
     <div class="jfn-card-header">
         <div>
             <h2 class="jfn-h3 mb-0">Antrean Approval SO Level Direksi</h2>

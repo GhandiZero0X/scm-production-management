@@ -35,14 +35,17 @@ class RoleNotificationService
 
     private RoleNotificationRepositoryInterface $repository;
     private ?WarehouseNotificationService $warehouseService;
+    private LiveSyncService $liveSyncService;
     private DateTimeZone $timezone;
 
     public function __construct(
         ?RoleNotificationRepositoryInterface $repository = null,
-        ?WarehouseNotificationService $warehouseService = null
+        ?WarehouseNotificationService $warehouseService = null,
+        ?LiveSyncService $liveSyncService = null
     ) {
         $this->repository       = $repository ?? new PgRoleNotificationRepository();
         $this->warehouseService = $warehouseService;
+        $this->liveSyncService  = $liveSyncService ?? new LiveSyncService();
         $this->timezone         = new DateTimeZone('Asia/Jakarta');
     }
 
@@ -63,21 +66,30 @@ class RoleNotificationService
         $effectiveLimit = max(1, min(self::MAX_EVENTS_PER_POLL, $limit));
         $serverTime     = (new DateTimeImmutable('now', $this->timezone))->format(DateTimeInterface::ATOM);
 
-        if ($role === 'warehouse') {
-            $svc = $this->warehouseService ?? new WarehouseNotificationService();
+        $sidebarBadges    = $this->liveSyncService->getSidebarBadges($role);
+        $domainSignatures = $this->liveSyncService->getDomainSignatures($role);
 
-            return $svc->poll($normalizedMode, $sinceCursors, $effectiveLimit);
+        if ($role === 'warehouse') {
+            $svc     = $this->warehouseService ?? new WarehouseNotificationService();
+            $payload = $svc->poll($normalizedMode, $sinceCursors, $effectiveLimit);
+
+            $payload['sidebar_badges']    = $sidebarBadges;
+            $payload['domain_signatures'] = $domainSignatures;
+
+            return $payload;
         }
 
         $queues = $this->queueDefinitionsForRole($role);
         if ($queues === []) {
             return [
-                'mode'         => $normalizedMode,
-                'cursors'      => [],
-                'counts'       => ['total' => 0],
-                'new_events'   => [],
-                'recent_items' => [],
-                'server_time'  => $serverTime,
+                'mode'              => $normalizedMode,
+                'cursors'           => [],
+                'counts'            => ['total' => 0],
+                'new_events'        => [],
+                'recent_items'      => [],
+                'sidebar_badges'    => $sidebarBadges,
+                'domain_signatures' => $domainSignatures,
+                'server_time'       => $serverTime,
             ];
         }
 
@@ -101,12 +113,14 @@ class RoleNotificationService
 
         if ($normalizedMode === 'init') {
             return [
-                'mode'         => 'init',
-                'cursors'      => $maxIds,
-                'counts'       => $counts,
-                'new_events'   => [],
-                'recent_items' => $recentItems,
-                'server_time'  => $serverTime,
+                'mode'              => 'init',
+                'cursors'           => $maxIds,
+                'counts'            => $counts,
+                'new_events'        => [],
+                'recent_items'      => $recentItems,
+                'sidebar_badges'    => $sidebarBadges,
+                'domain_signatures' => $domainSignatures,
+                'server_time'       => $serverTime,
             ];
         }
 
@@ -121,12 +135,14 @@ class RoleNotificationService
         }
 
         return [
-            'mode'         => 'poll',
-            'cursors'      => $nextCursors,
-            'counts'       => $counts,
-            'new_events'   => $collected['events'],
-            'recent_items' => $recentItems,
-            'server_time'  => $serverTime,
+            'mode'              => 'poll',
+            'cursors'           => $nextCursors,
+            'counts'            => $counts,
+            'new_events'        => $collected['events'],
+            'recent_items'      => $recentItems,
+            'sidebar_badges'    => $sidebarBadges,
+            'domain_signatures' => $domainSignatures,
+            'server_time'       => $serverTime,
         ];
     }
 

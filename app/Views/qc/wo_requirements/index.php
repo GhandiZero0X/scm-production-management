@@ -71,7 +71,7 @@ $bootData = [
     </div>
   </section>
 
-  <section class="jfn-card mt-3">
+  <section class="jfn-card mt-3" data-live-refresh-zone="d4-qc-wo-req" data-live-domain="D4">
     <div class="jfn-card-header">
       <h2 class="jfn-h3">Daftar Kebutuhan WO-QC</h2>
       <span class="jfn-chip jfn-chip-green" id="wqrTableCount"><?= count($workOrders) ?> data hasil filter</span>

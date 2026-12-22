@@ -97,7 +97,7 @@ $failOffset    = -($passDash + $holdDash);
 </div>
 
 <!-- 2. Row 1 — 4 KPI Cards -->
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-4" data-live-refresh-zone="d4-qc-dash-kpi" data-live-domain="D4">
   <div class="col-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--blue">
       <div class="jfn-kpi-label">Inspeksi Lini WO (Hari Ini)</div>

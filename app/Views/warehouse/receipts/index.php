@@ -201,7 +201,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
 </div>
 
 <!-- 3. Main Tabbed Card -->
-<section class="jfn-card" aria-label="<?= $isReturnTab ? 'Antrean dan Daftar Return Receipt' : 'Daftar Antrean dan Riwayat IR Receipt' ?>" data-jfn-realtime-queue="5000">
+<section class="jfn-card" aria-label="<?= $isReturnTab ? 'Antrean dan Daftar Return Receipt' : 'Daftar Antrean dan Riwayat IR Receipt' ?>" data-jfn-realtime-queue="5000" data-live-refresh-zone="d2-receipts-list" data-live-domain="D2">
   <!-- Segmented Tabs (+ Return Status Filter Pills on return_history) -->
   <div class="jfn-receipt-tabs justify-content-between" data-jfn-realtime-section="tabs">
     <div class="d-flex flex-wrap align-items-center gap-2" role="tablist" aria-label="<?= $isReturnTab ? 'Tab Return Receipt' : 'Tab IR Receipt' ?>">
