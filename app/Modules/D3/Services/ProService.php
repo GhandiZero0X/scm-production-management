@@ -358,6 +358,7 @@ class ProService implements ProAllocationServiceInterface
             }
             $totalMaterial = '0.00';
             $totalOverhead = '0.00';
+            $totalQcAllocation = '0.00';
             $woPrepared    = [];
 
             foreach ([1 => 'L1', 2 => 'L2', 3 => 'L3'] as $lvlNo => $woType) {
@@ -377,8 +378,17 @@ class ProService implements ProAllocationServiceInterface
                     $qtyPerUnit    = PpicMasterService::decimal($item['qty_per_unit'], 4);
                     $qtyResPerUnit = PpicMasterService::decimal($item['qty_reserve_per_unit'] ?? '0', 4);
                     $stdCost       = PpicMasterService::decimal($activeCost, 2);
-                    $qtyRecipe     = bcmul($qtyPerUnit, $qtyTarget, 4);
-                    $qtyReserve    = bcmul($qtyResPerUnit, $qtyTarget, 4);
+                    $usageBasis    = strtoupper(trim((string) ($item['usage_basis'] ?? PpicMasterService::USAGE_BASIS_PER_UNIT)));
+                    if (($item['item_type'] ?? '') === 'QC_CONSUMABLE') {
+                        // Takaran standar dan cadangan Perlengkapan QC adalah
+                        // alokasi tetap tahap ini, tidak dikali qty target PRO.
+                        $qtyRecipe  = $qtyPerUnit;
+                        $qtyReserve = $qtyResPerUnit;
+                    } else {
+                        $usageBasis = PpicMasterService::USAGE_BASIS_PER_UNIT;
+                        $qtyRecipe  = bcmul($qtyPerUnit, $qtyTarget, 4);
+                        $qtyReserve = bcmul($qtyResPerUnit, $qtyTarget, 4);
+                    }
                     $qtyRequired   = bcadd($qtyRecipe, $qtyReserve, 4);
                     $subtotalCost  = bcmul($qtyRequired, $stdCost, 2);
 
@@ -387,11 +397,13 @@ class ProService implements ProAllocationServiceInterface
                         'item_type_snapshot'     => (string) $item['item_type'],
                         'item_standard_cost_id'  => isset($item['standard_cost_id']) && $item['standard_cost_id'] !== null ? (int) $item['standard_cost_id'] : null,
                         'qty_per_unit_snapshot'  => $qtyPerUnit,
+                        'usage_basis_snapshot'   => $usageBasis,
                         'qty_recipe'             => $qtyRecipe,
                         'qty_reserve'            => $qtyReserve,
                         'qty_required'           => $qtyRequired,
+                        'qty_additional'         => '0.0000',
                         'qty_from_wh_prod'       => '0.0000',
-                        'qty_leftover'           => '0.0000',
+                        'qty_leftover'           => ($item['item_type'] ?? '') === 'QC_CONSUMABLE' ? $qtyRequired : '0.0000',
                         'meter_start'            => null,
                         'meter_end'              => null,
                         'qty_consumed'           => $item['item_type'] === 'JASA' ? $qtyRequired : '0.0000',
@@ -403,6 +415,9 @@ class ProService implements ProAllocationServiceInterface
                         $lvlOverhead = bcadd($lvlOverhead, $subtotalCost, 2);
                     } else {
                         $lvlMat = bcadd($lvlMat, $subtotalCost, 2);
+                        if ($item['item_type'] === 'QC_CONSUMABLE') {
+                            $totalQcAllocation = bcadd($totalQcAllocation, $subtotalCost, 2);
+                        }
                     }
                 }
 
@@ -424,7 +439,13 @@ class ProService implements ProAllocationServiceInterface
                 ];
             }
 
-            $totalHpp   = bcadd($totalMaterial, $totalOverhead, 2);
+            // Alokasi Perlengkapan QC belum masuk HPP sebelum terpakai.
+            // Basis material memuat plafonnya, pengurang sisa menetralkan
+            // sampai QC Inspector mencatat qty terpakai nyata.
+            $totalHpp   = bcsub(bcadd($totalMaterial, $totalOverhead, 2), $totalQcAllocation, 2);
+            if (bccomp($totalHpp, '0.00', 2) < 0) {
+                $totalHpp = '0.00';
+            }
             $hppPerUnit = bccomp($qtyTarget, '0.0000', 4) > 0 ? bcdiv($totalHpp, $qtyTarget, 2) : '0.00';
 
             $seq       = $this->sequences->generateNext('PRO');
@@ -441,7 +462,7 @@ class ProService implements ProAllocationServiceInterface
                 'total_hpp_material'           => $totalMaterial,
                 'total_hpp_overhead'           => $totalOverhead,
                 'total_hpp_spbb_lanjutan'      => '0.00',
-                'total_hpp_leftover_deduction' => '0.00',
+                'total_hpp_leftover_deduction' => $totalQcAllocation,
                 'total_hpp'                    => $totalHpp,
                 'hpp_per_unit'                 => $hppPerUnit,
                 'created_by'                   => $actorId,

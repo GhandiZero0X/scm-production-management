@@ -92,6 +92,8 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['bom_levels', 'chk_bom_level_no', 'level_no IN (1, 2, 3)'],
         ['bom_levels', 'chk_bom_overhead_nonneg', 'overhead_utility_rate >= 0'],
         ['bom_items', 'chk_bom_item_qty', 'qty_per_unit > 0'],
+        ['bom_items', 'chk_bom_item_usage_basis', "usage_basis IN ('PER_UNIT','PER_INSPECTION','PER_BATCH')"],
+        ['bom_items', 'chk_bom_item_reserve_nonneg', 'reserve_pct >= 0 AND qty_reserve_per_unit >= 0'],
         ['production_orders', 'chk_pro_batch_number', "batch_number IS NULL OR BTRIM(batch_number) <> ''"],
         ['production_orders', 'chk_pro_type', "pro_type IN ('TUNGGAL','KONSOLIDASI','TAMBAHAN_RETUR')"],
         ['production_orders', 'chk_pro_status', "status IN ('Draft','In Progress','Completed')"],
@@ -114,7 +116,9 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['wo_bom_snapshots', 'chk_wo_snap_wh_prod', 'qty_from_wh_prod >= 0 AND qty_from_wh_prod <= qty_required'],
         ['wo_bom_snapshots', 'chk_wo_snap_reserve_used', 'qty_reserve_used >= 0 AND qty_reserve_used <= qty_reserve'],
         ['wo_bom_snapshots', 'chk_wo_snap_usage', 'qty_leftover >= 0 AND qty_consumed >= 0'],
-        ['wo_bom_snapshots', 'chk_wo_snap_jasa_no_wh', "item_type_snapshot NOT IN ('JASA','QC_CONSUMABLE') OR (qty_from_wh_prod = 0 AND qty_leftover = 0)"],
+        ['wo_bom_snapshots', 'chk_wo_snap_usage_basis', "usage_basis_snapshot IN ('PER_UNIT','PER_INSPECTION','PER_BATCH')"],
+        ['wo_bom_snapshots', 'chk_wo_snap_additional_nonneg', 'qty_additional >= 0'],
+        ['wo_bom_snapshots', 'chk_wo_snap_jasa_no_wh', "item_type_snapshot <> 'JASA' OR (qty_from_wh_prod = 0 AND qty_leftover = 0)"],
         ['wo_bom_snapshots', 'chk_wo_snap_meter_jasa_only', "item_type_snapshot = 'JASA' OR (meter_start IS NULL AND meter_end IS NULL)"],
         ['wo_bom_snapshots', 'chk_wo_snap_meter_nonneg', '(meter_start IS NULL OR meter_start >= 0) AND (meter_end IS NULL OR meter_end >= 0)'],
         ['wo_bom_snapshots', 'chk_wo_snap_meter_range', 'meter_start IS NULL OR meter_end IS NULL OR meter_end >= meter_start'],
@@ -134,6 +138,9 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['wo_qc_inspections', 'chk_wo_qci_seq', 'check_sequence >= 1'],
         ['wo_qc_inspections', 'chk_wo_qci_res', "result_status IN ('LULUS','TIDAK_LULUS')"],
         ['wo_qc_inspections', 'chk_wo_qci_fail_notes', "result_status <> 'TIDAK_LULUS' OR notes IS NOT NULL"],
+        ['wo_qc_consumable_usages', 'chk_wo_qc_usage_basis', "usage_basis_snapshot IN ('PER_INSPECTION','PER_BATCH')"],
+        ['wo_qc_consumable_usages', 'chk_wo_qc_usage_qty', 'qty_standard > 0 AND qty_used >= 0'],
+        ['wo_qc_consumable_usages', 'chk_wo_qc_usage_cost', 'standard_cost_snapshot >= 0 AND subtotal_cost >= 0'],
         ['wo_qc_inspections', 'chk_qci_sample_weight', '(sample_weight_min_g IS NULL OR sample_weight_min_g > 0) AND (sample_weight_avg_g IS NULL OR sample_weight_avg_g > 0) AND (sample_weight_min_g IS NULL OR sample_weight_avg_g IS NULL OR sample_weight_avg_g >= sample_weight_min_g)'],
         ['inspection_reports', 'chk_ir_qty_nonneg', 'qty_accepted >= 0 AND qty_hold >= 0 AND qty_rejected >= 0'],
         ['inspection_reports', 'chk_ir_qty_balance', 'qty_accepted + qty_hold + qty_rejected = qty_inspected'],
@@ -201,8 +208,14 @@ class CreateConstraintsIndexesAndTriggers extends Migration
                 SELECT item_type INTO v_item_type FROM items WHERE id = NEW.item_id;
                 IF TG_TABLE_NAME = 'bom_items' THEN
                     SELECT level_no INTO v_level_no FROM bom_levels WHERE id = NEW.bom_level_id;
-                    IF v_item_type NOT IN ('RM', 'JASA') THEN
-                        RAISE EXCEPTION 'Level 1-3 pada Master BOM hanya boleh menggunakan item bertipe RM atau JASA.';
+                    IF v_item_type NOT IN ('RM', 'JASA', 'QC_CONSUMABLE') THEN
+                        RAISE EXCEPTION 'Level 1-3 pada Master BOM hanya boleh menggunakan bahan baku, jasa utilitas, atau Perlengkapan QC.';
+                    END IF;
+                    IF v_item_type = 'QC_CONSUMABLE' AND NEW.usage_basis NOT IN ('PER_INSPECTION', 'PER_BATCH') THEN
+                        RAISE EXCEPTION 'Perlengkapan QC pada Master BOM wajib memakai dasar per pemeriksaan atau per batch.';
+                    END IF;
+                    IF v_item_type IN ('RM', 'JASA') AND NEW.usage_basis <> 'PER_UNIT' THEN
+                        RAISE EXCEPTION 'Bahan baku dan jasa utilitas pada Master BOM wajib memakai dasar per unit.';
                     END IF;
                 END IF;
                 IF TG_TABLE_NAME = 'item_standard_costs' AND v_item_type = 'FG' THEN
@@ -212,7 +225,7 @@ class CreateConstraintsIndexesAndTriggers extends Migration
             END;
             $$ LANGUAGE plpgsql;
         SQL);
-        $this->db->query('CREATE TRIGGER trg_bom_items_item_type BEFORE INSERT OR UPDATE OF item_id, bom_level_id ON bom_items FOR EACH ROW EXECUTE FUNCTION fn_validate_d3_item_type()');
+        $this->db->query('CREATE TRIGGER trg_bom_items_item_type BEFORE INSERT OR UPDATE OF item_id, bom_level_id, usage_basis ON bom_items FOR EACH ROW EXECUTE FUNCTION fn_validate_d3_item_type()');
         $this->db->query('CREATE TRIGGER trg_item_standard_costs_item_type BEFORE INSERT OR UPDATE OF item_id ON item_standard_costs FOR EACH ROW EXECUTE FUNCTION fn_validate_d3_item_type()');
 
         $this->db->query('CREATE TRIGGER trg_master_log_activities_append_only BEFORE UPDATE OR DELETE ON master_log_activities FOR EACH ROW EXECUTE FUNCTION fn_prevent_append_only_mutation()');

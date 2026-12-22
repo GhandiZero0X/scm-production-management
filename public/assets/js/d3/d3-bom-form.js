@@ -13,7 +13,58 @@
       if (qty) qty.name = 'items[' + level + '][' + index + '][qty_per_unit]';
       if (res) res.name = 'items[' + level + '][' + index + '][reserve_pct]';
     });
+    section.querySelectorAll('[data-qc-row]').forEach(function (row, index) {
+      var select = row.querySelector('[data-qc-item-select]');
+      var qty = row.querySelector('[data-qc-qty]');
+      var basis = row.querySelector('[data-qc-basis]');
+      var reserve = row.querySelector('[data-qc-reserve]');
+      if (select) select.name = 'qc_items[' + level + '][' + index + '][item_id]';
+      if (qty) qty.name = 'qc_items[' + level + '][' + index + '][qty_standard]';
+      if (basis) basis.name = 'qc_items[' + level + '][' + index + '][usage_basis]';
+      if (reserve) reserve.name = 'qc_items[' + level + '][' + index + '][qty_reserve]';
+    });
   }
+
+  function recalculateQc() {
+    if (!form) return 0;
+    var qcGrand = 0;
+    form.querySelectorAll('.ppic-bom-level').forEach(function (section) {
+      section.querySelectorAll('[data-qc-row]').forEach(function (row) {
+        var select = row.querySelector('[data-qc-item-select]');
+        var qty = row.querySelector('[data-qc-qty]');
+        var reserve = row.querySelector('[data-qc-reserve]');
+        var unit = row.querySelector('[data-qc-unit-display]');
+        var subtotal = row.querySelector('[data-qc-subtotal]');
+        var option = select && select.options[select.selectedIndex];
+        var selected = Boolean(select && select.value);
+        var unitCode = option ? (option.dataset.unit || '') : '';
+        var isIntUnit = ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'].indexOf(String(unitCode).toUpperCase()) !== -1;
+        if (qty) {
+          qty.required = selected;
+          qty.step = isIntUnit ? '1' : '0.0001';
+          qty.inputMode = isIntUnit ? 'numeric' : 'decimal';
+          if (isIntUnit) qty.setAttribute('data-jfn-int', '1'); else qty.removeAttribute('data-jfn-int');
+        }
+        if (reserve) {
+          reserve.step = isIntUnit ? '1' : '0.0001';
+          reserve.inputMode = isIntUnit ? 'numeric' : 'decimal';
+          if (isIntUnit) reserve.setAttribute('data-jfn-int', '1'); else reserve.removeAttribute('data-jfn-int');
+        }
+        var cost = option && option.dataset.cost ? parseFloat(option.dataset.cost) : 0;
+        var standardQty = selected && qty ? Math.max(0, parseFloat(qty.value || '0') || 0) : 0;
+        var reserveQty = selected && reserve ? Math.max(0, parseFloat(reserve.value || '0') || 0) : 0;
+        var value = (isFinite(cost) ? cost : 0) * (standardQty + reserveQty);
+        qcGrand += value;
+        if (unit) unit.value = unitCode;
+        if (subtotal) subtotal.value = money.format(value);
+      });
+      reindexLevel(section);
+    });
+    var qcTotal = document.getElementById('bomQcEstimateTotal');
+    if (qcTotal) qcTotal.textContent = money.format(qcGrand);
+    return qcGrand;
+  }
+  window.D3BomFormQc = { recalculate: recalculateQc };
 
   function recalculate() {
     if (!form) return;
@@ -81,6 +132,7 @@
       total.dataset.rawValue = String(grand);
       total.textContent = money.format(grand);
     }
+    recalculateQc();
     var l4Total = parseFloat((document.querySelector('[data-l4-total]') || {}).dataset?.l4Total || '0') || 0;
     var plafon = grand + l4Total;
     var recipe = recipeGrand + l4Total;
@@ -124,6 +176,33 @@
   if (form) form.addEventListener('input', recalculate);
   if (form) form.addEventListener('change', recalculate);
   if (form) form.addEventListener('click', function (event) {
+    var addQc = event.target.closest('[data-add-qc-row]');
+    if (addQc) {
+      var qcSection = addQc.closest('.ppic-bom-level');
+      var qcTemplate = qcSection.querySelector('[data-qc-row-template]');
+      var qcRowsContainer = qcSection.querySelector('[data-qc-rows]');
+      qcRowsContainer.appendChild(qcTemplate.content.cloneNode(true));
+      recalculate();
+      var addedQcRow = qcRowsContainer.lastElementChild;
+      var newQcSelect = addedQcRow ? addedQcRow.querySelector('[data-qc-item-select]') : null;
+      if (newQcSelect) newQcSelect.focus();
+      return;
+    }
+    var removeQc = event.target.closest('[data-remove-qc-row]');
+    if (removeQc) {
+      var qcRows = removeQc.closest('[data-qc-rows]');
+      if (qcRows.querySelectorAll('[data-qc-row]').length > 1) {
+        removeQc.closest('[data-qc-row]').remove();
+      } else {
+        var qcRow = removeQc.closest('[data-qc-row]');
+        qcRow.querySelector('[data-qc-item-select]').value = '';
+        qcRow.querySelector('[data-qc-qty]').value = '';
+        qcRow.querySelector('[data-qc-basis]').value = 'PER_INSPECTION';
+        qcRow.querySelector('[data-qc-reserve]').value = '0';
+      }
+      recalculate();
+      return;
+    }
     var add = event.target.closest('[data-add-row]');
     if (add) {
       var section = add.closest('.ppic-bom-level');
@@ -233,6 +312,29 @@
           return false;
         }
         qty.classList.remove('is-invalid');
+      }
+      const qcRows = Array.from(panel.querySelectorAll('[data-qc-row]'));
+      const qcSeen = new Set();
+      for (const row of qcRows) {
+        const sel = row.querySelector('[data-qc-item-select]');
+        if (!sel || !sel.value) continue;
+        if (qcSeen.has(sel.value)) {
+          notifyStepBlocked('Perlengkapan QC yang sama tidak boleh dobel dalam satu tahap.', sel);
+          return false;
+        }
+        qcSeen.add(sel.value);
+        const qty = row.querySelector('[data-qc-qty]');
+        const qtyVal = parseFloat(qty?.value || '0');
+        if (!qty || !Number.isFinite(qtyVal) || qtyVal <= 0) {
+          notifyStepBlocked('Isi takaran standar Perlengkapan QC lebih dari 0.', qty);
+          return false;
+        }
+        const reserve = row.querySelector('[data-qc-reserve]');
+        const reserveVal = parseFloat(reserve?.value || '0');
+        if (!reserve || !Number.isFinite(reserveVal) || reserveVal < 0) {
+          notifyStepBlocked('Cadangan Perlengkapan QC tidak boleh negatif.', reserve);
+          return false;
+        }
       }
       return true;
     };
@@ -386,6 +488,7 @@
         grand += levelTotal;
       });
       if (unitEl) unitEl.textContent = window.D3Format.rupiah(grand);
+      window.D3BomFormQc?.recalculate();
       syncSummary();
     };
     form?.addEventListener('input', recalcEstimate);
@@ -416,6 +519,15 @@
               item_id: row.querySelector('[data-item-select]')?.value || '',
               qty: row.querySelector('[data-qty]')?.value || '',
               reserve: row.querySelector('[data-reserve]')?.value || '0',
+            }))
+          ),
+          qc_rows: Array.from(form.querySelectorAll('.ppic-bom-level')).flatMap((section) =>
+            Array.from(section.querySelectorAll('[data-qc-row]')).map((row) => ({
+              level: section.dataset.level,
+              item_id: row.querySelector('[data-qc-item-select]')?.value || '',
+              qty_standard: row.querySelector('[data-qc-qty]')?.value || '',
+              usage_basis: row.querySelector('[data-qc-basis]')?.value || 'PER_INSPECTION',
+              qty_reserve: row.querySelector('[data-qc-reserve]')?.value || '0',
             }))
           ),
         }),
@@ -457,6 +569,35 @@
               if (select) select.value = saved.item_id || '';
               if (qty) qty.value = saved.qty || '';
               if (reserve) reserve.value = saved.reserve || '0';
+            });
+          });
+          const qcByLevel = {};
+          (data.qc_rows || []).forEach((row) => {
+            qcByLevel[row.level] = qcByLevel[row.level] || [];
+            qcByLevel[row.level].push(row);
+          });
+          Object.entries(qcByLevel).forEach(([level, rows]) => {
+            const section = form.querySelector('.ppic-bom-level[data-level="' + level + '"]');
+            if (!section) return;
+            const container = section.querySelector('[data-qc-rows]');
+            const template = section.querySelector('[data-qc-row-template]');
+            if (!container) return;
+            while (container.querySelectorAll('[data-qc-row]').length < rows.length && template) {
+              container.appendChild(template.content.cloneNode(true));
+            }
+            while (container.querySelectorAll('[data-qc-row]').length > Math.max(1, rows.length)) {
+              container.lastElementChild?.remove();
+            }
+            container.querySelectorAll('[data-qc-row]').forEach((rowEl, idx) => {
+              const saved = rows[idx] || {};
+              const select = rowEl.querySelector('[data-qc-item-select]');
+              const qty = rowEl.querySelector('[data-qc-qty]');
+              const basis = rowEl.querySelector('[data-qc-basis]');
+              const reserve = rowEl.querySelector('[data-qc-reserve]');
+              if (select) select.value = saved.item_id || '';
+              if (qty) qty.value = saved.qty_standard || '';
+              if (basis) basis.value = saved.usage_basis || 'PER_INSPECTION';
+              if (reserve) reserve.value = saved.qty_reserve || '0';
             });
           });
           recalcEstimate();

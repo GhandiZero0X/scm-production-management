@@ -170,7 +170,10 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
         $sums = $this->db->query(
             <<<'SQL'
             SELECT
-                COALESCE(SUM(CASE WHEN wbs.item_type_snapshot <> 'JASA' THEN wbs.qty_required * wbs.standard_cost_snapshot ELSE 0 END), 0) AS total_mat,
+                COALESCE(SUM(CASE
+                    WHEN wbs.item_type_snapshot = 'QC_CONSUMABLE' THEN (wbs.qty_required + wbs.qty_additional) * wbs.standard_cost_snapshot
+                    WHEN wbs.item_type_snapshot <> 'JASA' THEN wbs.qty_required * wbs.standard_cost_snapshot
+                    ELSE 0 END), 0) AS total_mat,
                 COALESCE(SUM(CASE WHEN wbs.item_type_snapshot <> 'JASA' THEN wbs.qty_leftover * wbs.standard_cost_snapshot ELSE 0 END), 0) AS total_leftover,
                 COALESCE(SUM(wo_agg.hpp_overhead), 0) AS total_overhead
             FROM (

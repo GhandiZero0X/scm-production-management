@@ -861,10 +861,12 @@ class SpbbPostingService
                 );
             }
             if ($spbbType === 'LANJUTAN') {
-                if (! in_array($woStatus, ['Released', 'In Progress', 'Rework'], true)) {
+                $woQcStatus = strtoupper(trim((string) ($wo['qc_status'] ?? '')));
+                $completedWaitingQc = $woStatus === 'Completed' && $woQcStatus === 'PENDING';
+                if (! in_array($woStatus, ['Released', 'In Progress', 'Rework'], true) && ! $completedWaitingQc) {
                     throw DomainValidationException::unprocessable(
                         'VAL-067',
-                        'Request hanya dapat diposting untuk WO yang sedang berjalan atau berstatus Rework.'
+                        'SPBB Lanjutan hanya dapat diposting saat WO In Progress, Rework, atau Completed menunggu inspeksi QC.'
                     );
                 }
 
@@ -920,10 +922,16 @@ class SpbbPostingService
             $requestedByItem = [];
             foreach ($origItems as $oi) {
                 $itemId = (int) $oi['item_id'];
-                if ((string) $oi['item_type'] !== 'RM') {
+                if (! in_array((string) $oi['item_type'], ['RM', 'QC_CONSUMABLE'], true)) {
                     throw DomainValidationException::unprocessable(
                         'VAL-077',
-                        'SPBB hanya memproses bahan baku. Item jasa, barang jadi, dan consumable QC dilarang.'
+                        'SPBB hanya memproses bahan baku dan Perlengkapan QC. Item jasa dan barang jadi dilarang.'
+                    );
+                }
+                if ($spbbType === 'LANJUTAN' && $woStatus === 'Completed' && (string) $oi['item_type'] !== 'QC_CONSUMABLE') {
+                    throw DomainValidationException::unprocessable(
+                        'VAL-067',
+                        'Saat WO Completed menunggu inspeksi QC, SPBB Lanjutan hanya untuk Perlengkapan QC.'
                     );
                 }
                 if (! isset($requestedByItem[$itemId])) {
@@ -931,6 +939,7 @@ class SpbbPostingService
                         'item_id'                => $itemId,
                         'item_code'              => (string) $oi['item_code'],
                         'item_name'              => (string) $oi['item_name'],
+                        'item_type'              => (string) $oi['item_type'],
                         'qty_requested'          => '0.0000',
                         'standard_cost_snapshot' => bcadd((string) $oi['standard_cost_snapshot'], '0', 2),
                     ];
@@ -1050,6 +1059,7 @@ class SpbbPostingService
                     'item_id'                => $itemId,
                     'item_code'              => $requestedByItem[$itemId]['item_code'],
                     'item_name'              => $requestedByItem[$itemId]['item_name'],
+                    'item_type'              => $requestedByItem[$itemId]['item_type'],
                     'batch_id'               => $batchId,
                     'batch_number'           => (string) $batchRow['batch_number'],
                     'expired_date'           => (string) $batchRow['expired_date'],
@@ -1148,6 +1158,7 @@ class SpbbPostingService
                 if (! isset($syncItemMap[$itemId])) {
                     $syncItemMap[$itemId] = [
                         'item_id'                => $itemId,
+                        'item_type'              => $line['item_type'] ?? 'RM',
                         'qty_issued'             => '0.0000',
                         'standard_cost_snapshot' => $line['standard_cost_snapshot'],
                     ];
@@ -1181,6 +1192,7 @@ class SpbbPostingService
             $syncItems = array_map(static function (array $si): array {
                 return [
                     'item_id'                => $si['item_id'],
+                    'item_type'              => $si['item_type'] ?? 'RM',
                     'qty_issued'             => $si['qty_issued'],
                     'standard_cost_snapshot' => $si['standard_cost_snapshot'],
                     'subtotal_cost'          => bcmul($si['qty_issued'], $si['standard_cost_snapshot'], 2),

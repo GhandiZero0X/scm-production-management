@@ -154,7 +154,7 @@ class ProductionReports extends BaseController
     {
         $filters = $this->usageFilters();
         try {
-            $data = FinancialVisibility::sanitize($this->service->getMaterialUsageReport($filters));
+            $data = FinancialVisibility::sanitize($this->materialUsageData($filters));
         } catch (DomainValidationException $e) {
             return redirect()->to(site_url('reports/material-usage'))->with('error', $e->getMessage());
         }
@@ -171,7 +171,7 @@ class ProductionReports extends BaseController
     public function exportMaterialUsageCsv(): ResponseInterface
     {
         try {
-            $data = $this->service->getMaterialUsageReport($this->usageFilters());
+            $data = $this->materialUsageData($this->usageFilters());
         } catch (DomainValidationException $e) {
             return $this->apiError($e->getErrorCode(), $e->getMessage(), $e->getHttpStatus(), $e->getErrors());
         }
@@ -194,7 +194,7 @@ class ProductionReports extends BaseController
                 $r['wo_type'] . ' - ' . $r['level_name'],
                 (string) $r['item_code'],
                 (string) $r['item_name'],
-                (string) $r['item_type_snapshot'],
+                self::usageItemTypeLabel((string) $r['item_type_snapshot']),
                 (string) $r['unit_code'],
                 PpicMasterService::decimal($r['qty_recipe'] ?? $r['qty_required'], 4),
                 $reserveInitial,
@@ -219,7 +219,7 @@ class ProductionReports extends BaseController
     public function exportMaterialUsagePdf(): ResponseInterface
     {
         try {
-            $data = $this->service->getMaterialUsageReport($this->usageFilters());
+            $data = $this->materialUsageData($this->usageFilters());
         } catch (DomainValidationException $e) {
             return $this->apiError($e->getErrorCode(), $e->getMessage(), $e->getHttpStatus(), $e->getErrors());
         }
@@ -232,7 +232,7 @@ class ProductionReports extends BaseController
                 (string) ($r['pro_number'] ?? '-'),
                 self::formatDateTimeWib($r['wo_date'] ?? $r['pro_date'] ?? null),
                 (string) $r['item_name'],
-                (string) $r['item_type_snapshot'],
+                self::usageItemTypeLabel((string) $r['item_type_snapshot']),
                 self::formatDecimal($r['qty_required'], 2) . ' ' . $r['unit_code'],
                 $isJasa && $r['meter_start'] !== null ? self::formatDecimal($r['meter_start'], 2) : '0',
                 $isJasa && $r['meter_end'] !== null ? self::formatDecimal($r['meter_end'], 2) : '0',
@@ -246,9 +246,10 @@ class ProductionReports extends BaseController
         $filters = $this->usageFilters();
         $kpis    = $data['kpis'];
         $summary = array_merge($this->reportMetaLines('Laporan Pemakaian Bahan Baku', $filters), $canViewFinancials ? [
-            'Total Biaya Bahan (RM): Rp ' . self::formatDecimal($kpis['total_rm_cost'], 2),
-            'Total Biaya Utilitas (JASA): Rp ' . self::formatDecimal($kpis['total_jasa_cost'], 2),
-        ] : ['Laporan qty pemakaian bahan dan meter utilitas.']);
+            'Total Biaya Bahan Baku: Rp ' . self::formatDecimal($kpis['total_rm_cost'], 2),
+            'Total Biaya Perlengkapan QC: Rp ' . self::formatDecimal($kpis['total_qc_cost'] ?? '0', 2),
+            'Total Biaya Utilitas: Rp ' . self::formatDecimal($kpis['total_jasa_cost'], 2),
+        ] : ['Laporan qty pemakaian bahan, Perlengkapan QC, dan meter utilitas.']);
         if ($data['truncated']) {
             $summary[] = 'Menampilkan ' . $data['row_limit'] . ' baris pertama, persempit filter untuk data lengkap.';
         }
@@ -263,6 +264,51 @@ class ProductionReports extends BaseController
         $this->recordAudit('EXPORT_PDF', 'Laporan Pemakaian Bahan PDF (' . count($rows) . ' baris' . self::truncatedNote($data) . ')');
 
         return $this->downloadResponse($this->reportFilename('Laporan_Pemakaian_Bahan_Baku', $filters, 'pdf'), 'application/pdf', $pdf);
+    }
+
+    /**
+     * Data laporan pemakaian. Baris Perlengkapan QC sudah ada di snapshot
+     * WO, filter jenisnya diterapkan di sini agar tampilan dan ekspor
+     * memakai data yang sama.
+     *
+     * @param array<string, string> $filters
+     * @return array<string, mixed>
+     */
+    private function materialUsageData(array $filters): array
+    {
+        $serviceFilters = $filters;
+        $onlyQc = ($filters['item_type'] ?? '') === 'QC_CONSUMABLE';
+        if ($onlyQc) {
+            $serviceFilters['item_type'] = '';
+        }
+        $data = $this->service->getMaterialUsageReport($serviceFilters);
+        $rows = is_array($data['rows'] ?? null) ? $data['rows'] : [];
+        if ($onlyQc) {
+            $rows = array_values(array_filter($rows, static fn (array $row): bool => ($row['item_type_snapshot'] ?? '') === 'QC_CONSUMABLE'));
+            $data['rows'] = $rows;
+            $data['kpis']['total_rows'] = count($rows);
+        }
+        if (! isset($data['kpis']['total_qc_cost'])) {
+            $totalQcCost = '0.00';
+            foreach ($rows as $row) {
+                if (($row['item_type_snapshot'] ?? '') === 'QC_CONSUMABLE') {
+                    $totalQcCost = bcadd($totalQcCost, PpicMasterService::decimal($row['subtotal_cost'] ?? '0', 2), 2);
+                }
+            }
+            $data['kpis']['total_qc_cost'] = $totalQcCost;
+        }
+
+        return $data;
+    }
+
+    private static function usageItemTypeLabel(string $itemType): string
+    {
+        return match ($itemType) {
+            'RM' => 'Bahan Baku',
+            'JASA' => 'Jasa Utilitas',
+            'QC_CONSUMABLE' => 'Perlengkapan QC',
+            default => $itemType,
+        };
     }
 
     /**

@@ -111,10 +111,12 @@ class SpbbRequestService implements SpbbRequestServiceInterface
                 );
             }
         } elseif ($spbbType === 'LANJUTAN') {
-            if (! in_array($woStatus, ['Released', 'In Progress', 'Rework'], true)) {
+            $woQcStatus = strtoupper(trim((string) ($wo['qc_status'] ?? '')));
+            $completedWaitingQc = $woStatus === 'Completed' && $woQcStatus === 'PENDING';
+            if (! in_array($woStatus, ['Released', 'In Progress', 'Rework'], true) && ! $completedWaitingQc) {
                 throw DomainValidationException::unprocessable(
                     'VAL-067',
-                    'Request hanya dapat diajukan untuk WO yang sedang berjalan atau berstatus Rework.'
+                    'SPBB Lanjutan hanya dapat diajukan saat WO In Progress, Rework, atau Completed menunggu inspeksi QC.'
                 );
             }
 
@@ -181,19 +183,28 @@ class SpbbRequestService implements SpbbRequestServiceInterface
                 : in_array($itemRow['is_active'], [true, 1, '1', 't', 'true', 'TRUE'], true);
 
             $itemType = (string) $itemRow['item_type'];
-            if (! $isActive || $itemType !== 'RM') {
+            if (! $isActive || ! in_array($itemType, ['RM', 'QC_CONSUMABLE'], true)) {
                 throw DomainValidationException::unprocessable(
                     'VAL-077',
-                    'SPBB hanya untuk bahan baku aktif. Item jasa, barang jadi, dan consumable QC tidak diminta melalui SPBB.'
+                    'SPBB hanya untuk bahan baku dan Perlengkapan QC yang aktif. Item jasa dan barang jadi tidak diminta melalui SPBB.'
+                );
+            }
+            if ($spbbType === 'LANJUTAN' && $woStatus === 'Completed' && $itemType !== 'QC_CONSUMABLE') {
+                throw DomainValidationException::unprocessable(
+                    'VAL-067',
+                    'Saat WO Completed menunggu inspeksi QC, SPBB Lanjutan hanya untuk Perlengkapan QC.'
                 );
             }
 
             $validatedItems[] = [
                 'item_id'                => $itemId,
+                'item_type'              => $itemType,
                 'qty_requested'          => $qtyRequested,
                 'standard_cost_snapshot' => $stdCost,
             ];
         }
+
+        $this->assertSnapshotAllocation($spbbType, $woId, $validatedItems);
 
         $nowWib = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d H:i:sP');
 
@@ -264,6 +275,12 @@ class SpbbRequestService implements SpbbRequestServiceInterface
                     'pro_id'    => $proId,
                     'wo_id'     => $woId,
                     'status'    => 'Requested',
+                    'reason'    => $requestNotes,
+                    'items'     => array_map(static fn (array $item): array => [
+                        'item_id' => (int) $item['item_id'],
+                        'item_type' => (string) $item['item_type'],
+                        'qty_requested' => (string) $item['qty_requested'],
+                    ], $validatedItems),
                 ],
                 'payload'         => $auditPayload,
                 'source'          => $auditSource,
@@ -282,6 +299,80 @@ class SpbbRequestService implements SpbbRequestServiceInterface
             'spbb_type'   => $spbbType,
             'status'      => 'Requested',
         ];
+    }
+
+    /**
+     * SPBB hanya mengikuti snapshot WO L1, L2, atau L3. SPBB Awal tidak
+     * melebihi kebutuhan neto sesudah sisa WH-PROD, SPBB Lanjutan hanya
+     * sesudah cadangan habis. Untuk Perlengkapan QC sisa alokasi juga
+     * harus habis, karena cadangan pemeriksaan ulang adalah bagian dari
+     * alokasi standar yang sama.
+     *
+     * @param list<array<string, mixed>> $validatedItems
+     */
+    private function assertSnapshotAllocation(string $spbbType, int $woId, array $validatedItems): void
+    {
+        $rows = $this->db->query(
+            '/*spbb-snapshot-check*/ SELECT item_id, item_type_snapshot, qty_required, qty_additional, qty_from_wh_prod, qty_recipe, qty_reserve, qty_reserve_used, qty_consumed, qty_leftover FROM wo_bom_snapshots WHERE work_order_id = ?',
+            [$woId]
+        )->getResultArray();
+        if ($rows === []) {
+            throw DomainValidationException::unprocessable('VAL-002', 'Snapshot kebutuhan Work Order tidak ditemukan, SPBB tidak dapat diterbitkan.');
+        }
+
+        $byItem = [];
+        foreach ($rows as $row) {
+            $itemId = (int) $row['item_id'];
+            if (! isset($byItem[$itemId])) {
+                $byItem[$itemId] = [
+                    'item_type' => (string) $row['item_type_snapshot'],
+                    'qty_required' => '0.0000',
+                    'qty_additional' => '0.0000',
+                    'qty_from_wh_prod' => '0.0000',
+                    'qty_reserve' => '0.0000',
+                    'qty_reserve_used' => '0.0000',
+                    'qty_consumed' => '0.0000',
+                ];
+            }
+            foreach (['qty_required', 'qty_additional', 'qty_from_wh_prod', 'qty_reserve', 'qty_reserve_used', 'qty_consumed'] as $field) {
+                $byItem[$itemId][$field] = bcadd($byItem[$itemId][$field], bcadd((string) ($row[$field] ?? '0'), '0', 4), 4);
+            }
+        }
+
+        $requestedByItem = [];
+        foreach ($validatedItems as $item) {
+            $itemId = (int) $item['item_id'];
+            $requestedByItem[$itemId] = bcadd($requestedByItem[$itemId] ?? '0.0000', (string) $item['qty_requested'], 4);
+            if (! isset($byItem[$itemId]) || $byItem[$itemId]['item_type'] !== (string) $item['item_type']) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Item SPBB tidak terdaftar pada snapshot kebutuhan Work Order ini.');
+            }
+        }
+
+        foreach ($requestedByItem as $itemId => $qtyRequested) {
+            $snap = $byItem[$itemId];
+            if ($spbbType === 'AWAL') {
+                $netRequired = bcsub($snap['qty_required'], $snap['qty_from_wh_prod'], 4);
+                if (bccomp($netRequired, '0.0000', 4) < 0) {
+                    $netRequired = '0.0000';
+                }
+                if (bccomp($qtyRequested, $netRequired, 4) > 0) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Qty SPBB Awal melebihi kebutuhan snapshot sesudah dipotong sisa WH-PROD.');
+                }
+                continue;
+            }
+
+            $reserveRemaining = bcsub($snap['qty_reserve'], $snap['qty_reserve_used'], 4);
+            if (bccomp($reserveRemaining, '0.0000', 4) > 0) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Cadangan item ini masih tersisa ' . $reserveRemaining . ', SPBB Lanjutan ditolak selama cadangan masih ada.');
+            }
+            if ($snap['item_type'] === 'QC_CONSUMABLE') {
+                $allocation = bcadd($snap['qty_required'], $snap['qty_additional'], 4);
+                $allocationRemaining = bcsub($allocation, $snap['qty_consumed'], 4);
+                if (bccomp($allocationRemaining, '0.0000', 4) > 0) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Sisa Perlengkapan QC masih ' . $allocationRemaining . ', SPBB Lanjutan ditolak selama cadangan dan sisa alokasi belum habis.');
+                }
+            }
+        }
     }
 
     private function normalizePositiveQty(mixed $rawQty): string

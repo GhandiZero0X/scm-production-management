@@ -10,8 +10,8 @@ $canWrite  = $canWrite ?? false;
 $canDelete = $canDelete ?? false;
 $history   = $detail['history'] ?? [];
 $typeCode  = (string) ($detail['item_type'] ?? '');
-$typeLabel = $typeCode === 'JASA' ? 'Jasa Utilitas' : 'Bahan Baku';
-$typeChip  = $typeCode === 'JASA' ? 'jfn-chip-indigo' : 'jfn-chip-blue';
+$typeLabel = match ($typeCode) { 'JASA' => 'Jasa Utilitas', 'QC_CONSUMABLE' => 'Perlengkapan QC', default => 'Bahan Baku' };
+$typeChip  = $typeCode === 'JASA' ? 'jfn-chip-indigo' : ($typeCode === 'QC_CONSUMABLE' ? 'jfn-chip-amber' : 'jfn-chip-blue');
 $isActive  = ! empty($detail['is_active']);
 ?>
 <?php $this->extend('layouts/main'); ?>

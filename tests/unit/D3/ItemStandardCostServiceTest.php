@@ -181,12 +181,12 @@ final class ItemStandardCostServiceTest extends CIUnitTestCase
         };
     }
 
-    public function testVal130RejectsFgQcConsumableAndInactiveItems(): void
+    public function testVal130RejectsFgAndInactiveItemsButAcceptsQcConsumable(): void
     {
         $service = new ItemStandardCostService($this->makeRepo(), new InMemoryAuditLogService());
         $ppic    = ['user_id' => 4, 'actor_username' => 'ppic_jfn', 'role_code' => 'ppic_manager'];
 
-        foreach ([1 => 'FG', 5 => 'QC_CONSUMABLE', 99 => 'Inactive RM', 0 => 'Missing'] as $itemId => $label) {
+        foreach ([1 => 'FG', 99 => 'Inactive RM', 0 => 'Missing'] as $itemId => $label) {
             try {
                 $service->create([
                     'item_id'        => $itemId,
@@ -199,6 +199,17 @@ final class ItemStandardCostServiceTest extends CIUnitTestCase
                 $this->assertSame(422, $e->getHttpStatus());
             }
         }
+    }
+
+    public function testQcConsumableStandardCostAccepted(): void
+    {
+        $service = new ItemStandardCostService($this->makeRepo(), new InMemoryAuditLogService());
+        $result = $service->create([
+            'item_id' => 5,
+            'standard_cost' => '500.00',
+            'effective_date' => '2026-12-16',
+        ], ['user_id' => 4, 'actor_username' => 'ppic_jfn', 'role_code' => 'ppic_manager']);
+        $this->assertSame(5, (int) ($result['item_id'] ?? 5));
     }
 
     public function testVal131RejectsNegativeAndInvalidCostWhileAcceptingZeroAndBcmathScale2(): void

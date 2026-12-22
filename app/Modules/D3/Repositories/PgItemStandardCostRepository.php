@@ -10,7 +10,7 @@ use Config\Database;
 use Throwable;
 
 /**
- * PostgreSQL implementation for Master Harga Standar Item (RM & JASA).
+ * PostgreSQL implementation for Master Harga Standar Item (RM, JASA, dan Perlengkapan QC).
  */
 class PgItemStandardCostRepository implements ItemStandardCostRepositoryInterface
 {
@@ -86,7 +86,7 @@ class PgItemStandardCostRepository implements ItemStandardCostRepositoryInterfac
             ->join('units', 'units.id = items.unit_id')
             ->join('item_standard_costs isc', 'isc.item_id = items.id AND isc.is_active IS TRUE', 'left')
             ->where('items.is_active', true)
-            ->whereIn('items.item_type', ['RM', 'JASA'])
+            ->whereIn('items.item_type', ['RM', 'JASA', 'QC_CONSUMABLE'])
             ->orderBy("CASE WHEN items.item_type = 'RM' THEN 1 ELSE 2 END", '', false)
             ->orderBy('items.code', 'ASC')
             ->get()
@@ -113,7 +113,7 @@ class PgItemStandardCostRepository implements ItemStandardCostRepositoryInterfac
 
         $row = $this->baseSelect()
             ->where('item_standard_costs.id', $id)
-            ->whereIn('items.item_type', ['RM', 'JASA'])
+            ->whereIn('items.item_type', ['RM', 'JASA', 'QC_CONSUMABLE'])
             ->get()
             ->getRowArray();
 
@@ -129,7 +129,7 @@ class PgItemStandardCostRepository implements ItemStandardCostRepositoryInterfac
         $row = $this->baseSelect()
             ->where('item_standard_costs.item_id', $itemId)
             ->where('item_standard_costs.is_active', true)
-            ->whereIn('items.item_type', ['RM', 'JASA'])
+            ->whereIn('items.item_type', ['RM', 'JASA', 'QC_CONSUMABLE'])
             ->get()
             ->getRowArray();
 
@@ -144,7 +144,7 @@ class PgItemStandardCostRepository implements ItemStandardCostRepositoryInterfac
 
         $rows = $this->baseSelect()
             ->where('item_standard_costs.item_id', $itemId)
-            ->whereIn('items.item_type', ['RM', 'JASA'])
+            ->whereIn('items.item_type', ['RM', 'JASA', 'QC_CONSUMABLE'])
             ->orderBy('item_standard_costs.is_active', 'DESC')
             ->orderBy('item_standard_costs.effective_date', 'DESC')
             ->orderBy('item_standard_costs.id', 'DESC')
@@ -157,7 +157,7 @@ class PgItemStandardCostRepository implements ItemStandardCostRepositoryInterfac
     public function search(array $filters = []): array
     {
         $builder = $this->baseSelect()
-            ->whereIn('items.item_type', ['RM', 'JASA']);
+            ->whereIn('items.item_type', ['RM', 'JASA', 'QC_CONSUMABLE']);
 
         $q = trim((string) ($filters['q'] ?? ''));
         if ($q !== '') {
@@ -168,7 +168,7 @@ class PgItemStandardCostRepository implements ItemStandardCostRepositoryInterfac
         }
 
         $itemType = strtoupper(trim((string) ($filters['item_type'] ?? '')));
-        if (in_array($itemType, ['RM', 'JASA'], true)) {
+        if (in_array($itemType, ['RM', 'JASA', 'QC_CONSUMABLE'], true)) {
             $builder->where('items.item_type', $itemType);
         }
 

@@ -83,15 +83,29 @@ final class PpicMasterServiceTest extends CIUnitTestCase
         $withoutL3 = $complete;
         $withoutL3['levels'][2]['items'] = [];
         $this->assertContains(
-            'Master BOM belum memiliki komponen untuk Level 3.',
+            'Master BOM belum memiliki bahan baku atau jasa utilitas untuk Level 3.',
             PpicMasterService::bomEligibilityErrors($withoutL3)
         );
 
+        // Perlengkapan QC sah di Master BOM bila dasar pemakaiannya benar,
+        // tetapi level tetap wajib punya bahan baku atau jasa.
         $qcItem = $complete;
-        $qcItem['levels'][0]['items'][0]['item_type'] = 'QC_CONSUMABLE';
+        $qcItem['levels'][0]['items'][] = [
+            'item_code' => 'QC-LBL-01', 'item_type' => 'QC_CONSUMABLE',
+            'item_is_active' => true, 'active_standard_cost' => '500.00',
+            'usage_basis' => 'PER_INSPECTION',
+        ];
+        $this->assertSame([], PpicMasterService::bomEligibilityErrors($qcItem));
+
+        $qcOnly = $complete;
+        $qcOnly['levels'][0]['items'] = [[
+            'item_code' => 'QC-LBL-01', 'item_type' => 'QC_CONSUMABLE',
+            'item_is_active' => true, 'active_standard_cost' => '500.00',
+            'usage_basis' => 'PER_INSPECTION',
+        ]];
         $this->assertContains(
-            'Komponen BOM RM-01 harus bahan baku atau jasa utilitas.',
-            PpicMasterService::bomEligibilityErrors($qcItem)
+            'Master BOM belum memiliki bahan baku atau jasa utilitas untuk Level 1.',
+            PpicMasterService::bomEligibilityErrors($qcOnly)
         );
 
         $withoutCost = $complete;

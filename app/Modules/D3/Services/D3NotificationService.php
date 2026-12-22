@@ -62,6 +62,9 @@ class D3NotificationService
                 $events[$event['key']] = $event;
             }
         }
+        foreach ($this->qcShortageEvents($roleCode, $fetchLimit) as $event) {
+            $events[$event['key']] = $event;
+        }
 
         $events = array_values($events);
         $pending = 0;
@@ -108,6 +111,8 @@ class D3NotificationService
                      log.document_number, log.entity_label, log.created_at,
                      log.new_values->>'status' AS new_status,
                      log.new_values->>'result_status' AS result_status,
+                     log.new_values->>'reason' AS request_reason,
+                     log.new_values->'items' AS request_items,
                      log.payload->>'wo_number' AS payload_wo_number,
                      so.so_number, so.status AS so_status,
                      COALESCE(so_remaining.qty_remaining, 0) AS so_qty_remaining,
@@ -208,6 +213,18 @@ class D3NotificationService
         $doc = (string) ($row['document_number'] ?? $row['entity_label'] ?? '');
         $woStarted = ! empty($row['wo_started_at'])
             || in_array((string) ($row['wo_status'] ?? ''), ['In Progress', 'Rework', 'Completed'], true);
+        $requestItems = [];
+        if (! empty($row['request_items'])) {
+            $decodedItems = is_string($row['request_items']) ? json_decode($row['request_items'], true) : $row['request_items'];
+            $requestItems = is_array($decodedItems) ? $decodedItems : [];
+        }
+        $qcRequestNames = [];
+        foreach ($requestItems as $requestItem) {
+            if (is_array($requestItem) && ($requestItem['item_type'] ?? '') === 'QC_CONSUMABLE') {
+                $qcRequestNames[] = trim((string) ($requestItem['item_code'] ?? '') . ' ' . (string) ($requestItem['item_name'] ?? ''));
+            }
+        }
+        $isQcLanjutan = $qcRequestNames !== [];
         $nextWoStarted = ! empty($row['next_wo_started_at'])
             || ! empty($row['next_wo_completed_at'])
             || in_array((string) ($row['next_wo_status'] ?? ''), ['In Progress', 'Rework', 'Completed'], true);
@@ -275,13 +292,21 @@ class D3NotificationService
                 ? [
                     'key' => 'spbb-lanjutan:' . ($doc !== '' ? $doc : (int) $row['entity_id']),
                     'legacy_key' => $legacyKey,
+                    // Completed menunggu QC bukan selesai. SPBB Lanjutan
+                    // Perlengkapan QC tetap perlu ditindaklanjuti sampai
+                    // gudang mempostingnya atau WO lulus QC.
                     'is_resolved' => (string) ($row['requested_spbb_status'] ?? '') === 'Posted'
                         || ! empty($row['requested_spbb_posted_at'])
-                        || (string) ($row['wo_status'] ?? '') === 'Completed',
+                        || (string) ($row['wo_qc_status'] ?? '') === 'LULUS',
                     'resolved_label' => 'SPBB Lanjutan sudah diserahkan',
-                    'type' => 'spbb_lanjutan',
-                    'title' => 'Ada SPBB Lanjutan',
-                    'message' => $doc . ' untuk WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['wo_number'] ?? '')) . (! empty($row['pro_number']) ? ' pada ' . $row['pro_number'] : '') . (! empty($row['product_name']) ? ' (' . $row['product_name'] . ')' : '') . ' diajukan karena bahan cadangan habis. Langkah berikutnya: PPIC memeriksa kebutuhan bahan tambahan.',
+                    'type' => $isQcLanjutan ? 'spbb_lanjutan_qc' : 'spbb_lanjutan',
+                    'title' => $isQcLanjutan ? 'Ada SPBB Lanjutan Perlengkapan QC' : 'Ada SPBB Lanjutan',
+                    'message' => $doc . ' untuk WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['wo_number'] ?? '')) . (! empty($row['pro_number']) ? ' pada ' . $row['pro_number'] : '') . (! empty($row['product_name']) ? ' (' . $row['product_name'] . ')' : '')
+                        . ($isQcLanjutan
+                            ? ' diajukan untuk Perlengkapan QC ' . implode(', ', $qcRequestNames) . ' karena cadangan dan sisa alokasi habis.'
+                            : ' diajukan karena bahan cadangan habis.')
+                        . (! empty($row['request_reason']) ? ' Alasan: ' . trim((string) $row['request_reason']) . '.' : '')
+                        . ' Langkah berikutnya: PPIC memeriksa kebutuhan tambahan dan gudang memposting SPBB Lanjutan.',
                     'url' => ! empty($row['entity_id'])
                         ? site_url('production/work-orders/' . (int) $row['entity_id'])
                         : site_url('production/notifications'),
@@ -344,6 +369,59 @@ class D3NotificationService
             'type' => 'pending_material',
             'title' => 'WO menunggu bahan',
             'message' => 'WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['level_name'] ?? '') . ' ' . $row['wo_number']) . ' pada ' . $row['pro_number'] . (! empty($row['product_name']) ? ' (' . $row['product_name'] . ')' : '') . ' menunggu bahan dari gudang dan belum bisa dikerjakan. Langkah berikutnya: tunggu stok dan SPBB gudang.',
+            'url' => site_url('production/work-orders/' . (int) $row['id']),
+            'occurred_at' => (string) $row['updated_at'],
+        ], $rows);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function qcShortageEvents(string $roleCode, int $limit): array
+    {
+        try {
+            $rows = $this->db->query(
+                "/*d3-notification-qc-shortage*/ SELECT
+                     wo.id, wo.wo_number, wo.wo_type, wo.level_name, wo.status, wo.qc_status, wo.updated_at,
+                     po.pro_number, fg.name AS product_name,
+                     i.code AS item_code, i.name AS item_name, u.code AS unit_code
+                 FROM wo_bom_snapshots wbs
+                 INNER JOIN work_orders wo ON wo.id = wbs.work_order_id
+                 INNER JOIN production_orders po ON po.id = wo.pro_id
+                 INNER JOIN items fg ON fg.id = po.item_fg_id
+                 INNER JOIN items i ON i.id = wbs.item_id
+                 INNER JOIN units u ON u.id = i.unit_id
+                 WHERE wbs.item_type_snapshot = 'QC_CONSUMABLE'
+                   AND wo.wo_type IN ('L1', 'L2', 'L3')
+                   AND (wo.status IN ('In Progress', 'Rework')
+                        OR (wo.status = 'Completed' AND wo.qc_status = 'PENDING'))
+                   AND wbs.qty_reserve_used >= wbs.qty_reserve
+                   AND wbs.qty_consumed >= wbs.qty_required + wbs.qty_additional
+                   AND NOT EXISTS (
+                       SELECT 1 FROM spbb_documents sd
+                       INNER JOIN spbb_items si ON si.spbb_id = sd.id
+                       WHERE sd.wo_id = wo.id AND sd.spbb_type = 'LANJUTAN'
+                         AND sd.status = 'Requested' AND si.item_id = wbs.item_id
+                   )
+                 ORDER BY wo.updated_at DESC, wo.id DESC, i.code ASC
+                 LIMIT ?",
+                [$limit]
+            )->getResultArray();
+        } catch (Throwable) {
+            return [];
+        }
+
+        return array_map(static fn (array $row): array => [
+            'key' => 'qc-shortage:' . (int) $row['id'] . ':' . (string) $row['item_code'],
+            'legacy_key' => 'qc-shortage:' . (int) $row['id'] . ':' . (string) $row['item_code'],
+            'is_resolved' => false,
+            'type' => 'qc_shortage',
+            'title' => 'Perlengkapan QC habis',
+            'message' => 'Perlengkapan QC ' . trim((string) $row['item_code'] . ' ' . (string) $row['item_name'])
+                . ' untuk WO ' . trim(($row['wo_type'] ?? '') . ' ' . ($row['level_name'] ?? '') . ' ' . $row['wo_number'])
+                . ' pada ' . $row['pro_number'] . (! empty($row['product_name']) ? ' (' . $row['product_name'] . ')' : '')
+                . ' sudah habis cadangan dan sisa alokasinya.'
+                . ($roleCode === 'production'
+                    ? ' Langkah berikutnya: ajukan SPBB Lanjutan dengan alasan supaya gudang dapat memposting tambahan Perlengkapan QC.'
+                    : ' Langkah berikutnya: PPIC memeriksa kebutuhan dan menunggu pengajuan SPBB Lanjutan dari Production, lalu gudang mempostingnya.'),
             'url' => site_url('production/work-orders/' . (int) $row['id']),
             'occurred_at' => (string) $row['updated_at'],
         ], $rows);

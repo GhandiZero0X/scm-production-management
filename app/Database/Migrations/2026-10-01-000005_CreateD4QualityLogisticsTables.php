@@ -75,7 +75,35 @@ class CreateD4QualityLogisticsTables extends Migration
         $this->forge->addForeignKey('qc_parameter_id', 'qc_parameters', 'id', '', 'RESTRICT', 'fk_wo_qci_det_param');
         $this->forge->createTable('wo_qc_inspection_details');
 
-        // 5. inspection_reports (parameter mutu diambil dinamis dari qc_parameters tahap WO_QC via ir_parameter_results)
+        // 5. wo_qc_consumable_usages (pemakaian Perlengkapan QC per inspeksi)
+        $this->forge->addField([
+            'id'                   => ['type' => 'INTEGER', 'auto_increment' => true],
+            'wo_qc_inspection_id'  => ['type' => 'INTEGER', 'null' => false],
+            'wo_bom_snapshot_id'   => ['type' => 'INTEGER', 'null' => false],
+            'work_order_id'        => ['type' => 'INTEGER', 'null' => false],
+            'item_id'              => ['type' => 'INTEGER', 'null' => false],
+            'batch_number'         => ['type' => 'VARCHAR', 'constraint' => 40, 'null' => false],
+            'usage_basis_snapshot' => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false],
+            'qty_standard'         => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false],
+            'qty_used'             => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'standard_cost_snapshot' => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false],
+            'subtotal_cost'        => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false, 'default' => 0],
+            'created_by'           => ['type' => 'INTEGER', 'null' => false],
+            'created_at'           => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+        ]);
+        $this->forge->addKey('id', true);
+        $this->forge->addUniqueKey(['wo_qc_inspection_id', 'wo_bom_snapshot_id'], 'uq_wo_qc_consumable_usage');
+        $this->forge->addKey('work_order_id');
+        $this->forge->addKey('item_id');
+        $this->forge->addKey('batch_number');
+        $this->forge->addForeignKey('wo_qc_inspection_id', 'wo_qc_inspections', 'id', '', 'RESTRICT', 'fk_wo_qc_usage_inspection');
+        $this->forge->addForeignKey('wo_bom_snapshot_id', 'wo_bom_snapshots', 'id', '', 'RESTRICT', 'fk_wo_qc_usage_snapshot');
+        $this->forge->addForeignKey('work_order_id', 'work_orders', 'id', '', 'RESTRICT', 'fk_wo_qc_usage_wo');
+        $this->forge->addForeignKey('item_id', 'items', 'id', '', 'RESTRICT', 'fk_wo_qc_usage_item');
+        $this->forge->addForeignKey('created_by', 'users', 'id', '', 'RESTRICT', 'fk_wo_qc_usage_user');
+        $this->forge->createTable('wo_qc_consumable_usages');
+
+        // 6. inspection_reports (parameter mutu diambil dinamis dari qc_parameters tahap WO_QC via ir_parameter_results)
         $this->forge->addField([
             'id'                 => ['type' => 'INTEGER', 'auto_increment' => true],
             'ir_number'          => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => false, 'unique' => true],
@@ -238,6 +266,7 @@ class CreateD4QualityLogisticsTables extends Migration
         $this->forge->dropTable('ir_hold_resolutions', true);
         $this->forge->dropTable('ir_parameter_results', true);
         $this->forge->dropTable('inspection_reports', true);
+        $this->forge->dropTable('wo_qc_consumable_usages', true);
         $this->forge->dropTable('wo_qc_inspection_details', true);
         $this->forge->dropTable('wo_qc_inspections', true);
         $this->forge->dropTable('qc_parameters', true);

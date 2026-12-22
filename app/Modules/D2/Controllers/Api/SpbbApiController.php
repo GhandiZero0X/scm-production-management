@@ -73,6 +73,12 @@ class SpbbApiController extends BaseController
                     $payload['consumed_by'] = $sessionUserId;
                 }
             }
+            // Role pemakaian Perlengkapan QC selalu dari sesi, bukan payload.
+            // Service menolak selain qc_inspector untuk QC_INSPECTION.
+            $payload['actor_role_code'] = (string) (session()->get('role_code') ?? '');
+            if (strtoupper(trim((string) ($payload['consumption_type'] ?? ''))) === 'QC_INSPECTION') {
+                $payload['consumed_by'] = (int) (session()->get('user_id') ?? 0);
+            }
 
             $idempotencyKey = $this->requireIdempotencyKey($payload);
             $payload        = $this->withAuditMetadata($payload);

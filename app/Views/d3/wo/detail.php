@@ -10,6 +10,7 @@
 $wo            = $detail['wo'];
 $siblings      = $detail['siblings'] ?? [];
 $rmItems       = $detail['rm_items'] ?? [];
+$qcItems       = $detail['qc_items'] ?? [];
 $jasaItems     = $detail['jasa_items'] ?? [];
 $spbbDocs      = $detail['spbb_documents'] ?? [];
 $whProdBatches = $detail['wh_prod_batches'] ?? [];
@@ -345,6 +346,46 @@ foreach ($siblings as $s) {
     </div>
 
   </section>
+<?php if ($qcItems !== []): ?>
+  <section class="jfn-card mb-3">
+    <div class="jfn-card-header">
+      <div>
+        <h2 class="jfn-h3">Perlengkapan QC</h2>
+        <span class="jfn-caption">Takaran standar dan cadangan tetap. Qty terpakai nyata dicatat saat inspeksi.</span>
+      </div>
+    </div>
+    <div class="jfn-table-wrap">
+      <table class="jfn-table">
+        <thead>
+          <tr>
+            <th scope="col">Perlengkapan QC</th>
+            <th scope="col">Dasar Takaran</th>
+            <th scope="col" class="jfn-num">Standar</th>
+            <th scope="col" class="jfn-num">Cadangan Awal</th>
+            <th scope="col" class="jfn-num">Cadangan Sisa</th>
+            <th scope="col" class="jfn-num">Terpakai</th>
+            <th scope="col" class="jfn-num">Sisa Alokasi</th>
+            <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Subtotal Biaya</th><?php endif; ?>
+          </tr>
+        </thead>
+        <tbody>
+        <?php foreach ($qcItems as $qcItem): ?>
+          <tr>
+            <td><strong><?= esc($qcItem['item_code']) ?></strong> - <?= esc($qcItem['item_name']) ?> (<?= esc($qcItem['unit_code']) ?>)</td>
+            <td><?= esc($qcItem['usage_basis_label'] ?? '-') ?></td>
+            <td class="jfn-num fw-semibold"><?= esc($fmtNum($qcItem['qty_standard'] ?? $qcItem['qty_recipe'] ?? 0, 4)) ?></td>
+            <td class="jfn-num"><?= (float) ($qcItem['qty_reserve_initial'] ?? $qcItem['qty_reserve'] ?? 0) > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtNum($qcItem['qty_reserve_initial'] ?? $qcItem['qty_reserve'], 4)) . '</span>' : '-' ?></td>
+            <td class="jfn-num fw-semibold"><?= esc($fmtNum($qcItem['qty_reserve_remaining'] ?? 0, 4)) ?></td>
+            <td class="jfn-num"><?= esc($fmtNum($qcItem['qty_consumed'] ?? 0, 4)) ?></td>
+            <td class="jfn-num fw-semibold"><?= esc($fmtNum($qcItem['qty_allocation_remaining'] ?? $qcItem['qty_leftover'] ?? 0, 4)) ?></td>
+            <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money fw-semibold"><?= esc($fmtRp($qcItem['subtotal_cost'] ?? 0)) ?></td><?php endif; ?>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<?php endif; ?>
 <?php if ($woBatches !== []): ?>
 <!-- Sisa WH-PROD -->
 <section class="jfn-card">
@@ -578,12 +619,15 @@ foreach ($siblings as $s) {
         $hppUsed = max(0.0, (float) ($hppJasa['meter_end'] ?? 0) - (float) ($hppJasa['meter_start'] ?? 0));
         $hppUtilitas += $hppUsed * (float) ($hppJasa['standard_cost_snapshot'] ?? 0);
     }
-    $hppTotal = (float) ($wo['hpp_level_total'] ?? ($hppBahan + $hppUtilitas));
+    $hppQc = 0.0;
+    foreach ($qcItems as $hppQcItem) { $hppQc += (float) ($hppQcItem['subtotal_cost'] ?? 0); }
+    $hppTotal = (float) ($wo['hpp_level_total'] ?? ($hppBahan + $hppQc + $hppUtilitas));
     ?>
     <div class="d3-stat-grid">
-      <div class="col-6 col-md-4"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">HPP Bahan</div><div class="fw-semibold"><?= esc($fmtRp($hppBahan)) ?></div></div></div>
-      <div class="col-6 col-md-4"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">HPP Utilitas</div><div class="fw-semibold"><?= esc($fmtRp($hppUtilitas)) ?></div></div></div>
-      <div class="col-6 col-md-4"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">HPP Level</div><div class="fw-semibold"><?= esc($fmtRp($hppTotal)) ?></div></div></div>
+      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">HPP Bahan</div><div class="fw-semibold"><?= esc($fmtRp($hppBahan)) ?></div></div></div>
+      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">HPP Perlengkapan QC</div><div class="fw-semibold"><?= esc($fmtRp($hppQc)) ?></div></div></div>
+      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">HPP Utilitas</div><div class="fw-semibold"><?= esc($fmtRp($hppUtilitas)) ?></div></div></div>
+      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">HPP Level</div><div class="fw-semibold"><?= esc($fmtRp($hppTotal)) ?></div></div></div>
     </div>
   </section>
 </div>

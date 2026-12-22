@@ -344,7 +344,7 @@ class StandardCosts extends BaseController
 
         return [
             'q'         => trim((string) $this->request->getGet('q')),
-            'item_type' => in_array($itemType, ['RM', 'JASA'], true) ? $itemType : '',
+            'item_type' => in_array($itemType, ['RM', 'JASA', 'QC_CONSUMABLE'], true) ? $itemType : '',
             'status'    => in_array($status, ['active', 'inactive', 'all'], true) ? $status : 'active',
         ];
     }

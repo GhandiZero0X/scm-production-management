@@ -58,6 +58,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                 <option value="" <?= $itemType === '' ? 'selected' : '' ?>>Semua jenis</option>
                 <option value="RM" <?= $itemType === 'RM' ? 'selected' : '' ?>>Bahan Baku</option>
                 <option value="JASA" <?= $itemType === 'JASA' ? 'selected' : '' ?>>Jasa Utilitas</option>
+                <option value="QC_CONSUMABLE" <?= $itemType === 'QC_CONSUMABLE' ? 'selected' : '' ?>>Perlengkapan QC</option>
             </select>
         </div>
         <div>
@@ -96,7 +97,8 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                         <?php
                         $isActive   = ! empty($row['is_active']);
                         $typeCode   = (string) ($row['item_type'] ?? '');
-                        $typeChip   = $typeCode === 'JASA' ? 'jfn-chip-indigo' : 'jfn-chip-blue';
+                        $typeChip   = $typeCode === 'JASA' ? 'jfn-chip-indigo' : ($typeCode === 'QC_CONSUMABLE' ? 'jfn-chip-amber' : 'jfn-chip-blue');
+                        $typeLabel  = match ($typeCode) { 'JASA' => 'Jasa Utilitas', 'QC_CONSUMABLE' => 'Perlengkapan QC', default => 'Bahan Baku' };
                         $effDateRaw = (string) ($row['effective_date'] ?? '');
                         $effDateFmt = formatDisplayWib($effDateRaw !== '' ? $effDateRaw : null, 'd/m/Y', '-');
                         $costFmt    = 'Rp ' . number_format((float) ($row['standard_cost'] ?? 0), 2, ',', '.');
@@ -109,7 +111,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                             </td>
                             <td class="fw-semibold"><?= esc((string) $row['item_name']) ?></td>
                             <td class="jfn-nowrap">
-                                <span class="jfn-chip <?= $typeChip ?>"><?= $typeCode === 'JASA' ? 'Jasa Utilitas' : 'Bahan Baku' ?></span>
+                                <span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span>
                             </td>
                             <td class="jfn-mono jfn-nowrap"><?= esc((string) ($row['unit_code'] ?? '-')) ?></td>
                             <td class="jfn-num d3-money fw-bold jfn-nowrap"><?= esc($costFmt) ?></td>

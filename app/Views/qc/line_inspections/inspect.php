@@ -136,6 +136,53 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
   <!-- DETAILS: Parameter Pemeriksaan Mutu -->
   <div id="parameter-cards-grid" class="row g-3"></div>
 
+  <?php $qcConsumables = $qcConsumables ?? []; ?>
+  <?php if ($qcConsumables !== []): ?>
+  <div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h3 class="jfn-h3 mb-0">Perlengkapan QC</h3>
+      <span class="jfn-caption">Isi qty yang benar benar terpakai pada pemeriksaan ini, termasuk 0 bila tidak terpakai.</span>
+    </div>
+    <div class="jfn-table-wrap">
+      <table class="jfn-table">
+        <thead>
+          <tr>
+            <th scope="col">Item</th>
+            <th scope="col" class="jfn-num">Standar</th>
+            <th scope="col" class="jfn-num">Cadangan</th>
+            <th scope="col" class="jfn-num">Sudah Terpakai</th>
+            <th scope="col" class="jfn-num">Sisa</th>
+            <th scope="col" class="jfn-num">Qty Terpakai</th>
+          </tr>
+        </thead>
+        <tbody>
+        <?php foreach ($qcConsumables as $qcItem): ?>
+          <?php
+          $fmtQcQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v ?? 0), 4, ',', '.'), '0'), ',');
+          $fmtQcInput = static function (mixed $v): string {
+              $raw = trim((string) ($v ?? '0'));
+              return str_contains($raw, '.') ? rtrim(rtrim($raw, '0'), '.') : $raw;
+          };
+          $qcUnit = strtoupper(trim((string) $qcItem['unit_code']));
+          $qcIsInt = in_array($qcUnit, ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'], true);
+          ?>
+          <tr>
+            <td><strong><?= esc($qcItem['item_code']) ?></strong> - <?= esc($qcItem['item_name']) ?> (<?= esc($qcItem['unit_code']) ?>)<div class="jfn-caption">Takaran <?= esc($qcItem['usage_basis_label']) ?></div></td>
+            <td class="jfn-num fw-semibold"><?= esc($fmtQcQty($qcItem['qty_standard'])) ?></td>
+            <td class="jfn-num"><?= esc($fmtQcQty($qcItem['qty_reserve'])) ?><div class="jfn-caption">sisa cadangan <?= esc($fmtQcQty($qcItem['qty_reserve_remaining'])) ?></div></td>
+            <td class="jfn-num"><?= esc($fmtQcQty($qcItem['qty_consumed'])) ?></td>
+            <td class="jfn-num fw-semibold"><?= esc($fmtQcQty($qcItem['qty_allocation_remaining'])) ?></td>
+            <td>
+              <input class="form-control form-control-sm text-end" type="number" name="qc_consumables[<?= (int) $qcItem['snapshot_id'] ?>]" data-qc-consumable-input data-snapshot-id="<?= (int) $qcItem['snapshot_id'] ?>" data-item-id="<?= (int) $qcItem['item_id'] ?>" data-item-label="<?= esc($qcItem['item_code'] . ' - ' . $qcItem['item_name'], 'attr') ?>" data-unit="<?= esc($qcItem['unit_code'], 'attr') ?>" data-max-remaining="<?= esc((string) $qcItem['qty_allocation_remaining'], 'attr') ?>" data-default-value="<?= esc($fmtQcInput($qcItem['qty_used_default']), 'attr') ?>" aria-label="Qty terpakai <?= esc($qcItem['item_name'], 'attr') ?>" min="0" max="<?= esc($fmtQcInput($qcItem['qty_allocation_remaining']), 'attr') ?>" step="<?= $qcIsInt ? '1' : '0.0001' ?>" <?= $qcIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> value="<?= esc($fmtQcInput($qcItem['qty_used_default']), 'attr') ?>" required <?= $formLocked ? 'disabled aria-disabled="true"' : '' ?>>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <?php endif; ?>
+
   <!-- Evaluation & Findings Section -->
   <div class="qci-eval-box">
     <div id="fail-alert-banner" class="jfn-alert jfn-alert-danger" hidden>
@@ -223,6 +270,11 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
           <div id="confirm-params-list" class="d-flex flex-column gap-1"></div>
         </div>
 
+        <div class="qci-confirm-block" id="confirm-qc-block" hidden>
+          <div class="jfn-kv-label text-uppercase mb-2">Perlengkapan QC Terpakai</div>
+          <div id="confirm-qc-list" class="d-flex flex-column gap-1"></div>
+        </div>
+
         <div class="qci-confirm-block">
           <div class="d-flex align-items-center justify-content-between gap-2">
             <span class="jfn-kv-label text-uppercase mb-0">Status Otomatis</span>
@@ -254,6 +306,7 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
     'historyReturnUrl' => site_url('qc/line-inspections?tab=history-qci'),
     'canInspect'       => $canInspect,
     'selectedWo'       => $selectedWo,
+    'qcConsumables'    => $qcConsumables ?? [],
     'params'           => $stageParams,
     'nextQciNumber'    => $nextQciNumber,
 ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>

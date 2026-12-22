@@ -198,6 +198,7 @@ class QcLineInspectionService
         $proId       = (int) $wo['pro_id'];
         $seqMap      = $this->getMaxSequenceByWo([$workOrderId]);
         $lastDetails = $this->getLastInspectionDetailsByWo($workOrderId);
+        $qcItems     = $this->qcConsumablesForWorkOrder($workOrderId);
 
         return [
             'id'             => $workOrderId,
@@ -223,6 +224,8 @@ class QcLineInspectionService
             'fg_name'        => (string) ($wo['fg_name'] ?? ''),
             'next_seq'       => ($seqMap[$workOrderId] ?? 0) + 1,
             'last_details'   => $lastDetails,
+            'qc_items'       => $qcItems,
+            'qc_consumables' => $qcItems,
         ];
     }
 
@@ -282,6 +285,7 @@ class QcLineInspectionService
 
         $inspectionIds = array_map(static fn (array $r): int => (int) $r['id'], $rows);
         $detailsMap    = $this->detailModel->getDetailsByInspectionIds($inspectionIds);
+        $usageMap      = $this->qcUsageByInspectionIds($inspectionIds);
         $search        = mb_strtolower(trim((string) ($filters['search'] ?? '')));
 
         $result = [];
@@ -313,6 +317,7 @@ class QcLineInspectionService
                 'inspected_at'      => (string) $row['inspected_at'],
                 'inspected_at_fmt'  => $this->formatIndoTimestamp((string) $row['inspected_at']),
                 'details'           => $details,
+                'qc_consumables'    => $usageMap[$id] ?? [],
                 'param_summary'     => $this->buildParameterSummary($details),
             ];
 
@@ -596,7 +601,10 @@ class QcLineInspectionService
             }
             $this->db->table('wo_qc_inspection_details')->insertBatch($detailRows);
 
-            // Perbarui gate status pada D3 melalui API-22 (otomatis mencatat audit log via API-01)
+            // Perbarui gate status pada D3 melalui API-22 (otomatis mencatat audit log via API-01).
+            // Qty terpakai nyata Perlengkapan QC diteruskan apa adanya dari
+            // QC Inspector, D3 yang memvalidasi alokasi, mengurangi stok
+            // WH-PROD, dan mencatat usage per inspeksi.
             $gateResult = $this->workOrderQcGate->updateQcStatus($workOrderId, [
                 'wo_qc_inspection_id' => $qciId,
                 'inspection_number'   => $inspectionNumber,
@@ -611,6 +619,7 @@ class QcLineInspectionService
                 'sample_weight_min_g' => $sampleMin,
                 'sample_weight_avg_g' => $sampleAvg,
                 'failed_params'       => $failedCodes,
+                'qc_consumables'      => $payload['qc_consumables'] ?? $payload['qc_items'] ?? null,
                 'ip_address'          => $requestMeta['ip_address'] ?? null,
                 'user_agent'          => substr((string) ($requestMeta['user_agent'] ?? ''), 0, 255),
             ], isset($requestMeta['idempotency_key']) && trim((string) $requestMeta['idempotency_key']) !== ''
@@ -633,6 +642,7 @@ class QcLineInspectionService
                 'sample_weight_min_g' => $sampleMin,
                 'sample_weight_avg_g' => $sampleAvg,
                 'wo_status'         => (string) ($gateResult['wo_status'] ?? $wo['status']),
+                'qc_consumables'    => $gateResult['qc_consumables'] ?? [],
                 'inspected_at'      => $nowSql,
                 'inspected_at_fmt'  => $nowWib->format('d/m/Y H:i'),
             ];
@@ -644,12 +654,132 @@ class QcLineInspectionService
         }
     }
 
+    /**
+     * Perlengkapan QC snapshot WO untuk form inspeksi. Hanya qty
+     * operasional, tanpa harga atau HPP.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function qcConsumablesForWorkOrder(int $workOrderId): array
+    {
+        try {
+            $rows = $this->db->query(
+                <<<'SQL'
+                SELECT wbs.id AS snapshot_id, wbs.item_id, i.code AS item_code, i.name AS item_name,
+                       u.code AS unit_code, wbs.usage_basis_snapshot,
+                       wbs.qty_recipe AS qty_standard, wbs.qty_reserve, wbs.qty_reserve_used,
+                       wbs.qty_required, wbs.qty_additional, wbs.qty_consumed, wbs.qty_leftover
+                FROM wo_bom_snapshots wbs
+                INNER JOIN items i ON i.id = wbs.item_id
+                INNER JOIN units u ON u.id = i.unit_id
+                WHERE wbs.work_order_id = ? AND wbs.item_type_snapshot = 'QC_CONSUMABLE'
+                ORDER BY i.code ASC, wbs.id ASC
+                SQL,
+                [$workOrderId]
+            )->getResultArray();
+        } catch (Throwable) {
+            return [];
+        }
+
+        $decimal = static fn (mixed $value): string => bcadd(str_replace(',', '.', trim((string) ($value ?? '0'))), '0', 4);
+        $items = [];
+        foreach ($rows as $row) {
+            $qtyStandard = $decimal($row['qty_standard'] ?? '0');
+            $qtyReserve = $decimal($row['qty_reserve'] ?? '0');
+            $qtyReserveUsed = $decimal($row['qty_reserve_used'] ?? '0');
+            $qtyConsumed = $decimal($row['qty_consumed'] ?? '0');
+            $allocation = bcadd($decimal($row['qty_required'] ?? '0'), $decimal($row['qty_additional'] ?? '0'), 4);
+            $remaining = bcsub($allocation, $qtyConsumed, 4);
+            if (bccomp($remaining, '0.0000', 4) < 0) {
+                $remaining = '0.0000';
+            }
+            $reserveRemaining = bcsub($qtyReserve, $qtyReserveUsed, 4);
+            if (bccomp($reserveRemaining, '0.0000', 4) < 0) {
+                $reserveRemaining = '0.0000';
+            }
+            $basis = strtoupper(trim((string) ($row['usage_basis_snapshot'] ?? 'PER_INSPECTION')));
+            $defaultUsed = $qtyStandard;
+            if ($basis === 'PER_BATCH' && bccomp($qtyConsumed, '0.0000', 4) > 0) {
+                $defaultUsed = '0.0000';
+            }
+            if (bccomp($defaultUsed, $remaining, 4) > 0) {
+                $defaultUsed = $remaining;
+            }
+            $items[] = [
+                'snapshot_id' => (int) $row['snapshot_id'],
+                'wo_bom_snapshot_id' => (int) $row['snapshot_id'],
+                'item_id' => (int) $row['item_id'],
+                'item_code' => (string) $row['item_code'],
+                'item_name' => (string) $row['item_name'],
+                'unit_code' => (string) $row['unit_code'],
+                'usage_basis' => $basis,
+                'usage_basis_snapshot' => $basis,
+                'usage_basis_label' => $basis === 'PER_BATCH' ? 'per batch' : 'per pemeriksaan',
+                'qty_standard' => $qtyStandard,
+                'qty_reserve' => $qtyReserve,
+                'qty_reserve_remaining' => $reserveRemaining,
+                'qty_consumed' => $qtyConsumed,
+                'qty_leftover' => $remaining,
+                'qty_allocation_remaining' => $remaining,
+                'qty_used_default' => $defaultUsed,
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * @param list<int> $inspectionIds
+     * @return array<int, list<array<string, mixed>>>
+     */
+    private function qcUsageByInspectionIds(array $inspectionIds): array
+    {
+        if ($inspectionIds === []) {
+            return [];
+        }
+        try {
+            $placeholders = implode(',', array_fill(0, count($inspectionIds), '?'));
+            $rows = $this->db->query(
+                "SELECT usage.wo_qc_inspection_id, usage.wo_bom_snapshot_id, usage.item_id,
+                        i.code AS item_code, i.name AS item_name, u.code AS unit_code,
+                        usage.batch_number, usage.usage_basis_snapshot,
+                        usage.qty_standard, usage.qty_used, usage.created_at
+                 FROM wo_qc_consumable_usages usage
+                 INNER JOIN items i ON i.id = usage.item_id
+                 INNER JOIN units u ON u.id = i.unit_id
+                 WHERE usage.wo_qc_inspection_id IN ({$placeholders})
+                 ORDER BY usage.id ASC",
+                $inspectionIds
+            )->getResultArray();
+        } catch (Throwable) {
+            return [];
+        }
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int) $row['wo_qc_inspection_id']][] = [
+                'wo_bom_snapshot_id' => (int) $row['wo_bom_snapshot_id'],
+                'item_id' => (int) $row['item_id'],
+                'item_code' => (string) $row['item_code'],
+                'item_name' => (string) $row['item_name'],
+                'unit_code' => (string) $row['unit_code'],
+                'batch_number' => (string) $row['batch_number'],
+                'usage_basis_snapshot' => (string) $row['usage_basis_snapshot'],
+                'qty_standard' => bcadd((string) $row['qty_standard'], '0', 4),
+                'qty_used' => bcadd((string) $row['qty_used'], '0', 4),
+                'created_at' => (string) $row['created_at'],
+            ];
+        }
+
+        return $map;
+    }
+
     /** @param array<string, mixed> $actor */
     private function requireQcInspector(array $actor): void
     {
         $actorId = (int) ($actor['id'] ?? $actor['user_id'] ?? 0);
         if ($actorId <= 0 || (string) ($actor['role_code'] ?? '') !== 'qc_inspector') {
-            throw QcValidationException::forbidden('Hanya QC Inspector yang dapat mengisi dan menetapkan hasil inspeksi QC. Production dan PPIC hanya dapat melihat status dan hasil QC.');
+            throw QcValidationException::forbidden('Hanya QC Inspector yang dapat mengisi hasil inspeksi QC dan qty terpakai nyata Perlengkapan QC. Production dan PPIC tidak mengisi pemakaian ini, PPIC hanya menetapkan takaran standar Master BOM.');
         }
     }
 

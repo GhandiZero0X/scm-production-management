@@ -48,8 +48,8 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('$canView', $proResults);
 
         $materialUsage = $this->source('app/Views/d3/reports/material_usage.php');
-        $this->assertStringNotContainsString('value="QC"', $materialUsage);
-        $this->assertStringNotContainsString('value="QC_CONSUMABLE"', $materialUsage);
+        $this->assertStringNotContainsString('value="QC">', $materialUsage);
+        $this->assertStringContainsString('value="QC_CONSUMABLE"', $materialUsage);
         $this->assertStringContainsString('$canExportMaterial', $materialUsage);
     }
 

@@ -57,6 +57,26 @@ class TransactionHistorySeeder extends Seeder
                  batch_started_at = created_at"
         );
 
+        // Usage Perlengkapan QC per inspeksi untuk PRO BOM aktif. Qty
+        // terpakai dicatat QC Inspector, batch sama batch produksi.
+        $this->db->query(
+            "INSERT INTO wo_qc_consumable_usages
+                (wo_qc_inspection_id, wo_bom_snapshot_id, work_order_id, item_id,
+                 batch_number, usage_basis_snapshot, qty_standard, qty_used,
+                 standard_cost_snapshot, subtotal_cost, created_by, created_at)
+             SELECT qci.id, wbs.id, qci.work_order_id, wbs.item_id,
+                    po.batch_number, wbs.usage_basis_snapshot, wbs.qty_recipe,
+                    wbs.qty_consumed, wbs.standard_cost_snapshot,
+                    wbs.qty_consumed * wbs.standard_cost_snapshot,
+                    qci.inspector_id, qci.inspected_at
+             FROM wo_qc_inspections qci
+             INNER JOIN production_orders po ON po.id = qci.pro_id
+             INNER JOIN wo_bom_snapshots wbs
+                     ON wbs.work_order_id = qci.work_order_id
+                    AND wbs.item_type_snapshot = 'QC_CONSUMABLE'
+             WHERE qci.pro_id >= 6 AND wbs.qty_consumed > 0"
+        );
+
         // Batch FG gudang memakai nomor batch produksi yang sama, reject
         // memakai sub-batch turunan yang tertelusur ke batch induk.
         $batchMap = [
@@ -349,13 +369,13 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 4, 'pro_number' => 'PRO-202611-0001', 'pro_type' => 'KONSOLIDASI', 'item_fg_id' => 1, 'bom_header_id' => 1, 'qty_target' => '1000.0000', 'status' => 'Completed', 'total_hpp_material' => '7000000.00', 'total_hpp_overhead' => '1000000.00', 'total_hpp_spbb_lanjutan' => '80000.00', 'total_hpp_leftover_deduction' => '0.00', 'total_hpp' => '8080000.00', 'hpp_per_unit' => '8080.00', 'created_by' => 5, 'created_at' => '2026-11-03 13:00:00+07', 'updated_at' => '2026-11-08 14:00:00+07'],
             ['id' => 5, 'pro_number' => 'PRO-202611-0002', 'pro_type' => 'TUNGGAL', 'item_fg_id' => 2, 'bom_header_id' => 2, 'qty_target' => '400.0000', 'status' => 'Completed', 'total_hpp_material' => '2880000.00', 'total_hpp_overhead' => '400000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '0.00', 'total_hpp' => '3280000.00', 'hpp_per_unit' => '8200.00', 'created_by' => 5, 'created_at' => '2026-11-12 11:00:00+07', 'updated_at' => '2026-11-15 14:00:00+07'],
             // Des: PRO 6 (FG1 400), PRO 7 (TAMBAHAN_RETUR FG1 20), PRO 8..12 (In Progress mencakup seluruh status WO)
-            ['id' => 6, 'pro_number' => 'PRO-202612-0001', 'pro_type' => 'TUNGGAL', 'item_fg_id' => 1, 'bom_header_id' => 4, 'qty_target' => '400.0000', 'status' => 'Completed', 'total_hpp_material' => '2800000.00', 'total_hpp_overhead' => '400000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '0.00', 'total_hpp' => '3200000.00', 'hpp_per_unit' => '8000.00', 'created_by' => 5, 'created_at' => '2026-12-02 11:00:00+07', 'updated_at' => '2026-12-04 14:00:00+07'],
-            ['id' => 7, 'pro_number' => 'PRO-202612-0002', 'pro_type' => 'TAMBAHAN_RETUR', 'item_fg_id' => 1, 'bom_header_id' => 4, 'qty_target' => '20.0000', 'status' => 'Completed', 'total_hpp_material' => '140000.00', 'total_hpp_overhead' => '20000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '0.00', 'total_hpp' => '160000.00', 'hpp_per_unit' => '8000.00', 'created_by' => 5, 'created_at' => '2026-12-07 08:00:00+07', 'updated_at' => '2026-12-08 14:00:00+07'],
-            ['id' => 8, 'pro_number' => 'PRO-202612-0003', 'pro_type' => 'TUNGGAL', 'item_fg_id' => 2, 'bom_header_id' => 5, 'qty_target' => '640.0000', 'status' => 'In Progress', 'total_hpp_material' => '4608000.00', 'total_hpp_overhead' => '640000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '0.00', 'total_hpp' => '5248000.00', 'hpp_per_unit' => '8200.00', 'created_by' => 5, 'created_at' => '2026-12-10 13:00:00+07', 'updated_at' => '2026-12-12 14:00:00+07'],
-            ['id' => 9, 'pro_number' => 'PRO-202612-0004', 'pro_type' => 'TUNGGAL', 'item_fg_id' => 1, 'bom_header_id' => 4, 'qty_target' => '480.0000', 'status' => 'In Progress', 'total_hpp_material' => '3360000.00', 'total_hpp_overhead' => '480000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '0.00', 'total_hpp' => '3840000.00', 'hpp_per_unit' => '8000.00', 'created_by' => 5, 'created_at' => '2026-12-11 13:00:00+07', 'updated_at' => '2026-12-13 15:30:00+07'],
-            ['id' => 10, 'pro_number' => 'PRO-202612-0005', 'pro_type' => 'TUNGGAL', 'item_fg_id' => 3, 'bom_header_id' => 6, 'qty_target' => '400.0000', 'status' => 'In Progress', 'total_hpp_material' => '3000000.00', 'total_hpp_overhead' => '400000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '0.00', 'total_hpp' => '3400000.00', 'hpp_per_unit' => '8500.00', 'created_by' => 5, 'created_at' => '2026-12-12 13:00:00+07', 'updated_at' => '2026-12-14 08:00:00+07'],
-            ['id' => 11, 'pro_number' => 'PRO-202612-0006', 'pro_type' => 'TUNGGAL', 'item_fg_id' => 14, 'bom_header_id' => 8, 'qty_target' => '800.0000', 'status' => 'In Progress', 'total_hpp_material' => '5840000.00', 'total_hpp_overhead' => '800000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '0.00', 'total_hpp' => '6640000.00', 'hpp_per_unit' => '8300.00', 'created_by' => 5, 'created_at' => '2026-12-12 15:00:00+07', 'updated_at' => '2026-12-14 09:00:00+07'],
-            ['id' => 12, 'pro_number' => 'PRO-202612-0007', 'pro_type' => 'TUNGGAL', 'item_fg_id' => 1, 'bom_header_id' => 4, 'qty_target' => '400.0000', 'status' => 'In Progress', 'total_hpp_material' => '2800000.00', 'total_hpp_overhead' => '400000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '0.00', 'total_hpp' => '3200000.00', 'hpp_per_unit' => '8000.00', 'created_by' => 5, 'created_at' => '2026-12-13 10:00:00+07', 'updated_at' => '2026-12-14 09:00:00+07'],
+            ['id' => 6, 'pro_number' => 'PRO-202612-0001', 'pro_type' => 'TUNGGAL', 'item_fg_id' => 1, 'bom_header_id' => 4, 'qty_target' => '400.0000', 'status' => 'Completed', 'total_hpp_material' => '2805900.00', 'total_hpp_overhead' => '400000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '2950.00', 'total_hpp' => '3202950.00', 'hpp_per_unit' => '8007.37', 'created_by' => 5, 'created_at' => '2026-12-02 11:00:00+07', 'updated_at' => '2026-12-04 14:00:00+07'],
+            ['id' => 7, 'pro_number' => 'PRO-202612-0002', 'pro_type' => 'TAMBAHAN_RETUR', 'item_fg_id' => 1, 'bom_header_id' => 4, 'qty_target' => '20.0000', 'status' => 'Completed', 'total_hpp_material' => '145900.00', 'total_hpp_overhead' => '20000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '2950.00', 'total_hpp' => '162950.00', 'hpp_per_unit' => '8147.50', 'created_by' => 5, 'created_at' => '2026-12-07 08:00:00+07', 'updated_at' => '2026-12-08 14:00:00+07'],
+            ['id' => 8, 'pro_number' => 'PRO-202612-0003', 'pro_type' => 'TUNGGAL', 'item_fg_id' => 2, 'bom_header_id' => 5, 'qty_target' => '640.0000', 'status' => 'In Progress', 'total_hpp_material' => '4613900.00', 'total_hpp_overhead' => '640000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '4300.00', 'total_hpp' => '5249600.00', 'hpp_per_unit' => '8202.50', 'created_by' => 5, 'created_at' => '2026-12-10 13:00:00+07', 'updated_at' => '2026-12-12 14:00:00+07'],
+            ['id' => 9, 'pro_number' => 'PRO-202612-0004', 'pro_type' => 'TUNGGAL', 'item_fg_id' => 1, 'bom_header_id' => 4, 'qty_target' => '480.0000', 'status' => 'In Progress', 'total_hpp_material' => '3365900.00', 'total_hpp_overhead' => '480000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '3300.00', 'total_hpp' => '3842600.00', 'hpp_per_unit' => '8005.41', 'created_by' => 5, 'created_at' => '2026-12-11 13:00:00+07', 'updated_at' => '2026-12-13 15:30:00+07'],
+            ['id' => 10, 'pro_number' => 'PRO-202612-0005', 'pro_type' => 'TUNGGAL', 'item_fg_id' => 3, 'bom_header_id' => 6, 'qty_target' => '400.0000', 'status' => 'In Progress', 'total_hpp_material' => '3005900.00', 'total_hpp_overhead' => '400000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '4300.00', 'total_hpp' => '3401600.00', 'hpp_per_unit' => '8504.00', 'created_by' => 5, 'created_at' => '2026-12-12 13:00:00+07', 'updated_at' => '2026-12-14 08:00:00+07'],
+            ['id' => 11, 'pro_number' => 'PRO-202612-0006', 'pro_type' => 'TUNGGAL', 'item_fg_id' => 14, 'bom_header_id' => 8, 'qty_target' => '800.0000', 'status' => 'In Progress', 'total_hpp_material' => '5845900.00', 'total_hpp_overhead' => '800000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '4300.00', 'total_hpp' => '6641600.00', 'hpp_per_unit' => '8302.00', 'created_by' => 5, 'created_at' => '2026-12-12 15:00:00+07', 'updated_at' => '2026-12-14 09:00:00+07'],
+            ['id' => 12, 'pro_number' => 'PRO-202612-0007', 'pro_type' => 'TUNGGAL', 'item_fg_id' => 1, 'bom_header_id' => 4, 'qty_target' => '400.0000', 'status' => 'In Progress', 'total_hpp_material' => '2805900.00', 'total_hpp_overhead' => '400000.00', 'total_hpp_spbb_lanjutan' => '0.00', 'total_hpp_leftover_deduction' => '2950.00', 'total_hpp' => '3202950.00', 'hpp_per_unit' => '8007.37', 'created_by' => 5, 'created_at' => '2026-12-13 10:00:00+07', 'updated_at' => '2026-12-14 09:00:00+07'],
         ]);
 
         $this->db->table('pro_so_allocations')->insertBatch([
@@ -513,7 +533,8 @@ class TransactionHistorySeeder extends Seeder
                     }
                 }
 
-                $matSnap = $rmRate * $qty;
+                $qcAllocCost = $proId >= 6 ? ['L1' => 3200, 'L2' => 2000, 'L3' => 700][$type] : 0;
+                $matSnap = $rmRate * $qty + $qcAllocCost;
                 $ohSnap  = $ohRate * $qty;
                 $lvlTot  = $matSnap + $ohSnap;
 
@@ -635,13 +656,47 @@ class TransactionHistorySeeder extends Seeder
                     $snapRows[] = ['id' => $snapId++, 'work_order_id' => $woId, 'item_id' => 11, 'item_type_snapshot' => 'JASA', 'item_standard_cost_id' => 8, 'qty_per_unit_snapshot' => '0.0000', 'qty_required' => '0.0000', 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => $l3GasMeter, 'meter_end' => $l3GasMeter, 'qty_consumed' => '0.0000', 'standard_cost_snapshot' => '20000.00', 'subtotal_cost' => '0.00'];
                 }
 
+                if ($proId >= 6) {
+                    // Snapshot Perlengkapan QC dari BOM aktif. Qty terpakai
+                    // hanya dari inspeksi QC Inspector yang sudah ada,
+                    // cadangan tersisa untuk pemeriksaan ulang.
+                    [$qcItem, $qcCostId, $qcCost, $qcStd, $qcReserve, $qcBasis, $qcConsumed] = match ($type) {
+                        'L1' => [13, 10, 800, 2.0, 2.0, 'PER_INSPECTION', 2.0],
+                        'L2' => [12, 9, 500, 2.0, 2.0, 'PER_INSPECTION', in_array($proId, [6, 7, 9, 12], true) ? 2.0 : 0.0],
+                        default => [32, 11, 350, 1.0, 1.0, 'PER_BATCH', in_array($proId, [6, 7, 12], true) ? 1.0 : 0.0],
+                    };
+                    $qcAlloc = $qcStd + $qcReserve;
+                    $snapRows[] = [
+                        'id' => $snapId++, 'work_order_id' => $woId, 'item_id' => $qcItem,
+                        'item_type_snapshot' => 'QC_CONSUMABLE', 'item_standard_cost_id' => $qcCostId,
+                        'qty_per_unit_snapshot' => number_format($qcStd, 4, '.', ''),
+                        'usage_basis_snapshot' => $qcBasis,
+                        'qty_recipe' => number_format($qcStd, 4, '.', ''),
+                        'qty_reserve' => number_format($qcReserve, 4, '.', ''),
+                        'qty_reserve_used' => '0.0000',
+                        'qty_required' => number_format($qcAlloc, 4, '.', ''),
+                        'qty_additional' => '0.0000',
+                        'qty_from_wh_prod' => '0.0000',
+                        'qty_leftover' => number_format($qcAlloc - $qcConsumed, 4, '.', ''),
+                        'meter_start' => null, 'meter_end' => null,
+                        'qty_consumed' => number_format($qcConsumed, 4, '.', ''),
+                        'standard_cost_snapshot' => number_format($qcCost, 2, '.', ''),
+                        'subtotal_cost' => number_format(($qcConsumed > 0 ? $qcConsumed : $qcAlloc) * $qcCost, 2, '.', ''),
+                    ];
+                }
+
                 $woId++;
             }
         }
 
         foreach ($snapRows as &$snapRow) {
-            $snapRow['qty_recipe']  = $snapRow['qty_required'];
-            $snapRow['qty_reserve'] = '0.0000';
+            if (($snapRow['item_type_snapshot'] ?? '') !== 'QC_CONSUMABLE') {
+                $snapRow['qty_recipe']  = $snapRow['qty_required'];
+                $snapRow['qty_reserve'] = '0.0000';
+                $snapRow['qty_reserve_used'] = '0.0000';
+                $snapRow['usage_basis_snapshot'] = 'PER_UNIT';
+                $snapRow['qty_additional'] = '0.0000';
+            }
         }
         unset($snapRow);
 
@@ -655,8 +710,8 @@ class TransactionHistorySeeder extends Seeder
             ['id' => 3, 'pro_id' => 3, 'qty_produced' => '400.0000', 'qty_good' => '400.0000', 'qty_reject' => '0.0000', 'qty_rework' => '0.0000', 'status' => 'Inspected', 'total_hpp_snapshot' => '3400000.00', 'hpp_per_unit_snapshot' => '8500.00', 'created_by' => 5, 'created_at' => '2026-10-18 12:00:00+07'],
             ['id' => 4, 'pro_id' => 4, 'qty_produced' => '1000.0000', 'qty_good' => '1000.0000', 'qty_reject' => '0.0000', 'qty_rework' => '0.0000', 'status' => 'Inspected', 'total_hpp_snapshot' => '8080000.00', 'hpp_per_unit_snapshot' => '8080.00', 'created_by' => 5, 'created_at' => '2026-11-08 12:00:00+07'],
             ['id' => 5, 'pro_id' => 5, 'qty_produced' => '400.0000', 'qty_good' => '400.0000', 'qty_reject' => '0.0000', 'qty_rework' => '0.0000', 'status' => 'Inspected', 'total_hpp_snapshot' => '3280000.00', 'hpp_per_unit_snapshot' => '8200.00', 'created_by' => 5, 'created_at' => '2026-11-15 12:00:00+07'],
-            ['id' => 6, 'pro_id' => 6, 'qty_produced' => '400.0000', 'qty_good' => '400.0000', 'qty_reject' => '0.0000', 'qty_rework' => '0.0000', 'status' => 'Inspected', 'total_hpp_snapshot' => '3200000.00', 'hpp_per_unit_snapshot' => '8000.00', 'created_by' => 5, 'created_at' => '2026-12-04 12:00:00+07'],
-            ['id' => 7, 'pro_id' => 7, 'qty_produced' => '20.0000', 'qty_good' => '20.0000', 'qty_reject' => '0.0000', 'qty_rework' => '0.0000', 'status' => 'Inspected', 'total_hpp_snapshot' => '160000.00', 'hpp_per_unit_snapshot' => '8000.00', 'created_by' => 5, 'created_at' => '2026-12-08 12:00:00+07'],
+            ['id' => 6, 'pro_id' => 6, 'qty_produced' => '400.0000', 'qty_good' => '400.0000', 'qty_reject' => '0.0000', 'qty_rework' => '0.0000', 'status' => 'Inspected', 'total_hpp_snapshot' => '3202950.00', 'hpp_per_unit_snapshot' => '8007.37', 'created_by' => 5, 'created_at' => '2026-12-04 12:00:00+07'],
+            ['id' => 7, 'pro_id' => 7, 'qty_produced' => '20.0000', 'qty_good' => '20.0000', 'qty_reject' => '0.0000', 'qty_rework' => '0.0000', 'status' => 'Inspected', 'total_hpp_snapshot' => '162950.00', 'hpp_per_unit_snapshot' => '8147.50', 'created_by' => 5, 'created_at' => '2026-12-08 12:00:00+07'],
         ]);
     }
 
@@ -703,7 +758,10 @@ class TransactionHistorySeeder extends Seeder
                 'updated_at'      => $ts,
             ];
 
-            foreach ($lines as [$itemId, $batchId, $srcLoc, $dstLoc, $qty, $cost, $consumeQty]) {
+            foreach ($lines as $line) {
+                [$itemId, $batchId, $srcLoc, $dstLoc, $qty, $cost, $consumeQty] = $line;
+                $consumeType = (string) ($line[7] ?? 'PROD_CONSUME');
+                $lineConsume = (bool) ($line[8] ?? $consume);
                 $spbbItems[] = [
                     'id'                     => $itemRowId++,
                     'spbb_id'                => $id,
@@ -722,14 +780,18 @@ class TransactionHistorySeeder extends Seeder
 
                 $this->addStockLedger('OUT', $itemId, 1, $srcLoc, $batchId, null, $qty, 'SPBB_OUT_RM', $id, $spbbNum, "Keluar WH-RM {$spbbNum}", 6, $ts);
                 $this->addStockLedger('IN', $itemId, 2, $dstLoc, $batchId, null, $qty, 'SPBB_IN_PROD', $id, $spbbNum, "Masuk WH-PROD {$spbbNum}", 6, $ts);
-                if ($consume && $consumeQty > 0) {
+                if ($lineConsume && $consumeQty > 0) {
                     $woLevel = (($woId - 1) % 3) + 1;
                     $consumeTime = [1 => '11:45:00', 2 => '15:15:00', 3 => '18:15:00'][$woLevel] ?? '18:15:00';
                     if ($proId === 4 && $woLevel === 1) {
                         $consumeTime = '12:10:00'; // sesudah inspeksi ulang L1 lulus
                     }
                     $consumeAt = substr($ts, 0, 10) . ' ' . $consumeTime . '+07';
-                    $this->addStockLedger('OUT', $itemId, 2, $dstLoc, $batchId, null, $consumeQty, 'PROD_CONSUME', $woId, $spbbNum, "Pemakaian produksi WO #{$woId} setelah Completed dan lulus QC", 5, $consumeAt);
+                    if ($consumeType === 'QC_CONSUME') {
+                        $this->addStockLedger('OUT', $itemId, 2, $dstLoc, $batchId, null, $consumeQty, 'QC_CONSUME', $woId, $spbbNum, "Pemakaian Perlengkapan QC oleh QC Inspector saat inspeksi WO #{$woId}", 7, $consumeAt);
+                    } else {
+                        $this->addStockLedger('OUT', $itemId, 2, $dstLoc, $batchId, null, $consumeQty, 'PROD_CONSUME', $woId, $spbbNum, "Pemakaian produksi WO #{$woId} setelah Completed dan lulus QC", 5, $consumeAt);
+                    }
                 }
             }
 
@@ -806,69 +868,85 @@ class TransactionHistorySeeder extends Seeder
         $addSpbb('SPBB-202612-0001', 'AWAL', 6, 16, null, null, 5, '2026-12-03 08:15:00+07', [
             [4, 1, 1, 3, 100.0, 16000.0, 100.0],
             [5, 2, 1, 3, 20.0, 20000.0, 20.0],
+            [13, 27, 2, 3, 4.0, 800.0, 2.0, 'QC_CONSUME'],
         ]);
         $addSpbb('SPBB-202612-0002', 'AWAL', 6, 17, null, null, 5, '2026-12-03 12:45:00+07', [
             [6, 3, 1, 4, 8.0, 50000.0, 8.0],
+            [12, 26, 2, 4, 4.0, 500.0, 2.0, 'QC_CONSUME'],
         ]);
         $addSpbb('SPBB-202612-0003', 'AWAL', 6, 18, null, null, 5, '2026-12-03 15:45:00+07', [
             [8, 5, 2, 5, 400.0, 1000.0, 400.0],
+            [32, 30, 2, 5, 2.0, 350.0, 1.0, 'QC_CONSUME'],
         ]);
 
         // PRO 7 (TAMBAHAN_RETUR 20 PCS FG1: WO 19=L1, 20=L2, 21=L3)
         $addSpbb('SPBB-202612-0004', 'AWAL', 7, 19, null, null, 5, '2026-12-07 08:15:00+07', [
             [4, 1, 1, 3, 5.0, 16000.0, 5.0],
             [5, 2, 1, 3, 1.0, 20000.0, 1.0],
+            [13, 27, 2, 3, 4.0, 800.0, 2.0, 'QC_CONSUME'],
         ]);
         $addSpbb('SPBB-202612-0005', 'AWAL', 7, 20, null, null, 5, '2026-12-07 12:45:00+07', [
             [6, 3, 1, 4, 0.4, 50000.0, 0.4],
+            [12, 26, 2, 4, 4.0, 500.0, 2.0, 'QC_CONSUME'],
         ]);
         $addSpbb('SPBB-202612-0006', 'AWAL', 7, 21, null, null, 5, '2026-12-07 15:45:00+07', [
             [8, 5, 2, 5, 20.0, 1000.0, 20.0],
+            [32, 30, 2, 5, 2.0, 350.0, 1.0, 'QC_CONSUME'],
         ]);
 
         // PRO 8 (In Progress 640 PCS FG2: WO 22=L1 Completed, WO 23=L2 In Progress -> SPBB posted belum di-consume)
         $addSpbb('SPBB-202612-0007', 'AWAL', 8, 22, null, null, 5, '2026-12-11 08:15:00+07', [
             [4, 1, 1, 3, 160.0, 16000.0, 160.0],
             [5, 2, 1, 3, 32.0, 20000.0, 32.0],
+            [13, 27, 2, 3, 4.0, 800.0, 2.0, 'QC_CONSUME'],
         ]);
         $addSpbb('SPBB-202612-0008', 'AWAL', 8, 23, null, null, 5, '2026-12-12 08:15:00+07', [
             [7, 4, 1, 4, 12.8, 60000.0, 0.0], // masih In Progress di WH-PROD
+            [12, 26, 2, 4, 4.0, 500.0, 0.0, 'QC_CONSUME'],
         ], false);
 
         // PRO 9 (Rework 480 PCS FG1: WO 25=L1 Completed, WO 26=L2 Rework -> SPBB posted belum di-consume)
         $addSpbb('SPBB-202612-0009', 'AWAL', 9, 25, null, null, 5, '2026-12-12 08:15:00+07', [
             [4, 1, 1, 3, 120.0, 16000.0, 120.0],
             [5, 2, 1, 3, 24.0, 20000.0, 24.0],
+            [13, 27, 2, 3, 4.0, 800.0, 2.0, 'QC_CONSUME'],
         ]);
         $addSpbb('SPBB-202612-0010', 'AWAL', 9, 26, null, null, 5, '2026-12-13 12:35:00+07', [
             [6, 3, 1, 4, 9.6, 50000.0, 0.0], // masih Rework di WH-PROD
+            [12, 26, 2, 4, 4.0, 500.0, 2.0, 'QC_CONSUME', true],
         ], false);
 
         // PRO 10 (Released 400 PCS FG3: WO 28=L1 Completed, WO 29=L2 Released -> SPBB Requested menunggu Gudang)
         $addSpbb('SPBB-202612-0011', 'AWAL', 10, 28, null, null, 5, '2026-12-13 08:15:00+07', [
             [4, 1, 1, 3, 100.0, 16000.0, 100.0],
             [5, 2, 1, 3, 20.0, 20000.0, 20.0],
+            [13, 27, 2, 3, 4.0, 800.0, 2.0, 'QC_CONSUME'],
         ]);
         $addSpbb('SPBB-202612-0012', 'AWAL', 10, 29, null, 'Menunggu Gudang memposting SPBB Awal L2 Pembumbuan', 5, '2026-12-14 08:05:00+07', [
             [7, 4, 1, 4, 10.0, 60000.0, 0.0],
+            [12, 26, 2, 4, 4.0, 500.0, 0.0, 'QC_CONSUME'],
         ], false, 'Requested');
 
         // PRO 11 (Pending Material 800 PCS FG14: WO 31=L1 Completed, WO 32=L2 Pending Material -> belum ada SPBB L2)
         $addSpbb('SPBB-202612-0013', 'AWAL', 11, 31, null, null, 5, '2026-12-13 08:15:00+07', [
             [4, 1, 1, 3, 200.0, 16000.0, 200.0],
             [5, 2, 1, 3, 40.0, 20000.0, 40.0],
+            [13, 27, 2, 3, 4.0, 800.0, 2.0, 'QC_CONSUME'],
         ]);
 
         // PRO 12 (400 PCS FG1: WO 34=L1, 35=L2, 36=L3 Completed dan lulus QC, siap PRO Result)
         $addSpbb('SPBB-202612-0014', 'AWAL', 12, 34, null, null, 5, '2026-12-13 08:15:00+07', [
             [4, 1, 1, 3, 100.0, 16000.0, 100.0],
             [5, 2, 1, 3, 20.0, 20000.0, 20.0],
+            [13, 27, 2, 3, 4.0, 800.0, 2.0, 'QC_CONSUME'],
         ]);
         $addSpbb('SPBB-202612-0015', 'AWAL', 12, 35, null, null, 5, '2026-12-13 12:45:00+07', [
             [6, 3, 1, 4, 8.0, 50000.0, 8.0],
+            [12, 26, 2, 4, 4.0, 500.0, 2.0, 'QC_CONSUME'],
         ]);
         $addSpbb('SPBB-202612-0016', 'AWAL', 12, 36, null, null, 5, '2026-12-13 15:45:00+07', [
             [8, 5, 2, 5, 400.0, 1000.0, 400.0],
+            [32, 30, 2, 5, 2.0, 350.0, 1.0, 'QC_CONSUME'],
         ]);
 
         $this->db->table('spbb_documents')->insertBatch($spbbDocs);

@@ -5,6 +5,7 @@
 <?php
 $isEdit = $detail !== null;
 $oldItems = $old['items'] ?? null;
+$oldQcItems = $old['qc_items'] ?? null;
 $oldLevels = $old['levels'] ?? null;
 $rowsForLevel = static function (int $levelNo) use ($oldItems, $detail): array {
     if (is_array($oldItems) && isset($oldItems[$levelNo]) && is_array($oldItems[$levelNo])) {
@@ -14,11 +15,27 @@ $rowsForLevel = static function (int $levelNo) use ($oldItems, $detail): array {
     if ($detail !== null) {
         foreach ($detail['levels'] as $level) {
             if ((int) $level['level_no'] === $levelNo) {
-                return $level['items'];
+                $rows = $level['component_items'] ?? array_values(array_filter($level['items'] ?? [], static fn (array $item): bool => ($item['item_type'] ?? '') !== 'QC_CONSUMABLE'));
+                return $rows === [] ? [['item_id' => '', 'qty_per_unit' => '']] : $rows;
             }
         }
     }
     return [['item_id' => '', 'qty_per_unit' => '']];
+};
+$qcRowsForLevel = static function (int $levelNo) use ($oldQcItems, $detail): array {
+    if (is_array($oldQcItems) && isset($oldQcItems[$levelNo]) && is_array($oldQcItems[$levelNo])) {
+        $rows = array_values($oldQcItems[$levelNo]);
+        return $rows === [] ? [['item_id' => '', 'qty_standard' => '', 'usage_basis' => 'PER_INSPECTION', 'qty_reserve' => '0']] : $rows;
+    }
+    if ($detail !== null) {
+        foreach ($detail['levels'] as $level) {
+            if ((int) $level['level_no'] === $levelNo) {
+                $rows = $level['qc_items'] ?? array_values(array_filter($level['items'] ?? [], static fn (array $item): bool => ($item['item_type'] ?? '') === 'QC_CONSUMABLE'));
+                return $rows === [] ? [['item_id' => '', 'qty_standard' => '', 'usage_basis' => 'PER_INSPECTION', 'qty_reserve' => '0']] : $rows;
+            }
+        }
+    }
+    return [['item_id' => '', 'qty_standard' => '', 'usage_basis' => 'PER_INSPECTION', 'qty_reserve' => '0']];
 };
 $overheadForLevel = static function (int $levelNo) use ($oldLevels, $detail): mixed {
     if (is_array($oldLevels) && isset($oldLevels[$levelNo]['overhead_utility_rate'])) {
@@ -54,6 +71,30 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
         $html .= '<option value="' . esc((string) (int) $selected, 'attr') . '" data-cost="" data-unit="" data-type="" selected>Item terpilih #' . esc((string) (int) $selected) . ' (tidak tersedia)</option>';
     }
     return $html;
+};
+$qcOptions = static function (mixed $selected) use ($components): string {
+    $html = '<option value="">Pilih Perlengkapan QC</option>';
+    $selectedFound = (int) $selected <= 0;
+    foreach ($components as $component) {
+        if (($component['item_type'] ?? '') !== 'QC_CONSUMABLE') {
+            continue;
+        }
+        if ((int) $selected === (int) $component['id']) {
+            $selectedFound = true;
+        }
+        $cost = ($component['active_standard_cost'] ?? null) === null ? '' : (string) $component['active_standard_cost'];
+        $html .= '<option value="' . esc((string) $component['id'], 'attr') . '" data-cost="' . esc($cost, 'attr') . '" data-unit="' . esc($component['unit_code'], 'attr') . '" data-type="QC_CONSUMABLE"' . ((int) $selected === (int) $component['id'] ? ' selected' : '') . '>'
+            . esc($component['code'] . ' - ' . $component['name'] . ' (' . $component['unit_code'] . ')')
+            . '</option>';
+    }
+    if (! $selectedFound) {
+        $html .= '<option value="' . esc((string) (int) $selected, 'attr') . '" data-cost="" data-unit="" data-type="QC_CONSUMABLE" selected>Item terpilih #' . esc((string) (int) $selected) . ' (tidak tersedia)</option>';
+    }
+    return $html;
+};
+$fmtInputQty = static function (mixed $value): string {
+    $raw = trim((string) ($value ?? ''));
+    return ($raw !== '' && is_numeric($raw) && str_contains($raw, '.')) ? rtrim(rtrim($raw, '0'), '.') : $raw;
 };
 ?>
 <div class="jfn-page-header">
@@ -211,6 +252,65 @@ $componentOptions = static function (int $levelNo, mixed $selected) use ($compon
               <td class="text-end"><button class="btn-jfn-danger-outline btn-jfn-sm" type="button" data-remove-row title="Hapus Baris">Hapus</button></td>
             </tr>
           </template>
+
+          <div class="mt-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div>
+                <h3 class="jfn-h3 mb-0">Perlengkapan QC</h3>
+                <span class="jfn-caption">Takaran standar dan cadangan tetap untuk tahap ini. Qty terpakai nyata dicatat saat inspeksi.</span>
+              </div>
+              <button class="btn-jfn-primary btn-jfn-sm" type="button" data-add-qc-row>+ Tambah Perlengkapan QC</button>
+            </div>
+            <div class="jfn-table-wrap">
+              <table class="jfn-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="d3-col-min-190">Item</th>
+                    <th scope="col" class="d3-col-92">Takaran Standar</th>
+                    <th scope="col" class="d3-col-125">Dasar Takaran</th>
+                    <th scope="col" class="d3-col-92">Cadangan Tetap</th>
+                    <th scope="col" class="d3-col-72">Satuan</th>
+                    <?php if (! empty($canViewFinancials)): ?><th scope="col" class="d3-col-125">Subtotal</th><?php endif; ?>
+                    <th scope="col" class="d3-col-68 text-end">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody data-qc-rows>
+                  <?php foreach ($qcRowsForLevel($levelNo) as $qcIndex => $qcRow): ?>
+                    <?php $qcBasis = strtoupper((string) ($qcRow['usage_basis'] ?? 'PER_INSPECTION')); ?>
+                    <tr data-qc-row>
+                      <td>
+                        <select class="form-select form-select-sm" name="qc_items[<?= $levelNo ?>][<?= $qcIndex ?>][item_id]" data-qc-item-select aria-label="Item Perlengkapan QC">
+                          <?= $qcOptions($qcRow['item_id'] ?? '') ?>
+                        </select>
+                      </td>
+                      <td><input class="form-control form-control-sm text-end" name="qc_items[<?= $levelNo ?>][<?= $qcIndex ?>][qty_standard]" data-qc-qty type="number" aria-label="Takaran standar Perlengkapan QC" min="0.0001" step="0.0001" data-d3-decimals="4" inputmode="decimal" value="<?= esc($fmtInputQty($qcRow['qty_standard'] ?? $qcRow['qty_per_unit'] ?? '')) ?>" placeholder="0"></td>
+                      <td>
+                        <select class="form-select form-select-sm" name="qc_items[<?= $levelNo ?>][<?= $qcIndex ?>][usage_basis]" data-qc-basis aria-label="Dasar takaran Perlengkapan QC">
+                          <option value="PER_INSPECTION" <?= $qcBasis === 'PER_INSPECTION' ? 'selected' : '' ?>>Per pemeriksaan</option>
+                          <option value="PER_BATCH" <?= $qcBasis === 'PER_BATCH' ? 'selected' : '' ?>>Per batch</option>
+                        </select>
+                      </td>
+                      <td><input class="form-control form-control-sm text-end" name="qc_items[<?= $levelNo ?>][<?= $qcIndex ?>][qty_reserve]" data-qc-reserve type="number" aria-label="Cadangan qty tetap Perlengkapan QC" min="0" step="0.0001" data-d3-decimals="4" inputmode="decimal" value="<?= esc($fmtInputQty($qcRow['qty_reserve'] ?? $qcRow['qty_reserve_per_unit'] ?? '0') ?: '0') ?>" placeholder="0"></td>
+                      <td><input class="form-control form-control-sm text-center px-1" data-qc-unit-display readonly aria-label="Satuan Perlengkapan QC" value=""></td>
+                      <?php if (! empty($canViewFinancials)): ?><td><input class="form-control form-control-sm text-end fw-semibold" data-qc-subtotal readonly aria-label="Subtotal Perlengkapan QC" value="Rp 0"></td><?php endif; ?>
+                      <td class="text-end"><button class="btn-jfn-danger-outline btn-jfn-sm" type="button" data-remove-qc-row title="Hapus Perlengkapan QC">Hapus</button></td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+            <template data-qc-row-template>
+              <tr data-qc-row>
+                <td><select class="form-select form-select-sm" data-qc-item-select aria-label="Item Perlengkapan QC"><?= $qcOptions('') ?></select></td>
+                <td><input class="form-control form-control-sm text-end" data-qc-qty type="number" aria-label="Takaran standar Perlengkapan QC" min="0.0001" step="0.0001" data-d3-decimals="4" inputmode="decimal" value="" placeholder="0"></td>
+                <td><select class="form-select form-select-sm" data-qc-basis aria-label="Dasar takaran Perlengkapan QC"><option value="PER_INSPECTION" selected>Per pemeriksaan</option><option value="PER_BATCH">Per batch</option></select></td>
+                <td><input class="form-control form-control-sm text-end" data-qc-reserve type="number" aria-label="Cadangan qty tetap Perlengkapan QC" min="0" step="0.0001" data-d3-decimals="4" inputmode="decimal" value="0" placeholder="0"></td>
+                <td><input class="form-control form-control-sm text-center px-1" data-qc-unit-display readonly aria-label="Satuan Perlengkapan QC" value=""></td>
+                <?php if (! empty($canViewFinancials)): ?><td><input class="form-control form-control-sm text-end fw-semibold" data-qc-subtotal readonly aria-label="Subtotal Perlengkapan QC" value="Rp 0"></td><?php endif; ?>
+                <td class="text-end"><button class="btn-jfn-danger-outline btn-jfn-sm" type="button" data-remove-qc-row title="Hapus Perlengkapan QC">Hapus</button></td>
+              </tr>
+            </template>
+          </div>
 
           <?php if ($isLast): ?>
             <div class="p-3 rounded-3 border bg-light mt-3" id="bomPreSubmitSummary">

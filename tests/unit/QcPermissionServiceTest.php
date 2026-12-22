@@ -51,6 +51,15 @@ final class QcPermissionServiceTest extends CIUnitTestCase
         $this->assertStringContainsString('d3.production.manage', $routes);
     }
 
+    public function testPostInspectionForwardsQcConsumablesToGate(): void
+    {
+        $source = (string) file_get_contents(APPPATH . 'Modules/D4/Services/QcLineInspectionService.php');
+        $this->assertStringContainsString('qc_consumables', $source);
+        $this->assertStringContainsString("payload['qc_consumables']", $source);
+        $this->assertStringContainsString("actor['role_code']", $source);
+        $this->assertStringContainsString('qty terpakai nyata Perlengkapan QC', $source);
+    }
+
     private function makeService(): QcLineInspectionService
     {
         $db = new class extends BaseConnection {

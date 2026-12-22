@@ -98,6 +98,68 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
             $newSpbbLanjutan = bcadd((string) $pro['total_hpp_spbb_lanjutan'], '0', 2);
             $newTotalHpp     = bcadd((string) $pro['total_hpp'], '0', 2);
 
+            // Perlengkapan QC yang diposting SPBB menambah alokasi dan sisa
+            // layak di WH-PROD. HPP-nya belum naik di sini, HPP naik hanya
+            // sebesar qty terpakai nyata yang dicatat QC Inspector.
+            $syncItems = is_array($payload['items'] ?? null) ? $payload['items'] : [];
+            $qcItemIds = [];
+            $qcAdditionalCost = '0.00';
+            foreach ($syncItems as $entry) {
+                if (! is_array($entry)) {
+                    continue;
+                }
+                $itemId = (int) ($entry['item_id'] ?? 0);
+                $qtyIssued = bcadd((string) ($entry['qty_issued'] ?? '0'), '0', 4);
+                if ($itemId <= 0 || bccomp($qtyIssued, '0.0000', 4) <= 0) {
+                    continue;
+                }
+                $snapshots = $this->db->query(
+                    '/*spbb-sync-qc-snapshot*/ SELECT id, item_type_snapshot, qty_required, qty_additional, qty_consumed, qty_leftover FROM wo_bom_snapshots WHERE work_order_id = ? AND item_id = ? ORDER BY id ASC FOR UPDATE',
+                    [$woId, $itemId]
+                )->getResultArray();
+                foreach ($snapshots as $snap) {
+                    if ((string) ($snap['item_type_snapshot'] ?? '') !== 'QC_CONSUMABLE') {
+                        continue;
+                    }
+                    $qcItemIds[$itemId] = true;
+                    if ($spbbType === 'LANJUTAN') {
+                        $newAdditional = bcadd(bcadd((string) ($snap['qty_additional'] ?? '0'), '0', 4), $qtyIssued, 4);
+                        $allocation = bcadd(bcadd((string) ($snap['qty_required'] ?? '0'), '0', 4), $newAdditional, 4);
+                        $leftover = bcsub($allocation, bcadd((string) ($snap['qty_consumed'] ?? '0'), '0', 4), 4);
+                        if (bccomp($leftover, '0.0000', 4) < 0) {
+                            $leftover = '0.0000';
+                        }
+                        $this->db->query(
+                            '/*spbb-sync-qc-additional*/ UPDATE wo_bom_snapshots SET qty_additional = ?, qty_leftover = ? WHERE id = ?',
+                            [$newAdditional, $leftover, (int) $snap['id']]
+                        );
+                        $qcAdditionalCost = bcadd(
+                            $qcAdditionalCost,
+                            bcmul($qtyIssued, bcadd((string) ($entry['standard_cost_snapshot'] ?? '0'), '0', 2), 2),
+                            2
+                        );
+                    } else {
+                        $allocation = bcadd(
+                            bcadd((string) ($snap['qty_required'] ?? '0'), '0', 4),
+                            bcadd((string) ($snap['qty_additional'] ?? '0'), '0', 4),
+                            4
+                        );
+                        $leftover = bcsub($allocation, bcadd((string) ($snap['qty_consumed'] ?? '0'), '0', 4), 4);
+                        if (bccomp($leftover, '0.0000', 4) < 0) {
+                            $leftover = '0.0000';
+                        }
+                        $this->db->query(
+                            '/*spbb-sync-qc-leftover*/ UPDATE wo_bom_snapshots SET qty_leftover = ? WHERE id = ?',
+                            [$leftover, (int) $snap['id']]
+                        );
+                    }
+                    break;
+                }
+                if (! isset($qcItemIds[$itemId]) && strtoupper(trim((string) ($entry['item_type'] ?? ''))) === 'QC_CONSUMABLE') {
+                    $qcItemIds[$itemId] = true;
+                }
+            }
+
             if ($spbbType === 'LANJUTAN') {
                 $proResult = $this->db->query(
                     'SELECT id FROM pro_results WHERE pro_id = ? LIMIT 1',
@@ -116,6 +178,10 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
                 if (is_array($items)) {
                     foreach ($items as $entry) {
                         if (! is_array($entry)) {
+                            continue;
+                        }
+                        if (isset($qcItemIds[(int) ($entry['item_id'] ?? 0)])
+                            || strtoupper(trim((string) ($entry['item_type'] ?? ''))) === 'QC_CONSUMABLE') {
                             continue;
                         }
 
@@ -159,6 +225,15 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
                     SQL,
                     [$newSpbbLanjutan, $newTotalHpp, $newHppPerUnit, $nowWib, $proId]
                 );
+                if (bccomp($qcAdditionalCost, '0.00', 2) > 0) {
+                    // Basis material dan pengurang sisa sama-sama naik
+                    // sebesar alokasi QC tambahan, total HPP tidak berubah
+                    // sampai QC Inspector mencatat qty terpakai.
+                    $this->db->query(
+                        '/*spbb-sync-qc-hpp-basis*/ UPDATE production_orders SET total_hpp_material = total_hpp_material + ?, total_hpp_leftover_deduction = total_hpp_leftover_deduction + ? WHERE id = ?',
+                        [$qcAdditionalCost, $qcAdditionalCost, $proId]
+                    );
+                }
             }
 
             $this->db->query(

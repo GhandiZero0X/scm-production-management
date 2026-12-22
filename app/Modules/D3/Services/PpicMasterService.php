@@ -23,6 +23,19 @@ class PpicMasterService implements HppEstimateServiceInterface
         3 => 'Pengemasan',
     ];
 
+    public const USAGE_BASIS_PER_UNIT = 'PER_UNIT';
+    public const USAGE_BASIS_PER_INSPECTION = 'PER_INSPECTION';
+    public const USAGE_BASIS_PER_BATCH = 'PER_BATCH';
+
+    public static function usageBasisLabel(string $basis): string
+    {
+        return match (strtoupper(trim($basis))) {
+            self::USAGE_BASIS_PER_INSPECTION => 'per pemeriksaan',
+            self::USAGE_BASIS_PER_BATCH => 'per batch',
+            default => 'per 1 PCS',
+        };
+    }
+
     private BaseConnection $db;
     private PpicMasterRepositoryInterface $repository;
     private AuditLogServiceInterface $auditLog;
@@ -79,7 +92,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         $materialRecipe = '0.00';
         $materialReserve = '0.00';
         foreach (($detail['requirements'] ?? []) as $requirement) {
-            if (($requirement['item_type'] ?? '') === 'JASA') {
+            if (in_array(($requirement['item_type'] ?? ''), ['JASA', 'QC_CONSUMABLE'], true)) {
                 continue;
             }
             $standardCost = $requirement['active_standard_cost'] ?? null;
@@ -91,9 +104,6 @@ class PpicMasterService implements HppEstimateServiceInterface
         }
         foreach (($detail['levels'] ?? []) as $level) {
             foreach (($level['items'] ?? []) as $item) {
-                if (isset($item['item_type']) && ! in_array($item['item_type'], ['RM', 'JASA'], true)) {
-                    $errors[] = 'Komponen BOM ' . ($item['item_code'] ?? '') . ' harus bahan baku atau jasa utilitas.';
-                }
                 if (($item['active_standard_cost'] ?? null) === null) {
                     throw DomainValidationException::unprocessable('VAL-032b', 'Komponen BOM belum memiliki harga standar aktif.');
                 }
@@ -129,6 +139,10 @@ class PpicMasterService implements HppEstimateServiceInterface
             'hpp_overhead_jasa_unit' => $overhead,
             'estimated_hpp_recipe_per_unit' => $estimatedRecipe,
             'estimated_hpp_per_unit' => $estimated,
+            'estimated_qc_consumable_standard_total' => self::decimal($detail['estimated_qc_consumable_standard_total'] ?? '0', 2),
+            'estimated_qc_consumable_reserve_total' => self::decimal($detail['estimated_qc_consumable_reserve_total'] ?? '0', 2),
+            'estimated_qc_consumable_total' => self::decimal($detail['estimated_qc_consumable_total'] ?? '0', 2),
+            'estimated_hpp_total_including_qc_consumables' => bcadd($estimated, self::decimal($detail['estimated_qc_consumable_total'] ?? '0', 2), 2),
             'calculated_at' => \App\Libraries\AppClock::isoNowWib(),
             'requirements' => $detail['requirements'],
         ];
@@ -237,8 +251,12 @@ class PpicMasterService implements HppEstimateServiceInterface
             $levelMap[(int) ($level['level_no'] ?? 0)] = $level;
         }
         foreach ([1, 2, 3] as $levelNo) {
-            if (($levelMap[$levelNo]['items'] ?? []) === []) {
-                $errors[] = 'Master BOM belum memiliki komponen untuk Level ' . $levelNo . '.';
+            $productionItems = array_filter(
+                $levelMap[$levelNo]['items'] ?? [],
+                static fn (array $item): bool => in_array(($item['item_type'] ?? ''), ['RM', 'JASA'], true)
+            );
+            if ($productionItems === []) {
+                $errors[] = 'Master BOM belum memiliki bahan baku atau jasa utilitas untuk Level ' . $levelNo . '.';
             }
         }
         foreach (($detail['levels'] ?? []) as $level) {
@@ -246,8 +264,12 @@ class PpicMasterService implements HppEstimateServiceInterface
                 if (array_key_exists('item_is_active', $item) && ! self::boolValue($item['item_is_active'])) {
                     $errors[] = 'Komponen BOM ' . ($item['item_code'] ?? '') . ' sudah tidak aktif.';
                 }
-                if (isset($item['item_type']) && ! in_array($item['item_type'], ['RM', 'JASA'], true)) {
-                    $errors[] = 'Komponen BOM ' . ($item['item_code'] ?? '') . ' harus bahan baku atau jasa utilitas.';
+                if (isset($item['item_type']) && ! in_array($item['item_type'], ['RM', 'JASA', 'QC_CONSUMABLE'], true)) {
+                    $errors[] = 'Komponen BOM ' . ($item['item_code'] ?? '') . ' harus bahan baku, jasa utilitas, atau Perlengkapan QC.';
+                }
+                if (($item['item_type'] ?? '') === 'QC_CONSUMABLE'
+                    && ! in_array(($item['usage_basis'] ?? ''), [self::USAGE_BASIS_PER_INSPECTION, self::USAGE_BASIS_PER_BATCH], true)) {
+                    $errors[] = 'Perlengkapan QC ' . ($item['item_code'] ?? '') . ' wajib memakai dasar per pemeriksaan atau per batch.';
                 }
                 if (($item['active_standard_cost'] ?? null) === null) {
                     $errors[] = 'Komponen BOM ' . ($item['item_code'] ?? '') . ' belum memiliki harga standar aktif.';
@@ -270,7 +292,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         $builder = $this->db->table('items')
             ->select('items.*, units.code AS unit_code, units.name AS unit_name')
             ->join('units', 'units.id = items.unit_id')
-            ->whereIn('items.item_type', ['RM', 'JASA']);
+            ->whereIn('items.item_type', ['RM', 'JASA', 'QC_CONSUMABLE']);
         if ($activeOnly) {
             $builder->where('items.is_active', true);
         }
@@ -283,7 +305,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         $apply = function ($builder) use ($filters) {
             $builder->join('items', 'items.id = item_standard_costs.item_id')
                 ->join('units', 'units.id = items.unit_id')
-                ->whereIn('items.item_type', ['RM', 'JASA']);
+                ->whereIn('items.item_type', ['RM', 'JASA', 'QC_CONSUMABLE']);
             if (! empty($filters['q'])) {
                 $builder->groupStart()
                     ->like('items.code', $filters['q'])
@@ -417,8 +439,8 @@ class PpicMasterService implements HppEstimateServiceInterface
         $errors = [];
         $itemId = (int) ($input['item_id'] ?? ($old['item_id'] ?? 0));
         $item = $itemId > 0 ? $this->db->table('items')->where('id', $itemId)->get()->getRowArray() : null;
-        if ($item === null || ! in_array($item['item_type'], ['RM', 'JASA'], true)) {
-            $errors[] = 'Item harus bahan baku atau jasa utilitas.';
+        if ($item === null || ! in_array($item['item_type'], ['RM', 'JASA', 'QC_CONSUMABLE'], true)) {
+            $errors[] = 'Item harus bahan baku, jasa utilitas, atau Perlengkapan QC.';
         } elseif (! self::boolValue($item['is_active']) && ($old === null || (int) $old['item_id'] !== $itemId)) {
             $errors[] = 'Item yang dipilih sudah tidak aktif.';
         }
@@ -483,7 +505,7 @@ class PpicMasterService implements HppEstimateServiceInterface
             ->join('units', 'units.id = items.unit_id')
             ->join('item_standard_costs', 'item_standard_costs.item_id = items.id AND item_standard_costs.is_active IS TRUE', 'left')
             ->where('items.is_active', true)
-            ->whereIn('items.item_type', ['RM', 'JASA'])
+            ->whereIn('items.item_type', ['RM', 'JASA', 'QC_CONSUMABLE'])
             ->orderBy('items.item_type')->orderBy('items.code')
             ->get()->getResultArray();
         foreach ($rows as &$row) {
@@ -557,6 +579,8 @@ class PpicMasterService implements HppEstimateServiceInterface
         $levels = $this->db->table('bom_levels')->where('bom_header_id', $id)->orderBy('level_no')->get()->getResultArray();
         $total = '0.00';
         $recipeTotal = '0.00';
+        $qcStandardTotal = '0.00';
+        $qcReserveTotal = '0.00';
         $requirements = [];
         foreach ($levels as &$level) {
             $level['id'] = (int) $level['id'];
@@ -571,48 +595,88 @@ class PpicMasterService implements HppEstimateServiceInterface
                 ->orderBy('items.item_type')->orderBy('items.code')
                 ->get()->getResultArray();
             $levelTotal = '0.00';
+            $levelQcStandardTotal = '0.00';
+            $levelQcReserveTotal = '0.00';
             foreach ($items as &$item) {
                 $item['id'] = (int) $item['id'];
                 $item['item_id'] = (int) $item['item_id'];
+                $item['item_is_active'] = self::boolValue($item['item_is_active'] ?? false);
+                $item['usage_basis'] = strtoupper(trim((string) ($item['usage_basis'] ?? self::USAGE_BASIS_PER_UNIT)));
+                $item['usage_basis_label'] = self::usageBasisLabel($item['usage_basis']);
+                $item['is_qc_consumable'] = $item['item_type'] === 'QC_CONSUMABLE';
                 $item['qty_per_unit'] = self::decimal($item['qty_per_unit'], 4);
+                $item['qty_standard'] = $item['qty_per_unit'];
                 $item['reserve_pct'] = self::decimal($item['reserve_pct'] ?? '0', 2);
                 $item['qty_reserve_per_unit'] = self::decimal($item['qty_reserve_per_unit'] ?? '0', 4);
-                $totalPerUnit = bcadd($item['qty_per_unit'], $item['qty_reserve_per_unit'], 4);
-                $item['total_qty_per_unit'] = $totalPerUnit;
                 $item['active_standard_cost'] = $item['active_standard_cost'] === null ? null : self::decimal($item['active_standard_cost'], 2);
-                $calculation = self::calculateLine($totalPerUnit, $item['active_standard_cost'] ?? '0.00', $qty);
-                $item['qty_recipe'] = bcmul($item['qty_per_unit'], $qty, 4);
-                $item['qty_reserve'] = bcmul($item['qty_reserve_per_unit'], $qty, 4);
-                $item['qty_required'] = $calculation['qty_required'];
-                $item['subtotal_per_unit'] = $item['active_standard_cost'] === null ? null : $calculation['subtotal_per_unit'];
-                $item['subtotal'] = $item['active_standard_cost'] === null ? null : $calculation['subtotal'];
-                $recipeLine = self::calculateLine($item['qty_per_unit'], $item['active_standard_cost'] ?? '0.00', $qty);
-                if ($item['active_standard_cost'] !== null) {
-                    $recipeTotal = bcadd($recipeTotal, $recipeLine['subtotal_per_unit'], 2);
+                $standardCost = $item['active_standard_cost'] ?? '0.00';
+
+                if ($item['is_qc_consumable']) {
+                    // qty_per_unit dan qty_reserve_per_unit adalah kolom lama.
+                    // Untuk Perlengkapan QC nilainya takaran tetap per
+                    // pemeriksaan atau per batch, bukan dikali qty target.
+                    $item['qty_recipe'] = $item['qty_standard'];
+                    $item['qty_reserve'] = $item['qty_reserve_per_unit'];
+                    $item['qty_required'] = bcadd($item['qty_recipe'], $item['qty_reserve'], 4);
+                    $item['total_qty_per_unit'] = '0.0000';
+                    $item['subtotal_per_unit'] = null;
+                    $item['subtotal_standard'] = $item['active_standard_cost'] === null ? null : bcmul($item['qty_recipe'], $standardCost, 2);
+                    $item['subtotal_reserve'] = $item['active_standard_cost'] === null ? null : bcmul($item['qty_reserve'], $standardCost, 2);
+                    $item['subtotal'] = $item['active_standard_cost'] === null ? null : bcmul($item['qty_required'], $standardCost, 2);
+                    if ($item['subtotal_standard'] !== null) {
+                        $levelQcStandardTotal = bcadd($levelQcStandardTotal, $item['subtotal_standard'], 2);
+                        $levelQcReserveTotal = bcadd($levelQcReserveTotal, $item['subtotal_reserve'], 2);
+                    }
+                } else {
+                    $totalPerUnit = bcadd($item['qty_per_unit'], $item['qty_reserve_per_unit'], 4);
+                    $item['total_qty_per_unit'] = $totalPerUnit;
+                    $calculation = self::calculateLine($totalPerUnit, $standardCost, $qty);
+                    $item['qty_recipe'] = bcmul($item['qty_per_unit'], $qty, 4);
+                    $item['qty_reserve'] = bcmul($item['qty_reserve_per_unit'], $qty, 4);
+                    $item['qty_required'] = $calculation['qty_required'];
+                    $item['subtotal_per_unit'] = $item['active_standard_cost'] === null ? null : $calculation['subtotal_per_unit'];
+                    $item['subtotal_standard'] = $item['active_standard_cost'] === null ? null : bcmul($item['qty_recipe'], $standardCost, 2);
+                    $item['subtotal_reserve'] = $item['active_standard_cost'] === null ? null : bcmul($item['qty_reserve'], $standardCost, 2);
+                    $item['subtotal'] = $item['active_standard_cost'] === null ? null : $calculation['subtotal'];
+                    $recipeLine = self::calculateLine($item['qty_per_unit'], $standardCost, $qty);
+                    if ($item['active_standard_cost'] !== null) {
+                        $recipeTotal = bcadd($recipeTotal, $recipeLine['subtotal_per_unit'], 2);
+                        $levelTotal = bcadd($levelTotal, $calculation['subtotal_per_unit'], 2);
+                    }
                 }
                 $item['needs_spbb'] = $item['item_type'] !== 'JASA';
-                $item['spbb_note'] = $item['item_type'] === 'JASA' ? 'Jasa utilitas, tidak memicu SPBB' : 'Bahan fisik dari SPBB';
-                if ($item['subtotal_per_unit'] !== null) {
-                    $levelTotal = bcadd($levelTotal, $item['subtotal_per_unit'], 2);
-                }
+                $item['spbb_note'] = match ($item['item_type']) {
+                    'JASA' => 'Jasa utilitas, tidak memicu SPBB',
+                    'QC_CONSUMABLE' => 'Perlengkapan QC dari SPBB ke WH-PROD',
+                    default => 'Bahan fisik dari SPBB',
+                };
+
                 $key = $item['item_id'];
                 if (! isset($requirements[$key])) {
                     $requirements[$key] = [
                         'item_id' => $key, 'item_code' => $item['item_code'], 'item_name' => $item['item_name'],
                         'item_type' => $item['item_type'], 'unit_code' => $item['unit_code'],
-                        'qty_per_unit' => '0.0000', 'qty_reserve_per_unit' => '0.0000',
+                        'usage_basis' => $item['usage_basis'], 'usage_basis_label' => $item['usage_basis_label'],
+                        'qty_per_unit' => '0.0000', 'qty_reserve_per_unit' => '0.0000', 'qty_standard' => '0.0000',
                         'qty_recipe' => '0.0000', 'qty_reserve' => '0.0000', 'qty_required' => '0.0000',
                         'active_standard_cost' => $item['active_standard_cost'], 'subtotal' => '0.00',
                         'needs_spbb' => $item['needs_spbb'],
                     ];
+                } elseif ($requirements[$key]['usage_basis'] !== $item['usage_basis']) {
+                    $requirements[$key]['usage_basis'] = 'MIXED';
+                    $requirements[$key]['usage_basis_label'] = 'berbeda per tahap';
                 }
-                $requirements[$key]['qty_per_unit'] = bcadd($requirements[$key]['qty_per_unit'], $item['qty_per_unit'], 4);
-                $requirements[$key]['qty_reserve_per_unit'] = bcadd($requirements[$key]['qty_reserve_per_unit'], $item['qty_reserve_per_unit'], 4);
+                if (! $item['is_qc_consumable']) {
+                    $requirements[$key]['qty_per_unit'] = bcadd($requirements[$key]['qty_per_unit'], $item['qty_per_unit'], 4);
+                    $requirements[$key]['qty_reserve_per_unit'] = bcadd($requirements[$key]['qty_reserve_per_unit'], $item['qty_reserve_per_unit'], 4);
+                }
+                $requirements[$key]['qty_standard'] = bcadd($requirements[$key]['qty_standard'], $item['qty_standard'], 4);
                 $requirements[$key]['qty_recipe'] = bcadd($requirements[$key]['qty_recipe'], $item['qty_recipe'], 4);
                 $requirements[$key]['qty_reserve'] = bcadd($requirements[$key]['qty_reserve'], $item['qty_reserve'], 4);
                 $requirements[$key]['qty_required'] = bcadd($requirements[$key]['qty_required'], $item['qty_required'], 4);
                 $requirements[$key]['subtotal'] = bcadd($requirements[$key]['subtotal'], $item['subtotal'] ?? '0.00', 2);
             }
+            unset($item);
             $hasJasa = false;
             foreach ($items as $bomItem) {
                 if ($bomItem['item_type'] === 'JASA') {
@@ -624,15 +688,29 @@ class PpicMasterService implements HppEstimateServiceInterface
                 $levelTotal = bcadd($levelTotal, $level['overhead_utility_rate'], 2);
             }
             $level['items'] = $items;
+            $level['component_items'] = array_values(array_filter($items, static fn (array $item): bool => $item['item_type'] !== 'QC_CONSUMABLE'));
+            $level['qc_items'] = array_values(array_filter($items, static fn (array $item): bool => $item['item_type'] === 'QC_CONSUMABLE'));
             $level['estimated_cost_per_unit'] = $levelTotal;
-            $level['estimated_cost'] = bcmul($levelTotal, $qty, 2);
+            $level['estimated_qc_consumable_standard_total'] = $levelQcStandardTotal;
+            $level['estimated_qc_consumable_reserve_total'] = $levelQcReserveTotal;
+            $level['estimated_qc_consumable_total'] = bcadd($levelQcStandardTotal, $levelQcReserveTotal, 2);
+            $level['estimated_cost'] = bcadd(bcmul($levelTotal, $qty, 2), $level['estimated_qc_consumable_total'], 2);
             $total = bcadd($total, $levelTotal, 2);
+            $qcStandardTotal = bcadd($qcStandardTotal, $levelQcStandardTotal, 2);
+            $qcReserveTotal = bcadd($qcReserveTotal, $levelQcReserveTotal, 2);
         }
+        unset($level);
+        $qcTotal = bcadd($qcStandardTotal, $qcReserveTotal, 2);
+        $estimatedTotal = bcadd(bcmul($total, $qty, 2), $qcTotal, 2);
         $header['levels'] = $levels;
         $header['qty'] = $qty;
         $header['estimated_hpp_per_unit'] = $total;
         $header['estimated_hpp_recipe_per_unit'] = $recipeTotal;
-        $header['estimated_hpp_total'] = bcmul($total, $qty, 2);
+        $header['estimated_qc_consumable_standard_total'] = $qcStandardTotal;
+        $header['estimated_qc_consumable_reserve_total'] = $qcReserveTotal;
+        $header['estimated_qc_consumable_total'] = $qcTotal;
+        $header['estimated_hpp_total'] = $estimatedTotal;
+        $header['estimated_hpp_per_unit_including_qc_consumables'] = bcdiv($estimatedTotal, $qty, 2);
         $header['requirements'] = array_values($requirements);
         $header['used_by_pro'] = $this->db->table('production_orders')->where('bom_header_id', $id)->countAllResults();
         $header['awaiting_activation'] = $header['status'] === 'WAITING_QC';
@@ -844,6 +922,7 @@ class PpicMasterService implements HppEstimateServiceInterface
                     'bom_level_id'         => $levelId,
                     'item_id'              => $item['item_id'],
                     'qty_per_unit'         => self::decimal($item['qty_per_unit'], 4),
+                    'usage_basis'          => (string) ($item['usage_basis'] ?? self::USAGE_BASIS_PER_UNIT),
                     'reserve_pct'          => self::decimal($item['reserve_pct'] ?? '0', 2),
                     'qty_reserve_per_unit' => self::decimal($item['qty_reserve_per_unit'] ?? '0', 4),
                 ]);
@@ -854,6 +933,23 @@ class PpicMasterService implements HppEstimateServiceInterface
     private function validateBom(array $input, ?array $old = null): array
     {
         $errors = [];
+        // PPIC hanya menetapkan takaran standar dan cadangan Perlengkapan
+        // QC di Master BOM. Qty terpakai nyata hanya diisi QC Inspector
+        // saat inspeksi, jadi field pemakaian di input BOM ditolak.
+        $scanUsage = static function (array $rows) use (&$scanUsage): bool {
+            foreach ($rows as $key => $value) {
+                if (is_string($key) && in_array(strtolower($key), ['qty_used', 'qty_consumed', 'qc_consumables'], true)) {
+                    return true;
+                }
+                if (is_array($value) && $scanUsage($value)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        if ($scanUsage($input)) {
+            $errors[] = 'Master BOM hanya berisi takaran standar dan cadangan Perlengkapan QC. Qty terpakai nyata hanya diisi QC Inspector saat inspeksi.';
+        }
         $itemFgId = (int) ($input['item_fg_id'] ?? 0);
         $product = $itemFgId > 0 ? $this->db->table('items')->where('id', $itemFgId)->get()->getRowArray() : null;
         if ($product === null || $product['item_type'] !== 'FG' || ! self::boolValue($product['is_active'])) {
@@ -861,26 +957,40 @@ class PpicMasterService implements HppEstimateServiceInterface
         }
         $notes = trim((string) ($input['notes'] ?? ''));
         if ($notes === '') {
-            $notes = 'Takaran masak dan cadangan Rework dipisah per komponen. Jasa utilitas masuk HPP dan tidak memicu SPBB.';
+            $notes = 'Takaran masak dan cadangan Rework dipisah per komponen. Perlengkapan QC dicatat per tahap. Jasa utilitas masuk HPP dan tidak memicu SPBB.';
         }
         $levelsInput = is_array($input['levels'] ?? null) ? $input['levels'] : [];
         $itemsInput = is_array($input['items'] ?? null) ? $input['items'] : [];
+        $qcItemsInput = is_array($input['qc_items'] ?? null) ? $input['qc_items'] : [];
         $levels = [];
+
         foreach (self::LEVEL_NAMES as $levelNo => $levelName) {
             $overheadRaw = str_replace(',', '.', (string) ($levelsInput[$levelNo]['overhead_utility_rate'] ?? 0));
             if (! is_numeric($overheadRaw) || bccomp($overheadRaw, '0', 2) < 0) {
                 $errors[] = 'Tarif overhead level ' . $levelNo . ' tidak boleh negatif.';
                 $overheadRaw = 0;
             }
-            $rows = is_array($itemsInput[$levelNo] ?? null) ? $itemsInput[$levelNo] : [];
+
+            $rows = [];
+            foreach ((is_array($itemsInput[$levelNo] ?? null) ? $itemsInput[$levelNo] : []) as $row) {
+                if (is_array($row)) {
+                    $rows[] = $row + ['_section' => 'component'];
+                }
+            }
+            foreach ((is_array($qcItemsInput[$levelNo] ?? null) ? $qcItemsInput[$levelNo] : []) as $row) {
+                if (is_array($row)) {
+                    $rows[] = $row + ['_section' => 'qc'];
+                }
+            }
+
             $seen = [];
             $cleanRows = [];
+            $productionRows = 0;
             foreach ($rows as $row) {
-                if (! is_array($row) || empty($row['item_id'])) {
+                if (empty($row['item_id'])) {
                     continue;
                 }
                 $itemId = (int) $row['item_id'];
-                $qtyRaw = str_replace(',', '.', (string) ($row['qty_per_unit'] ?? ''));
                 if (isset($seen[$itemId])) {
                     $errors[] = 'Item yang sama tidak boleh dobel dalam level ' . $levelNo . '.';
                     continue;
@@ -891,9 +1001,43 @@ class PpicMasterService implements HppEstimateServiceInterface
                     $errors[] = 'Item level ' . $levelNo . ' tidak ditemukan atau sudah tidak aktif.';
                     continue;
                 }
-                if (! in_array($item['item_type'], ['RM', 'JASA'], true)) {
-                    $errors[] = 'Level ' . $levelNo . ' hanya boleh memakai bahan baku atau jasa utilitas.';
+                if (! in_array($item['item_type'], ['RM', 'JASA', 'QC_CONSUMABLE'], true)) {
+                    $errors[] = 'Level ' . $levelNo . ' hanya boleh memakai bahan baku, jasa utilitas, atau Perlengkapan QC.';
+                    continue;
                 }
+                if (($row['_section'] ?? '') === 'qc' && $item['item_type'] !== 'QC_CONSUMABLE') {
+                    $errors[] = 'Bagian Perlengkapan QC level ' . $levelNo . ' hanya boleh memakai item Perlengkapan QC.';
+                    continue;
+                }
+
+                if ($item['item_type'] === 'QC_CONSUMABLE') {
+                    $usageBasis = strtoupper(trim((string) ($row['usage_basis'] ?? self::USAGE_BASIS_PER_INSPECTION)));
+                    if (! in_array($usageBasis, [self::USAGE_BASIS_PER_INSPECTION, self::USAGE_BASIS_PER_BATCH], true)) {
+                        $errors[] = 'Dasar takaran Perlengkapan QC ' . $item['code'] . ' harus per pemeriksaan atau per batch.';
+                        continue;
+                    }
+                    $qtyRaw = str_replace(',', '.', trim((string) ($row['qty_standard'] ?? $row['qty_per_unit'] ?? '')));
+                    $reserveRaw = str_replace(',', '.', trim((string) ($row['qty_reserve'] ?? $row['qty_reserve_per_unit'] ?? '0')));
+                    if (! is_numeric($qtyRaw) || bccomp($qtyRaw, '0', 4) <= 0) {
+                        $errors[] = 'Takaran standar Perlengkapan QC ' . $item['code'] . ' harus lebih dari nol.';
+                        continue;
+                    }
+                    if (! is_numeric($reserveRaw) || bccomp($reserveRaw, '0', 4) < 0) {
+                        $errors[] = 'Cadangan Perlengkapan QC ' . $item['code'] . ' tidak boleh negatif.';
+                        continue;
+                    }
+                    $cleanRows[] = [
+                        'item_id'              => $itemId,
+                        'qty_per_unit'         => self::decimal($qtyRaw, 4),
+                        'usage_basis'          => $usageBasis,
+                        'reserve_pct'          => '0.00',
+                        'qty_reserve_per_unit' => self::decimal($reserveRaw, 4),
+                    ];
+                    continue;
+                }
+
+                $productionRows++;
+                $qtyRaw = str_replace(',', '.', (string) ($row['qty_per_unit'] ?? ''));
                 if (! is_numeric($qtyRaw) || bccomp($qtyRaw, '0', 4) <= 0) {
                     $errors[] = 'Takaran item ' . $item['code'] . ' harus lebih dari nol.';
                     continue;
@@ -918,12 +1062,13 @@ class PpicMasterService implements HppEstimateServiceInterface
                 $cleanRows[] = [
                     'item_id'              => $itemId,
                     'qty_per_unit'         => $qtyDec,
+                    'usage_basis'          => self::USAGE_BASIS_PER_UNIT,
                     'reserve_pct'          => $resPct,
                     'qty_reserve_per_unit' => $qtyResPerUnit,
                 ];
             }
-            if ($cleanRows === []) {
-                $errors[] = 'Level ' . $levelNo . ' ' . $levelName . ' wajib punya minimal satu item.';
+            if ($productionRows === 0) {
+                $errors[] = 'Level ' . $levelNo . ' ' . $levelName . ' wajib punya minimal satu bahan baku atau jasa utilitas.';
             }
             $levels[$levelNo] = ['overhead_utility_rate' => self::decimal($overheadRaw, 2), 'items' => $cleanRows];
         }

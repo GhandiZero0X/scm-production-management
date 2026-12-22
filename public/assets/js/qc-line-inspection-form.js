@@ -29,6 +29,39 @@
     const gridEl = document.getElementById('parameter-cards-grid');
     const notesEl = document.getElementById('input-qc-notes');
     const postBtnEl = document.getElementById('btn-post-qci');
+    const qcInputs = Array.from(document.querySelectorAll('[data-qc-consumable-input]'));
+
+    function qcConsumableEntries() {
+      return qcInputs.map((input) => ({
+        wo_bom_snapshot_id: Number(input.dataset.snapshotId || 0),
+        item_id: Number(input.dataset.itemId || 0),
+        qty_used: input.value.trim(),
+        label: input.dataset.itemLabel || '',
+        unit: input.dataset.unit || '',
+        maxRemaining: Number(input.dataset.maxRemaining || 0),
+        input,
+      }));
+    }
+
+    function validateQcConsumables(showMessage) {
+      let valid = true;
+      qcConsumableEntries().forEach((entry) => {
+        const raw = entry.qty_used.replace(',', '.');
+        const qty = Number(raw);
+        const isIntUnit = ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'].includes(String(entry.unit).toUpperCase());
+        const entryValid = raw !== '' && Number.isFinite(qty) && qty >= 0 && qty <= entry.maxRemaining + 0.000001
+          && (!isIntUnit || Number.isInteger(qty));
+        entry.input.classList.toggle('is-invalid', !entryValid);
+        if (!entryValid) {
+          valid = false;
+          if (showMessage) {
+            JfnERP.toast('Qty terpakai ' + entry.label + ' harus antara 0 sampai sisa ' + entry.maxRemaining + ' ' + entry.unit + (isIntUnit ? ' dan berupa bilangan bulat.' : '.'), 'warning');
+            entry.input.focus();
+          }
+        }
+      });
+      return valid;
+    }
 
     function getDefaultParamValue(param) {
       if (param.data_type === 'BOOLEAN_STATUS') {
@@ -207,6 +240,7 @@
       });
 
       const allPass = params.length > 0 && mandatoryPass === mandatoryTotal && allFilled;
+      const qcValid = validateQcConsumables(false);
       const notesVal = notesEl.value.trim();
 
       summaryText.textContent = `Ringkasan Evaluasi: ${mandatoryPass} dari ${mandatoryTotal} Parameter Wajib Lulus`;
@@ -220,7 +254,7 @@
         notesEl.classList.remove('is-invalid');
         statusChip.className = 'jfn-chip jfn-chip-green';
         statusChip.textContent = 'Status Otomatis: LULUS';
-        postBtnEl.disabled = !CAN_INSPECT || !allFilled;
+        postBtnEl.disabled = !CAN_INSPECT || !allFilled || !qcValid;
       } else {
         failBanner.removeAttribute('hidden');
         star.removeAttribute('hidden');
@@ -238,10 +272,10 @@
           hint.classList.add('d-none');
           notesEl.classList.remove('is-invalid');
         }
-        postBtnEl.disabled = !CAN_INSPECT || !allFilled || needsNotes;
+        postBtnEl.disabled = !CAN_INSPECT || !allFilled || needsNotes || !qcValid;
       }
 
-      return { allPass, passCount: mandatoryPass, totalMandatory: mandatoryTotal };
+      return { allPass, qcValid, passCount: mandatoryPass, totalMandatory: mandatoryTotal };
     }
 
     // Event Delegation: Parameter Inputs
@@ -284,10 +318,12 @@
     });
 
     notesEl.addEventListener('input', evaluateInspection);
+    qcInputs.forEach((input) => input.addEventListener('input', evaluateInspection));
 
     document.getElementById('btn-reset-form').addEventListener('click', () => {
       initParamDrafts();
       notesEl.value = '';
+      qcInputs.forEach((input) => { input.value = input.dataset.defaultValue || '0'; });
       renderParameterCards();
       evaluateInspection();
     });
@@ -306,6 +342,7 @@
         JfnERP.toast('Catatan temuan QC wajib diisi apabila status TIDAK LULUS.', 'warning');
         return;
       }
+      if (!validateQcConsumables(true)) return;
 
       const stageFull = (STAGE_LABELS[selectedWo.wo_type] || {}).full || selectedWo.level_name;
       document.getElementById('confirm-doc-info').textContent = `${nextQciNumber} • ${selectedWo.wo_number} / ${selectedWo.pro_number}`;
@@ -325,6 +362,18 @@
             <span class="jfn-mono fw-semibold ${colorCls}">${JfnERP.escapeHtml(valDisplay)} (${res.pass ? 'Lulus' : 'Gagal'})</span>
           </div>`;
       }).join('');
+
+      const qcBlock = document.getElementById('confirm-qc-block');
+      const qcList = document.getElementById('confirm-qc-list');
+      const qcEntries = qcConsumableEntries();
+      if (qcBlock && qcList) {
+        qcBlock.hidden = qcEntries.length === 0;
+        qcList.innerHTML = qcEntries.map((entry) => `
+          <div class="d-flex align-items-center justify-content-between gap-2 small">
+            <span>${JfnERP.escapeHtml(entry.label)}</span>
+            <span class="jfn-mono fw-semibold">${JfnERP.escapeHtml(entry.qty_used)} ${JfnERP.escapeHtml(entry.unit)}</span>
+          </div>`).join('');
+      }
 
       const statusChip = document.getElementById('confirm-status-chip');
       statusChip.className = ev.allPass ? 'jfn-chip jfn-chip-green' : 'jfn-chip jfn-chip-red';
@@ -349,6 +398,11 @@
           qc_parameter_id: p.id,
           value: (paramDrafts[p.id] || {}).value ?? '',
           notes: (paramDrafts[p.id] || {}).notes ?? '',
+        })),
+        qc_consumables: qcConsumableEntries().map((entry) => ({
+          wo_bom_snapshot_id: entry.wo_bom_snapshot_id,
+          item_id: entry.item_id,
+          qty_used: entry.qty_used.replace(',', '.'),
         })),
       };
 

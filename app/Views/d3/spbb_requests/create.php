@@ -10,7 +10,7 @@
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/spbb-requests') ?>">Kembali ke SPBB Lanjutan</a>
     <h1 class="jfn-h1">Ajukan SPBB Lanjutan</h1>
-    <p class="jfn-caption mt-1 mb-0">Hanya bahan WO L1 sampai L3. Utilitas tidak diajukan di sini.</p>
+    <p class="jfn-caption mt-1 mb-0">Bahan baku dan Perlengkapan QC WO L1 sampai L3. Utilitas tidak diajukan di sini.</p>
   </div>
 </div>
 
@@ -20,7 +20,7 @@
 
 <?php if ($eligibleWos === []): ?>
   <div class="jfn-alert jfn-alert-warning mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span><strong>Belum ada WO yang bisa diajukan.</strong> WO L1 sampai L3 harus sedang dikerjakan atau Rework dan sudah punya SPBB awal.</span>
+    <span><strong>Belum ada WO yang bisa diajukan.</strong> WO L1 sampai L3 harus sedang dikerjakan, Rework, atau menunggu inspeksi QC dan sudah punya SPBB awal.</span>
     <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders') ?>">Lihat Daftar WO</a>
   </div>
 <?php endif; ?>
@@ -46,7 +46,7 @@ foreach ($errors ?? [] as $errMsg) {
     <div class="jfn-card-header"><h2 class="jfn-h3">1. Pilih WO</h2></div>
     <div class="row g-3">
       <div class="col-md-8">
-        <label class="form-label jfn-label" for="wo_id">WO L1 sampai L3 yang sedang dikerjakan atau Rework <span class="jfn-required">*</span></label>
+        <label class="form-label jfn-label" for="wo_id">WO L1 sampai L3 yang sedang dikerjakan, Rework, atau menunggu inspeksi QC <span class="jfn-required">*</span></label>
         <select class="form-select <?= $errWo !== null ? 'is-invalid' : '' ?>" id="wo_id" name="wo_id" required>
           <option value="">Pilih WO</option>
           <?php if ($selWoId > 0 && ! in_array($selWoId, array_map(static fn (array $wo): int => (int) $wo['id'], $eligibleWos), true)): ?><option value="<?= $selWoId ?>" data-parent-id="<?= esc((string) ($old['parent_spbb_id'] ?? ''), 'attr') ?>" data-parent-no="" data-items="[]" selected>WO terpilih #<?= $selWoId ?> (tidak tersedia)</option><?php endif; ?>
@@ -54,9 +54,9 @@ foreach ($errors ?? [] as $errMsg) {
             <option value="<?= esc((string) $wo['id']) ?>"
               data-parent-id="<?= esc((string) ($wo['parent_spbb_id'] ?? '')) ?>"
               data-parent-no="<?= esc((string) ($wo['parent_spbb_number'] ?? 'Belum ada SPBB Awal')) ?>"
-              data-items="<?= esc(json_encode($wo['rm_items'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT), 'attr') ?>"
+              data-items="<?= esc(json_encode(array_merge($wo['rm_items'] ?? [], $wo['qc_items'] ?? []), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT), 'attr') ?>"
               <?= $selWoId === (int) $wo['id'] ? 'selected' : '' ?>>
-              <?= esc($wo['wo_number'] . ' (' . match ((string) $wo['status']) { 'In Progress' => 'Sedang Dikerjakan', 'Rework' => 'Rework', default => (string) $wo['status'] } . ') - ' . $wo['pro_number'] . ' - ' . $wo['item_name']) ?>
+              <?= esc($wo['wo_number'] . ' (' . match ((string) $wo['status']) { 'In Progress' => 'Sedang Dikerjakan', 'Rework' => 'Rework', 'Completed' => 'Menunggu Inspeksi QC', default => (string) $wo['status'] } . ') - ' . $wo['pro_number'] . ' - ' . $wo['item_name']) ?>
             </option>
           <?php endforeach; ?>
         </select>
@@ -71,20 +71,20 @@ foreach ($errors ?? [] as $errMsg) {
 
   <section class="jfn-card mb-3">
     <div class="jfn-card-header">
-      <h2 class="jfn-h3">2. Bahan Tambahan dan Alasan</h2>
+      <h2 class="jfn-h3">2. Item Tambahan dan Alasan</h2>
     </div>
     <div class="jfn-table-wrap mb-3">
       <table class="jfn-table" id="rmItemsTable">
-        <thead><tr><th scope="col">Bahan</th><th scope="col">Satuan</th><th scope="col" class="jfn-num">Qty Tambahan</th></tr></thead>
+        <thead><tr><th scope="col">Item</th><th scope="col">Jenis</th><th scope="col">Satuan</th><th scope="col" class="jfn-num">Qty Tambahan</th></tr></thead>
         <tbody id="rmItemsBody">
-          <tr><td colspan="3" class="text-center jfn-caption">Pilih WO dulu untuk melihat bahan.</td></tr>
+          <tr><td colspan="4" class="text-center jfn-caption">Pilih WO dulu untuk melihat item.</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="mb-3">
-      <label class="form-label jfn-label" for="request_notes">Alasan Cadangan Rework Habis <span class="jfn-required">*</span></label>
-      <textarea class="form-control <?= $errNotes !== null ? 'is-invalid' : '' ?>" id="request_notes" name="request_notes" rows="3" maxlength="500" required placeholder="Contoh: cadangan bumbu habis saat Rework."><?= esc((string) ($old['request_notes'] ?? '')) ?></textarea>
+      <label class="form-label jfn-label" for="request_notes">Alasan Cadangan Habis <span class="jfn-required">*</span></label>
+      <textarea class="form-control <?= $errNotes !== null ? 'is-invalid' : '' ?>" id="request_notes" name="request_notes" rows="3" maxlength="500" required placeholder="Contoh: cadangan habis dan pemeriksaan ulang masih membutuhkan item ini."><?= esc((string) ($old['request_notes'] ?? '')) ?></textarea>
       <?php if ($errNotes !== null): ?><div class="invalid-feedback d-block"><?= esc($errNotes) ?></div><?php endif; ?>
     </div>
 

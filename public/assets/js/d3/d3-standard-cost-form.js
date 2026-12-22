@@ -105,7 +105,7 @@
         const actCost  = opt.dataset.activeCost || '';
         const actDate  = opt.dataset.activeDate || '';
 
-        const typeDesc = type === 'JASA' ? 'JASA (Non-Inventori)' : 'RM (Bahan Baku)';
+        const typeDesc = type === 'JASA' ? 'Jasa Utilitas' : (type === 'QC_CONSUMABLE' ? 'Perlengkapan QC' : 'Bahan Baku');
         if (typeUnitEl) {
             typeUnitEl.value = typeDesc + ' • ' + unitCode + (unitName ? ' - ' + unitName : '');
         }
