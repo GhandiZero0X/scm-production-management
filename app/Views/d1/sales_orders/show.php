@@ -907,20 +907,23 @@ foreach ($items as $it) {
 
 <?php if ($canConfirmPayment && $relatedDos !== []): ?>
     <div class="modal fade jfn-modal" id="soDoPaymentModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold">Konfirmasi Pembayaran DO</h5>
+                    <h5 class="modal-title fw-bold">Konfirmasi Pelunasan DO</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
-                <form id="soDoPaymentForm">
-                    <div class="modal-body d-flex flex-column gap-3">
-                        <div class="jfn-alert-info py-2 mb-0 small">
-                            Pembayaran yang dikonfirmasi akan menandai DO sebagai <strong>LUNAS</strong> dan mencatat <code>paid_at</code> serta <code>paid_confirmed_by</code>.
+                <form id="soDoPaymentForm" method="post" action="" enctype="multipart/form-data">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="return_so_id" value="<?= (int) ($order['id'] ?? 0) ?>">
+                    <div class="modal-body row g-3">
+                        <div class="col-12">
+                            <div class="alert alert-warning py-2 mb-0 small">
+                                <i class="bi bi-exclamation-triangle me-1"></i>
+                                <strong>Pastikan dana sudah diterima</strong> sebelum menandai DO sebagai <strong>LUNAS</strong>. Bukti transfer wajib diunggah untuk metode Transfer (JPG, PNG, atau PDF maks. 2 MB).
+                            </div>
                         </div>
-                        <div id="soDoPaymentAlert" class="alert alert-danger py-2 mb-0 small d-none"></div>
-                        <input type="hidden" id="soDoPaymentTargetId" value="">
-                        <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div class="col-12 d-flex justify-content-between align-items-start gap-2 border-bottom pb-2">
                             <div>
                                 <div class="text-muted small">Nomor DO &amp; Customer</div>
                                 <div class="fw-bold" id="soDoPaymentTargetLabel">-</div>
@@ -930,14 +933,45 @@ foreach ($items as $it) {
                                 <div class="fw-bold jfn-mono" id="soDoPaymentTargetAmount">-</div>
                             </div>
                         </div>
-                        <div>
-                            <label for="soDoPaymentReference" class="form-label fw-semibold small">Referensi Bukti Bayar <span class="text-danger">*</span></label>
-                            <input type="text" id="soDoPaymentReference" class="form-control font-monospace" maxlength="50" required placeholder="Contoh: TRF-BCA-20261221-001">
+                        <div class="col-md-4">
+                            <label for="soDoPaymentAmount" class="form-label fw-semibold small">Nominal (Rp) <span class="text-danger">*</span></label>
+                            <input type="text" inputmode="numeric" id="soDoPaymentAmount" name="amount" class="form-control jfn-num jfn-rp-input" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="soDoPaymentDate" class="form-label fw-semibold small">Tanggal Bayar <span class="text-danger">*</span></label>
+                            <input type="date" id="soDoPaymentDate" name="payment_date" class="form-control" value="<?= esc($todayWib) ?>" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="soDoPaymentMethod" class="form-label fw-semibold small">Metode Pembayaran <span class="text-danger">*</span></label>
+                            <select id="soDoPaymentMethod" name="payment_method" class="form-select" required>
+                                <option value="TRANSFER">Transfer Bank</option>
+                                <option value="TUNAI">Tunai</option>
+                                <option value="GIRO">Giro</option>
+                                <option value="LAINNYA">Lainnya</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="soDoPaymentReference" class="form-label fw-semibold small">Nomor Referensi (Unik) <span class="text-danger">*</span></label>
+                            <input type="text" id="soDoPaymentReference" name="payment_reference" class="form-control font-monospace" maxlength="80" required placeholder="Contoh: TRF-BCA-20261222-001">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="soDoPaymentProof" class="form-label fw-semibold small">File Bukti Transfer (JPG/PNG/PDF, maks. 2 MB)</label>
+                            <input type="file" id="soDoPaymentProof" name="proof_file" class="form-control" accept=".jpg,.jpeg,.png,.pdf">
+                        </div>
+                        <div class="col-12">
+                            <label for="soDoPaymentNotes" class="form-label fw-semibold small">Catatan</label>
+                            <textarea id="soDoPaymentNotes" name="notes" rows="2" class="form-control" placeholder="Keterangan pelunasan DO..."></textarea>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="confirm_received" value="1" id="chkSoDoConfirmReceived" required>
+                                <label class="form-check-label fw-semibold small" for="chkSoDoConfirmReceived">Pastikan dana sudah diterima di rekening/kas perusahaan.</label>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" id="btnSubmitSoDoPayment" class="btn-jfn-primary">Tandai Lunas</button>
+                        <button type="submit" id="btnSubmitSoDoPayment" class="btn-jfn-primary">Konfirmasi Lunas</button>
                     </div>
                 </form>
             </div>
@@ -948,73 +982,38 @@ foreach ($items as $it) {
     (() => {
         const modalEl   = document.getElementById('soDoPaymentModal');
         const formEl    = document.getElementById('soDoPaymentForm');
-        const idInput   = document.getElementById('soDoPaymentTargetId');
         const labelEl   = document.getElementById('soDoPaymentTargetLabel');
         const amountEl  = document.getElementById('soDoPaymentTargetAmount');
+        const amtInput  = document.getElementById('soDoPaymentAmount');
         const refInput  = document.getElementById('soDoPaymentReference');
-        const alertEl   = document.getElementById('soDoPaymentAlert');
-        const submitBtn = document.getElementById('btnSubmitSoDoPayment');
-        const custName   = <?= json_encode((string) ($order['customer_name'] ?? '-'), JSON_UNESCAPED_UNICODE) ?>;
-        const payUrlTpl  = <?= json_encode(site_url('delivery-orders/__ID__/confirm-payment')) ?>;
-        const csrfHeader = <?= json_encode(csrf_header()) ?>;
-        const csrfToken  = <?= json_encode(csrf_token()) ?>;
-        let csrfHash     = <?= json_encode(csrf_hash()) ?>;
+        const custName  = <?= json_encode((string) ($order['customer_name'] ?? '-'), JSON_UNESCAPED_UNICODE) ?>;
+        const payUrlTpl = <?= json_encode(site_url('sales/payments/do/__ID__/confirm')) ?>;
 
         if (!modalEl || !formEl) return;
 
+        function formatRpDigits(val) {
+            const digits = String(val || '').replace(/\D/g, '');
+            return digits === '' ? '' : Number(digits).toLocaleString('id-ID');
+        }
+
+        if (amtInput) {
+            amtInput.addEventListener('input', () => {
+                amtInput.value = formatRpDigits(amtInput.value);
+            });
+        }
+
         document.querySelectorAll('.js-open-so-payment').forEach((btn) => {
             btn.addEventListener('click', () => {
-                idInput.value        = btn.dataset.doId || '';
+                const doId = btn.dataset.doId || '';
+                formEl.action        = payUrlTpl.replace('__ID__', String(doId));
                 labelEl.textContent  = `${btn.dataset.doNumber || '-'} · ${custName}`;
                 amountEl.textContent = btn.dataset.doAmount || '-';
-                refInput.value       = '';
-                alertEl.classList.add('d-none');
-                alertEl.textContent  = '';
+                if (amtInput) amtInput.value = formatRpDigits(btn.dataset.doAmount || '');
+                if (refInput) refInput.value = '';
+                const chk = document.getElementById('chkSoDoConfirmReceived');
+                if (chk) chk.checked = false;
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();
             });
-        });
-
-        formEl.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const doId = Number(idInput.value || 0);
-            const ref  = (refInput.value || '').trim();
-            if (!doId || !ref) {
-                alertEl.textContent = 'Referensi bukti bayar wajib diisi.';
-                alertEl.classList.remove('d-none');
-                return;
-            }
-
-            submitBtn.disabled = true;
-            alertEl.classList.add('d-none');
-
-            try {
-                const url = payUrlTpl.replace('__ID__', String(doId));
-                const res = await fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        [csrfHeader]: csrfHash,
-                    },
-                    body: JSON.stringify({
-                        payment_reference: ref,
-                        [csrfToken]: csrfHash,
-                    }),
-                });
-                const data = await res.json();
-                if (data && data.csrf_hash) {
-                    csrfHash = data.csrf_hash;
-                }
-                if (!res.ok || data.status !== 'ok') {
-                    throw new Error(data.message || 'Gagal mengonfirmasi pembayaran.');
-                }
-                window.location.reload();
-            } catch (err) {
-                alertEl.textContent = err.message || 'Gagal mengonfirmasi pembayaran.';
-                alertEl.classList.remove('d-none');
-            } finally {
-                submitBtn.disabled = false;
-            }
         });
     })();
     </script>

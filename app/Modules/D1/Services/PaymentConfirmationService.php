@@ -358,6 +358,24 @@ class PaymentConfirmationService
                 throw DomainValidationException::conflict('ST-001', 'Pembayaran DO ini sudah berstatus LUNAS.');
             }
 
+            // Hitung total tagihan DO dan tolak jika nominal pembayaran kurang dari tagihan
+            $billRow = $this->db->query(
+                'SELECT COALESCE(SUM(doi.qty_delivered * soi.net_unit_price), 0) AS total_bill
+                 FROM delivery_order_items doi
+                 JOIN sales_order_items soi ON soi.id = doi.sales_order_item_id
+                 WHERE doi.delivery_order_id = ?',
+                [$doId]
+            )->getRowArray();
+            $totalBill = bcadd((string) ($billRow['total_bill'] ?? '0'), '0', 2);
+            if (bccomp($totalBill, '0.00', 2) > 0 && bccomp($amount, $totalBill, 2) < 0) {
+                $billFmt = number_format((float) $totalBill, 0, ',', '.');
+                $amtFmt  = number_format((float) $amount, 0, ',', '.');
+                throw DomainValidationException::unprocessable(
+                    'VAL-016',
+                    "Nominal pembayaran (Rp {$amtFmt}) kurang dari total tagihan DO (Rp {$billFmt}). Pelunasan harus sebesar minimal total tagihan."
+                );
+            }
+
             $customerId = (int) $doRow['customer_id'];
             $this->creditService()->lockCustomerForUpdate($customerId);
 
