@@ -88,17 +88,27 @@ class SalesReturnService
                 if ($unitId === (int) $doItem['unit_id']) {
                     $convFactor = $this->normalizeDecimal((string) $doItem['conversion_factor_snapshot'], 4);
                 } else {
-                    $convRow = $db->table('item_unit_conversions')
-                        ->where('item_id', $itemId)
-                        ->where('unit_id', $unitId)
-                        ->where('is_active', true)
+                    $itemRow = $db->table('items')
+                        ->select('unit_id')
+                        ->where('id', $itemId)
                         ->get()
                         ->getRowArray();
 
-                    if ($convRow === null) {
-                        throw DomainValidationException::unprocessable('VAL-036', 'Satuan pesanan tidak terdaftar atau tidak aktif untuk item ini.');
+                    if ($itemRow !== null && $unitId === (int) ($itemRow['unit_id'] ?? 0)) {
+                        $convFactor = '1.0000';
+                    } else {
+                        $convRow = $db->table('item_unit_conversions')
+                            ->where('item_id', $itemId)
+                            ->where('unit_id', $unitId)
+                            ->where('is_active', true)
+                            ->get()
+                            ->getRowArray();
+
+                        if ($convRow === null) {
+                            throw DomainValidationException::unprocessable('VAL-036', 'Satuan pesanan tidak terdaftar atau tidak aktif untuk item ini.');
+                        }
+                        $convFactor = $this->normalizeDecimal((string) $convRow['conversion_factor'], 4);
                     }
-                    $convFactor = $this->normalizeDecimal((string) $convRow['conversion_factor'], 4);
                 }
 
                 $qtyReturnBase = bcmul($qtyReturn, $convFactor, 4);

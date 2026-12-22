@@ -210,9 +210,21 @@ class SalesOrderRepository
         }
 
         if ($db->tableExists('delivery_orders')) {
-            $dos = $db->table('delivery_orders')
-                ->select('id, do_number, status')
-                ->where('sales_order_id', $soId)
+            $dos = $db->table('delivery_orders d')
+                ->select(
+                    'd.id, d.do_number, d.do_type, d.status, d.is_billable, ' .
+                    'd.payment_status, d.payment_due_date, d.payment_reference, d.paid_at, d.received_at, ' .
+                    'COALESCE(SUM(doi.qty_delivered * soi.net_unit_price), 0) AS total_amount',
+                    false
+                )
+                ->join('delivery_order_items doi', 'doi.delivery_order_id = d.id', 'left')
+                ->join('sales_order_items soi', 'soi.id = doi.sales_order_item_id', 'left')
+                ->where('d.sales_order_id', $soId)
+                ->groupBy(
+                    'd.id, d.do_number, d.do_type, d.status, d.is_billable, ' .
+                    'd.payment_status, d.payment_due_date, d.payment_reference, d.paid_at, d.received_at'
+                )
+                ->orderBy('d.id', 'ASC')
                 ->get()
                 ->getResultArray();
         }

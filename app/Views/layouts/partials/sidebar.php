@@ -237,11 +237,11 @@ $menuGroups = [
     [
         'label' => 'Laporan & Audit',
         'items' => [
-            ['key' => 'mso_rep_sales',      'icon' => 'chart_bar',  'label' => 'Laporan Penjualan',        'url' => 'reports/sales',          'available' => true, 'roles' => ['manager_so']],
-            ['key' => 'mso_rep_so_status',  'icon' => 'chart_pie',  'label' => 'Status & Pemenuhan SO',    'url' => 'reports/so-status',      'available' => true, 'roles' => ['manager_so']],
-            ['key' => 'mso_rep_pnl',        'icon' => 'chart_line', 'label' => 'Laporan Laba Rugi',        'url' => 'reports/profit-loss',    'available' => true, 'roles' => ['manager_so']],
-            ['key' => 'mso_rep_hpp',        'icon' => 'gear',       'label' => 'Laporan Produksi & HPP',   'url' => 'reports/production-hpp', 'available' => true, 'roles' => ['manager_so']],
-            ['key' => 'mso_audit_logs',     'icon' => 'history',    'label' => 'Master Log Activity',      'url' => 'audit/activity-logs',    'available' => true, 'roles' => ['manager_so']],
+            ['key' => 'mso_rep_sales',      'icon' => 'chart_bar',  'label' => 'Laporan Penjualan',        'url' => 'reports/sales',          'available' => true, 'roles' => ['manager_so', 'manajemen']],
+            ['key' => 'mso_rep_so_status',  'icon' => 'chart_pie',  'label' => 'Status & Pemenuhan SO',    'url' => 'reports/so-status',      'available' => true, 'roles' => ['manager_so', 'manajemen']],
+            ['key' => 'mso_rep_pnl',        'icon' => 'chart_line', 'label' => 'Laporan Laba Rugi',        'url' => 'reports/profit-loss',    'available' => true, 'roles' => ['manager_so', 'manajemen']],
+            ['key' => 'mso_rep_hpp',        'icon' => 'gear',       'label' => 'Laporan Produksi & HPP',   'url' => 'reports/production-hpp', 'available' => true, 'roles' => ['manager_so', 'manajemen']],
+            ['key' => 'mso_audit_logs',     'icon' => 'history',    'label' => 'Master Log Activity',      'url' => 'audit/activity-logs',    'available' => true, 'roles' => ['manager_so', 'manajemen']],
         ],
     ],
 ];

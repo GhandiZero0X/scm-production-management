@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Core\Services;
 
 use App\Contracts\Sys\AuditLogServiceInterface;
+use App\Modules\D1\Services\D1PdfExportService;
 use Config\Services;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -85,16 +86,28 @@ class MasterDataExportService
             'qc_parameters'    => ['csv'],
         ],
         'manager_so' => [
-            'customers'        => ['csv'],
-            'items'            => ['csv'],
-            'selling_prices'   => ['csv'],
-            'discount_schemes' => ['csv'],
-            'reject_prices'    => ['csv'],
+            'customers'        => ['csv', 'pdf'],
+            'items'            => ['csv', 'pdf'],
+            'unit_conversions' => ['csv', 'pdf'],
+            'selling_prices'   => ['csv', 'pdf'],
+            'discount_schemes' => ['csv', 'pdf'],
+            'reject_prices'    => ['csv', 'pdf'],
+        ],
+        'manajemen' => [
+            'customers'        => ['csv', 'pdf'],
+            'items'            => ['csv', 'pdf'],
+            'unit_conversions' => ['csv', 'pdf'],
+            'selling_prices'   => ['csv', 'pdf'],
+            'discount_schemes' => ['csv', 'pdf'],
+            'reject_prices'    => ['csv', 'pdf'],
         ],
         'sales' => [
-            'customers'      => ['csv'],
-            'items'          => ['csv'],
-            'selling_prices' => ['csv'],
+            'customers'        => ['csv', 'pdf'],
+            'items'            => ['csv', 'pdf'],
+            'unit_conversions' => ['csv', 'pdf'],
+            'selling_prices'   => ['csv', 'pdf'],
+            'discount_schemes' => ['csv', 'pdf'],
+            'reject_prices'    => ['csv', 'pdf'],
         ],
         'ppic_manager' => [
             'warehouses'     => ['csv'],
@@ -218,6 +231,56 @@ class MasterDataExportService
 
         [$headers, $mappedRows] = $this->mapDataset($normalizedType, $rows);
 
+        $now           = $this->now();
+        $activeFilters = array_filter(
+            $filters,
+            static fn($v): bool => $v !== null && $v !== ''
+        );
+
+        if ($normalizedFormat === 'pdf') {
+            $pdfRows = array_slice($mappedRows, 0, D1PdfExportService::MAX_PDF_ROWS);
+            $content = D1PdfExportService::renderTablePdf([
+                'title'           => $label,
+                'subtitle'        => 'Rekap Data ' . $label,
+                'division'        => D1PdfExportService::resolveDivisionByRole($roleCode),
+                'filter_label'    => D1PdfExportService::formatFilterLabel($activeFilters),
+                'headers'         => $headers,
+                'rows'            => $pdfRows,
+                'downloader_name' => (string) ($resolvedActor['actor_username'] ?: D1PdfExportService::resolveDownloaderName()),
+            ]);
+
+            $filename = sprintf('master_%s_%s.pdf', $normalizedType, $now->format('Ymd_His'));
+
+            $this->auditLog->record([
+                'event_category' => 'EXPORT',
+                'domain_code'    => 'SYS',
+                'action'         => 'EXPORT',
+                'status'         => 'SUCCESS',
+                'entity_type'    => $normalizedType,
+                'entity_label'   => 'Export PDF ' . $label,
+                'user_id'        => $resolvedActor['user_id'],
+                'actor_username' => $resolvedActor['actor_username'],
+                'role_code'      => $resolvedActor['role_code'],
+                'ip_address'     => $resolvedActor['ip_address'],
+                'payload'        => [
+                    'master_type' => $normalizedType,
+                    'format'      => 'PDF',
+                    'filename'    => $filename,
+                    'row_count'   => count($pdfRows),
+                    'filters'     => $activeFilters,
+                ],
+            ]);
+
+            return [
+                'filename'  => $filename,
+                'content'   => $content,
+                'mime'      => 'application/pdf',
+                'row_count' => count($pdfRows),
+                'type'      => $normalizedType,
+                'format'    => 'PDF',
+            ];
+        }
+
         $stream = fopen('php://temp', 'w+b');
         if ($stream === false) {
             throw new DomainValidationException('VAL-129', 'Gagal membuat berkas ekspor. Silakan coba kembali.', 500);
@@ -246,13 +309,7 @@ class MasterDataExportService
             throw new DomainValidationException('VAL-129', 'Gagal membuat berkas ekspor. Silakan coba kembali.', 500);
         }
 
-        $now      = $this->now();
         $filename = sprintf('master_%s_%s.csv', $normalizedType, $now->format('Ymd_His'));
-
-        $activeFilters = array_filter(
-            $filters,
-            static fn($v): bool => $v !== null && $v !== ''
-        );
 
         $this->auditLog->record([
             'event_category' => 'EXPORT',
