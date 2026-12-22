@@ -452,6 +452,7 @@ scm-production-management/
 │   ├── database/                      # Pengujian database
 │   ├── feature/                       # Integration/contract test (Core/, D2/)
 │   ├── session/                       # Pengujian sesi
+│   ├── testing/                       # 67 test case PHPUnit Admin (28) & Warehouse (39) + TestingSupport & README_TESTING.md
 │   └── unit/                          # Unit test lintas domain (Core/, D1/, D2/, D3/, D4/, & service root)
 ├── writable/                          # Cache, logs, session, uploads, debugbar
 ├── composer.json                      # Dependensi PHP (CI4, Dompdf, OTPHP, QR Code, PHPUnit)
@@ -506,14 +507,23 @@ vendor/bin/phpunit tests/unit/D3
 vendor/bin/phpunit tests/unit/D4
 vendor/bin/phpunit tests/feature
 vendor/bin/phpunit tests/unit/Core/SecurityAuditComplianceTest.php
+
+# Menjalankan 67 test case Admin & Warehouse di tests/testing/ (tanpa coverage driver)
+php vendor/phpunit/phpunit/phpunit --no-coverage tests/testing/admin/TC_SYS_06_6Test.php
+php vendor/phpunit/phpunit/phpunit --no-coverage tests/testing/warehouse/TC_D2_02_4Test.php
+php vendor/phpunit/phpunit/phpunit --no-coverage --group whitebox tests/testing
+php vendor/phpunit/phpunit/phpunit --no-coverage --group blackbox tests/testing
+php vendor/phpunit/phpunit/phpunit --no-coverage tests/testing/admin
+php vendor/phpunit/phpunit/phpunit --no-coverage tests/testing/warehouse
 ```
 
-Laporan hasil uji dan *code coverage* (jika *driver coverage* seperti Xdebug/PCOV aktif) akan dihasilkan pada direktori `build/logs/`.
+Laporan hasil uji dan *code coverage* (jika *driver coverage* seperti Xdebug/PCOV aktif) akan dihasilkan pada direktori `build/logs/`. Gunakan flag `--no-coverage` jika driver coverage tidak terpasang karena `phpunit.dist.xml` mengaktifkan `failOnWarning="true"`. Panduan lengkap folder test case tersedia di [tests/testing/README_TESTING.md](tests/testing/README_TESTING.md).
 
 #### Kategori Pengujian yang Dicakup
 1. **Unit Test (`tests/unit/`)**: Multi-satuan & konversi, skema diskon & harga jual (`D1`), Receiving RM `PERUSAHAAN`/`UMKM`, Rekap Saldo terkelompok per Item & SPBB FEFO (`D2`), BOM, harga standar, PRO/WO, meteran utilitas & HPP (`D3`), evaluasi dinamis `qc_parameters` (`D4`), serta `Core` (Auth, Email OTP, TOTP, LiveSync, RoleNotification, Timezone `Asia/Jakarta`, Master Log append-only).
 2. **Feature / Integration Test (`tests/feature/`)**: Kontrak API Core Admin (`CoreAdminApiContractTest.php`) dan alur Gudang D2 (`ReceivingRmTest.php`, `SpbbFefoTest.php`, `ReceiptsTest.php`, `DoDispatchTest.php`, `WarehouseApiContractTest.php`, `WarehouseExportTest.php`).
 3. **Security Test (`tests/unit/Core/SecurityAuditComplianceTest.php`)**: Verifikasi kepatuhan 6 pilar keamanan aplikasi (CSRF, XSS, Mass Assignment, `SafeRedirect`, RBAC/anti-IDOR, redaksi audit log & sanitasi ekspor CSV).
+4. **Test Case Admin & Warehouse (`tests/testing/`)**: 67 test case berbasis ID dokumen uji (**28 Admin** di `tests/testing/admin/` dan **39 Warehouse** di `tests/testing/warehouse/`), dilengkapi tag `@group whitebox` (16 test) dan `@group blackbox` (51 test) menggunakan helper `Tests\Testing\TestingSupport`.
 
 ### B. Pengujian End-to-End API via Postman
 
