@@ -386,19 +386,42 @@ if ($isPro) {
 
       <!-- Signature Block -->
       <?php if ($isPro): ?>
+        <?php
+        $proDocsForSig = ! empty($pro['spbb_documents']) ? $pro['spbb_documents'] : ($pro['consolidated_rows'] ?? []);
+        $hasProdSpbb   = false;
+        $hasQcSpbb     = false;
+        foreach ($proDocsForSig as $dItem) {
+            if (strtoupper(trim((string) ($dItem['spbb_type'] ?? ''))) === 'WO_QC') {
+                $hasQcSpbb = true;
+            } else {
+                $hasProdSpbb = true;
+            }
+        }
+        if (! $hasProdSpbb && ! $hasQcSpbb) {
+            $hasProdSpbb = true;
+        }
+        $recapSigners = [
+            ['label' => 'Diserahkan Oleh (Gudang)', 'name' => (string) ($signers['warehouse'] ?? 'Staf Gudang')],
+        ];
+        if ($hasProdSpbb) {
+            $recapSigners[] = ['label' => 'Diterima Oleh (Produksi)', 'name' => (string) ($signers['production'] ?? 'Staf Produksi')];
+        }
+        if ($hasQcSpbb) {
+            $rawQcName = trim((string) ($signers['qc'] ?? ''));
+            $qcDisplay = ($rawQcName === '' || strtolower($rawQcName) === 'tim qc' || strtolower($rawQcName) === 'tim quality control')
+                ? 'Tim Quality Control'
+                : $rawQcName;
+            $recapSigners[] = ['label' => 'Diterima Oleh (Tim QC)', 'name' => $qcDisplay];
+        }
+        $sigColClass = count($recapSigners) === 3 ? 'col-sm-4' : 'col-sm-6';
+        ?>
         <div class="row g-4 pt-4 text-center">
-          <div class="col-12 col-sm-4 d-flex flex-column align-items-center gap-5">
-            <span class="text-secondary" style="font-size:13px;">Diserahkan Oleh (Gudang)</span>
-            <div class="jfn-a4-signature-line"><?= esc($signers['warehouse']) ?></div>
-          </div>
-          <div class="col-12 col-sm-4 d-flex flex-column align-items-center gap-5">
-            <span class="text-secondary" style="font-size:13px;">Diterima Oleh (Produksi)</span>
-            <div class="jfn-a4-signature-line"><?= esc($signers['production']) ?></div>
-          </div>
-          <div class="col-12 col-sm-4 d-flex flex-column align-items-center gap-5">
-            <span class="text-secondary" style="font-size:13px;">Diterima Oleh (Tim QC)</span>
-            <div class="jfn-a4-signature-line"><?= esc($signers['qc']) ?></div>
-          </div>
+          <?php foreach ($recapSigners as $sig): ?>
+            <div class="col-12 <?= $sigColClass ?> d-flex flex-column align-items-center gap-5">
+              <span class="text-secondary" style="font-size:13px;"><?= esc($sig['label']) ?></span>
+              <div class="jfn-a4-signature-line"><?= esc($sig['name']) ?></div>
+            </div>
+          <?php endforeach; ?>
         </div>
       <?php else: ?>
         <div class="row g-4 pt-4 text-center">
