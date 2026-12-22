@@ -144,6 +144,10 @@ $routes->group('sales', [
     $routes->get('orders/(:num)/edit', 'SalesOrderController::edit/$1');
     $routes->post('orders/(:num)/update', 'SalesOrderController::update/$1');
     $routes->post('orders/(:num)/submit', 'SalesOrderController::submit/$1');
+    $routes->post('orders/(:num)/confirm-dp', 'PaymentConfirmationController::confirmOrderDp/$1');
+    $routes->post('orders/(:num)/refund-dp', 'PaymentConfirmationController::refundOrderDp/$1');
+    $routes->post('payments/do/(:num)/confirm', 'PaymentConfirmationController::confirmDoPayment/$1');
+    $routes->get('payments/(:num)/proof', 'PaymentConfirmationController::downloadProof/$1');
 
     $routes->get('returns', 'SalesReturnController::index');
     $routes->get('returns/create', 'SalesReturnController::create');

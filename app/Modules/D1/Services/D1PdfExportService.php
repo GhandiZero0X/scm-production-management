@@ -752,9 +752,8 @@ ROW;
 
   <table class="sign-table">
     <tr>
-      <td>Dibuat Oleh (Sales){$qrCreatorSo}<div class="sign-line"></div><strong>{$createdBy}</strong></td>
-      <td>Diperiksa (Manager SO)<div class="sign-space"></div><div class="sign-line"></div>&nbsp;</td>
-      <td>Disetujui Oleh{$qrApprovedSo}<div class="sign-line"></div><strong>{$apprBy}</strong></td>
+      <td style="width:50%;">Dibuat Oleh (Sales){$qrCreatorSo}<div class="sign-line"></div><strong>{$createdBy}</strong></td>
+      <td style="width:50%;">Disetujui Oleh{$qrApprovedSo}<div class="sign-line"></div><strong>{$apprBy}</strong></td>
     </tr>
   </table>
 </body>
