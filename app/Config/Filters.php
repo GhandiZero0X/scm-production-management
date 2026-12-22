@@ -28,7 +28,7 @@ class Filters extends BaseFilters
     public array $aliases = [
         'csrf'          => CSRF::class,
         'auth'          => AuthFilter::class,
-        'toolbar'       => DebugToolbar::class,
+        'toolbar'       => \App\Filters\LiveAwareDebugToolbar::class,
         'honeypot'      => Honeypot::class,
         'invalidchars'  => InvalidChars::class,
         'secureheaders' => SecureHeaders::class,

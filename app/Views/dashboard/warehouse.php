@@ -228,7 +228,7 @@ $initialChartPayload = [
 <?php endif; ?>
 
 <!-- 2. 4 Kotak Ringkasan Angka (KPI Datar Ber-border) -->
-<section aria-label="Ringkasan KPI Gudang">
+<section aria-label="Ringkasan KPI Gudang" data-live-refresh-zone="d2-wh-dash-kpi" data-live-domain="D2">
   <div class="row g-3">
     <div class="col-12 col-sm-6 col-xl-3">
       <div class="jfn-kpi-card jfn-kpi-card--gold">
@@ -271,17 +271,13 @@ $initialChartPayload = [
 </section>
 
 <!-- 3. Antrean Operasional Harian (DI ATAS, tepat di bawah KPI) -->
-<section class="jfn-card" aria-label="Antrean Operasional Harian" data-jfn-realtime-queue="5000" data-jfn-realtime-section="op_queues">
+<section class="jfn-card" aria-label="Antrean Operasional Harian" data-jfn-realtime-queue="5000" data-jfn-realtime-section="op_queues" data-live-refresh-zone="d2-wh-dash-queues" data-live-domain="D2">
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h2">Antrean Operasional Harian</h2>
       <div class="jfn-caption">Daftar tugas gudang yang menunggu diproses hari ini</div>
     </div>
     <div class="d-flex align-items-center gap-2">
-      <span class="jfn-chip jfn-chip-green" title="Antrean diperbarui otomatis setiap 5 detik">
-        <span class="jfn-live-dot" aria-hidden="true"></span>
-        <span>Otomatis</span>
-      </span>
       <span class="jfn-chip jfn-chip-bluegray"><?= (int) ($queues['total_queue'] ?? 0) ?> Total Tugas</span>
     </div>
   </div>
@@ -458,7 +454,7 @@ $initialChartPayload = [
 </section>
 
 <!-- 5. Monitoring Umur Bahan Baku (WH-RM) — Maks. 10 Batch Paling Mendesak (FEFO) -->
-<section class="jfn-card" aria-label="Monitoring Umur Bahan Baku">
+<section class="jfn-card" aria-label="Monitoring Umur Bahan Baku" data-live-refresh-zone="d2-wh-dash-expiry" data-live-domain="D2">
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h2">Monitoring Umur Bahan Baku (WH-RM)</h2>
@@ -573,7 +569,7 @@ $initialChartPayload = [
 </section>
 
 <!-- 6. Alokasi Stok Barang Jadi (WH-FG) per Sales Order & Ringkasan 4 Gudang -->
-<section class="jfn-card" aria-label="Alokasi Stok Barang Jadi per Sales Order">
+<section class="jfn-card" aria-label="Alokasi Stok Barang Jadi per Sales Order" data-live-refresh-zone="d2-wh-dash-fg-alloc" data-live-domain="D2">
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h3">Alokasi Stok Barang Jadi (WH-FG) per Sales Order</h2>

@@ -64,7 +64,7 @@ $stepClass = static function (array $step): string {
 <?php endif; ?>
 
 <!-- 1. KPI Summary Cards (tanpa harga / HPP, dapat diklik) -->
-<div class="d3-kpi-grid">
+<div class="d3-kpi-grid" data-live-refresh-zone="d3-prod-dash-kpi" data-live-domain="D3">
   <div class="col-12 col-sm-6 col-xl-3">
     <a class="d3-kpi-link" href="<?= site_url('production/work-orders?status=In+Progress') ?>">
       <div class="jfn-kpi-card jfn-kpi-card--blue">

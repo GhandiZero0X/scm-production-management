@@ -110,10 +110,6 @@ $curStatus    = (string) ($filters['status'] ?? '');
     </p>
   </div>
   <div class="jfn-page-actions">
-    <span class="jfn-chip jfn-chip-green d-inline-flex align-items-center gap-2" title="Antrean diperbarui otomatis setiap 5 detik">
-      <span class="jfn-live-dot" aria-hidden="true"></span>
-      <span>Otomatis</span>
-    </span>
     <a href="<?= site_url('warehouse/do-dispatch?' . http_build_query(['tab' => $activeTab])) ?>" class="btn-jfn-secondary" data-jfn-realtime-refresh>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
@@ -197,7 +193,7 @@ $curStatus    = (string) ($filters['status'] ?? '');
 </div>
 
 <!-- 3. Main Full-Width Tabbed Card -->
-<section class="jfn-card" aria-label="Antrean dan Riwayat Delivery Order" data-jfn-realtime-queue="5000">
+<section class="jfn-card" aria-label="Antrean dan Riwayat Delivery Order" data-jfn-realtime-queue="5000" data-live-refresh-zone="d2-do-dispatch-list" data-live-domain="D2">
   <div class="jfn-do-tabs" data-jfn-realtime-section="tabs">
     <div class="d-flex flex-wrap align-items-center gap-2" role="tablist" aria-label="Tab Delivery Order">
       <a href="<?= site_url('warehouse/do-dispatch?tab=queue') ?>"

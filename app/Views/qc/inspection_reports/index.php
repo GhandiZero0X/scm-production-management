@@ -23,6 +23,7 @@ $bootData = [
     'urls'              => [
         'store'           => site_url('qc/inspection-reports'),
         'resolveHoldBase' => site_url('qc/inspection-reports/__ID__/resolve-hold'),
+        'printBase'       => site_url('qc/inspection-reports/__ID__/print'),
         'exportCsv'       => site_url('qc/inspection-reports/export/csv'),
         'exportPdf'       => site_url('qc/inspection-reports/export/pdf'),
     ],
@@ -96,7 +97,7 @@ $bootData = [
 </div>
 
 <!-- Main Workspace Card with 3 Tabs -->
-<div class="jfn-card">
+<div class="jfn-card" data-live-refresh-zone="d4-qc-ir-list" data-live-domain="D4">
   <div class="jfn-tabs-bar" role="tablist" aria-label="Menu Laporan Inspeksi">
     <button type="button"
             class="jfn-tab-btn <?= in_array($activeTab, ['list', 'create'], true) ? 'is-active' : '' ?>"
@@ -566,6 +567,7 @@ $bootData = [
       </div>
       <div class="modal-body" id="irDetailModalBody"></div>
       <div class="modal-footer">
+        <a id="irDetailPrintBtn" href="#" target="_blank" rel="noopener" class="btn-jfn-secondary">Cetak Laporan Inspeksi</a>
         <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Tutup</button>
       </div>
     </div>

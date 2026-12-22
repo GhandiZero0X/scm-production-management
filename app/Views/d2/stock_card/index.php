@@ -308,7 +308,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
 
 <?php if ($activeTab === 'ledger'): ?>
   <!-- TAB 1: KARTU STOK & MUTASI -->
-  <section class="jfn-card">
+  <section class="jfn-card" data-live-refresh-zone="d2-stock-card-movements" data-live-domain="D2">
     <div class="jfn-card-header">
       <div>
         <h2 class="jfn-h3">Riwayat Mutasi Kartu Stok</h2>
@@ -409,7 +409,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
     <?php endforeach; ?>
   </div>
 
-  <section class="jfn-card">
+  <section class="jfn-card" data-live-refresh-zone="d2-stock-card-balances" data-live-domain="D2">
     <div class="jfn-card-header">
       <div>
         <h2 class="jfn-h3">Rekap Saldo Real-Time per Batch &amp; Lokasi</h2>

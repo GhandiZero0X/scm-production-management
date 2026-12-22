@@ -38,6 +38,7 @@ $routes->group('qc/line-inspections', static function (RouteCollection $routes):
     $routes->post('/', [QcLineInspectionController::class, 'store'], ['filter' => 'auth:d4.qc.inspect']);
     $routes->get('export/csv', [QcLineInspectionController::class, 'exportCsv'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
     $routes->get('export/pdf', [QcLineInspectionController::class, 'exportPdf'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
+    $routes->get('(:num)/print', [QcLineInspectionController::class, 'printReport/$1'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
 });
 
 // Inspection Report akhir (UC-21/UC-22): baca PPIC/Warehouse/QC, tulis QC saja.
@@ -49,6 +50,7 @@ $routes->group('qc/inspection-reports', static function (RouteCollection $routes
     $routes->get('data', [InspectionReportController::class, 'data'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d2.inventory.post']);
     $routes->post('/', [InspectionReportController::class, 'store'], ['filter' => 'auth:d4.qc.inspect']);
     $routes->post('(:num)/resolve-hold', [InspectionReportController::class, 'resolveHold/$1'], ['filter' => 'auth:d4.qc.inspect']);
+    $routes->get('(:num)/print', [InspectionReportController::class, 'printReport/$1'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d2.inventory.post']);
     $routes->get('export/csv', [InspectionReportController::class, 'exportCsv'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d2.inventory.post']);
     $routes->get('export/pdf', [InspectionReportController::class, 'exportPdf'], ['filter' => 'auth:any,d4.qc.inspect,d3.ppic.manage,d2.inventory.post']);
 });
@@ -61,6 +63,7 @@ $routes->group('qc/return-inspections', static function (RouteCollection $routes
     $routes->post('/', [ReturnInspectionController::class, 'store'], ['filter' => 'auth:d4.qc.inspect']);
     $routes->get('export/csv', [ReturnInspectionController::class, 'exportCsv'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create,d2.inventory.post']);
     $routes->get('export/pdf', [ReturnInspectionController::class, 'exportPdf'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create,d2.inventory.post']);
+    $routes->get('(:num)/print', [ReturnInspectionController::class, 'printReport/$1'], ['filter' => 'auth:any,d4.qc.inspect,d1.so.create,d2.inventory.post']);
 });
 
 // REST API v1 — Domain D4 (QC)
@@ -84,12 +87,13 @@ $routes->group('api/v1/qc', static function (RouteCollection $routes): void {
 // Web UI — Logistics Delivery Order (Surat Jalan)
 $routes->get('logistics/deliveries', static fn() => redirect()->to(site_url('logistics/delivery-orders')));
 
-$routes->group('logistics/delivery-orders', static function (RouteCollection $routes): void {
+$routes->group('logistics/delivery-orders', ['filter' => 'auth'], static function (RouteCollection $routes): void {
     $routes->get('/', [DeliveryOrderController::class, 'index']);
     $routes->get('create', [DeliveryOrderController::class, 'create']);
     $routes->get('confirm', [DeliveryOrderController::class, 'confirm']);
     $routes->get('data', [DeliveryOrderController::class, 'data']);
     $routes->post('/', [DeliveryOrderController::class, 'store']);
+    $routes->post('(:num)/cancel', [DeliveryOrderController::class, 'cancel/$1']);
     $routes->post('(:num)/confirm-received', [DeliveryOrderController::class, 'confirmReceived/$1']);
     $routes->post('(:num)/confirm-payment', [DeliveryOrderController::class, 'confirmPayment/$1'], ['filter' => 'auth:d1.payment.confirm']);
     $routes->get('(:num)/print', [DeliveryOrderController::class, 'printSuratJalan/$1']);

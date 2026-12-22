@@ -146,7 +146,7 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
       <p class="jfn-caption mb-0">Ubah kata kunci pencarian, lokasi rak, atau rentang tanggal penerimaan.</p>
     </div>
   <?php else: ?>
-    <div class="jfn-table-wrap">
+    <div class="jfn-table-wrap" data-live-refresh-zone="d2-receiving-list" data-live-domain="D2">
       <table class="jfn-table">
         <thead>
           <tr>

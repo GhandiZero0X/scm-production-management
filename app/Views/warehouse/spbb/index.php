@@ -86,10 +86,6 @@ $tabs = [
     </p>
   </div>
   <div class="jfn-page-actions">
-    <span class="jfn-chip jfn-chip-green d-inline-flex align-items-center gap-2" title="Antrean diperbarui otomatis setiap 5 detik">
-      <span class="jfn-live-dot" aria-hidden="true"></span>
-      <span>Otomatis</span>
-    </span>
     <a href="<?= site_url('warehouse/spbb?' . http_build_query(['tab' => $activeTab])) ?>" class="btn-jfn-secondary" data-jfn-realtime-refresh>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
@@ -157,7 +153,7 @@ $tabs = [
 </section>
 
 <!-- 3. Main Card: Segmented Tabs + Filters + PRO Group Accordions -->
-<section class="jfn-card" aria-label="Antrean & Daftar SPBB FEFO" data-jfn-realtime-queue="5000">
+<section class="jfn-card" aria-label="Antrean & Daftar SPBB FEFO" data-jfn-realtime-queue="5000" data-live-refresh-zone="d2-spbb-list" data-live-domain="D2">
   <!-- Segmented Tabs -->
   <div class="jfn-spbb-tabs" role="tablist" aria-label="Filter Kategori Antrean SPBB" data-jfn-realtime-section="tabs">
     <?php foreach ($tabs as $tabKey => $tabLabel): ?>

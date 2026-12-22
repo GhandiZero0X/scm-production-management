@@ -29,6 +29,7 @@ $bootData = [
         'data'        => site_url('qc/return-inspections/data'),
         'verifyStage1'=> site_url('qc/return-inspections/stage-1/__ID__'),
         'storeIrr'    => site_url('qc/return-inspections'),
+        'printBase'   => site_url('qc/return-inspections/__ID__/print'),
     ],
 ];
 ?>
@@ -92,7 +93,7 @@ $bootData = [
 </div>
 
 <!-- Main Card -->
-<div class="jfn-card">
+<div class="jfn-card" data-live-refresh-zone="d4-qc-irr-list" data-live-domain="D4">
   <div role="tablist" aria-label="Tahap Inspeksi Retur" class="jfn-tabs-bar">
     <button type="button"
             role="tab"
@@ -433,6 +434,7 @@ $bootData = [
       </div>
       <div class="modal-body" id="irrDetailModalBody"></div>
       <div class="modal-footer">
+        <a id="irrDetailPrintBtn" href="#" target="_blank" rel="noopener" class="btn-jfn-secondary">Cetak Inspeksi Retur</a>
         <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Tutup</button>
       </div>
     </div>

@@ -176,6 +176,55 @@ class DeliveryOrderController extends BaseController
     }
 
     /**
+     * Batalkan Surat Jalan (DO) berstatus 'Siap Kirim' (POST /logistics/delivery-orders/{id}/cancel).
+     */
+    public function cancel(int $doId): ResponseInterface
+    {
+        $actor = $this->resolveActor();
+        if (! $this->canManageDo($actor['role_code'])) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'     => 'error',
+                'error_code' => 'AUTH-003',
+                'message'    => 'Akses ditolak. Hanya Logistik / Admin yang dapat membatalkan Surat Jalan.',
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        $payload = $this->readRequestPayload();
+
+        try {
+            $cancelled = $this->doService->cancelDeliveryOrder($doId, $payload, $actor, [
+                'ip_address' => (string) $this->request->getIPAddress(),
+                'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
+            ]);
+
+            return $this->response->setJSON([
+                'status'          => 'ok',
+                'message'         => 'Surat Jalan ' . ($cancelled['do_number'] ?? '') . ' berhasil dibatalkan.',
+                'data'            => $cancelled,
+                'kpis'            => $this->doService->getDashboardKpis(),
+                'doList'          => $this->doService->getDeliveryOrderList(['limit' => 200]),
+                'openSalesOrders' => $this->doService->getOpenSalesOrders(),
+                'csrf_hash'       => csrf_hash(),
+            ]);
+        } catch (DomainValidationException $e) {
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
+                'status'     => 'error',
+                'error_code' => $e->getErrorCode(),
+                'message'    => $e->getMessage(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        } catch (Throwable $e) {
+            return $this->response->setStatusCode(500)->setJSON([
+                'status'     => 'error',
+                'error_code' => 'SYS-500',
+                'message'    => 'Terjadi kesalahan saat membatalkan Surat Jalan: ' . $e->getMessage(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+    }
+
+    /**
      * Konfirmasi pembayaran DO lunas (POST /logistics/delivery-orders/{id}/confirm-payment).
      * Khusus role dengan permission d1.payment.confirm (Sales).
      */

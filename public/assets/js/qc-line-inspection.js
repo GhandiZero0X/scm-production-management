@@ -20,6 +20,7 @@
     const INSPECT_BASE_URL = (initial.inspectBaseUrl || '').replace(/\/+$/, '');
     const EXPORT_CSV_BASE = initial.exportCsvBase || '';
     const EXPORT_PDF_BASE = initial.exportPdfBase || '';
+    const PRINT_BASE_URL = initial.printBaseUrl || '';
     const CAN_INSPECT = Boolean(initial.canInspect);
 
     const workOrders = initial.workOrders || [];
@@ -347,6 +348,10 @@
           <div>${JfnERP.escapeHtml(record.notes || 'Tidak ada catatan temuan.')}</div>
         </div>`;
 
+      const qciPrintBtn = document.getElementById('qciDetailPrintBtn');
+      if (qciPrintBtn && PRINT_BASE_URL) {
+        qciPrintBtn.href = PRINT_BASE_URL.replace('__ID__', String(record.id));
+      }
       window.bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-qci-detail')).show();
     });
 

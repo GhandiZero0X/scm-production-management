@@ -286,6 +286,60 @@ class ReturnInspectionController extends BaseController
     }
 
     /**
+     * Cetak Inspeksi Retur (IRR) individual (GET /qc/return-inspections/{salesReturnId}/print).
+     */
+    public function printReport(int $salesReturnId): string|ResponseInterface
+    {
+        $dashboard = $this->irrService->getDashboardData();
+        $row       = null;
+        foreach (($dashboard['rows'] ?? []) as $item) {
+            if ((int) ($item['sales_return_id'] ?? $item['id'] ?? 0) === $salesReturnId) {
+                $row = $item;
+                break;
+            }
+        }
+
+        if ($row === null) {
+            return redirect()->to(site_url('qc/return-inspections'))
+                ->with('error', 'Dokumen Inspeksi Retur tidak ditemukan.');
+        }
+
+        $actor  = $this->resolveActor();
+        $nowWib = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
+        $docNum = (string) ($row['return_inspection']['ir_return_number'] ?? $row['return_number'] ?? ('ret_' . $salesReturnId));
+
+        if ((string) ($this->request->getGet('format') ?? '') === 'pdf') {
+            $html = view('qc/return_inspections/pdf_detail', [
+                'title'       => 'Inspeksi Retur · ' . $docNum,
+                'row'         => $row,
+                'printedBy'   => $actor['full_name'],
+                'printedAt'   => $nowWib,
+                'logoDataUri' => D4PdfService::logoDataUri(),
+            ]);
+
+            $filename = 'inspeksi_retur_' . $docNum . '.pdf';
+
+            return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'portrait');
+        }
+
+        return view('qc/return_inspections/print', [
+            'title'       => 'Cetak Inspeksi Retur · ' . $docNum . ' — Snack Kentang ERP',
+            'domainCode'  => 'D4',
+            'activeMenu'  => 'qc_return_inspections',
+            'roleCode'    => $actor['role_code'],
+            'userName'    => $actor['full_name'],
+            'breadcrumbs' => [
+                ['label' => 'Quality Control', 'url' => null],
+                ['label' => 'Inspeksi Retur', 'url' => site_url('qc/return-inspections')],
+                ['label' => 'Cetak Inspeksi Retur', 'url' => null],
+            ],
+            'row'         => $row,
+            'printedBy'   => $actor['full_name'],
+            'printedAt'   => $nowWib,
+        ]);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function resolveActor(): array

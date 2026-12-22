@@ -209,6 +209,10 @@ class AuthFilter implements FilterInterface
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
+        if ($request->getHeaderLine('X-Live-Refresh') === '1') {
+            $response->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        }
+
         return null;
     }
 
@@ -269,7 +273,10 @@ class AuthFilter implements FilterInterface
 
     private function isBackgroundPoll(RequestInterface $request): bool
     {
-        if ($request->getHeaderLine('X-Jfn-Background-Poll') === '1') {
+        if (
+            $request->getHeaderLine('X-Jfn-Background-Poll') === '1'
+            || $request->getHeaderLine('X-Live-Refresh') === '1'
+        ) {
             return true;
         }
 

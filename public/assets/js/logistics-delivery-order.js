@@ -75,6 +75,7 @@
   const confirmTableBody = document.getElementById('doConfirmTableBody');
   const btnBackToConfirmList = document.getElementById('btnBackToConfirmList');
   const confirmTargetBadge = document.getElementById('doConfirmTargetBadge');
+  const btnPrintDoConfirm = document.getElementById('btnPrintDoConfirm');
   const confirmTargetCustomer = document.getElementById('doConfirmTargetCustomer');
   const confirmTargetAddress = document.getElementById('doConfirmTargetAddress');
   const confirmItemsBody = document.getElementById('doConfirmItemsBody');
@@ -90,6 +91,7 @@
   const detailModalTitle = document.getElementById('doDetailModalTitle');
   const detailModalBody = document.getElementById('doDetailModalBody');
   const detailPrintBtn = document.getElementById('doDetailPrintBtn');
+  const detailCancelBtn = document.getElementById('doDetailCancelBtn');
 
   function escapeHtml(val) {
     if (window.JfnERP && typeof window.JfnERP.escapeHtml === 'function') {
@@ -732,6 +734,9 @@
     if (confirmDetailSection) confirmDetailSection.hidden = false;
 
     if (confirmTargetBadge) confirmTargetBadge.textContent = target.do_number;
+    if (btnPrintDoConfirm && state.urls.printBase) {
+      btnPrintDoConfirm.href = state.urls.printBase.replace('__ID__', String(doId));
+    }
     if (confirmTargetCustomer) confirmTargetCustomer.textContent = `${target.so_number || '-'} · ${target.customer_name || '-'}`;
     if (confirmTargetAddress) confirmTargetAddress.textContent = target.shipping_address || '-';
     if (confirmDispatcher) confirmDispatcher.value = target.dispatched_by_name || 'Staf Gudang';
@@ -806,7 +811,7 @@
         state.kpis = res.kpis || state.kpis;
         state.doList = Array.isArray(res.doList) ? res.doList : state.doList;
 
-        showToast(res.message || 'Surat Jalan berhasil dikonfirmasi Diterima (batas retur 24 jam aktif).', 'success');
+        showToast(res.message || 'Surat Jalan berhasil dikonfirmasi Diterima.', 'success');
         renderKpis();
         renderDoTable();
         renderConfirmQueue();
@@ -830,6 +835,12 @@
     if (detailModalTitle) detailModalTitle.textContent = `Detail Surat Jalan · ${d.do_number}`;
     if (detailPrintBtn && state.urls.printBase) {
       detailPrintBtn.href = state.urls.printBase.replace('__ID__', String(doId));
+    }
+    if (detailCancelBtn) {
+      const canCancel = Boolean(state.canManageDo) && String(d.status || '') === 'Siap Kirim' && !d.dispatched_at;
+      detailCancelBtn.hidden = !canCancel;
+      detailCancelBtn.dataset.doId = canCancel ? String(doId) : '';
+      detailCancelBtn.dataset.doNumber = canCancel ? String(d.do_number || '') : '';
     }
 
     const itemsHtml = Array.isArray(d.items) && d.items.length > 0
@@ -887,6 +898,49 @@
     `;
 
     bootstrap.Modal.getOrCreateInstance(detailModalEl).show();
+  }
+
+  if (detailCancelBtn) {
+    detailCancelBtn.addEventListener('click', async () => {
+      const doId = Number(detailCancelBtn.dataset.doId || 0);
+      const doNum = detailCancelBtn.dataset.doNumber || `DO #${doId}`;
+      if (!doId || !state.urls.cancelBase) return;
+
+      const confirmed = (window.JfnERP && typeof window.JfnERP.confirm === 'function')
+        ? await window.JfnERP.confirm({
+            title: 'Batalkan Surat Jalan',
+            message: `Yakin ingin membatalkan Surat Jalan ${doNum}? Item pada DO ini akan dikembalikan ke antrean Sales Order.`,
+            confirmText: 'Ya, Batalkan DO',
+            cancelText: 'Kembali',
+            variant: 'danger',
+          })
+        : window.confirm(`Yakin ingin membatalkan Surat Jalan ${doNum}?`);
+
+      if (!confirmed) return;
+
+      detailCancelBtn.disabled = true;
+      try {
+        const url = state.urls.cancelBase.replace('__ID__', String(doId));
+        const res = await window.JfnERP.apiFetch(url, {
+          method: 'POST',
+          body: JSON.stringify({ reason: 'Dibatalkan oleh Logistik sebelum dikirim gudang.' }),
+        });
+
+        if (res.kpis) state.kpis = res.kpis;
+        if (Array.isArray(res.doList)) state.doList = res.doList;
+        if (Array.isArray(res.openSalesOrders)) state.openSalesOrders = res.openSalesOrders;
+
+        renderKpis();
+        renderOpenSoTable();
+        renderDoTable();
+        bootstrap.Modal.getInstance(detailModalEl)?.hide();
+        showToast(res.message || `Surat Jalan ${doNum} berhasil dibatalkan.`, 'success');
+      } catch (err) {
+        showToast(err.message || 'Gagal membatalkan Surat Jalan.', 'danger');
+      } finally {
+        detailCancelBtn.disabled = false;
+      }
+    });
   }
 
   // --------------------------------------------------------------------------

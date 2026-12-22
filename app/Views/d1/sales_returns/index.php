@@ -22,7 +22,7 @@ $roleCode = $roleCode ?? 'sales';
     <?php endif; ?>
 </div>
 
-<div class="jfn-card mt-3">
+<div class="jfn-card mt-3" data-live-refresh-zone="d1-returns-list" data-live-domain="D1">
     <div class="jfn-table-wrap">
         <table class="jfn-table">
             <thead>
