@@ -180,41 +180,69 @@ class ReceivingRmService
                    r.notes,
                    r.created_at,
                    w.code AS warehouse_code,
-                   u.full_name AS created_by_name,
-                   COALESCE(STRING_AGG(DISTINCT wl.code, ', ' ORDER BY wl.code), '-') AS location_codes,
-                   COALESCE(STRING_AGG(DISTINCT i.name, ', ' ORDER BY i.name), '-') AS item_names,
-                   COUNT(rri.id) AS batch_count
+                   u.full_name AS created_by_name
             FROM rm_receivings r
             INNER JOIN warehouses w ON w.id = r.warehouse_id
             INNER JOIN users u ON u.id = r.created_by
-            LEFT JOIN rm_receiving_items rri ON rri.rm_receiving_id = r.id
-            LEFT JOIN warehouse_locations wl ON wl.id = rri.location_id
-            LEFT JOIN items i ON i.id = rri.item_id
             WHERE {$whereSql}
-            GROUP BY r.id, r.receiving_number, r.supplier_type, r.supplier_doc_ref, r.receipt_date, r.notes, r.created_at, w.code, u.full_name
             ORDER BY r.receipt_date DESC, r.id DESC
             LIMIT ? OFFSET ?
             SQL,
             array_merge($params, [$perPage, $offset])
         )->getResultArray();
 
-        $items = array_map(static function (array $row): array {
+        $receivingIds = [];
+        foreach ($rows as $row) {
+            $receivingIds[] = (int) $row['id'];
+        }
+
+        $groupedItems = $this->fetchReceivingItemsGrouped($receivingIds);
+
+        $items = array_map(static function (array $row) use ($groupedItems): array {
+            $rcvId        = (int) $row['id'];
             $supplierType = strtoupper((string) ($row['supplier_type'] ?? 'PERUSAHAAN'));
+            $docItems     = $groupedItems[$rcvId] ?? [];
+
+            $uniqueLocations = [];
+            $uniqueItemIds   = [];
+            foreach ($docItems as $docItem) {
+                $locCode = (string) ($docItem['location_code'] ?? '');
+                if ($locCode !== '') {
+                    $uniqueLocations[$locCode] = (string) ($docItem['location_name'] ?? '');
+                }
+                $itemId = (int) ($docItem['item_id'] ?? 0);
+                if ($itemId > 0) {
+                    $uniqueItemIds[$itemId] = true;
+                }
+            }
+
+            $locationCount      = count($uniqueLocations);
+            $singleLocationCode = $locationCount === 1 ? (string) array_key_first($uniqueLocations) : null;
+            $singleLocationName = $locationCount === 1 ? $uniqueLocations[$singleLocationCode] : null;
+            $firstItem          = $docItems[0] ?? null;
+            $itemCount          = count($docItems);
+
             return [
-                'id'                  => (int) $row['id'],
-                'receiving_number'    => (string) $row['receiving_number'],
-                'supplier_type'       => $supplierType,
-                'supplier_type_label' => self::SUPPLIER_TYPE_LABELS[$supplierType] ?? $supplierType,
-                'supplier_doc_ref'    => $row['supplier_doc_ref'] !== null ? (string) $row['supplier_doc_ref'] : null,
-                'receipt_date'        => (string) $row['receipt_date'],
-                'notes'               => $row['notes'] !== null ? (string) $row['notes'] : null,
-                'created_at'          => (string) $row['created_at'],
-                'warehouse_code'      => (string) $row['warehouse_code'],
-                'created_by_name'     => (string) $row['created_by_name'],
-                'location_codes'      => (string) $row['location_codes'],
-                'item_names'          => (string) $row['item_names'],
-                'batch_count'         => (int) $row['batch_count'],
-                'status'              => 'Selesai',
+                'id'                   => $rcvId,
+                'receiving_number'     => (string) $row['receiving_number'],
+                'supplier_type'        => $supplierType,
+                'supplier_type_label'  => self::SUPPLIER_TYPE_LABELS[$supplierType] ?? $supplierType,
+                'supplier_doc_ref'     => $row['supplier_doc_ref'] !== null ? (string) $row['supplier_doc_ref'] : null,
+                'receipt_date'         => (string) $row['receipt_date'],
+                'notes'                => $row['notes'] !== null ? (string) $row['notes'] : null,
+                'created_at'           => (string) $row['created_at'],
+                'warehouse_code'       => (string) $row['warehouse_code'],
+                'created_by_name'      => (string) $row['created_by_name'],
+                'item_count'           => $itemCount,
+                'batch_count'          => $itemCount,
+                'unique_item_count'    => count($uniqueItemIds),
+                'location_count'       => $locationCount,
+                'single_location_code' => $singleLocationCode,
+                'single_location_name' => $singleLocationName,
+                'first_item_code'      => $firstItem !== null ? (string) $firstItem['item_code'] : null,
+                'first_item_name'      => $firstItem !== null ? (string) $firstItem['item_name'] : null,
+                'status'               => 'Selesai',
+                'items'                => $docItems,
             ];
         }, $rows);
 
@@ -885,6 +913,90 @@ class ReceivingRmService
             'status'              => 'Selesai',
             'items'               => $items,
         ];
+    }
+
+    /**
+     * Fetches receiving item details for a batch of receiving headers in a single query,
+     * ordered by rm_receiving_items.id ASC, grouped by rm_receiving_id.
+     *
+     * @param list<int> $receivingIds
+     *
+     * @return array<int, list<array<string, mixed>>>
+     */
+    private function fetchReceivingItemsGrouped(array $receivingIds): array
+    {
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', $receivingIds),
+            static fn (int $id): bool => $id > 0
+        )));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+
+        $rawItems = $this->db->query(
+            <<<SQL
+            SELECT rri.id,
+                   rri.rm_receiving_id,
+                   rri.item_id,
+                   i.code AS item_code,
+                   i.name AS item_name,
+                   u.code AS unit_code,
+                   rri.location_id,
+                   wl.code AS location_code,
+                   wl.name AS location_name,
+                   rri.batch_id,
+                   b.batch_number,
+                   b.source_type,
+                   rri.qty_received,
+                   rri.expired_date
+            FROM rm_receiving_items rri
+            INNER JOIN items i ON i.id = rri.item_id
+            INNER JOIN units u ON u.id = i.unit_id
+            INNER JOIN warehouse_locations wl ON wl.id = rri.location_id
+            INNER JOIN batches b ON b.id = rri.batch_id
+            WHERE rri.rm_receiving_id IN ({$placeholders})
+            ORDER BY rri.id ASC
+            SQL,
+            $ids
+        )->getResultArray();
+
+        $tz       = new DateTimeZone('Asia/Jakarta');
+        $todayStr = $this->resolveTodayDate();
+        $today    = DateTimeImmutable::createFromFormat('!Y-m-d', $todayStr, $tz);
+
+        $grouped = [];
+        foreach ($rawItems as $row) {
+            $rcvId     = (int) $row['rm_receiving_id'];
+            $expDate   = (string) ($row['expired_date'] ?? '');
+            $ageStatus = $expDate !== ''
+                ? $this->stockMutation->classifyBatchAge($expDate, $todayStr)
+                : StockMutationService::AGE_AKTIF;
+            $expObj  = $expDate !== '' ? DateTimeImmutable::createFromFormat('!Y-m-d', $expDate, $tz) : false;
+            $daysRem = ($expObj !== false && $today !== false) ? (int) $today->diff($expObj)->format('%r%a') : null;
+
+            $grouped[$rcvId][] = [
+                'id'             => (int) $row['id'],
+                'item_id'        => (int) $row['item_id'],
+                'item_code'      => (string) $row['item_code'],
+                'item_name'      => (string) $row['item_name'],
+                'unit_code'      => (string) $row['unit_code'],
+                'location_id'    => (int) $row['location_id'],
+                'location_code'  => (string) $row['location_code'],
+                'location_name'  => (string) $row['location_name'],
+                'batch_id'       => (int) $row['batch_id'],
+                'batch_number'   => (string) $row['batch_number'],
+                'source_type'    => (string) ($row['source_type'] ?? 'RECEIVING_RM'),
+                'qty_received'   => bcadd((string) $row['qty_received'], '0', 4),
+                'expired_date'   => $expDate,
+                'age_status'     => $ageStatus,
+                'days_remaining' => $daysRem,
+            ];
+        }
+
+        return $grouped;
     }
 
     /**
