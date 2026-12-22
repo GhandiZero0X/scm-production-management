@@ -202,12 +202,12 @@ $canExportPdf = $canExportPdf ?? true;
 
 <!-- MODAL DETAIL LOG AKTIVITAS -->
 <div class="modal fade" id="logDetailModal" tabindex="-1" aria-labelledby="logDetailTitle" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content jfn-modal">
             <div class="modal-header border-bottom">
                 <div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
-                        <h2 class="h5 fw-bold mb-0" id="logDetailTitle">Detail Log Aktivitas</h2>
+                        <h2 class="jfn-h3 mb-0" id="logDetailTitle">Detail Log Aktivitas</h2>
                         <span class="jfn-doc-pill jfn-doc-code" id="detailLogId">#LOG-0</span>
                         <span class="jfn-chip jfn-chip-green" id="detailStatusBadge">Berhasil</span>
                     </div>
@@ -216,80 +216,85 @@ $canExportPdf = $canExportPdf ?? true;
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
 
-            <div class="modal-body d-flex flex-column gap-3">
-                <!-- Metadata 3x2 -->
-                <div class="p-3 jfn-detail-box">
+            <div class="modal-body d-flex flex-column gap-4">
+                <!-- 1. Ringkasan Informasi Utama -->
+                <div class="p-3 border bg-white" style="border-radius: 4px; border-color: var(--jfn-border) !important;">
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <div class="jfn-caption">Pelaku &amp; Username</div>
-                            <div class="fw-semibold" id="detailActor">-</div>
+                            <div class="jfn-kv-label">Pelaku &amp; Username</div>
+                            <div class="jfn-kv-value" id="detailActor">-</div>
                         </div>
                         <div class="col-md-4">
-                            <div class="jfn-caption">Peran</div>
-                            <div class="fw-semibold" id="detailRole">-</div>
+                            <div class="jfn-kv-label">Peran</div>
+                            <div class="jfn-kv-value" id="detailRole">-</div>
                         </div>
                         <div class="col-md-4">
-                            <div class="jfn-caption">Modul &amp; Sumber</div>
-                            <div class="fw-semibold" id="detailModule">-</div>
+                            <div class="jfn-kv-label">Bagian &amp; Sumber</div>
+                            <div class="jfn-kv-value" id="detailModule">-</div>
                         </div>
                         <div class="col-md-4">
-                            <div class="jfn-caption">Kategori &amp; Aksi</div>
-                            <div class="fw-semibold" id="detailCategoryAction">-</div>
+                            <div class="jfn-kv-label">Kategori &amp; Aksi</div>
+                            <div class="jfn-kv-value" id="detailCategoryAction">-</div>
                         </div>
                         <div class="col-md-4">
-                            <div class="jfn-caption">Objek / No. Dokumen</div>
-                            <div class="fw-semibold" id="detailObject">-</div>
+                            <div class="jfn-kv-label">Objek / No. Dokumen</div>
+                            <div class="jfn-kv-value" id="detailObject">-</div>
                         </div>
                         <div class="col-md-4">
-                            <div class="jfn-caption">Waktu Tercatat</div>
-                            <div class="fw-semibold jfn-mono" id="detailTimestamp">-</div>
+                            <div class="jfn-kv-label">Waktu Tercatat</div>
+                            <div class="jfn-kv-value jfn-mono" id="detailTimestamp">-</div>
                         </div>
-                        <div class="col-12 border-top pt-2">
-                            <div class="jfn-caption">Ringkasan</div>
-                            <div class="fw-medium" id="detailSummary">-</div>
+                        <div class="col-12 border-top pt-3">
+                            <div class="jfn-kv-label">Ringkasan Aktivitas</div>
+                            <div class="jfn-kv-value" id="detailSummary">-</div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Perbandingan Perubahan Data -->
+                <!-- 2. Tabel Perbandingan Nilai Sebelum & Sesudah (1 Tabel Rapi, Tanpa Duplikasi) -->
                 <div id="detailDiffSection" class="d-none">
-                    <div class="fw-semibold mb-2">Perbandingan Perubahan Data</div>
-                    <div id="detailChangeSummary" class="p-3 jfn-diff-summary mb-3 small d-none"></div>
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <div class="jfn-diff-card--old h-100">
-                                <div class="jfn-diff-card--old-head">
-                                    <i class="bi bi-dash-circle me-1"></i> Nilai Sebelum
-                                </div>
-                                <div class="p-3 small" id="detailOldValues"></div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="jfn-diff-card--new h-100">
-                                <div class="jfn-diff-card--new-head">
-                                    <i class="bi bi-check-circle me-1"></i> Nilai Sesudah
-                                </div>
-                                <div class="p-3 small" id="detailNewValues"></div>
-                            </div>
-                        </div>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <h3 class="jfn-h3 mb-0">Perbandingan Perubahan Data</h3>
+                        <span class="jfn-chip jfn-chip-bluegray" id="detailDiffCount">0 perubahan</span>
+                    </div>
+                    <div class="jfn-table-wrap">
+                        <table class="jfn-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 30%;">Nama Data</th>
+                                    <th style="width: 35%;">Nilai Sebelum</th>
+                                    <th style="width: 35%;">Nilai Sesudah</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detailDiffTableBody"></tbody>
+                        </table>
                     </div>
                 </div>
 
-                <!-- Informasi Akses & Perangkat -->
-                <div class="p-3 jfn-detail-box">
-                    <div class="jfn-caption fw-semibold text-uppercase mb-2" style="letter-spacing: 0.4px;">Informasi Akses &amp; Perangkat</div>
-                    <div class="row g-2 small">
+                <!-- 3. Rincian Barang & Informasi Tambahan (Parsed — Tanpa JSON Mentah) -->
+                <div id="detailPayloadSection" class="d-none d-flex flex-column gap-3">
+                    <div id="detailPayloadTables"></div>
+                    <div id="detailPayloadMetaWrap" class="p-3 border" style="background-color: #F8FAFC; border-radius: 4px; border-color: var(--jfn-border) !important;">
+                        <div class="fw-bold mb-2" style="font-size: 15px; color: var(--jfn-text-primary);">Keterangan Tambahan</div>
+                        <div class="row g-3" id="detailPayloadMeta"></div>
+                        <details id="detailTechWrap" class="mt-3 pt-2 border-top d-none">
+                            <summary class="fw-semibold" style="cursor: pointer; font-size: 14px; color: var(--jfn-text-secondary);">Tampilkan kode referensi teknis</summary>
+                            <div class="mt-2 jfn-mono" id="detailTechList" style="font-size: 13px; color: var(--jfn-text-secondary); word-break: break-all;"></div>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- 4. Informasi Akses & Perangkat -->
+                <div class="p-3 border" style="background-color: #F8FAFC; border-radius: 4px; border-color: var(--jfn-border) !important;">
+                    <div class="fw-bold mb-2" style="font-size: 15px; color: var(--jfn-text-primary);">Informasi Akses &amp; Perangkat</div>
+                    <div class="row g-3">
                         <div class="col-md-4">
-                            <div class="jfn-caption">Alamat IP</div>
-                            <div class="jfn-mono fw-semibold" id="detailIpAddress">-</div>
+                            <div class="jfn-kv-label">Alamat IP</div>
+                            <div class="jfn-kv-value jfn-mono" id="detailIpAddress">-</div>
                         </div>
                         <div class="col-md-8">
-                            <div class="jfn-caption">Peramban / Perangkat</div>
-                            <div class="fw-medium" id="detailUserAgent">-</div>
-                        </div>
-                        <div class="col-12 mt-2" id="detailPayloadWrap">
-                            <div class="jfn-caption">Keterangan / Konteks Tambahan</div>
-                            <div class="fw-medium" id="detailPayload">-</div>
+                            <div class="jfn-kv-label">Peramban / Perangkat</div>
+                            <div class="jfn-kv-value" id="detailUserAgent">-</div>
                         </div>
                     </div>
                 </div>
@@ -300,8 +305,8 @@ $canExportPdf = $canExportPdf ?? true;
                     <i class="bi bi-lock me-1"></i>Catatan log bersifat tetap (Append-Only) dan tidak dapat diubah atau dihapus.
                 </span>
                 <div class="d-flex gap-2">
-                    <button type="button" id="btnCopySummary" class="btn-jfn-secondary btn-jfn-sm">Salin Ringkasan</button>
-                    <button type="button" class="btn-jfn-primary btn-jfn-sm" data-bs-dismiss="modal">Tutup</button>
+                    <button type="button" id="btnCopySummary" class="btn-jfn-secondary">Salin Ringkasan</button>
+                    <button type="button" class="btn-jfn-primary" data-bs-dismiss="modal">Tutup</button>
                 </div>
             </div>
         </div>
@@ -585,58 +590,214 @@ $canExportPdf = $canExportPdf ?? true;
             return os ? `${browser} \u2022 ${os}` : browser;
         }
 
-        function renderChangeSummary(changes) {
-            if (!Array.isArray(changes) || changes.length === 0) return '';
-            const lines = [];
+        const FIELD_LABELS = {
+            'batch count': 'Jumlah Batch',
+            'batch_count': 'Jumlah Batch',
+            'receipt date': 'Tanggal Terima',
+            'receipt_date': 'Tanggal Terima',
+            'supplier type': 'Jenis Supplier',
+            'supplier_type': 'Jenis Supplier',
+            'warehouse code': 'Kode Gudang',
+            'warehouse_code': 'Kode Gudang',
+            'receiving number': 'Nomor Receiving',
+            'receiving_number': 'Nomor Receiving',
+            'supplier doc ref': 'No. Dokumen Supplier',
+            'supplier_doc_ref': 'No. Dokumen Supplier',
+            'location': 'Lokasi Rak',
+            'location_code': 'Lokasi Rak',
+            'item_code': 'Kode Barang',
+            'item_name': 'Nama Barang',
+            'batch_number': 'No. Batch',
+            'expired_date': 'Tgl Kedaluwarsa',
+            'qty_received': 'Qty Diterima',
+            'qty_issued': 'Qty Keluar',
+            'qty_picked': 'Qty Picking',
+            'qty_ordered': 'Qty Pesanan',
+            'qty_return': 'Qty Retur',
+            'unit_code': 'Satuan',
+            'request_domain': 'Bagian / Domain',
+            'status': 'Status',
+            'notes': 'Catatan',
+            'posting_date': 'Tanggal Posting',
+            'so_number': 'No. Sales Order',
+            'do_number': 'No. Delivery Order',
+            'pro_number': 'No. PRO',
+            'spbb_number': 'No. SPBB',
+            'ir_number': 'No. IR',
+            'return_number': 'No. Retur',
+            'items': 'Rincian Barang',
+        };
 
-            changes.forEach((ch) => {
-                if (!ch.changed) return;
-                if (ch.type === 'list_diff') {
-                    const parts = [];
-                    if (ch.added && ch.added.length > 0) {
-                        parts.push(`<div class="mt-1"><span class="jfn-chip jfn-chip-green me-1">+ Ditambahkan</span> ${ch.added.map((x) => `<span class="fw-semibold">${escHtml(x)}</span>`).join(', ')}</div>`);
-                    }
-                    if (ch.removed && ch.removed.length > 0) {
-                        parts.push(`<div class="mt-1"><span class="jfn-chip jfn-chip-red me-1">&minus; Dihapus</span> ${ch.removed.map((x) => `<span class="fw-semibold">${escHtml(x)}</span>`).join(', ')}</div>`);
-                    }
-                    if (parts.length > 0) {
-                        lines.push(`<div><span class="fw-semibold">${escHtml(ch.label)}:</span>${parts.join('')}</div>`);
-                    }
-                } else {
-                    lines.push(`<div><span class="fw-semibold">${escHtml(ch.label)}:</span> dari <span class="jfn-mono fw-semibold" style="color: var(--jfn-red-soft-text);">${escHtml(ch.before)}</span> diubah menjadi <span class="jfn-mono fw-semibold" style="color: var(--jfn-green-text);">${escHtml(ch.after)}</span></div>`);
-                }
-            });
+        const TECH_KEYS = new Set(['idempotency_key', 'request_id', 'csrf_token', 'token', 'trace_id']);
 
-            return lines.join('<hr class="my-2 opacity-25">');
+        function humanizeLabel(raw) {
+            if (!raw) return '-';
+            const key = String(raw).trim();
+            const lower = key.toLowerCase();
+            if (FIELD_LABELS[lower]) return FIELD_LABELS[lower];
+            return key.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
         }
 
-        function renderComparisonColumn(changes, side) {
-            if (!Array.isArray(changes) || changes.length === 0) {
-                return '<div class="text-muted fst-italic">Tidak ada data</div>';
-            }
+        function isEmptyVal(val) {
+            if (val === null || val === undefined) return true;
+            const s = String(val).trim();
+            return s === '' || s === '-' || s === '\u2014' || s.toLowerCase() === 'null';
+        }
 
-            const color = side === 'before' ? 'var(--jfn-red-soft-text)' : 'var(--jfn-green-text)';
+        function formatHumanValue(val) {
+            if (isEmptyVal(val)) return 'Kosong';
+            const s = String(val).trim();
+            // ISO date YYYY-MM-DD -> DD/MM/YYYY
+            const dateMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (dateMatch) return `${dateMatch[3]}/${dateMatch[2]}/${dateMatch[1]}`;
+            // Numeric decimal like 100.0000 -> 100
+            if (/^-?\d+\.\d{2,}$/.test(s)) {
+                const n = Number(s);
+                if (Number.isFinite(n)) {
+                    return n.toLocaleString('id-ID', { maximumFractionDigits: 4 });
+                }
+            }
+            return s;
+        }
+
+        function renderDiffTable(changes) {
+            if (!Array.isArray(changes) || changes.length === 0) return '';
             return changes.map((ch) => {
+                const label = humanizeLabel(ch.label || ch.field);
                 if (ch.type === 'list_diff') {
-                    const list = ch[side] || [];
-                    const listHtml = list.length > 0
-                        ? `<ul class="mb-0 mt-1 ps-3">${list.map((itemText) => `<li style="color: ${color};">${escHtml(itemText)}</li>`).join('')}</ul>`
-                        : '<span class="text-muted fst-italic">Kosong</span>';
+                    const beforeList = Array.isArray(ch.before) ? ch.before : [];
+                    const afterList = Array.isArray(ch.after) ? ch.after : [];
+                    const added = Array.isArray(ch.added) ? ch.added : [];
+                    const removed = Array.isArray(ch.removed) ? ch.removed : [];
+                    const bHtml = beforeList.length > 0
+                        ? `<ul class="mb-0 ps-3">${beforeList.map((x) => `<li>${escHtml(x)}</li>`).join('')}</ul>`
+                        : '<span class="jfn-caption">Kosong</span>';
+                    const aHtml = afterList.length > 0
+                        ? `<ul class="mb-0 ps-3">${afterList.map((x) => `<li>${escHtml(x)}</li>`).join('')}</ul>`
+                        : '<span class="jfn-caption">Kosong</span>';
+                    const deltaNotes = [];
+                    if (added.length > 0) deltaNotes.push(`<div class="mt-1"><span class="jfn-chip jfn-chip-green">+${added.length} ditambahkan</span></div>`);
+                    if (removed.length > 0) deltaNotes.push(`<div class="mt-1"><span class="jfn-chip jfn-chip-red">&minus;${removed.length} dihapus</span></div>`);
                     return `
-                        <div class="py-1 border-bottom border-light-subtle">
-                            <div class="text-muted fw-semibold">${escHtml(ch.label)} (${list.length} item)</div>
-                            ${listHtml}
-                        </div>
+                        <tr>
+                            <td class="fw-bold">${escHtml(label)}${deltaNotes.join('')}</td>
+                            <td style="background-color:#FEF2F2; color:#991B1B;">${bHtml}</td>
+                            <td style="background-color:#DCFCE7; color:#14532D;">${aHtml}</td>
+                        </tr>
                     `;
                 }
 
+                const beforeEmpty = isEmptyVal(ch.before);
+                const afterEmpty = isEmptyVal(ch.after);
+                const changed = Boolean(ch.changed);
+
+                const beforeCell = beforeEmpty
+                    ? `<td class="jfn-caption" style="color: var(--jfn-text-secondary);">Kosong</td>`
+                    : `<td class="jfn-mono fw-semibold" style="${changed ? 'background-color:#FEF2F2; color:#991B1B;' : ''}">${escHtml(formatHumanValue(ch.before))}</td>`;
+
+                const afterCell = afterEmpty
+                    ? `<td class="jfn-caption" style="color: var(--jfn-text-secondary);">Kosong</td>`
+                    : `<td class="jfn-mono fw-bold" style="${changed ? 'background-color:#DCFCE7; color:#14532D;' : ''}">${escHtml(formatHumanValue(ch.after))}</td>`;
+
                 return `
-                    <div class="d-flex justify-content-between gap-2 py-1 border-bottom border-light-subtle">
-                        <span class="text-muted">${escHtml(ch.label)}</span>
-                        <span class="fw-semibold jfn-mono text-end" style="color: ${ch.changed ? color : 'var(--jfn-text-primary)'};">${escHtml(ch[side])}</span>
-                    </div>
+                    <tr>
+                        <td class="fw-bold">${escHtml(label)}</td>
+                        ${beforeCell}
+                        ${afterCell}
+                    </tr>
                 `;
             }).join('');
+        }
+
+        function renderPayloadSections(payload) {
+            const section = document.getElementById('detailPayloadSection');
+            const tablesEl = document.getElementById('detailPayloadTables');
+            const metaWrap = document.getElementById('detailPayloadMetaWrap');
+            const metaEl = document.getElementById('detailPayloadMeta');
+            const techWrap = document.getElementById('detailTechWrap');
+            const techList = document.getElementById('detailTechList');
+
+            const entries = Object.entries(payload || {});
+            if (entries.length === 0) {
+                section.classList.add('d-none');
+                return;
+            }
+
+            const tableHtmls = [];
+            const metaHtmls = [];
+            const techLines = [];
+
+            entries.forEach(([k, v]) => {
+                if (TECH_KEYS.has(k.toLowerCase())) {
+                    techLines.push(`<div><strong>${escHtml(k)}:</strong> ${escHtml(String(v))}</div>`);
+                    return;
+                }
+
+                if (Array.isArray(v) && v.length > 0 && typeof v[0] === 'object' && v[0] !== null) {
+                    const colKeys = Array.from(new Set(v.flatMap((obj) => Object.keys(obj || {}))));
+                    const thead = colKeys.map((ck) => {
+                        const isNum = ck.toLowerCase().startsWith('qty');
+                        return `<th class="${isNum ? 'jfn-num' : ''}">${escHtml(humanizeLabel(ck))}</th>`;
+                    }).join('');
+                    const tbody = v.map((row) => {
+                        const cells = colKeys.map((ck) => {
+                            const isNum = ck.toLowerCase().startsWith('qty');
+                            const rawVal = row ? row[ck] : '';
+                            return `<td class="${isNum ? 'jfn-num fw-bold' : 'jfn-mono'} jfn-nowrap">${escHtml(formatHumanValue(rawVal))}</td>`;
+                        }).join('');
+                        return `<tr>${cells}</tr>`;
+                    }).join('');
+
+                    tableHtmls.push(`
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                <h3 class="jfn-h3 mb-0">${escHtml(humanizeLabel(k))}</h3>
+                                <span class="jfn-chip jfn-chip-bluegray">${v.length} baris</span>
+                            </div>
+                            <div class="jfn-table-wrap">
+                                <table class="jfn-table mb-0">
+                                    <thead><tr>${thead}</tr></thead>
+                                    <tbody>${tbody}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `);
+                    return;
+                }
+
+                const displayVal = typeof v === 'object' && v !== null
+                    ? Object.entries(v).map(([sk, sv]) => `${humanizeLabel(sk)}: ${formatHumanValue(sv)}`).join(', ')
+                    : formatHumanValue(v);
+
+                metaHtmls.push(`
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <div class="jfn-kv-label">${escHtml(humanizeLabel(k))}</div>
+                        <div class="jfn-kv-value jfn-mono">${escHtml(displayVal)}</div>
+                    </div>
+                `);
+            });
+
+            tablesEl.innerHTML = tableHtmls.join('');
+            metaEl.innerHTML = metaHtmls.join('');
+
+            if (techLines.length > 0) {
+                techList.innerHTML = techLines.join('');
+                techWrap.classList.remove('d-none');
+            } else {
+                techWrap.classList.add('d-none');
+            }
+
+            if (metaHtmls.length === 0 && techLines.length === 0) {
+                metaWrap.classList.add('d-none');
+            } else {
+                metaWrap.classList.remove('d-none');
+            }
+
+            if (tableHtmls.length > 0 || metaHtmls.length > 0 || techLines.length > 0) {
+                section.classList.remove('d-none');
+            } else {
+                section.classList.add('d-none');
+            }
         }
 
         async function openLogDetail(logId) {
@@ -663,7 +824,7 @@ $canExportPdf = $canExportPdf ?? true;
                 statusBadge.className = item.status === 'SUCCESS' ? 'jfn-chip jfn-chip-green' : 'jfn-chip jfn-chip-red';
 
                 document.getElementById('detailSubtitle').textContent = `${catLabel} \u2022 ${item.action} \u2022 ${tsFull} WIB`;
-                document.getElementById('detailActor').innerHTML = `${escHtml(item.actor_full_name || 'Sistem')} <span class="jfn-mono text-muted small">${escHtml(item.actor_username || '')}</span>`;
+                document.getElementById('detailActor').innerHTML = `${escHtml(item.actor_full_name || 'Sistem')} <span class="jfn-mono jfn-caption">${escHtml(item.actor_username || '')}</span>`;
                 document.getElementById('detailRole').textContent = item.role_name || item.role_code || 'Sistem';
                 document.getElementById('detailModule').textContent = `${domainLabel} \u2022 ${sourceLabel}`;
                 document.getElementById('detailCategoryAction').textContent = `${catLabel} \u2022 ${item.action}`;
@@ -675,22 +836,17 @@ $canExportPdf = $canExportPdf ?? true;
 
                 const changes = Array.isArray(item.changes) ? item.changes : [];
                 const diffSection = document.getElementById('detailDiffSection');
-                const changeSummaryEl = document.getElementById('detailChangeSummary');
+                const diffBody = document.getElementById('detailDiffTableBody');
+                const diffCount = document.getElementById('detailDiffCount');
 
                 if (changes.length > 0) {
                     diffSection.classList.remove('d-none');
-                    const summaryHtml = renderChangeSummary(changes);
-                    if (summaryHtml !== '') {
-                        changeSummaryEl.innerHTML = summaryHtml;
-                        changeSummaryEl.classList.remove('d-none');
-                    } else {
-                        changeSummaryEl.classList.add('d-none');
-                    }
-                    document.getElementById('detailOldValues').innerHTML = renderComparisonColumn(changes, 'before');
-                    document.getElementById('detailNewValues').innerHTML = renderComparisonColumn(changes, 'after');
+                    const changedCnt = changes.filter((c) => c.changed).length;
+                    diffCount.textContent = `${changedCnt > 0 ? changedCnt : changes.length} data`;
+                    diffBody.innerHTML = renderDiffTable(changes);
                 } else {
                     diffSection.classList.add('d-none');
-                    changeSummaryEl.classList.add('d-none');
+                    diffBody.innerHTML = '';
                 }
 
                 document.getElementById('detailIpAddress').textContent = item.ip_address || '—';
@@ -698,16 +854,7 @@ $canExportPdf = $canExportPdf ?? true;
                 uaEl.textContent = formatUserAgent(item.user_agent);
                 uaEl.title = item.user_agent || '';
 
-                const payloadEntries = Object.entries(item.payload || {});
-                const payloadWrap = document.getElementById('detailPayloadWrap');
-                if (payloadEntries.length > 0) {
-                    payloadWrap.classList.remove('d-none');
-                    document.getElementById('detailPayload').textContent = payloadEntries
-                        .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`)
-                        .join(' \u2022 ');
-                } else {
-                    payloadWrap.classList.add('d-none');
-                }
+                renderPayloadSections(item.payload || {});
 
                 detailModal.show();
             } catch (err) {
