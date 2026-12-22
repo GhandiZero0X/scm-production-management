@@ -619,7 +619,7 @@ foreach ($items as $it) {
         const alertEl   = document.getElementById('soDoPaymentAlert');
         const submitBtn = document.getElementById('btnSubmitSoDoPayment');
         const custName   = <?= json_encode((string) ($order['customer_name'] ?? '-'), JSON_UNESCAPED_UNICODE) ?>;
-        const payUrlTpl  = <?= json_encode(site_url('logistics/delivery-orders/__ID__/confirm-payment')) ?>;
+        const payUrlTpl  = <?= json_encode(site_url('delivery-orders/__ID__/confirm-payment')) ?>;
         const csrfHeader = <?= json_encode(csrf_header()) ?>;
         const csrfToken  = <?= json_encode(csrf_token()) ?>;
         let csrfHash     = <?= json_encode(csrf_hash()) ?>;

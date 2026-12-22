@@ -232,8 +232,8 @@ $menuGroups = [
     [
         'label' => 'Logistik',
         'items' => [
-            ['key' => 'logistics_do',         'icon' => 'truck',   'label' => 'Delivery Order', 'url' => 'logistics/delivery-orders',         'sidebar_badge_key' => 'd4.do_ready',      'badge_type' => 'green', 'available' => true, 'roles' => ['logistics']],
-            ['key' => 'logistics_do_confirm', 'icon' => 'approve', 'label' => 'Konfirmasi DO',  'url' => 'logistics/delivery-orders/confirm', 'sidebar_badge_key' => 'd4.do_in_transit', 'badge_type' => 'blue',  'available' => true, 'roles' => ['logistics']],
+            ['key' => 'logistics_do',         'icon' => 'truck',   'label' => 'Delivery Order', 'url' => 'delivery-orders',         'sidebar_badge_key' => 'd4.do_ready',      'badge_type' => 'green', 'available' => true, 'roles' => ['logistics']],
+            ['key' => 'logistics_do_confirm', 'icon' => 'approve', 'label' => 'Konfirmasi DO',  'url' => 'delivery-orders/confirm', 'sidebar_badge_key' => 'd4.do_in_transit', 'badge_type' => 'blue',  'available' => true, 'roles' => ['logistics']],
         ],
     ],
     [

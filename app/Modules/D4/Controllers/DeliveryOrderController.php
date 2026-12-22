@@ -274,14 +274,14 @@ class DeliveryOrderController extends BaseController
     }
 
     /**
-     * Cetak Surat Jalan individual (GET /logistics/delivery-orders/{id}/print).
+     * Cetak Surat Jalan individual (GET /delivery-orders/{id}/print).
      */
     public function printSuratJalan(int $doId): string|ResponseInterface
     {
         try {
             $do = $this->doService->getDeliveryOrderDetail($doId);
         } catch (Throwable) {
-            return redirect()->to(site_url('logistics/delivery-orders'))
+            return redirect()->to(site_url('delivery-orders'))
                 ->with('error', 'Dokumen Surat Jalan tidak ditemukan.');
         }
 
@@ -289,7 +289,7 @@ class DeliveryOrderController extends BaseController
         $nowWib = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
 
         if ((string) ($this->request->getGet('format') ?? '') === 'pdf') {
-            $html = view('logistics/delivery_orders/pdf', [
+            $html = view('delivery_orders/pdf', [
                 'title'       => 'Surat Jalan · ' . ($do['do_number'] ?? ''),
                 'do'          => $do,
                 'printedBy'   => $actor['full_name'],
@@ -302,7 +302,7 @@ class DeliveryOrderController extends BaseController
             return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'portrait');
         }
 
-        return view('logistics/delivery_orders/print', [
+        return view('delivery_orders/print', [
             'title'       => 'Cetak Surat Jalan · ' . ($do['do_number'] ?? '') . ' — Snack Kentang ERP',
             'domainCode'  => 'D4',
             'activeMenu'  => 'logistics_do',
@@ -310,7 +310,7 @@ class DeliveryOrderController extends BaseController
             'userName'    => $actor['full_name'],
             'breadcrumbs' => [
                 ['label' => 'Logistik', 'url' => null],
-                ['label' => 'Manajemen Surat Jalan', 'url' => site_url('logistics/delivery-orders')],
+                ['label' => 'Manajemen Surat Jalan', 'url' => site_url('delivery-orders')],
                 ['label' => 'Cetak Surat Jalan', 'url' => null],
             ],
             'do'          => $do,
@@ -406,7 +406,7 @@ class DeliveryOrderController extends BaseController
         ]);
 
         $nowWib = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
-        $html   = view('logistics/delivery_orders/pdf_list', [
+        $html   = view('delivery_orders/pdf_list', [
             'title'       => 'Rekap Surat Jalan (DO) — Snack Kentang ERP',
             'rows'        => $rows,
             'kpis'        => $this->doService->getDashboardKpis(),
@@ -429,7 +429,7 @@ class DeliveryOrderController extends BaseController
         $openSalesOrders = $this->doService->getOpenSalesOrders();
         $approvedReturns = $this->doService->getApprovedSalesReturns();
 
-        return view('logistics/delivery_orders/index', [
+        return view('delivery_orders/index', [
             'title'           => 'Surat Jalan (DO) — Snack Kentang ERP',
             'domainCode'      => 'D4',
             'activeMenu'      => 'do_surat_jalan',

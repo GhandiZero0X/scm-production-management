@@ -64,7 +64,7 @@ foreach ($items as $it) {
 <!-- Action Header (disembunyikan saat cetak) -->
 <div class="do-preview-header">
   <div class="do-preview-header-left">
-    <a href="<?= site_url('logistics/delivery-orders') ?>" class="do-preview-back-btn">
+    <a href="<?= site_url('delivery-orders') ?>" class="do-preview-back-btn">
       &larr; Kembali ke Daftar DO
     </a>
     <div>
@@ -77,7 +77,7 @@ foreach ($items as $it) {
       </p>
     </div>
   </div>
-  <a href="<?= site_url('logistics/delivery-orders/' . (int) ($do['id'] ?? $do['delivery_order_id'] ?? 0) . '/print?format=pdf') ?>" target="_blank" rel="noopener" class="do-preview-print-btn" style="text-decoration:none;">
+  <a href="<?= site_url('delivery-orders/' . (int) ($do['id'] ?? $do['delivery_order_id'] ?? 0) . '/print?format=pdf') ?>" target="_blank" rel="noopener" class="do-preview-print-btn" style="text-decoration:none;">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <polyline points="6 9 6 2 18 2 18 9"/>
       <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
