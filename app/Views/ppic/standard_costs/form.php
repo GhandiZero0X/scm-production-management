@@ -23,6 +23,7 @@ $method    = $isEdit ? 'PUT' : 'POST';
 
 $rmItems   = array_values(array_filter($items, static fn (array $i): bool => ($i['item_type'] ?? '') === 'RM'));
 $jasaItems = array_values(array_filter($items, static fn (array $i): bool => ($i['item_type'] ?? '') === 'JASA'));
+$qcItems   = array_values(array_filter($items, static fn (array $i): bool => ($i['item_type'] ?? '') === 'QC_CONSUMABLE'));
 
 $selectedItemId = (string) ($old['item_id'] ?? ($detail['item_id'] ?? ($items[0]['id'] ?? '')));
 $costValue      = (string) ($old['standard_cost'] ?? ($detail['standard_cost'] ?? '0.00'));
@@ -85,7 +86,7 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
                                 data-active-cost="<?= esc($actCost !== null ? (string) $actCost : '', 'attr') ?>"
                                 data-active-date="<?= esc($actDate, 'attr') ?>"
                                 <?= $id === $selectedItemId ? 'selected' : '' ?>>
-                            <?= esc((string) $item['code'] . ' - ' . (string) $item['name'] . ' (' . ($type === 'JASA' ? 'Jasa Utilitas' : 'Bahan Baku') . ', ' . $unitCode . ')') ?>
+                            <?= esc((string) $item['code'] . ' - ' . (string) $item['name'] . ' (' . match ($type) { 'JASA' => 'Jasa Utilitas', 'QC_CONSUMABLE' => 'Perlengkapan QC', default => 'Bahan Baku' } . ', ' . $unitCode . ')') ?>
                         </option>
                         <?php
                     };
@@ -98,6 +99,11 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
                     <?php if ($jasaItems !== []): ?>
                         <optgroup label="Jasa Utilitas">
                             <?php foreach ($jasaItems as $item): $renderOption($item); endforeach; ?>
+                        </optgroup>
+                    <?php endif; ?>
+                    <?php if ($qcItems !== []): ?>
+                        <optgroup label="Perlengkapan QC">
+                            <?php foreach ($qcItems as $item): $renderOption($item); endforeach; ?>
                         </optgroup>
                     <?php endif; ?>
                 </select>

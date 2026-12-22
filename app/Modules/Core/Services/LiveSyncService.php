@@ -149,7 +149,6 @@ class LiveSyncService
             'qc_inspector' => [
                 'd4.wo_qc_line' => [
                     "SELECT COUNT(*) AS cnt FROM work_orders WHERE status = 'Completed' AND qc_status = 'PENDING'",
-                    "SELECT COUNT(*) AS cnt FROM work_orders WHERE wo_type = 'QC' AND status = 'Draft'",
                 ],
                 'd4.ir_pending' => [
                     "SELECT COUNT(*) AS cnt FROM pro_results WHERE status = 'Pending QC'",

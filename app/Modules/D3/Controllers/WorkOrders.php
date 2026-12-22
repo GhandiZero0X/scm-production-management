@@ -144,7 +144,7 @@ class WorkOrders extends BaseController
         $this->recordExportAudit('EXPORT_PDF', 'Daftar WO PDF (' . count($rows) . ' baris)');
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Daftar Work Order (WO) - PT Jatim Food Nusantara',
-            'Monitoring status rilis, eksekusi, Rework, dan QC In-Process Work Order L1-L3 & WO-QC.',
+            'Monitoring status rilis, eksekusi, Rework, dan QC In-Process Work Order L1-L3.',
             $canViewFinancials ? ['No. WO', 'No. PRO', 'Dibuat', 'Selesai', 'Tahap', 'Produk FG', 'Out/Target', 'Status', 'QC', 'HPP Level'] : ['No. WO', 'No. PRO', 'Dibuat', 'Selesai', 'Tahap', 'Produk FG', 'Out/Target', 'Status', 'QC'],
             $rows,
             $canViewFinancials ? [12, 11, 14, 14, 11, 16, 8, 7, 6, 7] : [13, 12, 15, 15, 12, 18, 8, 7, 6],
@@ -185,7 +185,7 @@ class WorkOrders extends BaseController
         $qcStatus = (string) $this->request->getGet('qc_status');
         return [
             'q'         => trim((string) $this->request->getGet('q')),
-            'wo_type'   => in_array($woType, ['L1', 'L2', 'L3', 'QC'], true) ? $woType : '',
+            'wo_type'   => in_array($woType, ['L1', 'L2', 'L3'], true) ? $woType : '',
             'status'    => in_array($status, ['Draft', 'Pending Material', 'Released', 'In Progress', 'Rework', 'Completed'], true) ? $status : '',
             'qc_status' => in_array($qcStatus, ['PENDING', 'LULUS', 'TIDAK_LULUS'], true) ? $qcStatus : '',
         ];

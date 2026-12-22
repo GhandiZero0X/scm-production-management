@@ -22,7 +22,7 @@ final class D3DashboardServiceTest extends CIUnitTestCase
             '/*d3-chart-wo-stage*/' => [
                 ['wo_type' => 'L1', 'status' => 'Pending Material', 'cnt' => 2],
                 ['wo_type' => 'L2', 'status' => 'Rework', 'cnt' => 1],
-                ['wo_type' => 'QC', 'status' => 'Released', 'cnt' => 3],
+                ['wo_type' => 'L3', 'status' => 'Released', 'cnt' => 3],
             ],
             '/*d3-chart-hpp-product*/' => [
                 ['item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g', 'avg_hpp' => '8000.00'],
@@ -39,12 +39,11 @@ final class D3DashboardServiceTest extends CIUnitTestCase
                 ['status' => 'In Progress', 'pro_type' => 'KONSOLIDASI', 'cnt' => 1],
                 ['status' => 'Completed', 'pro_type' => 'TAMBAHAN_RETUR', 'cnt' => 1],
             ],
-            'FROM work_orders GROUP BY status, qc_status' => [
+            'GROUP BY status, qc_status, wo_type' => [
                 ['status' => 'Pending Material', 'qc_status' => 'PENDING', 'cnt' => 1],
                 ['status' => 'Rework', 'qc_status' => 'TIDAK_LULUS', 'cnt' => 1],
                 ['status' => 'Completed', 'qc_status' => 'LULUS', 'cnt' => 5],
                 ['status' => 'Completed', 'qc_status' => 'PENDING', 'wo_type' => 'L3', 'cnt' => 3],
-                ['status' => 'Released', 'qc_status' => 'PENDING', 'wo_type' => 'QC', 'cnt' => 2],
                 ['status' => 'Draft', 'qc_status' => 'PENDING', 'wo_type' => 'L1', 'cnt' => 4],
             ],
             'FROM pro_results' => [['avg_hpp' => '5340.00']],
@@ -52,7 +51,7 @@ final class D3DashboardServiceTest extends CIUnitTestCase
                 ['id' => 1, 'version' => 1, 'is_active' => true, 'updated_at' => '2026-12-10 08:00:00', 'item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g'],
             ],
             'FROM production_orders po' => [
-                ['id' => 1, 'pro_number' => 'PRO-202612-0001', 'pro_type' => 'KONSOLIDASI', 'qty_target' => '2500.0000', 'status' => 'In Progress', 'hpp_per_unit' => '5328.00', 'total_hpp' => '13320000.00', 'item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g', 'wo_passed_count' => 1, 'wo_total_count' => 4, 'has_rework' => 1, 'has_pending_material' => 0],
+                ['id' => 1, 'pro_number' => 'PRO-202612-0001', 'pro_type' => 'KONSOLIDASI', 'qty_target' => '2500.0000', 'status' => 'In Progress', 'hpp_per_unit' => '5328.00', 'total_hpp' => '13320000.00', 'item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g', 'wo_passed_count' => 1, 'wo_total_count' => 3, 'has_rework' => 1, 'has_pending_material' => 0],
             ],
             "WHERE wo.status = 'Pending Material'" => [
                 ['id' => 9, 'wo_number' => 'WO-202612-0003-L1', 'level_name' => 'Penggorengan', 'qty_target' => '1000.0000', 'pro_number' => 'PRO-202612-0003', 'item_name' => 'Keripik Kentang Balado 100g'],
@@ -101,7 +100,7 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         $this->assertSame(1, $data['kpis']['wo_rework']);
         $this->assertSame('5340.00', $data['kpis']['avg_hpp_per_unit']);
         $this->assertSame(1, $data['kpis']['pro_type_breakdown']['TAMBAHAN_RETUR']);
-        $this->assertSame(5, $data['qc_summary']['PENDING']);
+        $this->assertSame(3, $data['qc_summary']['PENDING']);
         $this->assertSame(7, $data['spbb_lanjutan_total']);
         $this->assertCount(5, $data['spbb_lanjutan']);
         $this->assertSame(7, $data['near_expiry_total']);
@@ -137,14 +136,14 @@ final class D3DashboardServiceTest extends CIUnitTestCase
                 ['status' => 'In Progress', 'pro_type' => 'TUNGGAL', 'cnt' => 2],
                 ['status' => 'Draft', 'pro_type' => 'TUNGGAL', 'cnt' => 1],
             ],
-            'FROM work_orders GROUP BY status, qc_status' => [
+            'GROUP BY status, qc_status, wo_type' => [
                 ['status' => 'In Progress', 'qc_status' => 'PENDING', 'cnt' => 2],
                 ['status' => 'Rework', 'qc_status' => 'TIDAK_LULUS', 'cnt' => 1],
                 ['status' => 'Completed', 'qc_status' => 'LULUS', 'cnt' => 4],
             ],
             'WHERE NOT EXISTS (SELECT 1 FROM pro_results' => [['total' => 1]],
             'FROM production_orders po' => [
-                ['id' => 1, 'pro_number' => 'PRO-202612-0001', 'pro_type' => 'TUNGGAL', 'qty_target' => '1000.0000', 'status' => 'In Progress', 'hpp_per_unit' => '5200.00', 'total_hpp' => '5200000.00', 'item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g', 'wo_passed_count' => 2, 'wo_total_count' => 4, 'has_rework' => 1, 'has_pending_material' => 0],
+                ['id' => 1, 'pro_number' => 'PRO-202612-0001', 'pro_type' => 'TUNGGAL', 'qty_target' => '1000.0000', 'status' => 'In Progress', 'hpp_per_unit' => '5200.00', 'total_hpp' => '5200000.00', 'item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g', 'wo_passed_count' => 2, 'wo_total_count' => 3, 'has_rework' => 1, 'has_pending_material' => 0],
             ],
             'FROM work_orders wo' => [
                 ['id' => 2, 'wo_number' => 'WO-202612-0001-L2', 'wo_type' => 'L2', 'level_name' => 'Pembumbuan', 'status' => 'Rework', 'qc_status' => 'TIDAK_LULUS', 'qty_target' => '1000.0000', 'qty_output' => '1000.0000', 'pro_number' => 'PRO-202612-0001', 'item_code' => 'FG-KTG-ORI', 'item_name' => 'Keripik Kentang Original 100g'],
@@ -152,7 +151,6 @@ final class D3DashboardServiceTest extends CIUnitTestCase
             '/*d3-chart-wo-stage*/' => [
                 ['wo_type' => 'L1', 'status' => 'In Progress', 'cnt' => 2],
                 ['wo_type' => 'L3', 'status' => 'Rework', 'cnt' => 1],
-                ['wo_type' => 'QC', 'status' => 'Released', 'cnt' => 1],
             ],
             '/*d3-chart-pro-result-pending*/' => [['total' => 2]],
             'GROUP BY i.id, i.code, i.name' => [
@@ -199,7 +197,7 @@ final class D3DashboardServiceTest extends CIUnitTestCase
         $this->assertCount(1, $data['priority_wos']);
         $this->assertCount(1, $data['achievements']);
         $this->assertSame(1, $data['badges']['wo_rework']);
-        $this->assertSame(4, $data['charts']['wo_queue']['total']);
+        $this->assertSame(3, $data['charts']['wo_queue']['total']);
         $this->assertSame('1200.0000', $data['charts']['production_trend']['total_target']);
         $this->assertSame('380.0000', $data['charts']['production_trend']['total_result']);
         $obstacles = array_column($data['charts']['obstacles'], 'value', 'key');

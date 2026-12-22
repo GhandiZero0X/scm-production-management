@@ -50,6 +50,9 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
      */
     public function consumeNet(array $payload, ?string $idempotencyKey = null): array
     {
+        if (strtoupper(trim((string) ($payload['consumption_type'] ?? ''))) === 'QC_INSPECTION') {
+            return $this->consumeQcConsumables($payload, $idempotencyKey);
+        }
         $workOrderId = (int) ($payload['work_order_id'] ?? 0);
         $woNumber    = trim((string) ($payload['wo_number'] ?? ''));
         $consumedBy  = (int) ($payload['consumed_by'] ?? 0);
@@ -259,6 +262,165 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
 
         return [
             'wo_number'        => $woNumber,
+            'consumed_batches' => $consumedBatches,
+        ];
+    }
+
+    /**
+     * Pemakaian Perlengkapan QC pada satu inspeksi. Stok WH-PROD berkurang
+     * saat inspeksi dicatat, termasuk hasil TIDAK_LULUS, karena consumable
+     * sudah benar-benar terpakai. Sisa layak tetap di WH-PROD.
+     *
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
+    private function consumeQcConsumables(array $payload, ?string $idempotencyKey = null): array
+    {
+        $workOrderId = (int) ($payload['work_order_id'] ?? 0);
+        $woNumber = trim((string) ($payload['wo_number'] ?? ''));
+        $inspectionId = (int) ($payload['wo_qc_inspection_id'] ?? 0);
+        $inspectionNumber = trim((string) ($payload['inspection_number'] ?? ''));
+        $batchNumber = trim((string) ($payload['batch_number'] ?? ''));
+        $consumedBy = (int) ($payload['consumed_by'] ?? 0);
+        $actorRole = trim((string) ($payload['actor_role_code'] ?? $payload['role_code'] ?? ''));
+        if ($actorRole !== 'qc_inspector') {
+            throw DomainValidationException::forbidden('VAL-003', 'Hanya QC Inspector yang dapat mencatat qty terpakai nyata Perlengkapan QC saat inspeksi. Production dan PPIC tidak mengisi pemakaian ini.');
+        }
+        $items = $payload['items'] ?? [];
+        if ($workOrderId <= 0 || $woNumber === '' || $inspectionId <= 0 || $inspectionNumber === '' || $batchNumber === '' || $consumedBy <= 0 || ! is_array($items)) {
+            throw DomainValidationException::unprocessable('VAL-002', 'work_order_id, wo_number, wo_qc_inspection_id, inspection_number, batch_number, consumed_by, dan items wajib diisi untuk pemakaian Perlengkapan QC.');
+        }
+        if ($idempotencyKey !== null && trim($idempotencyKey) !== '') {
+            $idempotencyKey = $this->idempotency->requireKey($idempotencyKey);
+            $this->idempotency->assertUniqueInAuditLog('D2', 'QC_CONSUME', $idempotencyKey, 'VAL-086');
+        } else {
+            $idempotencyKey = null;
+        }
+
+        $wo = $this->woQuery->getById($workOrderId);
+        if (isset($payload['pro_id']) && (int) $payload['pro_id'] > 0 && isset($wo['pro_id']) && (int) $wo['pro_id'] !== (int) $payload['pro_id']) {
+            throw DomainValidationException::unprocessable('VAL-002', 'Work Order tidak sesuai dengan Production Order (pro_id) yang dipilih.');
+        }
+        if ((string) ($wo['status'] ?? '') !== 'Completed' || strtoupper((string) ($wo['qc_status'] ?? '')) !== 'PENDING') {
+            throw DomainValidationException::unprocessable('VAL-061', 'Pemakaian Perlengkapan QC hanya dapat dicatat saat Work Order Completed dan menunggu inspeksi QC.');
+        }
+
+        $whProd = $this->db->query("SELECT id FROM warehouses WHERE code = 'WH-PROD' LIMIT 1")->getRowArray();
+        if ($whProd === null) {
+            throw DomainValidationException::notFound('VAL-002', 'Gudang WH-PROD tidak ditemukan.');
+        }
+        $whProdId = (int) $whProd['id'];
+        $todayStr = ($this->clockDate !== null && trim($this->clockDate) !== '')
+            ? trim($this->clockDate)
+            : (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+        $consumedBatches = [];
+
+        $this->db->transBegin();
+        try {
+            foreach ($items as $entry) {
+                if (! is_array($entry)) {
+                    continue;
+                }
+                $itemId = (int) ($entry['item_id'] ?? 0);
+                $qtyUsed = $this->normalizeNonNegQty($entry['qty_used'] ?? $entry['qty_consumed'] ?? '0');
+                if ($itemId <= 0 || bccomp($qtyUsed, '0.0000', 4) <= 0) {
+                    continue;
+                }
+                $itemRow = $this->db->query('SELECT id, item_type, is_active FROM items WHERE id = ? LIMIT 1', [$itemId])->getRowArray();
+                $isActive = $itemRow !== null && (is_bool($itemRow['is_active']) ? $itemRow['is_active'] : in_array($itemRow['is_active'], [true, 1, '1', 't', 'true', 'TRUE'], true));
+                if ($itemRow === null || ! $isActive || (string) $itemRow['item_type'] !== 'QC_CONSUMABLE') {
+                    throw DomainValidationException::unprocessable('VAL-077', 'Pemakaian inspeksi QC hanya untuk item Perlengkapan QC yang aktif.');
+                }
+                $balances = $this->db->query(
+                    <<<'SQL'
+                    SELECT sb.id, sb.location_id, sb.batch_id, sb.qty_on_hand,
+                           b.batch_number, b.expired_date
+                    FROM stock_balances sb
+                    JOIN batches b ON b.id = sb.batch_id
+                    WHERE sb.item_id = ?
+                      AND sb.warehouse_id = ?
+                      AND sb.sales_order_id IS NULL
+                      AND sb.qty_on_hand > 0
+                    ORDER BY b.expired_date ASC, sb.batch_id ASC
+                    FOR UPDATE OF sb
+                    SQL,
+                    [$itemId, $whProdId]
+                )->getResultArray();
+                $remaining = $qtyUsed;
+                $expiredEncountered = false;
+                foreach ($balances as $bal) {
+                    if (bccomp($remaining, '0.0000', 4) <= 0) {
+                        break;
+                    }
+                    if ((string) $bal['expired_date'] <= $todayStr) {
+                        $expiredEncountered = true;
+                        continue;
+                    }
+                    $available = bcadd((string) $bal['qty_on_hand'], '0', 4);
+                    $deduct = bccomp($available, $remaining, 4) >= 0 ? $remaining : $available;
+                    $mutation = $this->stockMutation->stockOut([
+                        'item_id' => $itemId,
+                        'warehouse_id' => $whProdId,
+                        'location_id' => (int) $bal['location_id'],
+                        'batch_id' => (int) $bal['batch_id'],
+                        'sales_order_id' => null,
+                        'qty' => $deduct,
+                        'reference_type' => 'QC_CONSUME',
+                        'reference_id' => $inspectionId,
+                        'reference_number' => $inspectionNumber,
+                        'notes' => "Perlengkapan QC {$inspectionNumber} {$woNumber} batch produksi {$batchNumber}",
+                        'created_by' => $consumedBy,
+                    ]);
+                    $consumedBatches[] = [
+                        'item_id' => $itemId,
+                        'batch_id' => (int) $bal['batch_id'],
+                        'batch_number' => (string) $bal['batch_number'],
+                        'production_batch_number' => $batchNumber,
+                        'qty_consumed' => $deduct,
+                        'remaining_wh_prod_qty' => $mutation['new_balance'],
+                        'remaining_wh_prod' => $mutation['new_balance'],
+                        'expired_date' => (string) $bal['expired_date'],
+                    ];
+                    $remaining = bcsub($remaining, $deduct, 4);
+                }
+                if (bccomp($remaining, '0.0000', 4) > 0) {
+                    throw DomainValidationException::unprocessable(
+                        'VAL-063b',
+                        $expiredEncountered
+                            ? 'Batch Perlengkapan QC di WH-PROD sudah kedaluwarsa dan tidak dapat digunakan.'
+                            : 'Saldo aktif WH-PROD tidak mencukupi untuk pemakaian Perlengkapan QC.'
+                    );
+                }
+            }
+            $this->auditLog->record([
+                'event_category' => 'TRANSACTION',
+                'domain_code' => 'D2',
+                'action' => 'QC_CONSUME',
+                'status' => 'SUCCESS',
+                'entity_type' => 'wo_qc_inspections',
+                'entity_id' => $inspectionId,
+                'entity_label' => $inspectionNumber,
+                'document_number' => $inspectionNumber,
+                'new_values' => [
+                    'work_order_id' => $workOrderId,
+                    'wo_number' => $woNumber,
+                    'batch_number' => $batchNumber,
+                    'consumed_batches' => $consumedBatches,
+                ],
+                'payload' => ['idempotency_key' => $idempotencyKey, 'consumption_type' => 'QC_INSPECTION'],
+                'source' => (string) ($payload['_source'] ?? 'app'),
+                'user_id' => $consumedBy,
+            ]);
+            $this->db->transCommit();
+        } catch (Throwable $e) {
+            $this->db->transRollback();
+            throw $e;
+        }
+
+        return [
+            'wo_number' => $woNumber,
+            'inspection_number' => $inspectionNumber,
+            'batch_number' => $batchNumber,
             'consumed_batches' => $consumedBatches,
         ];
     }

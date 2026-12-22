@@ -7,7 +7,6 @@ namespace App\Modules\D4\Controllers\Api;
 use App\Controllers\BaseController;
 use App\Models\D4\RejectDispositionModel;
 use App\Models\D4\ReturnInspectionModel;
-use App\Models\D4\WoQcRequirementModel;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D4\Exceptions\QcValidationException;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -19,7 +18,6 @@ use Throwable;
  * REST API v1 Controller untuk seluruh menu QC (Domain D4):
  * - Dashboard QC (/api/v1/qc/dashboard)
  * - API-28: POST /api/v1/qc/pro-results
- * - API-29: GET /api/v1/qc/wo-requirements
  * - API-30: GET /api/v1/qc/wo-inspections (+ POST /api/v1/qc/wo-inspections)
  * - API-31: GET /api/v1/qc/inspection-reports & /{id} (+ POST create & resolve-hold)
  * - IRR:    GET /api/v1/qc/return-inspections & /{id}
@@ -86,70 +84,6 @@ class QcApiController extends BaseController
             log_message('error', '[QcApiController::registerProResult] ' . $e->getMessage());
 
             return $this->errorJson(500, 'SYS-500', 'PRO Result gagal didaftarkan ke antrean QC.');
-        }
-    }
-
-    /**
-     * API-29: GET /api/v1/qc/wo-requirements
-     */
-    public function woRequirements(): ResponseInterface
-    {
-        $workOrderId = (int) ($this->request->getGet('work_order_id') ?? 0);
-
-        if ($workOrderId > 0) {
-            try {
-                $data = Services::woQcRequirement()->getByWorkOrder($workOrderId);
-
-                return $this->response->setJSON([
-                    'status' => 'ok',
-                    'data'   => $data,
-                    'meta'   => $this->metaWib(),
-                ]);
-            } catch (DomainValidationException $e) {
-                return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
-            } catch (Throwable $e) {
-                return $this->errorJson(500, 'SYS-500', $e->getMessage());
-            }
-        }
-
-        $model = new WoQcRequirementModel();
-        $rows  = array_map(fn (array $row): array => $this->normalizeRowTimestamps($row), $model->orderBy('id', 'DESC')->findAll(100));
-
-        return $this->response->setJSON([
-            'status' => 'ok',
-            'data'   => $rows,
-            'meta'   => $this->metaWib(),
-        ]);
-    }
-
-    /**
-     * POST /api/v1/qc/wo-requirements
-     */
-    public function saveWoRequirements(): ResponseInterface
-    {
-        try {
-            $actor = $this->resolveActor();
-            $result = Services::qcLineInspection()->saveWoQcRequirements($this->readPayload(), [
-                'id'        => (int) $actor['user_id'],
-                'username'  => (string) (session()->get('username') ?? ''),
-                'full_name' => (string) $actor['full_name'],
-                'role_code' => (string) $actor['role_code'],
-            ]);
-
-            return $this->response->setJSON([
-                'status'  => 'success',
-                'message' => 'Kebutuhan inspeksi WO-QC berhasil disimpan.',
-                'data'    => $result,
-                'meta'    => $this->metaWib(),
-            ]);
-        } catch (QcValidationException $e) {
-            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage(), $e->getErrors());
-        } catch (DomainValidationException $e) {
-            return $this->errorJson($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
-        } catch (Throwable $e) {
-            log_message('error', '[QcApiController::saveWoRequirements] ' . $e->getMessage());
-
-            return $this->errorJson(500, 'SYS-500', 'Kebutuhan inspeksi WO-QC gagal disimpan.');
         }
     }
 

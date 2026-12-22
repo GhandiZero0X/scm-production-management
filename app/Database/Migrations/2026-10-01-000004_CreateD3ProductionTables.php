@@ -72,6 +72,7 @@ class CreateD3ProductionTables extends Migration
             'bom_level_id'         => ['type' => 'INTEGER', 'null' => false],
             'item_id'              => ['type' => 'INTEGER', 'null' => false],
             'qty_per_unit'         => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false],
+            'usage_basis'          => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false, 'default' => 'PER_UNIT'],
             'reserve_pct'          => ['type' => 'NUMERIC', 'constraint' => '5,2', 'null' => false, 'default' => 0],
             'qty_reserve_per_unit' => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
         ]);
@@ -173,7 +174,9 @@ class CreateD3ProductionTables extends Migration
             'item_type_snapshot'     => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false],
             'item_standard_cost_id'  => ['type' => 'INTEGER', 'null' => true],
             'qty_per_unit_snapshot'  => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'usage_basis_snapshot'   => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false, 'default' => 'PER_UNIT'],
             'qty_required'           => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'qty_additional'         => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
             'qty_recipe'             => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
             'qty_reserve'            => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
             'qty_reserve_used'       => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],

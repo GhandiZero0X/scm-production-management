@@ -12,7 +12,7 @@
  */
 $rows          = $rows ?? [];
 $filters       = $filters ?? ['q' => '', 'inspection_stage' => '', 'data_type' => '', 'status' => 'active'];
-$stageCounts   = $stageCounts ?? ['ALL' => 0, 'WO_L1' => 0, 'WO_L2' => 0, 'WO_L3' => 0, 'WO_QC' => 0, 'FINAL_IR' => 0];
+$stageCounts   = $stageCounts ?? ['ALL' => 0, 'WO_L1' => 0, 'WO_L2' => 0, 'WO_L3' => 0, 'FINAL_IR' => 0];
 $pagination    = $pagination ?? ['page' => 1, 'per_page' => 10, 'total' => count($rows), 'total_pages' => 1, 'from' => 0, 'to' => 0];
 $canWrite      = $canWrite ?? false;
 $canDeactivate = $canDeactivate ?? false;
@@ -36,7 +36,6 @@ $stageTabs = [
     'WO_L1'    => ['label' => 'WO L1 Penggorengan', 'count' => (int) ($stageCounts['WO_L1'] ?? 0)],
     'WO_L2'    => ['label' => 'WO L2 Pembumbuan', 'count' => (int) ($stageCounts['WO_L2'] ?? 0)],
     'WO_L3'    => ['label' => 'WO L3 Pengemasan', 'count' => (int) ($stageCounts['WO_L3'] ?? 0)],
-    'WO_QC'    => ['label' => 'WO-QC', 'count' => (int) ($stageCounts['WO_QC'] ?? 0)],
     'FINAL_IR' => ['label' => 'QC Akhir (IR)', 'count' => (int) ($stageCounts['FINAL_IR'] ?? 0)],
 ];
 
@@ -44,7 +43,6 @@ $stageChipClasses = [
     'WO_L1'    => 'jfn-chip-amber',
     'WO_L2'    => 'jfn-chip-blue',
     'WO_L3'    => 'jfn-chip-bluegray',
-    'WO_QC'    => 'jfn-chip-indigo',
     'FINAL_IR' => 'jfn-chip-green',
 ];
 ?>

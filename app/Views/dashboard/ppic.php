@@ -8,7 +8,7 @@ $kpis       = $dashboard['kpis'] ?? [];
 $alerts     = $dashboard['alerts'] ?? [];
 $activePros = $dashboard['active_pros'] ?? [];
 $types      = $kpis['pro_type_breakdown'] ?? ['TUNGGAL' => 0, 'KONSOLIDASI' => 0, 'TAMBAHAN' => 0];
-$waitingQc  = (int) ($kpis['bom_waiting_qc_count'] ?? 0);
+$waitingActivation  = (int) ($kpis['bom_waiting_activation_count'] ?? 0);
 $pendingMat = (int) ($kpis['wo_pending_material'] ?? 0);
 $reworkCnt  = (int) ($kpis['wo_rework'] ?? 0);
 
@@ -45,8 +45,8 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
   <div class="col-12 col-sm-6 col-xl-3">
     <a class="d3-kpi-link" href="<?= site_url('production/bom?status=inactive') ?>">
       <div class="jfn-kpi-card jfn-kpi-card--gold">
-        <div class="jfn-kpi-title">BOM Menunggu QC</div>
-        <div class="jfn-kpi-value"><?= esc((string) $waitingQc) ?> BOM</div>
+        <div class="jfn-kpi-title">BOM Menunggu Aktivasi</div>
+        <div class="jfn-kpi-value"><?= esc((string) $waitingActivation) ?> BOM</div>
         <div class="jfn-kpi-caption"><?= esc((string) ($kpis['bom_active_count'] ?? 0)) ?> BOM aktif · <?= esc((string) ($kpis['std_cost_active'] ?? 0)) ?> harga standar</div>
       </div>
     </a>

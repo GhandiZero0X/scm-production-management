@@ -86,6 +86,7 @@ class QcLineInspectionController extends BaseController
         }
 
         $stageParams       = $this->qcParameterModel->getActiveGroupedByLineStage();
+        $qcConsumables     = $this->qcConsumablesForWorkOrder($workOrderId);
         $recheckQueue      = $this->qcLineService->getRecheckQueue();
         $nextQciNumber     = $this->qcLineService->previewNextQciNumber();
         $pendingBadgeCount = $this->qcLineService->countPendingBadge();
@@ -108,6 +109,7 @@ class QcLineInspectionController extends BaseController
                 ['label' => $selectedWo['wo_number'], 'url' => null],
             ],
             'selectedWo'     => $selectedWo,
+            'qcConsumables'  => $qcConsumables,
             'stageParams'    => $stageParams[$selectedWo['wo_type']] ?? [],
             'nextQciNumber'  => $nextQciNumber,
             'currentTimeFmt' => $nowWib->format('d/m/Y H:i'),
@@ -365,6 +367,77 @@ class QcLineInspectionController extends BaseController
             'printedBy'   => $actor['full_name'] !== '' ? $actor['full_name'] : 'QC Inspector',
             'printedAt'   => $nowWib,
         ]);
+    }
+
+    /**
+     * Perlengkapan QC WO ini untuk form inspeksi. Hanya qty operasional,
+     * tanpa harga atau HPP.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function qcConsumablesForWorkOrder(int $workOrderId): array
+    {
+        try {
+            $rows = \Config\Database::connect()->query(
+                <<<'SQL'
+                SELECT wbs.id AS snapshot_id, wbs.item_id, i.code AS item_code, i.name AS item_name,
+                       u.code AS unit_code, wbs.usage_basis_snapshot,
+                       wbs.qty_recipe AS qty_standard, wbs.qty_reserve, wbs.qty_reserve_used,
+                       wbs.qty_required, wbs.qty_additional, wbs.qty_consumed, wbs.qty_leftover
+                FROM wo_bom_snapshots wbs
+                INNER JOIN items i ON i.id = wbs.item_id
+                INNER JOIN units u ON u.id = i.unit_id
+                WHERE wbs.work_order_id = ? AND wbs.item_type_snapshot = 'QC_CONSUMABLE'
+                ORDER BY i.code ASC, wbs.id ASC
+                SQL,
+                [$workOrderId]
+            )->getResultArray();
+        } catch (Throwable) {
+            return [];
+        }
+
+        $decimal = static fn (mixed $value): string => bcadd(str_replace(',', '.', trim((string) ($value ?? '0'))), '0', 4);
+        $items = [];
+        foreach ($rows as $row) {
+            $qtyStandard = $decimal($row['qty_standard'] ?? '0');
+            $qtyReserve = $decimal($row['qty_reserve'] ?? '0');
+            $qtyReserveUsed = $decimal($row['qty_reserve_used'] ?? '0');
+            $qtyConsumed = $decimal($row['qty_consumed'] ?? '0');
+            $allocation = bcadd($decimal($row['qty_required'] ?? '0'), $decimal($row['qty_additional'] ?? '0'), 4);
+            $remaining = bcsub($allocation, $qtyConsumed, 4);
+            if (bccomp($remaining, '0.0000', 4) < 0) {
+                $remaining = '0.0000';
+            }
+            $reserveRemaining = bcsub($qtyReserve, $qtyReserveUsed, 4);
+            if (bccomp($reserveRemaining, '0.0000', 4) < 0) {
+                $reserveRemaining = '0.0000';
+            }
+            $basis = strtoupper(trim((string) ($row['usage_basis_snapshot'] ?? 'PER_INSPECTION')));
+            $defaultUsed = $qtyStandard;
+            if ($basis === 'PER_BATCH' && bccomp($qtyConsumed, '0.0000', 4) > 0) {
+                $defaultUsed = '0.0000';
+            }
+            if (bccomp($defaultUsed, $remaining, 4) > 0) {
+                $defaultUsed = $remaining;
+            }
+            $items[] = [
+                'snapshot_id' => (int) $row['snapshot_id'],
+                'item_id' => (int) $row['item_id'],
+                'item_code' => (string) $row['item_code'],
+                'item_name' => (string) $row['item_name'],
+                'unit_code' => (string) $row['unit_code'],
+                'usage_basis' => $basis,
+                'usage_basis_label' => $basis === 'PER_BATCH' ? 'per batch' : 'per pemeriksaan',
+                'qty_standard' => $qtyStandard,
+                'qty_reserve' => $qtyReserve,
+                'qty_reserve_remaining' => $reserveRemaining,
+                'qty_consumed' => $qtyConsumed,
+                'qty_allocation_remaining' => $remaining,
+                'qty_used_default' => $defaultUsed,
+            ];
+        }
+
+        return $items;
     }
 
     /**

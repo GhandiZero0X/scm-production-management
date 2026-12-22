@@ -106,7 +106,7 @@ class PgQcParameterRepository implements QcParameterRepositoryInterface
         }
 
         $stage = strtoupper(trim((string) ($filters['inspection_stage'] ?? '')));
-        if (in_array($stage, ['WO_L1', 'WO_L2', 'WO_L3', 'WO_QC', 'FINAL_IR'], true)) {
+        if (in_array($stage, ['WO_L1', 'WO_L2', 'WO_L3', 'FINAL_IR'], true)) {
             $builder->where('inspection_stage', $stage);
         }
 
@@ -124,7 +124,7 @@ class PgQcParameterRepository implements QcParameterRepositoryInterface
 
         $rows = $builder
             ->orderBy(
-                "CASE inspection_stage WHEN 'WO_L1' THEN 1 WHEN 'WO_L2' THEN 2 WHEN 'WO_L3' THEN 3 WHEN 'WO_QC' THEN 4 WHEN 'FINAL_IR' THEN 5 ELSE 6 END",
+                "CASE inspection_stage WHEN 'WO_L1' THEN 1 WHEN 'WO_L2' THEN 2 WHEN 'WO_L3' THEN 3 WHEN 'FINAL_IR' THEN 4 ELSE 5 END",
                 '',
                 false
             )
@@ -143,7 +143,6 @@ class PgQcParameterRepository implements QcParameterRepositoryInterface
             'WO_L1'    => 0,
             'WO_L2'    => 0,
             'WO_L3'    => 0,
-            'WO_QC'    => 0,
             'FINAL_IR' => 0,
         ];
 

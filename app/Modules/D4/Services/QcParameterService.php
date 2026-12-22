@@ -36,7 +36,7 @@ class QcParameterService
     /**
      * @var list<string>
      */
-    public const INSPECTION_STAGES = ['WO_L1', 'WO_L2', 'WO_L3', 'WO_QC', 'FINAL_IR'];
+    public const INSPECTION_STAGES = ['WO_L1', 'WO_L2', 'WO_L3', 'FINAL_IR'];
 
     /**
      * @var list<string>
@@ -50,7 +50,6 @@ class QcParameterService
         'WO_L1'    => 'WO L1 — Penggorengan',
         'WO_L2'    => 'WO L2 — Pembumbuan',
         'WO_L3'    => 'WO L3 — Pengemasan',
-        'WO_QC'    => 'WO-QC — Inspeksi Mutu',
         'FINAL_IR' => 'QC Akhir / Final IR',
     ];
 
@@ -61,7 +60,6 @@ class QcParameterService
         'WO_L1'    => 'WO L1',
         'WO_L2'    => 'WO L2',
         'WO_L3'    => 'WO L3',
-        'WO_QC'    => 'WO-QC',
         'FINAL_IR' => 'QC Akhir (IR)',
     ];
 
@@ -72,7 +70,6 @@ class QcParameterService
         'WO_L1'    => 'QCP-L1-',
         'WO_L2'    => 'QCP-L2-',
         'WO_L3'    => 'QCP-L3-',
-        'WO_QC'    => 'QCP-QC-',
         'FINAL_IR' => 'QCP-FIN-',
     ];
 
@@ -116,7 +113,7 @@ class QcParameterService
     /**
      * @param array<string, mixed> $actor
      *
-     * @return array{ALL: int, WO_L1: int, WO_L2: int, WO_L3: int, WO_QC: int, FINAL_IR: int}
+     * @return array{ALL: int, WO_L1: int, WO_L2: int, WO_L3: int, FINAL_IR: int}
      */
     public function stageCounts(array $actor = []): array
     {

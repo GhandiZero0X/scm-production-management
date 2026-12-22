@@ -73,6 +73,12 @@ class SpbbApiController extends BaseController
                     $payload['consumed_by'] = $sessionUserId;
                 }
             }
+            // Role pemakaian Perlengkapan QC selalu dari sesi, bukan payload.
+            // Service menolak selain qc_inspector untuk QC_INSPECTION.
+            $payload['actor_role_code'] = (string) (session()->get('role_code') ?? '');
+            if (strtoupper(trim((string) ($payload['consumption_type'] ?? ''))) === 'QC_INSPECTION') {
+                $payload['consumed_by'] = (int) (session()->get('user_id') ?? 0);
+            }
 
             $idempotencyKey = $this->requireIdempotencyKey($payload);
             $payload        = $this->withAuditMetadata($payload);
@@ -138,7 +144,7 @@ class SpbbApiController extends BaseController
      *   ]
      * }
      * posting_date opsional (default hari ini). dest_location_id wajib
-     * lokasi aktif WH-PROD untuk SPBB AWAL/LANJUTAN, diabaikan untuk WO_QC.
+     * lokasi aktif WH-PROD untuk SPBB AWAL/LANJUTAN.
      * Total qty_issued per item wajib sama dengan qty_requested.
      */
     public function postSpbb(int $id): ResponseInterface

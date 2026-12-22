@@ -36,7 +36,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Pemakaian Bahan dan Utilitas</h1>
+    <h1 class="jfn-h1">Pemakaian Bahan, Perlengkapan QC, dan Utilitas</h1>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExportMaterial ?? false): ?>
@@ -54,7 +54,8 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 
 <div class="d3-kpi-grid">
   <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Baris Pemakaian', 'value' => ($kpis['total_rows'] ?? 0) . ' baris', 'caption' => '', 'tone' => 'blue']) ?></div>
-  <?php if (! empty($canViewFinancials)): ?><div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Total Biaya Bahan Baku', 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_rm_cost'] ?? 0), 'caption' => 'Bahan QC: ' . \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_qc_cost'] ?? 0), 'tone' => 'gold']) ?></div>
+  <?php if (! empty($canViewFinancials)): ?><div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Total Biaya Bahan Baku', 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_rm_cost'] ?? 0), 'caption' => 'Snapshot harga standar', 'tone' => 'gold']) ?></div>
+  <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Total Biaya Perlengkapan QC', 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_qc_cost'] ?? 0), 'caption' => 'Qty terpakai saat inspeksi', 'tone' => 'blue']) ?></div>
   <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Total Biaya Utilitas', 'value' => \App\Modules\D3\Support\D3Presenter::rupiah($kpis['total_jasa_cost'] ?? 0), 'caption' => '', 'tone' => 'amber']) ?></div><?php endif; ?>
   <div class="col-12 col-sm-6 col-xl-3"><?= view('d3/partials/ui/kpi', ['title' => 'Sisa Bahan WH-PROD', 'value' => \App\Modules\D3\Support\D3Presenter::qty($kpis['total_leftover'] ?? 0, 2), 'caption' => 'Terpakai dari sisa: ' . \App\Modules\D3\Support\D3Presenter::qty($kpis['total_wh_prod'] ?? 0, 2), 'tone' => 'green']) ?></div>
 </div>
@@ -63,7 +64,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
   <form method="get" class="ppic-filter-grid">
     <div><label class="form-label jfn-label" for="q">Cari WO / PRO / Item</label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="No. WO, PRO, atau item"></div>
     <div><label class="form-label jfn-label" for="wo_type">Tahap WO</label><select class="form-select" id="wo_type" name="wo_type"><option value="">Semua tahap</option><option value="L1" <?= $filters['wo_type'] === 'L1' ? 'selected' : '' ?>>L1 Penggorengan</option><option value="L2" <?= $filters['wo_type'] === 'L2' ? 'selected' : '' ?>>L2 Pembumbuan</option><option value="L3" <?= $filters['wo_type'] === 'L3' ? 'selected' : '' ?>>L3 Pengemasan</option></select></div>
-    <div><label class="form-label jfn-label" for="item_type">Jenis</label><select class="form-select" id="item_type" name="item_type"><option value="">Semua jenis</option><option value="RM" <?= $filters['item_type'] === 'RM' ? 'selected' : '' ?>>Bahan Baku</option><option value="JASA" <?= $filters['item_type'] === 'JASA' ? 'selected' : '' ?>>Jasa Utilitas</option><option value="QC_CONSUMABLE" <?= $filters['item_type'] === 'QC_CONSUMABLE' ? 'selected' : '' ?>>Bahan QC</option></select></div>
+    <div><label class="form-label jfn-label" for="item_type">Jenis</label><select class="form-select" id="item_type" name="item_type"><option value="">Semua jenis</option><option value="RM" <?= $filters['item_type'] === 'RM' ? 'selected' : '' ?>>Bahan Baku</option><option value="JASA" <?= $filters['item_type'] === 'JASA' ? 'selected' : '' ?>>Jasa Utilitas</option><option value="QC_CONSUMABLE" <?= $filters['item_type'] === 'QC_CONSUMABLE' ? 'selected' : '' ?>>Perlengkapan QC</option></select></div>
     <div><label class="form-label jfn-label" for="date_from">Dari Tanggal</label><input class="form-control" id="date_from" name="date_from" type="date" value="<?= esc($filters['date_from']) ?>"></div>
     <div><label class="form-label jfn-label" for="date_to">Sampai Tanggal</label><input class="form-control" id="date_to" name="date_to" type="date" value="<?= esc($filters['date_to']) ?>"></div>
     <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('reports/material-usage')]) ?>
@@ -101,23 +102,25 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
         $typeLabel = match ($typeStr) {
             'RM'            => 'Bahan Baku',
             'JASA'          => 'Jasa Utilitas',
-            'QC_CONSUMABLE' => 'Bahan QC',
+            'QC_CONSUMABLE' => 'Perlengkapan QC',
             default         => $typeStr,
         };
         $typeChip = match ($typeStr) {
             'JASA'          => 'jfn-chip-blue',
-            'QC_CONSUMABLE' => 'jfn-chip-green',
+            'QC_CONSUMABLE' => 'jfn-chip-indigo',
             default         => 'jfn-chip-amber',
         };
         $isJasa = $typeStr === 'JASA';
+        $isQc = $typeStr === 'QC_CONSUMABLE';
+        $basisLabel = match ((string) ($r['usage_basis_snapshot'] ?? '')) { 'PER_INSPECTION' => 'per pemeriksaan', 'PER_BATCH' => 'per batch', default => '' };
         ?>
         <tr>
           <td class="jfn-nowrap"><?php if (! empty($r['work_order_id'] ?? $r['wo_id'] ?? null)): ?><a class="jfn-doc-pill jfn-doc-wo" href="<?= site_url('production/work-orders/' . (int) ($r['work_order_id'] ?? $r['wo_id'])) ?>"><?= esc($r['wo_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-wo"><?= esc($r['wo_number']) ?></span><?php endif; ?></td>
           <td class="jfn-nowrap"><?php if (! empty($r['pro_id'])): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) $r['pro_id']) ?>"><?= esc($r['pro_number'] ?? '-') ?></a><?php else: ?><?= esc($r['pro_number'] ?? '-') ?><?php endif; ?></td>
           <td class="jfn-nowrap" data-order="<?= esc((string) ($r['wo_date'] ?? $r['pro_date'] ?? ''), 'attr') ?>"><?= esc($woDate) ?></td>
-          <td><?= esc($r['item_name']) ?></td>
+          <td><?= esc($r['item_name']) ?><?php if ($isQc && $basisLabel !== ''): ?><div class="jfn-caption">Takaran <?= esc($basisLabel) ?></div><?php endif; ?></td>
           <td><span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span></td>
-          <td class="jfn-num" data-order="<?= esc((string) $r['qty_required'], 'attr') ?>"><?= esc($fmtNum($r['qty_required'], 2)) ?> <?= esc($r['unit_code']) ?></td>
+          <td class="jfn-num" data-order="<?= esc((string) ($isQc ? ($r['qty_recipe'] ?? $r['qty_required']) : $r['qty_required']), 'attr') ?>"><?= esc($fmtNum($isQc ? ($r['qty_recipe'] ?? $r['qty_required']) : $r['qty_required'], 2)) ?> <?= esc($r['unit_code']) ?></td>
           <td class="jfn-num" data-order="<?= esc((string) ($isJasa ? ($r['meter_start'] ?? 0) : 0), 'attr') ?>"><?= $isJasa && $r['meter_start'] !== null ? esc($fmtNum($r['meter_start'], 2)) : '0' ?></td>
           <td class="jfn-num" data-order="<?= esc((string) ($isJasa ? ($r['meter_end'] ?? 0) : 0), 'attr') ?>"><?= $isJasa && $r['meter_end'] !== null ? esc($fmtNum($r['meter_end'], 2)) : '0' ?></td>
           <td class="jfn-num" data-order="<?= esc((string) (! $isJasa ? $r['qty_leftover'] : 0), 'attr') ?>"><?= ! $isJasa ? esc($fmtNum($r['qty_leftover'], 2)) . ' ' . esc($r['unit_code']) : '0' ?></td>

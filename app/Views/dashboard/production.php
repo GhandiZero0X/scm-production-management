@@ -5,7 +5,7 @@
  */
 
 $kpis         = $dashboard['kpis'] ?? [];
-$yieldSummary = $dashboard['yield_summary'] ?? ['qty_good' => 0, 'qty_reject' => 0, 'qty_rework' => 0, 'yield_pct' => 0];
+$yieldSummary = $dashboard['yield_summary'] ?? ['qty_good' => 0, 'yield_pct' => 0];
 $achievements = $dashboard['achievements'] ?? [];
 $activePros   = $dashboard['active_pros'] ?? [];
 $spbbLanjutan = $dashboard['spbb_lanjutan'] ?? [];
@@ -13,13 +13,11 @@ $openSos      = $dashboard['open_sales_orders'] ?? [];
 
 $fmtNum = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
 
-$yGood   = (float) ($yieldSummary['qty_good'] ?? 0);
-$yRework = (float) ($yieldSummary['qty_rework'] ?? 0);
-$yReject = (float) ($yieldSummary['qty_reject'] ?? 0);
-$yTotal  = $yGood + $yRework + $yReject;
-$yGoodPct   = $yTotal > 0 ? round(($yGood / $yTotal) * 100, 1) : 0.0;
-$yReworkPct = $yTotal > 0 ? round(($yRework / $yTotal) * 100, 1) : 0.0;
-$yRejectPct = $yTotal > 0 ? round(($yReject / $yTotal) * 100, 1) : 0.0;
+// QC per WO lulus/gagal untuk seluruh batch, jadi hasil PRO Result yang
+// tercatat seluruhnya lolos QC (qty_good sama dengan hasil L3).
+$yGood      = (float) ($yieldSummary['qty_good'] ?? 0);
+$yTotal     = $yGood;
+$yGoodPct   = $yTotal > 0 ? 100.0 : 0.0;
 
 $stepClass = static function (array $step): string {
     $status = (string) ($step['status'] ?? 'Draft');
@@ -111,17 +109,13 @@ $stepClass = static function (array $step): string {
       <?= $yTotal > 0 ? esc((string) $yGoodPct) . '% Lolos' : 'Belum ada data periode ini' ?>
     </span>
   </div>
-  <div class="d3-yield-bar" role="img" aria-label="Proporsi hasil produksi lolos, perlu diperbaiki, dan rusak">
+  <div class="d3-yield-bar" role="img" aria-label="Hasil produksi lolos QC">
     <?php if ($yTotal > 0): ?>
       <div class="d3-yield-seg--good" style="width: <?= esc((string) $yGoodPct, 'attr') ?>%"></div>
-      <div class="d3-yield-seg--rework" style="width: <?= esc((string) $yReworkPct, 'attr') ?>%"></div>
-      <div class="d3-yield-seg--reject" style="width: <?= esc((string) $yRejectPct, 'attr') ?>%"></div>
     <?php endif; ?>
   </div>
   <div class="d3-yield-metrics">
     <div class="d3-yield-metric"><span class="d3-yield-dot d3-yield-dot--good"></span> Lolos QC: <strong><?= esc($fmtNum($yGood)) ?></strong> <span class="jfn-caption">(<?= esc((string) $yGoodPct) ?>%)</span></div>
-    <div class="d3-yield-metric"><span class="d3-yield-dot d3-yield-dot--rework"></span> Perlu Diperbaiki: <strong><?= esc($fmtNum($yRework)) ?></strong> <span class="jfn-caption">(<?= esc((string) $yReworkPct) ?>%)</span></div>
-    <div class="d3-yield-metric"><span class="d3-yield-dot d3-yield-dot--reject"></span> Rusak: <strong><?= esc($fmtNum($yReject)) ?></strong> <span class="jfn-caption">(<?= esc((string) $yRejectPct) ?>%)</span></div>
   </div>
 </section>
 
@@ -166,8 +160,8 @@ $stepClass = static function (array $step): string {
           <td><strong><?= esc($pro['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($pro['item_name']) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $pro['qty_target']) ?>"><?= esc($fmtNum($pro['qty_target'])) ?></td>
           <td class="jfn-nowrap">
-            <div class="d3-mini-stepper" aria-label="Tahap WO L1 sampai QC">
-              <?php foreach (['L1', 'L2', 'L3', 'QC'] as $idx => $lvl): ?>
+            <div class="d3-mini-stepper" aria-label="Tahap WO L1 sampai L3">
+              <?php foreach (['L1', 'L2', 'L3'] as $idx => $lvl): ?>
                 <?php if ($idx > 0): ?><span class="d3-mini-arrow" aria-hidden="true">&rarr;</span><?php endif; ?>
                 <?php $st = $woSteps[$lvl] ?? ['status' => 'Draft', 'qc_status' => 'PENDING']; ?>
                 <span class="d3-mini-step <?= esc($stepClass($st), 'attr') ?>" title="<?= esc($lvl . ': ' . ($st['status'] ?? 'Draft') . ' / ' . ($st['qc_status'] ?? 'PENDING')) ?>"><?= esc($lvl) ?></span>

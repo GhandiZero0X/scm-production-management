@@ -67,9 +67,9 @@ final class D3ContractServicesTest extends CIUnitTestCase
         $db = new D3ContractFakeDb([
             'FROM wo_bom_snapshots' => [
                 [
-                    'work_order_id' => 4, 'item_id' => 12, 'item_type_snapshot' => 'QC_CONSUMABLE',
+                    'work_order_id' => 4, 'item_id' => 8, 'item_type_snapshot' => 'RM',
                     'qty_recipe' => '50.0000', 'qty_reserve' => '5.0000', 'qty_required' => '55.0000',
-                    'qty_from_wh_prod' => '5.0000', 'standard_cost_snapshot' => '500.00',
+                    'qty_from_wh_prod' => '5.0000', 'standard_cost_snapshot' => '1000.00',
                 ],
             ],
             'FROM work_orders wo' => [
@@ -77,11 +77,11 @@ final class D3ContractServicesTest extends CIUnitTestCase
                     'id' => 4, 'pro_id' => 1, 'pro_number' => 'PRO-202612-0001', 'pro_type' => 'TUNGGAL',
                     'pro_status' => 'In Progress', 'pro_qty_target' => '1000.0000', 'item_fg_id' => 1,
                     'fg_code' => 'FG-KTG-ORI', 'fg_name' => 'Keripik Kentang Original 100g',
-                    'net_weight_grams' => '100.00', 'wo_number' => 'WO-202612-0001-QC', 'wo_type' => 'QC',
-                    'level_name' => 'Inspeksi Mutu', 'status' => 'Completed', 'qc_status' => 'PENDING',
+                    'net_weight_grams' => '100.00', 'wo_number' => 'WO-202612-0001-L3', 'wo_type' => 'L3',
+                    'level_name' => 'Pengemasan', 'status' => 'Completed', 'qc_status' => 'PENDING',
                     'qty_target' => '1000.0000', 'qty_output' => '1000.0000',
                     'output_uom' => 'PCS', 'output_item_name' => 'Keripik Kentang Original 100g',
-                    'created_at' => '2026-12-03 10:00:00+07', 'l3_status' => 'Completed',
+                    'created_at' => '2026-12-03 10:00:00+07', 'l3_status' => 'Completed', 'l3_qc_status' => 'PENDING', 'l3_qty_output' => '1000.0000',
                 ],
             ],
         ]);

@@ -18,7 +18,7 @@
   const emptyRow = (text) => {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 3;
+    td.colSpan = 4;
     td.className = 'text-center jfn-caption';
     td.textContent = text;
     tr.appendChild(td);
@@ -40,7 +40,7 @@
     let items = [];
     try { items = JSON.parse(opt.dataset.items || '[]'); } catch (e) {}
     if (!Array.isArray(items) || !items.length) {
-      emptyRow('Tidak ada bahan fisik (RM) pada BOM WO ini.');
+      emptyRow('Tidak ada bahan baku atau Perlengkapan QC pada BOM WO ini.');
       recalc();
       return;
     }
@@ -55,6 +55,20 @@
       hidden.name = 'items[' + idx + '][item_id]';
       hidden.value = String(it.item_id || '');
       itemTd.append(strong, document.createTextNode(' - ' + String(it.item_name || '')), hidden);
+      const isQc = String(it.item_type_snapshot || '') === 'QC_CONSUMABLE';
+      const caption = document.createElement('div');
+      caption.className = 'jfn-caption';
+      const fmtQty = (v) => Number(v || 0).toLocaleString('id-ID', { maximumFractionDigits: 4 });
+      caption.textContent = isQc
+        ? 'Standar ' + fmtQty(it.qty_standard ?? it.qty_recipe) + ' ' + String(it.usage_basis_label || '') + ', cadangan sisa ' + fmtQty(it.qty_reserve_remaining) + ', sisa alokasi ' + fmtQty(it.qty_allocation_remaining)
+        : 'Cadangan sisa ' + fmtQty(it.qty_reserve_remaining);
+      itemTd.appendChild(caption);
+
+      const typeTd = document.createElement('td');
+      const typeChip = document.createElement('span');
+      typeChip.className = 'jfn-chip ' + (isQc ? 'jfn-chip-indigo' : 'jfn-chip-amber');
+      typeChip.textContent = isQc ? 'Perlengkapan QC' : 'Bahan Baku';
+      typeTd.appendChild(typeChip);
 
       const unitTd = document.createElement('td');
       unitTd.textContent = String(it.unit_code || '');
@@ -74,11 +88,15 @@
       }
       qty.className = 'form-control form-control-sm text-end rm-qty';
       qty.name = 'items[' + idx + '][qty_required]';
-      qty.value = String(opt.value) === String(oldWoId) ? (oldQtyByItem[String(it.item_id || '')] ?? '0') : '0';
+      qty.setAttribute('aria-label', 'Qty tambahan ' + String(it.item_name || ''));
+      const canRequest = it.can_request_spbb_lanjutan !== false && it.can_request_spbb_lanjutan !== 0 && it.can_request_spbb_lanjutan !== '0';
+      qty.disabled = !canRequest;
+      qty.title = canRequest ? '' : 'Cadangan item ini masih tersisa.';
+      qty.value = canRequest && String(opt.value) === String(oldWoId) ? (oldQtyByItem[String(it.item_id || '')] ?? '0') : '0';
       qty.addEventListener('input', recalc);
       qtyTd.appendChild(qty);
 
-      tr.append(itemTd, unitTd, qtyTd);
+      tr.append(itemTd, typeTd, unitTd, qtyTd);
       return tr;
     });
     tbody.replaceChildren(...rows);

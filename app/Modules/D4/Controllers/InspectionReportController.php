@@ -225,7 +225,7 @@ class InspectionReportController extends BaseController
             'Qty Hold Awal',
             'Sisa Hold',
             'Qty Rejected',
-            'Parameter QC (WO_QC)',
+            'Parameter QC (FINAL_IR)',
             'Status IR',
             'Inspektur',
             'Waktu Inspeksi',

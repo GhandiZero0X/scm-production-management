@@ -41,24 +41,6 @@ final class PpicMasterServiceTest extends CIUnitTestCase
         $this->assertSame('123.40', $result['subtotal']);
     }
 
-    public function testPreservedBomLevelItemsKeepsWoQcRows(): void
-    {
-        $old = ['levels' => [
-            ['level_no' => 3, 'items' => [['item_id' => 10, 'qty_per_unit' => '1.0000']]],
-            ['level_no' => 4, 'items' => [
-                ['item_id' => 20, 'qty_per_unit' => '0.0100'],
-                ['item_id' => 21, 'qty_per_unit' => '0.0200'],
-                ['item_id' => 0, 'qty_per_unit' => '1.0000'],
-            ]],
-        ]];
-
-        $this->assertSame([
-            ['item_id' => 20, 'qty_per_unit' => '0.0100', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'],
-            ['item_id' => 21, 'qty_per_unit' => '0.0200', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'],
-        ], PpicMasterService::preservedBomLevelItems($old, 4));
-        $this->assertSame([], PpicMasterService::preservedBomLevelItems(null, 4));
-    }
-
     public function testBoolValueAcceptsPostgresBooleanForms(): void
     {
         $this->assertTrue(PpicMasterService::boolValue('t'));
@@ -82,28 +64,48 @@ final class PpicMasterServiceTest extends CIUnitTestCase
     public function testBomStatusLabelsAreExplicit(): void
     {
         $this->assertSame('Default Aktif', PpicMasterService::bomStatusLabel('ACTIVE'));
-        $this->assertSame('Menunggu QC', PpicMasterService::bomStatusLabel('WAITING_QC'));
+        $this->assertSame('Menunggu Aktivasi', PpicMasterService::bomStatusLabel('WAITING_QC'));
         $this->assertSame('Nonaktif', PpicMasterService::bomStatusLabel('INACTIVE'));
         $this->assertSame('WAITING_QC', PpicMasterService::bomStatusOf(['status' => 'WAITING_QC', 'is_active' => false]));
         $this->assertSame('INACTIVE', PpicMasterService::bomStatusOf(['status' => 'INACTIVE', 'is_active' => false]));
     }
 
-    public function testBomEligibilityRequiresLevelFourAndActiveCosts(): void
+    public function testBomEligibilityRequiresThreeLevelsAndActiveCosts(): void
     {
-        $item = ['item_code' => 'RM-01', 'item_is_active' => true, 'active_standard_cost' => '1000.00'];
+        $item = ['item_code' => 'RM-01', 'item_type' => 'RM', 'item_is_active' => true, 'active_standard_cost' => '1000.00'];
         $complete = ['item_is_active' => true, 'levels' => [
             ['level_no' => 1, 'items' => [$item]],
             ['level_no' => 2, 'items' => [$item]],
             ['level_no' => 3, 'items' => [$item]],
-            ['level_no' => 4, 'items' => [$item]],
         ]];
         $this->assertSame([], PpicMasterService::bomEligibilityErrors($complete));
 
-        $withoutL4 = $complete;
-        $withoutL4['levels'][3]['items'] = [];
+        $withoutL3 = $complete;
+        $withoutL3['levels'][2]['items'] = [];
         $this->assertContains(
-            'Master BOM belum memiliki komponen untuk Level 4.',
-            PpicMasterService::bomEligibilityErrors($withoutL4)
+            'Master BOM belum memiliki bahan baku atau jasa utilitas untuk Level 3.',
+            PpicMasterService::bomEligibilityErrors($withoutL3)
+        );
+
+        // Perlengkapan QC sah di Master BOM bila dasar pemakaiannya benar,
+        // tetapi level tetap wajib punya bahan baku atau jasa.
+        $qcItem = $complete;
+        $qcItem['levels'][0]['items'][] = [
+            'item_code' => 'QC-LBL-01', 'item_type' => 'QC_CONSUMABLE',
+            'item_is_active' => true, 'active_standard_cost' => '500.00',
+            'usage_basis' => 'PER_INSPECTION',
+        ];
+        $this->assertSame([], PpicMasterService::bomEligibilityErrors($qcItem));
+
+        $qcOnly = $complete;
+        $qcOnly['levels'][0]['items'] = [[
+            'item_code' => 'QC-LBL-01', 'item_type' => 'QC_CONSUMABLE',
+            'item_is_active' => true, 'active_standard_cost' => '500.00',
+            'usage_basis' => 'PER_INSPECTION',
+        ]];
+        $this->assertContains(
+            'Master BOM belum memiliki bahan baku atau jasa utilitas untuk Level 1.',
+            PpicMasterService::bomEligibilityErrors($qcOnly)
         );
 
         $withoutCost = $complete;

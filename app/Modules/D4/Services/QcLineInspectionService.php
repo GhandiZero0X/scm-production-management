@@ -6,7 +6,6 @@ namespace App\Modules\D4\Services;
 
 use App\Contracts\D3\WorkOrderQcGateServiceInterface;
 use App\Contracts\D3\WorkOrderQueryServiceInterface;
-use App\Contracts\D4\WoQcRequirementServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Contracts\Sys\DocumentSequenceServiceInterface;
 use App\Models\D4\QcParameterModel;
@@ -23,17 +22,19 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Core service Domain D4 untuk Inspeksi QC Lini Work Order (L1, L2, L3).
- * Seluruh akses baca/tulis lintas domain (D3 & SYS) melalui kontrak Service (API-01, API-03, API-21, API-22, API-29).
+ * Core service Domain D4 untuk Inspeksi QC Lini Work Order L1, L2, L3.
+ * Hasil inspeksi berlaku untuk seluruh batch. LULUS melanjutkan semua
+ * hasil jadi, TIDAK_LULUS mengerjakan ulang semuanya. Tidak ada
+ * pembagian qty bagus, reject, atau rework per inspeksi.
+ * Akses lintas domain melalui kontrak Service (API-01, API-03, API-21, API-22).
  */
 class QcLineInspectionService
 {
-    public const LINE_WO_TYPES = ['L1', 'L2', 'L3', 'QC'];
+    public const LINE_WO_TYPES = ['L1', 'L2', 'L3'];
 
     private BaseConnection $db;
     private WorkOrderQueryServiceInterface $workOrderQuery;
     private WorkOrderQcGateServiceInterface $workOrderQcGate;
-    private WoQcRequirementServiceInterface $woQcRequirement;
     private DocumentSequenceServiceInterface $sequence;
     private AuditLogServiceInterface $auditLog;
 
@@ -41,21 +42,16 @@ class QcLineInspectionService
     private WoQcInspectionModel $inspectionModel;
     private WoQcInspectionDetailModel $detailModel;
 
-    /** @var array<int, bool> */
-    private array $l3CompletedProCache = [];
-
     public function __construct(
         ?BaseConnection $db,
         WorkOrderQueryServiceInterface $workOrderQuery,
         WorkOrderQcGateServiceInterface $workOrderQcGate,
-        WoQcRequirementServiceInterface $woQcRequirement,
         DocumentSequenceServiceInterface $sequence,
         AuditLogServiceInterface $auditLog
     ) {
         $this->db               = $db ?? Database::connect();
         $this->workOrderQuery   = $workOrderQuery;
         $this->workOrderQcGate  = $workOrderQcGate;
-        $this->woQcRequirement  = $woQcRequirement;
         $this->sequence         = $sequence;
         $this->auditLog         = $auditLog;
         $this->qcParameterModel = new QcParameterModel($this->db);
@@ -97,9 +93,6 @@ class QcLineInspectionService
                 'qc_status'  => (string) $wo['qc_status'],
                 'qty_target' => (float) $wo['qty_target'],
                 'qty_output' => (float) $wo['qty_output'],
-                'qty_good' => (string) ($wo['qty_good'] ?? '0.0000'),
-                'qty_reject' => (string) ($wo['qty_reject'] ?? '0.0000'),
-                'qty_rework' => (string) ($wo['qty_rework'] ?? '0.0000'),
                 'batch_number' => (string) ($wo['batch_number'] ?? ''),
                 'display_status' => (string) ($wo['display_status'] ?? ''),
                 'inspection_ready' => (bool) ($wo['inspection_ready'] ?? false),
@@ -205,23 +198,7 @@ class QcLineInspectionService
         $proId       = (int) $wo['pro_id'];
         $seqMap      = $this->getMaxSequenceByWo([$workOrderId]);
         $lastDetails = $this->getLastInspectionDetailsByWo($workOrderId);
-
-        // Ambil kebutuhan consumable WO-QC milik PRO ini melalui API-21 + API-29
-        $qcConsumables = [];
-        $qcWos         = $this->workOrderQuery->listByFilter([
-            'pro_id'  => $proId,
-            'wo_type' => 'QC',
-            'limit'   => 1,
-        ]);
-        if ($qcWos !== []) {
-            $reqResp       = $this->woQcRequirement->getByWorkOrder((int) $qcWos[0]['id']);
-            $qcConsumables = array_map(static fn (array $r): array => [
-                'item_code' => (string) $r['item_code'],
-                'item_name' => (string) $r['item_name'],
-                'qty'       => (float) $r['qty_required'],
-                'unit_code' => (string) $r['unit_code'],
-            ], $reqResp['requirements'] ?? []);
-        }
+        $qcItems     = $this->qcConsumablesForWorkOrder($workOrderId);
 
         return [
             'id'             => $workOrderId,
@@ -233,16 +210,12 @@ class QcLineInspectionService
             'qc_status'      => (string) $wo['qc_status'],
             'qty_target'     => (float) $wo['qty_target'],
             'qty_output'     => (float) $wo['qty_output'],
-            'qty_good'       => (string) ($wo['qty_good'] ?? '0.0000'),
-            'qty_reject'     => (string) ($wo['qty_reject'] ?? '0.0000'),
-            'qty_rework'     => (string) ($wo['qty_rework'] ?? '0.0000'),
-            'variance_reason' => (string) ($wo['variance_reason'] ?? ''),
             'batch_number'   => (string) ($wo['batch_number'] ?? ''),
             'display_status' => (string) ($wo['display_status'] ?? ''),
             'inspection_ready' => $this->isInspectable($wo),
             'l3_status'      => (string) ($wo['l3_status'] ?? ''),
             'l3_qc_status'   => (string) ($wo['l3_qc_status'] ?? ''),
-            'l3_qty_good'    => (string) ($wo['l3_qty_good'] ?? '0.0000'),
+            'l3_qty_output'  => (string) ($wo['l3_qty_output'] ?? '0.0000'),
             'net_weight_grams' => (string) ($wo['net_weight_grams'] ?? '100.00'),
             'pro_number'     => (string) ($wo['pro_number'] ?? ''),
             'pro_type'       => (string) ($wo['pro_type'] ?? ''),
@@ -250,8 +223,9 @@ class QcLineInspectionService
             'fg_code'        => (string) ($wo['fg_code'] ?? ''),
             'fg_name'        => (string) ($wo['fg_name'] ?? ''),
             'next_seq'       => ($seqMap[$workOrderId] ?? 0) + 1,
-            'qc_consumables' => $qcConsumables,
             'last_details'   => $lastDetails,
+            'qc_items'       => $qcItems,
+            'qc_consumables' => $qcItems,
         ];
     }
 
@@ -311,6 +285,7 @@ class QcLineInspectionService
 
         $inspectionIds = array_map(static fn (array $r): int => (int) $r['id'], $rows);
         $detailsMap    = $this->detailModel->getDetailsByInspectionIds($inspectionIds);
+        $usageMap      = $this->qcUsageByInspectionIds($inspectionIds);
         $search        = mb_strtolower(trim((string) ($filters['search'] ?? '')));
 
         $result = [];
@@ -333,13 +308,9 @@ class QcLineInspectionService
                 'fg_name'           => (string) ($woMeta['fg_name'] ?? ''),
                 'check_sequence'    => (int) $row['check_sequence'],
                 'result_status'     => (string) $row['result_status'],
-                'qty_inspected'     => (string) ($row['qty_inspected'] ?? '0.0000'),
-                'qty_good'          => (string) ($row['qty_good'] ?? '0.0000'),
-                'qty_reject'        => (string) ($row['qty_reject'] ?? '0.0000'),
-                'qty_rework'        => (string) ($row['qty_rework'] ?? '0.0000'),
+                'qty_output'        => (string) ($woMeta['qty_output'] ?? '0.0000'),
                 'sample_weight_min_g' => $row['sample_weight_min_g'] ?? null,
                 'sample_weight_avg_g' => $row['sample_weight_avg_g'] ?? null,
-                'variance_reason'   => (string) ($row['variance_reason'] ?? ''),
                 'batch_number'      => (string) ($woMeta['batch_number'] ?? ''),
                 'notes'             => (string) ($row['notes'] ?? ''),
                 'inspector_id'      => (int) ($row['inspector_id'] ?? 0),
@@ -347,6 +318,7 @@ class QcLineInspectionService
                 'inspected_at'      => (string) $row['inspected_at'],
                 'inspected_at_fmt'  => $this->formatIndoTimestamp((string) $row['inspected_at']),
                 'details'           => $details,
+                'qc_consumables'    => $usageMap[$id] ?? [],
                 'param_summary'     => $this->buildParameterSummary($details),
             ];
 
@@ -435,14 +407,12 @@ class QcLineInspectionService
         }
 
         if (! in_array((string) ($wo['wo_type'] ?? ''), self::LINE_WO_TYPES, true)) {
-            throw new InvalidArgumentException('Work Order bukan merupakan lini L1/L2/L3/WO-QC.');
+            throw new InvalidArgumentException('Work Order bukan merupakan lini L1/L2/L3.');
         }
 
         if (! $this->isInspectable($wo)) {
             throw new QcValidationException(
-                ((string) ($wo['wo_type'] ?? '') === 'QC'
-                    ? 'WO-QC hanya dapat diinspeksi setelah WO L3 pada PRO ini selesai (Completed) dan dinyatakan LULUS QC.'
-                    : 'Inspeksi QC hanya dapat dilakukan setelah Work Order Completed dan menunggu QC, atau sesudah perbaikan Rework selesai.'),
+                'Inspeksi QC hanya dapat dilakukan setelah Work Order Completed dan menunggu QC, atau sesudah perbaikan Rework selesai.',
                 ['work_order_id' => 'Status WO ' . ($wo['status'] ?? '-') . ' / QC ' . ($wo['qc_status'] ?? '-') . ' belum siap diinspeksi.']
             );
         }
@@ -517,17 +487,11 @@ class QcLineInspectionService
             || ($mandatoryTotal === 0 && ! in_array(false, array_column($evaluatedDetails, 'is_passed'), true));
 
         $parameterStatus = $allMandatoryPassed ? 'LULUS' : 'TIDAK_LULUS';
-        $varianceReason = trim((string) ($payload['variance_reason'] ?? ''));
-        $finishedQty = (string) $wo['wo_type'] === 'QC'
-            ? bcadd((string) ($wo['l3_qty_good'] ?? $wo['qty_target'] ?? '0'), '0', 4)
-            : bcadd((string) ($wo['qty_output'] ?? '0'), '0', 4);
-        $remainingQty = bcsub(
-            $finishedQty,
-            bcadd(bcadd((string) ($wo['qty_good'] ?? '0'), '0', 4), bcadd((string) ($wo['qty_reject'] ?? '0'), '0', 4), 4),
-            4
-        );
-        if (bccomp($remainingQty, '0.0000', 4) < 0) {
-            $remainingQty = '0.0000';
+        $finishedQty = bcadd((string) ($wo['qty_output'] ?? '0'), '0', 4);
+        if (bccomp($finishedQty, '0.0000', 4) <= 0) {
+            throw new QcValidationException('Hasil jadi Work Order masih 0, inspeksi QC belum dapat diproses.', [
+                'work_order_id' => 'Hasil jadi masih 0.',
+            ]);
         }
         $parseQty = static function (mixed $value, string $label): string {
             if (! is_scalar($value) || ! preg_match('/^-?\d+(\.\d+)?$/', str_replace(',', '.', trim((string) $value)))) {
@@ -535,63 +499,21 @@ class QcLineInspectionService
             }
             return bcadd(str_replace(',', '.', trim((string) $value)), '0', 4);
         };
-        $hasDisposition = array_key_exists('qty_good', $payload)
-            || array_key_exists('qty_reject', $payload)
-            || array_key_exists('qty_rework', $payload)
-            || array_key_exists('qty_inspected', $payload);
-        if ($hasDisposition) {
-            $qtyGood = $parseQty($payload['qty_good'] ?? '0', 'qty_good');
-            $qtyReject = $parseQty($payload['qty_reject'] ?? '0', 'qty_reject');
-            $qtyRework = $parseQty($payload['qty_rework'] ?? '0', 'qty_rework');
-            $qtyInspected = array_key_exists('qty_inspected', $payload)
-                ? $parseQty($payload['qty_inspected'], 'qty_inspected')
-                : bcadd(bcadd($qtyGood, $qtyReject, 4), $qtyRework, 4);
-        } else {
-            $qtyInspected = $remainingQty;
-            $qtyGood = $parameterStatus === 'LULUS' ? $remainingQty : '0.0000';
-            $qtyReject = '0.0000';
-            $qtyRework = $parameterStatus === 'TIDAK_LULUS' ? $remainingQty : '0.0000';
-        }
-        foreach (['qty_inspected' => $qtyInspected, 'qty_good' => $qtyGood, 'qty_reject' => $qtyReject, 'qty_rework' => $qtyRework] as $field => $value) {
-            if (bccomp($value, '0.0000', 4) < 0) {
-                throw new QcValidationException($field . ' tidak boleh negatif.', [$field => 'Tidak boleh negatif.']);
-            }
-            if (in_array((string) $wo['wo_type'], ['L3', 'QC'], true) && preg_match('/\.[0-9]*[1-9]/', $value) === 1) {
-                throw new QcValidationException($field . ' (PCS) harus bilangan bulat.', [$field => 'Harus bilangan bulat.']);
-            }
-        }
-        if (bccomp(bcadd(bcadd($qtyGood, $qtyReject, 4), $qtyRework, 4), $qtyInspected, 4) !== 0) {
-            throw new QcValidationException('Qty bagus ditambah reject ditambah rework harus sama dengan qty diperiksa.', [
-                'qty_inspected' => 'Total disposition tidak sama dengan qty diperiksa.',
-            ]);
-        }
-        if (bccomp($qtyInspected, $remainingQty, 4) !== 0) {
-            throw new QcValidationException('Qty diperiksa harus sama dengan sisa hasil jadi yang belum ditetapkan QC (' . $remainingQty . ').', [
-                'qty_inspected' => 'Qty diperiksa tidak sama dengan sisa hasil jadi.',
-            ]);
-        }
-        if ($parameterStatus === 'TIDAK_LULUS' && bccomp($qtyGood, '0.0000', 4) > 0) {
-            throw new QcValidationException('Parameter QC tidak lulus, qty bagus harus 0.', [
-                'qty_good' => 'Qty bagus harus 0 bila parameter tidak lulus.',
-            ]);
-        }
+        // Field disposition lama dari form/JS lama diabaikan. Keputusan QC
+        // hanya lulus atau tidak lulus untuk seluruh hasil jadi.
         $sampleMin = null;
         $sampleAvg = null;
-        if (in_array((string) $wo['wo_type'], ['L3', 'QC'], true)) {
-            if (isset($payload['sample_weight_min_g']) && $payload['sample_weight_min_g'] !== '') {
+        if ((string) $wo['wo_type'] === 'L3') {
+            if (isset($payload['sample_weight_min_g']) && $payload['sample_weight_min_g'] !== '' && $payload['sample_weight_min_g'] !== null) {
                 $sampleMin = bcadd($parseQty($payload['sample_weight_min_g'], 'sample_weight_min_g'), '0', 2);
             }
-            if (isset($payload['sample_weight_avg_g']) && $payload['sample_weight_avg_g'] !== '') {
+            if (isset($payload['sample_weight_avg_g']) && $payload['sample_weight_avg_g'] !== '' && $payload['sample_weight_avg_g'] !== null) {
                 $sampleAvg = bcadd($parseQty($payload['sample_weight_avg_g'], 'sample_weight_avg_g'), '0', 2);
             }
-            $netWeight = bcadd((string) ($wo['net_weight_grams'] ?? '100'), '0', 2);
-            if (bccomp($netWeight, '0.00', 2) <= 0) {
-                $netWeight = '100.00';
-            }
-            if ($sampleMin !== null && bccomp($sampleMin, $netWeight, 2) < 0 && bccomp($qtyGood, '0.0000', 4) > 0) {
-                throw new QcValidationException('Berat sampel minimum di bawah standar ' . $netWeight . 'g, qty bagus tidak boleh lulus.', [
-                    'sample_weight_min_g' => 'Berat minimum di bawah standar.',
-                ]);
+            foreach (['sample_weight_min_g' => $sampleMin, 'sample_weight_avg_g' => $sampleAvg] as $field => $value) {
+                if ($value !== null && bccomp($value, '0.00', 2) <= 0) {
+                    throw new QcValidationException($field . ' harus lebih dari 0.', [$field => 'Harus lebih dari 0.']);
+                }
             }
             if ($sampleMin !== null && $sampleAvg !== null && bccomp($sampleAvg, $sampleMin, 2) < 0) {
                 throw new QcValidationException('Berat sampel rata rata tidak boleh lebih kecil dari minimum.', [
@@ -599,17 +521,19 @@ class QcLineInspectionService
                 ]);
             }
         }
-        $aggregateGood = bcadd(bcadd((string) ($wo['qty_good'] ?? '0'), '0', 4), $qtyGood, 4);
-        if (bccomp($aggregateGood, bcadd((string) ($wo['qty_target'] ?? '0'), '0', 4), 4) !== 0
-            && $varianceReason === '' && trim((string) ($wo['variance_reason'] ?? '')) === '') {
-            throw new QcValidationException('Alasan selisih qty bagus QC dari target wajib diisi.', [
-                'variance_reason' => 'Alasan variansi wajib diisi.',
-            ]);
+        $resultStatus = $parameterStatus;
+        if ((string) $wo['wo_type'] === 'L3' && $sampleMin !== null) {
+            $netWeight = bcadd((string) ($wo['net_weight_grams'] ?? '100'), '0', 2);
+            if (bccomp($netWeight, '0.00', 2) <= 0) {
+                $netWeight = '100.00';
+            }
+            if (bccomp($sampleMin, $netWeight, 2) < 0) {
+                $resultStatus = 'TIDAK_LULUS';
+                if ($notes === '') {
+                    $notes = 'Berat sampel minimum ' . $sampleMin . 'g di bawah standar ' . $netWeight . 'g.';
+                }
+            }
         }
-        $resultStatus = $parameterStatus === 'LULUS'
-            && bccomp($qtyRework, '0.0000', 4) === 0
-            && bccomp($aggregateGood, '0.0000', 4) > 0
-            ? 'LULUS' : 'TIDAK_LULUS';
 
         if ($resultStatus === 'TIDAK_LULUS' && $notes === '') {
             throw new QcValidationException('Catatan temuan QC wajib diisi ketika status TIDAK LULUS.', [
@@ -678,7 +602,10 @@ class QcLineInspectionService
             }
             $this->db->table('wo_qc_inspection_details')->insertBatch($detailRows);
 
-            // Perbarui gate status pada D3 melalui API-22 (otomatis mencatat audit log via API-01)
+            // Perbarui gate status pada D3 melalui API-22 (otomatis mencatat audit log via API-01).
+            // Qty terpakai nyata Perlengkapan QC diteruskan apa adanya dari
+            // QC Inspector, D3 yang memvalidasi alokasi, mengurangi stok
+            // WH-PROD, dan mencatat usage per inspeksi.
             $gateResult = $this->workOrderQcGate->updateQcStatus($workOrderId, [
                 'wo_qc_inspection_id' => $qciId,
                 'inspection_number'   => $inspectionNumber,
@@ -690,14 +617,10 @@ class QcLineInspectionService
                 'role_code'           => $actor['role_code'],
                 'inspected_at'        => $nowSql,
                 'notes'               => $notes,
-                'qty_inspected'       => $qtyInspected,
-                'qty_good'            => $qtyGood,
-                'qty_reject'          => $qtyReject,
-                'qty_rework'          => $qtyRework,
                 'sample_weight_min_g' => $sampleMin,
                 'sample_weight_avg_g' => $sampleAvg,
-                'variance_reason'     => $varianceReason,
                 'failed_params'       => $failedCodes,
+                'qc_consumables'      => $payload['qc_consumables'] ?? $payload['qc_items'] ?? null,
                 'ip_address'          => $requestMeta['ip_address'] ?? null,
                 'user_agent'          => substr((string) ($requestMeta['user_agent'] ?? ''), 0, 255),
             ], isset($requestMeta['idempotency_key']) && trim((string) $requestMeta['idempotency_key']) !== ''
@@ -716,14 +639,11 @@ class QcLineInspectionService
                 'check_sequence'    => $nextSequence,
                 'result_status'     => $resultStatus,
                 'batch_number'      => (string) ($gateResult['batch_number'] ?? $wo['batch_number'] ?? ''),
-                'qty_inspected'     => $qtyInspected,
-                'qty_good'          => (string) ($gateResult['qty_good'] ?? $aggregateGood),
-                'qty_reject'        => (string) ($gateResult['qty_reject'] ?? $qtyReject),
-                'qty_rework'        => (string) ($gateResult['qty_rework'] ?? $qtyRework),
+                'qty_output'        => (string) ($gateResult['qty_output'] ?? $finishedQty),
                 'sample_weight_min_g' => $sampleMin,
                 'sample_weight_avg_g' => $sampleAvg,
-                'variance_reason'   => $varianceReason,
                 'wo_status'         => (string) ($gateResult['wo_status'] ?? $wo['status']),
+                'qc_consumables'    => $gateResult['qc_consumables'] ?? [],
                 'inspected_at'      => $nowSql,
                 'inspected_at_fmt'  => $nowWib->format('d/m/Y H:i'),
             ];
@@ -736,126 +656,123 @@ class QcLineInspectionService
     }
 
     /**
-     * Simpan kebutuhan consumable WO-QC (UC-20). Hanya QC Inspector, hanya
-     * saat WO-QC masih Draft; terkunci setelah Production merilisnya.
+     * Perlengkapan QC snapshot WO untuk form inspeksi. Hanya qty
+     * operasional, tanpa harga atau HPP.
      *
-     * @param array<string, mixed> $payload
-     * @param array<string, mixed> $actor
-     *
-     * @return array<string, mixed>
+     * @return list<array<string, mixed>>
      */
-    public function saveWoQcRequirements(array $payload, array $actor): array
+    private function qcConsumablesForWorkOrder(int $workOrderId): array
     {
-        $this->requireQcInspector($actor);
-        $workOrderId = (int) ($payload['work_order_id'] ?? 0);
-        $items       = $payload['items'] ?? [];
-        if ($workOrderId <= 0 || ! is_array($items) || $items === []) {
-            throw new QcValidationException('work_order_id dan minimal 1 item kebutuhan WO-QC wajib diisi.', [
-                'items' => 'Minimal satu item kebutuhan inspeksi wajib diinput pada WO-QC.',
-            ], 'VAL-096');
-        }
-
-        $clean = [];
-        foreach ($items as $item) {
-            if (! is_array($item)) {
-                throw new QcValidationException('Baris kebutuhan WO-QC tidak valid.');
-            }
-            $itemId = (int) ($item['item_id'] ?? 0);
-            $qtyRaw = $item['qty_required'] ?? $item['qty'] ?? null;
-            if ($itemId <= 0 || ! is_scalar($qtyRaw)
-                || ! preg_match('/^\d+(\.\d+)?$/', str_replace(',', '.', trim((string) $qtyRaw)))) {
-                throw new QcValidationException('Item dan qty kebutuhan WO-QC harus valid.', [
-                    'items' => 'Kuantitas kebutuhan inspeksi harus berupa angka lebih besar dari 0.',
-                ], 'VAL-097');
-            }
-            $qty = bcadd(str_replace(',', '.', trim((string) $qtyRaw)), '0', 4);
-            if (bccomp($qty, '0.0000', 4) <= 0) {
-                throw new QcValidationException('Qty kebutuhan WO-QC harus lebih dari 0.', [
-                    'items' => 'Kuantitas kebutuhan inspeksi harus berupa angka lebih besar dari 0.',
-                ], 'VAL-097');
-            }
-            $clean[$itemId] = bcadd($clean[$itemId] ?? '0.0000', $qty, 4);
-        }
-
-        $this->db->transBegin();
         try {
-            $wo = $this->db->query(
-                'SELECT id, pro_id, wo_number, wo_type, status FROM work_orders WHERE id = ? FOR UPDATE',
-                [$workOrderId]
-            )->getRowArray();
-            if ($wo === null || (string) $wo['wo_type'] !== 'QC') {
-                throw new QcValidationException('WO-QC tidak ditemukan.', ['work_order_id' => 'Work Order bukan WO-QC.'], 'VAL-004', 404);
-            }
-            if ((string) $wo['status'] !== 'Draft') {
-                throw new QcValidationException('Kebutuhan inspeksi tidak dapat diubah karena WO-QC sudah dirilis.', [
-                    'work_order_id' => 'Kebutuhan terkunci setelah WO-QC Released.',
-                ], 'VAL-098');
-            }
-
-            foreach (array_keys($clean) as $itemId) {
-                $itemRow = $this->db->query(
-                    'SELECT id, code, item_type, is_active FROM items WHERE id = ? LIMIT 1',
-                    [$itemId]
-                )->getRowArray();
-                $isActive = $itemRow !== null && in_array($itemRow['is_active'], [true, 1, '1', 't', 'true', 'TRUE'], true);
-                if ($itemRow === null || ! $isActive || (string) $itemRow['item_type'] !== 'QC_CONSUMABLE') {
-                    throw new QcValidationException('Item kebutuhan WO-QC harus consumable QC yang aktif.', [
-                        'items' => 'Item #' . $itemId . ' bukan QC_CONSUMABLE aktif.',
-                    ]);
-                }
-            }
-
-            $oldRows = $this->db->query(
-                'SELECT item_id, qty_required FROM wo_qc_requirements WHERE work_order_id = ? ORDER BY id ASC',
+            $rows = $this->db->query(
+                <<<'SQL'
+                SELECT wbs.id AS snapshot_id, wbs.item_id, i.code AS item_code, i.name AS item_name,
+                       u.code AS unit_code, wbs.usage_basis_snapshot,
+                       wbs.qty_recipe AS qty_standard, wbs.qty_reserve, wbs.qty_reserve_used,
+                       wbs.qty_required, wbs.qty_additional, wbs.qty_consumed, wbs.qty_leftover
+                FROM wo_bom_snapshots wbs
+                INNER JOIN items i ON i.id = wbs.item_id
+                INNER JOIN units u ON u.id = i.unit_id
+                WHERE wbs.work_order_id = ? AND wbs.item_type_snapshot = 'QC_CONSUMABLE'
+                ORDER BY i.code ASC, wbs.id ASC
+                SQL,
                 [$workOrderId]
             )->getResultArray();
-            $this->db->table('wo_qc_requirements')->where('work_order_id', $workOrderId)->delete();
-            $now = $this->nowJakarta()->format('Y-m-d H:i:sP');
-            foreach ($clean as $itemId => $qty) {
-                $this->db->table('wo_qc_requirements')->insert([
-                    'work_order_id' => $workOrderId,
-                    'item_id'       => $itemId,
-                    'qty_required'  => $qty,
-                    'created_by'    => (int) ($actor['id'] ?? $actor['user_id'] ?? 0),
-                    'created_at'    => $now,
-                    'updated_at'    => $now,
-                ]);
-            }
-
-            $this->auditLog->record([
-                'event_category'  => 'TRANSACTION',
-                'domain_code'     => 'D4',
-                'action'          => 'WO_QC_REQUIREMENTS_SAVED',
-                'status'          => 'SUCCESS',
-                'entity_type'     => 'wo_qc_requirements',
-                'entity_id'       => $workOrderId,
-                'entity_label'    => (string) $wo['wo_number'],
-                'document_number' => (string) $wo['wo_number'],
-                'old_values'      => ['items' => $oldRows],
-                'new_values'      => ['items' => array_map(
-                    static fn (int $itemId, string $qty): array => ['item_id' => $itemId, 'qty_required' => $qty],
-                    array_keys($clean),
-                    array_values($clean)
-                )],
-                'payload'         => ['source' => 'app'],
-                'source'          => 'app',
-                'user_id'         => (int) ($actor['id'] ?? $actor['user_id'] ?? 0),
-                'actor_username'  => (string) ($actor['username'] ?? ''),
-                'role_code'       => 'qc_inspector',
-            ]);
-
-            if ($this->db->transStatus() === false) {
-                throw new RuntimeException('Transaksi kebutuhan WO-QC gagal.');
-            }
-            $this->db->transCommit();
-        } catch (Throwable $e) {
-            if ($this->db->transStatus() !== false) {
-                $this->db->transRollback();
-            }
-            throw $e;
+        } catch (Throwable) {
+            return [];
         }
 
-        return $this->woQcRequirement->getByWorkOrder($workOrderId);
+        $decimal = static fn (mixed $value): string => bcadd(str_replace(',', '.', trim((string) ($value ?? '0'))), '0', 4);
+        $items = [];
+        foreach ($rows as $row) {
+            $qtyStandard = $decimal($row['qty_standard'] ?? '0');
+            $qtyReserve = $decimal($row['qty_reserve'] ?? '0');
+            $qtyReserveUsed = $decimal($row['qty_reserve_used'] ?? '0');
+            $qtyConsumed = $decimal($row['qty_consumed'] ?? '0');
+            $allocation = bcadd($decimal($row['qty_required'] ?? '0'), $decimal($row['qty_additional'] ?? '0'), 4);
+            $remaining = bcsub($allocation, $qtyConsumed, 4);
+            if (bccomp($remaining, '0.0000', 4) < 0) {
+                $remaining = '0.0000';
+            }
+            $reserveRemaining = bcsub($qtyReserve, $qtyReserveUsed, 4);
+            if (bccomp($reserveRemaining, '0.0000', 4) < 0) {
+                $reserveRemaining = '0.0000';
+            }
+            $basis = strtoupper(trim((string) ($row['usage_basis_snapshot'] ?? 'PER_INSPECTION')));
+            $defaultUsed = $qtyStandard;
+            if ($basis === 'PER_BATCH' && bccomp($qtyConsumed, '0.0000', 4) > 0) {
+                $defaultUsed = '0.0000';
+            }
+            if (bccomp($defaultUsed, $remaining, 4) > 0) {
+                $defaultUsed = $remaining;
+            }
+            $items[] = [
+                'snapshot_id' => (int) $row['snapshot_id'],
+                'wo_bom_snapshot_id' => (int) $row['snapshot_id'],
+                'item_id' => (int) $row['item_id'],
+                'item_code' => (string) $row['item_code'],
+                'item_name' => (string) $row['item_name'],
+                'unit_code' => (string) $row['unit_code'],
+                'usage_basis' => $basis,
+                'usage_basis_snapshot' => $basis,
+                'usage_basis_label' => $basis === 'PER_BATCH' ? 'per batch' : 'per pemeriksaan',
+                'qty_standard' => $qtyStandard,
+                'qty_reserve' => $qtyReserve,
+                'qty_reserve_remaining' => $reserveRemaining,
+                'qty_consumed' => $qtyConsumed,
+                'qty_leftover' => $remaining,
+                'qty_allocation_remaining' => $remaining,
+                'qty_used_default' => $defaultUsed,
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * @param list<int> $inspectionIds
+     * @return array<int, list<array<string, mixed>>>
+     */
+    private function qcUsageByInspectionIds(array $inspectionIds): array
+    {
+        if ($inspectionIds === []) {
+            return [];
+        }
+        try {
+            $placeholders = implode(',', array_fill(0, count($inspectionIds), '?'));
+            $rows = $this->db->query(
+                "SELECT usage.wo_qc_inspection_id, usage.wo_bom_snapshot_id, usage.item_id,
+                        i.code AS item_code, i.name AS item_name, u.code AS unit_code,
+                        usage.batch_number, usage.usage_basis_snapshot,
+                        usage.qty_standard, usage.qty_used, usage.created_at
+                 FROM wo_qc_consumable_usages usage
+                 INNER JOIN items i ON i.id = usage.item_id
+                 INNER JOIN units u ON u.id = i.unit_id
+                 WHERE usage.wo_qc_inspection_id IN ({$placeholders})
+                 ORDER BY usage.id ASC",
+                $inspectionIds
+            )->getResultArray();
+        } catch (Throwable) {
+            return [];
+        }
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int) $row['wo_qc_inspection_id']][] = [
+                'wo_bom_snapshot_id' => (int) $row['wo_bom_snapshot_id'],
+                'item_id' => (int) $row['item_id'],
+                'item_code' => (string) $row['item_code'],
+                'item_name' => (string) $row['item_name'],
+                'unit_code' => (string) $row['unit_code'],
+                'batch_number' => (string) $row['batch_number'],
+                'usage_basis_snapshot' => (string) $row['usage_basis_snapshot'],
+                'qty_standard' => bcadd((string) $row['qty_standard'], '0', 4),
+                'qty_used' => bcadd((string) $row['qty_used'], '0', 4),
+                'created_at' => (string) $row['created_at'],
+            ];
+        }
+
+        return $map;
     }
 
     /** @param array<string, mixed> $actor */
@@ -863,71 +780,22 @@ class QcLineInspectionService
     {
         $actorId = (int) ($actor['id'] ?? $actor['user_id'] ?? 0);
         if ($actorId <= 0 || (string) ($actor['role_code'] ?? '') !== 'qc_inspector') {
-            throw QcValidationException::forbidden('Hanya QC Inspector yang dapat mengisi dan menetapkan hasil inspeksi QC. Production dan PPIC hanya dapat melihat kebutuhan, status, dan hasil QC.');
+            throw QcValidationException::forbidden('Hanya QC Inspector yang dapat mengisi hasil inspeksi QC dan qty terpakai nyata Perlengkapan QC. Production dan PPIC tidak mengisi pemakaian ini, PPIC hanya menetapkan takaran standar Master BOM.');
         }
     }
 
     /**
-     * Siap diinspeksi: L1-L3 Completed menunggu QC; WO-QC sesudah dirilis
-     * Production atau Rework menunggu inspeksi ulang QC.
+     * Siap diinspeksi: WO L1-L3 Completed yang menunggu keputusan QC.
+     * Sesudah TIDAK_LULUS, Production mengerjakan ulang lalu menyelesaikan
+     * WO lagi sehingga qc_status kembali PENDING.
      *
      * @param array<string, mixed> $wo
      */
     private function isInspectable(array $wo): bool
     {
-        $type     = (string) ($wo['wo_type'] ?? '');
-        $status   = (string) ($wo['status'] ?? '');
-        $qcStatus = (string) ($wo['qc_status'] ?? '');
-
-        if ($qcStatus === 'LULUS') {
-            return false;
-        }
-        if ($type === 'QC') {
-            $isReadyStatus = in_array($status, ['Released', 'In Progress', 'Rework', 'Completed'], true)
-                && in_array($qcStatus, ['PENDING', 'TIDAK_LULUS'], true);
-
-            if (! $isReadyStatus) {
-                return false;
-            }
-
-            return $this->isL3CompletedForPro((int) ($wo['pro_id'] ?? 0));
-        }
-
-        return in_array($type, ['L1', 'L2', 'L3'], true)
-            && $status === 'Completed'
-            && $qcStatus === 'PENDING';
-    }
-
-    /**
-     * Memastikan WO L3 pada PRO yang sama sudah selesai (Completed) sebelum WO-QC muncul & dapat diinspeksi.
-     */
-    private function isL3CompletedForPro(int $proId): bool
-    {
-        if ($proId <= 0) {
-            return false;
-        }
-
-        if (array_key_exists($proId, $this->l3CompletedProCache)) {
-            return $this->l3CompletedProCache[$proId];
-        }
-
-        $l3Wos = $this->workOrderQuery->listByFilter([
-            'pro_id'   => $proId,
-            'wo_types' => ['L3'],
-            'limit'    => 10,
-        ]);
-
-        $completed = false;
-        foreach ($l3Wos as $l3) {
-            if ((string) ($l3['status'] ?? '') === 'Completed' && (string) ($l3['qc_status'] ?? '') === 'LULUS') {
-                $completed = true;
-                break;
-            }
-        }
-
-        $this->l3CompletedProCache[$proId] = $completed;
-
-        return $completed;
+        return in_array((string) ($wo['wo_type'] ?? ''), self::LINE_WO_TYPES, true)
+            && (string) ($wo['status'] ?? '') === 'Completed'
+            && (string) ($wo['qc_status'] ?? '') === 'PENDING';
     }
 
     /**
@@ -1060,7 +928,7 @@ class QcLineInspectionService
     private function buildParameterSummary(array $details): string
     {
         if ($details === []) {
-            return '—';
+            return '-';
         }
 
         $parts = [];

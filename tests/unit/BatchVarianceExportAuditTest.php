@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CodeIgniter\Test\CIUnitTestCase;
 
 /**
- * Audit batch produksi, disposition QC, variansi, gate WO-QC, cadangan
+ * Audit batch produksi, hasil QC per batch, variansi, cadangan
  * WH-PROD, dan penempatan export. Export hanya di Laporan, halaman
  * operasional D3 tidak punya tombol CSV atau PDF.
  */
@@ -67,37 +67,38 @@ final class BatchVarianceExportAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('Cadangan Sisa', $controller);
     }
 
-    public function testWoQcWaitsForL3Everywhere(): void
+    public function testNoWoQcStageAnywhere(): void
     {
         foreach ([
             'app/Views/d3/wo/index.php',
             'app/Views/d3/wo/detail.php',
             'app/Views/d3/pro/detail.php',
             'app/Views/dashboard/production.php',
+            'app/Views/qc/line_inspections/inspect.php',
         ] as $path) {
-            $this->assertStringContainsString('Menunggu L3 Pengemasan', $this->source($path), $path);
-            $this->assertStringNotContainsString('Siap Diinspeksi QC', $this->source($path), $path);
+            $this->assertStringNotContainsString('WO-QC', $this->source($path), $path);
+            $this->assertStringNotContainsString('Menunggu L3 Pengemasan', $this->source($path), $path);
         }
 
         $gate = $this->source('app/Modules/D3/Services/WorkOrderService.php');
-        $this->assertStringContainsString("qc_status'] ?? '') !== 'LULUS'", $gate);
-        $this->assertStringContainsString('Menunggu L3 Pengemasan', $gate);
+        $this->assertStringContainsString("['L1', 'L2', 'L3']", $gate);
 
         $qc = $this->source('app/Modules/D4/Services/QcLineInspectionService.php');
         $this->assertStringContainsString('isInspectable', $qc);
         $inspectView = $this->source('app/Views/qc/line_inspections/inspect.php');
-        $this->assertStringContainsString('Menunggu L3 Pengemasan', $inspectView);
-        $this->assertStringContainsString('input-qty-good', $inspectView);
+        $this->assertStringNotContainsString('input-qty-good', $inspectView);
+        $this->assertStringNotContainsString('input-qty-reject', $inspectView);
         $this->assertStringContainsString('input-sample-min', $inspectView);
+        $this->assertStringContainsString('input-sample-avg', $inspectView);
     }
 
     public function testBatchDispositionAndReserveFlow(): void
     {
-        $migration = $this->source('app/Database/Migrations/2026-12-22-000010_AddProductionBatchAndQcDisposition.php');
+        $migration = $this->source('app/Database/Migrations/2026-10-01-000004_CreateD3ProductionTables.php')
+            . $this->source('app/Database/Migrations/2026-10-01-000003_CreateD2WarehouseTables.php');
         $this->assertStringContainsString('batch_number', $migration);
         $this->assertStringContainsString('qty_reserve_used', $migration);
         $this->assertStringContainsString('parent_batch_id', $migration);
-        $this->assertStringNotContainsString('createTable', $migration);
         $this->assertStringNotContainsString('ppic_approval', $migration);
 
         $ir = $this->source('app/Modules/D2/Services/IrReceiptPostingService.php');
@@ -111,22 +112,22 @@ final class BatchVarianceExportAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('SPBB Lanjutan ditolak selama cadangan masih ada', $spbb);
 
         $result = $this->source('app/Modules/D3/Services/ProResultService.php');
-        $this->assertStringContainsString('qty bagus akhir QC', $result);
+        $this->assertStringContainsString('qty bagus akhir', $result);
         $this->assertStringContainsString('bcdiv($totalHpp, $qtyGood, 2)', $result);
 
         $woDetail = $this->source('app/Views/d3/wo/detail.php');
         $this->assertStringContainsString('Cadangan Awal', $woDetail);
         $this->assertStringContainsString('Cadangan Terpakai', $woDetail);
         $this->assertStringContainsString('Cadangan Sisa', $woDetail);
-        $this->assertStringContainsString('Hasil Jadi Aktual', $woDetail);
-        $this->assertStringContainsString('variance_reason', $woDetail);
+        $this->assertStringContainsString('Hasil Produksi', $woDetail);
+        $this->assertStringContainsString('execution_notes', $woDetail);
     }
 
     public function testSeederHasRealisticBatchStates(): void
     {
         $seeder = $this->source('app/Database/Seeds/TransactionHistorySeeder.php');
         $this->assertStringContainsString('seedBatchVarianceDemo', $seeder);
-        $this->assertStringContainsString('Menunggu L3 Pengemasan', $seeder);
+        $this->assertStringNotContainsString('WO_QC', $seeder);
         $this->assertStringContainsString('siap PRO Result', $seeder);
         $this->assertStringContainsString('qty_reserve_used', $seeder);
     }

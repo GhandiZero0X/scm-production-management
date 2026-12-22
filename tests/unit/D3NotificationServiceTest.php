@@ -85,7 +85,7 @@ final class D3NotificationServiceTest extends CIUnitTestCase
         $this->assertCount(3, $result['events']);
         $this->assertSame(['Selesai', 'Selesai', 'Selesai'], array_column($result['events'], 'status_label'));
         $this->assertSame(
-            ['qc:31', 'spbb-posted:22', 'so-approved:15'],
+            ['qc:31:31', 'spbb-posted:22', 'so-approved:15'],
             array_column($result['events'], 'key')
         );
     }
@@ -129,6 +129,37 @@ final class D3NotificationServiceTest extends CIUnitTestCase
         $rows[0]['so_qty_remaining'] = 0;
         $afterWorkDone = new D3NotificationService(new FakeD3NotificationDb($rows, []));
         $this->assertSame(204, $afterWorkDone->listForUser(7, 'production', 200)['pending_count']);
+    }
+
+    public function testQcSpbbLanjutanCompletedPendingStaysPendingForPpic(): void
+    {
+        $rows = $this->auditRows();
+        $rows[0]['wo_status'] = 'Completed';
+        $rows[0]['wo_qc_status'] = 'PENDING';
+        $rows[0]['requested_spbb_status'] = 'Requested';
+        $rows[0]['request_reason'] = 'Cadangan dan sisa habis untuk pemeriksaan ulang';
+        $rows[0]['request_items'] = json_encode([[
+            'item_id' => 12, 'item_type' => 'QC_CONSUMABLE',
+            'item_code' => 'QC-LBL-01', 'item_name' => 'Label QC', 'qty_requested' => '2.0000',
+        ]]);
+        $shortage = [[
+            'id' => 44, 'wo_number' => 'WO-44-L2', 'wo_type' => 'L2', 'level_name' => 'Pembumbuan',
+            'status' => 'Completed', 'qc_status' => 'PENDING', 'updated_at' => '2026-12-21 11:00:00+07',
+            'pro_number' => 'PRO-44', 'product_name' => 'Keripik Original',
+            'item_code' => 'QC-LBL-01', 'item_name' => 'Label QC', 'unit_code' => 'PCS',
+        ]];
+        $service = new D3NotificationService(new FakeD3NotificationDb($rows, [], $shortage));
+        $result = $service->listForUser(8, 'ppic_manager', 50);
+        $types = array_column($result['events'], 'type');
+        $this->assertContains('spbb_lanjutan_qc', $types);
+        $this->assertContains('qc_shortage', $types);
+        foreach ($result['events'] as $event) {
+            if ($event['type'] === 'spbb_lanjutan_qc') {
+                $this->assertFalse($event['is_resolved']);
+                $this->assertStringContainsString('QC-LBL-01', $event['message']);
+                $this->assertStringContainsString('Cadangan dan sisa habis', $event['message']);
+            }
+        }
     }
 
     /** @return list<array<string, mixed>> */
@@ -186,7 +217,8 @@ final class FakeD3NotificationDb extends BaseConnection
      */
     public function __construct(
         private array $auditRows,
-        private array $pendingRows
+        private array $pendingRows,
+        private array $qcShortageRows = []
     ) {
         parent::__construct(['database' => 'fake', 'DBDriver' => 'Postgre']);
     }
@@ -219,6 +251,7 @@ final class FakeD3NotificationDb extends BaseConnection
         $rows = match (true) {
             str_contains($sql, '/*d3-notification-audit*/') => $this->auditRows,
             str_contains($sql, '/*d3-notification-pending*/') => $this->pendingRows,
+            str_contains($sql, '/*d3-notification-qc-shortage*/') => $this->qcShortageRows,
             str_contains($sql, 'FROM sales_order_items soi') => [['id' => 99]],
             default => [],
         };

@@ -17,7 +17,7 @@ class BomLevelModel extends Model
     protected $allowedFields    = ['bom_header_id', 'level_no', 'level_name', 'overhead_utility_rate'];
     protected $useTimestamps    = false;
     protected $validationRules  = [
-        'level_no' => 'required|in_list[1,2,3,4]',
+        'level_no' => 'required|in_list[1,2,3]',
         'overhead_utility_rate' => 'permit_empty|numeric|greater_than_equal_to[0]',
     ];
 

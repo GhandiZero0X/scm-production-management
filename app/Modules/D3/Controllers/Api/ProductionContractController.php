@@ -113,9 +113,9 @@ class ProductionContractController extends BaseController
                     'spbb_id' => ['spbb_id wajib berupa bilangan bulat positif.'],
                 ]);
             }
-            if (! in_array($spbbType, ['AWAL', 'LANJUTAN', 'WO_QC'], true)) {
-                return $this->apiError('VAL-002', 'spbb_type harus AWAL, LANJUTAN, atau WO_QC.', 422, [
-                    'spbb_type' => ['spbb_type harus AWAL, LANJUTAN, atau WO_QC.'],
+            if (! in_array($spbbType, ['AWAL', 'LANJUTAN'], true)) {
+                return $this->apiError('VAL-002', 'spbb_type harus AWAL atau LANJUTAN.', 422, [
+                    'spbb_type' => ['spbb_type harus AWAL atau LANJUTAN.'],
                 ]);
             }
             if (isset($input['items']) && ! is_array($input['items'])) {
@@ -196,7 +196,7 @@ class ProductionContractController extends BaseController
 
     /**
      * API Tambahan: POST /api/v1/production/orders/{id}/release-all
-     * Merilis WO L1-L3 dan WO-QC beserta SPBB Awal/WO-QC, sama seperti
+     * Merilis WO L1-L3 beserta SPBB Awal, sama seperti
      * tombol rilis semua di web. Tanpa body. Idempotency-Key wajib.
      */
     public function releaseAll(int $id): ResponseInterface
@@ -210,7 +210,7 @@ class ProductionContractController extends BaseController
             $result = Services::workOrderService()->releaseAllForPro($id, $this->actor(), $key);
 
             // Query ulang ringkas untuk verifikasi: status WO sesudah rilis
-            // dan dokumen SPBB Awal/WO-QC yang terbentuk per WO.
+            // dan dokumen SPBB Awal yang terbentuk per WO.
             $detail     = Services::proService()->getProDetail($id);
             $workOrders = [];
             $spbbDocs   = [];
@@ -229,7 +229,7 @@ class ProductionContractController extends BaseController
                 }
                 try {
                     foreach (Services::spbbQuery()->listByWorkOrder(['wo_id' => $woId]) as $doc) {
-                        if (is_array($doc) && in_array(strtoupper((string) ($doc['spbb_type'] ?? '')), ['AWAL', 'WO_QC'], true)) {
+                        if (is_array($doc) && strtoupper((string) ($doc['spbb_type'] ?? '')) === 'AWAL') {
                             $spbbDocs[] = $doc;
                         }
                     }
@@ -241,6 +241,9 @@ class ProductionContractController extends BaseController
             }
 
             $data = array_merge($result, [
+                'batch_number'    => (string) ($result['batch_number'] ?? '') !== ''
+                    ? (string) $result['batch_number']
+                    : (string) ($detail['pro']['batch_number'] ?? ''),
                 'pro_id'          => $id,
                 'pro_number'      => (string) ($detail['pro']['pro_number'] ?? ''),
                 'work_orders'     => $workOrders,
@@ -298,7 +301,7 @@ class ProductionContractController extends BaseController
                     'submit_action' => ['submit_action harus complete atau save_progress.'],
                 ]);
             }
-            foreach (['qty_output', 'operator_name', 'execution_notes', 'started_at', 'completed_at'] as $field) {
+            foreach (['qty_output', 'operator_name', 'execution_notes', 'variance_reason', 'started_at', 'completed_at'] as $field) {
                 if (isset($input[$field]) && ! is_scalar($input[$field])) {
                     return $this->apiError('VAL-002', $field . ' tidak valid.', 422, [
                         $field => [$field . ' tidak valid.'],
@@ -316,7 +319,7 @@ class ProductionContractController extends BaseController
             // Hanya field form web yang diteruskan, actor dari sesi.
             $payload = array_intersect_key($input, array_flip([
                 'submit_action', 'qty_output', 'operator_name', 'execution_notes',
-                'started_at', 'completed_at', 'rm', 'jasa',
+                'variance_reason', 'started_at', 'completed_at', 'rm', 'jasa',
             ]));
 
             return $this->apiSuccess(
@@ -363,7 +366,11 @@ class ProductionContractController extends BaseController
 
             return $this->apiCreated(
                 FinancialVisibility::sanitize(Services::proResult()->recordResult(
-                    ['pro_id' => $proId, 'qty_produced' => $input['qty_produced']],
+                    [
+                        'pro_id'          => $proId,
+                        'qty_produced'    => $input['qty_produced'],
+                        'variance_reason' => is_scalar($input['variance_reason'] ?? null) ? (string) $input['variance_reason'] : '',
+                    ],
                     $this->actor(),
                     'api',
                     $key

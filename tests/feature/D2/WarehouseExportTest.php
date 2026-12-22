@@ -147,9 +147,9 @@ final class WarehouseExportTest extends CIUnitTestCase
         $this->assertStringStartsWith('%PDF-', $single['content']);
         $this->assertStringContainsString('SURAT PENGELUARAN BAHAN BAKU', (string) $single['html_preview']);
         $this->assertStringContainsString('SPBB-202612-0001', (string) $single['html_preview']);
-        $this->assertStringContainsString('Diserahkan Oleh (Gudang)', (string) $single['html_preview']);
-        $this->assertStringContainsString('Diterima Oleh (Produksi)', (string) $single['html_preview']);
-        $this->assertStringNotContainsString('Diterima Oleh (Tim QC)', (string) $single['html_preview']);
+        $this->assertStringContainsString('Staff Gudang (WH-RM)', (string) $single['html_preview']);
+        $this->assertStringContainsString('Staff Produksi', (string) $single['html_preview']);
+        $this->assertStringNotContainsString('Tim Quality Control', (string) $single['html_preview']);
 
         // 2. scope=RECAP_BY_PRO (gabungan semua SPBB Posted 1 PRO + 3 blok TTD)
         $recap = $service->export('spbb', 'pdf', ['scope' => 'RECAP_BY_PRO', 'pro_id' => 1], $actor);
@@ -160,9 +160,9 @@ final class WarehouseExportTest extends CIUnitTestCase
         $this->assertStringContainsString('SPBB-202612-0001', (string) $recap['html_preview']);
         $this->assertStringContainsString('SPBB-202612-0002', (string) $recap['html_preview']);
         $this->assertStringContainsString('SPBB-202612-0003', (string) $recap['html_preview']);
-        $this->assertStringContainsString('Diserahkan Oleh (Gudang)', (string) $recap['html_preview']);
-        $this->assertStringContainsString('Diterima Oleh (Produksi)', (string) $recap['html_preview']);
-        $this->assertStringContainsString('Diterima Oleh (Tim QC)', (string) $recap['html_preview']);
+        $this->assertStringContainsString('Staff Gudang (WH-RM)', (string) $recap['html_preview']);
+        $this->assertStringContainsString('Staff Produksi', (string) $recap['html_preview']);
+        $this->assertStringContainsString('Tim Quality Control', (string) $recap['html_preview']);
 
         // 3. scope=PER_SPBB_BY_PRO (semua SPBB pada 1 PRO dalam 1 PDF, terpisah per lembar)
         $perSpbb = $service->export('spbb', 'pdf', ['scope' => 'PER_SPBB_BY_PRO', 'pro_id' => 1], $actor);
@@ -176,8 +176,8 @@ final class WarehouseExportTest extends CIUnitTestCase
         $this->assertStringContainsString('SPBB-202612-0002', $perHtml);
         $this->assertStringContainsString('Lembar 1 dari 2', $perHtml);
         $this->assertStringContainsString('Lembar 2 dari 2', $perHtml);
-        $this->assertStringContainsString('Diterima Oleh (Produksi)', $perHtml);
-        $this->assertStringContainsString('Diterima Oleh (Tim QC)', $perHtml);
+        $this->assertStringContainsString('Staff Produksi', $perHtml);
+        $this->assertStringNotContainsString('Tim Quality Control', $perHtml);
 
         // 4. HTTP routes for SPBB single, PRO recap, and PER_SPBB_BY_PRO PDF
         Services::injectMock('warehouseExport', $service);
@@ -599,14 +599,14 @@ final class WarehouseExportTest extends CIUnitTestCase
                         'pro_id' => 1, 'pro_number' => 'PRO-202612-0001', 'pro_type' => 'TUNGGAL',
                         'fg_code' => 'FG-KTG-ORI', 'fg_name' => 'Keripik Kentang Original 100g',
                         'pro_qty_target' => '1000.0000', 'spbb_count' => 3,
-                        'wo_scope_label' => 'WO-L1, WO-QC',
+                        'wo_scope_label' => 'WO-L1, WO-L2',
                         'min_posted_at' => '2026-12-02 08:30:00+07', 'max_posted_at' => '2026-12-03 08:00:00+07',
                         'notes' => [
                             ['spbb_number' => 'SPBB-202612-0002', 'spbb_type' => 'LANJUTAN', 'notes' => 'Tambahan kentang susut penggorengan'],
                         ],
                         'spbb_selector' => [
                             ['spbb_id' => 1, 'spbb_number' => 'SPBB-202612-0001', 'spbb_type' => 'AWAL', 'wo_type' => 'L1'],
-                            ['spbb_id' => 2, 'spbb_number' => 'SPBB-202612-0002', 'spbb_type' => 'WO_QC', 'wo_type' => 'QC'],
+                            ['spbb_id' => 2, 'spbb_number' => 'SPBB-202612-0002', 'spbb_type' => 'LANJUTAN', 'wo_type' => 'L1'],
                         ],
                         'spbb_documents' => [
                             [
@@ -626,18 +626,18 @@ final class WarehouseExportTest extends CIUnitTestCase
                                 ],
                             ],
                             [
-                                'id' => 2, 'spbb_number' => 'SPBB-202612-0002', 'spbb_type' => 'WO_QC',
-                                'pro_id' => 1, 'wo_id' => 2, 'parent_spbb_number' => null, 'status' => 'Posted',
-                                'request_notes' => 'Pengeluaran consumable inspeksi QC',
-                                'requested_by_name' => 'Rina QC', 'posted_by_name' => 'Agus Gudang',
-                                'posted_at' => '2026-12-03 08:00:00+07', 'wo_number' => 'WO-202612-0001-QC',
-                                'wo_type' => 'QC', 'level_name' => 'Inspeksi Mutu',
+                                'id' => 2, 'spbb_number' => 'SPBB-202612-0002', 'spbb_type' => 'LANJUTAN',
+                                'pro_id' => 1, 'wo_id' => 1, 'parent_spbb_number' => 'SPBB-202612-0001', 'status' => 'Posted',
+                                'request_notes' => 'Tambahan kentang susut penggorengan',
+                                'requested_by_name' => 'Budi Produksi', 'posted_by_name' => 'Agus Gudang',
+                                'posted_at' => '2026-12-03 08:00:00+07', 'wo_number' => 'WO-202612-0001-L1',
+                                'wo_type' => 'L1', 'level_name' => 'Penggorengan',
                                 'items' => [
                                     [
-                                        'item_code' => 'QC-LBL-01', 'item_name' => 'Label Karantina QC',
-                                        'batch_number' => 'BTH-QC-001', 'expired_date' => null,
-                                        'source_location_code' => 'LOC-RM-A1', 'dest_location_code' => null,
-                                        'qty_issued' => '10.0000', 'unit_code' => 'PCS',
+                                        'item_code' => 'RM-KTG-01', 'item_name' => 'Kentang Dieng Segar',
+                                        'batch_number' => 'BTH-RM-202612-001', 'expired_date' => '2026-12-20',
+                                        'source_location_code' => 'LOC-RM-A1', 'dest_location_code' => 'LOC-PROD-L1',
+                                        'qty_issued' => '5.0000', 'unit_code' => 'KG',
                                     ],
                                 ],
                             ],
@@ -645,7 +645,7 @@ final class WarehouseExportTest extends CIUnitTestCase
                         'consolidated_rows' => [
                             ['spbb_number' => 'SPBB-202612-0001', 'spbb_type' => 'AWAL', 'parent_spbb_number' => null, 'wo_type' => 'L1', 'level_name' => 'Penggorengan', 'item_code' => 'RM-KTG-01', 'item_name' => 'Kentang Dieng Segar', 'batch_number' => 'BTH-RM-202612-001', 'expired_date' => '2026-12-20', 'source_location_code' => 'LOC-RM-A1', 'dest_location_code' => 'LOC-PROD-L1', 'qty_issued' => '250.0000', 'unit_code' => 'KG'],
                             ['spbb_number' => 'SPBB-202612-0002', 'spbb_type' => 'LANJUTAN', 'parent_spbb_number' => 'SPBB-202612-0001', 'wo_type' => 'L1', 'level_name' => 'Penggorengan', 'item_code' => 'RM-KTG-01', 'item_name' => 'Kentang Dieng Segar', 'batch_number' => 'BTH-RM-202612-001', 'expired_date' => '2026-12-20', 'source_location_code' => 'LOC-RM-A1', 'dest_location_code' => 'LOC-PROD-L1', 'qty_issued' => '5.0000', 'unit_code' => 'KG'],
-                            ['spbb_number' => 'SPBB-202612-0003', 'spbb_type' => 'WO_QC', 'parent_spbb_number' => null, 'wo_type' => 'QC', 'level_name' => 'Inspeksi Mutu', 'item_code' => 'QC-LBL-01', 'item_name' => 'Label Karantina QC', 'batch_number' => 'BTH-QC-001', 'expired_date' => null, 'source_location_code' => 'LOC-RM-A1', 'dest_location_code' => null, 'qty_issued' => '10.0000', 'unit_code' => 'PCS'],
+                            ['spbb_number' => 'SPBB-202612-0003', 'spbb_type' => 'AWAL', 'parent_spbb_number' => null, 'wo_type' => 'L2', 'level_name' => 'Pembumbuan', 'item_code' => 'RM-BMB-ORI', 'item_name' => 'Bumbu Original', 'batch_number' => 'BTH-RM-202612-002', 'expired_date' => '2027-06-20', 'source_location_code' => 'LOC-RM-A1', 'dest_location_code' => 'LOC-PROD-L2', 'qty_issued' => '10.0000', 'unit_code' => 'KG'],
                         ],
                     ],
                     'signers' => [

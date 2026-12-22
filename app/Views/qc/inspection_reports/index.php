@@ -147,7 +147,7 @@ $bootData = [
           <thead>
             <tr>
               <th>Nomor PRO</th>
-              <th>Referensi WO-QC</th>
+              <th>Referensi WO L3</th>
               <th>Produk Finish Good</th>
               <th class="text-end">Qty Produksi</th>
               <th>Status</th>

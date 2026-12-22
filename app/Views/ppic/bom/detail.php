@@ -6,16 +6,18 @@
 $typeLabel = static fn (string $t): string => match ($t) {
     'RM'            => 'Bahan Baku',
     'JASA'          => 'Jasa Utilitas',
-    'QC_CONSUMABLE' => 'Bahan QC',
+    'QC_CONSUMABLE' => 'Perlengkapan QC',
     default         => $t,
 };
 $typeChip = static fn (string $t): string => match ($t) {
     'RM'            => 'jfn-chip-amber',
     'JASA'          => 'jfn-chip-blue',
-    'QC_CONSUMABLE' => 'jfn-chip-green',
+    'QC_CONSUMABLE' => 'jfn-chip-indigo',
     default         => 'jfn-chip-gray',
 };
-$totalItemsCount = count($detail['requirements'] ?? []);
+$componentRequirements = array_values(array_filter($detail['requirements'] ?? [], static fn (array $row): bool => ($row['item_type'] ?? '') !== 'QC_CONSUMABLE'));
+$qcRequirements = array_values(array_filter($detail['requirements'] ?? [], static fn (array $row): bool => ($row['item_type'] ?? '') === 'QC_CONSUMABLE'));
+$totalItemsCount = count($componentRequirements);
 $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v ?? 0), 4, ',', '.'), '0'), ',');
 ?>
 <div class="jfn-page-header">
@@ -46,18 +48,13 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   </div>
 </div>
 
-<?php if (! empty($detail['awaiting_qc'])): ?>
+<?php if (! empty($detail['awaiting_activation'])): ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
-    <span>
-      <strong>Menunggu QC:</strong>
-      <?= ! empty($canQcBom)
-          ? 'Isi Bahan QC L4 di bawah untuk mengaktifkan BOM ini.'
-          : 'BOM ini belum aktif dan belum bisa dipakai untuk PRO. Menunggu pengisian Bahan QC L4.' ?>
-    </span>
+    <span><strong>Menunggu Aktivasi:</strong> BOM ini belum aktif dan belum bisa dipakai untuk PRO. PPIC dapat menjadikannya Default Aktif bila Level 1-3 lengkap dan layak.</span>
   </div>
 <?php endif; ?>
 
-<?php if (($detail['status'] ?? '') === 'INACTIVE' && empty($detail['eligible_for_default'])): ?>
+<?php if (in_array(($detail['status'] ?? ''), ['INACTIVE', 'WAITING_QC'], true) && empty($detail['eligible_for_default'])): ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
     <span><strong>Belum layak menjadi Default Aktif:</strong> <?= esc(implode(' ', $detail['eligibility_errors'] ?? [])) ?></span>
   </div>
@@ -77,11 +74,13 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
     <div class="jfn-kpi-card jfn-kpi-card--blue">
       <div class="jfn-kpi-title">Estimasi <?= esc(number_format($detail['qty'], 0, ',', '.')) ?> PCS</div>
       <div class="jfn-kpi-value">Rp <?= esc(number_format($detail['estimated_hpp_total'], 2, ',', '.')) ?></div>
+      <?php if ((float) ($detail['estimated_qc_consumable_total'] ?? 0) > 0): ?><div class="jfn-kpi-caption">Termasuk Perlengkapan QC <strong>Rp <?= esc(number_format((float) $detail['estimated_qc_consumable_total'], 2, ',', '.')) ?></strong> (standar Rp <?= esc(number_format((float) ($detail['estimated_qc_consumable_standard_total'] ?? 0), 2, ',', '.')) ?>, cadangan Rp <?= esc(number_format((float) ($detail['estimated_qc_consumable_reserve_total'] ?? 0), 2, ',', '.')) ?>)</div><?php endif; ?>
     </div>
     <?php endif; ?>
     <div class="jfn-kpi-card jfn-kpi-card--green">
       <div class="jfn-kpi-title">Komponen Resep</div>
       <div class="jfn-kpi-value"><?= esc((string) $totalItemsCount) ?> Item</div>
+      <?php if ($qcRequirements !== []): ?><div class="jfn-kpi-caption">+ <?= esc((string) count($qcRequirements)) ?> Perlengkapan QC</div><?php endif; ?>
     </div>
     <div class="jfn-kpi-card jfn-kpi-card--amber">
       <div class="jfn-kpi-title">Pemakaian di PRO</div>
@@ -101,17 +100,17 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   </form>
 </section>
 
-<!-- Tab Interaktif: Ringkasan & Per Tahap L1-L4 -->
+<!-- Tab Interaktif: Ringkasan & Per Tahap L1-L3 -->
 <section class="jfn-card">
   <ul class="nav nav-tabs mb-3" id="bomDetailTabs" role="tablist">
     <li class="nav-item" role="presentation">
       <button class="nav-link active fw-semibold" id="tab-summary-btn" data-bs-toggle="tab" data-bs-target="#tab-summary" type="button" role="tab">Ringkasan (<?= $totalItemsCount ?>)</button>
     </li>
     <?php foreach ($detail['levels'] as $level): ?>
-      <?php $lno = (int) $level['level_no']; ?>
+      <?php $lno = (int) $level['level_no']; $levelComponentItems = $level['component_items'] ?? array_values(array_filter($level['items'] ?? [], static fn (array $item): bool => ($item['item_type'] ?? '') !== 'QC_CONSUMABLE')); $levelQcItems = $level['qc_items'] ?? array_values(array_filter($level['items'] ?? [], static fn (array $item): bool => ($item['item_type'] ?? '') === 'QC_CONSUMABLE')); ?>
       <li class="nav-item" role="presentation">
         <button class="nav-link fw-semibold" id="tab-lvl-<?= $lno ?>-btn" data-bs-toggle="tab" data-bs-target="#tab-lvl-<?= $lno ?>" type="button" role="tab">
-          L<?= $lno ?> <?= esc($level['level_name']) ?><?= $lno === 4 ? ' (WO-QC)' : '' ?><?= ($lno === 4 && ! empty($detail['awaiting_qc'])) ? ' <span class="badge bg-warning text-dark ms-1">Menunggu QC</span>' : '' ?>
+          L<?= $lno ?> <?= esc($level['level_name']) ?>
         </button>
       </li>
     <?php endforeach; ?>
@@ -134,10 +133,10 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
             </tr>
           </thead>
           <tbody>
-          <?php if (($detail['requirements'] ?? []) === []): ?>
+          <?php if ($componentRequirements === []): ?>
             <tr><td colspan="<?= ! empty($canViewFinancials) ? 7 : 6 ?>" class="jfn-empty-state">Belum ada komponen pada BOM ini.</td></tr>
           <?php endif; ?>
-          <?php foreach ($detail['requirements'] as $row): ?>
+          <?php foreach ($componentRequirements as $row): ?>
             <tr>
               <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
               <td><span class="jfn-chip <?= $typeChip((string) $row['item_type']) ?>"><?= esc($typeLabel((string) $row['item_type'])) ?></span></td>
@@ -151,14 +150,37 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
           </tbody>
         </table>
       </div>
+      <?php if ($qcRequirements !== []): ?>
+      <h3 class="jfn-h3 mt-4">Perlengkapan QC</h3>
+      <p class="jfn-caption">Takaran standar dan cadangan tetap per pemeriksaan atau per batch, tidak dikali jumlah PCS simulasi. Qty terpakai nyata dicatat saat inspeksi.</p>
+      <div class="jfn-table-wrap ppic-table-wrap">
+        <table class="jfn-table ppic-table">
+          <thead><tr><th scope="col">Item</th><th scope="col">Dasar Takaran</th><th scope="col" class="jfn-num">Standar</th><th scope="col" class="jfn-num">Cadangan</th><th scope="col" class="jfn-num">Total Alokasi</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Subtotal Biaya</th><?php endif; ?><th scope="col">SPBB</th></tr></thead>
+          <tbody>
+          <?php foreach ($qcRequirements as $row): ?>
+            <tr>
+              <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
+              <td><?= esc($row['usage_basis_label'] ?? '-') ?></td>
+              <td class="jfn-num"><?= esc($fmtQty($row['qty_recipe'] ?? $row['qty_standard'] ?? 0)) ?> <?= esc($row['unit_code']) ?></td>
+              <td class="jfn-num"><?= (float) ($row['qty_reserve'] ?? 0) > 0 ? '<span class="text-warning-emphasis fw-semibold">+' . esc($fmtQty($row['qty_reserve'])) . ' ' . esc($row['unit_code']) . '</span>' : '-' ?></td>
+              <td class="jfn-num fw-semibold"><?= esc($fmtQty($row['qty_required'])) ?> <?= esc($row['unit_code']) ?></td>
+              <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money fw-semibold">Rp <?= esc(number_format((float) ($row['subtotal'] ?? 0), 2, ',', '.')) ?></td><?php endif; ?>
+              <td><span class="jfn-chip jfn-chip-amber">Ya</span></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <?php endif; ?>
     </div>
 
-    <!-- Tab Per Level L1-L4 -->
+    <!-- Tab Per Level L1-L3 -->
     <?php foreach ($detail['levels'] as $level): ?>
-      <?php $lno = (int) $level['level_no']; ?>
+      <?php $lno = (int) $level['level_no']; $levelComponentItems = $level['component_items'] ?? array_values(array_filter($level['items'] ?? [], static fn (array $item): bool => ($item['item_type'] ?? '') !== 'QC_CONSUMABLE')); $levelQcItems = $level['qc_items'] ?? array_values(array_filter($level['items'] ?? [], static fn (array $item): bool => ($item['item_type'] ?? '') === 'QC_CONSUMABLE')); ?>
       <div class="tab-pane fade" id="tab-lvl-<?= $lno ?>" role="tabpanel">
         <?php if (! empty($canViewFinancials)): ?><div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
           <span class="jfn-chip jfn-chip-green">Biaya tahap Rp <?= esc(number_format($level['estimated_cost_per_unit'], 2, ',', '.')) ?> / PCS</span>
+          <?php if ((float) ($level['estimated_qc_consumable_total'] ?? 0) > 0): ?><span class="jfn-chip jfn-chip-indigo">Perlengkapan QC Rp <?= esc(number_format((float) $level['estimated_qc_consumable_total'], 2, ',', '.')) ?></span><?php endif; ?>
         </div><?php endif; ?>
         <div class="jfn-table-wrap ppic-table-wrap">
           <table class="jfn-table ppic-table">
@@ -175,20 +197,14 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
               </tr>
             </thead>
             <tbody>
-            <?php if (empty($level['items'])): ?>
+            <?php if ($levelComponentItems === []): ?>
               <tr>
                 <td colspan="<?= ! empty($canViewFinancials) ? 8 : 6 ?>" class="text-center py-3 jfn-caption">
-                  <?php if ($lno === 4 && ! empty($detail['awaiting_qc'])): ?>
-                    <strong>Menunggu QC:</strong> Bahan QC L4 belum diisi.
-                  <?php elseif ($lno === 4): ?>
-                    Tidak ada Bahan QC L4 pada versi ini.
-                  <?php else: ?>
-                    Belum ada item pada tahap ini.
-                  <?php endif; ?>
+Belum ada item pada tahap ini.
                 </td>
               </tr>
             <?php endif; ?>
-            <?php foreach ($level['items'] as $item): ?>
+            <?php foreach ($levelComponentItems as $item): ?>
               <tr>
                 <td><strong><?= esc($item['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($item['item_name']) ?></span></td>
                 <td><span class="jfn-chip <?= $typeChip((string) $item['item_type']) ?>"><?= esc($typeLabel((string) $item['item_type'])) ?></span></td>
@@ -203,81 +219,32 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
             </tbody>
           </table>
         </div>
+        <?php if ($levelQcItems !== []): ?>
+        <h3 class="jfn-h3 mt-4">Perlengkapan QC</h3>
+        <p class="jfn-caption">Takaran standar dan cadangan tetap untuk tahap ini. Qty terpakai nyata dicatat saat inspeksi.</p>
+        <div class="jfn-table-wrap ppic-table-wrap">
+          <table class="jfn-table ppic-table">
+            <thead><tr><th scope="col">Item</th><th scope="col">Dasar Takaran</th><th scope="col" class="jfn-num">Standar</th><th scope="col" class="jfn-num">Cadangan Qty Tetap</th><th scope="col" class="jfn-num">Total Alokasi</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Harga Standar</th><th scope="col" class="jfn-num">Subtotal Standar + Cadangan</th><?php endif; ?><th scope="col">Keterangan</th></tr></thead>
+            <tbody>
+            <?php foreach ($levelQcItems as $item): ?>
+              <tr>
+                <td><strong><?= esc($item['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($item['item_name']) ?></span></td>
+                <td><?= esc($item['usage_basis_label'] ?? '-') ?></td>
+                <td class="jfn-num"><?= esc($fmtQty($item['qty_standard'] ?? $item['qty_per_unit'] ?? 0)) ?> <?= esc($item['unit_code']) ?></td>
+                <td class="jfn-num"><?= (float) ($item['qty_reserve'] ?? $item['qty_reserve_per_unit'] ?? 0) > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtQty($item['qty_reserve'] ?? $item['qty_reserve_per_unit'])) . ' ' . esc($item['unit_code']) . '</span>' : '-' ?></td>
+                <td class="jfn-num fw-semibold"><?= esc($fmtQty($item['qty_required'])) ?> <?= esc($item['unit_code']) ?></td>
+                <?php if (! empty($canViewFinancials)): ?><td class="jfn-num"><?= ($item['active_standard_cost'] ?? null) === null ? '<span class="text-danger">Belum ada harga aktif</span>' : 'Rp ' . esc(number_format((float) $item['active_standard_cost'], 2, ',', '.')) ?></td>
+                <td class="jfn-num fw-semibold"><?= ($item['subtotal'] ?? null) === null ? '-' : 'Rp ' . esc(number_format((float) $item['subtotal'], 2, ',', '.')) ?></td><?php endif; ?>
+                <td><?= esc($item['spbb_note'] ?? 'Perlengkapan QC dari SPBB ke WH-PROD') ?></td>
+              </tr>
+            <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+        <?php endif; ?>
       </div>
     <?php endforeach; ?>
   </div>
 </section>
 
-<?php if (! empty($canQcBom) && ! empty($detail['awaiting_qc'])): ?>
-  <?php
-  $l4Existing = [];
-  foreach (($detail['levels'] ?? []) as $lvl) {
-      if ((int) ($lvl['level_no'] ?? 0) === 4) {
-          $l4Existing = $lvl['items'] ?? [];
-          break;
-      }
-  }
-  if ($l4Existing === []) {
-      $l4Existing = [['item_id' => '', 'qty_per_unit' => '']];
-  }
-  ?>
-  <section class="jfn-card mt-3" id="qcBomL4Card">
-    <div class="jfn-card-header">
-      <div>
-        <h2 class="jfn-h3">Bahan QC L4 (WO-QC)</h2>
-        <p class="jfn-caption mb-0">Takaran per 1 PCS. Simpan untuk mengaktifkan BOM ini.</p>
-      </div>
-    </div>
-    <?php if (! empty($errors)): ?>
-      <div class="jfn-alert jfn-alert-danger mb-3"><div><ul class="mb-0"><?php foreach ($errors as $err): ?><li><?= esc($err) ?></li><?php endforeach; ?></ul></div></div>
-    <?php endif; ?>
-    <form method="post" action="<?= site_url('production/bom/' . (int) $detail['id'] . '/qc-items') ?>" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="Simpan Bahan QC dan aktifkan BOM v<?= esc((string) $detail['version']) ?>?" data-confirm-msg="BOM v<?= esc((string) $detail['version']) ?> aktif untuk PRO baru." data-confirm-ok="Ya, Simpan dan Aktifkan" data-confirm-variant="primary">
-      <?= csrf_field() ?>
-      <div class="jfn-table-wrap mb-3">
-        <table class="jfn-table">
-          <thead>
-            <tr>
-              <th scope="col">Bahan QC</th>
-              <th scope="col" class="d3-col-180">Takaran / PCS</th>
-              <th scope="col" class="d3-col-80 text-end">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="qcL4Rows">
-          <?php foreach ($l4Existing as $idx => $l4Row): ?>
-            <tr data-qc-l4-row>
-              <td>
-                <select class="form-select form-select-sm" name="items[<?= $idx ?>][item_id]" required>
-                  <option value="">Pilih bahan QC</option>
-                  <?php foreach (($qcConsumables ?? []) as $qcItem): ?>
-                    <option value="<?= (int) $qcItem['id'] ?>" <?= (int) ($l4Row['item_id'] ?? 0) === (int) $qcItem['id'] ? 'selected' : '' ?>>
-                      <?= esc($qcItem['code'] . ' - ' . $qcItem['name'] . ' (' . $qcItem['unit_code'] . ')') ?>
-                    </option>
-                  <?php endforeach; ?>
-                </select>
-              </td>
-              <td>
-                <input class="form-control form-control-sm text-end" name="items[<?= $idx ?>][qty_per_unit]" type="number" min="0.0001" step="0.0001" data-d3-decimals="4" required value="<?= esc((string) ($l4Row['qty_per_unit'] ?? ''), 'attr') ?>" placeholder="0.00">
-              </td>
-              <td class="text-end">
-                <button type="button" class="btn-jfn-danger-outline btn-jfn-sm" data-qc-l4-remove>Hapus</button>
-              </td>
-            </tr>
-          <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnAddQcL4Row">+ Tambah Baris</button>
-        <button type="submit" class="btn-jfn-primary">Simpan dan Aktifkan BOM</button>
-      </div>
-    </form>
-  </section>
-<?php endif; ?>
 <?= $this->endSection() ?>
-<?php if (! empty($canQcBom) && ! empty($detail['awaiting_qc'])): ?>
-<?= $this->section('scripts') ?>
-<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-forms.js') ?>"></script>
-<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-bom-detail.js') ?>"></script>
-<script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-ux.js') ?>"></script>
-<?= $this->endSection() ?>
-<?php endif; ?>

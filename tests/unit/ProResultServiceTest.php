@@ -32,15 +32,14 @@ final class ProResultServiceTest extends CIUnitTestCase
     {
         $repo = new InMemoryProResultRepository();
         $repo->pro = [
-            'id' => 1, 'pro_number' => 'PRO-1', 'item_fg_id' => 1,
+            'id' => 1, 'pro_number' => 'PRO-1', 'item_fg_id' => 1, 'batch_number' => 'BTH-PRO-202612-000001',
             'total_hpp_material' => '1000000.00', 'total_hpp_overhead' => '200000.00',
             'total_hpp_spbb_lanjutan' => '50000.00', 'total_hpp_leftover_deduction' => '50000.00',
         ];
         $repo->workOrders = [
-            ['wo_number' => 'WO-1-L1', 'status' => 'Completed', 'qc_status' => 'LULUS'],
-            ['wo_number' => 'WO-1-L2', 'status' => 'Completed', 'qc_status' => 'LULUS'],
-            ['wo_number' => 'WO-1-L3', 'status' => 'Completed', 'qc_status' => 'LULUS'],
-            ['wo_number' => 'WO-1-QC', 'status' => 'Completed', 'qc_status' => 'LULUS'],
+            ['wo_number' => 'WO-1-L1', 'wo_type' => 'L1', 'status' => 'Completed', 'qc_status' => 'LULUS', 'qty_output' => '1000.0000'],
+            ['wo_number' => 'WO-1-L2', 'wo_type' => 'L2', 'status' => 'Completed', 'qc_status' => 'LULUS', 'qty_output' => '1000.0000'],
+            ['wo_number' => 'WO-1-L3', 'wo_type' => 'L3', 'status' => 'Completed', 'qc_status' => 'LULUS', 'qty_output' => '1000.0000', 'execution_notes' => 'Hasil sesuai target'],
         ];
 
         $queue = $this->fakeQcQueue();
@@ -50,6 +49,9 @@ final class ProResultServiceTest extends CIUnitTestCase
         $this->assertSame('Pending QC', $res['result']['status']);
         $this->assertSame('1200000.00', $res['result']['total_hpp_snapshot']);
         $this->assertSame('1200.00', $res['result']['hpp_per_unit_snapshot']);
+        $this->assertSame('1000.0000', $res['result']['qty_good']);
+        $this->assertSame('0.0000', $res['result']['qty_reject']);
+        $this->assertSame('0.0000', $res['result']['qty_rework']);
         $this->assertSame('Completed', $repo->pro['status']);
         $this->assertSame(5, $queue->lastPayload['created_by']);
     }

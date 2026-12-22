@@ -18,7 +18,7 @@ class MasterDataSeeder extends Seeder
             ['id' => 2, 'code' => 'sales', 'name' => 'Sales Staff', 'description' => 'Membuat Sales Order & pengajuan Retur', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 3, 'code' => 'manager_so', 'name' => 'Manager SO', 'description' => 'Approval SO & monitoring Laba Rugi', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 4, 'code' => 'ppic_manager', 'name' => 'PPIC Manager', 'description' => 'Kelola Master BOM dan harga standar, pantau PRO dan produksi', 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 5, 'code' => 'production', 'name' => 'Production Staff', 'description' => 'Buat PRO, rilis WO L1-L3 dan WO-QC, eksekusi WO L1-L3, sisa WH-PROD, dan PRO Result. Inspeksi QC hanya QC Inspector', 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 5, 'code' => 'production', 'name' => 'Production Staff', 'description' => 'Buat PRO, rilis dan eksekusi WO L1-L3, sisa WH-PROD, dan PRO Result. Inspeksi QC hanya QC Inspector', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 6, 'code' => 'warehouse', 'name' => 'Warehouse Staff', 'description' => 'Receiving RM, SPBB FEFO, IR Receipt, Return Receipt, & DO Out', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 7, 'code' => 'qc_inspector', 'name' => 'QC Inspector', 'description' => 'QC lini WO, Final IR, Hold Resolution, & Disposisi Reject', 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 8, 'code' => 'logistics', 'name' => 'Logistics Staff', 'description' => 'Penerbitan DO & konfirmasi diterima customer', 'created_at' => $ts, 'updated_at' => $ts],
@@ -33,10 +33,10 @@ class MasterDataSeeder extends Seeder
             ['id' => 4, 'code' => 'd1.report.laba_rugi', 'domain_code' => 'D1', 'description' => 'Melihat & ekspor Laporan Laba Rugi'],
             ['id' => 5, 'code' => 'd2.inventory.post', 'domain_code' => 'D2', 'description' => 'Posting Receiving, SPBB, Receipt, & DO Out'],
             ['id' => 6, 'code' => 'd3.ppic.manage', 'domain_code' => 'D3', 'description' => 'PPIC tambah, ubah, lihat Master BOM dan harga standar tanpa hapus, hanya lihat PRO, WO, QC, HPP, dan laporan'],
-            ['id' => 7, 'code' => 'd4.qc.inspect', 'domain_code' => 'D4', 'description' => 'Kelola Master Parameter QC, QC Lini WO (L1/L2/L3/QC), WO-QC, IR, Hold, & Disposisi Reject'],
+            ['id' => 7, 'code' => 'd4.qc.inspect', 'domain_code' => 'D4', 'description' => 'Kelola Master Parameter QC, QC Lini WO (L1/L2/L3), IR, Hold, & Disposisi Reject'],
             ['id' => 8, 'code' => 'd4.do.manage', 'domain_code' => 'D4', 'description' => 'Terbitkan DO & konfirmasi diterima'],
             ['id' => 9, 'code' => 'sys.export.report', 'domain_code' => 'SYS', 'description' => 'Ekspor laporan/dokumen CSV/PDF sesuai peran'],
-            ['id' => 10, 'code' => 'd3.production.manage', 'domain_code' => 'D3', 'description' => 'Production lihat BOM, harga standar, dan hasil QC, buat dan ubah PRO, rilis WO L1-L3 dan WO-QC, eksekusi WO L1-L3, ajukan SPBB, dan input PRO Result. Tidak mengisi inspeksi QC'],
+            ['id' => 10, 'code' => 'd3.production.manage', 'domain_code' => 'D3', 'description' => 'Production lihat BOM, harga standar, dan hasil QC, buat dan ubah PRO, rilis dan eksekusi WO L1-L3, ajukan SPBB, dan input PRO Result. Tidak mengisi inspeksi QC'],
             ['id' => 11, 'code' => 'd1.so.approve_direksi', 'domain_code' => 'D1', 'description' => 'Direksi/Manajemen menyetujui SO di bawah HPP, SO dengan tunggakan atau melebihi batas kredit, beserta jaminannya'],
             ['id' => 12, 'code' => 'd1.payment.confirm', 'domain_code' => 'D1', 'description' => 'Sales menandai pembayaran DO Lunas beserta referensi bukti bayar'],
         ]);
@@ -257,28 +257,28 @@ class MasterDataSeeder extends Seeder
         // 12. bom_headers, bom_levels (L1-L3), bom_items (22 BOM: 13 aktif + 9 versi lama/nonaktif)
         $tsV2 = '2026-11-25 09:00:00+07';
         $bomSpecs = [
-            [1, 1, 1, false, 6, '0.0200', [[12, '0.0500']], 'BOM Standar Keripik Kentang Original 100g v1 (terkunci PRO historis, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.000/PCS)', 4, 4, $ts, $tsV2],
-            [2, 2, 1, false, 7, '0.0200', [[12, '0.0500']], 'BOM Standar Keripik Kentang BBQ 100g v1 (terkunci PRO historis, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.200/PCS)', 4, 4, $ts, $tsV2],
-            [3, 3, 1, false, 7, '0.0250', [[12, '0.0500']], 'BOM Standar Keripik Kentang Balado 100g v1 (terkunci PRO historis, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.500/PCS)', 4, 4, $ts, $tsV2],
-            [4, 1, 2, true, 6, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Standar Keripik Kentang Original 100g v2 (lengkap L1-L4 WO-QC, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.000/PCS)', 4, null, $tsV2, $tsV2],
-            [5, 2, 2, true, 7, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Standar Keripik Kentang BBQ 100g v2 (lengkap L1-L4 WO-QC, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.200/PCS)', 4, null, $tsV2, $tsV2],
-            [6, 3, 2, true, 7, '0.0250', [[12, '0.0500'], [13, '0.0500']], 'BOM Standar Keripik Kentang Balado 100g v2 (lengkap L1-L4 WO-QC, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.500/PCS)', 4, null, $tsV2, $tsV2],
-            [7, 14, 1, false, 25, '0.0180', [[12, '0.0500']], 'BOM Keripik Kentang Keju Cheddar 100g v1 (versi lama, Est. HPP Rp 8.170/PCS)', 4, 4, $ts, $tsV2],
-            [8, 14, 2, true, 25, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Keripik Kentang Keju Cheddar 100g v2 (aktif terkunci PRO, takaran cadangan QC, Est. HPP Rp 8.300/PCS)', 4, null, $tsV2, $tsV2],
-            [9, 15, 1, false, 26, '0.0180', [[12, '0.0500']], 'BOM Keripik Kentang Rumput Laut 100g v1 (versi lama, Est. HPP Rp 8.260/PCS)', 4, 4, $ts, $tsV2],
-            [10, 15, 2, true, 26, '0.0200', [[12, '0.0500'], [13, '0.0500'], [32, '0.0500']], 'BOM Keripik Kentang Rumput Laut 100g v2 (lengkap L1-L4 WO-QC, Est. HPP Rp 8.400/PCS)', 4, null, $tsV2, $tsV2],
-            [11, 16, 1, false, 27, '0.0200', [[12, '0.0500']], 'BOM Keripik Kentang Jagung Bakar 100g v1 (versi lama, Est. HPP Rp 8.100/PCS)', 4, 4, $ts, $tsV2],
-            [12, 16, 2, true, 27, '0.0220', [[12, '0.0500'], [13, '0.0500']], 'BOM Keripik Kentang Jagung Bakar 100g v2 (Est. HPP Rp 8.210/PCS)', 4, null, $tsV2, $tsV2],
-            [13, 17, 1, false, 27, '0.0200', [[12, '0.0500']], 'BOM Keripik Kentang Pedas Manis 100g v1 (versi lama, Est. HPP Rp 8.100/PCS)', 4, 4, $ts, $tsV2],
-            [14, 17, 2, true, 27, '0.0240', [[12, '0.0500'], [13, '0.0500']], 'BOM Keripik Kentang Pedas Manis 100g v2 (Est. HPP Rp 8.320/PCS)', 4, null, $tsV2, $tsV2],
-            [15, 18, 1, false, 28, '0.0180', [[12, '0.0500']], 'BOM Keripik Kentang Sapi Panggang 100g v1 (versi lama, Est. HPP Rp 8.116/PCS)', 4, 4, $ts, $tsV2],
-            [16, 18, 2, true, 28, '0.0200', [[12, '0.0500'], [13, '0.0500'], [32, '0.0500']], 'BOM Keripik Kentang Sapi Panggang 100g v2 (Est. HPP Rp 8.240/PCS)', 4, null, $tsV2, $tsV2],
-            [17, 19, 1, true, 29, '0.0200', [[12, '0.0500'], [13, '0.0500'], [32, '0.0500']], 'BOM Keripik Kentang Sambal Matah 100g v1 (lengkap L1-L4 WO-QC, Est. HPP Rp 8.360/PCS)', 4, null, $ts, $ts],
-            [18, 20, 1, true, 28, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Keripik Kentang Ayam Bawang 100g v1 (lengkap L1-L4 WO-QC, Est. HPP Rp 8.240/PCS)', 4, null, $ts, $ts],
-            [19, 21, 1, true, 29, '0.0250', [[12, '0.0500'], [13, '0.0500'], [32, '0.0500']], 'BOM Keripik Kentang Pedas Rawit 100g v1 (lengkap L1-L4 WO-QC, Est. HPP Rp 8.700/PCS)', 4, null, $ts, $ts],
-            [20, 22, 1, true, 27, '0.0200', [[12, '0.0500'], [13, '0.0500']], 'BOM Keripik Kentang Jagung Manis 100g v1 (lengkap L1-L4 WO-QC, Est. HPP Rp 8.100/PCS)', 4, null, $ts, $ts],
-            [21, 23, 1, true, 7, '0.0300', [[12, '0.0500'], [13, '0.0500']], 'BOM Keripik Kentang Sambal Balado Ekstra 100g v1 (lengkap L1-L4 WO-QC, Est. HPP Rp 8.800/PCS)', 4, null, $ts, $ts],
-            [22, 24, 1, false, 30, '0.0200', [[12, '0.0500']], 'BOM Keripik Kentang Lada Hitam 100g v1 (nonaktif / produk discontinue, Est. HPP Rp 8.160/PCS)', 4, 4, $tsOld, $ts],
+            [1, 1, 1, false, 6, '0.0200', 'BOM Standar Keripik Kentang Original 100g v1 (terkunci PRO historis, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.000/PCS)', 4, 4, $ts, $tsV2],
+            [2, 2, 1, false, 7, '0.0200', 'BOM Standar Keripik Kentang BBQ 100g v1 (terkunci PRO historis, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.200/PCS)', 4, 4, $ts, $tsV2],
+            [3, 3, 1, false, 7, '0.0250', 'BOM Standar Keripik Kentang Balado 100g v1 (terkunci PRO historis, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.500/PCS)', 4, 4, $ts, $tsV2],
+            [4, 1, 2, true, 6, '0.0200', 'BOM Standar Keripik Kentang Original 100g v2 (lengkap L1-L3, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.000/PCS)', 4, null, $tsV2, $tsV2],
+            [5, 2, 2, true, 7, '0.0200', 'BOM Standar Keripik Kentang BBQ 100g v2 (lengkap L1-L3, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.200/PCS)', 4, null, $tsV2, $tsV2],
+            [6, 3, 2, true, 7, '0.0250', 'BOM Standar Keripik Kentang Balado 100g v2 (lengkap L1-L3, takaran masak dan cadangan Rework dipisah, Est. HPP Rp 8.500/PCS)', 4, null, $tsV2, $tsV2],
+            [7, 14, 1, false, 25, '0.0180', 'BOM Keripik Kentang Keju Cheddar 100g v1 (versi lama, Est. HPP Rp 8.170/PCS)', 4, 4, $ts, $tsV2],
+            [8, 14, 2, true, 25, '0.0200', 'BOM Keripik Kentang Keju Cheddar 100g v2 (aktif terkunci PRO, takaran cadangan rework, Est. HPP Rp 8.300/PCS)', 4, null, $tsV2, $tsV2],
+            [9, 15, 1, false, 26, '0.0180', 'BOM Keripik Kentang Rumput Laut 100g v1 (versi lama, Est. HPP Rp 8.260/PCS)', 4, 4, $ts, $tsV2],
+            [10, 15, 2, true, 26, '0.0200', 'BOM Keripik Kentang Rumput Laut 100g v2 (lengkap L1-L3, Est. HPP Rp 8.400/PCS)', 4, null, $tsV2, $tsV2],
+            [11, 16, 1, false, 27, '0.0200', 'BOM Keripik Kentang Jagung Bakar 100g v1 (versi lama, Est. HPP Rp 8.100/PCS)', 4, 4, $ts, $tsV2],
+            [12, 16, 2, true, 27, '0.0220', 'BOM Keripik Kentang Jagung Bakar 100g v2 (Est. HPP Rp 8.210/PCS)', 4, null, $tsV2, $tsV2],
+            [13, 17, 1, false, 27, '0.0200', 'BOM Keripik Kentang Pedas Manis 100g v1 (versi lama, Est. HPP Rp 8.100/PCS)', 4, 4, $ts, $tsV2],
+            [14, 17, 2, true, 27, '0.0240', 'BOM Keripik Kentang Pedas Manis 100g v2 (Est. HPP Rp 8.320/PCS)', 4, null, $tsV2, $tsV2],
+            [15, 18, 1, false, 28, '0.0180', 'BOM Keripik Kentang Sapi Panggang 100g v1 (versi lama, Est. HPP Rp 8.116/PCS)', 4, 4, $ts, $tsV2],
+            [16, 18, 2, true, 28, '0.0200', 'BOM Keripik Kentang Sapi Panggang 100g v2 (Est. HPP Rp 8.240/PCS)', 4, null, $tsV2, $tsV2],
+            [17, 19, 1, true, 29, '0.0200', 'BOM Keripik Kentang Sambal Matah 100g v1 (lengkap L1-L3, Est. HPP Rp 8.360/PCS)', 4, null, $ts, $ts],
+            [18, 20, 1, true, 28, '0.0200', 'BOM Keripik Kentang Ayam Bawang 100g v1 (lengkap L1-L3, Est. HPP Rp 8.240/PCS)', 4, null, $ts, $ts],
+            [19, 21, 1, true, 29, '0.0250', 'BOM Keripik Kentang Pedas Rawit 100g v1 (lengkap L1-L3, Est. HPP Rp 8.700/PCS)', 4, null, $ts, $ts],
+            [20, 22, 1, true, 27, '0.0200', 'BOM Keripik Kentang Jagung Manis 100g v1 (lengkap L1-L3, Est. HPP Rp 8.100/PCS)', 4, null, $ts, $ts],
+            [21, 23, 1, true, 7, '0.0300', 'BOM Keripik Kentang Sambal Balado Ekstra 100g v1 (lengkap L1-L3, Est. HPP Rp 8.800/PCS)', 4, null, $ts, $ts],
+            [22, 24, 1, false, 30, '0.0200', 'BOM Keripik Kentang Lada Hitam 100g v1 (nonaktif / produk discontinue, Est. HPP Rp 8.160/PCS)', 4, 4, $tsOld, $ts],
         ];
 
         $bomHeaders = [];
@@ -287,7 +287,7 @@ class MasterDataSeeder extends Seeder
         $lvlId      = 1;
         $bomItemId  = 1;
 
-        foreach ($bomSpecs as [$bomId, $fgId, $version, $isActive, $bumbuId, $bumbuQty, $qcItems, $notes, $createdBy, $updatedBy, $createdAt, $updatedAt]) {
+        foreach ($bomSpecs as [$bomId, $fgId, $version, $isActive, $bumbuId, $bumbuQty, $notes, $createdBy, $updatedBy, $createdAt, $updatedAt]) {
             $bomHeaders[] = [
                 'id'         => $bomId,
                 'item_fg_id' => $fgId,
@@ -309,15 +309,25 @@ class MasterDataSeeder extends Seeder
             $bomLevels[] = ['id' => $l2Id, 'bom_header_id' => $bomId, 'level_no' => 2, 'level_name' => 'Pembumbuan', 'overhead_utility_rate' => '300.00'];
             $bomLevels[] = ['id' => $l3Id, 'bom_header_id' => $bomId, 'level_no' => 3, 'level_name' => 'Pengemasan', 'overhead_utility_rate' => '200.00'];
 
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 4, 'qty_per_unit' => '0.2500', 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => '0.0250'];
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 5, 'qty_per_unit' => '0.0500', 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => '0.0050'];
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 9, 'qty_per_unit' => '0.0500', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 10, 'qty_per_unit' => '0.0100', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 11, 'qty_per_unit' => '0.0150', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => $bumbuId, 'qty_per_unit' => $bumbuQty, 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => bcmul((string) $bumbuQty, '0.10', 4)];
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => 9, 'qty_per_unit' => '0.1500', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 8, 'qty_per_unit' => '1.0000', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
-            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 9, 'qty_per_unit' => '0.1000', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 4, 'qty_per_unit' => '0.2500', 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => '0.0250', 'usage_basis' => 'PER_UNIT'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 5, 'qty_per_unit' => '0.0500', 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => '0.0050', 'usage_basis' => 'PER_UNIT'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 9, 'qty_per_unit' => '0.0500', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000', 'usage_basis' => 'PER_UNIT'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 10, 'qty_per_unit' => '0.0100', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000', 'usage_basis' => 'PER_UNIT'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 11, 'qty_per_unit' => '0.0150', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000', 'usage_basis' => 'PER_UNIT'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => $bumbuId, 'qty_per_unit' => $bumbuQty, 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => bcmul((string) $bumbuQty, '0.10', 4), 'usage_basis' => 'PER_UNIT'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => 9, 'qty_per_unit' => '0.1500', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000', 'usage_basis' => 'PER_UNIT'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 8, 'qty_per_unit' => '1.0000', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000', 'usage_basis' => 'PER_UNIT'];
+            $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 9, 'qty_per_unit' => '0.1000', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '0.0000', 'usage_basis' => 'PER_UNIT'];
+
+            if ($isActive) {
+                // Perlengkapan QC hanya pada BOM aktif. qty_per_unit di sini
+                // takaran standar tetap per pemeriksaan atau per batch,
+                // qty_reserve_per_unit cadangan tetap untuk pemeriksaan
+                // ulang. Qty terpakai nyata diisi QC Inspector, bukan PPIC.
+                $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 13, 'qty_per_unit' => '2.0000', 'reserve_pct' => '100.00', 'qty_reserve_per_unit' => '2.0000', 'usage_basis' => 'PER_INSPECTION'];
+                $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => 12, 'qty_per_unit' => '2.0000', 'reserve_pct' => '100.00', 'qty_reserve_per_unit' => '2.0000', 'usage_basis' => 'PER_INSPECTION'];
+                $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 32, 'qty_per_unit' => '1.0000', 'reserve_pct' => '100.00', 'qty_reserve_per_unit' => '1.0000', 'usage_basis' => 'PER_BATCH'];
+            }
         }
 
         $this->db->table('bom_headers')->insertBatch($bomHeaders);

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Contracts\D3\WorkOrderQueryServiceInterface;
-use App\Contracts\D4\WoQcRequirementServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
 use App\Contracts\Sys\DocumentSequenceServiceInterface;
 use App\Modules\D2\Exceptions\DomainValidationException;
@@ -25,7 +24,7 @@ use CodeIgniter\Test\CIUnitTestCase;
  * - API-11 (SpbbQueryService)
  * - API-12 (WhProdConsumptionService)
  * - API-23 (WorkOrderMaterialSyncService)
- * - SpbbPostingService (FEFO auto-recommendation, split-batch, atomic posting AWAL / LANJUTAN / WO_QC)
+ * - SpbbPostingService (FEFO auto-recommendation, split-batch, atomic posting AWAL / LANJUTAN)
  */
 final class SpbbServiceTest extends CIUnitTestCase
 {
@@ -198,7 +197,7 @@ final class SpbbServiceTest extends CIUnitTestCase
         $this->assertSame('Requested', $res['status']);
     }
 
-    public function testCreateRequestLanjutanRejectsCompletedWoWithVal067(): void
+    public function testCreateRequestLanjutanRejectsCompletedLulusWoWithVal067(): void
     {
         $h = $this->createHarness();
 
@@ -206,7 +205,7 @@ final class SpbbServiceTest extends CIUnitTestCase
             $h['requestService']->createRequest([
                 'spbb_type'      => 'LANJUTAN',
                 'pro_id'         => 10,
-                'wo_id'          => 103, // Completed
+                'wo_id'          => 103, // Completed LULUS
                 'parent_spbb_id' => 50,
                 'request_notes'  => 'Alasan valid',
                 'requested_by'   => 6,
@@ -218,35 +217,138 @@ final class SpbbServiceTest extends CIUnitTestCase
         }
     }
 
-    public function testCreateRequestWoQcRequiresQcWoAndQcConsumableItem(): void
+    public function testCreateRequestRejectsWoQcTypeAndQcConsumableItem(): void
     {
         $h = $this->createHarness();
 
-        // Non-QC_CONSUMABLE item on WO_QC -> VAL-077
+        // Tipe SPBB WO_QC sudah tidak ada.
         try {
             $h['requestService']->createRequest([
                 'spbb_type'    => 'WO_QC',
                 'pro_id'       => 10,
-                'wo_id'        => 102, // QC Released
+                'wo_id'        => 102,
                 'requested_by' => 6,
-                'items'        => [['item_id' => 4, 'qty_requested' => '10.0000']],
+                'items'        => [['item_id' => 12, 'qty_requested' => '10.0000']],
             ]);
-            $this->fail('Expected VAL-077 when requesting RM on WO_QC');
+            $this->fail('Expected VAL-002 when requesting SPBB WO_QC');
         } catch (DomainValidationException $e) {
-            $this->assertSame('VAL-077', $e->getErrorCode());
+            $this->assertSame('VAL-002', $e->getErrorCode());
         }
 
-        // Valid WO_QC
+        // Item QC_CONSUMABLE dari snapshot WO boleh masuk SPBB AWAL.
         $res = $h['requestService']->createRequest([
-            'spbb_type'    => 'WO_QC',
+            'spbb_type'    => 'AWAL',
             'pro_id'       => 10,
-            'wo_id'        => 102,
+            'wo_id'        => 100,
             'requested_by' => 6,
-            'items'        => [['item_id' => 12, 'qty_requested' => '250.0000']],
+            'items'        => [['item_id' => 12, 'qty_requested' => '4.0000', 'standard_cost_snapshot' => '2500.00']],
+        ]);
+        $this->assertSame('AWAL', $res['spbb_type']);
+        $this->assertSame('Requested', $res['status']);
+    }
+
+    public function testCreateRequestLanjutanQcCompletedPendingAndRejectsRm(): void
+    {
+        $h = $this->createHarness();
+        $h['db']->seedSpbbDocument([
+            'id' => 50, 'spbb_number' => 'SPBB-202612-0050', 'spbb_type' => 'AWAL',
+            'pro_id' => 10, 'wo_id' => 104, 'status' => 'Posted',
         ]);
 
-        $this->assertSame('WO_QC', $res['spbb_type']);
+        // RM ditolak saat Completed menunggu QC.
+        try {
+            $h['requestService']->createRequest([
+                'spbb_type' => 'LANJUTAN', 'pro_id' => 10, 'wo_id' => 104,
+                'parent_spbb_id' => 50, 'request_notes' => 'Cadangan habis',
+                'requested_by' => 6,
+                'items' => [['item_id' => 4, 'qty_requested' => '10.0000']],
+            ]);
+            $this->fail('RM pada Completed menunggu QC harus ditolak.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame('VAL-067', $e->getErrorCode());
+        }
+
+        // QC diterima karena cadangan dan sisa alokasi habis, ada alasan.
+        $res = $h['requestService']->createRequest([
+            'spbb_type' => 'LANJUTAN', 'pro_id' => 10, 'wo_id' => 104,
+            'parent_spbb_id' => 50,
+            'request_notes' => 'Cadangan dan sisa Perlengkapan QC habis untuk pemeriksaan ulang',
+            'requested_by' => 6,
+            'items' => [['item_id' => 12, 'qty_requested' => '2.0000', 'standard_cost_snapshot' => '2500.00']],
+        ]);
+        $this->assertSame('LANJUTAN', $res['spbb_type']);
         $this->assertSame('Requested', $res['status']);
+    }
+
+    public function testPostSpbbLanjutanQcMovesStockWithoutRaisingHpp(): void
+    {
+        $h = $this->createHarness();
+        $h['db']->seedSpbbDocument([
+            'id' => 1, 'spbb_number' => 'SPBB-202612-0001', 'spbb_type' => 'AWAL',
+            'pro_id' => 10, 'wo_id' => 104, 'status' => 'Posted',
+            'posted_at' => '2026-12-10 08:00:00+07',
+        ]);
+        $h['db']->seedSpbbDocument([
+            'id' => 2, 'spbb_number' => 'SPBB-202612-0002', 'spbb_type' => 'LANJUTAN',
+            'pro_id' => 10, 'wo_id' => 104, 'parent_spbb_id' => 1,
+            'request_notes' => 'Cadangan dan sisa Perlengkapan QC habis',
+            'status' => 'Requested',
+            'items' => [['item_id' => 12, 'qty_requested' => '2.0000', 'qty_issued' => '0.0000', 'standard_cost_snapshot' => '2500.00']],
+        ]);
+
+        $res = $h['postingService']->postSpbb(2, [
+            'posting_date' => self::CLOCK_DATE,
+            'allocations' => [[
+                'item_id' => 12, 'batch_id' => 104, 'source_location_id' => 2,
+                'dest_location_id' => 3, 'qty_issued' => '2.0000',
+            ]],
+        ], 6, 'idem-post-lanjutan-qc');
+
+        $this->assertSame('Posted', $res['status']);
+        $this->assertSame('998.0000', $h['db']->getBalanceQty(12, 1, 2, 104));
+        $this->assertSame('2.0000', $h['db']->getBalanceQty(12, 2, 3, 104));
+        $this->assertSame('2.0000', $h['db']->woSnapshots[104][1]['qty_additional']);
+        $this->assertSame('2.0000', $h['db']->woSnapshots[104][1]['qty_leftover']);
+        $this->assertSame('0.00', $h['db']->productionOrders[10]['total_hpp_spbb_lanjutan']);
+        $this->assertSame('6000000.00', $h['db']->productionOrders[10]['total_hpp']);
+    }
+
+    public function testWhProdQcInspectionOnlyQcInspector(): void
+    {
+        $h = $this->createHarness();
+        $h['db']->setBalance(12, 2, 3, 104, '4.0000');
+        foreach (['production', 'ppic_manager', ''] as $role) {
+            try {
+                $h['whProdService']->consumeNet([
+                    'consumption_type' => 'QC_INSPECTION',
+                    'work_order_id' => 104,
+                    'wo_number' => 'WO-202612-0005',
+                    'wo_qc_inspection_id' => 501,
+                    'inspection_number' => 'QCI-202612-0501',
+                    'batch_number' => 'BTH-PRO-202612-000010',
+                    'consumed_by' => 5,
+                    'actor_role_code' => $role,
+                    'items' => [['item_id' => 12, 'qty_used' => '2.0000']],
+                ], 'idem-qc-consume-' . ($role === '' ? 'empty' : $role));
+                $this->fail('Hanya QC Inspector yang mencatat qty terpakai Perlengkapan QC.');
+            } catch (DomainValidationException $e) {
+                $this->assertSame('VAL-003', $e->getErrorCode());
+            }
+        }
+
+        $res = $h['whProdService']->consumeNet([
+            'consumption_type' => 'QC_INSPECTION',
+            'work_order_id' => 104,
+            'wo_number' => 'WO-202612-0005',
+            'wo_qc_inspection_id' => 501,
+            'inspection_number' => 'QCI-202612-0501',
+            'batch_number' => 'BTH-PRO-202612-000010',
+            'consumed_by' => 7,
+            'actor_role_code' => 'qc_inspector',
+            'items' => [['item_id' => 12, 'qty_used' => '2.0000']],
+        ], 'idem-qc-consume-inspector');
+        $this->assertSame('2.0000', $h['db']->getBalanceQty(12, 2, 3, 104));
+        $this->assertNotEmpty($res);
     }
 
     // -------------------------------------------------------------------------
@@ -280,13 +382,13 @@ final class SpbbServiceTest extends CIUnitTestCase
         $h['db']->seedSpbbDocument([
             'id'          => 11,
             'spbb_number' => 'SPBB-202612-0011',
-            'spbb_type'   => 'WO_QC',
+            'spbb_type'   => 'LANJUTAN',
             'pro_id'      => 10,
-            'wo_id'       => 102,
+            'wo_id'       => 101,
             'status'      => 'Requested',
             'items'       => [
                 [
-                    'item_id'                => 12,
+                    'item_id'                => 4,
                     'qty_requested'          => '100',
                     'qty_issued'             => '0',
                     'standard_cost_snapshot' => '2500',
@@ -535,7 +637,7 @@ final class SpbbServiceTest extends CIUnitTestCase
         }
     }
 
-    public function testPostSpbbWoQcIssuesDirectFromWhRmWithoutWhProdEntry(): void
+    public function testPostSpbbRejectsWoQcDocumentType(): void
     {
         $h = $this->createHarness();
 
@@ -551,30 +653,29 @@ final class SpbbServiceTest extends CIUnitTestCase
             ],
         ]);
 
-        $res = $h['postingService']->postSpbb(
-            3,
-            [
-                'posting_date'  => self::CLOCK_DATE,
-                'posting_notes' => 'Diserahkan ke Analis QC Lab',
-                'allocations'   => [
-                    [
-                        'item_id'            => 12,
-                        'batch_id'           => 104,
-                        'source_location_id' => 2,
-                        'qty_issued'         => '250.0000',
+        try {
+            $h['postingService']->postSpbb(
+                3,
+                [
+                    'posting_date' => self::CLOCK_DATE,
+                    'allocations'  => [
+                        [
+                            'item_id'            => 12,
+                            'batch_id'           => 104,
+                            'source_location_id' => 2,
+                            'dest_location_id'   => 3,
+                            'qty_issued'         => '250.0000',
+                        ],
                     ],
                 ],
-            ],
-            6,
-            'idem-post-qc-3'
-        );
-
-        $this->assertSame('Posted', $res['status']);
-        $this->assertCount(1, $res['mutations']);
-        $this->assertSame('SPBB_WO_QC', $res['mutations'][0]['reference_type']);
-        $this->assertNull($res['sync_result']);
-        $this->assertNull($res['items'][0]['dest_location_id']);
-        $this->assertSame('750.0000', $h['db']->getBalanceQty(12, 1, 2, 104));
+                6,
+                'idem-post-qc-3'
+            );
+            $this->fail('Expected VAL-002 when posting SPBB WO_QC');
+        } catch (DomainValidationException $e) {
+            $this->assertSame('VAL-002', $e->getErrorCode());
+        }
+        $this->assertSame('Requested', $h['db']->spbbDocuments[3]['status']);
     }
 
     public function testPostSpbbRejectsExpiredBatchVal084AndDuplicateIdempotencyVal086(): void
@@ -796,7 +897,6 @@ final class SpbbServiceTest extends CIUnitTestCase
         $sequence      = new FakeSpbbSequenceService($db);
         $woQuery       = new FakeSpbbWoQueryService($db);
         $woSync        = new WorkOrderMaterialSyncService($db, $auditLog, $idempotency);
-        $woQcReq       = new FakeSpbbWoQcReqService();
 
         return [
             'db'             => $db,
@@ -809,7 +909,6 @@ final class SpbbServiceTest extends CIUnitTestCase
                 $idempotency,
                 $woQuery,
                 $woSync,
-                $woQcReq,
                 self::CLOCK_DATE
             ),
             'whProdService'  => new WhProdConsumptionService(
@@ -904,17 +1003,6 @@ final class FakeSpbbWoQueryService implements WorkOrderQueryServiceInterface
         }
 
         return $this->db->workOrders[$workOrderId];
-    }
-}
-
-/**
- * In-memory WoQcRequirementServiceInterface stub for D4 WO-QC lookup.
- */
-final class FakeSpbbWoQcReqService implements WoQcRequirementServiceInterface
-{
-    public function getByWorkOrder(int $workOrderId): array
-    {
-        return [];
     }
 }
 
@@ -1075,9 +1163,9 @@ final class FakeSpbbDbConnection extends BaseConnection
             'pro_number'     => 'PRO-202612-0001',
             'pro_qty_target' => '1000.0000',
             'wo_number'      => 'WO-202612-0001',
-            'wo_type'        => 'PRODUCTION',
+            'wo_type'        => 'L1',
             'status'         => 'Released',
-            'level_name'     => 'Line 1 - Penggorengan',
+            'level_name'     => 'Penggorengan',
         ],
         101 => [
             'work_order_id'  => 101,
@@ -1086,9 +1174,9 @@ final class FakeSpbbDbConnection extends BaseConnection
             'pro_number'     => 'PRO-202612-0001',
             'pro_qty_target' => '1000.0000',
             'wo_number'      => 'WO-202612-0002',
-            'wo_type'        => 'PRODUCTION',
+            'wo_type'        => 'L2',
             'status'         => 'In Progress',
-            'level_name'     => 'Line 2 - Pembumbuan',
+            'level_name'     => 'Pembumbuan',
         ],
         102 => [
             'work_order_id'  => 102,
@@ -1097,9 +1185,21 @@ final class FakeSpbbDbConnection extends BaseConnection
             'pro_number'     => 'PRO-202612-0001',
             'pro_qty_target' => '1000.0000',
             'wo_number'      => 'WO-202612-0003',
-            'wo_type'        => 'QC',
+            'wo_type'        => 'L3',
             'status'         => 'Released',
-            'level_name'     => 'QC Lab Kadar Air',
+            'level_name'     => 'Pengemasan',
+        ],
+        104 => [
+            'work_order_id'  => 104,
+            'id'             => 104,
+            'pro_id'         => 10,
+            'pro_number'     => 'PRO-202612-0001',
+            'pro_qty_target' => '1000.0000',
+            'wo_number'      => 'WO-202612-0005',
+            'wo_type'        => 'L2',
+            'status'         => 'Completed',
+            'qc_status'      => 'PENDING',
+            'level_name'     => 'Pembumbuan',
         ],
         103 => [
             'work_order_id'  => 103,
@@ -1108,7 +1208,7 @@ final class FakeSpbbDbConnection extends BaseConnection
             'pro_number'     => 'PRO-202612-0001',
             'pro_qty_target' => '1000.0000',
             'wo_number'      => 'WO-202612-0004',
-            'wo_type'        => 'PRODUCTION',
+            'wo_type'        => 'L3',
             'status'         => 'Completed',
             'qc_status'      => 'LULUS',
             'level_name'     => 'Selesai',
@@ -1123,6 +1223,8 @@ final class FakeSpbbDbConnection extends BaseConnection
     public array $spbbItems = [];
     /** @var list<array<string, mixed>> */
     public array $auditLogs = [];
+    /** @var array<int, list<array<string, mixed>>> */
+    public array $woSnapshots = [];
 
     private int $balanceSeq = 1;
     private int $spbbSeq = 1;
@@ -1138,6 +1240,24 @@ final class FakeSpbbDbConnection extends BaseConnection
         $this->setBalance(4, 1, 1, 102, '120.0000');  // FEFO #1
         $this->setBalance(4, 1, 2, 103, '300.0000');  // FEFO #2
         $this->setBalance(12, 1, 2, 104, '1000.0000'); // QC Consumable
+        foreach ([100, 101, 102, 103, 104] as $woId) {
+            $this->woSnapshots[$woId] = [
+                [
+                    'id' => $woId * 10 + 1, 'work_order_id' => $woId, 'item_id' => 4,
+                    'item_type_snapshot' => 'RM', 'qty_required' => '1000.0000',
+                    'qty_additional' => '0.0000', 'qty_from_wh_prod' => '0.0000',
+                    'qty_reserve' => '0.0000', 'qty_reserve_used' => '0.0000',
+                    'qty_consumed' => '0.0000', 'qty_leftover' => '0.0000',
+                ],
+                [
+                    'id' => $woId * 10 + 2, 'work_order_id' => $woId, 'item_id' => 12,
+                    'item_type_snapshot' => 'QC_CONSUMABLE', 'qty_required' => '4.0000',
+                    'qty_additional' => '0.0000', 'qty_from_wh_prod' => '0.0000',
+                    'qty_reserve' => '2.0000', 'qty_reserve_used' => '2.0000',
+                    'qty_consumed' => '4.0000', 'qty_leftover' => '0.0000',
+                ],
+            ];
+        }
     }
 
     public function setBalance(int $itemId, int $whId, int $locId, int $batchId, string $qty): void
@@ -1237,6 +1357,7 @@ final class FakeSpbbDbConnection extends BaseConnection
                 'spbbDocuments'    => $this->spbbDocuments,
                 'spbbItems'        => $this->spbbItems,
                 'auditLogs'        => $this->auditLogs,
+                'woSnapshots'      => $this->woSnapshots,
             ];
         }
         $this->transDepth++;
@@ -1269,6 +1390,7 @@ final class FakeSpbbDbConnection extends BaseConnection
             $this->spbbDocuments    = $this->snapshot['spbbDocuments'];
             $this->spbbItems        = $this->snapshot['spbbItems'];
             $this->auditLogs        = $this->snapshot['auditLogs'];
+            $this->woSnapshots      = $this->snapshot['woSnapshots'] ?? $this->woSnapshots;
             $this->snapshot         = [];
         }
         $this->transDepth = 0;
@@ -1564,6 +1686,47 @@ final class FakeSpbbDbConnection extends BaseConnection
                 $this->spbbDocuments[$spbbId]['status']          = 'Posted';
             }
 
+            return $this->makeResult([]);
+        }
+
+        if (str_contains($sql, 'spbb-snapshot-check')) {
+            return $this->makeResult($this->woSnapshots[(int) ($binds[0] ?? 0)] ?? []);
+        }
+        if (str_contains($sql, 'spbb-sync-qc-snapshot')) {
+            $woId = (int) ($binds[0] ?? 0);
+            $itemId = (int) ($binds[1] ?? 0);
+            return $this->makeResult(array_values(array_filter(
+                $this->woSnapshots[$woId] ?? [],
+                static fn (array $row): bool => (int) $row['item_id'] === $itemId
+            )));
+        }
+        if (str_contains($sql, 'spbb-sync-qc-additional')) {
+            foreach ($this->woSnapshots as $woId => $rows) {
+                foreach ($rows as $idx => $row) {
+                    if ((int) $row['id'] === (int) $binds[2]) {
+                        $this->woSnapshots[$woId][$idx]['qty_additional'] = $binds[0];
+                        $this->woSnapshots[$woId][$idx]['qty_leftover'] = $binds[1];
+                    }
+                }
+            }
+            return $this->makeResult([]);
+        }
+        if (str_contains($sql, 'spbb-sync-qc-leftover')) {
+            foreach ($this->woSnapshots as $woId => $rows) {
+                foreach ($rows as $idx => $row) {
+                    if ((int) $row['id'] === (int) $binds[1]) {
+                        $this->woSnapshots[$woId][$idx]['qty_leftover'] = $binds[0];
+                    }
+                }
+            }
+            return $this->makeResult([]);
+        }
+        if (str_contains($sql, 'spbb-sync-qc-hpp-basis')) {
+            $proId = (int) $binds[2];
+            if (isset($this->productionOrders[$proId])) {
+                $this->productionOrders[$proId]['total_hpp_material'] = bcadd($this->productionOrders[$proId]['total_hpp_material'], (string) $binds[0], 2);
+                $this->productionOrders[$proId]['total_hpp_leftover_deduction'] = bcadd($this->productionOrders[$proId]['total_hpp_leftover_deduction'], (string) $binds[1], 2);
+            }
             return $this->makeResult([]);
         }
 

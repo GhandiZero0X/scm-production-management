@@ -87,10 +87,9 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
             <div class="col-md-6">
                 <label for="qcp_stage" class="form-label jfn-label jfn-required">Tahap Inspeksi</label>
                 <select id="qcp_stage" name="inspection_stage" class="form-select" required>
-                    <option value="WO_L1" <?= $selectedStage === 'WO_L1' ? 'selected' : '' ?>>WO L1 — Penggorengan</option>
-                    <option value="WO_L2" <?= $selectedStage === 'WO_L2' ? 'selected' : '' ?>>WO L2 — Pembumbuan</option>
-                    <option value="WO_L3" <?= $selectedStage === 'WO_L3' ? 'selected' : '' ?>>WO L3 — Pengemasan</option>
-                    <option value="WO_QC" <?= $selectedStage === 'WO_QC' ? 'selected' : '' ?>>WO-QC — Inspeksi Mutu</option>
+                    <option value="WO_L1" <?= $selectedStage === 'WO_L1' ? 'selected' : '' ?>>WO L1 - Penggorengan</option>
+                    <option value="WO_L2" <?= $selectedStage === 'WO_L2' ? 'selected' : '' ?>>WO L2 - Pembumbuan</option>
+                    <option value="WO_L3" <?= $selectedStage === 'WO_L3' ? 'selected' : '' ?>>WO L3 - Pengemasan</option>
                     <option value="FINAL_IR" <?= $selectedStage === 'FINAL_IR' ? 'selected' : '' ?>>QC Akhir / Final IR</option>
                 </select>
             </div>

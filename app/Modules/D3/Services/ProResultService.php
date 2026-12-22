@@ -149,7 +149,7 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
             $qtyTarget = PpicMasterService::decimal($pro['qty_target'] ?? '0', 4);
             $varianceReason = $inputVarianceReason !== ''
                 ? $inputVarianceReason
-                : trim((string) ($finalWo['variance_reason'] ?? $byType['L3']['variance_reason'] ?? ''));
+                : trim((string) ($finalWo['execution_notes'] ?? $byType['L3']['execution_notes'] ?? ''));
             if (bccomp($qtyGood, $qtyTarget, 4) !== 0 && $varianceReason === '') {
                 throw DomainValidationException::unprocessable('VAL-002', 'Alasan selisih qty bagus akhir dari target PRO wajib diisi.');
             }

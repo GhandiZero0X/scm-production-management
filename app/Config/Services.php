@@ -303,7 +303,6 @@ class Services extends BaseService
             static::idempotencyGuard(),
             static::workOrderQuery(),
             static::workOrderMaterialSync(),
-            static::woQcRequirement()
         );
     }
 
@@ -579,7 +578,6 @@ class Services extends BaseService
             static::spbbRequest(),
             static::spbbQuery(),
             static::stockBalanceQuery(),
-            static::woQcRequirement(),
             static::woQcInspectionQuery(),
             static::whProdConsumption(),
             static::idempotencyGuard()
@@ -753,7 +751,6 @@ class Services extends BaseService
             null,
             static::workOrderQuery(),
             static::workOrderQcGate(),
-            static::woQcRequirement(),
             static::documentSequence(),
             static::auditLog()
         );
@@ -813,15 +810,6 @@ class Services extends BaseService
             new \App\Modules\D4\Repositories\PgQcParameterRepository(),
             static::auditLog()
         );
-    }
-
-    public static function woQcRequirement(bool $getShared = true): \App\Contracts\D4\WoQcRequirementServiceInterface
-    {
-        if ($getShared) {
-            return static::getSharedInstance('woQcRequirement');
-        }
-
-        return new \App\Modules\D4\Services\WoQcRequirementService();
     }
 
     public static function qcQueue(bool $getShared = true): \App\Contracts\D4\QcQueueServiceInterface

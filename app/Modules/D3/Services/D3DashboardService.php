@@ -108,7 +108,7 @@ class D3DashboardService
         return [
             'kpis' => [
                 'bom_active_count'     => $bomSummary['active_count'],
-                'bom_waiting_qc_count' => $bomSummary['waiting_qc_count'],
+                'bom_waiting_activation_count' => $bomSummary['waiting_activation_count'],
                 'std_cost_active'      => $bomSummary['std_cost_active'],
                 'pro_active_count'     => $proCounts['in_progress'],
                 'pro_total_count'      => $proCounts['total'],
@@ -190,12 +190,12 @@ class D3DashboardService
         ];
     }
 
-    /** @return array{active_count: int, waiting_qc_count: int, std_cost_active: int} */
+    /** @return array{active_count: int, waiting_activation_count: int, std_cost_active: int} */
     private function loadBomSummary(): array
     {
         $bomRow = $this->db->query('SELECT COUNT(*) AS total FROM bom_headers WHERE is_active = TRUE')->getRowArray();
         $stdRow = $this->db->query('SELECT COUNT(*) AS total FROM item_standard_costs WHERE is_active = TRUE')->getRowArray();
-        $waitingQc = 0;
+        $waitingActivation = 0;
         try {
             $waitRow = $this->db->query(
                 "SELECT COUNT(*) AS total
@@ -203,14 +203,14 @@ class D3DashboardService
                  JOIN items i ON i.id = bh.item_fg_id
                  WHERE bh.status = 'WAITING_QC' AND i.is_active = TRUE"
             )->getRowArray();
-            $waitingQc = (int) ($waitRow['total'] ?? 0);
+            $waitingActivation = (int) ($waitRow['total'] ?? 0);
         } catch (Throwable) {
-            $waitingQc = 0;
+            $waitingActivation = 0;
         }
 
         return [
             'active_count'     => (int) ($bomRow['total'] ?? 0),
-            'waiting_qc_count' => $waitingQc,
+            'waiting_activation_count' => $waitingActivation,
             'std_cost_active'  => (int) ($stdRow['total'] ?? 0),
         ];
     }
@@ -298,15 +298,9 @@ class D3DashboardService
     private function loadWoStatusCounts(): array
     {
         $rows = $this->db->query(
-            "SELECT wo.status, wo.qc_status, wo.wo_type,
-                    CASE WHEN wo.wo_type = 'QC' AND EXISTS (
-                        SELECT 1 FROM work_orders l3
-                        WHERE l3.pro_id = wo.pro_id AND l3.wo_type = 'L3'
-                          AND l3.status = 'Completed' AND l3.qc_status = 'LULUS'
-                    ) THEN 1 ELSE 0 END AS l3_passed,
-                    COUNT(*) AS cnt
-             FROM work_orders wo
-             GROUP BY wo.status, wo.qc_status, wo.wo_type, l3_passed"
+            "SELECT status, qc_status, wo_type, COUNT(*) AS cnt
+             FROM work_orders
+             GROUP BY status, qc_status, wo_type"
         )->getResultArray();
 
         $pendingMaterial = 0;
@@ -327,14 +321,9 @@ class D3DashboardService
                 $rework += $cnt;
             }
 
-            // Menunggu QC: L1-L3 Completed, dan WO-QC hanya sesudah L3
-            // selesai dan lulus QC. WO-QC yang baru dirilis untuk persiapan
-            // bahan belum masuk antrean QC.
+            // Menunggu QC: WO L1-L3 yang Completed dan belum diputuskan QC.
             if ($qcStatus === 'PENDING') {
-                $woType = (string) ($r['wo_type'] ?? '');
-                if (($woType !== 'QC' && $status === 'Completed')
-                    || ($woType === 'QC' && (int) ($r['l3_passed'] ?? 0) === 1
-                        && in_array($status, ['Released', 'In Progress', 'Rework', 'Completed'], true))) {
+                if ($status === 'Completed') {
                     $qc['PENDING'] += $cnt;
                 }
             } elseif (isset($qc[$qcStatus])) {
@@ -467,7 +456,7 @@ class D3DashboardService
             ['key' => 'In Progress', 'label' => 'Sedang Dikerjakan', 'tone' => 'blue'],
             ['key' => 'Rework', 'label' => 'Rework', 'tone' => 'red'],
         ];
-        $stageLabels = ['L1' => 'L1 Penggorengan', 'L2' => 'L2 Pembumbuan', 'L3' => 'L3 Pengemasan', 'QC' => 'WO-QC'];
+        $stageLabels = ['L1' => 'L1 Penggorengan', 'L2' => 'L2 Pembumbuan', 'L3' => 'L3 Pengemasan'];
         $counts = [];
         foreach (array_keys($stageLabels) as $stage) {
             $counts[$stage] = array_fill_keys(array_column($statuses, 'key'), 0);
@@ -540,7 +529,7 @@ class D3DashboardService
     {
         $definitions = [
             'ACTIVE' => ['label' => 'Default Aktif', 'tone' => 'green', 'url' => 'production/bom?status=active'],
-            'WAITING_QC' => ['label' => 'Menunggu QC', 'tone' => 'amber', 'url' => 'production/bom?status=waiting_qc'],
+            'WAITING_QC' => ['label' => 'Menunggu Aktivasi', 'tone' => 'amber', 'url' => 'production/bom?status=waiting_activation'],
             'INACTIVE' => ['label' => 'Nonaktif', 'tone' => 'gray', 'url' => 'production/bom?status=inactive'],
         ];
         $counts = array_fill_keys(array_keys($definitions), 0);
@@ -636,7 +625,7 @@ class D3DashboardService
                     foreach ($woRows as $woRow) {
                         $pid = (int) ($woRow['pro_id'] ?? 0);
                         $type = strtoupper((string) ($woRow['wo_type'] ?? ''));
-                        if ($pid > 0 && in_array($type, ['L1', 'L2', 'L3', 'QC'], true)) {
+                        if ($pid > 0 && in_array($type, ['L1', 'L2', 'L3'], true)) {
                             $stepsByPro[$pid][$type] = [
                                 'status'    => (string) ($woRow['status'] ?? 'Draft'),
                                 'qc_status' => (string) ($woRow['qc_status'] ?? 'PENDING'),
@@ -664,18 +653,11 @@ class D3DashboardService
     {
         return $this->db->query(
             "SELECT wo.id, wo.wo_number, wo.wo_type, wo.level_name, wo.status, wo.qc_status, wo.qty_target, wo.qty_output, wo.created_at, wo.updated_at, wo.started_at, wo.completed_at,
-                    po.id AS pro_id, po.pro_number, po.batch_number, i.code AS item_code, i.name AS item_name,
-                    0 AS l3_passed
+                    po.id AS pro_id, po.pro_number, po.batch_number, i.code AS item_code, i.name AS item_name
              FROM work_orders wo
              JOIN production_orders po ON po.id = wo.pro_id
              JOIN items i ON i.id = po.item_fg_id
              WHERE wo.status IN ('Rework', 'Pending Material', 'In Progress', 'Released', 'Draft')
-               AND NOT (wo.wo_type = 'QC' AND wo.status IN ('Released', 'In Progress')
-                        AND NOT EXISTS (
-                            SELECT 1 FROM work_orders l3
-                            WHERE l3.pro_id = wo.pro_id AND l3.wo_type = 'L3'
-                              AND l3.status = 'Completed' AND l3.qc_status = 'LULUS'
-                        ))
              ORDER BY CASE wo.status
                  WHEN 'Rework' THEN 1
                  WHEN 'Pending Material' THEN 2

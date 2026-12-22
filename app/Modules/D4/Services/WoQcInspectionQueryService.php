@@ -48,7 +48,7 @@ class WoQcInspectionQueryService implements WoQcInspectionQueryServiceInterface
             $params[]  = $proId;
         }
 
-        if ($woType !== '' && in_array($woType, ['L1', 'L2', 'L3', 'QC'], true)) {
+        if ($woType !== '' && in_array($woType, ['L1', 'L2', 'L3'], true)) {
             $sql      .= ' AND wqi.wo_type = ?';
             $params[]  = $woType;
         }
@@ -87,6 +87,34 @@ class WoQcInspectionQueryService implements WoQcInspectionQueryServiceInterface
             ];
         }
 
+        $usageMap = [];
+        try {
+            $usageRows = $this->db->table('wo_qc_consumable_usages usage')
+                ->select('usage.wo_qc_inspection_id, usage.wo_bom_snapshot_id, usage.item_id, i.code AS item_code, i.name AS item_name, u.code AS unit_code, usage.batch_number, usage.usage_basis_snapshot, usage.qty_standard, usage.qty_used, usage.created_at')
+                ->join('items i', 'i.id = usage.item_id')
+                ->join('units u', 'u.id = i.unit_id')
+                ->whereIn('usage.wo_qc_inspection_id', $ids)
+                ->orderBy('usage.id', 'ASC')
+                ->get()
+                ->getResultArray();
+            foreach ($usageRows as $usage) {
+                $usageMap[(int) $usage['wo_qc_inspection_id']][] = [
+                    'wo_bom_snapshot_id' => (int) $usage['wo_bom_snapshot_id'],
+                    'item_id' => (int) $usage['item_id'],
+                    'item_code' => (string) $usage['item_code'],
+                    'item_name' => (string) $usage['item_name'],
+                    'unit_code' => (string) $usage['unit_code'],
+                    'batch_number' => (string) $usage['batch_number'],
+                    'usage_basis_snapshot' => (string) $usage['usage_basis_snapshot'],
+                    'qty_standard' => bcadd((string) $usage['qty_standard'], '0', 4),
+                    'qty_used' => bcadd((string) $usage['qty_used'], '0', 4),
+                    'created_at' => \App\Libraries\AppClock::toIsoWib((string) $usage['created_at']) ?? '',
+                ];
+            }
+        } catch (\Throwable) {
+            $usageMap = [];
+        }
+
         $result = [];
         foreach ($rows as $row) {
             $id = (int) $row['id'];
@@ -102,6 +130,7 @@ class WoQcInspectionQueryService implements WoQcInspectionQueryServiceInterface
                 'notes'               => $row['notes'] !== null ? (string) $row['notes'] : null,
                 'inspected_at'        => \App\Libraries\AppClock::toIsoWib(isset($row['inspected_at']) ? (string) $row['inspected_at'] : null) ?? '',
                 'details'             => $detailMap[$id] ?? [],
+                'qc_consumables'      => $usageMap[$id] ?? [],
             ];
         }
 

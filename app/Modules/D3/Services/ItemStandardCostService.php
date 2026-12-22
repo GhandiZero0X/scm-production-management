@@ -13,7 +13,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 
 /**
- * Master Harga Standar Item (RM & JASA) Service (UC-30, FR-D3-02, VAL-130..VAL-133).
+ * Master Harga Standar Item (RM, JASA, dan Perlengkapan QC) Service (UC-30, FR-D3-02, VAL-130..VAL-133).
  *
  * Item bertipe JASA (listrik, air, gas) bersifat non-inventori dan tidak pernah
  * menyentuh tabel gudang D2 (batches, stock_balances, stock_ledger).
@@ -40,7 +40,7 @@ class ItemStandardCostService
     /**
      * @var list<string>
      */
-    public const ALLOWED_ITEM_TYPES = ['RM', 'JASA'];
+    public const ALLOWED_ITEM_TYPES = ['RM', 'JASA', 'QC_CONSUMABLE'];
 
     private ItemStandardCostRepositoryInterface $repo;
     private AuditLogServiceInterface $auditLog;
@@ -116,8 +116,8 @@ class ItemStandardCostService
         if (! in_array((string) ($item['item_type'] ?? ''), self::ALLOWED_ITEM_TYPES, true)) {
             throw DomainValidationException::unprocessable(
                 'VAL-130',
-                'Item bahan baku (RM) atau jasa/utilitas (JASA) tidak ditemukan atau tidak aktif.',
-                ['item_id' => ['Item harus bertipe RM atau JASA.']]
+                'Item bahan baku, jasa utilitas, atau Perlengkapan QC tidak ditemukan atau tidak aktif.',
+                ['item_id' => ['Item harus bertipe RM, JASA, atau QC_CONSUMABLE.']]
             );
         }
 
@@ -366,8 +366,8 @@ class ItemStandardCostService
         if ($item === null || ! $this->toBool($item['is_active'] ?? false) || ! in_array((string) ($item['item_type'] ?? ''), self::ALLOWED_ITEM_TYPES, true)) {
             throw DomainValidationException::unprocessable(
                 'VAL-130',
-                'Item bahan baku (RM) atau jasa/utilitas (JASA) tidak ditemukan atau tidak aktif.',
-                ['item_id' => ['Item bahan baku (RM) atau jasa/utilitas (JASA) tidak ditemukan atau tidak aktif.']]
+                'Item bahan baku, jasa utilitas, atau Perlengkapan QC tidak ditemukan atau tidak aktif.',
+                ['item_id' => ['Item bahan baku, jasa utilitas, atau Perlengkapan QC tidak ditemukan atau tidak aktif.']]
             );
         }
 
@@ -417,8 +417,8 @@ class ItemStandardCostService
         if ($itemId <= 0) {
             throw DomainValidationException::unprocessable(
                 'VAL-130',
-                'Item bahan baku (RM) atau jasa/utilitas (JASA) tidak ditemukan atau tidak aktif.',
-                ['item_id' => ['Item RM atau JASA wajib dipilih.']]
+                'Item bahan baku, jasa utilitas, atau Perlengkapan QC tidak ditemukan atau tidak aktif.',
+                ['item_id' => ['Item RM, JASA, atau Perlengkapan QC wajib dipilih.']]
             );
         }
 
@@ -430,8 +430,8 @@ class ItemStandardCostService
         ) {
             throw DomainValidationException::unprocessable(
                 'VAL-130',
-                'Item bahan baku (RM) atau jasa/utilitas (JASA) tidak ditemukan atau tidak aktif.',
-                ['item_id' => ['Item bahan baku (RM) atau jasa/utilitas (JASA) tidak ditemukan atau tidak aktif.']]
+                'Item bahan baku, jasa utilitas, atau Perlengkapan QC tidak ditemukan atau tidak aktif.',
+                ['item_id' => ['Item bahan baku, jasa utilitas, atau Perlengkapan QC tidak ditemukan atau tidak aktif.']]
             );
         }
 

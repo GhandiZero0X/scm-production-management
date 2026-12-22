@@ -44,7 +44,7 @@ class SpbbQueryService implements SpbbQueryServiceInterface
         }
         if (! empty($filter['spbb_type'])) {
             $type = strtoupper(trim((string) $filter['spbb_type']));
-            if (! in_array($type, ['AWAL', 'LANJUTAN', 'WO_QC'], true)) {
+            if (! in_array($type, ['AWAL', 'LANJUTAN'], true)) {
                 throw DomainValidationException::badRequest('VAL-002', 'Filter spbb_type tidak valid.');
             }
             $where[]  = 'spbb_type = ?';

@@ -170,7 +170,10 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
         $sums = $this->db->query(
             <<<'SQL'
             SELECT
-                COALESCE(SUM(CASE WHEN wbs.item_type_snapshot <> 'JASA' THEN wbs.qty_required * wbs.standard_cost_snapshot ELSE 0 END), 0) AS total_mat,
+                COALESCE(SUM(CASE
+                    WHEN wbs.item_type_snapshot = 'QC_CONSUMABLE' THEN (wbs.qty_required + wbs.qty_additional) * wbs.standard_cost_snapshot
+                    WHEN wbs.item_type_snapshot <> 'JASA' THEN wbs.qty_required * wbs.standard_cost_snapshot
+                    ELSE 0 END), 0) AS total_mat,
                 COALESCE(SUM(CASE WHEN wbs.item_type_snapshot <> 'JASA' THEN wbs.qty_leftover * wbs.standard_cost_snapshot ELSE 0 END), 0) AS total_leftover,
                 COALESCE(SUM(wo_agg.hpp_overhead), 0) AS total_overhead
             FROM (
@@ -200,10 +203,10 @@ class PgWorkOrderRepository implements WorkOrderRepositoryInterface
         }
         $qtyTarget  = bcadd((string) ($pro['qty_target'] ?? '0'), '0', 4);
         $goodRow    = $this->db->query(
-            "SELECT COALESCE(MAX(qty_output), 0) AS qty_good FROM work_orders WHERE pro_id = ? AND wo_type = 'L3'",
+            "SELECT COALESCE(MAX(qty_output), 0) AS qty_output_l3 FROM work_orders WHERE pro_id = ? AND wo_type = 'L3'",
             [$proId]
         )->getRowArray();
-        $qtyGood    = bcadd((string) ($goodRow['qty_good'] ?? '0'), '0', 4);
+        $qtyGood    = bcadd((string) ($goodRow['qty_output_l3'] ?? '0'), '0', 4);
         $basisQty   = bccomp($qtyGood, '0.0000', 4) > 0 ? $qtyGood : $qtyTarget;
         $hppPerUnit = bccomp($basisQty, '0.0000', 4) > 0 ? bcdiv($totalHpp, $basisQty, 2) : '0.00';
 
