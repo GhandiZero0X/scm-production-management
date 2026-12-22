@@ -13,7 +13,7 @@
 | **Revised from** | v11 |
 | **Last Updated** | 22 Desember 2026 |
 | **Creation Date** | 7 Desember 2026 |
-| **Cakupan Dokumen** | 32 UC, 65 FR, 28 NFR, 35 BR, 180 test case, 53 tabel, 33 kontrak API |
+| **Cakupan Dokumen** | 32 UC, 65 FR, 28 NFR, 35 BR, 177 test case, 53 tabel, 33 kontrak API |
 
 ---
 
@@ -30,6 +30,7 @@
 | **Warna nomor dokumen D3** | Warna nomor dokumen D3 dibedakan agar mudah dikenali. Nomor IRR memakai latar badge #462C7D dengan teks putih. Nomor WO memakai latar badge #FE8504 dengan teks gelap #1F1300 agar tetap terbaca. Nomor BATCH memakai latar badge #533416 dengan teks putih. Kombinasi latar dan teks tersebut dipilih agar kontras dan nomor tetap jelas dibaca. |
 | **Master BOM versi baru** | Versi Master BOM yang sudah ada tidak diedit di tempat. Perubahan resep dilakukan lewat aksi Buat Versi Baru yang menyalin versi sumber menjadi versi baru berstatus WAITING_QC dan is_active false, sedangkan versi lama tetap utuh dan tetap dipakai sampai versi baru diaktifkan. Daftar Master BOM hanya menampilkan kolom Dibuat dan tidak menampilkan kolom Diperbarui, karena versi tidak berubah sesudah dibuat. QC Inspector memeriksa versi L1 sampai L3 yang berstatus WAITING_QC lalu mengaktifkan versi baru dan versi aktif lama untuk FG yang sama menjadi INACTIVE. |
 | **Data contoh realistis** | Data contoh atau seeder dibuat realistis dengan sedikit keadaan nyata yang mudah ditunjukkan. Master BOM tetap banyak, yaitu 22 versi Master BOM untuk beragam varian dan riwayat versi. Data transaksi produksi dibuat ringkas, yaitu 12 PRO dan 36 WO, dengan keadaan nyata seperti PRO selesai, PRO sedang berjalan di L2, PRO rework L2 memakai cadangan WH-PROD, PRO menunggu bahan, dan PRO siap PRO Result dengan selisih kecil dari target. PRO aktif yang belum sampai L3 menunjukkan tahap yang sedang berjalan dan status QC tahap itu. Jumlah ringkas ini membuat demo mudah ditelusuri tanpa mengorbankan kelengkapan Master BOM. |
+| **Test case D3 diringkas** | Skenario test case D3 diringkas dari 37 menjadi 30 dengan menggabungkan skenario yang tumpang tindih dan memindahkan langkah serta hasil uniknya ke skenario gabungan. Gate QC berurutan dan menunggu SPBB tetap dipisah. Total test case menjadi 177 skenario. |
 
 ---
 
@@ -810,15 +811,15 @@ Mencakup **35 Business Rules**: `BR-01`, `BR-02`, `BR-05`, `BR-07`, `BR-08`, `BR
 
 ---
 
-## Lampiran B: Ringkasan Test Case (180 Skenario)
+## Lampiran B: Ringkasan Test Case (177 Skenario)
 
-Revisi 17 Desember 2026 tidak menambah atau menghapus test case. Skenario lama yang terdampak diperbarui dan jumlah tetap 180.
+Revisi 22 Desember 2026 meringkas test case D3 dari 37 menjadi 30 skenario dengan menggabungkan skenario yang tumpang tindih, yaitu snapshot dan HPP historis, validasi konsolidasi, validasi eksekusi WO, penolakan PRO Result, dan nilai sisa bahan pada HPP aktual, serta menghapus skenario snapshot dan utilitas yang isinya sudah tercakup skenario lain. Langkah dan hasil uniknya dipindahkan ke skenario gabungan. Gate QC berurutan dan menunggu SPBB tetap dipisah.
 
-Pengujian mencakup **180 skenario uji** yang terbagi ke dalam:
+Pengujian mencakup **177 skenario uji** yang terbagi ke dalam:
 - **Lintas Domain (SYS)**: `TC-SYS-01-1` s.d. `TC-SYS-08-2` (Auth, MFA Hybrid Online/Offline, Lockout, Log Append-Only, Service Contract, Penomoran Dokumen, Master User, Export CSV/PDF & Sanitasi CSV Injection).
 - **Domain D1 (Sales & Procurement)**: `TC-D1-01-1` s.d. `TC-D1-15-2` (Master Satuan & Konversi Multi-UoM, Skema Diskon 1 Tabel, Harga Reject, SO Reguler/Reject, Validasi 3 Zona, Approval SO, Retur $\le 24$ Jam, Laporan Penjualan & Laba Rugi, Export). Skenario laporan `reports/sales`, `reports/so-status`, dan retur sebelumnya diperbarui.
 - **Domain D2 (Warehouse & Inventory)**: `TC-D2-01-1` s.d. `TC-D2-14-2` (Master Gudang, Receiving RM, Stock Ledger & Balances Row-Lock, Near-Expiry/Expired WH-RM & WH-PROD, SPBB FEFO per WO di awal PRO (`TC-D2-06-2`, `TC-D2-06-3`) & Split Batch, IR Receipt & Prioritas Konsolidasi, Return Receipt, Picking DO `do_dispatch_allocations`, Rollback & Anti Double-Submit, Export). Skenario SPBB stok kurang tetap `Released` dengan SPBB Draft diperbarui.
-- **Domain D3 (Production)**: `TC-D3-01-1` s.d. `TC-D3-13-2` (Master BOM RM & JASA dengan Takaran Cadangan, Master Harga Standar, PRO Tunggal/Konsolidasi/Tambahan, WO Berlevel, Rilis PRO serentak di awal & Gatekeeper QC pada tahap mulai eksekusi (`TC-D3-06-1`, `TC-D3-06-2`, `TC-D3-06-2a`) & Rework Berulang, `PROD_CONSUME` Neto & `qty_leftover`, HPP Otomatis & Snapshot, PRO Result, Export). Skenario Master BOM tiga level, mode Per Batch, reserve, WIP KG, meter utilitas, dan retur siap produksi diperbarui.
+- **Domain D3 (Production, 30 skenario)**: `TC-D3-01-1` s.d. `TC-D3-13-2` (Master BOM RM & JASA dengan Takaran Cadangan, Master Harga Standar, PRO Tunggal/Konsolidasi/Tambahan, WO Berlevel, Rilis PRO serentak di awal & Gatekeeper QC pada tahap mulai eksekusi (`TC-D3-06-1`, `TC-D3-06-2`, `TC-D3-06-2a`) & Rework Berulang, `PROD_CONSUME` Neto & `qty_leftover`, HPP Otomatis & Snapshot, PRO Result, Export). Skenario Master BOM tiga level, mode Per Batch, reserve, WIP KG, meter utilitas, dan retur siap produksi diperbarui.
 - **Domain D4 (Quality & Logistics)**: `TC-D4-01-1` s.d. `TC-D4-15-3` (IR Akhir & `hold_notes`, Release/Confirm Hold, Disposisi Reject, DO Multi-Satuan/REJ/Pengganti, `received_at`, Verifikasi Retur & IR Retur, pemeriksaan QC tiap WO, Master Parameter QC, Inspeksi QC Lini WO sebagai gatekeeper mulai eksekusi WO berikutnya (`TC-D4-15-1..3`) & Inspeksi Ulang, Export). Skenario pemeriksaan QC Master BOM, pemeriksaan QC tiap WO sesudah L3, stok DO, dan kembali ke tab daftar retur diperbarui.
 - **Lintas Domain SPBB Lanjutan (BR-17)**: `TC-BR17-1`, `TC-BR17-2`, `TC-BR17-2a`, `TC-BR17-3`. Cadangan dan saldo WH-PROD dipakai sebelum SPBB Lanjutan.
 
