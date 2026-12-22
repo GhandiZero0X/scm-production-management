@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="<?= base_url('assets/css/auth.css') . '?v=' . (@filemtime(FCPATH . 'assets/css/auth.css') ?: '1') ?>" rel="stylesheet">
+  <link href="<?= base_url('assets/css/auth.css') . '?v=' . (is_file(FCPATH . 'assets/css/auth.css') ? substr(md5_file(FCPATH . 'assets/css/auth.css'), 0, 12) : '1') ?>" rel="stylesheet">
 </head>
 
 <body>

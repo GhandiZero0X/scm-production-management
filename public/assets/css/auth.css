@@ -550,7 +550,7 @@ body {
   border: 0;
   border-radius: 14px;
   cursor: pointer;
-  background: linear-gradient(135deg, var(--gold-start), var(--gold-end));
+  background: linear-gradient(135deg, #f9b115, #e07a15);
   color: #ffffff;
   font: inherit;
   font-weight: 800;

@@ -321,9 +321,9 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table d3-table-cards d3-pro-wo-table">
-      <thead><tr><th scope="col">No. WO</th><th scope="col">Dibuat</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="jfn-num">Output</th><th scope="col">Status WO</th><th scope="col">Status QC</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Level</th><?php endif; ?><th scope="col" class="d3-sticky-action">Aksi</th></tr></thead>
+      <thead><tr><th scope="col">No. WO</th><th scope="col">Dibuat</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="jfn-num">Output</th><th scope="col">Status WO</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Level</th><?php endif; ?><th scope="col" class="d3-sticky-action">Aksi</th></tr></thead>
       <tbody>
-      <?php if ($workOrders === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO.', 'colspan' => ! empty($canViewFinancials) ? 10 : 9]) ?><?php endif; ?>
+      <?php if ($workOrders === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO.', 'colspan' => ! empty($canViewFinancials) ? 9 : 8]) ?><?php endif; ?>
       <?php foreach ($workOrders as $wo): ?>
         <?php
         $lockedBy = $woLockedBy($wo);
@@ -349,7 +349,6 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
           <td class="jfn-num"><?= esc($fmtNum($wo['qty_target'], $wDec)) ?> <?= esc($wUom) ?></td>
           <td class="jfn-num"><?= esc($fmtNum($wo['qty_output'], $wDec)) ?> <?= esc($wUom) ?></td>
           <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-gray') ?>"><?= esc($woStatusLabel((string) $wo['status'], $isQcWo)) ?></span></td>
-          <td><span class="jfn-chip <?= $qcChipClass((string) $wo['qc_status'], (string) $wo['status'], $isQcWo) ?>"><?= esc($qcStatusLabel((string) $wo['qc_status'], (string) $wo['status'], $isQcWo)) ?></span></td>
           <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money"><span class="d3-hpp-level-value"><?= esc($fmtRp($wo['hpp_level_total'])) ?></span></td><?php endif; ?>
           <td class="d3-sticky-action">
             <?php if ($lockedBy !== null): ?>

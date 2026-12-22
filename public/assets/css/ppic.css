@@ -149,14 +149,17 @@ body[data-jfn-domain="D3"] .jfn-main .jfn-table td.d3-sticky-action {
   overflow: hidden;
 }
 body[data-jfn-domain="D3"] .jfn-main .btn-jfn-primary {
-  border: 1px solid var(--d3-primary); background: var(--d3-primary); color: #ffffff;
+  border: 1px solid transparent;
+  background: linear-gradient(135deg, #f9b115, #e07a15);
+  color: #ffffff;
 }
 body[data-jfn-domain="D3"] .jfn-main .btn-jfn-primary:hover:not(:disabled) {
-  border-color: var(--d3-primary-hover); background: var(--d3-primary-hover);
+  border-color: transparent;
+  background: linear-gradient(135deg, #eea40e, #ce6d10);
   color: #ffffff; box-shadow: none; transform: none;
 }
 body[data-jfn-domain="D3"] .jfn-main .btn-jfn-primary:active:not(:disabled) {
-  background: var(--d3-primary-hover); transform: none;
+  background: linear-gradient(135deg, #df940a, #b85e0c); transform: none;
 }
 body[data-jfn-domain="D3"] .jfn-main .btn-jfn-secondary {
   border: 1px solid var(--d3-border-strong); background: var(--d3-surface); color: var(--d3-text);

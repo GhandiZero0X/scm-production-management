@@ -50,13 +50,12 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <th scope="col">Produk Jadi</th>
           <th scope="col" class="jfn-num">Target / Output</th>
           <th scope="col">Status WO</th>
-          <th scope="col">Status QC</th>
           <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Level</th><?php endif; ?>
           <th scope="col" class="no-sort d3-sticky-action">Aksi</th>
         </tr>
       </thead>
       <tbody>
-      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 10 : 9]) ?><?php endif; ?>
+      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 9 : 8]) ?><?php endif; ?>
       <?php foreach ($rows as $row): ?>
         <?php
         $stChip = match ($row['status']) {
@@ -77,20 +76,6 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             default            => (string) $row['status'],
         };
         $isQcWo = ($row['wo_type'] ?? '') === 'QC';
-        $readyForQc = $isQcWo
-            ? in_array($row['status'], ['Released', 'In Progress', 'Rework', 'Completed'], true)
-            : $row['status'] === 'Completed';
-        $qcChip = match ($row['qc_status']) {
-            'LULUS'       => 'jfn-chip-green',
-            'TIDAK_LULUS' => 'jfn-chip-red',
-            default       => $readyForQc ? 'jfn-chip-amber' : 'jfn-chip-gray',
-        };
-        $qcLabel = match ($row['qc_status']) {
-            'PENDING'     => $readyForQc ? 'Menunggu QC' : 'Belum Diperiksa',
-            'LULUS'       => 'Lulus QC',
-            'TIDAK_LULUS' => 'Tidak Lulus QC',
-            default       => (string) $row['qc_status'],
-        };
         $btnLabel = $isQcWo ? 'Lihat WO-QC' : 'Lihat WO';
         $btnClass = 'btn-jfn-secondary';
         $btnUrl = site_url('production/work-orders/' . $row['id']);
@@ -133,7 +118,6 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <?php $rowUom = strtolower((string) ($row['output_uom'] ?? 'pcs')); $rowDec = $rowUom === 'kg' ? 2 : 0; ?>
           <td class="jfn-num" data-order="<?= esc((string) ((float) ($row['qty_target'] ?? 0) > 0 ? round(((float) ($row['qty_output'] ?? 0) / (float) $row['qty_target']) * 100, 2) : 0), 'attr') ?>"><?= esc($fmtNum($row['qty_output'], $rowDec)) ?> / <?= esc($fmtNum($row['qty_target'], $rowDec)) ?> <?= esc($rowUom) ?></td>
           <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
-          <td><span class="jfn-chip <?= $qcChip ?>"><?= esc($qcLabel) ?></span></td>
           <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money" data-order="<?= esc((string) $row['hpp_level_total'], 'attr') ?>"><span class="d3-hpp-level-value"><?= esc($fmtRp($row['hpp_level_total'])) ?></span></td><?php endif; ?>
           <td class="d3-sticky-action"><?php if ($canView ?? false): ?><a class="<?= $btnClass ?> btn-jfn-sm" href="<?= esc($btnUrl, 'attr') ?>"><?= esc($btnLabel) ?></a><?php endif; ?></td>
         </tr>

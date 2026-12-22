@@ -13,7 +13,7 @@ final class D3Presenter
     public static function asset(string $path): string
     {
         $path = ltrim($path, '/');
-        $version = @filemtime(FCPATH . $path) ?: '1';
+        $version = is_file(FCPATH . $path) ? substr(md5_file(FCPATH . $path), 0, 12) : '1';
 
         return base_url($path) . '?v=' . $version;
     }

@@ -69,8 +69,8 @@ if ($detail !== null) {
 <div class="jfn-page-header">
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/bom') ?>">Kembali ke Daftar Master BOM</a>
-    <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Master BOM' : 'Tambah Master BOM' ?></h1>
-    <p class="jfn-caption mt-1 mb-0">BOM aktif atau yang sudah dipakai PRO disimpan sebagai versi baru.</p>
+    <h1 class="jfn-h1"><?= $isEdit ? 'Buat Versi Baru Master BOM' : 'Tambah Master BOM' ?></h1>
+    <p class="jfn-caption mt-1 mb-0">Versi lama tidak diedit. Simpan untuk membuat versi berikutnya yang Menunggu QC.</p>
   </div>
 </div>
 
@@ -119,7 +119,8 @@ if ($detail !== null) {
         <div class="row g-3">
           <div class="col-12 col-md-5">
             <label class="form-label jfn-label" for="item_fg_id">Produk Jadi <span class="jfn-required">*</span></label>
-            <select class="form-select" id="item_fg_id" name="item_fg_id" required>
+            <?php if ($isEdit): ?><input type="hidden" name="item_fg_id" value="<?= (int) $detail['item_fg_id'] ?>"><?php endif; ?>
+            <select class="form-select" id="item_fg_id" <?= $isEdit ? 'disabled' : 'name="item_fg_id" required' ?>>
               <option value="">Pilih produk</option>
               <?php $selectedFgId = (int) ($old['item_fg_id'] ?? ($detail['item_fg_id'] ?? 0)); if ($selectedFgId > 0 && ! in_array($selectedFgId, array_map(static fn (array $product): int => (int) $product['id'], $products), true)): ?><option value="<?= $selectedFgId ?>" selected>Produk terpilih #<?= $selectedFgId ?> (tidak tersedia)</option><?php endif; ?>
               <?php foreach ($products as $product): $selected = (int) ($old['item_fg_id'] ?? ($detail['item_fg_id'] ?? 0)) === (int) $product['id']; ?>
@@ -247,7 +248,7 @@ if ($detail !== null) {
             <?php if ($isLast): ?>
               <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn-jfn-secondary" data-step-next>Lihat L4 WO-QC</button>
-                <button class="btn-jfn-primary" type="submit">Simpan dan Kirim ke QC</button>
+                <button class="btn-jfn-primary" type="submit"><?= $isEdit ? 'Simpan Versi Baru dan Kirim ke QC' : 'Simpan dan Kirim ke QC' ?></button>
               </div>
             <?php else: ?>
               <button type="button" class="btn-jfn-primary" data-step-next>Lanjut ke Tahap Berikutnya &rarr;</button>
@@ -270,7 +271,7 @@ if ($detail !== null) {
         <div class="jfn-alert jfn-alert-info mb-3">
           <span>
             <?= $isEdit
-                ? 'Bahan QC L4 dari versi sebelumnya dipertahankan. Setelah disimpan, status menjadi <strong>Menunggu QC</strong> untuk ditinjau dan diaktifkan kembali.'
+                ? 'Bahan QC L4 dari versi lama disalin ke versi baru. Setelah disimpan, versi baru berstatus <strong>Menunggu QC</strong> untuk ditinjau dan diaktifkan.'
                 : 'Bahan QC L4 diisi setelah BOM ini disimpan.' ?>
           </span>
         </div>
@@ -306,7 +307,7 @@ if ($detail !== null) {
 
         <div class="d3-action-bar">
           <button type="button" class="btn-jfn-secondary" data-step-prev>&larr; Kembali ke L3 Pengemasan</button>
-          <button class="btn-jfn-primary" type="submit">Simpan dan Kirim ke QC</button>
+          <button class="btn-jfn-primary" type="submit"><?= $isEdit ? 'Simpan Versi Baru dan Kirim ke QC' : 'Simpan dan Kirim ke QC' ?></button>
         </div>
       </section>
     </div>

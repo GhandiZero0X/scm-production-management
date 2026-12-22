@@ -455,14 +455,37 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('>No. WO<', $woIndex);
         $this->assertStringContainsString('>No. PRO<', $woIndex);
         $this->assertStringNotContainsString('No. WO / No. PRO</th>', $woIndex);
-        // Master BOM daftar PPIC dan QC punya kolom Dibuat dan Diperbarui.
+        // Status QC tidak jadi kolom daftar WO dan tabel WO di detail PRO.
+        // Filter Status QC dan tab Status QC di detail WO tetap ada.
+        $this->assertStringNotContainsString('<th scope="col">Status QC</th>', $woIndex);
+        $this->assertStringContainsString('for="qc_status">Status QC</label>', $woIndex);
+        $this->assertStringNotContainsString('<th scope="col">Status QC</th>', $this->source('app/Views/d3/pro/detail.php'));
+        $this->assertStringContainsString('>Status QC</button>', $this->source('app/Views/d3/wo/detail.php'));
+        // Tombol utama kembali gradasi oranye awal, bukan coklat D3.
+        $ppicCss = $this->source('public/assets/css/ppic.css');
+        $this->assertStringContainsString('background: linear-gradient(135deg, #f9b115, #e07a15);', $ppicCss);
+        $this->assertStringNotContainsString('background: var(--d3-primary); color: #ffffff;', $ppicCss);
+        $this->assertStringContainsString('background: linear-gradient(135deg, #f9b115, #e07a15);', $this->source('public/assets/css/auth.css'));
+        $this->assertStringContainsString('md5_file', $this->source('app/Views/auth/layout.php'));
+        $this->assertStringContainsString('md5_file', $this->source('app/Modules/D3/Support/D3Presenter.php'));
+        // Satu versi Master BOM tidak diedit di tempat, jadi daftar PPIC
+        // dan QC hanya menampilkan Dibuat, tanpa Diperbarui.
         foreach (['app/Views/ppic/bom/index.php', 'app/Views/qc/bom/index.php'] as $bomIndex) {
             $bomSource = $this->source($bomIndex);
             $this->assertStringContainsString('Dibuat', $bomSource);
-            $this->assertStringContainsString('Diperbarui', $bomSource);
+            $this->assertStringNotContainsString('Diperbarui', $bomSource);
             $this->assertStringContainsString("dateTimeSeconds(\$row['created_at']", $bomSource);
-            $this->assertStringContainsString("dateTimeSeconds(\$row['updated_at']", $bomSource);
+            $this->assertStringNotContainsString("dateTimeSeconds(\$row['updated_at']", $bomSource);
         }
+        $this->assertStringContainsString('Buat Versi Baru', $this->source('app/Views/ppic/bom/index.php'));
+        $this->assertStringContainsString('Buat Versi Baru', $this->source('app/Views/ppic/bom/detail.php'));
+        $this->assertStringContainsString('Buat Versi Baru Master BOM', $this->source('app/Views/ppic/bom/form.php'));
+        foreach (['app/Views/ppic/bom/detail.php', 'app/Views/qc/bom/detail.php'] as $bomDetail) {
+            $this->assertStringNotContainsString('Diperbarui', $this->source($bomDetail));
+        }
+        $ppicMaster = $this->source('app/Modules/D3/Services/PpicMasterService.php');
+        $this->assertStringContainsString('Satu versi BOM tidak pernah diedit di tempat', $ppicMaster);
+        $this->assertStringContainsString('Bahan QC L4 hanya bisa diisi pada versi Master BOM yang Menunggu QC', $ppicMaster);
 
         foreach ([
             'app/Views/d3/pro/create.php',
