@@ -43,15 +43,13 @@ $tabCountClass = match (count($tabs)) {
 $defaultMethod = $tabs[0]['key'] ?? 'pin';
 ?>
 
-<?php if ($tabs !== []): ?>
-  <nav class="auth-tabs <?= esc($tabCountClass) ?>" aria-label="Metode verifikasi">
-    <?php foreach ($tabs as $tab): ?>
-      <a class="<?= $method === $tab['key'] ? 'active' : '' ?>" href="<?= site_url('auth/verify?method=' . $tab['key']) ?>">
-        <?= esc($tab['label']) ?>
-      </a>
-    <?php endforeach ?>
-  </nav>
-<?php endif ?>
+<nav class="auth-tabs <?= esc($tabCountClass) ?>" aria-label="Metode verifikasi">
+  <?php foreach ($tabs as $tab): ?>
+    <a class="<?= $method === $tab['key'] ? 'active' : '' ?>" href="<?= site_url('auth/verify?method=' . $tab['key']) ?>">
+      <?= esc($tab['label']) ?>
+    </a>
+  <?php endforeach ?>
+</nav>
 
 <?php if ($method === 'totp' && $totpEnabled): ?>
   <div class="auth-info">
@@ -104,12 +102,17 @@ $defaultMethod = $tabs[0]['key'] ?? 'pin';
     <?= csrf_field() ?>
     <input type="hidden" name="method" value="pin">
     <label>PIN (6 Digit)</label>
-    <div class="auth-digits" data-digits>
-      <?php for ($i = 0; $i < 6; $i++): ?>
-        <input type="password" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit PIN <?= $i + 1 ?>"
-          <?= $i === 0 ? 'autocomplete="one-time-code"' : '' ?>>
-      <?php endfor ?>
-      <input type="hidden" name="code" data-digits-value>
+    <div class="auth-digits-wrap">
+      <div class="auth-digits" data-digits>
+        <?php for ($i = 0; $i < 6; $i++): ?>
+          <input type="password" inputmode="numeric" pattern="[0-9]" maxlength="1" aria-label="Digit PIN <?= $i + 1 ?>"
+            <?= $i === 0 ? 'autocomplete="one-time-code"' : '' ?>>
+        <?php endfor ?>
+        <input type="hidden" name="code" data-digits-value>
+      </div>
+      <button type="button" class="auth-digits-eye" data-toggle-digits aria-label="Tampilkan PIN" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
     </div>
     <button class="auth-primary" type="submit">Verifikasi &amp; Masuk</button>
   </form>

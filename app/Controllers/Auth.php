@@ -1146,7 +1146,6 @@ class Auth extends BaseController
             'is_dev_fallback',
         ]);
         $session->set($sessionData);
-        $session->set('auth_mascot_welcome_at', time());
     }
 
     /**

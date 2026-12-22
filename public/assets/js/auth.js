@@ -1,9 +1,25 @@
 document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
+  button.setAttribute('aria-pressed', 'false');
   button.addEventListener('click', function () {
     var input = document.getElementById(button.getAttribute('data-toggle-password'));
     if (!input) return;
-    input.type = input.type === 'password' ? 'text' : 'password';
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    button.setAttribute('aria-pressed', show ? 'true' : 'false');
+    button.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
     input.focus();
+  });
+});
+
+document.querySelectorAll('[data-toggle-digits]').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var wrap = button.closest('.auth-digits-wrap');
+    if (!wrap) return;
+    var boxes = wrap.querySelectorAll('.auth-digits input[maxlength="1"]');
+    var show = button.getAttribute('aria-pressed') !== 'true';
+    boxes.forEach(function (box) { box.type = show ? 'text' : 'password'; });
+    button.setAttribute('aria-pressed', show ? 'true' : 'false');
+    button.setAttribute('aria-label', show ? 'Sembunyikan PIN' : 'Tampilkan PIN');
   });
 });
 
@@ -134,37 +150,8 @@ if (confirmCheckbox && continueLinks.length > 0) {
       shell.classList.remove('is-typing', 'is-shy');
       if (mascot) mascot.classList.remove('is-still');
       shell.classList.add('is-submitting');
-      form.setAttribute('aria-busy', 'true');
     });
   });
-
-  var scene = document.querySelector('.login-scene');
-  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-  var parallaxFrame = null;
-
-  function resetParallax() {
-    shell.style.setProperty('--mascot-x', '0px');
-    shell.style.setProperty('--mascot-y', '0px');
-  }
-
-  if (scene && !reducedMotion.matches && finePointer.matches) {
-    scene.addEventListener('pointermove', function (event) {
-      if (shell.classList.contains('is-typing') || shell.classList.contains('is-submitting')) return;
-      if (parallaxFrame !== null) return;
-
-      parallaxFrame = window.requestAnimationFrame(function () {
-        var rect = scene.getBoundingClientRect();
-        var x = ((event.clientX - rect.left) / rect.width - 0.5) * 8;
-        var y = ((event.clientY - rect.top) / rect.height - 0.5) * 6;
-        shell.style.setProperty('--mascot-x', x.toFixed(2) + 'px');
-        shell.style.setProperty('--mascot-y', y.toFixed(2) + 'px');
-        parallaxFrame = null;
-      });
-    });
-
-    scene.addEventListener('pointerleave', resetParallax);
-  }
 
   var errorAlert = document.querySelector('.auth-alert-error');
   if (errorAlert) {
