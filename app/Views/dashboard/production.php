@@ -98,7 +98,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
           };
           $isQcWo = ($wo['wo_type'] ?? '') === 'QC';
           $woStatusLabel = match ($wo['status']) {
-              'Draft' => 'Belum Dirilis', 'Pending Material' => 'Menunggu Bahan', 'Released' => 'Siap Dikerjakan',
+              'Draft' => 'Belum Dirilis', 'Pending Material' => 'Menunggu Bahan', 'Released' => $isQcWo ? (! empty($wo['l3_passed']) ? 'Menunggu QC Inspector' : 'Menunggu L3 Pengemasan') : 'Siap Dikerjakan',
               'In Progress' => 'Sedang Dikerjakan', 'Rework' => 'Perbaikan (Rework)', 'Completed' => 'Selesai', default => (string) $wo['status'],
           };
           $qcStatusLabel = match ($wo['qc_status']) {
@@ -117,7 +117,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
             <div>
               <div class="fw-semibold">
                 <a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) ($wo['pro_id'] ?? 0)) ?>"><?= esc($wo['pro_number']) ?></a>
-                <a class="ms-1" href="<?= site_url('production/work-orders/' . (int) $wo['id']) ?>"><?= esc($wo['wo_number']) ?></a> - <?= esc(($wo['wo_type'] ?? '') . ' ' . $wo['level_name']) ?>
+                <a class="jfn-doc-pill jfn-doc-wo ms-1" href="<?= site_url('production/work-orders/' . (int) $wo['id']) ?>"><?= esc($wo['wo_number']) ?></a><?php if (! empty($wo['batch_number'])): ?> <span class="jfn-doc-pill jfn-doc-batch"><?= esc($wo['batch_number']) ?></span><?php endif; ?> - <?= esc(($wo['wo_type'] ?? '') . ' ' . $wo['level_name']) ?>
               </div>
               <div class="jfn-caption">
                 <?= esc($wo['item_name']) ?> - Target <?= esc($fmtNum($wo['qty_target'])) ?> <?= in_array($wo['wo_type'] ?? '', ['L1', 'L2'], true) ? 'kg' : 'pcs' ?> - <?= esc($qcStatusLabel) ?><?php if (! empty($wo['updated_at'])): ?> - Diperbarui <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['updated_at'])) ?><?php endif; ?>

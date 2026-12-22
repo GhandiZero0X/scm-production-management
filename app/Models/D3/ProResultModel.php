@@ -14,6 +14,6 @@ class ProResultModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['pro_id', 'qty_produced', 'status', 'total_hpp_snapshot', 'hpp_per_unit_snapshot', 'created_by'];
+    protected $allowedFields    = ['pro_id', 'qty_produced', 'status', 'total_hpp_snapshot', 'hpp_per_unit_snapshot', 'created_by', 'qty_good', 'qty_reject', 'qty_rework', 'variance_reason'];
     protected $useTimestamps    = false;
 }

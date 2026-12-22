@@ -28,7 +28,8 @@ class PgProResultRepository implements ProResultRepositoryInterface
 
         if (! empty($filters['q'])) {
             $like     = '%' . trim((string) $filters['q']) . '%';
-            $where[]  = '(po.pro_number ILIKE ? OR i.code ILIKE ? OR i.name ILIKE ?)';
+            $where[]  = '(po.pro_number ILIKE ? OR po.batch_number ILIKE ? OR i.code ILIKE ? OR i.name ILIKE ?)';
+            $params[] = $like;
             $params[] = $like;
             $params[] = $like;
             $params[] = $like;
@@ -57,7 +58,7 @@ class PgProResultRepository implements ProResultRepositoryInterface
 
         return $this->db->query(
             <<<SQL
-            SELECT pr.*, po.pro_number, po.pro_type, po.qty_target, po.item_fg_id,
+            SELECT pr.*, po.pro_number, po.batch_number, po.batch_started_at, po.pro_type, po.qty_target, po.item_fg_id,
                    po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
                    i.code AS item_code, i.name AS item_name, i.net_weight_grams, un.code AS unit_code,
@@ -79,7 +80,11 @@ class PgProResultRepository implements ProResultRepositoryInterface
     {
         return $this->db->query(
             <<<'SQL'
-            SELECT po.id, po.pro_number, po.pro_type, po.qty_target,
+            SELECT po.id, po.pro_number, po.batch_number, po.batch_started_at, po.pro_type, po.qty_target,
+                   COALESCE((SELECT wo.qty_good FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'QC'), 0) AS qty_good,
+                   COALESCE((SELECT wo.qty_reject FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3'), 0)
+                       + COALESCE((SELECT wo.qty_reject FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'QC'), 0) AS qty_reject,
+                   COALESCE((SELECT wo.variance_reason FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'QC'), '') AS variance_reason,
                    po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
                    po.total_hpp, po.hpp_per_unit,
@@ -103,7 +108,7 @@ class PgProResultRepository implements ProResultRepositoryInterface
     {
         $row = $this->db->query(
             <<<'SQL'
-            SELECT pr.*, po.pro_number, po.pro_type, po.qty_target, po.item_fg_id,
+            SELECT pr.*, po.pro_number, po.batch_number, po.batch_started_at, po.pro_type, po.qty_target, po.item_fg_id,
                    po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
                    i.code AS item_code, i.name AS item_name, i.net_weight_grams, un.code AS unit_code,
@@ -133,7 +138,7 @@ class PgProResultRepository implements ProResultRepositoryInterface
     {
         $row = $this->db->query(
             <<<'SQL'
-            SELECT pr.*, po.pro_number
+            SELECT pr.*, po.pro_number, po.batch_number, po.qty_target
             FROM pro_results pr
             INNER JOIN production_orders po ON po.id = pr.pro_id
             WHERE pr.id = ?

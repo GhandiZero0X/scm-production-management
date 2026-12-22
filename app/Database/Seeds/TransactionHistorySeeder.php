@@ -38,6 +38,153 @@ class TransactionHistorySeeder extends Seeder
         $this->seedStockBalancesAndLedger();
         $this->seedDocumentSequences();
         $this->seedMasterLogActivities();
+        $this->seedBatchVarianceDemo();
+    }
+
+    /**
+     * Batch produksi, disposition QC, variansi, dan cadangan WH-PROD untuk
+     * data demo. Keadaan aktif yang ditampilkan ke PPIC dan Production:
+     * PRO 6 selesai, PRO 8 sedang L2, PRO 9 rework L2 memakai cadangan,
+     * PRO 11 menunggu bahan, PRO 12 siap PRO Result dengan variansi kecil,
+     * dan SO Approved lain siap dibuat PRO. WO-QC PRO aktif yang belum
+     * sampai L3 tampil Menunggu L3 Pengemasan.
+     */
+    private function seedBatchVarianceDemo(): void
+    {
+        // Satu nomor batch induk sejak PRO mulai, sama sampai gudang.
+        $this->db->query(
+            "UPDATE production_orders
+             SET batch_number = 'BTH-PRO-' || TO_CHAR(created_at, 'YYYYMM') || '-' || LPAD(id::text, 6, '0'),
+                 batch_started_at = created_at"
+        );
+
+        // Batch FG gudang memakai nomor batch produksi yang sama, reject
+        // memakai sub-batch turunan yang tertelusur ke batch induk.
+        $batchMap = [
+            6 => [1, 'GOOD', null], 7 => [2, 'GOOD', null], 8 => [3, 'GOOD', null],
+            14 => [4, 'GOOD', null], 15 => [4, 'REJECT', 14], 16 => [5, 'GOOD', null],
+            22 => [6, 'GOOD', null], 24 => [7, 'GOOD', null],
+        ];
+        foreach ($batchMap as $batchId => [$proId, $kind, $parentId]) {
+            $pro = $this->db->table('production_orders')->select('batch_number')->where('id', $proId)->get()->getRowArray();
+            $number = (string) $pro['batch_number'] . ($kind === 'REJECT' ? '-RJ' : '');
+            $this->db->table('batches')->where('id', $batchId)->update([
+                'batch_number' => $number,
+                'pro_id' => $proId,
+                'parent_batch_id' => $parentId,
+                'batch_kind' => $kind,
+            ]);
+        }
+
+        // Disposition dasar dari hasil QC yang sudah ada.
+        $this->db->query(
+            "UPDATE work_orders
+             SET qty_good = CASE WHEN qc_status = 'LULUS' THEN qty_output ELSE 0 END,
+                 qty_reject = 0,
+                 qty_rework = CASE WHEN status = 'Rework' THEN qty_output ELSE 0 END"
+        );
+        $this->db->query(
+            "UPDATE wo_qc_inspections qci
+             SET qty_inspected = wo.qty_output,
+                 qty_good = CASE WHEN qci.result_status = 'LULUS' THEN wo.qty_output ELSE 0 END,
+                 qty_reject = 0,
+                 qty_rework = CASE WHEN qci.result_status = 'TIDAK_LULUS' THEN wo.qty_output ELSE 0 END,
+                 sample_weight_min_g = CASE WHEN qci.wo_type IN ('L3', 'QC') THEN 101.20 ELSE NULL END,
+                 sample_weight_avg_g = CASE WHEN qci.wo_type IN ('L3', 'QC') THEN 104.50 ELSE NULL END
+             FROM work_orders wo
+             WHERE wo.id = qci.work_order_id"
+        );
+        $this->db->query('UPDATE pro_results SET qty_good = qty_produced, qty_reject = 0, qty_rework = 0');
+
+        // Cadangan rework 5 persen takaran resep untuk bahan fisik, lalu
+        // cadangan terpakai dari konsumsi di atas takaran resep.
+        $this->db->query(
+            "UPDATE wo_bom_snapshots
+             SET qty_reserve = ROUND(qty_recipe * 0.05, 4),
+                 qty_required = qty_recipe + ROUND(qty_recipe * 0.05, 4)
+             WHERE item_type_snapshot = 'RM' AND qty_recipe > 0"
+        );
+        $this->db->query(
+            'UPDATE wo_bom_snapshots
+             SET qty_reserve_used = LEAST(GREATEST(qty_consumed - qty_recipe, 0), qty_reserve)'
+        );
+
+        // PRO 9 rework L2: sebagian bagus, sebagian rework memakai cadangan.
+        $this->db->query(
+            "UPDATE work_orders
+             SET qty_good = 40.0000, qty_reject = 0, qty_rework = 8.0000,
+                 variance_reason = 'Bumbu menggumpal, 8 kg pembumbuan ulang memakai cadangan WH-PROD'
+             WHERE pro_id = 9 AND wo_type = 'L2'"
+        );
+        $this->db->query(
+            "UPDATE wo_qc_inspections
+             SET qty_inspected = 48.0000, qty_good = 40.0000, qty_reject = 0, qty_rework = 8.0000,
+                 variance_reason = 'Bumbu menggumpal, rework memakai cadangan WH-PROD'
+             WHERE pro_id = 9 AND wo_type = 'L2' AND result_status = 'TIDAK_LULUS'"
+        );
+        $this->db->query(
+            "UPDATE wo_bom_snapshots wbs
+             SET qty_reserve_used = ROUND(wbs.qty_reserve * 0.6, 4)
+             FROM work_orders wo
+             WHERE wo.id = wbs.work_order_id AND wo.pro_id = 9 AND wo.wo_type = 'L2'
+               AND wbs.item_type_snapshot = 'RM'"
+        );
+
+        // PRO 12 siap PRO Result: target 400, L3 hasil jadi 398, bagus 396,
+        // reject 2, lalu WO-QC bagus akhir 392 dan reject 4.
+        $this->db->query(
+            "UPDATE work_orders
+             SET qty_output = 398.0000, qty_good = 396.0000, qty_reject = 2.0000, qty_rework = 0,
+                 variance_reason = 'Dua pcs segel kemasan tidak rapat, hasil jadi 398 dari target 400'
+             WHERE pro_id = 12 AND wo_type = 'L3'"
+        );
+        $this->db->query(
+            "UPDATE work_orders
+             SET status = 'Completed', qc_status = 'LULUS',
+                 qty_target = 396.0000, qty_output = 396.0000,
+                 qty_good = 392.0000, qty_reject = 4.0000, qty_rework = 0,
+                 variance_reason = 'Empat pcs label buram ditolak QC, qty bagus akhir 392 dari target PRO 400',
+                 completed_at = '2026-12-14 10:30:00+07',
+                 execution_notes = 'Inspeksi WO-QC selesai, qty bagus akhir 392 pcs siap PRO Result'
+             WHERE pro_id = 12 AND wo_type = 'QC'"
+        );
+        $this->db->query(
+            "UPDATE wo_qc_inspections
+             SET qty_inspected = 398.0000, qty_good = 396.0000, qty_reject = 2.0000, qty_rework = 0,
+                 sample_weight_min_g = 100.80, sample_weight_avg_g = 103.60,
+                 variance_reason = 'Dua pcs segel kemasan tidak rapat'
+             WHERE pro_id = 12 AND wo_type = 'L3'"
+        );
+        // Inspeksi WO-QC PRO 12 belum ada di seed lama karena sebelumnya
+        // masih berjalan, tambahkan hasil akhirnya.
+        $qcWo = $this->db->table('work_orders')->where('pro_id', 12)->where('wo_type', 'QC')->get()->getRowArray();
+        if ($qcWo !== null) {
+            $exists = $this->db->table('wo_qc_inspections')->where('work_order_id', (int) $qcWo['id'])->countAllResults();
+            if ($exists === 0) {
+                $maxId = (int) ($this->db->query('SELECT COALESCE(MAX(id), 0) AS m FROM wo_qc_inspections')->getRowArray()['m'] ?? 0);
+                $this->db->table('wo_qc_inspections')->insert([
+                    'id' => $maxId + 1,
+                    'inspection_number' => 'QCI-202612-0099',
+                    'pro_id' => 12,
+                    'work_order_id' => (int) $qcWo['id'],
+                    'wo_type' => 'QC',
+                    'check_sequence' => 1,
+                    'result_status' => 'LULUS',
+                    'qty_inspected' => '396.0000',
+                    'qty_good' => '392.0000',
+                    'qty_reject' => '4.0000',
+                    'qty_rework' => '0.0000',
+                    'sample_weight_min_g' => '101.10',
+                    'sample_weight_avg_g' => '104.20',
+                    'variance_reason' => 'Empat pcs label buram ditolak QC',
+                    'notes' => 'Label buram dipisahkan sebagai reject, sisanya lulus metal detector',
+                    'inspector_id' => 7,
+                    'inspected_at' => '2026-12-14 10:30:00+07',
+                    'created_at' => '2026-12-14 10:30:00+07',
+                    'updated_at' => '2026-12-14 10:30:00+07',
+                ]);
+            }
+        }
     }
 
     /**
@@ -368,11 +515,11 @@ class TransactionHistorySeeder extends Seeder
                         $relAt    = '2026-12-12 08:00:00+07';
                         $startAt  = '2026-12-12 08:30:00+07';
                     } else {
-                        $status   = 'Draft';
+                        // Dirilis lebih awal untuk persiapan bahan dan SPBB.
+                        // WO-QC tetap Menunggu L3 Pengemasan sampai L3 lulus.
+                        $status   = 'Released';
                         $qcStatus = 'PENDING';
                         $qtyOut   = 0;
-                        $relBy    = null;
-                        $relAt    = null;
                         $startAt  = null;
                         $endAt    = null;
                     }
@@ -389,11 +536,11 @@ class TransactionHistorySeeder extends Seeder
                         $endAt     = null;
                         $execNotes = 'Rework pembumbuan ulang memakai cadangan bumbu Master BOM karena bumbu menggumpal';
                     } else {
-                        $status   = 'Draft';
+                        // Dirilis lebih awal untuk persiapan bahan dan SPBB.
+                        // WO-QC tetap Menunggu L3 Pengemasan sampai L3 lulus.
+                        $status   = 'Released';
                         $qcStatus = 'PENDING';
                         $qtyOut   = 0;
-                        $relBy    = null;
-                        $relAt    = null;
                         $startAt  = null;
                         $endAt    = null;
                     }
@@ -410,11 +557,11 @@ class TransactionHistorySeeder extends Seeder
                         $endAt     = null;
                         $execNotes = 'WO telah dirilis, menunggu gudang memposting SPBB Awal';
                     } else {
-                        $status   = 'Draft';
+                        // Dirilis lebih awal untuk persiapan bahan dan SPBB.
+                        // WO-QC tetap Menunggu L3 Pengemasan sampai L3 lulus.
+                        $status   = 'Released';
                         $qcStatus = 'PENDING';
                         $qtyOut   = 0;
-                        $relBy    = null;
-                        $relAt    = null;
                         $startAt  = null;
                         $endAt    = null;
                     }
@@ -432,11 +579,11 @@ class TransactionHistorySeeder extends Seeder
                         $endAt     = null;
                         $execNotes = 'Pending Material: stok RM-BMB-KJU aktif di WH-RM hanya 6 kg, kurang 10 kg dari kebutuhan 16 kg';
                     } else {
-                        $status   = 'Draft';
+                        // Dirilis lebih awal untuk persiapan bahan dan SPBB.
+                        // WO-QC tetap Menunggu L3 Pengemasan sampai L3 lulus.
+                        $status   = 'Released';
                         $qcStatus = 'PENDING';
                         $qtyOut   = 0;
-                        $relBy    = null;
-                        $relAt    = null;
                         $startAt  = null;
                         $endAt    = null;
                     }

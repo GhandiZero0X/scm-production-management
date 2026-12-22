@@ -6,7 +6,7 @@
     if (!opt || !opt.value) return;
     const target = opt.dataset.target || '0';
     document.getElementById('qtyTargetDisp').value = parseInt(target, 10).toLocaleString('id-ID');
-    if (!qtyInp.value) qtyInp.value = target;
+    qtyInp.value = opt.dataset.qtyGood || '0';
     const rawQty = qtyInp.value.trim();
     const rawNum = parseFloat(rawQty);
     const qtyErrEl = document.getElementById('qtyProducedErr');

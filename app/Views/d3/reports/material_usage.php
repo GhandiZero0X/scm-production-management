@@ -112,7 +112,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
         $isJasa = $typeStr === 'JASA';
         ?>
         <tr>
-          <td class="jfn-nowrap"><?php if (! empty($r['work_order_id'] ?? $r['wo_id'] ?? null)): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/work-orders/' . (int) ($r['work_order_id'] ?? $r['wo_id'])) ?>"><?= esc($r['wo_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($r['wo_number']) ?></span><?php endif; ?></td>
+          <td class="jfn-nowrap"><?php if (! empty($r['work_order_id'] ?? $r['wo_id'] ?? null)): ?><a class="jfn-doc-pill jfn-doc-wo" href="<?= site_url('production/work-orders/' . (int) ($r['work_order_id'] ?? $r['wo_id'])) ?>"><?= esc($r['wo_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-wo"><?= esc($r['wo_number']) ?></span><?php endif; ?></td>
           <td class="jfn-nowrap"><?php if (! empty($r['pro_id'])): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) $r['pro_id']) ?>"><?= esc($r['pro_number'] ?? '-') ?></a><?php else: ?><?= esc($r['pro_number'] ?? '-') ?><?php endif; ?></td>
           <td class="jfn-nowrap" data-order="<?= esc((string) ($r['wo_date'] ?? $r['pro_date'] ?? ''), 'attr') ?>"><?= esc($woDate) ?></td>
           <td><?= esc($r['item_name']) ?></td>

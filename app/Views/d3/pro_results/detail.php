@@ -10,7 +10,7 @@ $fmtRp = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0)
 $resultStatusLabel = ($res['status'] ?? '') === 'Inspected' ? 'Sudah Diinspeksi QC' : 'Menunggu QC Akhir';
 $woStatusLabel = static fn (string $status, bool $isQc = false): string => match ($status) {
     'Draft' => 'Belum Dirilis', 'Pending Material' => 'Menunggu Bahan',
-    'Released' => $isQc ? 'Siap Diinspeksi QC' : 'Siap Dikerjakan',
+    'Released' => $isQc ? 'Menunggu L3 Pengemasan' : 'Siap Dikerjakan',
     'In Progress' => $isQc ? 'Sedang Diinspeksi QC' : 'Sedang Dikerjakan',
     'Rework' => 'Rework',
     'Completed' => 'Selesai', default => $status,
@@ -26,7 +26,7 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
       <h1 class="jfn-h1 mb-0">PRO Result - <?= esc($res['pro_number']) ?></h1>
       <span class="jfn-chip <?= $res['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($resultStatusLabel) ?></span>
     </div>
-    <p class="jfn-caption mt-1 mb-0">Produk: <strong><?= esc($res['item_code'] . ' - ' . $res['item_name']) ?></strong> | Dicatat: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($res['created_at'] ?? null)) ?></strong> | Dicatat oleh: <?= esc($res['created_by_name'] ?? '-') ?></p>
+    <p class="jfn-caption mt-1 mb-0">Produk: <strong><?= esc($res['item_code'] . ' - ' . $res['item_name']) ?></strong> | Batch: <?php if (! empty($res['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($res['batch_number']) ?></span><?php else: ?>-<?php endif; ?> | Dicatat: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($res['created_at'] ?? null)) ?></strong> | Dicatat oleh: <?= esc($res['created_by_name'] ?? '-') ?></p>
   </div>
   <?php if (! empty($canQcInspect) && ($res['status'] ?? '') === 'Pending QC'): ?>
     <div class="jfn-page-actions ppic-actions"><a class="btn-jfn-primary" href="<?= site_url('qc/inspection-reports/create?pro_result_id=' . (int) $res['id']) ?>">Isi QC Akhir</a></div>
@@ -35,7 +35,10 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
 
 <div class="d3-kpi-grid">
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--blue"><div class="jfn-kpi-title">Qty Target</div><div class="jfn-kpi-value"><?= esc(number_format((float) $res['qty_target'], 0, ',', '.')) ?> pcs</div></div></div>
-  <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--green"><div class="jfn-kpi-title">Qty Hasil</div><div class="jfn-kpi-value"><?= esc(number_format((float) $res['qty_produced'], 0, ',', '.')) ?> pcs</div></div></div>
+  <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--green"><div class="jfn-kpi-title">Qty Bagus Akhir QC</div><div class="jfn-kpi-value"><?= esc(number_format((float) ($res['qty_good'] ?? $res['qty_produced']), 0, ',', '.')) ?> pcs</div></div></div>
+  <div class="col-md-3"><div class="jfn-kpi-card"><div class="jfn-kpi-title">Reject</div><div class="jfn-kpi-value"><?= esc(number_format((float) ($res['qty_reject'] ?? 0), 0, ',', '.')) ?> pcs</div></div></div>
+  <?php $resVar = (float) ($res['qty_good'] ?? $res['qty_produced']) - (float) $res['qty_target']; ?>
+  <div class="col-md-3"><div class="jfn-kpi-card"><div class="jfn-kpi-title">Selisih dari Target</div><div class="jfn-kpi-value"><?= esc(($resVar > 0 ? '+' : '') . number_format($resVar, 0, ',', '.')) ?> pcs</div><?php if (! empty($res['variance_reason'])): ?><div class="jfn-caption"><?= esc($res['variance_reason']) ?></div><?php endif; ?></div></div>
   <?php if (! empty($canViewFinancials)): ?><div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--gold"><div class="jfn-kpi-title">Total HPP</div><div class="jfn-kpi-value"><?= esc($fmtRp($res['total_hpp_snapshot'])) ?></div></div></div>
   <div class="col-md-3"><div class="jfn-kpi-card jfn-kpi-card--amber"><div class="jfn-kpi-title">HPP per Unit</div><div class="jfn-kpi-value"><?= esc($fmtRp($res['hpp_per_unit_snapshot'])) ?></div></div></div><?php endif; ?>
 </div>
@@ -49,7 +52,7 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
       <?php if ($wos === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO.', 'colspan' => ! empty($canViewFinancials) ? 9 : 6]) ?><?php endif; ?>
       <?php foreach ($wos as $wo): ?>
         <tr>
-          <td><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/work-orders/' . (int) $wo['id']) ?>"><?= esc($wo['wo_number']) ?></a></td>
+          <td><a class="jfn-doc-pill jfn-doc-wo" href="<?= site_url('production/work-orders/' . (int) $wo['id']) ?>"><?= esc($wo['wo_number']) ?></a></td>
           <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['created_at'] ?? null)) ?><?php if (! empty($wo['completed_at'])): ?><div class="jfn-caption">Selesai <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['completed_at'])) ?></div><?php endif; ?></td>
           <td class="jfn-nowrap"><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) $res['pro_id']) ?>"><?= esc($res['pro_number']) ?></a></td>
           <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></td>

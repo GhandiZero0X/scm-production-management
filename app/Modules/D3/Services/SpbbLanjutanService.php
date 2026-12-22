@@ -72,7 +72,7 @@ class SpbbLanjutanService
         $wos = $this->db->query(
             <<<'SQL'
             SELECT wo.id, wo.pro_id, wo.wo_number, wo.wo_type, wo.level_name, wo.status,
-                   po.pro_number, i.code AS item_code, i.name AS item_name
+                   po.pro_number, po.batch_number, i.code AS item_code, i.name AS item_name
             FROM work_orders wo
             INNER JOIN production_orders po ON po.id = wo.pro_id
             INNER JOIN items i ON i.id = po.item_fg_id
@@ -90,6 +90,7 @@ class SpbbLanjutanService
             $rmItems = $this->db->query(
                 <<<'SQL'
                 SELECT wbs.item_id, i.code AS item_code, i.name AS item_name, u.code AS unit_code,
+                       wbs.qty_recipe, wbs.qty_reserve, wbs.qty_reserve_used,
                        wbs.qty_required, wbs.qty_leftover, wbs.qty_consumed, wbs.standard_cost_snapshot
                 FROM wo_bom_snapshots wbs
                 INNER JOIN items i ON i.id = wbs.item_id
@@ -101,9 +102,23 @@ class SpbbLanjutanService
                 [$woId]
             )->getResultArray();
 
+            $canRequest = false;
+            foreach ($rmItems as &$rm) {
+                $initial = PpicMasterService::decimal($rm['qty_reserve'] ?? '0', 4);
+                $used = PpicMasterService::decimal($rm['qty_reserve_used'] ?? '0', 4);
+                $remaining = bccomp($initial, $used, 4) > 0 ? bcsub($initial, $used, 4) : '0.0000';
+                $rm['qty_reserve_initial'] = $initial;
+                $rm['qty_reserve_used'] = $used;
+                $rm['qty_reserve_remaining'] = $remaining;
+                $rm['reserve_exhausted'] = bccomp($remaining, '0.0000', 4) === 0;
+                $canRequest = $canRequest || $rm['reserve_exhausted'];
+            }
+            unset($rm);
             $wo['parent_spbb_id']     = $parent !== null ? (int) ($parent['spbb_id'] ?? $parent['id']) : null;
             $wo['parent_spbb_number'] = $parent !== null ? (string) $parent['spbb_number'] : null;
             $wo['has_parent_spbb']    = $parent !== null;
+            $wo['reserve_exhausted']  = $canRequest;
+            $wo['can_request_spbb_lanjutan'] = $parent !== null && $canRequest;
             $wo['rm_items']           = $rmItems;
             $result[]                 = $wo;
         }
@@ -176,7 +191,7 @@ class SpbbLanjutanService
             $parentSpbbId = $validParentId;
 
             $snapshotRows = $this->db->query(
-                "SELECT wbs.item_id, wbs.qty_required, wbs.qty_leftover, wbs.standard_cost_snapshot, u.code AS unit_code
+                "SELECT wbs.item_id, wbs.qty_recipe, wbs.qty_reserve, wbs.qty_reserve_used, wbs.qty_required, wbs.qty_leftover, wbs.standard_cost_snapshot, u.code AS unit_code
                  FROM wo_bom_snapshots wbs
                  LEFT JOIN items i ON i.id = wbs.item_id
                  LEFT JOIN units u ON u.id = i.unit_id
@@ -188,6 +203,9 @@ class SpbbLanjutanService
                 $itemId = (int) $row['item_id'];
                 if (! isset($snapByItem[$itemId])) {
                     $snapByItem[$itemId] = [
+                        'qty_reserve'            => '0.0000',
+                        'qty_reserve_used'       => '0.0000',
+                        'qty_reserve_remaining'  => '0.0000',
                         'qty_leftover'           => '0.0000',
                         'standard_cost_snapshot' => PpicMasterService::decimal($row['standard_cost_snapshot'] ?? '0', 2),
                         'unit_code'              => strtoupper(trim((string) ($row['unit_code'] ?? ''))),
@@ -198,6 +216,23 @@ class SpbbLanjutanService
                     PpicMasterService::decimal($row['qty_leftover'] ?? '0', 4),
                     4
                 );
+                $snapByItem[$itemId]['qty_reserve'] = bcadd(
+                    $snapByItem[$itemId]['qty_reserve'],
+                    PpicMasterService::decimal($row['qty_reserve'] ?? '0', 4),
+                    4
+                );
+                $snapByItem[$itemId]['qty_reserve_used'] = bcadd(
+                    $snapByItem[$itemId]['qty_reserve_used'],
+                    PpicMasterService::decimal($row['qty_reserve_used'] ?? '0', 4),
+                    4
+                );
+                $reserveRemaining = bcsub(
+                    $snapByItem[$itemId]['qty_reserve'],
+                    $snapByItem[$itemId]['qty_reserve_used'],
+                    4
+                );
+                $snapByItem[$itemId]['qty_reserve_remaining'] = bccomp($reserveRemaining, '0.0000', 4) > 0
+                    ? $reserveRemaining : '0.0000';
             }
 
             $itemsById = [];
@@ -227,10 +262,11 @@ class SpbbLanjutanService
                 ) {
                     throw DomainValidationException::unprocessable('VAL-002', 'Qty item satuan ' . $unitCode . ' harus berupa bilangan bulat tanpa koma/desimal.');
                 }
-                // Cadangan takaran yang sudah dilebihkan harus habis dulu:
-                // sisa layak tercatat masih ada berarti bahan belum habis.
-                if (bccomp($snapByItem[$itemId]['qty_leftover'], '0.0000', 4) > 0) {
-                    throw DomainValidationException::unprocessable('VAL-002', 'Bahan cadangan item ini masih tersisa ' . $snapByItem[$itemId]['qty_leftover'] . ' di WH-PROD, SPBB Lanjutan ditolak selama bahan masih ada.');
+                // Cadangan WH-PROD untuk PRO dan batch ini harus habis dulu.
+                // Pemakaian cadangan tercatat saat rework atau hasil jadi
+                // memakai bahan di atas takaran resep.
+                if (bccomp($snapByItem[$itemId]['qty_reserve_remaining'], '0.0000', 4) > 0) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Cadangan WH-PROD item ini masih tersisa ' . $snapByItem[$itemId]['qty_reserve_remaining'] . ', SPBB Lanjutan ditolak selama cadangan masih ada.');
                 }
                 if (isset($itemsById[$itemId])) {
                     $itemsById[$itemId]['qty_requested'] = bcadd($itemsById[$itemId]['qty_requested'], $qty, 4);

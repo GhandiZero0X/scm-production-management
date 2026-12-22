@@ -88,15 +88,21 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
         if ($actorId <= 0) {
             throw DomainValidationException::unprocessable('VAL-002', 'Pengguna tidak valid.');
         }
-        $proId       = (int) ($input['pro_id'] ?? 0);
-        $qtyProduced = PpicMasterService::decimal($input['qty_produced'] ?? '0', 4);
-
-        if ($proId <= 0 || bccomp($qtyProduced, '0.0000', 4) <= 0) {
-            throw DomainValidationException::unprocessable('VAL-002', 'PRO dan Qty Hasil Produksi (> 0) wajib diisi.');
+        $proId = (int) ($input['pro_id'] ?? 0);
+        foreach (['qty_good', 'qty_reject', 'qty_rework', 'hpp', 'standard_cost', 'price', 'margin'] as $forbidden) {
+            if (array_key_exists($forbidden, $input)) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Qty bagus, reject, rework, dan HPP tidak diisi Production. Nilai itu berasal dari QC dan PPIC.');
+            }
         }
-        if (preg_match('/\.[0-9]*[1-9]/', $qtyProduced) === 1) {
+        $submittedQty = array_key_exists('qty_produced', $input)
+            ? PpicMasterService::decimal($input['qty_produced'], 4) : null;
+        if ($proId <= 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'PRO wajib dipilih.');
+        }
+        if ($submittedQty !== null && preg_match('/\.[0-9]*[1-9]/', $submittedQty) === 1) {
             throw DomainValidationException::unprocessable('VAL-002', 'Qty Hasil Produksi (PCS) harus berupa bilangan bulat tanpa koma/desimal.');
         }
+        $inputVarianceReason = trim((string) ($input['variance_reason'] ?? ''));
 
         $this->db->transBegin();
         try {
@@ -121,6 +127,46 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
                 }
             }
 
+            $byType = [];
+            foreach ($workOrders as $wo) {
+                $byType[(string) ($wo['wo_type'] ?? '')] = $wo;
+            }
+            $finalWo = $byType['QC'] ?? $byType['L3'] ?? null;
+            if ($finalWo === null) {
+                throw DomainValidationException::unprocessable('VAL-002', 'WO L3 dan WO-QC belum tersedia untuk PRO Result.');
+            }
+            $qtyGood = PpicMasterService::decimal($finalWo['qty_good'] ?? '0', 4);
+            if (bccomp($qtyGood, '0.0000', 4) <= 0 && isset($byType['L3'])) {
+                $qtyGood = PpicMasterService::decimal($byType['L3']['qty_good'] ?? '0', 4);
+            }
+            if (bccomp($qtyGood, '0.0000', 4) <= 0) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Qty bagus akhir QC masih 0, PRO Result belum dapat dicatat.');
+            }
+            if ($submittedQty !== null && bccomp($submittedQty, $qtyGood, 4) !== 0) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Qty PRO Result harus sama dengan qty bagus akhir QC (' . $qtyGood . ' PCS), bukan angka bebas Production.');
+            }
+            $qtyProduced = $qtyGood;
+            $qtyReject = bcadd(
+                PpicMasterService::decimal($byType['L3']['qty_reject'] ?? '0', 4),
+                PpicMasterService::decimal($byType['QC']['qty_reject'] ?? '0', 4),
+                4
+            );
+            $qtyRework = PpicMasterService::decimal($finalWo['qty_rework'] ?? '0', 4);
+            if (bccomp($qtyRework, '0.0000', 4) > 0) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Masih ada qty rework, PRO Result ditahan sampai rework selesai dan lulus QC.');
+            }
+            $qtyTarget = PpicMasterService::decimal($pro['qty_target'] ?? '0', 4);
+            $varianceReason = $inputVarianceReason !== ''
+                ? $inputVarianceReason
+                : trim((string) ($finalWo['variance_reason'] ?? $byType['L3']['variance_reason'] ?? ''));
+            if (bccomp($qtyGood, $qtyTarget, 4) !== 0 && $varianceReason === '') {
+                throw DomainValidationException::unprocessable('VAL-002', 'Alasan selisih qty bagus akhir dari target PRO wajib diisi.');
+            }
+            $batchNumber = trim((string) ($pro['batch_number'] ?? ''));
+            if ($batchNumber === '') {
+                throw DomainValidationException::unprocessable('VAL-002', 'Nomor batch produksi belum dibuat. Rilis WO terlebih dahulu.');
+            }
+
             $mat      = PpicMasterService::decimal($pro['total_hpp_material'] ?? '0', 2);
             $ovh      = PpicMasterService::decimal($pro['total_hpp_overhead'] ?? '0', 2);
             $spbbLjt  = PpicMasterService::decimal($pro['total_hpp_spbb_lanjutan'] ?? '0', 2);
@@ -130,12 +176,16 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
             if (bccomp($totalHpp, '0.00', 2) < 0) {
                 $totalHpp = '0.00';
             }
-            $hppPerUnit = bcdiv($totalHpp, $qtyProduced, 2);
+            $hppPerUnit = bcdiv($totalHpp, $qtyGood, 2);
             $now        = \App\Libraries\AppClock::dbNowWib();
 
             $resultId = $this->repo->insertResult([
                 'pro_id'                => $proId,
                 'qty_produced'          => $qtyProduced,
+                'qty_good'              => $qtyGood,
+                'qty_reject'            => $qtyReject,
+                'qty_rework'            => $qtyRework,
+                'variance_reason'       => $varianceReason !== '' ? $varianceReason : null,
                 'status'                => 'Pending QC',
                 'total_hpp_snapshot'    => $totalHpp,
                 'hpp_per_unit_snapshot' => $hppPerUnit,
@@ -160,6 +210,12 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
                 'pro_type'              => (string) ($pro['pro_type'] ?? 'TUNGGAL'),
                 'item_fg_id'            => (int) $pro['item_fg_id'],
                 'qty_produced'          => $qtyProduced,
+                'qty_good'              => $qtyGood,
+                'qty_reject'            => $qtyReject,
+                'qty_rework'            => $qtyRework,
+                'batch_number'          => $batchNumber,
+                'variance_qty'          => bcsub($qtyGood, $qtyTarget, 4),
+                'variance_reason'       => $varianceReason,
                 'total_hpp_snapshot'    => $totalHpp,
                 'hpp_per_unit_snapshot' => $hppPerUnit,
                 'created_by'            => $actorId,
@@ -174,7 +230,17 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
                 'entity_id'       => $resultId,
                 'entity_label'    => (string) $pro['pro_number'],
                 'document_number' => (string) $pro['pro_number'],
-                'new_values'      => ['qty_produced' => $qtyProduced, 'total_hpp' => $totalHpp, 'hpp_per_unit' => $hppPerUnit],
+                'new_values'      => [
+                    'batch_number' => $batchNumber,
+                    'qty_produced' => $qtyProduced,
+                    'qty_good' => $qtyGood,
+                    'qty_reject' => $qtyReject,
+                    'qty_rework' => $qtyRework,
+                    'variance_qty' => bcsub($qtyGood, $qtyTarget, 4),
+                    'variance_reason' => $varianceReason,
+                    'total_hpp' => $totalHpp,
+                    'hpp_per_unit' => $hppPerUnit,
+                ],
                 'payload'         => array_filter([
                     'source' => $source, 'idempotency_key' => $idempotencyKey,
                 ], static fn ($value): bool => $value !== null),
@@ -257,6 +323,11 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
         $row['output_item_name']  = (string) ($row['output_item_name'] ?? $row['item_name'] ?? '');
         $row['unit_base']         = (string) ($row['unit_base'] ?? $row['unit_code'] ?? 'PCS');
         $row['qty_produced']      = PpicMasterService::decimal($row['qty_produced'] ?? '0', 4);
+        $row['qty_good']          = PpicMasterService::decimal($row['qty_good'] ?? $row['qty_produced'], 4);
+        $row['qty_reject']        = PpicMasterService::decimal($row['qty_reject'] ?? '0', 4);
+        $row['qty_rework']        = PpicMasterService::decimal($row['qty_rework'] ?? '0', 4);
+        $row['qty_target']        = PpicMasterService::decimal($row['qty_target'] ?? '0', 4);
+        $row['variance_qty']      = bcsub($row['qty_good'], $row['qty_target'], 4);
         if (isset($row['created_at']) && is_string($row['created_at'])) {
             $row['created_at'] = $this->formatIsoWib($row['created_at']);
         }

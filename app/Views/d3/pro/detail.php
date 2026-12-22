@@ -26,10 +26,29 @@ foreach ($workOrders as $w) {
 }
 $canInputResult = $allWosPassed && ($pro['status'] ?? '') !== 'Completed' && ! empty($canManage);
 
+$l3Wo = null;
+foreach ($workOrders as $wItem) {
+    if (($wItem['wo_type'] ?? '') === 'L3') { $l3Wo = $wItem; break; }
+}
+$l3Passed = $l3Wo !== null && ($l3Wo['status'] ?? '') === 'Completed' && ($l3Wo['qc_status'] ?? '') === 'LULUS';
+$woDisplayLabel = static function (array $w) use ($l3Passed): string {
+    if (($w['wo_type'] ?? '') === 'QC' && ($w['qc_status'] ?? '') !== 'LULUS') {
+        return $l3Passed ? 'Menunggu QC Inspector' : 'Menunggu L3 Pengemasan';
+    }
+    return match ((string) ($w['status'] ?? '')) {
+        'Draft' => 'Belum Dirilis',
+        'Pending Material' => 'Menunggu Bahan',
+        'Released' => 'Siap Dikerjakan',
+        'In Progress' => 'Sedang Dikerjakan',
+        'Rework' => 'Rework',
+        'Completed' => ($w['qc_status'] ?? '') === 'PENDING' ? 'Menunggu QC Inspector' : 'Selesai',
+        default => (string) ($w['status'] ?? ''),
+    };
+};
 $woStatusLabel = static fn (string $s, bool $isQc = false): string => match ($s) {
     'Draft'            => 'Belum Dirilis',
     'Pending Material' => 'Menunggu Bahan',
-    'Released'         => $isQc ? 'Siap Diinspeksi QC' : 'Siap Dikerjakan',
+    'Released'         => $isQc ? 'Menunggu L3 Pengemasan' : 'Siap Dikerjakan',
     'In Progress'      => $isQc ? 'Sedang Diinspeksi QC' : 'Sedang Dikerjakan',
     'Rework'           => 'Rework',
     'Completed'        => 'Selesai',
@@ -93,7 +112,7 @@ if (($pro['status'] ?? '') === 'Completed') {
             } elseif (($w['wo_type'] ?? '') === 'QC') {
                 $nextActionBanner = $ws === 'Draft'
                     ? ['class' => 'jfn-alert-info', 'text' => "Klik Rilis SPBB untuk meminta bahan ke gudang."]
-                    : ['class' => 'jfn-alert-warning', 'text' => "{$wl} menunggu QC Inspector memeriksa.", 'wo_id' => (int) ($w['id'] ?? 0), 'wo_label' => 'Buka WO-QC'];
+                    : ['class' => 'jfn-alert-warning', 'text' => "{$wl} menunggu L3 Pengemasan selesai dan lulus QC.", 'wo_id' => (int) ($w['id'] ?? 0), 'wo_label' => 'Lihat WO-QC'];
             } else {
                 $nextActionBanner = ['class' => 'jfn-alert-info', 'text' => $ws === 'Draft' ? "Klik Rilis SPBB untuk meminta bahan {$wl} ke gudang." : "Kerjakan {$wl}, lalu selesaikan WO untuk diperiksa QC."];
             }
@@ -122,7 +141,7 @@ if (($pro['status'] ?? '') === 'Completed') {
       <span class="jfn-chip <?= esc($displayStatus['chip'], 'attr') ?>"><?= esc($displayStatus['label']) ?></span>
     </div>
     <p class="jfn-caption mt-1 mb-0">
-      Produk: <strong><?= esc($pro['item_code'] . ' - ' . $pro['item_name']) ?></strong> (BOM v<?= esc((string) $pro['bom_version']) ?>) | Target: <strong><?= esc($fmtNum($pro['qty_target'])) ?> pcs</strong>
+      Produk: <strong><?= esc($pro['item_code'] . ' - ' . $pro['item_name']) ?></strong> (BOM v<?= esc((string) $pro['bom_version']) ?>) | Batch: <?php if (! empty($pro['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($pro['batch_number']) ?></span><?php else: ?><strong>Belum mulai</strong><?php endif; ?> | Target: <strong><?= esc($fmtNum($pro['qty_target'])) ?> pcs</strong>
       <?php if ($allocations !== []): ?>
         | SO: <strong><?= esc(implode(', ', array_map(static fn (array $a): string => (string) $a['so_number'] . (! empty($a['customer_name']) ? ' (' . $a['customer_name'] . ')' : ''), $allocations))) ?></strong>
       <?php endif; ?>
@@ -131,16 +150,7 @@ if (($pro['status'] ?? '') === 'Completed') {
     </p>
   </div>
   <div class="jfn-page-actions ppic-actions">
-    <?php if ($canExport ?? false): ?>
-    <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('production/orders/export.csv?q=' . urlencode((string) $pro['pro_number'])) ?>">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      <span>Unduh CSV</span>
-    </a>
-    <a class="btn-jfn-danger-outline d-inline-flex align-items-center gap-2" href="<?= site_url('production/orders/export.pdf?q=' . urlencode((string) $pro['pro_number'])) ?>">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-      <span>Unduh PDF</span>
-    </a>
-    <?php endif; ?>
+    
     <?php
     $hasDraftOrPendingWo = false;
     foreach ($workOrders as $woItem) {
@@ -321,7 +331,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table d3-table-cards d3-pro-wo-table">
-      <thead><tr><th scope="col">No. WO</th><th scope="col">Dibuat</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="jfn-num">Output</th><th scope="col">Status WO</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Level</th><?php endif; ?><th scope="col" class="d3-sticky-action">Aksi</th></tr></thead>
+      <thead><tr><th scope="col">No. WO</th><th scope="col">Dibuat</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="jfn-num">Hasil Jadi</th><th scope="col" class="jfn-num">Bagus QC</th><th scope="col" class="jfn-num">Reject</th><th scope="col" class="jfn-num">Rework</th><th scope="col">Status WO</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Level</th><?php endif; ?><th scope="col" class="d3-sticky-action">Aksi</th></tr></thead>
       <tbody>
       <?php if ($workOrders === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO.', 'colspan' => ! empty($canViewFinancials) ? 9 : 8]) ?><?php endif; ?>
       <?php foreach ($workOrders as $wo): ?>
@@ -341,14 +351,17 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
         $woActionUrl = $canInspectWo ? site_url('qc/line-inspections/inspect/' . (int) $wo['id']) : site_url('production/work-orders/' . (int) $wo['id']);
         ?>
         <tr>
-          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['wo_number']) ?></span></td>
+          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-wo"><?= esc($wo['wo_number']) ?></span></td>
           <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['created_at'] ?? null)) ?><?php if (! empty($wo['completed_at'])): ?><div class="jfn-caption">Selesai <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['completed_at'])) ?></div><?php endif; ?></td>
           <td class="jfn-nowrap"><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) $pro['id']) ?>"><?= esc($pro['pro_number']) ?></a></td>
           <td><strong><?= esc($wo['wo_type']) ?></strong> - <?= esc($wo['level_name']) ?><?php if (! empty($wo['output_item_name']) && in_array($wo['wo_type'], ['L1', 'L2'], true)): ?><br><span class="jfn-caption"><?= esc($wo['output_item_name']) ?></span><?php endif; ?></td>
           <?php $wUom = strtolower((string) ($wo['output_uom'] ?? 'pcs')); $wDec = $wUom === 'kg' ? 2 : 0; ?>
           <td class="jfn-num"><?= esc($fmtNum($wo['qty_target'], $wDec)) ?> <?= esc($wUom) ?></td>
           <td class="jfn-num"><?= esc($fmtNum($wo['qty_output'], $wDec)) ?> <?= esc($wUom) ?></td>
-          <td><span class="jfn-chip <?= $wo['status'] === 'Completed' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-gray') ?>"><?= esc($woStatusLabel((string) $wo['status'], $isQcWo)) ?></span></td>
+          <td class="jfn-num fw-semibold"><?= esc($fmtNum($wo['qty_good'] ?? 0, $wDec)) ?> <?= esc($wUom) ?></td>
+          <td class="jfn-num"><?= esc($fmtNum($wo['qty_reject'] ?? 0, $wDec)) ?></td>
+          <td class="jfn-num"><?= esc($fmtNum($wo['qty_rework'] ?? 0, $wDec)) ?></td>
+          <td><span class="jfn-chip <?= $wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'LULUS' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-gray') ?>"><?= esc($woDisplayLabel($wo)) ?></span></td>
           <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money"><span class="d3-hpp-level-value"><?= esc($fmtRp($wo['hpp_level_total'])) ?></span></td><?php endif; ?>
           <td class="d3-sticky-action">
             <?php if ($lockedBy !== null): ?>
@@ -402,7 +415,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
         <tr>
           <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($event['occurred_at'] ?? null)) ?></td>
           <td><strong><?= esc($event['event_label'] ?? '-') ?></strong></td>
-          <td><span class="jfn-doc-pill jfn-doc-code"><?= esc($event['document_number'] ?? '-') ?></span></td>
+          <td><?php $docNum = (string) ($event['document_number'] ?? '-'); $docClass = str_starts_with($docNum, 'IRR') ? 'jfn-doc-irr' : (str_starts_with($docNum, 'WO') ? 'jfn-doc-wo' : (str_starts_with($docNum, 'BTH') ? 'jfn-doc-batch' : 'jfn-doc-code')); ?><span class="jfn-doc-pill <?= $docClass ?>"><?= esc($docNum) ?></span></td>
           <td class="jfn-nowrap"><?php if (! empty($event['pro_id'])): ?><a href="<?= site_url('production/orders/' . (int) $event['pro_id']) ?>"><?= esc($event['pro_number'] ?? '-') ?></a><?php else: ?>-<?php endif; ?></td>
           <td class="jfn-nowrap"><?php if (! empty($event['wo_id'])): ?><a href="<?= site_url('production/work-orders/' . (int) $event['wo_id']) ?>"><?= esc($event['wo_number'] ?? '-') ?></a><?php else: ?>-<?php endif; ?></td>
           <td><?= esc($event['detail_label'] ?? '-') ?></td>

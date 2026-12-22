@@ -7,7 +7,10 @@
 <?= view('d3/partials/toast_link') ?>
 <?php
 $queryStr = http_build_query($filters);
-$fmtNum   = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
+$fmtNum   = static function (mixed $v, int $dec = 0): string {
+    $f = number_format((float) ($v ?? 0), $dec, ',', '.');
+    return $dec > 0 ? rtrim(rtrim($f, '0'), ',') : $f;
+};
 $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 ?>
 <div class="jfn-page-header">
@@ -15,16 +18,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     <h1 class="jfn-h1">Daftar WO</h1>
   </div>
   <div class="jfn-page-actions ppic-actions">
-    <?php if ($canExport ?? false): ?>
-    <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('production/work-orders/export.csv' . ($queryStr !== '' ? '?' . $queryStr : '')) ?>">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      <span>Unduh CSV</span>
-    </a>
-    <a class="btn-jfn-danger-outline d-inline-flex align-items-center gap-2" href="<?= site_url('production/work-orders/export.pdf' . ($queryStr !== '' ? '?' . $queryStr : '')) ?>">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-      <span>Unduh PDF</span>
-    </a>
-    <?php endif; ?>
+    
   </div>
 </div>
 
@@ -46,6 +40,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <th scope="col">No. WO</th>
           <th scope="col">Dibuat</th>
           <th scope="col">No. PRO</th>
+          <th scope="col">Batch</th>
           <th scope="col">Tahap</th>
           <th scope="col">Produk Jadi</th>
           <th scope="col" class="jfn-num">Target / Output</th>
@@ -55,7 +50,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         </tr>
       </thead>
       <tbody>
-      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 9 : 8]) ?><?php endif; ?>
+      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 10 : 9]) ?><?php endif; ?>
       <?php foreach ($rows as $row): ?>
         <?php
         $stChip = match ($row['status']) {
@@ -66,10 +61,10 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
             default            => 'jfn-chip-gray',
         };
         $isQcWo = ($row['wo_type'] ?? '') === 'QC';
-        $stLabel = match ($row['status']) {
+        $stLabel = ! empty($row['display_status']) ? (string) $row['display_status'] : match ($row['status']) {
             'Draft'            => 'Belum Dirilis',
             'Pending Material' => 'Menunggu Bahan',
-            'Released'         => $isQcWo ? 'Siap Diinspeksi QC' : 'Siap Dikerjakan',
+            'Released'         => $isQcWo ? 'Menunggu L3 Pengemasan' : 'Siap Dikerjakan',
             'In Progress'      => $isQcWo ? 'Sedang Diinspeksi QC' : 'Sedang Dikerjakan',
             'Rework'           => 'Rework',
             'Completed'        => 'Selesai',
@@ -79,10 +74,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         $btnLabel = $isQcWo ? 'Lihat WO-QC' : 'Lihat WO';
         $btnClass = 'btn-jfn-secondary';
         $btnUrl = site_url('production/work-orders/' . $row['id']);
-        $canInspectRow = ! empty($canQcInspect) && ($row['qc_status'] ?? '') !== 'LULUS' && (
-            ($isQcWo && in_array($row['status'], ['Released', 'In Progress', 'Rework', 'Completed'], true))
-            || (! $isQcWo && $row['status'] === 'Completed' && ($row['qc_status'] ?? '') === 'PENDING')
-        );
+        $canInspectRow = ! empty($canQcInspect) && ! empty($row['inspection_ready']);
         if ($canInspectRow) {
             $btnLabel = $isQcWo ? 'Isi Inspeksi WO-QC' : 'Isi QC';
             $btnClass = 'btn-jfn-primary';
@@ -109,14 +101,15 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         ?>
         <tr>
           <td data-order="<?= esc((string) $row['wo_number'], 'attr') ?>">
-            <?php if ($canView ?? false): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/work-orders/' . $row['id']) ?>"><?= esc($row['wo_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['wo_number']) ?></span><?php endif; ?>
+            <?php if ($canView ?? false): ?><a class="jfn-doc-pill jfn-doc-wo" href="<?= site_url('production/work-orders/' . $row['id']) ?>"><?= esc($row['wo_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-wo"><?= esc($row['wo_number']) ?></span><?php endif; ?>
           </td>
           <td class="jfn-nowrap" data-order="<?= esc((string) ($row['created_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null)) ?><?php if (! empty($row['completed_at'])): ?><div class="jfn-caption">Selesai <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['completed_at'])) ?></div><?php endif; ?></td>
           <td data-order="<?= esc((string) $row['pro_number'], 'attr') ?>"><?php if ($canView ?? false): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . $row['pro_id']) ?>"><?= esc($row['pro_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span><?php endif; ?></td>
+          <td><?php if (! empty($row['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($row['batch_number']) ?></span><?php else: ?><span class="jfn-caption">Belum mulai</span><?php endif; ?></td>
           <td><strong><?= esc($row['wo_type']) ?></strong> - <?= esc($row['level_name']) ?><?php if (! empty($row['output_item_name']) && in_array($row['wo_type'], ['L1', 'L2'], true)): ?><br><span class="jfn-caption"><?= esc($row['output_item_name']) ?></span><?php endif; ?></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
           <?php $rowUom = strtolower((string) ($row['output_uom'] ?? 'pcs')); $rowDec = $rowUom === 'kg' ? 2 : 0; ?>
-          <td class="jfn-num" data-order="<?= esc((string) ((float) ($row['qty_target'] ?? 0) > 0 ? round(((float) ($row['qty_output'] ?? 0) / (float) $row['qty_target']) * 100, 2) : 0), 'attr') ?>"><?= esc($fmtNum($row['qty_output'], $rowDec)) ?> / <?= esc($fmtNum($row['qty_target'], $rowDec)) ?> <?= esc($rowUom) ?></td>
+          <td class="jfn-num" data-order="<?= esc((string) ((float) ($row['qty_target'] ?? 0) > 0 ? round(((float) ($row['qty_output'] ?? 0) / (float) $row['qty_target']) * 100, 2) : 0), 'attr') ?>"><?= esc($fmtNum($row['qty_output'], $rowDec)) ?> / <?= esc($fmtNum($row['qty_target'], $rowDec)) ?> <?= esc($rowUom) ?><?php if ((float) ($row['qty_good'] ?? 0) > 0 || (float) ($row['qty_reject'] ?? 0) > 0 || (float) ($row['qty_rework'] ?? 0) > 0): ?><div class="jfn-caption">Bagus <?= esc($fmtNum($row['qty_good'] ?? 0, $rowDec)) ?>, reject <?= esc($fmtNum($row['qty_reject'] ?? 0, $rowDec)) ?>, rework <?= esc($fmtNum($row['qty_rework'] ?? 0, $rowDec)) ?></div><?php endif; ?></td>
           <td><span class="jfn-chip <?= $stChip ?>"><?= esc($stLabel) ?></span></td>
           <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money" data-order="<?= esc((string) $row['hpp_level_total'], 'attr') ?>"><span class="d3-hpp-level-value"><?= esc($fmtRp($row['hpp_level_total'])) ?></span></td><?php endif; ?>
           <td class="d3-sticky-action"><?php if ($canView ?? false): ?><a class="<?= $btnClass ?> btn-jfn-sm" href="<?= esc($btnUrl, 'attr') ?>"><?= esc($btnLabel) ?></a><?php endif; ?></td>

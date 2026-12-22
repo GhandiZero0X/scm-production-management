@@ -2409,3 +2409,11 @@ body[data-jfn-domain="D3"] .jfn-main .jfn-so-totals-row { font-size: 14px; line-
 body[data-jfn-domain="D3"] .jfn-main .d3-dashboard-so-table { min-width: 624px; }
 body[data-jfn-domain="D3"] .jfn-main .d3-dashboard-so-table td:last-child { white-space: nowrap; }
 body[data-jfn-domain="D3"] .jfn-main .d3-dashboard-so-table td:last-child .btn-jfn-primary { white-space: nowrap; }
+
+/* Warna nomor dokumen D3 dari Amel: IRR ungu, WO oranye, BATCH cokelat. */
+body[data-jfn-domain="D3"] .jfn-main .jfn-doc-pill.jfn-doc-irr { background: #462C7D; color: #FFFFFF; }
+body[data-jfn-domain="D3"] .jfn-main .jfn-doc-pill.jfn-doc-wo { background: #FE8504; color: #1F1300; }
+body[data-jfn-domain="D3"] .jfn-main .jfn-doc-pill.jfn-doc-batch { background: #533416; color: #FFFFFF; }
+body[data-jfn-domain="D3"] .jfn-main a.jfn-doc-pill.jfn-doc-irr:hover,
+body[data-jfn-domain="D3"] .jfn-main a.jfn-doc-pill.jfn-doc-wo:hover,
+body[data-jfn-domain="D3"] .jfn-main a.jfn-doc-pill.jfn-doc-batch:hover { text-decoration: underline; }

@@ -78,12 +78,13 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
 
         $rows = $this->db->query(
             "SELECT wo.id, wo.pro_id, po.pro_number, po.pro_type, po.status AS pro_status,
-                    po.qty_target AS pro_qty_target, po.item_fg_id,
+                    po.qty_target AS pro_qty_target, po.item_fg_id, po.batch_number, po.batch_started_at,
                     fg.code AS fg_code, fg.name AS fg_name, fg.net_weight_grams,
                     wo.wo_number, wo.wo_type, wo.level_name,
                     wo.status, wo.qc_status, wo.qty_target, wo.qty_output,
+                    wo.qty_good, wo.qty_reject, wo.qty_rework, wo.variance_reason,
                     wo.output_uom, wo.output_item_name, wo.created_at,
-                    l3.status AS l3_status
+                    l3.status AS l3_status, l3.qc_status AS l3_qc_status, l3.qty_good AS l3_qty_good
              FROM work_orders wo
              INNER JOIN production_orders po ON po.id = wo.pro_id
              INNER JOIN items fg ON fg.id = po.item_fg_id
@@ -117,9 +118,9 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
 
         $header = $this->db->query(
             'SELECT wo.*, po.pro_number, po.pro_type, po.status AS pro_status,
-                    po.qty_target AS pro_qty_target, po.item_fg_id,
+                    po.qty_target AS pro_qty_target, po.item_fg_id, po.batch_number, po.batch_started_at,
                     fg.code AS fg_code, fg.name AS fg_name, fg.net_weight_grams,
-                    l3.status AS l3_status
+                    l3.status AS l3_status, l3.qc_status AS l3_qc_status, l3.qty_good AS l3_qty_good
              FROM work_orders wo
              INNER JOIN production_orders po ON po.id = wo.pro_id
              INNER JOIN items fg ON fg.id = po.item_fg_id
@@ -162,8 +163,8 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
         }
 
         $rows = $this->db->query(
-            'SELECT work_order_id, item_id, item_type_snapshot, qty_recipe, qty_reserve, qty_required,
-                    qty_from_wh_prod, standard_cost_snapshot
+            'SELECT work_order_id, item_id, item_type_snapshot, qty_recipe, qty_reserve, qty_reserve_used, qty_required,
+                    qty_from_wh_prod, qty_leftover, qty_consumed, standard_cost_snapshot
              FROM wo_bom_snapshots
              WHERE work_order_id IN (' . $this->placeholders(count($workOrderIds)) . ")
                AND item_type_snapshot IN ('RM', 'QC_CONSUMABLE')
@@ -208,6 +209,7 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
         $status       = (string) ($row['status'] ?? '');
         $qcStatus     = (string) ($row['qc_status'] ?? '');
         $l3Status     = isset($row['l3_status']) && $row['l3_status'] !== null ? (string) $row['l3_status'] : null;
+        $l3QcStatus   = isset($row['l3_qc_status']) && $row['l3_qc_status'] !== null ? (string) $row['l3_qc_status'] : null;
         $outputUom    = strtoupper(trim((string) ($row['output_uom'] ?? '')));
         $outputName   = trim((string) ($row['output_item_name'] ?? ''));
         $netWeight    = PpicMasterService::decimal($row['net_weight_grams'] ?? '0', 2);
@@ -229,7 +231,7 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
         $inspectionReady = $woType === 'QC'
             ? in_array($status, ['Released', 'In Progress', 'Rework', 'Completed'], true)
                 && in_array($qcStatus, ['PENDING', 'TIDAK_LULUS'], true)
-                && $l3Status === 'Completed'
+                && $l3Status === 'Completed' && $l3QcStatus === 'LULUS'
             : $status === 'Completed' && in_array($qcStatus, ['PENDING', 'TIDAK_LULUS'], true);
 
         $row['id']                 = (int) $row['id'];
@@ -241,8 +243,26 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
         $row['output_item_name']   = $outputName;
         $row['qty_target']         = PpicMasterService::decimal($row['qty_target'] ?? '0', 4);
         $row['qty_output']         = PpicMasterService::decimal($row['qty_output'] ?? '0', 4);
+        $row['qty_good']           = PpicMasterService::decimal($row['qty_good'] ?? '0', 4);
+        $row['qty_reject']         = PpicMasterService::decimal($row['qty_reject'] ?? '0', 4);
+        $row['qty_rework']         = PpicMasterService::decimal($row['qty_rework'] ?? '0', 4);
+        $row['variance_qty']       = bcsub($row['qty_good'], $row['qty_target'], 4);
+        $row['finished_variance_qty'] = bcsub($row['qty_output'], $row['qty_target'], 4);
         $row['inspection_ready']   = $inspectionReady;
+        $row['display_status']     = $woType === 'QC' && $qcStatus !== 'LULUS' && ! $inspectionReady
+            ? 'Menunggu L3 Pengemasan'
+            : ($woType === 'QC' && $inspectionReady ? 'Menunggu QC Inspector' : match ($status) {
+                'Draft' => 'Belum Dirilis',
+                'Pending Material' => 'Menunggu Bahan',
+                'Released' => 'Siap Dikerjakan',
+                'In Progress' => 'Sedang Dikerjakan',
+                'Rework' => 'Rework',
+                'Completed' => $qcStatus === 'PENDING' ? 'Menunggu QC Inspector' : 'Selesai',
+                default => $status,
+            });
         $row['l3_status']          = $l3Status;
+        $row['l3_qc_status']       = $l3QcStatus;
+        $row['l3_qty_good']        = PpicMasterService::decimal($row['l3_qty_good'] ?? '0', 4);
         $row['rm_bom_snapshots']   = $snapshots;
         if (isset($row['created_at']) && is_string($row['created_at'])) {
             $row['created_at'] = $this->formatIsoWib($row['created_at']);
@@ -260,6 +280,7 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
     {
         $qtyRecipe   = PpicMasterService::decimal($row['qty_recipe'] ?? $row['qty_required'] ?? '0', 4);
         $qtyReserve  = PpicMasterService::decimal($row['qty_reserve'] ?? '0', 4);
+        $qtyReserveUsed = PpicMasterService::decimal($row['qty_reserve_used'] ?? '0', 4);
         $qtyRequired = PpicMasterService::decimal($row['qty_required'] ?? bcadd($qtyRecipe, $qtyReserve, 4), 4);
         $qtyFromWh   = PpicMasterService::decimal($row['qty_from_wh_prod'] ?? '0', 4);
         $netSpbbQty  = bcsub($qtyRequired, $qtyFromWh, 4);
@@ -272,6 +293,11 @@ class WorkOrderQueryService implements WorkOrderQueryServiceInterface
             'item_type_snapshot'     => (string) ($row['item_type_snapshot'] ?? ''),
             'qty_recipe'             => $qtyRecipe,
             'qty_reserve'            => $qtyReserve,
+            'qty_reserve_initial'    => $qtyReserve,
+            'qty_reserve_used'       => $qtyReserveUsed,
+            'qty_reserve_remaining'  => bccomp($qtyReserve, $qtyReserveUsed, 4) > 0 ? bcsub($qtyReserve, $qtyReserveUsed, 4) : '0.0000',
+            'qty_leftover'           => PpicMasterService::decimal($row['qty_leftover'] ?? '0', 4),
+            'qty_consumed'           => PpicMasterService::decimal($row['qty_consumed'] ?? '0', 4),
             'qty_required'           => $qtyRequired,
             'qty_from_wh_prod'       => $qtyFromWh,
             'net_spbb_qty'           => $netSpbbQty,

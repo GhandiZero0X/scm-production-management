@@ -20,7 +20,7 @@
     const API_POST_URL = initial.apiPostUrl || '';
     const RECHECK_RETURN_URL = initial.recheckReturnUrl || '';
     const HISTORY_RETURN_URL = initial.historyReturnUrl || '';
-    const CAN_INSPECT = Boolean(initial.canInspect);
+    const CAN_INSPECT = Boolean(initial.canInspect) && Boolean((initial.selectedWo || {}).inspection_ready);
     const selectedWo = initial.selectedWo || null;
     const params = initial.params || [];
     const nextQciNumber = initial.nextQciNumber || '';
@@ -302,6 +302,13 @@
       const ev = evaluateInspection();
       const notesVal = notesEl.value.trim();
 
+      const dispSum = ['input-qty-good', 'input-qty-reject', 'input-qty-rework']
+        .reduce((sum, id) => sum + (Number((document.getElementById(id) || {}).value) || 0), 0);
+      const inspectedVal = Number((document.getElementById('input-qty-inspected') || {}).value) || 0;
+      if (Math.abs(dispSum - inspectedVal) > 0.0001) {
+        JfnERP.toast('Qty bagus ditambah reject ditambah rework harus sama dengan qty diperiksa.', 'warning');
+        return;
+      }
       if (!ev.allPass && notesVal === '') {
         notesEl.classList.add('is-invalid');
         JfnERP.toast('Catatan temuan QC wajib diisi apabila status TIDAK LULUS.', 'warning');
@@ -337,9 +344,20 @@
 
     confirmSubmitBtn.addEventListener('click', async () => {
       if (!selectedWo) return;
+      const numVal = (id) => {
+        const el = document.getElementById(id);
+        return el && el.value !== '' ? Number(el.value) : null;
+      };
       const payload = {
         work_order_id: selectedWo.id,
         notes: notesEl.value.trim(),
+        qty_inspected: numVal('input-qty-inspected'),
+        qty_good: numVal('input-qty-good'),
+        qty_reject: numVal('input-qty-reject'),
+        qty_rework: numVal('input-qty-rework'),
+        sample_weight_min_g: numVal('input-sample-min'),
+        sample_weight_avg_g: numVal('input-sample-avg'),
+        variance_reason: (document.getElementById('input-variance-reason') || {}).value || '',
         parameters: params.map((p) => ({
           qc_parameter_id: p.id,
           value: (paramDrafts[p.id] || {}).value ?? '',

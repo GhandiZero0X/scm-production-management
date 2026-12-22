@@ -26,6 +26,13 @@ class WoQcInspectionModel extends Model
         'notes',
         'inspector_id',
         'inspected_at',
+        'qty_inspected',
+        'qty_good',
+        'qty_reject',
+        'qty_rework',
+        'sample_weight_min_g',
+        'sample_weight_avg_g',
+        'variance_reason',
     ];
 
     protected $useTimestamps = true;

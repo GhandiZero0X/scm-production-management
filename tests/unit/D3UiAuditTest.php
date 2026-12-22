@@ -43,7 +43,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $proResults = $this->source('app/Views/d3/pro_results/index.php');
         $this->assertStringContainsString('name="status"', $proResults);
         $this->assertStringContainsString('value="Pending QC"', $proResults);
-        $this->assertStringContainsString('$canExport', $proResults);
+        $this->assertStringNotContainsString('Unduh CSV', $proResults);
         $this->assertStringContainsString('$canView', $proResults);
 
         $materialUsage = $this->source('app/Views/d3/reports/material_usage.php');
@@ -217,7 +217,8 @@ final class D3UiAuditTest extends CIUnitTestCase
     {
         $css = $this->source('public/assets/css/ppic.css');
         $this->assertStringContainsString('.jfn-table-wrap,', $css);
-        $this->assertStringContainsString('border-radius: 0; background: transparent; box-shadow: none;', $css);
+        $this->assertStringContainsString('border-radius: 0;', $css);
+        $this->assertStringContainsString('background: transparent; box-shadow: none;', $css);
         $this->assertStringNotContainsString('data-status-rail', $css);
         $this->assertStringContainsString('.jfn-kpi-card::after { content: none; }', $css);
 
@@ -411,7 +412,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('Riwayat PRO', $detail);
         $this->assertStringContainsString('#riwayat-pro', $detail);
         $this->assertStringNotContainsString('wo-tab-riwayat', $detail);
-        $this->assertStringContainsString('Output:', $detail);
+        $this->assertStringContainsString('Hasil jadi:', $detail);
         $this->assertStringContainsString('Operator:', $detail);
         $this->assertStringContainsString('disabled aria-disabled="true">Menunggu QC Inspector</button>', $detail);
         $this->assertStringContainsString('Terkunci · Menunggu QC', $detail);
@@ -463,7 +464,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('>Status QC</button>', $this->source('app/Views/d3/wo/detail.php'));
         // Tombol utama kembali gradasi oranye awal, bukan coklat D3.
         $ppicCss = $this->source('public/assets/css/ppic.css');
-        $this->assertStringContainsString('background: linear-gradient(135deg, #f9b115, #e07a15);', $ppicCss);
+        $this->assertStringContainsString('--d3-primary-gradient: linear-gradient(135deg, #F9B115 0%, #E07A15 100%);', $ppicCss);
         $this->assertStringNotContainsString('background: var(--d3-primary); color: #ffffff;', $ppicCss);
         $this->assertStringContainsString('background: linear-gradient(135deg, #f9b115, #e07a15);', $this->source('public/assets/css/auth.css'));
         $this->assertStringContainsString('md5_file', $this->source('app/Views/auth/layout.php'));

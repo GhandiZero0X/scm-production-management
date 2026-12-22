@@ -15,16 +15,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     <h1 class="jfn-h1"><?= ! empty($canViewFinancials) ? 'PRO Result dan HPP' : 'PRO Result' ?></h1>
   </div>
   <div class="jfn-page-actions ppic-actions">
-    <?php if ($canExport ?? false): ?>
-    <a class="btn-jfn-secondary d-inline-flex align-items-center gap-2" href="<?= site_url('production/results/export.csv' . ($queryStr !== '' ? '?' . $queryStr : '')) ?>">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      <span>Unduh CSV</span>
-    </a>
-    <a class="btn-jfn-danger-outline d-inline-flex align-items-center gap-2" href="<?= site_url('production/results/export.pdf' . ($queryStr !== '' ? '?' . $queryStr : '')) ?>">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-      <span>Unduh PDF</span>
-    </a>
-    <?php endif; ?>
+    
     <?php if ($canManage): ?>
       <?php if (count($readyPros) > 0): ?>
         <a class="btn-jfn-primary" href="<?= site_url('production/results/create') ?>">+ Isi PRO Result (<?= count($readyPros) ?> siap)</a>
@@ -52,9 +43,12 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         <tr>
           <th scope="col">No. PRO</th>
           <th scope="col">Dicatat</th>
+          <th scope="col">Batch</th>
           <th scope="col">Produk Jadi</th>
           <th scope="col" class="jfn-num">Target</th>
-          <th scope="col" class="jfn-num">Hasil</th>
+          <th scope="col" class="jfn-num">Qty Bagus</th>
+          <th scope="col" class="jfn-num">Reject</th>
+          <th scope="col" class="jfn-num">Selisih</th>
           <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Total HPP</th>
           <th scope="col" class="jfn-num">HPP per Unit</th><?php endif; ?>
           <th scope="col">Status QC Akhir</th>
@@ -62,14 +56,18 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         </tr>
       </thead>
       <tbody>
-      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada PRO Result yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 9 : 7]) ?><?php endif; ?>
+      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada PRO Result yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 12 : 10]) ?><?php endif; ?>
       <?php foreach ($rows as $row): ?>
         <tr>
           <td class="jfn-nowrap"><?php if (! empty($row['pro_id'])): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) $row['pro_id']) ?>"><?= esc($row['pro_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($row['pro_number']) ?></span><?php endif; ?></td>
           <td class="jfn-nowrap" data-order="<?= esc((string) ($row['created_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null)) ?></td>
+          <td><?php if (! empty($row['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($row['batch_number']) ?></span><?php else: ?>-<?php endif; ?></td>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['qty_target'], 'attr') ?>"><?= esc($fmtNum($row['qty_target'])) ?> pcs</td>
-          <td class="jfn-num fw-semibold" data-order="<?= esc((string) $row['qty_produced'], 'attr') ?>"><?= esc($fmtNum($row['qty_produced'])) ?> pcs</td>
+          <td class="jfn-num fw-semibold" data-order="<?= esc((string) ($row['qty_good'] ?? $row['qty_produced']), 'attr') ?>"><?= esc($fmtNum($row['qty_good'] ?? $row['qty_produced'])) ?> pcs</td>
+          <td class="jfn-num"><?= esc($fmtNum($row['qty_reject'] ?? 0)) ?> pcs</td>
+          <?php $varQty = (float) ($row['qty_good'] ?? $row['qty_produced']) - (float) $row['qty_target']; ?>
+          <td class="jfn-num"><?= esc(($varQty > 0 ? '+' : '') . $fmtNum($varQty)) ?> pcs<?php if (! empty($row['variance_reason'])): ?><div class="jfn-caption"><?= esc($row['variance_reason']) ?></div><?php endif; ?></td>
           <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money" data-order="<?= esc((string) $row['total_hpp_snapshot'], 'attr') ?>"><?= esc($fmtRp($row['total_hpp_snapshot'])) ?></td>
           <td class="jfn-num d3-money fw-semibold" data-order="<?= esc((string) $row['hpp_per_unit_snapshot'], 'attr') ?>"><?= esc($fmtRp($row['hpp_per_unit_snapshot'])) ?></td><?php endif; ?>
           <td data-order="<?= esc((string) $row['status'], 'attr') ?>"><span class="jfn-chip <?= $row['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($row['status'] === 'Inspected' ? 'Sudah Diinspeksi QC' : 'Menunggu QC Akhir') ?></span></td>
