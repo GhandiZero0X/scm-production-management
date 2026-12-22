@@ -40,6 +40,34 @@ class AuditLogService implements AuditLogServiceInterface
      */
     private const VALID_SOURCES = ['app', 'api', 'seeder', 'system'];
 
+    /**
+     * Sensitive field names redacted recursively before persisting audit logs.
+     *
+     * @var list<string>
+     */
+    private const REDACTED_KEYS = [
+        'password',
+        'password_hash',
+        'current_password',
+        'new_password',
+        'confirm_password',
+        'pin',
+        'pin_hash',
+        'new_pin',
+        'confirm_pin',
+        'totp_secret',
+        'totp_secret_encrypted',
+        'otp',
+        'otp_hash',
+        'recovery_code',
+        'code_hash',
+        'active_session_token',
+        'session_token',
+        'token',
+        'token_hash',
+        'remember_token',
+    ];
+
     private BaseConnection $db;
     private AuditLogRepository $repo;
 
@@ -173,11 +201,18 @@ class AuditLogService implements AuditLogServiceInterface
         $documentNumber = isset($dto['document_number']) && trim((string) $dto['document_number']) !== '' ? trim((string) $dto['document_number']) : null;
         $parentSpbbId   = isset($dto['parent_spbb_id']) && $dto['parent_spbb_id'] !== '' ? (int) $dto['parent_spbb_id'] : null;
 
-        $oldValuesJson = array_key_exists('old_values', $dto) && $dto['old_values'] !== null
-            ? json_encode($dto['old_values'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+        $oldValues = array_key_exists('old_values', $dto) && $dto['old_values'] !== null
+            ? $this->redactSensitiveData($dto['old_values'])
             : null;
-        $newValuesJson = array_key_exists('new_values', $dto) && $dto['new_values'] !== null
-            ? json_encode($dto['new_values'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+        $newValues = array_key_exists('new_values', $dto) && $dto['new_values'] !== null
+            ? $this->redactSensitiveData($dto['new_values'])
+            : null;
+
+        $oldValuesJson = $oldValues !== null
+            ? json_encode($oldValues, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+            : null;
+        $newValuesJson = $newValues !== null
+            ? json_encode($newValues, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
             : null;
         $payloadData = is_array($dto['payload'] ?? null) ? $dto['payload'] : [];
         if ($reqDomain !== '' && ! array_key_exists('request_domain', $payloadData)) {
@@ -186,6 +221,7 @@ class AuditLogService implements AuditLogServiceInterface
         if ($corrId !== '' && ! array_key_exists('correlation_id', $payloadData)) {
             $payloadData['correlation_id'] = $corrId;
         }
+        $payloadData = $this->redactSensitiveData($payloadData);
         $payloadJson = json_encode($payloadData, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
         $ipAddress = isset($dto['ip_address']) && trim((string) $dto['ip_address']) !== ''
@@ -309,5 +345,27 @@ class AuditLogService implements AuditLogServiceInterface
         }
 
         return isset($candidates[0]) && $candidates[0] !== '' ? substr($candidates[0], 0, 45) : null;
+    }
+
+    /**
+     * Recursively redact sensitive credential/token keys from audit log data.
+     */
+    public function redactSensitiveData(mixed $data): mixed
+    {
+        if (! is_array($data)) {
+            return $data;
+        }
+
+        $sanitized = [];
+        foreach ($data as $key => $value) {
+            if (is_string($key) && in_array(strtolower($key), self::REDACTED_KEYS, true)) {
+                $sanitized[$key] = '[REDACTED]';
+                continue;
+            }
+
+            $sanitized[$key] = is_array($value) ? $this->redactSensitiveData($value) : $value;
+        }
+
+        return $sanitized;
     }
 }

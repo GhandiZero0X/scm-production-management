@@ -8,6 +8,7 @@ use App\Contracts\Sys\AuditLogServiceInterface;
 use Config\Services;
 use Modules\Core\Exceptions\DomainValidationException;
 use Modules\Core\Repositories\AuthRepositoryInterface;
+use Modules\Core\Security\SafeRedirect;
 
 class AuthService
 {
@@ -1296,30 +1297,7 @@ class AuthService
 
     public function sanitizeRedirectPath(?string $target): ?string
     {
-        if ($target === null) {
-            return null;
-        }
-
-        $target = trim($target);
-        if ($target === '' || preg_match('/[\r\n\x00-\x1f\\\\]/', $target) === 1) {
-            return null;
-        }
-
-        if (str_contains($target, '://') || str_starts_with($target, '//') || ! str_starts_with($target, '/')) {
-            return null;
-        }
-
-        $path = parse_url($target, PHP_URL_PATH);
-        if (! is_string($path) || $path === '' || str_starts_with($path, '//')) {
-            return null;
-        }
-
-        $trimmed = ltrim($path, '/');
-        if ($trimmed === 'login' || $trimmed === 'logout' || $trimmed === 'auth' || str_starts_with($trimmed, 'auth/')) {
-            return null;
-        }
-
-        return $target;
+        return SafeRedirect::validate($target);
     }
 
     public function domainForRole(string $roleCode): string
