@@ -246,10 +246,9 @@ class WarehouseExportService
                     $downloader,
                     $printedAt
                 );
-                $orientation = in_array($normalizedType, [self::TYPE_STOCK_CARD, self::TYPE_STOCK_BALANCES], true)
-                    ? 'landscape'
-                    : 'portrait';
-                $content     = $this->renderDompdf($htmlPreview, $orientation);
+                $orientation = 'landscape';
+                $footerLeft  = 'Dicetak oleh: ' . $downloader . ' • ' . $printedAt;
+                $content     = $this->renderDompdf($htmlPreview, $orientation, $footerLeft);
                 $mimeType    = 'application/pdf';
             }
         } catch (DomainValidationException $e) {
@@ -617,13 +616,14 @@ class WarehouseExportService
         }
 
         return [
-            'title'         => self::EXPORT_TITLES[self::TYPE_STOCK_CARD],
-            'subtitle'      => 'Sumber Data: Stock Ledger (Append-Only)',
-            'headers'       => $headers,
-            'rows'          => $rows,
-            'numeric_cols'  => [11, 12, 13],
-            'row_count'     => count($rows),
-            'entity_id'     => null,
+            'title'           => self::EXPORT_TITLES[self::TYPE_STOCK_CARD],
+            'subtitle'        => 'Riwayat Mutasi Keluar-Masuk Persediaan',
+            'headers'         => $headers,
+            'rows'            => $rows,
+            'raw_rows'        => $movements,
+            'numeric_cols'    => [11, 12, 13],
+            'row_count'       => count($rows),
+            'entity_id'       => null,
             'document_number' => null,
         ];
     }
@@ -707,9 +707,10 @@ class WarehouseExportService
 
         return [
             'title'           => self::EXPORT_TITLES[self::TYPE_STOCK_BALANCES],
-            'subtitle'        => 'Total Saldo: ' . $this->formatNumeric($firstPage['total_qty_on_hand'] ?? '0', 4),
+            'subtitle'        => 'Total Saldo: ' . $this->formatIdNumberPdf($firstPage['total_qty_on_hand'] ?? '0'),
             'headers'         => $headers,
             'rows'            => $rows,
+            'raw_rows'        => $details,
             'numeric_cols'    => [10, 11, 12],
             'row_count'       => count($rows),
             'entity_id'       => null,
@@ -870,6 +871,7 @@ class WarehouseExportService
             'subtitle'        => 'Posisi Per Tanggal: ' . $this->formatShortDate($dashboard['as_of_date'] ?? null),
             'headers'         => $headers,
             'rows'            => $rows,
+            'raw_rows'        => $filtered,
             'numeric_cols'    => [4, 7],
             'row_count'       => count($rows),
             'entity_id'       => null,
@@ -1138,15 +1140,265 @@ class WarehouseExportService
             );
         }
 
-        $title        = $this->esc((string) ($dataset['title'] ?? 'Laporan Gudang'));
-        $subtitle     = $this->esc((string) ($dataset['subtitle'] ?? 'Divisi Gudang & Inventaris'));
-        $headers      = $dataset['headers'] ?? [];
-        $rows         = $dataset['rows'] ?? [];
-        $numericCols  = $dataset['numeric_cols'] ?? [];
-        $safeUser     = $this->esc($downloaderName);
-        $safePrinted  = $this->esc($printedAt);
+        $docTitle     = (string) ($dataset['title'] ?? 'Laporan Gudang');
+        $docSubtitle  = trim((string) ($dataset['subtitle'] ?? 'Divisi Gudang & Inventaris'));
+        $rowCount     = (int) ($dataset['row_count'] ?? count($dataset['rows'] ?? []));
         $safeFilter   = $this->esc($filterText);
-        $rowCount     = (int) ($dataset['row_count'] ?? count($rows));
+        $divisionName = 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI GUDANG & INVENTARIS';
+
+        $stylesHtml = $this->renderPdfPartial('pdf/_official_styles.php', [
+            'pageSize'     => 'A4 landscape',
+            'pageMargin'   => '10mm 10mm 14mm 10mm',
+            'baseFontSize' => '7.5pt',
+        ]);
+
+        $letterheadHtml = $this->renderPdfPartial('pdf/_official_letterhead.php', [
+            'logoDataUri'  => $logoUri,
+            'divisionName' => $divisionName,
+            'docTitle'     => strtoupper($docTitle),
+            'docSubtitle'  => $docSubtitle . ' • ' . $this->formatIdInt($rowCount) . ' Baris',
+        ]);
+
+        $tableHtml = $this->buildReportTableHtml($type, $dataset);
+
+        return <<<HTML
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+        <meta charset="UTF-8">
+        <title>{$this->esc($docTitle)} — PT Jatim Food Nusantara</title>
+        {$stylesHtml}
+        <style>
+          .data-table { width: 100%; table-layout: fixed; border-collapse: collapse; border: 1px solid #CBD5E1; word-wrap: break-word; overflow-wrap: break-word; }
+          .data-table thead { display: table-header-group; }
+          .data-table thead th { background-color: #1E293B; color: #FFFFFF; border: 1px solid #334155; padding: 5px 4px; font-size: 7pt; font-weight: bold; text-align: left; vertical-align: middle; }
+          .data-table tbody td { border: 1px solid #CBD5E1; padding: 4px 4px; font-size: 7pt; vertical-align: top; word-wrap: break-word; overflow-wrap: break-word; }
+          .data-table tbody tr:nth-child(even) { background-color: #F8FAFC; }
+          .data-table tr { page-break-inside: avoid; }
+          .data-table th.num, .data-table td.num { text-align: right; white-space: nowrap; }
+          .data-table td.cell-center, .data-table th.cell-center { text-align: center; }
+          .data-table tr.group-header td { background-color: #E2E8F0 !important; color: #0F172A; font-weight: bold; font-size: 7.4pt; padding: 5px 6px; }
+          .data-table tr.group-total td { background-color: #F1F5F9 !important; color: #0F172A; font-weight: bold; border-top: 1.5px solid #64748B; }
+          .cell-main { font-weight: bold; color: #0F172A; }
+          .cell-sub { color: #475569; font-size: 6.4pt; margin-top: 1px; }
+          .cell-mono { font-family: "DejaVu Sans Mono", monospace; font-size: 6.8pt; }
+        </style>
+        </head>
+        <body>
+          {$letterheadHtml}
+          <div class="jfn-filter-strip">
+            <strong>Filter Aktif:</strong> {$safeFilter}
+          </div>
+          {$tableHtml}
+        </body>
+        </html>
+        HTML;
+    }
+
+    /**
+     * Builds the optimized table HTML for each D2 PDF report type.
+     *
+     * @param array<string, mixed> $dataset
+     */
+    private function buildReportTableHtml(string $type, array $dataset): string
+    {
+        if ($type === self::TYPE_STOCK_CARD && ! empty($dataset['raw_rows']) && is_array($dataset['raw_rows'])) {
+            $tbody = '';
+            foreach ($dataset['raw_rows'] as $m) {
+                $timeStr = $this->esc($this->formatWibDateTime((string) ($m['created_at'] ?? '')));
+                $mType   = $this->esc((string) ($m['movement_type'] ?? ''));
+                $refType = $this->esc((string) ($m['reference_type'] ?? ''));
+                $refNum  = $this->esc((string) ($m['reference_number'] ?? '-'));
+                $iCode   = $this->esc((string) ($m['item_code'] ?? ''));
+                $iName   = $this->esc((string) ($m['item_name'] ?? ''));
+                $whCode  = $this->esc((string) ($m['warehouse_code'] ?? ''));
+                $locCode = $this->esc((string) ($m['location_code'] ?? ''));
+                $batch   = $this->esc((string) ($m['batch_number'] ?? '-'));
+                $ageLbl  = $this->esc($this->humanizeAgeStatus((string) ($m['age_status'] ?? 'AKTIF')));
+                $soNum   = $this->esc((string) ($m['so_number'] ?? '-'));
+                $qtyIn   = $this->esc($this->formatIdNumberPdf($m['qty_in'] ?? '0'));
+                $qtyOut  = $this->esc($this->formatIdNumberPdf($m['qty_out'] ?? '0'));
+                $bal     = $this->esc($this->formatIdNumberPdf($m['running_balance'] ?? '0'));
+                $unit    = $this->esc((string) ($m['unit_code'] ?? ''));
+                $notes   = $this->esc((string) ($m['notes'] ?? '-'));
+
+                $tbody .= "<tr>"
+                    . "<td class=\"cell-mono\">{$timeStr}</td>"
+                    . "<td><div class=\"cell-main\">{$mType}</div><div class=\"cell-sub\">{$refType}</div></td>"
+                    . "<td class=\"cell-mono\">{$refNum}</td>"
+                    . "<td><div class=\"cell-main cell-mono\">{$iCode}</div><div class=\"cell-sub\">{$iName}</div></td>"
+                    . "<td><div class=\"cell-main cell-mono\">{$whCode}</div><div class=\"cell-sub cell-mono\">{$locCode}</div></td>"
+                    . "<td class=\"cell-mono\">{$batch}</td>"
+                    . "<td>{$ageLbl}</td>"
+                    . "<td class=\"cell-mono\">{$soNum}</td>"
+                    . "<td class=\"num cell-mono\">{$qtyIn}</td>"
+                    . "<td class=\"num cell-mono\">{$qtyOut}</td>"
+                    . "<td class=\"num cell-mono\"><strong>{$bal}</strong></td>"
+                    . "<td class=\"cell-center cell-mono\">{$unit}</td>"
+                    . "<td>{$notes}</td>"
+                    . "</tr>";
+            }
+
+            return <<<HTML
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:9%;">Waktu (WIB)</th>
+                  <th style="width:8%;">Mutasi &amp; Ref.</th>
+                  <th style="width:10%;">No. Dokumen</th>
+                  <th style="width:14%;">Kode &amp; Nama Item</th>
+                  <th style="width:7%;">Gudang &amp; Lokasi</th>
+                  <th style="width:9%;">Batch/Lot</th>
+                  <th style="width:7%;">Status Umur</th>
+                  <th style="width:7%;">SO</th>
+                  <th class="num" style="width:6%;">Masuk (IN)</th>
+                  <th class="num" style="width:6%;">Keluar (OUT)</th>
+                  <th class="num" style="width:6%;">Saldo Akhir</th>
+                  <th class="cell-center" style="width:4%;">Satuan</th>
+                  <th style="width:7%;">Catatan</th>
+                </tr>
+              </thead>
+              <tbody>{$tbody}</tbody>
+            </table>
+            HTML;
+        }
+
+        if (! empty($dataset['item_groups']) && is_array($dataset['item_groups'])) {
+            $tbody = '';
+            foreach ($dataset['item_groups'] as $group) {
+                $gTitle = $this->esc((string) ($group['item_code'] ?? '') . ' — ' . (string) ($group['item_name'] ?? ''))
+                    . ' (' . (int) ($group['batch_count'] ?? 0) . ' Batch)';
+                $tbody .= '<tr class="group-header"><td colspan="11">' . $gTitle . '</td></tr>';
+                foreach ($group['batches'] ?? [] as $item) {
+                    $tbody .= '<tr>'
+                        . '<td class="cell-mono">' . $this->esc((string) ($item['batch_number'] ?? '')) . '</td>'
+                        . '<td>' . $this->esc((string) ($item['source_label'] ?? '')) . '</td>'
+                        . '<td class="cell-mono">' . $this->esc((string) ($item['warehouse_code'] ?? '')) . '</td>'
+                        . '<td class="cell-mono">' . $this->esc((string) ($item['location_code'] ?? '')) . '</td>'
+                        . '<td>' . $this->esc($this->formatShortDate($item['expired_date'] ?? null)) . '</td>'
+                        . '<td>' . $this->esc($this->humanizeAgeStatus((string) ($item['age_status_label'] ?? $item['age_status'] ?? '-'))) . '</td>'
+                        . '<td>' . $this->esc((string) ($item['so_disposition_label'] ?? '-')) . '</td>'
+                        . '<td class="num cell-mono">' . $this->esc($this->formatIdNumberPdf($item['total_in'] ?? '0')) . '</td>'
+                        . '<td class="num cell-mono">' . $this->esc($this->formatIdNumberPdf($item['total_out'] ?? '0')) . '</td>'
+                        . '<td class="num cell-mono"><strong>' . $this->esc($this->formatIdNumberPdf($item['saldo_akhir'] ?? '0')) . '</strong></td>'
+                        . '<td class="cell-center cell-mono">' . $this->esc((string) ($item['unit_code'] ?? '')) . '</td>'
+                        . '</tr>';
+                }
+                $tbody .= '<tr class="group-total">'
+                    . '<td colspan="7" class="num">Total Item</td>'
+                    . '<td class="num cell-mono">' . $this->esc($this->formatIdNumberPdf($group['total_in'] ?? '0')) . '</td>'
+                    . '<td class="num cell-mono">' . $this->esc($this->formatIdNumberPdf($group['total_out'] ?? '0')) . '</td>'
+                    . '<td class="num cell-mono">' . $this->esc($this->formatIdNumberPdf($group['total_ending_balance'] ?? '0')) . '</td>'
+                    . '<td class="cell-center cell-mono">' . $this->esc((string) ($group['unit_code'] ?? '')) . '</td>'
+                    . '</tr>';
+            }
+
+            return <<<HTML
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:12%;">Batch/Lot</th>
+                  <th style="width:10%;">Sumber</th>
+                  <th style="width:7%;">Gudang</th>
+                  <th style="width:8%;">Lokasi</th>
+                  <th style="width:9%;">Tgl Kedaluwarsa</th>
+                  <th style="width:11%;">Status Umur</th>
+                  <th style="width:15%;">Sales Order / Disposisi</th>
+                  <th class="num" style="width:8%;">Masuk (IN)</th>
+                  <th class="num" style="width:8%;">Keluar (OUT)</th>
+                  <th class="num" style="width:8%;">Saldo Akhir</th>
+                  <th class="cell-center" style="width:4%;">Satuan</th>
+                </tr>
+              </thead>
+              <tbody>{$tbody}</tbody>
+            </table>
+            HTML;
+        }
+
+        if ($type === self::TYPE_STOCK_BALANCES && ! empty($dataset['raw_rows']) && is_array($dataset['raw_rows'])) {
+            $tbody = '';
+            foreach ($dataset['raw_rows'] as $d) {
+                $tbody .= '<tr>'
+                    . '<td class="cell-mono">' . $this->esc((string) ($d['batch_number'] ?? '')) . '</td>'
+                    . '<td>' . $this->esc((string) ($d['source_type'] ?? '')) . '</td>'
+                    . '<td><div class="cell-main cell-mono">' . $this->esc((string) ($d['item_code'] ?? '')) . '</div><div class="cell-sub">' . $this->esc((string) ($d['item_name'] ?? '')) . '</div></td>'
+                    . '<td><div class="cell-main cell-mono">' . $this->esc((string) ($d['warehouse_code'] ?? '')) . '</div><div class="cell-sub cell-mono">' . $this->esc((string) ($d['location_code'] ?? '')) . '</div></td>'
+                    . '<td>' . $this->esc($this->formatShortDate($d['expired_date'] ?? null)) . '</td>'
+                    . '<td>' . $this->esc($this->humanizeAgeStatus((string) ($d['age_status'] ?? 'AKTIF'))) . '</td>'
+                    . '<td class="cell-mono">' . $this->esc((string) ($d['so_number'] ?? '-')) . '</td>'
+                    . '<td>' . $this->esc($this->humanizeDisposition((string) ($d['reject_disposition'] ?? 'NONE'))) . '</td>'
+                    . '<td class="num cell-mono">' . $this->esc($this->formatIdNumberPdf($d['qty_in'] ?? '0')) . '</td>'
+                    . '<td class="num cell-mono">' . $this->esc($this->formatIdNumberPdf($d['qty_out'] ?? '0')) . '</td>'
+                    . '<td class="num cell-mono"><strong>' . $this->esc($this->formatIdNumberPdf($d['qty_on_hand'] ?? '0')) . '</strong></td>'
+                    . '<td class="cell-center cell-mono">' . $this->esc((string) ($d['unit_code'] ?? '')) . '</td>'
+                    . '</tr>';
+            }
+
+            return <<<HTML
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:11%;">Batch/Lot</th>
+                  <th style="width:9%;">Sumber</th>
+                  <th style="width:16%;">Kode &amp; Nama Item</th>
+                  <th style="width:8%;">Gudang &amp; Lokasi</th>
+                  <th style="width:8%;">Tgl Kedaluwarsa</th>
+                  <th style="width:10%;">Status Umur</th>
+                  <th style="width:8%;">Sales Order</th>
+                  <th style="width:8%;">Disposisi</th>
+                  <th class="num" style="width:6%;">Masuk (IN)</th>
+                  <th class="num" style="width:6%;">Keluar (OUT)</th>
+                  <th class="num" style="width:6%;">Saldo Akhir</th>
+                  <th class="cell-center" style="width:4%;">Satuan</th>
+                </tr>
+              </thead>
+              <tbody>{$tbody}</tbody>
+            </table>
+            HTML;
+        }
+
+        if ($type === self::TYPE_EXPIRY_MONITOR && ! empty($dataset['raw_rows']) && is_array($dataset['raw_rows'])) {
+            $tbody = '';
+            foreach ($dataset['raw_rows'] as $r) {
+                $daysRem = $r['days_remaining'] ?? ($r['days_to_expiry'] ?? null);
+                $daysStr = $daysRem !== null ? (string) $daysRem : '-';
+                $tbody .= '<tr>'
+                    . '<td class="cell-mono">' . $this->esc((string) ($r['batch_number'] ?? '')) . '</td>'
+                    . '<td><div class="cell-main cell-mono">' . $this->esc((string) ($r['item_code'] ?? '')) . '</div><div class="cell-sub">' . $this->esc((string) ($r['item_name'] ?? '')) . '</div></td>'
+                    . '<td class="cell-mono">' . $this->esc((string) ($r['location_code'] ?? '')) . '</td>'
+                    . '<td class="num cell-mono"><strong>' . $this->esc($this->formatIdNumberPdf($r['qty_on_hand'] ?? '0')) . '</strong></td>'
+                    . '<td class="cell-center cell-mono">' . $this->esc((string) ($r['unit_code'] ?? '')) . '</td>'
+                    . '<td>' . $this->esc((string) ($r['expired_date_formatted'] ?? $this->formatShortDate($r['expired_date'] ?? null))) . '</td>'
+                    . '<td class="num cell-mono">' . $this->esc($daysStr) . '</td>'
+                    . '<td>' . $this->esc($this->humanizeAgeStatus((string) ($r['age_status'] ?? ''))) . '</td>'
+                    . '<td>' . $this->esc((string) ($r['keterangan'] ?? '-')) . '</td>'
+                    . '</tr>';
+            }
+
+            return <<<HTML
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:13%;">Batch/Lot</th>
+                  <th style="width:20%;">Kode &amp; Nama Bahan Baku</th>
+                  <th style="width:9%;">Lokasi (WH-RM)</th>
+                  <th class="num" style="width:9%;">Saldo Akhir</th>
+                  <th class="cell-center" style="width:5%;">Satuan</th>
+                  <th style="width:10%;">Tgl Kedaluwarsa</th>
+                  <th class="num" style="width:6%;">Sisa Hari</th>
+                  <th style="width:13%;">Status Umur</th>
+                  <th style="width:15%;">Keterangan</th>
+                </tr>
+              </thead>
+              <tbody>{$tbody}</tbody>
+            </table>
+            HTML;
+        }
+
+        // Default generic table (e.g., warehouses)
+        $headers     = $dataset['headers'] ?? [];
+        $rows        = $dataset['rows'] ?? [];
+        $numericCols = $dataset['numeric_cols'] ?? [];
 
         $thHtml = '';
         foreach ($headers as $idx => $head) {
@@ -1155,114 +1407,19 @@ class WarehouseExportService
         }
 
         $tbodyHtml = '';
-        if (! empty($dataset['item_groups']) && is_array($dataset['item_groups'])) {
-            $colCount = count($headers);
-            foreach ($dataset['item_groups'] as $group) {
-                $gTitle = $this->esc((string) ($group['item_code'] ?? '') . ' • ' . (string) ($group['item_name'] ?? ''))
-                    . ' (' . (int) ($group['batch_count'] ?? 0) . ' Batch)';
-                $tbodyHtml .= '<tr style="background-color:#F6F4EF;"><td colspan="' . $colCount . '"><strong>' . $gTitle . '</strong></td></tr>';
-                foreach ($group['batches'] ?? [] as $item) {
-                    $itemLabel = trim((string) ($item['item_name'] ?? ''));
-                    $itemCode  = trim((string) ($item['item_code'] ?? ''));
-                    if ($itemCode !== '') {
-                        $itemLabel .= ' (' . $itemCode . ')';
-                    }
-                    $r = [
-                        (string) ($item['batch_number'] ?? ''),
-                        (string) ($item['source_label'] ?? ''),
-                        $itemLabel,
-                        (string) ($item['warehouse_code'] ?? ''),
-                        (string) ($item['location_code'] ?? ''),
-                        $this->formatShortDate($item['expired_date'] ?? null),
-                        (string) ($item['age_status_label'] ?? '-'),
-                        (string) ($item['so_disposition_label'] ?? '-'),
-                        $this->formatNumeric($item['total_in'] ?? '0', 4),
-                        $this->formatNumeric($item['total_out'] ?? '0', 4),
-                        $this->formatNumeric($item['saldo_akhir'] ?? '0', 4),
-                        (string) ($item['unit_code'] ?? ''),
-                    ];
-                    $tbodyHtml .= '<tr>';
-                    foreach ($r as $idx => $cell) {
-                        $cls        = in_array($idx, $numericCols, true) ? ' class="num"' : '';
-                        $tbodyHtml .= "<td{$cls}>" . $this->esc((string) $cell) . '</td>';
-                    }
-                    $tbodyHtml .= '</tr>';
-                }
-                $tbodyHtml .= '<tr style="background-color:#FAFAF8;">'
-                    . '<td colspan="8" class="num"><strong>Total Item</strong></td>'
-                    . '<td class="num"><strong>' . $this->esc($this->formatNumeric($group['total_in'] ?? '0', 4)) . '</strong></td>'
-                    . '<td class="num"><strong>' . $this->esc($this->formatNumeric($group['total_out'] ?? '0', 4)) . '</strong></td>'
-                    . '<td class="num"><strong>' . $this->esc($this->formatNumeric($group['total_ending_balance'] ?? '0', 4)) . '</strong></td>'
-                    . '<td><strong>' . $this->esc((string) ($group['unit_code'] ?? '')) . '</strong></td>'
-                    . '</tr>';
+        foreach ($rows as $r) {
+            $tbodyHtml .= '<tr>';
+            foreach ($r as $idx => $cell) {
+                $cls       = in_array($idx, $numericCols, true) ? ' class="num cell-mono"' : '';
+                $display   = in_array($idx, $numericCols, true) && is_numeric($cell)
+                    ? $this->formatIdNumberPdf($cell)
+                    : (string) $cell;
+                $tbodyHtml .= "<td{$cls}>" . $this->esc($display) . '</td>';
             }
-        } else {
-            foreach ($rows as $r) {
-                $tbodyHtml .= '<tr>';
-                foreach ($r as $idx => $cell) {
-                    $cls        = in_array($idx, $numericCols, true) ? ' class="num"' : '';
-                    $tbodyHtml .= "<td{$cls}>" . $this->esc((string) $cell) . '</td>';
-                }
-                $tbodyHtml .= '</tr>';
-            }
+            $tbodyHtml .= '</tr>';
         }
 
-        return <<<HTML
-        <!DOCTYPE html>
-        <html lang="id">
-        <head>
-        <meta charset="UTF-8">
-        <style>
-          @page { margin: 16mm 14mm 16mm 14mm; }
-          body { font-family: 'DejaVu Sans', sans-serif; color: #2B2622; font-size: 9.5px; line-height: 1.4; margin: 0; padding: 0; }
-          .letterhead { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-          .letterhead td { vertical-align: middle; padding: 0; }
-          .logo-cell { width: 58px; }
-          .logo-img { width: 50px; height: 50px; border: 0; padding: 0; background: transparent; display: block; }
-          .company-name { font-size: 13px; font-weight: bold; color: #2B2622; letter-spacing: 0.2px; }
-          .company-sub { font-size: 9.5px; color: #6B645C; margin-top: 2px; }
-          .doc-title-cell { text-align: right; }
-          .doc-title { font-size: 12px; font-weight: bold; color: #2B2622; text-transform: uppercase; }
-          .doc-sub { font-size: 9px; color: #B45309; font-weight: bold; margin-top: 2px; }
-          .divider { border-top: 2px solid #2B2622; margin: 6px 0 10px 0; }
-          .filter-box { background-color: #FAFAF8; border: 1px solid #E9E6E0; border-radius: 4px; padding: 6px 9px; margin-bottom: 10px; font-size: 8.5px; color: #2B2622; }
-          .data-table { width: 100%; border-collapse: collapse; border: 1px solid #E9E6E0; }
-          .data-table thead th { background-color: #F6F4EF; border-bottom: 1px solid #D9D5CE; border-right: 1px solid #E9E6E0; padding: 6px 5px; font-size: 8.5px; font-weight: bold; text-align: left; color: #2B2622; }
-          .data-table tbody td { border-bottom: 1px solid #E9E6E0; border-right: 1px solid #E9E6E0; padding: 5px; font-size: 8.5px; vertical-align: top; word-wrap: break-word; }
-          .data-table th.num, .data-table td.num { text-align: right; }
-          .footer { border-top: 1px solid #E9E6E0; margin-top: 12px; padding-top: 6px; font-size: 8.5px; color: #6B645C; }
-        </style>
-        </head>
-        <body>
-          <table class="letterhead">
-            <tr>
-              <td class="logo-cell">
-                <img src="{$logoUri}" alt="Logo PT Jatim Food Nusantara" class="logo-img">
-              </td>
-              <td>
-                <div class="company-name">PT JATIM FOOD NUSANTARA</div>
-                <div class="company-sub">Divisi Gudang &amp; Inventaris</div>
-              </td>
-              <td class="doc-title-cell">
-                <div class="doc-title">{$title}</div>
-                <div class="doc-sub">{$subtitle} &bull; {$rowCount} Baris</div>
-              </td>
-            </tr>
-          </table>
-          <div class="divider"></div>
-          <div class="filter-box">
-            <strong>Filter Aktif:</strong> {$safeFilter}
-          </div>
-          <table class="data-table">
-            <thead><tr>{$thHtml}</tr></thead>
-            <tbody>{$tbodyHtml}</tbody>
-          </table>
-          <div class="footer">
-            Dicetak oleh: {$safeUser} &bull; {$safePrinted}
-          </div>
-        </body>
-        </html>
-        HTML;
+        return "<table class=\"data-table\"><thead><tr>{$thHtml}</tr></thead><tbody>{$tbodyHtml}</tbody></table>";
     }
 
     /**
@@ -1291,39 +1448,47 @@ class WarehouseExportService
         $safeFilter  = $this->esc($filterText);
 
         if ($scope === self::SCOPE_RECAP_BY_PRO) {
-            $docTitle  = 'REKAP SURAT PENGELUARAN BAHAN BAKU';
-            $docCode   = $this->esc((string) ($pro['pro_number'] ?? ''));
-            $docBadge  = 'GABUNGAN SEMUA LEVEL WO';
-            $proNumber = $docCode !== '' ? $docCode : '-';
-            $fgLabel   = $this->esc(trim((string) ($pro['fg_code'] ?? '') . ' • ' . (string) ($pro['fg_name'] ?? '')));
+            $docTitle   = 'REKAP SURAT PENGELUARAN BAHAN BAKU';
+            $docCode    = (string) ($pro['pro_number'] ?? '');
+            $docBadge   = 'GABUNGAN SEMUA LEVEL WO';
+            $proNumber  = $docCode !== '' ? $this->esc($docCode) : '-';
+            $fgLabel    = $this->esc(trim((string) ($pro['fg_code'] ?? '') . ' • ' . (string) ($pro['fg_name'] ?? '')));
             $proCount   = (int) ($pro['spbb_count'] ?? 1);
             $minDate    = $this->formatShortDate($pro['min_posted_at'] ?? null);
             $maxDate    = $this->formatShortDate($pro['max_posted_at'] ?? null);
             $periodText = $minDate === $maxDate ? $minDate : ($minDate . ' – ' . $maxDate);
-            $targetQty  = $this->esc($this->formatIdNumber($pro['pro_qty_target'] ?? '0', 2)) . ' PCS';
+            $targetQty  = $this->esc($this->formatIdNumberPdf($pro['pro_qty_target'] ?? '0')) . ' PCS';
+
+            $letterheadHtml = $this->renderPdfPartial('pdf/_official_letterhead.php', [
+                'logoDataUri'  => $safeLogo,
+                'divisionName' => 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI GUDANG & INVENTARIS',
+                'docTitle'     => $docTitle,
+                'docNumber'    => $docCode,
+                'docSubtitle'  => $docBadge,
+            ]);
 
             $summaryLeft = <<<HTML
-              <div><span class="muted">No. PRO:</span> <strong class="mono">{$proNumber}</strong></div>
-              <div><span class="muted">Produk Jadi:</span> <strong>{$fgLabel}</strong></div>
-              <div><span class="muted">Target Produksi:</span> <strong>{$targetQty}</strong></div>
+              <div><span class="jfn-muted">No. PRO:</span> <strong class="jfn-mono">{$proNumber}</strong></div>
+              <div><span class="jfn-muted">Produk Jadi:</span> <strong>{$fgLabel}</strong></div>
+              <div><span class="jfn-muted">Target Produksi:</span> <strong>{$targetQty}</strong></div>
             HTML;
 
             $summaryRight = <<<HTML
-              <div><span class="muted">Total Dokumen SPBB:</span> <strong>{$proCount} Dokumen</strong></div>
-              <div><span class="muted">Periode Posting:</span> <strong>{$this->esc($periodText)}</strong></div>
-              <div><span class="muted">Gudang Asal:</span> <strong class="mono">WH-RM</strong></div>
+              <div><span class="jfn-muted">Total Dokumen SPBB:</span> <strong>{$proCount} Dokumen</strong></div>
+              <div><span class="jfn-muted">Periode Posting:</span> <strong>{$this->esc($periodText)}</strong></div>
+              <div><span class="jfn-muted">Gudang Asal:</span> <strong class="jfn-mono">WH-RM</strong></div>
             HTML;
 
             $theadHtml = <<<'HTML'
               <tr>
-                <th style="width:24px;">No</th>
-                <th>No. SPBB &amp; Tipe</th>
-                <th>Level WO</th>
-                <th>Bahan / Item</th>
-                <th>Batch/Lot &amp; Exp</th>
-                <th>Alur &amp; Lokasi</th>
-                <th class="num">Qty Keluar</th>
-                <th>Satuan</th>
+                <th style="width:4%;" class="num">No</th>
+                <th style="width:16%;">No. SPBB &amp; Tipe</th>
+                <th style="width:12%;">Level WO</th>
+                <th style="width:20%;">Bahan Baku</th>
+                <th style="width:14%;">Batch/Lot &amp; Exp</th>
+                <th style="width:18%;">Alur &amp; Lokasi</th>
+                <th style="width:9%;" class="num">Qty Keluar</th>
+                <th style="width:7%;" class="jfn-center">Satuan</th>
               </tr>
             HTML;
 
@@ -1340,32 +1505,32 @@ class WarehouseExportService
                 $itemLabel  = $this->esc((string) ($crow['item_code'] ?? '') . ' • ' . (string) ($crow['item_name'] ?? ''));
                 $batchNum   = $this->esc((string) ($crow['batch_number'] ?? '-'));
                 $expHtml    = ! empty($crow['expired_date'])
-                    ? '<div class="muted-sm">Exp: ' . $this->esc($this->formatShortDate((string) $crow['expired_date'])) . '</div>'
+                    ? '<div class="jfn-muted-sm">Exp: ' . $this->esc($this->formatShortDate((string) $crow['expired_date'])) . '</div>'
                     : '';
                 $srcLoc     = $this->esc((string) ($crow['source_location_code'] ?? '-'));
-                $dstLoc     = $cType === 'WO_QC' ? 'Tim QC' : $this->esc((string) ($crow['dest_location_code'] ?? '-'));
-                $qtyOut     = $this->esc($this->formatIdNumber($crow['qty_issued'] ?? '0', 2));
+                $dstLoc     = $cType === 'WO_QC' ? 'Tim Quality Control' : $this->esc((string) ($crow['dest_location_code'] ?? '-'));
+                $qtyOut     = $this->esc($this->formatIdNumberPdf($crow['qty_issued'] ?? '0'));
                 $unitCode   = $this->esc((string) ($crow['unit_code'] ?? ''));
 
                 $tbodyHtml .= <<<HTML
                 <tr>
                   <td class="num">{$no}</td>
                   <td>
-                    <div class="mono bold">{$cNum}</div>
+                    <div class="jfn-mono jfn-bold">{$cNum}</div>
                     <span class="chip">{$this->esc($cType)}{$parentText}</span>
                   </td>
                   <td>
-                    <div class="bold">WO-{$woType}</div>
-                    <div class="muted-sm">{$lvlName}</div>
+                    <div class="jfn-bold">WO-{$woType}</div>
+                    <div class="jfn-muted-sm">{$lvlName}</div>
                   </td>
                   <td>{$itemLabel}</td>
                   <td>
-                    <div class="mono">{$batchNum}</div>
+                    <div class="jfn-mono">{$batchNum}</div>
                     {$expHtml}
                   </td>
-                  <td class="mono">{$srcLoc} &rarr; {$dstLoc}</td>
-                  <td class="num bold">{$qtyOut}</td>
-                  <td class="mono">{$unitCode}</td>
+                  <td class="jfn-mono">{$srcLoc} &#8594; {$dstLoc}</td>
+                  <td class="num jfn-bold jfn-mono">{$qtyOut}</td>
+                  <td class="jfn-center jfn-mono">{$unitCode}</td>
                 </tr>
                 HTML;
             }
@@ -1377,57 +1542,59 @@ class WarehouseExportService
                     $nType = $this->esc((string) ($n['spbb_type'] ?? ''));
                     $nNum  = $this->esc((string) ($n['spbb_number'] ?? ''));
                     $nTxt  = $this->esc((string) ($n['notes'] ?? ''));
-                    $notesHtml .= "<div><strong>Catatan {$nType} (<span class=\"mono\">{$nNum}</span>):</strong> {$nTxt}</div>";
+                    $notesHtml .= "<div><strong>Catatan {$nType} (<span class=\"jfn-mono\">{$nNum}</span>):</strong> {$nTxt}</div>";
                 }
                 $notesHtml .= '</div>';
             }
 
-            $signWh   = $this->esc((string) ($signers['warehouse'] ?? 'Staf Gudang'));
-            $signProd = $this->esc((string) ($signers['production'] ?? 'Staf Produksi'));
-            $signQc   = $this->esc((string) ($signers['qc'] ?? 'Tim QC'));
+            $rawWhSign   = trim((string) ($signers['warehouse'] ?? ''));
+            $rawProdSign = trim((string) ($signers['production'] ?? ''));
+            $rawQcSign   = trim((string) ($signers['qc'] ?? ''));
+
+            $signWhDisplay   = $rawWhSign !== '' ? '( ' . $this->esc($rawWhSign) . ' )' : '( ............................ )';
+            $signProdDisplay = $rawProdSign !== '' ? '( ' . $this->esc($rawProdSign) . ' )' : '( ............................ )';
+
+            // Fix bug: NEVER print a production user's name in Tim QC signature column
+            $qcInvalid = $rawQcSign === ''
+                || strtolower($rawQcSign) === 'tim qc'
+                || strtolower($rawQcSign) === 'tim quality control'
+                || ($rawProdSign !== '' && strcasecmp($rawQcSign, $rawProdSign) === 0);
+            $signQcDisplay = $qcInvalid ? '( ............................ )' : '( ' . $this->esc($rawQcSign) . ' )';
 
             $signatureHtml = <<<HTML
-              <table class="sig-table">
-                <tr>
-                  <td style="width:33.33%;">
-                    <div class="sig-role">Diserahkan Oleh (Gudang)</div>
-                    <div class="sig-space"></div>
-                    <div class="sig-line">{$signWh}</div>
-                  </td>
-                  <td style="width:33.33%;">
-                    <div class="sig-role">Diterima Oleh (Produksi)</div>
-                    <div class="sig-space"></div>
-                    <div class="sig-line">{$signProd}</div>
-                  </td>
-                  <td style="width:33.33%;">
-                    <div class="sig-role">Diterima Oleh (Tim QC)</div>
-                    <div class="sig-space"></div>
-                    <div class="sig-line">{$signQc}</div>
-                  </td>
-                </tr>
-              </table>
+              <div class="jfn-keep-together">
+                {$notesHtml}
+                <table class="jfn-sig-table">
+                  <tr>
+                    <td style="width:33.33%;">
+                      <div class="jfn-sig-label">Diserahkan Oleh,</div>
+                      <div class="jfn-sig-unit">Staff Gudang (WH-RM)</div>
+                      <div class="jfn-sig-space"></div>
+                      <div class="jfn-sig-line"></div>
+                      <div class="jfn-sig-name">{$signWhDisplay}</div>
+                    </td>
+                    <td style="width:33.33%;">
+                      <div class="jfn-sig-label">Diterima Oleh,</div>
+                      <div class="jfn-sig-unit">Staff Produksi</div>
+                      <div class="jfn-sig-space"></div>
+                      <div class="jfn-sig-line"></div>
+                      <div class="jfn-sig-name">{$signProdDisplay}</div>
+                    </td>
+                    <td style="width:33.33%;">
+                      <div class="jfn-sig-label">Diterima Oleh,</div>
+                      <div class="jfn-sig-unit">Tim Quality Control</div>
+                      <div class="jfn-sig-space"></div>
+                      <div class="jfn-sig-line"></div>
+                      <div class="jfn-sig-name">{$signQcDisplay}</div>
+                    </td>
+                  </tr>
+                </table>
+              </div>
             HTML;
 
             $sheetsHtml = <<<HTML
               <div class="spbb-sheet">
-                <table class="letterhead">
-                  <tr>
-                    <td class="logo-cell">
-                      <img src="{$safeLogo}" alt="Logo PT Jatim Food Nusantara" class="logo-img">
-                    </td>
-                    <td>
-                      <div class="company-name">PT JATIM FOOD NUSANTARA</div>
-                      <div class="company-sub">Divisi Gudang &amp; Inventaris</div>
-                    </td>
-                    <td class="doc-title-cell">
-                      <div class="doc-title">{$docTitle}</div>
-                      <div class="doc-code">{$docCode}</div>
-                      <div class="doc-badge">{$docBadge}</div>
-                    </td>
-                  </tr>
-                </table>
-                <div class="divider"></div>
-                <div class="filter-strip"><strong>Ringkasan Filter:</strong> {$safeFilter}</div>
+                {$letterheadHtml}
                 <table class="summary-table">
                   <tr>
                     <td>{$summaryLeft}</td>
@@ -1438,11 +1605,7 @@ class WarehouseExportService
                   <thead>{$theadHtml}</thead>
                   <tbody>{$tbodyHtml}</tbody>
                 </table>
-                {$notesHtml}
                 {$signatureHtml}
-                <div class="footer">
-                  Dicetak oleh: {$safeUser} &bull; {$safePrinted}
-                </div>
               </div>
             HTML;
         } elseif ($scope === self::SCOPE_PER_SPBB_BY_PRO) {
@@ -1483,47 +1646,34 @@ class WarehouseExportService
             );
         }
 
+        $stylesHtml = $this->renderPdfPartial('pdf/_official_styles.php', [
+            'pageSize'     => 'A4 landscape',
+            'pageMargin'   => '10mm 12mm 14mm 12mm',
+            'baseFontSize' => '8.5pt',
+        ]);
+
         return <<<HTML
         <!DOCTYPE html>
         <html lang="id">
         <head>
         <meta charset="UTF-8">
+        <title>Surat Pengeluaran Bahan Baku — PT Jatim Food Nusantara</title>
+        {$stylesHtml}
         <style>
-          @page { margin: 16mm 14mm 16mm 14mm; }
-          body { font-family: 'DejaVu Sans', sans-serif; color: #2B2622; font-size: 9.5px; line-height: 1.45; margin: 0; padding: 0; }
           .spbb-sheet { width: 100%; }
           .spbb-sheet-break { page-break-after: always; }
-          .letterhead { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-          .letterhead td { vertical-align: middle; padding: 0; }
-          .logo-cell { width: 60px; }
-          .logo-img { width: 52px; height: 52px; border: 0; padding: 0; background: transparent; display: block; }
-          .company-name { font-size: 13.5px; font-weight: bold; color: #2B2622; }
-          .company-sub { font-size: 10px; color: #6B645C; margin-top: 2px; }
-          .doc-title-cell { text-align: right; }
-          .doc-title { font-size: 12px; font-weight: bold; color: #2B2622; }
-          .doc-code { font-family: 'DejaVu Sans Mono', monospace; font-size: 10.5px; font-weight: bold; color: #2B2622; margin-top: 2px; }
-          .doc-badge { font-size: 9px; font-weight: bold; color: #B45309; margin-top: 2px; }
-          .divider { border-top: 2px solid #2B2622; margin: 6px 0 10px 0; }
-          .filter-strip { background-color: #FAFAF8; border: 1px solid #E9E6E0; border-radius: 4px; padding: 5px 8px; margin-bottom: 10px; font-size: 8.5px; color: #6B645C; }
-          .summary-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 9.5px; }
-          .summary-table td { width: 50%; vertical-align: top; padding: 0; }
+          .summary-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 8.5pt; }
+          .summary-table td { width: 50%; vertical-align: top; padding: 2px 0; border: none; }
           .summary-table td.right { text-align: right; }
-          .muted { color: #6B645C; }
-          .muted-sm { color: #6B645C; font-size: 8px; }
-          .mono { font-family: 'DejaVu Sans Mono', monospace; }
-          .bold { font-weight: bold; }
-          .data-table { width: 100%; border-collapse: collapse; border: 1px solid #E9E6E0; }
-          .data-table thead th { background-color: #F6F4EF; border-bottom: 1px solid #D9D5CE; border-right: 1px solid #E9E6E0; padding: 6px 5px; font-size: 8.5px; font-weight: bold; text-align: left; color: #2B2622; }
-          .data-table tbody td { border-bottom: 1px solid #E9E6E0; border-right: 1px solid #E9E6E0; padding: 6px 5px; font-size: 8.5px; vertical-align: top; }
+          .data-table { width: 100%; table-layout: fixed; border-collapse: collapse; border: 1px solid #CBD5E1; word-wrap: break-word; overflow-wrap: break-word; }
+          .data-table thead { display: table-header-group; }
+          .data-table thead th { background-color: #1E293B; color: #FFFFFF; border: 1px solid #334155; padding: 5.5px 5px; font-size: 7.8pt; font-weight: bold; text-align: left; }
+          .data-table tbody td { border: 1px solid #CBD5E1; padding: 5px 5px; font-size: 7.8pt; vertical-align: top; word-wrap: break-word; }
+          .data-table tbody tr:nth-child(even) { background-color: #F8FAFC; }
+          .data-table tr { page-break-inside: avoid; }
           .data-table th.num, .data-table td.num { text-align: right; }
-          .chip { display: inline-block; background-color: #FFF8E6; border: 1px solid #F9B115; color: #3E2723; border-radius: 8px; padding: 1px 5px; font-size: 7.5px; font-weight: bold; margin-top: 2px; }
-          .notes-box { background-color: #FAFAF8; border: 1px solid #E9E6E0; border-radius: 4px; padding: 7px 9px; margin-top: 10px; font-size: 8.8px; }
-          .sig-table { width: 100%; border-collapse: collapse; margin-top: 18px; }
-          .sig-table td { text-align: center; vertical-align: top; padding: 0 10px; }
-          .sig-role { font-size: 9px; color: #6B645C; }
-          .sig-space { height: 42px; }
-          .sig-line { border-top: 1px solid #D9D5CE; padding-top: 4px; font-size: 9.5px; font-weight: bold; color: #2B2622; margin: 0 auto; width: 160px; }
-          .footer { border-top: 1px solid #E9E6E0; margin-top: 14px; padding-top: 6px; font-size: 8.5px; color: #6B645C; }
+          .chip { display: inline-block; background-color: #FEF3C7; border: 1px solid #F59E0B; color: #78350F; border-radius: 3px; padding: 1px 4px; font-size: 6.8pt; font-weight: bold; margin-top: 2px; }
+          .notes-box { background-color: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 3px; padding: 6px 9px; margin-top: 10px; font-size: 8pt; color: #334155; page-break-inside: avoid; }
         </style>
         </head>
         <body>
@@ -1551,43 +1701,59 @@ class WarehouseExportService
         string $breakClass = '',
         ?string $pageBadge = null
     ): string {
-        $docTitle   = 'SURAT PENGELUARAN BAHAN BAKU';
-        $docCode    = $this->esc((string) ($spbb['spbb_number'] ?? ''));
-        $spbbType   = strtoupper((string) ($spbb['spbb_type'] ?? 'AWAL'));
-        $docBadge   = 'TIPE: ' . $this->esc($spbbType);
-        $proNumber  = $this->esc((string) ($pro['pro_number'] ?? '-'));
-        $fgLabel    = $this->esc(trim((string) ($pro['fg_code'] ?? '') . ' • ' . (string) ($pro['fg_name'] ?? '')));
-        $woNumber   = $this->esc((string) ($spbb['wo_number'] ?? '-'));
-        $lvlName    = $this->esc((string) ($spbb['level_name'] ?? '-'));
-        $postedAt   = $this->esc($this->formatWibDateTime((string) ($spbb['posted_at'] ?? ''), false));
-        $flowText   = $spbbType === 'WO_QC' ? 'WH-RM &rarr; Tim QC' : 'WH-RM &rarr; WH-PROD';
-        $thirdLeft  = $spbbType === 'LANJUTAN'
-            ? '<div><span class="muted">SPBB Induk:</span> <strong class="mono">' . $this->esc((string) ($spbb['parent_spbb_number'] ?? '-')) . '</strong></div>'
-            : '<div><span class="muted">Pemohon:</span> <strong>' . $this->esc((string) ($spbb['requested_by_name'] ?? '-')) . '</strong></div>';
+        $docTitle  = 'SURAT PENGELUARAN BAHAN BAKU';
+        $docCode   = (string) ($spbb['spbb_number'] ?? '');
+        $spbbType  = strtoupper((string) ($spbb['spbb_type'] ?? 'AWAL'));
+        $docBadge  = match ($spbbType) {
+            'WO_QC'    => 'PENGELUARAN SAMPEL QC',
+            'LANJUTAN' => 'SPBB LANJUTAN',
+            default    => 'SPBB AWAL',
+        };
+        if ($pageBadge !== null) {
+            $docBadge .= ' • ' . $pageBadge;
+        }
+
+        $letterheadHtml = $this->renderPdfPartial('pdf/_official_letterhead.php', [
+            'logoDataUri'  => $safeLogo,
+            'divisionName' => 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI GUDANG & INVENTARIS',
+            'docTitle'     => $docTitle,
+            'docNumber'    => $docCode,
+            'docSubtitle'  => $docBadge,
+        ]);
+
+        $proNumber = $this->esc((string) ($pro['pro_number'] ?? '-'));
+        $fgLabel   = $this->esc(trim((string) ($pro['fg_code'] ?? '') . ' • ' . (string) ($pro['fg_name'] ?? '')));
+        $woNumber  = $this->esc((string) ($spbb['wo_number'] ?? '-'));
+        $lvlName   = $this->esc((string) ($spbb['level_name'] ?? '-'));
+        $postedAt  = $this->esc($this->formatWibDateTime((string) ($spbb['posted_at'] ?? ''), false));
+        $flowText  = $spbbType === 'WO_QC' ? 'WH-RM &#8594; Tim Quality Control' : 'WH-RM &#8594; WH-PROD';
+        $thirdLeft = $spbbType === 'LANJUTAN'
+            ? '<div><span class="jfn-muted">SPBB Induk:</span> <strong class="jfn-mono">' . $this->esc((string) ($spbb['parent_spbb_number'] ?? '-')) . '</strong></div>'
+            : '<div><span class="jfn-muted">Pemohon:</span> <strong>' . $this->esc((string) ($spbb['requested_by_name'] ?? '-')) . '</strong></div>';
 
         $summaryLeft = <<<HTML
-          <div><span class="muted">No. PRO:</span> <strong class="mono">{$proNumber}</strong></div>
-          <div><span class="muted">No. WO:</span> <strong class="mono">{$woNumber}</strong> ({$lvlName})</div>
+          <div><span class="jfn-muted">No. PRO:</span> <strong class="jfn-mono">{$proNumber}</strong></div>
+          <div><span class="jfn-muted">No. WO:</span> <strong class="jfn-mono">{$woNumber}</strong> ({$lvlName})</div>
           {$thirdLeft}
         HTML;
 
         $summaryRight = <<<HTML
-          <div><span class="muted">Tanggal Posting:</span> <strong>{$postedAt}</strong></div>
-          <div><span class="muted">Alur Gudang:</span> <strong class="mono">{$flowText}</strong></div>
-          <div><span class="muted">Produk Target:</span> <strong>{$fgLabel}</strong></div>
+          <div><span class="jfn-muted">Tanggal Posting:</span> <strong>{$postedAt}</strong></div>
+          <div><span class="jfn-muted">Alur Gudang:</span> <strong class="jfn-mono">{$flowText}</strong></div>
+          <div><span class="jfn-muted">Produk Target:</span> <strong>{$fgLabel}</strong></div>
         HTML;
 
         $destHead  = $spbbType === 'WO_QC' ? 'Tujuan' : 'Tujuan (WH-PROD)';
         $theadHtml = <<<HTML
           <tr>
-            <th style="width:24px;">No</th>
-            <th>Bahan Baku</th>
-            <th>Batch/Lot</th>
-            <th>Tgl Kedaluwarsa</th>
-            <th>Asal (WH-RM)</th>
-            <th>{$destHead}</th>
-            <th class="num">Qty Keluar</th>
-            <th>Satuan</th>
+            <th style="width:4%;" class="num">No</th>
+            <th style="width:28%;">Bahan Baku</th>
+            <th style="width:16%;">Batch/Lot</th>
+            <th style="width:12%;">Tgl Kedaluwarsa</th>
+            <th style="width:12%;">Asal (WH-RM)</th>
+            <th style="width:12%;">{$destHead}</th>
+            <th style="width:10%;" class="num">Qty Keluar</th>
+            <th style="width:6%;" class="jfn-center">Satuan</th>
           </tr>
         HTML;
 
@@ -1598,20 +1764,20 @@ class WarehouseExportService
             $batchNum = $this->esc((string) ($sitem['batch_number'] ?? '-'));
             $expStr   = $this->esc($this->formatShortDate($sitem['expired_date'] ?? null));
             $srcLoc   = $this->esc((string) ($sitem['source_location_code'] ?? '-'));
-            $dstLoc   = $spbbType === 'WO_QC' ? 'Tim QC' : $this->esc((string) ($sitem['dest_location_code'] ?? '-'));
-            $qtyOut   = $this->esc($this->formatIdNumber($sitem['qty_issued'] ?? '0', 2));
+            $dstLoc   = $spbbType === 'WO_QC' ? 'Tim Quality Control' : $this->esc((string) ($sitem['dest_location_code'] ?? '-'));
+            $qtyOut   = $this->esc($this->formatIdNumberPdf($sitem['qty_issued'] ?? '0'));
             $unitCode = $this->esc((string) ($sitem['unit_code'] ?? ''));
 
             $tbodyHtml .= <<<HTML
             <tr>
               <td class="num">{$no}</td>
               <td>{$itemLbl}</td>
-              <td class="mono">{$batchNum}</td>
+              <td class="jfn-mono">{$batchNum}</td>
               <td>{$expStr}</td>
-              <td class="mono">{$srcLoc}</td>
-              <td class="mono">{$dstLoc}</td>
-              <td class="num bold">{$qtyOut}</td>
-              <td class="mono">{$unitCode}</td>
+              <td class="jfn-mono">{$srcLoc}</td>
+              <td class="jfn-mono">{$dstLoc}</td>
+              <td class="num jfn-bold jfn-mono">{$qtyOut}</td>
+              <td class="jfn-center jfn-mono">{$unitCode}</td>
             </tr>
             HTML;
         }
@@ -1622,49 +1788,65 @@ class WarehouseExportService
                 . $this->esc((string) $spbb['request_notes']) . '</div>';
         }
 
-        $signWh    = $this->esc((string) ($spbb['posted_by_name'] ?? $signers['warehouse'] ?? 'Staf Gudang'));
-        $recvLabel = $spbbType === 'WO_QC' ? 'Diterima Oleh (Tim QC)' : 'Diterima Oleh (Produksi)';
-        $signRecv  = $this->esc((string) ($spbb['requested_by_name'] ?? ($spbbType === 'WO_QC' ? ($signers['qc'] ?? 'Tim QC') : ($signers['production'] ?? 'Staf Produksi'))));
+        $rawWhSign = trim((string) ($spbb['posted_by_name'] ?? $signers['warehouse'] ?? ''));
+        $signWh    = $rawWhSign !== '' && $rawWhSign !== '-'
+            ? '( ' . $this->esc($rawWhSign) . ' )'
+            : '( ............................ )';
+
+        if ($spbbType === 'WO_QC') {
+            $recvUnit    = 'Tim Quality Control';
+            $reqRole     = strtolower(trim((string) ($spbb['requested_by_role_code'] ?? '')));
+            $rawReqName  = trim((string) ($spbb['requested_by_name'] ?? ''));
+            $rawQcSigner = trim((string) ($signers['qc'] ?? ''));
+            $rawProdRef  = trim((string) ($signers['production'] ?? ''));
+
+            if ($reqRole === 'qc_inspector' && $rawReqName !== '' && $rawReqName !== '-') {
+                $signRecv = '( ' . $this->esc($rawReqName) . ' )';
+            } elseif (
+                $rawQcSigner !== ''
+                && strtolower($rawQcSigner) !== 'tim qc'
+                && strtolower($rawQcSigner) !== 'tim quality control'
+                && ($rawProdRef === '' || strcasecmp($rawQcSigner, $rawProdRef) !== 0)
+            ) {
+                $signRecv = '( ' . $this->esc($rawQcSigner) . ' )';
+            } else {
+                $signRecv = '( ............................ )';
+            }
+        } else {
+            $recvUnit    = 'Staff Produksi';
+            $rawProdName = trim((string) ($spbb['requested_by_name'] ?? $signers['production'] ?? ''));
+            $signRecv    = $rawProdName !== '' && $rawProdName !== '-'
+                ? '( ' . $this->esc($rawProdName) . ' )'
+                : '( ............................ )';
+        }
 
         $signatureHtml = <<<HTML
-          <table class="sig-table">
-            <tr>
-              <td style="width:50%;">
-                <div class="sig-role">Diserahkan Oleh (Gudang)</div>
-                <div class="sig-space"></div>
-                <div class="sig-line">{$signWh}</div>
-              </td>
-              <td style="width:50%;">
-                <div class="sig-role">{$recvLabel}</div>
-                <div class="sig-space"></div>
-                <div class="sig-line">{$signRecv}</div>
-              </td>
-            </tr>
-          </table>
-        HTML;
-
-        $pageInfoHtml = $pageBadge !== null ? ' &bull; <strong>' . $this->esc($pageBadge) . '</strong>' : '';
-
-        return <<<HTML
-          <div class="spbb-sheet{$breakClass}">
-            <table class="letterhead">
+          <div class="jfn-keep-together">
+            {$notesHtml}
+            <table class="jfn-sig-table">
               <tr>
-                <td class="logo-cell">
-                  <img src="{$safeLogo}" alt="Logo PT Jatim Food Nusantara" class="logo-img">
+                <td style="width:50%;">
+                  <div class="jfn-sig-label">Diserahkan Oleh,</div>
+                  <div class="jfn-sig-unit">Staff Gudang (WH-RM)</div>
+                  <div class="jfn-sig-space"></div>
+                  <div class="jfn-sig-line"></div>
+                  <div class="jfn-sig-name">{$signWh}</div>
                 </td>
-                <td>
-                  <div class="company-name">PT JATIM FOOD NUSANTARA</div>
-                  <div class="company-sub">Divisi Gudang &amp; Inventaris</div>
-                </td>
-                <td class="doc-title-cell">
-                  <div class="doc-title">{$docTitle}</div>
-                  <div class="doc-code">{$docCode}</div>
-                  <div class="doc-badge">{$docBadge}</div>
+                <td style="width:50%;">
+                  <div class="jfn-sig-label">Diterima Oleh,</div>
+                  <div class="jfn-sig-unit">{$recvUnit}</div>
+                  <div class="jfn-sig-space"></div>
+                  <div class="jfn-sig-line"></div>
+                  <div class="jfn-sig-name">{$signRecv}</div>
                 </td>
               </tr>
             </table>
-            <div class="divider"></div>
-            <div class="filter-strip"><strong>Ringkasan Filter:</strong> {$safeFilter}</div>
+          </div>
+        HTML;
+
+        return <<<HTML
+          <div class="spbb-sheet{$breakClass}">
+            {$letterheadHtml}
             <table class="summary-table">
               <tr>
                 <td>{$summaryLeft}</td>
@@ -1675,16 +1857,12 @@ class WarehouseExportService
               <thead>{$theadHtml}</thead>
               <tbody>{$tbodyHtml}</tbody>
             </table>
-            {$notesHtml}
             {$signatureHtml}
-            <div class="footer">
-              Dicetak oleh: {$safeUser} &bull; {$safePrinted}{$pageInfoHtml}
-            </div>
           </div>
         HTML;
     }
 
-    private function renderDompdf(string $html, string $orientation = 'portrait'): string
+    private function renderDompdf(string $html, string $orientation = 'landscape', string $footerLeft = ''): string
     {
         $options = new Options();
         $options->set('isRemoteEnabled', false);
@@ -1695,6 +1873,19 @@ class WarehouseExportService
         $dompdf->loadHtml($html, 'UTF-8');
         $dompdf->setPaper('A4', $orientation);
         $dompdf->render();
+
+        $canvas = $dompdf->getCanvas();
+        $font   = $dompdf->getFontMetrics()->getFont('DejaVu Sans', 'normal');
+        $w      = $canvas->get_width();
+        $h      = $canvas->get_height();
+        $y      = $h - 24;
+        $color  = [0.39, 0.45, 0.55];
+
+        $canvas->line(28, $y - 5, $w - 28, $y - 5, [0.80, 0.84, 0.88], 0.5);
+        if ($footerLeft !== '') {
+            $canvas->page_text(28, $y, $footerLeft, $font, 7.2, $color);
+        }
+        $canvas->page_text($w - 110, $y, 'Halaman {PAGE_NUM} dari {PAGE_COUNT}', $font, 7.2, $color);
 
         return $dompdf->output();
     }
@@ -1783,38 +1974,57 @@ class WarehouseExportService
             return 'Semua data (tanpa filter khusus)';
         }
 
+        // Skip internal technical keys from human-readable PDF filter summary
+        $hiddenKeys = ['scope', 'spbb_id', 'pro_id', 'item_id', 'location_id', 'batch_id', 'sales_order_id'];
+
         $labelMap = [
             'warehouse_code'     => 'Gudang',
-            'item_id'            => 'ID Item',
-            'location_id'        => 'ID Lokasi',
-            'batch_id'           => 'ID Batch',
-            'sales_order_id'     => 'ID SO',
             'age_status'         => 'Status Umur',
-            'age_filter'         => 'Filter Umur',
+            'age_filter'         => 'Status Umur',
             'reject_disposition' => 'Disposisi',
             'movement_type'      => 'Jenis Mutasi',
             'reference_type'     => 'Referensi',
-            'start_date'         => 'Tgl Awal',
-            'end_date'           => 'Tgl Akhir',
-            'date_from'          => 'Tgl Awal',
-            'date_to'            => 'Tgl Akhir',
-            'search'             => 'Pencarian',
-            'q'                  => 'Pencarian',
+            'start_date'         => 'Periode Awal',
+            'end_date'           => 'Periode Akhir',
+            'date_from'          => 'Periode Awal',
+            'date_to'            => 'Periode Akhir',
+            'search'             => 'Kata Kunci',
+            'q'                  => 'Kata Kunci',
             'include_zero'       => 'Termasuk Saldo 0',
             'stock_filter'       => 'Status Saldo',
             'is_active'          => 'Status Aktif',
-            'scope'              => 'Mode Cetak',
-            'spbb_id'            => 'ID SPBB',
-            'pro_id'             => 'ID PRO',
         ];
 
         $parts = [];
         foreach ($cleanFilters as $k => $v) {
-            $label   = $labelMap[$k] ?? $k;
-            $parts[] = $label . ': ' . (is_scalar($v) ? (string) $v : json_encode($v));
+            if (in_array($k, $hiddenKeys, true)) {
+                continue;
+            }
+            $label = $labelMap[$k] ?? ucwords(str_replace('_', ' ', (string) $k));
+            $val   = is_scalar($v) ? trim((string) $v) : json_encode($v);
+            if ($val === '' || $val === false) {
+                continue;
+            }
+            if ($k === 'age_status' || $k === 'age_filter') {
+                $val = $this->humanizeAgeStatus((string) $val);
+            } elseif ($k === 'reject_disposition') {
+                $val = $this->humanizeDisposition((string) $val);
+            } elseif ($k === 'stock_filter') {
+                $val = match (strtolower((string) $val)) {
+                    'stocked' => 'Ada Saldo Aktif',
+                    'empty'   => 'Kosong',
+                    'all'     => 'Semua',
+                    default   => (string) $val,
+                };
+            } elseif ($k === 'include_zero') {
+                $val = filter_var($val, FILTER_VALIDATE_BOOLEAN) ? 'Ya' : 'Tidak';
+            } elseif ($k === 'is_active') {
+                $val = filter_var($val, FILTER_VALIDATE_BOOLEAN) ? 'Aktif' : 'Nonaktif';
+            }
+            $parts[] = $label . ': ' . $val;
         }
 
-        return implode(' | ', $parts);
+        return $parts !== [] ? implode(' | ', $parts) : 'Semua data (tanpa filter khusus)';
     }
 
     /**
@@ -1836,6 +2046,7 @@ class WarehouseExportService
     ): void {
         $payload = [
             'export_type' => $exportType,
+            'report_type' => $exportType,
             'format'      => $format,
             'filters'     => $payloadMeta['filters'] ?? $payloadMeta,
         ];
@@ -1920,6 +2131,95 @@ class WarehouseExportService
         $int   = number_format((int) $parts[0], 0, ',', '.');
 
         return $scale > 0 ? $int . ',' . ($parts[1] ?? str_repeat('0', $scale)) : $int;
+    }
+
+    /**
+     * Format angka baku Indonesia untuk tampilan PDF:
+     * - Nol ditampilkan sebagai '0' (tanpa empat angka nol di belakang koma)
+     * - Ribuan dipisah titik '.', desimal dipisah koma ',' (2 desimal, atau 3-4 bila signifikan)
+     */
+    private function formatIdNumberPdf(mixed $raw): string
+    {
+        $numStr = trim((string) ($raw ?? '0'));
+        if ($numStr === '' || ! is_numeric($numStr)) {
+            return '0';
+        }
+
+        if (bccomp($numStr, '0', 4) === 0) {
+            return '0';
+        }
+
+        $val   = bcadd($numStr, '0', 4);
+        $isNeg = str_starts_with($val, '-');
+        if ($isNeg) {
+            $val = substr($val, 1);
+        }
+
+        $parts = explode('.', $val);
+        $int   = number_format((int) $parts[0], 0, ',', '.');
+        $frac  = $parts[1] ?? '0000';
+
+        if (substr($frac, 2) === '00') {
+            $fracFormatted = substr($frac, 0, 2);
+        } else {
+            $fracFormatted = rtrim($frac, '0');
+        }
+
+        return ($isNeg ? '-' : '') . $int . ',' . $fracFormatted;
+    }
+
+    private function formatIdInt(int $val): string
+    {
+        return number_format($val, 0, ',', '.');
+    }
+
+    private function humanizeAgeStatus(string $status): string
+    {
+        return match (strtolower(str_replace('-', '_', trim($status)))) {
+            'all', ''      => 'Semua',
+            'near_expiry'  => 'Mendekati Kedaluwarsa (<= 14 Hari)',
+            'expired'      => 'Kedaluwarsa',
+            'aktif', 'active' => 'Aktif / Segar',
+            default        => $status,
+        };
+    }
+
+    private function humanizeDisposition(string $disp): string
+    {
+        return match (strtolower(trim($disp))) {
+            'all', ''  => 'Semua',
+            'none'     => 'Tanpa Disposisi',
+            'rework'   => 'Rework',
+            'scrap'    => 'Scrap / Pemusnahan',
+            'discount' => 'Jual Diskon',
+            default    => ucwords(str_replace('_', ' ', $disp)),
+        };
+    }
+
+    /**
+     * Render a shared PDF partial view from app/Views/ safely in both CI4 and unit tests.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function renderPdfPartial(string $relativePath, array $data = []): string
+    {
+        $base = defined('APPPATH')
+            ? rtrim((string) APPPATH, '/\\') . DIRECTORY_SEPARATOR . 'Views'
+            : dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'Views';
+        $fullPath = $base . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, ltrim($relativePath, '/\\'));
+
+        if (! is_file($fullPath)) {
+            throw new \RuntimeException("Template PDF partial tidak ditemukan: {$relativePath}");
+        }
+
+        ob_start();
+        $render = static function (string $__path, array $__data): void {
+            extract($__data, EXTR_SKIP);
+            require $__path;
+        };
+        $render($fullPath, $data);
+
+        return (string) ob_get_clean();
     }
 
     private function esc(string $text): string
