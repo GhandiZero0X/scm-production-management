@@ -820,7 +820,19 @@
             }
 
             if (res.status === 401) {
-              this._triggerAutoLogout('IDLE_TIMEOUT');
+              const serverMsg = (payload && (payload.message || (payload.error && payload.error.message))) || '';
+              if (serverMsg && /perangkat lain/i.test(serverMsg)) {
+                this._sessionLogoutTriggered = true;
+                if (this._idleTimerId) {
+                  clearInterval(this._idleTimerId);
+                  this._idleTimerId = null;
+                }
+                this.showSessionExpiredModal(serverMsg);
+              } else if (serverMsg && /maksimal 1 hari|24 jam/i.test(serverMsg)) {
+                this._triggerAutoLogout('SESSION_EXPIRED_24H');
+              } else {
+                this._triggerAutoLogout('IDLE_TIMEOUT');
+              }
             }
           })
           .catch(() => {

@@ -93,7 +93,8 @@ class AdminMasterFilter implements FilterInterface
                 ->with('error', $msg);
         }
 
-        if ($lastActivity > 0 && (time() - $lastActivity) > $authService->getIdleTimeoutSeconds()) {
+        $autoLogoutEnabled = $session->get('auto_logout_enabled') !== false;
+        if ($autoLogoutEnabled && $lastActivity > 0 && (time() - $lastActivity) > $authService->getIdleTimeoutSeconds()) {
             try {
                 $authService->checkIdleTimeout($lastActivity, $sessionUser, $reqCtx);
             } catch (DomainValidationException|\Throwable) {
