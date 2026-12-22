@@ -242,6 +242,7 @@ $menuGroups = [
             ['key' => 'mso_rep_pnl',        'icon' => 'chart_line', 'label' => 'Laporan Laba Rugi',        'url' => 'reports/profit-loss',    'available' => true, 'roles' => ['manager_so', 'manajemen']],
             ['key' => 'mso_rep_hpp',        'icon' => 'gear',       'label' => 'Laporan Produksi & HPP',   'url' => 'reports/production-hpp', 'available' => true, 'roles' => ['manager_so', 'manajemen']],
             ['key' => 'mso_audit_logs',     'icon' => 'history',    'label' => 'Master Log Activity',      'url' => 'audit/activity-logs',    'available' => true, 'roles' => ['manager_so', 'manajemen']],
+            ['key' => 'audit_log_admin',    'icon' => 'history',    'label' => 'Master Log Activity',      'url' => 'admin/logs',             'available' => true, 'roles' => ['admin_master']],
         ],
     ],
 ];
