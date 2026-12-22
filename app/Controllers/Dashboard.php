@@ -120,14 +120,278 @@ class Dashboard extends BaseController
 
     private function renderQcDashboard(): string
     {
+        $db = \Config\Database::connect();
+
+        $nowWib     = \App\Libraries\AppClock::nowWib();
+        $todayDate  = $nowWib->format('Y-m-d');
+        $monthStart = $nowWib->format('Y-m-01');
+        $monthNames = [
+            '01' => 'Januari', '02' => 'Februari', '03' => 'Maret', '04' => 'April',
+            '05' => 'Mei', '06' => 'Juni', '07' => 'Juli', '08' => 'Agustus',
+            '09' => 'September', '10' => 'Oktober', '11' => 'November', '12' => 'Desember',
+        ];
+        $periodLabel = ($monthNames[$nowWib->format('m')] ?? $nowWib->format('M')) . ' ' . $nowWib->format('Y');
+
+        $fmtInt = static fn (float|int $v): string => number_format((float) $v, 0, ',', '.');
+        $fmtPct = static fn (float $v): string => number_format($v, 1, ',', '.') . '%';
+
+        // 1. KPIs
+        $qciToday = (int) ($db->query(
+            "SELECT COUNT(*) AS cnt FROM wo_qc_inspections WHERE (inspected_at AT TIME ZONE 'Asia/Jakarta')::date = ?",
+            [$todayDate]
+        )->getRowArray()['cnt'] ?? 0);
+        $woActiveCount = (int) ($db->query(
+            "SELECT COUNT(*) AS cnt FROM work_orders WHERE wo_type IN ('L1','L2','L3') AND status IN ('Released','In Progress','Rework')"
+        )->getRowArray()['cnt'] ?? 0);
+
+        $irTotals = $db->query(
+            "SELECT COUNT(*) AS doc_cnt,
+                    COALESCE(SUM(qty_inspected), 0) AS qty_insp,
+                    COALESCE(SUM(qty_accepted), 0) AS qty_acc,
+                    COALESCE(SUM(CASE WHEN qty_hold_remaining > 0 THEN 1 ELSE 0 END), 0) AS hold_active
+             FROM inspection_reports"
+        )->getRowArray() ?? [];
+
+        $qtyInsp = (float) ($irTotals['qty_insp'] ?? 0);
+        $qtyAcc  = (float) ($irTotals['qty_acc'] ?? 0);
+        $holdActive = (int) ($irTotals['hold_active'] ?? 0);
+
+        if ($qtyInsp > 0) {
+            $fpyPct = round(($qtyAcc / $qtyInsp) * 100, 1);
+            $fpySub = $fmtInt($qtyAcc) . ' / ' . $fmtInt($qtyInsp) . ' PCS Lolos (IR)';
+        } else {
+            $qciAll = $db->query(
+                "SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN result_status = 'LULUS' THEN 1 ELSE 0 END), 0) AS passed FROM wo_qc_inspections"
+            )->getRowArray() ?? [];
+            $qTotal = (int) ($qciAll['total'] ?? 0);
+            $qPass  = (int) ($qciAll['passed'] ?? 0);
+            $fpyPct = $qTotal > 0 ? round(($qPass / $qTotal) * 100, 1) : 0.0;
+            $fpySub = $qTotal > 0 ? "{$qPass} / {$qTotal} Dok Lulus (QCI)" : 'Belum ada data inspeksi';
+        }
+
+        $recheckCount = (int) ($db->query(
+            "SELECT COUNT(*) AS cnt FROM work_orders WHERE wo_type IN ('L1','L2','L3') AND (status = 'Rework' OR qc_status = 'TIDAK_LULUS')"
+        )->getRowArray()['cnt'] ?? 0);
+
+        $defectStock = $db->query(
+            "SELECT COALESCE(SUM(sb.qty_on_hand), 0) AS total_qty,
+                    COALESCE(SUM(CASE WHEN b.reject_disposition = 'SIAP_JUAL_REJECT' THEN sb.qty_on_hand ELSE 0 END), 0) AS ready_qty,
+                    COALESCE(SUM(CASE WHEN COALESCE(b.reject_disposition, 'NONE') <> 'SIAP_JUAL_REJECT' THEN sb.qty_on_hand ELSE 0 END), 0) AS pending_qty
+             FROM stock_balances sb
+             INNER JOIN warehouses w ON w.id = sb.warehouse_id
+             LEFT JOIN batches b ON b.id = sb.batch_id
+             WHERE w.code = 'WH-DEFECT'"
+        )->getRowArray() ?? [];
+
+        $rejectTotal   = (float) ($defectStock['total_qty'] ?? 0);
+        $rejectReady   = (float) ($defectStock['ready_qty'] ?? 0);
+        $rejectPending = (float) ($defectStock['pending_qty'] ?? 0);
+
+        $kpis = [
+            'wo_line_today'    => $qciToday . ' Dokumen',
+            'wo_line_sub'      => $woActiveCount . ' WO L1–L3 Aktif',
+            'fpy_rate'         => $fmtPct($fpyPct),
+            'fpy_sub'          => $fpySub,
+            'hold_recheck'     => ($holdActive + $recheckCount) . ' Dokumen',
+            'hold_recheck_sub' => $holdActive . ' Hold IR • ' . $recheckCount . ' Cek Ulang WO',
+            'reject_qty'       => $fmtInt($rejectTotal) . ' PCS',
+            'reject_sub'       => $fmtInt($rejectReady) . ' Siap Jual Reject • ' . $fmtInt($rejectPending) . ' Menunggu Disposisi',
+        ];
+
+        // 2. Donut Chart (Bulan Berjalan)
+        $qciMonth = $db->query(
+            "SELECT COALESCE(SUM(CASE WHEN result_status = 'LULUS' THEN 1 ELSE 0 END), 0) AS passed,
+                    COALESCE(SUM(CASE WHEN result_status = 'TIDAK_LULUS' THEN 1 ELSE 0 END), 0) AS failed
+             FROM wo_qc_inspections
+             WHERE (inspected_at AT TIME ZONE 'Asia/Jakarta')::date >= ?",
+            [$monthStart]
+        )->getRowArray() ?? [];
+
+        $irMonth = $db->query(
+            "SELECT COALESCE(SUM(CASE WHEN qty_hold_remaining = 0 AND qty_rejected = 0 THEN 1 ELSE 0 END), 0) AS passed,
+                    COALESCE(SUM(CASE WHEN qty_hold_remaining > 0 THEN 1 ELSE 0 END), 0) AS hold,
+                    COALESCE(SUM(CASE WHEN qty_hold_remaining = 0 AND qty_rejected > 0 THEN 1 ELSE 0 END), 0) AS failed
+             FROM inspection_reports
+             WHERE (inspected_at AT TIME ZONE 'Asia/Jakarta')::date >= ?",
+            [$monthStart]
+        )->getRowArray() ?? [];
+
+        $passedDocs = (int) ($qciMonth['passed'] ?? 0) + (int) ($irMonth['passed'] ?? 0);
+        $holdDocs   = (int) ($irMonth['hold'] ?? 0);
+        $failedDocs = (int) ($qciMonth['failed'] ?? 0) + (int) ($irMonth['failed'] ?? 0);
+        $totalDocs  = $passedDocs + $holdDocs + $failedDocs;
+
+        $donut = [
+            'period_label' => $periodLabel,
+            'total_docs'   => $totalDocs,
+            'passed_docs'  => $passedDocs,
+            'passed_pct'   => $totalDocs > 0 ? (int) round(($passedDocs / $totalDocs) * 100) : 0,
+            'hold_docs'    => $holdDocs,
+            'hold_pct'     => $totalDocs > 0 ? (int) round(($holdDocs / $totalDocs) * 100) : 0,
+            'failed_docs'  => $failedDocs,
+            'failed_pct'   => $totalDocs > 0 ? (int) round(($failedDocs / $totalDocs) * 100) : 0,
+        ];
+
+        // 3. Top Defect Causes (wo_qc_inspection_details + ir_parameter_results)
+        $defectRows = $db->query(
+            "SELECT qp.name AS label, COUNT(*) AS cnt
+             FROM (
+                 SELECT qc_parameter_id FROM wo_qc_inspection_details WHERE is_passed IS FALSE
+                 UNION ALL
+                 SELECT qc_parameter_id FROM ir_parameter_results WHERE is_passed IS FALSE
+             ) f
+             INNER JOIN qc_parameters qp ON qp.id = f.qc_parameter_id
+             GROUP BY qp.name
+             ORDER BY cnt DESC, qp.name ASC
+             LIMIT 3"
+        )->getResultArray();
+
+        $defectColors = ['#B91C1C', '#E07A15', '#334155'];
+        $totalDefectCases = 0;
+        foreach ($defectRows as $dr) {
+            $totalDefectCases += (int) ($dr['cnt'] ?? 0);
+        }
+        $defectItems = [];
+        foreach ($defectRows as $idx => $dr) {
+            $cnt = (int) ($dr['cnt'] ?? 0);
+            $defectItems[] = [
+                'label' => (string) ($dr['label'] ?? 'Temuan'),
+                'pct'   => $totalDefectCases > 0 ? (int) round(($cnt / $totalDefectCases) * 100) : 0,
+                'color' => $defectColors[$idx] ?? '#64748B',
+            ];
+        }
+        $defects = [
+            'total_cases' => $totalDefectCases,
+            'items'       => $defectItems,
+        ];
+
+        // 4. Operational Queues
+        $pendingReturnQc = (int) ($db->query(
+            "SELECT COUNT(*) AS cnt FROM sales_returns WHERE status = 'Pending QC'"
+        )->getRowArray()['cnt'] ?? 0);
+
+        $queues = [
+            ['label' => $recheckCount . ' Work Order Perlu Inspeksi Ulang (Cek ke-2)', 'url' => site_url('qc/line-inspections?tab=recheck-qci')],
+            ['label' => $holdActive . ' Dokumen IR Menunggu Penyelesaian Hold', 'url' => site_url('qc/inspection-reports/hold')],
+            ['label' => $pendingReturnQc . ' Retur Pelanggan Menunggu Inspeksi IRR', 'url' => site_url('qc/return-inspections')],
+        ];
+
+        // 5. Line Pass Rates
+        $woRatesRaw = $db->query(
+            "SELECT wo_type, COUNT(*) AS total,
+                    COALESCE(SUM(CASE WHEN result_status = 'LULUS' THEN 1 ELSE 0 END), 0) AS passed
+             FROM wo_qc_inspections
+             WHERE wo_type IN ('L1','L2','L3')
+             GROUP BY wo_type"
+        )->getResultArray();
+        $woRateMap = [];
+        foreach ($woRatesRaw as $rr) {
+            $t = (int) ($rr['total'] ?? 0);
+            $p = (int) ($rr['passed'] ?? 0);
+            $woRateMap[(string) $rr['wo_type']] = $t > 0 ? round(($p / $t) * 100, 1) : 0.0;
+        }
+        $irPassPct  = $qtyInsp > 0 ? round(($qtyAcc / $qtyInsp) * 100, 1) : 0.0;
+        $irrCount   = (int) ($db->query('SELECT COUNT(*) AS cnt FROM return_inspections')->getRowArray()['cnt'] ?? 0);
+        $irrTotalSr = (int) ($db->query('SELECT COUNT(*) AS cnt FROM sales_returns')->getRowArray()['cnt'] ?? 0);
+        $irrPct     = $irrTotalSr > 0 ? round(($irrCount / $irrTotalSr) * 100, 1) : 0.0;
+
+        $rateColor = static fn (float $pct): string => $pct >= 90.0 ? '#15803D' : ($pct >= 75.0 ? '#F9B115' : '#E07A15');
+
+        $linePassRates = [
+            ['code' => 'WO L1',  'desc' => 'Penggorengan (Kadar Air & Warna)',            'pct' => $woRateMap['L1'] ?? 0.0, 'color' => $rateColor($woRateMap['L1'] ?? 0.0)],
+            ['code' => 'WO L2',  'desc' => 'Pembumbuan (Kerataan & Organoleptik)',        'pct' => $woRateMap['L2'] ?? 0.0, 'color' => $rateColor($woRateMap['L2'] ?? 0.0)],
+            ['code' => 'WO L3',  'desc' => 'Pengemasan (Segel, Berat & Visual)',          'pct' => $woRateMap['L3'] ?? 0.0, 'color' => $rateColor($woRateMap['L3'] ?? 0.0)],
+            ['code' => 'IR PRO', 'desc' => 'Produk Jadi (Label & Metal Detector)',        'pct' => $irPassPct,              'color' => $rateColor($irPassPct)],
+            ['code' => 'IRR',    'desc' => 'Progres Inspeksi Retur Pelanggan',            'pct' => $irrPct,                 'color' => $rateColor($irrPct)],
+        ];
+
+        // 6. Summary Strip
+        $qciTotalCount = (int) ($db->query('SELECT COUNT(*) AS cnt FROM wo_qc_inspections')->getRowArray()['cnt'] ?? 0);
+        $summaryStrip  = [
+            'qci'  => $qciTotalCount . ' Dok',
+            'ir'   => ((int) ($irTotals['doc_cnt'] ?? 0)) . ' Dok',
+            'irr'  => $irrCount . ' Dok',
+            'hold' => $holdActive . ' Dok',
+        ];
+
+        // 7. 7-Day Trend (WIB)
+        $dates = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $d = $nowWib->modify("-{$i} days");
+            $dates[$d->format('Y-m-d')] = $d->format('d/m');
+        }
+        $startDate = array_key_first($dates);
+
+        $woTrendRaw = $db->query(
+            "SELECT (inspected_at AT TIME ZONE 'Asia/Jakarta')::date AS dt,
+                    COALESCE(SUM(CASE WHEN result_status = 'LULUS' THEN 1 ELSE 0 END), 0) AS pass_cnt,
+                    COALESCE(SUM(CASE WHEN result_status <> 'LULUS' THEN 1 ELSE 0 END), 0) AS fail_cnt
+             FROM wo_qc_inspections
+             WHERE (inspected_at AT TIME ZONE 'Asia/Jakarta')::date >= ?
+             GROUP BY dt",
+            [$startDate]
+        )->getResultArray();
+        $woTrendMap = [];
+        foreach ($woTrendRaw as $tr) {
+            $woTrendMap[(string) $tr['dt']] = ['pass' => (int) $tr['pass_cnt'], 'fail' => (int) $tr['fail_cnt']];
+        }
+
+        $irTrendRaw = $db->query(
+            "SELECT (inspected_at AT TIME ZONE 'Asia/Jakarta')::date AS dt,
+                    COALESCE(SUM(CASE WHEN qty_hold = 0 AND qty_rejected = 0 THEN 1 ELSE 0 END), 0) AS pass_cnt,
+                    COALESCE(SUM(CASE WHEN qty_hold > 0 OR qty_rejected > 0 THEN 1 ELSE 0 END), 0) AS fail_cnt
+             FROM inspection_reports
+             WHERE (inspected_at AT TIME ZONE 'Asia/Jakarta')::date >= ?
+             GROUP BY dt",
+            [$startDate]
+        )->getResultArray();
+        $irTrendMap = [];
+        foreach ($irTrendRaw as $tr) {
+            $irTrendMap[(string) $tr['dt']] = ['pass' => (int) $tr['pass_cnt'], 'fail' => (int) $tr['fail_cnt']];
+        }
+
+        $woDays = []; $woPassSum = 0; $woFailSum = 0;
+        $irDays = []; $irPassSum = 0; $irFailSum = 0;
+        foreach ($dates as $iso => $lbl) {
+            $wp = $woTrendMap[$iso]['pass'] ?? 0;
+            $wf = $woTrendMap[$iso]['fail'] ?? 0;
+            $woPassSum += $wp;
+            $woFailSum += $wf;
+            $woDays[] = ['label' => $lbl, 'pass' => $wp, 'fail' => $wf];
+
+            $ip = $irTrendMap[$iso]['pass'] ?? 0;
+            $if = $irTrendMap[$iso]['fail'] ?? 0;
+            $irPassSum += $ip;
+            $irFailSum += $if;
+            $irDays[] = ['label' => $lbl, 'pass' => $ip, 'fail' => $if];
+        }
+
+        $trend = [
+            'wo' => [
+                'subtitle' => "Perbandingan hasil Lulus (Disetujui) dan Gagal/Hold — Total: Lulus {$woPassSum} • Gagal/Hold {$woFailSum}",
+                'days'     => $woDays,
+            ],
+            'ir' => [
+                'subtitle' => "Perbandingan hasil IR Produk Jadi Lolos dan Hold/Tolak — Total: Lolos {$irPassSum} • Hold/Tolak {$irFailSum}",
+                'days'     => $irDays,
+            ],
+        ];
+
         return view('dashboard/qc', [
-            'title'       => 'Dashboard QC — Snack Kentang ERP',
-            'userName'    => session()->get('full_name') ?: 'Rina QC',
-            'roleCode'    => 'qc_inspector',
-            'userRole'    => session()->get('role_name') ?: 'QC Inspector',
-            'domainCode'  => 'D4',
-            'activeMenu'  => 'dash_qc',
-            'breadcrumbs' => [
+            'title'         => 'Dashboard QC — Snack Kentang ERP',
+            'userName'      => session()->get('full_name') ?: 'Rina QC',
+            'roleCode'      => 'qc_inspector',
+            'userRole'      => session()->get('role_name') ?: 'QC Inspector',
+            'domainCode'    => 'D4',
+            'activeMenu'    => 'dash_qc',
+            'kpis'          => $kpis,
+            'donut'         => $donut,
+            'defects'       => $defects,
+            'queues'        => $queues,
+            'linePassRates' => $linePassRates,
+            'summaryStrip'  => $summaryStrip,
+            'trend'         => $trend,
+            'breadcrumbs'   => [
                 ['label' => 'Utama', 'url' => site_url('dashboard/qc')],
                 ['label' => 'Dashboard QC', 'url' => null],
             ],

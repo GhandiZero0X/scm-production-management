@@ -52,7 +52,7 @@
     subtitleEl.textContent = series.subtitle || '';
 
     const days = Array.isArray(series.days) ? series.days : [];
-    const maxVal = Math.max(20, ...days.map((d) => Math.max(Number(d.pass || 0), Number(d.fail || 0))));
+    const maxVal = Math.max(4, ...days.map((d) => Math.max(Number(d.pass || 0), Number(d.fail || 0))));
     const yBase = 184;
     const chartH = 160;
     const startX = 84;
