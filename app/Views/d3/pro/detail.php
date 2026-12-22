@@ -94,7 +94,7 @@ if (($pro['status'] ?? '') === 'Completed') {
         if ($ws === 'Rework' || $qs === 'TIDAK_LULUS') {
             $nextActionBanner = ($w['wo_type'] ?? '') === 'QC'
                 ? ['class' => 'jfn-alert-danger', 'text' => "{$wl} tidak lulus. Tunggu inspeksi ulang QC Inspector.", 'wo_id' => (int) ($w['id'] ?? 0), 'wo_label' => 'Buka WO-QC']
-                : ['class' => 'jfn-alert-danger', 'text' => "{$wl} tidak lulus QC. Kerjakan Rework dengan bahan cadangan, lalu tunggu inspeksi ulang.", 'wo_id' => (int) ($w['id'] ?? 0), 'wo_label' => 'Buka WO Rework'];
+                : ['class' => 'jfn-alert-danger', 'text' => "{$wl} tidak lulus QC. Perbaiki memakai bahan cadangan, lalu tunggu pemeriksaan ulang QC.", 'wo_id' => (int) ($w['id'] ?? 0), 'wo_label' => 'Buka WO'];
             break;
         }
         if ($ws === 'Pending Material') {
@@ -305,7 +305,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   <div class="jfn-card-header"><h2 class="jfn-h3">Alokasi SO</h2></div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
-      <thead><tr><th scope="col">Prioritas</th><th scope="col">No. SO</th><th scope="col">SO Dibuat</th><th scope="col">Pelanggan</th><th scope="col">Retur</th><th scope="col" class="jfn-num">Qty Alokasi (PCS)</th><th scope="col" class="jfn-num">Qty Terpenuhi (PCS)</th></tr></thead>
+      <thead><tr><th scope="col">Prioritas</th><th scope="col">No. SO</th><th scope="col">SO Dibuat</th><th scope="col">Pelanggan</th><th scope="col">Retur</th><th scope="col" class="jfn-num">Dialokasikan (PCS)</th><th scope="col" class="jfn-num">Terpenuhi (PCS)</th></tr></thead>
       <tbody>
       <?php if ($allocations === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada alokasi SO.', 'colspan' => 7]) ?><?php endif; ?>
       <?php foreach ($allocations as $alloc): ?>
@@ -331,7 +331,7 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table d3-table-cards d3-pro-wo-table">
-      <thead><tr><th scope="col">No. WO</th><th scope="col">Dibuat</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="jfn-num">Hasil Jadi</th><th scope="col" class="jfn-num">Bagus QC</th><th scope="col" class="jfn-num">Reject</th><th scope="col" class="jfn-num">Rework</th><th scope="col">Status WO</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Level</th><?php endif; ?><th scope="col" class="d3-sticky-action">Aksi</th></tr></thead>
+      <thead><tr><th scope="col">No. WO</th><th scope="col">Dibuat</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="jfn-num">Hasil Produksi</th><th scope="col" class="jfn-num">Lolos QC</th><th scope="col" class="jfn-num">Rusak</th><th scope="col" class="jfn-num">Perlu Perbaikan</th><th scope="col">Status</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Tahap</th><?php endif; ?><th scope="col" class="d3-sticky-action">Aksi</th></tr></thead>
       <tbody>
       <?php if ($workOrders === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO.', 'colspan' => ! empty($canViewFinancials) ? 9 : 8]) ?><?php endif; ?>
       <?php foreach ($workOrders as $wo): ?>

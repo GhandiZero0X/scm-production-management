@@ -86,16 +86,16 @@ $stepClass = static function (array $step): string {
   <div class="col-12 col-sm-6 col-xl-3">
     <a class="d3-kpi-link" href="<?= site_url('production/work-orders?status=Rework') ?>">
       <div class="jfn-kpi-card jfn-kpi-card--red">
-        <div class="jfn-kpi-title">Perlu Rework</div>
+        <div class="jfn-kpi-title">Perlu Perbaikan</div>
         <div class="jfn-kpi-value"><?= esc((string) ($kpis['wo_rework'] ?? 0)) ?> WO</div>
-        <div class="jfn-kpi-caption">Tindak lanjut segera</div>
+        <div class="jfn-kpi-caption">Segera diperbaiki</div>
       </div>
     </a>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
     <a class="d3-kpi-link" href="<?= site_url('production/pro-results') ?>">
       <div class="jfn-kpi-card jfn-kpi-card--green">
-        <div class="jfn-kpi-title">Siap Input PRO Result</div>
+        <div class="jfn-kpi-title">Siap Catat Hasil Produksi</div>
         <div class="jfn-kpi-value"><?= esc((string) ($kpis['ready_pro_result'] ?? 0)) ?> PRO</div>
         <div class="jfn-kpi-caption">Semua WO lulus QC</div>
       </div>
@@ -103,15 +103,15 @@ $stepClass = static function (array $step): string {
   </div>
 </div>
 
-<!-- 2. Ringkasan Kualitas Fisik (Yield, tanpa Rupiah) -->
+<!-- 2. Ringkasan Hasil Produksi (tanpa Rupiah) -->
 <section class="jfn-card mb-3">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">Ringkasan Kualitas Fisik (Yield)</h2>
+    <h2 class="jfn-h3">Ringkasan Hasil Produksi</h2>
     <span class="jfn-chip <?= $yTotal > 0 && $yGoodPct >= 95 ? 'jfn-chip-green' : ($yTotal > 0 ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>">
-      <?= $yTotal > 0 ? esc((string) $yGoodPct) . '% Bagus' : 'Belum ada data periode ini' ?>
+      <?= $yTotal > 0 ? esc((string) $yGoodPct) . '% Lolos' : 'Belum ada data periode ini' ?>
     </span>
   </div>
-  <div class="d3-yield-bar" role="img" aria-label="Proporsi hasil fisik bagus, rework, dan reject">
+  <div class="d3-yield-bar" role="img" aria-label="Proporsi hasil produksi lolos, perlu diperbaiki, dan rusak">
     <?php if ($yTotal > 0): ?>
       <div class="d3-yield-seg--good" style="width: <?= esc((string) $yGoodPct, 'attr') ?>%"></div>
       <div class="d3-yield-seg--rework" style="width: <?= esc((string) $yReworkPct, 'attr') ?>%"></div>
@@ -119,9 +119,9 @@ $stepClass = static function (array $step): string {
     <?php endif; ?>
   </div>
   <div class="d3-yield-metrics">
-    <div class="d3-yield-metric"><span class="d3-yield-dot d3-yield-dot--good"></span> Bagus: <strong><?= esc($fmtNum($yGood)) ?></strong> <span class="jfn-caption">(<?= esc((string) $yGoodPct) ?>%)</span></div>
-    <div class="d3-yield-metric"><span class="d3-yield-dot d3-yield-dot--rework"></span> Rework: <strong><?= esc($fmtNum($yRework)) ?></strong> <span class="jfn-caption">(<?= esc((string) $yReworkPct) ?>%)</span></div>
-    <div class="d3-yield-metric"><span class="d3-yield-dot d3-yield-dot--reject"></span> Reject: <strong><?= esc($fmtNum($yReject)) ?></strong> <span class="jfn-caption">(<?= esc((string) $yRejectPct) ?>%)</span></div>
+    <div class="d3-yield-metric"><span class="d3-yield-dot d3-yield-dot--good"></span> Lolos QC: <strong><?= esc($fmtNum($yGood)) ?></strong> <span class="jfn-caption">(<?= esc((string) $yGoodPct) ?>%)</span></div>
+    <div class="d3-yield-metric"><span class="d3-yield-dot d3-yield-dot--rework"></span> Perlu Diperbaiki: <strong><?= esc($fmtNum($yRework)) ?></strong> <span class="jfn-caption">(<?= esc((string) $yReworkPct) ?>%)</span></div>
+    <div class="d3-yield-metric"><span class="d3-yield-dot d3-yield-dot--reject"></span> Rusak: <strong><?= esc($fmtNum($yReject)) ?></strong> <span class="jfn-caption">(<?= esc((string) $yRejectPct) ?>%)</span></div>
   </div>
 </section>
 

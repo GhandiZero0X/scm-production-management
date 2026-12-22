@@ -54,7 +54,7 @@ foreach ($errors ?? [] as $errMsg) {
                 data-qty-good="<?= esc((string) (int) (float) ($p['qty_good'] ?? 0)) ?>"
                 data-batch="<?= esc((string) ($p['batch_number'] ?? ''), 'attr') ?>"
                 <?= $selProId === (int) $p['id'] ? 'selected' : '' ?>>
-                <?= esc($p['pro_number'] . ' - ' . $p['item_code'] . ' (' . $p['item_name'] . ') | Batch ' . ($p['batch_number'] ?? '-') . ' | Target ' . number_format((float) $p['qty_target'], 0, ',', '.') . ' pcs | Bagus QC ' . number_format((float) ($p['qty_good'] ?? 0), 0, ',', '.') . ' pcs') ?>
+                <?= esc($p['pro_number'] . ' - ' . $p['item_code'] . ' (' . $p['item_name'] . ') | Batch ' . ($p['batch_number'] ?? '-') . ' | Target ' . number_format((float) $p['qty_target'], 0, ',', '.') . ' pcs | Lolos QC ' . number_format((float) ($p['qty_good'] ?? 0), 0, ',', '.') . ' pcs') ?>
               </option>
             <?php endforeach; ?>
           </select>
@@ -63,14 +63,14 @@ foreach ($errors ?? [] as $errMsg) {
 
         <div class="row g-3 mb-3">
           <div class="col-md-6">
-            <label class="form-label jfn-label">Qty Target</label>
+            <label class="form-label jfn-label">Target</label>
             <div class="input-group">
               <input class="form-control" id="qtyTargetDisp" value="0" readonly>
               <span class="input-group-text">pcs</span>
             </div>
           </div>
           <div class="col-md-6">
-            <label class="form-label jfn-label" for="qty_produced">Qty Bagus Akhir QC</label>
+            <label class="form-label jfn-label" for="qty_produced">Jumlah Lolos QC</label>
             <div class="input-group">
               <input class="form-control d3-locked-control" id="qty_produced" name="qty_produced" type="number" min="1" step="1" readonly aria-readonly="true" value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
               <span class="input-group-text">pcs</span>
@@ -86,11 +86,11 @@ foreach ($errors ?? [] as $errMsg) {
         </div>
 
         <div class="mb-3">
-          <label class="form-label jfn-label" for="variance_reason">Alasan Selisih dari Target</label>
-          <textarea class="form-control" id="variance_reason" name="variance_reason" rows="2" maxlength="500" placeholder="Wajib bila qty bagus akhir tidak sama dengan target PRO"><?= esc((string) ($old['variance_reason'] ?? '')) ?></textarea>
+          <label class="form-label jfn-label" for="variance_reason">Alasan Selisih</label>
+          <textarea class="form-control" id="variance_reason" name="variance_reason" rows="2" maxlength="500" placeholder="Wajib diisi bila jumlah lolos QC berbeda dari target"><?= esc((string) ($old['variance_reason'] ?? '')) ?></textarea>
         </div>
         <div class="jfn-alert jfn-alert-info mb-3">
-          <span>Qty bagus akhir berasal dari disposition QC Inspector dan tidak diisi bebas. Setelah disimpan, hasil tidak bisa diubah dan menunggu QC akhir.</span>
+          <span>Jumlah lolos QC diambil otomatis dari hasil pemeriksaan QC dan tidak bisa diubah manual. Setelah disimpan, data terkunci dan menunggu pemeriksaan akhir.</span>
         </div>
 
         <div class="d-flex justify-content-end gap-2">

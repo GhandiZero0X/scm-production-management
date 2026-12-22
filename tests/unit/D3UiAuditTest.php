@@ -328,8 +328,8 @@ final class D3UiAuditTest extends CIUnitTestCase
     {
         foreach (['app/Views/d3/pro/detail.php', 'app/Views/d3/wo/index.php'] as $view) {
             $source = $this->source($view);
-            // HPP Level has its own header and its own money cell.
-            $this->assertStringContainsString('class="jfn-num d3-money">HPP Level</th>', $source, $view);
+            // HPP Tahap has its own header and its own money cell.
+            $this->assertStringContainsString('class="jfn-num d3-money">HPP Tahap</th>', $source, $view);
             $this->assertStringContainsString('class="jfn-num d3-money"', $source, $view);
             $this->assertStringContainsString('d3-hpp-level-value', $source, $view);
             // Never merged into the stage cell again.
@@ -341,7 +341,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('d3-result-hpp-table', $resultDetail);
         $this->assertStringContainsString('class="jfn-num d3-money">HPP Bahan</th>', $resultDetail);
         $this->assertStringContainsString('class="jfn-num d3-money">HPP Utilitas</th>', $resultDetail);
-        $this->assertStringContainsString('class="jfn-num d3-money">HPP Level</th>', $resultDetail);
+        $this->assertStringContainsString('class="jfn-num d3-money">HPP Tahap</th>', $resultDetail);
         $this->assertStringNotContainsString('d3-hpp-wo-block', $resultDetail);
         $this->assertStringNotContainsString('d3-hpp-levels', $resultDetail);
         $css = $this->source('public/assets/css/ppic.css');
@@ -412,11 +412,11 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('Riwayat PRO', $detail);
         $this->assertStringContainsString('#riwayat-pro', $detail);
         $this->assertStringNotContainsString('wo-tab-riwayat', $detail);
-        $this->assertStringContainsString('Hasil jadi:', $detail);
+        $this->assertStringContainsString('Hasil Produksi:', $detail);
         $this->assertStringContainsString('Operator:', $detail);
         $this->assertStringContainsString('disabled aria-disabled="true">Menunggu QC Inspector</button>', $detail);
-        $this->assertStringContainsString('Terkunci · Menunggu QC', $detail);
-        $this->assertStringContainsString('Hasil tercatat dan terkunci selama menunggu QC.', $detail);
+        $this->assertStringContainsString('Sedang Diperiksa QC', $detail);
+        $this->assertStringContainsString('Hasil sudah tersimpan dan tidak bisa diubah selama diperiksa QC.', $detail);
         $this->assertStringContainsString('$lockedAttrs', $detail);
         $this->assertStringContainsString('disabled aria-disabled="true" tabindex="-1"', $detail);
         $this->assertStringNotContainsString("'readonly'", $detail);
