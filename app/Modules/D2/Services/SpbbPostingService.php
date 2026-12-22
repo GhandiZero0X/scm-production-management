@@ -1509,9 +1509,20 @@ class SpbbPostingService
             }
         }
 
+        $woQcIds = [];
+        foreach ($proDocs as $pd) {
+            if ((string) ($pd['spbb_type'] ?? '') === 'WO_QC' && ! empty($pd['wo_id'])) {
+                $woQcIds[] = (int) $pd['wo_id'];
+            }
+        }
+        $woQcIds = array_values(array_unique($woQcIds));
+
         // Resolve QC signer strictly: never fall back to a production user's name
         $prodSigner = array_key_first($prodSigners) ?? ($target['requested_by_name'] ?? 'Staf Produksi');
         $qcSigner   = array_key_first($qcSigners) ?? '';
+        if ($qcSigner === '' && ($woQcIds !== [] || (string) ($target['spbb_type'] ?? '') === 'WO_QC')) {
+            $qcSigner = $this->resolveQcSignerForPro($proId, $woQcIds);
+        }
         $whSigner   = array_key_first($warehouseSigners) ?? ($target['posted_by_name'] ?? 'Staf Gudang');
 
         return [
@@ -1559,6 +1570,113 @@ class SpbbPostingService
                 'qc'         => $qcSigner,
             ],
         ];
+    }
+
+    /**
+     * Mencari nama Inspector QC (role_code = qc_inspector) yang terkait dengan WO-QC / PRO:
+     * 1. Pembuat kebutuhan consumable WO-QC (wo_qc_requirements.created_by)
+     * 2. Inspector QC lini terbaru pada WO-QC / PRO (wo_qc_inspections.inspector_id)
+     * 3. Inspector Laporan Inspeksi akhir (inspection_reports.inspector_id)
+     * 4. Fallback user qc_inspector aktif bila SPBB WO_QC sudah diposting sebelum QC mengisi form
+     *
+     * @param list<int> $woQcIds
+     */
+    private function resolveQcSignerForPro(int $proId, array $woQcIds): string
+    {
+        // 1. Dari wo_qc_requirements (QC yang mengatur kebutuhan consumable WO-QC)
+        if ($woQcIds !== []) {
+            try {
+                $placeholders = implode(',', array_fill(0, count($woQcIds), '?'));
+                $row          = $this->db->query(
+                    <<<SQL
+                    SELECT u.full_name
+                    FROM wo_qc_requirements wqr
+                    INNER JOIN users u ON u.id = wqr.created_by
+                    INNER JOIN roles r ON r.id = u.role_id
+                    WHERE wqr.work_order_id IN ({$placeholders})
+                      AND r.code = 'qc_inspector'
+                    ORDER BY wqr.updated_at DESC, wqr.id DESC
+                    LIMIT 1
+                    SQL,
+                    $woQcIds
+                )->getRowArray();
+
+                $name = trim((string) ($row['full_name'] ?? ''));
+                if ($name !== '') {
+                    return $name;
+                }
+            } catch (\Throwable) {
+                // lanjut ke sumber berikutnya
+            }
+        }
+
+        // 2. Dari wo_qc_inspections terbaru pada PRO terkait
+        try {
+            $row = $this->db->query(
+                <<<'SQL'
+                SELECT u.full_name
+                FROM wo_qc_inspections wqi
+                INNER JOIN users u ON u.id = wqi.inspector_id
+                INNER JOIN roles r ON r.id = u.role_id
+                WHERE wqi.pro_id = ?
+                  AND r.code = 'qc_inspector'
+                ORDER BY wqi.id DESC
+                LIMIT 1
+                SQL,
+                [$proId]
+            )->getRowArray();
+
+            $name = trim((string) ($row['full_name'] ?? ''));
+            if ($name !== '') {
+                return $name;
+            }
+        } catch (\Throwable) {
+            // lanjut ke sumber berikutnya
+        }
+
+        // 3. Dari inspection_reports (IR akhir) terbaru pada PRO terkait
+        try {
+            $row = $this->db->query(
+                <<<'SQL'
+                SELECT u.full_name
+                FROM inspection_reports ir
+                INNER JOIN pro_results pr ON pr.id = ir.pro_result_id
+                INNER JOIN users u ON u.id = ir.inspector_id
+                INNER JOIN roles r ON r.id = u.role_id
+                WHERE pr.pro_id = ?
+                  AND r.code = 'qc_inspector'
+                ORDER BY ir.id DESC
+                LIMIT 1
+                SQL,
+                [$proId]
+            )->getRowArray();
+
+            $name = trim((string) ($row['full_name'] ?? ''));
+            if ($name !== '') {
+                return $name;
+            }
+        } catch (\Throwable) {
+            // lanjut ke sumber berikutnya
+        }
+
+        // 4. Fallback: user qc_inspector aktif pertama
+        try {
+            $row = $this->db->query(
+                <<<'SQL'
+                SELECT u.full_name
+                FROM users u
+                INNER JOIN roles r ON r.id = u.role_id
+                WHERE r.code = 'qc_inspector'
+                  AND u.is_active = TRUE
+                ORDER BY u.id ASC
+                LIMIT 1
+                SQL
+            )->getRowArray();
+
+            return trim((string) ($row['full_name'] ?? ''));
+        } catch (\Throwable) {
+            return '';
+        }
     }
 
     /**
