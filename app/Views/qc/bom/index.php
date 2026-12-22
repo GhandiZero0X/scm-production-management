@@ -55,6 +55,8 @@ $canQcBom = $canQcBom ?? false;
           <th>Versi</th>
           <th>Status</th>
           <th>Level / Item</th>
+          <th>Dibuat</th>
+          <th>Diperbarui</th>
           <th class="jfn-num">Estimasi HPP per PCS</th>
           <th class="no-sort">Aksi</th>
         </tr>
@@ -74,6 +76,8 @@ $canQcBom = $canQcBom ?? false;
             </span>
           </td>
           <td data-order="<?= esc((string) $row['item_count'], 'attr') ?>"><?= esc((string) $row['level_count']) ?> level / <?= esc((string) $row['item_count']) ?> item</td>
+          <td class="jfn-nowrap" data-order="<?= esc((string) ($row['created_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null)) ?></td>
+          <td class="jfn-nowrap" data-order="<?= esc((string) ($row['updated_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['updated_at'] ?? null)) ?></td>
           <td class="jfn-num" data-order="<?= esc((string) $row['estimated_hpp_per_unit']) ?>">Rp <?= esc(number_format((float) $row['estimated_hpp_per_unit'], 2, ',', '.')) ?></td>
           <td>
             <div class="ppic-row-actions">

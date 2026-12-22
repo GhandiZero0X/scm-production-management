@@ -69,8 +69,8 @@ $isActive  = ! empty($detail['is_active']);
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--green">
             <div class="jfn-kpi-title">Diperbarui</div>
-            <div class="jfn-kpi-value"><?= esc((string) ($detail['actor_name'] ?? '-')) ?></div>
-            <div class="jfn-kpi-caption">Item: <?= ! empty($detail['item_is_active']) ? 'Aktif' : 'Nonaktif' ?></div>
+            <div class="jfn-kpi-value"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($detail['updated_at'] ?? null)) ?></div>
+            <div class="jfn-kpi-caption">oleh <?= esc((string) ($detail['actor_name'] ?? '-')) ?> | Item: <?= ! empty($detail['item_is_active']) ? 'Aktif' : 'Nonaktif' ?></div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
@@ -122,7 +122,7 @@ $isActive  = ! empty($detail['is_active']);
                             <td class="jfn-num jfn-nowrap"><?= esc(formatDisplayWib((string) $row['effective_date'], 'd/m/Y', '-')) ?></td>
                             <td class="jfn-num fw-bold jfn-nowrap">Rp <?= esc(number_format((float) $row['standard_cost'], 2, ',', '.')) ?></td>
                             <td class="jfn-num jfn-nowrap"><?= $deltaHtml ?></td>
-                            <td class="jfn-nowrap"><?= esc((string) ($row['actor_name'] ?? '-')) ?></td>
+                            <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['updated_at'] ?? null)) ?><div class="jfn-caption">oleh <?= esc((string) ($row['actor_name'] ?? '-')) ?></div></td>
                             <td class="jfn-nowrap">
                                 <span class="jfn-chip <?= ! empty($row['is_active']) ? 'jfn-chip-green' : 'jfn-chip-gray' ?>">
                                     <?= ! empty($row['is_active']) ? 'Aktif' : 'Nonaktif' ?>

@@ -25,6 +25,9 @@ interface ProRepositoryInterface
     /** @return list<array<string, mixed>> */
     public function findWoSnapshots(int $proId): array;
 
+    /** @return list<array<string, mixed>> */
+    public function findProHistory(int $proId): array;
+
     /** @return array<string, mixed>|null */
     public function findActiveBomForProduct(int $itemFgId): ?array;
 

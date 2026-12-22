@@ -55,10 +55,11 @@ class ProductionReports extends BaseController
         } catch (DomainValidationException $e) {
             return $this->apiError($e->getErrorCode(), $e->getMessage(), $e->getHttpStatus(), $e->getErrors());
         }
-        $lines = [['No. PRO', 'Tipe', 'Kode FG', 'Produk Jadi', 'Target', 'Output', 'Bahan Fisik', 'Jasa Utilitas', 'SPBB Lanjutan', 'Pengurang Sisa', 'Total HPP', 'HPP/Unit']];
+        $lines = [['No. PRO', 'Dibuat', 'Tipe', 'Kode FG', 'Produk Jadi', 'Target', 'Output', 'Bahan Fisik', 'Jasa Utilitas', 'SPBB Lanjutan', 'Pengurang Sisa', 'Total HPP', 'HPP/Unit']];
         foreach ($data['pro_rows'] as $r) {
             $lines[] = [
                 (string) $r['pro_number'],
+                self::formatDateTimeWib($r['created_at'] ?? null),
                 (string) $r['pro_type'],
                 (string) $r['item_code'],
                 (string) $r['item_name'],
@@ -93,7 +94,7 @@ class ProductionReports extends BaseController
                 : $r['qty_target'];
             $rows[] = [
                 (string) $r['pro_number'],
-                self::formatDateWib($r['created_at'] ?? null),
+                self::formatDateTimeWib($r['created_at'] ?? null),
                 (string) $r['pro_type'],
                 (string) $r['item_name'],
                 self::formatDecimal($output, 0) . ' pcs',
@@ -116,9 +117,9 @@ class ProductionReports extends BaseController
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Laporan Produksi & Rekap HPP - PT Jatim Food Nusantara',
             'Rekapitulasi berbasis snapshot historis: Bahan Fisik, Jasa Utilitas, SPBB Lanjutan, dan Pengurang Sisa WH-PROD.',
-            ['No. PRO', 'Tanggal', 'Tipe', 'Produk Jadi', 'Output', 'Bahan Fisik', 'Utilitas', 'Total HPP', 'HPP/Unit'],
+            ['No. PRO', 'Dibuat', 'Tipe', 'Produk Jadi', 'Output', 'Bahan Fisik', 'Utilitas', 'Total HPP', 'HPP/Unit'],
             $rows,
-            [13, 9, 10, 21, 8, 10, 9, 10, 10],
+            [12, 15, 9, 18, 8, 10, 9, 10, 9],
             $summary
         );
         $this->recordAudit('EXPORT_PDF', 'Laporan Produksi & HPP PDF (' . count($rows) . ' baris' . self::truncatedNote($data) . ')');
@@ -152,10 +153,11 @@ class ProductionReports extends BaseController
             return $this->apiError($e->getErrorCode(), $e->getMessage(), $e->getHttpStatus(), $e->getErrors());
         }
         $canViewFinancials = FinancialVisibility::canViewCurrent();
-        $lines = [$canViewFinancials ? ['No. WO', 'No. PRO', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Resep', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai', 'Subtotal Biaya'] : ['No. WO', 'No. PRO', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Resep', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai']];
+        $lines = [$canViewFinancials ? ['No. WO', 'Waktu WO', 'No. PRO', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Resep', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai', 'Subtotal Biaya'] : ['No. WO', 'Waktu WO', 'No. PRO', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Resep', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai']];
         foreach ($data['rows'] as $r) {
             $line = [
                 (string) $r['wo_number'],
+                self::formatDateTimeWib($r['wo_date'] ?? $r['pro_date'] ?? null),
                 (string) $r['pro_number'],
                 $r['wo_type'] . ' - ' . $r['level_name'],
                 (string) $r['item_code'],
@@ -192,7 +194,8 @@ class ProductionReports extends BaseController
             $isJasa = ($r['item_type_snapshot'] ?? '') === 'JASA';
             $pdfRow = [
                 (string) $r['wo_number'],
-                self::formatDateWib($r['wo_date'] ?? $r['pro_date'] ?? null),
+                (string) ($r['pro_number'] ?? '-'),
+                self::formatDateTimeWib($r['wo_date'] ?? $r['pro_date'] ?? null),
                 (string) $r['item_name'],
                 (string) $r['item_type_snapshot'],
                 self::formatDecimal($r['qty_required'], 2) . ' ' . $r['unit_code'],
@@ -217,9 +220,9 @@ class ProductionReports extends BaseController
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Laporan Pemakaian Bahan & Utilitas - PT Jatim Food Nusantara',
             $canViewFinancials ? 'Rincian pemakaian bahan fisik (RM), bahan QC, dan meter utilitas (JASA) per Work Order berdasarkan snapshot harga standar.' : 'Rincian qty pemakaian bahan fisik (RM), bahan QC, dan meter utilitas (JASA) per Work Order.',
-            $canViewFinancials ? ['No. WO', 'Tanggal', 'Nama Bahan / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa Akhir', 'Terpakai', 'Biaya'] : ['No. WO', 'Tanggal', 'Nama Bahan / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa Akhir', 'Terpakai'],
+            $canViewFinancials ? ['No. WO', 'No. PRO', 'Waktu WO', 'Nama Bahan / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa Akhir', 'Terpakai', 'Biaya'] : ['No. WO', 'No. PRO', 'Waktu WO', 'Nama Bahan / Utilitas', 'Jenis', 'Resep', 'Meter Awal', 'Meter Akhir', 'Sisa Akhir', 'Terpakai'],
             $rows,
-            $canViewFinancials ? [13, 8, 20, 8, 9, 8, 8, 8, 9, 9] : [14, 9, 22, 9, 10, 9, 9, 9, 9],
+            $canViewFinancials ? [11, 11, 14, 15, 7, 7, 7, 7, 7, 7, 7] : [12, 12, 15, 17, 8, 8, 8, 8, 7, 8],
             $summary
         );
         $this->recordAudit('EXPORT_PDF', 'Laporan Pemakaian Bahan PDF (' . count($rows) . ' baris' . self::truncatedNote($data) . ')');
@@ -261,14 +264,10 @@ class ProductionReports extends BaseController
         return ($negative ? '-' : '') . $grouped . ($scale > 0 ? ',' . str_pad($fracPart, $scale, '0') : '');
     }
 
-    /** Tanggal tampil dalam WIB. */
-    private static function formatDateWib(mixed $value): string
+    /** Tanggal dan jam tampil dalam WIB sampai detik. */
+    private static function formatDateTimeWib(mixed $value): string
     {
-        return \App\Libraries\AppClock::formatDisplayWib(
-            is_string($value) ? $value : null,
-            'd/m/Y',
-            '-'
-        );
+        return \App\Modules\D3\Support\D3Presenter::dateTimeSeconds(is_string($value) ? $value : null);
     }
 
     /** @return array<string, string> */

@@ -31,7 +31,6 @@ $fmtDec   = static function (mixed $v, int $scale, bool $trimZeros = false): str
     }
     return $result;
 };
-$fmtDateWib = static fn (mixed $v): string => formatDisplayWib(is_string($v) ? $v : null, 'd/m/Y', '-');
 $fmtNum   = static fn (mixed $v, int $dec = 2): string => $fmtDec($v, $dec, true);
 $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 ?>
@@ -75,11 +74,12 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
   <div class="jfn-card-header"><h2 class="jfn-h3">Pemakaian per WO</h2><span class="jfn-chip jfn-chip-green"><?= count($rows) ?> baris</span><?php if (! empty($truncated)): ?><span class="jfn-chip jfn-chip-amber"><?= esc((string) $rowLimit) ?> baris pertama. Persempit filter.</span><?php endif; ?></div>
   <div class="d3-report-tools d3-no-print" data-d3-column-settings data-report-key="material-usage" data-target-table="materialUsageTable"></div>
   <div class="jfn-table-wrap ppic-table-wrap">
-    <table class="jfn-table ppic-table d3-table-cards" id="materialUsageTable" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
+    <table class="jfn-table ppic-table d3-table-cards" id="materialUsageTable" data-jfn-datatable="true" data-dt-order-col="2" data-dt-order-dir="desc">
       <thead>
         <tr>
           <th scope="col">No. WO</th>
-          <th scope="col">Tanggal</th>
+          <th scope="col">No. PRO</th>
+          <th scope="col">Waktu WO</th>
           <th scope="col">Item</th>
           <th scope="col">Jenis</th>
           <th scope="col" class="jfn-num">Resep</th>
@@ -92,11 +92,11 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
       </thead>
       <tbody>
       <?php if ($rows === []): ?>
-        <tr><td colspan="<?= ! empty($canViewFinancials) ? 10 : 9 ?>" class="jfn-empty-state">Belum ada pemakaian sesuai filter.</td></tr>
+        <tr><td colspan="<?= ! empty($canViewFinancials) ? 11 : 10 ?>" class="jfn-empty-state">Belum ada pemakaian sesuai filter.</td></tr>
       <?php endif; ?>
       <?php foreach ($rows as $r): ?>
         <?php
-        $woDate = $fmtDateWib($r['wo_date'] ?? $r['pro_date'] ?? null);
+        $woDate = \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($r['wo_date'] ?? $r['pro_date'] ?? null);
         $typeStr = (string) ($r['item_type_snapshot'] ?? '');
         $typeLabel = match ($typeStr) {
             'RM'            => 'Bahan Baku',
@@ -112,7 +112,8 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
         $isJasa = $typeStr === 'JASA';
         ?>
         <tr>
-          <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($r['wo_number']) ?></span></td>
+          <td class="jfn-nowrap"><?php if (! empty($r['work_order_id'] ?? $r['wo_id'] ?? null)): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/work-orders/' . (int) ($r['work_order_id'] ?? $r['wo_id'])) ?>"><?= esc($r['wo_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($r['wo_number']) ?></span><?php endif; ?></td>
+          <td class="jfn-nowrap"><?php if (! empty($r['pro_id'])): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) $r['pro_id']) ?>"><?= esc($r['pro_number'] ?? '-') ?></a><?php else: ?><?= esc($r['pro_number'] ?? '-') ?><?php endif; ?></td>
           <td class="jfn-nowrap" data-order="<?= esc((string) ($r['wo_date'] ?? $r['pro_date'] ?? ''), 'attr') ?>"><?= esc($woDate) ?></td>
           <td><?= esc($r['item_name']) ?></td>
           <td><span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span></td>

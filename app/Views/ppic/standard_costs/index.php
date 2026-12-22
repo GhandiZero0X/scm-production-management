@@ -122,7 +122,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                             <td class="jfn-mono jfn-nowrap"><?= esc((string) ($row['unit_code'] ?? '-')) ?></td>
                             <td class="jfn-num d3-money fw-bold jfn-nowrap"><?= esc($costFmt) ?></td>
                             <td class="jfn-num text-muted jfn-nowrap"><?= esc($effDateFmt) ?></td>
-                            <td class="jfn-nowrap"><?= esc((string) ($row['actor_name'] ?? '-')) ?></td>
+                            <td class="jfn-nowrap" data-order="<?= esc((string) ($row['updated_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['updated_at'] ?? null)) ?><div class="jfn-caption">oleh <?= esc((string) ($row['actor_name'] ?? '-')) ?></div></td>
                             <td class="jfn-nowrap">
                                 <?php if ($isActive): ?>
                                     <span class="jfn-chip jfn-chip-green">Aktif</span>
@@ -133,13 +133,13 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                             <td class="text-end jfn-nowrap">
                                 <div class="d-inline-flex gap-1">
                                     <button type="button"
-                                            class="btn-jfn-ghost btn-jfn-sm js-item-history"
+                                            class="btn-jfn-ghost btn-jfn-sm text-nowrap js-item-history" style="flex:0 0 auto;overflow-wrap:normal"
                                             data-url="<?= site_url('master/standard-costs/item/' . $row['item_id'] . '/history') ?>"
                                             data-item-label="<?= esc((string) $row['item_code'] . ' - ' . (string) $row['item_name']) ?>">
                                         Riwayat
                                     </button>
                                     <?php if ($canWrite): ?>
-                                        <a href="<?= site_url('master/standard-costs/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">
+                                        <a href="<?= site_url('master/standard-costs/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm text-nowrap" style="flex:0 0 auto;overflow-wrap:normal">
                                             Ubah Harga
                                         </a>
                                     <?php endif; ?>

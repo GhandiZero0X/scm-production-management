@@ -164,10 +164,11 @@ class ProductionOrders extends BaseController
     {
         $result = $this->service->listPros($this->filters());
         $canViewFinancials = FinancialVisibility::canViewCurrent();
-        $lines  = [$canViewFinancials ? ['No. PRO', 'Tipe', 'Kode FG', 'Produk Jadi', 'Qty Target (PCS)', 'Progres WO', 'Status', 'Total HPP', 'HPP / Unit'] : ['No. PRO', 'Tipe', 'Kode FG', 'Produk Jadi', 'Qty Target (PCS)', 'Progres WO', 'Status']];
+        $lines  = [$canViewFinancials ? ['No. PRO', 'Dibuat', 'Tipe', 'Kode FG', 'Produk Jadi', 'Qty Target (PCS)', 'Progres WO', 'Status', 'Total HPP', 'HPP / Unit'] : ['No. PRO', 'Dibuat', 'Tipe', 'Kode FG', 'Produk Jadi', 'Qty Target (PCS)', 'Progres WO', 'Status']];
         foreach ($result['rows'] as $row) {
             $line = [
                 (string) $row['pro_number'],
+                \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null),
                 (string) $row['pro_type'],
                 (string) $row['item_code'],
                 (string) $row['item_name'],
@@ -205,6 +206,7 @@ class ProductionOrders extends BaseController
         foreach ($result['rows'] as $row) {
             $pdfRow = [
                 (string) $row['pro_number'],
+                \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null),
                 (string) $row['pro_type'],
                 $row['item_code'] . ' - ' . $row['item_name'],
                 number_format((float) $row['qty_target'], 0, ',', '.') . ' pcs',
@@ -219,9 +221,9 @@ class ProductionOrders extends BaseController
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Daftar Production Order (PRO) - PT Jatim Food Nusantara',
             'Rekap Production Order dan status penyelesaian Work Order L1-L3 serta WO-QC.',
-            $canViewFinancials ? ['No. PRO', 'Tipe', 'Produk Jadi (FG)', 'Target', 'Progres WO', 'Status', 'HPP / Unit'] : ['No. PRO', 'Tipe', 'Produk Jadi (FG)', 'Target', 'Progres WO', 'Status'],
+            $canViewFinancials ? ['No. PRO', 'Dibuat', 'Tipe', 'Produk Jadi (FG)', 'Target', 'Progres WO', 'Status', 'HPP / Unit'] : ['No. PRO', 'Dibuat', 'Tipe', 'Produk Jadi (FG)', 'Target', 'Progres WO', 'Status'],
             $rows,
-            $canViewFinancials ? [16, 13, 27, 11, 12, 10, 11] : [18, 15, 32, 13, 13, 9],
+            $canViewFinancials ? [13, 15, 11, 22, 10, 11, 9, 9] : [15, 16, 13, 26, 11, 11, 8],
             ['Total PRO: ' . count($rows)]
         );
 

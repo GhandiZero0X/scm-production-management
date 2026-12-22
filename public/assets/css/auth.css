@@ -440,7 +440,7 @@ body {
 .auth-field input {
   width: 100%;
   min-height: 50px;
-  padding: 12px 46px 12px 44px;
+  padding: 12px 56px 12px 44px;
   border: 1px solid var(--border-soft);
   border-radius: 13px;
   background: #fffdf8;
@@ -479,6 +479,18 @@ body {
   align-items: center;
   justify-content: center;
   color: #9a8a7a;
+}
+
+.auth-eye:focus-visible,
+.auth-digits-eye:focus-visible,
+.auth-primary:focus-visible {
+  outline: 3px solid rgba(224, 122, 21, 0.45);
+  outline-offset: 2px;
+}
+
+.auth-field input::-ms-reveal,
+.auth-digits input::-ms-reveal {
+  display: none;
 }
 
 .auth-eye svg {
@@ -707,11 +719,50 @@ body {
   box-shadow: 0 4px 12px rgba(120, 70, 20, 0.12);
 }
 
+.auth-digits-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
 .auth-digits {
+  flex: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 9px;
-  margin-bottom: 20px;
+}
+
+.auth-digits-eye {
+  flex: 0 0 48px;
+  width: 48px;
+  border: 1px solid var(--border-soft);
+  border-radius: 13px;
+  background: #fffdf8;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #9a8a7a;
+  padding: 0;
+}
+
+.auth-digits-eye svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.auth-digits-eye[aria-pressed="true"] {
+  color: var(--gold-end);
+  border-color: var(--gold-end);
+  background: #ffffff;
 }
 
 .auth-digits input {
@@ -913,8 +964,17 @@ body {
     font-size: 1.65rem;
   }
 
+  .auth-digits-wrap {
+    gap: 6px;
+  }
+
   .auth-digits {
     gap: 6px;
+  }
+
+  .auth-digits-eye {
+    flex-basis: 44px;
+    width: 44px;
   }
 
   .auth-digits input {

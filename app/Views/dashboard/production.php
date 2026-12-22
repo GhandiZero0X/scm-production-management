@@ -116,11 +116,11 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
           <div class="d3-queue-row">
             <div>
               <div class="fw-semibold">
-                <span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['pro_number']) ?></span>
-                <span class="ms-1"><?= esc($wo['wo_number']) ?></span> - <?= esc(($wo['wo_type'] ?? '') . ' ' . $wo['level_name']) ?>
+                <a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) ($wo['pro_id'] ?? 0)) ?>"><?= esc($wo['pro_number']) ?></a>
+                <a class="ms-1" href="<?= site_url('production/work-orders/' . (int) $wo['id']) ?>"><?= esc($wo['wo_number']) ?></a> - <?= esc(($wo['wo_type'] ?? '') . ' ' . $wo['level_name']) ?>
               </div>
               <div class="jfn-caption">
-                <?= esc($wo['item_name']) ?> - Target <?= esc($fmtNum($wo['qty_target'])) ?> <?= in_array($wo['wo_type'] ?? '', ['L1', 'L2'], true) ? 'kg' : 'pcs' ?> - <?= esc($qcStatusLabel) ?>
+                <?= esc($wo['item_name']) ?> - Target <?= esc($fmtNum($wo['qty_target'])) ?> <?= in_array($wo['wo_type'] ?? '', ['L1', 'L2'], true) ? 'kg' : 'pcs' ?> - <?= esc($qcStatusLabel) ?><?php if (! empty($wo['updated_at'])): ?> - Diperbarui <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['updated_at'])) ?><?php endif; ?>
               </div>
             </div>
             <div class="d-flex align-items-center gap-2">
@@ -159,6 +159,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       <thead>
         <tr>
           <th scope="col">No. PRO</th>
+          <th scope="col">Dibuat</th>
           <th scope="col">Tipe</th>
           <th scope="col">Produk Jadi</th>
           <th scope="col" class="jfn-num">Target (PCS)</th>
@@ -172,6 +173,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
         <?php $displayStatus = \App\Modules\D3\Support\D3Presenter::proDisplayStatus((string) $pro['status'], $pro['has_rework'] ?? 0, $pro['has_pending_material'] ?? 0); ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($pro['pro_number']) ?></span></td>
+          <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($pro['created_at'] ?? null)) ?></td>
           <td><?= esc(['TUNGGAL'=>'Tunggal','KONSOLIDASI'=>'Konsolidasi','TAMBAHAN_RETUR'=>'Tambahan Retur'][$pro['pro_type']] ?? $pro['pro_type']) ?></td>
           <td><strong><?= esc($pro['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($pro['item_name']) ?></span></td>
           <td class="jfn-num" data-order="<?= esc((string) $pro['qty_target']) ?>"><?= esc($fmtNum($pro['qty_target'])) ?></td>
@@ -199,7 +201,9 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       <thead>
         <tr>
           <th scope="col">No. SPBB</th>
+          <th scope="col">Dibuat</th>
           <th scope="col">No. WO</th>
+          <th scope="col">No. PRO</th>
           <th scope="col">SPBB Awal</th>
           <th scope="col">Alasan</th>
           <th scope="col">Status Gudang</th>
@@ -213,9 +217,11 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
         ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-code"><?= esc($spbb['spbb_number'] ?? $spbb['doc_number'] ?? '-') ?></span></td>
-          <td><?= esc($spbb['wo_number'] ?? ('WO #' . ($spbb['work_order_id'] ?? '-'))) ?></td>
+          <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($spbb['created_at'] ?? null)) ?><?php if (! empty($spbb['posted_at'])): ?><div class="jfn-caption">Diserahkan <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($spbb['posted_at'])) ?></div><?php endif; ?></td>
+          <td><?php if (! empty($spbb['work_order_id'] ?? $spbb['wo_id'] ?? null)): ?><a href="<?= site_url('production/work-orders/' . (int) ($spbb['work_order_id'] ?? $spbb['wo_id'])) ?>"><?= esc($spbb['wo_number'] ?? ('WO #' . ($spbb['work_order_id'] ?? $spbb['wo_id']))) ?></a><?php else: ?>-<?php endif; ?></td>
+          <td><?php if (! empty($spbb['pro_id'])): ?><a href="<?= site_url('production/orders/' . (int) $spbb['pro_id']) ?>"><?= esc($spbb['pro_number'] ?? ('PRO #' . $spbb['pro_id'])) ?></a><?php else: ?>-<?php endif; ?></td>
           <td><?= esc($spbb['parent_spbb_number'] ?? ($spbb['parent_spbb_id'] ? '#' . $spbb['parent_spbb_id'] : '-')) ?></td>
-          <td><?= esc($spbb['notes'] ?? $spbb['reason'] ?? '-') ?></td>
+          <td><?= esc($spbb['request_notes'] ?? $spbb['notes'] ?? $spbb['reason'] ?? '-') ?></td>
           <td><span class="jfn-chip <?= $stChip ?>"><?= esc($st === 'Posted' ? 'Sudah Diserahkan' : 'Menunggu Gudang') ?></span></td>
         </tr>
       <?php endforeach; ?>

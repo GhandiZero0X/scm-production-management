@@ -378,7 +378,7 @@ class ProductionReportService implements HppReportServiceInterface
             <<<SQL
             SELECT wbs.*, wo.wo_number, wo.wo_type, wo.level_name,
                    {$woDateExpr} AS wo_date,
-                   po.pro_number, po.created_at AS pro_date,
+                   po.id AS pro_id, po.pro_number, po.created_at AS pro_date,
                    fg.code AS fg_code, fg.name AS fg_name,
                    i.code AS item_code, i.name AS item_name, u.code AS unit_code
             {$fromSql}

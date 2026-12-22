@@ -166,7 +166,7 @@
   };
 
   const validateQtyOutput = () => {
-    if (!qtyOutputEl || qtyOutputEl.readOnly) return true;
+    if (!qtyOutputEl || qtyOutputEl.disabled || qtyOutputEl.readOnly) return true;
     const raw = qtyOutputEl.value.trim();
     const val = parseFloat(raw);
     const target = parseFloat(qtyOutputEl.dataset.qtyTarget || '0') || 0;
@@ -193,7 +193,7 @@
   };
 
   const validateTimes = () => {
-    if (!startTimeEl || !endTimeEl || startTimeEl.readOnly) return true;
+    if (!startTimeEl || !endTimeEl || startTimeEl.disabled || startTimeEl.readOnly) return true;
     const nowWib = getNowWibString();
     let sErr = '';
     let eErr = '';
@@ -340,7 +340,7 @@
   document.getElementById('btnKeepReserve')?.addEventListener('click', () => {
     document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
       const inp = tr.querySelector('.wo-leftover-input');
-      if (!inp || inp.readOnly) return;
+      if (!inp || inp.disabled || inp.readOnly) return;
       const res = parseFloat(tr.dataset.qtyReserve || '0') || 0;
       inp.value = String(parseFloat(res.toFixed(4)));
       inp.dispatchEvent(new Event('input', { bubbles: true }));
@@ -349,7 +349,7 @@
   document.getElementById('btnUseAllReserve')?.addEventListener('click', () => {
     document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
       const inp = tr.querySelector('.wo-leftover-input');
-      if (!inp || inp.readOnly) return;
+      if (!inp || inp.disabled || inp.readOnly) return;
       inp.value = '0';
       inp.dispatchEvent(new Event('input', { bubbles: true }));
     });

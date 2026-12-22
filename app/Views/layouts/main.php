@@ -79,7 +79,6 @@ $notifPopupDuration = max(3, (int) (env('NOTIF_POPUP_DURATION_SECONDS', env('D2_
   <?php endif; ?>
   <?php if ($isProductionUser): ?>
   data-d3-notif-poll-url="<?= esc(site_url('production/notifications/poll'), 'attr') ?>"
-  data-d3-notif-read-url="<?= esc(site_url('production/notifications/read'), 'attr') ?>"
   data-d3-notif-poll-interval="<?= esc((string) $d3PollInterval, 'attr') ?>"
   data-d3-notif-popup-duration="<?= esc((string) $d3PopupDuration, 'attr') ?>"
   <?php endif; ?>

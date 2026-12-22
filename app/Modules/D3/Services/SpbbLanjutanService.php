@@ -379,12 +379,74 @@ class SpbbLanjutanService
     {
         try {
             $svc  = $this->spbbQuery ?? Services::spbbQuery();
-            $docs = $svc->listByWorkOrder($filter);
+            $docs = array_values(array_filter($svc->listByWorkOrder($filter), 'is_array'));
 
-            return array_values(array_filter($docs, 'is_array'));
+            return $this->enrichSpbbDocuments($docs);
         } catch (Throwable) {
             return [];
         }
+    }
+
+    /**
+     * Kontrak query D2 belum mengembalikan waktu dan nomor relasi.
+     * Lengkapi dari dokumen aslinya di D3, tanpa mengubah kontrak D2.
+     *
+     * @param list<array<string, mixed>> $docs
+     * @return list<array<string, mixed>>
+     */
+    private function enrichSpbbDocuments(array $docs): array
+    {
+        $ids = [];
+        foreach ($docs as $doc) {
+            $id = (int) ($doc['id'] ?? $doc['spbb_id'] ?? 0);
+            if ($id > 0) {
+                $ids[] = $id;
+            }
+        }
+        if ($ids === []) {
+            return $docs;
+        }
+
+        try {
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $rows = $this->db->query(
+                "SELECT spbb.id, spbb.created_at, spbb.updated_at, spbb.posted_at,
+                        spbb.wo_id AS work_order_id, spbb.pro_id,
+                        wo.wo_number, po.pro_number, parent.spbb_number AS parent_spbb_number
+                 FROM spbb_documents spbb
+                 LEFT JOIN work_orders wo ON wo.id = spbb.wo_id
+                 LEFT JOIN production_orders po ON po.id = spbb.pro_id
+                 LEFT JOIN spbb_documents parent ON parent.id = spbb.parent_spbb_id
+                 WHERE spbb.id IN ({$placeholders})",
+                $ids
+            )->getResultArray();
+        } catch (Throwable) {
+            return $docs;
+        }
+
+        $byId = [];
+        foreach ($rows as $row) {
+            $byId[(int) $row['id']] = $row;
+        }
+        foreach ($docs as &$doc) {
+            $extra = $byId[(int) ($doc['id'] ?? $doc['spbb_id'] ?? 0)] ?? [];
+            foreach (['created_at', 'updated_at', 'posted_at', 'work_order_id', 'wo_number', 'pro_id', 'pro_number', 'parent_spbb_number'] as $field) {
+                if (empty($doc[$field]) && ! empty($extra[$field])) {
+                    $doc[$field] = $extra[$field];
+                }
+            }
+        }
+        unset($doc);
+
+        if (array_filter($docs, static fn (array $doc): bool => ! empty($doc['created_at'])) !== []) {
+            usort($docs, static function (array $a, array $b): int {
+                $byTime = strcmp((string) ($b['created_at'] ?? ''), (string) ($a['created_at'] ?? ''));
+
+                return $byTime !== 0 ? $byTime : ((int) ($b['id'] ?? 0) <=> (int) ($a['id'] ?? 0));
+            });
+        }
+
+        return $docs;
     }
 
     private function asD3Exception(Throwable $e): Throwable

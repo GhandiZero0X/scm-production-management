@@ -91,6 +91,7 @@ class ProService implements ProAllocationServiceInterface
             'allocations' => $this->repo->findProAllocations($proId),
             'work_orders' => $this->repo->findProWorkOrders($proId),
             'snapshots'   => $this->repo->findWoSnapshots($proId),
+            'history'     => $this->repo->findProHistory($proId),
         ];
     }
 

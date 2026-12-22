@@ -10,6 +10,7 @@ $pro         = $detail['pro'];
 $allocations = $detail['allocations'] ?? [];
 $workOrders  = $detail['work_orders'] ?? [];
 $snapshots   = $detail['snapshots'] ?? [];
+$history     = $detail['history'] ?? [];
 
 $fmtNum = static function (mixed $v, int $dec = 0): string {
     $formatted = number_format((float) ($v ?? 0), $dec, ',', '.');
@@ -294,13 +295,14 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   <div class="jfn-card-header"><h2 class="jfn-h3">Alokasi SO</h2></div>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
-      <thead><tr><th scope="col">Prioritas</th><th scope="col">No. SO</th><th scope="col">Pelanggan</th><th scope="col">Retur</th><th scope="col" class="jfn-num">Qty Alokasi (PCS)</th><th scope="col" class="jfn-num">Qty Terpenuhi (PCS)</th></tr></thead>
+      <thead><tr><th scope="col">Prioritas</th><th scope="col">No. SO</th><th scope="col">SO Dibuat</th><th scope="col">Pelanggan</th><th scope="col">Retur</th><th scope="col" class="jfn-num">Qty Alokasi (PCS)</th><th scope="col" class="jfn-num">Qty Terpenuhi (PCS)</th></tr></thead>
       <tbody>
-      <?php if ($allocations === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada alokasi SO.', 'colspan' => 6]) ?><?php endif; ?>
+      <?php if ($allocations === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada alokasi SO.', 'colspan' => 7]) ?><?php endif; ?>
       <?php foreach ($allocations as $alloc): ?>
         <tr>
           <td><span class="jfn-chip jfn-chip-gold">#<?= esc((string) $alloc['priority_order']) ?></span></td>
-          <td><span class="jfn-doc-pill jfn-doc-so"><?= esc($alloc['so_number']) ?></span><?php if (! empty($alloc['so_created_at'])): ?><div class="jfn-caption">Dibuat <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($alloc['so_created_at'])) ?></div><?php endif; ?></td>
+          <td><span class="jfn-doc-pill jfn-doc-so"><?= esc($alloc['so_number']) ?></span></td>
+          <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($alloc['so_created_at'] ?? null)) ?></td>
           <td><?= esc($alloc['customer_name']) ?></td>
           <td><?php if (! empty($alloc['return_number'])): ?><span class="jfn-doc-pill jfn-doc-ret"><?= esc($alloc['return_number']) ?></span><?php if (! empty($alloc['return_created_at'])): ?><div class="jfn-caption">Dibuat <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($alloc['return_created_at'])) ?></div><?php endif; ?><?php if (! empty($alloc['return_approved_at'])): ?><div class="jfn-caption">Disetujui <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($alloc['return_approved_at'])) ?></div><?php endif; ?><?php else: ?>-<?php endif; ?></td>
           <td class="jfn-num"><?= esc($fmtNum($alloc['qty_allocated'])) ?></td>
@@ -319,9 +321,9 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
   </div>
   <div class="jfn-table-wrap">
     <table class="jfn-table d3-table-cards d3-pro-wo-table">
-      <thead><tr><th scope="col">No. WO</th><th scope="col">Tahap</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="jfn-num">Output</th><th scope="col">Status WO</th><th scope="col">Status QC</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Level</th><?php endif; ?><th scope="col" class="d3-sticky-action">Aksi</th></tr></thead>
+      <thead><tr><th scope="col">No. WO</th><th scope="col">Dibuat</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="jfn-num">Output</th><th scope="col">Status WO</th><th scope="col">Status QC</th><?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num d3-money">HPP Level</th><?php endif; ?><th scope="col" class="d3-sticky-action">Aksi</th></tr></thead>
       <tbody>
-      <?php if ($workOrders === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO.', 'colspan' => ! empty($canViewFinancials) ? 8 : 7]) ?><?php endif; ?>
+      <?php if ($workOrders === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO.', 'colspan' => ! empty($canViewFinancials) ? 10 : 9]) ?><?php endif; ?>
       <?php foreach ($workOrders as $wo): ?>
         <?php
         $lockedBy = $woLockedBy($wo);
@@ -340,6 +342,8 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
         ?>
         <tr>
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['wo_number']) ?></span></td>
+          <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['created_at'] ?? null)) ?><?php if (! empty($wo['completed_at'])): ?><div class="jfn-caption">Selesai <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['completed_at'])) ?></div><?php endif; ?></td>
+          <td class="jfn-nowrap"><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) $pro['id']) ?>"><?= esc($pro['pro_number']) ?></a></td>
           <td><strong><?= esc($wo['wo_type']) ?></strong> - <?= esc($wo['level_name']) ?><?php if (! empty($wo['output_item_name']) && in_array($wo['wo_type'], ['L1', 'L2'], true)): ?><br><span class="jfn-caption"><?= esc($wo['output_item_name']) ?></span><?php endif; ?></td>
           <?php $wUom = strtolower((string) ($wo['output_uom'] ?? 'pcs')); $wDec = $wUom === 'kg' ? 2 : 0; ?>
           <td class="jfn-num"><?= esc($fmtNum($wo['qty_target'], $wDec)) ?> <?= esc($wUom) ?></td>
@@ -387,6 +391,29 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
     </table>
   </div>
 </section>
+
+<section class="jfn-card mb-3" id="riwayat-pro">
+  <div class="jfn-card-header"><h2 class="jfn-h3">Riwayat PRO</h2></div>
+  <div class="jfn-table-wrap">
+    <table class="jfn-table">
+      <thead><tr><th scope="col">Waktu</th><th scope="col">Kejadian</th><th scope="col">Dokumen</th><th scope="col">No. PRO</th><th scope="col">No. WO</th><th scope="col">Keterangan</th></tr></thead>
+      <tbody>
+      <?php if ($history === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada riwayat.', 'colspan' => 6]) ?><?php endif; ?>
+      <?php foreach ($history as $event): ?>
+        <tr>
+          <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($event['occurred_at'] ?? null)) ?></td>
+          <td><strong><?= esc($event['event_label'] ?? '-') ?></strong></td>
+          <td><span class="jfn-doc-pill jfn-doc-code"><?= esc($event['document_number'] ?? '-') ?></span></td>
+          <td class="jfn-nowrap"><?php if (! empty($event['pro_id'])): ?><a href="<?= site_url('production/orders/' . (int) $event['pro_id']) ?>"><?= esc($event['pro_number'] ?? '-') ?></a><?php else: ?>-<?php endif; ?></td>
+          <td class="jfn-nowrap"><?php if (! empty($event['wo_id'])): ?><a href="<?= site_url('production/work-orders/' . (int) $event['wo_id']) ?>"><?= esc($event['wo_number'] ?? '-') ?></a><?php else: ?>-<?php endif; ?></td>
+          <td><?= esc($event['detail_label'] ?? '-') ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>

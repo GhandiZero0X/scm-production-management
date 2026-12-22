@@ -286,6 +286,11 @@ final class InMemoryProRepository implements ProRepositoryInterface
         return null;
     }
 
+    public function findProHistory(int $proId): array
+    {
+        return [];
+    }
+
     public function findActiveBomForProduct(int $itemFgId): ?array
     {
         return $itemFgId === 1 ? $this->bomVersion(1, 1, 2, 'ACTIVE', '0.1000') : null;

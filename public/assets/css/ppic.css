@@ -38,6 +38,18 @@ body[data-jfn-domain="D3"] .jfn-main {
 body[data-jfn-domain="D3"] .jfn-main *,
 body[data-jfn-domain="D3"] .jfn-main *::before,
 body[data-jfn-domain="D3"] .jfn-main *::after { box-sizing: border-box; }
+/* Fallback lokal bila CSS global atau Bootstrap terlambat dimuat:
+   panel lonceng tidak boleh tampil sebagai link biru di bawah topbar. */
+body[data-jfn-domain="D3"] #jfnNotifPopover:not(.is-open) { display: none !important; }
+body[data-jfn-domain="D3"] #jfnNotifPopover a {
+  color: inherit;
+  text-decoration: none;
+}
+body[data-jfn-domain="D3"] .jfn-main .jfn-page-header a:not(.btn-jfn-primary):not(.btn-jfn-secondary) {
+  color: inherit;
+  text-decoration: none;
+}
+
 
 /* Flat page header: no pattern, gradient, or decorative shape. */
 body[data-jfn-domain="D3"] .jfn-main .jfn-page-header {
@@ -245,6 +257,28 @@ body[data-jfn-domain="D3"] .jfn-main .form-select:focus {
 }
 body[data-jfn-domain="D3"] .jfn-main .form-control[readonly] {
   border-color: var(--d3-border); background: var(--d3-surface-subtle); color: #475467;
+}
+/* Field terkunci harus terlihat sebagai hasil tercatat, bukan input aktif.
+   Disabled juga mengeluarkan field dari urutan fokus keyboard. */
+body[data-jfn-domain="D3"] .jfn-main .form-control:disabled,
+body[data-jfn-domain="D3"] .jfn-main textarea.form-control:disabled,
+body[data-jfn-domain="D3"] .jfn-main .d3-locked-control {
+  border-color: #d0d5dd; background: #eef1f5; color: #667085;
+  cursor: not-allowed; opacity: 1; box-shadow: none;
+  -webkit-text-fill-color: #667085;
+}
+body[data-jfn-domain="D3"] .jfn-main .input-group:has(> .d3-locked-control) .input-group-text {
+  border-color: #d0d5dd; background: #e4e8ee; color: #667085; cursor: not-allowed;
+}
+body[data-jfn-domain="D3"] .jfn-main input.d3-locked-control[type="number"] {
+  appearance: textfield; -moz-appearance: textfield;
+}
+body[data-jfn-domain="D3"] .jfn-main input.d3-locked-control[type="number"]::-webkit-inner-spin-button,
+body[data-jfn-domain="D3"] .jfn-main input.d3-locked-control[type="number"]::-webkit-outer-spin-button {
+  display: none; margin: 0; -webkit-appearance: none;
+}
+body[data-jfn-domain="D3"] .jfn-main input.d3-locked-control[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  opacity: 0.45; cursor: not-allowed;
 }
 body[data-jfn-domain="D3"] .jfn-main .form-label,
 body[data-jfn-domain="D3"] .jfn-main .jfn-label {
@@ -1705,7 +1739,7 @@ body[data-jfn-domain="D3"] .jfn-main .d3-wo-table,
 body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table,
 body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table,
 body[data-jfn-domain="D3"] .jfn-main .d3-meter-table { font-size: 13.5px; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table { min-width: 768px; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table { min-width: 1040px; }
 body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table { min-width: 704px; }
 body[data-jfn-domain="D3"] .jfn-main .d3-pro-wo-table { min-width: 736px; }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th,
@@ -1728,14 +1762,17 @@ body[data-jfn-domain="D3"] .jfn-main .d3-row-perpcs {
   line-height: 1.45;
   color: var(--d3-muted);
 }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(1) { width: 16%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(2) { width: 12%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(3) { width: 14%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(4) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(1) { width: 13%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(2) { width: 16%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(3) { width: 12%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(4) { width: 12%; }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(5) { width: 14%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(6) { width: 13%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(7) { width: 21%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(8) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(6) { width: 9%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(7) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(8) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(9) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(10) { width: 9%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table td:nth-child(2) .jfn-caption { white-space: normal; }
 
 /* Tab WO: master tetap di atas, detail di bawah. */
 body[data-jfn-domain="D3"] .jfn-main .nav {
@@ -2100,7 +2137,7 @@ body[data-jfn-domain="D3"] .jfn-main .d3-so-limit-form .form-select {
   min-width: 96px;
 }
 
-/* Daftar notifikasi berupa baris datar. Belum dibaca ditandai latar
+/* Daftar notifikasi berupa baris datar. Perlu ditindaklanjuti ditandai latar
    lembut dan teks status yang sudah ada di view. */
 body[data-jfn-domain="D3"] .jfn-main .d3-notification-list { display: grid; }
 body[data-jfn-domain="D3"] .jfn-main .d3-notification-row {
