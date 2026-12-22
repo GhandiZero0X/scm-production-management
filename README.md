@@ -360,16 +360,12 @@ Ringkasan aturan bisnis inti (*Business Rules*) yang ditegakkan di sisi server:
 2. **Harga Jual Normal Multi-Satuan & Pengaman HPP 3 Zona (`BR-15a`, `BR-15c`, `BR-16`)**
    - Harga Jual Normal FG Reguler per satuan pesanan (`unit_id`) dihitung otomatis di server:
 
-     $$
-     \text{Harga Jual Normal} = \left(\text{Estimasi HPP dasar (API D3)} \times \text{conversion\_factor\_snapshot}\right) \times (1 + \text{Margin Jual Standar})
-     $$
+     $`\text{Harga Jual Normal} = \left(\text{Estimasi HPP dasar (API D3)} \times \text{conversion\_factor\_snapshot}\right) \times (1 + \text{Margin Jual Standar})`$
 
    - Rentang tier diskon pada `discount_schemes.tiers` (`jsonb`) selalu dievaluasi terhadap kuantitas satuan dasar (`qty_ordered_base` dalam PCS).
    - Batas bawah aman dihitung dari *Margin Minimum* ($\le$ *Margin Jual Standar*):
 
-     $$
-     \text{Floor Price} = \text{Estimasi HPP per Satuan Pesanan} \times (1 + \text{Margin Minimum})
-     $$
+     $`\text{Floor Price} = \text{Estimasi HPP per Satuan Pesanan} \times (1 + \text{Margin Minimum})`$
 
    - Validasi **3 Zona**: **Zona Aman** ($\ge$ *Floor Price*), **Zona Peringatan** (HPP $\le$ Harga Netto $<$ *Floor Price*, perlu *approval*), dan **Zona Bahaya** ($<$ HPP, dikenakan **Auto-Cap** atau **Hard Block**).
 
@@ -384,9 +380,7 @@ Ringkasan aturan bisnis inti (*Business Rules*) yang ditegakkan di sisi server:
 5. **HPP Bersih Otomatis, Utilitas & Sisa Bahan `WH-PROD` (`BR-18a`–`BR-18g`)**
    - HPP dihitung otomatis tanpa biaya tenaga kerja; utilitas listrik, air, dan gas (`item_type = JASA`) dicatat berdasarkan meteran (`meter_start`/`meter_end`) dan tarif pada `item_standard_costs`:
 
-     $$
-     \text{HPP Total Bersih PRO} = \sum_{n=1}^{3} \text{HPP Level } n + \text{Material SPBB Lanjutan} - \text{total\_hpp\_leftover\_deduction}
-     $$
+     $`\displaystyle \text{HPP Total Bersih PRO} = \sum_{n=1}^{3} \text{HPP Level } n + \text{Material SPBB Lanjutan} - \text{total\_hpp\_leftover\_deduction}`$
 
 6. **Gatekeeper QC Lini WO (`QCI`), Alur Rework & Disposisi Reject (`BR-12`, `BR-S05`, `BR-S06`)**
    - Setiap lini WO (`L1`, `L2`, `L3`, `WO-QC`) wajib lulus pemeriksaan **QC In-Process (`QCI-YYYYMM-XXXX`)** berdasarkan `qc_parameters`. Kegagalan memicu **alur Rework** dan inspeksi ulang (`check_sequence + 1`).
