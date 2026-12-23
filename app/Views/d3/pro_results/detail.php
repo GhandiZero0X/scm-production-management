@@ -26,7 +26,19 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
       <h1 class="jfn-h1 mb-0">PRO Result - <?= esc($res['pro_number']) ?></h1>
       <span class="jfn-chip <?= $res['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($resultStatusLabel) ?></span>
     </div>
-    <p class="jfn-caption mt-1 mb-0">Produk: <strong><?= esc($res['item_code'] . ' - ' . $res['item_name']) ?></strong> | Batch: <?php if (! empty($res['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($res['batch_number']) ?></span><?php else: ?>-<?php endif; ?> | Dicatat: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($res['created_at'] ?? null)) ?></strong> | Dicatat oleh: <?= esc($res['created_by_name'] ?? '-') ?></p>
+    <?php
+    $soList = array_values(array_filter(array_map('trim', explode(',', (string) ($res['so_numbers'] ?? '')))));
+    ?>
+    <div class="d3-wo-meta mt-2">
+      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">PRO:</span> <a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . (int) $res['pro_id']) ?>"><?= esc($res['pro_number']) ?></a></div>
+      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">No. SO:</span> <?php if ($soList !== []): ?><?php foreach ($soList as $soNum): ?><span class="jfn-doc-pill jfn-doc-code"><?= esc($soNum) ?></span><?php endforeach; ?><?php else: ?><strong>-</strong><?php endif; ?></div>
+      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Batch:</span> <?php if (! empty($res['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($res['batch_number']) ?></span><?php else: ?><strong>-</strong><?php endif; ?></div>
+      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Produk:</span> <strong><?= esc($res['item_code'] . ' - ' . $res['item_name']) ?></strong></div>
+    </div>
+    <div class="d3-wo-meta d3-wo-meta--time mt-2">
+      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Dicatat:</span> <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($res['created_at'] ?? null)) ?></strong></div>
+      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Dicatat oleh:</span> <strong><?= esc($res['created_by_name'] ?? '-') ?></strong></div>
+    </div>
   </div>
   <?php if (! empty($canQcInspect) && ($res['status'] ?? '') === 'Pending QC'): ?>
     <div class="jfn-page-actions ppic-actions"><a class="btn-jfn-primary" href="<?= site_url('qc/inspection-reports/create?pro_result_id=' . (int) $res['id']) ?>">Isi QC Akhir</a></div>
