@@ -98,7 +98,7 @@ class ProService implements ProAllocationServiceInterface
     /** @return list<array<string, mixed>> */
     public function getOpenSalesOrdersForForm(?int $itemFgId = null): array
     {
-        $filter = ['limit' => 100, 'order' => 'created_desc'];
+        $filter = ['so_type' => 'REGULER', 'limit' => 100, 'order' => 'created_desc'];
         if ($itemFgId !== null && $itemFgId > 0) {
             $filter['item_fg_id'] = $itemFgId;
         }
