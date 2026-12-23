@@ -9,13 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-09-1
  * Tipe Uji     : White Box
- * Alat Uji    : PHPUnit & pgAdmin (PostgreSQL)
- * Skenario    : Snapshot resep, cadangan, harga RM, dan tarif JASA menjaga HPP historis saat versi BOM atau harga standar
- *               berubah termasuk Perlengkapan QC
- * Harapan     : Snapshot lama tetap menyimpan qty_recipe, qty_reserve, qty_required, dan harga saat PRO dibuat. HPP historis
- *               PRO lama tidak berubah, sedangkan estimasi dan PRO baru memakai BOM ACTIVE serta harga dan tarif JASA terbaru.
- *               Versi BOM lama menjadi INACTIVE sesudah versi baru diaktifkan. Snapshot Perlengkapan QC PRO lama tetap memakai
- *               takaran, cadangan, dan harga saat PRO dibuat sehingga HPP historis tidak berubah.
+ * Alat Uji     : PHPUnit & pgAdmin (PostgreSQL)
+ * Skenario     : PRO lama tidak berubah walaupun resep dan harga standar diganti
+ * Harapan      : PRO lama tetap memakai takaran dan harga saat dibuat, HPP-nya tidak berubah. PRO baru memakai BOM
+ *                Default Aktif dan harga terbaru.
  *
  * @group whitebox
  */

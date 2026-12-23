@@ -108,7 +108,7 @@ class D3DashboardService
         return [
             'kpis' => [
                 'bom_active_count'     => $bomSummary['active_count'],
-                'bom_waiting_activation_count' => $bomSummary['waiting_activation_count'],
+                'bom_belum_default_count' => $bomSummary['belum_default_count'],
                 'std_cost_active'      => $bomSummary['std_cost_active'],
                 'pro_active_count'     => $proCounts['in_progress'],
                 'pro_total_count'      => $proCounts['total'],
@@ -190,27 +190,27 @@ class D3DashboardService
         ];
     }
 
-    /** @return array{active_count: int, waiting_activation_count: int, std_cost_active: int} */
+    /** @return array{active_count: int, belum_default_count: int, std_cost_active: int} */
     private function loadBomSummary(): array
     {
         $bomRow = $this->db->query('SELECT COUNT(*) AS total FROM bom_headers WHERE is_active = TRUE')->getRowArray();
         $stdRow = $this->db->query('SELECT COUNT(*) AS total FROM item_standard_costs WHERE is_active = TRUE')->getRowArray();
-        $waitingActivation = 0;
+        $belumDefault = 0;
         try {
             $waitRow = $this->db->query(
                 "SELECT COUNT(*) AS total
                  FROM bom_headers bh
                  JOIN items i ON i.id = bh.item_fg_id
-                 WHERE bh.status = 'WAITING_QC' AND i.is_active = TRUE"
+                 WHERE bh.status = 'BELUM_DEFAULT' AND i.is_active = TRUE"
             )->getRowArray();
-            $waitingActivation = (int) ($waitRow['total'] ?? 0);
+            $belumDefault = (int) ($waitRow['total'] ?? 0);
         } catch (Throwable) {
-            $waitingActivation = 0;
+            $belumDefault = 0;
         }
 
         return [
             'active_count'     => (int) ($bomRow['total'] ?? 0),
-            'waiting_activation_count' => $waitingActivation,
+            'belum_default_count' => $belumDefault,
             'std_cost_active'  => (int) ($stdRow['total'] ?? 0),
         ];
     }
@@ -386,7 +386,7 @@ class D3DashboardService
             'obstacles' => [
                 ['key' => 'pending_material', 'label' => 'Menunggu Bahan', 'value' => (int) ($woCounts['pending_material'] ?? 0), 'unit' => 'WO', 'tone' => 'amber', 'url' => 'production/work-orders?status=' . rawurlencode('Pending Material')],
                 ['key' => 'rework', 'label' => 'Rework', 'value' => (int) ($woCounts['rework'] ?? 0), 'unit' => 'WO', 'tone' => 'red', 'url' => 'production/work-orders?status=Rework'],
-                ['key' => 'waiting_qc', 'label' => 'Menunggu QC', 'value' => (int) ($qc['PENDING'] ?? 0), 'unit' => 'WO', 'tone' => 'gold', 'url' => 'production/work-orders?qc_status=PENDING'],
+                ['key' => 'qc_pending', 'label' => 'Menunggu QC', 'value' => (int) ($qc['PENDING'] ?? 0), 'unit' => 'WO', 'tone' => 'gold', 'url' => 'production/work-orders?qc_status=PENDING'],
                 ['key' => 'spbb_lanjutan', 'label' => 'SPBB Lanjutan', 'value' => $spbbLanjutanTotal, 'unit' => 'dokumen', 'tone' => 'blue', 'url' => 'production/spbb-requests'],
                 ['key' => 'pro_result_pending_qc', 'label' => 'Hasil Produksi Menunggu QC', 'value' => $this->loadProResultPendingQcCount(), 'unit' => 'PRO Result', 'tone' => 'purple', 'url' => 'production/results?status=' . rawurlencode('Pending QC')],
                 ['key' => 'ready_pro_result', 'label' => 'PRO Siap Diisi Hasilnya', 'value' => $readyResult, 'unit' => 'PRO', 'tone' => 'green', 'url' => 'production/results/create'],
@@ -533,7 +533,7 @@ class D3DashboardService
     {
         $definitions = [
             'ACTIVE' => ['label' => 'Default Aktif', 'tone' => 'green', 'url' => 'production/bom?status=active'],
-            'WAITING_QC' => ['label' => 'Menunggu Aktivasi', 'tone' => 'amber', 'url' => 'production/bom?status=waiting_activation'],
+            'BELUM_DEFAULT' => ['label' => 'Belum Jadi Default', 'tone' => 'amber', 'url' => 'production/bom?status=belum_default'],
             'INACTIVE' => ['label' => 'Nonaktif', 'tone' => 'gray', 'url' => 'production/bom?status=inactive'],
         ];
         $counts = array_fill_keys(array_keys($definitions), 0);

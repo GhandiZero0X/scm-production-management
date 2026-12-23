@@ -9,13 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-10-2
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : PRO Result ditolak bila WO belum selesai, QC belum lulus, qty PCS desimal, atau PRO Result kedua untuk PRO
- *               yang sama
- * Harapan     : Semua percobaan ditolak. PRO Result hanya dapat diinput sesudah L1, L2, dan L3 Completed dan lulus QC untuk
- *               seluruh batch, dengan qty PCS bilangan bulat sama hasil L3. Selama WO masih Rework, PRO Result ditahan sampai
- *               seluruh batch dikerjakan ulang memakai cadangan WH-PROD dan diperiksa ulang sampai lulus. PRO Result kedua
- *               ditolak dengan pesan “PRO Result untuk PRO ini sudah dibuat.”
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : PRO Result belum bisa dibuat kalau WO belum beres
+ * Harapan      : PRO yang belum siap tidak muncul dan kiriman API-nya ditolak. Jumlah beda dari hasil L3 dan PRO
+ *                Result kedua juga ditolak.
  *
  * @group blackbox
  */

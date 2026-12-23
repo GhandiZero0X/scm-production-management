@@ -19,7 +19,7 @@
 <section class="jfn-card">
   <form method="get" class="ppic-filter-grid ppic-filter-grid--bom">
     <div><label class="form-label jfn-label" for="q">Cari produk</label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="Kode atau nama produk"></div>
-    <div><label class="form-label jfn-label" for="status">Status</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><option value="active" <?= $filters['status'] === 'active' ? 'selected' : '' ?>>Default Aktif</option><option value="waiting_activation" <?= $filters['status'] === 'waiting_activation' ? 'selected' : '' ?>>Menunggu Aktivasi</option><option value="inactive" <?= $filters['status'] === 'inactive' ? 'selected' : '' ?>>Nonaktif</option></select></div>
+    <div><label class="form-label jfn-label" for="status">Status</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><option value="active" <?= $filters['status'] === 'active' ? 'selected' : '' ?>>Default Aktif</option><option value="belum_default" <?= $filters['status'] === 'belum_default' ? 'selected' : '' ?>>Belum Jadi Default</option><option value="inactive" <?= $filters['status'] === 'inactive' ? 'selected' : '' ?>>Nonaktif</option></select></div>
     <div><label class="form-label jfn-label" for="version">Versi</label><select class="form-select" id="version" name="version"><option value="">Semua versi</option><?php foreach (($versions ?? []) as $versionOption): ?><option value="<?= esc((string) $versionOption) ?>" <?= (string) $filters['version'] === (string) $versionOption ? 'selected' : '' ?>>v<?= esc((string) $versionOption) ?></option><?php endforeach; ?></select></div>
     <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/bom'), 'submitLabel' => 'Terapkan']) ?>
   </form>
@@ -37,8 +37,8 @@
         <tr>
           <td><strong><?= esc($row['item_code']) ?></strong><br><span class="jfn-caption"><?= esc($row['item_name']) ?></span></td>
           <td data-order="<?= esc((string) $row['version'], 'attr') ?>">v<?= esc((string) $row['version']) ?></td>
-          <td data-order="<?= $row['is_active'] ? '2' : (! empty($row['awaiting_activation']) ? '1' : '0') ?>">
-            <span class="jfn-chip <?= ($row['status'] ?? '') === 'ACTIVE' ? 'jfn-chip-green' : (($row['status'] ?? '') === 'WAITING_QC' ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>">
+          <td data-order="<?= $row['is_active'] ? '2' : (! empty($row['belum_default']) ? '1' : '0') ?>">
+            <span class="jfn-chip <?= ($row['status'] ?? '') === 'ACTIVE' ? 'jfn-chip-green' : (($row['status'] ?? '') === 'BELUM_DEFAULT' ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>">
               <?= esc($row['status_label'] ?? 'Nonaktif') ?>
             </span>
           </td>

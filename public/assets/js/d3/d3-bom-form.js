@@ -167,7 +167,7 @@
         });
         if (filled === 0) warnings.push('Level ' + section.dataset.level + ' belum ada komponen.');
       });
-      warnings.push('Sesudah disimpan, BOM menunggu aktivasi PPIC.');
+      warnings.push('Sesudah disimpan, BOM berstatus Belum Jadi Default.');
       warningEl.textContent = warnings.join(' ');
       warningEl.hidden = false;
     }

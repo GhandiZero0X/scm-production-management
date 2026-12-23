@@ -9,9 +9,9 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-03-2
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : Konsolidasi beberapa SO Partially Delivered dengan FG sama, qty_allocated per SO tersimpan
- * Harapan     : PRO konsolidasi tersimpan dan qty_allocated per SO tercatat.
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : Production menggabungkan dua pesanan produk yang sama jadi satu PRO
+ * Harapan      : PRO tersimpan dengan target sebesar jumlah kedua pesanan. Rincian jumlah per pesanan tetap tercatat.
  *
  * @group blackbox
  */

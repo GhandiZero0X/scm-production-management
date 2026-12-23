@@ -9,17 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-08-1
  * Tipe Uji     : White Box
- * Alat Uji    : PHPUnit & pgAdmin (PostgreSQL)
- * Skenario    : Plafon HPP, HPP Resep Murni, dan HPP aktual membedakan takaran resep dari cadangan terpakai termasuk qty
- *               Perlengkapan QC terpakai
- * Harapan     : Plafon HPP memasukkan seluruh cadangan, sedangkan HPP Resep Murni hanya memakai takaran resep. HPP aktual
- *               memakai qty terpakai akhir termasuk cadangan yang benar-benar terpakai, ditambah utilitas aktual, lalu
- *               dikurangi nilai sisa layak. HPP per unit akhir dihitung dari Total HPP dibagi hasil L3 yang lulus QC, sehingga
- *               hasil kurang dan lebih dari target mengubah HPP per unit. Cadangan yang tidak terpakai tidak masuk biaya
- *               akhir. total_hpp_leftover_deduction terisi Rp 32.000 dan HPP Total Bersih PRO berkurang Rp 32.000, nilai sisa
- *               2 kg tersebut baru dibebankan kembali saat dipakai pada PRO berikutnya. HPP aktual Perlengkapan QC hanya dari
- *               qty terpakai nyata dikali harga standar snapshot. Cadangan Perlengkapan QC tidak terpakai tidak masuk biaya
- *               akhir dan sisa layaknya tetap di WH-PROD.
+ * Alat Uji     : PHPUnit & pgAdmin (PostgreSQL)
+ * Skenario     : HPP dihitung dari bahan yang benar-benar terpakai
+ * Harapan      : Plafon HPP memuat takaran ditambah cadangan, HPP Resep Murni hanya takaran, Perlengkapan QC tampil
+ *                terpisah. HPP akhir memakai bahan yang benar-benar terpakai.
  *
  * @group whitebox
  */

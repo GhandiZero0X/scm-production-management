@@ -9,10 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-06-3
  * Tipe Uji     : White Box
- * Alat Uji    : PHPUnit & pgAdmin (PostgreSQL)
- * Skenario    : Kegagalan layanan D2 saat rilis semua SPBB membatalkan perubahan dan tidak meninggalkan SPBB setengah jadi
- * Harapan     : Seluruh perubahan dibatalkan, status WO tidak berubah sebagian, tidak ada SPBB setengah jadi, dan muncul pesan
- *               kegagalan untuk dicoba lagi.
+ * Alat Uji     : PHPUnit & pgAdmin (PostgreSQL)
+ * Skenario     : Kalau rilis SPBB gagal di tengah, yang sudah berhasil tidak ikut batal
+ * Harapan      : WO yang berhasil tetap Released, yang gagal bisa dicoba lagi. Rilis berikutnya hanya mengurus WO
+ *                yang belum dirilis dan nomor batch tidak berubah.
  *
  * @group whitebox
  */
