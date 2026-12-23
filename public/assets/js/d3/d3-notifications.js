@@ -11,8 +11,30 @@
   var pollUrl = body.dataset.d3NotifPollUrl;
   var pollIntervalMs = Math.max(3, parseInt(body.dataset.d3NotifPollInterval || '10', 10) || 10) * 1000;
   var popupDurationMs = Math.max(3, parseInt(body.dataset.d3NotifPopupDuration || '15', 10) || 15) * 1000;
+  var storageKey = 'd3_notif_seen:' + pollUrl;
   var seen = new Set();
   var firstPoll = true;
+  try {
+    var saved = window.sessionStorage.getItem(storageKey);
+    if (saved) {
+      var parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        parsed.forEach(function (k) { if (k) seen.add(String(k)); });
+        firstPoll = false;
+      }
+    }
+  } catch (e) {
+    // Fallback ke in-memory Set jika sessionStorage tidak tersedia.
+  }
+  function persistSeen() {
+    try {
+      var arr = Array.from(seen);
+      if (arr.length > 300) arr = arr.slice(arr.length - 300);
+      window.sessionStorage.setItem(storageKey, JSON.stringify(arr));
+    } catch (e) {
+      // Abaikan error quota / private mode.
+    }
+  }
   var timer = null;
   var pollSeq = 0;
   var appliedSeq = 0;
@@ -293,12 +315,15 @@
       updateCsrf(data.csrf_hash);
       var events = data.events || [];
       updateTopbar(Number(data.pending_count || 0), events);
+      var addedSeen = false;
       events.forEach(function (event) {
         if (!seen.has(event.key)) {
           seen.add(event.key);
+          addedSeen = true;
           if (!firstPoll) showPopup(event);
         }
       });
+      if (firstPoll || addedSeen) persistSeen();
       firstPoll = false;
     }).catch(function () {
       // Poll berikutnya mencoba lagi. Halaman tetap bisa dipakai.
