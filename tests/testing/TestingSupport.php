@@ -18,8 +18,16 @@ abstract class TestingSupport extends CIUnitTestCase
     protected function db(): BaseConnection
     {
         if ($this->dbConn === null) {
+            // Grup tests bawaan CodeIgniter adalah SQLite :memory:, sedangkan
+            // test case Admin, Warehouse, dan Production (D3) memeriksa
+            // skema PostgreSQL hasil migrate dan seeder. Grup tests hanya
+            // dipakai bila di .env sudah diarahkan ke PostgreSQL, selain itu
+            // pakai koneksi default aplikasi.
+            $config = new Database();
+            $group  = ($config->tests['DBDriver'] ?? '') === 'Postgre' ? 'tests' : 'default';
+
             try {
-                $this->dbConn = Database::connect('tests');
+                $this->dbConn = Database::connect($group);
                 $this->dbConn->initialize();
             } catch (\Throwable $e) {
                 $this->dbConn = Database::connect('default');
@@ -61,6 +69,23 @@ abstract class TestingSupport extends CIUnitTestCase
         )->getRowArray();
 
         return $row !== null;
+    }
+
+    /**
+     * Hitung baris hasil query sederhana untuk test case Admin, Warehouse,
+     * dan Production (D3). $from boleh nama tabel, join, atau subquery
+     * dalam kurung dengan alias, misalnya "(SELECT ...) x".
+     *
+     * @param list<mixed> $binds
+     */
+    protected function countRows(string $from, string $where = '1 = 1', array $binds = []): int
+    {
+        $row = $this->db()->query(
+            "SELECT COUNT(*) AS total FROM {$from} WHERE {$where}",
+            $binds
+        )->getRowArray();
+
+        return (int) ($row['total'] ?? 0);
     }
 
     /**
