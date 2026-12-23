@@ -11,7 +11,7 @@
   var pollUrl = body.dataset.d3NotifPollUrl;
   var pollIntervalMs = Math.max(3, parseInt(body.dataset.d3NotifPollInterval || '10', 10) || 10) * 1000;
   var popupDurationMs = Math.max(3, parseInt(body.dataset.d3NotifPopupDuration || '15', 10) || 15) * 1000;
-  var storageKey = 'd3_notif_seen:' + pollUrl;
+  var storageKey = 'd3_notif_seen:' + (body.dataset.notifRole || '') + ':' + (body.dataset.notifUserId || '') + ':' + pollUrl;
   var seen = new Set();
   var firstPoll = true;
   try {
@@ -194,7 +194,8 @@
 
   function showPopup(event) {
     var stack = document.getElementById('d3NotifToastStack');
-    if (!stack || event.is_resolved) return;
+    var isQcResult = event && (event.type === 'qc_pass' || event.type === 'qc_fail');
+    if (!stack || (event.is_resolved && !isQcResult)) return;
     injectStyles();
     var important = isImportant(event);
 
