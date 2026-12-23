@@ -321,9 +321,10 @@ class PpicMasterService implements HppEstimateServiceInterface
                 ->join('units', 'units.id = items.unit_id')
                 ->whereIn('items.item_type', ['RM', 'JASA', 'QC_CONSUMABLE']);
             if (! empty($filters['q'])) {
+                $q = trim((string) $filters['q']);
                 $builder->groupStart()
-                    ->like('items.code', $filters['q'])
-                    ->orLike('items.name', $filters['q'])
+                    ->ilike('items.code', $q)
+                    ->orIlike('items.name', $q)
                     ->groupEnd();
             }
             if (! empty($filters['item_type'])) {
@@ -542,7 +543,8 @@ class PpicMasterService implements HppEstimateServiceInterface
         $apply = function ($builder) use ($filters) {
             $builder->join('items', 'items.id = bom_headers.item_fg_id');
             if (! empty($filters['q'])) {
-                $builder->groupStart()->like('items.code', $filters['q'])->orLike('items.name', $filters['q'])->groupEnd();
+                $q = trim((string) $filters['q']);
+                $builder->groupStart()->ilike('items.code', $q)->orIlike('items.name', $q)->groupEnd();
             }
             $statusFilter = match (strtolower(trim((string) ($filters['status'] ?? '')))) {
                 'active' => 'ACTIVE',
