@@ -53,6 +53,9 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
         if (strtoupper(trim((string) ($payload['consumption_type'] ?? ''))) === 'QC_INSPECTION') {
             return $this->consumeQcConsumables($payload, $idempotencyKey);
         }
+        if (strtoupper(trim((string) ($payload['consumption_type'] ?? ''))) === 'RM_DELTA') {
+            return $this->consumeRmDelta($payload, $idempotencyKey);
+        }
         $workOrderId = (int) ($payload['work_order_id'] ?? 0);
         $woNumber    = trim((string) ($payload['wo_number'] ?? ''));
         $consumedBy  = (int) ($payload['consumed_by'] ?? 0);
@@ -318,6 +321,196 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
 
         return [
             'wo_number'        => $woNumber,
+            'consumed_batches' => $consumedBatches,
+        ];
+    }
+
+    /**
+     * Potong selisih (delta = qty_consumed - qty_consumed_posted) dari WH-PROD FEFO
+     * saat WO diselesaikan (termasuk perbaikan ulang Rework), tanpa reversal.
+     *
+     * @param array<string, mixed> $payload
+     *
+     * @return array<string, mixed>
+     */
+    private function consumeRmDelta(array $payload, ?string $idempotencyKey = null): array
+    {
+        $workOrderId = (int) ($payload['work_order_id'] ?? 0);
+        $woNumber    = trim((string) ($payload['wo_number'] ?? ''));
+        $consumedBy  = (int) ($payload['consumed_by'] ?? 0);
+
+        if ($workOrderId <= 0 || $woNumber === '' || $consumedBy <= 0) {
+            throw DomainValidationException::unprocessable('VAL-002', 'work_order_id, wo_number, dan consumed_by wajib diisi.');
+        }
+
+        if ($idempotencyKey !== null && trim($idempotencyKey) !== '') {
+            $idempotencyKey = $this->idempotency->requireKey($idempotencyKey);
+            $this->idempotency->assertUniqueInAuditLog('D2', 'PROD_CONSUME', $idempotencyKey, 'VAL-086');
+        } else {
+            $idempotencyKey = null;
+        }
+
+        $whProd = $this->db->query("SELECT id FROM warehouses WHERE code = 'WH-PROD' LIMIT 1")->getRowArray();
+        if ($whProd === null) {
+            throw DomainValidationException::notFound('VAL-002', 'Gudang WH-PROD tidak ditemukan.');
+        }
+        $whProdId = (int) $whProd['id'];
+
+        $todayStr = ($this->clockDate !== null && trim($this->clockDate) !== '')
+            ? trim($this->clockDate)
+            : (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+
+        $consumedBatches = [];
+        $deltaTotal      = '0.0000';
+
+        $this->db->transBegin();
+        try {
+            $this->db->query('/*wh-prod-delta-lock*/ SELECT pg_advisory_xact_lock(hashtext(?))', ['prod-consume-wo-' . $workOrderId]);
+            $lockedWo = $this->db->query(
+                '/*wh-prod-delta-wo*/ SELECT id, pro_id, wo_number, status, qc_status FROM work_orders WHERE id = ? FOR UPDATE',
+                [$workOrderId]
+            )->getRowArray();
+            if ($lockedWo === null || (string) $lockedWo['status'] !== 'Completed' || (string) $lockedWo['wo_number'] !== $woNumber) {
+                throw DomainValidationException::unprocessable('VAL-061', 'Pemotongan bahan WH-PROD hanya dilakukan saat Work Order berstatus Completed.');
+            }
+
+            $snapQuery = $this->db->query(
+                "/*wh-prod-delta-snaps*/ SELECT id, item_id, qty_consumed, qty_consumed_posted
+                 FROM wo_bom_snapshots
+                 WHERE work_order_id = ? AND item_type_snapshot = 'RM'
+                 ORDER BY item_id ASC, id ASC
+                 FOR UPDATE",
+                [$workOrderId]
+            );
+            if ($snapQuery === false) {
+                $err = $this->db->error();
+                throw new \RuntimeException('Gagal membaca snapshot bahan WO: ' . ($err['message'] ?? 'kolom qty_consumed_posted mungkin belum tersedia di database.'));
+            }
+            $snapRows = $snapQuery->getResultArray();
+
+            foreach ($snapRows as $snap) {
+                $snapId   = (int) $snap['id'];
+                $itemId   = (int) $snap['item_id'];
+                $consumed = bcadd((string) ($snap['qty_consumed'] ?? '0'), '0', 4);
+                $posted   = bcadd((string) ($snap['qty_consumed_posted'] ?? '0'), '0', 4);
+                $delta    = bcsub($consumed, $posted, 4);
+
+                if (bccomp($delta, '0.0000', 4) < 0) {
+                    throw DomainValidationException::unprocessable(
+                        'VAL-063b',
+                        'Pemakaian bahan tidak boleh lebih kecil dari jumlah yang sudah dipotong dari WH-PROD (' . $posted . ').'
+                    );
+                }
+                if (bccomp($delta, '0.0000', 4) === 0) {
+                    continue;
+                }
+
+                $balances = $this->db->query(
+                    <<<'SQL'
+                    SELECT sb.id, sb.location_id, sb.batch_id, sb.qty_on_hand,
+                           b.batch_number, b.expired_date
+                    FROM stock_balances sb
+                    JOIN batches b ON b.id = sb.batch_id
+                    WHERE sb.item_id = ?
+                      AND sb.warehouse_id = ?
+                      AND sb.sales_order_id IS NULL
+                      AND sb.qty_on_hand > 0
+                    ORDER BY b.expired_date ASC, sb.batch_id ASC
+                    FOR UPDATE OF sb
+                    SQL,
+                    [$itemId, $whProdId]
+                )->getResultArray();
+
+                $remaining          = $delta;
+                $expiredEncountered = false;
+                foreach ($balances as $bal) {
+                    if (bccomp($remaining, '0.0000', 4) <= 0) {
+                        break;
+                    }
+                    $expiredDate = (string) $bal['expired_date'];
+                    if ($expiredDate <= $todayStr) {
+                        $expiredEncountered = true;
+                        continue;
+                    }
+                    $available = bcadd((string) $bal['qty_on_hand'], '0', 4);
+                    $deduct    = bccomp($available, $remaining, 4) >= 0 ? $remaining : $available;
+
+                    $mutation = $this->stockMutation->stockOut([
+                        'item_id'          => $itemId,
+                        'warehouse_id'     => $whProdId,
+                        'location_id'      => (int) $bal['location_id'],
+                        'batch_id'         => (int) $bal['batch_id'],
+                        'sales_order_id'   => null,
+                        'qty'              => $deduct,
+                        'reference_type'   => 'PROD_CONSUME',
+                        'reference_id'     => $workOrderId,
+                        'reference_number' => $woNumber,
+                        'notes'            => "Pemakaian aktual (delta) {$woNumber}",
+                        'created_by'       => $consumedBy,
+                    ]);
+
+                    $consumedBatches[] = [
+                        'item_id'               => $itemId,
+                        'batch_id'              => (int) $bal['batch_id'],
+                        'batch_number'          => (string) $bal['batch_number'],
+                        'qty_consumed'          => $deduct,
+                        'remaining_wh_prod_qty' => $mutation['new_balance'],
+                        'remaining_wh_prod'     => $mutation['new_balance'],
+                        'expired_date'          => $expiredDate,
+                    ];
+
+                    $remaining = bcsub($remaining, $deduct, 4);
+                }
+
+                if (bccomp($remaining, '0.0000', 4) > 0) {
+                    throw DomainValidationException::unprocessable(
+                        'VAL-063b',
+                        $expiredEncountered
+                            ? 'Batch bahan sisa di Gudang Produksi sudah kedaluwarsa (Expired) dan tidak dapat digunakan.'
+                            : 'Saldo aktif WH-PROD tidak mencukupi untuk konsumsi produksi.'
+                    );
+                }
+
+                $this->db->table('wo_bom_snapshots')
+                    ->where('id', $snapId)
+                    ->update(['qty_consumed_posted' => $consumed]);
+                $deltaTotal = bcadd($deltaTotal, $delta, 4);
+            }
+
+            if ($consumedBatches !== []) {
+                $this->auditLog->record([
+                    'event_category'  => 'TRANSACTION',
+                    'domain_code'     => 'D2',
+                    'action'          => 'PROD_CONSUME',
+                    'status'          => 'SUCCESS',
+                    'entity_type'     => 'work_orders',
+                    'entity_id'       => $workOrderId,
+                    'entity_label'    => $woNumber,
+                    'document_number' => $woNumber,
+                    'new_values'      => [
+                        'consumption_type' => 'RM_DELTA',
+                        'delta_total'      => $deltaTotal,
+                        'consumed_batches' => $consumedBatches,
+                    ],
+                    'payload'         => [
+                        'idempotency_key'  => $idempotencyKey,
+                        'consumption_type' => 'RM_DELTA',
+                    ],
+                    'source'          => ! empty($payload['_source']) ? (string) $payload['_source'] : 'app',
+                    'user_id'         => $consumedBy,
+                ]);
+            }
+
+            $this->db->transCommit();
+        } catch (Throwable $e) {
+            $this->db->transRollback();
+            throw $e;
+        }
+
+        return [
+            'work_order_id'    => $workOrderId,
+            'wo_number'        => $woNumber,
+            'delta_total'      => $deltaTotal,
             'consumed_batches' => $consumedBatches,
         ];
     }

@@ -9,13 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-BR17-1
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : Request SPBB Lanjutan hanya saat Cadangan Rework dan saldo alokasi habis, dengan alasan dan notifikasi PPIC
- *               termasuk Perlengkapan QC
- * Harapan     : Request tersimpan hanya sesudah Cadangan Sisa item terkait benar benar 0, masuk antrean D2, dan PPIC Manager
- *               mendapat notifikasi. Notifikasi PPIC bukan persetujuan pemakaian cadangan, karena cadangan WH-PROD dipakai
- *               langsung saat rework. SPBB Lanjutan Perlengkapan QC hanya tersimpan sesudah alokasi dan cadangan habis, masuk
- *               antrean D2, dan PPIC mendapat notifikasi tanpa persetujuan PPIC.
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : Bahan tambahan hanya diminta kalau cadangan sudah habis
+ * Harapan      : Pengajuan masuk antrean Gudang dan PPIC menerima notifikasi tanpa perlu menyetujui. Perlengkapan QC
+ *                tambahan juga hanya diminta sesudah alokasinya habis.
  *
  * @group blackbox
  */

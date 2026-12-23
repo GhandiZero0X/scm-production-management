@@ -101,7 +101,7 @@ $fmtInputQty = static function (mixed $value): string {
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/bom') ?>">Kembali ke Daftar Master BOM</a>
     <h1 class="jfn-h1"><?= $isEdit ? 'Buat Versi Baru Master BOM' : 'Tambah Master BOM' ?></h1>
-    <p class="jfn-caption mt-1 mb-0">Versi lama tidak diedit. Simpan untuk membuat versi berikutnya yang menunggu aktivasi PPIC.</p>
+    <p class="jfn-caption mt-1 mb-0">Versi lama tidak diedit. Simpan untuk membuat versi berikutnya yang belum jadi Default.</p>
   </div>
 </div>
 
@@ -166,7 +166,7 @@ $fmtInputQty = static function (mixed $value): string {
           <div class="col-12">
             <input type="hidden" name="is_active" value="0">
             <div class="jfn-alert jfn-alert-info mb-0">
-              <span>Setelah disimpan, versi ini berstatus <strong>Menunggu Aktivasi</strong>. PPIC menjadikannya Default Aktif sebelum dipakai PRO.</span>
+              <span>Setelah disimpan, versi ini berstatus <strong>Belum Jadi Default</strong>. PPIC menjadikannya Default Aktif sebelum dipakai PRO.</span>
             </div>
           </div>
           <div class="col-12">

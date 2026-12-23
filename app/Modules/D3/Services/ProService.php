@@ -98,7 +98,7 @@ class ProService implements ProAllocationServiceInterface
     /** @return list<array<string, mixed>> */
     public function getOpenSalesOrdersForForm(?int $itemFgId = null): array
     {
-        $filter = ['limit' => 100, 'order' => 'created_desc'];
+        $filter = ['so_type' => 'REGULER', 'limit' => 100, 'order' => 'created_desc'];
         if ($itemFgId !== null && $itemFgId > 0) {
             $filter['item_fg_id'] = $itemFgId;
         }
@@ -329,9 +329,9 @@ class ProService implements ProAllocationServiceInterface
                 ]);
             }
             $bomStatus = PpicMasterService::bomStatusOf($bom);
-            if ($bomStatus === 'WAITING_QC') {
-                throw DomainValidationException::unprocessable('VAL-002', 'Versi BOM yang dipilih masih menunggu aktivasi PPIC dan belum bisa dipakai untuk PRO.', [
-                    'validation' => ['Versi BOM yang dipilih masih menunggu aktivasi PPIC dan belum bisa dipakai untuk PRO.'],
+            if ($bomStatus === 'BELUM_DEFAULT') {
+                throw DomainValidationException::unprocessable('VAL-002', 'Versi BOM yang dipilih belum jadi Default dan belum bisa dipakai untuk PRO.', [
+                    'validation' => ['Versi BOM yang dipilih belum jadi Default dan belum bisa dipakai untuk PRO.'],
                 ]);
             }
             if (! in_array($bomStatus, ['ACTIVE', 'INACTIVE'], true)) {

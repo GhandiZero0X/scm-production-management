@@ -9,12 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-05-2
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : Stok RM kurang, WO tetap Released dan SPBB Draft diterbitkan ke Gudang termasuk Perlengkapan QC
- * Harapan     : WO tetap Released, bukan Pending Material. SPBB Draft tetap diterbitkan dan menampilkan item Stok Kurang atau
- *               Stok Kosong beserta tombol + Terima / Restok RM ke warehouse/receiving/create. Eksekusi level terkait tetap
- *               menunggu SPBB Awal Posted. Kekurangan Perlengkapan QC tampil Stok Kurang atau Stok Kosong pada SPBB Draft
- *               tahap terkait dan eksekusi menunggu SPBB Awal Posted.
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : Stok bahan kurang, WO tetap dirilis dan Gudang yang diminta menyiapkan
+ * Harapan      : WO tetap Released dan SPBB Awal terbit ke Gudang dengan tanda Stok Kurang. WO belum bisa dikerjakan
+ *                sebelum SPBB diposting Gudang.
  *
  * @group blackbox
  */

@@ -9,12 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-02-2
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : Harga, takaran, batch_qty, dan reserve_pct tidak valid ditolak termasuk Perlengkapan QC
- * Harapan     : Semua input tidak valid ditolak dengan pesan yang sesuai. Reserve hanya menerima 0 sampai 100 persen dan item
- *               BOM L1 sampai L3 wajib mempunyai harga standar aktif sebelum BOM diaktifkan. Input Perlengkapan QC tidak valid
- *               ditolak dan BOM tidak dapat diaktifkan sebelum takaran, cadangan, dan harga standar Perlengkapan QC tiap tahap
- *               valid.
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : Isian BOM dan harga yang tidak masuk akal ditolak
+ * Harapan      : Isian yang salah ditolak dengan pesan sesuai kolomnya. BOM yang bahannya belum punya harga standar
+ *                bisa disimpan sebagai Belum Jadi Default, tetapi belum bisa dijadikan Default Aktif.
  *
  * @group blackbox
  */

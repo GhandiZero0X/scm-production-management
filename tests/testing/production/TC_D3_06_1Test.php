@@ -9,17 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-06-1
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : Rilis SPBB Awal L1 sampai L3 sekaligus memakai snapshot Takaran Masak, Cadangan Rework, dan Total Dialokasikan
- *               dan Perlengkapan QC ke WH-PROD
- * Harapan     : SPBB Awal L1, L2, dan L3 diterbitkan dalam satu aksi. Snapshot dan Detail WO menampilkan qty_recipe sebagai
- *               Takaran Masak, qty_reserve sebagai Cadangan Rework, dan qty_required sebagai Total Dialokasikan. Saat PRO
- *               mulai dirilis, batch_number produksi format BTH-PRO-YYYYMM-000001 terbentuk satu kali dan nomor yang sama
- *               tampil pada PRO, WO L1, L2, L3, PRO Result, IR, sampai stok gudang. Rilis ulang tidak mengganti nomor batch.
- *               Snapshot menyimpan harga standar saat PRO dibuat sebagai riwayat, dan qty_reserve_used per item bahan mulai
- *               dari 0 sebelum cadangan dipakai. Snapshot WO menyimpan takaran standar, cadangan, total alokasi, dan harga
- *               standar Perlengkapan QC tiap tahap. SPBB Awal membawa Perlengkapan QC dari WH-RM ke WH-PROD bersama bahan
- *               tahap terkait.
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : Rilis SPBB Awal menyiapkan bahan ketiga tahap sekaligus
+ * Harapan      : Ketiga WO menjadi Released. SPBB hanya berisi bahan yang belum cukup di WH-PROD, utilitas tidak
+ *                masuk SPBB, dan nomor batch sama untuk PRO dan ketiga WO.
  *
  * @group blackbox
  */

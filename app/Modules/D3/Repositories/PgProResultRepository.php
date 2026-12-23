@@ -65,6 +65,7 @@ class PgProResultRepository implements ProResultRepositoryInterface
                    po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
                    COALESCE((SELECT wo.execution_notes FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3'), '') AS l3_execution_notes,
+                   COALESCE((SELECT STRING_AGG(DISTINCT so.so_number, ', ' ORDER BY so.so_number) FROM pro_so_allocations psa INNER JOIN sales_orders so ON so.id = psa.sales_order_id WHERE psa.pro_id = po.id), '') AS so_numbers,
                    i.code AS item_code, i.name AS item_name, i.net_weight_grams, un.code AS unit_code,
                    u.full_name AS created_by_name
             FROM pro_results pr
@@ -132,6 +133,7 @@ class PgProResultRepository implements ProResultRepositoryInterface
                    po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
                    COALESCE((SELECT wo.execution_notes FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3'), '') AS l3_execution_notes,
+                   COALESCE((SELECT STRING_AGG(DISTINCT so.so_number, ', ' ORDER BY so.so_number) FROM pro_so_allocations psa INNER JOIN sales_orders so ON so.id = psa.sales_order_id WHERE psa.pro_id = po.id), '') AS so_numbers,
                    i.code AS item_code, i.name AS item_name, i.net_weight_grams, un.code AS unit_code,
                    u.full_name AS created_by_name
             FROM pro_results pr

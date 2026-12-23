@@ -9,10 +9,9 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-12-1
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : Retur Approved dan Replacement In Progress dengan sisa qty dapat dibuatkan PRO Tambahan Retur
- * Harapan     : Dua retur yang masih mempunyai sisa tampil di daftar D3 dan dapat dibuatkan PRO Tambahan Retur beserta WO L1,
- *               L2, dan L3. Retur tanpa sisa tidak tampil dan pembuatan PRO ditolak backend.
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : Retur pelanggan yang belum diganti bisa dibuatkan PRO tambahan
+ * Harapan      : PRO tambahan tersimpan beserta WO L1, L2, dan L3. Retur yang sisanya habis tidak bisa dipilih lagi.
  *
  * @group blackbox
  */

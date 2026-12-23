@@ -866,7 +866,7 @@ Table bom_headers {
   item_fg_id integer [not null, note: 'Item FG pemilik resep dalam satuan dasar (FR-D3-01)']
   version integer [not null, default: 1]
   is_active boolean [not null, default: true, note: 'Hanya 1 BOM aktif per FG']
-  status varchar(20) [not null, default: 'WAITING_QC', note: 'WAITING_QC | ACTIVE | INACTIVE']
+  status varchar(20) [not null, default: 'BELUM_DEFAULT', note: 'BELUM_DEFAULT | ACTIVE | INACTIVE']
   notes text
   created_by integer [not null]
   updated_by integer

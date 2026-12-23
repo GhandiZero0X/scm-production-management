@@ -142,7 +142,7 @@ class D3NotificationService
                      so_item.product_name AS so_product_name, so_item.qty_total AS so_qty
                  FROM master_log_activities log
                  LEFT JOIN sales_orders so
-                        ON log.action = 'APPROVE' AND so.id = log.entity_id
+                        ON log.action = 'APPROVE' AND so.id = log.entity_id AND so.so_type = 'REGULER'
                  LEFT JOIN spbb_documents spbb
                         ON log.action = 'POST_SPBB' AND spbb.id = log.entity_id
                  LEFT JOIN spbb_documents requested_spbb

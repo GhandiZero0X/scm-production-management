@@ -9,14 +9,11 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-04-2
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : Status WO dan gate QC berjalan berurutan, QC tidak lulus membuat seluruh batch Rework dan cadangan
- *               Perlengkapan QC
- * Harapan     : SPBB dapat dirilis lebih awal, tetapi eksekusi tahap berikutnya menunggu tahap sebelumnya Completed dan lulus
- *               QC untuk seluruh batch. QC tidak lulus mengubah WO menjadi Rework untuk seluruh batch, memakai cadangan bahan
- *               di WH-PROD langsung tanpa persetujuan PPIC, dan riwayat inspeksi ulang tersimpan. Tidak ada pembagian qty
- *               bagus, reject, atau rework per WO. Pemeriksaan ulang memakai cadangan Perlengkapan QC di WH-PROD. Hanya QC
- *               Inspector mencatat qty terpakai, Production Staff tidak mengisi dan tidak melihat harga Perlengkapan QC.
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : QC tidak lulus, Production mengerjakan ulang seluruh batch dan tahap berikutnya menunggu
+ * Harapan      : Hasil QC tidak lulus membuat WO L2 berstatus Rework, seluruh batch dikerjakan ulang
+ *                Production memakai cadangan WH-PROD tanpa persetujuan PPIC, PPIC hanya memantau,
+ *                dan WO L3 belum bisa dimulai sebelum L2 lulus pemeriksaan ulang.
  *
  * @group blackbox
  */

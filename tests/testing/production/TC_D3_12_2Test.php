@@ -9,9 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-12-2
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : HPP PRO Tambahan muncul pada Laporan Laba Rugi D1
- * Harapan     : HPP PRO Tambahan muncul pada Total HPP Produksi di Laporan Laba Rugi.
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : HPP PRO tambahan retur tercatat di laporan produksi
+ * Harapan      : PRO tambahan retur tampil di laporan beserta batch, hasil L3, dan total HPP. Production tidak bisa
+ *                membuka laporan HPP.
  *
  * @group blackbox
  */

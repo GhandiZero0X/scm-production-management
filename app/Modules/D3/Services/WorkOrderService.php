@@ -321,6 +321,10 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                     $availItems = $rmCheck;
                 }
 
+                // Kurangi saldo WH-PROD dengan jatah WO aktif lain yang belum dipotong
+                // agar WO baru tidak menganggap stok milik WO lain sebagai sisa bebas.
+                $reservedByOthers = $this->reservedWhProdByOtherWos($woId, array_keys($rmSnaps));
+
                 $spbbItems = [];
                 foreach ($availItems as $availItem) {
                     $itemId = (int) ($availItem['item_id'] ?? 0);
@@ -331,17 +335,22 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                     // Kontrak D2 API-09: wh_prod_active_qty adalah saldo aktif
                     // WH-PROD, recommended_from_wh_prod bagian kebutuhan yang
                     // ditutup saldo itu, net_spbb_qty sisanya dari WH-RM.
-                    $qtyReq     = PpicMasterService::decimal($availItem['qty_required'] ?? '0', 4);
-                    $fromWhProd = PpicMasterService::decimal(
-                        $availItem['recommended_from_wh_prod'] ?? $availItem['wh_prod_active_qty'] ?? '0',
+                    $qtyReq       = PpicMasterService::decimal($availItem['qty_required'] ?? '0', 4);
+                    $whProdActive = PpicMasterService::decimal($availItem['wh_prod_active_qty'] ?? '0', 4);
+                    $rawFrom      = PpicMasterService::decimal(
+                        $availItem['recommended_from_wh_prod'] ?? $whProdActive,
                         4
                     );
+                    $reservedOther = $reservedByOthers[$itemId] ?? '0.0000';
+                    $freeWhProd    = bcsub($whProdActive, $reservedOther, 4);
+                    if (bccomp($freeWhProd, '0.0000', 4) < 0) {
+                        $freeWhProd = '0.0000';
+                    }
+                    $fromWhProd = bccomp($rawFrom, $freeWhProd, 4) > 0 ? $freeWhProd : $rawFrom;
                     if (bccomp($fromWhProd, $qtyReq, 4) > 0) {
                         $fromWhProd = $qtyReq;
                     }
-                    $nettoSpbb = isset($availItem['net_spbb_qty'])
-                        ? PpicMasterService::decimal($availItem['net_spbb_qty'], 4)
-                        : bcsub($qtyReq, $fromWhProd, 4);
+                    $nettoSpbb = bcsub($qtyReq, $fromWhProd, 4);
                     if (bccomp($nettoSpbb, '0.0000', 4) < 0) {
                         $nettoSpbb = '0.0000';
                     }
@@ -798,16 +807,12 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                             if (is_array($candidate) && (int) ($candidate['item_id'] ?? 0) === $itemId) { $rowIn = $candidate; break; }
                         }
                     }
+                    $hasConsumedInput = array_key_exists('qty_consumed', $rowIn)
+                        && $rowIn['qty_consumed'] !== '' && $rowIn['qty_consumed'] !== null;
                     $hasLeftoverInput = array_key_exists('qty_leftover', $rowIn)
                         && $rowIn['qty_leftover'] !== '' && $rowIn['qty_leftover'] !== null;
-                    if ($isComplete && ! $hasLeftoverInput) {
-                        throw DomainValidationException::unprocessable('VAL-002', 'Qty sisa bahan layak pakai ' . ($snap['item_code'] ?? '') . ' wajib diisi eksplisit saat menyelesaikan WO, termasuk 0 bila habis.');
-                    }
-                    $qtyLeftover = $hasLeftoverInput
-                        ? $this->strictDecimal($rowIn['qty_leftover'], 'Qty sisa bahan layak pakai')
-                        : PpicMasterService::decimal($snap['qty_leftover'] ?? '0', 4);
-                    if (bccomp($qtyLeftover, '0.0000', 4) < 0) {
-                        throw DomainValidationException::unprocessable('VAL-002', 'Qty sisa bahan layak pakai tidak boleh negatif.');
+                    if ($isComplete && ! $hasConsumedInput && ! $hasLeftoverInput) {
+                        throw DomainValidationException::unprocessable('VAL-002', 'Jumlah bahan terpakai ' . ($snap['item_code'] ?? '') . ' wajib diisi saat menyelesaikan WO, termasuk 0 bila tidak terpakai.');
                     }
                     $qtyReq = PpicMasterService::decimal($snap['qty_required'], 4);
                     // Bahan tambahan lanjutan dialokasikan ke snapshot item ini
@@ -820,24 +825,49 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                         $lanjutanUsed[$itemId] = true;
                     }
                     $maxLeftover = bcadd($qtyReq, $extra, 4);
-                    if (bccomp($qtyLeftover, $maxLeftover, 4) > 0) {
-                        throw DomainValidationException::unprocessable('VAL-002', 'Qty sisa bahan (' . ($snap['item_code'] ?? '') . ') tidak boleh melebihi kebutuhan ditambah SPBB Lanjutan yang sudah diposting (' . $maxLeftover . ').');
-                    }
                     $qtyRecipe = PpicMasterService::decimal($snap['qty_recipe'] ?? $qtyReq, 4);
                     $qtyReserve = PpicMasterService::decimal($snap['qty_reserve'] ?? '0', 4);
-                    if (! $hasLeftoverInput) {
-                        // Simpan progres tanpa sisa: pertahankan pemakaian dan
-                        // cadangan sebelumnya, jangan anggap semua terpakai.
-                        $qtyConsumed = PpicMasterService::decimal($snap['qty_consumed'] ?? '0', 4);
-                        $qtyLeftover = bccomp($qtyConsumed, '0.0000', 4) > 0 || bccomp($qtyLeftover, '0.0000', 4) > 0
-                            ? $qtyLeftover : $maxLeftover;
-                        $qtyReserveUsed = PpicMasterService::decimal($snap['qty_reserve_used'] ?? '0', 4);
-                    } else {
+                    if ($hasConsumedInput) {
+                        $qtyConsumed = $this->strictDecimal($rowIn['qty_consumed'], 'Jumlah bahan terpakai');
+                        if (bccomp($qtyConsumed, '0.0000', 4) < 0) {
+                            throw DomainValidationException::unprocessable('VAL-002', 'Jumlah bahan terpakai tidak boleh negatif.');
+                        }
+                        if (bccomp($qtyConsumed, $maxLeftover, 4) > 0) {
+                            throw DomainValidationException::unprocessable('VAL-002', 'Jumlah bahan terpakai (' . ($snap['item_code'] ?? '') . ') tidak boleh melebihi total alokasi (' . $maxLeftover . ').');
+                        }
+                        $qtyLeftover = bcsub($maxLeftover, $qtyConsumed, 4);
+                        $reserveUsedRaw = bcsub($qtyConsumed, $qtyRecipe, 4);
+                        $qtyReserveUsed = bccomp($reserveUsedRaw, '0.0000', 4) < 0
+                            ? '0.0000'
+                            : (bccomp($reserveUsedRaw, $qtyReserve, 4) > 0 ? $qtyReserve : $reserveUsedRaw);
+                    } elseif ($hasLeftoverInput) {
+                        $qtyLeftover = $this->strictDecimal($rowIn['qty_leftover'], 'Qty sisa bahan layak pakai');
+                        if (bccomp($qtyLeftover, '0.0000', 4) < 0) {
+                            throw DomainValidationException::unprocessable('VAL-002', 'Qty sisa bahan layak pakai tidak boleh negatif.');
+                        }
+                        if (bccomp($qtyLeftover, $maxLeftover, 4) > 0) {
+                            throw DomainValidationException::unprocessable('VAL-002', 'Qty sisa bahan (' . ($snap['item_code'] ?? '') . ') tidak boleh melebihi kebutuhan ditambah SPBB Lanjutan yang sudah diposting (' . $maxLeftover . ').');
+                        }
                         $qtyConsumed = bcsub($maxLeftover, $qtyLeftover, 4);
                         $reserveUsedRaw = bcsub($qtyConsumed, $qtyRecipe, 4);
                         $qtyReserveUsed = bccomp($reserveUsedRaw, '0.0000', 4) < 0
                             ? '0.0000'
                             : (bccomp($reserveUsedRaw, $qtyReserve, 4) > 0 ? $qtyReserve : $reserveUsedRaw);
+                    } else {
+                        // Simpan progres tanpa input bahan: pertahankan pemakaian dan
+                        // cadangan sebelumnya, jangan anggap semua terpakai.
+                        $qtyConsumed = PpicMasterService::decimal($snap['qty_consumed'] ?? '0', 4);
+                        $qtyLeftover = PpicMasterService::decimal($snap['qty_leftover'] ?? '0', 4);
+                        $qtyLeftover = bccomp($qtyConsumed, '0.0000', 4) > 0 || bccomp($qtyLeftover, '0.0000', 4) > 0
+                            ? $qtyLeftover : $maxLeftover;
+                        $qtyReserveUsed = PpicMasterService::decimal($snap['qty_reserve_used'] ?? '0', 4);
+                    }
+                    $qtyPosted = PpicMasterService::decimal($snap['qty_consumed_posted'] ?? '0', 4);
+                    if (bccomp($qtyConsumed, $qtyPosted, 4) < 0) {
+                        throw DomainValidationException::unprocessable(
+                            'VAL-002',
+                            'Jumlah bahan terpakai (' . ($snap['item_code'] ?? '') . ') tidak boleh lebih kecil dari jumlah yang sudah dipotong dari WH-PROD (' . $qtyPosted . ').'
+                        );
                     }
                     $subtotal    = bcmul($qtyConsumed, $stdCost, 2);
                     $hppMaterial = bcadd($hppMaterial, $subtotal, 2);
@@ -886,6 +916,10 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
 
             $this->repo->updateWorkOrder($woId, $updateWo);
             $this->repo->recalculateProHpp((int) $wo['pro_id']);
+
+            if ($isComplete) {
+                $this->postWhProdConsumption($wo, (int) ($actor['id'] ?? 0));
+            }
 
             $newValues['status']     = $newStatus;
             $newValues['qty_output'] = $qtyOutput;
@@ -1565,15 +1599,19 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
         }
 
         $items = [];
+        $deltaSignature = [];
         foreach ($snapshots as $snap) {
             if (($snap['item_type_snapshot'] ?? '') !== 'RM') {
                 continue;
             }
             $itemId      = (int) $snap['item_id'];
             $qtyConsumed = PpicMasterService::decimal($snap['qty_consumed'] ?? '0', 4);
-            if (bccomp($qtyConsumed, '0.0000', 4) <= 0) {
+            $qtyPosted   = PpicMasterService::decimal($snap['qty_consumed_posted'] ?? '0', 4);
+            $delta       = bcsub($qtyConsumed, $qtyPosted, 4);
+            if (bccomp($delta, '0.0000', 4) <= 0) {
                 continue;
             }
+            $deltaSignature[] = $itemId . ':' . $qtyPosted . '->' . $qtyConsumed;
             if (isset($items[$itemId])) {
                 $items[$itemId]['qty_consumed'] = bcadd($items[$itemId]['qty_consumed'], $qtyConsumed, 4);
                 $items[$itemId]['qty_leftover'] = bcadd(
@@ -1602,14 +1640,16 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
         }
 
         $svc = $this->whProdConsumption ?? Services::whProdConsumption();
+        $deltaHash = substr(hash('sha256', implode('|', $deltaSignature)), 0, 12);
 
         return $svc->consumeNet([
-            'work_order_id' => $woId,
-            'wo_number'     => (string) $wo['wo_number'],
-            'pro_id'        => (int) $wo['pro_id'],
-            'consumed_by'   => $inspectorId,
-            'items'         => array_values($items),
-        ], 'prod-consume-wo-' . $woId);
+            'consumption_type' => 'RM_DELTA',
+            'work_order_id'    => $woId,
+            'wo_number'        => (string) $wo['wo_number'],
+            'pro_id'           => (int) $wo['pro_id'],
+            'consumed_by'      => $inspectorId,
+            'items'            => array_values($items),
+        ], 'prod-consume-wo-' . $woId . '-delta-' . $deltaHash);
     }
 
     /**
@@ -1619,6 +1659,70 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
      *
      * @return list<array<string, mixed>>
      */
+    /**
+     * Hitung jatah WH-PROD yang masih dipegang WO aktif lain (belum dipotong),
+     * supaya WO baru tidak ikut menghitung saldo tersebut sebagai sisa bebas.
+     *
+     * @param list<int> $itemIds
+     *
+     * @return array<int, string>
+     */
+    private function reservedWhProdByOtherWos(int $excludeWoId, array $itemIds): array
+    {
+        $cleanIds = array_values(array_filter(array_unique(array_map('intval', $itemIds)), static fn (int $id): bool => $id > 0));
+        if ($cleanIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($cleanIds), '?'));
+        $params       = array_merge([$excludeWoId], $cleanIds);
+        $sql = "SELECT wbs.item_id,
+                       COALESCE(SUM(
+                           GREATEST(
+                               COALESCE(wbs.qty_from_wh_prod, 0)
+                               + COALESCE(spbb_in.qty_issued, 0)
+                               - CASE
+                                   WHEN wbs.item_type_snapshot = 'RM' THEN COALESCE(wbs.qty_consumed_posted, 0)
+                                   ELSE COALESCE(wbs.qty_consumed, 0)
+                                 END,
+                               0
+                           )
+                       ), 0) AS reserved_qty
+                FROM wo_bom_snapshots wbs
+                INNER JOIN work_orders wo ON wo.id = wbs.work_order_id
+                LEFT JOIN (
+                    SELECT sd.wo_id, si.item_id, COALESCE(SUM(si.qty_issued), 0) AS qty_issued
+                    FROM spbb_documents sd
+                    INNER JOIN spbb_items si ON si.spbb_id = sd.id
+                    WHERE sd.status = 'Posted'
+                    GROUP BY sd.wo_id, si.item_id
+                ) spbb_in ON spbb_in.wo_id = wo.id AND spbb_in.item_id = wbs.item_id
+                WHERE wo.id <> ?
+                  AND wo.status IN ('Released', 'In Progress', 'Rework', 'Completed')
+                  AND wo.qc_status <> 'LULUS'
+                  AND wbs.item_type_snapshot IN ('RM', 'QC_CONSUMABLE')
+                  AND wbs.item_id IN ({$placeholders})
+                GROUP BY wbs.item_id";
+
+        try {
+            $query = $this->db->query($sql, $params);
+            if ($query === false) {
+                return [];
+            }
+            $reserved = [];
+            foreach ($query->getResultArray() as $row) {
+                $iid = (int) ($row['item_id'] ?? 0);
+                if ($iid > 0) {
+                    $reserved[$iid] = PpicMasterService::decimal($row['reserved_qty'] ?? '0', 4);
+                }
+            }
+
+            return $reserved;
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
     /** @param list<array<string, mixed>> $docs */
     private function hasUnpostedSpbbAwal(array $docs): bool
     {

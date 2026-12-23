@@ -12,7 +12,7 @@
         </div>
         <div class="d-flex justify-content-between py-2 border-bottom">
           <span class="jfn-caption">Status</span>
-          <strong class="small text-end">Menunggu Aktivasi</strong>
+          <strong class="small text-end">Belum Jadi Default</strong>
         </div>
         <div class="d-flex justify-content-between py-2 border-bottom">
           <span class="jfn-caption">L1 Penggorengan</span>

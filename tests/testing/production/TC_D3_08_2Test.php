@@ -9,9 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-08-2
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web) & Postman (REST API v1)
- * Skenario    : HPP tidak dapat diinput manual
- * Harapan     : Tidak ada input manual; HPP hanya dihitung otomatis oleh sistem.
+ * Alat Uji     : Browser (UI Web) & Postman (REST API v1)
+ * Skenario     : HPP tidak bisa diketik manual oleh siapa pun
+ * Harapan      : Tidak ada kolom isian HPP dan kiriman HPP atau harga lewat API ditolak. HPP hanya berubah dari
+ *                takaran, sisa bahan, meter, dan Perlengkapan QC terpakai.
  *
  * @group blackbox
  */

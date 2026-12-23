@@ -9,11 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-10-1
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : Seluruh WO Completed dan lulus QC, PRO Result sama dengan hasil L3 dan tersimpan Pending QC
- * Harapan     : PRO Result tersimpan berstatus Pending QC dalam PCS dan terkirim ke D4 dengan batch_number yang sama.
- *               qty_produced dan qty_good sama dengan hasil L3, qty_reject dan qty_rework nol, dan alasan selisih dari Catatan
- *               WO L3 tersimpan bila hasil L3 berbeda dari target PRO. Reject hanya ditetapkan pada Inspection Report akhir.
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : PRO Result mencatat hasil akhir sama dengan hasil L3
+ * Harapan      : Jumlah PRO Result terisi sendiri sama dengan hasil L3 dan tidak bisa diubah. PRO Result berstatus
+ *                Pending QC dan masuk antrean pemeriksaan akhir.
  *
  * @group blackbox
  */

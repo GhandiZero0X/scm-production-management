@@ -9,13 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-04-1
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : PRO membentuk WO L1 dan L2 output WIP KG serta L3 output PCS
- * Harapan     : WO L1 beroutput KG dengan nama WIP-L1 Keripik Kentang Tawar dan target 100,00 KG. WO L2 beroutput KG dengan
- *               nama WIP-L2 Keripik Kentang Berbumbu dan target 100,00 KG. WO L3 beroutput PCS dengan nama FG dan target 1000
- *               PCS. Hanya ada WO L1, L2, dan L3. output_uom dan output_item_name tersimpan. Label nomor WO berwarna #FE8504,
- *               label BATCH berwarna #533416, dan label IRR pada riwayat berwarna #462C7D. Nomor batch yang tampil sama pada
- *               PRO dan seluruh WO.
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : Satu PRO membentuk tiga WO, L1, L2, dan L3
+ * Harapan      : WO hanya tiga, L1 dan L2 target 100 KG, L3 target 1000 PCS. Sesudah dirilis, PRO dan ketiga WO
+ *                memakai nomor batch yang sama.
  *
  * @group blackbox
  */

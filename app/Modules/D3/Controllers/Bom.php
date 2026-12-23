@@ -63,7 +63,7 @@ class Bom extends BaseController
         try {
             $detail = $this->service->createBom($this->request->getPost(), $this->actor(), 'web');
             return redirect()->to(site_url('production/bom/' . $detail['id']))
-                ->with('success', 'Master BOM versi ' . $detail['version'] . ' dibuat dan menunggu aktivasi PPIC.')
+                ->with('success', 'Master BOM versi ' . $detail['version'] . ' dibuat dan belum jadi Default.')
                 ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => 'Lihat Master BOM']);
         } catch (DomainValidationException $e) {
             return redirect()->back()->withInput()->with('errors', $this->errors($e))->with('old', $this->request->getPost());
@@ -83,7 +83,7 @@ class Bom extends BaseController
     {
         try {
             $detail = $this->service->updateBom($id, $this->request->getPost(), $this->actor(), 'web');
-            $message = 'Versi baru Master BOM v' . $detail['version'] . ' dibuat dan menunggu aktivasi PPIC. Versi lama tidak berubah.';
+            $message = 'Versi baru Master BOM v' . $detail['version'] . ' dibuat dan belum jadi Default. Versi lama tidak berubah.';
             return redirect()->to(site_url('production/bom/' . $detail['id']))->with('success', $message)
                 ->with('success_link', ['url' => site_url('production/bom/' . $detail['id']), 'label' => 'Lihat Master BOM']);
         } catch (DomainValidationException $e) {
@@ -125,7 +125,7 @@ class Bom extends BaseController
         $version = (int) $this->request->getGet('version');
         return [
             'q' => trim((string) $this->request->getGet('q')),
-            'status' => in_array($status, ['active', 'inactive', 'waiting_activation', 'waiting_qc'], true) ? $status : '',
+            'status' => in_array($status, ['active', 'inactive', 'belum_default'], true) ? $status : '',
             'version' => $version > 0 ? (string) $version : '',
         ];
     }

@@ -218,9 +218,9 @@ final class ProServiceTest extends CIUnitTestCase
 
         try {
             $service->createPro($this->proInput(['bom_header_id' => 4]), ['id' => 5, 'role_code' => 'production']);
-            $this->fail('PRO dengan BOM Menunggu Aktivasi seharusnya ditolak.');
+            $this->fail('PRO dengan BOM Belum Jadi Default seharusnya ditolak.');
         } catch (DomainValidationException $e) {
-            $this->assertStringContainsString('menunggu aktivasi PPIC', $e->getMessage());
+            $this->assertStringContainsString('belum jadi Default', $e->getMessage());
         }
         $this->assertSame([], $repo->pros);
     }
@@ -301,7 +301,7 @@ final class InMemoryProRepository implements ProRepositoryInterface
             1 => $this->bomVersion(1, 1, 2, 'ACTIVE', '0.1000'),
             2 => $this->bomVersion(2, 1, 1, 'INACTIVE', '0.2000'),
             3 => $this->bomVersion(3, 2, 1, 'INACTIVE', '0.1000'),
-            4 => $this->bomVersion(4, 1, 3, 'WAITING_QC', '0.1000'),
+            4 => $this->bomVersion(4, 1, 3, 'BELUM_DEFAULT', '0.1000'),
             default => null,
         };
     }

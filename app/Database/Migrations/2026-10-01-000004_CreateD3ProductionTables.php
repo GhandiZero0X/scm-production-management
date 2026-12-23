@@ -38,7 +38,7 @@ class CreateD3ProductionTables extends Migration
             'item_fg_id' => ['type' => 'INTEGER', 'null' => false],
             'version'    => ['type' => 'INTEGER', 'null' => false, 'default' => 1],
             'is_active'  => ['type' => 'BOOLEAN', 'null' => false, 'default' => true],
-            'status'     => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false, 'default' => 'WAITING_QC'],
+            'status'     => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false, 'default' => 'BELUM_DEFAULT'],
             'notes'      => ['type' => 'TEXT', 'null' => true],
             'created_by' => ['type' => 'INTEGER', 'null' => false],
             'updated_by' => ['type' => 'INTEGER', 'null' => true],
@@ -185,6 +185,7 @@ class CreateD3ProductionTables extends Migration
             'meter_start'            => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => true],
             'meter_end'              => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => true],
             'qty_consumed'           => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'qty_consumed_posted'    => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
             'standard_cost_snapshot' => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false],
             'subtotal_cost'          => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false],
         ]);

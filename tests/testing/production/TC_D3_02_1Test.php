@@ -9,17 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-02-1
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : PPIC mengelola harga standar RM dan JASA lalu memasukkannya sebagai item BOM tanpa input Tarif Overhead
- *               Utilitas Preset dan Perlengkapan QC
- * Harapan     : Harga standar dan bom_items tersimpan. Form dan Detail BOM tidak menampilkan input Tarif Overhead Utilitas
- *               Preset. Utilitas masuk HPP sebagai item JASA dan reserve JASA selalu 0 persen. Detail BOM menampilkan Plafon
- *               HPP per PCS termasuk cadangan dan HPP Resep Murni per PCS. Item JASA utilitas bersifat non-inventori, tidak
- *               masuk WH-RM, SPBB, atau Stock Ledger, tetapi masuk Estimasi HPP dan HPP aktual. Harga standar Perlengkapan QC
- *               tersimpan dan hanya terlihat PPIC serta QC Inspector. Detail BOM menampilkan takaran standar dan cadangan
- *               Perlengkapan QC terpisah, Plafon HPP memasukkan keduanya, HPP Resep Murni hanya takaran standar tanpa
- *               cadangan. Perlengkapan QC bersifat inventori dan dialokasikan lewat SPBB Awal ke WH-PROD, berbeda dari JASA
- *               non-inventori.
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : PPIC mengisi harga standar bahan, utilitas, dan Perlengkapan QC
+ * Harapan      : Detail BOM menampilkan Plafon HPP dan HPP Resep Murni per PCS, biaya Perlengkapan QC tampil
+ *                terpisah. Harga standar hanya terlihat PPIC dan Admin, tidak terlihat Production dan QC Inspector.
  *
  * @group blackbox
  */

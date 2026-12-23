@@ -64,9 +64,9 @@ final class PpicMasterServiceTest extends CIUnitTestCase
     public function testBomStatusLabelsAreExplicit(): void
     {
         $this->assertSame('Default Aktif', PpicMasterService::bomStatusLabel('ACTIVE'));
-        $this->assertSame('Menunggu Aktivasi', PpicMasterService::bomStatusLabel('WAITING_QC'));
+        $this->assertSame('Belum Jadi Default', PpicMasterService::bomStatusLabel('BELUM_DEFAULT'));
         $this->assertSame('Nonaktif', PpicMasterService::bomStatusLabel('INACTIVE'));
-        $this->assertSame('WAITING_QC', PpicMasterService::bomStatusOf(['status' => 'WAITING_QC', 'is_active' => false]));
+        $this->assertSame('BELUM_DEFAULT', PpicMasterService::bomStatusOf(['status' => 'BELUM_DEFAULT', 'is_active' => false]));
         $this->assertSame('INACTIVE', PpicMasterService::bomStatusOf(['status' => 'INACTIVE', 'is_active' => false]));
     }
 
