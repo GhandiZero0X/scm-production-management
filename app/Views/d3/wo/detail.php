@@ -170,7 +170,16 @@ foreach ($siblings as $s) {
       <div class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?> <?= $isLocked ? 'is-locked' : $sibState ?>" <?= $isLocked ? 'title="Menunggu ' . esc($prevType, 'attr') . ' selesai dan lulus QC"' : '' ?>>
     <?php endif; ?>
       <div class="fw-bold small"><?= esc($sib['wo_type'] . ' - ' . $sib['level_name']) ?></div>
-      <div class="jfn-caption"><?= $isLocked ? 'Terkunci &bull; Menunggu ' . esc($prevType) : esc((string) ($sib['display_status'] ?? $woStatusLabel((string) $sib['status']))) . ' | ' . esc($qcStatusLabel((string) $sib['qc_status'], (string) $sib['status'])) ?></div>
+      <?php
+      $sibStatusText = (string) ($sib['display_status'] ?? $woStatusLabel((string) $sib['status']));
+      $sibQcText = (string) $qcStatusLabel((string) $sib['qc_status'], (string) $sib['status']);
+      $sibCaption = $isLocked
+          ? 'Terkunci &bull; Menunggu ' . esc($prevType)
+          : (str_contains($sibStatusText, 'Menunggu QC') && $sibQcText === 'Menunggu QC'
+              ? esc($sibStatusText)
+              : esc($sibStatusText) . ' | ' . esc($sibQcText));
+      ?>
+      <div class="jfn-caption"><?= $sibCaption ?></div>
     <?php if (! $isLocked && ($canView ?? false)): ?></a><?php else: ?></div><?php endif; ?>
     <?php if ($sibIdx < count($visibleSiblings) - 1): ?>
       <div class="wo-step-arrow <?= $sibDone ? 'is-done' : '' ?>" aria-hidden="true">
@@ -376,7 +385,6 @@ foreach ($siblings as $s) {
             <th scope="col" class="d3-col-center">Cadangan Terpakai</th>
             <th scope="col" class="d3-col-center">Cadangan Sisa</th>
             <th scope="col" class="d3-col-center">Total Dialokasikan</th>
-            <th scope="col" class="d3-col-center">Dari Sisa WH-PROD</th>
             <th scope="col" class="d3-col-center">Terpakai</th>
             <th scope="col" class="d3-col-center">Sisa Akhir</th>
             <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Subtotal Biaya</th><?php endif; ?>
@@ -384,7 +392,7 @@ foreach ($siblings as $s) {
         </thead>
         <tbody>
         <?php if ($rmItems === []): ?>
-          <tr><td colspan="<?= ! empty($canViewFinancials) ? 10 : 9 ?>" class="text-center jfn-caption">Tidak ada bahan pada tahap ini.</td></tr>
+          <tr><td colspan="<?= ! empty($canViewFinancials) ? 9 : 8 ?>" class="text-center jfn-caption">Tidak ada bahan pada tahap ini.</td></tr>
         <?php endif; ?>
         <?php foreach ($rmItems as $rm): ?>
           <?php
@@ -400,7 +408,6 @@ foreach ($siblings as $s) {
             <td class="d3-col-center"><?= esc($fmtNum($rmReserveUsed, 2)) ?></td>
             <td class="d3-col-center fw-semibold"><?= esc($fmtNum($rmReserveLeft, 2)) ?></td>
             <td class="d3-col-center"><?= esc($fmtNum($rmMaxAlloc, 2)) ?></td>
-            <td class="d3-col-center"><?= esc($fmtNum($rm['qty_from_wh_prod'], 2)) ?></td>
             <td class="d3-col-center d3-col-150">
               <?php $rmIsInt = in_array(strtoupper(trim((string) ($rm['unit_code'] ?? ''))), ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'], true); ?>
               <?php $rmRecorded = (float) ($rm['qty_consumed'] ?? 0) > 0 || (float) ($rm['qty_leftover'] ?? 0) > 0 || (float) ($rm['qty_reserve_used'] ?? 0) > 0 || ($wo['status'] ?? '') === 'Completed'; ?>
@@ -645,18 +652,8 @@ foreach ($siblings as $s) {
     <div class="d3-stat-grid">
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Status WO</div><div class="fw-semibold"><?= esc($woStatusLabel((string) $wo['status'])) ?></div></div></div>
       <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Hasil QC</div><div class="fw-semibold"><?= esc($qcStatusLabel((string) $wo['qc_status'], (string) $wo['status'])) ?></div></div></div>
-      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Target</div><div class="fw-semibold"><?= esc($fmtNum($wo['qty_target'], $woUomDec)) ?> <?= esc($woUomLower) ?></div></div></div>
-      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Hasil Produksi</div><div class="fw-semibold"><?= esc($fmtNum($wo['qty_output'] ?? 0, $woUomDec)) ?> <?= esc($woUomLower) ?></div></div></div>
-      <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Batch</div><div class="fw-semibold"><?php if ($batchNumber !== ''): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($batchNumber) ?></span><?php else: ?>Belum mulai<?php endif; ?></div></div></div>
     </div>
-    <?php $lastInspection = $qcInspections[0] ?? null; ?>
-    <?php if ($lastInspection !== null): ?>
-      <div class="d3-stat-grid mt-3">
-        <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Pemeriksa</div><div class="fw-semibold">QC Inspector</div></div></div>
-        <div class="col-6 col-md-3"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Diperiksa</div><div class="fw-semibold"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($lastInspection['inspected_at'] ?? null)) ?></div></div></div>
-        <div class="col-12 col-md-6"><div class="p-2 rounded-3 bg-light border"><div class="jfn-caption">Catatan QC</div><div class="fw-semibold"><?= esc(trim((string) ($lastInspection['notes'] ?? $lastInspection['findings'] ?? '')) !== '' ? (string) ($lastInspection['notes'] ?? $lastInspection['findings']) : '-') ?></div></div></div>
-      </div>
-    <?php elseif (($wo['qc_status'] ?? '') === 'PENDING' && $wo['status'] === 'Completed'): ?>
+    <?php if ($qcInspections === [] && ($wo['qc_status'] ?? '') === 'PENDING' && $wo['status'] === 'Completed'): ?>
       <p class="jfn-caption mt-3 mb-0">Menunggu QC Inspector. Belum ada hasil pemeriksaan.</p>
     <?php endif; ?>
     <?php if ($canInspectNow): ?><a class="btn-jfn-primary btn-jfn-sm mt-3" href="<?= site_url('qc/line-inspections/inspect/' . (int) $wo['id']) ?>">Isi QC</a><?php endif; ?>
