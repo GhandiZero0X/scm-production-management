@@ -160,15 +160,18 @@ class DeliveryOrderService
         }
 
         $pendingBySoi   = $this->getPendingSiapKirimQtyBySoItem();
-        $fgStockMap     = $this->getAvailableStockMap('WH-FG');
-        $defectStockMap = $this->getAvailableStockMap('WH-DEFECT', 'SIAP_JUAL_REJECT');
+        $defectStockMap = $this->getAvailableStockMap('WH-DEFECT', 'SIAP_JUAL_REJECT', null, true);
         $filteredOrders = [];
 
         foreach ($orders as $order) {
-            $cid = (int) ($order['customer_id'] ?? 0);
+            $soId = (int) ($order['sales_order_id'] ?? $order['id'] ?? 0);
+            $cid  = (int) ($order['customer_id'] ?? 0);
             $order['customer_code'] = (string) ($custMap[$cid]['code'] ?? '');
             $order['customer_name'] = (string) ($custMap[$cid]['name'] ?? ('Customer #' . $cid));
 
+            // Selaras dengan DoDispatchService: stok WH-FG dikunci per sales_order_id,
+            // sedangkan stok WH-DEFECT (DO REJECT) memakai pool SIAP_JUAL_REJECT tanpa kunci SO.
+            $fgStockMap   = $soId > 0 ? $this->getAvailableStockMap('WH-FG', null, $soId) : [];
             $items        = is_array($order['items'] ?? null) ? $order['items'] : [];
             $hasRemaining = false;
 
@@ -212,28 +215,49 @@ class DeliveryOrderService
      *
      * @return array<int, float>
      */
-    private function getAvailableStockMap(string $warehouseCode, ?string $rejectDisposition = null): array
-    {
+    private function getAvailableStockMap(
+        string $warehouseCode,
+        ?string $rejectDisposition = null,
+        ?int $salesOrderId = null,
+        bool $requireUnassignedSo = false
+    ): array {
         try {
-            $filter = [
-                'warehouse_code'  => $warehouseCode,
-                'exclude_expired' => true,
-                'per_page'        => 200,
-            ];
-            if ($rejectDisposition !== null) {
-                $filter['reject_disposition'] = $rejectDisposition;
-            }
+            $map  = [];
+            $page = 1;
 
-            $res     = $this->stockBalanceQuery->getAvailableBalances($filter);
-            $details = is_array($res['details'] ?? null) ? $res['details'] : [];
-            $map     = [];
-
-            foreach ($details as $row) {
-                $itemId = (int) ($row['item_id'] ?? 0);
-                if ($itemId > 0) {
-                    $map[$itemId] = ($map[$itemId] ?? 0.0) + (float) ($row['qty_on_hand'] ?? 0);
+            do {
+                $filter = [
+                    'warehouse_code'  => $warehouseCode,
+                    'exclude_expired' => true,
+                    'page'            => $page,
+                    'per_page'        => 200,
+                ];
+                if ($rejectDisposition !== null) {
+                    $filter['reject_disposition'] = $rejectDisposition;
                 }
-            }
+                if ($salesOrderId !== null && $salesOrderId > 0) {
+                    $filter['sales_order_id'] = $salesOrderId;
+                }
+
+                $res     = $this->stockBalanceQuery->getAvailableBalances($filter);
+                $details = is_array($res['details'] ?? null) ? $res['details'] : [];
+
+                foreach ($details as $row) {
+                    if ($requireUnassignedSo && ($row['sales_order_id'] ?? null) !== null) {
+                        continue;
+                    }
+                    if ($salesOrderId !== null && $salesOrderId > 0 && (int) ($row['sales_order_id'] ?? 0) !== $salesOrderId) {
+                        continue;
+                    }
+                    $itemId = (int) ($row['item_id'] ?? 0);
+                    if ($itemId > 0) {
+                        $map[$itemId] = ($map[$itemId] ?? 0.0) + (float) ($row['qty_on_hand'] ?? 0);
+                    }
+                }
+
+                $totalPages = (int) ($res['pagination']['total_pages'] ?? 1);
+                $page++;
+            } while ($details !== [] && $page <= $totalPages);
 
             return $map;
         } catch (Throwable) {
