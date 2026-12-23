@@ -360,16 +360,17 @@ Ringkasan aturan bisnis inti (*Business Rules*) yang ditegakkan di sisi server:
 2. **Harga Jual Normal Multi-Satuan & Pengaman HPP 3 Zona (`BR-15a`, `BR-15c`, `BR-16`)**
    - Harga Jual Normal FG Reguler per satuan pesanan (`unit_id`) dihitung otomatis di server:
 
-     ```math
-     \text{Harga Jual Normal} = \left(\text{Estimasi HPP dasar (API D3)} \times \text{conversion\_factor\_snapshot}\right) \times (1 + \text{Margin Jual Standar})
-     ```
+     | Rumus Harga Jual Normal |
+     | :--- |
+     | $`\text{Harga Jual Normal} = \left(\text{Estimasi HPP dasar (API D3)} \times \text{conversion\_factor\_snapshot}\right) \times (1 + \text{Margin Jual Standar})`$ |
 
    - Rentang tier diskon pada `discount_schemes.tiers` (`jsonb`) selalu dievaluasi terhadap kuantitas satuan dasar (`qty_ordered_base` dalam PCS).
    - Batas bawah aman dihitung dari *Margin Minimum* ($\le$ *Margin Jual Standar*):
 
-     ```math
-     \text{Floor Price} = \text{Estimasi HPP per Satuan Pesanan} \times (1 + \text{Margin Minimum})
-     ```
+     | Rumus Floor Price |
+     | :--- |
+     | $`\text{Floor Price} = \text{Estimasi HPP per Satuan Pesanan} \times (1 + \text{Margin Minimum})`$ |
+
    - Validasi **3 Zona**: **Zona Aman** ($\ge$ *Floor Price*), **Zona Peringatan** (HPP $\le$ Harga Netto $<$ *Floor Price*, perlu *approval*), dan **Zona Bahaya** ($<$ HPP, dikenakan **Auto-Cap** atau **Hard Block**).
 
 3. **FEFO, Monitoring Umur Stok (`WH-RM` & `WH-PROD`) & SPBB Netto (`BR-17`, `BR-18d`, `BR-S01`–`BR-S03`)**
@@ -383,9 +384,9 @@ Ringkasan aturan bisnis inti (*Business Rules*) yang ditegakkan di sisi server:
 5. **HPP Bersih Otomatis, Utilitas & Sisa Bahan `WH-PROD` (`BR-18a`–`BR-18g`)**
    - HPP dihitung otomatis tanpa biaya tenaga kerja; utilitas listrik, air, dan gas (`item_type = JASA`) dicatat berdasarkan meteran (`meter_start`/`meter_end`) dan tarif pada `item_standard_costs`:
 
-     ```math
-     \text{HPP Total Bersih PRO} = \sum_{n=1}^{3} \text{HPP Level } n + \text{Material SPBB Lanjutan} - \text{total\_hpp\_leftover\_deduction}
-     ```
+     | Rumus HPP Total Bersih PRO |
+     | :--- |
+     | $`\displaystyle \text{HPP Total Bersih PRO} = \sum_{n=1}^{3} \text{HPP Level } n + \text{Material SPBB Lanjutan} - \text{total\_hpp\_leftover\_deduction}`$ |
 
 6. **Gatekeeper QC Lini WO (`QCI`), Alur Rework & Disposisi Reject (`BR-12`, `BR-S05`, `BR-S06`)**
    - Setiap lini WO (`L1`, `L2`, `L3`, `WO-QC`) wajib lulus pemeriksaan **QC In-Process (`QCI-YYYYMM-XXXX`)** berdasarkan `qc_parameters`. Kegagalan memicu **alur Rework** dan inspeksi ulang (`check_sequence + 1`).
@@ -395,8 +396,12 @@ Ringkasan aturan bisnis inti (*Business Rules*) yang ditegakkan di sisi server:
    - Klaim retur (`RET`) hanya sah diajukan dari DO berstatus `Diterima` paling lambat **24 jam** sejak `received_at`. Penggantian dilakukan melalui **PRO Tambahan** (wajib IR baru) dan **DO Pengganti** (`is_billable = false`).
 
 8. **Laba Rugi, Audit Trail & Keamanan Ekspor (`BR-S10`–`BR-S13*`)**
-   - $\text{Net Sales} = \text{Penjualan Kotor} - \text{Retur} - \text{Diskon} + \text{Penjualan Reject}$
-   - $\text{Laba/Rugi Kotor} = \text{Net Sales} - \text{Total HPP Produksi (API D3)}$
+
+   | Rumus Laba Rugi |
+   | :--- |
+   | $`\text{Net Sales} = \text{Penjualan Kotor} - \text{Retur} - \text{Diskon} + \text{Penjualan Reject}`$ |
+   | $`\text{Laba/Rugi Kotor} = \text{Net Sales} - \text{Total HPP Produksi (API D3)}`$ |
+
    - Seluruh aktivitas dicatat ke `master_log_activities` (*append-only*) dengan redaksi kredensial otomatis, dan ekspor CSV menerapkan sanitasi *CSV Injection*.
 
 ---
@@ -447,6 +452,7 @@ scm-production-management/
 │   ├── database/                      # Pengujian database
 │   ├── feature/                       # Integration/contract test (Core/, D2/)
 │   ├── session/                       # Pengujian sesi
+│   ├── testing/                       # 67 test case PHPUnit Admin (28) & Warehouse (39) + TestingSupport & README_TESTING.md
 │   └── unit/                          # Unit test lintas domain (Core/, D1/, D2/, D3/, D4/, & service root)
 ├── writable/                          # Cache, logs, session, uploads, debugbar
 ├── composer.json                      # Dependensi PHP (CI4, Dompdf, OTPHP, QR Code, PHPUnit)
@@ -501,14 +507,23 @@ vendor/bin/phpunit tests/unit/D3
 vendor/bin/phpunit tests/unit/D4
 vendor/bin/phpunit tests/feature
 vendor/bin/phpunit tests/unit/Core/SecurityAuditComplianceTest.php
+
+# Menjalankan 67 test case Admin & Warehouse di tests/testing/ (tanpa coverage driver)
+php vendor/phpunit/phpunit/phpunit --no-coverage tests/testing/admin/TC_SYS_06_6Test.php
+php vendor/phpunit/phpunit/phpunit --no-coverage tests/testing/warehouse/TC_D2_02_4Test.php
+php vendor/phpunit/phpunit/phpunit --no-coverage --group whitebox tests/testing
+php vendor/phpunit/phpunit/phpunit --no-coverage --group blackbox tests/testing
+php vendor/phpunit/phpunit/phpunit --no-coverage tests/testing/admin
+php vendor/phpunit/phpunit/phpunit --no-coverage tests/testing/warehouse
 ```
 
-Laporan hasil uji dan *code coverage* (jika *driver coverage* seperti Xdebug/PCOV aktif) akan dihasilkan pada direktori `build/logs/`.
+Laporan hasil uji dan *code coverage* (jika *driver coverage* seperti Xdebug/PCOV aktif) akan dihasilkan pada direktori `build/logs/`. Gunakan flag `--no-coverage` jika driver coverage tidak terpasang karena `phpunit.dist.xml` mengaktifkan `failOnWarning="true"`. Panduan lengkap folder test case tersedia di [tests/testing/README_TESTING.md](tests/testing/README_TESTING.md).
 
 #### Kategori Pengujian yang Dicakup
 1. **Unit Test (`tests/unit/`)**: Multi-satuan & konversi, skema diskon & harga jual (`D1`), Receiving RM `PERUSAHAAN`/`UMKM`, Rekap Saldo terkelompok per Item & SPBB FEFO (`D2`), BOM, harga standar, PRO/WO, meteran utilitas & HPP (`D3`), evaluasi dinamis `qc_parameters` (`D4`), serta `Core` (Auth, Email OTP, TOTP, LiveSync, RoleNotification, Timezone `Asia/Jakarta`, Master Log append-only).
 2. **Feature / Integration Test (`tests/feature/`)**: Kontrak API Core Admin (`CoreAdminApiContractTest.php`) dan alur Gudang D2 (`ReceivingRmTest.php`, `SpbbFefoTest.php`, `ReceiptsTest.php`, `DoDispatchTest.php`, `WarehouseApiContractTest.php`, `WarehouseExportTest.php`).
 3. **Security Test (`tests/unit/Core/SecurityAuditComplianceTest.php`)**: Verifikasi kepatuhan 6 pilar keamanan aplikasi (CSRF, XSS, Mass Assignment, `SafeRedirect`, RBAC/anti-IDOR, redaksi audit log & sanitasi ekspor CSV).
+4. **Test Case Admin & Warehouse (`tests/testing/`)**: 67 test case berbasis ID dokumen uji (**28 Admin** di `tests/testing/admin/` dan **39 Warehouse** di `tests/testing/warehouse/`), dilengkapi tag `@group whitebox` (16 test) dan `@group blackbox` (51 test) menggunakan helper `Tests\Testing\TestingSupport`.
 
 ### B. Pengujian End-to-End API via Postman
 
