@@ -57,10 +57,10 @@
     document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
       const qtyReq = parseFloat(tr.dataset.qtyReq || '0') || 0;
       const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
-      const rawLeftover = tr.querySelector('.wo-leftover-input')?.value.trim() ?? '';
-      const consumed = rawLeftover === ''
+      const rawConsumed = tr.querySelector('.wo-consumed-input')?.value.trim() ?? '';
+      const consumed = rawConsumed === ''
         ? Math.max(0, parseFloat(tr.dataset.qtyConsumed || '0') || 0)
-        : Math.max(0, qtyReq - Math.max(0, parseFloat(rawLeftover) || 0));
+        : Math.max(0, Math.min(qtyReq, parseFloat(rawConsumed) || 0));
       rmTotal += consumed * stdCost;
     });
     let jasaTotal = 0;
@@ -128,16 +128,19 @@
   document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
     const qtyReq = parseFloat(tr.dataset.qtyReq || '0') || 0;
     const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
-    const inp = tr.querySelector('.wo-leftover-input');
-    const usedEl = tr.querySelector('.rm-used');
+    const inp = tr.querySelector('.wo-consumed-input');
+    const leftoverEl = tr.querySelector('.rm-leftover');
     const subEl = tr.querySelector('.rm-sub');
     const recalcRm = () => {
-      const rawLeftover = inp?.value.trim() ?? '';
-      const consumed = rawLeftover === ''
+      const rawConsumed = inp?.value.trim() ?? '';
+      const consumed = rawConsumed === ''
         ? Math.max(0, parseFloat(tr.dataset.qtyConsumed || '0') || 0)
-        : Math.max(0, qtyReq - Math.max(0, parseFloat(rawLeftover) || 0));
-      const sub = consumed * stdCost;
-      if (usedEl) usedEl.textContent = consumed.toLocaleString('id-ID', { maximumFractionDigits: 4 });
+        : Math.max(0, parseFloat(rawConsumed) || 0);
+      const leftover = rawConsumed === '' && parseFloat(tr.dataset.qtyConsumed || '0') === 0
+        ? qtyReq
+        : Math.max(0, qtyReq - consumed);
+      const sub = Math.min(qtyReq, consumed) * stdCost;
+      if (leftoverEl) leftoverEl.textContent = leftover.toLocaleString('id-ID', { maximumFractionDigits: 4 });
       if (subEl) subEl.textContent = window.D3Format.rupiah(sub);
       updateLiveTotals();
     };
@@ -217,10 +220,10 @@
     return sErr === '' && eErr === '';
   };
 
-  const validateLeftover = (inp) => {
-    const maxVal = parseFloat(inp.getAttribute('data-max-leftover') || '0');
+  const validateConsumed = (inp) => {
+    const maxVal = parseFloat(inp.getAttribute('data-max-consumed') || '0');
     const curVal = parseFloat(inp.value || '0');
-    const errEl = inp.parentElement?.querySelector('.rm-leftover-err');
+    const errEl = inp.parentElement?.querySelector('.rm-consumed-err');
     let err = '';
     if (Number.isFinite(curVal) && curVal < 0) {
       err = 'Tidak boleh negatif.';
@@ -241,9 +244,9 @@
   startTimeEl?.addEventListener('change', validateTimes);
   endTimeEl?.addEventListener('input', validateTimes);
   endTimeEl?.addEventListener('change', validateTimes);
-  document.querySelectorAll('.wo-leftover-input').forEach(inp => {
-    inp.addEventListener('input', () => validateLeftover(inp));
-    inp.addEventListener('change', () => validateLeftover(inp));
+  document.querySelectorAll('.wo-consumed-input').forEach(inp => {
+    inp.addEventListener('input', () => validateConsumed(inp));
+    inp.addEventListener('change', () => validateConsumed(inp));
   });
 
   const hasInvalidMeters = (requireMeters = false) => {
@@ -288,14 +291,14 @@
       errToast = (startedAtErr?.textContent || completedAtErr?.textContent || 'Waktu eksekusi tidak valid.');
     }
 
-    document.querySelectorAll('.wo-leftover-input').forEach(inp => {
+    document.querySelectorAll('.wo-consumed-input').forEach(inp => {
       if (requireMeters && inp.value.trim() === '' && !inp.disabled && !inp.readOnly && !invalidEl) {
         invalidEl = inp;
         inp.classList.add('is-invalid');
-        errToast = 'Sisa akhir tiap bahan wajib diisi sebelum menyelesaikan WO, termasuk 0 bila habis.';
-      } else if (!validateLeftover(inp) && !invalidEl) {
+        errToast = 'Jumlah bahan terpakai wajib diisi sebelum menyelesaikan WO, termasuk 0 bila tidak terpakai.';
+      } else if (!validateConsumed(inp) && !invalidEl) {
         invalidEl = inp;
-        errToast = 'Sisa akhir layak pakai tidak boleh melebihi total bahan keluar.';
+        errToast = 'Jumlah bahan terpakai tidak boleh melebihi total alokasi.';
       }
     });
 
@@ -346,20 +349,12 @@
     });
   }
 
-  document.getElementById('btnKeepReserve')?.addEventListener('click', () => {
-    document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
-      const inp = tr.querySelector('.wo-leftover-input');
-      if (!inp || inp.disabled || inp.readOnly) return;
-      const res = parseFloat(tr.dataset.qtyReserve || '0') || 0;
-      inp.value = String(parseFloat(res.toFixed(4)));
-      inp.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-  });
   document.getElementById('btnUseAllReserve')?.addEventListener('click', () => {
     document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
-      const inp = tr.querySelector('.wo-leftover-input');
+      const inp = tr.querySelector('.wo-consumed-input');
       if (!inp || inp.disabled || inp.readOnly) return;
-      inp.value = '0';
+      const maxVal = parseFloat(tr.dataset.qtyReq || '0') || 0;
+      inp.value = String(parseFloat(maxVal.toFixed(4)));
       inp.dispatchEvent(new Event('input', { bubbles: true }));
     });
   });
@@ -370,10 +365,10 @@
     let invalidEl = null;
     let message = '';
     if (paneId === 'wo-tab-bahan') {
-      document.querySelectorAll('.wo-leftover-input').forEach((inp) => {
-        if (!validateLeftover(inp) && !invalidEl) {
+      document.querySelectorAll('.wo-consumed-input').forEach((inp) => {
+        if (!validateConsumed(inp) && !invalidEl) {
           invalidEl = inp;
-          message = 'Sisa akhir layak pakai tidak boleh melebihi total bahan keluar.';
+          message = 'Jumlah bahan terpakai tidak boleh melebihi total alokasi.';
         }
       });
     }
