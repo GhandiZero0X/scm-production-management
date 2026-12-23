@@ -9,16 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-07-1
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : Production hanya mencatat hasil jadi L1, L2, L3 kurang, pas, dan lebih dari target, lengkap waktu, operator,
- *               dan meter utilitas tanpa mengisi Perlengkapan QC
- * Harapan     : Production hanya mencatat hasil jadi pada qty_output dan alasan selisih pada Catatan bila hasil tidak sama
- *               dengan target. Production tidak mengisi qty bagus, reject, rework, harga, atau HPP. Hasil kurang, pas, dan
- *               lebih tersimpan dengan output_uom yang benar, input KG desimal langkah 0,01 dan PCS bilangan bulat. Tahap
- *               berikutnya berjalan sesudah tahap sebelumnya Completed dan lulus QC untuk seluruh batch. Pemakaian utilitas
- *               sama dengan Meter Akhir dikurangi Meter Awal dan meter akhir menjadi saran meter awal tahap berikutnya.
- *               Production Staff tidak mengisi qty terpakai Perlengkapan QC dan tidak melihat harganya, pencatatan itu hanya
- *               oleh QC Inspector saat inspeksi.
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : Production mencatat hasil tiap tahap, boleh kurang atau lebih dari target
+ * Harapan      : Target tahap berikutnya mengikuti hasil tahap sebelumnya yang lulus QC. Hasil beda dari target boleh
+ *                disimpan asal alasannya ditulis di Catatan.
  *
  * @group blackbox
  */

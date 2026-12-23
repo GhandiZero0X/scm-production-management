@@ -75,9 +75,9 @@ class NotificationService
                 $add('Retur Terverifikasi QC', "{$retVer} retur telah diverifikasi oleh QC.", 'info', 'sales/returns');
             }
         } elseif ($roleCode === 'ppic_manager') {
-            $bomWait = $countQuery("SELECT COUNT(*) AS cnt FROM bom_headers bh INNER JOIN items i ON i.id = bh.item_fg_id WHERE bh.status = 'WAITING_QC' AND i.is_active = TRUE");
-            if ($bomWait > 0) {
-                $add('Master BOM Menunggu Aktivasi', "{$bomWait} versi Master BOM menunggu aktivasi PPIC sebelum dapat dipakai PRO.", 'amber', 'production/bom?status=waiting_activation', $bomWait);
+            $bomBelumDefault = $countQuery("SELECT COUNT(*) AS cnt FROM bom_headers bh INNER JOIN items i ON i.id = bh.item_fg_id WHERE bh.status = 'BELUM_DEFAULT' AND i.is_active = TRUE");
+            if ($bomBelumDefault > 0) {
+                $add('Master BOM Belum Jadi Default', "{$bomBelumDefault} versi Master BOM belum jadi Default dan belum dapat dipakai PRO.", 'amber', 'production/bom?status=belum_default', $bomBelumDefault);
             }
             $spbbLanj = $countQuery("SELECT COUNT(*) AS cnt FROM spbb_documents WHERE spbb_type = 'LANJUTAN' AND status = 'Requested'");
             if ($spbbLanj > 0) {

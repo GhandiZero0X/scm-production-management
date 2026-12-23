@@ -9,15 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-07-3
  * Tipe Uji     : White Box
- * Alat Uji    : PHPUnit & pgAdmin (PostgreSQL)
- * Skenario    : qty_leftover dan PROD_CONSUME tercatat sesudah WO Completed dan lulus QC, termasuk saat tidak ada SPBB karena
- *               WH-PROD cukup termasuk sisa Perlengkapan QC
- * Harapan     : PROD_CONSUME tetap diposting FEFO sesudah WO Completed dan lulus QC sehingga saldo WH-PROD berkurang dan sisa
- *               layak tetap pada batch aslinya. Sesudah PRO Result disimpan, qty_leftover tidak dapat diubah. Detail WO
- *               menampilkan Cadangan Awal, Cadangan Terpakai dari qty_reserve_used, dan Cadangan Sisa per item. Pemakaian
- *               cadangan WH-PROD untuk rework berjalan langsung tanpa persetujuan PPIC. Perlengkapan QC terpakai mengurangi
- *               saldo WH-PROD, sisa layak termasuk cadangan tidak terpakai tetap di WH-PROD untuk pemeriksaan ulang atau PRO
- *               berikutnya.
+ * Alat Uji     : PHPUnit & pgAdmin (PostgreSQL)
+ * Skenario     : Sisa bahan layak tetap di WH-PROD dan bisa dipakai PRO berikutnya
+ * Harapan      : Perlengkapan QC berkurang tiap QC mencatat pemakaian, bahan resep berkurang saat WO lulus QC sebesar
+ *                yang terpakai. Sisa layak tetap di WH-PROD dan tidak jadi biaya.
  *
  * @group whitebox
  */

@@ -44,7 +44,7 @@ class ProductionOrders extends BaseController
         $allBoms    = FinancialVisibility::sanitize($this->ppicService->listBom([], 1, 100, true))['rows'] ?? [];
         $boms       = array_values(array_filter($allBoms, static fn (array $bom): bool => ($bom['status'] ?? '') === 'ACTIVE'));
         // Opsi Versi BOM form PRO hanya versi ACTIVE atau INACTIVE yang
-        // layak. WAITING_QC tidak pernah ditampilkan.
+        // layak. BELUM_DEFAULT tidak pernah ditampilkan.
         $bomOptions = array_values(array_filter($allBoms, static fn (array $bom): bool => ! empty($bom['eligible_for_pro'])));
         $openOrders = FinancialVisibility::sanitize($this->service->getOpenSalesOrdersForForm());
         $returns    = FinancialVisibility::sanitize($this->service->getEligibleReturnsForForm());

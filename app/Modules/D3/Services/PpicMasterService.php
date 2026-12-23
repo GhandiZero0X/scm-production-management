@@ -226,23 +226,23 @@ class PpicMasterService implements HppEstimateServiceInterface
     }
 
     /**
-     * Status eksplisit BOM. Nilai WAITING_QC dari schema berarti versi baru
-     * menunggu aktivasi PPIC, bukan menunggu QC. BOM hanya Level 1-3.
+     * Status eksplisit BOM. Nilai BELUM_DEFAULT dari schema berarti versi baru
+     * belum jadi Default, bukan menunggu QC. BOM hanya Level 1-3.
      */
     public static function bomStatusOf(array $row): string
     {
         $status = strtoupper(trim((string) ($row['status'] ?? '')));
-        if (in_array($status, ['ACTIVE', 'INACTIVE', 'WAITING_QC'], true)) {
+        if (in_array($status, ['ACTIVE', 'INACTIVE', 'BELUM_DEFAULT'], true)) {
             return $status;
         }
-        return self::boolValue($row['is_active'] ?? false) ? 'ACTIVE' : 'WAITING_QC';
+        return self::boolValue($row['is_active'] ?? false) ? 'ACTIVE' : 'BELUM_DEFAULT';
     }
 
     public static function bomStatusLabel(string $status): string
     {
         return match (strtoupper(trim($status))) {
             'ACTIVE' => 'Default Aktif',
-            'WAITING_QC' => 'Menunggu Aktivasi',
+            'BELUM_DEFAULT' => 'Belum Jadi Default',
             default => 'Nonaktif',
         };
     }
@@ -547,7 +547,7 @@ class PpicMasterService implements HppEstimateServiceInterface
             $statusFilter = match (strtolower(trim((string) ($filters['status'] ?? '')))) {
                 'active' => 'ACTIVE',
                 'inactive' => 'INACTIVE',
-                'waiting_activation', 'waiting-activation', 'waiting_qc', 'waiting-qc', 'waiting' => 'WAITING_QC',
+                'belum_default', 'belum-default' => 'BELUM_DEFAULT',
                 default => '',
             };
             if ($statusFilter !== '') {
@@ -572,11 +572,11 @@ class PpicMasterService implements HppEstimateServiceInterface
             $row['estimated_hpp_per_unit'] = $detail['estimated_hpp_per_unit'] ?? '0.00';
             $row['level_count'] = count($detail['levels'] ?? []);
             $row['item_count'] = array_sum(array_map(static fn (array $level): int => count($level['items']), $detail['levels'] ?? []));
-            $row['awaiting_activation'] = $row['status'] === 'WAITING_QC';
+            $row['belum_default'] = $row['status'] === 'BELUM_DEFAULT';
             $row['status_label'] = self::bomStatusLabel($row['status']);
             $row['is_default'] = $row['status'] === 'ACTIVE';
             $row['eligibility_errors'] = $detail['eligibility_errors'] ?? [];
-            $row['eligible_for_default'] = in_array($row['status'], ['INACTIVE', 'WAITING_QC'], true) && $row['eligibility_errors'] === [];
+            $row['eligible_for_default'] = in_array($row['status'], ['INACTIVE', 'BELUM_DEFAULT'], true) && $row['eligibility_errors'] === [];
             $row['eligible_for_pro'] = in_array($row['status'], ['ACTIVE', 'INACTIVE'], true) && $row['eligibility_errors'] === [];
             $row['active_version'] = $detail['active_version'] ?? null;
             $row['active_bom_header_id'] = $detail['active_bom_header_id'] ?? null;
@@ -728,11 +728,11 @@ class PpicMasterService implements HppEstimateServiceInterface
         $header['estimated_hpp_per_unit_including_qc_consumables'] = bcdiv($estimatedTotal, $qty, 2);
         $header['requirements'] = array_values($requirements);
         $header['used_by_pro'] = $this->db->table('production_orders')->where('bom_header_id', $id)->countAllResults();
-        $header['awaiting_activation'] = $header['status'] === 'WAITING_QC';
+        $header['belum_default'] = $header['status'] === 'BELUM_DEFAULT';
         $header['status_label'] = self::bomStatusLabel($header['status']);
         $header['is_default'] = $header['status'] === 'ACTIVE';
         $header['eligibility_errors'] = self::bomEligibilityErrors($header);
-        $header['eligible_for_default'] = in_array($header['status'], ['INACTIVE', 'WAITING_QC'], true) && $header['eligibility_errors'] === [];
+        $header['eligible_for_default'] = in_array($header['status'], ['INACTIVE', 'BELUM_DEFAULT'], true) && $header['eligibility_errors'] === [];
         $header['eligible_for_pro'] = in_array($header['status'], ['ACTIVE', 'INACTIVE'], true) && $header['eligibility_errors'] === [];
         $activeRow = $this->db->table('bom_headers')->select('id, version')
             ->where('item_fg_id', $header['item_fg_id'])->where('status', 'ACTIVE')
@@ -837,8 +837,8 @@ class PpicMasterService implements HppEstimateServiceInterface
     }
 
     /**
-     * Jadikan versi INACTIVE atau WAITING_QC yang layak sebagai Default
-     * Aktif. WAITING_QC berarti menunggu aktivasi PPIC. Default Aktif
+     * Jadikan versi INACTIVE atau BELUM_DEFAULT yang layak sebagai Default
+     * Aktif. BELUM_DEFAULT berarti belum jadi Default. Default Aktif
      * tidak bisa dinonaktifkan tanpa pengganti, jadi $active = false
      * selalu ditolak dan pergantian default hanya lewat versi lain.
      */
@@ -862,8 +862,8 @@ class PpicMasterService implements HppEstimateServiceInterface
                 if ($status === 'ACTIVE') {
                     throw $this->validationException(['BOM Default Aktif tidak bisa dinonaktifkan tanpa pengganti. Jadikan versi Nonaktif lain sebagai Default Aktif agar PRO baru tetap punya resep.']);
                 }
-                if ($status === 'WAITING_QC') {
-                    throw $this->validationException(['Master BOM masih Menunggu Aktivasi dan belum menjadi Default Aktif.']);
+                if ($status === 'BELUM_DEFAULT') {
+                    throw $this->validationException(['Master BOM belum jadi Default, jadi tidak ada yang perlu dinonaktifkan.']);
                 }
                 throw $this->validationException(['Master BOM versi ini sudah Nonaktif.']);
             }
@@ -907,11 +907,11 @@ class PpicMasterService implements HppEstimateServiceInterface
     {
         $max = $this->db->table('bom_headers')->selectMax('version')->where('item_fg_id', $data['item_fg_id'])->get()->getRowArray();
         $version = (int) ($max['version'] ?? 0) + 1;
-        // Versi baru selalu menunggu aktivasi PPIC. Default lama tidak
+        // Versi baru selalu belum jadi Default. Default lama tidak
         // berubah sampai PPIC menjadikan versi ini Default Aktif.
         $this->db->table('bom_headers')->insert([
             'item_fg_id' => $data['item_fg_id'], 'version' => $version, 'is_active' => false,
-            'status' => 'WAITING_QC',
+            'status' => 'BELUM_DEFAULT',
             'notes' => $data['notes'], 'created_by' => $actor['id'], 'updated_by' => null,
             'created_at' => \App\Libraries\AppClock::dbNowWib(), 'updated_at' => \App\Libraries\AppClock::dbNowWib(),
         ]);

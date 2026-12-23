@@ -9,11 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-BR17-3
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : Material SPBB Lanjutan dan cadangan terpakai terakumulasi pada HPP aktual termasuk Perlengkapan QC
- * Harapan     : Biaya material SPBB Lanjutan yang terpakai masuk HPP aktual bersama cadangan Rework yang terpakai, tanpa
- *               menghitung cadangan yang tidak terpakai sebagai biaya akhir. HPP aktual hanya memasukkan qty Perlengkapan QC
- *               SPBB Lanjutan yang benar benar terpakai dikali harga standar snapshot.
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : Biaya bahan tambahan mengikuti yang benar-benar terpakai
+ * Harapan      : HPP sementara naik sebesar bahan tambahan yang dikirim, sisa layak menguranginya lagi. Biaya bersih
+ *                sama dengan yang benar-benar terpakai.
  *
  * @group blackbox
  */

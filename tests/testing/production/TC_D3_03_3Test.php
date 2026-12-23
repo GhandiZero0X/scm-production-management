@@ -9,10 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-03-3
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : Konsolidasi dengan FG berbeda atau total qty_allocated tidak sama dengan qty PRO ditolak
- * Harapan     : Percobaan pertama ditolak dengan pesan “Konsolidasi hanya dapat dilakukan untuk item FG yang sama.” Percobaan
- *               kedua ditolak dengan pesan “Total alokasi per SO harus sama dengan qty PRO.”
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : Konsolidasi yang tidak masuk akal ditolak
+ * Harapan      : Pesanan produk lain tidak muncul di pilihan. Satu pesanan saja ditolak dan jumlah melebihi sisa
+ *                pesanan juga ditolak, PRO tidak tersimpan.
  *
  * @group blackbox
  */

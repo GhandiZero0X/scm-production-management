@@ -26,7 +26,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
     <div class="d-flex flex-wrap align-items-center gap-2">
       <h1 class="jfn-h1 mb-0"><?= esc($detail['item_code']) ?> - <?= esc($detail['item_name']) ?></h1>
       <span class="jfn-chip jfn-chip-gold">Versi <?= esc((string) $detail['version']) ?></span>
-      <span class="jfn-chip <?= ($detail['status'] ?? '') === 'ACTIVE' ? 'jfn-chip-green' : (($detail['status'] ?? '') === 'WAITING_QC' ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>"><?= esc($detail['status_label'] ?? 'Nonaktif') ?></span>
+      <span class="jfn-chip <?= ($detail['status'] ?? '') === 'ACTIVE' ? 'jfn-chip-green' : (($detail['status'] ?? '') === 'BELUM_DEFAULT' ? 'jfn-chip-amber' : 'jfn-chip-gray') ?>"><?= esc($detail['status_label'] ?? 'Nonaktif') ?></span>
     </div>
     <?php if (! empty($detail['notes'])): ?><p class="jfn-caption mt-1 mb-0"><?= esc((string) $detail['notes']) ?></p><?php endif; ?>
     <p class="jfn-caption mt-1 mb-0">Dibuat: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($detail['created_at'] ?? null)) ?></strong></p>
@@ -48,13 +48,13 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
   </div>
 </div>
 
-<?php if (! empty($detail['awaiting_activation'])): ?>
+<?php if (! empty($detail['belum_default'])): ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
-    <span><strong>Menunggu Aktivasi:</strong> BOM ini belum aktif dan belum bisa dipakai untuk PRO. PPIC dapat menjadikannya Default Aktif bila Level 1-3 lengkap dan layak.</span>
+    <span><strong>Belum Jadi Default:</strong> BOM ini belum aktif dan belum bisa dipakai untuk PRO. PPIC dapat menjadikannya Default Aktif bila Level 1-3 lengkap dan layak.</span>
   </div>
 <?php endif; ?>
 
-<?php if (in_array(($detail['status'] ?? ''), ['INACTIVE', 'WAITING_QC'], true) && empty($detail['eligible_for_default'])): ?>
+<?php if (in_array(($detail['status'] ?? ''), ['INACTIVE', 'BELUM_DEFAULT'], true) && empty($detail['eligible_for_default'])): ?>
   <div class="jfn-alert jfn-alert-warning mb-3">
     <span><strong>Belum layak menjadi Default Aktif:</strong> <?= esc(implode(' ', $detail['eligibility_errors'] ?? [])) ?></span>
   </div>

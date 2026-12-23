@@ -187,7 +187,7 @@ final class D3UiAuditTest extends CIUnitTestCase
     {
         $bomIndex = $this->source('app/Views/ppic/bom/index.php');
         $this->assertStringContainsString('Semua versi', $bomIndex);
-        $this->assertStringContainsString('value="waiting_activation"', $bomIndex);
+        $this->assertStringContainsString('value="belum_default"', $bomIndex);
         $this->assertStringContainsString('Default Aktif', $bomIndex);
         $this->assertStringNotContainsString('Jadikan Default', $bomIndex);
         $this->assertStringNotContainsString('eligible_for_default', $bomIndex);

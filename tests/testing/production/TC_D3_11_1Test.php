@@ -9,12 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-11-1
  * Tipe Uji     : Black Box
- * Alat Uji    : Postman (REST API v1)
- * Skenario    : API estimasi HPP memberi Plafon HPP dan HPP Resep Murni dari BOM ACTIVE terbaru termasuk komponen Perlengkapan
- *               QC
- * Harapan     : API memakai BOM ACTIVE, bukan WAITING_QC atau INACTIVE. Nilai plafon memasukkan cadangan dan nilai resep murni
- *               tidak memasukkan cadangan, sesuai Detail BOM. API estimasi menampilkan komponen Perlengkapan QC standar dan
- *               cadangan terpisah, plafon memasukkan keduanya dan resep murni tanpa cadangan.
+ * Alat Uji     : Postman (REST API v1)
+ * Skenario     : API estimasi HPP memakai BOM Default Aktif
+ * Harapan      : Estimasi memakai BOM Default Aktif dan harga terbaru, Perlengkapan QC tampil terpisah dari HPP per
+ *                PCS. Production ditolak karena tidak boleh melihat HPP.
  *
  * @group blackbox
  */

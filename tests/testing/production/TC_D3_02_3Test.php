@@ -9,15 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-02-3
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web) & Postman (REST API v1)
- * Skenario    : Hak akses Master BOM, PPIC mengisi L1 sampai L3 dan PPIC mengaktifkan BOM lewat Jadikan Default termasuk
- *               Perlengkapan QC
- * Harapan     : Production Staff hanya membaca. Versi baru PPIC berstatus WAITING_QC dan versi ACTIVE lama tidak berubah
- *               sampai versi baru diaktifkan PPIC lewat Jadikan Default. Tidak ada edit langsung pada versi lama dan daftar
- *               Master BOM tidak mempunyai kolom Diperbarui, hanya kolom Dibuat. Aktivasi PPIC lewat Jadikan Default membuat
- *               status ACTIVE dan is_active true. Versi aktif lama menjadi INACTIVE dan is_active false. Production Staff
- *               tidak dapat mengisi Perlengkapan QC atau qty terpakai dan tidak melihat harganya. PPIC menetapkan takaran dan
- *               cadangan, PPIC mengaktifkan lewat Jadikan Default.
+ * Alat Uji     : Browser (UI Web) & Postman (REST API v1)
+ * Skenario     : Production hanya bisa melihat BOM, yang mengubah hanya PPIC
+ * Harapan      : Production melihat takaran saja tanpa harga dan tidak bisa mengubah BOM. Versi baru PPIC berstatus
+ *                Belum Jadi Default sampai PPIC klik Jadikan Default, lalu versi lama menjadi Nonaktif.
  *
  * @group blackbox
  */

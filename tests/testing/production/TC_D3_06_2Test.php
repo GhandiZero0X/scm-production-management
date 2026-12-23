@@ -9,13 +9,10 @@ use Tests\Testing\TestingSupport;
 /**
  * Test Case ID : TC-D3-06-2
  * Tipe Uji     : Black Box
- * Alat Uji    : Browser (UI Web)
- * Skenario    : Eksekusi WO berikutnya dan WO tanpa SPBB Posted mengikuti gate QC serta kecukupan WH-PROD termasuk
- *               Perlengkapan QC
- * Harapan     : Eksekusi ditolak sebelum tahap sebelumnya Completed dan lulus QC. Bila SPBB Awal diterbitkan, eksekusi
- *               menunggu status Posted. Bila kebutuhan tertutup penuh WH-PROD dan tidak ada SPBB Awal, WO dapat dieksekusi.
- *               Kecukupan WH-PROD dinilai termasuk Perlengkapan QC standar dan cadangan. Tahap tanpa SPBB Awal karena tertutup
- *               penuh dapat dieksekusi, tahap dengan SPBB belum Posted ditahan.
+ * Alat Uji     : Browser (UI Web)
+ * Skenario     : WO hanya bisa dikerjakan kalau tahap sebelumnya lulus dan bahannya siap
+ * Harapan      : Percobaan yang belum memenuhi syarat ditolak dengan pesan yang jelas. Sesudah L1 lulus QC dan SPBB
+ *                diposting, WO L2 bisa dikerjakan.
  *
  * @group blackbox
  */
