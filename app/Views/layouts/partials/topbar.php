@@ -106,7 +106,7 @@ $initials = mb_strtoupper(
     <span class="fw-bold" style="font-size: 15px;">Notifikasi</span>
     <span class="jfn-caption" id="jfnNotifHeaderCount">Memuat...</span>
   </div>
-  <div id="jfnNotifList" class="p-2" style="max-height: 320px; overflow-y: auto;">
+  <div id="jfnNotifList" class="p-2" style="max-height: min(360px, calc(100vh - 140px)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;">
     <div class="jfn-caption text-center py-3">Memuat notifikasi...</div>
   </div>
   <?php if ($notifUrl !== null): ?>

@@ -100,8 +100,10 @@ $filters   = $filters ?? ['q' => '', 'status' => ''];
                                                 <button type="submit" class="btn-jfn-secondary btn-jfn-sm">Aktifkan</button>
                                             <?php endif; ?>
                                         </form>
-                                    <?php else: ?>
+                                    <?php elseif (strtolower(trim((string) ($roleCode ?? session('role_code') ?? ''))) === 'manajemen'): ?>
                                         <a href="<?= site_url('master/customers/' . $c['id'] . '/credit') ?>" class="btn-jfn-secondary btn-jfn-sm">Detail Kredit</a>
+                                    <?php else: ?>
+                                        <span class="text-muted">—</span>
                                     <?php endif; ?>
                                 </div>
                             </td>

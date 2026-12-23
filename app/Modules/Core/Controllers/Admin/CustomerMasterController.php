@@ -131,7 +131,7 @@ class CustomerMasterController extends BaseController
         $roleCode = strtolower(trim((string) session()->get('role_code')));
         if (! in_array($roleCode, CreditExposureService::CREDIT_LIMIT_ROLES, true)) {
             return $this->response->setStatusCode(403)
-                ->setBody('403 Forbidden: Hanya Manager SO atau Direksi/Pimpinan yang berhak mengubah batas kredit customer.');
+                ->setBody('403 Forbidden: Hanya Direksi/Manajemen Pimpinan yang berhak mengubah batas kredit customer.');
         }
 
         $rules = [

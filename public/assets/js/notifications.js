@@ -505,6 +505,17 @@
       }
       if (!listEl) return;
 
+      const listSig = JSON.stringify(
+        Array.isArray(recentItems)
+          ? recentItems.map((it) => [it.doc_number || '', it.title || '', it.summary || '', it.time_label || '', it.url || ''])
+          : []
+      );
+      if (listEl.dataset.jfnNotifSig === listSig) {
+        return;
+      }
+      const prevScrollTop = listEl.scrollTop;
+      listEl.dataset.jfnNotifSig = listSig;
+
       listEl.textContent = '';
 
       if (!Array.isArray(recentItems) || recentItems.length === 0) {
@@ -559,6 +570,7 @@
         if (timeRow.textContent) itemEl.appendChild(timeRow);
         listEl.appendChild(itemEl);
       });
+      listEl.scrollTop = prevScrollTop;
     };
 
     const buildRequestUrl = (mode, cursors) => {
