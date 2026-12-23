@@ -19,15 +19,19 @@
       var el = document.getElementById(describedBy[i]);
       if (el && el.hasAttribute('data-d3-field-error')) return el;
     }
-    var sibling = field.parentElement ? field.parentElement.querySelector('[data-d3-field-error]') : null;
-    if (sibling) return sibling;
+    var anchor = field.closest('.input-group') || field;
+    var sibling = anchor.nextElementSibling && anchor.nextElementSibling.hasAttribute('data-d3-field-error')
+      ? anchor.nextElementSibling
+      : (anchor.parentElement ? anchor.parentElement.querySelector('[data-d3-field-error]') : null);
+    if (sibling && anchor === field && field.parentElement !== sibling.parentElement) sibling = null;
+    if (sibling && sibling.id === (field.id ? field.id + '-error' : '')) return sibling;
     var created = document.createElement('div');
     created.className = 'invalid-feedback d3-field-error';
     created.setAttribute('data-d3-field-error', '');
     created.setAttribute('aria-live', 'polite');
     if (!field.id) field.id = 'd3-field-' + Math.random().toString(36).slice(2, 9);
     created.id = field.id + '-error';
-    field.insertAdjacentElement('afterend', created);
+    anchor.insertAdjacentElement('afterend', created);
     field.setAttribute('aria-describedby', ((field.getAttribute('aria-describedby') || '') + ' ' + created.id).trim());
     return created;
   }

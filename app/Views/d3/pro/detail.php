@@ -127,14 +127,27 @@ if (($pro['status'] ?? '') === 'Completed') {
       <span class="jfn-chip jfn-chip-blue"><?= esc($proTypeLabel) ?></span>
       <span class="jfn-chip <?= esc($displayStatus['chip'], 'attr') ?>"><?= esc($displayStatus['label']) ?></span>
     </div>
-    <p class="jfn-caption mt-1 mb-0">
-      Produk: <strong><?= esc($pro['item_code'] . ' - ' . $pro['item_name']) ?></strong> (BOM v<?= esc((string) $pro['bom_version']) ?>) | Batch: <?php if (! empty($pro['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($pro['batch_number']) ?></span><?php else: ?><strong>Belum mulai</strong><?php endif; ?> | Target: <strong><?= esc($fmtNum($pro['qty_target'])) ?> pcs</strong>
+    <?php
+    $returnNums = array_values(array_unique(array_filter(array_map(
+        static fn (array $a): string => trim((string) ($a['return_number'] ?? '')),
+        $allocations
+    ))));
+    ?>
+    <div class="d3-wo-meta mt-2">
+      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Produk:</span> <strong><?= esc($pro['item_code'] . ' - ' . $pro['item_name']) ?></strong> (BOM v<?= esc((string) $pro['bom_version']) ?>)</div>
+      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Batch:</span> <?php if (! empty($pro['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($pro['batch_number']) ?></span><?php else: ?><strong>Belum mulai</strong><?php endif; ?></div>
+      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Target:</span> <strong><?= esc($fmtNum($pro['qty_target'])) ?> pcs</strong></div>
       <?php if ($allocations !== []): ?>
-        | SO: <strong><?= esc(implode(', ', array_map(static fn (array $a): string => (string) $a['so_number'] . (! empty($a['customer_name']) ? ' (' . $a['customer_name'] . ')' : ''), $allocations))) ?></strong>
+        <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">SO:</span> <?php foreach ($allocations as $a): ?><span class="jfn-doc-pill jfn-doc-so"><?= esc((string) $a['so_number']) ?></span><?php endforeach; ?></div>
       <?php endif; ?>
-      <?php if (! empty($pro['created_at'])): ?> | Dibuat: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($pro['created_at'])) ?></strong><?php endif; ?>
-      <?php if (! empty($pro['updated_at'])): ?> | Diperbarui: <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($pro['updated_at'])) ?></strong><?php endif; ?>
-    </p>
+      <?php if ($returnNums !== []): ?>
+        <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Retur:</span> <?php foreach ($returnNums as $retNum): ?><span class="jfn-doc-pill jfn-doc-ret"><?= esc($retNum) ?></span><?php endforeach; ?></div>
+      <?php endif; ?>
+    </div>
+    <div class="d3-wo-meta d3-wo-meta--time mt-2">
+      <?php if (! empty($pro['created_at'])): ?><div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Dibuat:</span> <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($pro['created_at'])) ?></strong></div><?php endif; ?>
+      <?php if (! empty($pro['updated_at'])): ?><div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Diperbarui:</span> <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($pro['updated_at'])) ?></strong></div><?php endif; ?>
+    </div>
   </div>
   <div class="jfn-page-actions ppic-actions">
 

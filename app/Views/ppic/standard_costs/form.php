@@ -123,7 +123,8 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
                     <span class="input-group-text fw-semibold">Rp</span>
                     <input type="number"
                            step="0.01" data-d3-decimals="2"
-                           min="0"
+                           min="0.01"
+                           data-d3-message="Harga standar tidak boleh diisi 0."
                            id="sc_standard_cost"
                            name="standard_cost"
                            class="form-control jfn-num fw-semibold"

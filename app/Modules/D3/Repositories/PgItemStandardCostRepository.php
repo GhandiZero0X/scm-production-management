@@ -162,8 +162,8 @@ class PgItemStandardCostRepository implements ItemStandardCostRepositoryInterfac
         $q = trim((string) ($filters['q'] ?? ''));
         if ($q !== '') {
             $builder->groupStart()
-                ->ilike('items.code', $q)
-                ->orIlike('items.name', $q)
+                ->like('items.code', $q, 'both', null, true)
+                ->orLike('items.name', $q, 'both', null, true)
                 ->groupEnd();
         }
 

@@ -496,13 +496,13 @@ class ItemStandardCostService
         $standardCost = $this->parseMoney($rawCost);
         if (
             $standardCost === null
-            || bccomp($standardCost, '0.00', 2) < 0
+            || bccomp($standardCost, '0.00', 2) <= 0
             || bccomp($standardCost, '9999999999999.99', 2) > 0
         ) {
             throw DomainValidationException::unprocessable(
                 'VAL-131',
-                'Harga atau tarif standar harus berupa angka dan tidak boleh negatif.',
-                ['standard_cost' => ['Harga atau tarif standar harus berupa angka dan tidak boleh negatif.']]
+                'Harga standar tidak boleh diisi 0.',
+                ['standard_cost' => ['Harga standar tidak boleh diisi 0.']]
             );
         }
 

@@ -48,12 +48,19 @@
         versionLabel = text('bomVersionSingle');
       }
       var checked = [];
+      var partialMsgs = [];
       proForm.querySelectorAll('.so-check:checked, .ret-check:checked').forEach(function (box) {
         var row = box.closest('tr');
         if (!row) return;
         var pill = row.querySelector('.jfn-doc-pill');
+        var docLabel = pill ? pill.textContent.trim() : 'Dokumen';
         var qty = row.querySelector('.so-qty, .ret-qty');
-        checked.push((pill ? pill.textContent.trim() : 'Dokumen') + ' (' + (qty ? qty.value : '0') + ' pcs)');
+        var val = qty ? parseFloat(qty.value || '0') : 0;
+        var rem = qty ? parseFloat(qty.dataset.qtyRemaining || '0') : 0;
+        checked.push(docLabel + ' (' + (qty ? qty.value : '0') + ' pcs)');
+        if (rem > 0 && Number.isFinite(val) && val > 0 && val < rem) {
+          partialMsgs.push(docLabel + ' hanya ' + val.toLocaleString('id-ID') + ' dari ' + rem.toLocaleString('id-ID') + ' pcs');
+        }
       });
       summary.querySelector('[data-presave="type"]').textContent = typeLabels[typeInput ? typeInput.value : ''] || '-';
       summary.querySelector('[data-presave="product"]').textContent = fgLabel || '-';
@@ -64,6 +71,7 @@
       var messages = [];
       if (!fg || !fg.value) messages.push('Produk Jadi belum dipilih.');
       if (!checked.length) messages.push('Dokumen SO atau Retur belum dipilih.');
+      if (partialMsgs.length) messages.push('Periksa qty target (lebih kecil dari sisa): ' + partialMsgs.join(', ') + '.');
       var exceptionBox = document.getElementById('bomExceptionBox');
       if (exceptionBox && !exceptionBox.classList.contains('d-none')) {
         messages.push('Versi BOM Nonaktif dipakai khusus PRO ini, alasan wajib diisi.');

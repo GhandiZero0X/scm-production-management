@@ -350,7 +350,18 @@ body[data-jfn-domain="D3"] .jfn-main .d3-col-140 { width: 8.75rem; }
 body[data-jfn-domain="D3"] .jfn-main .d3-col-165 { width: 10.3125rem; }
 body[data-jfn-domain="D3"] .jfn-main .d3-col-180 { width: 11.25rem; }
 body[data-jfn-domain="D3"] .jfn-main .d3-col-min-190 { min-width: 11.875rem; }
-body[data-jfn-domain="D3"] .jfn-main .d3-reserve-helper { max-width: 15.3125rem; }
+body[data-jfn-domain="D3"] .jfn-main .d3-reserve-helper {
+  width: auto;
+  max-width: none;
+  flex-wrap: nowrap;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-reserve-helper input[data-reserve-pct] {
+  width: 4.5rem;
+  flex: 0 0 4.5rem;
+}
+body[data-jfn-domain="D3"] .jfn-main .d3-reserve-helper button {
+  white-space: nowrap;
+}
 
 /* Flat progress (3px square). */
 body[data-jfn-domain="D3"] .jfn-main .d3-progress,
