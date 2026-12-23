@@ -198,9 +198,9 @@ $fmtInputQty = static function (mixed $value): string {
               <span class="input-group-text">Cadangan</span>
               <input type="number" class="form-control text-end" min="1" max="100" step="1" value="10" data-reserve-pct>
               <span class="input-group-text">%</span>
-              <button type="button" class="btn btn-outline-warning fw-semibold" data-apply-reserve>Tambah ke Bahan Baku</button>
+              <button type="button" class="btn btn-outline-warning fw-semibold text-nowrap" data-apply-reserve>Tambah ke Bahan Baku</button>
             </div>
-            <button class="btn-jfn-secondary" type="button" data-add-row>+ Tambah Baris</button>
+            <button class="btn-jfn-secondary btn-jfn-sm text-nowrap" type="button" data-add-row>+ Tambah Baris</button>
           </div>
 
           <div class="jfn-table-wrap">
