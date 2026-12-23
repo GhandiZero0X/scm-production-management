@@ -67,16 +67,26 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
 
   <!-- Metadata Grid (Read-Only sesuai baris yang diklik) -->
   <div class="row g-3 mb-3">
-    <div class="col-12 col-md-6">
-      <label for="input-wo-pro" class="form-label jfn-label">Work Order (WO) &amp; Referensi PRO</label>
+    <div class="col-12 col-md-3">
+      <label for="input-wo-number" class="form-label jfn-label">Nomor Work Order (WO)</label>
       <input
-        id="input-wo-pro"
+        id="input-wo-number"
         type="text"
         readonly
-        class="form-control fw-semibold"
-        value="<?= esc($selectedWo['wo_number'] . ' • ' . $selectedWo['level_name'] . ' - ' . $selectedWo['pro_number'] . ' (' . $selectedWo['fg_name'] . ')') ?>"
+        class="form-control jfn-mono fw-semibold"
+        value="<?= esc($selectedWo['wo_number']) ?>"
       >
-      <div class="jfn-caption mt-1">Otomatis terkunci sesuai baris Work Order yang dipilih dari daftar.</div>
+    </div>
+
+    <div class="col-12 col-md-3">
+      <label for="input-pro-number" class="form-label jfn-label">Nomor PRO</label>
+      <input
+        id="input-pro-number"
+        type="text"
+        readonly
+        class="form-control jfn-mono fw-semibold"
+        value="<?= esc($selectedWo['pro_number']) ?>"
+      >
     </div>
 
     <div class="col-12 col-md-3">
@@ -99,6 +109,12 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
         class="form-control jfn-mono fw-semibold"
         value="<?= esc($nextQciNumber) ?>"
       >
+    </div>
+
+    <div class="col-12">
+      <div class="jfn-caption">
+        Tahap: <strong><?= esc($selectedWo['level_name']) ?></strong> &bull; Produk: <strong><?= esc($selectedWo['fg_name']) ?></strong> &mdash; otomatis terkunci sesuai baris Work Order yang dipilih dari daftar.
+      </div>
     </div>
   </div>
 

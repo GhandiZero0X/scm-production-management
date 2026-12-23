@@ -100,8 +100,8 @@ class PgQcParameterRepository implements QcParameterRepositoryInterface
         $q = trim((string) ($filters['q'] ?? ''));
         if ($q !== '') {
             $builder->groupStart()
-                ->ilike('code', $q)
-                ->orIlike('name', $q)
+                ->like('code', $q, 'both', null, true)
+                ->orLike('name', $q, 'both', null, true)
                 ->groupEnd();
         }
 

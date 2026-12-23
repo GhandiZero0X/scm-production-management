@@ -11,10 +11,18 @@ tests/
     │   ├── TC_D1_01_1Test.php
     │   ├── ...
     │   └── TC_SYS_08_3Test.php
-    └── warehouse/      (39 file PHPUnit sesuai ID Test Case Warehouse)
-        ├── TC_D2_02_1Test.php
+    ├── warehouse/      (39 file PHPUnit sesuai ID Test Case Warehouse)
+    │   ├── TC_D2_02_1Test.php
+    │   ├── ...
+    │   └── TC_D2_14_3Test.php
+    ├── qc/             (27 file PHPUnit sesuai ID Test Case QC)
+    │   ├── TC_D4_01_1Test.php
+    │   ├── ...
+    │   └── TC_D4_21_4Test.php
+    └── delivery_order/ (17 file PHPUnit sesuai ID Test Case Delivery Order)
+        ├── TC_D4_06_1Test.php
         ├── ...
-        └── TC_D2_14_3Test.php
+        └── TC_D4_20_5Test.php
 ```
 
 > **Prasyarat Autoload:** Namespace `"Tests\\Testing\\": "tests/testing/"` terdaftar pada `autoload-dev.psr-4` di `composer.json`. Jika baru meng-clone atau memindahkan file, jalankan `composer dump-autoload` terlebih dahulu.
