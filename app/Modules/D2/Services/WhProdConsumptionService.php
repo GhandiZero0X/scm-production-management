@@ -374,14 +374,19 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
                 throw DomainValidationException::unprocessable('VAL-061', 'Pemotongan bahan WH-PROD hanya dilakukan saat Work Order berstatus Completed.');
             }
 
-            $snapRows = $this->db->query(
+            $snapQuery = $this->db->query(
                 "/*wh-prod-delta-snaps*/ SELECT id, item_id, qty_consumed, qty_consumed_posted
                  FROM wo_bom_snapshots
                  WHERE work_order_id = ? AND item_type_snapshot = 'RM'
                  ORDER BY item_id ASC, id ASC
                  FOR UPDATE",
                 [$workOrderId]
-            )->getResultArray();
+            );
+            if ($snapQuery === false) {
+                $err = $this->db->error();
+                throw new \RuntimeException('Gagal membaca snapshot bahan WO: ' . ($err['message'] ?? 'kolom qty_consumed_posted mungkin belum tersedia di database.'));
+            }
+            $snapRows = $snapQuery->getResultArray();
 
             foreach ($snapRows as $snap) {
                 $snapId   = (int) $snap['id'];
