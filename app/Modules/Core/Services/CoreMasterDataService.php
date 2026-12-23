@@ -285,10 +285,10 @@ class CoreMasterDataService
     public function updateCustomerCreditLimit(int $id, array $input, ?array $actor = null): void
     {
         $roleCode = strtolower(trim((string) ($actor['role_code'] ?? session()->get('role_code') ?? '')));
-        if (! in_array($roleCode, ['manager_so', 'manajemen'], true)) {
+        if (! in_array($roleCode, ['manajemen'], true)) {
             throw \Modules\Core\Exceptions\UnauthorizedActionException::forbidden(
                 'VAL-029',
-                'Hanya Manager SO atau Direksi/Pimpinan yang berhak mengubah batas kredit customer.'
+                'Hanya Direksi/Manajemen Pimpinan yang berhak mengubah batas kredit customer.'
             );
         }
 

@@ -18,7 +18,6 @@ class CreditExposureService
     ];
 
     public const CREDIT_LIMIT_ROLES = [
-        'manager_so',
         'manajemen',
     ];
 

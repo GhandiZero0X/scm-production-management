@@ -159,7 +159,15 @@ class SalesReturnService
                 $exceedsQtyLimit = bccomp($orderedBase, '0.0000', 4) > 0 && bccomp($cumulativeSoiBase, $limit20Pct, 4) > 0;
                 $belowMinOrderQty = bccomp($orderedBase, '1000.0000', 4) < 0;
 
-                if ($exceedsQtyLimit || $belowMinOrderQty) {
+                if ($belowMinOrderQty) {
+                    $ordFmt = number_format((float) $orderedBase, 0, ',', '.');
+                    throw DomainValidationException::unprocessable(
+                        'VAL-050',
+                        "Retur penjualan ditolak: minimal pesanan untuk dapat diretur adalah 1.000 PCS (pesanan item ini hanya {$ordFmt} PCS)."
+                    );
+                }
+
+                if ($exceedsQtyLimit) {
                     $hasException = true;
                 }
 
@@ -191,7 +199,7 @@ class SalesReturnService
             if ($hasException && $exceptionNotes === '') {
                 throw DomainValidationException::unprocessable(
                     'VAL-050',
-                    'Catatan pengecualian (exception_notes) wajib diisi karena retur melebihi 20% kumulatif item SO atau pesanan < 1.000 PCS.'
+                    'Catatan pengecualian (exception_notes) wajib diisi karena retur melebihi 20% kumulatif item SO.'
                 );
             }
 

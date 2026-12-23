@@ -41,7 +41,7 @@ $lossCount      = (int) ($kpi['loss_count'] ?? 0);
             <label class="form-label small fw-semibold mb-1">Sampai *</label>
             <input type="date" name="end_date" class="form-control" value="<?= esc((string) ($filters['end_date'] ?? '')) ?>">
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label class="form-label small fw-semibold mb-1">Customer</label>
             <select name="customer_id" class="form-select">
                 <option value="0">Semua</option>
@@ -71,8 +71,17 @@ $lossCount      = (int) ($kpi['loss_count'] ?? 0);
                 <option value="REJECT" <?= ($filters['so_type'] ?? '') === 'REJECT' ? 'selected' : '' ?>>Reject</option>
             </select>
         </div>
-        <div class="col-md-2 d-flex justify-content-end">
-            <button type="submit" class="btn-jfn-primary w-100">Terapkan Filter</button>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Status SO</label>
+            <select name="status" class="form-select">
+                <option value="">Semua Aktif</option>
+                <?php foreach (['Approved', 'Partially Delivered', 'Fully Delivered'] as $stOpt): ?>
+                    <option value="<?= esc($stOpt) ?>" <?= ($filters['status'] ?? '') === $stOpt ? 'selected' : '' ?>><?= esc($stOpt) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="col-md-1 d-flex justify-content-end">
+            <button type="submit" class="btn-jfn-primary w-100">Filter</button>
         </div>
     </form>
 </div>

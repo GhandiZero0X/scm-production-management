@@ -20,6 +20,8 @@ class SalesReportController extends BaseController
         $customerId = (int) ($this->request->getGet('customer_id') ?? 0);
         $itemId     = (int) ($this->request->getGet('item_id') ?? 0);
         $soType     = strtoupper(trim((string) ($this->request->getGet('so_type') ?? '')));
+        $status     = trim((string) ($this->request->getGet('status') ?? ''));
+        $allowedSt  = ['Approved', 'Partially Delivered', 'Fully Delivered'];
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
             return redirect()->to(site_url('reports/sales'))
@@ -32,7 +34,7 @@ class SalesReportController extends BaseController
             ->join('customers c', 'c.id = so.customer_id', 'inner')
             ->join('items i', 'i.id = soi.item_id', 'inner')
             ->join('units u', 'u.id = soi.unit_id', 'inner')
-            ->whereIn('so.status', ['Approved', 'Partially Delivered', 'Fully Delivered']);
+            ->whereIn('so.status', in_array($status, $allowedSt, true) ? [$status] : $allowedSt);
 
         if ($startDate !== '') {
             $builder->where('so.so_date >=', $startDate);
@@ -99,6 +101,7 @@ class SalesReportController extends BaseController
                 'customer_id' => $customerId,
                 'item_id'     => $itemId,
                 'so_type'     => $soType,
+                'status'      => $status,
             ],
             'kpi'          => [
                 'gross_fg'       => $grossFg,
@@ -221,6 +224,8 @@ class SalesReportController extends BaseController
         $customerId = (int) ($this->request->getGet('customer_id') ?? 0);
         $itemId     = (int) ($this->request->getGet('item_id') ?? 0);
         $soType     = strtoupper(trim((string) ($this->request->getGet('so_type') ?? '')));
+        $status     = trim((string) ($this->request->getGet('status') ?? ''));
+        $allowedSt  = ['Approved', 'Partially Delivered', 'Fully Delivered'];
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
             return redirect()->to(site_url('reports/profit-loss'))
@@ -238,7 +243,7 @@ class SalesReportController extends BaseController
             ->join('customers c', 'c.id = so.customer_id', 'inner')
             ->join('items i', 'i.id = soi.item_id', 'inner')
             ->join('units u', 'u.id = soi.unit_id', 'inner')
-            ->whereIn('so.status', ['Approved', 'Partially Delivered', 'Fully Delivered']);
+            ->whereIn('so.status', in_array($status, $allowedSt, true) ? [$status] : $allowedSt);
 
         if ($startDate !== '') {
             $builder->where('so.so_date >=', $startDate);
@@ -318,6 +323,7 @@ class SalesReportController extends BaseController
                 'customer_id' => $customerId,
                 'item_id'     => $itemId,
                 'so_type'     => $soType,
+                'status'      => $status,
             ],
             'kpi'         => [
                 'total_gross'      => $totalGross,
@@ -344,6 +350,8 @@ class SalesReportController extends BaseController
         $customerId = (int) ($this->request->getGet('customer_id') ?? 0);
         $itemId     = (int) ($this->request->getGet('item_id') ?? 0);
         $soType     = strtoupper(trim((string) ($this->request->getGet('so_type') ?? '')));
+        $status     = trim((string) ($this->request->getGet('status') ?? ''));
+        $allowedSt  = ['Approved', 'Partially Delivered', 'Fully Delivered'];
 
         $builder = $db->table('sales_order_items soi')
             ->select('so.so_number, so.so_date, so.so_type, c.name AS customer_name, i.name AS item_name, u.code AS unit_code, soi.qty_ordered, soi.qty_ordered_base, soi.base_unit_price, soi.tiered_discount_amount, soi.subtotal_net')
@@ -351,7 +359,7 @@ class SalesReportController extends BaseController
             ->join('customers c', 'c.id = so.customer_id', 'inner')
             ->join('items i', 'i.id = soi.item_id', 'inner')
             ->join('units u', 'u.id = soi.unit_id', 'inner')
-            ->whereIn('so.status', ['Approved', 'Partially Delivered', 'Fully Delivered']);
+            ->whereIn('so.status', in_array($status, $allowedSt, true) ? [$status] : $allowedSt);
 
         if ($startDate !== '') {
             $builder->where('so.so_date >=', $startDate);
@@ -418,10 +426,12 @@ class SalesReportController extends BaseController
                 'start_date' => $startDate,
                 'end_date'   => $endDate,
                 'so_type'    => $soType,
+                'status'     => $status,
             ], [
                 'start_date' => 'Periode Dari',
                 'end_date'   => 'Sampai',
                 'so_type'    => 'Tipe SO',
+                'status'     => 'Status SO',
             ]),
             'headers'      => ['No. SO', 'Tanggal', 'Tipe', 'Customer', 'Item FG', 'Qty', 'Bruto', 'Diskon', 'Netto'],
             'rows'         => $pdfRows,
@@ -538,6 +548,8 @@ class SalesReportController extends BaseController
         $customerId = (int) ($this->request->getGet('customer_id') ?? 0);
         $itemId     = (int) ($this->request->getGet('item_id') ?? 0);
         $soType     = strtoupper(trim((string) ($this->request->getGet('so_type') ?? '')));
+        $status     = trim((string) ($this->request->getGet('status') ?? ''));
+        $allowedSt  = ['Approved', 'Partially Delivered', 'Fully Delivered'];
 
         $builder = $db->table('sales_order_items soi')
             ->select('so.so_number, so.so_date, so.so_type, c.name AS customer_name, i.name AS item_name, u.code AS unit_code, soi.qty_ordered, soi.subtotal_net, soi.estimated_hpp_unit_snapshot')
@@ -545,7 +557,7 @@ class SalesReportController extends BaseController
             ->join('customers c', 'c.id = so.customer_id', 'inner')
             ->join('items i', 'i.id = soi.item_id', 'inner')
             ->join('units u', 'u.id = soi.unit_id', 'inner')
-            ->whereIn('so.status', ['Approved', 'Partially Delivered', 'Fully Delivered']);
+            ->whereIn('so.status', in_array($status, $allowedSt, true) ? [$status] : $allowedSt);
 
         if ($startDate !== '') {
             $builder->where('so.so_date >=', $startDate);
@@ -615,10 +627,12 @@ class SalesReportController extends BaseController
                 'start_date' => $startDate,
                 'end_date'   => $endDate,
                 'so_type'    => $soType,
+                'status'     => $status,
             ], [
                 'start_date' => 'Periode Dari',
                 'end_date'   => 'Sampai',
                 'so_type'    => 'Tipe SO',
+                'status'     => 'Status SO',
             ]),
             'headers'      => ['No. SO', 'Tanggal', 'Customer', 'Item FG', 'Qty', 'Net Sales', 'Est. HPP', 'Laba Kotor', 'Margin'],
             'rows'         => $pdfRows,

@@ -40,7 +40,7 @@ if ($rcvSnap !== '' && $subAt !== '') {
             <i class="bi bi-arrow-left"></i> <?= $backLabel ?>
         </a>
         <div class="d-flex align-items-center gap-2 flex-wrap">
-            <h1 class="jfn-h1 mb-0 jfn-mono"><?= esc((string) ($ret['return_number'] ?? '-')) ?></h1>
+            <span class="jfn-doc-pill jfn-doc-ret jfn-mono" style="font-size: 1.35rem; font-weight: 700; padding: 6px 14px; border-radius: 4px;"><?= esc((string) ($ret['return_number'] ?? '-')) ?></span>
             <span class="jfn-chip <?= $chipClass ?>"><?= esc($st) ?></span>
         </div>
     </div>

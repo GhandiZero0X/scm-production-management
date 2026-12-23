@@ -11,12 +11,12 @@ $roleCode = $roleCode ?? 'sales';
 <div class="jfn-page-header">
     <div>
         <h1 class="jfn-h1">Daftar Retur Penjualan (RET)</h1>
-        <p class="jfn-caption mt-1 mb-0">Pengajuan klaim retur maksimal 24 jam sejak <code>received_at</code> DO tanpa unggah foto/video (verifikasi berbasis IR historis)[cite: 3].</p>
+        <p class="jfn-caption mt-1 mb-0">Minimal pesanan <strong>1.000 PCS</strong> untuk dapat diretur; verifikasi dilakukan QC berbasis dokumen IR historis tanpa unggah foto/video.</p>
     </div>
     <?php if ($roleCode === 'sales'): ?>
         <div class="jfn-page-actions">
             <a href="<?= site_url('sales/returns/create') ?>" class="btn-jfn-primary">
-                <i class="bi bi-plus-lg"></i> Ajukan Retur (&le; 24 Jam)
+                <i class="bi bi-plus-lg"></i> Ajukan Retur
             </a>
         </div>
     <?php endif; ?>
