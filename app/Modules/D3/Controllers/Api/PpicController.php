@@ -82,7 +82,7 @@ class PpicController extends BaseController
         try {
             $actor           = $this->actor();
             $actor['source'] = 'api';
-            $detail          = $this->standardCostService->create($this->input(), $actor);
+            $detail          = $this->standardCostService->create($this->input(), $actor, $this->idempotencyKey());
 
             return $this->apiCreated($detail, 'Harga standar berhasil ditambah.', 'D3');
         } catch (Throwable $e) {
@@ -95,7 +95,7 @@ class PpicController extends BaseController
         try {
             $actor           = $this->actor();
             $actor['source'] = 'api';
-            $detail          = $this->standardCostService->update($id, $this->input(), $actor);
+            $detail          = $this->standardCostService->update($id, $this->input(), $actor, $this->idempotencyKey());
 
             return $this->apiSuccess($detail, 'Harga standar berhasil diubah.', 200, 'D3');
         } catch (Throwable $e) {
@@ -108,7 +108,7 @@ class PpicController extends BaseController
         try {
             $actor           = $this->actor();
             $actor['source'] = 'api';
-            $detail          = $this->standardCostService->toggleStatus($id, $actor);
+            $detail          = $this->standardCostService->toggleStatus($id, $actor, $this->idempotencyKey());
 
             return $this->apiSuccess($detail, 'Status harga standar berhasil diperbarui.', 200, 'D3');
         } catch (Throwable $e) {
@@ -121,7 +121,7 @@ class PpicController extends BaseController
         try {
             $actor           = $this->actor();
             $actor['source'] = 'api';
-            $result          = $this->standardCostService->deactivate($id, $actor);
+            $result          = $this->standardCostService->deactivate($id, $actor, $this->idempotencyKey());
 
             return $this->apiSuccess($result, 'Harga standar berhasil dinonaktifkan.', 200, 'D3');
         } catch (Throwable $e) {

@@ -199,7 +199,7 @@ final class D3ContractServicesTest extends CIUnitTestCase
                 'sales_return_status' => 'Replacement In Progress', 'priority_order' => 1,
                 'qty_allocated' => '1000.0000', 'qty_fulfilled' => '0.0000',
                 'so_qty_ordered' => '1000.0000', 'so_qty_ordered_base' => '1000.0000',
-                'so_qty_delivered_base' => '0.0000', 'so_unit_code' => 'PCS',
+                'so_qty_delivered_base' => '0.0000', 'so_unit_code' => 'PCS', 'soi_sales_order_id' => 1, 'soi_item_id' => 1,
             ]],
             'FROM production_orders WHERE id = ?' => [[
                 'id' => 1, 'pro_number' => 'PRO-1', 'pro_type' => 'TAMBAHAN_RETUR',

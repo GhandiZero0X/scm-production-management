@@ -104,81 +104,8 @@ class Bom extends BaseController
         }
     }
 
-    public function exportCsv()
-    {
-        $result = FinancialVisibility::sanitize($this->service->listBom($this->filters(), 1, 10, true));
-        $canViewFinancials = FinancialVisibility::canViewCurrent();
-        $lines = [$canViewFinancials ? ['Kode Produk', 'Nama Produk', 'Versi', 'Status', 'Jumlah Level', 'Jumlah Item', 'Estimasi HPP per PCS', 'Keterangan'] : ['Kode Produk', 'Nama Produk', 'Versi', 'Status', 'Jumlah Level', 'Jumlah Item', 'Keterangan']];
-        foreach ($result['rows'] as $row) {
-            $line = [$row['item_code'], $row['item_name'], 'v' . $row['version'], $row['status_label'] ?? ($row['is_active'] ? 'Default Aktif' : 'Nonaktif'), (string) $row['level_count'], (string) $row['item_count']];
-            if ($canViewFinancials) { $line[] = PpicMasterService::decimal($row['estimated_hpp_per_unit'], 2); }
-            $line[] = (string) ($row['notes'] ?? '');
-            $lines[] = $line;
-        }
-        $this->recordExportAudit('EXPORT_CSV', 'Master BOM CSV (' . count($result['rows']) . ' baris)');
-        $handle = fopen('php://temp', 'r+');
-        fwrite($handle, "\xEF\xBB\xBF");
-        foreach ($lines as $line) {
-            fputcsv($handle, $line, ';');
-        }
-        rewind($handle);
-        $content = stream_get_contents($handle);
-        fclose($handle);
-        return $this->response->setHeader('Content-Type', 'text/csv; charset=UTF-8')
-            ->setHeader('Content-Disposition', 'attachment; filename="master-bom.csv"')
-            ->setBody($content);
-    }
 
-    public function exportPdf()
-    {
-        $result = FinancialVisibility::sanitize($this->service->listBom($this->filters(), 1, 10, true));
-        $canViewFinancials = FinancialVisibility::canViewCurrent();
-        $rows = [];
-        foreach ($result['rows'] as $row) {
-            $pdfRow = [
-                (string) $row['item_code'],
-                (string) $row['item_name'],
-                'v' . $row['version'],
-                $row['status_label'] ?? ($row['is_active'] ? 'Default Aktif' : 'Nonaktif'),
-                $row['level_count'] . ' lvl / ' . $row['item_count'] . ' item',
-            ];
-            if ($canViewFinancials) { $pdfRow[] = 'Rp ' . number_format((float) $row['estimated_hpp_per_unit'], 2, ',', '.'); }
-            $rows[] = $pdfRow;
-        }
-        $this->recordExportAudit('EXPORT_PDF', 'Master BOM PDF (' . count($rows) . ' baris)');
-        $pdf = SimplePdfBuilder::buildTablePdf(
-            'Daftar Master BOM - PT Jatim Food Nusantara',
-            'Takaran masak dan cadangan Rework dipisah per komponen.',
-            $canViewFinancials ? ['Kode FG', 'Nama Produk', 'Versi', 'Status', 'Komposisi', 'Estimasi HPP/PCS'] : ['Kode FG', 'Nama Produk', 'Versi', 'Status', 'Komposisi'],
-            $rows,
-            $canViewFinancials ? [14, 32, 8, 12, 16, 18] : [16, 38, 10, 16, 20],
-            ['Total data: ' . count($rows)]
-        );
-        return $this->response->setHeader('Content-Type', 'application/pdf')
-            ->setHeader('Content-Disposition', 'attachment; filename="master-bom.pdf"')
-            ->setBody($pdf);
-    }
 
-    private function recordExportAudit(string $action, string $label): void
-    {
-        $actor = $this->actor();
-        if (($actor['id'] ?? 0) <= 0) {
-            return;
-        }
-        Services::auditLog()->record([
-            'event_category' => 'EXPORT',
-            'domain_code' => 'D3',
-            'action' => $action,
-            'status' => 'SUCCESS',
-            'entity_type' => 'bom_headers',
-            'entity_label' => $label,
-            'user_id' => $actor['id'],
-            'username' => $actor['username'],
-            'role_code' => $actor['role_code'],
-            'ip_address' => $actor['ip'],
-            'user_agent' => $actor['user_agent'],
-        ]);
-    }
 
     private function formData(?array $detail): array
     {

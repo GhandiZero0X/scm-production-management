@@ -14,6 +14,7 @@ use DateTimeZone;
 
 /**
  * API-11: Lists SPBB documents and their items by pro_id, wo_id, spbb_type, and status.
+ * Harga standar tidak dibawa: Production, Warehouse, dan QC tidak melihat biaya.
  */
 class SpbbQueryService implements SpbbQueryServiceInterface
 {
@@ -73,7 +74,7 @@ class SpbbQueryService implements SpbbQueryServiceInterface
         $docIds       = array_map(static fn (array $d): int => (int) $d['id'], $docs);
         $placeholders = implode(',', array_fill(0, count($docIds), '?'));
         $items        = $this->db->query(
-            "SELECT spbb_id, item_id, batch_id, source_location_id, dest_location_id, qty_requested, qty_issued, standard_cost_snapshot FROM spbb_items WHERE spbb_id IN ({$placeholders}) ORDER BY id ASC",
+            "SELECT spbb_id, item_id, batch_id, source_location_id, dest_location_id, qty_requested, qty_issued FROM spbb_items WHERE spbb_id IN ({$placeholders}) ORDER BY id ASC",
             $docIds
         )->getResultArray();
 
@@ -87,7 +88,6 @@ class SpbbQueryService implements SpbbQueryServiceInterface
                 'dest_location_id'       => $item['dest_location_id'] !== null ? (int) $item['dest_location_id'] : null,
                 'qty_requested'          => bcadd((string) $item['qty_requested'], '0', 4),
                 'qty_issued'             => bcadd((string) $item['qty_issued'], '0', 4),
-                'standard_cost_snapshot' => bcadd((string) $item['standard_cost_snapshot'], '0', 2),
             ];
         }
 

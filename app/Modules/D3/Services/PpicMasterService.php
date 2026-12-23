@@ -163,9 +163,14 @@ class PpicMasterService implements HppEstimateServiceInterface
         if ($source !== 'api') {
             return null;
         }
-        $normalized = $this->idempotencyGuard->requireKey($key);
-        $this->idempotencyGuard->assertUniqueInAuditLog('D3', $action, $normalized);
-        return $normalized;
+        return $this->idempotencyGuard->requireKey($key);
+    }
+
+    private function claimIdempotency(string $action, ?string $key): void
+    {
+        if ($key !== null) {
+            $this->idempotencyGuard->claimInAuditLog('D3', $action, $key);
+        }
     }
 
     /**
@@ -200,10 +205,19 @@ class PpicMasterService implements HppEstimateServiceInterface
     private function requireActor(array $actor): int
     {
         $actorId = (int) ($actor['id'] ?? 0);
-        if ($actorId <= 0) {
+        if ($actorId <= 0 || trim((string) ($actor['role_code'] ?? '')) === '') {
             throw $this->validationException(['Pengguna tidak valid.']);
         }
         return $actorId;
+    }
+
+    /** @param list<string> $roles */
+    private function requireActorRole(array $actor, array $roles, string $message): void
+    {
+        $this->requireActor($actor);
+        if (! in_array(trim((string) ($actor['role_code'] ?? '')), $roles, true)) {
+            throw DomainValidationException::forbidden('VAL-003', $message);
+        }
     }
 
     public static function boolValue(mixed $value): bool
@@ -373,7 +387,7 @@ class PpicMasterService implements HppEstimateServiceInterface
 
     public function createStandardCost(array $input, array $actor, string $source = 'web', ?string $idempotencyKey = null): array
     {
-        $this->requireActor($actor);
+        $this->requireActorRole($actor, ['admin_master', 'ppic_manager'], 'Hanya Admin Master Data atau PPIC Manager yang dapat mengelola harga standar.');
         $idempotencyKey = $this->guardIdempotency('CREATE_STANDARD_COST', $source, $idempotencyKey);
         [$data, $errors] = $this->validateStandardCost($input, null);
         if ($errors !== []) {
@@ -381,6 +395,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         }
         $this->db->transBegin();
         try {
+            $this->claimIdempotency('CREATE_STANDARD_COST', $idempotencyKey);
             $this->repository->lockStandardCostsForItem((int) $data['item_id']);
             if ($data['is_active']) {
                 $this->db->table('item_standard_costs')->where('item_id', $data['item_id'])->where('is_active', true)
@@ -403,11 +418,14 @@ class PpicMasterService implements HppEstimateServiceInterface
 
     public function updateStandardCost(int $id, array $input, array $actor, string $source = 'web', ?string $idempotencyKey = null): array
     {
-        $this->requireActor($actor);
+        $this->requireActorRole($actor, ['admin_master', 'ppic_manager'], 'Hanya Admin Master Data atau PPIC Manager yang dapat mengelola harga standar.');
         $idempotencyKey = $this->guardIdempotency('UPDATE_STANDARD_COST', $source, $idempotencyKey);
         $old = $this->standardCostDetail($id);
         if ($old === null) {
             throw $this->notFoundException('Harga standar tidak ditemukan.');
+        }
+        if (isset($input['item_id']) && (int) $input['item_id'] > 0 && (int) $input['item_id'] !== (int) $old['item_id']) {
+            throw $this->validationException(['Harga standar tidak dapat dipindah ke item lain. Tambah harga standar baru untuk item tersebut.']);
         }
         [$data, $errors] = $this->validateStandardCost($input, $old);
         if ($errors !== []) {
@@ -415,7 +433,12 @@ class PpicMasterService implements HppEstimateServiceInterface
         }
         $this->db->transBegin();
         try {
+            $this->claimIdempotency('UPDATE_STANDARD_COST', $idempotencyKey);
             $this->repository->lockStandardCost($id);
+            $old = $this->standardCostDetail($id) ?? $old;
+            if ((int) $data['item_id'] !== (int) $old['item_id']) {
+                throw $this->validationException(['Harga standar tidak dapat dipindah ke item lain.']);
+            }
             $this->repository->lockStandardCostsForItem((int) $data['item_id']);
             if ($data['is_active']) {
                 $this->db->table('item_standard_costs')->where('item_id', $data['item_id'])->where('id !=', $id)->where('is_active', true)
@@ -677,16 +700,8 @@ class PpicMasterService implements HppEstimateServiceInterface
                 $requirements[$key]['subtotal'] = bcadd($requirements[$key]['subtotal'], $item['subtotal'] ?? '0.00', 2);
             }
             unset($item);
-            $hasJasa = false;
-            foreach ($items as $bomItem) {
-                if ($bomItem['item_type'] === 'JASA') {
-                    $hasJasa = true;
-                    break;
-                }
-            }
-            if (! $hasJasa && bccomp($level['overhead_utility_rate'], '0.00', 2) > 0) {
-                $levelTotal = bcadd($levelTotal, $level['overhead_utility_rate'], 2);
-            }
+            // Overhead hanya dari item JASA bermeter, tarif preset level
+            // tidak pernah masuk estimasi.
             $level['items'] = $items;
             $level['component_items'] = array_values(array_filter($items, static fn (array $item): bool => $item['item_type'] !== 'QC_CONSUMABLE'));
             $level['qc_items'] = array_values(array_filter($items, static fn (array $item): bool => $item['item_type'] === 'QC_CONSUMABLE'));
@@ -755,7 +770,7 @@ class PpicMasterService implements HppEstimateServiceInterface
 
     public function createBom(array $input, array $actor, string $source = 'web', ?string $idempotencyKey = null): array
     {
-        $this->requireActor($actor);
+        $this->requireActorRole($actor, ['ppic_manager'], 'Hanya PPIC Manager yang dapat mengelola Master BOM.');
         $idempotencyKey = $this->guardIdempotency('CREATE_BOM', $source, $idempotencyKey);
         [$data, $errors] = $this->validateBom($input);
         if ($errors !== []) {
@@ -763,6 +778,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         }
         $this->db->transBegin();
         try {
+            $this->claimIdempotency('CREATE_BOM', $idempotencyKey);
             $this->repository->lockBomHeadersForProduct((int) $data['item_fg_id']);
             $id = $this->insertBomVersion($data, $actor);
             $detail = $this->bomDetail($id);
@@ -777,7 +793,7 @@ class PpicMasterService implements HppEstimateServiceInterface
 
     public function updateBom(int $id, array $input, array $actor, string $source = 'web', ?string $idempotencyKey = null): array
     {
-        $this->requireActor($actor);
+        $this->requireActorRole($actor, ['ppic_manager'], 'Hanya PPIC Manager yang dapat mengelola Master BOM.');
         $idempotencyKey = $this->guardIdempotency('UPDATE_BOM', $source, $idempotencyKey);
         $old = $this->bomDetail($id);
         if ($old === null) {
@@ -795,6 +811,7 @@ class PpicMasterService implements HppEstimateServiceInterface
         }
         $this->db->transBegin();
         try {
+            $this->claimIdempotency('UPDATE_BOM', $idempotencyKey);
             $this->repository->lockBomHeader($id);
             $this->repository->lockBomHeadersForProduct((int) $data['item_fg_id']);
             // Satu versi BOM tidak pernah diedit di tempat. Memperbarui
@@ -827,7 +844,7 @@ class PpicMasterService implements HppEstimateServiceInterface
      */
     public function toggleBom(int $id, bool $active, array $actor, string $source = 'web'): array
     {
-        $this->requireActor($actor);
+        $this->requireActorRole($actor, ['ppic_manager'], 'Hanya PPIC Manager yang dapat mengaktifkan Master BOM.');
         $this->db->transBegin();
         try {
             $this->repository->lockBomHeader($id);
@@ -959,17 +976,35 @@ class PpicMasterService implements HppEstimateServiceInterface
         if ($notes === '') {
             $notes = 'Takaran masak dan cadangan Rework dipisah per komponen. Perlengkapan QC dicatat per tahap. Jasa utilitas masuk HPP dan tidak memicu SPBB.';
         }
+        $inputMode = strtolower(trim((string) ($input['qty_input_mode'] ?? 'pcs')));
+        if (! in_array($inputMode, ['pcs', 'batch'], true)) {
+            $errors[] = 'Mode takaran harus Per 1 PCS atau Per Batch.';
+            $inputMode = 'pcs';
+        }
+        $batchQtyRaw = $input['batch_qty'] ?? null;
+        $batchQty = 1;
+        if ($inputMode === 'batch') {
+            if ($batchQtyRaw === null || ! is_scalar($batchQtyRaw)
+                || preg_match('/^\d+$/', trim((string) $batchQtyRaw)) !== 1
+                || (int) $batchQtyRaw <= 0) {
+                $errors[] = 'Qty Batch wajib berupa bilangan bulat lebih dari nol pada mode Per Batch.';
+            } else {
+                $batchQty = (int) $batchQtyRaw;
+            }
+        } elseif ($batchQtyRaw !== null && trim((string) $batchQtyRaw) !== '' && (int) $batchQtyRaw !== 1) {
+            $errors[] = 'Qty Batch hanya dipakai pada mode Per Batch. Pada mode Per 1 PCS takaran tidak dibagi batch.';
+        }
         $levelsInput = is_array($input['levels'] ?? null) ? $input['levels'] : [];
         $itemsInput = is_array($input['items'] ?? null) ? $input['items'] : [];
         $qcItemsInput = is_array($input['qc_items'] ?? null) ? $input['qc_items'] : [];
         $levels = [];
 
         foreach (self::LEVEL_NAMES as $levelNo => $levelName) {
-            $overheadRaw = str_replace(',', '.', (string) ($levelsInput[$levelNo]['overhead_utility_rate'] ?? 0));
-            if (! is_numeric($overheadRaw) || bccomp($overheadRaw, '0', 2) < 0) {
-                $errors[] = 'Tarif overhead level ' . $levelNo . ' tidak boleh negatif.';
-                $overheadRaw = 0;
+            $overheadRaw = str_replace(',', '.', trim((string) ($levelsInput[$levelNo]['overhead_utility_rate'] ?? 0)));
+            if (! is_numeric($overheadRaw) || bccomp($overheadRaw, '0', 2) !== 0) {
+                $errors[] = 'Tarif overhead preset level ' . $levelNo . ' tidak dipakai. Overhead hanya dari meter item JASA, jadi nilainya harus 0.';
             }
+            $overheadRaw = '0';
 
             $rows = [];
             foreach ((is_array($itemsInput[$levelNo] ?? null) ? $itemsInput[$levelNo] : []) as $row) {
@@ -1043,19 +1078,25 @@ class PpicMasterService implements HppEstimateServiceInterface
                     continue;
                 }
                 $qtyDec = self::decimal($qtyRaw, 4);
-                $inputMode = (string) ($input['qty_input_mode'] ?? 'pcs');
-                $batchQty  = max(1, (int) ($input['batch_qty'] ?? 1));
                 if ($inputMode === 'batch' && $batchQty > 1) {
-                    $qtyDec = self::decimal((string) round(((float) $qtyRaw) / $batchQty, 4), 4);
+                    // Bagi per batch ke per 1 PCS dengan bcmath, bulat
+                    // setengah ke atas pada 4 desimal.
+                    $qtyDec = bcadd(bcdiv($qtyRaw, (string) $batchQty, 8), '0.00005', 4);
                     if (bccomp($qtyDec, '0.0000', 4) <= 0) {
                         $errors[] = 'Takaran item ' . $item['code'] . ' per 1 PCS setelah dibagi Batch (' . $batchQty . ') terlalu kecil (< 0,0001).';
                         continue;
                     }
                 }
-                $resRaw = str_replace(',', '.', (string) ($row['reserve_pct'] ?? '0'));
-                $resPct = ($item['item_type'] === 'JASA' || ! is_numeric($resRaw) || bccomp($resRaw, '0', 2) < 0)
-                    ? '0.00'
-                    : (bccomp($resRaw, '100', 2) > 0 ? '100.00' : self::decimal($resRaw, 2));
+                $resRaw = str_replace(',', '.', trim((string) ($row['reserve_pct'] ?? '0')));
+                if (! is_numeric($resRaw) || bccomp($resRaw, '0', 2) < 0 || bccomp($resRaw, '100', 2) > 0) {
+                    $errors[] = 'Persen cadangan item ' . $item['code'] . ' harus antara 0 sampai 100.';
+                    continue;
+                }
+                if ($item['item_type'] === 'JASA' && bccomp($resRaw, '0', 2) !== 0) {
+                    $errors[] = 'Item JASA ' . $item['code'] . ' tidak memakai cadangan, persen cadangannya harus 0.';
+                    continue;
+                }
+                $resPct = $item['item_type'] === 'JASA' ? '0.00' : self::decimal($resRaw, 2);
                 $qtyResPerUnit = bccomp($resPct, '0.00', 2) > 0
                     ? bcmul($qtyDec, bcdiv($resPct, '100', 4), 4)
                     : '0.0000';

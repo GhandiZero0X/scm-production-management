@@ -28,6 +28,16 @@ class ProResultQueryService implements ProResultQueryServiceInterface
         return $this->delegate->listPendingQc($filter);
     }
 
+    /**
+     * @param array<string, mixed> $filter
+     *
+     * @return array{data: list<array<string, mixed>>, meta: array<string, mixed>}
+     */
+    public function listPendingQcPage(array $filter = []): array
+    {
+        return $this->delegate->listPendingQcPage($filter);
+    }
+
     /** @return array<string, mixed> */
     public function getById(int $proResultId): array
     {

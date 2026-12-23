@@ -105,11 +105,67 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
         $this->db->transBegin();
 
         try {
+            $this->db->query('/*wh-prod-lock*/ SELECT pg_advisory_xact_lock(hashtext(?))', ['prod-consume-wo-' . $workOrderId]);
+            $lockedWo = $this->db->query(
+                '/*wh-prod-wo-lock*/ SELECT id, pro_id, wo_number, status, qc_status FROM work_orders WHERE id = ? FOR UPDATE',
+                [$workOrderId]
+            )->getRowArray();
+            if ($lockedWo === null || (string) $lockedWo['status'] !== 'Completed' || strtoupper((string) $lockedWo['qc_status']) !== 'LULUS'
+                || (string) $lockedWo['wo_number'] !== $woNumber) {
+                throw DomainValidationException::unprocessable('VAL-061', 'Konsumsi bahan WH-PROD hanya dapat diposting setelah Work Order berstatus Completed dan Lulus QC.');
+            }
+            $alreadyConsumed = $this->db->query(
+                "/*wh-prod-used*/ SELECT id FROM master_log_activities WHERE domain_code = 'D2' AND action = 'PROD_CONSUME' AND status = 'SUCCESS' AND entity_type = 'work_orders' AND entity_id = ? LIMIT 1",
+                [$workOrderId]
+            )->getRowArray();
+            if ($alreadyConsumed !== null) {
+                throw DomainValidationException::conflict('VAL-086', 'Konsumsi WH-PROD untuk Work Order ini sudah pernah diposting.');
+            }
+            // Item dan qty diturunkan dari snapshot WO, payload hanya dicocokkan.
+            $snapRows = $this->db->query(
+                "/*wh-prod-snapshots*/ SELECT item_id, qty_consumed, qty_leftover, qty_from_wh_prod FROM wo_bom_snapshots WHERE work_order_id = ? AND item_type_snapshot = 'RM' ORDER BY item_id ASC",
+                [$workOrderId]
+            )->getResultArray();
+            $derived = [];
+            foreach ($snapRows as $snap) {
+                $iid = (int) $snap['item_id'];
+                if (! isset($derived[$iid])) {
+                    $derived[$iid] = ['item_id' => $iid, 'qty_consumed' => '0.0000', 'qty_leftover' => '0.0000', 'qty_from_wh_prod' => '0.0000'];
+                }
+                foreach (['qty_consumed', 'qty_leftover', 'qty_from_wh_prod'] as $f) {
+                    $derived[$iid][$f] = bcadd($derived[$iid][$f], bcadd((string) ($snap[$f] ?? '0'), '0', 4), 4);
+                }
+            }
+            $payloadByItem = [];
             foreach ($items as $entry) {
                 if (! is_array($entry)) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Format items konsumsi WH-PROD tidak valid.');
+                }
+                $iid = (int) ($entry['item_id'] ?? 0);
+                if ($iid <= 0 || isset($payloadByItem[$iid])) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Item konsumsi WH-PROD tidak boleh dobel.');
+                }
+                $payloadByItem[$iid] = $entry;
+            }
+            foreach ($derived as $iid => $d) {
+                if (bccomp($d['qty_consumed'], '0.0000', 4) <= 0) {
                     continue;
                 }
-
+                if (! isset($payloadByItem[$iid])
+                    || bccomp($this->normalizeNonNegQty($payloadByItem[$iid]['qty_consumed'] ?? '0'), $d['qty_consumed'], 4) !== 0
+                    || (isset($payloadByItem[$iid]['qty_leftover']) && bccomp($this->normalizeNonNegQty($payloadByItem[$iid]['qty_leftover']), $d['qty_leftover'], 4) !== 0)) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Qty konsumsi WH-PROD harus sama dengan snapshot Work Order.');
+                }
+            }
+            foreach ($payloadByItem as $iid => $entry) {
+                if (! isset($derived[$iid]) || bccomp($derived[$iid]['qty_consumed'], '0.0000', 4) <= 0) {
+                    if (bccomp($this->normalizeNonNegQty($entry['qty_consumed'] ?? '0'), '0.0000', 4) > 0) {
+                        throw DomainValidationException::unprocessable('VAL-002', 'Item konsumsi WH-PROD tidak ada pada snapshot bahan baku Work Order ini.');
+                    }
+                }
+            }
+            $items = array_values(array_filter($derived, static fn (array $d): bool => bccomp($d['qty_consumed'], '0.0000', 4) > 0));
+            foreach ($items as $entry) {
                 $itemId      = (int) ($entry['item_id'] ?? 0);
                 $qtyConsumed = $this->normalizeNonNegQty($entry['qty_consumed'] ?? '0');
                 $qtyLeftover = $this->normalizeNonNegQty($entry['qty_leftover'] ?? '0');
@@ -317,12 +373,48 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
 
         $this->db->transBegin();
         try {
+            $this->db->query('/*qc-consume-lock*/ SELECT pg_advisory_xact_lock(hashtext(?))', ['qc-consume-inspection-' . $inspectionId]);
+            $inspection = $this->db->query(
+                '/*qc-consume-inspection*/ SELECT id, work_order_id, pro_id, inspection_number, inspector_id FROM wo_qc_inspections WHERE id = ? FOR UPDATE',
+                [$inspectionId]
+            )->getRowArray();
+            if ($inspection === null || (int) ($inspection['work_order_id'] ?? 0) !== $workOrderId
+                || (string) ($inspection['inspection_number'] ?? '') !== $inspectionNumber
+                || (int) ($inspection['inspector_id'] ?? 0) !== $consumedBy
+                || (isset($payload['pro_id']) && (int) $payload['pro_id'] > 0 && (int) ($inspection['pro_id'] ?? 0) !== (int) $payload['pro_id'])) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Inspeksi QC tidak valid untuk pemakaian Perlengkapan QC ini.');
+            }
+            $alreadyQcConsumed = $this->db->query(
+                "/*qc-consume-used*/ SELECT id FROM master_log_activities WHERE domain_code = 'D2' AND action = 'QC_CONSUME' AND status = 'SUCCESS' AND entity_type = 'wo_qc_inspections' AND entity_id = ? LIMIT 1",
+                [$inspectionId]
+            )->getRowArray();
+            if ($alreadyQcConsumed !== null) {
+                throw DomainValidationException::conflict('VAL-086', 'Pemakaian Perlengkapan QC untuk inspeksi ini sudah pernah diposting.');
+            }
+            $seenQcItems = [];
             foreach ($items as $entry) {
                 if (! is_array($entry)) {
-                    continue;
+                    throw DomainValidationException::unprocessable('VAL-002', 'Format items Perlengkapan QC tidak valid.');
                 }
                 $itemId = (int) ($entry['item_id'] ?? 0);
+                if ($itemId > 0 && isset($seenQcItems[$itemId])) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Item Perlengkapan QC tidak boleh dobel dalam satu inspeksi.');
+                }
+                $seenQcItems[$itemId] = true;
                 $qtyUsed = $this->normalizeNonNegQty($entry['qty_used'] ?? $entry['qty_consumed'] ?? '0');
+                if ($itemId > 0 && bccomp($qtyUsed, '0.0000', 4) > 0) {
+                    $snap = $this->db->query(
+                        "/*qc-consume-snapshot*/ SELECT qty_required, qty_additional, qty_consumed FROM wo_bom_snapshots WHERE work_order_id = ? AND item_id = ? AND item_type_snapshot = 'QC_CONSUMABLE' ORDER BY id ASC LIMIT 1",
+                        [$workOrderId, $itemId]
+                    )->getRowArray();
+                    if ($snap === null) {
+                        throw DomainValidationException::unprocessable('VAL-002', 'Item Perlengkapan QC tidak ada pada snapshot Work Order ini.');
+                    }
+                    $remainingAlloc = bcsub(bcadd(bcadd((string) ($snap['qty_required'] ?? '0'), '0', 4), bcadd((string) ($snap['qty_additional'] ?? '0'), '0', 4), 4), bcadd((string) ($snap['qty_consumed'] ?? '0'), '0', 4), 4);
+                    if (bccomp($qtyUsed, $remainingAlloc, 4) > 0) {
+                        throw DomainValidationException::unprocessable('VAL-002', 'Qty terpakai Perlengkapan QC melebihi sisa alokasi snapshot Work Order.');
+                    }
+                }
                 if ($itemId <= 0 || bccomp($qtyUsed, '0.0000', 4) <= 0) {
                     continue;
                 }

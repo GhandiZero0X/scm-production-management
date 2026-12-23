@@ -107,7 +107,7 @@ class D3NotificationService
         try {
             $rows = $this->db->query(
                 "/*d3-notification-audit*/ SELECT
-                     log.id, log.action, log.entity_type, log.entity_id,
+                     log.id, log.domain_code, log.action, log.entity_type, log.entity_id,
                      log.document_number, log.entity_label, log.created_at,
                      log.new_values->>'status' AS new_status,
                      log.new_values->>'result_status' AS result_status,
@@ -184,6 +184,12 @@ class D3NotificationService
                  ) so_item ON log.action = 'APPROVE'
                  WHERE log.status = 'SUCCESS'
                    AND log.action IN ({$placeholders})
+                   AND (
+                        (log.action = 'APPROVE' AND log.domain_code = 'D1' AND log.entity_type = 'sales_orders')
+                     OR (log.action = 'POST_SPBB' AND log.domain_code = 'D2' AND log.entity_type = 'spbb_documents')
+                     OR (log.action IN ('QC_PASS', 'QC_FAIL') AND log.domain_code = 'D4' AND log.entity_type = 'wo_qc_inspections')
+                     OR (log.action = 'REQUEST_SPBB_LANJUTAN' AND log.domain_code = 'D3' AND log.entity_type = 'work_orders')
+                   )
                    AND log.created_at >= NOW() - INTERVAL '30 days'
                  ORDER BY log.created_at DESC, log.id DESC
                  LIMIT ?",
@@ -208,6 +214,18 @@ class D3NotificationService
     private function eventFromAuditRow(array $row, string $roleCode): ?array
     {
         $action = (string) ($row['action'] ?? '');
+        $expected = [
+            'APPROVE' => ['D1', 'sales_orders'],
+            'POST_SPBB' => ['D2', 'spbb_documents'],
+            'QC_PASS' => ['D4', 'wo_qc_inspections'],
+            'QC_FAIL' => ['D4', 'wo_qc_inspections'],
+            'REQUEST_SPBB_LANJUTAN' => ['D3', 'work_orders'],
+        ][$action] ?? null;
+        if ($expected === null
+            || (isset($row['domain_code']) && (string) $row['domain_code'] !== $expected[0])
+            || (isset($row['entity_type']) && (string) $row['entity_type'] !== $expected[1])) {
+            return null;
+        }
         $legacyKey = 'audit:' . (int) ($row['id'] ?? 0);
         $time = (string) ($row['created_at'] ?? '');
         $doc = (string) ($row['document_number'] ?? $row['entity_label'] ?? '');

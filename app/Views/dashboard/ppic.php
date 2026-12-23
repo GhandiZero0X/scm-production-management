@@ -43,7 +43,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <!-- 1. KPI Summary Cards (clickable) -->
 <div class="d3-kpi-grid" data-live-refresh-zone="d3-ppic-dash-kpi" data-live-domain="D3">
   <div class="col-12 col-sm-6 col-xl-3">
-    <a class="d3-kpi-link" href="<?= site_url('production/bom?status=inactive') ?>">
+    <a class="d3-kpi-link" href="<?= site_url('production/bom?status=waiting_qc') ?>">
       <div class="jfn-kpi-card jfn-kpi-card--gold">
         <div class="jfn-kpi-title">BOM Menunggu Aktivasi</div>
         <div class="jfn-kpi-value"><?= esc((string) $waitingActivation) ?> BOM</div>
@@ -52,7 +52,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     </a>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <a class="d3-kpi-link" href="<?= site_url('production/orders') ?>">
+    <a class="d3-kpi-link" href="<?= site_url('production/orders?status=In+Progress') ?>">
       <div class="jfn-kpi-card jfn-kpi-card--blue">
         <div class="jfn-kpi-title">PRO Berjalan</div>
         <div class="jfn-kpi-value"><?= esc((string) ($kpis['pro_active_count'] ?? 0)) ?> / <?= esc((string) ($kpis['pro_total_count'] ?? 0)) ?> PRO</div>
@@ -63,7 +63,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     </a>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <a class="d3-kpi-link" href="<?= site_url('production/work-orders') ?>">
+    <a class="d3-kpi-link" href="<?= site_url('production/work-orders?status=Pending+Material,Rework') ?>">
       <div class="jfn-kpi-card jfn-kpi-card--red">
         <div class="jfn-kpi-title">WO Menunggu Bahan / Rework</div>
         <div class="jfn-kpi-value"><?= esc((string) ($pendingMat + $reworkCnt)) ?> WO</div>

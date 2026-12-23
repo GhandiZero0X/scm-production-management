@@ -68,7 +68,7 @@ final class ProductionReportServiceTest extends CIUnitTestCase
         $this->assertSame(2, $res['kpis']['total_rows']);
         $this->assertSame('180000.00', $res['kpis']['total_rm_cost']);
         $this->assertSame('30000.00', $res['kpis']['total_jasa_cost']);
-        $this->assertArrayNotHasKey('total_qc_cost', $res['kpis']);
+        $this->assertArrayHasKey('total_qc_cost', $res['kpis']);
         $this->assertSame('1.0000', $res['kpis']['total_leftover']);
     }
 

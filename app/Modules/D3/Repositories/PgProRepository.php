@@ -358,19 +358,35 @@ class PgProRepository implements ProRepositoryInterface
 
     public function findReturnItemForAllocation(int $salesReturnId, int $salesOrderItemId): ?array
     {
+        // Kunci baris retur dan itemnya, lalu agregasi per
+        // sales_order_item_id supaya alokasi item lain pada retur yang
+        // sama tidak ikut mengurangi sisa item ini.
+        $locked = $this->db->query(
+            'SELECT sr.id FROM sales_returns sr
+             INNER JOIN sales_return_items sri ON sri.sales_return_id = sr.id
+             WHERE sr.id = ? AND sri.sales_order_item_id = ?
+             FOR UPDATE OF sr, sri',
+            [$salesReturnId, $salesOrderItemId]
+        )->getResultArray();
+        if ($locked === []) {
+            return null;
+        }
+
         return $this->db->query(
             <<<'SQL'
             SELECT sr.status, sr.sales_order_id,
-                   sri.sales_order_item_id, sri.item_id,
-                   sri.qty_return_base, sri.qty_replaced_base,
+                   sri.sales_order_item_id, MIN(sri.item_id) AS item_id,
+                   SUM(sri.qty_return_base) AS qty_return_base,
+                   SUM(sri.qty_replaced_base) AS qty_replaced_base,
                    COALESCE((
                        SELECT SUM(psa.qty_allocated) FROM pro_so_allocations psa
                        WHERE psa.sales_return_id = sr.id
+                         AND psa.sales_order_item_id = sri.sales_order_item_id
                    ), 0) AS qty_already_allocated
             FROM sales_returns sr
             INNER JOIN sales_return_items sri ON sri.sales_return_id = sr.id
             WHERE sr.id = ? AND sri.sales_order_item_id = ?
-            FOR UPDATE OF sr, sri
+            GROUP BY sr.id, sr.status, sr.sales_order_id, sri.sales_order_item_id
             SQL,
             [$salesReturnId, $salesOrderItemId]
         )->getRowArray();

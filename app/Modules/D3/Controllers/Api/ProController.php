@@ -98,6 +98,7 @@ class ProController extends BaseController
             $json  = $this->request->getJSON(true);
             $input = is_array($json) && $json !== [] ? $json : $this->request->getPost();
             $input['actor_id'] = (int) session()->get('user_id');
+            $input['role_code'] = (string) session()->get('role_code');
             $key = trim($this->request->getHeaderLine('Idempotency-Key'));
             if ($key === '' || mb_strlen($key) > 80) {
                 return $this->apiError('VAL-002', 'Header Idempotency-Key wajib diisi dan maksimal 80 karakter.', 400, [

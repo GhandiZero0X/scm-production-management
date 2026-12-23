@@ -7,6 +7,8 @@
     const target = opt.dataset.target || '0';
     document.getElementById('qtyTargetDisp').value = parseInt(target, 10).toLocaleString('id-ID');
     qtyInp.value = opt.dataset.qtyGood || '0';
+    const reasonEl = document.getElementById('varianceReasonDisp');
+    if (reasonEl) reasonEl.textContent = (opt.dataset.varianceReason || '').trim() || '-';
     const rawQty = qtyInp.value.trim();
     const rawNum = parseFloat(rawQty);
     const qtyErrEl = document.getElementById('qtyProducedErr');

@@ -305,9 +305,9 @@ class MasterDataSeeder extends Seeder
             $l2Id = $lvlId++;
             $l3Id = $lvlId++;
 
-            $bomLevels[] = ['id' => $l1Id, 'bom_header_id' => $bomId, 'level_no' => 1, 'level_name' => 'Penggorengan', 'overhead_utility_rate' => '500.00'];
-            $bomLevels[] = ['id' => $l2Id, 'bom_header_id' => $bomId, 'level_no' => 2, 'level_name' => 'Pembumbuan', 'overhead_utility_rate' => '300.00'];
-            $bomLevels[] = ['id' => $l3Id, 'bom_header_id' => $bomId, 'level_no' => 3, 'level_name' => 'Pengemasan', 'overhead_utility_rate' => '200.00'];
+            $bomLevels[] = ['id' => $l1Id, 'bom_header_id' => $bomId, 'level_no' => 1, 'level_name' => 'Penggorengan', 'overhead_utility_rate' => '0.00'];
+            $bomLevels[] = ['id' => $l2Id, 'bom_header_id' => $bomId, 'level_no' => 2, 'level_name' => 'Pembumbuan', 'overhead_utility_rate' => '0.00'];
+            $bomLevels[] = ['id' => $l3Id, 'bom_header_id' => $bomId, 'level_no' => 3, 'level_name' => 'Pengemasan', 'overhead_utility_rate' => '0.00'];
 
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 4, 'qty_per_unit' => '0.2500', 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => '0.0250', 'usage_basis' => 'PER_UNIT'];
             $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 5, 'qty_per_unit' => '0.0500', 'reserve_pct' => '10.00', 'qty_reserve_per_unit' => '0.0050', 'usage_basis' => 'PER_UNIT'];
@@ -324,9 +324,9 @@ class MasterDataSeeder extends Seeder
                 // takaran standar tetap per pemeriksaan atau per batch,
                 // qty_reserve_per_unit cadangan tetap untuk pemeriksaan
                 // ulang. Qty terpakai nyata diisi QC Inspector, bukan PPIC.
-                $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 13, 'qty_per_unit' => '2.0000', 'reserve_pct' => '100.00', 'qty_reserve_per_unit' => '2.0000', 'usage_basis' => 'PER_INSPECTION'];
-                $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => 12, 'qty_per_unit' => '2.0000', 'reserve_pct' => '100.00', 'qty_reserve_per_unit' => '2.0000', 'usage_basis' => 'PER_INSPECTION'];
-                $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 32, 'qty_per_unit' => '1.0000', 'reserve_pct' => '100.00', 'qty_reserve_per_unit' => '1.0000', 'usage_basis' => 'PER_BATCH'];
+                $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l1Id, 'item_id' => 13, 'qty_per_unit' => '2.0000', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '2.0000', 'usage_basis' => 'PER_INSPECTION'];
+                $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l2Id, 'item_id' => 12, 'qty_per_unit' => '2.0000', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '2.0000', 'usage_basis' => 'PER_INSPECTION'];
+                $bomItems[] = ['id' => $bomItemId++, 'bom_level_id' => $l3Id, 'item_id' => 32, 'qty_per_unit' => '1.0000', 'reserve_pct' => '0.00', 'qty_reserve_per_unit' => '1.0000', 'usage_basis' => 'PER_BATCH'];
             }
         }
 

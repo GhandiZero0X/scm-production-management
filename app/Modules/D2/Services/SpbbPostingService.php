@@ -1172,20 +1172,19 @@ class SpbbPostingService
                 $postedLines[] = array_merge($line, ['spbb_item_id' => (int) ($insertedItem['id'] ?? 0)]);
             }
 
-            $updatedNotes = $postingNotes !== null ? $postingNotes : $doc['request_notes'];
-
+            // request_notes adalah alasan pengajuan, posting_notes tidak
+            // menimpanya. Catatan posting dicatat di audit saja.
             $this->db->query(
                 <<<'SQL'
                 UPDATE spbb_documents
                 SET status = 'Posted',
-                    request_notes = ?,
                     idempotency_key = ?,
                     posted_by = ?,
                     posted_at = ?,
                     updated_at = ?
                 WHERE id = ?
                 SQL,
-                [$updatedNotes, $cleanKey, $actorUserId, $postedAt, $nowWib, $spbbId]
+                [$cleanKey, $actorUserId, $postedAt, $nowWib, $spbbId]
             );
 
             $syncResult = null;

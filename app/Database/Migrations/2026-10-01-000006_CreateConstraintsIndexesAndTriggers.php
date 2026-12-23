@@ -184,6 +184,7 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         $this->db->query("CREATE UNIQUE INDEX uq_spbb_awal_per_wo ON spbb_documents (wo_id) WHERE spbb_type = 'AWAL'");
         $this->db->query('CREATE UNIQUE INDEX uq_ir_receipts_initial_post ON ir_receipts (inspection_report_id) WHERE hold_resolution_id IS NULL');
         $this->db->query('CREATE UNIQUE INDEX uq_pro_batch_number ON production_orders (batch_number) WHERE batch_number IS NOT NULL');
+        $this->db->query("CREATE UNIQUE INDEX uq_master_log_idempotency ON master_log_activities (domain_code, action, (payload->>'idempotency_key')) WHERE status = 'SUCCESS' AND payload->>'idempotency_key' IS NOT NULL AND payload->>'idempotency_key' <> ''");
         $this->db->query('ALTER TABLE batches ADD CONSTRAINT fk_batches_pro FOREIGN KEY (pro_id) REFERENCES production_orders(id) ON DELETE RESTRICT');
 
         // 3. PostgreSQL 18 UNIQUE NULLS NOT DISTINCT on stock_balances
@@ -298,6 +299,8 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         $this->db->query('ALTER TABLE IF EXISTS stock_balances DROP CONSTRAINT IF EXISTS uq_stock_bal_key');
 
         // 2. Drop Partial Unique Indexes
+        $this->db->query('DROP INDEX IF EXISTS uq_master_log_idempotency');
+        $this->db->query('DROP INDEX IF EXISTS uq_pro_batch_number');
         $this->db->query('DROP INDEX IF EXISTS uq_ir_receipts_initial_post');
         $this->db->query('DROP INDEX IF EXISTS uq_spbb_awal_per_wo');
         $this->db->query('DROP INDEX IF EXISTS uq_bom_headers_active');

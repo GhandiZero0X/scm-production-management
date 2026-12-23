@@ -114,7 +114,7 @@ class SimplePdfBuilder
             $summaryHtml = '<div class="summary">' . implode(' &nbsp;|&nbsp; ', array_map($esc, $summaryLines)) . '</div>';
         }
 
-        $printedAt = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i') . ' WIB';
+        $printedAt = \App\Libraries\AppClock::formatDisplayWib(\App\Libraries\AppClock::nowWib(), 'd/m/Y H:i:s') . ' WIB';
         $sharedDir = defined('APPPATH')
             ? rtrim((string) APPPATH, '/\\') . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'pdf' . DIRECTORY_SEPARATOR
             : dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'Views' . DIRECTORY_SEPARATOR . 'pdf' . DIRECTORY_SEPARATOR;

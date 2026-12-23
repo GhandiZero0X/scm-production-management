@@ -54,6 +54,9 @@ class PgProResultRepository implements ProResultRepositoryInterface
         $limitSql = '';
         if (isset($filters['limit']) && $filters['limit'] !== '') {
             $limitSql = 'LIMIT ' . min(500, max(1, (int) $filters['limit']));
+            if (isset($filters['offset']) && (int) $filters['offset'] > 0) {
+                $limitSql .= ' OFFSET ' . (int) $filters['offset'];
+            }
         }
 
         return $this->db->query(
@@ -61,6 +64,7 @@ class PgProResultRepository implements ProResultRepositoryInterface
             SELECT pr.*, po.pro_number, po.batch_number, po.batch_started_at, po.pro_type, po.qty_target, po.item_fg_id,
                    po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
+                   COALESCE((SELECT wo.execution_notes FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3'), '') AS l3_execution_notes,
                    i.code AS item_code, i.name AS item_name, i.net_weight_grams, un.code AS unit_code,
                    u.full_name AS created_by_name
             FROM pro_results pr
@@ -74,6 +78,23 @@ class PgProResultRepository implements ProResultRepositoryInterface
             SQL,
             $params
         )->getResultArray();
+    }
+
+    /** @param array<string, mixed> $filters */
+    public function countResults(array $filters = []): int
+    {
+        $where  = ['1=1'];
+        $params = [];
+        if (! empty($filters['status'])) {
+            $where[]  = 'pr.status = ?';
+            $params[] = trim((string) $filters['status']);
+        }
+        $row = $this->db->query(
+            'SELECT COUNT(*) AS total FROM pro_results pr WHERE ' . implode(' AND ', $where),
+            $params
+        )->getRowArray();
+
+        return (int) ($row['total'] ?? 0);
     }
 
     public function listReadyPros(): array
@@ -110,6 +131,7 @@ class PgProResultRepository implements ProResultRepositoryInterface
             SELECT pr.*, po.pro_number, po.batch_number, po.batch_started_at, po.pro_type, po.qty_target, po.item_fg_id,
                    po.total_hpp_material, po.total_hpp_overhead,
                    po.total_hpp_spbb_lanjutan, po.total_hpp_leftover_deduction,
+                   COALESCE((SELECT wo.execution_notes FROM work_orders wo WHERE wo.pro_id = po.id AND wo.wo_type = 'L3'), '') AS l3_execution_notes,
                    i.code AS item_code, i.name AS item_name, i.net_weight_grams, un.code AS unit_code,
                    u.full_name AS created_by_name
             FROM pro_results pr

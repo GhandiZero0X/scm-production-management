@@ -16,8 +16,10 @@ $fmtNum = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',
 // QC per WO lulus/gagal untuk seluruh batch, jadi hasil PRO Result yang
 // tercatat seluruhnya lolos QC (qty_good sama dengan hasil L3).
 $yGood      = (float) ($yieldSummary['qty_good'] ?? 0);
-$yTotal     = $yGood;
-$yGoodPct   = $yTotal > 0 ? 100.0 : 0.0;
+$yTarget    = (float) ($yieldSummary['qty_target'] ?? 0);
+$yTotal     = $yTarget;
+$yGoodPct   = (float) ($yieldSummary['yield_pct'] ?? ($yTarget > 0 ? round(($yGood / $yTarget) * 100, 1) : 0.0));
+$yBarPct    = max(0.0, min(100.0, $yGoodPct));
 
 $stepClass = static function (array $step): string {
     $status = (string) ($step['status'] ?? 'Draft');
@@ -64,7 +66,7 @@ $stepClass = static function (array $step): string {
 <!-- 1. KPI Summary Cards (tanpa harga / HPP, dapat diklik) -->
 <div class="d3-kpi-grid" data-live-refresh-zone="d3-prod-dash-kpi" data-live-domain="D3">
   <div class="col-12 col-sm-6 col-xl-3">
-    <a class="d3-kpi-link" href="<?= site_url('production/work-orders?status=In+Progress') ?>">
+    <a class="d3-kpi-link" href="<?= site_url('production/work-orders?status=Released,In+Progress') ?>">
       <div class="jfn-kpi-card jfn-kpi-card--blue">
         <div class="jfn-kpi-title">Siap Dikerjakan</div>
         <div class="jfn-kpi-value"><?= esc((string) ($kpis['wo_in_progress'] ?? 0)) ?> WO</div>
@@ -91,7 +93,7 @@ $stepClass = static function (array $step): string {
     </a>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <a class="d3-kpi-link" href="<?= site_url('production/pro-results') ?>">
+    <a class="d3-kpi-link" href="<?= site_url('production/results') ?>">
       <div class="jfn-kpi-card jfn-kpi-card--green">
         <div class="jfn-kpi-title">Siap Catat Hasil Produksi</div>
         <div class="jfn-kpi-value"><?= esc((string) ($kpis['ready_pro_result'] ?? 0)) ?> PRO</div>
@@ -111,11 +113,11 @@ $stepClass = static function (array $step): string {
   </div>
   <div class="d3-yield-bar" role="img" aria-label="Hasil produksi lolos QC">
     <?php if ($yTotal > 0): ?>
-      <div class="d3-yield-seg--good" style="width: <?= esc((string) $yGoodPct, 'attr') ?>%"></div>
+      <div class="d3-yield-seg--good" style="width: <?= esc((string) $yBarPct, 'attr') ?>%"></div>
     <?php endif; ?>
   </div>
   <div class="d3-yield-metrics">
-    <div class="d3-yield-metric"><span class="d3-yield-dot d3-yield-dot--good"></span> Lolos QC: <strong><?= esc($fmtNum($yGood)) ?></strong> <span class="jfn-caption">(<?= esc((string) $yGoodPct) ?>%)</span></div>
+    <div class="d3-yield-metric"><span class="d3-yield-dot d3-yield-dot--good"></span> Hasil lolos QC: <strong><?= esc($fmtNum($yGood)) ?></strong> dari target <strong><?= esc($fmtNum($yTarget)) ?></strong> <span class="jfn-caption">(<?= esc((string) $yGoodPct) ?>%)</span></div>
   </div>
 </section>
 

@@ -120,7 +120,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
           <td class="jfn-nowrap" data-order="<?= esc((string) ($r['wo_date'] ?? $r['pro_date'] ?? ''), 'attr') ?>"><?= esc($woDate) ?></td>
           <td><?= esc($r['item_name']) ?><?php if ($isQc && $basisLabel !== ''): ?><div class="jfn-caption">Takaran <?= esc($basisLabel) ?></div><?php endif; ?></td>
           <td><span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span></td>
-          <td class="jfn-num" data-order="<?= esc((string) ($isQc ? ($r['qty_recipe'] ?? $r['qty_required']) : $r['qty_required']), 'attr') ?>"><?= esc($fmtNum($isQc ? ($r['qty_recipe'] ?? $r['qty_required']) : $r['qty_required'], 2)) ?> <?= esc($r['unit_code']) ?></td>
+          <td class="jfn-num" data-order="<?= esc((string) ($r['qty_recipe'] ?? $r['qty_required']), 'attr') ?>"><?= esc($fmtNum($isQc ? ($r['qty_recipe'] ?? $r['qty_required']) : $r['qty_required'], 2)) ?> <?= esc($r['unit_code']) ?></td>
           <td class="jfn-num" data-order="<?= esc((string) ($isJasa ? ($r['meter_start'] ?? 0) : 0), 'attr') ?>"><?= $isJasa && $r['meter_start'] !== null ? esc($fmtNum($r['meter_start'], 2)) : '0' ?></td>
           <td class="jfn-num" data-order="<?= esc((string) ($isJasa ? ($r['meter_end'] ?? 0) : 0), 'attr') ?>"><?= $isJasa && $r['meter_end'] !== null ? esc($fmtNum($r['meter_end'], 2)) : '0' ?></td>
           <td class="jfn-num" data-order="<?= esc((string) (! $isJasa ? $r['qty_leftover'] : 0), 'attr') ?>"><?= ! $isJasa ? esc($fmtNum($r['qty_leftover'], 2)) . ' ' . esc($r['unit_code']) : '0' ?></td>

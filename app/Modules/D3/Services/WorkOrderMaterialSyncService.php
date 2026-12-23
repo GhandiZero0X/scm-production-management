@@ -53,7 +53,6 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
         $cleanKey = null;
         if ($idempotencyKey !== null && trim($idempotencyKey) !== '') {
             $cleanKey = $this->idempotency->requireKey($idempotencyKey);
-            $this->idempotency->assertUniqueInAuditLog('D3', 'SPBB_SYNC', $cleanKey, 'VAL-086');
         }
 
         $spbbType     = strtoupper(trim((string) ($payload['spbb_type'] ?? 'AWAL')));
@@ -68,8 +67,11 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
         $this->db->transBegin();
 
         try {
+            if ($cleanKey !== null) {
+                $this->idempotency->claimInAuditLog('D3', 'SPBB_SYNC', $cleanKey, 'VAL-086');
+            }
             $wo = $this->db->query(
-                'SELECT id, pro_id, wo_number, wo_type, status FROM work_orders WHERE id = ? FOR UPDATE',
+                'SELECT id, pro_id, wo_number, wo_type, status, qc_status FROM work_orders WHERE id = ? FOR UPDATE',
                 [$woId]
             )->getRowArray();
 
@@ -95,6 +97,94 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
                 throw DomainValidationException::notFound('VAL-004', 'Production Order tidak ditemukan.');
             }
 
+            // Verifikasi dokumen SPBB dari database, bukan payload pemanggil.
+            $spbbId = (int) ($payload['spbb_id'] ?? 0);
+            if ($spbbId <= 0) {
+                throw DomainValidationException::unprocessable('VAL-002', 'spbb_id wajib diisi untuk spbb-sync.');
+            }
+            $this->db->query('/*spbb-sync-lock*/ SELECT pg_advisory_xact_lock(hashtext(?))', ['spbb-sync-' . $spbbId]);
+            $spbbDoc = $this->db->query(
+                '/*spbb-sync-doc*/ SELECT id, spbb_number, spbb_type, pro_id, wo_id, parent_spbb_id, status FROM spbb_documents WHERE id = ? FOR UPDATE',
+                [$spbbId]
+            )->getRowArray();
+            if ($spbbDoc === null
+                || (string) ($spbbDoc['status'] ?? '') !== 'Posted'
+                || (int) ($spbbDoc['wo_id'] ?? 0) !== $woId
+                || (int) ($spbbDoc['pro_id'] ?? 0) !== $proId
+                || strtoupper((string) ($spbbDoc['spbb_type'] ?? '')) !== $spbbType
+                || (isset($payload['spbb_number']) && trim((string) $payload['spbb_number']) !== '' && (string) $payload['spbb_number'] !== (string) $spbbDoc['spbb_number'])
+                || (($spbbDoc['parent_spbb_id'] === null ? null : (int) $spbbDoc['parent_spbb_id']) !== $parentSpbbId)) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Dokumen SPBB tidak ditemukan, belum Posted, atau tidak cocok dengan WO dan PRO ini.');
+            }
+            $alreadySynced = $this->db->query(
+                "/*spbb-sync-used*/ SELECT id FROM master_log_activities WHERE domain_code = 'D3' AND action = 'SPBB_SYNC' AND status = 'SUCCESS' AND payload->>'spbb_id' = ? LIMIT 1",
+                [(string) $spbbId]
+            )->getRowArray();
+            if ($alreadySynced !== null) {
+                throw DomainValidationException::conflict('VAL-086', 'Dokumen SPBB ini sudah pernah disinkronkan ke WO.');
+            }
+            $dbItems = $this->db->query(
+                '/*spbb-sync-items*/ SELECT sitem.item_id, itm.item_type, SUM(sitem.qty_issued) AS qty_issued FROM spbb_items sitem INNER JOIN items itm ON itm.id = sitem.item_id WHERE sitem.spbb_id = ? GROUP BY sitem.item_id, itm.item_type ORDER BY sitem.item_id ASC',
+                [$spbbId]
+            )->getResultArray();
+            if ($dbItems === []) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Dokumen SPBB tidak memiliki rincian item terposting.');
+            }
+            $verifiedItems = [];
+            foreach ($dbItems as $dbItem) {
+                $itemId = (int) $dbItem['item_id'];
+                $qtyIssued = bcadd((string) ($dbItem['qty_issued'] ?? '0'), '0', 4);
+                if ($itemId <= 0 || bccomp($qtyIssued, '0.0000', 4) <= 0) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Qty terposting SPBB tidak valid.');
+                }
+                $snap = $this->db->query(
+                    '/*spbb-sync-snapshot-cost*/ SELECT item_type_snapshot, standard_cost_snapshot FROM wo_bom_snapshots WHERE work_order_id = ? AND item_id = ? ORDER BY id ASC LIMIT 1',
+                    [$woId, $itemId]
+                )->getRowArray();
+                if ($snap === null || (string) ($snap['item_type_snapshot'] ?? '') !== (string) ($dbItem['item_type'] ?? '')) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Item SPBB tidak cocok dengan snapshot WO ini.');
+                }
+                $verifiedItems[] = [
+                    'item_id' => $itemId,
+                    'item_type' => (string) $dbItem['item_type'],
+                    'qty_issued' => $qtyIssued,
+                    'standard_cost_snapshot' => bcadd((string) ($snap['standard_cost_snapshot'] ?? '0'), '0', 2),
+                ];
+            }
+            if ($spbbType === 'LANJUTAN' && (string) ($wo['status'] ?? '') === 'Completed'
+                && strtoupper((string) ($wo['qc_status'] ?? '')) === 'LULUS') {
+                foreach ($verifiedItems as $verifiedItem) {
+                    if ($verifiedItem['item_type'] === 'RM') {
+                        throw DomainValidationException::unprocessable('VAL-071', 'SPBB Lanjutan bahan baku sesudah WO Completed dan Lulus QC tidak dapat masuk HPP. Sinkronisasi ditolak.');
+                    }
+                }
+            }
+            // Payload items bila dikirim harus sama persis dengan database.
+            if (isset($payload['items']) && is_array($payload['items']) && $payload['items'] !== []) {
+                $payloadByItem = [];
+                foreach ($payload['items'] as $entry) {
+                    if (! is_array($entry)) {
+                        throw DomainValidationException::unprocessable('VAL-002', 'Format items spbb-sync tidak valid.');
+                    }
+                    $pid = (int) ($entry['item_id'] ?? 0);
+                    if ($pid <= 0 || isset($payloadByItem[$pid]) || ! is_numeric((string) ($entry['qty_issued'] ?? ''))) {
+                        throw DomainValidationException::unprocessable('VAL-002', 'Items spbb-sync tidak cocok dengan dokumen SPBB terposting.');
+                    }
+                    $payloadByItem[$pid] = bcadd((string) $entry['qty_issued'], '0', 4);
+                }
+                if (count($payloadByItem) !== count($verifiedItems)) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'Items spbb-sync tidak cocok dengan dokumen SPBB terposting.');
+                }
+                foreach ($verifiedItems as $verifiedItem) {
+                    if (! isset($payloadByItem[$verifiedItem['item_id']])
+                        || bccomp($payloadByItem[$verifiedItem['item_id']], $verifiedItem['qty_issued'], 4) !== 0) {
+                        throw DomainValidationException::unprocessable('VAL-002', 'Items spbb-sync tidak cocok dengan dokumen SPBB terposting.');
+                    }
+                }
+            }
+            $payload['items'] = $verifiedItems;
+            $payload['spbb_number'] = (string) $spbbDoc['spbb_number'];
+
             $newSpbbLanjutan = bcadd((string) $pro['total_hpp_spbb_lanjutan'], '0', 2);
             $newTotalHpp     = bcadd((string) $pro['total_hpp'], '0', 2);
 
@@ -114,7 +204,7 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
                     continue;
                 }
                 $snapshots = $this->db->query(
-                    '/*spbb-sync-qc-snapshot*/ SELECT id, item_type_snapshot, qty_required, qty_additional, qty_consumed, qty_leftover FROM wo_bom_snapshots WHERE work_order_id = ? AND item_id = ? ORDER BY id ASC FOR UPDATE',
+                    '/*spbb-sync-qc-snapshot*/ SELECT id, item_type_snapshot, qty_required, qty_additional, qty_consumed, qty_leftover, standard_cost_snapshot FROM wo_bom_snapshots WHERE work_order_id = ? AND item_id = ? ORDER BY id ASC FOR UPDATE',
                     [$woId, $itemId]
                 )->getResultArray();
                 foreach ($snapshots as $snap) {
@@ -135,7 +225,7 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
                         );
                         $qcAdditionalCost = bcadd(
                             $qcAdditionalCost,
-                            bcmul($qtyIssued, bcadd((string) ($entry['standard_cost_snapshot'] ?? '0'), '0', 2), 2),
+                            bcmul($qtyIssued, bcadd((string) ($snap['standard_cost_snapshot'] ?? $entry['standard_cost_snapshot'] ?? '0'), '0', 2), 2),
                             2
                         );
                     } else {
@@ -185,13 +275,9 @@ class WorkOrderMaterialSyncService implements WorkOrderMaterialSyncServiceInterf
                             continue;
                         }
 
-                        if (isset($entry['subtotal_cost']) && is_numeric((string) $entry['subtotal_cost'])) {
-                            $lineCost = bcadd((string) $entry['subtotal_cost'], '0', 2);
-                        } else {
-                            $qtyIssued = bcadd((string) ($entry['qty_issued'] ?? '0'), '0', 4);
-                            $stdCost   = bcadd((string) ($entry['standard_cost_snapshot'] ?? '0'), '0', 2);
-                            $lineCost  = bcmul($qtyIssued, $stdCost, 2);
-                        }
+                        $qtyIssued = bcadd((string) ($entry['qty_issued'] ?? '0'), '0', 4);
+                        $stdCost   = bcadd((string) ($entry['standard_cost_snapshot'] ?? '0'), '0', 2);
+                        $lineCost  = bcmul($qtyIssued, $stdCost, 2);
 
                         if (bccomp($lineCost, '0.00', 2) > 0) {
                             $extraCost = bcadd($extraCost, $lineCost, 2);

@@ -315,19 +315,19 @@ class CreateD2WarehouseTables extends Migration
 
     public function down()
     {
-        $this->forge->dropTable('stock_ledger', true);
-        $this->forge->dropTable('stock_balances', true);
-        $this->forge->dropTable('do_dispatch_allocations', true);
-        $this->forge->dropTable('return_receipt_items', true);
-        $this->forge->dropTable('return_receipts', true);
-        $this->forge->dropTable('ir_receipt_items', true);
-        $this->forge->dropTable('ir_receipts', true);
-        $this->forge->dropTable('spbb_items', true);
-        $this->forge->dropTable('spbb_documents', true);
-        $this->forge->dropTable('rm_receiving_items', true);
-        $this->forge->dropTable('rm_receivings', true);
-        $this->forge->dropTable('batches', true);
-        $this->forge->dropTable('warehouse_locations', true);
-        $this->forge->dropTable('warehouses', true);
+        $this->forge->dropTable('stock_ledger', true, true);
+        $this->forge->dropTable('stock_balances', true, true);
+        $this->forge->dropTable('do_dispatch_allocations', true, true);
+        $this->forge->dropTable('return_receipt_items', true, true);
+        $this->forge->dropTable('return_receipts', true, true);
+        $this->forge->dropTable('ir_receipt_items', true, true);
+        $this->forge->dropTable('ir_receipts', true, true);
+        $this->forge->dropTable('spbb_items', true, true);
+        $this->forge->dropTable('spbb_documents', true, true);
+        $this->forge->dropTable('rm_receiving_items', true, true);
+        $this->forge->dropTable('rm_receivings', true, true);
+        $this->forge->dropTable('batches', true, true);
+        $this->forge->dropTable('warehouse_locations', true, true);
+        $this->forge->dropTable('warehouses', true, true);
     }
 }

@@ -60,6 +60,9 @@ class ProductionReports extends BaseController
         foreach ($this->reportMetaLines('Laporan Produksi dan HPP', $filters) as $meta) {
             $lines[] = [$meta];
         }
+        if (! empty($data['truncated'])) {
+            $lines[] = ['Catatan: data terpotong pada ' . $data['row_limit'] . ' baris pertama, persempit filter untuk data lengkap. Total pada baris TOTAL dihitung dari seluruh data terfilter.'];
+        }
         $lines[] = [];
         $lines[] = ['No. PRO', 'Batch', 'Dibuat', 'Tipe', 'Kode FG', 'Produk Jadi', 'Target (PCS)', 'Qty Bagus (PCS)', 'Reject (PCS)', 'Selisih Variansi (PCS)', 'Alasan Variansi', 'Bahan Fisik', 'Jasa Utilitas', 'SPBB Lanjutan', 'Pengurang Sisa', 'Total HPP', 'HPP per Qty Bagus'];
         foreach ($data['pro_rows'] as $r) {
@@ -108,10 +111,7 @@ class ProductionReports extends BaseController
         }
         $rows = [];
         foreach ($data['pro_rows'] as $r) {
-            $output = bccomp(PpicMasterService::decimal($r['qty_produced'] ?? '0', 4), '0.0000', 4) > 0
-                ? $r['qty_produced']
-                : $r['qty_target'];
-            $qtyGood = PpicMasterService::decimal($r['qty_good'] ?? $output, 4);
+            $qtyGood = PpicMasterService::decimal($r['qty_good'] ?? $r['qty_produced'] ?? '0', 4);
             $variance = bcsub($qtyGood, PpicMasterService::decimal($r['qty_target'], 4), 4);
             $rows[] = [
                 (string) $r['pro_number'],
@@ -181,6 +181,9 @@ class ProductionReports extends BaseController
         foreach ($this->reportMetaLines('Laporan Pemakaian Bahan Baku', $filters) as $meta) {
             $lines[] = [$meta];
         }
+        if (! empty($data['truncated'])) {
+            $lines[] = ['Catatan: data terpotong pada ' . $data['row_limit'] . ' baris pertama, persempit filter untuk data lengkap.'];
+        }
         $lines[] = [];
         $lines[] = $canViewFinancials ? ['No. WO', 'Waktu WO', 'No. PRO', 'Batch', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Takaran Resep', 'Cadangan Awal', 'Cadangan Terpakai', 'Cadangan Sisa', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai', 'Subtotal Biaya'] : ['No. WO', 'Waktu WO', 'No. PRO', 'Batch', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Takaran Resep', 'Cadangan Awal', 'Cadangan Terpakai', 'Cadangan Sisa', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai'];
         foreach ($data['rows'] as $r) {
@@ -233,7 +236,7 @@ class ProductionReports extends BaseController
                 self::formatDateTimeWib($r['wo_date'] ?? $r['pro_date'] ?? null),
                 (string) $r['item_name'],
                 self::usageItemTypeLabel((string) $r['item_type_snapshot']),
-                self::formatDecimal($r['qty_required'], 2) . ' ' . $r['unit_code'],
+                self::formatDecimal($r['qty_recipe'] ?? $r['qty_required'], 2) . ' ' . $r['unit_code'],
                 $isJasa && $r['meter_start'] !== null ? self::formatDecimal($r['meter_start'], 2) : '0',
                 $isJasa && $r['meter_end'] !== null ? self::formatDecimal($r['meter_end'], 2) : '0',
                 ! $isJasa ? self::formatDecimal($r['qty_leftover'], 2) . ' ' . $r['unit_code'] : '0',
@@ -267,38 +270,16 @@ class ProductionReports extends BaseController
     }
 
     /**
-     * Data laporan pemakaian. Baris Perlengkapan QC sudah ada di snapshot
-     * WO, filter jenisnya diterapkan di sini agar tampilan dan ekspor
-     * memakai data yang sama.
+     * Data laporan pemakaian. Filter jenis termasuk Perlengkapan QC
+     * diterapkan service di SQL sebelum batas baris, dan total QC adalah
+     * agregat seluruh data terfilter.
      *
      * @param array<string, string> $filters
      * @return array<string, mixed>
      */
     private function materialUsageData(array $filters): array
     {
-        $serviceFilters = $filters;
-        $onlyQc = ($filters['item_type'] ?? '') === 'QC_CONSUMABLE';
-        if ($onlyQc) {
-            $serviceFilters['item_type'] = '';
-        }
-        $data = $this->service->getMaterialUsageReport($serviceFilters);
-        $rows = is_array($data['rows'] ?? null) ? $data['rows'] : [];
-        if ($onlyQc) {
-            $rows = array_values(array_filter($rows, static fn (array $row): bool => ($row['item_type_snapshot'] ?? '') === 'QC_CONSUMABLE'));
-            $data['rows'] = $rows;
-            $data['kpis']['total_rows'] = count($rows);
-        }
-        if (! isset($data['kpis']['total_qc_cost'])) {
-            $totalQcCost = '0.00';
-            foreach ($rows as $row) {
-                if (($row['item_type_snapshot'] ?? '') === 'QC_CONSUMABLE') {
-                    $totalQcCost = bcadd($totalQcCost, PpicMasterService::decimal($row['subtotal_cost'] ?? '0', 2), 2);
-                }
-            }
-            $data['kpis']['total_qc_cost'] = $totalQcCost;
-        }
-
-        return $data;
+        return $this->service->getMaterialUsageReport($filters);
     }
 
     private static function usageItemTypeLabel(string $itemType): string
@@ -321,8 +302,8 @@ class ProductionReports extends BaseController
     {
         $from = trim((string) ($filters['date_from'] ?? ''));
         $to = trim((string) ($filters['date_to'] ?? ''));
-        $periode = ($from !== '' && $to !== '') ? "_{$from}_sampai_{$to}"
-            : ($from !== '' ? "_mulai_{$from}" : ($to !== '' ? "_sampai_{$to}" : '_Semua_Periode'));
+        $periode = ($from !== '' && $to !== '') ? "_Periode_{$from}_sampai_{$to}"
+            : ($from !== '' ? "_Periode_mulai_{$from}" : ($to !== '' ? "_Periode_sampai_{$to}" : '_Periode_Semua'));
         $dibuat = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d_H-i-s');
         return "{$jenis}{$periode}_Dibuat_{$dibuat}_WIB.{$ext}";
     }

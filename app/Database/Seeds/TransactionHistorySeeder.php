@@ -105,26 +105,45 @@ class TransactionHistorySeeder extends Seeder
         );
         $this->db->query('UPDATE pro_results SET qty_good = qty_produced, qty_reject = 0, qty_rework = 0');
 
-        // Cadangan rework 5 persen takaran resep untuk bahan fisik, lalu
-        // cadangan terpakai dari konsumsi di atas takaran resep.
+        // Cadangan rework 10 persen takaran resep sesuai Master BOM untuk
+        // bahan fisik selain kemasan, lalu sisa, tambahan, cadangan
+        // terpakai, dan subtotal dibuat konsisten dengan konsumsi.
         $this->db->query(
             "UPDATE wo_bom_snapshots
-             SET qty_reserve = ROUND(qty_recipe * 0.05, 4),
-                 qty_required = qty_recipe + ROUND(qty_recipe * 0.05, 4)
+             SET qty_reserve = CASE WHEN item_id = 8 THEN 0 ELSE ROUND(qty_recipe * 0.10, 4) END,
+                 qty_required = qty_recipe + CASE WHEN item_id = 8 THEN 0 ELSE ROUND(qty_recipe * 0.10, 4) END
              WHERE item_type_snapshot = 'RM' AND qty_recipe > 0"
         );
-        $this->db->query(
-            'UPDATE wo_bom_snapshots
-             SET qty_reserve_used = LEAST(GREATEST(qty_consumed - qty_recipe, 0), qty_reserve)'
-        );
 
-        // PRO 9 rework L2: sebagian cadangan WH-PROD terpakai.
+        // PRO 9 rework L2: sebagian cadangan WH-PROD benar-benar terpakai,
+        // konsumsi naik melewati takaran resep sebesar cadangan terpakai.
         $this->db->query(
             "UPDATE wo_bom_snapshots wbs
-             SET qty_reserve_used = ROUND(wbs.qty_reserve * 0.6, 4)
+             SET qty_consumed = wbs.qty_recipe + ROUND(wbs.qty_reserve * 0.6, 4)
              FROM work_orders wo
              WHERE wo.id = wbs.work_order_id AND wo.pro_id = 9 AND wo.wo_type = 'L2'
                AND wbs.item_type_snapshot = 'RM'"
+        );
+
+        // Tambahan SPBB Lanjutan menutup konsumsi yang melewati alokasi
+        // awal, sisa WO selesai adalah alokasi dikurangi konsumsi, dan
+        // subtotal selalu konsumsi dikali harga snapshot.
+        $this->db->query(
+            "UPDATE wo_bom_snapshots
+             SET qty_additional = GREATEST(qty_additional, qty_consumed + qty_leftover - qty_required)
+             WHERE item_type_snapshot IN ('RM', 'QC_CONSUMABLE')"
+        );
+        $this->db->query(
+            "UPDATE wo_bom_snapshots wbs
+             SET qty_leftover = GREATEST(wbs.qty_required + wbs.qty_additional - wbs.qty_consumed, 0)
+             FROM work_orders wo
+             WHERE wo.id = wbs.work_order_id AND wo.status = 'Completed'
+               AND wbs.item_type_snapshot IN ('RM', 'QC_CONSUMABLE')"
+        );
+        $this->db->query(
+            'UPDATE wo_bom_snapshots
+             SET qty_reserve_used = LEAST(GREATEST(qty_consumed - qty_recipe, 0), qty_reserve),
+                 subtotal_cost = ROUND(qty_consumed * standard_cost_snapshot, 2)'
         );
 
         // PRO 12 siap PRO Result: target 400, L3 hasil jadi 398.
@@ -681,7 +700,7 @@ class TransactionHistorySeeder extends Seeder
                         'meter_start' => null, 'meter_end' => null,
                         'qty_consumed' => number_format($qcConsumed, 4, '.', ''),
                         'standard_cost_snapshot' => number_format($qcCost, 2, '.', ''),
-                        'subtotal_cost' => number_format(($qcConsumed > 0 ? $qcConsumed : $qcAlloc) * $qcCost, 2, '.', ''),
+                        'subtotal_cost' => number_format($qcConsumed * $qcCost, 2, '.', ''),
                     ];
                 }
 

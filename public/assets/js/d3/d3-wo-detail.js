@@ -57,8 +57,11 @@
     document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
       const qtyReq = parseFloat(tr.dataset.qtyReq || '0') || 0;
       const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
-      const leftover = Math.max(0, parseFloat(tr.querySelector('.wo-leftover-input')?.value || '0') || 0);
-      rmTotal += Math.max(0, qtyReq - leftover) * stdCost;
+      const rawLeftover = tr.querySelector('.wo-leftover-input')?.value.trim() ?? '';
+      const consumed = rawLeftover === ''
+        ? Math.max(0, parseFloat(tr.dataset.qtyConsumed || '0') || 0)
+        : Math.max(0, qtyReq - Math.max(0, parseFloat(rawLeftover) || 0));
+      rmTotal += consumed * stdCost;
     });
     let jasaTotal = 0;
     document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
@@ -129,8 +132,10 @@
     const usedEl = tr.querySelector('.rm-used');
     const subEl = tr.querySelector('.rm-sub');
     const recalcRm = () => {
-      const leftover = Math.max(0, parseFloat(inp?.value || '0') || 0);
-      const consumed = Math.max(0, qtyReq - leftover);
+      const rawLeftover = inp?.value.trim() ?? '';
+      const consumed = rawLeftover === ''
+        ? Math.max(0, parseFloat(tr.dataset.qtyConsumed || '0') || 0)
+        : Math.max(0, qtyReq - Math.max(0, parseFloat(rawLeftover) || 0));
       const sub = consumed * stdCost;
       if (usedEl) usedEl.textContent = consumed.toLocaleString('id-ID', { maximumFractionDigits: 4 });
       if (subEl) subEl.textContent = window.D3Format.rupiah(sub);
@@ -284,7 +289,11 @@
     }
 
     document.querySelectorAll('.wo-leftover-input').forEach(inp => {
-      if (!validateLeftover(inp) && !invalidEl) {
+      if (requireMeters && inp.value.trim() === '' && !inp.disabled && !inp.readOnly && !invalidEl) {
+        invalidEl = inp;
+        inp.classList.add('is-invalid');
+        errToast = 'Sisa akhir tiap bahan wajib diisi sebelum menyelesaikan WO, termasuk 0 bila habis.';
+      } else if (!validateLeftover(inp) && !invalidEl) {
         invalidEl = inp;
         errToast = 'Sisa akhir layak pakai tidak boleh melebihi total bahan keluar.';
       }
@@ -328,7 +337,7 @@
     execForm.addEventListener('submit', (e) => {
       const action = e.submitter?.value || actionInput?.value || '';
       if (action === 'save_operator') return;
-      if (hasInvalidMeters()) {
+      if (hasInvalidMeters(action === 'complete')) {
         e.preventDefault();
         execForm.dataset.jfnSubmitting = 'false';
         return;
@@ -409,7 +418,8 @@
   });
 
   if (completeBtn && execForm && actionInput) {
-    completeBtn.addEventListener('click', async () => {
+    completeBtn.addEventListener('click', async (event) => {
+      event.preventDefault();
       if (hasInvalidMeters(true) || !execForm.reportValidity()) return;
       const ok = window.JfnERP?.confirm
         ? await window.JfnERP.confirm({

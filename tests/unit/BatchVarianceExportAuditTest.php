@@ -112,7 +112,7 @@ final class BatchVarianceExportAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('SPBB Lanjutan ditolak selama cadangan masih ada', $spbb);
 
         $result = $this->source('app/Modules/D3/Services/ProResultService.php');
-        $this->assertStringContainsString('qty bagus akhir', $result);
+        $this->assertStringContainsString('Catatan WO L3 wajib diisi sebagai alasan selisih', $result);
         $this->assertStringContainsString('bcdiv($totalHpp, $qtyGood, 2)', $result);
 
         $woDetail = $this->source('app/Views/d3/wo/detail.php');

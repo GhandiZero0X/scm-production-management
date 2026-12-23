@@ -68,8 +68,11 @@ class QcLineInspectionService
     {
         $wos = $this->workOrderQuery->listByFilter([
             'wo_types'  => self::LINE_WO_TYPES,
+            'status'    => 'Completed',
             'qc_status' => 'PENDING',
-            'limit'     => 200,
+            'inspection_ready' => true,
+            'order'     => 'oldest',
+            'limit'     => 500,
         ]);
 
         $seqMap = $this->getMaxSequenceByWo();
@@ -115,25 +118,21 @@ class QcLineInspectionService
      */
     public function getRecheckQueue(): array
     {
-        $failed = $this->workOrderQuery->listByFilter([
-            'wo_types'  => self::LINE_WO_TYPES,
-            'qc_status' => 'TIDAK_LULUS',
-            'limit'     => 200,
-        ]);
+        // Recheck hanya WO yang sudah selesai perbaikan dan siap diperiksa
+        // lagi (Completed + PENDING dengan riwayat inspeksi), bukan WO
+        // Rework yang masih dikerjakan.
         $pending = $this->workOrderQuery->listByFilter([
             'wo_types'  => self::LINE_WO_TYPES,
+            'status'    => 'Completed',
             'qc_status' => 'PENDING',
-            'limit'     => 200,
+            'inspection_ready' => true,
+            'order'     => 'oldest',
+            'limit'     => 500,
         ]);
 
         $seqMap   = $this->getMaxSequenceByWo();
         $byWoId   = [];
 
-        foreach ($failed as $wo) {
-            if ($this->isInspectable($wo)) {
-                $byWoId[(int) $wo['id']] = $wo;
-            }
-        }
         foreach ($pending as $wo) {
             $woId = (int) $wo['id'];
             if (($seqMap[$woId] ?? 0) > 0 && $this->isInspectable($wo)) {
@@ -179,7 +178,7 @@ class QcLineInspectionService
     }
 
     /**
-     * Detail 1 Work Order lini untuk halaman form inspeksi (API-21 + API-29 + riwayat D4).
+     * Detail 1 Work Order lini untuk halaman form inspeksi (API-21 + riwayat D4).
      *
      * @return array<string, mixed>|null
      */
@@ -346,25 +345,11 @@ class QcLineInspectionService
      */
     public function countPendingBadge(): int
     {
-        $pending = $this->workOrderQuery->listByFilter([
-            'wo_types'  => self::LINE_WO_TYPES,
-            'qc_status' => 'PENDING',
-            'limit'     => 500,
-        ]);
-        $recheck = $this->workOrderQuery->listByFilter([
-            'wo_types'  => self::LINE_WO_TYPES,
-            'qc_status' => 'TIDAK_LULUS',
-            'limit'     => 500,
-        ]);
+        $row = $this->db->query(
+            "SELECT COUNT(*) AS total FROM work_orders WHERE wo_type IN ('L1', 'L2', 'L3') AND status = 'Completed' AND qc_status = 'PENDING'"
+        )->getRowArray();
 
-        $count = 0;
-        foreach (array_merge($pending, $recheck) as $wo) {
-            if ($this->isInspectable($wo)) {
-                $count++;
-            }
-        }
-
-        return $count;
+        return (int) ($row['total'] ?? 0);
     }
 
     public function previewNextQciNumber(): string

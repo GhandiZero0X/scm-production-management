@@ -33,6 +33,6 @@ class CreateUserAuthTokens extends Migration
 
     public function down()
     {
-        $this->forge->dropTable('user_auth_tokens', true);
+        $this->forge->dropTable('user_auth_tokens', true, true);
     }
 }

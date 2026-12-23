@@ -242,13 +242,13 @@ class CreateD1SalesTables extends Migration
 
     public function down()
     {
-        $this->forge->dropTable('payment_confirmations', true);
-        $this->forge->dropTable('sales_return_items', true);
-        $this->forge->dropTable('sales_returns', true);
-        $this->forge->dropTable('sales_order_items', true);
-        $this->forge->dropTable('sales_orders', true);
-        $this->forge->dropTable('reject_price_schemes', true);
-        $this->forge->dropTable('discount_schemes', true);
-        $this->forge->dropTable('item_selling_prices', true);
+        $this->forge->dropTable('payment_confirmations', true, true);
+        $this->forge->dropTable('sales_return_items', true, true);
+        $this->forge->dropTable('sales_returns', true, true);
+        $this->forge->dropTable('sales_order_items', true, true);
+        $this->forge->dropTable('sales_orders', true, true);
+        $this->forge->dropTable('reject_price_schemes', true, true);
+        $this->forge->dropTable('discount_schemes', true, true);
+        $this->forge->dropTable('item_selling_prices', true, true);
     }
 }

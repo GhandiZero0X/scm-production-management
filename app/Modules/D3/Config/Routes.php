@@ -60,7 +60,7 @@ $routes->get('api/v1/production/orders', '\App\Modules\D3\Controllers\Api\ProCon
 $routes->get('api/v1/production/orders/(:num)', '\App\Modules\D3\Controllers\Api\ProController::show/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d2.inventory.post']);
 $routes->post('api/v1/production/orders', '\App\Modules\D3\Controllers\Api\ProController::store', ['filter' => 'auth:d3.production.manage']);
 $routes->get('api/v1/production/pro/(:num)/so-allocations', '\App\Modules\D3\Controllers\Api\ProController::allocations/$1', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d2.inventory.post']);
-$routes->patch('api/v1/production/pro/(:num)/so-allocations/fulfillment', '\App\Modules\D3\Controllers\Api\ProController::recordFulfillment/$1', ['filter' => 'auth:any,d3.production.manage,d2.inventory.post']);
+$routes->patch('api/v1/production/pro/(:num)/so-allocations/fulfillment', '\App\Modules\D3\Controllers\Api\ProController::recordFulfillment/$1', ['filter' => 'auth:d2.inventory.post']);
 
 // Work Order (WO) Web Routes
 $routes->get('production/work-orders', '\App\Modules\D3\Controllers\WorkOrders::index', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d4.qc.inspect,d2.inventory.post']);
@@ -96,6 +96,7 @@ $routes->get('api/v1/production/work-orders', '\App\Modules\D3\Controllers\Api\P
 $routes->patch('api/v1/production/work-orders/(:num)/qc-status', '\App\Modules\D3\Controllers\Api\ProductionContractController::updateQcStatus/$1', ['filter' => 'auth:d4.qc.inspect']);
 $routes->patch('api/v1/production/work-orders/(:num)/spbb-sync', '\App\Modules\D3\Controllers\Api\ProductionContractController::syncPostedSpbb/$1', ['filter' => 'auth:d2.inventory.post']);
 $routes->get('api/v1/production/pro-results', '\App\Modules\D3\Controllers\Api\ProductionContractController::proResults', ['filter' => 'auth:any,d2.inventory.post,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
+$routes->get('api/v1/production/pro-results/(:num)', '\\App\\Modules\\D3\\Controllers\\Api\\ProductionContractController::proResultDetail/$1', ['filter' => 'auth:any,d2.inventory.post,d4.qc.inspect,d3.ppic.manage,d3.production.manage']);
 $routes->patch('api/v1/production/pro-results/(:num)/status', '\App\Modules\D3\Controllers\Api\ProductionContractController::updateProResultStatus/$1', ['filter' => 'auth:d4.qc.inspect']);
 
 // API Tambahan D3: alur eksekusi produksi yang sama dengan web.

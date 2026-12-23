@@ -259,16 +259,16 @@ class CreateD4QualityLogisticsTables extends Migration
 
     public function down()
     {
-        $this->forge->dropTable('delivery_order_items', true);
-        $this->forge->dropTable('delivery_orders', true);
-        $this->forge->dropTable('reject_dispositions', true);
-        $this->forge->dropTable('return_inspections', true);
-        $this->forge->dropTable('ir_hold_resolutions', true);
-        $this->forge->dropTable('ir_parameter_results', true);
-        $this->forge->dropTable('inspection_reports', true);
-        $this->forge->dropTable('wo_qc_consumable_usages', true);
-        $this->forge->dropTable('wo_qc_inspection_details', true);
-        $this->forge->dropTable('wo_qc_inspections', true);
-        $this->forge->dropTable('qc_parameters', true);
+        $this->forge->dropTable('delivery_order_items', true, true);
+        $this->forge->dropTable('delivery_orders', true, true);
+        $this->forge->dropTable('reject_dispositions', true, true);
+        $this->forge->dropTable('return_inspections', true, true);
+        $this->forge->dropTable('ir_hold_resolutions', true, true);
+        $this->forge->dropTable('ir_parameter_results', true, true);
+        $this->forge->dropTable('inspection_reports', true, true);
+        $this->forge->dropTable('wo_qc_consumable_usages', true, true);
+        $this->forge->dropTable('wo_qc_inspection_details', true, true);
+        $this->forge->dropTable('wo_qc_inspections', true, true);
+        $this->forge->dropTable('qc_parameters', true, true);
     }
 }
