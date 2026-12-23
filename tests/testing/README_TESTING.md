@@ -15,11 +15,12 @@ tests/
     │   ├── TC_D2_02_1Test.php
     │   ├── ...
     │   └── TC_D2_14_3Test.php
-    └── production/     (31 file PHPUnit sesuai ID Test Case D3 Production)
+    └── production/     (32 file PHPUnit sesuai ID Test Case D3 Production)
         ├── TC_D3_01_1Test.php
         ├── ...
         ├── TC_BR17_1Test.php
-        └── TC_D3_14_1Test.php
+        ├── TC_D3_14_1Test.php
+        └── TC_D3_15_1Test.php
 ```
 
 Label metode uji sama di spreadsheet test case, docblock tiap file
@@ -28,7 +29,7 @@ Label metode uji sama di spreadsheet test case, docblock tiap file
 - **Black Box** memakai `@group blackbox`.
 - **White Box** memakai `@group whitebox`.
 
-Production (D3) mempunyai 31 test case, yaitu 27 Black Box dan 4 White Box
+Production (D3) mempunyai 32 test case, yaitu 28 Black Box dan 4 White Box
 (`TC-D3-06-3`, `TC-D3-07-3`, `TC-D3-08-1`, dan `TC-D3-09-1`), sama dengan
 sheet D3 - Production pada spreadsheet test case.
 
@@ -55,7 +56,7 @@ sheet D3 - Production pada spreadsheet test case.
      ```bash
      php vendor/phpunit/phpunit/phpunit --no-coverage --group whitebox tests/testing
      ```
-   - **Black Box (78 test):**
+   - **Black Box (79 test):**
      ```bash
      php vendor/phpunit/phpunit/phpunit --no-coverage --group blackbox tests/testing
      ```
@@ -63,7 +64,7 @@ sheet D3 - Production pada spreadsheet test case.
      ```bash
      php vendor/phpunit/phpunit/phpunit --no-coverage --group whitebox tests/testing/production
      ```
-   - **Black Box Production saja (27 test):**
+   - **Black Box Production saja (28 test):**
      ```bash
      php vendor/phpunit/phpunit/phpunit --no-coverage --group blackbox tests/testing/production
      ```
@@ -77,7 +78,7 @@ sheet D3 - Production pada spreadsheet test case.
      ```bash
      php vendor/phpunit/phpunit/phpunit --no-coverage tests/testing/warehouse
      ```
-   - **Production (31 test):**
+   - **Production (32 test):**
      ```bash
      php vendor/phpunit/phpunit/phpunit --no-coverage tests/testing/production
      ```

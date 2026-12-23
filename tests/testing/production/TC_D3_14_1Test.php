@@ -10,9 +10,10 @@ use Tests\Testing\TestingSupport;
  * Test Case ID : TC-D3-14-1
  * Tipe Uji     : Black Box
  * Alat Uji     : Browser (UI Web)
- * Skenario     : QC Inspector mencatat Perlengkapan QC yang terpakai saat memeriksa WO
- * Harapan      : QC wajib mengisi pemakaian tiap pemeriksaan termasuk 0, jumlahnya mengurangi stok WH-PROD dan masuk
- *                HPP. Production dan PPIC tidak mengisi pemakaian itu.
+ * Skenario     : PPIC menentukan standar Perlengkapan QC di BOM, Production melihat alokasinya di WO
+ * Harapan      : Standar Perlengkapan QC yang diisi PPIC di L1, L2, L3 ikut terbawa ke WO sebagai alokasi.
+ *                Production hanya melihat alokasi itu dan tidak mengisi pemakaiannya, PPIC melihat biayanya
+ *                di HPP. Pemakaian nyata dicatat QC Inspector saat memeriksa, bukan aktor D3.
  *
  * @group blackbox
  */

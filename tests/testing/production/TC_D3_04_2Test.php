@@ -10,9 +10,10 @@ use Tests\Testing\TestingSupport;
  * Test Case ID : TC-D3-04-2
  * Tipe Uji     : Black Box
  * Alat Uji     : Browser (UI Web)
- * Skenario     : Tahap berikutnya menunggu QC tahap sebelumnya lulus
- * Harapan      : WO L2 tidak bisa dimulai sebelum L1 lulus QC. Hasil tidak lulus membuat seluruh batch dikerjakan
- *                ulang memakai cadangan WH-PROD tanpa persetujuan PPIC.
+ * Skenario     : QC tidak lulus, Production mengerjakan ulang seluruh batch dan tahap berikutnya menunggu
+ * Harapan      : Hasil QC tidak lulus membuat WO L2 berstatus Rework, seluruh batch dikerjakan ulang
+ *                Production memakai cadangan WH-PROD tanpa persetujuan PPIC, PPIC hanya memantau,
+ *                dan WO L3 belum bisa dimulai sebelum L2 lulus pemeriksaan ulang.
  *
  * @group blackbox
  */
