@@ -1,10 +1,10 @@
 <!doctype html>
-<html>
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="robots" content="noindex">
 
-    <title><?= lang('Errors.whoops') ?></title>
+    <title>Terjadi Kesalahan Sistem</title>
 
     <style>
         <?= preg_replace('#[\r\n\t ]+#', ' ', file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'debug.css')) ?>
@@ -14,9 +14,9 @@
 
     <div class="container text-center">
 
-        <h1 class="headline"><?= lang('Errors.whoops') ?></h1>
+        <h1 class="headline">Terjadi Kesalahan</h1>
 
-        <p class="lead"><?= lang('Errors.weHitASnag') ?></p>
+        <p class="lead">Mohon maaf, sistem mengalami kendala sementara. Silakan coba kembali beberapa saat lagi.</p>
 
     </div>
 

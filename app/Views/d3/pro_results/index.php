@@ -32,7 +32,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     <div><label class="form-label jfn-label" for="status">Status QC Akhir</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><option value="Pending QC" <?= ($filters['status'] ?? '') === 'Pending QC' ? 'selected' : '' ?>>Menunggu QC Akhir</option><option value="Inspected" <?= ($filters['status'] ?? '') === 'Inspected' ? 'selected' : '' ?>>Sudah Diinspeksi QC</option></select></div>
     <div><label class="form-label jfn-label" for="date_from">Dicatat dari</label><input class="form-control" id="date_from" name="date_from" type="date" value="<?= esc($filters['date_from'] ?? '', 'attr') ?>"></div>
     <div><label class="form-label jfn-label" for="date_to">Sampai</label><input class="form-control" id="date_to" name="date_to" type="date" value="<?= esc($filters['date_to'] ?? '', 'attr') ?>"></div>
-    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/results'), 'submitLabel' => 'Terapkan']) ?>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/results'), 'submitLabel' => 'Filter']) ?>
   </form>
 </section>
 

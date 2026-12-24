@@ -34,7 +34,7 @@ if ($rcvSnap !== '' && $subAt !== '') {
     <div>
         <?php
         $backUrl   = (($roleCode ?? '') === 'manager_sales' && $st === 'Verified Defect') ? site_url('manager-so/return-approval') : site_url('sales/returns');
-        $backLabel = (($roleCode ?? '') === 'manager_sales' && $st === 'Verified Defect') ? 'Kembali ke Antrean Retur' : 'Kembali ke Retur Penjualan';
+        $backLabel = (($roleCode ?? '') === 'manager_sales' && $st === 'Verified Defect') ? 'Kembali ke Antrean Retur' : 'Kembali ke Daftar';
         ?>
         <a href="<?= $backUrl ?>" class="btn-jfn-ghost btn-jfn-sm mb-2">
             <i class="bi bi-arrow-left"></i> <?= $backLabel ?>

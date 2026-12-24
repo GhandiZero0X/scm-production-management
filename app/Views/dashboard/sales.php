@@ -95,7 +95,7 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
             </div>
             <div class="jfn-sd-kpi-val"><?= (int) ($kpi['pending_total'] ?? 0) ?></div>
             <div class="jfn-sd-kpi-sub">
-                <?= (int) ($kpi['pending_submit'] ?? 0) ?> Submitted &middot; <?= (int) ($kpi['pending_warning'] ?? 0) ?> Zona Peringatan
+                <?= (int) ($kpi['pending_submit'] ?? 0) ?> Submitted &middot; <?= (int) ($kpi['pending_warning'] ?? 0) ?> Zona Peringatan Margin
             </div>
         </div>
     </div>

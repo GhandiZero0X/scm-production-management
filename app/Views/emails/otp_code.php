@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kode Verifikasi Login - <?= esc($companyName ?? 'PT Jatim Food Nusantara') ?></title>
+  <title>Kode Verifikasi Masuk - <?= esc($companyName ?? 'PT Jatim Food Nusantara') ?></title>
 </head>
 <body style="margin:0;padding:0;background-color:#FAFAF8;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#2B2622;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#FAFAF8;padding:28px 12px;">

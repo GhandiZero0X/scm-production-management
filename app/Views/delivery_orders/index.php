@@ -345,7 +345,7 @@ $bootData = [
         </div>
         <div class="d-flex align-items-center gap-2">
           <a id="btnPrintDoConfirm" href="#" target="_blank" rel="noopener" class="btn-jfn-secondary btn-sm">Cetak Surat Jalan</a>
-          <button type="button" id="btnBackToConfirmList" class="btn-jfn-ghost btn-sm">&larr; Kembali ke Antrean Konfirmasi</button>
+          <button type="button" id="btnBackToConfirmList" class="btn-jfn-ghost btn-sm">&larr; Kembali ke Daftar</button>
         </div>
       </div>
 

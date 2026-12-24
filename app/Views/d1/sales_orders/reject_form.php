@@ -16,7 +16,7 @@ $selectedCust = (string) old('customer_id', '');
 
     <div class="jfn-page-header">
         <div>
-            <a href="<?= site_url('sales/orders') ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> Kembali ke Daftar SO</a>
+            <a href="<?= site_url('sales/orders') ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> Kembali ke Daftar</a>
             <div class="jfn-so-title-row">
                 <h1 class="jfn-h1">Buat Sales Order Reject (SO-REJ)</h1>
                 <span class="jfn-chip jfn-chip-amber">Bypass Produksi D3</span>

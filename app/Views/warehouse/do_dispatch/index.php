@@ -275,7 +275,7 @@ $curStatus    = (string) ($filters['status'] ?? '');
       <?php endif; ?>
 
       <div class="col-12 <?= $isHistory ? 'col-lg-1' : 'col-lg-2' ?> d-flex gap-2">
-        <button type="submit" class="btn-jfn-secondary flex-grow-1">Terapkan</button>
+        <button type="submit" class="btn-jfn-secondary flex-grow-1">Filter</button>
       </div>
     </div>
   </form>
@@ -285,7 +285,7 @@ $curStatus    = (string) ($filters['status'] ?? '');
   <?php if (! $isHistory): ?>
     <?php if ($queueRows === []): ?>
       <div class="jfn-empty-state">
-        <p class="fw-semibold mb-1">Tidak ada Delivery Order berstatus Siap Kirim.</p>
+        <p class="fw-semibold mb-1">Belum ada data Delivery Order berstatus Siap Kirim.</p>
         <p class="jfn-caption mb-0">Antrean akan terisi otomatis saat Logistics Staff menerbitkan DO baru.</p>
       </div>
     <?php else: ?>

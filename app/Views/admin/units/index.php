@@ -58,7 +58,7 @@ $filters = $filters ?? ['q' => '', 'status' => ''];
             <tbody>
                 <?php if ($units === []): ?>
                     <tr>
-                        <td colspan="6" class="jfn-empty-state">Tidak ada data satuan ukur sesuai filter.</td>
+                        <td colspan="6" class="jfn-empty-state">Belum ada data satuan ukur sesuai filter.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($units as $u): ?>

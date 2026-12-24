@@ -21,7 +21,7 @@ class SalesOrderRejectController extends BaseController
     public function create()
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/orders'))->with('error', 'VAL-003: Hanya Sales Staff yang dapat membuat SO Reject.');
+            return redirect()->to(site_url('sales/orders'))->with('error', 'Hanya Sales Staff yang dapat membuat SO Reject.');
         }
 
         $baseCatalog = $this->repo->getFormCatalog();
@@ -68,7 +68,7 @@ class SalesOrderRejectController extends BaseController
     public function store()
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/orders'))->with('error', 'VAL-003: Anda tidak memiliki hak akses untuk aksi ini.');
+            return redirect()->to(site_url('sales/orders'))->with('error', 'Anda tidak memiliki hak akses untuk aksi ini.');
         }
 
         try {

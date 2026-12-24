@@ -107,7 +107,7 @@ if ($canProductionManage && ! empty($userName) && ($metaOperator === '-' || $met
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
   <div>
     <a class="d-inline-flex align-items-center gap-1 text-decoration-none text-muted small fw-medium mb-2" href="<?= site_url('production/work-orders') ?>">
-      &larr; Kembali ke Daftar WO
+      &larr; Kembali ke Daftar
     </a>
     <div class="d-flex flex-wrap align-items-center gap-2">
       <span class="jfn-mono fw-bold px-3 py-1 rounded" style="background: #FEF3C7; color: #92400E; font-size: 1.15rem; border: 1px solid #FDE68A;">

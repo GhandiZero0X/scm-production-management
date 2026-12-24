@@ -13,7 +13,7 @@
         <line x1="19" y1="12" x2="5" y2="12" />
         <polyline points="12 19 5 12 12 5" />
       </svg>
-      <span>Kembali ke Daftar Work Order</span>
+      <span>Kembali ke Daftar</span>
     </a>
     <div class="d-flex flex-wrap align-items-center gap-2">
       <h1 class="jfn-h1">Input Inspeksi QC Lini Work Order</h1>

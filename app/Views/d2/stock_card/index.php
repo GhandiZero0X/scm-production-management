@@ -300,7 +300,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
 
     <div class="jfn-card-footer mt-3 pt-3">
       <a href="<?= site_url('warehouse/stock-card?tab=' . esc($activeTab)) ?>" class="btn-jfn-secondary">Reset</a>
-      <button type="submit" class="btn-jfn-primary">Terapkan Filter</button>
+      <button type="submit" class="btn-jfn-primary">Filter</button>
     </div>
   </form>
 </section>
@@ -317,7 +317,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
 
     <?php if ($movements === []): ?>
       <div class="jfn-empty-state">
-        <p class="mb-1 fw-semibold">Tidak ada data mutasi stok yang cocok dengan filter.</p>
+        <p class="mb-1 fw-semibold">Belum ada data mutasi stok sesuai filter.</p>
         <p class="jfn-caption mb-0">Coba ubah rentang tanggal, gudang, atau kata kunci pencarian.</p>
       </div>
     <?php else: ?>
@@ -418,7 +418,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
 
     <?php if ($balanceDetails === []): ?>
       <div class="jfn-empty-state">
-        <p class="mb-1 fw-semibold">Tidak ada saldo batch yang cocok dengan filter.</p>
+        <p class="mb-1 fw-semibold">Belum ada data saldo batch sesuai filter.</p>
         <p class="jfn-caption mb-0">Centang "Tampilkan saldo 0" atau ubah filter gudang/item untuk melihat data lainnya.</p>
       </div>
     <?php else: ?>

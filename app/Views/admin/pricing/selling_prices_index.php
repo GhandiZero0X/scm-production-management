@@ -76,7 +76,7 @@ $status   = $filters['status'] ?? 'active';
             <tbody>
                 <?php if ($rows === []): ?>
                     <tr>
-                        <td colspan="9" class="jfn-empty-state">Tidak ada data margin jual standar sesuai filter.</td>
+                        <td colspan="9" class="jfn-empty-state">Belum ada data margin jual standar sesuai filter.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($rows as $row): ?>
@@ -110,7 +110,7 @@ $status   = $filters['status'] ?? 'active';
                             <td class="text-end jfn-nowrap">
                                 <?php if ($canWrite): ?>
                                     <div class="d-inline-flex gap-1">
-                                        <a href="<?= site_url('master/selling-prices/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">Ubah Margin</a>
+                                        <a href="<?= site_url('master/selling-prices/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">Ubah</a>
                                         <button type="button"
                                                 class="<?= $isActive ? 'btn-jfn-danger-outline' : 'btn-jfn-secondary' ?> btn-jfn-sm js-toggle-selling"
                                                 data-url="<?= site_url('master/selling-prices/' . $row['id'] . '/toggle-status') ?>"

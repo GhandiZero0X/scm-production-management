@@ -44,7 +44,7 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('master/standard-costs') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-arrow-left"></i> Kembali ke Harga Standar
+            <i class="bi bi-arrow-left"></i> Kembali ke Daftar
         </a>
     </div>
 </div>
@@ -190,7 +190,7 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
         <div class="jfn-card-footer">
             <a href="<?= site_url('master/standard-costs') ?>" class="btn-jfn-secondary">Batal</a>
             <button type="submit" class="btn-jfn-primary" id="btnSaveStandardCost">
-                <i class="bi bi-check2-circle"></i> Simpan Harga Standar
+                <i class="bi bi-check2-circle"></i> <?= $isEdit ? 'Simpan Perubahan' : 'Simpan Harga Standar' ?>
             </button>
         </div>
     </section>

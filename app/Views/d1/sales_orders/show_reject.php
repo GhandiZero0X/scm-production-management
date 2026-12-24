@@ -20,7 +20,7 @@ foreach ($items as $it) {
 
 <div class="jfn-page-header">
     <div>
-        <a href="<?= esc($backUrl) ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> Kembali ke Daftar SO</a>
+        <a href="<?= esc($backUrl) ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> Kembali ke Daftar</a>
         <div class="jfn-so-title-row">
             <h1 class="jfn-h1 jfn-mono text-success"><?= esc((string) $order['so_number']) ?></h1>
             <span class="jfn-chip jfn-chip-gray"><?= esc(ucfirst(strtolower((string) ($order['so_type'] ?? 'Reguler')))) ?></span>

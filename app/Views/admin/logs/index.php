@@ -160,7 +160,7 @@ $canExportPdf   = $canExportPdf ?? true;
             <div class="col-lg-2 d-flex justify-content-lg-end gap-2">
                 <button type="button" id="btnResetFilter" class="btn-jfn-ghost btn-jfn-sm">Reset</button>
                 <button type="submit" class="btn-jfn-primary btn-jfn-sm">
-                    <i class="bi bi-funnel"></i> Terapkan
+                    <i class="bi bi-funnel"></i> Filter
                 </button>
             </div>
         </div>
@@ -482,7 +482,7 @@ $canExportPdf   = $canExportPdf ?? true;
         function renderTable(items) {
             const tbody = document.getElementById('logTableBody');
             if (!items || items.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="jfn-empty-state">Tidak ada data log aktivitas sesuai filter yang dipilih.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" class="jfn-empty-state">Belum ada data log aktivitas sesuai filter yang dipilih.</td></tr>';
                 return;
             }
 

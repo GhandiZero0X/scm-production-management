@@ -55,7 +55,7 @@ $roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_sales');
             <tbody>
                 <?php if ($orders === []): ?>
                     <tr>
-                        <td colspan="9" class="text-center text-muted py-4">Tidak ada Sales Order pada antrean approval.</td>
+                        <td colspan="9" class="text-center text-muted py-4">Belum ada data Sales Order pada antrean persetujuan.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($orders as $ord): ?>

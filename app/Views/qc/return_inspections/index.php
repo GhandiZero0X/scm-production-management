@@ -165,7 +165,7 @@ $bootData = [
     <div id="irrStage1Empty" class="text-center py-5" hidden>
       <div class="fw-bold text-dark mb-1">Tidak Ada Dokumen Retur Menunggu Verifikasi Tahap 1</div>
       <div class="text-muted small mb-3">Pilih baris dari Daftar &amp; Status IRR atau tunggu klaim retur baru berstatus Pending QC.</div>
-      <button type="button" class="btn-jfn-secondary btn-sm" data-goto-list>Kembali ke Daftar IRR</button>
+      <button type="button" class="btn-jfn-secondary btn-sm" data-goto-list>Kembali ke Daftar</button>
     </div>
 
     <div id="irrStage1FormContainer">
@@ -406,7 +406,7 @@ $bootData = [
       </div>
 
       <div class="d-flex flex-wrap justify-content-end gap-2 pt-3 border-top">
-        <button type="button" class="btn-jfn-secondary" data-goto-list>Kembali ke Daftar IRR</button>
+        <button type="button" class="btn-jfn-secondary" data-goto-list>Kembali ke Daftar</button>
         <button type="button" id="btnSubmitIrr" class="btn-jfn-primary">
           <i class="bi bi-save"></i> Simpan Inspeksi Barang Retur (IRR)
         </button>

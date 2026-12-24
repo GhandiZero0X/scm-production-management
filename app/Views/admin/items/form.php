@@ -37,7 +37,7 @@ $oldAct    = is_bool($oldActRaw)
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('admin/items') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-arrow-left"></i> Kembali ke daftar
+            <i class="bi bi-arrow-left"></i> Kembali ke Daftar
         </a>
     </div>
 </div>

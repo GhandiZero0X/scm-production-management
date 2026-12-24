@@ -22,7 +22,7 @@ $summaryErrors = array_values(array_filter($errors ?? [], static fn ($e) => $e !
 ?>
 <div class="jfn-page-header">
   <div>
-    <a class="jfn-back-link" href="<?= site_url('production/results') ?>">Kembali ke Daftar PRO Result</a>
+    <a class="jfn-back-link" href="<?= site_url('production/results') ?>">Kembali ke Daftar</a>
     <h1 class="jfn-h1">Isi PRO Result</h1>
   </div>
 </div>

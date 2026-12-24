@@ -158,7 +158,7 @@ $typeLabels = [
             <tbody>
                 <?php if ($items === []): ?>
                     <tr>
-                        <td colspan="6" class="jfn-empty-state">Tidak ada data item sesuai filter.</td>
+                        <td colspan="6" class="jfn-empty-state">Belum ada data item sesuai filter.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($items as $it): ?>

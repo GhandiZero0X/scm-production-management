@@ -316,7 +316,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
     <?php $rows = $data['rows'] ?? []; ?>
     <?php if ($rows === []): ?>
       <div class="jfn-empty-state">
-        <p class="fw-semibold mb-1">Tidak ada antrean IR Receipt menunggu.</p>
+        <p class="fw-semibold mb-1">Belum ada data antrean IR Receipt menunggu.</p>
         <p class="jfn-caption mb-0">Seluruh hasil Inspection Report dan penyelesaian Hold QC telah diposting ke gudang.</p>
       </div>
     <?php else: ?>
@@ -475,7 +475,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
     <?php $rows = $data['rows'] ?? []; ?>
     <?php if ($rows === []): ?>
       <div class="jfn-empty-state">
-        <p class="fw-semibold mb-1">Tidak ada antrean Return Receipt menunggu.</p>
+        <p class="fw-semibold mb-1">Belum ada data antrean Return Receipt menunggu.</p>
         <p class="jfn-caption mb-0">Dokumen retur berstatus Approved dari Manager SO akan otomatis tampil di sini.</p>
       </div>
     <?php else: ?>

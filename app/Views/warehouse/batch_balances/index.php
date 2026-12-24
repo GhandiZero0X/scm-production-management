@@ -428,7 +428,7 @@ $warehousePills = [
 
   <?php if ($itemGroups === []): ?>
     <div class="jfn-empty-state">
-      <p class="mb-1 fw-semibold">Tidak ada saldo batch yang cocok dengan filter.</p>
+      <p class="mb-1 fw-semibold">Belum ada data saldo batch sesuai filter.</p>
       <p class="jfn-caption mb-0">Coba ubah gudang, kata kunci pencarian, status umur, atau disposisi reject.</p>
     </div>
   <?php else: ?>

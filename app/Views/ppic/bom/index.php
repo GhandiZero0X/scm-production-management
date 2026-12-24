@@ -21,7 +21,7 @@
     <div><label class="form-label jfn-label" for="q">Cari produk</label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="Kode atau nama produk"></div>
     <div><label class="form-label jfn-label" for="status">Status</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><option value="active" <?= $filters['status'] === 'active' ? 'selected' : '' ?>>Default Aktif</option><option value="belum_default" <?= $filters['status'] === 'belum_default' ? 'selected' : '' ?>>Belum Jadi Default</option><option value="inactive" <?= $filters['status'] === 'inactive' ? 'selected' : '' ?>>Nonaktif</option></select></div>
     <div><label class="form-label jfn-label" for="version">Versi</label><select class="form-select" id="version" name="version"><option value="">Semua versi</option><?php foreach (($versions ?? []) as $versionOption): ?><option value="<?= esc((string) $versionOption) ?>" <?= (string) $filters['version'] === (string) $versionOption ? 'selected' : '' ?>>v<?= esc((string) $versionOption) ?></option><?php endforeach; ?></select></div>
-    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/bom'), 'submitLabel' => 'Terapkan']) ?>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/bom'), 'submitLabel' => 'Filter']) ?>
   </form>
 </section>
 <section class="jfn-card mt-3">

@@ -21,7 +21,7 @@ $grouped     = $grouped ?? [];
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('admin/roles') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-arrow-left"></i> Kembali ke daftar level
+            <i class="bi bi-arrow-left"></i> Kembali ke Daftar
         </a>
     </div>
 </div>

@@ -99,7 +99,7 @@ $fmtInputQty = static function (mixed $value): string {
 ?>
 <div class="jfn-page-header">
   <div>
-    <a class="jfn-back-link" href="<?= site_url('production/bom') ?>">Kembali ke Daftar Master BOM</a>
+    <a class="jfn-back-link" href="<?= site_url('production/bom') ?>">Kembali ke Daftar</a>
     <h1 class="jfn-h1"><?= $isEdit ? 'Buat Versi Baru Master BOM' : 'Tambah Master BOM' ?></h1>
     <p class="jfn-caption mt-1 mb-0">Versi lama tidak diedit. Simpan untuk membuat versi berikutnya yang belum jadi Default.</p>
   </div>

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="utf-8">
-    <title><?= lang('Errors.badRequest') ?></title>
+    <title>400 — Permintaan Tidak Valid</title>
 
     <style>
         div.logo {
@@ -76,7 +76,7 @@
         <?php if (ENVIRONMENT !== 'production') : ?>
             <?= nl2br(esc($message)) ?>
         <?php else : ?>
-            <?= lang('Errors.sorryBadRequest') ?>
+            Maaf, permintaan tidak dapat diproses karena tidak valid.
         <?php endif; ?>
     </p>
 </div>

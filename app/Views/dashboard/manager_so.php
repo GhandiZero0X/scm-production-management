@@ -59,7 +59,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
             </svg>
             <span>
                 <strong>Perlu Keputusan Segera:</strong>
-                <?= $warningSoCount ?> Sales Order tertahan di Zona Peringatan (harga netto di bawah Floor Price) dan
+                <?= $warningSoCount ?> Sales Order tertahan di Zona Peringatan Margin (harga netto di bawah Floor Price) dan
                 <?= $pendingRetCount ?> Retur Verified Defect menunggu ACC.
             </span>
         </div>
@@ -77,7 +77,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
                 <span>Antrean Approval SO</span>
             </div>
             <div class="jfn-kpi-value"><?= $urgentSoCount ?></div>
-            <div class="jfn-kpi-caption"><?= $submittedSoCount ?> Submitted &bull; <?= $warningSoCount ?> Zona Peringatan</div>
+            <div class="jfn-kpi-caption"><?= $submittedSoCount ?> Submitted &bull; <?= $warningSoCount ?> Zona Peringatan Margin</div>
         </div>
     </div>
 
@@ -144,7 +144,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
                         <?php if ($urgentSos === []): ?>
                             <tr>
                                 <td colspan="7" class="text-center py-4 text-secondary">
-                                    Tidak ada antrean approval SO saat ini.
+                                    Belum ada data antrean persetujuan SO saat ini.
                                 </td>
                             </tr>
                         <?php else: ?>
@@ -201,7 +201,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
             <div class="d-flex flex-column gap-3">
                 <?php if ($pendingReturns === []): ?>
                     <div class="jfn-empty-state py-4">
-                        Tidak ada retur defect yang menunggu ACC.
+                        Belum ada data retur defect yang menunggu persetujuan.
                     </div>
                 <?php else: ?>
                     <?php foreach ($pendingReturns as $ret): ?>

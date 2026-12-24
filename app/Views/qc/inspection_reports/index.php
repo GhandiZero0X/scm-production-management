@@ -380,7 +380,7 @@ $bootData = [
   <!-- ====================================================================== -->
   <section data-ir-panel="hold" <?= $activeTab === 'hold' ? '' : 'hidden class="d-none"' ?>>
     <div id="irHoldEmptyState" class="text-center py-5" hidden>
-      <div class="fw-bold text-dark mb-1">Tidak Ada Antrean Hold Pending</div>
+      <div class="fw-bold text-dark mb-1">Belum Ada Data Antrean Hold Pending</div>
       <div class="text-muted small">Seluruh data Inspeksi Barang Jadi dengan kuantitas Hold telah diselesaikan.</div>
     </div>
 

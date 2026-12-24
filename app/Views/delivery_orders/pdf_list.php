@@ -52,7 +52,7 @@ $logoDataUri = $logoDataUri ?? '';
     </thead>
     <tbody>
       <?php if (empty($rows)) : ?>
-        <tr><td colspan="8" class="text-center" style="padding: 16px; color: #6b7280;">Tidak ada data Surat Jalan.</td></tr>
+        <tr><td colspan="8" class="text-center" style="padding: 16px; color: #6b7280;">Belum ada data Surat Jalan.</td></tr>
       <?php else : ?>
         <?php foreach ($rows as $r) : ?>
           <?php $isBill = ($r['is_billable'] === true || $r['is_billable'] === 't' || $r['is_billable'] === 1 || $r['is_billable'] === '1'); ?>

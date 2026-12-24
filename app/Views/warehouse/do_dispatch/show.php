@@ -80,7 +80,7 @@ $statusBadge = match ($doStatus) {
     <?= $statusBadge ?>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('warehouse/do-dispatch?tab=history') ?>" class="btn-jfn-secondary">&larr; Kembali ke Riwayat</a>
+    <a href="<?= site_url('warehouse/do-dispatch?tab=history') ?>" class="btn-jfn-secondary">&larr; Kembali ke Daftar</a>
   </div>
 </div>
 
@@ -250,7 +250,7 @@ $statusBadge = match ($doStatus) {
 
   <?php if ($ledgerRows === []): ?>
     <div class="jfn-empty-state">
-      <p class="jfn-caption mb-0">Tidak ada baris mutasi DO_OUT pada stock_ledger.</p>
+      <p class="jfn-caption mb-0">Belum ada data mutasi barang keluar DO pada Kartu Stok.</p>
     </div>
   <?php else: ?>
     <div class="jfn-table-wrap">

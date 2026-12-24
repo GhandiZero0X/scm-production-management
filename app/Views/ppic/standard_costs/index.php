@@ -69,7 +69,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                 <option value="all" <?= $status === 'all' ? 'selected' : '' ?>>Semua status</option>
             </select>
         </div>
-        <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('master/standard-costs'), 'submitLabel' => 'Terapkan']) ?>
+        <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('master/standard-costs'), 'submitLabel' => 'Filter']) ?>
     </form>
 
     <div class="jfn-table-wrap">
@@ -90,7 +90,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
             <tbody>
                 <?php if ($rows === []): ?>
                     <tr>
-                        <td colspan="9" class="jfn-empty-state">Belum ada harga standar sesuai filter.</td>
+                        <td colspan="9" class="jfn-empty-state">Belum ada data harga standar sesuai filter.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($rows as $row): ?>
@@ -134,7 +134,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                                     </button>
                                     <?php if ($canWrite): ?>
                                         <a href="<?= site_url('master/standard-costs/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm text-nowrap" style="flex:0 0 auto;overflow-wrap:normal">
-                                            Ubah Harga
+                                            Ubah
                                         </a>
                                     <?php endif; ?>
                                     <?php if ($canDelete): ?>

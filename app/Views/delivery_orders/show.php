@@ -74,7 +74,7 @@ $billBadge = ! $isBillable
   </div>
   <div class="jfn-page-actions">
     <a href="<?= site_url('delivery-orders/' . $doId . '/print') ?>" target="_blank" rel="noopener" class="btn-jfn-secondary">Cetak Surat Jalan</a>
-    <a href="<?= site_url('delivery-orders?tab=history') ?>" class="btn-jfn-secondary">&larr; Kembali ke Riwayat</a>
+    <a href="<?= site_url('delivery-orders?tab=history') ?>" class="btn-jfn-secondary">&larr; Kembali ke Daftar</a>
   </div>
 </div>
 

@@ -73,7 +73,7 @@ $showCreditColumn = ($currentRole !== 'admin_master');
             <tbody>
                 <?php if ($customers === []): ?>
                     <tr>
-                        <td colspan="<?= $showCreditColumn ? 8 : 7 ?>" class="jfn-empty-state">Tidak ada data customer sesuai filter.</td>
+                        <td colspan="<?= $showCreditColumn ? 8 : 7 ?>" class="jfn-empty-state">Belum ada data customer sesuai filter.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($customers as $c): ?>

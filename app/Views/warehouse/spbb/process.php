@@ -104,7 +104,7 @@ $processConfig = [
   </div>
   <div class="jfn-page-actions">
     <a href="<?= site_url('warehouse/spbb') ?>" class="btn-jfn-secondary">
-      &larr; Kembali ke antrean
+      &larr; Kembali ke Daftar
     </a>
   </div>
 </div>

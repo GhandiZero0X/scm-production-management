@@ -161,7 +161,7 @@ class SalesReturnController extends BaseController
     public function create()
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/returns'))->with('error', 'VAL-051: Pengajuan retur hanya oleh Sales Staff.');
+            return redirect()->to(site_url('sales/returns'))->with('error', 'Pengajuan retur hanya oleh Sales Staff.');
         }
 
         $db = Database::connect();
@@ -244,7 +244,7 @@ class SalesReturnController extends BaseController
     public function store()
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/returns'))->with('error', 'VAL-051: Anda tidak memiliki hak akses untuk aksi ini.');
+            return redirect()->to(site_url('sales/returns'))->with('error', 'Anda tidak memiliki hak akses untuk aksi ini.');
         }
 
         try {
@@ -261,7 +261,7 @@ class SalesReturnController extends BaseController
     public function approvalQueue()
     {
         if ((string) session()->get('role_code') !== 'manager_sales') {
-            return redirect()->to(site_url('sales/returns'))->with('error', 'VAL-052: Hanya Manager SO yang dapat menyetujui retur.');
+            return redirect()->to(site_url('sales/returns'))->with('error', 'Hanya Manager SO yang dapat menyetujui retur.');
         }
 
         $db = Database::connect();
@@ -301,7 +301,7 @@ class SalesReturnController extends BaseController
     public function approve(int $id)
     {
         if ((string) session()->get('role_code') !== 'manager_sales') {
-            return redirect()->to(site_url('sales/returns'))->with('error', 'VAL-052: Anda tidak memiliki hak akses untuk menyetujui retur.');
+            return redirect()->to(site_url('sales/returns'))->with('error', 'Anda tidak memiliki hak akses untuk menyetujui retur.');
         }
 
         try {
@@ -309,7 +309,7 @@ class SalesReturnController extends BaseController
             $this->service->approveVerifiedDefect($id, $managerId);
 
             return redirect()->to(site_url('manager-so/return-approval'))
-                ->with('success', 'Dokumen Retur Verified Defect berhasil di-ACC (Approved) untuk Return Receipt Gudang.');
+                ->with('success', 'Dokumen Retur Verified Defect berhasil disetujui (Approved) untuk Return Receipt Gudang.');
         } catch (\Throwable $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }

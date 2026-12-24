@@ -8,7 +8,7 @@
 <?php $selWoId = (int) ($old['wo_id'] ?? $selectedWoId ?? 0); ?>
 <div class="jfn-page-header">
   <div>
-    <a class="jfn-back-link" href="<?= site_url('production/spbb-requests') ?>">Kembali ke SPBB Lanjutan</a>
+    <a class="jfn-back-link" href="<?= site_url('production/spbb-requests') ?>">Kembali ke Daftar</a>
     <h1 class="jfn-h1">Ajukan SPBB Lanjutan</h1>
     <p class="jfn-caption mt-1 mb-0">Bahan baku dan Perlengkapan QC WO L1 sampai L3. Utilitas tidak diajukan di sini.</p>
   </div>

@@ -274,7 +274,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
         <section class="jfn-settings-section">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div>
-                    <h3 class="jfn-h3 mb-0">Verifikasi Dua Langkah (Authenticator TOTP)</h3>
+                    <h3 class="jfn-h3 mb-0">Verifikasi Dua Langkah — Authenticator (TOTP)</h3>
                     <div class="jfn-caption mt-1">Kode 6 digit berbasis waktu 30 detik (batas validasi maksimal 1 menit / 60 detik).</div>
                 </div>
                 <?php if ($totpActive): ?>
@@ -299,7 +299,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                     </div>
                     <?php if ($hasPin): ?>
                         <button type="button" class="btn-jfn-danger-outline" data-bs-toggle="modal" data-bs-target="#disableTotpModal">
-                            <i class="bi bi-shield-x"></i> Nonaktifkan TOTP
+                            <i class="bi bi-shield-x"></i> Nonaktifkan Authenticator
                         </button>
                     <?php endif; ?>
                 </div>
@@ -395,7 +395,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                             <i class="bi bi-shield"></i>
                         </span>
                         <div>
-                            <div class="fw-semibold" style="color: #1f1b17;">Aktifkan Authenticator (2FA)</div>
+                            <div class="fw-semibold" style="color: #1f1b17;">Aktifkan Authenticator (TOTP)</div>
                             <div class="jfn-caption mt-1">Tambahkan lapisan verifikasi tambahan melalui aplikasi Authenticator di ponsel Anda.</div>
                         </div>
                     </div>
@@ -616,7 +616,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn-jfn-danger">Nonaktifkan TOTP</button>
+                    <button type="submit" class="btn-jfn-danger">Nonaktifkan Authenticator</button>
                 </div>
             </form>
         </div>

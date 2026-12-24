@@ -237,7 +237,7 @@
     var open = document.createElement('a');
     open.className = 'd3-notif-toast__link';
     open.href = event.url;
-    open.textContent = 'Lihat →';
+    open.textContent = 'Lihat Detail →';
     var hint = document.createElement('span');
     hint.className = 'jfn-caption';
     hint.textContent = important ? 'Tutup manual' : Math.round(popupDurationMs / 1000) + ' dtk';
@@ -310,7 +310,7 @@
         if (timer) window.clearInterval(timer);
         timer = null;
         if (window.JfnERP && window.JfnERP.showSessionExpiredModal) {
-          window.JfnERP.showSessionExpiredModal('Sesi berakhir. Data form yang belum disimpan tetap ada di halaman ini. Login kembali untuk melanjutkan.');
+          window.JfnERP.showSessionExpiredModal('Sesi berakhir. Data form yang belum disimpan tetap ada di halaman ini. Masuk kembali untuk melanjutkan.');
         }
         throw new Error('session expired');
       }

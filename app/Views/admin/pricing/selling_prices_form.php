@@ -30,7 +30,7 @@ $isActive       = $isEdit ? ! empty($record['is_active']) : true;
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('master/selling-prices') ?>" class="btn-jfn-secondary">
-            &larr; Kembali ke daftar
+            &larr; Kembali ke Daftar
         </a>
     </div>
 </div>

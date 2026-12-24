@@ -417,13 +417,13 @@ if (confirmCheckbox && continueLinks.length > 0) {
           }
 
           if (res.status === 401 && payload.redirect_url) {
-            showAlert(alertEl, 'error', payload.message || 'Sesi verifikasi berakhir. Silakan login kembali.');
+            showAlert(alertEl, 'error', payload.message || 'Sesi verifikasi berakhir. Silakan masuk kembali.');
             setTimeout(function () { window.location.href = payload.redirect_url; }, 1200);
             return;
           }
 
           if (res.status === 401 && loginUrl) {
-            showAlert(alertEl, 'error', payload.message || 'Sesi verifikasi berakhir. Silakan login kembali.');
+            showAlert(alertEl, 'error', payload.message || 'Sesi verifikasi berakhir. Silakan masuk kembali.');
             setTimeout(function () { window.location.href = loginUrl; }, 1200);
             return;
           }
@@ -732,7 +732,7 @@ if (confirmCheckbox && continueLinks.length > 0) {
         }
 
         if (res.status === 401) {
-          showAlert(feedbackEl, 'error', payload.message || 'Sesi verifikasi berakhir. Silakan login kembali.');
+          showAlert(feedbackEl, 'error', payload.message || 'Sesi verifikasi berakhir. Silakan masuk kembali.');
           if (connStatusEl) connStatusEl.className = 'auth-conn-status d-none';
           if (loginUrl) {
             setTimeout(function () { window.location.href = loginUrl; }, 1200);

@@ -111,7 +111,7 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
             <tbody>
                 <?php if ($direksiQueue === []): ?>
                     <tr>
-                        <td colspan="7" class="jfn-empty-state">Tidak ada Sales Order yang menunggu persetujuan Direksi.</td>
+                        <td colspan="7" class="jfn-empty-state">Belum ada data Sales Order yang menunggu persetujuan Direksi.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($direksiQueue as $so): ?>

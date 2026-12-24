@@ -73,7 +73,7 @@ $formConfig = [
     <?php endif; ?>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('warehouse/receipts?tab=ir_queue') ?>" class="btn-jfn-secondary">&larr; Kembali ke antrean</a>
+    <a href="<?= site_url('warehouse/receipts?tab=ir_queue') ?>" class="btn-jfn-secondary">&larr; Kembali ke Daftar</a>
   </div>
 </div>
 
