@@ -9,6 +9,7 @@ use App\Contracts\D2\StockLedgerQueryServiceInterface;
 use App\Contracts\D2\WarehouseQueryServiceInterface;
 use App\Libraries\ExcelExportService;
 use App\Modules\D2\Exceptions\DomainValidationException;
+use App\Modules\D2\Services\BatchBalanceRecapService;
 use App\Modules\D2\Services\SpbbPostingService;
 use App\Modules\D2\Services\WarehouseDashboardService;
 use App\Modules\D2\Services\WarehouseExportService;
@@ -40,6 +41,113 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
         $this->assertSame('125.5000', WarehouseExportService::sanitizeCsvCell('125.5000'));
         $this->assertSame('42', WarehouseExportService::sanitizeCsvCell(42));
         $this->assertSame(' =leading-space', WarehouseExportService::sanitizeCsvCell(' =leading-space'));
+        $this->assertSame('-', WarehouseExportService::sanitizeCsvCell('-'));
+        $this->assertSame('+', WarehouseExportService::sanitizeCsvCell('+'));
+    }
+
+    public function testBatchRecapXlsxSeparatesItemCodeAndNameAndPreservesSingleDash(): void
+    {
+        $recapStub = $this->createStub(BatchBalanceRecapService::class);
+        $recapStub->method('getBatchRecap')->willReturn([
+            'items' => [
+                [
+                    'batch_number'         => 'BTH-RM-001',
+                    'source_label'         => 'Receiving RM',
+                    'item_code'            => 'RM-BMB-ORI',
+                    'item_name'            => 'Bumbu Original',
+                    'warehouse_code'       => 'WH-RM',
+                    'location_code'        => 'LOC-RM-A1',
+                    'expired_date'         => '2027-06-01',
+                    'age_status_label'     => '-',
+                    'so_disposition_label' => '-',
+                    'total_in'             => '100.5000',
+                    'total_out'            => '20.0000',
+                    'saldo_akhir'          => '80.5000',
+                    'unit_code'            => 'KG',
+                ],
+                [
+                    'batch_number'         => 'BTH-FG-001',
+                    'source_label'         => 'IR Receipt',
+                    'item_code'            => 'FG-KTG-ORI',
+                    'item_name'            => 'Keripik Kentang Original 100g',
+                    'warehouse_code'       => 'WH-FG',
+                    'location_code'        => 'LOC-FG-A1',
+                    'expired_date'         => '2027-08-01',
+                    'age_status_label'     => 'Aktif',
+                    'so_disposition_label' => 'SO-202612-0001',
+                    'total_in'             => '500',
+                    'total_out'            => '100',
+                    'saldo_akhir'          => '400',
+                    'unit_code'            => 'PCS',
+                ],
+            ],
+            'pagination' => ['page' => 1, 'per_page' => 200, 'total' => 2, 'total_pages' => 1],
+        ]);
+
+        $service = $this->createService(batchRecapService: $recapStub);
+        $actor   = [
+            'user_id'        => 6,
+            'username'       => 'wh_jfn',
+            'actor_username' => 'wh_jfn',
+            'full_name'      => 'Agus Gudang',
+            'role_code'      => 'warehouse',
+        ];
+
+        $result = $service->export(WarehouseExportService::TYPE_STOCK_BALANCES, 'xlsx', ['recap_mode' => true], $actor);
+        $this->assertStringStartsWith('saldo_stok_', $result['filename']);
+        $this->assertSame(ExcelExportService::MIME_XLSX, $result['mime_type']);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'd2-recap-xlsx-');
+        $this->assertIsString($tmpFile);
+        try {
+            file_put_contents($tmpFile, $result['content']);
+            $sheet = IOFactory::load($tmpFile)->getActiveSheet();
+
+            $this->assertSame('Rekap Saldo Batch', $sheet->getTitle());
+            $this->assertSame('M', $sheet->getHighestColumn());
+
+            $expectedHeaders = [
+                'A1' => 'Batch/Lot',
+                'B1' => 'Sumber',
+                'C1' => 'Kode Barang',
+                'D1' => 'Nama Barang',
+                'E1' => 'Gudang',
+                'F1' => 'Lokasi',
+                'G1' => 'Tgl Kedaluwarsa',
+                'H1' => 'Status Umur',
+                'I1' => 'Sales Order / Disposisi',
+                'J1' => 'Masuk (IN)',
+                'K1' => 'Keluar (OUT)',
+                'L1' => 'Saldo Akhir',
+                'M1' => 'Satuan',
+            ];
+            foreach ($expectedHeaders as $coord => $label) {
+                $this->assertSame($label, $sheet->getCell($coord)->getValue(), "Mismatch header at {$coord}");
+            }
+
+            // Kode Barang & Nama Barang separated and Kode Barang forced to TYPE_STRING
+            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('C2')->getDataType());
+            $this->assertSame('RM-BMB-ORI', $sheet->getCell('C2')->getValue());
+            $this->assertSame('Bumbu Original', $sheet->getCell('D2')->getValue());
+            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('C3')->getDataType());
+            $this->assertSame('FG-KTG-ORI', $sheet->getCell('C3')->getValue());
+            $this->assertSame('Keripik Kentang Original 100g', $sheet->getCell('D3')->getValue());
+
+            // Single dash '-' preserved cleanly (no leading apostrophe)
+            $this->assertSame('-', $sheet->getCell('H2')->getValue());
+            $this->assertSame('-', $sheet->getCell('I2')->getValue());
+
+            // Numeric columns shifted correctly to J, K, L (indices 9, 10, 11)
+            $this->assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('J2')->getDataType());
+            $this->assertEqualsWithDelta(100.5, (float) $sheet->getCell('J2')->getValue(), 0.0001);
+            $this->assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('K2')->getDataType());
+            $this->assertEqualsWithDelta(20.0, (float) $sheet->getCell('K2')->getValue(), 0.0001);
+            $this->assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('L2')->getDataType());
+            $this->assertEqualsWithDelta(80.5, (float) $sheet->getCell('L2')->getValue(), 0.0001);
+            $this->assertSame('KG', $sheet->getCell('M2')->getValue());
+        } finally {
+            @unlink($tmpFile);
+        }
     }
 
     public function testBuildFilenameFollowsStandardConventionForAllTypesAndScopes(): void
@@ -591,7 +699,8 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
         ?SpbbPostingService $spbbPostingService = null,
         ?InMemoryAuditLogService $auditLog = null,
         int $stockCardTotal = 1,
-        ?string $logoPath = null
+        ?string $logoPath = null,
+        ?BatchBalanceRecapService $batchRecapService = null
     ): WarehouseExportService {
         if ($ledgerQuery === null) {
             $ledgerQuery = $this->createStub(StockLedgerQueryServiceInterface::class);
@@ -760,7 +869,8 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
             $spbbPostingService,
             $auditLog,
             self::CLOCK_NOW,
-            $logoPath
+            $logoPath,
+            $batchRecapService
         );
     }
 }

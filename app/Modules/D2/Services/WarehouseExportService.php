@@ -772,7 +772,8 @@ class WarehouseExportService
         $headers = [
             'Batch/Lot',
             'Sumber',
-            'Barang',
+            'Kode Barang',
+            'Nama Barang',
             'Gudang',
             'Lokasi',
             'Tgl Kedaluwarsa',
@@ -786,16 +787,11 @@ class WarehouseExportService
 
         $rows = [];
         foreach ($items as $item) {
-            $itemLabel = trim((string) ($item['item_name'] ?? ''));
-            $itemCode  = trim((string) ($item['item_code'] ?? ''));
-            if ($itemCode !== '') {
-                $itemLabel .= ' (' . $itemCode . ')';
-            }
-
             $rows[] = [
                 (string) ($item['batch_number'] ?? ''),
                 (string) ($item['source_label'] ?? ''),
-                $itemLabel,
+                trim((string) ($item['item_code'] ?? '')),
+                trim((string) ($item['item_name'] ?? '')),
                 (string) ($item['warehouse_code'] ?? ''),
                 (string) ($item['location_code'] ?? ''),
                 $this->formatShortDate($item['expired_date'] ?? null),
@@ -814,7 +810,7 @@ class WarehouseExportService
             'headers'         => $headers,
             'rows'            => $rows,
             'item_groups'     => BatchBalanceRecapService::groupBatchesByItem($items),
-            'numeric_cols'    => [8, 9, 10],
+            'numeric_cols'    => [9, 10, 11],
             'row_count'       => count($rows),
             'entity_id'       => null,
             'document_number' => null,
