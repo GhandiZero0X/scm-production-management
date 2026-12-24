@@ -32,7 +32,8 @@
       csrfHashMetaName: 'csrf-hash',
       loginUrl: '/login',
       logoutUrl: '/logout',
-      heartbeatUrl: '/auth/session/heartbeat',
+      keepAliveUrl: '/auth/session/keep-alive',
+      heartbeatUrl: '/auth/session/keep-alive',
       lockScreenUrl: '/auth/lock-screen',
       lockSessionUrl: '/auth/lock-screen/lock',
       sessionExpireUrl: '/auth/session/expire',
@@ -170,26 +171,42 @@
     /* ------------------------------------------------------------------------
      * 4. CODEIGNITER 4 CSRF TOKEN SYNC (Multi-Tab Safe)
      * ------------------------------------------------------------------------ */
+    getCsrfTokenName() {
+      const metaName = document.querySelector(`meta[name="${this.config.csrfMetaName}"]`);
+      if (metaName && metaName.content && /^[a-zA-Z0-9_-]+$/.test(metaName.content) && !/^[a-f0-9]{32}$/i.test(metaName.content)) {
+        return metaName.content;
+      }
+      return 'csrf_test_name';
+    },
+
     getCsrfToken() {
-      const meta =
-        document.querySelector(`meta[name="${this.config.csrfHashMetaName}"]`) ||
-        document.querySelector(`meta[name="${this.config.csrfMetaName}"]`);
-      if (meta && meta.content) return meta.content;
-      const hidden = document.querySelector('input[name="csrf_test_name"], input[data-jfn-csrf]');
+      const metaHash = document.querySelector(`meta[name="${this.config.csrfHashMetaName}"]`);
+      if (metaHash && metaHash.content) return metaHash.content;
+      const tokenName = this.getCsrfTokenName();
+      const hidden =
+        document.querySelector(`input[name="${CSS.escape(tokenName)}"]`) ||
+        document.querySelector('input[name="csrf_test_name"], input[data-jfn-csrf], input[type="hidden"][name^="csrf"]');
       return hidden ? hidden.value : '';
     },
 
     updateCsrfToken(newToken, fromStorage = false) {
       if (!newToken) return;
-      const meta =
-        document.querySelector(`meta[name="${this.config.csrfHashMetaName}"]`) ||
-        document.querySelector(`meta[name="${this.config.csrfMetaName}"]`);
-      if (meta) meta.setAttribute('content', newToken);
-      document
-        .querySelectorAll('input[name="csrf_test_name"], input[data-jfn-csrf]')
-        .forEach((el) => {
-          el.value = newToken;
-        });
+      const metaHash = document.querySelector(`meta[name="${this.config.csrfHashMetaName}"]`);
+      if (metaHash) metaHash.setAttribute('content', newToken);
+
+      const tokenName = this.getCsrfTokenName();
+      const selector = [
+        `input[name="${CSS.escape(tokenName)}"]`,
+        'input[name="csrf_test_name"]',
+        'input[data-jfn-csrf]',
+        'input[type="hidden"][name^="csrf"]',
+      ].join(', ');
+      document.querySelectorAll(selector).forEach((el) => {
+        el.value = newToken;
+      });
+      document.querySelectorAll('[data-csrf-hash]').forEach((el) => {
+        el.setAttribute('data-csrf-hash', newToken);
+      });
 
       // Sinkronkan token rotasi ke tab lain pada origin yang sama (tanpa mengubah $regenerate = true).
       if (!fromStorage) {
@@ -209,6 +226,21 @@
           this.updateCsrfToken(e.newValue, true);
         }
       });
+      // Pastikan seluruh form non-GET selalu memakai token CSRF terbaru tepat sebelum submit.
+      document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!form || !(form instanceof HTMLFormElement)) return;
+        const method = (form.getAttribute('method') || form.method || 'GET').toUpperCase();
+        if (method === 'GET' || method === 'HEAD') return;
+        const latest = this.getCsrfToken();
+        if (!latest) return;
+        const tokenName = this.getCsrfTokenName();
+        form
+          .querySelectorAll(`input[name="${CSS.escape(tokenName)}"], input[name="csrf_test_name"], input[data-jfn-csrf], input[type="hidden"][name^="csrf"]`)
+          .forEach((el) => {
+            el.value = latest;
+          });
+      }, true);
     },
 
     /* ------------------------------------------------------------------------
@@ -267,8 +299,19 @@
         }
       }
 
-      if (payload && payload.csrf_hash) {
-        this.updateCsrfToken(payload.csrf_hash);
+      const rotatedCsrfFromPayload = payload && (
+        (payload.csrf && payload.csrf.hash) ||
+        payload.csrf_hash ||
+        payload.csrf_token
+      );
+      if (rotatedCsrfFromPayload) {
+        this.updateCsrfToken(rotatedCsrfFromPayload);
+      }
+
+      if (response.ok && !headers.has('X-Jfn-Background-Poll') && !headers.has('X-Live-Refresh')) {
+        if (typeof this._notifyServerActivitySynced === 'function') {
+          this._notifyServerActivitySynced();
+        }
       }
 
       if (!response.ok) {
@@ -933,33 +976,50 @@
     initIdleTimer() {
       if (!this.config.authenticated) return;
 
+      const DEFAULT_KEEP_ALIVE_THROTTLE_SEC = 180; // 3 menit (dalam rentang 2–5 menit)
       const serverNowMs = () => Date.now() + (this.config.serverClockOffsetMs || 0);
       const idleLockSeconds = Math.max(5, Math.floor((this.config.idleLockMs || DEFAULT_IDLE_MS) / 1000));
-      const heartbeatThrottleMs = Math.min(300, Math.max(5, Math.floor(idleLockSeconds / 3))) * 1000;
+      const keepAliveThrottleMs = Math.min(DEFAULT_KEEP_ALIVE_THROTTLE_SEC, Math.max(5, Math.floor(idleLockSeconds / 3))) * 1000;
       const lockEnabled = Boolean(this.config.lockScreenEnabled);
 
       let lastActivityMs = Math.max(serverNowMs(), this._readLastActivityMs());
       let lastHeartbeatMs = serverNowMs();
       let dirtyActivitySinceHeartbeat = false;
+      let keepAliveInFlight = false;
       this._writeLastActivityMs(lastActivityMs);
 
-      const sendHeartbeat = () => {
-        if (this._sessionLogoutTriggered || this._screenLockTriggered || !dirtyActivitySinceHeartbeat) return;
+      this._notifyServerActivitySynced = () => {
         const now = serverNowMs();
-        if (now - lastHeartbeatMs < heartbeatThrottleMs) return;
+        lastActivityMs = now;
+        lastHeartbeatMs = now;
+        dirtyActivitySinceHeartbeat = false;
+        this._writeLastActivityMs(now);
+      };
 
+      const sendKeepAlive = () => {
+        if (this._sessionLogoutTriggered || this._screenLockTriggered || !dirtyActivitySinceHeartbeat || keepAliveInFlight) return;
+        const now = serverNowMs();
+        if (now - lastHeartbeatMs < keepAliveThrottleMs) return;
+
+        keepAliveInFlight = true;
         dirtyActivitySinceHeartbeat = false;
         lastHeartbeatMs = now;
-        const csrf = this.getCsrfToken();
 
-        fetch(this.config.heartbeatUrl, {
+        const csrfName = this.getCsrfTokenName();
+        const csrf = this.getCsrfToken();
+        const url = this.config.keepAliveUrl || this.config.heartbeatUrl || '/auth/session/keep-alive';
+        const body = csrf ? `${encodeURIComponent(csrfName)}=${encodeURIComponent(csrf)}` : '';
+
+        fetch(url, {
           method: 'POST',
           credentials: 'same-origin',
           headers: {
             'Accept': 'application/json',
             'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
             ...(csrf ? { [this.config.csrfHeader]: csrf } : {}),
           },
+          body,
         })
           .then(async (res) => {
             const rotatedHeader = res.headers.get(this.config.csrfHeader);
@@ -967,10 +1027,17 @@
 
             const ct = res.headers.get('content-type') || '';
             const payload = ct.includes('application/json') ? await res.json().catch(() => null) : null;
-            if (payload && payload.csrf_hash) {
-              this.updateCsrfToken(payload.csrf_hash);
-            } else if (payload && payload.csrf && payload.csrf.hash) {
-              this.updateCsrfToken(payload.csrf.hash);
+            const rotatedBody = payload && (
+              (payload.csrf && payload.csrf.hash) ||
+              payload.csrf_hash ||
+              payload.csrf_token
+            );
+            if (rotatedBody) {
+              this.updateCsrfToken(rotatedBody);
+            }
+
+            if (res.ok && payload && payload.server_now_unix) {
+              this.config.serverClockOffsetMs = payload.server_now_unix * 1000 - Date.now();
             }
 
             if (res.status === 423) {
@@ -980,30 +1047,45 @@
 
             if (res.status === 401) {
               const serverMsg = (payload && (payload.message || (payload.error && payload.error.message))) || '';
-              if (serverMsg && /perangkat lain/i.test(serverMsg)) {
-                this._sessionLogoutTriggered = true;
-                if (this._idleTimerId) {
-                  clearInterval(this._idleTimerId);
-                  this._idleTimerId = null;
-                }
-                this.showSessionExpiredModal(serverMsg);
-              } else {
-                this._triggerAbsoluteSessionExpire();
+              this._sessionLogoutTriggered = true;
+              if (this._idleTimerId) {
+                clearInterval(this._idleTimerId);
+                this._idleTimerId = null;
               }
+              this.showSessionExpiredModal(serverMsg || 'Sesi Anda telah berakhir. Silakan login kembali.');
+              return;
+            }
+
+            if (res.status === 403) {
+              // Coba sinkron ulang token CSRF terbaru dari tab lain dan jadwalkan ulang tanpa mengganggu form.
+              try {
+                const storedHash = window.localStorage.getItem('jfn_csrf_hash');
+                if (storedHash && storedHash !== csrf) {
+                  this.updateCsrfToken(storedHash, true);
+                }
+              } catch (_) {
+                // ignore storage errors
+              }
+              dirtyActivitySinceHeartbeat = true;
             }
           })
           .catch(() => {
             dirtyActivitySinceHeartbeat = true;
+            lastHeartbeatMs = 0;
+          })
+          .finally(() => {
+            keepAliveInFlight = false;
           });
       };
 
-      const recordRealActivity = () => {
+      const recordRealActivity = (evt) => {
+        if (evt && evt.isTrusted === false) return;
         if (this._sessionLogoutTriggered || this._screenLockTriggered) return;
         const now = serverNowMs();
         lastActivityMs = now;
         dirtyActivitySinceHeartbeat = true;
         this._writeLastActivityMs(now);
-        sendHeartbeat();
+        sendKeepAlive();
       };
 
       const checkSessionExpiry = () => {
@@ -1030,6 +1112,11 @@
           }
         }
 
+        // Flush aktivitas nyata yang tertahan throttle saat pengguna lanjut membaca/mengisi form.
+        if (dirtyActivitySinceHeartbeat && !keepAliveInFlight && (now - lastHeartbeatMs >= keepAliveThrottleMs)) {
+          sendKeepAlive();
+        }
+
         if (!lockEnabled) return;
 
         const stored = this._readLastActivityMs();
@@ -1044,7 +1131,7 @@
       };
 
       window.addEventListener('storage', (e) => {
-        if (lockEnabled && e.key === LS_LAST_ACTIVITY_KEY && e.newValue) {
+        if (e.key === LS_LAST_ACTIVITY_KEY && e.newValue) {
           const synced = parseInt(e.newValue, 10);
           if (Number.isFinite(synced) && synced > lastActivityMs) {
             lastActivityMs = synced;
@@ -1059,12 +1146,10 @@
         }
       });
 
-      if (lockEnabled) {
-        // Aktivitas nyata pengguna (SENGAJA tanpa 'mousemove' agar getaran mouse tidak mencegah lock screen)
-        ['input', 'change', 'keydown', 'submit', 'click', 'scroll', 'touchstart', 'pointerdown'].forEach((evt) => {
-          window.addEventListener(evt, recordRealActivity, { passive: true });
-        });
-      }
+      // Aktivitas nyata pengguna (selalu aktif saat login, termasuk jika lock screen dimatikan; SENGAJA tanpa 'mousemove')
+      ['input', 'keydown', 'change', 'click', 'submit', 'touchstart'].forEach((evt) => {
+        window.addEventListener(evt, recordRealActivity, { passive: true, capture: true });
+      });
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
@@ -1632,7 +1717,8 @@
       maxSessionMs: maxSessionSec * 1000,
       loginStartedAtMs: loginStartedAtSec > 0 ? loginStartedAtSec * 1000 : 0,
       serverClockOffsetMs,
-      heartbeatUrl: ds.jfnHeartbeatUrl || '/auth/session/heartbeat',
+      keepAliveUrl: ds.jfnKeepAliveUrl || ds.jfnHeartbeatUrl || '/auth/session/keep-alive',
+      heartbeatUrl: ds.jfnHeartbeatUrl || ds.jfnKeepAliveUrl || '/auth/session/keep-alive',
       lockScreenUrl: ds.jfnLockScreenUrl || '/auth/lock-screen',
       lockSessionUrl: ds.jfnLockSessionUrl || '/auth/lock-screen/lock',
       sessionExpireUrl: ds.jfnSessionExpireUrl || '/auth/session/expire',

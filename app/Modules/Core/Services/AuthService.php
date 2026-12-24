@@ -73,6 +73,19 @@ class AuthService
         return $this->emailOtp->getActiveOtpMeta($userId);
     }
 
+    public function now(): int
+    {
+        return ($this->clock)();
+    }
+
+    public function getSessionSlidingExpirationSeconds(): int
+    {
+        $sessionConfig = config('Session');
+        $expiration    = (int) ($sessionConfig->expiration ?? self::SESSION_MAX_LIFETIME_SECONDS);
+
+        return max(60, $expiration > 0 ? $expiration : self::SESSION_MAX_LIFETIME_SECONDS);
+    }
+
     public function getSessionMaxLifetimeSeconds(): int
     {
         $raw = env('AUTH_SESSION_MAX_LIFETIME_SECONDS', self::SESSION_MAX_LIFETIME_SECONDS);
@@ -1621,6 +1634,7 @@ class AuthService
             'mfa_verified'        => true,
             'login_started_at'    => $nowTs,
             'last_activity'       => $nowTs,
+            'session_expires_at'  => $nowTs + $this->getSessionSlidingExpirationSeconds(),
             'lock_screen_enabled' => $this->isLockScreenEnabled($user),
             'screen_locked'       => false,
             'session_token'       => $sessionToken,

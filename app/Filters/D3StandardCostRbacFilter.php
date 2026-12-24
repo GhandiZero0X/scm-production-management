@@ -76,7 +76,7 @@ class D3StandardCostRbacFilter implements FilterInterface
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
-        return null;
+        return (new AuthFilter())->after($request, $response, $arguments);
     }
 
     private function wantsJson(RequestInterface $request): bool

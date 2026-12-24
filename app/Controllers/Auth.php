@@ -845,21 +845,31 @@ class Auth extends BaseController
         return redirect()->to(site_url('login'));
     }
 
-    public function sessionHeartbeat(): ResponseInterface
+    public function sessionKeepAlive(): ResponseInterface
     {
-        $nowTs           = time();
-        $loginStartedAt  = (int) (session()->get('login_started_at') ?? $nowTs);
+        $session         = session();
+        $nowTs           = $this->auth->now();
+        $loginStartedAt  = (int) ($session->get('login_started_at') ?? $nowTs);
+        $lastActivity    = (int) ($session->get('last_activity') ?? $nowTs);
+        $slidingTtl      = $this->auth->getSessionSlidingExpirationSeconds();
+        $sessionExpires  = (int) ($session->get('session_expires_at') ?? ($nowTs + $slidingTtl));
         $maxLifetime     = $this->auth->getSessionMaxLifetimeSeconds();
         $idleLockSeconds = $this->auth->getIdleLockSeconds();
         $remainingSess   = max(0, $maxLifetime - ($nowTs - $loginStartedAt));
+        $csrfName        = csrf_token();
         $csrfHash        = csrf_hash();
 
         return $this->response
             ->setStatusCode(200)
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->setHeader('Pragma', 'no-cache')
             ->setHeader('X-CSRF-TOKEN', $csrfHash)
             ->setJSON([
                 'status'                    => 'success',
                 'locked'                    => false,
+                'last_activity'             => $lastActivity,
+                'session_expires_at'        => $sessionExpires,
+                'session_ttl_seconds'       => $slidingTtl,
                 'idle_lock_seconds'         => $idleLockSeconds,
                 'remaining_idle_seconds'    => $idleLockSeconds,
                 'remaining_session_seconds' => $remainingSess,
@@ -867,10 +877,15 @@ class Auth extends BaseController
                 'csrf_token'                => $csrfHash,
                 'csrf_hash'                 => $csrfHash,
                 'csrf'                      => [
-                    'name' => csrf_token(),
+                    'name' => $csrfName,
                     'hash' => $csrfHash,
                 ],
             ]);
+    }
+
+    public function sessionHeartbeat(): ResponseInterface
+    {
+        return $this->sessionKeepAlive();
     }
 
     public function expireSession(): ResponseInterface
@@ -1068,8 +1083,9 @@ class Auth extends BaseController
 
         $session->regenerate(true);
         $session->set([
-            'screen_locked' => false,
-            'last_activity' => $nowTs,
+            'screen_locked'      => false,
+            'last_activity'      => $nowTs,
+            'session_expires_at' => $nowTs + $this->auth->getSessionSlidingExpirationSeconds(),
         ]);
         $session->remove(['locked_at', 'lock_return_url']);
 
@@ -1308,6 +1324,7 @@ class Auth extends BaseController
             'mfa_verified',
             'login_started_at',
             'last_activity',
+            'session_expires_at',
             'lock_screen_enabled',
             'screen_locked',
             'locked_at',
