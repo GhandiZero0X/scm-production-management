@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Core\Services;
 
 use Config\Email as EmailConfig;
-use Config\Services;
 use Modules\Core\Exceptions\MailDeliveryException;
 use Modules\Core\Services\Contracts\OtpMailerInterface;
 
@@ -76,7 +75,7 @@ class Ci4SmtpOtpMailer implements OtpMailerInterface
         }
 
         try {
-            $email = Services::email($emailConfig, false);
+            $email = new SmtpEmail($emailConfig);
             $email->clear(true);
             $email->setCRLF($emailConfig->CRLF);
             $email->setNewline($emailConfig->newline);
@@ -88,7 +87,7 @@ class Ci4SmtpOtpMailer implements OtpMailerInterface
             $email->setAltMessage($altBody);
 
             if (! $email->send(false)) {
-                $rawDebug = (string) $email->printDebugger(['headers']);
+                $rawDebug = (string) $email->printDebugger([]);
                 $safeLog  = $this->sanitizeTechnicalMessage($rawDebug, $emailConfig->SMTPPass);
                 log_message('error', 'Pengiriman SMTP gagal ke {to}: {detail}', [
                     'to'     => $toEmail,
@@ -122,11 +121,12 @@ class Ci4SmtpOtpMailer implements OtpMailerInterface
         $clean = trim(strip_tags($message));
         if ($secret !== '') {
             $clean = str_replace($secret, '***', $clean);
+            $clean = str_replace(base64_encode($secret), '***', $clean);
         }
 
         $clean = self::sanitizeUtf8($clean);
 
-        return mb_substr($clean, 0, 500, 'UTF-8');
+        return mb_substr($clean, 0, 2000, 'UTF-8');
     }
 
     /**

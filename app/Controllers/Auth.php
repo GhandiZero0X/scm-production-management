@@ -376,16 +376,11 @@ class Auth extends BaseController
         } catch (DomainValidationException $e) {
             $this->clearPendingSession();
 
-            return $this->response->setStatusCode(401)->setJSON([
-                'status'             => 'error',
+            return $this->authJsonResponse(401, 'error', $e->getMessage(), [
                 'error_code'         => $e->getErrorCode(),
-                'message'            => $e->getMessage(),
+                'redirect_url'       => site_url('login'),
                 'server_now_unix'    => time(),
                 'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
-                'csrf'               => [
-                    'name' => csrf_token(),
-                    'hash' => csrf_hash(),
-                ],
             ]);
         }
 
@@ -399,57 +394,49 @@ class Auth extends BaseController
             $errors       = $e->getErrors();
             $retrySeconds = isset($errors['retry_after_seconds'][0]) ? (int) $errors['retry_after_seconds'][0] : 0;
 
-            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
-                'status'              => 'error',
+            return $this->authJsonResponse($e->getHttpStatus(), 'error', $e->getMessage(), [
                 'error_code'          => $e->getErrorCode(),
-                'message'             => $e->getMessage(),
                 'retry_after_seconds' => $retrySeconds,
                 'server_now_unix'     => time(),
                 'server_duration_ms'  => (int) round((microtime(true) - $startedAt) * 1000),
-                'csrf'                => [
-                    'name' => csrf_token(),
-                    'hash' => csrf_hash(),
-                ],
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', 'Kesalahan tidak terduga saat mengirim OTP: {message}', [
+                'message' => \Modules\Core\Services\Ci4SmtpOtpMailer::sanitizeUtf8($e->getMessage()),
+            ]);
+
+            return $this->authJsonResponse(500, 'error', 'Terjadi kesalahan saat memproses permintaan OTP. Silakan coba lagi.', [
+                'error_code'         => 'VAL-004',
+                'server_now_unix'    => time(),
+                'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
             ]);
         }
 
-        $serverDurationMs = (int) round((microtime(true) - $startedAt) * 1000);
-        $serverNowUnix    = (int) ($res['server_now_unix'] ?? time());
+        $serverDurationMs          = (int) round((microtime(true) - $startedAt) * 1000);
+        $serverNowUnix             = (int) ($res['server_now_unix'] ?? time());
         $res['server_now_unix']    = $serverNowUnix;
         $res['server_duration_ms'] = $serverDurationMs;
 
         if (! empty($res['smtp_failed'])) {
-            return $this->response->setStatusCode(503)->setJSON([
-                'status'             => 'error',
+            return $this->authJsonResponse(503, 'error', $res['message'], [
                 'error_code'         => 'VAL-007',
                 'smtp_failed'        => true,
-                'message'            => $res['message'],
                 'expires_at'         => null,
                 'expires_in_seconds' => 0,
                 'cooldown_seconds'   => 0,
                 'server_now_unix'    => $serverNowUnix,
                 'server_duration_ms' => $serverDurationMs,
                 'data'               => $res,
-                'csrf'               => [
-                    'name' => csrf_token(),
-                    'hash' => csrf_hash(),
-                ],
             ]);
         }
 
-        return $this->response->setStatusCode(200)->setJSON([
-            'status'             => 'success',
-            'message'            => $res['message'],
+        return $this->authJsonResponse(200, 'success', $res['message'], [
             'expires_at'         => $res['expires_at'] ?? null,
             'expires_in_seconds' => (int) ($res['expires_in_seconds'] ?? 0),
             'cooldown_seconds'   => (int) ($res['cooldown_seconds'] ?? 60),
             'server_now_unix'    => $serverNowUnix,
             'server_duration_ms' => $serverDurationMs,
             'data'               => $res,
-            'csrf'               => [
-                'name' => csrf_token(),
-                'hash' => csrf_hash(),
-            ],
         ]);
     }
 
@@ -515,6 +502,20 @@ class Auth extends BaseController
 
             return redirect()->to(site_url('auth/verify?method=totp'))
                 ->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            log_message('error', 'Kesalahan tidak terduga saat verifikasi TOTP: {message}', [
+                'message' => \Modules\Core\Services\Ci4SmtpOtpMailer::sanitizeUtf8($e->getMessage()),
+            ]);
+
+            if ($isAjax) {
+                return $this->authJsonResponse(500, 'error', 'Terjadi kesalahan saat memverifikasi kode Authenticator. Silakan coba lagi.', array_merge($totpTiming, [
+                    'error_code'         => 'VAL-004',
+                    'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                ]));
+            }
+
+            return redirect()->to(site_url('auth/verify?method=totp'))
+                ->with('error', 'Terjadi kesalahan saat memverifikasi kode Authenticator. Silakan coba lagi.');
         }
 
         session()->remove('totp_challenge_expires_at');
@@ -596,6 +597,21 @@ class Auth extends BaseController
 
             return redirect()->to(site_url('auth/verify?method=email_otp'))
                 ->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            log_message('error', 'Kesalahan tidak terduga saat verifikasi Email OTP: {message}', [
+                'message' => \Modules\Core\Services\Ci4SmtpOtpMailer::sanitizeUtf8($e->getMessage()),
+            ]);
+
+            if ($isAjax) {
+                return $this->authJsonResponse(500, 'error', 'Terjadi kesalahan saat memverifikasi kode OTP. Silakan coba lagi.', [
+                    'error_code'         => 'VAL-004',
+                    'server_now_unix'    => time(),
+                    'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                ]);
+            }
+
+            return redirect()->to(site_url('auth/verify?method=email_otp'))
+                ->with('error', 'Terjadi kesalahan saat memverifikasi kode OTP. Silakan coba lagi.');
         }
 
         $redirectTarget = $this->auth->sanitizeRedirectPath(session()->get('auth_pending_redirect'));
@@ -683,6 +699,21 @@ class Auth extends BaseController
 
             return redirect()->to(site_url('auth/verify?method=recovery'))
                 ->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            log_message('error', 'Kesalahan tidak terduga saat verifikasi Kode Pemulihan: {message}', [
+                'message' => \Modules\Core\Services\Ci4SmtpOtpMailer::sanitizeUtf8($e->getMessage()),
+            ]);
+
+            if ($isAjax) {
+                return $this->authJsonResponse(500, 'error', 'Terjadi kesalahan saat memverifikasi kode pemulihan. Silakan coba lagi.', [
+                    'error_code'         => 'VAL-004',
+                    'server_now_unix'    => time(),
+                    'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                ]);
+            }
+
+            return redirect()->to(site_url('auth/verify?method=recovery'))
+                ->with('error', 'Terjadi kesalahan saat memverifikasi kode pemulihan. Silakan coba lagi.');
         }
 
         $redirectTarget = $this->auth->sanitizeRedirectPath(session()->get('auth_pending_redirect'));
@@ -746,6 +777,21 @@ class Auth extends BaseController
 
             return redirect()->to(site_url('auth/verify?method=email_otp'))
                 ->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            log_message('error', 'Kesalahan tidak terduga saat verifikasi Email OTP: {message}', [
+                'message' => \Modules\Core\Services\Ci4SmtpOtpMailer::sanitizeUtf8($e->getMessage()),
+            ]);
+
+            if ($isAjax) {
+                return $this->authJsonResponse(500, 'error', 'Terjadi kesalahan saat memverifikasi kode OTP. Silakan coba lagi.', [
+                    'error_code'         => 'VAL-004',
+                    'server_now_unix'    => time(),
+                    'server_duration_ms' => (int) round((microtime(true) - $startedAt) * 1000),
+                ]);
+            }
+
+            return redirect()->to(site_url('auth/verify?method=email_otp'))
+                ->with('error', 'Terjadi kesalahan saat memverifikasi kode OTP. Silakan coba lagi.');
         }
 
         $flashType = ! empty($res['sent']) ? 'success' : 'error';
@@ -810,6 +856,7 @@ class Auth extends BaseController
                 'remaining_idle_seconds'    => $idleTimeout,
                 'remaining_session_seconds' => $remainingSess,
                 'server_now_unix'           => $nowTs,
+                'csrf_token'                => $csrfHash,
                 'csrf_hash'                 => $csrfHash,
                 'csrf'                      => [
                     'name' => csrf_token(),
@@ -1178,10 +1225,11 @@ class Auth extends BaseController
     {
         $csrfHash = csrf_hash();
         $payload  = array_merge([
-            'status'    => $status,
-            'message'   => $message,
-            'csrf_hash' => $csrfHash,
-            'csrf'      => [
+            'status'     => $status,
+            'message'    => $message,
+            'csrf_token' => $csrfHash,
+            'csrf_hash'  => $csrfHash,
+            'csrf'       => [
                 'name' => csrf_token(),
                 'hash' => $csrfHash,
             ],
