@@ -108,7 +108,7 @@ class D3DashboardService
         return [
             'kpis' => [
                 'bom_active_count'     => $bomSummary['active_count'],
-                'bom_waiting_activation_count' => $bomSummary['waiting_activation_count'],
+                'bom_belum_default_count' => $bomSummary['belum_default_count'],
                 'std_cost_active'      => $bomSummary['std_cost_active'],
                 'pro_active_count'     => $proCounts['in_progress'],
                 'pro_total_count'      => $proCounts['total'],
@@ -190,27 +190,27 @@ class D3DashboardService
         ];
     }
 
-    /** @return array{active_count: int, waiting_activation_count: int, std_cost_active: int} */
+    /** @return array{active_count: int, belum_default_count: int, std_cost_active: int} */
     private function loadBomSummary(): array
     {
         $bomRow = $this->db->query('SELECT COUNT(*) AS total FROM bom_headers WHERE is_active = TRUE')->getRowArray();
         $stdRow = $this->db->query('SELECT COUNT(*) AS total FROM item_standard_costs WHERE is_active = TRUE')->getRowArray();
-        $waitingActivation = 0;
+        $belumDefault = 0;
         try {
             $waitRow = $this->db->query(
                 "SELECT COUNT(*) AS total
                  FROM bom_headers bh
                  JOIN items i ON i.id = bh.item_fg_id
-                 WHERE bh.status = 'WAITING_QC' AND i.is_active = TRUE"
+                 WHERE bh.status = 'BELUM_DEFAULT' AND i.is_active = TRUE"
             )->getRowArray();
-            $waitingActivation = (int) ($waitRow['total'] ?? 0);
+            $belumDefault = (int) ($waitRow['total'] ?? 0);
         } catch (Throwable) {
-            $waitingActivation = 0;
+            $belumDefault = 0;
         }
 
         return [
             'active_count'     => (int) ($bomRow['total'] ?? 0),
-            'waiting_activation_count' => $waitingActivation,
+            'belum_default_count' => $belumDefault,
             'std_cost_active'  => (int) ($stdRow['total'] ?? 0),
         ];
     }
@@ -221,23 +221,26 @@ class D3DashboardService
         $range = $this->periodRange($period);
         try {
             $row = $this->db->query(
-                "SELECT COALESCE(SUM(qty_good), 0) AS qty_good,
-                        COALESCE(SUM(qty_reject), 0) AS qty_reject,
-                        COALESCE(SUM(qty_rework), 0) AS qty_rework
-                 FROM pro_results
-                 WHERE (created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE '{$range['start']}'
-                   AND (created_at AT TIME ZONE 'Asia/Jakarta')::date < DATE '{$range['end']}'"
+                "SELECT COALESCE(SUM(pr.qty_good), 0) AS qty_good,
+                        COALESCE(SUM(pr.qty_reject), 0) AS qty_reject,
+                        COALESCE(SUM(pr.qty_rework), 0) AS qty_rework,
+                        COALESCE(SUM(po.qty_target), 0) AS qty_target
+                 FROM pro_results pr
+                 INNER JOIN production_orders po ON po.id = pr.pro_id
+                 WHERE (pr.created_at AT TIME ZONE 'Asia/Jakarta')::date >= DATE '{$range['start']}'
+                   AND (pr.created_at AT TIME ZONE 'Asia/Jakarta')::date < DATE '{$range['end']}'"
             )->getRowArray();
             $good   = (float) ($row['qty_good'] ?? 0);
             $reject = (float) ($row['qty_reject'] ?? 0);
             $rework = (float) ($row['qty_rework'] ?? 0);
-            $total  = $good + $reject + $rework;
-            $pct    = $total > 0 ? round(($good / $total) * 100, 1) : 0.0;
+            $target = (float) ($row['qty_target'] ?? 0);
+            $pct    = $target > 0 ? round(($good / $target) * 100, 1) : 0.0;
 
             return [
                 'qty_good'   => $good,
                 'qty_reject' => $reject,
                 'qty_rework' => $rework,
+                'qty_target' => $target,
                 'yield_pct'  => $pct,
             ];
         } catch (Throwable) {
@@ -245,6 +248,7 @@ class D3DashboardService
                 'qty_good'   => 0.0,
                 'qty_reject' => 0.0,
                 'qty_rework' => 0.0,
+                'qty_target' => 0.0,
                 'yield_pct'  => 0.0,
             ];
         }
@@ -382,7 +386,7 @@ class D3DashboardService
             'obstacles' => [
                 ['key' => 'pending_material', 'label' => 'Menunggu Bahan', 'value' => (int) ($woCounts['pending_material'] ?? 0), 'unit' => 'WO', 'tone' => 'amber', 'url' => 'production/work-orders?status=' . rawurlencode('Pending Material')],
                 ['key' => 'rework', 'label' => 'Rework', 'value' => (int) ($woCounts['rework'] ?? 0), 'unit' => 'WO', 'tone' => 'red', 'url' => 'production/work-orders?status=Rework'],
-                ['key' => 'waiting_qc', 'label' => 'Menunggu QC', 'value' => (int) ($qc['PENDING'] ?? 0), 'unit' => 'WO', 'tone' => 'gold', 'url' => 'production/work-orders?qc_status=PENDING'],
+                ['key' => 'qc_pending', 'label' => 'Menunggu QC', 'value' => (int) ($qc['PENDING'] ?? 0), 'unit' => 'WO', 'tone' => 'gold', 'url' => 'production/work-orders?qc_status=PENDING'],
                 ['key' => 'spbb_lanjutan', 'label' => 'SPBB Lanjutan', 'value' => $spbbLanjutanTotal, 'unit' => 'dokumen', 'tone' => 'blue', 'url' => 'production/spbb-requests'],
                 ['key' => 'pro_result_pending_qc', 'label' => 'Hasil Produksi Menunggu QC', 'value' => $this->loadProResultPendingQcCount(), 'unit' => 'PRO Result', 'tone' => 'purple', 'url' => 'production/results?status=' . rawurlencode('Pending QC')],
                 ['key' => 'ready_pro_result', 'label' => 'PRO Siap Diisi Hasilnya', 'value' => $readyResult, 'unit' => 'PRO', 'tone' => 'green', 'url' => 'production/results/create'],
@@ -529,7 +533,7 @@ class D3DashboardService
     {
         $definitions = [
             'ACTIVE' => ['label' => 'Default Aktif', 'tone' => 'green', 'url' => 'production/bom?status=active'],
-            'WAITING_QC' => ['label' => 'Menunggu Aktivasi', 'tone' => 'amber', 'url' => 'production/bom?status=waiting_activation'],
+            'BELUM_DEFAULT' => ['label' => 'Belum Jadi Default', 'tone' => 'amber', 'url' => 'production/bom?status=belum_default'],
             'INACTIVE' => ['label' => 'Nonaktif', 'tone' => 'gray', 'url' => 'production/bom?status=inactive'],
         ];
         $counts = array_fill_keys(array_keys($definitions), 0);
@@ -605,6 +609,7 @@ class D3DashboardService
              FROM production_orders po
              JOIN items i ON i.id = po.item_fg_id
              LEFT JOIN work_orders wo ON wo.pro_id = po.id
+             WHERE po.status IN ('Draft', 'In Progress')
              GROUP BY po.id, po.pro_number, po.pro_type, po.qty_target, po.status, po.created_at{$financialGroup}, i.code, i.name
              ORDER BY po.created_at DESC, po.id DESC
              LIMIT " . max(1, $limit)

@@ -332,9 +332,19 @@ final class ItemStandardCostServiceTest extends CIUnitTestCase
             $this->assertSame(403, $e->getHttpStatus());
         }
 
-        // Production: Read allowed, all writes forbidden (403 VAL-133)
-        $this->assertCount(1, $service->list([], $prod));
-        $this->assertNotNull($service->find((int) $created['id'], $prod));
+        // Production: harga standar tidak boleh terlihat, baca dan tulis ditolak.
+        foreach ([
+            static fn () => $service->list([], $prod),
+            static fn () => $service->find((int) $created['id'], $prod),
+        ] as $readAttempt) {
+            try {
+                $readAttempt();
+                $this->fail('Expected VAL-133 for production read');
+            } catch (DomainValidationException $e) {
+                $this->assertSame('VAL-133', $e->getErrorCode());
+                $this->assertSame(403, $e->getHttpStatus());
+            }
+        }
 
         foreach ([
             static fn () => $service->create(['item_id' => 2, 'standard_cost' => '16000.00'], $prod),

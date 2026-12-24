@@ -129,7 +129,7 @@ class LiveSyncService
 
             'production' => [
                 'd3.pro_queue' => [
-                    "SELECT COUNT(*) AS cnt FROM sales_orders so WHERE so.status = 'Approved' AND EXISTS (SELECT 1 FROM sales_order_items soi WHERE soi.sales_order_id = so.id AND soi.qty > COALESCE((SELECT SUM(psa.qty_allocated) FROM pro_so_allocations psa WHERE psa.sales_order_item_id = soi.id AND psa.sales_return_id IS NULL), 0))",
+                    "SELECT COUNT(*) AS cnt FROM sales_orders so WHERE so.so_type = 'REGULER' AND so.status IN ('Approved', 'Partially Delivered') AND EXISTS (SELECT 1 FROM sales_order_items soi WHERE soi.sales_order_id = so.id AND soi.qty_ordered_base > GREATEST(COALESCE(soi.qty_delivered_base, 0), COALESCE((SELECT SUM(psa.qty_allocated) FROM pro_so_allocations psa WHERE psa.sales_order_item_id = soi.id AND psa.sales_return_id IS NULL), 0)))",
                     "SELECT COUNT(*) AS cnt FROM sales_returns sr WHERE sr.status = 'Replacement In Progress' AND NOT EXISTS (SELECT 1 FROM pro_so_allocations psa INNER JOIN production_orders po ON po.id = psa.pro_id WHERE psa.sales_return_id = sr.id AND po.pro_type = 'TAMBAHAN_RETUR')",
                 ],
                 'd3.wo_action' => [

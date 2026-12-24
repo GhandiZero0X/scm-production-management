@@ -24,8 +24,16 @@
 
   function updateCsrf(hash) {
     if (!hash) return;
-    var meta = document.querySelector('meta[name="csrf-hash"]');
-    if (meta) meta.setAttribute('content', hash);
+    if (window.JfnERP && typeof window.JfnERP.updateCsrfToken === 'function') {
+      window.JfnERP.updateCsrfToken(hash);
+    }
+    var metaHash = document.querySelector('meta[name="csrf-hash"]');
+    if (metaHash) metaHash.setAttribute('content', hash);
+    var metaToken = document.querySelector('meta[name="csrf-token"]');
+    if (metaToken) metaToken.setAttribute('content', hash);
+    document.querySelectorAll('input[name="csrf_test_name"], input[data-jfn-csrf]').forEach(function (el) {
+      el.value = hash;
+    });
   }
 
   function updateBadgeOnly(pendingCount) {

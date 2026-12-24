@@ -57,6 +57,7 @@ class ProAllocationService implements ProAllocationServiceInterface
                    c.name AS customer_name,
                    psa.sales_order_item_id, psa.sales_return_id, sr.status AS sales_return_status,
                    psa.priority_order, psa.qty_allocated, psa.qty_fulfilled,
+                   soi.sales_order_id AS soi_sales_order_id, soi.item_id AS soi_item_id,
                    soi.qty_ordered AS so_qty_ordered,
                    soi.qty_ordered_base AS so_qty_ordered_base,
                    soi.qty_delivered_base AS so_qty_delivered_base,
@@ -75,6 +76,10 @@ class ProAllocationService implements ProAllocationServiceInterface
 
         $allocations = [];
         foreach ($rawAllocations as $row) {
+            if ((int) ($row['soi_sales_order_id'] ?? 0) !== (int) $row['sales_order_id']
+                || (int) ($row['soi_item_id'] ?? 0) !== (int) $pro['item_fg_id']) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Baris Sales Order pada alokasi PRO tidak valid untuk PRO ini.');
+            }
             $qtyAllocated = bcadd((string) $row['qty_allocated'], '0', 4);
             $qtyFulfilled = bcadd((string) $row['qty_fulfilled'], '0', 4);
             $qtyOpen      = bcsub($qtyAllocated, $qtyFulfilled, 4);
@@ -129,6 +134,10 @@ class ProAllocationService implements ProAllocationServiceInterface
         if ($actorId <= 0) {
             throw DomainValidationException::unprocessable('VAL-002', 'actor_id wajib diisi.');
         }
+        // API-25 hanya konsumen D2 (Warehouse). Role kosong ditolak.
+        if (trim((string) ($payload['role_code'] ?? '')) !== 'warehouse') {
+            throw DomainValidationException::forbidden('VAL-003', 'Pemenuhan alokasi SO hanya boleh dicatat Warehouse (D2).');
+        }
 
         $allocations = $payload['allocations'] ?? [];
         if (! is_array($allocations) || $allocations === []) {
@@ -138,36 +147,35 @@ class ProAllocationService implements ProAllocationServiceInterface
         $cleanKey = null;
         if ($idempotencyKey !== null && trim($idempotencyKey) !== '') {
             $cleanKey = $this->idempotency->requireKey($idempotencyKey);
-            $this->idempotency->assertUniqueInAuditLog(
-                'D3',
-                'PRO_SO_FULFILLMENT',
-                $cleanKey,
-                'VAL-086',
-                'Pemenuhan alokasi PRO-SO dengan Idempotency-Key ini sudah pernah diproses.'
-            );
-            // Kunci lama dari masa Bridge tetap tidak boleh diputar ulang.
-            $this->idempotency->assertUniqueInAuditLog(
-                'D3',
-                'BRIDGE_PRO_SO_FULFILLMENT',
-                $cleanKey,
-                'VAL-086',
-                'Pemenuhan alokasi PRO-SO dengan Idempotency-Key ini sudah pernah diproses.'
-            );
         }
 
         $this->db->transBegin();
 
         try {
+            if ($cleanKey !== null) {
+                $this->idempotency->claimInAuditLog('D3', 'PRO_SO_FULFILLMENT', $cleanKey, 'VAL-086', 'Pemenuhan alokasi PRO-SO dengan Idempotency-Key ini sudah pernah diproses.');
+                // Kunci lama dari masa Bridge tetap tidak boleh diputar ulang.
+                $this->idempotency->assertUniqueInAuditLog('D3', 'BRIDGE_PRO_SO_FULFILLMENT', $cleanKey, 'VAL-086', 'Pemenuhan alokasi PRO-SO dengan Idempotency-Key ini sudah pernah diproses.');
+            }
             $updated = [];
             foreach ($allocations as $entry) {
                 if (! is_array($entry)) {
-                    continue;
+                    throw DomainValidationException::unprocessable('VAL-002', 'Setiap pemenuhan alokasi SO harus berupa objek.');
                 }
 
                 $allocId  = (int) ($entry['pro_so_allocation_id'] ?? $entry['allocation_id'] ?? 0);
-                $qtyDelta = bcadd((string) ($entry['qty_fulfilled_delta'] ?? '0'), '0', 4);
-                if ($allocId <= 0 || bccomp($qtyDelta, '0.0000', 4) <= 0) {
-                    continue;
+                $rawDelta = $entry['qty_fulfilled_delta'] ?? null;
+                if ($allocId <= 0 || is_bool($rawDelta) || ! is_numeric(trim((string) $rawDelta))) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'pro_so_allocation_id dan qty_fulfilled_delta numerik wajib valid.');
+                }
+                $qtyDelta = bcadd(trim((string) $rawDelta), '0', 4);
+                if (bccomp($qtyDelta, '0.0000', 4) <= 0) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'qty_fulfilled_delta harus lebih dari 0.');
+                }
+                if (isset($entry['sales_order_id']) && (int) $entry['sales_order_id'] > 0) {
+                    $expectedSoId = (int) $entry['sales_order_id'];
+                } else {
+                    $expectedSoId = 0;
                 }
 
                 $row = $this->db->query(
@@ -180,6 +188,9 @@ class ProAllocationService implements ProAllocationServiceInterface
 
                 if ($row === null) {
                     throw DomainValidationException::notFound('VAL-004', "Alokasi PRO-SO #{$allocId} tidak ditemukan.");
+                }
+                if ($expectedSoId > 0 && (int) $row['sales_order_id'] !== $expectedSoId) {
+                    throw DomainValidationException::unprocessable('VAL-002', 'sales_order_id tidak cocok dengan alokasi PRO-SO.');
                 }
 
                 $qtyAllocated = bcadd((string) $row['qty_allocated'], '0', 4);

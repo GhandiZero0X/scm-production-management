@@ -98,7 +98,7 @@ class ProService implements ProAllocationServiceInterface
     /** @return list<array<string, mixed>> */
     public function getOpenSalesOrdersForForm(?int $itemFgId = null): array
     {
-        $filter = ['limit' => 100, 'order' => 'created_desc'];
+        $filter = ['so_type' => 'REGULER', 'limit' => 100, 'order' => 'created_desc'];
         if ($itemFgId !== null && $itemFgId > 0) {
             $filter['item_fg_id'] = $itemFgId;
         }
@@ -205,7 +205,8 @@ class ProService implements ProAllocationServiceInterface
                 $qtyRet      = bcadd((string) ($item['qty_return_base'] ?? $item['qty_returned_base'] ?? $item['qty_return'] ?? '0'), '0', 4);
                 $qtyReplaced = bcadd((string) ($item['qty_replaced_base'] ?? '0'), '0', 4);
                 $qtyAlloc    = $allocated[$retId . ':' . $soItemId] ?? '0.0000';
-                $remaining   = bcsub(bcsub($qtyRet, $qtyReplaced, 4), $qtyAlloc, 4);
+                $committed   = bccomp($qtyAlloc, $qtyReplaced, 4) >= 0 ? $qtyAlloc : $qtyReplaced;
+                $remaining   = bcsub($qtyRet, $committed, 4);
                 if (bccomp($remaining, '0.0000', 4) <= 0) {
                     continue;
                 }
@@ -248,13 +249,10 @@ class ProService implements ProAllocationServiceInterface
     public function createPro(array $input, array $actor, string $source = 'web', ?string $idempotencyKey = null): array
     {
         $role = trim((string) ($actor['role_code'] ?? ''));
-        if ($role !== '' && $role !== 'production') {
+        if ($role !== 'production') {
             throw DomainValidationException::forbidden('VAL-003', 'Hanya Production Staff yang dapat membuat Production Order. PPIC hanya memantau.');
         }
-        if ($source === 'api') {
-            $key = $this->idempotency->requireKey($idempotencyKey);
-            $this->idempotency->assertUniqueInAuditLog('D3', 'CREATE_PRO', $key);
-        }
+        $key = $source === 'api' ? $this->idempotency->requireKey($idempotencyKey) : null;
 
         $proType  = strtoupper(trim((string) ($input['pro_type'] ?? '')));
         $itemFgId = (int) ($input['item_fg_id'] ?? 0);
@@ -312,6 +310,9 @@ class ProService implements ProAllocationServiceInterface
 
         $this->db->transBegin();
         try {
+            if ($key !== null) {
+                $this->idempotency->claimInAuditLog('D3', 'CREATE_PRO', $key);
+            }
             $this->repo->lockSalesOrderItems($soItemIds);
             $this->repo->lockBomHeadersForProduct($itemFgId);
             $bom = $bomHeaderId > 0
@@ -328,9 +329,9 @@ class ProService implements ProAllocationServiceInterface
                 ]);
             }
             $bomStatus = PpicMasterService::bomStatusOf($bom);
-            if ($bomStatus === 'WAITING_QC') {
-                throw DomainValidationException::unprocessable('VAL-002', 'Versi BOM yang dipilih masih menunggu aktivasi PPIC dan belum bisa dipakai untuk PRO.', [
-                    'validation' => ['Versi BOM yang dipilih masih menunggu aktivasi PPIC dan belum bisa dipakai untuk PRO.'],
+            if ($bomStatus === 'BELUM_DEFAULT') {
+                throw DomainValidationException::unprocessable('VAL-002', 'Versi BOM yang dipilih belum jadi Default dan belum bisa dipakai untuk PRO.', [
+                    'validation' => ['Versi BOM yang dipilih belum jadi Default dan belum bisa dipakai untuk PRO.'],
                 ]);
             }
             if (! in_array($bomStatus, ['ACTIVE', 'INACTIVE'], true)) {
@@ -366,7 +367,6 @@ class ProService implements ProAllocationServiceInterface
                 $lvlMat       = '0.00';
                 $lvlOverhead  = '0.00';
                 $snapshots    = [];
-                $overheadRate = PpicMasterService::decimal($lvl['overhead_utility_rate'] ?? '0', 2);
 
                 foreach (($lvl['items'] ?? []) as $item) {
                     $activeCost = $item['active_standard_cost'] ?? null;
@@ -421,17 +421,15 @@ class ProService implements ProAllocationServiceInterface
                     }
                 }
 
-                if (bccomp($lvlOverhead, '0.00', 2) === 0 && bccomp($overheadRate, '0.00', 2) > 0) {
-                    $lvlOverhead = bcmul($overheadRate, $qtyTarget, 2);
-                }
-
+                // Overhead hanya dari item JASA bermeter, tarif preset
+                // level tidak masuk snapshot PRO.
                 $totalMaterial = bcadd($totalMaterial, $lvlMat, 2);
                 $totalOverhead = bcadd($totalOverhead, $lvlOverhead, 2);
 
                 $woPrepared[] = [
                     'wo_type'                => $woType,
                     'level_name'             => (string) $lvl['level_name'],
-                    'overhead_rate_snapshot' => $overheadRate,
+                    'overhead_rate_snapshot' => '0.00',
                     'hpp_material_snapshot'  => $lvlMat,
                     'hpp_overhead_snapshot'  => $lvlOverhead,
                     'hpp_level_total'        => bcadd($lvlMat, $lvlOverhead, 2),
@@ -686,11 +684,12 @@ class ProService implements ProAllocationServiceInterface
                 if (! in_array((string) $ret['status'], ['Approved', 'Replacement In Progress'], true)) {
                     throw DomainValidationException::unprocessable('VAL-002', 'PRO Tambahan Retur hanya bisa dibuat dari retur berstatus Approved atau Replacement In Progress.');
                 }
-                $remaining = bcsub(
-                    bcsub((string) $ret['qty_return_base'], (string) $ret['qty_replaced_base'], 4),
-                    (string) $ret['qty_already_allocated'],
-                    4
-                );
+                // Alokasi PRO yang sudah terkirim tercatat juga sebagai
+                // qty_replaced, jadi pengurang adalah yang lebih besar
+                // antara alokasi dan penggantian terkirim, bukan jumlahnya.
+                $committed = bccomp((string) $ret['qty_already_allocated'], (string) $ret['qty_replaced_base'], 4) >= 0
+                    ? (string) $ret['qty_already_allocated'] : (string) $ret['qty_replaced_base'];
+                $remaining = bcsub((string) $ret['qty_return_base'], $committed, 4);
                 if (bccomp($alloc['qty_allocated'], $remaining, 4) > 0) {
                     throw DomainValidationException::unprocessable('VAL-002', 'Qty alokasi melebihi sisa retur yang belum diganti (' . $remaining . ' pcs).');
                 }

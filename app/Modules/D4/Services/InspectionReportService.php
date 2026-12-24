@@ -632,8 +632,6 @@ class InspectionReportService
         $resolvedBy = (int) ($actor['user_id'] ?? 1);
         $nowIso     = \App\Libraries\AppClock::dbNowWib();
 
-        $newAccepted      = bcadd($this->normalizeDecimal($row['qty_accepted'] ?? '0') ?? '0.0000', $qtyRelease, self::SCALE);
-        $newRejected      = bcadd($this->normalizeDecimal($row['qty_rejected'] ?? '0') ?? '0.0000', $qtyReject, self::SCALE);
         $newHoldRemaining = bcsub($qtyHoldRemaining, $totalResolved, self::SCALE);
         $newStatus        = bccomp($newHoldRemaining, '0', self::SCALE) === 0 ? 'Closed' : 'Hold Pending';
 
@@ -661,9 +659,11 @@ class InspectionReportService
             ]);
         }
 
+        // Kolom qty_accepted, qty_hold, qty_rejected pada inspection_reports adalah
+        // pembagian awal (dijaga chk_ir_qty_balance = qty_inspected & dipakai terpisah
+        // dari ir_hold_resolutions oleh IrReceiptPostingService). Resolve hold hanya
+        // menurunkan qty_hold_remaining dan memperbarui status menjadi Closed saat 0.
         $this->irModel->update($irId, [
-            'qty_accepted'       => $newAccepted,
-            'qty_rejected'       => $newRejected,
             'qty_hold_remaining' => $newHoldRemaining,
             'status'             => $newStatus,
         ]);
@@ -684,14 +684,10 @@ class InspectionReportService
             'source'          => 'app',
             'old_values'      => [
                 'status'             => $row['status'],
-                'qty_accepted'       => $row['qty_accepted'],
-                'qty_rejected'       => $row['qty_rejected'],
                 'qty_hold_remaining' => $row['qty_hold_remaining'],
             ],
             'new_values'      => [
                 'status'             => $newStatus,
-                'qty_accepted'       => $newAccepted,
-                'qty_rejected'       => $newRejected,
                 'qty_hold_remaining' => $newHoldRemaining,
                 'qty_release'        => $qtyRelease,
                 'qty_reject'         => $qtyReject,

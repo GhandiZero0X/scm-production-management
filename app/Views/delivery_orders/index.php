@@ -132,8 +132,8 @@ $bootData = [
               <th>Tipe</th>
               <th>Pelanggan</th>
               <th>Produk</th>
-              <th>Alamat Pengiriman</th>
-              <th>Status SO</th>
+              <th class="text-end">Qty SO</th>
+              <th class="text-end">Stok Tersedia</th>
               <th class="text-end">Aksi</th>
             </tr>
           </thead>
@@ -189,9 +189,7 @@ $bootData = [
             <th>Tipe</th>
             <th>Ref SO / Retur</th>
             <th>Pelanggan</th>
-            <th>Penagihan &amp; Jatuh Tempo</th>
-            <th>Waktu Kirim</th>
-            <th>Waktu Diterima</th>
+            <th>Penagihan</th>
             <th>Status</th>
             <th class="text-end">Aksi</th>
           </tr>

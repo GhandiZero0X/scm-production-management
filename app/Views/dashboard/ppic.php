@@ -8,7 +8,7 @@ $kpis       = $dashboard['kpis'] ?? [];
 $alerts     = $dashboard['alerts'] ?? [];
 $activePros = $dashboard['active_pros'] ?? [];
 $types      = $kpis['pro_type_breakdown'] ?? ['TUNGGAL' => 0, 'KONSOLIDASI' => 0, 'TAMBAHAN' => 0];
-$waitingActivation  = (int) ($kpis['bom_waiting_activation_count'] ?? 0);
+$belumDefault  = (int) ($kpis['bom_belum_default_count'] ?? 0);
 $pendingMat = (int) ($kpis['wo_pending_material'] ?? 0);
 $reworkCnt  = (int) ($kpis['wo_rework'] ?? 0);
 
@@ -43,16 +43,16 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <!-- 1. KPI Summary Cards (clickable) -->
 <div class="d3-kpi-grid" data-live-refresh-zone="d3-ppic-dash-kpi" data-live-domain="D3">
   <div class="col-12 col-sm-6 col-xl-3">
-    <a class="d3-kpi-link" href="<?= site_url('production/bom?status=inactive') ?>">
+    <a class="d3-kpi-link" href="<?= site_url('production/bom?status=belum_default') ?>">
       <div class="jfn-kpi-card jfn-kpi-card--gold">
-        <div class="jfn-kpi-title">BOM Menunggu Aktivasi</div>
-        <div class="jfn-kpi-value"><?= esc((string) $waitingActivation) ?> BOM</div>
+        <div class="jfn-kpi-title">BOM Belum Jadi Default</div>
+        <div class="jfn-kpi-value"><?= esc((string) $belumDefault) ?> BOM</div>
         <div class="jfn-kpi-caption"><?= esc((string) ($kpis['bom_active_count'] ?? 0)) ?> BOM aktif · <?= esc((string) ($kpis['std_cost_active'] ?? 0)) ?> harga standar</div>
       </div>
     </a>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <a class="d3-kpi-link" href="<?= site_url('production/orders') ?>">
+    <a class="d3-kpi-link" href="<?= site_url('production/orders?status=In+Progress') ?>">
       <div class="jfn-kpi-card jfn-kpi-card--blue">
         <div class="jfn-kpi-title">PRO Berjalan</div>
         <div class="jfn-kpi-value"><?= esc((string) ($kpis['pro_active_count'] ?? 0)) ?> / <?= esc((string) ($kpis['pro_total_count'] ?? 0)) ?> PRO</div>
@@ -63,7 +63,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
     </a>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
-    <a class="d3-kpi-link" href="<?= site_url('production/work-orders') ?>">
+    <a class="d3-kpi-link" href="<?= site_url('production/work-orders?status=Pending+Material,Rework') ?>">
       <div class="jfn-kpi-card jfn-kpi-card--red">
         <div class="jfn-kpi-title">WO Menunggu Bahan / Rework</div>
         <div class="jfn-kpi-value"><?= esc((string) ($pendingMat + $reworkCnt)) ?> WO</div>

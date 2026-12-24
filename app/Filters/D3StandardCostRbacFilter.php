@@ -13,9 +13,8 @@ use Config\Services;
 /**
  * RBAC & Dev-Auth Filter for Domain D3 Master Harga Standar Item (RM & JASA).
  *
- * Reads session('user_id') and session('role_code').
- * When ENVIRONMENT === 'development' and APP_DEV_AUTO_AUTH=true, falls back to
- * seeder user `admin_jfn` (user_id = 1, role_code = 'admin_master').
+ * Menjalankan AuthFilter untuk validasi sesi aktif, lalu memeriksa
+ * role_code sesi terhadap role yang diizinkan route.
  */
 class D3StandardCostRbacFilter implements FilterInterface
 {
@@ -25,7 +24,6 @@ class D3StandardCostRbacFilter implements FilterInterface
     private const DEFAULT_READ_ROLES = [
         'admin_master',
         'ppic_manager',
-        'production',
     ];
 
     /**
@@ -33,84 +31,17 @@ class D3StandardCostRbacFilter implements FilterInterface
      */
     public function before(RequestInterface $request, $arguments = null)
     {
-        $session = Services::session();
+        // Validasi sesi aktif penuh (pending MFA, is_logged_in,
+        // mfa_verified, single active session, idle, batas 1 hari)
+        // dijalankan AuthFilter yang sama dengan route lain.
+        $authResponse = (new AuthFilter())->before($request, null);
+        if ($authResponse !== null) {
+            return $authResponse;
+        }
 
-        $userId   = (int) ($session->get('user_id') ?? 0);
+        $session  = Services::session();
         $roleCode = trim((string) ($session->get('role_code') ?? ''));
-
-        if (($userId <= 0 || $roleCode === '') && $this->isDevAutoAuthEnabled()) {
-            $this->hydrateDevSession();
-            $userId   = (int) $session->get('user_id');
-            $roleCode = trim((string) $session->get('role_code'));
-        }
-
-        $isJson = $this->wantsJson($request);
-
-        if ($userId <= 0 || $roleCode === '') {
-            if ($isJson) {
-                return $this->jsonError(
-                    401,
-                    'VAL-009',
-                    'Sesi berakhir karena tidak aktif. Silakan login kembali.'
-                );
-            }
-
-            return redirect()->to(site_url('login'));
-        }
-
-        $authService    = Services::authService();
-        $lastActivity   = (int) ($session->get('last_activity') ?? 0);
-        $loginStartedAt = (int) ($session->get('login_started_at') ?? 0);
-        if ($loginStartedAt <= 0) {
-            $loginStartedAt = $lastActivity > 0 ? $lastActivity : time();
-            $session->set('login_started_at', $loginStartedAt);
-        }
-
-        $sessionUser = [
-            'user_id'       => $userId,
-            'username'      => (string) ($session->get('username') ?? ''),
-            'role_code'     => $roleCode,
-            'session_token' => (string) ($session->get('session_token') ?? ''),
-        ];
-        $reqCtx = [
-            'ip_address' => $request->getIPAddress(),
-            'user_agent' => method_exists($request, 'getUserAgent') ? (string) $request->getUserAgent() : null,
-        ];
-
-        if ((time() - $loginStartedAt) > $authService->getSessionMaxLifetimeSeconds()) {
-            try {
-                $authService->checkAbsoluteSessionLifetime($loginStartedAt, $sessionUser, $reqCtx);
-            } catch (\Throwable) {
-                // ignore
-            }
-            $session->destroy();
-            $msg = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
-            if ($isJson) {
-                return $this->jsonError(401, 'VAL-009', $msg);
-            }
-
-            return redirect()->to(site_url('login?session_notice=expired_24h'))
-                ->with('error', $msg);
-        }
-
-        $autoLogoutEnabled = $session->get('auto_logout_enabled') !== false;
-        if ($autoLogoutEnabled && $lastActivity > 0 && (time() - $lastActivity) > $authService->getIdleTimeoutSeconds()) {
-            try {
-                $authService->checkIdleTimeout($lastActivity, $sessionUser, $reqCtx);
-            } catch (\Throwable) {
-                // ignore
-            }
-            $session->destroy();
-            $msg = 'Sesi berakhir karena tidak ada aktivitas selama 1 jam. Silakan login kembali.';
-            if ($isJson) {
-                return $this->jsonError(401, 'VAL-009', $msg);
-            }
-
-            return redirect()->to(site_url('login?session_notice=idle_1h'))
-                ->with('error', $msg);
-        }
-
-        $session->set('last_activity', time());
+        $isJson   = $this->wantsJson($request);
 
         $errCode = 'VAL-133';
         $allowed = [];
@@ -186,33 +117,6 @@ class D3StandardCostRbacFilter implements FilterInterface
             ->setStatusCode(403)
             ->setContentType('text/html', 'utf-8')
             ->setBody($html);
-    }
-
-    private function isDevAutoAuthEnabled(): bool
-    {
-        if (ENVIRONMENT !== 'development') {
-            return false;
-        }
-
-        $flag = env('APP_DEV_AUTO_AUTH', false);
-
-        return filter_var($flag, FILTER_VALIDATE_BOOLEAN);
-    }
-
-    private function hydrateDevSession(): void
-    {
-        $session = Services::session();
-        $session->set([
-            'user_id'         => 1,
-            'username'        => 'admin_jfn',
-            'full_name'       => 'Andi Pratama',
-            'role_id'         => 1,
-            'role_code'       => 'admin_master',
-            'role_name'        => 'Admin Master Data',
-            'login_started_at' => time(),
-            'last_activity'    => time(),
-            'is_dev_fallback'  => true,
-        ]);
     }
 
     private function jsonError(int $status, string $errorCode, string $message): ResponseInterface

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\D3\Services;
 
 use App\Contracts\Sys\AuditLogServiceInterface;
+use App\Modules\D2\Services\IdempotencyGuard;
+use CodeIgniter\Database\BaseConnection;
+use Config\Database;
 use App\Modules\D3\Exceptions\DomainValidationException;
 use App\Modules\D3\Repositories\ItemStandardCostRepositoryInterface;
 use App\Modules\D3\Repositories\PgItemStandardCostRepository;
@@ -21,11 +24,11 @@ use DateTimeZone;
 class ItemStandardCostService
 {
     /**
-     * SRS Tabel 2.3 (UC-30): admin_master (CRUD), ppic_manager (CRU), production (R).
+     * UC-30 dan VAL-133: admin_master (CRUD), ppic_manager (CRU). Production tidak melihat harga standar.
      *
      * @var list<string>
      */
-    public const READ_ROLES = ['admin_master', 'ppic_manager', 'production'];
+    public const READ_ROLES = ['admin_master', 'ppic_manager'];
 
     /**
      * @var list<string>
@@ -44,13 +47,37 @@ class ItemStandardCostService
 
     private ItemStandardCostRepositoryInterface $repo;
     private AuditLogServiceInterface $auditLog;
+    private ?IdempotencyGuard $idempotency;
+    private ?BaseConnection $db;
 
     public function __construct(
         ?ItemStandardCostRepositoryInterface $repo = null,
-        ?AuditLogServiceInterface $auditLog = null
+        ?AuditLogServiceInterface $auditLog = null,
+        ?IdempotencyGuard $idempotency = null,
+        ?BaseConnection $db = null
     ) {
-        $this->repo     = $repo ?? new PgItemStandardCostRepository();
-        $this->auditLog = $auditLog ?? Services::auditLog();
+        $this->repo        = $repo ?? new PgItemStandardCostRepository();
+        $this->auditLog    = $auditLog ?? Services::auditLog();
+        $this->idempotency = $idempotency;
+        $this->db          = $db;
+    }
+
+    private function claimIdempotency(string $action, ?string $key): void
+    {
+        if ($key === null) {
+            return;
+        }
+        $guard = $this->idempotency ?? new IdempotencyGuard($this->db ?? Database::connect());
+        $guard->claimInAuditLog('D3', $action, $key);
+    }
+
+    private function requireApiKey(array $resolved, ?string $key): ?string
+    {
+        if (($resolved['source'] ?? 'app') !== 'api') {
+            return null;
+        }
+        $guard = $this->idempotency ?? new IdempotencyGuard($this->db ?? Database::connect());
+        return $guard->requireKey($key);
     }
 
     /**
@@ -143,14 +170,16 @@ class ItemStandardCostService
      *
      * @return array<string, mixed>
      */
-    public function create(array $input, array $actor = []): array
+    public function create(array $input, array $actor = [], ?string $idempotencyKey = null): array
     {
         $resolved = $this->resolveActor($actor);
         $this->assertCanWrite($resolved['role_code']);
 
-        $validated = $this->validatePayload($input, false);
+        $cleanKey = $this->requireApiKey($resolved, $idempotencyKey);
 
-        return $this->repo->transaction(function () use ($validated, $resolved): array {
+        return $this->repo->transaction(function () use ($input, $resolved, $cleanKey): array {
+            $this->claimIdempotency('CREATE', $cleanKey);
+            $validated = $this->validatePayload($input, false);
             $itemId  = (int) $validated['item_id'];
             $actorId = $resolved['user_id'] > 0 ? $resolved['user_id'] : 1;
 
@@ -196,6 +225,7 @@ class ItemStandardCostService
                 [
                     'item_type'          => $validated['item']['item_type'] ?? null,
                     'replaced_active_id' => $oldActive['id'] ?? null,
+                    'idempotency_key'    => $cleanKey,
                 ],
                 $resolved
             );
@@ -210,32 +240,40 @@ class ItemStandardCostService
      *
      * @return array<string, mixed>
      */
-    public function update(int $id, array $input, array $actor = []): array
+    public function update(int $id, array $input, array $actor = [], ?string $idempotencyKey = null): array
     {
         $resolved = $this->resolveActor($actor);
         $this->assertCanWrite($resolved['role_code']);
+        $cleanKey = $this->requireApiKey($resolved, $idempotencyKey);
 
-        $existing = $this->repo->findById($id);
-        if ($existing === null) {
-            throw DomainValidationException::notFound('VAL-004', 'Data harga standar item tidak ditemukan.');
-        }
+        return $this->repo->transaction(function () use ($id, $input, $resolved, $cleanKey): array {
+            $this->claimIdempotency('UPDATE', $cleanKey);
+            // Existing dibaca dan dikunci di dalam transaksi yang sama.
+            $existing = $this->repo->findById($id);
+            if ($existing === null) {
+                throw DomainValidationException::notFound('VAL-004', 'Data harga standar item tidak ditemukan.');
+            }
+            $this->repo->lockItemStandardCostRows((int) $existing['item_id']);
+            $existing = $this->repo->findById($id) ?? $existing;
 
-        if (! isset($input['item_id']) || (int) $input['item_id'] <= 0) {
+            if (isset($input['item_id']) && (int) $input['item_id'] > 0
+                && (int) $input['item_id'] !== (int) $existing['item_id']) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-002',
+                    'Harga standar tidak dapat dipindah ke item lain. Tambah harga standar baru untuk item tersebut.',
+                    ['item_id' => ['Item harga standar tidak dapat diubah.']]
+                );
+            }
             $input['item_id'] = (int) $existing['item_id'];
-        }
+            $validated = $this->validatePayload($input, true, $existing);
 
-        $validated = $this->validatePayload($input, true, $existing);
+            if ($this->toBool($existing['is_active'] ?? false) && ! $validated['is_active']
+                && $validated['effective_date'] <= (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d')) {
+                $this->assertCanDeactivate($resolved['role_code']);
+            }
 
-        // Hanya admin_master yang boleh menonaktifkan tarif aktif (ppic_manager hanya CRU)
-        if ($this->toBool($existing['is_active'] ?? false) && ! $validated['is_active']) {
-            $this->assertCanDeactivate($resolved['role_code']);
-        }
-
-        return $this->repo->transaction(function () use ($id, $existing, $validated, $resolved): array {
             $itemId  = (int) $validated['item_id'];
             $actorId = $resolved['user_id'] > 0 ? $resolved['user_id'] : 1;
-
-            $this->repo->lockItemStandardCostRows($itemId);
 
             if ($validated['is_active']) {
                 $this->repo->deactivateActiveByItemId($itemId, $id, $actorId);
@@ -267,7 +305,7 @@ class ItemStandardCostService
                 $label,
                 $existing,
                 $updated,
-                ['item_type' => $updated['item_type'] ?? null],
+                ['item_type' => $updated['item_type'] ?? null, 'idempotency_key' => $cleanKey],
                 $resolved
             );
 
@@ -283,29 +321,31 @@ class ItemStandardCostService
      *
      * @return array<string, mixed>
      */
-    public function deactivate(int $id, array $actor = []): array
+    public function deactivate(int $id, array $actor = [], ?string $idempotencyKey = null): array
     {
         $resolved = $this->resolveActor($actor);
         $this->assertCanDeactivate($resolved['role_code']);
+        $cleanKey = $this->requireApiKey($resolved, $idempotencyKey);
 
-        $existing = $this->repo->findById($id);
-        if ($existing === null) {
-            throw DomainValidationException::notFound('VAL-004', 'Data harga standar item tidak ditemukan.');
-        }
-
-        if (! $this->toBool($existing['is_active'] ?? false)) {
-            return [
-                'id'          => $id,
-                'is_active'   => false,
-                'deactivated' => true,
-            ];
-        }
-
-        return $this->repo->transaction(function () use ($id, $existing, $resolved): array {
+        return $this->repo->transaction(function () use ($id, $resolved, $cleanKey): array {
+            $this->claimIdempotency('DEACTIVATE', $cleanKey);
+            $existing = $this->repo->findById($id);
+            if ($existing === null) {
+                throw DomainValidationException::notFound('VAL-004', 'Data harga standar item tidak ditemukan.');
+            }
             $itemId  = (int) $existing['item_id'];
             $actorId = $resolved['user_id'] > 0 ? $resolved['user_id'] : 1;
 
             $this->repo->lockItemStandardCostRows($itemId);
+            $existing = $this->repo->findById($id) ?? $existing;
+            if (! $this->toBool($existing['is_active'] ?? false)) {
+                return [
+                    'id'          => $id,
+                    'is_active'   => false,
+                    'deactivated' => true,
+                ];
+            }
+
             $this->repo->update($id, [
                 'is_active'  => false,
                 'updated_by' => $actorId,
@@ -326,7 +366,7 @@ class ItemStandardCostService
                 $label,
                 $existing,
                 $updated,
-                ['referenced_in_snapshots' => $this->repo->isReferencedInSnapshots($id)],
+                ['referenced_in_snapshots' => $this->repo->isReferencedInSnapshots($id), 'idempotency_key' => $cleanKey],
                 $resolved
             );
 
@@ -345,38 +385,55 @@ class ItemStandardCostService
      *
      * @return array<string, mixed>
      */
-    public function toggleStatus(int $id, array $actor = []): array
+    public function toggleStatus(int $id, array $actor = [], ?string $idempotencyKey = null): array
     {
         $resolved = $this->resolveActor($actor);
         $this->assertCanDeactivate($resolved['role_code']);
+        $cleanKey = $this->requireApiKey($resolved, $idempotencyKey);
 
-        $existing = $this->repo->findById($id);
-        if ($existing === null) {
-            throw DomainValidationException::notFound('VAL-004', 'Data harga standar item tidak ditemukan.');
-        }
-
-        $targetActive = ! $this->toBool($existing['is_active'] ?? false);
-
-        if (! $targetActive) {
-            return $this->deactivate($id, $actor);
-        }
-
-        $itemId = (int) $existing['item_id'];
-        $item   = $this->repo->findItemById($itemId);
-        if ($item === null || ! $this->toBool($item['is_active'] ?? false) || ! in_array((string) ($item['item_type'] ?? ''), self::ALLOWED_ITEM_TYPES, true)) {
-            throw DomainValidationException::unprocessable(
-                'VAL-130',
-                'Item bahan baku, jasa utilitas, atau Perlengkapan QC tidak ditemukan atau tidak aktif.',
-                ['item_id' => ['Item bahan baku, jasa utilitas, atau Perlengkapan QC tidak ditemukan atau tidak aktif.']]
-            );
-        }
-
-        return $this->repo->transaction(function () use ($id, $itemId, $existing, $resolved): array {
+        return $this->repo->transaction(function () use ($id, $resolved, $cleanKey): array {
+            // Toggle dapat berakhir sebagai UPDATE atau DEACTIVATE,
+            // keduanya diklaim agar key yang sama tidak memutar status lagi.
+            $this->claimIdempotency('UPDATE', $cleanKey);
+            $this->claimIdempotency('DEACTIVATE', $cleanKey);
+            $existing = $this->repo->findById($id);
+            if ($existing === null) {
+                throw DomainValidationException::notFound('VAL-004', 'Data harga standar item tidak ditemukan.');
+            }
+            $itemId = (int) $existing['item_id'];
+            $this->repo->lockItemStandardCostRows($itemId);
+            $existing = $this->repo->findById($id) ?? $existing;
             $actorId = $resolved['user_id'] > 0 ? $resolved['user_id'] : 1;
 
-            $this->repo->lockItemStandardCostRows($itemId);
-            $this->repo->deactivateActiveByItemId($itemId, $id, $actorId);
+            if ($this->toBool($existing['is_active'] ?? false)) {
+                $this->repo->update($id, ['is_active' => false, 'updated_by' => $actorId]);
+                $updated = $this->repo->findById($id) ?? array_merge($existing, ['is_active' => false, 'updated_by' => $actorId]);
+                $label = trim((string) ($existing['item_code'] ?? ('ITEM#' . $itemId)))
+                    . ' - ' . trim((string) ($existing['item_name'] ?? ''))
+                    . ' (Rp ' . $existing['standard_cost'] . ')';
+                $this->recordAudit('DEACTIVATE', $id, $label, $existing, $updated,
+                    ['idempotency_key' => $cleanKey], $resolved);
+                return $updated;
+            }
 
+            $today = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+            if ((string) ($existing['effective_date'] ?? '') > $today) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-002',
+                    'Harga standar terjadwal belum dapat diaktifkan sebelum tanggal berlakunya.',
+                    ['effective_date' => ['Tanggal berlaku masih di masa depan.']]
+                );
+            }
+            $item = $this->repo->findItemById($itemId);
+            if ($item === null || ! $this->toBool($item['is_active'] ?? false) || ! in_array((string) ($item['item_type'] ?? ''), self::ALLOWED_ITEM_TYPES, true)) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-130',
+                    'Item bahan baku, jasa utilitas, atau Perlengkapan QC tidak ditemukan atau tidak aktif.',
+                    ['item_id' => ['Item bahan baku, jasa utilitas, atau Perlengkapan QC tidak ditemukan atau tidak aktif.']]
+                );
+            }
+
+            $this->repo->deactivateActiveByItemId($itemId, $id, $actorId);
             $this->repo->update($id, [
                 'is_active'  => true,
                 'updated_by' => $actorId,
@@ -397,7 +454,7 @@ class ItemStandardCostService
                 $label,
                 $existing,
                 $updated,
-                ['activated_from_history' => true],
+                ['activated_from_history' => true, 'idempotency_key' => $cleanKey],
                 $resolved
             );
 
@@ -469,6 +526,12 @@ class ItemStandardCostService
         $isActive = array_key_exists('is_active', $input)
             ? $this->toBool($input['is_active'])
             : ($isUpdate && $existing !== null ? $this->toBool($existing['is_active'] ?? true) : true);
+        // Harga terjadwal masa depan tidak langsung aktif dan tidak
+        // menonaktifkan harga yang sedang berlaku.
+        $today = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+        if ($effectiveDate > $today) {
+            $isActive = false;
+        }
 
         return [
             'item_id'        => $itemId,

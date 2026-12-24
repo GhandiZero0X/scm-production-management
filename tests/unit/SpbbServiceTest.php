@@ -316,6 +316,8 @@ final class SpbbServiceTest extends CIUnitTestCase
     public function testWhProdQcInspectionOnlyQcInspector(): void
     {
         $h = $this->createHarness();
+        $h['db']->woSnapshots[104][1]['qty_consumed'] = '0.0000';
+        $h['db']->woSnapshots[104][1]['qty_leftover'] = '4.0000';
         $h['db']->setBalance(12, 2, 3, 104, '4.0000');
         foreach (['production', 'ppic_manager', ''] as $role) {
             try {
@@ -406,7 +408,7 @@ final class SpbbServiceTest extends CIUnitTestCase
         $this->assertSame('SPBB-202612-0010', $rows[0]['spbb_number']);
         $this->assertSame('120.0000', $rows[0]['items'][0]['qty_requested']);
         $this->assertSame('120.5000', $rows[0]['items'][0]['qty_issued']);
-        $this->assertSame('14000.00', $rows[0]['items'][0]['standard_cost_snapshot']);
+        $this->assertArrayNotHasKey('standard_cost_snapshot', $rows[0]['items'][0]);
     }
 
     // -------------------------------------------------------------------------
@@ -778,6 +780,8 @@ final class SpbbServiceTest extends CIUnitTestCase
         $h['db']->setBalance(4, 2, 3, 102, '120.0000');
         $h['db']->setBalance(4, 2, 3, 103, '80.0000');
 
+        $h['db']->woSnapshots[103][0]['qty_consumed'] = '145.0000';
+        $h['db']->woSnapshots[103][0]['qty_leftover'] = '55.0000';
         // WO received 200 KG active, consumes 145 KG neto -> leftover 55 KG on batch 103
         $res = $h['whProdService']->consumeNet([
             'work_order_id' => 103,
@@ -831,6 +835,8 @@ final class SpbbServiceTest extends CIUnitTestCase
         }
 
         // Only Expired batch 101 in WH-PROD
+        $h['db']->woSnapshots[103][0]['qty_consumed'] = '50.0000';
+        $h['db']->woSnapshots[103][0]['qty_leftover'] = '50.0000';
         $h['db']->setBalance(4, 2, 3, 101, '100.0000');
 
         try {
@@ -867,9 +873,9 @@ final class SpbbServiceTest extends CIUnitTestCase
                     ],
                 ],
             ], 'idem-consume-leftover');
-            $this->fail('Expected VAL-063b when leftover exceeds total received');
+            $this->fail('Expected rejection when leftover differs from snapshot');
         } catch (DomainValidationException $e) {
-            $this->assertSame('VAL-063b', $e->getErrorCode());
+            $this->assertSame('VAL-002', $e->getErrorCode());
         }
     }
 
@@ -1225,6 +1231,7 @@ final class FakeSpbbDbConnection extends BaseConnection
     public array $auditLogs = [];
     /** @var array<int, list<array<string, mixed>>> */
     public array $woSnapshots = [];
+    public array $qcInspections = [501 => ['id' => 501, 'work_order_id' => 104, 'pro_id' => 10, 'inspection_number' => 'QCI-202612-0501', 'inspector_id' => 7]];
 
     private int $balanceSeq = 1;
     private int $spbbSeq = 1;
@@ -1247,14 +1254,14 @@ final class FakeSpbbDbConnection extends BaseConnection
                     'item_type_snapshot' => 'RM', 'qty_required' => '1000.0000',
                     'qty_additional' => '0.0000', 'qty_from_wh_prod' => '0.0000',
                     'qty_reserve' => '0.0000', 'qty_reserve_used' => '0.0000',
-                    'qty_consumed' => '0.0000', 'qty_leftover' => '0.0000',
+                    'qty_consumed' => '0.0000', 'qty_leftover' => '0.0000', 'standard_cost_snapshot' => '14000.00',
                 ],
                 [
                     'id' => $woId * 10 + 2, 'work_order_id' => $woId, 'item_id' => 12,
                     'item_type_snapshot' => 'QC_CONSUMABLE', 'qty_required' => '4.0000',
                     'qty_additional' => '0.0000', 'qty_from_wh_prod' => '0.0000',
                     'qty_reserve' => '2.0000', 'qty_reserve_used' => '2.0000',
-                    'qty_consumed' => '4.0000', 'qty_leftover' => '0.0000',
+                    'qty_consumed' => '4.0000', 'qty_leftover' => '0.0000', 'standard_cost_snapshot' => '2500.00',
                 ],
             ];
         }
@@ -1677,18 +1684,84 @@ final class FakeSpbbDbConnection extends BaseConnection
 
         // UPDATE spbb_documents status = 'Posted'
         if (str_contains($sql, 'UPDATE spbb_documents')) {
-            $spbbId = (int) $binds[5];
+            $spbbId = (int) $binds[4];
             if (isset($this->spbbDocuments[$spbbId])) {
-                $this->spbbDocuments[$spbbId]['request_notes']   = $binds[0];
-                $this->spbbDocuments[$spbbId]['idempotency_key'] = $binds[1];
-                $this->spbbDocuments[$spbbId]['posted_by']       = $binds[2];
-                $this->spbbDocuments[$spbbId]['posted_at']       = $binds[3];
+                $this->spbbDocuments[$spbbId]['idempotency_key'] = $binds[0];
+                $this->spbbDocuments[$spbbId]['posted_by']       = $binds[1];
+                $this->spbbDocuments[$spbbId]['posted_at']       = $binds[2];
                 $this->spbbDocuments[$spbbId]['status']          = 'Posted';
             }
 
             return $this->makeResult([]);
         }
 
+        if (str_contains($sql, 'wh-prod-lock') || str_contains($sql, 'qc-consume-lock')) {
+            return $this->makeResult([]);
+        }
+        if (str_contains($sql, 'wh-prod-wo-lock')) {
+            $woId = (int) ($binds[0] ?? 0);
+            return $this->makeResult(isset($this->workOrders[$woId]) ? [$this->workOrders[$woId]] : []);
+        }
+        if (str_contains($sql, 'wh-prod-used')) {
+            foreach ($this->auditLogs as $log) {
+                if (($log['action'] ?? '') === 'PROD_CONSUME' && (int) ($log['entity_id'] ?? 0) === (int) ($binds[0] ?? 0)) return $this->makeResult([['id' => $log['id']]]);
+            }
+            return $this->makeResult([]);
+        }
+        if (str_contains($sql, 'wh-prod-snapshots')) {
+            $woId = (int) ($binds[0] ?? 0);
+            return $this->makeResult(array_values(array_filter($this->woSnapshots[$woId] ?? [], static fn (array $r): bool => ($r['item_type_snapshot'] ?? '') === 'RM')));
+        }
+        if (str_contains($sql, 'qc-consume-inspection')) {
+            $id = (int) ($binds[0] ?? 0);
+            return $this->makeResult(isset($this->qcInspections[$id]) ? [$this->qcInspections[$id]] : []);
+        }
+        if (str_contains($sql, 'qc-consume-used')) {
+            foreach ($this->auditLogs as $log) {
+                if (($log['action'] ?? '') === 'QC_CONSUME' && (int) ($log['entity_id'] ?? 0) === (int) ($binds[0] ?? 0)) return $this->makeResult([['id' => $log['id']]]);
+            }
+            return $this->makeResult([]);
+        }
+        if (str_contains($sql, 'qc-consume-snapshot')) {
+            $woId = (int) ($binds[0] ?? 0); $itemId = (int) ($binds[1] ?? 0);
+            foreach ($this->woSnapshots[$woId] ?? [] as $row) {
+                if ((int) $row['item_id'] === $itemId && ($row['item_type_snapshot'] ?? '') === 'QC_CONSUMABLE') return $this->makeResult([$row]);
+            }
+            return $this->makeResult([]);
+        }
+        if (str_contains($sql, 'spbb-sync-lock')) {
+            return $this->makeResult([]);
+        }
+        if (str_contains($sql, 'spbb-sync-doc')) {
+            $id = (int) ($binds[0] ?? 0);
+            return $this->makeResult(isset($this->spbbDocuments[$id]) ? [$this->spbbDocuments[$id]] : []);
+        }
+        if (str_contains($sql, 'spbb-sync-used')) {
+            foreach ($this->auditLogs as $log) {
+                if (($log['action'] ?? '') === 'SPBB_SYNC' && (string) ($log['payload']['spbb_id'] ?? '') === (string) ($binds[0] ?? '')) {
+                    return $this->makeResult([['id' => $log['id']]]);
+                }
+            }
+            return $this->makeResult([]);
+        }
+        if (str_contains($sql, 'spbb-sync-items')) {
+            $agg = [];
+            foreach ($this->spbbItems as $si) {
+                if ((int) $si['spbb_id'] !== (int) ($binds[0] ?? 0)) continue;
+                $iid = (int) $si['item_id'];
+                $type = $iid === 12 ? 'QC_CONSUMABLE' : 'RM';
+                if (! isset($agg[$iid])) $agg[$iid] = ['item_id' => $iid, 'item_type' => $type, 'qty_issued' => '0.0000'];
+                $agg[$iid]['qty_issued'] = bcadd($agg[$iid]['qty_issued'], (string) $si['qty_issued'], 4);
+            }
+            return $this->makeResult(array_values($agg));
+        }
+        if (str_contains($sql, 'spbb-sync-snapshot-cost')) {
+            $woId = (int) ($binds[0] ?? 0); $itemId = (int) ($binds[1] ?? 0);
+            foreach ($this->woSnapshots[$woId] ?? [] as $row) {
+                if ((int) $row['item_id'] === $itemId) return $this->makeResult([$row]);
+            }
+            return $this->makeResult([]);
+        }
         if (str_contains($sql, 'spbb-snapshot-check')) {
             return $this->makeResult($this->woSnapshots[(int) ($binds[0] ?? 0)] ?? []);
         }

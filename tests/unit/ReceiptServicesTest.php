@@ -1046,6 +1046,12 @@ final class InMemoryReceiptDb extends BaseConnection
             return $this->makeResult([]);
         }
 
+        if (str_contains($sql, 'FROM inspection_reports WHERE id = ?')) {
+            return (int) ($binds[0] ?? 0) === 10
+                ? $this->makeResult([['id' => 10, 'ir_number' => 'IR-202612-0010', 'qty_accepted' => '900.0000', 'qty_hold' => '50.0000', 'qty_rejected' => '50.0000']])
+                : $this->makeResult([]);
+        }
+
         // Existing ir_receipts check
         if (str_contains($sql, 'FROM ir_receipts WHERE inspection_report_id = ? AND hold_resolution_id IS NULL')) {
             $irId = (int) ($binds[0] ?? 0);

@@ -53,6 +53,7 @@ foreach ($errors ?? [] as $errMsg) {
                 data-target="<?= esc((string) (int) (float) $p['qty_target']) ?>"
                 data-qty-good="<?= esc((string) (int) (float) ($p['qty_good'] ?? 0)) ?>"
                 data-batch="<?= esc((string) ($p['batch_number'] ?? ''), 'attr') ?>"
+                data-variance-reason="<?= esc((string) ($p['variance_reason'] ?? ''), 'attr') ?>"
                 <?= $selProId === (int) $p['id'] ? 'selected' : '' ?>>
                 <?= esc($p['pro_number'] . ' - ' . $p['item_code'] . ' (' . $p['item_name'] . ') | Batch ' . ($p['batch_number'] ?? '-') . ' | Target ' . number_format((float) $p['qty_target'], 0, ',', '.') . ' pcs | Lolos QC ' . number_format((float) ($p['qty_good'] ?? 0), 0, ',', '.') . ' pcs') ?>
               </option>
@@ -86,8 +87,9 @@ foreach ($errors ?? [] as $errMsg) {
         </div>
 
         <div class="mb-3">
-          <label class="form-label jfn-label" for="variance_reason">Alasan Selisih</label>
-          <textarea class="form-control" id="variance_reason" name="variance_reason" rows="2" maxlength="500" placeholder="Wajib diisi bila jumlah lolos QC berbeda dari target"><?= esc((string) ($old['variance_reason'] ?? '')) ?></textarea>
+          <label class="form-label jfn-label">Catatan WO L3</label>
+          <div class="form-control d3-locked-control" id="varianceReasonDisp" aria-readonly="true">-</div>
+          <div class="form-text">Alasan selisih diambil dari Catatan WO L3 dan tidak diisi ulang di sini.</div>
         </div>
         <div class="jfn-alert jfn-alert-info mb-3">
           <span>Jumlah lolos QC diambil otomatis dari hasil pemeriksaan QC dan tidak bisa diubah manual. Setelah disimpan, data terkunci dan menunggu pemeriksaan akhir.</span>

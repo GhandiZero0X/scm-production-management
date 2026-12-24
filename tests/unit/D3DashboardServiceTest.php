@@ -29,7 +29,7 @@ final class D3DashboardServiceTest extends CIUnitTestCase
             ],
             '/*d3-chart-bom-status*/' => [
                 ['status' => 'ACTIVE', 'cnt' => 4],
-                ['status' => 'WAITING_QC', 'cnt' => 1],
+                ['status' => 'BELUM_DEFAULT', 'cnt' => 1],
                 ['status' => 'INACTIVE', 'cnt' => 2],
             ],
             'FROM bom_headers' => [['total' => 5]],

@@ -47,8 +47,14 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
     /** @return array{rows: list<array<string, mixed>>, ready_pros: list<array<string, mixed>>} */
     public function indexData(array $filters = []): array
     {
+        $rows = array_map(static function (array $row): array {
+            if (array_key_exists('l3_execution_notes', $row)) {
+                $row['variance_reason'] = trim((string) $row['l3_execution_notes']) !== '' ? (string) $row['l3_execution_notes'] : null;
+            }
+            return $row;
+        }, $this->repo->listResults($filters));
         return [
-            'rows'       => $this->repo->listResults($filters),
+            'rows'       => $rows,
             'ready_pros' => $this->repo->listReadyPros(),
         ];
     }
@@ -61,6 +67,9 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
             return null;
         }
 
+        if (array_key_exists('l3_execution_notes', $res)) {
+            $res['variance_reason'] = trim((string) $res['l3_execution_notes']) !== '' ? (string) $res['l3_execution_notes'] : null;
+        }
         return [
             'result'      => $res,
             'work_orders' => $this->repo->findProWorkOrders((int) $res['pro_id']),
@@ -76,13 +85,10 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
     public function recordResult(array $input, array $actor, string $source = 'web', ?string $idempotencyKey = null): array
     {
         $role = trim((string) ($actor['role_code'] ?? ''));
-        if ($role !== '' && $role !== 'production') {
+        if ($role !== 'production') {
             throw DomainValidationException::forbidden('VAL-003', 'Hanya Production Staff yang dapat mencatat PRO Result.');
         }
-        if ($source === 'api') {
-            $key = $this->idempotency->requireKey($idempotencyKey);
-            $this->idempotency->assertUniqueInAuditLog('D3', 'CREATE_PRO_RESULT', $key);
-        }
+        $key = $source === 'api' ? $this->idempotency->requireKey($idempotencyKey) : null;
 
         $actorId = (int) ($actor['id'] ?? 0);
         if ($actorId <= 0) {
@@ -102,10 +108,13 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
         if ($submittedQty !== null && preg_match('/\.[0-9]*[1-9]/', $submittedQty) === 1) {
             throw DomainValidationException::unprocessable('VAL-002', 'Qty Hasil Produksi (PCS) harus berupa bilangan bulat tanpa koma/desimal.');
         }
-        $inputVarianceReason = trim((string) ($input['variance_reason'] ?? ''));
+        // variance_reason dari pemanggil diabaikan: sumber alasan hanya Catatan WO L3.
 
         $this->db->transBegin();
         try {
+            if ($key !== null) {
+                $this->idempotency->claimInAuditLog('D3', 'CREATE_PRO_RESULT', $key);
+            }
             $pro = $this->repo->lockPro($proId);
             if ($pro === null) {
                 throw DomainValidationException::notFound('VAL-004', 'Production Order tidak ditemukan.');
@@ -147,11 +156,9 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
             $qtyReject   = '0.0000';
             $qtyRework   = '0.0000';
             $qtyTarget = PpicMasterService::decimal($pro['qty_target'] ?? '0', 4);
-            $varianceReason = $inputVarianceReason !== ''
-                ? $inputVarianceReason
-                : trim((string) ($finalWo['execution_notes'] ?? $byType['L3']['execution_notes'] ?? ''));
+            $varianceReason = trim((string) ($finalWo['execution_notes'] ?? ''));
             if (bccomp($qtyGood, $qtyTarget, 4) !== 0 && $varianceReason === '') {
-                throw DomainValidationException::unprocessable('VAL-002', 'Alasan selisih qty bagus akhir dari target PRO wajib diisi.');
+                throw DomainValidationException::unprocessable('VAL-002', 'Catatan WO L3 wajib diisi sebagai alasan selisih hasil akhir dari target PRO.');
             }
             $batchNumber = trim((string) ($pro['batch_number'] ?? ''));
             if ($batchNumber === '') {
@@ -278,6 +285,36 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
         return array_map(fn (array $row): array => $this->normalizeContractRow($row), array_slice($rows, 0, $limit));
     }
 
+    /**
+     * @param array<string, mixed> $filter
+     *
+     * @return array{data: list<array<string, mixed>>, meta: array<string, mixed>}
+     */
+    public function listPendingQcPage(array $filter = []): array
+    {
+        $limit  = min(500, max(1, (int) ($filter['limit'] ?? 100)));
+        $offset = max(0, (int) ($filter['offset'] ?? 0));
+        if (isset($filter['page']) && (int) $filter['page'] > 0) {
+            $offset = ((int) $filter['page'] - 1) * $limit;
+        }
+        $data  = $this->listPendingQc(array_merge($filter, ['limit' => $limit, 'offset' => $offset]));
+        $status = trim((string) ($filter['status'] ?? 'Pending QC')) ?: 'Pending QC';
+        $total = method_exists($this->repo, 'countResults')
+            ? $this->repo->countResults(['status' => $status])
+            : $offset + count($data);
+
+        return [
+            'data' => $data,
+            'meta' => [
+                'total'     => $total,
+                'limit'     => $limit,
+                'offset'    => $offset,
+                'page'      => $limit > 0 ? intdiv($offset, $limit) + 1 : 1,
+                'truncated' => ($offset + count($data)) < $total,
+            ],
+        ];
+    }
+
     public function getById(int $proResultId): array
     {
         if ($proResultId <= 0) {
@@ -319,6 +356,11 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
         $row['qty_rework']        = PpicMasterService::decimal($row['qty_rework'] ?? '0', 4);
         $row['qty_target']        = PpicMasterService::decimal($row['qty_target'] ?? '0', 4);
         $row['variance_qty']      = bcsub($row['qty_good'], $row['qty_target'], 4);
+        if (array_key_exists('l3_execution_notes', $row)) {
+            $row['variance_reason'] = trim((string) $row['l3_execution_notes']) !== '' ? (string) $row['l3_execution_notes'] : null;
+        } elseif (! array_key_exists('variance_reason', $row)) {
+            $row['variance_reason'] = null;
+        }
         if (isset($row['created_at']) && is_string($row['created_at'])) {
             $row['created_at'] = $this->formatIsoWib($row['created_at']);
         }
@@ -391,7 +433,7 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
             }
 
             if ($cleanKey !== null) {
-                $this->idempotency->assertUniqueInAuditLog('D3', 'MARK_PRO_RESULT_INSPECTED', $cleanKey);
+                $this->idempotency->claimInAuditLog('D3', 'MARK_PRO_RESULT_INSPECTED', $cleanKey);
             }
 
             $this->repo->updateResult($proResultId, ['status' => 'Inspected']);

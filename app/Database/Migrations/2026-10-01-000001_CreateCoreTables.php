@@ -241,17 +241,17 @@ class CreateCoreTables extends Migration
 
     public function down()
     {
-        $this->forge->dropTable('customers', true);
-        $this->forge->dropTable('item_unit_conversions', true);
-        $this->forge->dropTable('items', true);
-        $this->forge->dropTable('units', true);
-        $this->forge->dropTable('master_log_activities', true);
-        $this->forge->dropTable('document_sequences', true);
-        $this->forge->dropTable('email_otp_codes', true);
-        $this->forge->dropTable('user_recovery_codes', true);
-        $this->forge->dropTable('users', true);
-        $this->forge->dropTable('role_permissions', true);
-        $this->forge->dropTable('permissions', true);
-        $this->forge->dropTable('roles', true);
+        $this->forge->dropTable('customers', true, true);
+        $this->forge->dropTable('item_unit_conversions', true, true);
+        $this->forge->dropTable('items', true, true);
+        $this->forge->dropTable('units', true, true);
+        $this->forge->dropTable('master_log_activities', true, true);
+        $this->forge->dropTable('document_sequences', true, true);
+        $this->forge->dropTable('email_otp_codes', true, true);
+        $this->forge->dropTable('user_recovery_codes', true, true);
+        $this->forge->dropTable('users', true, true);
+        $this->forge->dropTable('role_permissions', true, true);
+        $this->forge->dropTable('permissions', true, true);
+        $this->forge->dropTable('roles', true, true);
     }
 }

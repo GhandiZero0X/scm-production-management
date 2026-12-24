@@ -367,9 +367,12 @@ class IrReceiptPostingService
      */
     public function computeSoDistribution(string $qtyAccepted, array $allocations): array
     {
-        $remaining = bcadd($qtyAccepted, '0', 4);
+        if (! is_numeric(trim($qtyAccepted))) {
+            throw DomainValidationException::unprocessable('VAL-002', 'qty_accepted harus numerik.');
+        }
+        $remaining = bcadd(trim($qtyAccepted), '0', 4);
         if (bccomp($remaining, '0.0000', 4) < 0) {
-            $remaining = '0.0000';
+            throw DomainValidationException::unprocessable('VAL-002', 'qty_accepted tidak boleh negatif.');
         }
 
         usort($allocations, static function (array $a, array $b): int {
@@ -385,8 +388,17 @@ class IrReceiptPostingService
         $totalAllocated = '0.0000';
 
         foreach ($allocations as $alloc) {
-            $qtyAlloc = bcadd((string) ($alloc['qty_allocated'] ?? '0'), '0', 4);
-            $qtyFulf  = bcadd((string) ($alloc['qty_fulfilled'] ?? '0'), '0', 4);
+            if (! is_array($alloc) || (int) ($alloc['sales_order_id'] ?? 0) <= 0
+                || (isset($alloc['sales_order_item_id']) && (int) $alloc['sales_order_item_id'] <= 0)
+                || ! is_numeric(trim((string) ($alloc['qty_allocated'] ?? '')))
+                || ! is_numeric(trim((string) ($alloc['qty_fulfilled'] ?? '')))) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Alokasi Sales Order untuk IR Receipt tidak valid.');
+            }
+            $qtyAlloc = bcadd(trim((string) $alloc['qty_allocated']), '0', 4);
+            $qtyFulf  = bcadd(trim((string) $alloc['qty_fulfilled']), '0', 4);
+            if (bccomp($qtyAlloc, '0.0000', 4) < 0 || bccomp($qtyFulf, '0.0000', 4) < 0 || bccomp($qtyFulf, $qtyAlloc, 4) > 0) {
+                throw DomainValidationException::unprocessable('VAL-002', 'Qty alokasi Sales Order untuk IR Receipt tidak valid.');
+            }
             $qtyOpen  = bcsub($qtyAlloc, $qtyFulf, 4);
             if (bccomp($qtyOpen, '0.0000', 4) < 0) {
                 $qtyOpen = '0.0000';
@@ -858,6 +870,7 @@ class IrReceiptPostingService
                         [
                             'ir_receipt_id' => $irReceiptId,
                             'actor_id'      => $actorUserId,
+                            'role_code'     => 'warehouse',
                             'allocations'   => $fulfillmentAllocations,
                         ],
                         $cleanKey . '-fulfill'
