@@ -1871,13 +1871,86 @@ body[data-jfn-domain="D3"] .jfn-main .jfn-pagination span {
 }
 
 /* Langkah form dan ringkasan tanpa kotak dekoratif berlapis. */
-body[data-jfn-domain="D3"] .jfn-main .ppic-wizard-step,
-body[data-jfn-domain="D3"] .jfn-main .wo-step-card {
+body[data-jfn-domain="D3"] .jfn-main .ppic-wizard-step {
   min-height: 0;
   padding: 11px;
   border: 1px solid var(--d3-border);
   border-radius: 8px;
   box-shadow: none;
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card {
+  min-height: 0;
+  padding: 12px 14px;
+  border: 1px solid #60A5FA;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+  color: #1E3A8A;
+  box-shadow: none;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card .jfn-caption {
+  color: #1E40AF;
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-current:not(.is-done):not(.is-fail),
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-active:not(.is-done):not(.is-fail) {
+  background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
+  border-color: #D97706;
+  color: #78350F;
+  box-shadow: inset 0 0 0 1px #D97706;
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-current:not(.is-done):not(.is-fail) .jfn-caption,
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-active:not(.is-done):not(.is-fail) .jfn-caption {
+  color: #92400E;
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-locked {
+  background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+  border-color: #F59E0B;
+  color: #92400E;
+  opacity: 1;
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-locked .jfn-caption {
+  color: #B45309;
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-done,
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.border-success {
+  background: linear-gradient(135deg, #16A34A 0%, #15803D 100%);
+  border-color: #15803D;
+  color: #FFFFFF;
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-done > div,
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.border-success > div,
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-done .fw-bold,
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.border-success .fw-bold {
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-done .jfn-caption,
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.border-success .jfn-caption {
+  color: rgba(255, 255, 255, 0.92) !important;
+  font-weight: 500 !important;
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-done.is-current,
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-done.is-active {
+  background: linear-gradient(135deg, #16A34A 0%, #166534 100%);
+  border-color: #14532D;
+  color: #FFFFFF;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.28);
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-done:hover:not(.is-locked),
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.border-success:hover:not(.is-locked) {
+  background: linear-gradient(135deg, #15803D 0%, #166534 100%);
+  border-color: #14532D;
+  color: #FFFFFF;
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-fail,
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.border-danger {
+  background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
+  border-color: #B91C1C;
+  color: #FFFFFF;
+}
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.is-fail .jfn-caption,
+body[data-jfn-domain="D3"] .jfn-main .wo-step-card.border-danger .jfn-caption {
+  color: rgba(255, 255, 255, 0.92);
 }
 body[data-jfn-domain="D3"] .jfn-main .ppic-step-num {
   width: 26px;
@@ -2443,11 +2516,6 @@ body[data-jfn-domain="D3"] .jfn-main .jfn-so-totals-row { font-size: 14px; line-
   body[data-jfn-domain="D3"] .jfn-main .jfn-table thead th { font-size: 10.5pt; }
 }
 
-/* Tombol menu sidebar hanya untuk layar di bawah lg. Aturan lokal ini
-   menjaga tombol tetap tersembunyi di desktop bila Bootstrap CDN gagal. */
-@media (min-width: 992px) {
-  body[data-jfn-domain="D3"] .jfn-topbar [data-jfn-sidebar-toggle] { display: none !important; }
-}
 @media (max-width: 991.98px) {
   body[data-jfn-domain="D3"] .jfn-topbar [data-jfn-sidebar-toggle] {
     min-width: 44px;
