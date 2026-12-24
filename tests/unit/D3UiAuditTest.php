@@ -319,6 +319,9 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('d3-chart-grid--7-5', $this->source('app/Views/dashboard/partials/ppic_charts.php'));
         $this->assertStringContainsString('d3-chart-grid--7-5', $this->source('app/Views/dashboard/partials/production_charts.php'));
         $this->assertStringContainsString('d3-wo-table', $this->source('app/Views/d3/wo/index.php'));
+        $woIndex = $this->source('app/Views/d3/wo/index.php');
+        $this->assertLessThan(strpos($woIndex, '<th scope="col">Selesai</th>'), strpos($woIndex, '<th scope="col">Status WO</th>'));
+        $this->assertLessThan(strpos($woIndex, 'HPP Tahap</th>'), strpos($woIndex, '<th scope="col">Selesai</th>'));
         $woDetail = $this->source('app/Views/d3/wo/detail.php');
         $this->assertStringContainsString('woDetailTabs', $woDetail);
         $this->assertStringContainsString('d3-stat-grid', $woDetail);
@@ -347,7 +350,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $css = $this->source('public/assets/css/ppic.css');
         $this->assertStringNotContainsString('.d3-hpp-level-line', $css);
         // HPP Level column is wide enough for a full Rupiah figure.
-        $this->assertStringContainsString('.d3-wo-table th:nth-child(8) { width: 14%; }', $css);
+        $this->assertStringContainsString('.d3-wo-table th:nth-child(9) { width: 12%; }', $css);
         $this->assertStringContainsString('.d3-pro-wo-table th:nth-child(7) { width: 17%; }', $css);
         $this->assertStringContainsString('.d3-result-hpp-table th:nth-child(7) { width: 15%; }', $css);
         $this->assertStringNotContainsString('.d3-hpp-wo-amounts', $css);

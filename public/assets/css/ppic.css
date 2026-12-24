@@ -1137,13 +1137,13 @@ body[data-jfn-domain="D3"] .jfn-main .d3-wo-table td {
   padding: 0.5625rem 0.5rem; overflow-wrap: anywhere;
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(1) { width: 13%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(2) { width: 13%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(2) { width: 10%; }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(3) { width: 10%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(4) { width: 10%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(5) { width: 9%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(6) { width: 10%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(7) { width: 9%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(8) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(4) { width: 9%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(5) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(6) { width: 9%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(7) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(8) { width: 13%; }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(9) { width: 12%; }
 body[data-jfn-domain="D3"] .jfn-main .d3-result-hpp-table {
   min-width: 52rem; table-layout: fixed; font-size: 0.78rem;
@@ -1786,13 +1786,13 @@ body[data-jfn-domain="D3"] .jfn-main .d3-row-perpcs {
   color: var(--d3-muted);
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(1) { width: 13%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(2) { width: 16%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(2) { width: 12%; }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(3) { width: 12%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(4) { width: 12%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(5) { width: 14%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(6) { width: 9%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(4) { width: 14%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(5) { width: 9%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(6) { width: 10%; }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(7) { width: 10%; }
-body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(8) { width: 10%; }
+body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(8) { width: 16%; }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(9) { width: 10%; }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table th:nth-child(10) { width: 9%; }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-table td:nth-child(2) .jfn-caption { white-space: normal; }
