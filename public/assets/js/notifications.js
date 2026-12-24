@@ -669,13 +669,18 @@
         }
 
         if (toToast.length > 0) {
+          let renderedAny = false;
           toToast.slice(0, MAX_VISIBLE_TOASTS).reverse().forEach((ev) => {
             try {
               renderToast(ev);
+              renderedAny = true;
             } catch (_) {
               // skip malformed event without blocking other toasts
             }
           });
+          if (renderedAny && window.JfnERP && typeof window.JfnERP.playNotificationSound === 'function') {
+            window.JfnERP.playNotificationSound();
+          }
         }
       } catch (_) {
         // Silently ignore transient network blips

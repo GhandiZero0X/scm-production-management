@@ -78,6 +78,7 @@ if ($isAuthenticated && $currentRoleCode !== '') {
   data-jfn-server-now="<?= esc((string) $serverNowUnix, 'attr') ?>"
   data-jfn-heartbeat-url="<?= esc(site_url('auth/session/heartbeat'), 'attr') ?>"
   data-jfn-idle-logout-url="<?= esc(site_url('auth/session/idle-logout'), 'attr') ?>"
+  data-notif-sound-url="<?= esc(base_url('assets/notif/notifikasi.mp3'), 'attr') ?>"
   <?php if ($isNotifRole): ?>
   data-notif-poll-url="<?= esc(site_url('notifications/poll'), 'attr') ?>"
   data-notif-role="<?= esc($currentRoleCode, 'attr') ?>"

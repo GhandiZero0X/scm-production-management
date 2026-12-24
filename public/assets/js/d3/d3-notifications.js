@@ -317,13 +317,21 @@
       var events = data.events || [];
       updateTopbar(Number(data.pending_count || 0), events);
       var addedSeen = false;
+      var showedPopup = false;
       events.forEach(function (event) {
         if (!seen.has(event.key)) {
           seen.add(event.key);
           addedSeen = true;
-          if (!firstPoll) showPopup(event);
+          if (!firstPoll) {
+            showPopup(event);
+            var isQcResult = event && (event.type === 'qc_pass' || event.type === 'qc_fail');
+            if (!event.is_resolved || isQcResult) showedPopup = true;
+          }
         }
       });
+      if (showedPopup && window.JfnERP && typeof window.JfnERP.playNotificationSound === 'function') {
+        window.JfnERP.playNotificationSound();
+      }
       if (firstPoll || addedSeen) persistSeen();
       firstPoll = false;
     }).catch(function () {

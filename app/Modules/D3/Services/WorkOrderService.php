@@ -616,7 +616,18 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             }
 
             if (bccomp($qtyOutput, '0.0000', 4) < 0) {
-                throw DomainValidationException::unprocessable('VAL-002', 'Qty output aktual tidak boleh negatif.');
+                throw DomainValidationException::unprocessable('VAL-002', 'Hasil produksi tidak boleh negatif.');
+            }
+            $qtyTargetDec = PpicMasterService::decimal($wo['qty_target'] ?? '0', 4);
+            if (bccomp($qtyTargetDec, '0.0000', 4) > 0) {
+                $maxOutput = bcmul($qtyTargetDec, '2', 4);
+                if (bccomp($qtyOutput, $maxOutput, 4) > 0) {
+                    $uomLabel = strtolower((string) ($wo['output_uom'] ?? 'pcs'));
+                    throw DomainValidationException::unprocessable(
+                        'VAL-002',
+                        'Hasil produksi terlalu besar dari target (' . rtrim(rtrim($qtyTargetDec, '0'), '.') . ' ' . $uomLabel . '). Maksimal ' . rtrim(rtrim($maxOutput, '0'), '.') . ' ' . $uomLabel . '.'
+                    );
+                }
             }
             $outputUom = strtoupper(trim((string) ($wo['output_uom'] ?? 'PCS')));
             if ($outputUom === 'PCS' && preg_match('/\.[0-9]*[1-9]/', $qtyOutput) === 1) {

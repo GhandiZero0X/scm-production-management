@@ -178,17 +178,21 @@
     const raw = qtyOutputEl.value.trim();
     const val = parseFloat(raw);
     const target = parseFloat(qtyOutputEl.dataset.qtyTarget || '0') || 0;
+    const maxOut = parseFloat(qtyOutputEl.dataset.qtyMax || qtyOutputEl.getAttribute('max') || '0') || (target > 0 ? target * 2 : 100000);
     let err = '';
     let warn = '';
     const uomLabel = qtyOutputEl.dataset.uom || 'pcs';
     if (raw === '' || !Number.isFinite(val) || val < 0) {
-      err = 'Qty output tidak boleh negatif.';
-    } else if (val > 99999999) {
-      err = 'Qty output maksimal 99.999.999 ' + uomLabel + '.';
-    } else if (target > 0 && val > target) {
-      warn = `Melebihi target (${target.toLocaleString('id-ID')} ${uomLabel}). Pastikan bukan salah ketik.`;
+      err = 'Hasil produksi tidak boleh negatif.';
+    } else if (val > maxOut) {
+      err = target > 0
+        ? `Hasil produksi terlalu besar dari target (${target.toLocaleString('id-ID')} ${uomLabel}). Maksimal ${maxOut.toLocaleString('id-ID')} ${uomLabel}.`
+        : 'Jumlah hasil produksi terlalu besar. Periksa kembali angka yang diketik.';
+    } else if (target > 0 && val > target * 1.1) {
+      warn = `Hasil lebih besar dari target (${val.toLocaleString('id-ID')} dari ${target.toLocaleString('id-ID')} ${uomLabel}). Yakin angkanya sudah benar?`;
     }
     qtyOutputEl.classList.toggle('is-invalid', err !== '');
+    qtyOutputEl.classList.toggle('border-warning', err === '' && warn !== '');
     if (qtyOutputErr) {
       qtyOutputErr.textContent = err;
       qtyOutputErr.classList.toggle('d-none', err === '');
@@ -415,16 +419,26 @@
   if (completeBtn && execForm && actionInput) {
     completeBtn.addEventListener('click', async (event) => {
       event.preventDefault();
-      if (hasInvalidMeters(true) || !execForm.reportValidity()) return;
+      if (!validateQtyOutput() || hasInvalidMeters(true) || !execForm.reportValidity()) return;
+      const outVal = parseFloat(qtyOutputEl?.value || '0') || 0;
+      const targetVal = parseFloat(qtyOutputEl?.dataset.qtyTarget || '0') || 0;
+      const uomLabel = qtyOutputEl?.dataset.uom || 'pcs';
+      const isOverSoftLimit = targetVal > 0 && outVal > targetVal * 1.1;
       const ok = window.JfnERP?.confirm
         ? await window.JfnERP.confirm({
-            title: 'Selesaikan Work Order?',
-            message: 'WO ditandai selesai dan dikirim untuk pemeriksaan QC.',
-            confirmText: 'Ya, Selesaikan WO',
+            title: isOverSoftLimit ? 'Periksa Hasil Produksi' : 'Selesaikan Work Order?',
+            message: isOverSoftLimit
+              ? `Hasil lebih besar dari target (${outVal.toLocaleString('id-ID')} dari ${targetVal.toLocaleString('id-ID')} ${uomLabel}). Yakin angkanya sudah benar sebelum dikirim ke QC?`
+              : 'WO ditandai selesai dan dikirim untuk pemeriksaan QC.',
+            confirmText: isOverSoftLimit ? 'Ya, Tetap Selesaikan' : 'Ya, Selesaikan WO',
             cancelText: 'Periksa Lagi',
-            variant: 'primary',
+            variant: isOverSoftLimit ? 'warning' : 'primary',
           })
-        : window.confirm('Selesaikan WO dan kirim untuk pemeriksaan QC?');
+        : window.confirm(
+            isOverSoftLimit
+              ? `Hasil lebih besar dari target (${outVal.toLocaleString('id-ID')} dari ${targetVal.toLocaleString('id-ID')} ${uomLabel}). Yakin angkanya sudah benar?`
+              : 'Selesaikan WO dan kirim untuk pemeriksaan QC?'
+          );
       if (!ok) return;
       actionInput.value = 'complete';
       delete execForm.dataset.jfnDirty;
