@@ -319,9 +319,66 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('d3-chart-grid--7-5', $this->source('app/Views/dashboard/partials/ppic_charts.php'));
         $this->assertStringContainsString('d3-chart-grid--7-5', $this->source('app/Views/dashboard/partials/production_charts.php'));
         $this->assertStringContainsString('d3-wo-table', $this->source('app/Views/d3/wo/index.php'));
+        $woIndex = $this->source('app/Views/d3/wo/index.php');
+        $this->assertLessThan(strpos($woIndex, '<th scope="col">Selesai</th>'), strpos($woIndex, '<th scope="col">Status WO</th>'));
+        $this->assertLessThan(strpos($woIndex, 'HPP Tahap</th>'), strpos($woIndex, '<th scope="col">Selesai</th>'));
         $woDetail = $this->source('app/Views/d3/wo/detail.php');
         $this->assertStringContainsString('woDetailTabs', $woDetail);
         $this->assertStringContainsString('d3-stat-grid', $woDetail);
+    }
+
+    public function testWoMaterialMaxValidationIsSingleMaksMessage(): void
+    {
+        $woDetail = $this->source('app/Views/d3/wo/detail.php');
+        // Satu sumber batas: data-max-consumed. Atribut min/max HTML
+        // dihilangkan supaya validasi generik dan bubble bawaan browser
+        // tidak menambah pesan maksimal kedua.
+        $this->assertStringContainsString('data-d3-skip-validate data-max-consumed=', $woDetail);
+        $this->assertStringNotContainsString('max="<?= esc($rmMaxAlloc', $woDetail);
+        $forms = $this->source('public/assets/js/d3/d3-forms.js');
+        $this->assertStringContainsString('field.dataset.d3SkipValidate !== undefined', $forms);
+        $woJs = $this->source('public/assets/js/d3/d3-wo-detail.js');
+        $this->assertStringContainsString("err = 'Maks. '", $woJs);
+        $this->assertStringNotContainsString('tidak boleh melebihi total alokasi', $woJs);
+        $service = $this->source('app/Modules/D3/Services/WorkOrderService.php');
+        $this->assertStringContainsString("' Maks. '", $service);
+        $this->assertStringNotContainsString('tidak boleh melebihi total alokasi', $service);
+    }
+
+    public function testD3FormValidationMessagesAreNotDoubled(): void
+    {
+        // Validasi generik cukup pesan inline per field, tanpa ringkasan
+        // yang mengulang pesan yang sama di atas form.
+        $forms = $this->source('public/assets/js/d3/d3-forms.js');
+        $this->assertStringNotContainsString('showSummary', $forms);
+
+        // Hasil produksi WO divalidasi khusus dengan pesan inline sendiri,
+        // generik dan bubble bawaan browser tidak ikut menambah pesan.
+        $woDetail = $this->source('app/Views/d3/wo/detail.php');
+        $this->assertStringContainsString('id="qty_output" name="qty_output" type="number" data-d3-skip-validate', $woDetail);
+        $woJs = $this->source('public/assets/js/d3/d3-wo-detail.js');
+        $this->assertStringNotContainsString('reportValidity', $woJs);
+        $this->assertStringNotContainsString("errToast = qtyOutputErr", $woJs);
+
+        // Toast khusus yang aturannya sudah divalidasi inline generik
+        // tidak dipertahankan sebagai lapisan kedua.
+        $proJs = $this->source('public/assets/js/d3/d3-pro-create.js');
+        $this->assertStringNotContainsString('Qty alokasi harus >= 1', $proJs);
+        $this->assertStringNotContainsString('Alasan wajib diisi bila memakai versi BOM Nonaktif.', $proJs);
+        $costJs = $this->source('public/assets/js/d3/d3-standard-cost-form.js');
+        $this->assertStringNotContainsString("toast('Harga standar tidak boleh diisi 0.'", $costJs);
+
+        // Error backend yang sudah tampil inline per field tidak diulang
+        // di ringkasan, dan flash error tidak mengulang ringkasan harga standar.
+        foreach (['app/Views/d3/pro_results/create.php', 'app/Views/d3/spbb_requests/create.php'] as $view) {
+            $this->assertStringContainsString('$summaryErrors', $this->source($view), $view);
+        }
+        $costController = $this->source('app/Modules/D3/Controllers/StandardCosts.php');
+        $this->assertSame(2, substr_count($costController, "with('error', \$this->safeErrorMessage(\$e))"));
+
+        // Helper cadangan BOM opsional tidak ikut memblokir submit form.
+        $bomForm = $this->source('app/Views/ppic/bom/form.php');
+        $this->assertStringContainsString('data-reserve-pct data-d3-skip-validate', $bomForm);
     }
 
     public function testHppLevelIsItsOwnColumnNotMergedIntoStageCell(): void
@@ -347,7 +404,7 @@ final class D3UiAuditTest extends CIUnitTestCase
         $css = $this->source('public/assets/css/ppic.css');
         $this->assertStringNotContainsString('.d3-hpp-level-line', $css);
         // HPP Level column is wide enough for a full Rupiah figure.
-        $this->assertStringContainsString('.d3-wo-table th:nth-child(8) { width: 14%; }', $css);
+        $this->assertStringContainsString('.d3-wo-table th:nth-child(9) { width: 12%; }', $css);
         $this->assertStringContainsString('.d3-pro-wo-table th:nth-child(7) { width: 17%; }', $css);
         $this->assertStringContainsString('.d3-result-hpp-table th:nth-child(7) { width: 15%; }', $css);
         $this->assertStringNotContainsString('.d3-hpp-wo-amounts', $css);

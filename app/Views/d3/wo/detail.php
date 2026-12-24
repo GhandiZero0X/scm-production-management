@@ -507,7 +507,7 @@ foreach ($siblings as $s) {
             <td class="jfn-num"><?= esc($fmtNum($rmMaxAlloc, 2)) ?></td>
             <td class="jfn-num d3-col-150">
               <?php $rmIsInt = in_array(strtoupper(trim((string) ($rm['unit_code'] ?? ''))), ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'], true); ?>
-              <input class="form-control form-control-sm text-end wo-consumed-input<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Jumlah terpakai <?= esc($rm['item_name'], 'attr') ?>" name="rm[<?= (int) $rm['id'] ?>][qty_consumed]" type="number" min="0" max="<?= esc($rmMaxAlloc, 'attr') ?>" step="<?= $rmIsInt ? '1' : '0.01' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-max-consumed="<?= esc($rmMaxAlloc, 'attr') ?>" placeholder="Belum diisi" value="<?= esc(isset($oldRm[$rm['id']]['qty_consumed']) ? $fmtInput($oldRm[$rm['id']]['qty_consumed']) : ($rmRecorded ? $fmtInput($rm['qty_consumed']) : ''), 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
+              <input class="form-control form-control-sm text-end wo-consumed-input<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Jumlah terpakai <?= esc($rm['item_name'], 'attr') ?>" name="rm[<?= (int) $rm['id'] ?>][qty_consumed]" type="number" step="<?= $rmIsInt ? '1' : '0.01' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-d3-skip-validate data-max-consumed="<?= esc($rmMaxAlloc, 'attr') ?>" placeholder="Belum diisi" value="<?= esc(isset($oldRm[$rm['id']]['qty_consumed']) ? $fmtInput($oldRm[$rm['id']]['qty_consumed']) : ($rmRecorded ? $fmtInput($rm['qty_consumed']) : ''), 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
               <div class="invalid-feedback d-block d-none rm-consumed-err"></div>
             </td>
             <td class="jfn-num fw-semibold rm-leftover"><?= esc($fmtNum($rm['qty_leftover'] ?? 0, 4)) ?></td>
@@ -686,11 +686,8 @@ foreach ($siblings as $s) {
               $maxQtyOut = $woTargetFloat > 0
                   ? ($woUom === 'KG' ? round($woTargetFloat * 2, 2) : (int) ceil($woTargetFloat * 2))
                   : ($woUom === 'KG' ? 10000 : 100000);
-              $maxQtyOutMsg = $woTargetFloat > 0
-                  ? 'Hasil produksi terlalu besar dari target (' . $fmtNum($wo['qty_target'], $woUomDec) . ' ' . $woUomLower . '). Maksimal ' . $fmtNum($maxQtyOut, $woUomDec) . ' ' . $woUomLower . '.'
-                  : 'Jumlah hasil produksi terlalu besar. Periksa kembali angka yang diketik.';
               ?>
-              <input class="form-control text-end<?= $canExecute ? '' : ' d3-locked-control' ?>" id="qty_output" name="qty_output" type="number" min="0" max="<?= esc((string) $maxQtyOut, 'attr') ?>" step="<?= $woUom === 'KG' ? '0.01' : '1' ?>" <?= $woUom === 'KG' ? 'inputmode="decimal"' : 'inputmode="numeric" data-jfn-int="1"' ?> data-wip-gauge-input data-qty-target="<?= esc((string) $woTargetFloat, 'attr') ?>" data-qty-max="<?= esc((string) $maxQtyOut, 'attr') ?>" data-d3-message="<?= esc($maxQtyOutMsg, 'attr') ?>" data-uom="<?= esc($woUomLower, 'attr') ?>" value="<?= esc($dispOutVal, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs . ($isWaitingQc ? ' aria-describedby="qtyOutputLockNote"' : '') ?>>
+              <input class="form-control text-end<?= $canExecute ? '' : ' d3-locked-control' ?>" id="qty_output" name="qty_output" type="number" data-d3-skip-validate step="<?= $woUom === 'KG' ? '0.01' : '1' ?>" <?= $woUom === 'KG' ? 'inputmode="decimal"' : 'inputmode="numeric" data-jfn-int="1"' ?> data-wip-gauge-input data-qty-target="<?= esc((string) $woTargetFloat, 'attr') ?>" data-qty-max="<?= esc((string) $maxQtyOut, 'attr') ?>" data-uom="<?= esc($woUomLower, 'attr') ?>" value="<?= esc($dispOutVal, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs . ($isWaitingQc ? ' aria-describedby="qtyOutputLockNote"' : '') ?>>
               <span class="input-group-text"><?= esc($woUomLower) ?></span>
             </div>
             <?php if ($isWaitingQc): ?><div class="jfn-caption mt-1" id="qtyOutputLockNote">Hasil sudah tersimpan dan tidak bisa diubah selama diperiksa QC.</div><?php endif; ?>

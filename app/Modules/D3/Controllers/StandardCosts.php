@@ -141,8 +141,7 @@ class StandardCosts extends BaseController
             return redirect()->back()
                 ->withInput()
                 ->with('errors', $this->extractErrors($e))
-                ->with('old', $input)
-                ->with('error', $this->safeErrorMessage($e));
+                ->with('old', $input);
         }
     }
 
@@ -192,8 +191,7 @@ class StandardCosts extends BaseController
             return redirect()->back()
                 ->withInput()
                 ->with('errors', $this->extractErrors($e))
-                ->with('old', $input)
-                ->with('error', $this->safeErrorMessage($e));
+                ->with('old', $input);
         }
     }
 

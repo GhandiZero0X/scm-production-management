@@ -295,7 +295,8 @@
 
     if (!validateQtyOutput()) {
       invalidEl = qtyOutputEl;
-      errToast = qtyOutputErr?.textContent || 'Qty output tidak valid.';
+      // Pesan inline hasil produksi sudah cukup, tanpa toast kedua.
+      errToast = '';
     }
 
   document.querySelectorAll('tr[data-jasa-row]').forEach(tr => {
@@ -328,7 +329,8 @@
 
     if (!validateTimes() && !invalidEl) {
       invalidEl = startTimeEl?.classList.contains('is-invalid') ? startTimeEl : endTimeEl;
-      errToast = (startedAtErr?.textContent || completedAtErr?.textContent || 'Waktu eksekusi tidak valid.');
+      // Pesan inline waktu mulai/selesai sudah cukup, tanpa toast kedua.
+      errToast = '';
     }
 
     document.querySelectorAll('.wo-consumed-input').forEach(inp => {
@@ -338,14 +340,15 @@
         errToast = 'Jumlah bahan terpakai wajib diisi sebelum menyelesaikan WO, termasuk 0 bila tidak terpakai.';
       } else if (!validateConsumed(inp) && !invalidEl) {
         invalidEl = inp;
-        errToast = 'Jumlah bahan terpakai tidak boleh melebihi total alokasi.';
+        // Pesan inline "Maks. ..." di bawah input sudah cukup, tanpa toast kedua.
+        errToast = '';
       }
     });
 
     if (invalidEl) {
       invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       invalidEl.focus();
-      window.JfnERP?.toast?.(errToast, 'warning');
+      if (errToast) window.JfnERP?.toast?.(errToast, 'warning');
       return true;
     }
     return false;
@@ -408,7 +411,8 @@
       document.querySelectorAll('.wo-consumed-input').forEach((inp) => {
         if (!validateConsumed(inp) && !invalidEl) {
           invalidEl = inp;
-          message = 'Jumlah bahan terpakai tidak boleh melebihi total alokasi.';
+          // Pesan inline "Maks. ..." di bawah input sudah cukup, tanpa toast kedua.
+          message = '';
         }
       });
     }
@@ -432,7 +436,7 @@
     if (invalidEl) {
       invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       invalidEl.focus();
-      window.JfnERP?.toast?.(message, 'warning');
+      if (message) window.JfnERP?.toast?.(message, 'warning');
       return false;
     }
     return true;
@@ -455,7 +459,12 @@
   if (completeBtn && execForm && actionInput) {
     completeBtn.addEventListener('click', async (event) => {
       event.preventDefault();
-      if (!validateQtyOutput() || hasInvalidMeters(true) || !execForm.reportValidity()) return;
+      if (!validateQtyOutput() || hasInvalidMeters(true)) return;
+      const genericErrors = window.D3Forms ? window.D3Forms.validateForm(execForm) : [];
+      if (genericErrors.length) {
+        window.D3Forms.revealField(genericErrors[0].field);
+        return;
+      }
       const outVal = parseFloat(qtyOutputEl?.value || '0') || 0;
       const targetVal = parseFloat(qtyOutputEl?.dataset.qtyTarget || '0') || 0;
       const uomLabel = qtyOutputEl?.dataset.uom || 'pcs';
