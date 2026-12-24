@@ -40,7 +40,7 @@ foreach ($items as $it) {
         <?php endif; ?>
         <?php if (! empty($order['id'])): ?>
             <a href="<?= site_url('sales/orders/' . $order['id'] . '/export-pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-                <i class="bi bi-file-earmark-pdf"></i> Cetak / Export PDF
+                <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
             </a>
         <?php endif; ?>
     </div>

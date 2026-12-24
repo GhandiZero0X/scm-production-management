@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Libraries\AppClock;
+use chillerlan\QRCode\Output\QRGdImagePNG;
 use chillerlan\QRCode\Output\QRMarkupSVG;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
@@ -259,15 +260,34 @@ final class DocumentQrSignatureService
             return 'data:image/svg+xml;base64,' . base64_encode($svg);
         }
 
+        if (extension_loaded('gd') && class_exists(QRGdImagePNG::class)) {
+            $options = new QROptions([
+                'outputInterface' => QRGdImagePNG::class,
+                'outputBase64'    => true,
+                'addQuietzone'    => true,
+                'quietzoneSize'   => 1,
+                'scale'           => 5,
+            ]);
+
+            return (new QRCode($options))->render($data);
+        }
+
         $options = new QROptions([
-            'outputInterface' => QRMarkupSVG::class,
-            'outputBase64'    => true,
-            'addQuietzone'    => true,
-            'quietzoneSize'   => 1,
-            'svgAddXmlHeader' => true,
+            'outputInterface'  => QRMarkupSVG::class,
+            'outputBase64'     => false,
+            'addQuietzone'     => true,
+            'quietzoneSize'    => 1,
+            'svgAddXmlHeader'  => true,
+            'drawLightModules' => false,
+            'connectPaths'     => true,
         ]);
 
-        return (new QRCode($options))->render($data);
+        $svg = (new QRCode($options))->render($data);
+        if (! str_contains($svg, 'width=')) {
+            $svg = (string) preg_replace('/<svg\b([^>]*)>/i', '<svg$1 width="156" height="156">', $svg, 1);
+        }
+
+        return 'data:image/svg+xml;base64,' . base64_encode($svg);
     }
 
     private static function computeSignature(

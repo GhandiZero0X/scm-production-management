@@ -17,8 +17,11 @@ $items     = $items ?? [];
     </div>
     <div class="jfn-page-actions">
         <?php $repQs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '' && $v !== 0 && $v !== '0')); ?>
+        <a href="<?= site_url('reports/sales/export-csv') . ($repQs !== '' ? '?' . $repQs : '') ?>" class="btn-jfn-secondary">
+            <i class="bi bi-download"></i> Unduh CSV
+        </a>
         <a href="<?= site_url('reports/sales/export-pdf') . ($repQs !== '' ? '?' . $repQs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-            <i class="bi bi-file-earmark-pdf"></i> Export PDF
+            <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
         </a>
     </div>
 </div>

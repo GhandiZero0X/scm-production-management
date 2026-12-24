@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40"
+      lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Materi Presentasi Revisi Domain D1 — Bagian Amel</title>
+<!--[if gte mso 9]>
+<xml>
+  <w:WordDocument>
+    <w:View>Print</w:View>
+    <w:Zoom>100</w:Zoom>
+    <w:DoNotOptimizeForBrowser/>
+  </w:WordDocument>
+</xml>
+<![endif]-->
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 18mm 18mm 18mm 18mm;
+  }
+  body {
+    font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    color: #1F2937;
+  }
+  .header-box {
+    background-color: #1F513B;
+    color: #FFFFFF;
+    padding: 14pt 18pt;
+    margin-bottom: 14pt;
+    border-radius: 4pt;
+  }
+  .header-box h1 {
+    margin: 0 0 4pt 0;
+    font-size: 17pt;
+    font-weight: bold;
+    color: #FFFFFF;
+  }
+  .header-box p {
+    margin: 0;
+    font-size: 10pt;
+    color: #E5F2EC;
+  }
+  h2 {
+    font-size: 13pt;
+    color: #1F513B;
+    border-bottom: 1.5pt solid #1F513B;
+    padding-bottom: 3pt;
+    margin: 16pt 0 8pt 0;
+  }
+  h3 {
+    font-size: 11pt;
+    color: #2D6A4F;
+    margin: 12pt 0 4pt 0;
+  }
+  p, li {
+    margin: 4pt 0;
+  }
+  ul, ol {
+    margin: 4pt 0 8pt 18pt;
+    padding: 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6pt 0 12pt 0;
+    font-size: 9.5pt;
+  }
+  th {
+    background-color: #1F513B;
+    color: #FFFFFF;
+    text-align: left;
+    padding: 6pt 8pt;
+    border: 0.75pt solid #1F513B;
+    font-weight: bold;
+  }
+  td {
+    padding: 5pt 8pt;
+    border: 0.75pt solid #CBD5E1;
+    vertical-align: top;
+  }
+  tr.alt td {
+    background-color: #F4F8F6;
+  }
+  code {
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 9pt;
+    background-color: #EEF2F6;
+    padding: 0.5pt 2.5pt;
+    color: #0F172A;
+  }
+  .callout {
+    background-color: #ECFDF5;
+    border-left: 3pt solid #1F513B;
+    padding: 8pt 12pt;
+    margin: 10pt 0;
+  }
+  .formula {
+    background-color: #FFFBEB;
+    border: 0.75pt solid #F59E0B;
+    padding: 7pt 10pt;
+    margin: 6pt 0;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 9.5pt;
+  }
+  .footer {
+    margin-top: 18pt;
+    padding-top: 6pt;
+    border-top: 0.75pt solid #CBD5E1;
+    font-size: 8.5pt;
+    color: #64748B;
+  }
+</style>
+</head>
+<body>
+
+<div class="header-box">
+  <h1>Materi Presentasi Revisi Domain D1 — Bagian Amel</h1>
+  <p>ERP Snack Kentang &bull; PT Jatim Food Nusantara &bull; Tanggal Presentasi: 24 Desember 2026</p>
+</div>
+
+<p>Dokumen ini merangkum seluruh revisi yang menjadi tanggung jawab <strong>Amel (Domain D1: Sales &amp; Penjualan)</strong>, mulai dari perubahan skema database (tabel &amp; kolom), perubahan logika bisnis dan hak akses, peningkatan UI/UX &amp; pelaporan, hingga hasil pengujian otomatis White Box PHPUnit.</p>
+
+<h2>1. Perubahan &amp; Penambahan Tabel / Kolom Database</h2>
+
+<h3>A. Tabel <code>customers</code> (Master Data &amp; Batas Kredit)</h3>
+<table>
+  <tr>
+    <th style="width:24%;">Kolom</th>
+    <th style="width:20%;">Tipe Data</th>
+    <th>Fungsi / Maksud</th>
+  </tr>
+  <tr>
+    <td><code>credit_limit</code></td>
+    <td><code>NUMERIC(15,2)</code><br>default <code>0</code></td>
+    <td>Plafon kredit maksimal customer. Saat Admin Master Data membuat customer baru, nilainya dipaksa default <code>0</code> (input Admin diabaikan). Hanya peran <strong>Direksi / Manajemen Pimpinan (<code>manajemen</code>)</strong> yang berhak mengubah.</td>
+  </tr>
+  <tr class="alt">
+    <td><code>payment_term_days</code></td>
+    <td><code>SMALLINT</code><br>default <code>14</code></td>
+    <td>Lama jatuh tempo pembayaran dalam hari (default <strong>14 hari / 2 minggu</strong> setelah barang diterima customer).</td>
+  </tr>
+</table>
+
+<h3>B. Tabel <code>sales_orders</code> (Sales Order, Approval Non-Profit &amp; Kredit / DP)</h3>
+<table>
+  <tr>
+    <th style="width:28%;">Kolom</th>
+    <th style="width:18%;">Tipe Data</th>
+    <th>Fungsi / Maksud</th>
+  </tr>
+  <tr>
+    <td><code>approval_level</code></td>
+    <td><code>VARCHAR(12)</code></td>
+    <td>Level persetujuan SO: <code>MANAGER_SO</code> (aman, peringatan, atau kendala limit/DP saja) atau <code>DIREKSI</code> (<strong>khusus jika harga di bawah HPP / Zona Bahaya</strong>).</td>
+  </tr>
+  <tr class="alt">
+    <td><code>approval_reasons</code></td>
+    <td><code>JSONB</code></td>
+    <td>Daftar alasan eskalasi approval, misalnya <code>DI_BAWAH_HPP</code>, <code>DI_BAWAH_FLOOR_PRICE</code>, <code>MELEBIHI_LIMIT_KREDIT</code>, atau <code>TUNGGAKAN_DO</code>.</td>
+  </tr>
+  <tr>
+    <td><code>non_profit_reason</code></td>
+    <td><code>VARCHAR(25)</code></td>
+    <td>Alasan wajib untuk penjualan di bawah HPP: <code>SAMPEL</code>, <code>PROMO</code>, <code>MENDEKATI_KEDALUWARSA</code>, <code>CUSTOMER_STRATEGIS</code>, atau <code>LAINNYA</code>.</td>
+  </tr>
+  <tr class="alt">
+    <td><code>non_profit_notes</code></td>
+    <td><code>TEXT</code></td>
+    <td>Catatan penjelasan rinci mengenai SO non-profit untuk bahan evaluasi Direksi.</td>
+  </tr>
+  <tr>
+    <td><code>credit_limit_snapshot</code></td>
+    <td><code>NUMERIC(15,2)</code></td>
+    <td>Arsip historis batas kredit customer pada saat SO diproses (tidak berubah di kemudian hari).</td>
+  </tr>
+  <tr class="alt">
+    <td><code>credit_exposure_snapshot</code></td>
+    <td><code>NUMERIC(15,2)</code></td>
+    <td>Arsip historis eksposur berjalan (piutang DO belum lunas + open SO aktif) saat SO diproses.</td>
+  </tr>
+  <tr>
+    <td><code>arrears_amount_snapshot</code></td>
+    <td><code>NUMERIC(15,2)</code></td>
+    <td>Arsip historis total tunggakan DO lewat jatuh tempo saat SO diproses.</td>
+  </tr>
+  <tr class="alt">
+    <td><code>required_guarantee_amount</code></td>
+    <td><code>NUMERIC(15,2)</code></td>
+    <td>Nominal kekurangan limit / kebutuhan DP minimal untuk SO terkait.</td>
+  </tr>
+  <tr>
+    <td><code>settlement_option</code></td>
+    <td><code>VARCHAR(10)</code></td>
+    <td>Opsi penyelesaian saat limit kurang: <code>LUNAS_DULU</code> atau <code>JAMINAN</code> (DP).</td>
+  </tr>
+  <tr class="alt">
+    <td><code>guarantee_type</code></td>
+    <td><code>VARCHAR(20)</code></td>
+    <td>Jenis jaminan yang disederhanakan menjadi <strong><code>DP</code></strong> (Down Payment) saja.</td>
+  </tr>
+  <tr>
+    <td><code>guarantee_value</code></td>
+    <td><code>NUMERIC(15,2)</code></td>
+    <td>Nominal rencana DP atau total DP terkonfirmasi.</td>
+  </tr>
+  <tr class="alt">
+    <td><code>guarantee_doc_number</code></td>
+    <td><code>VARCHAR(50)</code></td>
+    <td>Nomor referensi bukti transfer DP terakhir.</td>
+  </tr>
+  <tr>
+    <td><code>guarantee_due_date</code></td>
+    <td><code>DATE</code></td>
+    <td>Tanggal pembayaran / batas bayar DP.</td>
+  </tr>
+  <tr class="alt">
+    <td><code>guarantee_status</code></td>
+    <td><code>VARCHAR(15)</code></td>
+    <td>Status jaminan: <code>AKTIF</code>, <code>DICAIRKAN</code>, atau <code>DIKEMBALIKAN</code> (saat refund DP).</td>
+  </tr>
+  <tr>
+    <td><code>guarantee_notes</code></td>
+    <td><code>TEXT</code></td>
+    <td>Catatan tambahan terkait pembayaran DP / jaminan.</td>
+  </tr>
+</table>
+
+<h3>C. Tabel <code>delivery_orders</code> (Penagihan &amp; Jatuh Tempo 2 Minggu)</h3>
+<table>
+  <tr>
+    <th style="width:26%;">Kolom</th>
+    <th style="width:18%;">Tipe Data</th>
+    <th>Fungsi / Maksud</th>
+  </tr>
+  <tr>
+    <td><code>payment_status</code></td>
+    <td><code>VARCHAR(10)</code></td>
+    <td><code>BELUM</code> atau <code>LUNAS</code>. Bernilai <code>NULL</code> untuk DO non-billable (<code>PENGGANTI</code> retur).</td>
+  </tr>
+  <tr class="alt">
+    <td><code>payment_due_date</code></td>
+    <td><code>DATE</code></td>
+    <td>Otomatis diisi <code>received_at + 14 hari</code> (<code>payment_term_days</code>) saat DO berstatus <code>Diterima</code>.</td>
+  </tr>
+  <tr>
+    <td><code>payment_reference</code></td>
+    <td><code>VARCHAR(50)</code></td>
+    <td>Nomor referensi bukti pelunasan DO.</td>
+  </tr>
+  <tr class="alt">
+    <td><code>paid_at</code></td>
+    <td><code>TIMESTAMPTZ</code></td>
+    <td>Waktu konfirmasi pelunasan pembayaran DO.</td>
+  </tr>
+  <tr>
+    <td><code>paid_confirmed_by</code></td>
+    <td><code>INTEGER</code></td>
+    <td>ID Sales Staff yang mengonfirmasi dana telah diterima.</td>
+  </tr>
+</table>
+
+<h3>D. Tabel <code>sales_returns</code> &amp; <code>sales_return_items</code> (Retur &amp; Pengecualian)</h3>
+<table>
+  <tr>
+    <th style="width:34%;">Tabel &amp; Kolom</th>
+    <th style="width:16%;">Tipe Data</th>
+    <th>Fungsi / Maksud</th>
+  </tr>
+  <tr>
+    <td><code>sales_returns.do_received_at_snapshot</code></td>
+    <td><code>TIMESTAMPTZ</code></td>
+    <td>Snapshot waktu barang diterima pada DO untuk menampilkan <strong>durasi sejak diterima</strong> (menggantikan blokir keras 24 jam).</td>
+  </tr>
+  <tr class="alt">
+    <td><code>sales_returns.exception_notes</code></td>
+    <td><code>TEXT</code></td>
+    <td>Catatan pengecualian wajib saat retur melebihi batas <strong>20% kumulatif</strong> per item SO.</td>
+  </tr>
+  <tr>
+    <td><code>sales_return_items.exceeds_qty_limit</code></td>
+    <td><code>BOOLEAN</code></td>
+    <td>Penanda bahwa kuantitas retur melampaui batas 20% kumulatif item SO.</td>
+  </tr>
+  <tr class="alt">
+    <td><code>sales_return_items.below_min_order_qty</code></td>
+    <td><code>BOOLEAN</code></td>
+    <td>Penanda pesanan di bawah 1.000 PCS. Sesuai keputusan final, pesanan &lt; 1.000 PCS <strong>ditolak tegas</strong> (<code>VAL-050</code>).</td>
+  </tr>
+</table>
+
+<h3>E. Tabel Baru: <code>payment_confirmations</code></h3>
+<p>Ditambahkan langsung ke migrasi <code>2026-10-01-000002_CreateD1SalesTables.php</code> dengan CHECK constraint di <code>2026-10-01-000006_CreateConstraintsIndexesAndTriggers.php</code> untuk mencatat riwayat pelunasan DO maupun pembayaran DP SO secara terstruktur.</p>
+<table>
+  <tr>
+    <th style="width:28%;">Kelompok Kolom</th>
+    <th>Rincian Kolom &amp; Aturan</th>
+  </tr>
+  <tr>
+    <td>Relasi &amp; Jenis</td>
+    <td><code>customer_id</code>, <code>sales_order_id</code>, <code>delivery_order_id</code>, <code>payment_type</code> (<code>PELUNASAN_DO</code> / <code>DP</code>), <code>payment_method</code> (<code>TRANSFER</code> / <code>TUNAI</code> / <code>GIRO</code> / <code>LAINNYA</code>).</td>
+  </tr>
+  <tr class="alt">
+    <td>Nominal &amp; Referensi</td>
+    <td><code>amount</code> (&gt; 0), <code>payment_date</code>, <code>payment_reference</code> (<strong>UNIQUE</strong> agar tidak bisa dipakai ulang lintas DO maupun DP).</td>
+  </tr>
+  <tr>
+    <td>Bukti Transfer</td>
+    <td><code>proof_path</code> (wajib untuk metode <code>TRANSFER</code>, disimpan dengan nama acak di <code>writable/uploads/payment_proofs/</code>), <code>proof_original_name</code>, <code>proof_mime_type</code>, <code>proof_size_bytes</code> (maks. 2 MB; JPG/PNG/PDF).</td>
+  </tr>
+  <tr class="alt">
+    <td>Konfirmasi &amp; Refund</td>
+    <td><code>status</code> (<code>CONFIRMED</code> / <code>REFUNDED</code>), <code>confirmed_by</code>, <code>confirmed_at</code>, <code>refunded_by</code>, <code>refunded_at</code>, <code>refund_notes</code>.</td>
+  </tr>
+</table>
+
+<h3>F. Tabel <code>discount_schemes</code> (Dihapus)</h3>
+<p>Kolom dan seluruh logika <code>danger_zone_action</code> (<code>AUTO_CAP</code> / <code>HARD_BLOCK</code>) telah dihapus agar tidak ada lagi pemangkasan diskon otomatis maupun blokir keras pada transaksi penjualan.</p>
+
+<h2>2. Penjelasan Tiap Poin Revisi (Bagian Amel)</h2>
+
+<ol>
+  <li><strong>Harga jual boleh di bawah harga aman, tetapi wajib approval Direksi jika di bawah standar HPP.</strong><br>
+    Semua SO sekarang melalui approval: Zona Aman, Zona Peringatan, maupun kendala limit/DP cukup ke <strong><code>MANAGER_SO</code></strong>. Khusus <strong>Zona Bahaya (di bawah HPP)</strong> otomatis dieskalasi ke <strong><code>DIREKSI</code> (<code>manajemen</code>)</strong> dan Manager SO ditolak <code>403</code>.</li>
+  <li><strong>Evaluasi Sales Order (SO) non-profit beserta alasannya.</strong><br>
+    Saat harga netto di bawah HPP, Sales wajib mengisi <code>non_profit_reason</code> dan <code>non_profit_notes</code> sebelum mengajukan SO. Alasan dan snapshot kredit ditampilkan pada halaman Detail &amp; Approval untuk evaluasi Direksi.</li>
+  <li><strong>Aturan retur: maksimal 20% kumulatif (dan minimal pesanan 1.000 PCS).</strong><br>
+    Pesanan dengan jumlah &lt; 1.000 PCS ditolak di UI maupun backend (<code>VAL-050</code>). Untuk pesanan &ge; 1.000 PCS, retur melebihi 20% kumulatif per item SO ditandai <code>exceeds_qty_limit = true</code> dan wajib menyertakan <code>exception_notes</code> untuk ditinjau Manager SO.</li>
+  <li><strong>Tidak ada ketentuan maksimal 24 jam retur.</strong><br>
+    Blokir keras 24 jam dihapus. Tombol pada daftar retur diperbarui menjadi <strong>Ajukan Retur</strong>, dan form/detail retur menampilkan <strong>durasi sejak barang diterima</strong> (<code>do_received_at_snapshot</code>).</li>
+  <li><strong>Sistem pembayaran jatuh tempo 2 minggu setelah barang datang.</strong><br>
+    Saat DO dikonfirmasi <code>Diterima</code>, sistem otomatis mengisi <code>payment_status = 'BELUM'</code> dan <code>payment_due_date = received_at + 14 hari</code>. Untuk DO non-billable (<code>PENGGANTI</code> retur), kedua kolom dibiarkan <code>NULL</code>.</li>
+  <li><strong>Persyaratan pelunasan atau jaminan (DP) sebelum transaksi diproses.</strong><br>
+    <div class="formula">
+      tersedia = credit_limit - piutang (DO billable BELUM) - open_so (SO aktif belum terkirim, net DP)<br>
+      kurang &nbsp;&nbsp;= (total SO baru - DP terkonfirmasi) - tersedia
+    </div>
+    <ul>
+      <li><code>Draft</code> tidak memotong limit; SO yang kena limit (<code>kurang &gt; 0</code>) disimpan sebagai <strong><code>Draft</code></strong> (<em>Menunggu pelunasan</em> / <em>Menunggu DP</em>).</li>
+      <li>Jika ada piutang dan <code>piutang &gt;= kurang</code>: opsi <strong><code>LUNAS_DULU</code></strong> dan <strong><code>DP</code></strong> aktif. Jika piutang kurang atau nol: hanya <strong><code>DP</code></strong> aktif (divalidasi di backend, bukan hanya UI).</li>
+      <li>Sales Staff mengonfirmasi pelunasan DO atau DP dengan nominal (validasi tidak kurang dari tagihan DO bulat), tanggal, metode, nomor referensi unik, file bukti transfer, dan centang <em>&ldquo;Pastikan dana sudah diterima&rdquo;</em>.</li>
+      <li>DP terkonfirmasi mengurangi nilai efektif SO yang memotong limit. Jika Draft ber-DP dibatalkan, DP ditandai <strong><code>REFUNDED</code></strong>.</li>
+      <li>Saat submit &amp; approve, sistem mengunci baris <code>customers</code> (<code>SELECT ... FOR UPDATE</code>) agar dua Draft tidak memakai limit yang sama secara bersamaan.</li>
+    </ul>
+  </li>
+  <li><strong>Strategi pengembangan bisnis &amp; pemantauan manajemen.</strong><br>
+    Menambahkan <strong>Dashboard Manajemen / Pimpinan</strong> (<code>dashboard/manajemen</code>), membuka akses seluruh laporan (<strong>Laporan Penjualan</strong>, <strong>Status &amp; Pemenuhan SO</strong>, <strong>Laporan Laba Rugi</strong>, serta <strong>Master Log Activity</strong> di <code>audit/logs</code>), menambahkan <strong>filter Status SO</strong> di semua laporan penjualan, akses baca laporan penjualan &amp; status SO bagi Sales Staff, fitur <strong>Unduh CSV &amp; Unduh PDF</strong> berkop PT Jatim Food Nusantara lengkap dengan <strong>tanda tangan QR HMAC-SHA256</strong> (PNG), serta mengunci hak akses perubahan batas kredit customer hanya untuk <strong><code>manajemen</code></strong>.</li>
+</ol>
+
+<h2>3. Perbaikan Stabilitas &amp; UI/UX Pendukung</h2>
+<ul>
+  <li><strong>Sinkronisasi HPP riil D3 pada form Create SO (<code>hppMap</code>):</strong> menghilangkan selisih Total Netto dan minimal DP antara tampilan UI dan validasi backend.</li>
+  <li><strong>Format ribuan otomatis input Rupiah:</strong> pemisah titik otomatis setiap 3 digit saat mengisi nominal DP dan pelunasan DO, disertai pembulatan Rupiah penuh saat validasi pelunasan DO.</li>
+  <li><strong>Notifikasi Draft SO kena limit:</strong> tampil pada Dashboard Sales dan Daftar SO (nama customer, nomor SO, status, tombol <em>Buka SO</em>).</li>
+  <li><strong>Validasi inline &amp; banner error permanen:</strong> pesan penolakan pelunasan DO langsung tampil di dalam modal dan tetap terlihat di atas halaman Detail SO.</li>
+  <li><strong>Perbaikan scroll dropdown notifikasi global:</strong> berlaku di semua domain (mencegah popover tertutup saat di-scroll dan menjaga posisi scroll saat polling refresh).</li>
+  <li><strong>Normalisasi bahasa tombol:</strong> seluruh tombol ekspor diseragamkan menjadi <strong>Unduh CSV</strong> dan <strong>Unduh PDF</strong>, serta tanda tangan PDF SO dirapikan menjadi 2 kolom (<em>Dibuat Oleh (Sales)</em> &amp; <em>Disetujui Oleh</em>).</li>
+</ul>
+
+<h2>4. Hasil Pengujian Otomatis (White Box PHPUnit)</h2>
+<div class="callout">
+  <strong>Perintah:</strong> <code>vendor\bin\phpunit tests\Testing\Sales --testdox --no-coverage</code><br>
+  <strong>Hasil:</strong> <strong>20 Passed</strong> &bull; <strong>0 Failed</strong> &bull; <strong>0 Errors</strong> &bull; <strong>0 Incomplete</strong> &bull; <strong>2 Skipped</strong> (610 assertions)
+</div>
+<p>Dua test yang berstatus <em>Skipped</em> hanya menunggu ketersediaan contoh data transaksi di database development: <code>TC-D1-11-4</code> (retur &gt; 20% kumulatif) dan <code>TC-D1-18-4</code> (DP berstatus <code>REFUNDED</code>). Seluruh pengujian tidak meninggalkan perubahan data di database.</p>
+
+<div class="footer">
+  PT Jatim Food Nusantara &bull; ERP Snack Kentang &bull; Ringkasan Revisi Domain D1 (Sales &amp; Penjualan) — Bagian Amel
+</div>
+
+</body>
+</html>
