@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\D4\Controllers;
 
 use App\Controllers\BaseController;
+use App\Libraries\ExcelExportService;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D4\Exceptions\QcValidationException;
 use App\Modules\D4\Services\D4PdfService;
@@ -354,9 +355,9 @@ class DeliveryOrderController extends BaseController
     }
 
     /**
-     * Ekspor daftar DO ke CSV.
+     * Ekspor daftar DO ke format Excel (.xlsx).
      */
-    public function exportCsv(): ResponseInterface
+    public function exportExcel(): ResponseInterface
     {
         $actor   = $this->resolveActor();
         $filters = [
@@ -368,14 +369,12 @@ class DeliveryOrderController extends BaseController
 
         $rows = $this->doService->getDeliveryOrderList($filters);
 
-        $this->doService->recordExportLog('CSV', $filters, count($rows), $actor, [
+        $this->doService->recordExportLog('XLSX', $filters, count($rows), $actor, [
             'ip_address' => (string) $this->request->getIPAddress(),
             'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
         ]);
 
-        $handle = fopen('php://temp', 'r+');
-        fwrite($handle, "\xEF\xBB\xBF");
-        fputcsv($handle, [
+        $headers = [
             'Nomor DO',
             'Tipe DO',
             'Nomor SO',
@@ -386,37 +385,44 @@ class DeliveryOrderController extends BaseController
             'Alamat Pengiriman',
             'Waktu Kirim',
             'Waktu Diterima',
-        ]);
+        ];
 
+        $dataRows = [];
         foreach ($rows as $r) {
             $billable = ($r['is_billable'] === true || $r['is_billable'] === 't' || $r['is_billable'] === 1 || $r['is_billable'] === '1')
                 ? 'Ditagihkan'
                 : 'Tidak Ditagihkan';
 
-            fputcsv($handle, [
-                $r['do_number'] ?? '',
-                $r['do_type'] ?? '',
-                $r['so_number'] ?? '',
-                $r['return_number'] ?? '',
-                $r['customer_name'] ?? '',
+            $dataRows[] = [
+                (string) ($r['do_number'] ?? ''),
+                (string) ($r['do_type'] ?? ''),
+                (string) ($r['so_number'] ?? ''),
+                (string) ($r['return_number'] ?? ''),
+                (string) ($r['customer_name'] ?? ''),
                 $billable,
-                $r['status'] ?? '',
-                $r['shipping_address'] ?? '',
-                $r['dispatched_at'] ?? '',
-                $r['received_at'] ?? '',
-            ]);
+                (string) ($r['status'] ?? ''),
+                (string) ($r['shipping_address'] ?? ''),
+                (string) ($r['dispatched_at'] ?? ''),
+                (string) ($r['received_at'] ?? ''),
+            ];
         }
 
-        rewind($handle);
-        $csvContent = (string) stream_get_contents($handle);
-        fclose($handle);
-
-        $filename = 'daftar_surat_jalan_do_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv';
+        $excel    = new ExcelExportService();
+        $content  = $excel->generate('Daftar Surat Jalan DO', $headers, $dataRows, []);
+        $filename = 'daftar_surat_jalan_do_' . \App\Libraries\AppClock::fileTimestampWib() . '.xlsx';
 
         return $this->response
-            ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->setStatusCode(200)
+            ->setHeader('Content-Type', ExcelExportService::MIME_XLSX)
             ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
-            ->setBody($csvContent);
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+            ->setBody($content);
+    }
+
+    public function exportCsv(): ResponseInterface
+    {
+        return $this->exportExcel();
     }
 
     /**

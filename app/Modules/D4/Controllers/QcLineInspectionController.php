@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\D4\Controllers;
 
 use App\Controllers\BaseController;
+use App\Libraries\ExcelExportService;
 use App\Models\D4\QcParameterModel;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D4\Exceptions\QcValidationException;
@@ -221,9 +222,9 @@ class QcLineInspectionController extends BaseController
     }
 
     /**
-     * Ekspor Riwayat Inspeksi QC Lini WO ke format CSV.
+     * Ekspor Riwayat Inspeksi QC Lini WO ke format Excel (.xlsx).
      */
-    public function exportCsv(): ResponseInterface
+    public function exportExcel(): ResponseInterface
     {
         $filters = [
             'wo_type'       => (string) ($this->request->getGet('wo_type') ?? ''),
@@ -233,15 +234,12 @@ class QcLineInspectionController extends BaseController
 
         $historyList = $this->qcLineService->getHistoryList($filters);
         $actor       = $this->resolveActor();
-        $this->qcLineService->recordExportLog('CSV', $filters, count($historyList), $actor, [
+        $this->qcLineService->recordExportLog('XLSX', $filters, count($historyList), $actor, [
             'ip_address' => $this->request->getIPAddress(),
             'user_agent' => (string) $this->request->getUserAgent(),
         ]);
 
-        $handle = fopen('php://temp', 'r+');
-        fwrite($handle, "\xEF\xBB\xBF");
-
-        fputcsv($handle, [
+        $headers = [
             'Nomor QCI',
             'Nomor WO',
             'Tahap Lini',
@@ -253,35 +251,41 @@ class QcLineInspectionController extends BaseController
             'Catatan Temuan',
             'Inspektur',
             'Waktu Inspeksi',
-        ]);
+        ];
 
+        $dataRows = [];
         foreach ($historyList as $row) {
-            fputcsv($handle, [
-                $row['inspection_number'],
-                $row['wo_number'],
-                $row['wo_type'] . ' - ' . $row['level_name'],
-                $row['pro_number'],
-                $row['fg_code'] . ' - ' . $row['fg_name'],
-                'Cek ke-' . $row['check_sequence'],
-                $row['result_status'],
-                $row['param_summary'],
-                $row['notes'] !== '' ? $row['notes'] : '-',
-                $row['inspector_name'],
-                $row['inspected_at_fmt'],
-            ]);
+            $dataRows[] = [
+                (string) ($row['inspection_number'] ?? ''),
+                (string) ($row['wo_number'] ?? ''),
+                (string) ($row['wo_type'] ?? '') . ' - ' . (string) ($row['level_name'] ?? ''),
+                (string) ($row['pro_number'] ?? ''),
+                (string) ($row['fg_code'] ?? '') . ' - ' . (string) ($row['fg_name'] ?? ''),
+                'Cek ke-' . (string) ($row['check_sequence'] ?? ''),
+                (string) ($row['result_status'] ?? ''),
+                (string) ($row['param_summary'] ?? ''),
+                ($row['notes'] ?? '') !== '' ? (string) $row['notes'] : '-',
+                (string) ($row['inspector_name'] ?? ''),
+                (string) ($row['inspected_at_fmt'] ?? ''),
+            ];
         }
 
-        rewind($handle);
-        $csvContent = (string) stream_get_contents($handle);
-        fclose($handle);
-
-        $filename = 'riwayat_inspeksi_qc_lini_wo_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv';
+        $excel    = new ExcelExportService();
+        $content  = $excel->generate('Inspeksi QC Lini WO', $headers, $dataRows, []);
+        $filename = 'riwayat_inspeksi_qc_lini_wo_' . \App\Libraries\AppClock::fileTimestampWib() . '.xlsx';
 
         return $this->response
-            ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->setStatusCode(200)
+            ->setHeader('Content-Type', ExcelExportService::MIME_XLSX)
             ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
             ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
-            ->setBody($csvContent);
+            ->setBody($content);
+    }
+
+    public function exportCsv(): ResponseInterface
+    {
+        return $this->exportExcel();
     }
 
     /**

@@ -21,7 +21,8 @@ $bootData = [
         'confirmBase'        => site_url('delivery-orders/__ID__/confirm-received'),
         'confirmPaymentBase' => site_url('delivery-orders/__ID__/confirm-payment'),
         'printBase'          => site_url('delivery-orders/__ID__/print'),
-        'exportCsv'          => site_url('delivery-orders/export/csv'),
+        'exportExcel'        => site_url('delivery-orders/export/xlsx'),
+        'exportCsv'          => site_url('delivery-orders/export/xlsx'),
         'exportPdf'          => site_url('delivery-orders/export/pdf'),
     ],
 ];
@@ -43,8 +44,8 @@ $bootData = [
     </p>
   </div>
   <div class="jfn-page-actions">
-    <a id="btnDoExportCsv" href="<?= site_url('delivery-orders/export/csv') ?>" class="btn-jfn-secondary">
-      Unduh CSV
+    <a id="btnDoExportExcel" href="<?= site_url('delivery-orders/export/xlsx') ?>" class="btn-jfn-secondary">
+      <i class="bi bi-file-earmark-excel"></i> Export Excel
     </a>
     <a id="btnDoExportPdf" href="<?= site_url('delivery-orders/export/pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
       Unduh PDF

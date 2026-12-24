@@ -10,8 +10,8 @@ use Tests\Testing\TestingSupport;
  * Test Case ID : TC-D4-13-1
  * Tipe Uji     : Black Box
  * Alat Uji     : Browser (UI Web), Excel & PDF Viewer
- * Skenario     : QC Inspector ekspor Daftar IR/QCI ke PDF & CSV serta cetak dokumen individual dengan QR tanda tangan resmi
- * Harapan      : Route cetak individual IR, QCI, dan IRR terdaftar; seluruh view print/PDF memanggil DocumentQrSignatureService::renderPdfSignatureHtml().
+ * Skenario     : QC Inspector ekspor Daftar IR/QCI/IRR ke PDF & Excel (.xlsx) serta cetak dokumen individual dengan QR tanda tangan resmi
+ * Harapan      : Route ekspor Excel (.xlsx) dan cetak individual IR, QCI, dan IRR terdaftar; seluruh view print/PDF memanggil DocumentQrSignatureService::renderPdfSignatureHtml().
  *
  * @group blackbox
  */
@@ -19,9 +19,9 @@ final class TC_D4_13_1Test extends TestingSupport
 {
     public function testTC_D4_13_1(): void
     {
-        $this->assertRouteKeywordRegistered('qc/inspection-reports');
-        $this->assertRouteKeywordRegistered('qc/line-inspections');
-        $this->assertRouteKeywordRegistered('qc/return-inspections');
+        $this->assertRouteKeywordRegistered('qc/inspection-reports/export/xlsx');
+        $this->assertRouteKeywordRegistered('qc/line-inspections/export/xlsx');
+        $this->assertRouteKeywordRegistered('qc/return-inspections/export/xlsx');
 
         $views = [
             APPPATH . 'Views/qc/inspection_reports/print.php',
