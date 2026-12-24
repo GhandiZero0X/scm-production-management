@@ -178,7 +178,7 @@ $defaultMethod = $tabs[0]['key'] ?? 'pin';
       </button>
     </div>
 
-    <form id="formVerifyEmailOtp" method="post" action="<?= site_url('auth/verify-otp') ?>" data-login-url="<?= esc(site_url('login'), 'attr') ?>">
+    <form id="formVerifyEmailOtp" method="post" action="<?= site_url('auth/verify-otp') ?>" data-login-url="<?= esc(site_url('login'), 'attr') ?>" data-csrf-name="<?= esc(csrf_token(), 'attr') ?>" data-csrf-hash="<?= esc(csrf_hash(), 'attr') ?>">
       <?= csrf_field() ?>
       <label for="otpCode">Kode OTP (6 Digit Angka)</label>
       <div class="mb-3">

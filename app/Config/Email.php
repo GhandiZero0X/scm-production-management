@@ -61,6 +61,26 @@ class Email extends BaseConfig
     public int $SMTPTimeout = 10;
 
     /**
+     * Optional custom CA bundle path for SMTP TLS peer verification.
+     */
+    public string $SMTPCaFile = '';
+
+    /**
+     * Verify peer SSL/TLS certificate for SMTP connections.
+     */
+    public bool $SMTPVerifyPeer = true;
+
+    /**
+     * Verify peer hostname against SSL/TLS certificate for SMTP connections.
+     */
+    public bool $SMTPVerifyPeerName = true;
+
+    /**
+     * Allow self-signed certificates for SMTP connections.
+     */
+    public bool $SMTPAllowSelfSigned = false;
+
+    /**
      * Enable persistent SMTP connections
      */
     public bool $SMTPKeepAlive = false;
@@ -141,7 +161,11 @@ class Email extends BaseConfig
         $this->SMTPPass    = (string) env('email.SMTPPass', $this->SMTPPass);
         $this->SMTPPort    = (int) env('email.SMTPPort', $this->SMTPPort);
         $this->SMTPCrypto  = (string) env('email.SMTPCrypto', $this->SMTPCrypto);
-        $this->SMTPTimeout = (int) env('email.SMTPTimeout', $this->SMTPTimeout);
+        $this->SMTPTimeout         = max(1, (int) env('email.SMTPTimeout', $this->SMTPTimeout));
+        $this->SMTPCaFile          = $this->resolveCaFilePath((string) env('email.SMTPCaFile', $this->SMTPCaFile));
+        $this->SMTPVerifyPeer      = filter_var(env('email.SMTPVerifyPeer', $this->SMTPVerifyPeer), FILTER_VALIDATE_BOOLEAN);
+        $this->SMTPVerifyPeerName  = filter_var(env('email.SMTPVerifyPeerName', $this->SMTPVerifyPeerName), FILTER_VALIDATE_BOOLEAN);
+        $this->SMTPAllowSelfSigned = filter_var(env('email.SMTPAllowSelfSigned', $this->SMTPAllowSelfSigned), FILTER_VALIDATE_BOOLEAN);
         $this->mailType    = (string) env('email.mailType', $this->mailType);
         $this->charset     = (string) env('email.charset', $this->charset);
         $this->CRLF        = $this->normalizeNewline((string) env('email.CRLF', $this->CRLF));
@@ -166,5 +190,24 @@ class Email extends BaseConfig
         $normalized = str_replace(['\\r\\n', '\\n', '\\r'], ["\r\n", "\n", "\r"], $trimmed);
 
         return in_array($normalized, ["\r\n", "\n", "\r"], true) ? $normalized : "\r\n";
+    }
+
+    private function resolveCaFilePath(string $path): string
+    {
+        $trimmed = trim($path, " \t\"'");
+        if ($trimmed === '') {
+            return '';
+        }
+
+        if (is_file($trimmed)) {
+            return $trimmed;
+        }
+
+        $rootCandidate = ROOTPATH . ltrim($trimmed, '/\\');
+        if (is_file($rootCandidate)) {
+            return $rootCandidate;
+        }
+
+        return $trimmed;
     }
 }

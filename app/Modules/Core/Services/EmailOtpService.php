@@ -258,34 +258,22 @@ class EmailOtpService
             }
         }
 
-        $ttlSeconds   = $this->getTtlSeconds();
-        $ttlMinutes   = $this->getTtlMinutes();
-        $otpCode      = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $otpHash      = password_hash($otpCode, PASSWORD_BCRYPT);
-        $expiresAtTs  = $nowTs + $ttlSeconds;
-        $expiresAt    = $this->formatTimestamp($expiresAtTs);
-        $expiresAtIso = \App\Libraries\AppClock::fromTimestampWib($expiresAtTs)->format(\DateTimeInterface::ATOM);
-
-        $otpId = (int) $this->repo->transaction(function () use ($userId, $otpHash, $expiresAt, $nowStr): int {
-            $this->repo->invalidateUnusedByUserId($userId, $nowStr);
-
-            return $this->repo->insertOtp($userId, $otpHash, $expiresAt, $nowStr);
-        });
-
+        $ttlSeconds  = $this->getTtlSeconds();
+        $ttlMinutes  = $this->getTtlMinutes();
+        $otpCode     = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $otpHash     = password_hash($otpCode, PASSWORD_BCRYPT);
         $fullName    = (string) ($user['full_name'] ?? $user['username'] ?? 'Pengguna');
         $maskedEmail = $this->maskEmail($email);
 
         try {
             $this->mailer->sendOtpCode($email, $fullName, $otpCode, $ttlMinutes);
         } catch (MailDeliveryException|\Throwable $e) {
-            $this->repo->markOtpUsed($otpId, $nowStr);
-
             $this->recordAudit(
                 'AUTH',
                 'OTP_SEND_FAILED',
                 'FAILED',
                 'email_otp_codes',
-                $otpId,
+                $userId,
                 $user,
                 $ipAddress,
                 $userAgent,
@@ -306,6 +294,18 @@ class EmailOtpService
                 'server_duration_ms'  => (int) round((microtime(true) - $startedAt) * 1000),
             ];
         }
+
+        $sentTs       = ($this->clock)();
+        $sentStr      = $this->formatTimestamp($sentTs);
+        $expiresAtTs  = $sentTs + $ttlSeconds;
+        $expiresAt    = $this->formatTimestamp($expiresAtTs);
+        $expiresAtIso = \App\Libraries\AppClock::fromTimestampWib($expiresAtTs)->format(\DateTimeInterface::ATOM);
+
+        $otpId = (int) $this->repo->transaction(function () use ($userId, $otpHash, $expiresAt, $sentStr): int {
+            $this->repo->invalidateUnusedByUserId($userId, $sentStr);
+
+            return $this->repo->insertOtp($userId, $otpHash, $expiresAt, $sentStr);
+        });
 
         $this->recordAudit(
             'AUTH',
@@ -334,7 +334,7 @@ class EmailOtpService
             'expires_in_seconds'  => $ttlSeconds,
             'cooldown_seconds'    => $cooldownSeconds,
             'retry_after_seconds' => $cooldownSeconds,
-            'server_now_unix'     => ($this->clock)(),
+            'server_now_unix'     => $sentTs,
             'server_duration_ms'  => (int) round((microtime(true) - $startedAt) * 1000),
         ];
     }

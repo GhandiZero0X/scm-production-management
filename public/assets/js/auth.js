@@ -190,19 +190,80 @@ if (confirmCheckbox && continueLinks.length > 0) {
     return (Math.max(0, ms) / 1000).toFixed(1).replace('.', ',') + ' dtk';
   }
 
-  function syncCsrfTokens(csrf) {
-    if (!csrf || !csrf.hash) return;
-    var name = csrf.name || 'csrf_test_name';
-    var hash = csrf.hash;
-    var sendBtn = document.getElementById('btnSendOtp');
-    if (sendBtn) {
-      sendBtn.setAttribute('data-csrf-name', name);
-      sendBtn.setAttribute('data-csrf-hash', hash);
+  function getCurrentCsrf() {
+    var sendBtnEl = document.getElementById('btnSendOtp');
+    var verifyFormEl = document.getElementById('formVerifyEmailOtp');
+    var fallbackInput = document.querySelector('input[type="hidden"][name^="csrf"]');
+    var name = (sendBtnEl && sendBtnEl.getAttribute('data-csrf-name'))
+      || (verifyFormEl && verifyFormEl.getAttribute('data-csrf-name'))
+      || (fallbackInput && fallbackInput.name)
+      || 'csrf_test_name';
+    var hash = (sendBtnEl && sendBtnEl.getAttribute('data-csrf-hash'))
+      || (verifyFormEl && verifyFormEl.getAttribute('data-csrf-hash'))
+      || (fallbackInput && fallbackInput.value)
+      || '';
+    return { name: name, hash: hash };
+  }
+
+  function syncCsrfTokens(csrf, headerToken) {
+    var current = getCurrentCsrf();
+    var name = current.name || 'csrf_test_name';
+    var hash = '';
+
+    if (typeof csrf === 'string' && csrf) {
+      hash = csrf;
+    } else if (csrf && typeof csrf === 'object') {
+      if (csrf.name) name = csrf.name;
+      hash = csrf.hash || csrf.token || '';
     }
-    document.querySelectorAll('input[name="' + name + '"]').forEach(function (input) {
+
+    if (!hash && headerToken) {
+      hash = headerToken;
+    }
+
+    if (!hash) return current;
+
+    var sendBtnEl = document.getElementById('btnSendOtp');
+    if (sendBtnEl) {
+      sendBtnEl.setAttribute('data-csrf-name', name);
+      sendBtnEl.setAttribute('data-csrf-hash', hash);
+    }
+
+    var verifyFormEl = document.getElementById('formVerifyEmailOtp');
+    if (verifyFormEl) {
+      verifyFormEl.setAttribute('data-csrf-name', name);
+      verifyFormEl.setAttribute('data-csrf-hash', hash);
+    }
+
+    document.querySelectorAll('input[name="' + name + '"], input[type="hidden"][name^="csrf"]').forEach(function (input) {
       input.value = hash;
     });
+
+    var metaToken = document.querySelector('meta[name="csrf-token"]');
+    if (metaToken) {
+      metaToken.setAttribute('content', hash);
+    }
+
+    return { name: name, hash: hash };
   }
+
+  function syncCsrfFromResponse(payload, headerToken) {
+    var source = null;
+    if (payload && payload.csrf) {
+      source = payload.csrf;
+    } else if (payload && payload.csrf_token) {
+      source = payload.csrf_token;
+    } else if (payload && payload.csrf_hash) {
+      source = payload.csrf_hash;
+    }
+    return syncCsrfTokens(source, headerToken);
+  }
+
+  window.addEventListener('pageshow', function (event) {
+    if (event && event.persisted) {
+      window.location.reload();
+    }
+  });
 
   function showAlert(el, type, message, offlineUrl) {
     if (!el) return;
@@ -256,16 +317,23 @@ if (confirmCheckbox && continueLinks.length > 0) {
 
     return fetch(url, fetchOpts)
       .then(function (response) {
+        var headerCsrf = response.headers.get('X-CSRF-TOKEN') || '';
         var contentType = response.headers.get('content-type') || '';
         if (contentType.indexOf('application/json') !== -1) {
           return response.json().then(function (payload) {
+            var safePayload = payload || {};
+            // Sync rotated CSRF token BEFORE any caller checks response.ok or status
+            syncCsrfFromResponse(safePayload, headerCsrf);
             return {
+              ok: response.ok,
               status: response.status,
-              payload: payload || {},
+              payload: safePayload,
               elapsedMs: Date.now() - startMs
             };
           }).catch(function () {
+            syncCsrfFromResponse(null, headerCsrf);
             return {
+              ok: response.ok,
               status: response.status,
               payload: {},
               elapsedMs: Date.now() - startMs
@@ -273,7 +341,9 @@ if (confirmCheckbox && continueLinks.length > 0) {
           });
         }
 
+        syncCsrfFromResponse(null, headerCsrf);
         return {
+          ok: response.ok,
           status: response.status,
           payload: {},
           elapsedMs: Date.now() - startMs
@@ -305,9 +375,25 @@ if (confirmCheckbox && continueLinks.length > 0) {
       btn.textContent = 'Memverifikasi...';
       if (alertEl) alertEl.className = 'auth-alert d-none';
 
-      var formData = new FormData(form);
+      var latestCsrf = getCurrentCsrf();
       var csrfInput = form.querySelector('input[type="hidden"][name^="csrf"]');
-      var csrfHash = csrfInput ? csrfInput.value : '';
+      if (csrfInput && latestCsrf.hash) {
+        csrfInput.value = latestCsrf.hash;
+      }
+      var formData = new FormData(form);
+      var csrfHash = latestCsrf.hash || (csrfInput ? csrfInput.value : '');
+
+      var authShell = document.querySelector('[data-auth-shell]') || document.querySelector('.page-stage') || document.querySelector('.auth-shell');
+      var restoreVerifyButton = function () {
+        if (authShell) authShell.classList.remove('is-submitting');
+        submitting = false;
+        var validityBoxEl = formId === 'formVerifyEmailOtp' ? document.getElementById('otpValidityBox') : null;
+        var isOtpExpired = validityBoxEl && validityBoxEl.classList.contains('is-expired');
+        btn.disabled = Boolean(isOtpExpired);
+        btn.textContent = originalText;
+        var codeField = form.querySelector('input[name="code"]');
+        if (codeField && !isOtpExpired) codeField.focus();
+      };
 
       fetchWithProgress(form.action, {
         method: 'POST',
@@ -320,11 +406,8 @@ if (confirmCheckbox && continueLinks.length > 0) {
       }, statusEl, 15000)
         .then(function (res) {
           var payload = res.payload || {};
-          if (payload.csrf) {
-            syncCsrfTokens(payload.csrf);
-          }
 
-          if (res.status === 200 && payload.status === 'success') {
+          if (res.ok && payload.status === 'success') {
             if (statusEl) {
               statusEl.className = 'auth-conn-status is-done';
               statusEl.textContent = 'Terverifikasi dalam ' + formatElapsedId(res.elapsedMs) + '. Mengalihkan...';
@@ -353,9 +436,7 @@ if (confirmCheckbox && continueLinks.length > 0) {
             statusEl.className = 'auth-conn-status';
             statusEl.textContent = 'Selesai dalam ' + formatElapsedId(res.elapsedMs) + '.';
           }
-          submitting = false;
-          btn.disabled = false;
-          btn.textContent = originalText;
+          restoreVerifyButton();
         })
         .catch(function (err) {
           var isTimeout = err && err.name === 'AbortError';
@@ -367,9 +448,7 @@ if (confirmCheckbox && continueLinks.length > 0) {
               : 'Koneksi ke server terputus. Silakan periksa jaringan Anda dan coba kembali.'
           );
           if (statusEl) statusEl.className = 'auth-conn-status d-none';
-          submitting = false;
-          btn.disabled = false;
-          btn.textContent = originalText;
+          restoreVerifyButton();
         });
     });
   }
@@ -432,13 +511,33 @@ if (confirmCheckbox && continueLinks.length > 0) {
   var initialCooldown = parseInt(sendBtn.getAttribute('data-initial-cooldown') || '0', 10) || 0;
   var defaultCooldown = parseInt(sendBtn.getAttribute('data-default-cooldown') || '60', 10) || 60;
   var cooldownTimerId = null;
+  var cooldownEndMs = 0;
+  var cooldownAlertActive = false;
   var validityTimerId = null;
+  var validityTickFn = null;
+  var defaultTtlSeconds = validityBox
+    ? (parseInt(validityBox.getAttribute('data-ttl-seconds') || '60', 10) || 60)
+    : 60;
   var isSendingOtp = false;
 
   function stopValidityTimer() {
     if (validityTimerId) {
       clearInterval(validityTimerId);
       validityTimerId = null;
+    }
+    validityTickFn = null;
+  }
+
+  function resetValidityBoxIfInactive() {
+    if (!validityBox) return;
+    var isHidden = validityBox.classList.contains('d-none');
+    var isExpired = validityBox.classList.contains('is-expired');
+    if (isHidden || isExpired || !validityTimerId) {
+      stopValidityTimer();
+      validityBox.className = 'auth-otp-timer mb-3 d-none';
+      if (validityLabel) validityLabel.textContent = 'Sisa masa berlaku kode OTP';
+      if (validityTimerEl) validityTimerEl.textContent = formatSecondsMmSs(defaultTtlSeconds);
+      if (verifyOtpBtn) verifyOtpBtn.disabled = false;
     }
   }
 
@@ -472,8 +571,35 @@ if (confirmCheckbox && continueLinks.length > 0) {
       validityTimerEl.textContent = formatSecondsMmSs(remainingSec);
     };
 
+    validityTickFn = tickValidity;
     tickValidity();
     validityTimerId = setInterval(tickValidity, 1000);
+  }
+
+  function stopCooldownCountdown(buttonLabel) {
+    if (cooldownTimerId) {
+      clearInterval(cooldownTimerId);
+      cooldownTimerId = null;
+    }
+    cooldownEndMs = 0;
+    sendBtn.disabled = false;
+    sendBtn.textContent = buttonLabel || 'Kirim Ulang Kode OTP';
+  }
+
+  function tickCooldown() {
+    if (!cooldownEndMs) return;
+    var remaining = Math.ceil((cooldownEndMs - Date.now()) / 1000);
+    if (remaining <= 0) {
+      stopCooldownCountdown('Kirim Ulang Kode OTP');
+      if (cooldownAlertActive) {
+        cooldownAlertActive = false;
+        feedbackEl.className = 'auth-alert d-none';
+        feedbackEl.textContent = '';
+      }
+      return;
+    }
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Kirim ulang dalam ' + remaining + ' dtk';
   }
 
   function startCooldownCountdown(seconds) {
@@ -484,26 +610,32 @@ if (confirmCheckbox && continueLinks.length > 0) {
 
     var remaining = parseInt(seconds, 10) || 0;
     if (remaining <= 0) {
+      cooldownEndMs = 0;
       sendBtn.disabled = false;
       sendBtn.textContent = 'Kirim Kode OTP';
       return;
     }
 
-    sendBtn.disabled = true;
-    sendBtn.textContent = 'Kirim ulang dalam ' + remaining + ' dtk';
-
-    cooldownTimerId = setInterval(function () {
-      remaining -= 1;
-      if (remaining <= 0) {
-        clearInterval(cooldownTimerId);
-        cooldownTimerId = null;
-        sendBtn.disabled = false;
-        sendBtn.textContent = 'Kirim Ulang Kode OTP';
-      } else {
-        sendBtn.textContent = 'Kirim ulang dalam ' + remaining + ' dtk';
-      }
-    }, 1000);
+    cooldownEndMs = Date.now() + remaining * 1000;
+    tickCooldown();
+    cooldownTimerId = setInterval(tickCooldown, 1000);
   }
+
+  function refreshOtpTimers() {
+    if (cooldownEndMs > 0) {
+      tickCooldown();
+    }
+    if (validityTickFn) {
+      validityTickFn();
+    }
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      refreshOtpTimers();
+    }
+  });
+  window.addEventListener('focus', refreshOtpTimers);
 
   if (initialCooldown > 0) {
     startCooldownCountdown(initialCooldown);
@@ -521,11 +653,22 @@ if (confirmCheckbox && continueLinks.length > 0) {
   sendBtn.addEventListener('click', function () {
     if (isSendingOtp || sendBtn.disabled || !sendUrl) return;
 
+    if (cooldownTimerId) {
+      clearInterval(cooldownTimerId);
+      cooldownTimerId = null;
+      cooldownEndMs = 0;
+    }
+    cooldownAlertActive = false;
+
     isSendingOtp = true;
     sendBtn.disabled = true;
     sendBtn.textContent = 'Mengirim kode OTP...';
-    csrfName = sendBtn.getAttribute('data-csrf-name') || csrfName;
-    csrfHash = sendBtn.getAttribute('data-csrf-hash') || csrfHash;
+    feedbackEl.className = 'auth-alert d-none';
+    feedbackEl.textContent = '';
+
+    var latestCsrf = getCurrentCsrf();
+    csrfName = latestCsrf.name || csrfName;
+    csrfHash = latestCsrf.hash || csrfHash;
 
     var body = encodeURIComponent(csrfName) + '=' + encodeURIComponent(csrfHash);
 
@@ -541,13 +684,12 @@ if (confirmCheckbox && continueLinks.length > 0) {
     }, connStatusEl, 15000)
       .then(function (res) {
         var payload = res.payload || {};
-        if (payload.csrf) {
-          syncCsrfTokens(payload.csrf);
-          csrfName = payload.csrf.name || csrfName;
-          csrfHash = payload.csrf.hash || csrfHash;
-        }
+        var syncedCsrf = getCurrentCsrf();
+        csrfName = syncedCsrf.name || csrfName;
+        csrfHash = syncedCsrf.hash || csrfHash;
 
-        if (res.status === 200 && payload.status === 'success' && payload.data && payload.data.sent) {
+        if (res.ok && payload.status === 'success' && payload.data && payload.data.sent) {
+          cooldownAlertActive = false;
           showAlert(feedbackEl, 'success', payload.message || 'Kode OTP telah dikirim ke email Anda.');
           if (connStatusEl) {
             connStatusEl.className = 'auth-conn-status is-done';
@@ -565,6 +707,7 @@ if (confirmCheckbox && continueLinks.length > 0) {
 
         if (res.status === 429) {
           var retryAfter = parseInt(payload.retry_after_seconds || defaultCooldown, 10) || defaultCooldown;
+          cooldownAlertActive = true;
           showAlert(feedbackEl, 'warning', payload.message || ('Mohon tunggu ' + retryAfter + ' detik sebelum meminta kode OTP baru.'));
           if (connStatusEl) connStatusEl.className = 'auth-conn-status d-none';
           startCooldownCountdown(retryAfter);
@@ -572,6 +715,7 @@ if (confirmCheckbox && continueLinks.length > 0) {
         }
 
         if (res.status === 503 || payload.smtp_failed) {
+          cooldownAlertActive = false;
           showAlert(
             feedbackEl,
             'warning',
@@ -582,8 +726,8 @@ if (confirmCheckbox && continueLinks.length > 0) {
             connStatusEl.className = 'auth-conn-status';
             connStatusEl.textContent = 'Gagal terhubung (' + formatElapsedId(res.elapsedMs) + ').';
           }
-          sendBtn.disabled = false;
-          sendBtn.textContent = 'Coba Kirim Ulang OTP';
+          resetValidityBoxIfInactive();
+          stopCooldownCountdown('Coba Kirim Ulang OTP');
           return;
         }
 
@@ -596,13 +740,15 @@ if (confirmCheckbox && continueLinks.length > 0) {
           return;
         }
 
+        cooldownAlertActive = false;
         showAlert(feedbackEl, 'error', payload.message || 'Gagal memproses permintaan OTP.', offlineUrl);
         if (connStatusEl) connStatusEl.className = 'auth-conn-status d-none';
-        sendBtn.disabled = false;
-        sendBtn.textContent = 'Kirim Kode OTP';
+        resetValidityBoxIfInactive();
+        stopCooldownCountdown('Coba Kirim Ulang OTP');
       })
       .catch(function (err) {
         var isTimeout = err && err.name === 'AbortError';
+        cooldownAlertActive = false;
         showAlert(
           feedbackEl,
           'warning',
@@ -612,8 +758,8 @@ if (confirmCheckbox && continueLinks.length > 0) {
           offlineUrl
         );
         if (connStatusEl) connStatusEl.className = 'auth-conn-status d-none';
-        sendBtn.disabled = false;
-        sendBtn.textContent = 'Coba Kirim Ulang OTP';
+        resetValidityBoxIfInactive();
+        stopCooldownCountdown('Coba Kirim Ulang OTP');
       })
       .finally(function () {
         isSendingOtp = false;

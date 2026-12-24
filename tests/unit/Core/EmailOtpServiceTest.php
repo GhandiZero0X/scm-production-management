@@ -237,9 +237,9 @@ final class EmailOtpServiceTest extends CIUnitTestCase
         $this->assertStringNotContainsString('SMTP_SECRET', $res['message']);
         $this->assertStringNotContainsString('Stack trace', $res['message']);
 
-        // Generated OTP row is invalidated and account is NOT locked
-        $this->assertCount(1, $this->repo->otps);
-        $this->assertNotNull($this->repo->otps[0]['used_at']);
+        // No OTP row persisted, no false cooldown, and account is NOT locked
+        $this->assertCount(0, $this->repo->otps);
+        $this->assertSame(0, $service->getRemainingCooldownSeconds(2));
         $this->assertSame(0, $this->repo->users[2]['failed_login_count']);
         $this->assertNull($this->repo->users[2]['locked_until']);
 
@@ -247,6 +247,15 @@ final class EmailOtpServiceTest extends CIUnitTestCase
         $failLogs = array_values(array_filter($this->audit->records, static fn (array $r): bool => $r['action'] === 'OTP_SEND_FAILED'));
         $this->assertCount(1, $failLogs);
         $this->assertSame('FAILED', $failLogs[0]['status']);
+
+        // Immediate retry succeeds once SMTP recovers (no reload or wait needed)
+        $this->mailer->shouldFail = false;
+        $retry                    = $service->requestOtp(2, '10.10.0.5', 'PHPUnit');
+        $this->assertTrue($retry['sent']);
+        $this->assertFalse($retry['smtp_failed']);
+        $this->assertSame(60, $retry['expires_in_seconds']);
+        $this->assertCount(1, $this->repo->otps);
+        $this->assertNull($this->repo->otps[0]['used_at']);
     }
 
     public function testDisabledFlagAndPasswordResetEmailDelivery(): void
@@ -313,15 +322,149 @@ final class EmailOtpServiceTest extends CIUnitTestCase
 
     public function testSanitizeTechnicalMessageStripsInvalidUtf8AndRedactsSecret(): void
     {
-        $mailer = new \Modules\Core\Services\Ci4SmtpOtpMailer();
-        $raw    = "<b>SMTP TLS Error</b>: \x17\x03\x03\x00\x13\xAF\x9Fzs\xB3K\xB6{I5\xC1\xEFO\x7FOU\x05\xE0_ pass=MY_APP_SECRET";
+        $mailer      = new \Modules\Core\Services\Ci4SmtpOtpMailer();
+        $secret      = 'MY_APP_SECRET';
+        $b64Secret   = base64_encode($secret);
+        $raw         = "<b>SMTP TLS Error</b>: \x17\x03\x03\x00\x13\xAF\x9Fzs\xB3K\xB6{I5\xC1\xEFO\x7FOU\x05\xE0_ pass={$secret} b64={$b64Secret}";
 
-        $clean = $mailer->sanitizeTechnicalMessage($raw, 'MY_APP_SECRET');
+        $clean = $mailer->sanitizeTechnicalMessage($raw, $secret);
 
         $this->assertTrue(mb_check_encoding($clean, 'UTF-8'));
-        $this->assertStringNotContainsString('MY_APP_SECRET', $clean);
+        $this->assertStringNotContainsString($secret, $clean);
+        $this->assertStringNotContainsString($b64Secret, $clean);
         $this->assertStringContainsString('***', $clean);
         $this->assertNotFalse(json_encode(['detail' => $clean]));
+    }
+
+    public function testEmailConfigLoadsTlsCaFileVerifyPeerAndTimeout(): void
+    {
+        $prevCa      = $_ENV['email.SMTPCaFile'] ?? null;
+        $prevVerify  = $_ENV['email.SMTPVerifyPeer'] ?? null;
+        $prevTimeout = $_ENV['email.SMTPTimeout'] ?? null;
+
+        try {
+            $_ENV['email.SMTPCaFile']       = "'writable/certs/smtp-ca-bundle.pem'";
+            $_SERVER['email.SMTPCaFile']    = "'writable/certs/smtp-ca-bundle.pem'";
+            $_ENV['email.SMTPVerifyPeer']   = 'true';
+            $_SERVER['email.SMTPVerifyPeer'] = 'true';
+            $_ENV['email.SMTPTimeout']      = '10';
+            $_SERVER['email.SMTPTimeout']   = '10';
+
+            $cfg = new \Config\Email();
+            $this->assertSame(10, $cfg->SMTPTimeout);
+            $this->assertTrue($cfg->SMTPVerifyPeer);
+            $this->assertTrue($cfg->SMTPVerifyPeerName);
+            $this->assertFalse($cfg->SMTPAllowSelfSigned);
+            $this->assertStringContainsString('smtp-ca-bundle.pem', $cfg->SMTPCaFile);
+        } finally {
+            foreach (['email.SMTPCaFile' => $prevCa, 'email.SMTPVerifyPeer' => $prevVerify, 'email.SMTPTimeout' => $prevTimeout] as $key => $prev) {
+                if ($prev === null) {
+                    unset($_ENV[$key], $_SERVER[$key]);
+                } else {
+                    $_ENV[$key]    = $prev;
+                    $_SERVER[$key] = $prev;
+                }
+            }
+        }
+    }
+
+    public function testAuthSendOtpAndVerifyOtpJsonResponsesAlwaysIncludeCsrfTokenAndHeader(): void
+    {
+        $appConfig = new \Config\App();
+        $session   = \Config\Services::session();
+
+        $makeController = function (\Modules\Core\Services\AuthService $authService, string $uriPath) use ($appConfig): \App\Controllers\Auth {
+            $req = new \CodeIgniter\HTTP\IncomingRequest(
+                $appConfig,
+                new \CodeIgniter\HTTP\SiteURI($appConfig, $uriPath),
+                null,
+                new \CodeIgniter\HTTP\UserAgent()
+            );
+            $req->setHeader('X-Requested-With', 'XMLHttpRequest');
+            $req->setHeader('Accept', 'application/json');
+            $res = new \CodeIgniter\HTTP\Response($appConfig);
+
+            $controller = new \App\Controllers\Auth($authService);
+            $controller->initController($req, $res, \Config\Services::logger());
+
+            return $controller;
+        };
+
+        $assertCsrfContract = function (\CodeIgniter\HTTP\ResponseInterface $response): array {
+            $body = json_decode((string) $response->getBody(), true);
+            $this->assertIsArray($body);
+            $this->assertNotEmpty($body['csrf_token'] ?? '');
+            $this->assertSame($body['csrf_token'], $body['csrf_hash'] ?? '');
+            $this->assertSame($body['csrf_token'], $body['csrf']['hash'] ?? '');
+            $this->assertSame($body['csrf_token'], $response->getHeaderLine('X-CSRF-TOKEN'));
+
+            return $body;
+        };
+
+        $mockAuth = $this->createMock(\Modules\Core\Services\AuthService::class);
+        $mockAuth->method('assertPendingStage')->willReturn(2);
+
+        // 1. 200 success
+        $mockAuth->expects($this->exactly(3))
+            ->method('resendOtpForPendingUser')
+            ->willReturnOnConsecutiveCalls(
+                [
+                    'enabled'            => true,
+                    'sent'               => true,
+                    'smtp_failed'        => false,
+                    'message'            => 'OTP terkirim',
+                    'expires_at'         => '2026-12-24T09:01:00+07:00',
+                    'expires_in_seconds' => 60,
+                    'cooldown_seconds'   => 60,
+                    'server_now_unix'    => $this->nowTs,
+                ],
+                [
+                    'enabled'            => true,
+                    'sent'               => false,
+                    'smtp_failed'        => true,
+                    'message'            => 'Gagal mengirim OTP',
+                    'expires_at'         => null,
+                    'expires_in_seconds' => 0,
+                    'cooldown_seconds'   => 0,
+                    'server_now_unix'    => $this->nowTs,
+                ],
+                $this->throwException(DomainValidationException::tooManyRequests('VAL-007', 'Tunggu 45 detik.', ['retry_after_seconds' => ['45']]))
+            );
+
+        $session->set([
+            'auth_pending_user_id'    => 2,
+            'auth_pending_stage'      => \Modules\Core\Services\AuthService::STAGE_MFA_VERIFY,
+            'auth_pending_expires_at' => time() + 600,
+        ]);
+
+        $r200 = $makeController($mockAuth, 'auth/otp/send')->sendOtp();
+        $this->assertSame(200, $r200->getStatusCode());
+        $assertCsrfContract($r200);
+
+        $r503 = $makeController($mockAuth, 'auth/otp/send')->sendOtp();
+        $this->assertSame(503, $r503->getStatusCode());
+        $body503 = $assertCsrfContract($r503);
+        $this->assertTrue($body503['smtp_failed']);
+
+        $r429 = $makeController($mockAuth, 'auth/otp/send')->sendOtp();
+        $this->assertSame(429, $r429->getStatusCode());
+        $body429 = $assertCsrfContract($r429);
+        $this->assertSame(45, $body429['retry_after_seconds']);
+
+        // 2. 401 when pending session invalid
+        $mockAuth401 = $this->createMock(\Modules\Core\Services\AuthService::class);
+        $mockAuth401->method('assertPendingStage')->willThrowException(DomainValidationException::unauthorized('VAL-009', 'Sesi berakhir.'));
+        $r401 = $makeController($mockAuth401, 'auth/otp/send')->sendOtp();
+        $this->assertSame(401, $r401->getStatusCode());
+        $assertCsrfContract($r401);
+
+        // 3. 422 on verifyOtp wrong code
+        $mockAuth422 = $this->createMock(\Modules\Core\Services\AuthService::class);
+        $mockAuth422->method('assertPendingStage')->willReturn(2);
+        $mockAuth422->method('verifyMfa')->willThrowException(DomainValidationException::unprocessable('VAL-007', 'Kode OTP tidak valid.'));
+        $r422 = $makeController($mockAuth422, 'auth/verify-otp')->verifyOtp();
+        $this->assertSame(422, $r422->getStatusCode());
+        $assertCsrfContract($r422);
     }
 
     public function testRequestOtpHandlesNonUtf8SmtpExceptionAndReturnsValidJsonFallback(): void
