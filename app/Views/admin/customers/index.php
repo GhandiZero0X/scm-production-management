@@ -4,8 +4,10 @@
  * @var list<array<string, mixed>> $customers
  * @var array<string, string> $filters
  */
-$customers = $customers ?? [];
-$filters   = $filters ?? ['q' => '', 'status' => ''];
+$customers        = $customers ?? [];
+$filters          = $filters ?? ['q' => '', 'status' => ''];
+$currentRole      = strtolower(trim((string) session()->get('role_code')));
+$showCreditColumn = ($currentRole !== 'admin_master');
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
@@ -17,7 +19,6 @@ $filters   = $filters ?? ['q' => '', 'status' => ''];
     </div>
     <div class="jfn-page-actions">
         <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
-        <?php $currentRole = strtolower(trim((string) session()->get('role_code'))); ?>
         <?php if ($currentRole !== 'sales'): ?>
             <a href="<?= site_url('admin/export/customers') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
                 <i class="bi bi-file-earmark-excel"></i> Export Excel
@@ -61,7 +62,9 @@ $filters   = $filters ?? ['q' => '', 'status' => ''];
                     <th>Nama Customer</th>
                     <th>Kontak / Telepon</th>
                     <th>Alamat Pengiriman</th>
-                    <th class="jfn-num">Batas Kredit</th>
+                    <?php if ($showCreditColumn): ?>
+                        <th class="jfn-num">Batas Kredit</th>
+                    <?php endif; ?>
                     <th class="jfn-num">Termin</th>
                     <th>Status</th>
                     <th class="text-end">Aksi</th>
@@ -70,7 +73,7 @@ $filters   = $filters ?? ['q' => '', 'status' => ''];
             <tbody>
                 <?php if ($customers === []): ?>
                     <tr>
-                        <td colspan="8" class="jfn-empty-state">Tidak ada data customer sesuai filter.</td>
+                        <td colspan="<?= $showCreditColumn ? 8 : 7 ?>" class="jfn-empty-state">Tidak ada data customer sesuai filter.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($customers as $c): ?>
@@ -80,7 +83,9 @@ $filters   = $filters ?? ['q' => '', 'status' => ''];
                             <td class="fw-semibold"><?= esc((string) $c['name']) ?></td>
                             <td class="jfn-mono jfn-nowrap"><?= esc((string) $c['contact_info']) ?></td>
                             <td><?= esc((string) $c['shipping_address']) ?></td>
-                            <td class="jfn-num jfn-nowrap fw-semibold">Rp <?= number_format((float) ($c['credit_limit'] ?? 0), 0, ',', '.') ?></td>
+                            <?php if ($showCreditColumn): ?>
+                                <td class="jfn-num jfn-nowrap fw-semibold">Rp <?= number_format((float) ($c['credit_limit'] ?? 0), 0, ',', '.') ?></td>
+                            <?php endif; ?>
                             <td class="jfn-num jfn-nowrap"><?= (int) ($c['payment_term_days'] ?? 14) ?> hari</td>
                             <td>
                                 <?php if ($isActive): ?>
@@ -91,8 +96,8 @@ $filters   = $filters ?? ['q' => '', 'status' => ''];
                             </td>
                             <td class="text-end jfn-nowrap">
                                 <div class="d-inline-flex gap-1">
-                                    <?php if ((string) session()->get('role_code') === 'admin_master'): ?>
-                                        <a href="<?= site_url('admin/customers/' . $c['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">Detail / Ubah</a>
+                                    <?php if ($currentRole === 'admin_master'): ?>
+                                        <a href="<?= site_url('admin/customers/' . $c['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">Ubah</a>
                                         <form method="post" action="<?= site_url('admin/customers/' . $c['id'] . '/toggle-status') ?>" class="d-inline js-confirm-form"
                                             data-confirm-title="<?= $isActive ? 'Nonaktifkan Customer' : 'Aktifkan Customer' ?>"
                                             data-confirm-msg="Yakin ingin <?= $isActive ? 'menonaktifkan' : 'mengaktifkan' ?> customer <?= esc((string) $c['name']) ?>?">
