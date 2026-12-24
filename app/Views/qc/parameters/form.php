@@ -78,7 +78,10 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
     <section class="jfn-info-card">
         <div class="jfn-card-header">
             <div>
-                <h2 class="jfn-h3 mb-0">Identitas &amp; Tahap Inspeksi</h2>
+                <h2 class="jfn-section-title">
+                    <span class="jfn-step-num" aria-hidden="true">1</span>
+                    <span>Identitas &amp; Tahap Inspeksi</span>
+                </h2>
                 <div class="jfn-caption">Tentukan tahap inspeksi, kode unik parameter, nama pengujian mutu, dan tipe pengukurannya</div>
             </div>
         </div>
@@ -135,7 +138,10 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
     <section class="jfn-card">
         <div class="jfn-card-header">
             <div>
-                <h2 class="jfn-h3 mb-0">Standar Batas &amp; Label Hasil Uji</h2>
+                <h2 class="jfn-section-title">
+                    <span class="jfn-step-num" aria-hidden="true">2</span>
+                    <span>Standar Batas &amp; Label Hasil Uji</span>
+                </h2>
                 <div class="jfn-caption">Atur ambang batas numerik (bila tipe numerik) serta label status lulus dan gagal</div>
             </div>
         </div>

@@ -29,15 +29,16 @@ $bootData = [
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('styles') ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/warehouse-do-dispatch.css') ?>">
 <link rel="stylesheet" href="<?= base_url('assets/css/logistics-delivery-order.css') ?>">
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
 <!-- Page Header -->
 <div class="jfn-page-header">
-  <div class="jfn-page-title-wrap">
-    <h1 class="jfn-page-title">Daftar &amp; Status Surat Jalan (DO)</h1>
-    <p class="jfn-page-subtitle">
+  <div>
+    <h1 class="jfn-h1">Surat Jalan (Delivery Order)</h1>
+    <p class="jfn-caption mt-1 mb-0">
       Pantau surat jalan tipe Reguler, Reject, dan Pengganti beserta status penagihan, jatuh tempo pembayaran, dan waktu terima pelanggan.
     </p>
   </div>
@@ -51,77 +52,97 @@ $bootData = [
   </div>
 </div>
 
-<!-- 4 KPI Cards -->
-<div class="row g-3 mb-4">
-  <div class="col-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--gold">
-      <div class="jfn-kpi-label">Total DO Aktif</div>
-      <div class="jfn-kpi-value" id="kpiDoTotalAll"><?= number_format((int) ($kpis['total_all'] ?? 0), 0, ',', '.') ?> DO</div>
-      <div class="jfn-kpi-sub">Seluruh tipe Surat Jalan</div>
-    </div>
-  </div>
-  <div class="col-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--amber">
-      <div class="jfn-kpi-label">Siap Kirim</div>
-      <div class="jfn-kpi-value" id="kpiDoReadyCount"><?= number_format((int) ($kpis['ready_count'] ?? 0), 0, ',', '.') ?> DO</div>
-      <div class="jfn-kpi-sub">Menunggu picking / keluar gudang</div>
-    </div>
-  </div>
-  <div class="col-6 col-xl-3">
+<!-- 4 KPI Cards (selaras warehouse) -->
+<div class="row g-3 mb-3">
+  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--blue">
-      <div class="jfn-kpi-label">Dalam Pengiriman (Kirim)</div>
-      <div class="jfn-kpi-value" id="kpiDoTransitCount"><?= number_format((int) ($kpis['transit_count'] ?? 0), 0, ',', '.') ?> DO</div>
-      <div class="jfn-kpi-sub">Menunggu konfirmasi diterima</div>
+      <div class="jfn-kpi-title">Total DO Aktif</div>
+      <div class="jfn-kpi-value" id="kpiDoTotalAll"><?= number_format((int) ($kpis['total_all'] ?? 0), 0, ',', '.') ?> DO</div>
+      <div class="jfn-kpi-caption">Seluruh tipe Surat Jalan</div>
     </div>
   </div>
-  <div class="col-6 col-xl-3">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--amber">
+      <div class="jfn-kpi-title">Siap Kirim</div>
+      <div class="jfn-kpi-value" id="kpiDoReadyCount"><?= number_format((int) ($kpis['ready_count'] ?? 0), 0, ',', '.') ?> DO</div>
+      <div class="jfn-kpi-caption">Menunggu pengambilan / keluar gudang</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--blue">
+      <div class="jfn-kpi-title">Dalam Pengiriman</div>
+      <div class="jfn-kpi-value" id="kpiDoTransitCount"><?= number_format((int) ($kpis['transit_count'] ?? 0), 0, ',', '.') ?> DO</div>
+      <div class="jfn-kpi-caption">Menunggu konfirmasi diterima</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--green">
-      <div class="jfn-kpi-label">Diterima</div>
+      <div class="jfn-kpi-title">Diterima</div>
       <div class="jfn-kpi-value" id="kpiDoReceivedCount"><?= number_format((int) ($kpis['received_count'] ?? 0), 0, ',', '.') ?> DO</div>
-      <div class="jfn-kpi-sub">Terkonfirmasi diterima pelanggan</div>
+      <div class="jfn-kpi-caption">Terkonfirmasi diterima pelanggan</div>
     </div>
   </div>
 </div>
 
-<!-- Workspace Card with 2 Tabs (Form Buat DO muncul saat pilih SO) -->
+<!-- Workspace Card (2 Tab: Antrean & Riwayat, selaras warehouse/do_dispatch/index.php) -->
 <div class="jfn-card">
-  <div class="jfn-tabs-bar" role="tablist" aria-label="Alur Surat Jalan">
-    <button type="button"
-            class="jfn-tab-btn <?= $activeTab === 'history' ? 'is-active' : '' ?>"
-            data-do-tab="history"
-            role="tab"
-            aria-selected="<?= $activeTab === 'history' ? 'true' : 'false' ?>">
-      Riwayat Surat Jalan
-      <span id="tabHistoryDoBadge" class="jfn-chip-neutral" <?= empty($doList) ? 'hidden' : '' ?>><?= count($doList) ?></span>
-    </button>
-     <button type="button"
-            class="jfn-tab-btn <?= in_array($activeTab, ['list', 'create'], true) ? 'is-active' : '' ?>"
-            data-do-tab="list"
-            role="tab"
-            aria-selected="<?= in_array($activeTab, ['list', 'create'], true) ? 'true' : 'false' ?>">
-      Daftar &amp; Status DO
-      <span id="tabOpenSoBadge" class="jfn-chip-info" <?= empty($openSalesOrders) ? 'hidden' : '' ?>><?= count($openSalesOrders) ?></span>
-    </button>
-    <button type="button"
-            class="jfn-tab-btn <?= $activeTab === 'confirm' ? 'is-active' : '' ?>"
-            data-do-tab="confirm"
-            role="tab"
-            aria-selected="<?= $activeTab === 'confirm' ? 'true' : 'false' ?>">
-      Konfirmasi Diterima
-      <span id="tabConfirmBadge" class="jfn-chip-warning" <?= ((int) ($kpis['transit_count'] ?? 0)) === 0 ? 'hidden' : '' ?>><?= (int) ($kpis['transit_count'] ?? 0) ?></span>
-    </button>
+  <div class="jfn-do-tabs" role="tablist" aria-label="Alur Surat Jalan">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <button type="button"
+              class="jfn-do-tab <?= in_array($activeTab, ['list', 'create', 'confirm'], true) ? 'is-active' : '' ?>"
+              data-do-tab="list"
+              role="tab"
+              aria-selected="<?= in_array($activeTab, ['list', 'create', 'confirm'], true) ? 'true' : 'false' ?>">
+        <span>Antrean DO</span>
+        <span id="tabOpenSoBadge" class="jfn-do-tab-count" <?= empty($openSalesOrders) ? 'hidden' : '' ?>><?= count($openSalesOrders) ?></span>
+      </button>
+      <button type="button"
+              class="jfn-do-tab <?= $activeTab === 'history' ? 'is-active' : '' ?>"
+              data-do-tab="history"
+              role="tab"
+              aria-selected="<?= $activeTab === 'history' ? 'true' : 'false' ?>">
+        <span>Riwayat DO</span>
+        <span id="tabHistoryDoBadge" class="jfn-do-tab-count" <?= empty($doList) ? 'hidden' : '' ?>><?= count($doList) ?></span>
+      </button>
+    </div>
   </div>
 
-  <!-- TAB 1: DAFTAR & STATUS DO -->
+  <!-- TAB 1: ANTREAN DO -->
   <section data-do-panel="list" <?= $activeTab === 'list' ? '' : 'hidden class="d-none"' ?>>
     <!-- Antrean Sales Order Siap Dibuatkan DO -->
     <div class="mb-4" id="doOpenSoSection">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-        <div class="d-flex align-items-center gap-2">
-          <span class="jfn-tag-gold">Siap Kirim SO</span>
-          <h2 class="h6 fw-bold mb-0">Antrean Sales Order (SO) Siap Dibuatkan Surat Jalan</h2>
+      <div class="d-flex flex-column gap-2 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="jfn-tag-gold">Siap Kirim SO</span>
+            <h2 class="jfn-h3 mb-0">Antrean Sales Order (SO) Siap Dibuatkan Surat Jalan</h2>
+          </div>
+          <div class="text-muted small" id="soTableCount">Menampilkan <?= count($openSalesOrders) ?> Sales Order</div>
         </div>
-        <span class="text-muted small">Klik baris atau tombol <strong>Buat DO</strong> untuk langsung mengisi form Surat Jalan</span>
+
+        <div class="do-filter-bar">
+          <div class="do-filter-item--search">
+            <input id="soFilterSearch" type="search" class="form-control form-control-sm" placeholder="Cari Nomor SO / Pelanggan / Produk..." aria-label="Cari Sales Order">
+          </div>
+          <div class="do-filter-item--select">
+            <select id="soFilterType" class="form-select form-select-sm" aria-label="Filter Tipe SO">
+              <option value="ALL">Semua Tipe</option>
+              <option value="REGULER">REGULER</option>
+              <option value="REJECT">REJECT</option>
+              <option value="PENGGANTI">PENGGANTI</option>
+            </select>
+          </div>
+          <div class="do-filter-item--select">
+            <select id="soFilterStock" class="form-select form-select-sm" aria-label="Filter Ketersediaan Stok">
+              <option value="ALL">Semua Stok</option>
+              <option value="AVAILABLE">Stok Tersedia</option>
+              <option value="EMPTY">Stok Kosong</option>
+            </select>
+          </div>
+          <div>
+            <button type="button" id="btnResetSoFilter" class="btn-jfn-secondary btn-sm">Reset</button>
+          </div>
+        </div>
       </div>
 
       <div class="jfn-table-wrap">
@@ -190,6 +211,8 @@ $bootData = [
             <th>Ref SO / Retur</th>
             <th>Pelanggan</th>
             <th>Penagihan</th>
+            <th>Dikirim</th>
+            <th>Diterima</th>
             <th>Status</th>
             <th class="text-end">Aksi</th>
           </tr>
@@ -200,65 +223,62 @@ $bootData = [
     <div id="doTablePagination" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3"></div>
   </section>
 
-  <!-- PANEL 2: BUAT DO BARU (Muncul saat pilih SO dari daftar) -->
+  <!-- PANEL 2: BUAT DO BARU (selaras pola warehouse form bernomor) -->
   <section data-do-panel="create" <?= $activeTab === 'create' ? '' : 'hidden class="d-none"' ?>>
-    <div class="mb-4">
-      <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
-        <div class="d-flex align-items-center gap-2">
-          <span class="jfn-tag-gold">Data Utama</span>
-          <h2 class="h6 fw-bold mb-0">Form Buat Surat Jalan (DO) Baru</h2>
-        </div>
-        <button type="button" id="btnBackToDoList" class="btn-jfn-ghost btn-sm">&larr; Kembali ke Daftar &amp; Status DO</button>
-      </div>
+    <div class="jfn-card-header mb-3 pb-2 border-bottom">
+      <h2 class="jfn-section-title">
+        <span class="jfn-step-num" aria-hidden="true">1</span>
+        <span>Data Surat Jalan (DO) Baru</span>
+      </h2>
+      <button type="button" id="btnBackToDoList" class="btn-jfn-secondary btn-sm">&larr; Kembali ke Daftar</button>
+    </div>
 
-      <div id="doSelectedSoCard" class="p-3 rounded border bg-light mb-3" hidden>
-        <div class="row g-2 align-items-center">
-          <div class="col-md-4">
-            <div class="text-muted" style="font-size:11px;">Pesanan Penjualan (SO)</div>
-            <div class="fw-bold text-dark" id="doSelectedSoNumber">-</div>
-          </div>
-          <div class="col-md-5">
-            <div class="text-muted" style="font-size:11px;">Pelanggan</div>
-            <div class="fw-semibold text-dark" id="doSelectedSoCustomer">-</div>
-          </div>
-          <div class="col-md-3 text-md-end">
-            <div class="text-muted" style="font-size:11px;">Tipe SO</div>
-            <span id="doSelectedSoTypeChip" class="jfn-chip-info">-</span>
-          </div>
-        </div>
+    <div id="doSelectedSoCard" class="row g-3 pb-3 mb-3 border-bottom" hidden>
+      <div class="col-12 col-md-4">
+        <div class="jfn-kv-label">Pesanan Penjualan (SO)</div>
+        <div class="jfn-kv-value jfn-mono fw-semibold" id="doSelectedSoNumber">-</div>
       </div>
-
-      <div class="row g-3 mb-3">
-        <div class="col-md-6">
-          <label for="doInputTypeDisplay" class="form-label fw-semibold small">Tipe DO</label>
-          <input type="hidden" id="doInputType" value="REGULER">
-          <input type="text" id="doInputTypeDisplay" class="form-control bg-light fw-medium" readonly value="REGULER (Gudang Barang Jadi)">
-        </div>
-        <div class="col-md-6">
-          <label for="doInputCustomerContact" class="form-label fw-semibold small">PIC / Kontak Customer</label>
-          <input type="text" id="doInputCustomerContact" class="form-control bg-light fw-medium" readonly value="-">
-        </div>
+      <div class="col-12 col-md-5">
+        <div class="jfn-kv-label">Pelanggan</div>
+        <div class="jfn-kv-value fw-semibold" id="doSelectedSoCustomer">-</div>
       </div>
-
-      <div class="row g-3">
-        <div class="col-md-7">
-          <label for="doInputAddress" class="form-label fw-semibold small">Alamat Pengiriman</label>
-          <input id="doInputAddress" type="text" class="form-control bg-light">
-        </div>
-        <div class="col-md-5">
-          <label for="doInputNotes" class="form-label fw-semibold small">Catatan Pengiriman</label>
-          <input id="doInputNotes" type="text" class="form-control" placeholder="Armada / instruksi pengiriman (opsional)...">
-        </div>
+      <div class="col-12 col-md-3">
+        <div class="jfn-kv-label">Tipe SO</div>
+        <div class="jfn-kv-value"><span id="doSelectedSoTypeChip" class="jfn-chip jfn-chip-blue">-</span></div>
       </div>
     </div>
 
-    <div class="mb-3">
-      <div class="d-flex align-items-center gap-2 mb-2">
-        <span class="jfn-tag-neutral">Rincian</span>
-        <h2 class="h6 fw-bold mb-0">Detail Item Pengiriman</h2>
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-6">
+        <label for="doInputTypeDisplay" class="form-label jfn-label">Tipe DO</label>
+        <input type="hidden" id="doInputType" value="REGULER">
+        <input type="text" id="doInputTypeDisplay" class="form-control bg-light fw-medium" readonly value="REGULER (Gudang Barang Jadi)">
       </div>
+      <div class="col-12 col-md-6">
+        <label for="doInputCustomerContact" class="form-label jfn-label">PIC / Kontak Pelanggan</label>
+        <input type="text" id="doInputCustomerContact" class="form-control bg-light fw-medium" readonly value="-">
+      </div>
+    </div>
 
-      <div class="jfn-table-wrap">
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-md-7">
+        <label for="doInputAddress" class="form-label jfn-label">Alamat Pengiriman</label>
+        <input id="doInputAddress" type="text" class="form-control bg-light" readonly placeholder="Otomatis dari alamat Sales Order...">
+      </div>
+      <div class="col-12 col-md-5">
+        <label for="doInputNotes" class="form-label jfn-label">Catatan Pengiriman</label>
+        <input id="doInputNotes" type="text" class="form-control" placeholder="Armada / instruksi pengiriman (opsional)...">
+      </div>
+    </div>
+
+    <div class="jfn-card-header mb-2">
+      <h2 class="jfn-section-title">
+        <span class="jfn-step-num" aria-hidden="true">2</span>
+        <span>Detail Item Pengiriman</span>
+      </h2>
+    </div>
+
+      <div class="jfn-table-wrap mb-3">
         <table class="jfn-table">
           <thead>
             <tr>
@@ -275,10 +295,9 @@ $bootData = [
           <tbody id="doCreateItemsBody"></tbody>
         </table>
       </div>
-    </div>
 
-    <div class="d-flex justify-content-end gap-2 pt-3 border-top">
-      <button type="button" id="btnResetDoCreate" class="btn-jfn-ghost">Reset</button>
+    <div class="jfn-card-footer">
+      <button type="button" id="btnResetDoCreate" class="btn-jfn-secondary">Reset</button>
       <button type="button" id="btnSubmitDoCreate" class="btn-jfn-primary" disabled>Simpan Surat Jalan (Siap Kirim)</button>
     </div>
   </section>
@@ -289,7 +308,7 @@ $bootData = [
     <div id="doConfirmListSection">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-          <h2 class="h6 fw-bold mb-1">Antrean Konfirmasi Diterima (Status: Kirim)</div>
+          <h2 class="jfn-h3 mb-1">Antrean Konfirmasi Diterima (Status: Kirim)</h2>
         </div>
       </div>
 
@@ -337,13 +356,6 @@ $bootData = [
             <div class="small text-muted" id="doConfirmTargetAddress">-</div>
           </div>
         </div>
-        <div class="col-md-4">
-          <div class="p-3 rounded border bg-light h-100 d-flex flex-column justify-content-center">
-            <div class="text-muted small">Ketentuan Pengajuan Retur</div>
-            <div class="fw-bold text-dark fs-6" id="doConfirmReturnWindowTitle">Tanpa Blokir 24 Jam</div>
-            <div class="small text-muted" id="doConfirmReturnWindowSub">Waktu terima dicatat sebagai acuan durasi retur</div>
-          </div>
-        </div>
       </div>
 
       <div class="mb-4">
@@ -370,7 +382,7 @@ $bootData = [
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
           <div class="d-flex align-items-center gap-2">
             <span class="jfn-tag-gold">Serah Terima</span>
-            <h3 class="h6 fw-bold mb-0">Data Serah Terima &amp; Penguncian Waktu Terima</h3>
+            <h3 class="h6 fw-bold mb-0">Data Serah Terima</h3>
           </div>
           <span class="text-muted small">Wajib mengisi nama penerima dan waktu penerimaan barang</span>
         </div>
@@ -422,7 +434,7 @@ $bootData = [
           </div>
           <input type="hidden" id="doPaymentTargetId" value="">
           <div>
-            <div class="text-muted small">Nomor DO &amp; Customer</div>
+            <div class="text-muted small">Nomor DO &amp; Pelanggan</div>
             <div class="fw-bold" id="doPaymentTargetLabel">-</div>
           </div>
           <div>

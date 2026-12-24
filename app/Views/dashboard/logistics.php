@@ -1,156 +1,376 @@
 <?php
 /**
+ * Dashboard Logistik & Pengiriman Surat Jalan (Domain D4)
+ * Diselaraskan dengan layout app/Views/dashboard/qc.php
+ *
  * @var \CodeIgniter\View\View $this
  * @var array<string, int> $kpis
  * @var list<array<string, mixed>> $openSalesOrders
  * @var list<array<string, mixed>> $inTransitDos
  * @var list<array<string, mixed>> $recentDos
+ * @var list<array<string, mixed>> $allDos
  */
+
 $kpis            = $kpis ?? [];
 $openSalesOrders = $openSalesOrders ?? [];
 $inTransitDos    = $inTransitDos ?? [];
 $recentDos       = $recentDos ?? [];
+$allDos          = $allDos ?? $recentDos;
+
+$totalAll      = (int) ($kpis['total_all'] ?? count($allDos));
+$readyCount    = (int) ($kpis['ready_count'] ?? 0);
+$transitCount  = (int) ($kpis['transit_count'] ?? count($inTransitDos));
+$receivedCount = (int) ($kpis['received_count'] ?? 0);
+$openSoCount   = count($openSalesOrders);
+
+$receiveRate = $totalAll > 0 ? round(($receivedCount / $totalAll) * 100, 1) : 0.0;
+$readyPct    = $totalAll > 0 ? round(($readyCount / $totalAll) * 100) : 0;
+$transitPct  = $totalAll > 0 ? round(($transitCount / $totalAll) * 100) : 0;
+$recvPct     = $totalAll > 0 ? max(0, 100 - $readyPct - $transitPct) : 0;
+
+$circumference = 2 * M_PI * 46; // ~289.03
+$recvDash      = round(($recvPct / 100) * $circumference, 2);
+$transitDash   = round(($transitPct / 100) * $circumference, 2);
+$readyDash     = round(($readyPct / 100) * $circumference, 2);
+$transitOffset = -$recvDash;
+$readyOffset   = -($recvDash + $transitDash);
+
+// Hitung komposisi tipe DO
+$typeCounts = ['REGULER' => 0, 'REJECT' => 0, 'PENGGANTI' => 0];
+$paidCount  = 0;
+$billCount  = 0;
+foreach ($allDos as $d) {
+    $t = strtoupper((string) ($d['do_type'] ?? 'REGULER'));
+    if (! isset($typeCounts[$t])) {
+        $t = 'REGULER';
+    }
+    $typeCounts[$t]++;
+    $isBill = in_array($d['is_billable'] ?? false, [true, 't', 1, '1'], true);
+    if ($isBill) {
+        $billCount++;
+        if (strtoupper((string) ($d['payment_status'] ?? '')) === 'LUNAS') {
+            $paidCount++;
+        }
+    }
+}
+$typeTotal = max(1, array_sum($typeCounts));
+$typeItems = [
+    ['label' => 'REGULER',   'count' => $typeCounts['REGULER'],   'pct' => (int) round(($typeCounts['REGULER'] / $typeTotal) * 100),   'color' => '#15803D'],
+    ['label' => 'REJECT',    'count' => $typeCounts['REJECT'],    'pct' => (int) round(($typeCounts['REJECT'] / $typeTotal) * 100),    'color' => '#B91C1C'],
+    ['label' => 'PENGGANTI', 'count' => $typeCounts['PENGGANTI'], 'pct' => (int) round(($typeCounts['PENGGANTI'] / $typeTotal) * 100), 'color' => '#E07A15'],
+];
+
+// Tren 7 hari terakhir dari data DO riil
+$nowWib   = \App\Libraries\AppClock::nowWib();
+$dayOrder = [];
+for ($i = 6; $i >= 0; $i--) {
+    $dt = $nowWib->modify("-{$i} days");
+    $key = $dt->format('Y-m-d');
+    $dayOrder[$key] = [
+        'label'    => $dt->format('d/m'),
+        'sent'     => 0,
+        'received' => 0,
+    ];
+}
+foreach ($allDos as $d) {
+    $dispRaw = (string) ($d['dispatched_at'] ?? ($d['created_at'] ?? ''));
+    if ($dispRaw !== '') {
+        $k = substr($dispRaw, 0, 10);
+        if (isset($dayOrder[$k]) && in_array($d['status'] ?? '', ['Kirim', 'Diterima', 'Siap Kirim'], true)) {
+            $dayOrder[$k]['sent']++;
+        }
+    }
+    $rcvRaw = (string) ($d['received_at'] ?? '');
+    if ($rcvRaw !== '') {
+        $k = substr($rcvRaw, 0, 10);
+        if (isset($dayOrder[$k])) {
+            $dayOrder[$k]['received']++;
+        }
+    }
+}
+$trendMax = 1;
+$trendSentSum = 0;
+$trendRecvSum = 0;
+foreach ($dayOrder as $row) {
+    $trendMax = max($trendMax, $row['sent'], $row['received']);
+    $trendSentSum += $row['sent'];
+    $trendRecvSum += $row['received'];
+}
+
+$periodLabel = $nowWib->format('F Y');
+$monthId = [
+    'January' => 'Januari', 'February' => 'Februari', 'March' => 'Maret', 'April' => 'April',
+    'May' => 'Mei', 'June' => 'Juni', 'July' => 'Juli', 'August' => 'Agustus',
+    'September' => 'September', 'October' => 'Oktober', 'November' => 'November', 'December' => 'Desember',
+];
+$periodLabel = strtr($periodLabel, $monthId);
+
+$progressBars = [
+    ['code' => 'REGULER',   'desc' => 'Pengiriman Reguler (WH-FG)',              'pct' => $totalAll > 0 ? round(($typeCounts['REGULER'] / $totalAll) * 100, 1) : 0,   'color' => '#15803D'],
+    ['code' => 'REJECT',    'desc' => 'Penjualan Reject (WH-DEFECT)',            'pct' => $totalAll > 0 ? round(($typeCounts['REJECT'] / $totalAll) * 100, 1) : 0,    'color' => '#B91C1C'],
+    ['code' => 'PENGGANTI', 'desc' => 'Pengganti Retur (Non-Billable)',          'pct' => $totalAll > 0 ? round(($typeCounts['PENGGANTI'] / $totalAll) * 100, 1) : 0, 'color' => '#E07A15'],
+    ['code' => 'DITERIMA',  'desc' => 'Surat Jalan Terkonfirmasi Pelanggan',     'pct' => $receiveRate,                                                                    'color' => '#15803D'],
+    ['code' => 'LUNAS',     'desc' => 'DO Tagihan Sudah Dibayar Lunas',          'pct' => $billCount > 0 ? round(($paidCount / $billCount) * 100, 1) : 0,              'color' => '#2563EB'],
+];
 ?>
 <?= $this->extend('layouts/main') ?>
 
+<?= $this->section('styles') ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/qc-dashboard.css') ?>">
+<?= $this->endSection() ?>
+
 <?= $this->section('content') ?>
-<!-- Page Header -->
-<div class="jfn-page-header mb-4">
-  <div>
-    <h1 class="jfn-h1 mb-1">Dashboard Logistik &amp; Pengiriman</h1>
-    <p class="jfn-caption mb-0">
-      Ringkasan antrean Sales Order siap dibuatkan Surat Jalan (DO), pengiriman aktif, dan konfirmasi penerimaan pelanggan.
+<!-- 1. Action Header Bar -->
+<div class="jfn-page-header">
+  <div class="jfn-page-title-wrap">
+    <h1 class="jfn-page-title">Dashboard Logistik</h1>
+    <p class="jfn-page-subtitle">
+      Ringkasan antrean Sales Order, penerbitan Surat Jalan (DO), pengiriman aktif, dan konfirmasi penerimaan pelanggan
     </p>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('delivery-orders?tab=list') ?>" class="btn-jfn-primary">
-      + Buat Surat Jalan (DO)
+    <a href="<?= site_url('delivery-orders?tab=history') ?>" class="btn-jfn-secondary">
+      Riwayat Surat Jalan
     </a>
-    <a href="<?= site_url('delivery-orders?tab=confirm') ?>" class="btn-jfn-secondary">
-      Konfirmasi Diterima
+    <a href="<?= site_url('delivery-orders?tab=list') ?>" class="btn-jfn-primary">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+      Buat Surat Jalan (DO)
     </a>
   </div>
 </div>
 
-<!-- 4 KPI Cards -->
-<div class="row g-3 mb-4" data-live-refresh-zone="d4-log-dash-kpi" data-live-domain="D4">
-  <div class="col-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--gold">
-      <div class="jfn-kpi-label">Total Surat Jalan (DO)</div>
-      <div class="jfn-kpi-value"><?= number_format((int) ($kpis['total_all'] ?? 0), 0, ',', '.') ?></div>
-      <div class="jfn-kpi-sub">Seluruh DO Reguler &amp; Reject</div>
-    </div>
-  </div>
-  <div class="col-6 col-xl-3">
-    <div class="jfn-kpi-card jfn-kpi-card--amber">
-      <div class="jfn-kpi-label">Siap Kirim</div>
-      <div class="jfn-kpi-value"><?= number_format((int) ($kpis['ready_count'] ?? 0), 0, ',', '.') ?></div>
-      <div class="jfn-kpi-sub">Menunggu pengeluaran gudang (D2)</div>
-    </div>
-  </div>
+<!-- 2. Row 1 — 4 KPI Cards -->
+<div class="row g-3 mb-4">
   <div class="col-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--blue">
-      <div class="jfn-kpi-label">Dalam Pengiriman</div>
-      <div class="jfn-kpi-value"><?= number_format((int) ($kpis['transit_count'] ?? 0), 0, ',', '.') ?></div>
-      <div class="jfn-kpi-sub">Menunggu konfirmasi diterima</div>
+      <div class="jfn-kpi-label">Total Surat Jalan (DO)</div>
+      <div class="jfn-kpi-value"><?= number_format($totalAll, 0, ',', '.') ?> Dokumen</div>
+      <div class="jfn-kpi-sub">Reguler, Reject &amp; Pengganti</div>
     </div>
   </div>
   <div class="col-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--green">
-      <div class="jfn-kpi-label">Diterima Pelanggan</div>
-      <div class="jfn-kpi-value"><?= number_format((int) ($kpis['received_count'] ?? 0), 0, ',', '.') ?></div>
-      <div class="jfn-kpi-sub">Selesai dikonfirmasi</div>
+      <div class="jfn-kpi-label">Tingkat Penerimaan</div>
+      <div class="jfn-kpi-value text-success"><?= number_format($receiveRate, 1, ',', '.') ?>%</div>
+      <div class="jfn-kpi-sub"><?= number_format($receivedCount, 0, ',', '.') ?> / <?= number_format($totalAll, 0, ',', '.') ?> DO Diterima</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--amber">
+      <div class="jfn-kpi-label">Siap Kirim &amp; Dalam Perjalanan</div>
+      <div class="jfn-kpi-value"><?= number_format($readyCount + $transitCount, 0, ',', '.') ?> Dokumen</div>
+      <div class="mt-1">
+        <span class="jfn-chip-warning"><?= $readyCount ?> Siap Kirim &bull; <?= $transitCount ?> Kirim</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="jfn-kpi-card jfn-kpi-card--red">
+      <div class="jfn-kpi-label">SO Menunggu Surat Jalan</div>
+      <div class="jfn-kpi-value"><?= number_format($openSoCount, 0, ',', '.') ?> SO</div>
+      <div class="jfn-kpi-sub">Approved / Partially Delivered</div>
     </div>
   </div>
 </div>
 
-<div class="row g-4">
-  <!-- Left: Antrean SO Siap DO -->
-  <div class="col-lg-6">
-    <div class="jfn-card h-100" data-live-refresh-zone="d4-log-dash-so-queue" data-live-domain="D4">
-      <div class="jfn-card-header">
-        <div>
-          <h2 class="jfn-h3 mb-0">Antrean Sales Order Siap DO</h2>
-          <div class="jfn-caption">SO Approved / Partially Delivered dari D1</div>
-        </div>
-        <span class="jfn-chip jfn-chip-amber"><?= count($openSalesOrders) ?> SO</span>
+<!-- 3. Row 2 — Analytical Charts -->
+<div class="row g-3 mb-4">
+  <!-- Left Card: Grouped Vertical Bar Chart -->
+  <div class="col-xl-7">
+    <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
+      <div>
+        <h2 class="h6 fw-bold mb-1">Tren Pengiriman Surat Jalan (7 Hari Terakhir)</h2>
+        <p class="text-muted small mb-0">
+          Perbandingan DO Terbit/Kirim dan Diterima Pelanggan &mdash; Total: Kirim <?= $trendSentSum ?> &bull; Diterima <?= $trendRecvSum ?>
+        </p>
       </div>
 
-      <div class="jfn-table-wrap">
-        <table class="jfn-table">
-          <thead>
-            <tr>
-              <th>Nomor SO</th>
-              <th>Pelanggan</th>
-              <th>Status</th>
-              <th class="text-end">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            <?php if ($openSalesOrders === []): ?>
-              <tr><td colspan="4" class="text-center text-muted py-4">Tidak ada Sales Order yang menunggu dibuatkan DO.</td></tr>
-            <?php else: ?>
-              <?php foreach (array_slice($openSalesOrders, 0, 6) as $so): ?>
-                <tr>
-                  <td><span class="jfn-doc-pill"><?= esc((string) ($so['so_number'] ?? '-')) ?></span></td>
-                  <td>
-                    <div class="fw-semibold text-dark"><?= esc((string) ($so['customer_name'] ?? '-')) ?></div>
-                    <div class="small text-muted"><?= esc((string) ($so['so_type'] ?? 'REGULER')) ?></div>
-                  </td>
-                  <td><span class="jfn-chip jfn-chip-blue"><?= esc((string) ($so['status'] ?? '-')) ?></span></td>
-                  <td class="text-end">
-                    <a href="<?= site_url('delivery-orders?tab=list') ?>" class="btn-jfn-primary btn-sm">Buat DO</a>
-                  </td>
-                </tr>
-              <?php endforeach; ?>
-            <?php endif; ?>
-          </tbody>
-        </table>
+      <div class="d-flex align-items-center gap-4 small text-muted">
+        <span class="d-inline-flex align-items-center gap-2">
+          <span class="qcd-legend-dot" style="background:#2563EB;"></span>
+          <span>DO Terbit / Kirim</span>
+        </span>
+        <span class="d-inline-flex align-items-center gap-2">
+          <span class="qcd-legend-dot" style="background:#15803D;"></span>
+          <span>Diterima Pelanggan</span>
+        </span>
+      </div>
+
+      <div class="w-100 overflow-hidden">
+        <svg viewBox="0 0 600 214" class="w-100 h-auto d-block" role="img" aria-label="Grafik batang tren pengiriman DO 7 hari terakhir">
+          <?php
+          $chartTop    = 18;
+          $chartBottom = 178;
+          $chartHeight = $chartBottom - $chartTop;
+          $gridSteps   = 4;
+          for ($g = 0; $g <= $gridSteps; $g++) {
+              $y = $chartBottom - ($chartHeight * ($g / $gridSteps));
+              $labelVal = (int) round($trendMax * ($g / $gridSteps));
+              echo '<line x1="36" y1="' . round($y, 1) . '" x2="584" y2="' . round($y, 1) . '" stroke="#ECE8E1" stroke-width="1" />';
+              echo '<text x="28" y="' . round($y + 4, 1) . '" text-anchor="end" font-size="10.5" fill="#7B736A" font-family="Plus Jakarta Sans, sans-serif">' . $labelVal . '</text>';
+          }
+          $slotW = (584 - 46) / 7;
+          $idx = 0;
+          foreach ($dayOrder as $dRow) {
+              $cx = 46 + ($idx * $slotW) + ($slotW / 2);
+              $hSent = $trendMax > 0 ? ($dRow['sent'] / $trendMax) * $chartHeight : 0;
+              $hRecv = $trendMax > 0 ? ($dRow['received'] / $trendMax) * $chartHeight : 0;
+              $ySent = $chartBottom - $hSent;
+              $yRecv = $chartBottom - $hRecv;
+              echo '<rect x="' . round($cx - 16, 1) . '" y="' . round($ySent, 1) . '" width="14" height="' . round(max(2, $hSent), 1) . '" rx="3" fill="#2563EB" />';
+              echo '<rect x="' . round($cx + 2, 1) . '" y="' . round($yRecv, 1) . '" width="14" height="' . round(max(2, $hRecv), 1) . '" rx="3" fill="#15803D" />';
+              echo '<text x="' . round($cx, 1) . '" y="198" text-anchor="middle" font-size="11" fill="#6B645C" font-family="Plus Jakarta Sans, sans-serif">' . esc($dRow['label']) . '</text>';
+              $idx++;
+          }
+          ?>
+        </svg>
       </div>
     </div>
   </div>
 
-  <!-- Right: Antrean Konfirmasi Diterima -->
-  <div class="col-lg-6">
-    <div class="jfn-card h-100">
-      <div class="jfn-card-header">
-        <div>
-          <h2 class="jfn-h3 mb-0">Menunggu Konfirmasi Diterima</h2>
-          <div class="jfn-caption">Surat Jalan berstatus Kirim (batas retur 24 jam)</div>
+  <!-- Right Card: Dual Visual Card -->
+  <div class="col-xl-5">
+    <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
+      <h2 class="h6 fw-bold mb-0">Proporsi Status &amp; Tipe Surat Jalan</h2>
+
+      <!-- Top Section: DO Status Donut + Legend -->
+      <div>
+        <div class="fw-semibold small text-dark mb-2">Status Surat Jalan &mdash; <?= esc($periodLabel) ?></div>
+        <div class="d-flex align-items-center gap-4">
+          <svg width="128" height="128" viewBox="0 0 128 128" class="flex-shrink-0" role="img" aria-label="Donut proporsi status DO">
+            <circle cx="64" cy="64" r="46" fill="none" stroke="#F6F4EF" stroke-width="18"></circle>
+            <circle cx="64" cy="64" r="46" fill="none" stroke="#15803D" stroke-width="18"
+                    stroke-dasharray="<?= $recvDash ?> <?= round($circumference, 2) ?>"
+                    stroke-dashoffset="0" transform="rotate(-90 64 64)"></circle>
+            <circle cx="64" cy="64" r="46" fill="none" stroke="#2563EB" stroke-width="18"
+                    stroke-dasharray="<?= $transitDash ?> <?= round($circumference, 2) ?>"
+                    stroke-dashoffset="<?= $transitOffset ?>" transform="rotate(-90 64 64)"></circle>
+            <circle cx="64" cy="64" r="46" fill="none" stroke="#F9B115" stroke-width="18"
+                    stroke-dasharray="<?= $readyDash ?> <?= round($circumference, 2) ?>"
+                    stroke-dashoffset="<?= $readyOffset ?>" transform="rotate(-90 64 64)"></circle>
+            <text x="64" y="62" text-anchor="middle" font-size="20" font-weight="700" fill="#2B2622" font-family="Plus Jakarta Sans, sans-serif"><?= $totalAll ?></text>
+            <text x="64" y="77" text-anchor="middle" font-size="11" fill="#6B645C" font-family="Plus Jakarta Sans, sans-serif">Total DO</text>
+          </svg>
+
+          <div class="flex-grow-1 d-flex flex-column gap-2 small">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <span class="d-inline-flex align-items-center gap-2 text-muted">
+                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#15803D;"></span>
+                <span>Diterima</span>
+              </span>
+              <span class="fw-semibold text-dark text-nowrap"><?= $receivedCount ?> DO (<?= $recvPct ?>%)</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <span class="d-inline-flex align-items-center gap-2 text-muted">
+                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#2563EB;"></span>
+                <span>Dalam Pengiriman</span>
+              </span>
+              <span class="fw-semibold text-dark text-nowrap"><?= $transitCount ?> DO (<?= $transitPct ?>%)</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <span class="d-inline-flex align-items-center gap-2 text-muted">
+                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#F9B115;"></span>
+                <span>Siap Kirim</span>
+              </span>
+              <span class="fw-semibold text-dark text-nowrap"><?= $readyCount ?> DO (<?= $readyPct ?>%)</span>
+            </div>
+          </div>
         </div>
-        <span class="jfn-chip jfn-chip-blue"><?= count($inTransitDos) ?> DO</span>
       </div>
 
-      <div class="jfn-table-wrap">
-        <table class="jfn-table">
-          <thead>
-            <tr>
-              <th>Nomor DO</th>
-              <th>Pelanggan &amp; Ref SO</th>
-              <th>Waktu Kirim</th>
-              <th class="text-end">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            <?php if ($inTransitDos === []): ?>
-              <tr><td colspan="4" class="text-center text-muted py-4">Tidak ada Surat Jalan dalam pengiriman saat ini.</td></tr>
-            <?php else: ?>
-              <?php foreach (array_slice($inTransitDos, 0, 6) as $do): ?>
-                <tr>
-                  <td><span class="jfn-doc-pill"><?= esc((string) ($do['do_number'] ?? '-')) ?></span></td>
-                  <td>
-                    <div class="fw-semibold text-dark"><?= esc((string) ($do['customer_name'] ?? '-')) ?></div>
-                    <div class="small text-muted"><?= esc((string) ($do['so_number'] ?? '-')) ?></div>
-                  </td>
-                  <td class="small text-muted"><?= esc(! empty($do['dispatched_at']) ? substr((string) $do['dispatched_at'], 0, 16) : '-') ?></td>
-                  <td class="text-end">
-                    <a href="<?= site_url('delivery-orders?tab=confirm') ?>" class="btn-jfn-secondary btn-sm">Konfirmasi</a>
-                  </td>
-                </tr>
-              <?php endforeach; ?>
-            <?php endif; ?>
-          </tbody>
-        </table>
+      <hr class="my-1">
+
+      <!-- Bottom Section: DO Types Stacked Bar -->
+      <div>
+        <div class="fw-semibold small text-dark mb-2">Komposisi Tipe Surat Jalan &mdash; <?= $totalAll ?> Dokumen</div>
+        <?php if ($totalAll === 0): ?>
+          <div class="small text-muted py-2">Belum ada Surat Jalan yang tercatat.</div>
+        <?php else: ?>
+          <div class="qcd-stacked-bar mb-2" role="img" aria-label="Komposisi tipe DO">
+            <?php foreach ($typeItems as $tItem): ?>
+              <?php if ($tItem['pct'] > 0): ?>
+                <div style="width: <?= (float) $tItem['pct'] ?>%; background: <?= esc($tItem['color']) ?>;"></div>
+              <?php endif; ?>
+            <?php endforeach; ?>
+          </div>
+          <div class="row g-2 small">
+            <?php foreach ($typeItems as $tItem): ?>
+              <div class="col-4 d-flex align-items-center gap-2">
+                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background: <?= esc($tItem['color']) ?>;"></span>
+                <div class="text-truncate">
+                  <div class="text-muted text-truncate" style="font-size:11.5px;"><?= esc($tItem['label']) ?></div>
+                  <div class="fw-bold text-dark"><?= (int) $tItem['pct'] ?>%</div>
+                </div>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. Row 3 — 2 Equal Cards -->
+<div class="row g-3">
+  <!-- Left Card: Antrean Operasional Logistik -->
+  <div class="col-xl-6">
+    <div class="jfn-card h-100 d-flex flex-column gap-3">
+      <h2 class="h6 fw-bold mb-0">Antrean Operasional Logistik</h2>
+      <div class="d-flex flex-column gap-2">
+        <a href="<?= site_url('delivery-orders?tab=list') ?>" class="qcd-queue-link">
+          <span><?= $openSoCount ?> Sales Order Menunggu Dibuatkan Surat Jalan (DO)</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </a>
+        <a href="<?= site_url('delivery-orders?tab=history') ?>" class="qcd-queue-link">
+          <span><?= $readyCount ?> Surat Jalan Siap Kirim (Menunggu Pengeluaran Gudang)</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </a>
+        <a href="<?= site_url('delivery-orders?tab=confirm') ?>" class="qcd-queue-link">
+          <span><?= $transitCount ?> Surat Jalan Dalam Pengiriman (Konfirmasi Diterima)</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Card: Distribusi Pengiriman & Pembayaran -->
+  <div class="col-xl-6">
+    <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 fw-bold mb-0">Distribusi Tipe &amp; Penyelesaian Surat Jalan</h2>
+        <span class="jfn-chip-info">Diterima <?= number_format($receiveRate, 1, ',', '.') ?>%</span>
+      </div>
+
+      <div class="d-flex flex-column gap-2">
+        <?php foreach ($progressBars as $pb): ?>
+          <div>
+            <div class="d-flex justify-content-between align-items-center gap-2 small mb-1">
+              <span class="text-truncate">
+                <strong class="font-monospace text-dark"><?= esc($pb['code']) ?></strong>
+                <span class="text-muted">&bull; <?= esc($pb['desc']) ?></span>
+              </span>
+              <span class="fw-bold text-dark text-nowrap"><?= number_format((float) $pb['pct'], 1, ',', '.') ?>%</span>
+            </div>
+            <div class="qcd-progress-track">
+              <div class="qcd-progress-fill" style="width: <?= (float) $pb['pct'] ?>%; background: <?= esc($pb['color']) ?>;"></div>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      </div>
+
+      <div class="qcd-summary-strip">
+        <span><strong class="font-monospace">REGULER:</strong> <span class="text-muted"><?= $typeCounts['REGULER'] ?> DO</span></span>
+        <span><strong class="font-monospace">REJECT:</strong> <span class="text-muted"><?= $typeCounts['REJECT'] ?> DO</span></span>
+        <span><strong class="font-monospace">PENGGANTI:</strong> <span class="text-muted"><?= $typeCounts['PENGGANTI'] ?> DO</span></span>
+        <span><strong class="font-monospace">LUNAS:</strong> <span class="text-muted"><?= $paidCount ?>/<?= $billCount ?></span></span>
       </div>
     </div>
   </div>

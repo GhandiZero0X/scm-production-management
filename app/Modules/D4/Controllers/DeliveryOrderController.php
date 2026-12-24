@@ -49,6 +49,40 @@ class DeliveryOrderController extends BaseController
     }
 
     /**
+     * Halaman detail Surat Jalan (DO) — pola warehouse/do_dispatch/show.php.
+     */
+    public function show(int $doId): string|ResponseInterface
+    {
+        $actor = $this->resolveActor();
+
+        try {
+            $do = $this->doService->getDeliveryOrderDetail($doId);
+        } catch (Throwable) {
+            return redirect()->to(site_url('delivery-orders?tab=history'))
+                ->with('error', 'Surat Jalan (DO) tidak ditemukan.');
+        }
+
+        $kpis = $this->doService->getDashboardKpis();
+
+        return view('delivery_orders/show', [
+            'title'             => 'Detail ' . ($do['do_number'] ?? 'DO') . ' — Snack Kentang ERP',
+            'domainCode'        => 'D4',
+            'activeMenu'        => 'do_surat_jalan',
+            'roleCode'          => $actor['role_code'],
+            'userName'          => $actor['full_name'],
+            'canManageDo'       => $this->canManageDo($actor['role_code']),
+            'canConfirmPayment' => $this->canConfirmPayment($actor['role_code']),
+            'notifCount'        => (int) ($kpis['transit_count'] ?? 0),
+            'breadcrumbs'       => [
+                ['label' => 'D4 · Quality & Logistics', 'url' => null],
+                ['label' => 'Surat Jalan (DO)', 'url' => site_url('delivery-orders')],
+                ['label' => (string) ($do['do_number'] ?? 'Detail'), 'url' => null],
+            ],
+            'do'                => $do,
+        ]);
+    }
+
+    /**
      * Endpoint JSON untuk refresh data DO & KPI.
      */
     public function data(): ResponseInterface
