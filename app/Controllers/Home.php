@@ -19,6 +19,10 @@ class Home extends BaseController
             && session()->get('is_logged_in') === true
             && session()->get('mfa_verified') === true
         ) {
+            if (session()->get('screen_locked') === true) {
+                return redirect()->to(site_url('auth/lock-screen'));
+            }
+
             return redirect()->to((new RoleDashboardService())->urlForRole((string) session()->get('role_code')));
         }
 

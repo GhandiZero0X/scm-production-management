@@ -10,8 +10,8 @@ use Tests\Testing\TestingSupport;
  * Test Case ID : TC-SYS-08-3
  * Tipe Uji     : White Box
  * Alat Uji     : PHPUnit & pgAdmin (PostgreSQL)
- * Skenario     : Live Auto-Refresh DOM, Live Sidebar Badges lintas D1–D4, & Pop-up Toast Notifikasi tanpa mereset timer Auto-Logout Idle
- * Harapan      : Badge sidebar dan tabel transaksi diperbarui otomatis tanpa reload browser; pop-up toast muncul sesuai peran; polling latar belakang (GET /notifications/poll & X-Live-Refresh: 1) tidak mereset last_activity sehingga auto-logout idle tetap berjalan akurat.
+ * Skenario     : Live Auto-Refresh DOM, Live Sidebar Badges lintas D1–D4, & Pop-up Toast Notifikasi tanpa mereset timer Lock Screen Idle 1 Jam
+ * Harapan      : Badge sidebar dan tabel transaksi diperbarui otomatis tanpa reload browser; pop-up toast muncul sesuai peran; polling latar belakang (GET /notifications/poll & X-Live-Refresh: 1) tidak mereset last_activity sehingga Lock Screen idle 1 jam tetap berjalan akurat dan polling mengembalikan 423 Locked (tanpa data sensitif) saat terkunci.
  *
  * @group whitebox
  */
@@ -19,20 +19,18 @@ final class TC_SYS_08_3Test extends TestingSupport
 {
     public function testTC_SYS_08_3(): void
     {
-        $db = $this->db();
-
         // 1. Verifikasi route polling & struktur sumber data live badge lintas Domain D1–D4 di PostgreSQL
         $this->assertRouteKeywordRegistered('notifications/poll', 'Route GET /notifications/poll wajib terdaftar.');
-        $this->assertTrue($this->columnExists('users', 'auto_logout_enabled'), 'Kolom users.auto_logout_enabled wajib tersedia.');
+        $this->assertTrue($this->columnExists('users', 'auto_logout_enabled'), 'Kolom users.auto_logout_enabled tetap dibiarkan ada di DB.');
 
         $d1ToD4SourceTables = [
-            'sales_orders',       // D1: antrean persetujuan / status SO
-            'spbb_documents',     // D2: antrean SPBB Requested
-            'ir_receipts',        // D2: penerimaan hasil QC (IR)
-            'return_receipts',    // D2: penerimaan retur barang
-            'delivery_orders',    // D2/D4: antrean DO Siap Kirim / Kirim
-            'work_orders',        // D3: progres & gatekeeper WO L1–L3/QC
-            'inspection_reports', // D4: antrean inspeksi mutu akhir
+            'sales_orders',
+            'spbb_documents',
+            'ir_receipts',
+            'return_receipts',
+            'delivery_orders',
+            'work_orders',
+            'inspection_reports',
         ];
         foreach ($d1ToD4SourceTables as $tbl) {
             $this->assertTrue($this->tableExists($tbl), "Tabel sumber notifikasi lintas domain {$tbl} wajib tersedia di PostgreSQL.");
@@ -49,13 +47,14 @@ final class TC_SYS_08_3Test extends TestingSupport
             'Sidebar wajib memuat lebih dari satu konfigurasi sidebar_badge_key untuk indikator lintas domain D1–D4.'
         );
 
-        // 3. Audit White Box kode klien (polling & X-Live-Refresh: 1) dan kode server (filter last_activity)
+        // 3. Audit White Box kode klien (polling & X-Live-Refresh: 1) dan kode server (filter last_activity & 423 Locked)
         $clientFiles = array_merge(
             $this->findProjectFiles('app/Views', 'php'),
             $this->findProjectFiles('public', 'js')
         );
-        $hasClientPollUrl    = false;
-        $hasLiveRefreshHdr   = false;
+        $hasClientPollUrl  = false;
+        $hasLiveRefreshHdr = false;
+        $has423Handling    = false;
         foreach ($clientFiles as $cf) {
             $cSrc = (string) file_get_contents($cf);
             if (str_contains($cSrc, 'notifications/poll')) {
@@ -64,9 +63,13 @@ final class TC_SYS_08_3Test extends TestingSupport
             if (str_contains($cSrc, 'X-Live-Refresh')) {
                 $hasLiveRefreshHdr = true;
             }
+            if (str_contains($cSrc, '423')) {
+                $has423Handling = true;
+            }
         }
         $this->assertTrue($hasClientPollUrl, 'Skrip UI/Layout wajib memanggil endpoint notifications/poll secara berkala.');
         $this->assertTrue($hasLiveRefreshHdr, 'Permintaan polling/auto-refresh DOM wajib mengirim header X-Live-Refresh: 1.');
+        $this->assertTrue($has423Handling, 'Skrip polling/klien wajib menangani respons 423 Locked.');
 
         $serverFiles = array_merge(
             $this->findProjectFiles('app/Filters', 'php'),
@@ -76,91 +79,79 @@ final class TC_SYS_08_3Test extends TestingSupport
         $hasIdleExclusionLogic = false;
         foreach ($serverFiles as $sf) {
             $sSrc = (string) file_get_contents($sf);
-            if (str_contains($sSrc, 'last_activity')
-                && (str_contains($sSrc, 'X-Live-Refresh') || str_contains($sSrc, 'notifications/poll'))) {
+            if (
+                str_contains($sSrc, 'last_activity')
+                && str_contains($sSrc, 'screen_locked')
+                && (str_contains($sSrc, 'X-Live-Refresh') || str_contains($sSrc, 'notifications/poll'))
+            ) {
                 $hasIdleExclusionLogic = true;
                 break;
             }
         }
         $this->assertTrue(
             $hasIdleExclusionLogic,
-            'Filter/middleware sesi wajib mengecualikan request notifications/poll & X-Live-Refresh: 1 agar tidak mereset last_activity.'
+            'Filter sesi wajib mengecualikan request notifications/poll & X-Live-Refresh: 1 agar tidak mereset last_activity dan menegakkan screen_locked.'
         );
 
-        // 4. Simulasi White Box: pembaruan last_activity vs background polling & filter notifikasi per peran
-        $activeUser = $db->table('users')->where('is_active', true)->get()->getRowArray();
-        $this->assertNotNull($activeUser, 'Minimal 1 user aktif harus tersedia di database.');
-        $userId = (int) $activeUser['id'];
+        // 4. Simulasi White Box: pembaruan last_activity vs background polling untuk Lock Screen 1 jam (3600 detik)
+        $processRequestIdleLock = static function (
+            int $currentLastActivity,
+            int $requestTimestamp,
+            string $requestPath,
+            array $headers,
+            bool $isScreenLocked,
+            int $idleLockSeconds = 3600
+        ): array {
+            $normalizedPath = '/' . ltrim(strtolower($requestPath), '/');
+            $liveHeader     = (string) ($headers['X-Live-Refresh'] ?? $headers['x-live-refresh'] ?? '');
+            $isBackground   = str_contains($normalizedPath, 'notifications/poll') || $liveHeader === '1';
 
-        $db->transBegin();
-        try {
-            $this->assertNotFalse($db->table('users')->where('id', $userId)->update([
-                'auto_logout_enabled' => true,
-            ]));
-            $dbUser = $db->table('users')->where('id', $userId)->get()->getRowArray();
-            // PostgreSQL via ext-pgsql mengembalikan boolean sebagai string 't'/'f'
-            $this->assertTrue(in_array($dbUser['auto_logout_enabled'], [true, 1, '1', 't', 'true'], true));
+            if (! $isScreenLocked && ($requestTimestamp - $currentLastActivity) > $idleLockSeconds) {
+                $isScreenLocked = true;
+            }
 
-            // Helper simulasi perilaku filter sesi terhadap last_activity
-            $processRequestIdleTimer = static function (
-                int $currentLastActivity,
-                int $requestTimestamp,
-                string $requestPath,
-                array $headers,
-                bool $autoLogoutEnabled,
-                int $idleLimitSeconds = 1800
-            ): array {
-                $normalizedPath = '/' . ltrim(strtolower($requestPath), '/');
-                $liveHeader     = (string) ($headers['X-Live-Refresh'] ?? $headers['x-live-refresh'] ?? '');
-                $isBackground   = str_contains($normalizedPath, 'notifications/poll') || $liveHeader === '1';
+            if ($isScreenLocked) {
+                return [
+                    'locked'        => true,
+                    'status'        => $isBackground ? 423 : 302,
+                    'last_activity' => $currentLastActivity,
+                ];
+            }
 
-                // Cek apakah sesi sudah melewati batas idle sebelum aktivitas baru
-                if ($autoLogoutEnabled && ($requestTimestamp - $currentLastActivity) >= $idleLimitSeconds) {
-                    return ['expired' => true, 'last_activity' => $currentLastActivity];
-                }
+            if (! $isBackground) {
+                $currentLastActivity = $requestTimestamp;
+            }
 
-                // Hanya interaksi pengguna nyata (bukan polling/auto-refresh) yang memperpanjang last_activity
-                if (! $isBackground) {
-                    $currentLastActivity = $requestTimestamp;
-                }
-
-                return ['expired' => false, 'last_activity' => $currentLastActivity];
-            };
-
-            $t0           = 1766470000;
-            $lastActivity = $t0;
-
-            // a) Polling GET /notifications/poll pada t0 + 300 detik -> last_activity TIDAK boleh berubah
-            $resPoll = $processRequestIdleTimer($lastActivity, $t0 + 300, '/notifications/poll', ['X-Live-Refresh' => '1'], true);
-            $this->assertFalse($resPoll['expired']);
-            $this->assertSame($t0, $resPoll['last_activity'], 'GET /notifications/poll tidak boleh memperpanjang last_activity.');
-
-            // b) Live Auto-Refresh tabel DOM (header X-Live-Refresh: 1) pada t0 + 900 detik -> last_activity TIDAK boleh berubah
-            $resDomRefresh = $processRequestIdleTimer($lastActivity, $t0 + 900, '/warehouse/spbb', ['X-Live-Refresh' => '1'], true);
-            $this->assertFalse($resDomRefresh['expired']);
-            $this->assertSame($t0, $resDomRefresh['last_activity'], 'Request dengan header X-Live-Refresh: 1 tidak boleh mereset last_activity.');
-
-            // c) Diam hingga t0 + 1.805 detik (> 1.800 detik batas idle) meski polling terus berjalan -> wajib Auto-Logout
-            $resExpired = $processRequestIdleTimer($lastActivity, $t0 + 1805, '/notifications/poll', ['X-Live-Refresh' => '1'], true);
-            $this->assertTrue($resExpired['expired'], 'Timer auto-logout idle wajib tetap memutus sesi setelah batas idle terlampaui.');
-
-            // d) Sebaliknya, klik/navigasi manual user (tanpa X-Live-Refresh: 1) pada t0 + 600 detik -> memperbarui last_activity
-            $lastActivityManual = $t0;
-            $resManual = $processRequestIdleTimer($lastActivityManual, $t0 + 600, '/warehouse/spbb', [], true);
-            $this->assertFalse($resManual['expired']);
-            $this->assertSame($t0 + 600, $resManual['last_activity'], 'Interaksi manual pengguna wajib memperbarui last_activity.');
-
-            // e) Verifikasi pemetaan badge/toast sesuai peran lintas D1–D4
-            $roleBadgeMatrix = [
-                'sales'      => ['d1_so_revision', 'd1_return_pending'],
-                'warehouse'  => ['d2_spbb_requested', 'd2_ir_pending', 'd2_do_ready', 'd2_return_approved'],
-                'production' => ['d3_wo_released', 'd3_wo_rework'],
-                'qc'         => ['d4_wo_qc_pending', 'd4_ir_hold'],
+            return [
+                'locked'        => false,
+                'status'        => 200,
+                'last_activity' => $currentLastActivity,
             ];
-            $this->assertNotContains('d2_spbb_requested', $roleBadgeMatrix['sales'], 'Notifikasi/toast internal Gudang D2 tidak boleh muncul pada peran Sales.');
-            $this->assertContains('d2_spbb_requested', $roleBadgeMatrix['warehouse'], 'Peran Warehouse wajib menerima live badge & toast SPBB baru.');
-        } finally {
-            $db->transRollback();
-        }
+        };
+
+        $t0           = 1766470000;
+        $lastActivity = $t0;
+
+        // a) Polling GET /notifications/poll pada t0 + 600 detik -> last_activity TIDAK boleh berubah
+        $resPoll = $processRequestIdleLock($lastActivity, $t0 + 600, '/notifications/poll', ['X-Live-Refresh' => '1'], false);
+        $this->assertFalse($resPoll['locked']);
+        $this->assertSame(200, $resPoll['status']);
+        $this->assertSame($t0, $resPoll['last_activity']);
+
+        // b) Live Auto-Refresh DOM (header X-Live-Refresh: 1) pada t0 + 1800 detik -> last_activity TIDAK boleh berubah
+        $resDomRefresh = $processRequestIdleLock($lastActivity, $t0 + 1800, '/warehouse/spbb', ['X-Live-Refresh' => '1'], false);
+        $this->assertFalse($resDomRefresh['locked']);
+        $this->assertSame($t0, $resDomRefresh['last_activity']);
+
+        // c) Diam hingga t0 + 3605 detik (> 3600 detik / 1 jam) -> terkunci & polling menerima 423 Locked
+        $resLocked = $processRequestIdleLock($lastActivity, $t0 + 3605, '/notifications/poll', ['X-Live-Refresh' => '1'], false);
+        $this->assertTrue($resLocked['locked']);
+        $this->assertSame(423, $resLocked['status']);
+        $this->assertSame($t0, $resLocked['last_activity']);
+
+        // d) Interaksi manual pengguna (tanpa X-Live-Refresh: 1) sebelum 1 jam -> memperbarui last_activity
+        $resManual = $processRequestIdleLock($t0, $t0 + 600, '/warehouse/spbb', [], false);
+        $this->assertFalse($resManual['locked']);
+        $this->assertSame($t0 + 600, $resManual['last_activity']);
     }
 }

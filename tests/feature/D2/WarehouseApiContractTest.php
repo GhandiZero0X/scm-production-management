@@ -278,12 +278,14 @@ final class WarehouseApiContractTest extends CIUnitTestCase
             $this->assertErrorEnvelope($this->decodeJson($res->getJSON()), 'VAL-092');
         }
 
-        // 3. Idle session timeout VAL-009 -> 401
-        $expiredSession               = $this->sessionFor('warehouse', 6);
-        $expiredSession['last_activity'] = time() - 2000;
-        $resTimeout                   = $this->withSession($expiredSession)->get('api/v1/inventory/warehouses');
-        $resTimeout->assertStatus(401);
-        $this->assertErrorEnvelope($this->decodeJson($resTimeout->getJSON()), 'VAL-009');
+        // 3. Idle screen lock VAL-009 -> 423 Locked
+        $lockedSession                  = $this->sessionFor('warehouse', 6);
+        $lockedSession['last_activity'] = time() - 3700;
+        $resLocked                      = $this->withSession($lockedSession)->get('api/v1/inventory/warehouses');
+        $resLocked->assertStatus(423);
+        $lockedJson = $this->decodeJson($resLocked->getJSON());
+        $this->assertErrorEnvelope($lockedJson, 'VAL-009');
+        $this->assertTrue($lockedJson['locked'] ?? false);
 
         // 4. Reject JASA (VAL-077 -> 422) on API-09, API-10, API-12
         $resJasa09 = $this->withSession($this->sessionFor('production', 5))

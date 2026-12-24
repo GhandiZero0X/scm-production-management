@@ -25,7 +25,17 @@ class Auth extends BaseController
     public function login()
     {
         if ($this->isFullyLoggedIn()) {
-            return redirect()->to($this->dashboards->urlForRole((string) session()->get('role_code')));
+            $session = session();
+            if ($session->get('screen_locked') === true) {
+                return redirect()->to(site_url('auth/lock-screen'));
+            }
+            if ($session->get('lock_screen_enabled') !== false && $this->auth->isIdleLockExceeded((int) ($session->get('last_activity') ?? 0))) {
+                $this->activateScreenLock($session);
+
+                return redirect()->to(site_url('auth/lock-screen'));
+            }
+
+            return redirect()->to($this->dashboards->urlForRole((string) $session->get('role_code')));
         }
 
         if ($this->hasValidPendingStage()) {
@@ -55,11 +65,7 @@ class Auth extends BaseController
         $errorMessage   = session()->getFlashdata('error');
         if (empty($errorMessage)) {
             $notice = (string) ($this->request->getGet('session_notice') ?? '');
-            if ($notice === 'idle' || $notice === 'idle_1h') {
-                $idleSeconds  = $this->auth->getIdleTimeoutSeconds();
-                $idleMinutes  = max(1, (int) round($idleSeconds / 60));
-                $errorMessage = "Sesi berakhir karena tidak ada aktivitas selama {$idleMinutes} menit. Silakan login kembali.";
-            } elseif ($notice === 'expired_24h') {
+            if ($notice === 'expired_24h') {
                 $errorMessage = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
             }
         }
@@ -841,19 +847,21 @@ class Auth extends BaseController
 
     public function sessionHeartbeat(): ResponseInterface
     {
-        $nowTs          = time();
-        $loginStartedAt = (int) (session()->get('login_started_at') ?? $nowTs);
-        $maxLifetime    = $this->auth->getSessionMaxLifetimeSeconds();
-        $idleTimeout    = $this->auth->getIdleTimeoutSeconds();
-        $remainingSess  = max(0, $maxLifetime - ($nowTs - $loginStartedAt));
-        $csrfHash       = csrf_hash();
+        $nowTs           = time();
+        $loginStartedAt  = (int) (session()->get('login_started_at') ?? $nowTs);
+        $maxLifetime     = $this->auth->getSessionMaxLifetimeSeconds();
+        $idleLockSeconds = $this->auth->getIdleLockSeconds();
+        $remainingSess   = max(0, $maxLifetime - ($nowTs - $loginStartedAt));
+        $csrfHash        = csrf_hash();
 
         return $this->response
             ->setStatusCode(200)
             ->setHeader('X-CSRF-TOKEN', $csrfHash)
             ->setJSON([
                 'status'                    => 'success',
-                'remaining_idle_seconds'    => $idleTimeout,
+                'locked'                    => false,
+                'idle_lock_seconds'         => $idleLockSeconds,
+                'remaining_idle_seconds'    => $idleLockSeconds,
                 'remaining_session_seconds' => $remainingSess,
                 'server_now_unix'           => $nowTs,
                 'csrf_token'                => $csrfHash,
@@ -865,27 +873,9 @@ class Auth extends BaseController
             ]);
     }
 
-    public function idleLogout(): ResponseInterface
+    public function expireSession(): ResponseInterface
     {
-        $rawReason = '';
-        $body      = (string) $this->request->getBody();
-        if ($body !== '') {
-            $decoded = json_decode($body, true);
-            if (is_array($decoded)) {
-                $rawReason = (string) ($decoded['reason'] ?? '');
-            }
-        }
-        if ($rawReason === '') {
-            $rawReason = (string) ($this->request->getPost('reason') ?? '');
-        }
-
-        $reason      = $rawReason === 'SESSION_EXPIRED_24H' ? 'SESSION_EXPIRED_24H' : 'IDLE_TIMEOUT';
-        $notice      = $reason === 'SESSION_EXPIRED_24H' ? 'expired_24h' : 'idle';
-        $idleSeconds = $this->auth->getIdleTimeoutSeconds();
-        $idleMinutes = max(1, (int) round($idleSeconds / 60));
-        $msg         = $reason === 'SESSION_EXPIRED_24H'
-            ? 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.'
-            : "Sesi berakhir karena tidak ada aktivitas selama {$idleMinutes} menit. Silakan login kembali.";
+        $msg = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
 
         $sessionUser = [
             'user_id'       => (int) (session()->get('user_id') ?? 0),
@@ -900,7 +890,7 @@ class Auth extends BaseController
                 $sessionUser,
                 is_string($rememberCookie) ? $rememberCookie : null,
                 $this->requestContext(),
-                $reason
+                'SESSION_EXPIRED_24H'
             );
         }
 
@@ -908,12 +898,12 @@ class Auth extends BaseController
         $_SESSION          = [];
         session()->destroy();
 
-        $redirectUrl = site_url('login?session_notice=' . $notice);
+        $redirectUrl = site_url('login?session_notice=expired_24h');
         if ($this->wantsJson()) {
             return $this->response->setStatusCode(200)
                 ->setJSON([
                     'status'       => 'success',
-                    'reason'       => $reason,
+                    'reason'       => 'SESSION_EXPIRED_24H',
                     'message'      => $msg,
                     'redirect_url' => $redirectUrl,
                 ])
@@ -925,6 +915,176 @@ class Auth extends BaseController
             ->with('error', $msg)
             ->setCookie('jfn_remember', '', -3600, '', '/', '', $this->isHttps(), true, 'Lax')
             ->setCookie($sessionCookieName, '', -3600, '', '/', '', $this->isHttps(), true, 'Lax');
+    }
+
+    public function lockScreen()
+    {
+        $session = session();
+        if (! $this->isFullyLoggedIn()) {
+            $sessionCookieName = config('Session')->cookieName;
+
+            return redirect()->to(site_url('login'))
+                ->with('error', 'Sesi Anda telah berakhir. Silakan login kembali.')
+                ->setCookie('jfn_remember', '', -3600, '', '/', '', $this->isHttps(), true, 'Lax')
+                ->setCookie($sessionCookieName, '', -3600, '', '/', '', $this->isHttps(), true, 'Lax');
+        }
+
+        if ($session->get('screen_locked') !== true) {
+            if ($session->get('lock_screen_enabled') !== false && $this->auth->isIdleLockExceeded((int) ($session->get('last_activity') ?? 0))) {
+                $this->activateScreenLock($session);
+            } else {
+                return redirect()->to($this->dashboards->urlForRole((string) $session->get('role_code')));
+            }
+        }
+
+        $idleLockSeconds = $this->auth->getIdleLockSeconds();
+
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->setHeader('Pragma', 'no-cache')
+            ->setBody(view('auth/lock_screen', [
+                'title'             => 'Layar Terkunci - PT Jatim Food Nusantara',
+                'fullName'          => (string) ($session->get('full_name') ?? ''),
+                'username'          => (string) ($session->get('username') ?? ''),
+                'roleName'          => (string) ($session->get('role_name') ?? ''),
+                'lockedAt'          => (int) ($session->get('locked_at') ?? time()),
+                'idleLockSeconds'   => $idleLockSeconds,
+                'idleDurationLabel' => $this->auth->formatIdleDurationLabel($idleLockSeconds),
+                'error'             => $session->getFlashdata('error'),
+                'unlockUrl'         => site_url('auth/lock-screen/unlock'),
+                'logoutUrl'         => site_url('logout'),
+            ]));
+    }
+
+    public function lockSession(): ResponseInterface
+    {
+        $session = session();
+        if (! $this->isFullyLoggedIn()) {
+            return $this->authJsonResponse(401, 'error', 'Sesi Anda telah berakhir. Silakan login kembali.', [
+                'error_code'   => 'VAL-009',
+                'redirect_url' => site_url('login'),
+            ]);
+        }
+
+        $rawReturn = '';
+        $body      = (string) $this->request->getBody();
+        if ($body !== '') {
+            $decoded = json_decode($body, true);
+            if (is_array($decoded)) {
+                $rawReturn = (string) ($decoded['return_url'] ?? '');
+            }
+        }
+        if ($rawReturn === '') {
+            $rawReturn = (string) ($this->request->getPost('return_url') ?? '');
+        }
+
+        $safeReturn = $this->auth->sanitizeRedirectPath($rawReturn);
+        if ($session->get('screen_locked') !== true) {
+            $this->activateScreenLock($session, $safeReturn);
+        } elseif ($safeReturn !== null && empty($session->get('lock_return_url'))) {
+            $session->set('lock_return_url', $safeReturn);
+        }
+
+        return $this->authJsonResponse(200, 'success', 'Layar telah dikunci.', [
+            'locked'   => true,
+            'lock_url' => site_url('auth/lock-screen'),
+        ]);
+    }
+
+    public function unlockScreen(): ResponseInterface
+    {
+        $isAjax  = $this->wantsJson();
+        $session = session();
+
+        if (! $this->isFullyLoggedIn()) {
+            $sessionCookieName = config('Session')->cookieName;
+            $message           = 'Sesi Anda telah berakhir. Silakan login kembali.';
+
+            if ($isAjax) {
+                return $this->authJsonResponse(401, 'error', $message, [
+                    'error_code'   => 'VAL-009',
+                    'redirect_url' => site_url('login'),
+                ])
+                    ->setCookie('jfn_remember', '', -3600, '', '/', '', $this->isHttps(), true, 'Lax')
+                    ->setCookie($sessionCookieName, '', -3600, '', '/', '', $this->isHttps(), true, 'Lax');
+            }
+
+            return redirect()->to(site_url('login'))
+                ->with('error', $message)
+                ->setCookie('jfn_remember', '', -3600, '', '/', '', $this->isHttps(), true, 'Lax')
+                ->setCookie($sessionCookieName, '', -3600, '', '/', '', $this->isHttps(), true, 'Lax');
+        }
+
+        $pin  = '';
+        $body = (string) $this->request->getBody();
+        if ($body !== '' && str_contains((string) $this->request->getHeaderLine('Content-Type'), 'application/json')) {
+            $decoded = json_decode($body, true);
+            if (is_array($decoded)) {
+                $pin = (string) ($decoded['pin'] ?? $decoded['code'] ?? '');
+            }
+        } else {
+            $pin = (string) ($this->request->getPost('pin') ?? $this->request->getPost('code') ?? '');
+        }
+
+        $userId   = (int) ($session->get('user_id') ?? 0);
+        $lockedAt = (int) ($session->get('locked_at') ?? 0);
+
+        try {
+            $this->auth->verifyUnlockPin($userId, $pin, $this->requestContext(), $lockedAt);
+        } catch (DomainValidationException $e) {
+            if (in_array($e->getErrorCode(), ['VAL-007c', 'VAL-009'], true)) {
+                $sessionCookieName = config('Session')->cookieName;
+                $this->clearAuthSessionKeys($session);
+                $session->destroy();
+
+                if ($isAjax) {
+                    return $this->authJsonResponse(401, 'error', $e->getMessage(), [
+                        'error_code'   => $e->getErrorCode(),
+                        'redirect_url' => site_url('login'),
+                    ])
+                        ->setCookie('jfn_remember', '', -3600, '', '/', '', $this->isHttps(), true, 'Lax')
+                        ->setCookie($sessionCookieName, '', -3600, '', '/', '', $this->isHttps(), true, 'Lax');
+                }
+
+                return redirect()->to(site_url('login'))
+                    ->with('error', $e->getMessage())
+                    ->setCookie('jfn_remember', '', -3600, '', '/', '', $this->isHttps(), true, 'Lax')
+                    ->setCookie($sessionCookieName, '', -3600, '', '/', '', $this->isHttps(), true, 'Lax');
+            }
+
+            if ($isAjax) {
+                return $this->authJsonResponse($e->getHttpStatus(), 'error', $e->getMessage(), [
+                    'error_code' => $e->getErrorCode(),
+                ]);
+            }
+
+            return redirect()->to(site_url('auth/lock-screen'))
+                ->with('error', $e->getMessage());
+        }
+
+        $returnUrl = $this->auth->sanitizeRedirectPath((string) ($session->get('lock_return_url') ?? ''));
+        $roleCode  = (string) $session->get('role_code');
+        $nowTs     = time();
+
+        $session->regenerate(true);
+        $session->set([
+            'screen_locked' => false,
+            'last_activity' => $nowTs,
+        ]);
+        $session->remove(['locked_at', 'lock_return_url']);
+
+        $targetUrl = $returnUrl !== null
+            ? site_url(ltrim($returnUrl, '/'))
+            : $this->dashboards->urlForRole($roleCode);
+
+        if ($isAjax) {
+            return $this->authJsonResponse(200, 'success', 'Layar berhasil dibuka.', [
+                'unlocked'     => true,
+                'redirect_url' => $targetUrl,
+            ]);
+        }
+
+        return redirect()->to($targetUrl);
     }
 
     public function cancelPending(): RedirectResponse
@@ -1004,7 +1164,17 @@ class Auth extends BaseController
     public function rememberLogin(): RedirectResponse
     {
         if ($this->isFullyLoggedIn()) {
-            return redirect()->to($this->dashboards->urlForRole((string) session()->get('role_code')));
+            $session = session();
+            if ($session->get('screen_locked') === true) {
+                return redirect()->to(site_url('auth/lock-screen'));
+            }
+            if ($session->get('lock_screen_enabled') !== false && $this->auth->isIdleLockExceeded((int) ($session->get('last_activity') ?? 0))) {
+                $this->activateScreenLock($session);
+
+                return redirect()->to(site_url('auth/lock-screen'));
+            }
+
+            return redirect()->to($this->dashboards->urlForRole((string) $session->get('role_code')));
         }
 
         $cookie = $this->request->getCookie('jfn_remember');
@@ -1028,6 +1198,10 @@ class Auth extends BaseController
     public function logoutGet(): RedirectResponse
     {
         if ($this->isFullyLoggedIn()) {
+            if (session()->get('screen_locked') === true) {
+                return redirect()->to(site_url('auth/lock-screen'));
+            }
+
             return redirect()->to($this->dashboards->urlForRole((string) session()->get('role_code')))
                 ->with('error', 'Gunakan tombol Keluar di kanan atas untuk keluar dari sistem.');
         }
@@ -1074,30 +1248,11 @@ class Auth extends BaseController
             return false;
         }
 
-        $nowTs             = time();
-        $lastActivity      = (int) ($session->get('last_activity') ?? 0);
-        $loginStartedAt    = (int) ($session->get('login_started_at') ?? 0);
-        $autoLogoutEnabled = $session->get('auto_logout_enabled') !== false;
-        $expired24h        = $loginStartedAt > 0 && ($nowTs - $loginStartedAt) > $this->auth->getSessionMaxLifetimeSeconds();
-        $expiredIdle       = $autoLogoutEnabled && $lastActivity > 0 && ($nowTs - $lastActivity) > $this->auth->getIdleTimeoutSeconds();
-        if ($expired24h || $expiredIdle) {
-            $session->remove([
-                'user_id',
-                'full_name',
-                'username',
-                'email',
-                'role_id',
-                'role_code',
-                'role_name',
-                'domain_code',
-                'permissions',
-                'is_logged_in',
-                'mfa_verified',
-                'login_started_at',
-                'last_activity',
-                'session_token',
-                'is_dev_fallback',
-            ]);
+        $nowTs          = time();
+        $loginStartedAt = (int) ($session->get('login_started_at') ?? 0);
+        $expired24h     = $loginStartedAt > 0 && ($nowTs - $loginStartedAt) > $this->auth->getSessionMaxLifetimeSeconds();
+        if ($expired24h) {
+            $this->clearAuthSessionKeys($session);
 
             return false;
         }
@@ -1105,29 +1260,61 @@ class Auth extends BaseController
         if ($session->get('is_dev_fallback') !== true && (ENVIRONMENT !== 'testing' || $session->get('session_token') !== null)) {
             $check = $this->auth->validateActiveSession($userId, (string) ($session->get('session_token') ?? ''));
             if (! $check['valid']) {
-                $session->remove([
-                    'user_id',
-                    'full_name',
-                    'username',
-                    'email',
-                    'role_id',
-                    'role_code',
-                    'role_name',
-                    'domain_code',
-                    'permissions',
-                    'is_logged_in',
-                    'mfa_verified',
-                    'login_started_at',
-                    'last_activity',
-                    'session_token',
-                    'is_dev_fallback',
-                ]);
+                $this->clearAuthSessionKeys($session);
 
                 return false;
             }
         }
 
         return true;
+    }
+
+    private function activateScreenLock(object $session, ?string $returnUrl = null): void
+    {
+        $lockData = [
+            'screen_locked' => true,
+            'locked_at'     => time(),
+        ];
+        if ($returnUrl !== null && empty($session->get('lock_return_url'))) {
+            $lockData['lock_return_url'] = $returnUrl;
+        }
+        $session->set($lockData);
+
+        $sessionUser = [
+            'user_id'   => (int) ($session->get('user_id') ?? 0),
+            'username'  => (string) ($session->get('username') ?? ''),
+            'role_code' => (string) ($session->get('role_code') ?? ''),
+        ];
+        try {
+            $this->auth->recordScreenLocked($sessionUser, $this->requestContext(), 'IDLE_LOCK');
+        } catch (\Throwable) {
+            // Do not block screen lock if audit DB is unavailable
+        }
+    }
+
+    private function clearAuthSessionKeys(object $session): void
+    {
+        $session->remove([
+            'user_id',
+            'full_name',
+            'username',
+            'email',
+            'role_id',
+            'role_code',
+            'role_name',
+            'domain_code',
+            'permissions',
+            'is_logged_in',
+            'mfa_verified',
+            'login_started_at',
+            'last_activity',
+            'lock_screen_enabled',
+            'screen_locked',
+            'locked_at',
+            'lock_return_url',
+            'session_token',
+            'is_dev_fallback',
+        ]);
     }
 
     private function hasValidPendingStage(): bool
@@ -1190,6 +1377,8 @@ class Auth extends BaseController
             'auth_pending_remember',
             'auth_pending_expires_at',
             'auth_pending_redirect',
+            'locked_at',
+            'lock_return_url',
             'is_dev_fallback',
         ]);
         $session->set($sessionData);

@@ -35,7 +35,8 @@ AUTH_EMAIL_OTP_ENABLED = false
 AUTH_EMAIL_OTP_TTL_SECONDS = 60
 AUTH_EMAIL_OTP_COOLDOWN_SECONDS = 60
 AUTH_SESSION_MAX_LIFETIME_SECONDS = 86400
-AUTH_SESSION_IDLE_TIMEOUT_SECONDS = 1800
+# Batas waktu idle (detik) sebelum layar terkunci otomatis (Lock Screen). Default: 3600 (1 jam).
+auth.idleLockSeconds = 3600
 
 #--------------------------------------------------------------------
 # NOTIFIKASI REAL-TIME LINTAS PERAN — POP-UP TOAST OTOMATIS

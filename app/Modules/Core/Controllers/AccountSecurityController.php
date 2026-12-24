@@ -44,7 +44,11 @@ class AccountSecurityController extends BaseController
         $isOnboarding            = $this->request->getGet('onboarding') === '1';
         $roleCode                = (string) ($user['role_code'] ?? session()->get('role_code') ?? '');
         $isAdminMaster           = $roleCode === 'admin_master';
-        $activeRecoveryCodeCount = $isAdminMaster ? Services::authService()->countActiveRecoveryCodes($userId) : 0;
+        $authSvc                 = Services::authService();
+        $activeRecoveryCodeCount = $isAdminMaster ? $authSvc->countActiveRecoveryCodes($userId) : 0;
+        $lockScreenEnabled       = $authSvc->isLockScreenEnabled($user);
+        $idleLockSeconds         = $authSvc->getIdleLockSeconds();
+        $idleLockLabel           = $authSvc->formatIdleDurationLabel($idleLockSeconds);
 
         return view('account/security', [
             'title'                   => 'Pengaturan — PT Jatim Food Nusantara',
@@ -62,8 +66,8 @@ class AccountSecurityController extends BaseController
             'isOnboarding'            => $isOnboarding,
             'isAdminMaster'           => $isAdminMaster,
             'activeRecoveryCodeCount' => $activeRecoveryCodeCount,
-            'autoLogoutEnabled'       => (bool) ($user['auto_logout_enabled'] ?? session()->get('auto_logout_enabled') ?? true),
-            'idleTimeoutSeconds'      => Services::authService()->getIdleTimeoutSeconds(),
+            'lockScreenEnabled'       => $lockScreenEnabled,
+            'idleLockLabel'           => $idleLockLabel,
             'totpTiming'              => $this->totp->getTimingMeta(),
             'dashboardUrl'            => $this->dashboards->urlForRole($roleCode),
         ]);
@@ -225,34 +229,36 @@ class AccountSecurityController extends BaseController
         }
     }
 
-    public function updateAutoLogout(): RedirectResponse
+    public function updateLockScreen(): RedirectResponse
     {
         $userId = (int) (session()->get('user_id') ?? 0);
-        $raw    = $this->request->getPost('auto_logout_enabled');
+        $raw    = $this->request->getPost('lock_screen_enabled');
 
         if (! in_array($raw, ['0', '1', 0, 1], true)) {
             return redirect()->to(site_url('account/security'))
-                ->with('error', 'Pilihan status logout otomatis tidak valid.');
+                ->with('error', 'Pilihan status kunci layar otomatis tidak valid.');
         }
 
         $enabled = ((string) $raw) === '1';
 
         try {
-            $result = Services::authService()->updateAutoLogoutSetting($userId, $enabled, [
+            $authSvc = Services::authService();
+            $result  = $authSvc->updateLockScreenSetting($userId, $enabled, [
                 'ip_address' => $this->request->getIPAddress(),
                 'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
             ]);
 
             session()->set([
-                'auto_logout_enabled' => $result['auto_logout_enabled'],
+                'lock_screen_enabled' => $result['lock_screen_enabled'],
+                'screen_locked'       => false,
                 'last_activity'       => time(),
             ]);
+            session()->remove(['locked_at', 'lock_return_url']);
 
-            $idleSeconds = Services::authService()->getIdleTimeoutSeconds();
-            $idleMinutes = max(1, (int) round($idleSeconds / 60));
-            $message     = $result['auto_logout_enabled']
-                ? "Logout otomatis saat tidak aktif ({$idleMinutes} menit) diaktifkan."
-                : 'Logout otomatis saat tidak aktif dinonaktifkan. Batas sesi maksimal 1 hari tetap berlaku.';
+            $label   = $authSvc->formatIdleDurationLabel($authSvc->getIdleLockSeconds());
+            $message = $result['lock_screen_enabled']
+                ? "Kunci layar otomatis (Lock Screen) setelah {$label} tidak aktif telah diaktifkan."
+                : 'Kunci layar otomatis (Lock Screen) telah dinonaktifkan. Batas sesi login maksimal 1 hari tetap berlaku.';
 
             return redirect()->to(site_url('account/security'))
                 ->with('success', $message);
