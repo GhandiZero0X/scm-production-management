@@ -204,12 +204,50 @@
   function renderOpenSoTable() {
     if (!openSoTableBody) return;
 
-    if (state.openSalesOrders.length === 0) {
-      openSoTableBody.innerHTML = '<tr><td colspan="7" class="text-center py-3 text-muted">Tidak ada Sales Order terbuka yang siap dibuatkan Surat Jalan.</td></tr>';
+    const soSearchEl = document.getElementById('soFilterSearch');
+    const soTypeEl = document.getElementById('soFilterType');
+    const soStockEl = document.getElementById('soFilterStock');
+    const soCountEl = document.getElementById('soTableCount');
+
+    const q = (soSearchEl ? soSearchEl.value : '').trim().toLowerCase();
+    const typeF = soTypeEl ? soTypeEl.value : 'ALL';
+    const stockF = soStockEl ? soStockEl.value : 'ALL';
+
+    const filtered = state.openSalesOrders.filter((so) => {
+      const soType = String(so.so_type || 'REGULER').toUpperCase();
+      if (typeF !== 'ALL' && soType !== typeF) return false;
+
+      const items = Array.isArray(so.items) ? so.items : [];
+      const activeItems = items.filter((it) => Number(it.qty_remaining ?? 0) > 0.0001);
+      const displayItems = activeItems.length > 0 ? activeItems : items;
+      const isRejectSo = soType === 'REJECT';
+      const hasStock = displayItems.some((it) => {
+        const availBase = isRejectSo ? Number(it.stock_defect_base ?? 0) : Number(it.stock_fg_base ?? 0);
+        return availBase > 0.0001;
+      });
+
+      if (stockF === 'AVAILABLE' && !hasStock) return false;
+      if (stockF === 'EMPTY' && hasStock) return false;
+
+      if (q) {
+        const itemNames = displayItems.map((it) => `${it.item_code || ''} ${it.item_name || ''}`).join(' ');
+        const hay = `${so.so_number || ''} ${so.customer_name || ''} ${itemNames}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+
+      return true;
+    });
+
+    if (soCountEl) {
+      soCountEl.textContent = `Menampilkan ${filtered.length} dari ${state.openSalesOrders.length} Sales Order`;
+    }
+
+    if (filtered.length === 0) {
+      openSoTableBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada Sales Order yang sesuai filter.</td></tr>';
       return;
     }
 
-    openSoTableBody.innerHTML = state.openSalesOrders.map((so) => {
+    openSoTableBody.innerHTML = filtered.map((so) => {
       const items = Array.isArray(so.items) ? so.items : [];
       const activeItems = items.filter((it) => Number(it.qty_remaining ?? 0) > 0.0001);
       const displayItems = activeItems.length > 0 ? activeItems : items;
@@ -379,7 +417,7 @@
     state.doPage = pg.page;
 
     if (rows.length === 0) {
-      doTableBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada Surat Jalan yang sesuai filter.</td></tr>';
+      doTableBody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Tidak ada Surat Jalan yang sesuai filter.</td></tr>';
       return;
     }
 
@@ -391,7 +429,7 @@
       const todayStr = new Date().toISOString().slice(0, 10);
       const isOverdue = isBill && payStatus === 'BELUM' && dueDate && dueDate < todayStr;
 
-      let billHtml = '<span class="jfn-chip-warning">Non-Billable</span>';
+      let billHtml = '<span class="jfn-chip-warning">Tidak Ditagihkan</span>';
       if (isBill) {
         if (payStatus === 'LUNAS') {
           billHtml = `<span class="jfn-chip-success">LUNAS</span>${dueDate ? `<div class="small text-muted">JT: ${escapeHtml(dueDate)}</div>` : ''}`;
@@ -414,6 +452,14 @@
         ? `<div class="fw-semibold">${escapeHtml(d.so_number)}</div><div class="small text-muted">Retur: ${escapeHtml(d.return_number)}</div>`
         : `<div class="fw-semibold">${escapeHtml(d.so_number || '-')}</div>`;
 
+      const dispatchedCell = d.dispatched_at
+        ? `<span class="small font-monospace text-dark">${escapeHtml(formatDateTime(d.dispatched_at))}</span>`
+        : '<span class="small text-muted fst-italic">Belum dikirim</span>';
+
+      const receivedCell = d.received_at
+        ? `<span class="small font-monospace text-dark">${escapeHtml(formatDateTime(d.received_at))}</span>`
+        : '<span class="small text-muted fst-italic">Belum diterima</span>';
+
       return `
         <tr>
           <td class="text-nowrap"><span class="jfn-doc-pill">${escapeHtml(d.do_number)}</span></td>
@@ -421,6 +467,8 @@
           <td>${refHtml}</td>
           <td class="fw-medium text-dark">${escapeHtml(d.customer_name || '-')}</td>
           <td>${billHtml}</td>
+          <td class="text-nowrap">${dispatchedCell}</td>
+          <td class="text-nowrap">${receivedCell}</td>
           <td>${statusChip(d.status)}</td>
           <td class="text-end text-nowrap">
             <div class="d-inline-flex gap-1 align-items-center">
@@ -453,6 +501,22 @@
   if (filterType) filterType.addEventListener('change', () => { state.doPage = 1; renderDoTable(); });
   if (filterStatus) filterStatus.addEventListener('change', () => { state.doPage = 1; renderDoTable(); });
   if (filterBillable) filterBillable.addEventListener('change', () => { state.doPage = 1; renderDoTable(); });
+
+  const soFilterSearch = document.getElementById('soFilterSearch');
+  const soFilterType = document.getElementById('soFilterType');
+  const soFilterStock = document.getElementById('soFilterStock');
+  const btnResetSoFilter = document.getElementById('btnResetSoFilter');
+  if (soFilterSearch) soFilterSearch.addEventListener('input', renderOpenSoTable);
+  if (soFilterType) soFilterType.addEventListener('change', renderOpenSoTable);
+  if (soFilterStock) soFilterStock.addEventListener('change', renderOpenSoTable);
+  if (btnResetSoFilter) {
+    btnResetSoFilter.addEventListener('click', () => {
+      if (soFilterSearch) soFilterSearch.value = '';
+      if (soFilterType) soFilterType.value = 'ALL';
+      if (soFilterStock) soFilterStock.value = 'ALL';
+      renderOpenSoTable();
+    });
+  }
 
   // --------------------------------------------------------------------------
   // Tab 2: Buat DO Baru (dari klik list SO)

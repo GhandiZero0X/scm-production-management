@@ -45,7 +45,7 @@ $bootData = [
 <!-- Page Title & Actions -->
 <div class="jfn-page-header mb-3">
   <div>
-    <h1 class="jfn-h1 mb-1">Daftar &amp; Status Inspeksi Retur (IRR)</h1>
+    <h1 class="jfn-h1 mb-1">Daftar &amp; Status Inspeksi Barang Retur (IRR)</h1>
     <p class="jfn-caption mb-0">
       Pemantauan dokumen retur pelanggan dari verifikasi IR historis (Tahap 1) hingga pemeriksaan fisik IRR &amp; disposisi gudang cacat (Tahap 2).
     </p>
@@ -60,51 +60,41 @@ $bootData = [
   </div>
 </div>
 
-<!-- Top 4 KPI Cards -->
-<div class="row g-3 mb-4">
-  <div class="col-6 col-xl-3">
+<!-- Top 4 KPI Cards (selaras warehouse) -->
+<div class="row g-3 mb-3">
+  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--blue">
-      <div class="jfn-kpi-label">Total Dokumen Retur</div>
+      <div class="jfn-kpi-title">Total Dokumen Retur</div>
       <div class="jfn-kpi-value" id="kpiTotalReturns"><?= number_format((int) ($kpis['total_returns'] ?? 0), 0, ',', '.') ?></div>
-      <div class="jfn-kpi-sub">Seluruh klaim retur tercatat</div>
+      <div class="jfn-kpi-caption">Seluruh klaim retur tercatat</div>
     </div>
   </div>
-  <div class="col-6 col-xl-3">
+  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--amber">
-      <div class="jfn-kpi-label">Menunggu Verifikasi (Tahap 1)</div>
+      <div class="jfn-kpi-title">Menunggu Verifikasi (Tahap 1)</div>
       <div class="jfn-kpi-value" id="kpiPendingStage1"><?= number_format((int) ($kpis['pending_stage1'] ?? 0), 0, ',', '.') ?></div>
-      <div class="jfn-kpi-sub">Cek bukti IR produksi lama</div>
+      <div class="jfn-kpi-caption">Cek bukti IR produksi lama</div>
     </div>
   </div>
-  <div class="col-6 col-xl-3">
+  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--gold">
-      <div class="jfn-kpi-label">Siap Inspeksi Fisik (Tahap 2)</div>
+      <div class="jfn-kpi-title">Siap Inspeksi Fisik (Tahap 2)</div>
       <div class="jfn-kpi-value" id="kpiReadyStage2"><?= number_format((int) ($kpis['ready_stage2'] ?? 0), 0, ',', '.') ?></div>
-      <div class="jfn-kpi-sub">Barang sudah diterima WH-DEFECT</div>
+      <div class="jfn-kpi-caption">Barang sudah diterima WH-DEFECT</div>
     </div>
   </div>
-  <div class="col-6 col-xl-3">
+  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--green">
-      <div class="jfn-kpi-label">IRR Selesai &amp; Disposisi</div>
+      <div class="jfn-kpi-title">IRR Selesai &amp; Disposisi</div>
       <div class="jfn-kpi-value" id="kpiCompletedIrr"><?= number_format((int) ($kpis['completed_irr'] ?? 0), 0, ',', '.') ?></div>
-      <div class="jfn-kpi-sub">Tercatat di return_inspections</div>
+      <div class="jfn-kpi-caption">Tercatat pada riwayat inspeksi retur</div>
     </div>
   </div>
 </div>
 
 <!-- Main Card -->
 <div class="jfn-card">
-  <div role="tablist" aria-label="Tahap Inspeksi Retur" class="jfn-tabs-bar">
-    <button type="button"
-            role="tab"
-            class="jfn-tab-btn is-active"
-            data-irr-tab="list"
-            aria-selected="true">
-      Daftar &amp; Status IRR
-    </button>
-  </div>
-
-  <!-- TAB 1: DAFTAR & STATUS IRR -->
+  <!-- PANEL 1: DAFTAR & STATUS IRR -->
   <section data-irr-panel="list" <?= $activeTab === 'list' ? '' : 'hidden class="d-none"' ?>>
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
       <div class="d-flex flex-wrap gap-2">
@@ -122,12 +112,12 @@ $bootData = [
       <div class="irr-filter-item--select">
         <select id="irrFilterStatus" class="form-select form-select-sm" aria-label="Filter Status">
           <option value="">Semua Status Retur</option>
-          <option value="Pending QC">Pending QC (Tahap 1)</option>
-          <option value="Verified Defect">Verified Defect</option>
-          <option value="Approved">Approved</option>
-          <option value="Replacement In Progress">Replacement In Progress</option>
-          <option value="Completed">Completed</option>
-          <option value="Cancelled">Cancelled</option>
+          <option value="Pending QC">Menunggu QC (Tahap 1)</option>
+          <option value="Verified Defect">Cacat Terverifikasi</option>
+          <option value="Approved">Disetujui</option>
+          <option value="Replacement In Progress">Penggantian Berjalan</option>
+          <option value="Completed">Selesai</option>
+          <option value="Cancelled">Dibatalkan</option>
         </select>
       </div>
       <div class="irr-filter-item--select">
@@ -147,17 +137,18 @@ $bootData = [
       <table class="jfn-table">
         <thead>
           <tr>
-            <th>No. Retur / IRR</th>
-            <th>Pelanggan &amp; Produk</th>
-            <th>Tanda Terima / IR Lama</th>
-            <th>Catatan / Parameter</th>
-            <th>Rekomendasi Disposisi</th>
+            <th>No. Retur</th>
+            <th>No. IRR</th>
+            <th>Pelanggan</th>
+            <th>Produk</th>
+            <th class="text-end">Qty</th>
+            <th>Disposisi</th>
             <th>Status</th>
             <th class="text-end">Aksi</th>
           </tr>
         </thead>
         <tbody id="irrTableBody">
-          <tr><td colspan="7" class="text-center text-muted py-4">Memuat data inspeksi retur...</td></tr>
+          <tr><td colspan="8" class="text-center text-muted py-4">Memuat data inspeksi retur...</td></tr>
         </tbody>
       </table>
     </div>
@@ -178,13 +169,13 @@ $bootData = [
     </div>
 
     <div id="irrStage1FormContainer">
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-3 border-bottom">
-        <div class="d-flex align-items-center gap-2">
-          <span class="jfn-tag-gold">Data Utama</span>
-          <h2 class="h6 fw-bold mb-0">Data Utama Verifikasi IR Historis</h2>
-        </div>
-        <button type="button" class="btn-jfn-ghost btn-sm" data-goto-list>
-          <i class="bi bi-arrow-left"></i> Kembali ke Daftar
+      <div class="jfn-card-header pb-2 mb-3 border-bottom">
+        <h2 class="jfn-section-title">
+          <span class="jfn-step-num" aria-hidden="true">1</span>
+          <span>Data Utama Verifikasi IR Historis</span>
+        </h2>
+        <button type="button" class="btn-jfn-secondary btn-sm" data-goto-list>
+          &larr; Kembali ke Daftar
         </button>
       </div>
 
@@ -241,13 +232,13 @@ $bootData = [
     <div id="irrStage2LockBanner" class="jfn-alert-danger mb-3" hidden></div>
 
     <div id="irrStage2Wrapper">
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-3 border-bottom">
-        <div class="d-flex align-items-center gap-2">
-          <span class="jfn-tag-gold">Data Utama</span>
-          <h2 class="h6 fw-bold mb-0">Data Utama Pemeriksaan Fisik Retur (IRR)</h2>
-        </div>
-        <button type="button" class="btn-jfn-ghost btn-sm" data-goto-list>
-          <i class="bi bi-arrow-left"></i> Kembali ke Daftar
+      <div class="jfn-card-header pb-2 mb-3 border-bottom">
+        <h2 class="jfn-section-title">
+          <span class="jfn-step-num" aria-hidden="true">1</span>
+          <span>Data Utama Pemeriksaan Fisik Retur (IRR)</span>
+        </h2>
+        <button type="button" class="btn-jfn-secondary btn-sm" data-goto-list>
+          &larr; Kembali ke Daftar
         </button>
       </div>
 
@@ -417,7 +408,7 @@ $bootData = [
       <div class="d-flex flex-wrap justify-content-end gap-2 pt-3 border-top">
         <button type="button" class="btn-jfn-secondary" data-goto-list>Kembali ke Daftar IRR</button>
         <button type="button" id="btnSubmitIrr" class="btn-jfn-primary">
-          <i class="bi bi-save"></i> Simpan Inspeksi Retur (IRR)
+          <i class="bi bi-save"></i> Simpan Inspeksi Barang Retur (IRR)
         </button>
       </div>
     </div>
@@ -429,12 +420,12 @@ $bootData = [
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title fw-bold" id="irrDetailModalTitle">Detail Inspeksi Retur (IRR)</h5>
+        <h5 class="modal-title fw-bold" id="irrDetailModalTitle">Detail Inspeksi Barang Retur (IRR)</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
       <div class="modal-body" id="irrDetailModalBody"></div>
       <div class="modal-footer">
-        <a id="irrDetailPrintBtn" href="#" target="_blank" rel="noopener" class="btn-jfn-secondary">Cetak Inspeksi Retur</a>
+        <a id="irrDetailPrintBtn" href="#" target="_blank" rel="noopener" class="btn-jfn-secondary">Cetak Inspeksi Barang Retur</a>
         <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Tutup</button>
       </div>
     </div>

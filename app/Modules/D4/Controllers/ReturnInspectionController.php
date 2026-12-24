@@ -28,7 +28,7 @@ class ReturnInspectionController extends BaseController
     }
 
     /**
-     * Halaman utama Daftar & Form Inspeksi Retur (IRR).
+     * Halaman utama Daftar & Form Inspeksi Barang Retur (IRR).
      */
     public function index(): string
     {
@@ -98,7 +98,7 @@ class ReturnInspectionController extends BaseController
                 'csrf_hash'  => csrf_hash(),
             ]);
         } catch (DomainValidationException | D1DomainValidationException | CoreDomainValidationException $e) {
-            return $this->response->setStatusCode($e->getStatusCode())->setJSON([
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
                 'status'     => 'error',
                 'error_code' => $e->getErrorCode(),
                 'message'    => $e->getMessage(),
@@ -126,7 +126,7 @@ class ReturnInspectionController extends BaseController
             return $this->response->setStatusCode(403)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'VAL-003',
-                'message'    => 'Akses ditolak. Hanya QC Inspector yang dapat membuat Inspeksi Retur (IRR).',
+                'message'    => 'Akses ditolak. Hanya QC Inspector yang dapat membuat Inspeksi Barang Retur (IRR).',
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
@@ -143,7 +143,7 @@ class ReturnInspectionController extends BaseController
 
             return $this->response->setStatusCode(201)->setJSON([
                 'status'    => 'ok',
-                'message'   => 'Inspeksi Retur ' . ($created['ir_return_number'] ?? '') . ' berhasil disimpan.',
+                'message'   => 'Inspeksi Barang Retur ' . ($created['ir_return_number'] ?? '') . ' berhasil disimpan.',
                 'data'      => $created,
                 'dashboard' => $dashboard,
                 'csrf_hash' => csrf_hash(),
@@ -157,7 +157,7 @@ class ReturnInspectionController extends BaseController
                 'csrf_hash'  => csrf_hash(),
             ]);
         } catch (DomainValidationException | D1DomainValidationException | CoreDomainValidationException $e) {
-            return $this->response->setStatusCode($e->getStatusCode())->setJSON([
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
                 'status'     => 'error',
                 'error_code' => $e->getErrorCode(),
                 'message'    => $e->getMessage(),
@@ -169,14 +169,14 @@ class ReturnInspectionController extends BaseController
             return $this->response->setStatusCode(500)->setJSON([
                 'status'     => 'error',
                 'error_code' => 'SYS-500',
-                'message'    => 'Terjadi kesalahan saat menyimpan Inspeksi Retur (IRR).',
+                'message'    => 'Terjadi kesalahan saat menyimpan Inspeksi Barang Retur (IRR).',
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
     }
 
     /**
-     * Ekspor Excel (.xlsx) Daftar & Status Inspeksi Retur (IRR).
+     * Ekspor Excel (.xlsx) Daftar & Status Inspeksi Barang Retur (IRR).
      */
     public function exportExcel(): ResponseInterface
     {
@@ -244,7 +244,7 @@ class ReturnInspectionController extends BaseController
     }
 
     /**
-     * Ekspor PDF Daftar Inspeksi Retur (IRR) menggunakan Dompdf.
+     * Ekspor PDF Daftar Inspeksi Barang Retur (IRR) menggunakan Dompdf.
      */
     public function exportPdf(): ResponseInterface
     {
@@ -274,11 +274,11 @@ class ReturnInspectionController extends BaseController
         $kpis = $dashboard['kpis'] ?? [];
 
         return view('qc/return_inspections/index', [
-            'title'             => 'Inspeksi Retur (IRR) — QC',
-            'pageTitle'         => 'Daftar & Status Inspeksi Retur (IRR)',
+            'title'             => 'Inspeksi Barang Retur (IRR) — QC',
+            'pageTitle'         => 'Daftar & Status Inspeksi Barang Retur (IRR)',
             'breadcrumbs'       => [
                 ['label' => 'D4 · Quality & Logistics', 'url' => null],
-                ['label' => 'Inspeksi Retur (IRR)', 'url' => null],
+                ['label' => 'Inspeksi Barang Retur (IRR)', 'url' => null],
             ],
             'domainCode'        => 'D4',
             'activeMenu'        => 'qc_irr',
@@ -296,7 +296,7 @@ class ReturnInspectionController extends BaseController
     }
 
     /**
-     * Cetak Inspeksi Retur (IRR) individual (GET /qc/return-inspections/{salesReturnId}/print).
+     * Cetak Inspeksi Barang Retur (IRR) individual (GET /qc/return-inspections/{salesReturnId}/print).
      */
     public function printReport(int $salesReturnId): string|ResponseInterface
     {
@@ -311,7 +311,7 @@ class ReturnInspectionController extends BaseController
 
         if ($row === null) {
             return redirect()->to(site_url('qc/return-inspections'))
-                ->with('error', 'Dokumen Inspeksi Retur tidak ditemukan.');
+                ->with('error', 'Dokumen Inspeksi Barang Retur tidak ditemukan.');
         }
 
         $actor  = $this->resolveActor();
@@ -320,7 +320,7 @@ class ReturnInspectionController extends BaseController
 
         if ((string) ($this->request->getGet('format') ?? '') === 'pdf') {
             $html = view('qc/return_inspections/pdf_detail', [
-                'title'       => 'Inspeksi Retur · ' . $docNum,
+                'title'       => 'Inspeksi Barang Retur · ' . $docNum,
                 'row'         => $row,
                 'printedBy'   => $actor['full_name'],
                 'printedAt'   => $nowWib,
@@ -333,15 +333,15 @@ class ReturnInspectionController extends BaseController
         }
 
         return view('qc/return_inspections/print', [
-            'title'       => 'Cetak Inspeksi Retur · ' . $docNum . ' — Snack Kentang ERP',
+            'title'       => 'Cetak Inspeksi Barang Retur · ' . $docNum . ' — Snack Kentang ERP',
             'domainCode'  => 'D4',
             'activeMenu'  => 'qc_return_inspections',
             'roleCode'    => $actor['role_code'],
             'userName'    => $actor['full_name'],
             'breadcrumbs' => [
                 ['label' => 'Quality Control', 'url' => null],
-                ['label' => 'Inspeksi Retur', 'url' => site_url('qc/return-inspections')],
-                ['label' => 'Cetak Inspeksi Retur', 'url' => null],
+                ['label' => 'Inspeksi Barang Retur', 'url' => site_url('qc/return-inspections')],
+                ['label' => 'Cetak Inspeksi Barang Retur', 'url' => null],
             ],
             'row'         => $row,
             'printedBy'   => $actor['full_name'],
@@ -393,7 +393,7 @@ class ReturnInspectionController extends BaseController
                 'action'         => 'EXPORT',
                 'status'         => 'SUCCESS',
                 'entity_type'    => 'return_inspections',
-                'entity_label'   => 'Inspeksi Retur (IRR) (' . $fmt . ')',
+                'entity_label'   => 'Inspeksi Barang Retur (IRR) (' . $fmt . ')',
                 'user_id'        => (int) ($actor['user_id'] ?? 1),
                 'actor_username' => (string) ($actor['username'] ?? $actor['actor_username'] ?? ''),
                 'role_code'      => (string) ($actor['role_code'] ?? 'qc_inspector'),

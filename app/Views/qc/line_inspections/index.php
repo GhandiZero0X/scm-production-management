@@ -1,6 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('styles') ?>
+<link href="<?= base_url('assets/css/warehouse-do-dispatch.css') ?>" rel="stylesheet">
 <link href="<?= base_url('assets/css/qc-line-inspection.css') ?>" rel="stylesheet">
 <?= $this->endSection() ?>
 
@@ -48,7 +49,7 @@
 
 <?php if (! $canInspect): ?>
   <div class="jfn-alert jfn-alert-info">
-    <span><strong>Mode Tinjau (Read-Only):</strong> Peran aktif Anda hanya memiliki akses melihat daftar &amp; riwayat inspeksi. Posting hasil inspeksi dilakukan oleh QC Inspector.</span>
+    <span><strong>Mode Tinjau (Hanya Baca):</strong> Peran aktif Anda hanya memiliki akses melihat daftar &amp; riwayat inspeksi. Posting hasil inspeksi dilakukan oleh Inspektor QC.</span>
   </div>
 <?php endif; ?>
 
@@ -91,41 +92,21 @@ $lulusHistoryCount = count(array_filter(
   </div>
 </div>
 
-<!-- Primary Card -->
+<!-- Primary Card (2 Tab: Antrean & Riwayat, selaras warehouse/do_dispatch/index.php) -->
 <section class="jfn-card">
-  <!-- Tabs Bar -->
-  <div role="tablist" aria-label="Daftar Inspeksi QC Lini Work Order" class="jfn-tabs-bar">
-    <button type="button" role="tab" id="tab-list-wo" aria-selected="<?= $activeTab === 'list-wo' ? 'true' : 'false' ?>" aria-controls="panel-list-wo" tabindex="<?= $activeTab === 'list-wo' ? '0' : '-1' ?>" class="jfn-tab-btn <?= $activeTab === 'list-wo' ? 'is-active' : '' ?>" data-tab-target="list-wo">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <line x1="8" y1="6" x2="21" y2="6"/>
-        <line x1="8" y1="12" x2="21" y2="12"/>
-        <line x1="8" y1="18" x2="21" y2="18"/>
-        <line x1="3" y1="6" x2="3.01" y2="6"/>
-        <line x1="3" y1="12" x2="3.01" y2="12"/>
-        <line x1="3" y1="18" x2="3.01" y2="18"/>
-      </svg>
-      <span>Daftar Work Order Lini</span>
-      <span class="jfn-nav-badge"><?= count($workOrders) ?></span>
-    </button>
+  <!-- Pill Navigation -->
+  <div role="tablist" aria-label="Inspeksi QC Lini Work Order" class="jfn-do-tabs">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <button type="button" role="tab" id="tab-list-wo" aria-selected="<?= $activeTab !== 'history-qci' ? 'true' : 'false' ?>" aria-controls="panel-list-wo" tabindex="<?= $activeTab !== 'history-qci' ? '0' : '-1' ?>" class="jfn-do-tab <?= $activeTab !== 'history-qci' ? 'is-active' : '' ?>" data-tab-target="list-wo">
+        <span>Antrean Inspeksi</span>
+        <span class="jfn-do-tab-count"><?= count($workOrders) + count($recheckQueue) ?></span>
+      </button>
 
-    <button type="button" role="tab" id="tab-recheck-qci" aria-selected="<?= $activeTab === 'recheck-qci' ? 'true' : 'false' ?>" aria-controls="panel-recheck-qci" tabindex="<?= $activeTab === 'recheck-qci' ? '0' : '-1' ?>" class="jfn-tab-btn <?= $activeTab === 'recheck-qci' ? 'is-active' : '' ?>" data-tab-target="recheck-qci">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="1 4 1 10 7 10"/>
-        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
-      </svg>
-      <span>Perlu Inspeksi Ulang</span>
-      <span id="recheck-counter" class="jfn-nav-badge"><?= count($recheckQueue) ?></span>
-    </button>
-
-    <button type="button" role="tab" id="tab-history-qci" aria-selected="<?= $activeTab === 'history-qci' ? 'true' : 'false' ?>" aria-controls="panel-history-qci" tabindex="<?= $activeTab === 'history-qci' ? '0' : '-1' ?>" class="jfn-tab-btn <?= $activeTab === 'history-qci' ? 'is-active' : '' ?>" data-tab-target="history-qci">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-        <polyline points="14 2 14 8 20 8"/>
-        <line x1="16" y1="13" x2="8" y2="13"/>
-        <line x1="16" y1="17" x2="8" y2="17"/>
-      </svg>
-      <span>Daftar &amp; Riwayat QCI</span>
-    </button>
+      <button type="button" role="tab" id="tab-history-qci" aria-selected="<?= $activeTab === 'history-qci' ? 'true' : 'false' ?>" aria-controls="panel-history-qci" tabindex="<?= $activeTab === 'history-qci' ? '0' : '-1' ?>" class="jfn-do-tab <?= $activeTab === 'history-qci' ? 'is-active' : '' ?>" data-tab-target="history-qci">
+        <span>Riwayat QCI</span>
+        <span class="jfn-do-tab-count"><?= count($historyList) ?></span>
+      </button>
+    </div>
   </div>
 
   <!-- TAB PANEL 1: Daftar Work Order Lini -->
@@ -174,13 +155,15 @@ $lulusHistoryCount = count(array_filter(
     <div id="wo-list-pagination" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3"></div>
   </div>
 
-  <!-- TAB PANEL 2: Perlu Inspeksi Ulang -->
-  <div role="tabpanel" id="panel-recheck-qci" aria-labelledby="tab-recheck-qci" <?= $activeTab === 'recheck-qci' ? '' : 'hidden' ?> class="<?= $activeTab === 'recheck-qci' ? 'd-flex' : 'd-none' ?> flex-column gap-3">
-    <div>
-      <h2 class="jfn-h3">Antrean Perlu Inspeksi Ulang</h2>
-      <p class="jfn-caption mb-0 mt-1">
-        Work Order yang sebelumnya berstatus TIDAK LULUS dan menunggu verifikasi ulang (klik baris atau tombol untuk membuka form).
-      </p>
+  <!-- SECTION 2 DI DALAM ANTREAN: Perlu Inspeksi Ulang -->
+  <div role="tabpanel" id="panel-recheck-qci" aria-labelledby="tab-list-wo" <?= $activeTab !== 'history-qci' ? '' : 'hidden' ?> class="<?= $activeTab !== 'history-qci' ? 'd-flex' : 'd-none' ?> flex-column gap-3 mt-4 pt-3 border-top">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div>
+        <h2 class="jfn-h3 mb-0">Antrean Perlu Inspeksi Ulang <span id="recheck-counter" class="jfn-chip jfn-chip-red ms-1"><?= count($recheckQueue) ?></span></h2>
+        <p class="jfn-caption mb-0 mt-1">
+          Work Order yang sebelumnya berstatus TIDAK LULUS dan menunggu verifikasi ulang (klik baris atau tombol untuk membuka form).
+        </p>
+      </div>
     </div>
 
     <div class="jfn-table-wrap">
@@ -241,13 +224,13 @@ $lulusHistoryCount = count(array_filter(
         <thead>
           <tr>
             <th scope="col">Nomor QCI</th>
-            <th scope="col">Work Order &amp; PRO</th>
+            <th scope="col">Work Order</th>
+            <th scope="col">PRO</th>
             <th scope="col">Tahap</th>
-            <th scope="col">Cek Ke-</th>
-            <th scope="col">Ringkasan Parameter</th>
-            <th scope="col">Inspektur &amp; Waktu</th>
+            <th scope="col">Inspektur</th>
+            <th scope="col">Waktu</th>
             <th scope="col">Status</th>
-            <th scope="col" class="text-end">Detail</th>
+            <th scope="col" class="text-end">Aksi</th>
           </tr>
         </thead>
         <tbody id="history-table-body"></tbody>

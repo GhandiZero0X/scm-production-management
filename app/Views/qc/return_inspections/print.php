@@ -23,11 +23,11 @@ if ($inspAt !== '-') {
 <div class="do-preview-header">
   <div class="do-preview-header-left">
     <a href="<?= site_url('qc/return-inspections') ?>" class="do-preview-back-btn">
-      &larr; Kembali ke Inspeksi Retur
+      &larr; Kembali ke Inspeksi Barang Retur
     </a>
     <div>
       <div class="do-preview-title-row">
-        <h1 class="do-preview-title">Cetak Inspeksi Retur (IRR)</h1>
+        <h1 class="do-preview-title">Cetak Inspeksi Barang Retur (IRR)</h1>
         <span class="do-preview-status-chip"><?= esc($status) ?> &bull; Siap Cetak</span>
       </div>
       <p class="do-preview-subtitle">
@@ -41,7 +41,7 @@ if ($inspAt !== '-') {
       <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
       <rect x="6" y="14" width="12" height="8"/>
     </svg>
-    <span>Cetak Inspeksi Retur</span>
+    <span>Cetak Inspeksi Barang Retur</span>
   </a>
 </div>
 

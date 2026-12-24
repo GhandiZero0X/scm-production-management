@@ -38,7 +38,7 @@ $logoDataUri = $logoDataUri ?? '';
 <body>
   <?php
   $divisionName = 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI QUALITY CONTROL';
-  $docTitle     = 'LAPORAN INSPEKSI (IR)';
+  $docTitle     = 'INSPEKSI BARANG JADI';
   $docNumber    = '';
   $docSubtitle  = 'Status: ' . (($filters['status'] ?? '') !== '' ? $filters['status'] : 'Semua Status');
   require $__sharedDir . '_official_letterhead.php';
