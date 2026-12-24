@@ -47,7 +47,7 @@ if ($rcvSnap !== '' && $subAt !== '') {
     <div class="jfn-page-actions">
         <?php if (! empty($ret['id'])): ?>
             <a href="<?= site_url('sales/returns/' . $ret['id'] . '/export-pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-                <i class="bi bi-file-earmark-pdf"></i> Cetak / Export PDF
+                <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
             </a>
         <?php endif; ?>
         <?php if (($roleCode ?? '') === 'manager_so' && $st === 'Verified Defect'): ?>

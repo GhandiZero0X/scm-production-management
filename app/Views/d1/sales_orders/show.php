@@ -98,11 +98,18 @@ foreach ($items as $it) {
         <?php endif; ?>
         <?php if (! empty($order['id'])): ?>
             <a href="<?= site_url('sales/orders/' . $order['id'] . '/export-pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-                <i class="bi bi-file-earmark-pdf"></i> Cetak / Export PDF
+                <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
             </a>
         <?php endif; ?>
     </div>
 </div>
+
+<?php if ($soFlashErr = session()->getFlashdata('error')): ?>
+    <div class="jfn-alert jfn-alert-danger mt-3" role="alert">
+        <i class="bi bi-exclamation-octagon-fill me-2"></i>
+        <div><?= esc((string) $soFlashErr) ?></div>
+    </div>
+<?php endif; ?>
 
 <?php if ($isReject): ?>
     <div class="jfn-alert jfn-alert-warning mt-3">
@@ -923,6 +930,9 @@ foreach ($items as $it) {
                                 <strong>Pastikan dana sudah diterima</strong> sebelum menandai DO sebagai <strong>LUNAS</strong>. Bukti transfer wajib diunggah untuk metode Transfer (JPG, PNG, atau PDF maks. 2 MB).
                             </div>
                         </div>
+                        <div class="col-12 d-none" id="soDoPaymentErrorWrap">
+                            <div class="alert alert-danger py-2 mb-0 small" id="soDoPaymentErrorAlert" role="alert"></div>
+                        </div>
                         <div class="col-12 d-flex justify-content-between align-items-start gap-2 border-bottom pb-2">
                             <div>
                                 <div class="text-muted small">Nomor DO &amp; Customer</div>
@@ -986,25 +996,50 @@ foreach ($items as $it) {
         const amountEl  = document.getElementById('soDoPaymentTargetAmount');
         const amtInput  = document.getElementById('soDoPaymentAmount');
         const refInput  = document.getElementById('soDoPaymentReference');
+        const methodSel = document.getElementById('soDoPaymentMethod');
+        const proofInp  = document.getElementById('soDoPaymentProof');
+        const errWrap   = document.getElementById('soDoPaymentErrorWrap');
+        const errAlert  = document.getElementById('soDoPaymentErrorAlert');
         const custName  = <?= json_encode((string) ($order['customer_name'] ?? '-'), JSON_UNESCAPED_UNICODE) ?>;
         const payUrlTpl = <?= json_encode(site_url('sales/payments/do/__ID__/confirm')) ?>;
+        let currentBill = 0;
 
         if (!modalEl || !formEl) return;
+
+        function parseDigits(val) {
+            const d = String(val || '').replace(/\D/g, '');
+            return d === '' ? 0 : Number(d);
+        }
 
         function formatRpDigits(val) {
             const digits = String(val || '').replace(/\D/g, '');
             return digits === '' ? '' : Number(digits).toLocaleString('id-ID');
         }
 
+        function showErr(msg) {
+            if (errAlert) errAlert.textContent = msg;
+            if (errWrap) errWrap.classList.remove('d-none');
+            if (window.JfnERP && typeof window.JfnERP.toast === 'function') {
+                window.JfnERP.toast(msg, 'danger');
+            }
+        }
+
+        function clearErr() {
+            if (errAlert) errAlert.textContent = '';
+            if (errWrap) errWrap.classList.add('d-none');
+        }
+
         if (amtInput) {
             amtInput.addEventListener('input', () => {
                 amtInput.value = formatRpDigits(amtInput.value);
+                clearErr();
             });
         }
 
         document.querySelectorAll('.js-open-so-payment').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const doId = btn.dataset.doId || '';
+                currentBill = parseDigits(btn.dataset.doAmount || '');
                 formEl.action        = payUrlTpl.replace('__ID__', String(doId));
                 labelEl.textContent  = `${btn.dataset.doNumber || '-'} · ${custName}`;
                 amountEl.textContent = btn.dataset.doAmount || '-';
@@ -1012,8 +1047,26 @@ foreach ($items as $it) {
                 if (refInput) refInput.value = '';
                 const chk = document.getElementById('chkSoDoConfirmReceived');
                 if (chk) chk.checked = false;
+                clearErr();
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();
             });
+        });
+
+        formEl.addEventListener('submit', (e) => {
+            clearErr();
+            const paid = parseDigits(amtInput ? amtInput.value : '');
+            if (currentBill > 0 && paid < currentBill) {
+                e.preventDefault();
+                showErr(`Nominal pembayaran (Rp ${paid.toLocaleString('id-ID')}) kurang dari total tagihan DO (Rp ${currentBill.toLocaleString('id-ID')}). Pelunasan harus sebesar minimal total tagihan.`);
+                if (amtInput) amtInput.focus();
+                return;
+            }
+            const method = methodSel ? String(methodSel.value || '').toUpperCase() : '';
+            if (method === 'TRANSFER' && proofInp && (!proofInp.files || proofInp.files.length === 0)) {
+                e.preventDefault();
+                showErr('File bukti transfer wajib diunggah untuk metode Transfer (JPG, PNG, atau PDF maks. 2 MB).');
+                proofInp.focus();
+            }
         });
     })();
     </script>
