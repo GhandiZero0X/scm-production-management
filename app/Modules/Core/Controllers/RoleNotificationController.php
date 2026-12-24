@@ -12,7 +12,7 @@ use Throwable;
 
 /**
  * Endpoint polling notifikasi real-time terpusat berbasis cursor untuk seluruh 8 peran:
- * warehouse, logistics, qc_inspector, sales, manager_so, manajemen, production, dan ppic_manager.
+ * warehouse, logistics, qc_inspector, sales, manager_sales, manajemen, production, dan ppic_manager.
  * Route: GET /notifications/poll (dilindungi AuthFilter).
  */
 class RoleNotificationController extends BaseController

@@ -1303,7 +1303,7 @@ class AuthService
     public function domainForRole(string $roleCode): string
     {
         return match ($roleCode) {
-            'sales', 'manager_so' => 'D1',
+            'sales', 'manager_sales' => 'D1',
             'warehouse' => 'D2',
             'ppic_manager', 'production' => 'D3',
             'qc_inspector', 'logistics' => 'D4',

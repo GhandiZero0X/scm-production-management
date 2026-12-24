@@ -342,6 +342,175 @@ class CoreMasterDataService
     }
 
     /**
+     * Buat atau perbarui Credit Limit Sementara customer (khusus Manager Sales/SO dan Direksi).
+     * Tidak pernah menimpa kolom credit_limit (limit normal).
+     *
+     * @param array<string, mixed>      $input
+     * @param array<string, mixed>|null $actor
+     */
+    public function updateTempCreditLimit(int $id, array $input, ?array $actor = null): void
+    {
+        $roleCode = strtolower(trim((string) ($actor['role_code'] ?? session()->get('role_code') ?? '')));
+        if (! in_array($roleCode, \App\Modules\D1\Services\CreditExposureService::TEMP_CREDIT_LIMIT_ROLES, true)) {
+            throw new \Modules\Core\Exceptions\UnauthorizedActionException(
+                'Hanya Manager Sales/SO atau Direksi/Manajemen Pimpinan yang berhak mengatur batas kredit sementara.'
+            );
+        }
+
+        $existing = $this->repo->findCustomer($id);
+        if ($existing === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Data customer tidak ditemukan.');
+        }
+
+        $rawTemp = str_replace(' ', '', trim((string) ($input['temp_credit_limit'] ?? '')));
+        if (str_contains($rawTemp, ',')) {
+            $rawTemp = str_replace('.', '', $rawTemp);
+            $rawTemp = str_replace(',', '.', $rawTemp);
+        } elseif (preg_match('/^\d{1,3}(\.\d{3})+$/', $rawTemp) === 1) {
+            $rawTemp = str_replace('.', '', $rawTemp);
+        }
+
+        if ($rawTemp === '' || ! is_numeric($rawTemp)) {
+            throw DomainValidationException::unprocessable('VAL-002', 'Nominal batas kredit sementara wajib berupa angka valid.');
+        }
+
+        $normalLimit = bcadd((string) ($existing['credit_limit'] ?? '0'), '0', 2);
+        $tempLimit   = bcadd($rawTemp, '0', 2);
+        if (bccomp($tempLimit, $normalLimit, 2) <= 0) {
+            $normFmt = number_format((float) $normalLimit, 0, ',', '.');
+            throw DomainValidationException::unprocessable(
+                'VAL-002',
+                "Batas kredit sementara harus lebih besar dari batas kredit normal (Rp {$normFmt})."
+            );
+        }
+
+        $startDate = trim((string) ($input['temp_limit_start'] ?? ''));
+        $endDate   = trim((string) ($input['temp_limit_end'] ?? ''));
+        $reason    = trim((string) ($input['temp_limit_reason'] ?? ''));
+        $todayWib  = \App\Libraries\AppClock::todayWib();
+
+        $startDt = \DateTimeImmutable::createFromFormat('Y-m-d', $startDate);
+        $endDt   = \DateTimeImmutable::createFromFormat('Y-m-d', $endDate);
+        if ($startDt === false || $startDt->format('Y-m-d') !== $startDate) {
+            throw DomainValidationException::unprocessable('VAL-016', 'Tanggal mulai limit sementara wajib diisi dengan format YYYY-MM-DD.');
+        }
+        if ($endDt === false || $endDt->format('Y-m-d') !== $endDate) {
+            throw DomainValidationException::unprocessable('VAL-016', 'Tanggal selesai limit sementara wajib diisi dengan format YYYY-MM-DD.');
+        }
+        if ($endDate < $startDate) {
+            throw DomainValidationException::unprocessable('VAL-016', 'Tanggal selesai tidak boleh sebelum tanggal mulai.');
+        }
+        if ($endDate < $todayWib) {
+            throw DomainValidationException::unprocessable('VAL-016', 'Tanggal selesai tidak boleh sebelum hari ini.');
+        }
+        if ($reason === '') {
+            throw DomainValidationException::unprocessable('VAL-016', 'Alasan limit kredit sementara wajib diisi.');
+        }
+
+        $currentMeta = \App\Modules\D1\Services\CreditExposureService::resolveEffectiveCreditLimit($existing, $todayWib);
+        if (in_array($currentMeta['temp_limit_status'], ['AKTIF', 'TERJADWAL'], true) && empty($input['confirm_replace'])) {
+            throw DomainValidationException::unprocessable(
+                'VAL-016',
+                'Customer masih memiliki limit sementara berstatus ' . $currentMeta['temp_limit_status_label'] . '. Centang konfirmasi untuk menggantinya.'
+            );
+        }
+
+        $userId   = $actor['user_id'] ?? session()->get('user_id');
+        $username = $actor['actor_username'] ?? session()->get('username');
+        $nowWib   = \App\Libraries\AppClock::dbNowWib();
+
+        $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $tempLimit, $startDate, $endDate, $reason, $userId, $username, $roleCode, $nowWib): void {
+            $db->query(
+                'UPDATE customers
+                 SET temp_credit_limit = ?, temp_limit_start = ?, temp_limit_end = ?,
+                     temp_limit_reason = ?, temp_limit_set_by = ?, temp_limit_set_at = ?, updated_at = ?
+                 WHERE id = ?',
+                [$tempLimit, $startDate, $endDate, $reason, $userId !== null ? (int) $userId : null, $nowWib, $nowWib, $id]
+            );
+
+            $this->audit->record([
+                'event_category' => 'MASTER',
+                'domain_code'    => 'D1',
+                'action'         => 'TEMP_CREDIT_LIMIT_SET',
+                'status'         => 'SUCCESS',
+                'entity_type'    => 'customers',
+                'entity_id'      => $id,
+                'entity_label'   => "{$existing['code']} - {$existing['name']}",
+                'old_values'     => [
+                    'temp_credit_limit' => $existing['temp_credit_limit'] ?? null,
+                    'temp_limit_start'  => $existing['temp_limit_start'] ?? null,
+                    'temp_limit_end'    => $existing['temp_limit_end'] ?? null,
+                ],
+                'new_values'     => [
+                    'temp_credit_limit' => $tempLimit,
+                    'temp_limit_start'  => $startDate,
+                    'temp_limit_end'    => $endDate,
+                    'temp_limit_reason' => $reason,
+                ],
+                'payload'        => ['reason' => $reason],
+                'user_id'        => $userId !== null ? (int) $userId : null,
+                'actor_username' => $username !== null ? (string) $username : null,
+                'role_code'      => $roleCode !== '' ? $roleCode : null,
+            ]);
+        }, $this->db);
+    }
+
+    /**
+     * Akhiri Credit Limit Sementara sekarang juga (khusus Manager Sales/SO dan Direksi).
+     *
+     * @param array<string, mixed>|null $actor
+     */
+    public function endTempCreditLimit(int $id, string $endReason = '', ?array $actor = null): void
+    {
+        $roleCode = strtolower(trim((string) ($actor['role_code'] ?? session()->get('role_code') ?? '')));
+        if (! in_array($roleCode, \App\Modules\D1\Services\CreditExposureService::TEMP_CREDIT_LIMIT_ROLES, true)) {
+            throw new \Modules\Core\Exceptions\UnauthorizedActionException(
+                'Hanya Manager Sales/SO atau Direksi/Manajemen Pimpinan yang berhak mengakhiri batas kredit sementara.'
+            );
+        }
+
+        $existing = $this->repo->findCustomer($id);
+        if ($existing === null) {
+            throw DomainValidationException::notFound('VAL-004', 'Data customer tidak ditemukan.');
+        }
+
+        $nowWib    = \App\Libraries\AppClock::dbNowWib();
+        $yesterday = \App\Libraries\AppClock::nowWib()->modify('-1 day')->format('Y-m-d');
+        $startDate = isset($existing['temp_limit_start']) && $existing['temp_limit_start'] !== null
+            ? substr((string) $existing['temp_limit_start'], 0, 10)
+            : $yesterday;
+        $newStart  = $startDate > $yesterday ? $yesterday : $startDate;
+        $userId    = $actor['user_id'] ?? session()->get('user_id');
+        $username  = $actor['actor_username'] ?? session()->get('username');
+
+        $this->runInTransaction(function (BaseConnection $db) use ($id, $existing, $newStart, $yesterday, $endReason, $userId, $username, $roleCode, $nowWib): void {
+            $db->query(
+                'UPDATE customers SET temp_limit_start = ?, temp_limit_end = ?, updated_at = ? WHERE id = ?',
+                [$newStart, $yesterday, $nowWib, $id]
+            );
+
+            $this->audit->record([
+                'event_category' => 'MASTER',
+                'domain_code'    => 'D1',
+                'action'         => 'TEMP_CREDIT_LIMIT_ENDED',
+                'status'         => 'SUCCESS',
+                'entity_type'    => 'customers',
+                'entity_id'      => $id,
+                'entity_label'   => "{$existing['code']} - {$existing['name']}",
+                'old_values'     => [
+                    'temp_credit_limit' => $existing['temp_credit_limit'] ?? null,
+                    'temp_limit_end'    => $existing['temp_limit_end'] ?? null,
+                ],
+                'new_values'     => ['temp_limit_end' => $yesterday],
+                'payload'        => ['reason' => $endReason !== '' ? $endReason : 'Diakhiri manual'],
+                'user_id'        => $userId !== null ? (int) $userId : null,
+                'actor_username' => $username !== null ? (string) $username : null,
+                'role_code'      => $roleCode !== '' ? $roleCode : null,
+            ]);
+        }, $this->db);
+    }
+
+    /**
      * @param array<string, mixed>|null $actor
      */
     public function toggleCustomer(int $id, ?array $actor = null): bool

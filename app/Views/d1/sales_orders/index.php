@@ -31,7 +31,7 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
             <a href="<?= site_url('sales/orders/create') ?>" class="btn-jfn-primary">
                 <i class="bi bi-plus-lg"></i> Buat SO Reguler
             </a>
-        <?php elseif ($roleCode === 'manager_so'): ?>
+        <?php elseif ($roleCode === 'manager_sales'): ?>
             <a href="<?= site_url('manager-so/so-approval') ?>" class="btn-jfn-primary">
                 <i class="bi bi-check2-square"></i> Antrean Approval (<?= esc((string) $stats['pending_approval']) ?>)
             </a>
@@ -99,7 +99,7 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
 </div>
 
 <div class="jfn-card">
-    <form method="get" action="<?= site_url($roleCode === 'manager_so' ? 'manager-so/sales-orders' : 'sales/orders') ?>" class="row g-2 mb-3">
+    <form method="get" action="<?= site_url($roleCode === 'manager_sales' ? 'manager-so/sales-orders' : 'sales/orders') ?>" class="row g-2 mb-3">
         <div class="col-lg-3">
             <input type="text" name="q" class="form-control" value="<?= esc($filters['q']) ?>" placeholder="Cari No. SO / Customer...">
         </div>
@@ -170,7 +170,7 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
                         $zone = strtoupper((string) ($ord['hpp_zone'] ?? 'AMAN'));
                         $status = (string) ($ord['status'] ?? 'Draft');
                         $canEdit = ($roleCode === 'sales') && in_array($status, ['Draft', 'Draft - Perlu Revisi'], true);
-                        $detailUrl = site_url(($roleCode === 'manager_so' ? 'manager-so/so-approval/' : 'sales/orders/') . $ord['id']);
+                        $detailUrl = site_url(($roleCode === 'manager_sales' ? 'manager-so/so-approval/' : 'sales/orders/') . $ord['id']);
                         ?>
                         <tr>
                             <td class="jfn-nowrap">

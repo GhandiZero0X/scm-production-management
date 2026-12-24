@@ -35,7 +35,7 @@ class RoleDashboardService
                 ['Laporan Penjualan', 'Lihat dan ekspor laporan penjualan.', 'Lihat dan ekspor'],
             ],
         ],
-        'manager_so' => [
+        'manager_sales' => [
             'slug' => 'manager-so', 'label' => 'Manager SO', 'domain' => 'D1',
             'description' => 'Menyetujui Sales Order dan retur defect, lalu memantau laba rugi.',
             'menus' => [

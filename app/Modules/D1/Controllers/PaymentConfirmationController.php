@@ -59,7 +59,7 @@ class PaymentConfirmationController extends BaseController
     public function refundOrderDp(int $soId)
     {
         $role = strtolower(trim((string) session()->get('role_code')));
-        if (! in_array($role, ['sales', 'manager_so', 'manajemen'], true)) {
+        if (! in_array($role, ['sales', 'manager_sales', 'manajemen'], true)) {
             return $this->response->setStatusCode(403)
                 ->setBody('403 Forbidden: Anda tidak memiliki hak akses untuk refund DP.');
         }
@@ -79,7 +79,7 @@ class PaymentConfirmationController extends BaseController
     public function downloadProof(int $paymentId)
     {
         $role = strtolower(trim((string) session()->get('role_code')));
-        if (! in_array($role, ['sales', 'manager_so', 'manajemen', 'admin_master'], true)) {
+        if (! in_array($role, ['sales', 'manager_sales', 'manajemen', 'admin_master'], true)) {
             return $this->response->setStatusCode(403)
                 ->setBody('403 Forbidden: Anda tidak berhak membuka bukti transfer ini.');
         }

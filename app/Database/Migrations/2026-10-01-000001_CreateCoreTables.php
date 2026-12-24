@@ -229,6 +229,12 @@ class CreateCoreTables extends Migration
             'contact_info'     => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => false],
             'credit_limit'      => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false, 'default' => 0],
             'payment_term_days' => ['type' => 'SMALLINT', 'null' => false, 'default' => 14],
+            'temp_credit_limit' => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => true],
+            'temp_limit_start'  => ['type' => 'DATE', 'null' => true],
+            'temp_limit_end'    => ['type' => 'DATE', 'null' => true],
+            'temp_limit_reason' => ['type' => 'TEXT', 'null' => true],
+            'temp_limit_set_by' => ['type' => 'INTEGER', 'null' => true],
+            'temp_limit_set_at' => ['type' => 'TIMESTAMPTZ', 'null' => true],
             'is_active'        => ['type' => 'BOOLEAN', 'null' => false, 'default' => true],
             'created_at'       => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
             'updated_at'       => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
@@ -236,6 +242,7 @@ class CreateCoreTables extends Migration
         $this->forge->addKey('id', true);
         $this->forge->addKey('name');
         $this->forge->addKey('is_active');
+        $this->forge->addForeignKey('temp_limit_set_by', 'users', 'id', '', 'RESTRICT', 'fk_cust_temp_limit_set_by');
         $this->forge->createTable('customers');
     }
 

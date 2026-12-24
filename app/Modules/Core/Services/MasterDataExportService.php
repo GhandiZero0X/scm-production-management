@@ -85,7 +85,7 @@ class MasterDataExportService
             'standard_costs'   => ['csv'],
             'qc_parameters'    => ['csv'],
         ],
-        'manager_so' => [
+        'manager_sales' => [
             'customers'        => ['csv', 'pdf'],
             'items'            => ['csv', 'pdf'],
             'unit_conversions' => ['csv', 'pdf'],

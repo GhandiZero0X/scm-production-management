@@ -6,8 +6,8 @@
  */
 $activeTab = $activeTab ?? 'selling_prices';
 $roleCode  = (string) session('role_code');
-$canSeeSelling = in_array($roleCode, ['admin_master', 'sales', 'manager_so', 'ppic_manager', 'production', 'warehouse', 'qc_inspector', 'logistics'], true);
-$canSeeRejectAndDiscount = in_array($roleCode, ['admin_master', 'manager_so', 'sales'], true);
+$canSeeSelling = in_array($roleCode, ['admin_master', 'sales', 'manager_sales', 'ppic_manager', 'production', 'warehouse', 'qc_inspector', 'logistics'], true);
+$canSeeRejectAndDiscount = in_array($roleCode, ['admin_master', 'manager_sales', 'sales'], true);
 ?>
 <ul class="nav nav-pills gap-2 mb-3">
     <?php if ($canSeeSelling): ?>

@@ -64,7 +64,7 @@ class SalesOrderApprovalService
                     'Sales Order ini memerlukan persetujuan Direksi/Pimpinan (d1.so.approve_direksi).'
                 );
             }
-            if ($approvalLevel !== 'DIREKSI' && ! in_array($role, ['manager_so', 'manajemen'], true)) {
+            if ($approvalLevel !== 'DIREKSI' && ! in_array($role, ['manager_sales', 'manajemen'], true)) {
                 throw DomainValidationException::forbidden(
                     'VAL-029',
                     'Anda tidak memiliki hak akses untuk menyetujui Sales Order ini.'

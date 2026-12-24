@@ -56,7 +56,7 @@ class NotificationService
             if ($failedLogs > 0) {
                 $add('Aktivitas Gagal / Ditolak', "{$failedLogs} kejadian gagal/ditolak tercatat hari ini.", 'danger', 'admin/logs?status=FAILED');
             }
-        } elseif ($roleCode === 'manager_so') {
+        } elseif ($roleCode === 'manager_sales') {
             $soWait = $countQuery("SELECT COUNT(*) AS cnt FROM sales_orders WHERE status IN ('Submitted', 'Pending Approval')");
             if ($soWait > 0) {
                 $add('Approval Sales Order', "{$soWait} Sales Order menunggu persetujuan Anda.", 'amber', 'sales/orders/approval');

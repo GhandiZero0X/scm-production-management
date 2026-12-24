@@ -24,7 +24,7 @@ class D1PricingRbacFilter implements FilterInterface
      */
     private const DEFAULT_READ_ROLES = [
         'admin_master',
-        'manager_so',
+        'manager_sales',
         'sales',
     ];
 

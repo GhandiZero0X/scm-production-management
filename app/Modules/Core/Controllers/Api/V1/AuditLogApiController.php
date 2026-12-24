@@ -18,7 +18,7 @@ class AuditLogApiController extends BaseController
     /**
      * @var list<string>
      */
-    private const VIEWER_ROLES = ['admin_master', 'manager_so', 'manajemen'];
+    private const VIEWER_ROLES = ['admin_master', 'manager_sales', 'manajemen'];
 
     private AuditLogServiceInterface $auditLog;
 

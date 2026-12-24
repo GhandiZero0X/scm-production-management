@@ -7,7 +7,7 @@
 $roleLabels = [
     'admin_master' => 'Admin Master Data',
     'sales'        => 'Sales Staff',
-    'manager_so'   => 'Manager SO',
+    'manager_sales'   => 'Manager SO',
     'ppic_manager' => 'PPIC Manager',
     'production'   => 'Production Staff',
     'warehouse'    => 'Warehouse Staff',

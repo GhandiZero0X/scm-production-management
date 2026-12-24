@@ -6,19 +6,21 @@
  * @var string $nextCode
  * @var array<string, mixed>|null $creditSummary
  * @var bool|null $canEditCredit
+ * @var bool|null $canEditTempCredit
  * @var bool|null $canEditMaster
  */
-$mode          = $mode ?? 'create';
-$customer      = $customer ?? null;
-$nextCode      = $nextCode ?? 'CUST-001';
-$isEdit        = ($mode === 'edit' && is_array($customer));
-$errors        = session()->getFlashdata('errors');
-$errors        = is_array($errors) ? $errors : [];
-$creditSummary = is_array($creditSummary ?? null) ? $creditSummary : null;
-$roleCode      = strtolower(trim((string) session()->get('role_code')));
-$canEditCredit = $canEditCredit ?? in_array($roleCode, ['manager_so', 'manajemen'], true);
-$canEditMaster = $canEditMaster ?? ($roleCode === 'admin_master');
-$backUrl       = $canEditMaster ? site_url('admin/customers') : site_url('sales/master/customers');
+$mode              = $mode ?? 'create';
+$customer          = $customer ?? null;
+$nextCode          = $nextCode ?? 'CUST-001';
+$isEdit            = ($mode === 'edit' && is_array($customer));
+$errors            = session()->getFlashdata('errors');
+$errors            = is_array($errors) ? $errors : [];
+$creditSummary     = is_array($creditSummary ?? null) ? $creditSummary : null;
+$roleCode          = strtolower(trim((string) session()->get('role_code')));
+$canEditCredit     = $canEditCredit ?? ($roleCode === 'manajemen');
+$canEditTempCredit = $canEditTempCredit ?? in_array($roleCode, ['manager_sales', 'manajemen'], true);
+$canEditMaster     = $canEditMaster ?? ($roleCode === 'admin_master');
+$backUrl           = $canEditMaster ? site_url('admin/customers') : site_url('sales/master/customers');
 
 $actionUrl = $isEdit
     ? site_url('admin/customers/' . ($customer['id'] ?? 0))
@@ -33,12 +35,22 @@ $oldAct    = is_bool($oldActRaw)
     ? $oldActRaw
     : in_array(strtolower(trim((string) $oldActRaw)), ['1', 't', 'true', 'y', 'yes', 'on'], true);
 
-$creditLimit     = (float) ($creditSummary['credit_limit'] ?? $customer['credit_limit'] ?? 0);
-$paymentTermDays = (int) ($creditSummary['payment_term_days'] ?? $customer['payment_term_days'] ?? 14);
-$creditExposure  = (float) ($creditSummary['credit_exposure'] ?? 0);
-$arrearsAmount   = (float) ($creditSummary['arrears_amount'] ?? 0);
-$overdueDos      = is_array($creditSummary['overdue_dos'] ?? null) ? $creditSummary['overdue_dos'] : [];
-$fmtRp           = static fn(float $v): string => 'Rp ' . number_format($v, 0, ',', '.');
+$creditLimit        = (float) ($creditSummary['credit_limit'] ?? $customer['credit_limit'] ?? 0);
+$normalCreditLimit  = (float) ($creditSummary['normal_credit_limit'] ?? $customer['credit_limit'] ?? 0);
+$availableDisplay   = (float) ($creditSummary['available_credit_display'] ?? max(0, $creditLimit - (float) ($creditSummary['credit_exposure'] ?? 0)));
+$paymentTermDays    = (int) ($creditSummary['payment_term_days'] ?? $customer['payment_term_days'] ?? 14);
+$creditExposure     = (float) ($creditSummary['credit_exposure'] ?? 0);
+$arrearsAmount      = (float) ($creditSummary['arrears_amount'] ?? 0);
+$overdueDos         = is_array($creditSummary['overdue_dos'] ?? null) ? $creditSummary['overdue_dos'] : [];
+$tempStatus         = (string) ($creditSummary['temp_limit_status'] ?? 'NONE');
+$tempStatusLabel    = (string) ($creditSummary['temp_limit_status_label'] ?? '');
+$tempCreditLimit    = isset($creditSummary['temp_credit_limit']) && $creditSummary['temp_credit_limit'] !== null ? (float) $creditSummary['temp_credit_limit'] : null;
+$tempLimitStart     = (string) ($creditSummary['temp_limit_start'] ?? '');
+$tempLimitEnd       = (string) ($creditSummary['temp_limit_end'] ?? '');
+$tempLimitReason    = (string) ($creditSummary['temp_limit_reason'] ?? '');
+$hasActiveOrSched   = in_array($tempStatus, ['AKTIF', 'TERJADWAL'], true);
+$todayWib           = \App\Libraries\AppClock::todayWib();
+$fmtRp              = static fn(float $v): string => 'Rp ' . number_format($v, 0, ',', '.');
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
@@ -80,29 +92,50 @@ $fmtRp           = static fn(float $v): string => 'Rp ' . number_format($v, 0, '
                     <?php endif; ?>
                 </p>
             </div>
-            <?php if ($canEditCredit): ?>
-                <button type="button" class="btn-jfn-primary btn-jfn-sm" data-bs-toggle="modal" data-bs-target="#creditLimitModal">
-                    <i class="bi bi-pencil-square"></i> Ubah Batas Kredit
-                </button>
-            <?php endif; ?>
+            <div class="d-flex flex-wrap gap-2">
+                <?php if ($canEditTempCredit && $hasActiveOrSched): ?>
+                    <form method="post" action="<?= site_url('master/customers/' . ($customer['id'] ?? 0) . '/temp-credit-limit/end') ?>" class="d-inline js-confirm-end-temp" data-jfn-lock-submit>
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn-jfn-danger-outline btn-jfn-sm">
+                            <i class="bi bi-stop-circle"></i> Akhiri Sekarang
+                        </button>
+                    </form>
+                <?php endif; ?>
+                <?php if ($canEditCredit || $canEditTempCredit): ?>
+                    <button type="button" class="btn-jfn-primary btn-jfn-sm" data-bs-toggle="modal" data-bs-target="#creditLimitModal">
+                        <i class="bi bi-pencil-square"></i> Ubah Batas Kredit
+                    </button>
+                <?php endif; ?>
+            </div>
         </div>
 
         <div class="row g-3">
             <div class="col-md-3">
                 <div class="p-3 rounded-3 border bg-light h-100">
-                    <div class="jfn-caption">Termin Pembayaran</div>
-                    <div class="jfn-h3 mt-1 jfn-num"><?= $paymentTermDays ?> hari</div>
+                    <div class="jfn-caption">Limit Normal (Permanen)</div>
+                    <div class="jfn-h3 mt-1 jfn-num"><?= esc($fmtRp($normalCreditLimit)) ?></div>
+                    <div class="small text-muted mt-1">Termin: <?= $paymentTermDays ?> hari</div>
                 </div>
             </div>
             <div class="col-md-3">
-                <div class="p-3 rounded-3 border bg-light h-100">
-                    <div class="jfn-caption">Batas Kredit (Credit Limit)</div>
+                <div class="p-3 rounded-3 border <?= $tempStatus === 'AKTIF' ? 'border-success bg-success-subtle' : 'bg-light' ?> h-100">
+                    <div class="d-flex justify-content-between align-items-center gap-1">
+                        <span class="jfn-caption">Limit Aktif Saat Ini</span>
+                        <?php if ($tempStatus === 'AKTIF'): ?>
+                            <span class="jfn-chip jfn-chip-green">Aktif</span>
+                        <?php elseif ($tempStatus === 'TERJADWAL'): ?>
+                            <span class="jfn-chip jfn-chip-amber">Terjadwal</span>
+                        <?php elseif ($tempStatus === 'BERAKHIR'): ?>
+                            <span class="jfn-chip jfn-chip-gray">Berakhir</span>
+                        <?php endif; ?>
+                    </div>
                     <div class="jfn-h3 mt-1 jfn-num"><?= esc($fmtRp($creditLimit)) ?></div>
+                    <div class="small text-muted mt-1">Sisa limit: <strong class="jfn-num"><?= esc($fmtRp($availableDisplay)) ?></strong></div>
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="p-3 rounded-3 border <?= $creditExposure > $creditLimit ? 'border-warning bg-warning-subtle' : 'bg-light' ?> h-100">
-                    <div class="jfn-caption">Eksposur Berjalan</div>
+                    <div class="jfn-caption">Limit Terpakai Saat Ini (Piutang)</div>
                     <div class="jfn-h3 mt-1 jfn-num"><?= esc($fmtRp($creditExposure)) ?></div>
                     <?php if ($creditExposure > $creditLimit): ?>
                         <div class="small text-danger fw-semibold mt-1">Melebihi limit <?= esc($fmtRp($creditExposure - $creditLimit)) ?></div>
@@ -117,6 +150,31 @@ $fmtRp           = static fn(float $v): string => 'Rp ' . number_format($v, 0, '
                 </div>
             </div>
         </div>
+
+        <?php if ($tempStatus !== 'NONE' && $tempCreditLimit !== null): ?>
+            <div class="mt-3 p-3 rounded-3 border <?= $tempStatus === 'AKTIF' ? 'border-success bg-success-subtle' : ($tempStatus === 'TERJADWAL' ? 'border-warning bg-warning-subtle' : 'bg-light') ?>">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="fw-semibold">
+                            Limit Kredit Sementara: <span class="jfn-num"><?= esc($fmtRp($tempCreditLimit)) ?></span>
+                            <?php if ($tempStatus === 'AKTIF'): ?>
+                                <span class="jfn-chip jfn-chip-green ms-1">Aktif</span>
+                            <?php elseif ($tempStatus === 'TERJADWAL'): ?>
+                                <span class="jfn-chip jfn-chip-amber ms-1">Terjadwal</span>
+                            <?php elseif ($tempStatus === 'BERAKHIR'): ?>
+                                <span class="jfn-chip jfn-chip-gray ms-1">Berakhir</span>
+                            <?php endif; ?>
+                        </div>
+                        <div class="small text-muted mt-1">
+                            Periode: <span class="jfn-mono"><?= esc($tempLimitStart) ?></span> s.d. <span class="jfn-mono"><?= esc($tempLimitEnd) ?></span>
+                            <?php if ($tempLimitReason !== ''): ?>
+                                &bull; Alasan: <?= esc($tempLimitReason) ?>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
 
         <?php if ($overdueDos !== []): ?>
             <div class="jfn-table-wrap mt-3">
@@ -194,11 +252,20 @@ $fmtRp           = static fn(float $v): string => 'Rp ' . number_format($v, 0, '
     </form>
 </div>
 
-<?php if ($isEdit && $canEditCredit): ?>
+<?php if ($isEdit && ($canEditCredit || $canEditTempCredit)): ?>
+    <?php
+    $permUrl = site_url('master/customers/' . ($customer['id'] ?? 0) . '/credit-limit');
+    $tempUrl = site_url('master/customers/' . ($customer['id'] ?? 0) . '/temp-credit-limit');
+    $defaultType = $canEditCredit ? 'permanen' : 'sementara';
+    ?>
     <div class="modal fade" id="creditLimitModal" tabindex="-1" aria-labelledby="creditLimitModalTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content jfn-modal">
-                <form method="post" action="<?= site_url('master/customers/' . ($customer['id'] ?? 0) . '/credit-limit') ?>" data-jfn-lock-submit>
+                <form method="post" id="creditLimitForm"
+                      action="<?= $defaultType === 'permanen' ? $permUrl : $tempUrl ?>"
+                      data-perm-url="<?= esc($permUrl) ?>"
+                      data-temp-url="<?= esc($tempUrl) ?>"
+                      data-jfn-lock-submit>
                     <?= csrf_field() ?>
                     <div class="modal-header">
                         <h2 class="jfn-h3 modal-title" id="creditLimitModalTitle">Ubah Batas Kredit Customer</h2>
@@ -206,20 +273,104 @@ $fmtRp           = static fn(float $v): string => 'Rp ' . number_format($v, 0, '
                     </div>
                     <div class="modal-body d-flex flex-column gap-3">
                         <div class="jfn-alert jfn-alert-info py-2 mb-0">
-                            <span class="small">Perubahan batas kredit dicatat permanen pada log audit aktivitas beserta alasannya.</span>
+                            <span class="small">Limit normal tidak akan tertimpa oleh limit sementara. Semua perubahan dicatat pada log audit aktivitas.</span>
                         </div>
-                        <div>
-                            <div class="jfn-caption">Batas Kredit Saat Ini</div>
-                            <div class="fw-semibold jfn-num"><?= esc($fmtRp($creditLimit)) ?></div>
+                        <div class="d-flex justify-content-between small">
+                            <div>
+                                <div class="jfn-caption">Limit Normal</div>
+                                <div class="fw-semibold jfn-num"><?= esc($fmtRp($normalCreditLimit)) ?></div>
+                            </div>
+                            <div class="text-end">
+                                <div class="jfn-caption">Limit Aktif</div>
+                                <div class="fw-semibold jfn-num"><?= esc($fmtRp($creditLimit)) ?></div>
+                            </div>
                         </div>
+
                         <div>
-                            <label for="cl_credit_limit" class="form-label jfn-label">Batas Kredit Baru (Rp) <span class="text-danger">*</span></label>
-                            <input type="number" step="0.01" min="0" id="cl_credit_limit" name="credit_limit" class="form-control jfn-num"
-                                   value="<?= esc((string) old('credit_limit', number_format($creditLimit, 2, '.', ''))) ?>" required>
+                            <label class="form-label jfn-label">Jenis Perubahan <span class="text-danger">*</span></label>
+                            <div class="btn-group w-100" role="group" aria-label="Jenis batas kredit">
+                                <input type="radio" class="btn-check" name="limit_mode" id="modePermanen" value="permanen"
+                                       <?= $defaultType === 'permanen' ? 'checked' : '' ?>
+                                       <?= $canEditCredit ? '' : 'disabled' ?>>
+                                <label class="btn btn-outline-secondary <?= $canEditCredit ? '' : 'disabled opacity-50' ?>" for="modePermanen">Permanen</label>
+
+                                <input type="radio" class="btn-check" name="limit_mode" id="modeSementara" value="sementara"
+                                       <?= $defaultType === 'sementara' ? 'checked' : '' ?>
+                                       <?= $canEditTempCredit ? '' : 'disabled' ?>>
+                                <label class="btn btn-outline-secondary <?= $canEditTempCredit ? '' : 'disabled opacity-50' ?>" for="modeSementara">Sementara</label>
+                            </div>
+                            <?php if (! $canEditCredit): ?>
+                                <div class="form-text">Perubahan limit permanen hanya untuk Direksi/Manajemen Pimpinan.</div>
+                            <?php endif; ?>
                         </div>
-                        <div>
-                            <label for="cl_reason" class="form-label jfn-label">Alasan Perubahan <span class="text-danger">*</span></label>
-                            <textarea id="cl_reason" name="reason" rows="3" class="form-control" required placeholder="Contoh: Penyesuaian plafon berdasarkan riwayat pembayaran lancar 6 bulan terakhir."><?= esc((string) old('reason', '')) ?></textarea>
+
+                        <div id="fieldsPermanen" class="<?= $defaultType === 'permanen' ? '' : 'd-none' ?> d-flex flex-column gap-3">
+                            <div>
+                                <label for="cl_credit_limit" class="form-label jfn-label">Batas Kredit Normal Baru (Rp) <span class="text-danger">*</span></label>
+                                <input type="number" step="0.01" min="0" id="cl_credit_limit" name="credit_limit" class="form-control jfn-num"
+                                       data-orig-required="1"
+                                       value="<?= esc((string) old('credit_limit', number_format($normalCreditLimit, 2, '.', ''))) ?>"
+                                       <?= $defaultType === 'permanen' ? 'required' : 'disabled' ?>>
+                            </div>
+                            <div>
+                                <label for="cl_reason" class="form-label jfn-label">Alasan Perubahan <span class="text-danger">*</span></label>
+                                <textarea id="cl_reason" name="reason" rows="3" class="form-control"
+                                          data-orig-required="1"
+                                          placeholder="Contoh: Penyesuaian plafon berdasarkan riwayat pembayaran lancar 6 bulan terakhir."
+                                          <?= $defaultType === 'permanen' ? 'required' : 'disabled' ?>><?= esc((string) old('reason', '')) ?></textarea>
+                            </div>
+                        </div>
+
+                        <div id="fieldsSementara" class="<?= $defaultType === 'sementara' ? '' : 'd-none' ?> d-flex flex-column gap-3">
+                            <?php if ($hasActiveOrSched): ?>
+                                <div class="jfn-alert jfn-alert-warning py-2 mb-0 small">
+                                    Customer masih memiliki limit sementara berstatus <strong><?= esc($tempStatusLabel) ?></strong>
+                                    (<?= esc($fmtRp((float) $tempCreditLimit)) ?>, <?= esc($tempLimitStart) ?> s.d. <?= esc($tempLimitEnd) ?>).
+                                    Pengajuan baru akan menggantikannya setelah Anda mencentang konfirmasi di bawah.
+                                </div>
+                            <?php endif; ?>
+                            <div>
+                                <label for="tmp_credit_limit" class="form-label jfn-label">Nominal Limit Sementara (Rp) <span class="text-danger">*</span></label>
+                                <input type="number" step="0.01" min="0" id="tmp_credit_limit" name="temp_credit_limit" class="form-control jfn-num"
+                                       data-orig-required="1"
+                                       value="<?= esc((string) old('temp_credit_limit', $tempCreditLimit !== null ? number_format($tempCreditLimit, 2, '.', '') : '')) ?>"
+                                       placeholder="Harus lebih besar dari <?= esc($fmtRp($normalCreditLimit)) ?>"
+                                       <?= $defaultType === 'sementara' ? 'required' : 'disabled' ?>>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label for="tmp_limit_start" class="form-label jfn-label">Tanggal Mulai <span class="text-danger">*</span></label>
+                                    <input type="date" id="tmp_limit_start" name="temp_limit_start" class="form-control jfn-mono"
+                                           data-orig-required="1"
+                                           value="<?= esc((string) old('temp_limit_start', $todayWib)) ?>"
+                                           <?= $defaultType === 'sementara' ? 'required' : 'disabled' ?>>
+                                </div>
+                                <div class="col-6">
+                                    <label for="tmp_limit_end" class="form-label jfn-label">Tanggal Selesai <span class="text-danger">*</span></label>
+                                    <input type="date" id="tmp_limit_end" name="temp_limit_end" class="form-control jfn-mono"
+                                           data-orig-required="1"
+                                           min="<?= esc($todayWib) ?>"
+                                           value="<?= esc((string) old('temp_limit_end', $todayWib)) ?>"
+                                           <?= $defaultType === 'sementara' ? 'required' : 'disabled' ?>>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="tmp_limit_reason" class="form-label jfn-label">Alasan Limit Sementara <span class="text-danger">*</span></label>
+                                <textarea id="tmp_limit_reason" name="temp_limit_reason" rows="3" class="form-control"
+                                          data-orig-required="1"
+                                          placeholder="Contoh: Lonjakan pesanan menjelang Hari Raya dengan jadwal pelunasan bertahap."
+                                          <?= $defaultType === 'sementara' ? 'required' : 'disabled' ?>><?= esc((string) old('temp_limit_reason', '')) ?></textarea>
+                            </div>
+                            <?php if ($hasActiveOrSched): ?>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="confirm_replace" name="confirm_replace" value="1"
+                                           data-orig-required="1"
+                                           <?= $defaultType === 'sementara' ? 'required' : 'disabled' ?>>
+                                    <label class="form-check-label small" for="confirm_replace">
+                                        Saya setuju mengganti limit sementara yang saat ini <strong><?= esc($tempStatusLabel) ?></strong>.
+                                    </label>
+                                </div>
+                            <?php endif; ?>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -232,4 +383,54 @@ $fmtRp           = static fn(float $v): string => 'Rp ' . number_format($v, 0, '
     </div>
 <?php endif; ?>
 
+<?php $this->endSection(); ?>
+
+<?php $this->section('scripts'); ?>
+<script>
+    (function () {
+        const form = document.getElementById('creditLimitForm');
+        const permBox = document.getElementById('fieldsPermanen');
+        const tempBox = document.getElementById('fieldsSementara');
+        const radioPerm = document.getElementById('modePermanen');
+        const radioTemp = document.getElementById('modeSementara');
+
+        function setGroupEnabled(container, enabled) {
+            if (!container) return;
+            container.classList.toggle('d-none', !enabled);
+            container.querySelectorAll('input, textarea, select').forEach((el) => {
+                el.disabled = !enabled;
+                el.required = enabled && el.dataset.origRequired === '1';
+            });
+        }
+
+        if (form && permBox && tempBox) {
+            function syncMode() {
+                const isTemp = Boolean(radioTemp && radioTemp.checked);
+                form.action = isTemp ? form.dataset.tempUrl : form.dataset.permUrl;
+                setGroupEnabled(permBox, !isTemp);
+                setGroupEnabled(tempBox, isTemp);
+            }
+
+            if (radioPerm) radioPerm.addEventListener('change', syncMode);
+            if (radioTemp) radioTemp.addEventListener('change', syncMode);
+        }
+
+        document.querySelectorAll('.js-confirm-end-temp').forEach((f) => {
+            f.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (window.JfnERP && typeof window.JfnERP.confirm === 'function') {
+                    const ok = await window.JfnERP.confirm({
+                        title: 'Akhiri Limit Sementara',
+                        message: 'Yakin ingin mengakhiri limit kredit sementara sekarang? Batas kredit customer akan kembali ke limit normal.',
+                        confirmText: 'Ya, Akhiri Sekarang',
+                        variant: 'danger'
+                    });
+                    if (ok) f.submit();
+                } else if (window.confirm('Yakin ingin mengakhiri limit kredit sementara sekarang?')) {
+                    f.submit();
+                }
+            });
+        });
+    })();
+</script>
 <?php $this->endSection(); ?>

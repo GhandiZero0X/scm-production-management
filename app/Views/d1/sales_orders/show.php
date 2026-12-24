@@ -16,7 +16,7 @@ $zone    = match ($rawZone) {
 };
 
 $soDateVal = (string) ($order['so_date'] ?? $order['order_date'] ?? '');
-$backUrl   = (string) ($backUrl ?? ($roleCode === 'manager_so' ? site_url('manager-so/sales-orders') : site_url('sales/orders')));
+$backUrl   = (string) ($backUrl ?? ($roleCode === 'manager_sales' ? site_url('manager-so/sales-orders') : site_url('sales/orders')));
 
 $grossAmt = (string) ($order['gross_amount'] ?? $order['subtotal_amount'] ?? '0.00');
 $discAmt  = (string) ($order['total_discount_amount'] ?? $order['discount_amount'] ?? '0.00');
@@ -33,7 +33,7 @@ $canApproveThis  = in_array($status, ['Submitted', 'Pending Approval'], true)
     && ! empty($order['id'])
     && (
         ($approvalLevel === 'DIREKSI' && $roleCode === 'manajemen')
-        || ($approvalLevel !== 'DIREKSI' && in_array($roleCode, ['manager_so', 'manajemen'], true))
+        || ($approvalLevel !== 'DIREKSI' && in_array($roleCode, ['manager_sales', 'manajemen'], true))
     );
 $guaranteeStatus = strtoupper(trim((string) ($order['guarantee_status'] ?? '')));
 $hasCreditSnap   = ($order['credit_limit_snapshot'] ?? null) !== null || ($order['credit_exposure_snapshot'] ?? null) !== null;
@@ -493,7 +493,7 @@ foreach ($items as $it) {
             </div>
         </form>
     </div>
-<?php elseif (in_array($status, ['Submitted', 'Pending Approval'], true) && $approvalLevel === 'DIREKSI' && $roleCode === 'manager_so'): ?>
+<?php elseif (in_array($status, ['Submitted', 'Pending Approval'], true) && $approvalLevel === 'DIREKSI' && $roleCode === 'manager_sales'): ?>
     <div class="jfn-alert jfn-alert-info mt-3">
         <i class="bi bi-info-circle me-1"></i>
         <span>SO ini membutuhkan persetujuan <strong>Direksi / Pimpinan</strong> (<code>d1.so.approve_direksi</code>). Manager SO hanya dapat melihat detail.</span>
