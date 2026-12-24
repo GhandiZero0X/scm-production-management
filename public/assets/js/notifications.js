@@ -433,7 +433,7 @@
         const link = document.createElement('a');
         link.href = ev.url;
         link.className = 'jfn-rt-toast__link';
-        link.textContent = 'Lihat \u2192';
+        link.textContent = 'Lihat Detail \u2192';
         footerEl.appendChild(link);
       }
 
@@ -531,7 +531,7 @@
       if (!Array.isArray(recentItems) || recentItems.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'jfn-caption text-center py-3';
-        empty.textContent = 'Tidak ada antrean masuk aktif.';
+        empty.textContent = 'Tidak ada notifikasi baru.';
         listEl.appendChild(empty);
         return;
       }

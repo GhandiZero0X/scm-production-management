@@ -21,7 +21,7 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
 ?>
 <div class="jfn-page-header">
   <div>
-    <a class="jfn-back-link" href="<?= site_url('production/results') ?>">Kembali ke Daftar PRO Result</a>
+    <a class="jfn-back-link" href="<?= site_url('production/results') ?>">Kembali ke Daftar</a>
     <div class="d-flex align-items-center gap-2">
       <h1 class="jfn-h1 mb-0">PRO Result - <?= esc($res['pro_number']) ?></h1>
       <span class="jfn-chip <?= $res['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($resultStatusLabel) ?></span>

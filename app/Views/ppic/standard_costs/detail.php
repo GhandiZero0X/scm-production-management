@@ -22,7 +22,7 @@ $isActive  = ! empty($detail['is_active']);
 <div class="jfn-page-header">
     <div>
         <a class="jfn-back-link" href="<?= site_url('master/standard-costs') ?>">
-            <i class="bi bi-arrow-left"></i> Kembali ke Harga Standar
+            <i class="bi bi-arrow-left"></i> Kembali ke Daftar
         </a>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <h1 class="jfn-h1 mb-0"><?= esc((string) $detail['item_code']) ?> - <?= esc((string) $detail['item_name']) ?></h1>
@@ -36,7 +36,7 @@ $isActive  = ! empty($detail['is_active']);
     <div class="jfn-page-actions">
         <?php if ($canWrite): ?>
             <a class="btn-jfn-primary" href="<?= site_url('master/standard-costs/' . $detail['id'] . '/edit') ?>">
-                <i class="bi bi-pencil-square"></i> Ubah Harga
+                <i class="bi bi-pencil-square"></i> Ubah
             </a>
         <?php endif; ?>
         <?php if ($canDelete): ?>

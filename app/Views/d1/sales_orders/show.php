@@ -59,7 +59,7 @@ foreach ($items as $it) {
 
 <div class="jfn-page-header">
     <div>
-        <a href="<?= esc($backUrl) ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> Kembali ke Daftar SO</a>
+        <a href="<?= esc($backUrl) ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> Kembali ke Daftar</a>
         <div class="jfn-so-title-row">
             <span class="jfn-doc-pill jfn-doc-so jfn-mono" style="font-size: 1.35rem; font-weight: 700; padding: 6px 14px; border-radius: 4px;">
                 <?= esc((string) ($order['so_number'] ?? '-')) ?>

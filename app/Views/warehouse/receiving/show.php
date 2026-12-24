@@ -49,7 +49,7 @@ $ageChip = static function (?string $ageStatus): array {
   </div>
   <div class="jfn-page-actions">
     <a href="<?= site_url('warehouse/receiving') ?>" class="btn-jfn-secondary">
-      &larr; Kembali ke daftar
+      &larr; Kembali ke Daftar
     </a>
   </div>
 </div>

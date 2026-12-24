@@ -40,7 +40,7 @@ $dashboardHref = preg_match('#^https?://#i', $dashboardUrl) === 1
 $roleSubtitles = [
     'sales'        => 'Sales & Penjualan',
     'manajemen'    => 'Manajemen / Pimpinan',
-    'manager_sales'   => 'Approval & Sales',
+    'manager_sales'   => 'Persetujuan & Penjualan',
     'warehouse'    => 'Gudang & Inventaris',
     'ppic_manager' => 'SCM & Production',
     'admin_master' => 'Admin Master Data',
@@ -154,12 +154,12 @@ $menuGroups = [
         ],
     ],
     [
-        'label' => 'Approval & Sales',
+        'label' => 'Persetujuan & Penjualan',
         'items' => [
-            ['key' => 'mso_so_approval',  'icon' => 'approve', 'label' => 'Antrean Approval SO',    'url' => 'manager-so/so-approval',     'badge_key' => 'approval_so',    'sidebar_badge_key' => 'd1.so_approval',     'badge_type' => 'amber',  'available' => true, 'roles' => ['manager_sales', 'manajemen']],
-            ['key' => 'mso_so_list',      'icon' => 'so',      'label' => 'Daftar Sales Order',     'url' => 'manager-so/sales-orders',    'available' => true, 'roles' => ['manager_sales', 'manajemen']],
-            ['key' => 'mso_ret_approval', 'icon' => 'retur',   'label' => 'Antrean Approval Retur', 'url' => 'manager-so/return-approval', 'badge_key' => 'approval_retur', 'sidebar_badge_key' => 'd1.return_approval', 'badge_type' => 'danger', 'available' => true, 'roles' => ['manager_sales']],
-            ['key' => 'mso_ret_list',     'icon' => 'receipt', 'label' => 'Daftar Retur Penjualan', 'url' => 'sales/returns',                'available' => true, 'roles' => ['manager_sales']],
+            ['key' => 'mso_so_approval',  'icon' => 'approve', 'label' => 'Antrean Persetujuan SO',    'url' => 'manager-so/so-approval',     'badge_key' => 'approval_so',    'sidebar_badge_key' => 'd1.so_approval',     'badge_type' => 'amber',  'available' => true, 'roles' => ['manager_sales', 'manajemen']],
+            ['key' => 'mso_so_list',      'icon' => 'so',      'label' => 'Daftar Sales Order',        'url' => 'manager-so/sales-orders',    'available' => true, 'roles' => ['manager_sales', 'manajemen']],
+            ['key' => 'mso_ret_approval', 'icon' => 'retur',   'label' => 'Antrean Persetujuan Retur', 'url' => 'manager-so/return-approval', 'badge_key' => 'approval_retur', 'sidebar_badge_key' => 'd1.return_approval', 'badge_type' => 'danger', 'available' => true, 'roles' => ['manager_sales']],
+            ['key' => 'mso_ret_list',     'icon' => 'receipt', 'label' => 'Daftar Retur Penjualan',    'url' => 'sales/returns',                'available' => true, 'roles' => ['manager_sales']],
         ],
     ],
     [
@@ -179,7 +179,7 @@ $menuGroups = [
     [
         'label' => 'Penerimaan & Produksi',
         'items' => [
-            ['key' => 'd2_receiving', 'icon' => 'receiving', 'label' => 'Receiving RM', 'url' => 'warehouse/receiving',             'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'd2_receiving', 'icon' => 'receiving', 'label' => 'Penerimaan Bahan Baku', 'url' => 'warehouse/receiving',             'available' => true, 'roles' => ['warehouse']],
             ['key' => 'd2_spbb',      'icon' => 'spbb',      'label' => 'SPBB FEFO',    'url' => 'warehouse/spbb',                  'badge_key' => 'pending_spbb',   'sidebar_badge_key' => 'd2.spbb',       'badge_type' => 'amber', 'available' => true, 'roles' => ['warehouse']],
             ['key' => 'd2_receipts',  'icon' => 'receipt',   'label' => 'IR Receipt',   'url' => 'warehouse/receipts?tab=ir_queue', 'badge_key' => 'pending_ir_rcv', 'sidebar_badge_key' => 'd2.ir_receipt', 'badge_type' => 'blue',  'available' => true, 'roles' => ['warehouse']],
         ],
@@ -187,7 +187,7 @@ $menuGroups = [
     [
         'label' => 'Pengiriman & Retur',
         'items' => [
-            ['key' => 'd2_do_out',         'icon' => 'truck', 'label' => 'Barang Keluar DO', 'url' => 'warehouse/do-dispatch',               'badge_key' => 'ready_dispatch', 'sidebar_badge_key' => 'd2.do_dispatch',    'badge_type' => 'green', 'available' => true, 'roles' => ['warehouse']],
+            ['key' => 'd2_do_out',         'icon' => 'truck', 'label' => 'Barang Keluar (DO)', 'url' => 'warehouse/do-dispatch',               'badge_key' => 'ready_dispatch', 'sidebar_badge_key' => 'd2.do_dispatch',    'badge_type' => 'green', 'available' => true, 'roles' => ['warehouse']],
             ['key' => 'wh_return_receipt', 'icon' => 'retur', 'label' => 'Return Receipt',   'url' => 'warehouse/receipts?tab=return_queue', 'badge_key' => 'pending_rr',     'sidebar_badge_key' => 'd2.return_receipt', 'badge_type' => 'blue',  'available' => true, 'roles' => ['warehouse']],
         ],
     ],
@@ -202,7 +202,7 @@ $menuGroups = [
     [
         'label' => 'Master BOM',
         'items' => [
-            ['key' => 'ppic_bom',   'icon' => 'bom', 'label' => 'Master BOM',         'url' => 'production/bom',        'available' => true, 'roles' => ['ppic_manager', 'production']],
+            ['key' => 'ppic_bom',   'icon' => 'bom', 'label' => 'Bill of Materials (BOM)', 'url' => 'production/bom',        'available' => true, 'roles' => ['ppic_manager', 'production']],
             ['key' => 'ppic_costs', 'icon' => 'tag', 'label' => 'Harga Standar Item', 'url' => 'master/standard-costs', 'available' => true, 'roles' => ['ppic_manager']],
         ],
     ],
@@ -213,7 +213,7 @@ $menuGroups = [
             ['key' => 'ppic_pro_wo',      'icon' => 'receipt',  'label' => 'Monitoring PRO',           'url' => 'production/orders',        'available' => true, 'roles' => ['ppic_manager']],
             ['key' => 'd3_wo',            'icon' => 'wrench',   'label' => 'Work Order (L1–L3)',       'url' => 'production/work-orders',   'sidebar_badge_key' => 'd3.wo_action',     'badge_type' => 'amber',  'available' => true, 'roles' => ['production']],
             ['key' => 'd3_wo',            'icon' => 'wrench',   'label' => 'Work Order (L1–L3)',       'url' => 'production/work-orders',   'sidebar_badge_key' => 'd3.wo_rework',     'badge_type' => 'danger', 'available' => true, 'roles' => ['ppic_manager']],
-            ['key' => 'd3_spbb_lanjutan', 'icon' => 'plus_doc', 'label' => 'Request SPBB Lanjutan',    'url' => 'production/spbb-requests', 'available' => true, 'roles' => ['production']],
+            ['key' => 'd3_spbb_lanjutan', 'icon' => 'plus_doc', 'label' => 'Permintaan SPBB Lanjutan', 'url' => 'production/spbb-requests', 'available' => true, 'roles' => ['production']],
             ['key' => 'd3_spbb_lanjutan', 'icon' => 'plus_doc', 'label' => 'Antrean SPBB Lanjutan',    'url' => 'production/notifications', 'sidebar_badge_key' => 'd3.spbb_lanjutan', 'badge_type' => 'danger', 'available' => true, 'roles' => ['ppic_manager']],
             ['key' => 'd3_pro_result',    'icon' => 'award',    'label' => 'Hasil Produksi',     'url' => 'production/results',       'available' => true, 'roles' => ['production']],
             ['key' => 'd3_pro_result',    'icon' => 'award',    'label' => 'Hasil Produksi & HPP',     'url' => 'production/results',       'available' => true, 'roles' => ['ppic_manager']],
@@ -232,7 +232,7 @@ $menuGroups = [
     [
         'label' => 'Logistik',
         'items' => [
-            ['key' => 'logistics_do',         'icon' => 'truck',   'label' => 'Delivery Order', 'url' => 'delivery-orders',         'sidebar_badge_key' => 'd4.do_ready',      'badge_type' => 'green', 'available' => true, 'roles' => ['logistics']],
+            ['key' => 'logistics_do',         'icon' => 'truck',   'label' => 'Delivery Order (DO)', 'url' => 'delivery-orders',         'sidebar_badge_key' => 'd4.do_ready',      'badge_type' => 'green', 'available' => true, 'roles' => ['logistics']],
             ['key' => 'logistics_do_confirm', 'icon' => 'approve', 'label' => 'Konfirmasi DO',  'url' => 'delivery-orders/confirm', 'sidebar_badge_key' => 'd4.do_in_transit', 'badge_type' => 'blue',  'available' => true, 'roles' => ['logistics']],
         ],
     ],
@@ -244,9 +244,9 @@ $menuGroups = [
             ['key' => 'mso_rep_pnl',        'icon' => 'chart_line', 'label' => 'Laporan Laba Rugi',        'url' => 'reports/profit-loss',    'available' => true, 'roles' => ['manager_sales', 'manajemen']],
             ['key' => 'mso_rep_hpp',        'icon' => 'gear',       'label' => 'Laporan Produksi & HPP',   'url' => 'reports/production-hpp', 'available' => true, 'roles' => ['manager_sales', 'manajemen', 'ppic_manager']],
             ['key' => 'd3_rep_material',    'icon' => 'stock',      'label' => 'Laporan Pemakaian Bahan',  'url' => 'reports/material-usage', 'available' => true, 'roles' => ['ppic_manager']],
-            ['key' => 'mso_audit_logs',     'icon' => 'history',    'label' => 'Master Log Activity',      'url' => 'audit/logs',             'available' => true, 'roles' => ['manager_sales', 'manajemen']],
+            ['key' => 'mso_audit_logs',     'icon' => 'history',    'label' => 'Log Aktivitas',            'url' => 'audit/logs',             'available' => true, 'roles' => ['manager_sales', 'manajemen']],
             ['key' => 'verify_documents',   'icon' => 'shield',     'label' => 'Verifikasi Dokumen',       'url' => 'verify-documents',       'available' => true, 'roles' => ['manager_sales', 'manajemen']],
-            ['key' => 'audit_log_admin',    'icon' => 'history',    'label' => 'Master Log Activity',      'url' => 'admin/logs',             'available' => true, 'roles' => ['admin_master']],
+            ['key' => 'audit_log_admin',    'icon' => 'history',    'label' => 'Log Aktivitas',            'url' => 'admin/logs',             'available' => true, 'roles' => ['admin_master']],
         ],
     ],
 ];

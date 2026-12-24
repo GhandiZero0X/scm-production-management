@@ -27,7 +27,7 @@ class SalesReportController extends BaseController
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
             return redirect()->to(site_url('reports/sales'))
-                ->with('error', 'VAL-116: Tanggal awal periode tidak boleh lebih besar dari tanggal akhir.');
+                ->with('error', 'Tanggal awal periode tidak boleh lebih besar dari tanggal akhir.');
         }
 
         $builder = $db->table('sales_order_items soi')
@@ -133,7 +133,7 @@ class SalesReportController extends BaseController
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
             return redirect()->to(site_url('reports/so-status'))
-                ->with('error', 'VAL-116: Tanggal awal periode tidak boleh lebih besar dari tanggal akhir.');
+                ->with('error', 'Tanggal awal periode tidak boleh lebih besar dari tanggal akhir.');
         }
 
         $builder = $db->table('sales_order_items soi')
@@ -231,7 +231,7 @@ class SalesReportController extends BaseController
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
             return redirect()->to(site_url('reports/profit-loss'))
-                ->with('error', 'VAL-116: Tanggal awal periode tidak boleh lebih besar dari tanggal akhir.');
+                ->with('error', 'Tanggal awal periode tidak boleh lebih besar dari tanggal akhir.');
         }
 
         $builder = $db->table('sales_order_items soi')

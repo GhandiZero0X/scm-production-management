@@ -116,7 +116,7 @@ $users   = $users ?? [];
             <tbody>
                 <?php if (empty($users)): ?>
                     <tr>
-                        <td colspan="8" class="jfn-empty-state">Tidak ada data pengguna sesuai filter.</td>
+                        <td colspan="8" class="jfn-empty-state">Belum ada data pengguna sesuai filter.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($users as $u): ?>

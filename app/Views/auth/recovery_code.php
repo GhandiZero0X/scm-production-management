@@ -26,7 +26,7 @@
 
 <div class="d-grid gap-2">
   <a class="auth-primary auth-primary-link is-disabled" href="<?= esc(site_url('account/security?onboarding=1')) ?>" data-recovery-continue aria-disabled="true" tabindex="-1">
-    <i class="bi bi-qr-code-scan me-2"></i><span>Aktifkan Authenticator (QR Code)</span>
+    <i class="bi bi-qr-code-scan me-2"></i><span>Aktifkan Authenticator (TOTP)</span>
   </a>
   <a class="auth-secondary is-disabled" href="<?= esc($dashboardUrl) ?>" data-recovery-continue aria-disabled="true" tabindex="-1">
     Lanjut ke Dashboard

@@ -239,7 +239,7 @@ class RoleNotificationService
                 ],
                 'rr_pending_irr' => [
                     'category'    => 'return_irr',
-                    'badge_label' => 'IRR Pending',
+                    'badge_label' => 'Menunggu IRR',
                     'variant'     => 'orange',
                     'title'       => 'Return Receipt Menunggu IRR',
                     'count_sql'   => "SELECT COUNT(*) AS cnt FROM return_receipts rr WHERE NOT EXISTS (SELECT 1 FROM return_inspections ri WHERE ri.return_receipt_id = rr.id)",
@@ -264,7 +264,7 @@ class RoleNotificationService
                 ],
                 'so_approved' => [
                     'category'    => 'so_approved',
-                    'badge_label' => 'SO Approved',
+                    'badge_label' => 'SO Disetujui',
                     'variant'     => 'green',
                     'title'       => 'Sales Order Disetujui',
                     'count_sql'   => "SELECT COUNT(*) AS cnt FROM sales_orders WHERE status = 'Approved'",
@@ -286,7 +286,7 @@ class RoleNotificationService
                 ],
                 'return_updated' => [
                     'category'    => 'return_updated',
-                    'badge_label' => 'Update Retur',
+                    'badge_label' => 'Pembaruan Retur',
                     'variant'     => 'amber',
                     'title'       => 'Status Retur Diperbarui',
                     'count_sql'   => "SELECT COUNT(*) AS cnt FROM sales_returns WHERE status IN ('Cancelled', 'Approved', 'Completed')",
@@ -300,7 +300,7 @@ class RoleNotificationService
             'manager_sales' => [
                 'so_pending_approval' => [
                     'category'    => 'so_approval',
-                    'badge_label' => 'Approval SO',
+                    'badge_label' => 'Persetujuan SO',
                     'variant'     => 'amber',
                     'title'       => 'Sales Order Menunggu Persetujuan',
                     'count_sql'   => "SELECT COUNT(*) AS cnt FROM sales_orders WHERE status IN ('Submitted', 'Pending Approval')",
@@ -321,7 +321,7 @@ class RoleNotificationService
                 ],
                 'return_verified_defect' => [
                     'category'    => 'return_approval',
-                    'badge_label' => 'Approval Retur',
+                    'badge_label' => 'Persetujuan Retur',
                     'variant'     => 'orange',
                     'title'       => 'Retur Menunggu Persetujuan',
                     'count_sql'   => "SELECT COUNT(*) AS cnt FROM sales_returns WHERE status = 'Verified Defect'",
@@ -357,7 +357,7 @@ class RoleNotificationService
                 ],
                 'return_alert' => [
                     'category'    => 'return_alert',
-                    'badge_label' => 'Alert Retur',
+                    'badge_label' => 'Peringatan Retur',
                     'variant'     => 'amber',
                     'title'       => 'Pemantauan Retur Pelanggan',
                     'count_sql'   => "SELECT COUNT(*) AS cnt FROM sales_returns WHERE status IN ('Verified Defect', 'Approved')",
@@ -404,7 +404,7 @@ class RoleNotificationService
                 ],
                 'spbb_posted' => [
                     'category'    => 'spbb_posted',
-                    'badge_label' => 'SPBB Posted',
+                    'badge_label' => 'SPBB Diposting',
                     'variant'     => 'green',
                     'title'       => 'Bahan SPBB Sudah Disiapkan Gudang',
                     'count_sql'   => "SELECT COUNT(*) AS cnt FROM spbb_documents WHERE status = 'Posted'",
@@ -468,9 +468,9 @@ class RoleNotificationService
                 ],
                 'rm_expiry_alert' => [
                     'category'    => 'rm_expiry',
-                    'badge_label' => 'Alert Expired',
+                    'badge_label' => 'Near-Expiry',
                     'variant'     => 'orange',
-                    'title'       => 'Batch Bahan Baku Mendekati Expired',
+                    'title'       => 'Batch Bahan Baku Near-Expiry',
                     'count_sql'   => "SELECT COUNT(DISTINCT sb.batch_id) AS cnt FROM stock_balances sb INNER JOIN warehouses w ON w.id = sb.warehouse_id INNER JOIN batches b ON b.id = sb.batch_id WHERE w.code IN ('WH-RM', 'WH-PROD') AND sb.qty_on_hand > 0 AND b.expired_date IS NOT NULL AND b.expired_date <= ((NOW() AT TIME ZONE 'Asia/Jakarta')::date + INTERVAL '14 days')::date",
                     'max_sql'     => "SELECT COALESCE(MAX(sb.batch_id), 0) AS max_id FROM stock_balances sb INNER JOIN warehouses w ON w.id = sb.warehouse_id INNER JOIN batches b ON b.id = sb.batch_id WHERE w.code IN ('WH-RM', 'WH-PROD') AND sb.qty_on_hand > 0 AND b.expired_date IS NOT NULL AND b.expired_date <= ((NOW() AT TIME ZONE 'Asia/Jakarta')::date + INTERVAL '14 days')::date",
                     'rows_sql'    => "SELECT DISTINCT sb.batch_id AS id, b.batch_number AS doc_number, b.expired_date, b.expired_date::timestamp AS event_at FROM stock_balances sb INNER JOIN warehouses w ON w.id = sb.warehouse_id INNER JOIN batches b ON b.id = sb.batch_id WHERE w.code IN ('WH-RM', 'WH-PROD') AND sb.qty_on_hand > 0 AND b.expired_date IS NOT NULL AND b.expired_date <= ((NOW() AT TIME ZONE 'Asia/Jakarta')::date + INTERVAL '14 days')::date AND sb.batch_id > ? ORDER BY sb.batch_id DESC LIMIT ?",

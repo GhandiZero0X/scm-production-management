@@ -50,7 +50,7 @@ class NotificationService
             }
             $pendingPin = $countQuery('SELECT COUNT(*) AS cnt FROM users WHERE mfa_enabled = FALSE AND is_active = TRUE');
             if ($pendingPin > 0) {
-                $add('Belum Set PIN MFA', "{$pendingPin} pengguna baru belum mengatur PIN 6 digit.", 'amber', 'admin/users?status=pending_pin');
+                $add('Belum Atur PIN MFA', "{$pendingPin} pengguna baru belum mengatur PIN 6 digit.", 'amber', 'admin/users?status=pending_pin');
             }
             $failedLogs = $countQuery("SELECT COUNT(*) AS cnt FROM master_log_activities WHERE status = 'FAILED' AND (created_at AT TIME ZONE 'Asia/Jakarta')::date = (NOW() AT TIME ZONE 'Asia/Jakarta')::date");
             if ($failedLogs > 0) {
@@ -59,11 +59,11 @@ class NotificationService
         } elseif ($roleCode === 'manager_sales') {
             $soWait = $countQuery("SELECT COUNT(*) AS cnt FROM sales_orders WHERE status IN ('Submitted', 'Pending Approval')");
             if ($soWait > 0) {
-                $add('Approval Sales Order', "{$soWait} Sales Order menunggu persetujuan Anda.", 'amber', 'sales/orders/approval');
+                $add('Persetujuan Sales Order', "{$soWait} Sales Order menunggu persetujuan Anda.", 'amber', 'sales/orders/approval');
             }
             $retWait = $countQuery("SELECT COUNT(*) AS cnt FROM sales_returns WHERE status = 'Verified Defect'");
             if ($retWait > 0) {
-                $add('Approval Retur', "{$retWait} pengajuan retur menunggu persetujuan.", 'amber', 'sales/returns/approval');
+                $add('Persetujuan Retur', "{$retWait} pengajuan retur menunggu persetujuan.", 'amber', 'sales/returns/approval');
             }
         } elseif ($roleCode === 'sales') {
             $soRet = $countQuery("SELECT COUNT(*) AS cnt FROM sales_orders WHERE status = 'Draft' AND revision_notes IS NOT NULL AND btrim(revision_notes) <> ''");
@@ -81,7 +81,7 @@ class NotificationService
             }
             $spbbLanj = $countQuery("SELECT COUNT(*) AS cnt FROM spbb_documents WHERE spbb_type = 'LANJUTAN' AND status = 'Requested'");
             if ($spbbLanj > 0) {
-                $add('Request SPBB Lanjutan', "{$spbbLanj} permintaan SPBB Lanjutan perlu dipantau.", 'amber', 'production/notifications');
+                $add('Permintaan SPBB Lanjutan', "{$spbbLanj} permintaan SPBB Lanjutan perlu dipantau.", 'amber', 'production/notifications');
             }
             $rework = $countQuery("SELECT COUNT(*) AS cnt FROM work_orders WHERE status = 'Rework'");
             if ($rework > 0) {
@@ -111,7 +111,7 @@ class NotificationService
                 $add('Antrean Return Receipt', "{$wh['pending_rr']} retur disetujui menunggu penerimaan fisik.", 'amber', 'warehouse/receipts?tab=return_queue');
             }
             if ($wh['near_expiry'] > 0) {
-                $add('Batch Mendekati Expired', "{$wh['near_expiry']} batch WH-RM mendekati tanggal kedaluwarsa.", 'danger', 'warehouse/batch-balances');
+                $add('Batch Near-Expiry', "{$wh['near_expiry']} batch WH-RM mendekati tanggal kedaluwarsa.", 'danger', 'warehouse/batch-balances');
             }
         } elseif ($roleCode === 'qc_inspector') {
             $qcLine = $countQuery("SELECT COUNT(*) AS cnt FROM work_orders WHERE status = 'Completed' AND qc_status = 'PENDING'");
@@ -142,7 +142,7 @@ class NotificationService
             }
             $soWait = $countQuery("SELECT COUNT(*) AS cnt FROM sales_orders WHERE status IN ('Submitted', 'Pending Approval')");
             if ($soWait > 0) {
-                $add('SO Menunggu Approval', "{$soWait} Sales Order menunggu persetujuan Manager SO.", 'amber', 'reports/so-status');
+                $add('SO Menunggu Persetujuan', "{$soWait} Sales Order menunggu persetujuan Manager SO.", 'amber', 'reports/so-status');
             }
         }
 

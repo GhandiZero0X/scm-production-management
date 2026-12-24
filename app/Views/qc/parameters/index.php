@@ -156,7 +156,7 @@ $stageChipClasses = [
             <tbody>
                 <?php if ($rows === []): ?>
                     <tr>
-                        <td colspan="9" class="jfn-empty-state">Tidak ada parameter QC sesuai filter.</td>
+                        <td colspan="9" class="jfn-empty-state">Belum ada data parameter QC sesuai filter.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($rows as $row): ?>

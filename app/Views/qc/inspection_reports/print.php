@@ -33,7 +33,7 @@ if ($inspDateFormatted !== '-') {
 <div class="do-preview-header">
   <div class="do-preview-header-left">
     <a href="<?= site_url('qc/inspection-reports') ?>" class="do-preview-back-btn">
-      &larr; Kembali ke Daftar IR
+      &larr; Kembali ke Daftar
     </a>
     <div>
       <div class="do-preview-title-row">

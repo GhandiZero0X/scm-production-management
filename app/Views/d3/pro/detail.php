@@ -110,7 +110,7 @@ if (($pro['status'] ?? '') === 'Completed') {
 ?>
 <div class="jfn-page-header">
   <div>
-    <a class="jfn-back-link" href="<?= site_url('production/orders') ?>">Kembali ke Daftar PRO</a>
+    <a class="jfn-back-link" href="<?= site_url('production/orders') ?>">Kembali ke Daftar</a>
     <div class="d-flex flex-wrap align-items-center gap-2">
       <h1 class="jfn-h1 mb-0"><?= esc($pro['pro_number']) ?></h1>
       <?php

@@ -72,7 +72,7 @@ $fmtRp              = static fn(float $v): string => 'Rp ' . number_format($v, 0
     </div>
     <div class="jfn-page-actions">
         <a href="<?= $backUrl ?>" class="btn-jfn-secondary">
-            <i class="bi bi-arrow-left"></i> Kembali ke daftar
+            <i class="bi bi-arrow-left"></i> Kembali ke Daftar
         </a>
     </div>
 </div>

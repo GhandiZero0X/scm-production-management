@@ -53,7 +53,7 @@ $defaultMethod = $tabs[0]['key'] ?? 'pin';
 
 <?php if ($method === 'totp' && $totpEnabled): ?>
   <div class="auth-info">
-    Buka aplikasi Authenticator di ponsel Anda dan masukkan kode 6 digit (berubah setiap 30 detik, batas validasi maksimal <strong>1 menit / 60 detik</strong>).
+    Buka aplikasi Authenticator (TOTP) di ponsel Anda dan masukkan kode 6 digit (berubah setiap 30 detik, batas validasi maksimal <strong>1 menit / 60 detik</strong>).
   </div>
 
   <div
@@ -78,7 +78,7 @@ $defaultMethod = $tabs[0]['key'] ?? 'pin';
 
   <form id="formVerifyTotp" method="post" action="<?= site_url('auth/verify-totp') ?>" data-login-url="<?= esc(site_url('login'), 'attr') ?>">
     <?= csrf_field() ?>
-    <label for="totpCode">Kode Authenticator (6 Digit Angka)</label>
+    <label for="totpCode">Kode Authenticator (TOTP) — 6 Digit Angka</label>
     <div class="mb-3">
       <input
         id="totpCode"

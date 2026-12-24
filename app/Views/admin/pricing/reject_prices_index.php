@@ -84,7 +84,7 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
             <tbody>
                 <?php if ($rows === []): ?>
                     <tr>
-                        <td colspan="7" class="jfn-empty-state">Tidak ada data harga khusus reject sesuai filter.</td>
+                        <td colspan="7" class="jfn-empty-state">Belum ada data harga khusus reject sesuai filter.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($rows as $row): ?>

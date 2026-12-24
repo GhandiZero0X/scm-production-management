@@ -65,7 +65,7 @@ foreach ($items as $it) {
 <div class="do-preview-header">
   <div class="do-preview-header-left">
     <a href="<?= site_url('delivery-orders') ?>" class="do-preview-back-btn">
-      &larr; Kembali ke Daftar DO
+      &larr; Kembali ke Daftar
     </a>
     <div>
       <div class="do-preview-title-row">

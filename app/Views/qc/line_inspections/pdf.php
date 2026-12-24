@@ -55,7 +55,7 @@ $logoDataUri = $logoDataUri ?? '';
     <tbody>
       <?php if ($historyList === []) : ?>
         <tr>
-          <td colspan="7" class="text-center" style="padding: 16px; color: #6b7280;">Tidak ada data riwayat inspeksi QCI.</td>
+          <td colspan="7" class="text-center" style="padding: 16px; color: #6b7280;">Belum ada data riwayat inspeksi QCI.</td>
         </tr>
       <?php else : ?>
         <?php foreach ($historyList as $row) : ?>

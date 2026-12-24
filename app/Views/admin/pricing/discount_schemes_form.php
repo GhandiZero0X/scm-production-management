@@ -38,7 +38,7 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('master/discount-schemes') ?>" class="btn-jfn-secondary">
-            &larr; Kembali ke daftar
+            &larr; Kembali ke Daftar
         </a>
     </div>
 </div>

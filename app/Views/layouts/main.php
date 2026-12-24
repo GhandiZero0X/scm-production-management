@@ -153,8 +153,8 @@ if ($isAuthenticated && $currentRoleCode !== '') {
               </p>
             </div>
             <div class="jfn-page-actions">
-              <button type="button" class="btn-jfn-secondary" id="demoToastBtn">Test Toast</button>
-              <button type="button" class="btn-jfn-primary" id="demoConfirmBtn">Test Modal Konfirmasi</button>
+              <button type="button" class="btn-jfn-secondary" id="demoToastBtn">Uji Notifikasi</button>
+              <button type="button" class="btn-jfn-primary" id="demoConfirmBtn">Uji Modal Konfirmasi</button>
             </div>
           </div>
 
@@ -193,23 +193,23 @@ if ($isAuthenticated && $currentRoleCode !== '') {
           <!-- 2. Showcase Tombol, Pill Dokumen, & Status Chips -->
           <section class="jfn-info-card">
             <div class="jfn-card-header">
-              <h2 class="jfn-h3">1. Tombol (Buttons), Pill Dokumen, &amp; Status Chips</h2>
+              <h2 class="jfn-h3">1. Tombol, Label Dokumen, &amp; Status</h2>
             </div>
 
             <div class="row g-4">
               <!-- Varian Tombol -->
               <div class="col-lg-6">
-                <div class="jfn-kv-label mb-2">Varian Tombol (Default 38px &amp; Small 32px)</div>
+                <div class="jfn-kv-label mb-2">Varian Tombol (Standar 38px &amp; Kecil 32px)</div>
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                  <button type="button" class="btn-jfn-primary">+ Primary Gold</button>
-                  <button type="button" class="btn-jfn-secondary">Secondary</button>
-                  <button type="button" class="btn-jfn-ghost">Ghost</button>
+                  <button type="button" class="btn-jfn-primary">+ Utama (Emas)</button>
+                  <button type="button" class="btn-jfn-secondary">Sekunder</button>
+                  <button type="button" class="btn-jfn-ghost">Ringan</button>
                   <button type="button" class="btn-jfn-danger-outline">Nonaktifkan</button>
-                  <button type="button" class="btn-jfn-danger">Danger Solid</button>
-                  <button type="button" class="btn-jfn-primary" disabled>Disabled</button>
+                  <button type="button" class="btn-jfn-danger">Bahaya</button>
+                  <button type="button" class="btn-jfn-primary" disabled>Nonaktif</button>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                  <button type="button" class="btn-jfn-primary btn-jfn-sm">Primary Small</button>
+                  <button type="button" class="btn-jfn-primary btn-jfn-sm">Utama Kecil</button>
                   <button type="button" class="btn-jfn-secondary btn-jfn-sm">Tinjau</button>
                   <button type="button" class="btn-jfn-ghost btn-jfn-sm">Detail</button>
                   <button type="button" class="btn-jfn-danger-outline btn-jfn-sm">Nonaktifkan</button>
@@ -229,7 +229,7 @@ if ($isAuthenticated && $currentRoleCode !== '') {
                   <span class="jfn-doc-pill jfn-doc-code">FG-KTG-ORI</span>
                 </div>
 
-                <div class="jfn-kv-label mb-2">Semantic Status &amp; 3-Zone Chips</div>
+                <div class="jfn-kv-label mb-2">Status &amp; Label 3 Zona</div>
                 <div class="d-flex flex-wrap gap-2">
                   <span class="jfn-chip jfn-chip-green">Approved / Zona Aman</span>
                   <span class="jfn-chip jfn-chip-green-outline">Fully Delivered</span>
@@ -246,7 +246,7 @@ if ($isAuthenticated && $currentRoleCode !== '') {
           <!-- 3. Showcase Alert Banners & Form Inputs -->
           <section class="jfn-info-card">
             <div class="jfn-card-header">
-              <h2 class="jfn-h3">2. Alert Banners &amp; Form Inputs Standar</h2>
+              <h2 class="jfn-h3">2. Banner Peringatan &amp; Input Form Standar</h2>
             </div>
 
             <div class="d-flex flex-column gap-2 mb-4">
@@ -263,7 +263,7 @@ if ($isAuthenticated && $currentRoleCode !== '') {
 
             <div class="row g-3">
               <div class="col-md-3">
-                <label class="form-label jfn-label jfn-required">Input Normal</label>
+                <label class="form-label jfn-label jfn-required">Input Standar</label>
                 <input type="text" class="form-control" value="PT Sumber Makmur Jaya">
               </div>
               <div class="col-md-3">
@@ -277,7 +277,7 @@ if ($isAuthenticated && $currentRoleCode !== '') {
                 </select>
               </div>
               <div class="col-md-3">
-                <label class="form-label jfn-label">Input Terkunci (Read-Only)</label>
+                <label class="form-label jfn-label">Input Terkunci (Hanya Baca)</label>
                 <input type="text" class="form-control" value="SO-202612-0001" readonly>
               </div>
               <div class="col-md-3">
@@ -292,7 +292,7 @@ if ($isAuthenticated && $currentRoleCode !== '') {
           <section class="jfn-card">
             <div class="jfn-card-header">
               <div>
-                <h2 class="jfn-h3">3. Tabel Enterprise &amp; Popover Rincian Diskon</h2>
+                <h2 class="jfn-h3">3. Tabel Standar &amp; Popover Rincian Diskon</h2>
                 <div class="jfn-caption">Kode Item, Nama Item, Qty, dan Satuan dipisah per kolom dan membungkus rapi ke bawah tanpa terpotong.</div>
               </div>
             </div>

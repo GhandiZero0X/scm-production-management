@@ -240,7 +240,7 @@ $tabs = [
   <?php if ($proGroups === []): ?>
     <div class="jfn-empty-state">
       <p class="fw-semibold mb-1">
-        <?= $isHistory ? 'Belum ada riwayat SPBB Posted yang sesuai filter.' : 'Tidak ada antrean SPBB menunggu pada kategori ini.' ?>
+        <?= $isHistory ? 'Belum ada riwayat SPBB Posted yang sesuai filter.' : 'Belum ada data antrean SPBB menunggu pada kategori ini.' ?>
       </p>
       <p class="jfn-caption mb-0">
         <?= $isHistory ? 'Sesuaikan kata kunci, tipe SPBB, atau rentang tanggal posting.' : 'Permintaan SPBB baru akan muncul otomatis saat Production Staff merilis Work Order atau mengajukan SPBB Lanjutan.' ?>

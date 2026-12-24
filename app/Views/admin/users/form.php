@@ -40,7 +40,7 @@ $oldIsActive = old('is_active') !== null
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('admin/users') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-arrow-left"></i> Kembali ke Daftar Pengguna
+            <i class="bi bi-arrow-left"></i> Kembali ke Daftar
         </a>
     </div>
 </div>
@@ -260,7 +260,7 @@ $oldIsActive = old('is_active') !== null
                         <form method="post" action="<?= site_url('admin/users/' . ($user['id'] ?? 0) . '/unlock') ?>" class="d-inline">
                             <?= csrf_field() ?>
                             <button type="submit" class="btn-jfn-secondary btn-jfn-sm">
-                                <i class="bi bi-unlock"></i> Buka Kunci &amp; Reset Gagal Login
+                                <i class="bi bi-unlock"></i> Buka Kunci &amp; Reset Gagal Masuk
                             </button>
                         </form>
                     <?php endif; ?>

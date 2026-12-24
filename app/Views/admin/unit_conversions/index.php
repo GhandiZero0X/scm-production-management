@@ -101,7 +101,7 @@ $filters     = $filters ?? ['q' => '', 'item_id' => '', 'unit_id' => '', 'status
             <tbody>
                 <?php if ($conversions === []): ?>
                     <tr>
-                        <td colspan="8" class="jfn-empty-state">Tidak ada data konversi satuan jual sesuai filter.</td>
+                        <td colspan="8" class="jfn-empty-state">Belum ada data konversi satuan jual sesuai filter.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($conversions as $cv): ?>

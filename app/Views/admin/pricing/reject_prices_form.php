@@ -35,7 +35,7 @@ foreach ($fgItems as $fg) {
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('master/reject-prices') ?>" class="btn-jfn-secondary">
-            &larr; Kembali ke daftar
+            &larr; Kembali ke Daftar
         </a>
     </div>
 </div>

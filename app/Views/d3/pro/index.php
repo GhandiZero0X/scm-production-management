@@ -55,7 +55,7 @@ $openOrders = $openOrders ?? [];
       <label class="form-label jfn-label" for="date_to">Sampai</label>
       <input class="form-control" id="date_to" name="date_to" type="date" value="<?= esc($filters['date_to'] ?? '', 'attr') ?>">
     </div>
-    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/orders'), 'submitLabel' => 'Terapkan']) ?>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/orders'), 'submitLabel' => 'Filter']) ?>
   </form>
 </section>
 

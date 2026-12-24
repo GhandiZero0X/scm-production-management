@@ -317,7 +317,7 @@
       if (!response.ok) {
         const fallbackMessages = {
           400: 'Permintaan atau filter tidak valid. Periksa kembali input Anda.',
-          401: 'Sesi berakhir karena tidak aktif. Silakan login kembali.',
+          401: 'Sesi berakhir karena tidak aktif. Silakan masuk kembali.',
           403: 'Anda tidak memiliki hak akses untuk aksi ini.',
           404: 'Data dokumen atau referensi yang diminta tidak ditemukan.',
           409: 'Dokumen atau transaksi ini sudah diproses sebelumnya.',
@@ -838,7 +838,7 @@
     },
 
     showSessionExpiredModal(
-      message = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.'
+      message = 'Sesi masuk Anda telah mencapai batas maksimal 1 hari. Silakan masuk kembali.'
     ) {
       let modalEl = document.getElementById('jfnSessionExpiredModal');
       if (!modalEl) {
@@ -855,7 +855,7 @@
               </div>
               <div class="modal-body" id="jfnSessionExpiredMsg"></div>
               <div class="modal-footer">
-                <a class="btn-jfn-primary" id="jfnSessionLoginBtn">Login Kembali</a>
+                <a class="btn-jfn-primary" id="jfnSessionLoginBtn">Masuk Kembali</a>
               </div>
             </div>
           </div>`;

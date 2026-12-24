@@ -23,7 +23,7 @@ if ($inspAt !== '-') {
 <div class="do-preview-header">
   <div class="do-preview-header-left">
     <a href="<?= site_url('qc/return-inspections') ?>" class="do-preview-back-btn">
-      &larr; Kembali ke Inspeksi Barang Retur
+      &larr; Kembali ke Daftar
     </a>
     <div>
       <div class="do-preview-title-row">

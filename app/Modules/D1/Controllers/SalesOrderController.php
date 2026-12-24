@@ -71,7 +71,7 @@ class SalesOrderController extends BaseController
     public function create()
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/orders'))->with('error', 'VAL-003: Hanya Sales Staff yang dapat membuat Sales Order.');
+            return redirect()->to(site_url('sales/orders'))->with('error', 'Hanya Sales Staff yang dapat membuat Sales Order.');
         }
 
         $catalog = $this->repo->getFormCatalog();
@@ -103,7 +103,7 @@ class SalesOrderController extends BaseController
     public function store()
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/orders'))->with('error', 'VAL-003: Anda tidak memiliki hak akses untuk aksi ini.');
+            return redirect()->to(site_url('sales/orders'))->with('error', 'Anda tidak memiliki hak akses untuk aksi ini.');
         }
 
         try {
@@ -157,7 +157,7 @@ class SalesOrderController extends BaseController
     public function edit(int $id)
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'VAL-003: Hanya Sales Staff yang dapat mengubah Draft SO.');
+            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'Hanya Sales Staff yang dapat mengubah Draft SO.');
         }
 
         $order = $this->repo->findDetailById($id);
@@ -166,7 +166,7 @@ class SalesOrderController extends BaseController
         }
 
         if (! in_array((string) $order['status'], ['Draft', 'Draft - Perlu Revisi'], true)) {
-            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'Sales Order yang sudah diajukan/disetujui tidak dapat diedit.');
+            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'Sales Order yang sudah diajukan atau disetujui tidak dapat diubah.');
         }
 
         $catalog = $this->repo->getFormCatalog();
@@ -198,7 +198,7 @@ class SalesOrderController extends BaseController
     public function update(int $id)
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'VAL-003: Anda tidak memiliki hak akses.');
+            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'Anda tidak memiliki hak akses.');
         }
 
         try {
@@ -218,7 +218,7 @@ class SalesOrderController extends BaseController
     public function submit(int $id)
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'VAL-003: Hanya Sales Staff yang dapat mengajukan SO.');
+            return redirect()->to(site_url('sales/orders/' . $id))->with('error', 'Hanya Sales Staff yang dapat mengajukan SO.');
         }
 
         try {

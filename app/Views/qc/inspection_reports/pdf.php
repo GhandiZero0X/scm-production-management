@@ -85,7 +85,7 @@ $logoDataUri = $logoDataUri ?? '';
     <tbody>
       <?php if (empty($rows)) : ?>
         <tr>
-          <td colspan="9" class="text-center" style="padding: 16px; color: #6b7280;">Tidak ada data Laporan Inspeksi.</td>
+          <td colspan="9" class="text-center" style="padding: 16px; color: #6b7280;">Belum ada data Laporan Inspeksi.</td>
         </tr>
       <?php else : ?>
         <?php foreach ($rows as $r) : ?>

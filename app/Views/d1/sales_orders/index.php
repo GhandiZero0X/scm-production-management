@@ -79,7 +79,7 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
         <div class="jfn-kpi-card jfn-kpi-card--amber">
             <div class="jfn-kpi-title">Menunggu Approval</div>
             <div class="jfn-kpi-value"><?= esc((string) $stats['pending_approval']) ?> SO</div>
-            <div class="jfn-kpi-caption">Termasuk Zona Peringatan</div>
+            <div class="jfn-kpi-caption">Termasuk Zona Peringatan Margin</div>
         </div>
     </div>
     <div class="col-md-3">
@@ -157,7 +157,7 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
             <tbody>
                 <?php if ($orders === []): ?>
                     <tr>
-                        <td colspan="10" class="jfn-empty-state">Tidak ada data Sales Order sesuai filter.</td>
+                        <td colspan="10" class="jfn-empty-state">Belum ada data Sales Order sesuai filter.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($orders as $ord): ?>
@@ -193,7 +193,7 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
                                 <?php elseif ($zone === 'BAHAYA' || $zone === 'ZONA_BAHAYA'): ?>
                                     <span class="jfn-chip jfn-chip-red">Zona Bahaya</span>
                                 <?php elseif ($zone === 'PERINGATAN' || $zone === 'ZONA_PERINGATAN'): ?>
-                                    <span class="jfn-chip jfn-chip-amber">Zona Peringatan</span>
+                                    <span class="jfn-chip jfn-chip-amber">Zona Peringatan Margin</span>
                                 <?php else: ?>
                                     <span class="jfn-chip jfn-chip-green">Zona Aman</span>
                                 <?php endif; ?>

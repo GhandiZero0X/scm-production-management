@@ -300,7 +300,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
       <div class="modal-body">
         <div id="modalLocationLoading" class="py-4 text-center jfn-caption">Memuat saldo batch lokasi...</div>
         <div id="modalLocationEmpty" class="jfn-empty-state d-none">
-          <p class="mb-0 fw-semibold">Tidak ada saldo aktif di lokasi ini.</p>
+          <p class="mb-0 fw-semibold">Belum ada data saldo aktif di lokasi ini.</p>
         </div>
         <div class="jfn-table-wrap d-none" id="modalLocationTableWrap">
           <table class="jfn-table">

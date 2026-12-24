@@ -65,7 +65,7 @@ $customers = $customers ?? [];
             </select>
         </div>
         <div class="col-md-2 d-flex justify-content-end">
-            <button type="submit" class="btn-jfn-primary w-100">Terapkan Filter</button>
+            <button type="submit" class="btn-jfn-primary w-100">Filter</button>
         </div>
     </form>
 </div>
@@ -125,7 +125,7 @@ $customers = $customers ?? [];
             <tbody>
                 <?php if ($rows === []): ?>
                     <tr>
-                        <td colspan="10" class="text-center text-muted py-4">Tidak ada data item SO pada filter ini.</td>
+                        <td colspan="10" class="text-center text-muted py-4">Belum ada data item SO sesuai filter.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($rows as $r): ?>

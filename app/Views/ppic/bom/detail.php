@@ -22,7 +22,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
 ?>
 <div class="jfn-page-header">
   <div>
-    <a class="jfn-back-link" href="<?= site_url('production/bom') ?>">Kembali ke Daftar Master BOM</a>
+    <a class="jfn-back-link" href="<?= site_url('production/bom') ?>">Kembali ke Daftar</a>
     <div class="d-flex flex-wrap align-items-center gap-2">
       <h1 class="jfn-h1 mb-0"><?= esc($detail['item_code']) ?> - <?= esc($detail['item_name']) ?></h1>
       <span class="jfn-chip jfn-chip-gold">Versi <?= esc((string) $detail['version']) ?></span>
