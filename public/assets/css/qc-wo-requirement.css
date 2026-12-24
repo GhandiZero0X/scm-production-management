@@ -12,19 +12,20 @@
 }
 
 .wqr-row-clickable:hover {
-  background-color: #FFF8E6 !important;
+  background-color: var(--table-row-hover) !important;
 }
 
 .wqr-summary-box {
-  background: #FAF8F5;
+  background: var(--bg-surface-alt);
   border: 1px solid var(--jfn-border);
   border-radius: 12px;
   padding: 14px 16px;
 }
 
 .wqr-total-box {
-  background: #FFFDF8;
-  border: 1px solid #FDE68A;
+  background: var(--badge-warning-bg);
+  border: 1px solid var(--badge-warning-border);
+  color: var(--badge-warning-text);
   border-radius: 10px;
   padding: 12px 14px;
   display: flex;
@@ -46,18 +47,18 @@
 }
 
 .wqr-readonly-banner {
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  color: #991B1B;
+  background: var(--badge-danger-bg);
+  border: 1px solid var(--badge-danger-border);
+  color: var(--badge-danger-text);
   border-radius: 10px;
   padding: 12px 14px;
   font-size: 13px;
 }
 
 .wqr-draft-banner {
-  background: #EFF6FF;
-  border: 1px solid #BFDBFE;
-  color: #1E40AF;
+  background: var(--badge-info-bg);
+  border: 1px solid var(--badge-info-border);
+  color: var(--badge-info-text);
   border-radius: 10px;
   padding: 12px 14px;
   font-size: 13px;

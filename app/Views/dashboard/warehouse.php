@@ -57,7 +57,7 @@ $initialChartPayload = [
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
-    background-color: #F1F5F9;
+    background-color: var(--bg-surface-alt);
     padding: 4px;
     border-radius: 4px;
     border: 1px solid var(--jfn-border);
@@ -79,11 +79,11 @@ $initialChartPayload = [
 
   .jfn-wh-tab-btn:hover {
     color: var(--jfn-text-primary);
-    background-color: #E5E7EB;
+    background-color: var(--table-header-bg);
   }
 
   .jfn-wh-tab-btn.is-active {
-    background-color: #FFFFFF;
+    background-color: var(--bg-surface);
     border-color: var(--jfn-primary);
     color: var(--jfn-amber-text);
     font-weight: 700;
@@ -103,7 +103,7 @@ $initialChartPayload = [
     border-radius: 3px;
     overflow: hidden;
     display: flex;
-    background-color: #E5E7EB;
+    background-color: var(--table-header-bg);
     border: 1px solid var(--jfn-border);
   }
 
@@ -116,7 +116,7 @@ $initialChartPayload = [
     min-height: 76px;
     border: 1px solid var(--jfn-border-input);
     border-radius: 4px;
-    background-color: #FFFFFF;
+    background-color: var(--bg-surface);
     color: var(--jfn-text-primary);
     text-decoration: none;
     transition: background-color 0.12s ease, border-color 0.12s ease;
@@ -141,7 +141,7 @@ $initialChartPayload = [
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
     border: 1px solid var(--jfn-border);
-    background-color: #F1F5F9;
+    background-color: var(--bg-surface-alt);
     color: var(--jfn-text-primary);
   }
 

@@ -160,25 +160,25 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
             </div>
             <div class="row g-3" id="soCreditMetrics">
                 <div class="col-md-3">
-                    <div class="p-3 border" style="background-color:#F8FAFC; border-radius:4px;">
+                    <div class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius:4px;">
                         <div class="jfn-caption">Batas Kredit (Limit)</div>
                         <div class="fw-bold jfn-mono" id="soCredLimit">Rp 0</div>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="p-3 border" style="background-color:#F8FAFC; border-radius:4px;">
+                    <div class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius:4px;">
                         <div class="jfn-caption">Limit Terpakai Saat Ini (Piutang)</div>
                         <div class="fw-bold jfn-mono" id="soCredExposure">Rp 0</div>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="p-3 border" style="background-color:#F8FAFC; border-radius:4px;">
+                    <div class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius:4px;">
                         <div class="jfn-caption">Limit Terpakai Setelah SO Ini</div>
                         <div class="fw-bold jfn-mono" id="soCredProjected">Rp 0</div>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="p-3 border" style="background-color:#F8FAFC; border-radius:4px;">
+                    <div class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius:4px;">
                         <div class="jfn-caption">Tunggakan DO Jatuh Tempo</div>
                         <div class="fw-bold jfn-mono" id="soCredArrears">Rp 0</div>
                     </div>

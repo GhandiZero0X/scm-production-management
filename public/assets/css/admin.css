@@ -19,7 +19,7 @@
 }
 
 .jfn-diff-card--old {
-  border: 1px solid #fecaca;
+  border: 1px solid var(--badge-danger-border);
   border-radius: var(--jfn-radius-control);
   overflow: hidden;
 }
@@ -146,7 +146,7 @@
 }
 
 .jfn-toggle-status.is-active {
-  color: #15803d;
+  color: var(--jfn-green-text);
 }
 
 .jfn-toggle-status.is-inactive {
@@ -215,15 +215,15 @@
 }
 
 .jfn-chip-indigo {
-  background-color: #eef2ff;
-  color: #4338ca;
-  border: 1px solid #c7d2fe;
+  background-color: var(--jfn-indigo-bg, #eef2ff);
+  color: var(--jfn-indigo-text, #4338ca);
+  border: 1px solid var(--jfn-indigo-border, #c7d2fe);
 }
 
 .jfn-chip-gold {
-  background-color: #fff8e6;
-  color: #92400e;
-  border: 1px solid rgba(249, 177, 21, 0.45);
+  background-color: var(--badge-warning-bg);
+  color: var(--badge-warning-text);
+  border: 1px solid var(--badge-warning-border);
 }
 
 .jfn-btn-icon-danger {
@@ -235,7 +235,7 @@
   border-radius: var(--jfn-radius-control);
   border: 1px solid var(--jfn-border);
   background-color: var(--jfn-surface);
-  color: #b91c1c;
+  color: var(--badge-danger-text);
   cursor: pointer;
   transition: background-color 120ms ease-out;
 }
@@ -274,7 +274,7 @@
   height: 36px;
   border-radius: var(--jfn-radius-control);
   background-color: var(--jfn-row-selected);
-  color: #D97706;
+  color: var(--accent-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -310,7 +310,7 @@
   width: 100%;
   height: 10px;
   border-radius: 3px;
-  background-color: #E5E7EB;
+  background-color: var(--table-header-bg);
   border: 1px solid var(--jfn-border);
   overflow: hidden;
 }
@@ -324,7 +324,7 @@
   width: 100%;
   height: 16px;
   border-radius: 3px;
-  background-color: #E5E7EB;
+  background-color: var(--table-header-bg);
   border: 1px solid var(--jfn-border);
   overflow: hidden;
   display: flex;

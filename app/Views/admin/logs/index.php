@@ -276,7 +276,7 @@ $canExportPdf   = $canExportPdf ?? true;
                 <!-- 3. Rincian Barang & Informasi Tambahan (Parsed — Tanpa JSON Mentah) -->
                 <div id="detailPayloadSection" class="d-none d-flex flex-column gap-3">
                     <div id="detailPayloadTables"></div>
-                    <div id="detailPayloadMetaWrap" class="p-3 border" style="background-color: #F8FAFC; border-radius: 4px; border-color: var(--jfn-border) !important;">
+                    <div id="detailPayloadMetaWrap" class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius: 4px; border-color: var(--jfn-border) !important;">
                         <div class="fw-bold mb-2" style="font-size: 15px; color: var(--jfn-text-primary);">Keterangan Tambahan</div>
                         <div class="row g-3" id="detailPayloadMeta"></div>
                         <details id="detailTechWrap" class="mt-3 pt-2 border-top d-none">
@@ -287,7 +287,7 @@ $canExportPdf   = $canExportPdf ?? true;
                 </div>
 
                 <!-- 4. Informasi Akses & Perangkat -->
-                <div class="p-3 border" style="background-color: #F8FAFC; border-radius: 4px; border-color: var(--jfn-border) !important;">
+                <div class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius: 4px; border-color: var(--jfn-border) !important;">
                     <div class="fw-bold mb-2" style="font-size: 15px; color: var(--jfn-text-primary);">Informasi Akses &amp; Perangkat</div>
                     <div class="row g-3">
                         <div class="col-md-4">

@@ -103,7 +103,7 @@
   padding: 8px 12px;
   border: 1px solid var(--jfn-border);
   border-radius: 4px;
-  background-color: #F1F5F9;
+  background-color: var(--bg-surface-alt);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -119,7 +119,7 @@
 }
 
 .jfn-conversion-banner {
-  background-color: #F8FAFC;
+  background-color: var(--bg-surface-alt);
   border: 1px solid var(--jfn-border);
   border-radius: 4px;
   padding: 12px 14px;
@@ -131,7 +131,7 @@
 }
 
 .jfn-item-strip {
-  background-color: #F8FAFC;
+  background-color: var(--bg-surface-alt);
   border: 1px solid var(--jfn-border);
   border-radius: 4px;
   padding: 12px 14px;

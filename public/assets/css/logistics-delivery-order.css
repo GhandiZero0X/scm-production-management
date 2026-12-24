@@ -110,7 +110,7 @@
 
 .do-confirm-queue-item.is-selected {
   border-color: var(--jfn-gold-solid);
-  background-color: #fffbeb;
+  background-color: var(--jfn-row-selected);
 }
 
 @media (max-width: 767.98px) {

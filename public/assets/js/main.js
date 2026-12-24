@@ -1714,10 +1714,116 @@
     },
 
     /* ------------------------------------------------------------------------
+     * 12B. GLOBAL UI THEME MANAGER (light | outdoor | dark)
+     * ------------------------------------------------------------------------ */
+    THEME_STORAGE_KEY: 'scm_ui_theme',
+    THEME_LABELS: {
+      outdoor: 'Terang Kontras Tinggi (Lapangan / Outdoor)',
+      dark: 'Gelap (Dark Mode Office)',
+      light: 'Terang Standar',
+    },
+
+    isValidTheme(theme) {
+      return theme === 'light' || theme === 'outdoor' || theme === 'dark';
+    },
+
+    _readThemeCookie() {
+      try {
+        const match = document.cookie.match(/(?:^|; )scm_ui_theme=([^;]*)/);
+        const val = match ? decodeURIComponent(match[1]) : '';
+        return this.isValidTheme(val) ? val : '';
+      } catch (_) {
+        return '';
+      }
+    },
+
+    _writeThemeCookie(theme) {
+      try {
+        document.cookie = `${this.THEME_STORAGE_KEY}=${encodeURIComponent(theme)}; path=/; max-age=31536000; SameSite=Lax`;
+      } catch (_) {
+        // Abaikan jika browser memblokir cookie
+      }
+    },
+
+    getRoleDefaultTheme() {
+      const def = document.documentElement.getAttribute('data-role-default-theme') || 'light';
+      return this.isValidTheme(def) ? def : 'light';
+    },
+
+    getSavedTheme() {
+      let stored = '';
+      try {
+        stored = window.localStorage.getItem(this.THEME_STORAGE_KEY) || '';
+      } catch (_) {
+        stored = '';
+      }
+      if (this.isValidTheme(stored)) return stored;
+      const fromCookie = this._readThemeCookie();
+      return this.isValidTheme(fromCookie) ? fromCookie : '';
+    },
+
+    getTheme() {
+      const attr = document.documentElement.getAttribute('data-theme') || '';
+      if (this.isValidTheme(attr)) return attr;
+      const saved = this.getSavedTheme();
+      return saved || this.getRoleDefaultTheme();
+    },
+
+    applyTheme(theme, options = {}) {
+      const resolved = this.isValidTheme(theme) ? theme : this.getRoleDefaultTheme();
+      const persist = options.persist !== false;
+      const notify = Boolean(options.notify);
+
+      document.documentElement.setAttribute('data-theme', resolved);
+      document.documentElement.setAttribute('data-bs-theme', resolved === 'dark' ? 'dark' : 'light');
+
+      if (persist) {
+        try {
+          window.localStorage.setItem(this.THEME_STORAGE_KEY, resolved);
+        } catch (_) {
+          // Abaikan jika localStorage tidak tersedia
+        }
+        this._writeThemeCookie(resolved);
+      }
+
+      try {
+        window.dispatchEvent(new CustomEvent('jfn:theme-change', {
+          detail: {
+            theme: resolved,
+            label: this.THEME_LABELS[resolved] || resolved,
+            persisted: persist,
+          },
+        }));
+      } catch (_) {
+        // Fallback tanpa CustomEvent
+      }
+
+      if (notify && typeof this.toast === 'function') {
+        const label = this.THEME_LABELS[resolved] || resolved;
+        const msg = options.notifyMessage || `Tema antarmuka berhasil diubah ke ${label}.`;
+        this.toast(msg, 'success');
+      }
+
+      return resolved;
+    },
+
+    bindThemeTabSync() {
+      if (window._jfnThemeSyncBound) return;
+      window._jfnThemeSyncBound = true;
+      window.addEventListener('storage', (e) => {
+        if (e.key === this.THEME_STORAGE_KEY && this.isValidTheme(e.newValue)) {
+          this.applyTheme(e.newValue, { persist: false, notify: false });
+          this._writeThemeCookie(e.newValue);
+        }
+      });
+    },
+
+    /* ------------------------------------------------------------------------
      * 13. AUTO-INIT
      * ------------------------------------------------------------------------ */
     init(userConfig = {}) {
       this.config = { ...this.config, ...userConfig };
+      this.bindThemeTabSync();
       this.bindCsrfTabSync();
       this.initSidebar();
       this.initPopovers();

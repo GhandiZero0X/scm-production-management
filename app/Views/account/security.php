@@ -36,15 +36,15 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
 <?php $this->section('styles'); ?>
 <style>
   .jfn-settings-shell {
-    background: #ffffff;
-    border: 1px solid var(--jfn-border, #e7e2d8);
+    background: var(--bg-surface, #ffffff);
+    border: 1px solid var(--border-color, #cbd5e1);
     border-radius: 16px;
     overflow: hidden;
-    box-shadow: 0 1px 3px rgba(43, 38, 34, 0.04);
+    box-shadow: none;
   }
   .jfn-settings-tabs {
-    background: #faf8f5;
-    border-bottom: 1px solid var(--jfn-border, #e7e2d8);
+    background: var(--bg-surface-alt, #f1f5f9);
+    border-bottom: 1px solid var(--border-color, #cbd5e1);
     padding: 12px 24px 0;
     display: flex;
     flex-wrap: wrap;
@@ -60,39 +60,39 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
     border-bottom: 0;
     font-size: 0.9rem;
     font-weight: 600;
-    color: #574e45;
+    color: var(--text-secondary, #334155);
     text-decoration: none;
     margin-bottom: -1px;
     transition: background-color 0.15s ease, color 0.15s ease;
   }
   .jfn-settings-tab-item:hover {
-    color: #b45309;
-    background: rgba(255, 255, 255, 0.6);
+    color: var(--accent-primary, #e07a15);
+    background: var(--bg-surface, #ffffff);
   }
   .jfn-settings-tab-item.is-active {
-    background: #ffffff;
-    border-color: var(--jfn-border, #e7e2d8);
-    color: #b45309;
-    box-shadow: inset 0 3px 0 #e07a15;
+    background: var(--bg-surface, #ffffff);
+    border-color: var(--border-color, #cbd5e1);
+    color: var(--accent-primary, #e07a15);
+    box-shadow: inset 0 3px 0 var(--accent-primary, #e07a15);
   }
   .jfn-settings-content {
     padding: 24px 28px;
     min-width: 0;
   }
   .jfn-settings-section {
-    border: 1px solid var(--jfn-border, #e7e2d8);
+    border: 1px solid var(--border-color, #cbd5e1);
     border-radius: 14px;
     padding: 20px 22px;
-    background: #ffffff;
+    background: var(--bg-surface, #ffffff);
   }
   .jfn-settings-section + .jfn-settings-section {
     margin-top: 16px;
   }
   .jfn-settings-row {
-    border: 1px solid var(--jfn-border, #e7e2d8);
+    border: 1px solid var(--border-color, #cbd5e1);
     border-radius: 12px;
     padding: 14px 16px;
-    background: #fcfbf9;
+    background: var(--bg-surface-alt, #f1f5f9);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -103,12 +103,12 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
     width: 42px;
     height: 42px;
     border-radius: 10px;
-    border: 1px solid var(--jfn-border, #e7e2d8);
-    background: #ffffff;
+    border: 1px solid var(--border-color, #cbd5e1);
+    background: var(--bg-surface, #ffffff);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #b45309;
+    color: var(--accent-primary, #e07a15);
     font-size: 1.15rem;
     flex-shrink: 0;
   }
@@ -118,16 +118,16 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
     cursor: pointer;
   }
   .jfn-settings-switch .form-check-input:checked {
-    background-color: #e07a15;
-    border-color: #c8640b;
+    background-color: var(--accent-primary, #e07a15);
+    border-color: var(--accent-primary, #e07a15);
   }
   .jfn-pin-info-box {
-    background: #fff7e8;
-    border: 1px solid #f0dcb8;
+    background: var(--badge-warning-bg, #fef3c7);
+    border: 1px solid var(--badge-warning-border, #d97706);
     border-radius: 10px;
     padding: 10px 14px;
     font-size: 0.86rem;
-    color: #574e45;
+    color: var(--badge-warning-text, #92400e);
   }
   .jfn-pin-boxes {
     display: grid;
@@ -141,26 +141,26 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
     font-family: "Spline Sans Mono", monospace;
     font-size: 1.25rem;
     font-weight: 700;
-    color: #1f1b17;
-    background: #ffffff;
-    border: 1.5px solid #e2dbd0;
+    color: var(--text-primary, #0f172a);
+    background: var(--input-bg, #ffffff);
+    border: 1.5px solid var(--input-border, #94a3b8);
     border-radius: 10px;
     outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
     -webkit-text-security: disc;
   }
   .jfn-pin-box:focus {
-    border-color: #e07a15;
-    box-shadow: 0 0 0 3px rgba(224, 122, 21, 0.18);
+    border-color: var(--accent-primary, #e07a15);
+    box-shadow: 0 0 0 3px rgba(224, 122, 21, 0.22);
   }
   .jfn-pin-box.is-invalid {
-    border-color: #dc2626;
-    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+    border-color: var(--badge-danger-border, #dc2626);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
   }
   .jfn-pin-toggle-btn {
     border: 0;
     background: transparent;
-    color: #b45309;
+    color: var(--accent-primary, #e07a15);
     font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
@@ -177,8 +177,8 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
     font-weight: 700;
     font-size: 0.95rem;
     color: #ffffff;
-    background: linear-gradient(180deg, #f59e0b 0%, #e07a15 100%);
-    box-shadow: 0 4px 12px rgba(224, 122, 21, 0.28);
+    background: var(--jfn-primary-gradient, linear-gradient(180deg, #f59e0b 0%, #e07a15 100%));
+    box-shadow: none;
     transition: filter 0.15s ease, transform 0.1s ease;
   }
   .jfn-btn-auth-orange:hover {
@@ -200,7 +200,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
 <div class="jfn-page-header">
     <div>
         <h1 class="jfn-h1">Pengaturan</h1>
-        <p class="jfn-caption mt-1 mb-0">Kelola keamanan akun dan perlindungan akses untuk <?= esc((string) ($user['full_name'] ?? '')) ?> (<?= esc((string) ($user['username'] ?? '')) ?>)</p>
+        <p class="jfn-caption mt-1 mb-0">Kelola tampilan antarmuka, keamanan akun, dan perlindungan akses untuk <?= esc((string) ($user['full_name'] ?? '')) ?> (<?= esc((string) ($user['username'] ?? '')) ?>)</p>
     </div>
     <div class="jfn-page-actions">
         <a href="<?= esc($dashboardUrl) ?>" class="btn-jfn-secondary">
@@ -221,18 +221,188 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
     </div>
 <?php endif; ?>
 
+<?php
+$userRoleCode    = strtolower(trim((string) ($user['role_code'] ?? session()->get('role_code') ?? '')));
+$isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspector', 'logistics'], true);
+?>
+
 <div class="jfn-settings-shell">
     <!-- Tab Menu Halaman Pengaturan -->
     <nav class="jfn-settings-tabs" role="tablist" aria-label="Menu Pengaturan">
-        <a href="<?= site_url('account/security') ?>" class="jfn-settings-tab-item is-active" role="tab" aria-selected="true">
+        <a href="#tampilan-tema" class="jfn-settings-tab-item is-active" data-settings-tab="theme" role="tab" aria-selected="true">
+            <i class="bi bi-palette"></i>
+            <span>Tampilan &amp; Tema</span>
+        </a>
+        <a href="#keamanan-akun" class="jfn-settings-tab-item" data-settings-tab="security" role="tab" aria-selected="false">
             <i class="bi bi-shield-lock"></i>
             <span>Keamanan</span>
         </a>
     </nav>
 
-    <!-- Konten Utama Keamanan -->
+    <!-- Konten Utama Pengaturan -->
     <div class="jfn-settings-content">
-        <div class="mb-4">
+        <!-- Section 0: Tampilan & Tema Antarmuka -->
+        <section class="jfn-settings-section mb-4" id="tampilan-tema" aria-labelledby="themeSettingsHeading">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                    <h2 class="jfn-h2 mb-1" id="themeSettingsHeading">Tampilan &amp; Tema Antarmuka</h2>
+                    <p class="jfn-caption mb-0">Sesuaikan kontras dan warna antarmuka sesuai lingkungan kerja Anda (lapangan, gudang, atau ruang kantor).</p>
+                </div>
+                <span id="activeThemeBadge" class="jfn-chip jfn-chip-amber">Tema Aktif</span>
+            </div>
+
+            <?php if ($isFieldRole): ?>
+                <div class="jfn-alert jfn-alert-info mb-3">
+                    <div>
+                        <i class="bi bi-brightness-high me-1" aria-hidden="true"></i>
+                        <strong>Rekomendasi Peran Lapangan:</strong> Akun peran produksi, gudang, QC, dan logistik secara otomatis menggunakan mode <strong>Terang Kontras Tinggi (Lapangan / Outdoor)</strong> apabila belum memilih tema secara manual.
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <div class="jfn-theme-grid" role="radiogroup" aria-labelledby="themeSettingsHeading" id="themeRadioGroup">
+                <!-- Pilihan 1: Outdoor / Terang Kontras Tinggi -->
+                <label class="jfn-theme-card" data-theme-card="outdoor" for="themeOptionOutdoor">
+                    <input
+                        class="jfn-theme-card__input"
+                        type="radio"
+                        name="scm_ui_theme_choice"
+                        id="themeOptionOutdoor"
+                        value="outdoor"
+                    >
+                    <div class="jfn-theme-card__preview jfn-theme-card__preview--outdoor" aria-hidden="true">
+                        <div class="jfn-theme-preview__sidebar">
+                            <span class="jfn-theme-preview__bar" style="background:#C25E00; width:80%;"></span>
+                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#0F172A;"></span>
+                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#1E293B; width:65%;"></span>
+                        </div>
+                        <div class="jfn-theme-preview__main">
+                            <span class="jfn-theme-preview__bar" style="background:#0F172A; width:60%;"></span>
+                            <div class="jfn-theme-preview__surface">
+                                <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#1E293B; width:75%;"></span>
+                                <div class="jfn-theme-preview__badges">
+                                    <span class="jfn-theme-preview__pill" style="background:#BBF7D0; border:1px solid #15803D;"></span>
+                                    <span class="jfn-theme-preview__pill" style="background:#FDE68A; border:1px solid #B45309;"></span>
+                                    <span class="jfn-theme-preview__pill" style="background:#FECACA; border:1px solid #B91C1C;"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="jfn-theme-card__head">
+                        <span class="jfn-theme-card__title">Terang Kontras Tinggi (Lapangan / Outdoor)</span>
+                        <span class="jfn-theme-card__radio" aria-hidden="true"></span>
+                    </div>
+                    <p class="jfn-theme-card__desc">
+                        Teks pekat &amp; kontras tajam untuk area produksi, gudang, dan penggunaan di bawah cahaya terang.
+                    </p>
+                    <div class="jfn-theme-swatches" aria-hidden="true">
+                        <span class="jfn-theme-swatch" style="background:#FFFFFF;" title="Permukaan #FFFFFF"></span>
+                        <span class="jfn-theme-swatch" style="background:#F1F5F9;" title="Latar #F1F5F9"></span>
+                        <span class="jfn-theme-swatch" style="background:#0F172A;" title="Teks #0F172A"></span>
+                        <span class="jfn-theme-swatch" style="background:#64748B;" title="Border #64748B"></span>
+                        <span class="jfn-theme-swatch" style="background:#C25E00;" title="Aksen #C25E00"></span>
+                    </div>
+                </label>
+
+                <!-- Pilihan 2: Dark Mode Office -->
+                <label class="jfn-theme-card" data-theme-card="dark" for="themeOptionDark">
+                    <input
+                        class="jfn-theme-card__input"
+                        type="radio"
+                        name="scm_ui_theme_choice"
+                        id="themeOptionDark"
+                        value="dark"
+                    >
+                    <div class="jfn-theme-card__preview jfn-theme-card__preview--dark" aria-hidden="true">
+                        <div class="jfn-theme-preview__sidebar">
+                            <span class="jfn-theme-preview__bar" style="background:#F59E0B; width:80%;"></span>
+                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#F8FAFC;"></span>
+                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#CBD5E1; width:65%;"></span>
+                        </div>
+                        <div class="jfn-theme-preview__main">
+                            <span class="jfn-theme-preview__bar" style="background:#F8FAFC; width:60%;"></span>
+                            <div class="jfn-theme-preview__surface">
+                                <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#CBD5E1; width:75%;"></span>
+                                <div class="jfn-theme-preview__badges">
+                                    <span class="jfn-theme-preview__pill" style="background:#123224; border:1px solid #22C55E;"></span>
+                                    <span class="jfn-theme-preview__pill" style="background:#36250E; border:1px solid #F59E0B;"></span>
+                                    <span class="jfn-theme-preview__pill" style="background:#3A161A; border:1px solid #EF4444;"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="jfn-theme-card__head">
+                        <span class="jfn-theme-card__title">Gelap (Dark Mode Office)</span>
+                        <span class="jfn-theme-card__radio" aria-hidden="true"></span>
+                    </div>
+                    <p class="jfn-theme-card__desc">
+                        Latar gelap nyaman di mata untuk penggunaan di ruang kantor.
+                    </p>
+                    <div class="jfn-theme-swatches" aria-hidden="true">
+                        <span class="jfn-theme-swatch" style="background:#0B1120;" title="Latar #0B1120"></span>
+                        <span class="jfn-theme-swatch" style="background:#1E293B;" title="Permukaan #1E293B"></span>
+                        <span class="jfn-theme-swatch" style="background:#F8FAFC;" title="Teks #F8FAFC"></span>
+                        <span class="jfn-theme-swatch" style="background:#334155;" title="Border #334155"></span>
+                        <span class="jfn-theme-swatch" style="background:#F59E0B;" title="Aksen #F59E0B"></span>
+                    </div>
+                </label>
+
+                <!-- Pilihan 3: Terang Standar -->
+                <label class="jfn-theme-card" data-theme-card="light" for="themeOptionLight">
+                    <input
+                        class="jfn-theme-card__input"
+                        type="radio"
+                        name="scm_ui_theme_choice"
+                        id="themeOptionLight"
+                        value="light"
+                    >
+                    <div class="jfn-theme-card__preview jfn-theme-card__preview--light" aria-hidden="true">
+                        <div class="jfn-theme-preview__sidebar">
+                            <span class="jfn-theme-preview__bar" style="background:#E07A15; width:80%;"></span>
+                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#0F172A;"></span>
+                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#475569; width:65%;"></span>
+                        </div>
+                        <div class="jfn-theme-preview__main">
+                            <span class="jfn-theme-preview__bar" style="background:#0F172A; width:60%;"></span>
+                            <div class="jfn-theme-preview__surface">
+                                <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#334155; width:75%;"></span>
+                                <div class="jfn-theme-preview__badges">
+                                    <span class="jfn-theme-preview__pill" style="background:#DCFCE7; border:1px solid #15803D;"></span>
+                                    <span class="jfn-theme-preview__pill" style="background:#FEF3C7; border:1px solid #D97706;"></span>
+                                    <span class="jfn-theme-preview__pill" style="background:#FEF2F2; border:1px solid #DC2626;"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="jfn-theme-card__head">
+                        <span class="jfn-theme-card__title">Terang Standar</span>
+                        <span class="jfn-theme-card__radio" aria-hidden="true"></span>
+                    </div>
+                    <p class="jfn-theme-card__desc">
+                        Tampilan terang bawaan sistem.
+                    </p>
+                    <div class="jfn-theme-swatches" aria-hidden="true">
+                        <span class="jfn-theme-swatch" style="background:#F8FAFC;" title="Latar #F8FAFC"></span>
+                        <span class="jfn-theme-swatch" style="background:#FFFFFF;" title="Permukaan #FFFFFF"></span>
+                        <span class="jfn-theme-swatch" style="background:#0F172A;" title="Teks #0F172A"></span>
+                        <span class="jfn-theme-swatch" style="background:#CBD5E1;" title="Border #CBD5E1"></span>
+                        <span class="jfn-theme-swatch" style="background:#E07A15;" title="Aksen #E07A15"></span>
+                    </div>
+                </label>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3 pt-3 border-top">
+                <div class="jfn-caption mb-0">
+                    <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
+                    Tema diterapkan seketika, sinkron antar tab, dan tersimpan otomatis di perangkat ini tanpa mengubah data akun di server.
+                </div>
+                <button type="button" id="btnSaveThemePreference" class="btn-jfn-primary">
+                    <i class="bi bi-check2-circle"></i> Simpan Preferensi Tema
+                </button>
+            </div>
+        </section>
+
+        <div class="mb-4 pt-2" id="keamanan-akun">
             <h2 class="jfn-h2 mb-1">Pengaturan Keamanan</h2>
             <p class="jfn-caption mb-0">Kelola metode verifikasi multi-faktor, PIN offline, dan keamanan sesi masuk akun Anda.</p>
         </div>
@@ -257,7 +427,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                         <i class="bi bi-key"></i>
                     </span>
                     <div>
-                        <div class="fw-semibold" style="color: #1f1b17;">Status PIN 6 Digit</div>
+                        <div class="fw-semibold" style="color: var(--text-primary);">Status PIN 6 Digit</div>
                         <div class="jfn-caption mt-1">
                             Terakhir diperbarui:
                             <span class="jfn-mono"><?= formatDisplayWib(! empty($user['pin_set_at']) ? (string) $user['pin_set_at'] : null, 'd/m/Y H:i', '—') ?></span>
@@ -287,7 +457,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
             <?php if ($totpActive): ?>
                 <div class="jfn-settings-row" style="background: var(--jfn-green-bg); border-color: var(--jfn-green-border);">
                     <div class="d-flex align-items-center gap-3 min-w-0">
-                        <span class="jfn-settings-icon-box" style="color: #15803d; border-color: var(--jfn-green-border);" aria-hidden="true">
+                        <span class="jfn-settings-icon-box" style="color: var(--jfn-green-text); border-color: var(--jfn-green-border);" aria-hidden="true">
                             <i class="bi bi-shield-check"></i>
                         </span>
                         <div>
@@ -310,10 +480,10 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                 <?php endif; ?>
 
             <?php elseif ($enrollment !== null): ?>
-                <div class="jfn-settings-row d-block" style="background: #ffffff;">
+                <div class="jfn-settings-row d-block" style="background: var(--bg-surface);">
                     <div class="row g-3 align-items-center">
                         <div class="col-md-5 text-center">
-                            <div class="p-3 rounded border bg-white d-inline-block">
+                            <div class="p-3 rounded border jfn-qr-surface d-inline-block">
                                 <?= $enrollment['qr_svg'] ?>
                             </div>
                             <div class="jfn-caption mt-2">Pindai QR Code dengan aplikasi Authenticator Anda</div>
@@ -332,7 +502,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                             <div
                                 id="totpEnrollTimerBox"
                                 class="p-2 px-3 rounded border mb-3"
-                                style="background: #fff6e3; border-color: #f0dcb8 !important; font-size: 0.86rem; color: #7a4a12;"
+                                style="background: var(--badge-warning-bg); border-color: var(--badge-warning-border) !important; font-size: 0.86rem; color: var(--badge-warning-text);"
                                 data-server-now="<?= (int) ($enrollment['server_now_unix'] ?? $totpTiming['server_now_unix']) ?>"
                                 data-period="<?= (int) ($enrollment['totp_period_seconds'] ?? 30) ?>"
                                 data-period-remaining="<?= (int) ($enrollment['totp_period_remaining_seconds'] ?? $totpTiming['totp_period_remaining_seconds']) ?>"
@@ -346,7 +516,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                             </div>
 
                             <div id="totpEnrollFeedback" class="jfn-alert jfn-alert-danger d-none mb-2" role="alert" aria-live="polite"></div>
-                            <div id="totpEnrollConnStatus" class="jfn-caption mb-2 d-none" style="color: #9a5a12;" aria-live="polite"></div>
+                            <div id="totpEnrollConnStatus" class="jfn-caption mb-2 d-none" style="color: var(--badge-warning-text);" aria-live="polite"></div>
 
                             <form id="formConfirmTotp" method="post" action="<?= site_url('account/security/totp/confirm') ?>">
                                 <?= csrf_field() ?>
@@ -395,7 +565,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                             <i class="bi bi-shield"></i>
                         </span>
                         <div>
-                            <div class="fw-semibold" style="color: #1f1b17;">Aktifkan Authenticator (TOTP)</div>
+                            <div class="fw-semibold" style="color: var(--text-primary);">Aktifkan Authenticator (TOTP)</div>
                             <div class="jfn-caption mt-1">Tambahkan lapisan verifikasi tambahan melalui aplikasi Authenticator di ponsel Anda.</div>
                         </div>
                     </div>
@@ -436,7 +606,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                         <i class="bi bi-lock"></i>
                     </span>
                     <div>
-                        <label class="fw-semibold mb-0" for="lockScreenSwitch" style="color: #1f1b17; cursor: pointer;">
+                        <label class="fw-semibold mb-0" for="lockScreenSwitch" style="color: var(--text-primary); cursor: pointer;">
                             <?= $lockScreenEnabled ? 'Kunci layar otomatis sedang aktif' : 'Kunci layar otomatis sedang nonaktif' ?>
                         </label>
                         <div class="jfn-caption mt-1">
@@ -496,7 +666,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                             <i class="bi bi-life-preserver"></i>
                         </span>
                         <div>
-                            <div class="fw-semibold" style="color: #1f1b17;">Perbarui Kode Darurat</div>
+                            <div class="fw-semibold" style="color: var(--text-primary);">Perbarui Kode Darurat</div>
                             <div class="jfn-caption mt-1">Membuat ulang akan menonaktifkan kode lama dan menghasilkan 8 kode baru.</div>
                         </div>
                     </div>
@@ -523,13 +693,13 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                     <div class="w-100 text-center position-relative">
                         <button type="button" class="btn-close position-absolute end-0 top-0" data-bs-dismiss="modal" aria-label="Tutup"></button>
                         <div class="d-inline-flex align-items-center gap-2 mb-2">
-                            <img src="<?= base_url('assets/img/logo-snack-kentang.png') ?>" alt="Logo PT Jatim Food Nusantara" width="32" height="32" style="object-fit: contain;">
+                            <img src="<?= base_url('assets/img/logo-snack-kentang.png') ?>" alt="Logo PT Jatim Food Nusantara" width="32" height="32" style="object-fit: contain; border: 0; box-shadow: none; background: transparent;">
                             <div class="text-start lh-sm">
-                                <div class="fw-bold" style="font-size: 0.85rem; color: #1f1b17;">PT Jatim Food Nusantara</div>
-                                <div style="font-size: 0.72rem; color: #b45309; font-weight: 600;">Keamanan Akun</div>
+                                <div class="fw-bold" style="font-size: 0.85rem; color: var(--text-primary);">PT Jatim Food Nusantara</div>
+                                <div style="font-size: 0.72rem; color: var(--accent-primary); font-weight: 600;">Keamanan Akun</div>
                             </div>
                         </div>
-                        <h2 class="modal-title fw-bold mb-1" id="changePinModalLabel" style="font-size: 1.35rem; color: #1f1b17;"><?= $hasPin ? 'Ubah PIN (6 Digit)' : 'Atur PIN (6 Digit)' ?></h2>
+                        <h2 class="modal-title fw-bold mb-1" id="changePinModalLabel" style="font-size: 1.35rem; color: var(--text-primary);"><?= $hasPin ? 'Ubah PIN (6 Digit)' : 'Atur PIN (6 Digit)' ?></h2>
                         <div class="jfn-caption">Akun: <?= esc((string) ($user['full_name'] ?? '')) ?> (<?= esc((string) ($user['username'] ?? '')) ?>)</div>
                     </div>
                 </div>
@@ -589,7 +759,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                         Simpan PIN
                     </button>
                     <div class="text-center mt-2">
-                        <button type="button" class="btn-jfn-ghost btn-jfn-sm" style="color: #b45309;" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" class="btn-jfn-ghost btn-jfn-sm" style="color: var(--accent-primary);" data-bs-dismiss="modal">Batal</button>
                     </div>
                 </div>
             </form>
@@ -629,6 +799,91 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
 <?php $this->section('scripts'); ?>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    // Theme Switcher ("Tampilan & Tema Antarmuka")
+    const themeRadios = Array.from(document.querySelectorAll('input[name="scm_ui_theme_choice"]'));
+    const themeCards = Array.from(document.querySelectorAll('[data-theme-card]'));
+    const activeThemeBadge = document.getElementById('activeThemeBadge');
+    const saveThemeBtn = document.getElementById('btnSaveThemePreference');
+    const settingsTabLinks = Array.from(document.querySelectorAll('[data-settings-tab]'));
+
+    const themeLabelMap = (window.JfnERP && window.JfnERP.THEME_LABELS) || {
+        outdoor: 'Terang Kontras Tinggi (Lapangan / Outdoor)',
+        dark: 'Gelap (Dark Mode Office)',
+        light: 'Terang Standar',
+    };
+
+    const syncThemeUi = function (theme) {
+        const resolved = themeLabelMap[theme] ? theme : 'light';
+        themeRadios.forEach(function (radio) {
+            radio.checked = radio.value === resolved;
+        });
+        themeCards.forEach(function (card) {
+            card.classList.toggle('is-selected', card.getAttribute('data-theme-card') === resolved);
+        });
+        if (activeThemeBadge) {
+            activeThemeBadge.textContent = 'Aktif: ' + (themeLabelMap[resolved] || resolved);
+            activeThemeBadge.className = 'jfn-chip ' + (resolved === 'dark' ? 'jfn-chip-blue' : (resolved === 'outdoor' ? 'jfn-chip-amber' : 'jfn-chip-gray'));
+        }
+    };
+
+    if (themeRadios.length > 0) {
+        const currentTheme = (window.JfnERP && typeof window.JfnERP.getTheme === 'function')
+            ? window.JfnERP.getTheme()
+            : (document.documentElement.getAttribute('data-theme') || 'light');
+        syncThemeUi(currentTheme);
+
+        themeRadios.forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                if (!radio.checked) return;
+                const chosen = radio.value;
+                const label = themeLabelMap[chosen] || chosen;
+                if (window.JfnERP && typeof window.JfnERP.applyTheme === 'function') {
+                    window.JfnERP.applyTheme(chosen, {
+                        persist: true,
+                        notify: true,
+                        notifyMessage: 'Tema antarmuka diubah ke ' + label + '.',
+                    });
+                } else {
+                    document.documentElement.setAttribute('data-theme', chosen);
+                    document.documentElement.setAttribute('data-bs-theme', chosen === 'dark' ? 'dark' : 'light');
+                }
+                syncThemeUi(chosen);
+            });
+        });
+
+        if (saveThemeBtn) {
+            saveThemeBtn.addEventListener('click', function () {
+                const checked = themeRadios.find(function (r) { return r.checked; });
+                const chosen = checked ? checked.value : ((window.JfnERP && window.JfnERP.getTheme()) || 'light');
+                const label = themeLabelMap[chosen] || chosen;
+                if (window.JfnERP && typeof window.JfnERP.applyTheme === 'function') {
+                    window.JfnERP.applyTheme(chosen, {
+                        persist: true,
+                        notify: true,
+                        notifyMessage: 'Preferensi tema "' + label + '" berhasil disimpan.',
+                    });
+                }
+                syncThemeUi(chosen);
+            });
+        }
+
+        window.addEventListener('jfn:theme-change', function (evt) {
+            if (evt && evt.detail && evt.detail.theme) {
+                syncThemeUi(evt.detail.theme);
+            }
+        });
+    }
+
+    settingsTabLinks.forEach(function (tabLink) {
+        tabLink.addEventListener('click', function () {
+            settingsTabLinks.forEach(function (item) {
+                const isThis = item === tabLink;
+                item.classList.toggle('is-active', isThis);
+                item.setAttribute('aria-selected', isThis ? 'true' : 'false');
+            });
+        });
+    });
+
     const codeInput = document.getElementById('confirmTotpCode');
     if (codeInput) {
         codeInput.addEventListener('input', function () {

@@ -29,7 +29,7 @@ $soList = array_values(array_filter(array_map('trim', explode(',', (string) ($re
       &larr; Kembali ke Daftar
     </a>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <span class="jfn-mono fw-bold px-3 py-1 rounded" style="background: #FEF3C7; color: #92400E; font-size: 1.15rem; border: 1px solid #FDE68A;">
+      <span class="jfn-mono fw-bold px-3 py-1 rounded" style="background: var(--badge-warning-bg); color: var(--badge-warning-text); font-size: 1.15rem; border: 1px solid var(--badge-warning-border);">
         <?= esc($res['pro_number']) ?>
       </span>
       <span class="jfn-chip <?= $res['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($resultStatusLabel) ?></span>

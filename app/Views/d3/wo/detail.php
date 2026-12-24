@@ -110,7 +110,7 @@ if ($canProductionManage && ! empty($userName) && ($metaOperator === '-' || $met
       &larr; Kembali ke Daftar
     </a>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <span class="jfn-mono fw-bold px-3 py-1 rounded" style="background: #FEF3C7; color: #92400E; font-size: 1.15rem; border: 1px solid #FDE68A;">
+      <span class="jfn-mono fw-bold px-3 py-1 rounded" style="background: var(--badge-warning-bg); color: var(--badge-warning-text); font-size: 1.15rem; border: 1px solid var(--badge-warning-border);">
         <?= esc($wo['wo_number']) ?>
       </span>
       <span class="jfn-chip <?= $wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'LULUS' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woBadgeText) ?></span>

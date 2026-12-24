@@ -4,26 +4,26 @@
  * Amel layout, sidebar, topbar, and main.css stay untouched.
  */
 body[data-jfn-domain="D3"] .jfn-main {
-  --d3-text: #111827;
-  --d3-muted: #374151;
-  --d3-border: #CBD5E1;
-  --d3-border-strong: #94A3B8;
-  --d3-surface: #FFFFFF;
-  --d3-surface-subtle: #F8FAFC;
-  --d3-primary: #E07A15;
-  --d3-primary-gradient: linear-gradient(135deg, #F9B115 0%, #E07A15 100%);
-  --d3-primary-hover: linear-gradient(135deg, #EEA40E 0%, #CE6D10 100%);
-  --d3-primary-active: linear-gradient(135deg, #DF940A 0%, #B85E0C 100%);
-  --d3-primary-soft: #FEF3C7;
-  --d3-success: #15803D;
-  --d3-success-soft: #DCFCE7;
-  --d3-warning: #92400E;
-  --d3-warning-soft: #FEF3C7;
-  --d3-danger: #B91C1C;
-  --d3-danger-soft: #FEF2F2;
-  --d3-info: #1D4ED8;
-  --d3-info-soft: #DBEAFE;
-  --d3-neutral-soft: #F1F5F9;
+  --d3-text: var(--text-primary, #0F172A);
+  --d3-muted: var(--text-secondary, #334155);
+  --d3-border: var(--border-color, #CBD5E1);
+  --d3-border-strong: var(--input-border, #94A3B8);
+  --d3-surface: var(--bg-surface, #FFFFFF);
+  --d3-surface-subtle: var(--bg-surface-alt, #F1F5F9);
+  --d3-primary: var(--accent-primary, #E07A15);
+  --d3-primary-gradient: var(--jfn-primary-gradient, linear-gradient(135deg, #F9B115 0%, #E07A15 100%));
+  --d3-primary-hover: var(--jfn-primary-hover, linear-gradient(135deg, #EEA40E 0%, #CE6D10 100%));
+  --d3-primary-active: var(--jfn-primary-active, linear-gradient(135deg, #DF940A 0%, #B85E0C 100%));
+  --d3-primary-soft: var(--jfn-row-selected, #FEF3C7);
+  --d3-success: var(--badge-success-text, #14532D);
+  --d3-success-soft: var(--badge-success-bg, #DCFCE7);
+  --d3-warning: var(--badge-warning-text, #92400E);
+  --d3-warning-soft: var(--badge-warning-bg, #FEF3C7);
+  --d3-danger: var(--badge-danger-text, #991B1B);
+  --d3-danger-soft: var(--badge-danger-bg, #FEF2F2);
+  --d3-info: var(--badge-info-text, #1E3A8A);
+  --d3-info-soft: var(--badge-info-bg, #DBEAFE);
+  --d3-neutral-soft: var(--bg-surface-alt, #F1F5F9);
   --d3-space-1: 0.25rem;
   --d3-space-2: 0.5rem;
   --d3-space-3: 0.75rem;
@@ -2894,7 +2894,7 @@ body[data-jfn-domain="D3"] .jfn-main .d3-wo-meta__item {
   white-space: nowrap;
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-meta__label {
-  color: #64748b;
+  color: var(--text-secondary);
   font-weight: 500;
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-wo-meta__item strong {
@@ -2902,13 +2902,13 @@ body[data-jfn-domain="D3"] .jfn-main .d3-wo-meta__item strong {
   font-weight: 600;
 }
 
-/* Mature enterprise rework notice card (clean white surface with crisp left accent). */
+/* Mature enterprise rework notice card (theme-aware surface with crisp border). */
 body[data-jfn-domain="D3"] .jfn-main .d3-rework-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border-color);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--bg-surface);
   overflow: hidden;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: none;
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-rework-card__header {
   display: flex;
@@ -2917,8 +2917,8 @@ body[data-jfn-domain="D3"] .jfn-main .d3-rework-card__header {
   justify-content: space-between;
   gap: 10px 16px;
   padding: 13px 16px;
-  background: #fffafa;
-  border-bottom: 1px solid #f1f5f9;
+  background: var(--badge-danger-bg);
+  border-bottom: 1px solid var(--border-color);
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-rework-card__title-wrap {
   display: flex;
@@ -2934,8 +2934,9 @@ body[data-jfn-domain="D3"] .jfn-main .d3-rework-card__icon {
   width: 28px;
   height: 28px;
   border-radius: 999px;
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--badge-danger-bg);
+  border: 1px solid var(--badge-danger-border);
+  color: var(--badge-danger-text);
   flex: 0 0 auto;
   margin-top: 1px;
 }
@@ -2943,13 +2944,13 @@ body[data-jfn-domain="D3"] .jfn-main .d3-rework-card__title {
   margin: 0;
   font-size: 14px;
   font-weight: 700;
-  color: #991b1b;
+  color: var(--badge-danger-text);
   line-height: 1.3;
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-rework-card__subtitle {
   margin: 2px 0 0;
   font-size: 12.5px;
-  color: #475569;
+  color: var(--text-secondary);
   line-height: 1.45;
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-rework-card__ref {
@@ -2963,7 +2964,7 @@ body[data-jfn-domain="D3"] .jfn-main .d3-rework-card__body {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 14px 20px;
   padding: 13px 16px;
-  background: #ffffff;
+  background: var(--bg-surface);
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-rework-section {
   display: flex;
@@ -2976,14 +2977,14 @@ body[data-jfn-domain="D3"] .jfn-main .d3-rework-section__label {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #64748b;
+  color: var(--text-secondary);
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-rework-quote {
   padding: 8px 12px;
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-  color: #0f172a;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
   font-size: 12.5px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -2996,8 +2997,8 @@ body[data-jfn-domain="D3"] .jfn-main .d3-rework-params {
 body[data-jfn-domain="D3"] .jfn-main .d3-rework-param-row {
   padding: 8px 12px;
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-alt);
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -3008,11 +3009,11 @@ body[data-jfn-domain="D3"] .jfn-main .d3-rework-param-row__name {
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
-  color: #0f172a;
+  color: var(--text-primary);
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-rework-param-row__note {
   font-size: 12px;
-  color: #475569;
+  color: var(--text-secondary);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -3051,36 +3052,36 @@ body[data-jfn-domain="D3"] .jfn-main .d3-mini-step {
   min-width: 28px;
   padding: 2px 6px;
   border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #64748b;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface-alt);
+  color: var(--text-secondary);
   font-size: 0.7rem;
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0.02em;
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-mini-step--done {
-  border-color: #86efac;
-  background: #dcfce7;
-  color: #166534;
+  border-color: var(--badge-success-border);
+  background: var(--badge-success-bg);
+  color: var(--badge-success-text);
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-mini-step--active {
-  border-color: #93c5fd;
-  background: #dbeafe;
-  color: #1d4ed8;
+  border-color: var(--badge-info-border);
+  background: var(--badge-info-bg);
+  color: var(--badge-info-text);
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-mini-step--warn {
-  border-color: #fcd34d;
-  background: #fef3c7;
-  color: #92400e;
+  border-color: var(--badge-warning-border);
+  background: var(--badge-warning-bg);
+  color: var(--badge-warning-text);
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-mini-step--danger {
-  border-color: #fca5a5;
-  background: #fee2e2;
-  color: #991b1b;
+  border-color: var(--badge-danger-border);
+  background: var(--badge-danger-bg);
+  color: var(--badge-danger-text);
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-mini-arrow {
-  color: #94a3b8;
+  color: var(--text-muted);
   font-size: 0.65rem;
   user-select: none;
 }
@@ -3091,7 +3092,7 @@ body[data-jfn-domain="D3"] .jfn-main .d3-yield-bar {
   height: 10px;
   border-radius: 999px;
   overflow: hidden;
-  background: #e2e8f0;
+  background: var(--table-header-bg);
   margin: 0.5rem 0 0.75rem;
 }
 body[data-jfn-domain="D3"] .jfn-main .d3-yield-seg--good { background: #16a34a; }
@@ -3287,4 +3288,113 @@ body[data-jfn-domain="D3"] .jfn-main .d3-yield-dot--reject { background: #dc2626
   body[data-jfn-domain="D3"] .jfn-main .d3-wo-material-table:has(th:nth-child(8)):not(:has(th:nth-child(9))) th:nth-child(6) { width: 10%; }
   body[data-jfn-domain="D3"] .jfn-main .d3-wo-material-table:has(th:nth-child(8)):not(:has(th:nth-child(9))) th:nth-child(7) { width: 11%; }
   body[data-jfn-domain="D3"] .jfn-main .d3-wo-material-table:has(th:nth-child(8)):not(:has(th:nth-child(9))) th:nth-child(8) { width: 15%; }
+}
+
+/* ============================================================================
+ * D3 Theme Bridges (Outdoor / Dark / Light)
+ * Menjaga seluruh tabel, form, dan panel analitik D3 mengikuti variabel tema.
+ * ============================================================================ */
+body[data-jfn-domain="D3"] .jfn-main .jfn-table thead th,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table tfoot td,
+body[data-jfn-domain="D3"] .jfn-main .jfn-table tfoot th {
+  background: var(--table-header-bg) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-color) !important;
+}
+
+body[data-jfn-domain="D3"] .jfn-main .jfn-table tbody td {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+body[data-jfn-domain="D3"] .jfn-main .jfn-table tbody tr:nth-child(even) td {
+  background: var(--jfn-table-zebra);
+}
+
+body[data-jfn-domain="D3"] .jfn-main .jfn-table tbody tr:hover td {
+  background: var(--table-row-hover);
+}
+
+body[data-jfn-domain="D3"] .jfn-main .form-control,
+body[data-jfn-domain="D3"] .jfn-main .form-select {
+  background-color: var(--input-bg);
+  border-color: var(--input-border);
+  color: var(--text-primary);
+}
+
+body[data-jfn-domain="D3"] .jfn-main .form-control[readonly],
+body[data-jfn-domain="D3"] .jfn-main .form-control:disabled,
+body[data-jfn-domain="D3"] .jfn-main .form-select:disabled {
+  background-color: var(--jfn-disabled);
+  border-color: var(--border-color);
+  color: var(--jfn-disabled-text);
+  -webkit-text-fill-color: var(--jfn-disabled-text);
+}
+
+body[data-jfn-domain="D3"] .jfn-main .bg-light {
+  background-color: var(--bg-surface-alt) !important;
+  color: var(--text-primary) !important;
+}
+
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .jfn-chip-gray,
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .jfn-chip-bluegray {
+  background: var(--jfn-gray-bg);
+  color: var(--jfn-gray-text);
+  border-color: var(--jfn-gray-border);
+}
+
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .jfn-chip-green {
+  border-color: var(--badge-success-border);
+}
+
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .jfn-chip-amber {
+  border-color: var(--badge-warning-border);
+}
+
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .jfn-chip-red {
+  border-color: var(--badge-danger-border);
+}
+
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .jfn-chip-blue {
+  border-color: var(--badge-info-border);
+}
+
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .d3-chart-gridline {
+  stroke: var(--border-color);
+}
+
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .d3-bom-status,
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .d3-period-options a {
+  border-color: var(--border-color);
+}
+
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .d3-period-options a:hover {
+  background: var(--table-row-hover);
+}
+
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .d3-yield-bar,
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .d3-bar-track,
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .jfn-progress {
+  background: var(--table-header-bg);
+}
+
+body[data-jfn-domain="D3"] .jfn-main .d3-presave-summary dt,
+body[data-jfn-domain="D3"] .jfn-main .d3-row-perpcs {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .d3-alert-row,
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .d3-dash-card,
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .d3-summary-tile,
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .d3-metric-tile,
+html[data-theme="dark"] body[data-jfn-domain="D3"] .jfn-main .d3-mini-stat {
+  background: var(--bg-surface) !important;
+  color: var(--text-primary) !important;
+}
+
+html[data-theme="outdoor"] body[data-jfn-domain="D3"] .jfn-main .jfn-caption,
+html[data-theme="outdoor"] body[data-jfn-domain="D3"] .jfn-main .jfn-kpi-title,
+html[data-theme="outdoor"] body[data-jfn-domain="D3"] .jfn-main .jfn-kpi-caption {
+  color: #1E293B;
 }
