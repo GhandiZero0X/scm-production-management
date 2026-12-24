@@ -10,6 +10,7 @@ use App\Modules\D3\Support\ExcelExporter;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\BaseResult;
 use CodeIgniter\Test\CIUnitTestCase;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 final class ProductionReportServiceTest extends CIUnitTestCase
@@ -197,6 +198,66 @@ final class ProductionReportServiceTest extends CIUnitTestCase
         $html   = $render->invoke(null, 'Judul', 'Sub', ['A'], [['1']], [10], []);
         $after  = (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->format('d/m/Y H:i:s') . ' WIB';
         $this->assertTrue(str_contains($html, $before) || str_contains($html, $after));
+    }
+
+    public function testExcelExporterEnforcesStringCodesNumericScalesAndZeroDisplay(): void
+    {
+        $lines = [
+            ['Laporan Produksi dan HPP'],
+            ['PT Jatim Food Nusantara'],
+            [],
+            ['No. PRO', 'Batch', 'Kode FG', 'Target (PCS)', 'Reject (PCS)', 'Meter Awal', 'Total HPP'],
+            ['PRO-202612-0001', '001234', 'FG-KTG-ORI', '500.0000', '0.0000', '125.1250', '150000.00'],
+            ['TOTAL', '', '', '', '', '', '150000.00'],
+        ];
+
+        $content = ExcelExporter::build(
+            $lines,
+            'Laporan Produksi & HPP',
+            [0, 1, 2],
+            [3 => 4, 4 => 4, 5 => 4, 6 => 2]
+        );
+        $this->assertStringStartsWith("PK\x03\x04", $content);
+
+        $path = tempnam(sys_get_temp_dir(), 'd3-excel-types-');
+        $this->assertIsString($path);
+        try {
+            file_put_contents($path, $content);
+            $sheet = IOFactory::load($path)->getActiveSheet();
+
+            // Header on row 4 -> freeze pane on A5, bold header, bold TOTAL row, auto-size width > 0
+            $this->assertTrue($sheet->getStyle('A4')->getFont()->getBold());
+            $this->assertSame('A5', $sheet->getFreezePane());
+            $this->assertTrue($sheet->getStyle('A6')->getFont()->getBold());
+            $this->assertGreaterThan(0, $sheet->getColumnDimension('A')->getWidth());
+
+            // String code/batch columns forced to TYPE_STRING (leading zeros preserved)
+            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('A5')->getDataType());
+            $this->assertSame('PRO-202612-0001', $sheet->getCell('A5')->getValue());
+            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('B5')->getDataType());
+            $this->assertSame('001234', $sheet->getCell('B5')->getValue());
+            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('C5')->getDataType());
+            $this->assertSame('FG-KTG-ORI', $sheet->getCell('C5')->getValue());
+
+            // Numeric quantities/meters (numeric(15,4)) & HPP (numeric(15,2)); zero stays 0 (not '-')
+            $this->assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('D5')->getDataType());
+            $this->assertEqualsWithDelta(500.0, (float) $sheet->getCell('D5')->getValue(), 0.0001);
+            $this->assertSame('#,##0.00', $sheet->getStyle('D5')->getNumberFormat()->getFormatCode());
+
+            $this->assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('E5')->getDataType());
+            $this->assertEqualsWithDelta(0.0, (float) $sheet->getCell('E5')->getValue(), 0.0001);
+            $this->assertSame('#,##0.00', $sheet->getStyle('E5')->getNumberFormat()->getFormatCode());
+
+            $this->assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('F5')->getDataType());
+            $this->assertEqualsWithDelta(125.125, (float) $sheet->getCell('F5')->getValue(), 0.0001);
+            $this->assertSame('#,##0.0000', $sheet->getStyle('F5')->getNumberFormat()->getFormatCode());
+
+            $this->assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('G5')->getDataType());
+            $this->assertEqualsWithDelta(150000.0, (float) $sheet->getCell('G5')->getValue(), 0.01);
+            $this->assertSame('#,##0.00', $sheet->getStyle('G5')->getNumberFormat()->getFormatCode());
+        } finally {
+            @unlink($path);
+        }
     }
 }
 
