@@ -118,7 +118,7 @@ class InspectionReportController extends BaseController
                 'csrf_hash'  => csrf_hash(),
             ]);
         } catch (DomainValidationException $e) {
-            return $this->response->setStatusCode($e->getStatusCode())->setJSON([
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
                 'status'     => 'error',
                 'error_code' => $e->getErrorCode(),
                 'message'    => $e->getMessage(),
@@ -176,7 +176,7 @@ class InspectionReportController extends BaseController
                 'csrf_hash'  => csrf_hash(),
             ]);
         } catch (DomainValidationException $e) {
-            return $this->response->setStatusCode($e->getStatusCode())->setJSON([
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
                 'status'     => 'error',
                 'error_code' => $e->getErrorCode(),
                 'message'    => $e->getMessage(),
@@ -323,7 +323,7 @@ class InspectionReportController extends BaseController
 
         if ((string) ($this->request->getGet('format') ?? '') === 'pdf') {
             $html = view('qc/inspection_reports/pdf_detail', [
-                'title'       => 'Laporan Inspeksi · ' . ($ir['ir_number'] ?? ''),
+                'title'       => 'Inspeksi Barang Jadi · ' . ($ir['ir_number'] ?? ''),
                 'ir'          => $ir,
                 'printedBy'   => $actor['full_name'],
                 'printedAt'   => $nowWib,
@@ -336,15 +336,15 @@ class InspectionReportController extends BaseController
         }
 
         return view('qc/inspection_reports/print', [
-            'title'       => 'Cetak Laporan Inspeksi · ' . ($ir['ir_number'] ?? '') . ' — Snack Kentang ERP',
+            'title'       => 'Cetak Inspeksi Barang Jadi · ' . ($ir['ir_number'] ?? '') . ' — Snack Kentang ERP',
             'domainCode'  => 'D4',
             'activeMenu'  => 'qc_ir',
             'roleCode'    => $actor['role_code'],
             'userName'    => $actor['full_name'],
             'breadcrumbs' => [
                 ['label' => 'Quality Control', 'url' => null],
-                ['label' => 'Laporan Inspeksi (IR)', 'url' => site_url('qc/inspection-reports')],
-                ['label' => 'Cetak Laporan Inspeksi', 'url' => null],
+                ['label' => 'Inspeksi Barang Jadi', 'url' => site_url('qc/inspection-reports')],
+                ['label' => 'Cetak Inspeksi Barang Jadi', 'url' => null],
             ],
             'ir'          => $ir,
             'printedBy'   => $actor['full_name'],
@@ -363,7 +363,7 @@ class InspectionReportController extends BaseController
         $holdCheckParams   = $this->irService->getHoldCheckParameters();
 
         return view('qc/inspection_reports/index', [
-            'title'             => 'Laporan Inspeksi (IR) — Snack Kentang ERP',
+            'title'             => 'Inspeksi Barang Jadi — Snack Kentang ERP',
             'domainCode'        => 'D4',
             'activeMenu'        => 'qc_ir',
             'roleCode'          => $actor['role_code'],
@@ -375,7 +375,7 @@ class InspectionReportController extends BaseController
             ],
             'breadcrumbs'       => [
                 ['label' => 'D4 · Quality & Logistics', 'url' => null],
-                ['label' => 'Laporan Inspeksi (IR)', 'url' => null],
+                ['label' => 'Inspeksi Barang Jadi', 'url' => null],
             ],
             'activeTab'         => $activeTab,
             'selectedHoldIrId'  => $selectedHoldIrId,

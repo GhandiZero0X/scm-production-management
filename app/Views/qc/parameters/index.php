@@ -64,7 +64,7 @@ $stageChipClasses = [
     <div class="jfn-page-actions">
         <?php if ($canExportCsv): ?>
             <a href="<?= site_url('master/export/qc_parameters') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
-                <i class="bi bi-download"></i> Export CSV
+                <i class="bi bi-download"></i> Unduh CSV
             </a>
         <?php endif; ?>
         <?php if ($canExportPdf): ?>

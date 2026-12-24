@@ -898,9 +898,9 @@
   }
 
   function statusChipHtml(status) {
-    if (status === 'Posted') return '<span class="jfn-chip-success">Posted</span>';
-    if (status === 'Hold Pending') return '<span class="jfn-chip-warning">Hold Pending</span>';
-    return '<span class="jfn-chip-info">Closed</span>';
+    if (status === 'Posted') return '<span class="jfn-chip-success">Terposting</span>';
+    if (status === 'Hold Pending') return '<span class="jfn-chip-warning">Hold Menunggu</span>';
+    return '<span class="jfn-chip-info">Selesai</span>';
   }
 
   function renderIrTable() {
@@ -929,7 +929,7 @@
     if (rows.length === 0) {
       irTableBody.innerHTML = `
         <tr>
-          <td colspan="7" class="text-center py-4 text-muted">
+          <td colspan="8" class="text-center py-4 text-muted">
             Tidak ada Laporan Inspeksi yang sesuai filter.
           </td>
         </tr>
@@ -940,45 +940,24 @@
     irTableBody.innerHTML = rows.slice(pg.startIndex, pg.endIndex)
       .map((ir) => {
         const holdBtn = ir.status === 'Hold Pending' && Number(ir.qty_hold_remaining) > 0
-          ? `<button type="button" class="btn-jfn-primary btn-sm" data-goto-hold="${ir.id}">Selesaikan Hold</button>`
+          ? `<button type="button" class="btn-jfn-primary btn-sm" data-goto-hold="${ir.id}">Hold</button>`
           : '';
-
-        const paramSummaryHtml = Array.isArray(ir.parameters) && ir.parameters.length > 0
-          ? ir.parameters.map((p) => `<div class="ir-param-mini-item">${escapeHtml(p.param_name)}: <strong>${escapeHtml(p.recorded_value_text || '-')}</strong></div>`).join('')
-          : `<div class="ir-param-mini-item text-muted">-</div>`;
 
         return `
           <tr>
-            <td>
+            <td class="jfn-nowrap">
               <span class="jfn-doc-pill jfn-doc-ir">${escapeHtml(ir.ir_number)}</span>
             </td>
-            <td>
-              <div class="fw-semibold text-dark">${escapeHtml(ir.pro_number)}</div>
-              <div class="text-muted small">${escapeHtml(ir.item_name)}</div>
-              <div class="text-muted" style="font-size:11px;">Qty PRO: ${formatNumber(ir.qty_inspected, 0)} pack</div>
-            </td>
-            <td>
-              <div class="ir-param-mini-grid">
-                ${paramSummaryHtml}
-              </div>
-            </td>
-            <td>
-              <div class="ir-param-mini-grid">
-                <div>Accepted: <strong class="text-success">${formatNumber(ir.qty_accepted, 0)}</strong></div>
-                <div>Sisa Hold: <strong class="text-warning">${formatNumber(ir.qty_hold_remaining, 0)}</strong> <span class="text-muted">(Awal ${formatNumber(ir.qty_hold, 0)})</span></div>
-                <div>Rejected: <strong class="text-danger">${formatNumber(ir.qty_rejected, 0)}</strong></div>
-              </div>
-            </td>
-            <td>
-              <div class="fw-medium text-dark">${escapeHtml(ir.inspector_name)}</div>
-              <div class="text-muted small">${escapeHtml(formatDateTime(ir.inspected_at))}</div>
-            </td>
-            <td>${statusChipHtml(ir.status)}</td>
-            <td class="text-end">
-              <div class="d-inline-flex gap-2 align-items-center">
+            <td class="jfn-nowrap jfn-mono fw-semibold">${escapeHtml(ir.pro_number)}</td>
+            <td class="fw-medium text-dark text-truncate" style="max-width:220px;" title="${escapeHtml(ir.item_name)}">${escapeHtml(ir.item_name)}</td>
+            <td class="text-end jfn-nowrap jfn-mono fw-semibold">${formatNumber(ir.qty_inspected, 0)}</td>
+            <td class="jfn-nowrap fw-medium">${escapeHtml(ir.inspector_name)}</td>
+            <td class="jfn-nowrap jfn-caption jfn-mono">${escapeHtml(formatDateTime(ir.inspected_at))}</td>
+            <td class="jfn-nowrap">${statusChipHtml(ir.status)}</td>
+            <td class="text-end jfn-nowrap">
+              <div class="d-inline-flex gap-1 align-items-center">
                 ${holdBtn}
-                ${state.urls.printBase ? `<a href="${escapeHtml(state.urls.printBase.replace('__ID__', String(ir.id)))}" target="_blank" rel="noopener" class="btn-jfn-secondary btn-sm">Cetak</a>` : ''}
-                <button type="button" class="btn-jfn-ghost btn-sm" data-view-ir="${ir.id}">Detail</button>
+                <button type="button" class="btn-jfn-secondary btn-sm" data-view-ir="${ir.id}">Detail</button>
               </div>
             </td>
           </tr>

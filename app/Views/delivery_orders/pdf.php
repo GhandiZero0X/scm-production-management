@@ -12,8 +12,8 @@ $whOrigin = $doType === 'REJECT'
 $doTypeLabel = match ($doType) {
     'REGULER'     => 'REGULER (Gudang Barang Jadi)',
     'REJECT'      => 'REJECT (Gudang Cacat)',
-    'PENGGANTI'   => 'PENGGANTI (Retur Approved)',
-    'REPLACEMENT' => 'PENGGANTI (Retur Approved)',
+    'PENGGANTI'   => 'PENGGANTI (Retur Disetujui)',
+    'REPLACEMENT' => 'PENGGANTI (Retur Disetujui)',
     default       => $doType,
 };
 

@@ -75,6 +75,7 @@ $routes->group('delivery-orders', ['filter' => 'auth'], static function (RouteCo
     $routes->get('create', [DeliveryOrderController::class, 'create']);
     $routes->get('confirm', [DeliveryOrderController::class, 'confirm']);
     $routes->get('data', [DeliveryOrderController::class, 'data']);
+    $routes->get('(:num)', [DeliveryOrderController::class, 'show/$1']);
     $routes->post('/', [DeliveryOrderController::class, 'store']);
     $routes->post('(:num)/cancel', [DeliveryOrderController::class, 'cancel/$1']);
     $routes->post('(:num)/confirm-received', [DeliveryOrderController::class, 'confirmReceived/$1']);
