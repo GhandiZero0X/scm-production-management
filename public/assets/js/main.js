@@ -1171,21 +1171,58 @@
       const toggleBtns = document.querySelectorAll('[data-jfn-sidebar-toggle]');
       if (!sidebar) return;
 
+      const STORAGE_KEY = 'jfn_sidebar_collapsed';
+      const isDesktop = () => window.innerWidth >= 992;
+
+      const syncAria = () => {
+        const expanded = isDesktop()
+          ? !document.body.classList.contains('jfn-sidebar-collapsed')
+          : sidebar.classList.contains('is-open');
+        toggleBtns.forEach((btn) => {
+          btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        });
+      };
+
       const closeSidebar = () => {
         sidebar.classList.remove('is-open');
         if (backdrop) backdrop.classList.remove('is-open');
+        syncAria();
       };
+
+      // Restore desktop collapsed preference
+      try {
+        if (isDesktop() && localStorage.getItem(STORAGE_KEY) === '1') {
+          document.body.classList.add('jfn-sidebar-collapsed');
+        }
+      } catch (e) {}
+      syncAria();
 
       toggleBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
-          sidebar.classList.toggle('is-open');
-          if (backdrop) backdrop.classList.toggle('is-open');
+          if (isDesktop()) {
+            const collapsed = document.body.classList.toggle('jfn-sidebar-collapsed');
+            try {
+              localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
+            } catch (e) {}
+          } else {
+            sidebar.classList.toggle('is-open');
+            if (backdrop) backdrop.classList.toggle('is-open');
+          }
+          syncAria();
         });
       });
 
       if (backdrop) {
         backdrop.addEventListener('click', closeSidebar);
       }
+
+      window.addEventListener('resize', () => {
+        if (isDesktop()) {
+          sidebar.classList.remove('is-open');
+          if (backdrop) backdrop.classList.remove('is-open');
+        }
+        syncAria();
+      });
     },
 
     _positionFloating(triggerEl, panelEl, alignRight = false, matchTriggerWidth = false) {

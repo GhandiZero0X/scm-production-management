@@ -95,6 +95,13 @@ if ($isAuthenticated && $currentRoleCode !== '') {
   data-d3-notif-popup-duration="<?= esc((string) $d3PopupDuration, 'attr') ?>"
   <?php endif; ?>
 >
+  <script>
+    try {
+      if (window.innerWidth >= 992 && localStorage.getItem('jfn_sidebar_collapsed') === '1') {
+        document.body.classList.add('jfn-sidebar-collapsed');
+      }
+    } catch (e) {}
+  </script>
   <div class="jfn-shell">
     <!-- Backdrop Mobile Drawer -->
     <div class="jfn-sidebar-backdrop"></div>
