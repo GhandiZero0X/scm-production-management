@@ -784,12 +784,17 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                     $subtotal    = bcmul($qtyConsumed, $stdCost, 2);
                     $hppOverhead = bcadd($hppOverhead, $subtotal, 2);
 
-                    $this->repo->updateWoSnapshot($snapId, [
+                    $jasaUpdate = [
                         'meter_start'   => $meterStart,
                         'meter_end'     => $meterEnd,
                         'qty_consumed'  => $qtyConsumed,
                         'subtotal_cost' => $subtotal,
-                    ]);
+                    ];
+                    if ($this->db->fieldExists('variance_reason', 'wo_bom_snapshots') && array_key_exists('variance_reason', $rowIn)) {
+                        $jasaReason = is_scalar($rowIn['variance_reason']) ? trim((string) $rowIn['variance_reason']) : '';
+                        $jasaUpdate['variance_reason'] = $jasaReason !== '' ? substr($jasaReason, 0, 500) : null;
+                    }
+                    $this->repo->updateWoSnapshot($snapId, $jasaUpdate);
                     $newValues['snapshots'][] = [
                         'snapshot_id' => $snapId, 'item_id' => $itemId,
                         'qty_consumed' => $qtyConsumed,
@@ -882,12 +887,17 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                     }
                     $subtotal    = bcmul($qtyConsumed, $stdCost, 2);
                     $hppMaterial = bcadd($hppMaterial, $subtotal, 2);
-                    $this->repo->updateWoSnapshot($snapId, [
-                        'qty_leftover'  => $qtyLeftover,
-                        'qty_consumed'  => $qtyConsumed,
+                    $rmUpdate = [
+                        'qty_leftover'     => $qtyLeftover,
+                        'qty_consumed'     => $qtyConsumed,
                         'qty_reserve_used' => $qtyReserveUsed,
-                        'subtotal_cost' => $subtotal,
-                    ]);
+                        'subtotal_cost'    => $subtotal,
+                    ];
+                    if ($this->db->fieldExists('variance_reason', 'wo_bom_snapshots') && array_key_exists('variance_reason', $rowIn)) {
+                        $rmReason = is_scalar($rowIn['variance_reason']) ? trim((string) $rowIn['variance_reason']) : '';
+                        $rmUpdate['variance_reason'] = $rmReason !== '' ? substr($rmReason, 0, 500) : null;
+                    }
+                    $this->repo->updateWoSnapshot($snapId, $rmUpdate);
                     $newValues['snapshots'][] = [
                         'snapshot_id' => $snapId, 'item_id' => $itemId,
                         'qty_leftover' => $qtyLeftover, 'qty_consumed' => $qtyConsumed,
@@ -903,10 +913,20 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             $newStatus = $isComplete ? 'Completed' : ($wasRework ? 'Rework' : 'In Progress');
             $now       = $nowDt->format('Y-m-d H:i:sP');
 
+            $actorFullName = trim((string) ($actor['full_name'] ?? $actor['name'] ?? ''));
+            $actorUsername = trim((string) ($actor['username'] ?? ''));
+            $existingOperator = trim((string) ($wo['operator_name'] ?? ''));
+            if ($operator === '' || ($actorFullName !== '' && $actorUsername !== '' && strcasecmp($operator, $actorUsername) === 0)) {
+                $operator = $actorFullName !== '' ? $actorFullName : $operator;
+            }
+            if ($existingOperator !== '' && $actorFullName !== '' && $actorUsername !== '' && strcasecmp($existingOperator, $actorUsername) === 0) {
+                $existingOperator = $actorFullName;
+            }
+
             $updateWo = [
                 'status'                => $newStatus,
                 'qty_output'            => $qtyOutput,
-                'operator_name'         => $operator !== '' ? $operator : (trim((string) ($wo['operator_name'] ?? '')) !== '' ? $wo['operator_name'] : (trim((string) ($actor['full_name'] ?? $actor['name'] ?? $actor['username'] ?? '')) ?: null)),
+                'operator_name'         => $operator !== '' ? $operator : ($existingOperator !== '' ? $existingOperator : ($actorFullName !== '' ? $actorFullName : ($actorUsername !== '' ? $actorUsername : null))),
                 'execution_notes'       => $varianceReason !== '' ? $varianceReason : $wo['execution_notes'],
                 'hpp_material_snapshot' => $hppMaterial,
                 'hpp_overhead_snapshot' => $hppOverhead,
