@@ -314,13 +314,9 @@ $warehousePills = [
   </div>
   <div class="jfn-page-actions">
     <?php if (! empty($canExport)): ?>
-      <a href="<?= site_url('warehouse/batch-balances/export/csv' . $exportQuery) ?>" class="btn-jfn-secondary">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-          <polyline points="7 10 12 15 17 10" />
-          <line x1="12" y1="15" x2="12" y2="3" />
-        </svg>
-        <span>Download CSV</span>
+      <a href="<?= site_url('warehouse/batch-balances/export/xlsx' . $exportQuery) ?>" class="btn-jfn-secondary">
+        <i class="bi bi-file-earmark-excel"></i>
+        <span>Export Excel</span>
       </a>
       <a href="<?= site_url('warehouse/batch-balances/export/pdf' . $exportQuery) ?>" class="btn-jfn-danger-outline">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

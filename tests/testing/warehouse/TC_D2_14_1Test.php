@@ -10,8 +10,8 @@ use Tests\Testing\TestingSupport;
  * Test Case ID : TC-D2-14-1
  * Tipe Uji     : Black Box
  * Alat Uji     : Browser (UI Web), Excel & PDF Viewer
- * Skenario     : Warehouse Staff dan PPIC Manager ekspor Kartu Stok/Near-Expiry & Warehouse/Location ke PDF dan CSV
- * Harapan      : Berkas PDF dan CSV terunduh akurat mengikuti stock_ledger sesuai filter aktif.
+ * Skenario     : Warehouse Staff dan PPIC Manager ekspor Kartu Stok/Near-Expiry & Warehouse/Location ke PDF dan Excel (.xlsx)
+ * Harapan      : Berkas PDF dan Excel (.xlsx) terunduh akurat mengikuti stock_ledger sesuai filter aktif.
  *
  * @group blackbox
  */

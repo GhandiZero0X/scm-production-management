@@ -8,6 +8,7 @@ use App\Contracts\D2\StockBalanceQueryServiceInterface;
 use App\Contracts\D2\StockLedgerQueryServiceInterface;
 use App\Contracts\D2\WarehouseQueryServiceInterface;
 use App\Contracts\Sys\AuditLogServiceInterface;
+use App\Libraries\ExcelExportService;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -16,7 +17,7 @@ use Dompdf\Options;
 use Throwable;
 
 /**
- * Layanan Export CSV & PDF Domain D2 (UC-29, FR-SYS-07*, FR-D2-14*, NFR-SEC-09*, VAL-123..VAL-129).
+ * Layanan Export Excel (.xlsx) & PDF Domain D2 (UC-29, FR-SYS-07*, FR-D2-14*, NFR-SEC-09*, VAL-123..VAL-129).
  */
 class WarehouseExportService
 {
@@ -26,15 +27,17 @@ class WarehouseExportService
     public const TYPE_WAREHOUSES     = 'warehouses';
     public const TYPE_SPBB           = 'spbb';
 
-    public const FORMAT_CSV = 'CSV';
-    public const FORMAT_PDF = 'PDF';
+    public const FORMAT_XLSX = 'XLSX';
+    public const FORMAT_CSV  = 'CSV';
+    public const FORMAT_PDF  = 'PDF';
 
     public const SCOPE_SINGLE_SPBB     = 'SINGLE_SPBB';
     public const SCOPE_RECAP_BY_PRO    = 'RECAP_BY_PRO';
     public const SCOPE_PER_SPBB_BY_PRO = 'PER_SPBB_BY_PRO';
 
-    public const MAX_CSV_ROWS = 10000;
-    public const MAX_PDF_ROWS = 1000;
+    public const MAX_XLSX_ROWS = 10000;
+    public const MAX_CSV_ROWS  = self::MAX_XLSX_ROWS;
+    public const MAX_PDF_ROWS  = 1000;
 
     /**
      * Matriks RBAC ekspor Domain D2 sesuai SRS v11 Tabel 2.4.
@@ -43,23 +46,23 @@ class WarehouseExportService
      */
     private const ROLE_FORMAT_MATRIX = [
         'warehouse' => [
-            self::TYPE_STOCK_CARD     => [self::FORMAT_CSV, self::FORMAT_PDF],
-            self::TYPE_STOCK_BALANCES => [self::FORMAT_CSV, self::FORMAT_PDF],
-            self::TYPE_EXPIRY_MONITOR => [self::FORMAT_CSV, self::FORMAT_PDF],
-            self::TYPE_WAREHOUSES     => [self::FORMAT_CSV, self::FORMAT_PDF],
+            self::TYPE_STOCK_CARD     => [self::FORMAT_XLSX, self::FORMAT_PDF],
+            self::TYPE_STOCK_BALANCES => [self::FORMAT_XLSX, self::FORMAT_PDF],
+            self::TYPE_EXPIRY_MONITOR => [self::FORMAT_XLSX, self::FORMAT_PDF],
+            self::TYPE_WAREHOUSES     => [self::FORMAT_XLSX, self::FORMAT_PDF],
             self::TYPE_SPBB           => [self::FORMAT_PDF],
         ],
         'ppic_manager' => [
-            self::TYPE_STOCK_CARD     => [self::FORMAT_CSV, self::FORMAT_PDF],
-            self::TYPE_STOCK_BALANCES => [self::FORMAT_CSV, self::FORMAT_PDF],
-            self::TYPE_EXPIRY_MONITOR => [self::FORMAT_CSV, self::FORMAT_PDF],
-            self::TYPE_WAREHOUSES     => [self::FORMAT_CSV, self::FORMAT_PDF],
+            self::TYPE_STOCK_CARD     => [self::FORMAT_XLSX, self::FORMAT_PDF],
+            self::TYPE_STOCK_BALANCES => [self::FORMAT_XLSX, self::FORMAT_PDF],
+            self::TYPE_EXPIRY_MONITOR => [self::FORMAT_XLSX, self::FORMAT_PDF],
+            self::TYPE_WAREHOUSES     => [self::FORMAT_XLSX, self::FORMAT_PDF],
         ],
         'production' => [
-            self::TYPE_STOCK_CARD => [self::FORMAT_CSV, self::FORMAT_PDF],
+            self::TYPE_STOCK_CARD => [self::FORMAT_XLSX, self::FORMAT_PDF],
         ],
         'admin_master' => [
-            self::TYPE_WAREHOUSES => [self::FORMAT_CSV],
+            self::TYPE_WAREHOUSES => [self::FORMAT_XLSX],
         ],
     ];
 
@@ -94,6 +97,7 @@ class WarehouseExportService
     private ?string $clockNow;
     private ?string $logoPath;
     private ?BatchBalanceRecapService $batchRecapService;
+    private ExcelExportService $excelExport;
 
     public function __construct(
         ?StockLedgerQueryServiceInterface $ledgerQuery = null,
@@ -104,7 +108,8 @@ class WarehouseExportService
         ?AuditLogServiceInterface $auditLog = null,
         ?string $clockNow = null,
         ?string $logoPath = null,
-        ?BatchBalanceRecapService $batchRecapService = null
+        ?BatchBalanceRecapService $batchRecapService = null,
+        ?ExcelExportService $excelExport = null
     ) {
         $this->ledgerQuery        = $ledgerQuery ?? new StockLedgerQueryService();
         $this->balanceQuery       = $balanceQuery ?? new StockBalanceQueryService();
@@ -115,10 +120,11 @@ class WarehouseExportService
         $this->clockNow           = $clockNow;
         $this->logoPath           = $logoPath;
         $this->batchRecapService  = $batchRecapService;
+        $this->excelExport        = $excelExport ?? new ExcelExportService();
     }
 
     /**
-     * Mengekspor data/dokumen Domain D2 ke CSV atau PDF sesuai RBAC Tabel 2.4 & validasi VAL-123..129.
+     * Mengekspor data/dokumen Domain D2 ke Excel (.xlsx) atau PDF sesuai RBAC Tabel 2.4 & validasi VAL-123..129.
      *
      * @param array<string, mixed> $filters
      * @param array<string, mixed> $actor
@@ -154,6 +160,9 @@ class WarehouseExportService
 
         $normalizedType   = strtolower(trim($type));
         $normalizedFormat = strtoupper(trim($format));
+        if ($normalizedFormat === 'EXCEL') {
+            $normalizedFormat = self::FORMAT_XLSX;
+        }
         $scope            = $this->resolveSpbbScope($normalizedType, $filters);
         $cleanFilters     = $this->extractActiveFilters($normalizedType, $filters, $scope);
 
@@ -181,7 +190,7 @@ class WarehouseExportService
             throw $e;
         }
 
-        $maxRows = $normalizedFormat === self::FORMAT_CSV ? self::MAX_CSV_ROWS : self::MAX_PDF_ROWS;
+        $maxRows = $normalizedFormat === self::FORMAT_XLSX ? self::MAX_XLSX_ROWS : self::MAX_PDF_ROWS;
         $nowWib  = $this->nowWib();
         $printedAt = $nowWib->format('d/m/Y H:i') . ' WIB';
 
@@ -231,12 +240,17 @@ class WarehouseExportService
 
         $filename = $this->buildFilename($normalizedType, $normalizedFormat, $scope, $nowWib);
 
-        // 4. Generate output CSV atau PDF
+        // 4. Generate output Excel (.xlsx) atau PDF
         try {
             $htmlPreview = null;
-            if ($normalizedFormat === self::FORMAT_CSV) {
-                $content  = $this->buildCsvContent($dataset['headers'], $dataset['rows']);
-                $mimeType = 'text/csv; charset=UTF-8';
+            if ($normalizedFormat === self::FORMAT_XLSX) {
+                $content  = $this->buildXlsxContent(
+                    (string) ($dataset['title'] ?? 'Laporan'),
+                    $dataset['headers'],
+                    $dataset['rows'],
+                    $dataset['numeric_cols'] ?? []
+                );
+                $mimeType = ExcelExportService::MIME_XLSX;
             } else {
                 $htmlPreview = $this->renderPdfHtml(
                     $normalizedType,
@@ -323,21 +337,24 @@ class WarehouseExportService
     }
 
     /**
-     * Sanitasi CSV/Formula Injection (NFR-SEC-09*):
+     * Sanitasi Excel/CSV Formula Injection (NFR-SEC-09*):
      * awali dengan tanda kutip tunggal (') jika dimulai karakter =, +, -, @, \t, atau \r.
      */
     public static function sanitizeCsvCell(mixed $value): string
     {
-        $str = (string) ($value ?? '');
-        if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-            return "'" . $str;
-        }
-
-        return $str;
+        return ExcelExportService::sanitizeCell($value);
     }
 
     /**
-     * Format penamaan file baku: [jenis]_[YYYYMMDD_HHMMSS].[csv|pdf].
+     * Sanitasi sel Excel terhadap Formula Injection (alias untuk sanitizeCsvCell).
+     */
+    public static function sanitizeExcelCell(mixed $value): string
+    {
+        return ExcelExportService::sanitizeCell($value);
+    }
+
+    /**
+     * Format penamaan file baku: [jenis]_[YYYYMMDD_HHMMSS].[xlsx|pdf].
      */
     public function buildFilename(
         string $type,
@@ -347,6 +364,9 @@ class WarehouseExportService
     ): string {
         $normalizedType   = strtolower(trim($type));
         $normalizedFormat = strtolower(trim($format));
+        if ($normalizedFormat === 'excel') {
+            $normalizedFormat = 'xlsx';
+        }
         $dt               = $timestamp ?? $this->nowWib();
 
         $prefix = self::FILENAME_PREFIXES[$normalizedType] ?? 'export_gudang';
@@ -453,7 +473,7 @@ class WarehouseExportService
         }
 
         $allowedFormats = $roleMatrix[$type];
-        if (! in_array($format, [self::FORMAT_CSV, self::FORMAT_PDF], true) || ! in_array($format, $allowedFormats, true)) {
+        if (! in_array($format, [self::FORMAT_XLSX, self::FORMAT_PDF], true) || ! in_array($format, $allowedFormats, true)) {
             $this->recordAudit(
                 'ACCESS_DENIED',
                 'FAILED',
@@ -1083,35 +1103,13 @@ class WarehouseExportService
     }
 
     /**
-     * @param list<string>              $headers
-     * @param list<list<int|string>>    $rows
+     * @param list<string>           $headers
+     * @param list<list<int|string>> $rows
+     * @param list<int>              $numericCols
      */
-    private function buildCsvContent(array $headers, array $rows): string
+    private function buildXlsxContent(string $sheetTitle, array $headers, array $rows, array $numericCols = []): string
     {
-        $fp = fopen('php://temp', 'r+');
-        if ($fp === false) {
-            throw new \RuntimeException('Failed to open memory stream for CSV generation.');
-        }
-
-        try {
-            // UTF-8 BOM agar karakter & angka rapi saat dibuka di Microsoft Excel
-            fwrite($fp, "\xEF\xBB\xBF");
-
-            $sanitizedHeaders = array_map([self::class, 'sanitizeCsvCell'], $headers);
-            fputcsv($fp, $sanitizedHeaders, ',', '"', '');
-
-            foreach ($rows as $row) {
-                $sanitizedRow = array_map([self::class, 'sanitizeCsvCell'], $row);
-                fputcsv($fp, $sanitizedRow, ',', '"', '');
-            }
-
-            rewind($fp);
-            $csv = stream_get_contents($fp);
-
-            return $csv === false ? '' : $csv;
-        } finally {
-            fclose($fp);
-        }
+        return $this->excelExport->generate($sheetTitle, $headers, $rows, $numericCols);
     }
 
     /**

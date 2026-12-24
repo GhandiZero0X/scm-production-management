@@ -7,6 +7,7 @@ namespace Tests\Unit\D2;
 use App\Contracts\D2\StockBalanceQueryServiceInterface;
 use App\Contracts\D2\StockLedgerQueryServiceInterface;
 use App\Contracts\D2\WarehouseQueryServiceInterface;
+use App\Libraries\ExcelExportService;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D2\Services\SpbbPostingService;
 use App\Modules\D2\Services\WarehouseDashboardService;
@@ -14,6 +15,8 @@ use App\Modules\D2\Services\WarehouseExportService;
 use CodeIgniter\Test\CIUnitTestCase;
 use DateTimeImmutable;
 use DateTimeZone;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use RuntimeException;
 use Tests\Support\D2\InMemoryAuditLogService;
 
@@ -45,16 +48,20 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
         $dt      = new DateTimeImmutable('2026-12-15 09:05:07', new DateTimeZone('Asia/Jakarta'));
 
         $this->assertSame(
-            'kartu_stok_20261215_090507.csv',
-            $service->buildFilename(WarehouseExportService::TYPE_STOCK_CARD, 'csv', null, $dt)
+            'kartu_stok_20261215_090507.xlsx',
+            $service->buildFilename(WarehouseExportService::TYPE_STOCK_CARD, 'xlsx', null, $dt)
+        );
+        $this->assertSame(
+            'kartu_stok_20261215_090507.xlsx',
+            $service->buildFilename(WarehouseExportService::TYPE_STOCK_CARD, 'excel', null, $dt)
         );
         $this->assertSame(
             'saldo_stok_20261215_090507.pdf',
             $service->buildFilename(WarehouseExportService::TYPE_STOCK_BALANCES, 'PDF', null, $dt)
         );
         $this->assertSame(
-            'monitoring_umur_stok_20261215_090507.csv',
-            $service->buildFilename(WarehouseExportService::TYPE_EXPIRY_MONITOR, 'CSV', null, $dt)
+            'monitoring_umur_stok_20261215_090507.xlsx',
+            $service->buildFilename(WarehouseExportService::TYPE_EXPIRY_MONITOR, 'XLSX', null, $dt)
         );
         $this->assertSame(
             'master_warehouse_location_20261215_090507.pdf',
@@ -73,8 +80,8 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
             $service->buildFilename(WarehouseExportService::TYPE_SPBB, 'pdf', WarehouseExportService::SCOPE_PER_SPBB_BY_PRO, $dt)
         );
         $this->assertSame(
-            'export_gudang_20261215_090507.csv',
-            $service->buildFilename('unknown_type', 'csv', null, $dt)
+            'export_gudang_20261215_090507.xlsx',
+            $service->buildFilename('unknown_type', 'xlsx', null, $dt)
         );
     }
 
@@ -106,7 +113,7 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
         $service = $this->createService(auditLog: $audit);
 
         try {
-            $service->export(WarehouseExportService::TYPE_STOCK_CARD, 'csv', [], ['user_id' => 0, 'role_code' => '']);
+            $service->export(WarehouseExportService::TYPE_STOCK_CARD, 'xlsx', [], ['user_id' => 0, 'role_code' => '']);
             $this->fail('Expected VAL-009 for unauthenticated actor.');
         } catch (DomainValidationException $e) {
             $this->assertSame(401, $e->getHttpStatus());
@@ -116,7 +123,7 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
         $this->assertCount(0, $audit->records);
     }
 
-    public function testPerSpbbByProScopeAllowsPdfAndRejectsCsvForWarehouse(): void
+    public function testPerSpbbByProScopeAllowsPdfAndRejectsXlsxAndCsvForWarehouse(): void
     {
         $audit   = new InMemoryAuditLogService();
         $service = $this->createService(auditLog: $audit);
@@ -133,12 +140,60 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
         $this->assertStringStartsWith('%PDF-', $pdf['content']);
         $this->assertSame(WarehouseExportService::SCOPE_PER_SPBB_BY_PRO, $pdf['scope']);
 
+        foreach (['xlsx', 'csv'] as $forbiddenFormat) {
+            try {
+                $service->export('spbb', $forbiddenFormat, ['scope' => WarehouseExportService::SCOPE_PER_SPBB_BY_PRO, 'pro_id' => 1], $actor);
+                $this->fail("Expected VAL-124 when warehouse exports PER_SPBB_BY_PRO as {$forbiddenFormat}.");
+            } catch (DomainValidationException $e) {
+                $this->assertSame(403, $e->getHttpStatus());
+                $this->assertSame('VAL-124', $e->getErrorCode());
+            }
+        }
+    }
+
+    public function testExcelFormattingDataTypesAndFormulaProtection(): void
+    {
+        $excel   = new ExcelExportService();
+        $headers = ['No. Dokumen', 'Nomor Batch', 'Kode Lokasi', 'Qty Masuk', 'Qty Keluar', 'Catatan'];
+        $rows    = [
+            ['RCV-202612-0001', '00123', 'LOC-01', '125.5000', '0.0000', '=SUM(A1:A2)'],
+            ['RCV-202612-0002', '00456', 'LOC-02', '10', '0', '+CMD|calc'],
+        ];
+
+        $result = $excel->exportXlsx('Kartu Stok/Mutasi: RM', $headers, $rows, 'test_export', [3, 4]);
+        $this->assertSame('test_export.xlsx', $result['filename']);
+        $this->assertSame(ExcelExportService::MIME_XLSX, $result['mime_type']);
+        $this->assertStringStartsWith("PK\x03\x04", $result['content']);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'd2-xlsx-unit-');
+        $this->assertIsString($tmpFile);
         try {
-            $service->export('spbb', 'csv', ['scope' => WarehouseExportService::SCOPE_PER_SPBB_BY_PRO, 'pro_id' => 1], $actor);
-            $this->fail('Expected VAL-124 when warehouse exports PER_SPBB_BY_PRO as CSV.');
-        } catch (DomainValidationException $e) {
-            $this->assertSame(403, $e->getHttpStatus());
-            $this->assertSame('VAL-124', $e->getErrorCode());
+            file_put_contents($tmpFile, $result['content']);
+            $sheet = IOFactory::load($tmpFile)->getActiveSheet();
+
+            $this->assertSame('Kartu Stok Mutasi  RM', $sheet->getTitle());
+            $this->assertSame('A2', $sheet->getFreezePane());
+            $this->assertTrue($sheet->getStyle('A1')->getFont()->getBold());
+            $this->assertGreaterThan(0, $sheet->getColumnDimension('A')->getWidth());
+
+            // String columns stay explicit TYPE_STRING with leading zeros preserved
+            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('B2')->getDataType());
+            $this->assertSame('00123', $sheet->getCell('B2')->getValue());
+            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('C2')->getDataType());
+            $this->assertSame('LOC-01', $sheet->getCell('C2')->getValue());
+
+            // Numeric columns stay TYPE_NUMERIC; zero stays numeric 0 (not '-')
+            $this->assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('D2')->getDataType());
+            $this->assertEqualsWithDelta(125.5, (float) $sheet->getCell('D2')->getValue(), 0.0001);
+            $this->assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('E2')->getDataType());
+            $this->assertEqualsWithDelta(0.0, (float) $sheet->getCell('E2')->getValue(), 0.0001);
+
+            // Formula injection neutralized and stored as string
+            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('F2')->getDataType());
+            $this->assertSame("'=SUM(A1:A2)", $sheet->getCell('F2')->getValue());
+            $this->assertSame("'+CMD|calc", $sheet->getCell('F3')->getValue());
+        } finally {
+            @unlink($tmpFile);
         }
     }
 
@@ -146,21 +201,21 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
     {
         $allowedMatrix = [
             'warehouse' => [
-                'stock_card'     => ['CSV', 'PDF'],
-                'stock_balances' => ['CSV', 'PDF'],
-                'expiry_monitor' => ['CSV', 'PDF'],
-                'warehouses'     => ['CSV', 'PDF'],
+                'stock_card'     => ['XLSX', 'PDF'],
+                'stock_balances' => ['XLSX', 'PDF'],
+                'expiry_monitor' => ['XLSX', 'PDF'],
+                'warehouses'     => ['XLSX', 'PDF'],
                 'spbb'           => ['PDF'],
             ],
             'ppic_manager' => [
-                'stock_card'     => ['CSV', 'PDF'],
-                'stock_balances' => ['CSV', 'PDF'],
-                'expiry_monitor' => ['CSV', 'PDF'],
-                'warehouses'     => ['CSV', 'PDF'],
+                'stock_card'     => ['XLSX', 'PDF'],
+                'stock_balances' => ['XLSX', 'PDF'],
+                'expiry_monitor' => ['XLSX', 'PDF'],
+                'warehouses'     => ['XLSX', 'PDF'],
                 'spbb'           => [],
             ],
             'production' => [
-                'stock_card'     => ['CSV', 'PDF'],
+                'stock_card'     => ['XLSX', 'PDF'],
                 'stock_balances' => [],
                 'expiry_monitor' => [],
                 'warehouses'     => [],
@@ -170,7 +225,7 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
                 'stock_card'     => [],
                 'stock_balances' => [],
                 'expiry_monitor' => [],
-                'warehouses'     => ['CSV'],
+                'warehouses'     => ['XLSX'],
                 'spbb'           => [],
             ],
             'sales'        => ['stock_card' => [], 'stock_balances' => [], 'expiry_monitor' => [], 'warehouses' => [], 'spbb' => []],
@@ -196,12 +251,16 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
             foreach ($types as $type => $allowedFormats) {
                 $filters = $type === 'spbb' ? ['scope' => 'SINGLE_SPBB', 'spbb_id' => 1] : [];
 
-                foreach (['CSV', 'PDF'] as $format) {
+                foreach (['XLSX', 'PDF'] as $format) {
                     $isAllowed = in_array($format, $allowedFormats, true);
                     if ($isAllowed) {
                         $result = $service->export($type, $format, $filters, $actor);
                         $this->assertSame($format, $result['format']);
                         $this->assertSame($type, $result['export_type']);
+                        if ($format === 'XLSX') {
+                            $this->assertSame(ExcelExportService::MIME_XLSX, $result['mime_type']);
+                            $this->assertStringStartsWith("PK\x03\x04", $result['content']);
+                        }
                     } else {
                         $expectedDenials++;
                         try {
@@ -217,6 +276,16 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
             }
         }
 
+        // Reject legacy CSV format for stock_card
+        $expectedDenials++;
+        try {
+            $service->export('stock_card', 'csv', [], ['user_id' => 6, 'username' => 'wh_jfn', 'role_code' => 'warehouse']);
+            $this->fail('Expected 403 VAL-124 for legacy CSV format on stock_card');
+        } catch (DomainValidationException $e) {
+            $this->assertSame(403, $e->getHttpStatus());
+            $this->assertSame('VAL-124', $e->getErrorCode());
+        }
+
         $denialLogs = array_values(array_filter(
             $audit->records,
             static fn (array $r): bool => $r['action'] === 'ACCESS_DENIED'
@@ -224,30 +293,31 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
         $this->assertCount($expectedDenials, $denialLogs);
     }
 
-    public function testDatasetRowBoundsEnforceEmptyAndMaxCsvPdfLimits(): void
+    public function testDatasetRowBoundsEnforceEmptyAndMaxXlsxPdfLimits(): void
     {
         $whActor = ['user_id' => 6, 'username' => 'wh_jfn', 'full_name' => 'Agus Gudang', 'role_code' => 'warehouse'];
 
         // 1. 0 rows -> VAL-126
         $emptyService = $this->createService(stockCardTotal: 0);
         try {
-            $emptyService->export(WarehouseExportService::TYPE_STOCK_CARD, 'csv', [], $whActor);
+            $emptyService->export(WarehouseExportService::TYPE_STOCK_CARD, 'xlsx', [], $whActor);
             $this->fail('Expected VAL-126 for 0 rows');
         } catch (DomainValidationException $e) {
             $this->assertSame(422, $e->getHttpStatus());
             $this->assertSame('VAL-126', $e->getErrorCode());
         }
 
-        // 2. Exactly 10,000 rows in CSV -> allowed
-        $csvMaxService = $this->createService(stockCardTotal: 10000);
-        $csvOk         = $csvMaxService->export(WarehouseExportService::TYPE_STOCK_CARD, 'csv', [], $whActor);
-        $this->assertSame('CSV', $csvOk['format']);
+        // 2. Exactly 10,000 rows in XLSX -> allowed
+        $xlsxMaxService = $this->createService(stockCardTotal: 10000);
+        $xlsxOk         = $xlsxMaxService->export(WarehouseExportService::TYPE_STOCK_CARD, 'xlsx', [], $whActor);
+        $this->assertSame('XLSX', $xlsxOk['format']);
+        $this->assertStringStartsWith("PK\x03\x04", $xlsxOk['content']);
 
-        // 3. 10,001 rows in CSV -> VAL-127
-        $csvOverService = $this->createService(stockCardTotal: 10001);
+        // 3. 10,001 rows in XLSX -> VAL-127
+        $xlsxOverService = $this->createService(stockCardTotal: 10001);
         try {
-            $csvOverService->export(WarehouseExportService::TYPE_STOCK_CARD, 'csv', [], $whActor);
-            $this->fail('Expected VAL-127 for 10,001 CSV rows');
+            $xlsxOverService->export(WarehouseExportService::TYPE_STOCK_CARD, 'xlsx', [], $whActor);
+            $this->fail('Expected VAL-127 for 10,001 XLSX rows');
         } catch (DomainValidationException $e) {
             $this->assertSame(422, $e->getHttpStatus());
             $this->assertSame('VAL-127', $e->getErrorCode());
@@ -282,7 +352,7 @@ final class WarehouseExportServiceUnitTest extends CIUnitTestCase
         $service128 = $this->createService(ledgerQuery: $brokenLedger, auditLog: $audit128);
 
         try {
-            $service128->export(WarehouseExportService::TYPE_STOCK_CARD, 'csv', [], $whActor);
+            $service128->export(WarehouseExportService::TYPE_STOCK_CARD, 'xlsx', [], $whActor);
             $this->fail('Expected VAL-128 on unexpected loader throwable');
         } catch (DomainValidationException $e) {
             $this->assertSame(500, $e->getHttpStatus());
