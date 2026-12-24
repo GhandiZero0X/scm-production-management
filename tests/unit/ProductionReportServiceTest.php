@@ -6,9 +6,11 @@ use App\Modules\D3\Controllers\ProductionReports;
 use App\Modules\D3\Exceptions\DomainValidationException;
 use App\Modules\D3\Services\ProductionReportService;
 use App\Modules\D3\Services\SimplePdfBuilder;
+use App\Modules\D3\Support\ExcelExporter;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\BaseResult;
 use CodeIgniter\Test\CIUnitTestCase;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 final class ProductionReportServiceTest extends CIUnitTestCase
 {
@@ -137,19 +139,38 @@ final class ProductionReportServiceTest extends CIUnitTestCase
         }
     }
 
-    public function testCsvCellsNeutralizeSpreadsheetFormulas(): void
+    public function testExcelCellsNeutralizeSpreadsheetFormulas(): void
     {
-        $csvCell = new ReflectionMethod(ProductionReports::class, 'csvCell');
+        $content = ExcelExporter::build([
+            ['Nilai'],
+            ["=2+5+cmd|' /C calc'!A0"],
+            ['+SUM(A1:A9)'],
+            ['-2+3'],
+            ['@SUM(A1:A9)'],
+            ['  =HYPERLINK("x")'],
+            ["\t=cmd"],
+            ['-100000.00'],
+            ['Keripik Original'],
+        ], 'Laporan');
+        $this->assertStringStartsWith("PK\x03\x04", $content, 'Export laporan harus workbook xlsx.');
 
-        $this->assertSame("'=2+5+cmd|' /C calc'!A0", $csvCell->invoke(null, "=2+5+cmd|' /C calc'!A0"));
-        $this->assertSame("'+SUM(A1:A9)", $csvCell->invoke(null, '+SUM(A1:A9)'));
-        $this->assertSame("'-2+3", $csvCell->invoke(null, '-2+3'));
-        $this->assertSame("'@SUM(A1:A9)", $csvCell->invoke(null, '@SUM(A1:A9)'));
-        $this->assertSame("'  =HYPERLINK(\"x\")", $csvCell->invoke(null, '  =HYPERLINK("x")'));
-        $this->assertSame("'\t=cmd", $csvCell->invoke(null, "\t=cmd"));
-        // Angka murni dan teks biasa tidak diubah.
-        $this->assertSame('-100000.00', $csvCell->invoke(null, '-100000.00'));
-        $this->assertSame('Keripik Original', $csvCell->invoke(null, 'Keripik Original'));
+        $path = tempnam(sys_get_temp_dir(), 'd3-excel-');
+        $this->assertIsString($path);
+        try {
+            file_put_contents($path, $content);
+            $sheet = IOFactory::load($path)->getActiveSheet();
+            $this->assertSame("'=2+5+cmd|' /C calc'!A0", $sheet->getCell('A2')->getValue());
+            $this->assertSame("'+SUM(A1:A9)", $sheet->getCell('A3')->getValue());
+            $this->assertSame("'-2+3", $sheet->getCell('A4')->getValue());
+            $this->assertSame("'@SUM(A1:A9)", $sheet->getCell('A5')->getValue());
+            $this->assertSame("'  =HYPERLINK(\"x\")", $sheet->getCell('A6')->getValue());
+            $this->assertSame("'\t=cmd", $sheet->getCell('A7')->getValue());
+            // Angka murni dan teks biasa tidak diubah.
+            $this->assertEqualsWithDelta(-100000.00, (float) $sheet->getCell('A8')->getValue(), 0.001);
+            $this->assertSame('Keripik Original', $sheet->getCell('A9')->getValue());
+        } finally {
+            @unlink($path);
+        }
     }
 
     public function testPdfDecimalFormattingUsesStringMath(): void

@@ -111,13 +111,13 @@ final class WorkOrderServiceTest extends CIUnitTestCase
             11 => ['id' => 11, 'work_order_id' => 1, 'item_id' => 9, 'item_code' => 'JSA-LST-01', 'item_name' => 'Listrik', 'unit_code' => 'KWH', 'item_type_snapshot' => 'JASA', 'qty_required' => '10.0000', 'qty_from_wh_prod' => '0.0000', 'qty_leftover' => '0.0000', 'meter_start' => null, 'meter_end' => null, 'qty_consumed' => '10.0000', 'standard_cost_snapshot' => '1500.00', 'subtotal_cost' => '15000.00'],
         ];
 
-        $service = new WorkOrderService($repo, $this->fakeAudit(), null, null, $this->emptySpbbQuery());
+        $service = new WorkOrderService($repo, $this->fakeAudit(), null, null, $this->emptySpbbQuery(), null, null, $this->fakeWhProdConsumption());
         $service->executeWorkOrder(1, [
             'submit_action' => 'complete',
             'qty_output'    => '100',
             'operator_name' => 'Budi',
-            'rm'            => [10 => ['qty_leftover' => '2.0000']],
-            'jasa'          => [11 => ['meter_start' => '100.0000', 'meter_end' => '112.0000']],
+            'rm'            => [10 => ['qty_leftover' => '2.0000', 'variance_reason' => 'Kentang lebih kecil dari biasanya']],
+            'jasa'          => [11 => ['meter_start' => '100.0000', 'meter_end' => '112.0000', 'variance_reason' => 'Penggorengan diulang sekali']],
         ], ['id' => 5, 'role_code' => 'production']);
 
         $this->assertSame('Completed', $repo->workOrders[1]['status']);
@@ -126,6 +126,67 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         $this->assertSame('12.0000', $repo->snapshots[11]['qty_consumed']); // 112 - 100
         $this->assertSame('180000.00', $repo->workOrders[1]['hpp_material_snapshot']); // 10 * 18000
         $this->assertSame('18000.00', $repo->workOrders[1]['hpp_overhead_snapshot']);  // 12 * 1500
+    }
+
+    public function testExecuteRequiresVarianceReasonForMaterialAndUtility(): void
+    {
+        $makeService = function (): array {
+            $repo = new InMemoryWorkOrderRepository();
+            $repo->workOrders[1] = [
+                'id' => 1, 'pro_id' => 1, 'wo_number' => 'WO-1-L1', 'wo_type' => 'L1', 'level_name' => 'Penggorengan',
+                'status' => 'Released', 'qc_status' => 'PENDING', 'qty_target' => '100.0000', 'qty_output' => '0.0000',
+                'overhead_rate_snapshot' => '0', 'started_at' => null, 'operator_name' => null, 'execution_notes' => null,
+            ];
+            $repo->snapshots = [
+                10 => ['id' => 10, 'work_order_id' => 1, 'item_id' => 4, 'item_code' => 'RM-KTG-01', 'item_name' => 'Kentang', 'unit_code' => 'KG', 'item_type_snapshot' => 'RM', 'qty_recipe' => '10.0000', 'qty_reserve' => '2.0000', 'qty_required' => '12.0000', 'qty_leftover' => '0.0000', 'qty_consumed' => '0.0000', 'standard_cost_snapshot' => '18000.00', 'subtotal_cost' => '0.00'],
+                11 => ['id' => 11, 'work_order_id' => 1, 'item_id' => 9, 'item_code' => 'JSA-LST-01', 'item_name' => 'Listrik', 'unit_code' => 'KWH', 'item_type_snapshot' => 'JASA', 'qty_required' => '10.0000', 'qty_leftover' => '0.0000', 'meter_start' => null, 'meter_end' => null, 'qty_consumed' => '0.0000', 'standard_cost_snapshot' => '1500.00', 'subtotal_cost' => '0.00'],
+            ];
+
+            return [$repo, new WorkOrderService($repo, $this->fakeAudit(), null, null, $this->emptySpbbQuery(), null, null, $this->fakeWhProdConsumption())];
+        };
+        $actor = ['id' => 5, 'role_code' => 'production'];
+        $base  = ['submit_action' => 'complete', 'qty_output' => '100', 'operator_name' => 'Budi'];
+
+        foreach ([
+            'bahan melebihi resep' => [
+                'rm' => [10 => ['qty_consumed' => '11.0000']],
+                'jasa' => [11 => ['meter_start' => '100.0000', 'meter_end' => '110.0000']],
+            ],
+            'bahan kurang dari resep' => [
+                'rm' => [10 => ['qty_consumed' => '9.0000']],
+                'jasa' => [11 => ['meter_start' => '100.0000', 'meter_end' => '110.0000']],
+            ],
+            'utilitas melebihi standar' => [
+                'rm' => [10 => ['qty_consumed' => '10.0000']],
+                'jasa' => [11 => ['meter_start' => '100.0000', 'meter_end' => '112.0000']],
+            ],
+        ] as $label => $usage) {
+            [$repo, $service] = $makeService();
+            try {
+                $service->executeWorkOrder(1, $base + $usage, $actor);
+                $this->fail('Pemakaian ' . $label . ' tanpa catatan selisih harus ditolak.');
+            } catch (DomainValidationException $e) {
+                $this->assertSame(422, $e->getHttpStatus(), $label);
+                $this->assertStringContainsString('Catatan selisih', $e->getMessage(), $label);
+                $this->assertSame('Released', $repo->workOrders[1]['status'], $label);
+            }
+        }
+
+        // Simpan progres bahan yang belum penuh tidak wajib beralasan,
+        // tetapi pemakaian yang sudah melebihi standar tetap wajib.
+        [, $service] = $makeService();
+        $service->executeWorkOrder(1, [
+            'submit_action' => 'save_progress', 'qty_output' => '50', 'operator_name' => 'Budi',
+            'rm' => [10 => ['qty_consumed' => '5.0000']],
+            'jasa' => [11 => ['meter_start' => '100.0000', 'meter_end' => '105.0000']],
+        ], $actor);
+
+        [$repo, $service] = $makeService();
+        $service->executeWorkOrder(1, $base + [
+            'rm' => [10 => ['qty_consumed' => '11.0000', 'variance_reason' => 'Banyak kentang rusak']],
+            'jasa' => [11 => ['meter_start' => '100.0000', 'meter_end' => '112.0000', 'variance_reason' => 'Penggorengan diulang']],
+        ], $actor);
+        $this->assertSame('Completed', $repo->workOrders[1]['status']);
     }
 
     public function testExecuteCompleteRejectsEmptyUtilityMeters(): void
@@ -227,7 +288,7 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         $this->assertSame('Completed', $repo->workOrders[1]['status']);
         $this->assertSame('LULUS', $repo->workOrders[1]['qc_status']);
         $this->assertCount(1, $consume->calls);
-        $this->assertSame('prod-consume-wo-1', $consume->calls[0][1]);
+        $this->assertStringStartsWith('prod-consume-wo-1-delta-', $consume->calls[0][1]);
     }
 
     public function testExecuteRejectsWhenSpbbAwalNotPosted(): void
@@ -385,6 +446,13 @@ final class WorkOrderServiceTest extends CIUnitTestCase
         };
     }
 
+    private function fakeWhProdConsumption(): WhProdConsumptionServiceInterface
+    {
+        return new class implements WhProdConsumptionServiceInterface {
+            public function consumeNet(array $payload, ?string $idempotencyKey = null): array { return ['posted' => true]; }
+        };
+    }
+
     private function fakeAudit(): AuditLogServiceInterface
     {
         return new class implements AuditLogServiceInterface {
@@ -419,6 +487,7 @@ final class InMemoryWorkOrderRepository implements WorkOrderRepositoryInterface
             public function getVersion(): string { return '18.0'; }
             public function _close(): void {}
             public function affectedRows(): int { return 0; }
+            public function getFieldNames($tableName) { return $tableName === 'wo_bom_snapshots' ? ['variance_reason'] : []; }
             public function error(): array { return ['code' => 0, 'message' => '']; }
             public function insertID() { return 0; }
             public function transBegin(bool $testMode = false): bool { return true; }

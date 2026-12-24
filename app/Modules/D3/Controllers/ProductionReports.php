@@ -48,7 +48,7 @@ class ProductionReports extends BaseController
         ]);
     }
 
-    public function exportProductionHppCsv(): ResponseInterface
+    public function exportProductionHppExcel(): ResponseInterface
     {
         try {
             $data = $this->service->getProductionHppReport($this->hppFilters());
@@ -168,7 +168,7 @@ class ProductionReports extends BaseController
         ]);
     }
 
-    public function exportMaterialUsageCsv(): ResponseInterface
+    public function exportMaterialUsageExcel(): ResponseInterface
     {
         try {
             $data = $this->materialUsageData($this->usageFilters());
@@ -399,42 +399,9 @@ class ProductionReports extends BaseController
         ];
     }
 
-    /**
-     * Sel teks yang diawali karakter formula spreadsheet (=, +, -, @, tab,
-     * carriage return, termasuk sesudah spasi) diberi awalan apostrof agar
-     * tidak dieksekusi sebagai formula saat dibuka di Excel/Sheets. Nilai
-     * numerik murni, termasuk negatif, dibiarkan apa adanya.
-     */
     private function hasPermission(string ...$codes): bool
     {
         return array_intersect($codes, session()->get('permissions') ?? []) !== [];
-    }
-
-    private static function csvCell(string $value): string
-    {
-        if (is_numeric(trim($value))) {
-            return $value;
-        }
-        $stripped = ltrim($value, " \t\r\n");
-        if ($stripped !== '' && in_array($stripped[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-            return "'" . $value;
-        }
-        return $value;
-    }
-
-    /** @param list<list<string>> $lines */
-    private static function buildCsv(array $lines): string
-    {
-        $handle = fopen('php://temp', 'r+');
-        fwrite($handle, "\xEF\xBB\xBF");
-        foreach ($lines as $line) {
-            fputcsv($handle, array_map(static fn (string $cell): string => self::csvCell($cell), $line), ';');
-        }
-        rewind($handle);
-        $content = stream_get_contents($handle);
-        fclose($handle);
-
-        return (string) $content;
     }
 
     private function downloadResponse(string $filename, string $contentType, string $content): ResponseInterface
