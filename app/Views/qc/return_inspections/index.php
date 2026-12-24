@@ -93,7 +93,7 @@ $bootData = [
 </div>
 
 <!-- Main Card -->
-<div class="jfn-card" data-live-refresh-zone="d4-qc-irr-list" data-live-domain="D4">
+<div class="jfn-card">
   <div role="tablist" aria-label="Tahap Inspeksi Retur" class="jfn-tabs-bar">
     <button type="button"
             role="tab"

@@ -121,6 +121,10 @@ foreach ($items as $it) {
         <strong><?= esc($do['customer_name'] ?? '-') ?></strong>
       </div>
       <div class="do-print-kv">
+        <span class="do-print-k">PIC / Kontak</span>
+        <span><?= esc(! empty($do['customer_contact']) ? $do['customer_contact'] : '-') ?></span>
+      </div>
+      <div class="do-print-kv">
         <span class="do-print-k">Alamat</span>
         <span><?= esc($do['shipping_address'] ?? '-') ?></span>
       </div>

@@ -165,7 +165,7 @@
     },
 
     /* ------------------------------------------------------------------------
-     * 4. CODEIGNITER 4 CSRF TOKEN SYNC
+     * 4. CODEIGNITER 4 CSRF TOKEN SYNC (Multi-Tab Safe)
      * ------------------------------------------------------------------------ */
     getCsrfToken() {
       const meta =
@@ -176,7 +176,7 @@
       return hidden ? hidden.value : '';
     },
 
-    updateCsrfToken(newToken) {
+    updateCsrfToken(newToken, fromStorage = false) {
       if (!newToken) return;
       const meta =
         document.querySelector(`meta[name="${this.config.csrfHashMetaName}"]`) ||
@@ -187,6 +187,25 @@
         .forEach((el) => {
           el.value = newToken;
         });
+
+      // Sinkronkan token rotasi ke tab lain pada origin yang sama (tanpa mengubah $regenerate = true).
+      if (!fromStorage) {
+        try {
+          window.localStorage.setItem('jfn_csrf_hash', newToken);
+        } catch (_) {
+          // Abaikan jika localStorage diblokir browser.
+        }
+      }
+    },
+
+    bindCsrfTabSync() {
+      if (window._jfnCsrfStorageBound) return;
+      window._jfnCsrfStorageBound = true;
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'jfn_csrf_hash' && e.newValue) {
+          this.updateCsrfToken(e.newValue, true);
+        }
+      });
     },
 
     /* ------------------------------------------------------------------------
@@ -1459,6 +1478,7 @@
      * ------------------------------------------------------------------------ */
     init(userConfig = {}) {
       this.config = { ...this.config, ...userConfig };
+      this.bindCsrfTabSync();
       this.initSidebar();
       this.initPopovers();
       this.initCustomSelects();

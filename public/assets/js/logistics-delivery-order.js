@@ -61,6 +61,7 @@
   const inputDoType = document.getElementById('doInputType');
   const inputDoTypeDisplay = document.getElementById('doInputTypeDisplay');
   const inputSrRef = document.getElementById('doInputSrRef');
+  const inputCustomerContact = document.getElementById('doInputCustomerContact');
   const inputAddress = document.getElementById('doInputAddress');
   const inputNotes = document.getElementById('doInputNotes');
   const createItemsBody = document.getElementById('doCreateItemsBody');
@@ -240,8 +241,17 @@
           }).join('')
         : '<span class="text-muted small">-</span>';
 
+      const hasAvailableStock = displayItems.some((it) => {
+        const availBase = isRejectSo ? Number(it.stock_defect_base ?? 0) : Number(it.stock_fg_base ?? 0);
+        return availBase > 0.0001;
+      });
+
+      const actionBtn = hasAvailableStock
+        ? `<button type="button" class="btn-jfn-primary btn-sm" data-create-do-so="${so.sales_order_id}">Buat DO</button>`
+        : `<button type="button" class="btn-jfn-secondary btn-sm" disabled aria-disabled="true" title="Stok tersedia kosong">Buat DO</button>`;
+
       return `
-      <tr data-open-so-row="${so.sales_order_id}" style="cursor:pointer;">
+      <tr ${hasAvailableStock ? `data-open-so-row="${so.sales_order_id}" style="cursor:pointer;"` : 'style="opacity:0.75;"'}>
         <td><span class="jfn-doc-pill">${escapeHtml(so.so_number)}</span></td>
         <td>${typeChip(so.so_type || 'REGULER')}</td>
         <td class="fw-medium text-dark">${escapeHtml(so.customer_name || '-')}</td>
@@ -249,7 +259,7 @@
         <td class="text-end text-nowrap">${qtySoHtml}</td>
         <td class="text-end text-nowrap">${stockHtml}</td>
         <td class="text-end text-nowrap">
-          <button type="button" class="btn-jfn-primary btn-sm" data-create-do-so="${so.sales_order_id}">Buat DO</button>
+          ${actionBtn}
         </td>
       </tr>
     `;
@@ -501,6 +511,9 @@
     if (selectedSoTypeChip) {
       selectedSoTypeChip.textContent = so ? (so.so_type || 'REGULER') : '-';
       selectedSoTypeChip.className = so && so.so_type === 'REJECT' ? 'jfn-chip-danger' : 'jfn-chip-info';
+    }
+    if (inputCustomerContact) {
+      inputCustomerContact.value = so && so.customer_contact ? so.customer_contact : '-';
     }
     if (inputAddress) {
       inputAddress.value = so ? (so.shipping_address || '') : '';

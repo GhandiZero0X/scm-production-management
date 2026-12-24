@@ -137,7 +137,7 @@ class DeliveryOrderService
 
         $custMap = [];
         if ($custIds !== []) {
-            $cRows = $this->db->table('customers')->select('id, code, name')->whereIn('id', $custIds)->get()->getResultArray();
+            $cRows = $this->db->table('customers')->select('id, code, name, contact_info, shipping_address')->whereIn('id', $custIds)->get()->getResultArray();
             foreach ($cRows as $c) {
                 $custMap[(int) $c['id']] = $c;
             }
@@ -166,8 +166,12 @@ class DeliveryOrderService
         foreach ($orders as $order) {
             $soId = (int) ($order['sales_order_id'] ?? $order['id'] ?? 0);
             $cid  = (int) ($order['customer_id'] ?? 0);
-            $order['customer_code'] = (string) ($custMap[$cid]['code'] ?? '');
-            $order['customer_name'] = (string) ($custMap[$cid]['name'] ?? ('Customer #' . $cid));
+            $order['customer_code']    = (string) ($custMap[$cid]['code'] ?? '');
+            $order['customer_name']    = (string) ($custMap[$cid]['name'] ?? ('Customer #' . $cid));
+            $order['customer_contact'] = (string) ($custMap[$cid]['contact_info'] ?? '');
+            if (empty($order['shipping_address']) && ! empty($custMap[$cid]['shipping_address'])) {
+                $order['shipping_address'] = (string) $custMap[$cid]['shipping_address'];
+            }
 
             // Selaras dengan DoDispatchService: stok WH-FG dikunci per sales_order_id,
             // sedangkan stok WH-DEFECT (DO REJECT) memakai pool SIAP_JUAL_REJECT tanpa kunci SO.
