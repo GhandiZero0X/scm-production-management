@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\D1\Controllers;
 
 use App\Controllers\BaseController;
+use App\Libraries\ExcelExportService;
+use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
 
 class SalesReportController extends BaseController
@@ -642,7 +644,7 @@ class SalesReportController extends BaseController
         ], 'laporan_laba_rugi_' . \App\Libraries\AppClock::fileTimestampWib() . '.pdf');
     }
 
-    public function exportSalesCsv()
+    public function exportSalesExcel(): ResponseInterface
     {
         $db         = Database::connect();
         $nowWib     = \App\Libraries\AppClock::nowWib();
@@ -678,14 +680,14 @@ class SalesReportController extends BaseController
             $builder->where('so.so_type', $soType);
         }
 
-        $rows = $builder->orderBy('so.so_date', 'DESC')->orderBy('so.id', 'DESC')->get()->getResultArray();
-        $csvRows = [];
+        $rows      = $builder->orderBy('so.so_date', 'DESC')->orderBy('so.id', 'DESC')->get()->getResultArray();
+        $excelRows = [];
         foreach ($rows as $r) {
             $qty   = (float) ($r['qty_ordered'] ?? 0);
             $gross = $qty * (float) ($r['base_unit_price'] ?? 0);
             $disc  = (float) ($r['tiered_discount_amount'] ?? 0);
             $net   = (float) ($r['subtotal_net'] ?? 0);
-            $csvRows[] = [
+            $excelRows[] = [
                 (string) ($r['so_number'] ?? ''),
                 (string) ($r['so_date'] ?? ''),
                 (string) ($r['so_type'] ?? ''),
@@ -701,26 +703,25 @@ class SalesReportController extends BaseController
             ];
         }
 
-        \Config\Services::auditLog()->record([
-            'event_category' => 'EXPORT',
-            'domain_code'    => 'D1',
-            'action'         => 'EXPORT_SALES_REPORT_CSV',
-            'status'         => 'SUCCESS',
-            'entity_type'    => 'sales_orders',
-            'entity_label'   => 'Unduh CSV Laporan Penjualan',
-            'user_id'        => (int) (session()->get('user_id') ?? 0),
-            'role_code'      => (string) (session()->get('role_code') ?? ''),
-            'payload'        => ['format' => 'CSV', 'row_count' => count($csvRows)],
-        ]);
+        $filename = 'laporan_penjualan_' . \App\Libraries\AppClock::fileTimestampWib() . '.xlsx';
 
-        return $this->streamCsv(
-            'laporan_penjualan_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv',
+        $this->recordExportAudit('Export Excel Laporan Penjualan', 'sales_report', count($excelRows), $filename);
+
+        return $this->streamExcel(
+            $filename,
+            'Laporan Penjualan',
             ['No. SO', 'Tanggal', 'Tipe', 'Status', 'Customer', 'Item FG', 'Qty', 'Satuan', 'Qty Dasar (PCS)', 'Bruto', 'Diskon', 'Netto'],
-            $csvRows
+            $excelRows,
+            [6, 8, 9, 10, 11]
         );
     }
 
-    public function exportSoStatusCsv()
+    public function exportSalesCsv(): ResponseInterface
+    {
+        return $this->exportSalesExcel();
+    }
+
+    public function exportSoStatusExcel(): ResponseInterface
     {
         $db         = Database::connect();
         $nowWib     = \App\Libraries\AppClock::nowWib();
@@ -753,14 +754,14 @@ class SalesReportController extends BaseController
             $builder->where('so.so_type', $soType);
         }
 
-        $rows = $builder->orderBy('so.so_date', 'DESC')->orderBy('so.id', 'DESC')->get()->getResultArray();
-        $csvRows = [];
+        $rows      = $builder->orderBy('so.so_date', 'DESC')->orderBy('so.id', 'DESC')->get()->getResultArray();
+        $excelRows = [];
         foreach ($rows as $r) {
             $ordBase = (float) ($r['qty_ordered_base'] ?? 0);
             $delBase = ((float) ($r['qty_delivered'] ?? 0)) <= 0 ? 0.0 : (float) ($r['qty_delivered_base'] ?? 0);
             $remBase = max(0.0, $ordBase - $delBase);
             $pct     = $ordBase > 0 ? min(100.0, round(($delBase / $ordBase) * 100, 1)) : 0.0;
-            $csvRows[] = [
+            $excelRows[] = [
                 (string) ($r['so_number'] ?? ''),
                 (string) ($r['so_date'] ?? ''),
                 (string) ($r['so_type'] ?? ''),
@@ -774,26 +775,25 @@ class SalesReportController extends BaseController
             ];
         }
 
-        \Config\Services::auditLog()->record([
-            'event_category' => 'EXPORT',
-            'domain_code'    => 'D1',
-            'action'         => 'EXPORT_SO_STATUS_CSV',
-            'status'         => 'SUCCESS',
-            'entity_type'    => 'sales_orders',
-            'entity_label'   => 'Unduh CSV Status & Pemenuhan SO',
-            'user_id'        => (int) (session()->get('user_id') ?? 0),
-            'role_code'      => (string) (session()->get('role_code') ?? ''),
-            'payload'        => ['format' => 'CSV', 'row_count' => count($csvRows)],
-        ]);
+        $filename = 'laporan_status_so_' . \App\Libraries\AppClock::fileTimestampWib() . '.xlsx';
 
-        return $this->streamCsv(
-            'laporan_status_so_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv',
+        $this->recordExportAudit('Export Excel Status & Pemenuhan SO', 'so_status_report', count($excelRows), $filename);
+
+        return $this->streamExcel(
+            $filename,
+            'Status Pemenuhan SO',
             ['No. SO', 'Tanggal', 'Tipe', 'Customer', 'Item FG', 'Status', 'Dipesan (PCS)', 'Terkirim (PCS)', 'Sisa (PCS)', 'Progres'],
-            $csvRows
+            $excelRows,
+            [6, 7, 8]
         );
     }
 
-    public function exportProfitLossCsv()
+    public function exportSoStatusCsv(): ResponseInterface
+    {
+        return $this->exportSoStatusExcel();
+    }
+
+    public function exportProfitLossExcel(): ResponseInterface
     {
         $db         = Database::connect();
         $nowWib     = \App\Libraries\AppClock::nowWib();
@@ -829,15 +829,15 @@ class SalesReportController extends BaseController
             $builder->where('so.so_type', $soType);
         }
 
-        $rows = $builder->orderBy('so.so_date', 'DESC')->orderBy('so.id', 'DESC')->get()->getResultArray();
-        $csvRows = [];
+        $rows      = $builder->orderBy('so.so_date', 'DESC')->orderBy('so.id', 'DESC')->get()->getResultArray();
+        $excelRows = [];
         foreach ($rows as $r) {
             $qty    = (float) ($r['qty_ordered'] ?? 0);
             $net    = (float) ($r['subtotal_net'] ?? 0);
             $hpp    = ((float) ($r['estimated_hpp_unit_snapshot'] ?? 0)) * $qty;
             $profit = $net - $hpp;
             $margin = $net > 0 ? round(($profit / $net) * 100, 1) : 0.0;
-            $csvRows[] = [
+            $excelRows[] = [
                 (string) ($r['so_number'] ?? ''),
                 (string) ($r['so_date'] ?? ''),
                 (string) ($r['so_type'] ?? ''),
@@ -853,51 +853,67 @@ class SalesReportController extends BaseController
             ];
         }
 
-        \Config\Services::auditLog()->record([
-            'event_category' => 'EXPORT',
-            'domain_code'    => 'D1',
-            'action'         => 'EXPORT_PROFIT_LOSS_CSV',
-            'status'         => 'SUCCESS',
-            'entity_type'    => 'sales_orders',
-            'entity_label'   => 'Unduh CSV Laporan Laba Rugi',
-            'user_id'        => (int) (session()->get('user_id') ?? 0),
-            'role_code'      => (string) (session()->get('role_code') ?? ''),
-            'payload'        => ['format' => 'CSV', 'row_count' => count($csvRows)],
-        ]);
+        $filename = 'laporan_laba_rugi_' . \App\Libraries\AppClock::fileTimestampWib() . '.xlsx';
 
-        return $this->streamCsv(
-            'laporan_laba_rugi_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv',
+        $this->recordExportAudit('Export Excel Laporan Laba Rugi', 'profit_loss_report', count($excelRows), $filename);
+
+        return $this->streamExcel(
+            $filename,
+            'Laporan Laba Rugi',
             ['No. SO', 'Tanggal', 'Tipe', 'Status', 'Customer', 'Item FG', 'Qty', 'Satuan', 'Net Sales', 'Est. HPP', 'Laba Kotor', 'Margin'],
-            $csvRows
+            $excelRows,
+            [6, 8, 9, 10]
         );
     }
 
-    /**
-     * @param list<string> $headers
-     * @param list<list<string>> $rows
-     */
-    private function streamCsv(string $filename, array $headers, array $rows)
+    public function exportProfitLossCsv(): ResponseInterface
     {
-        $fh = fopen('php://temp', 'r+');
-        fwrite($fh, "\xEF\xBB\xBF");
-        $sanitize = static function (string $val): string {
-            if ($val !== '' && preg_match('/^[=+\-@\t\r]/', $val) === 1) {
-                return "'" . $val;
-            }
-            return $val;
-        };
-        fputcsv($fh, array_map($sanitize, $headers));
-        foreach ($rows as $row) {
-            fputcsv($fh, array_map($sanitize, $row));
+        return $this->exportProfitLossExcel();
+    }
+
+    private function recordExportAudit(string $entityLabel, string $reportType, int $rowCount, string $filename): void
+    {
+        try {
+            \Config\Services::auditLog()->record([
+                'event_category' => 'EXPORT',
+                'domain_code'    => 'D1',
+                'action'         => 'EXPORT',
+                'status'         => 'SUCCESS',
+                'entity_type'    => 'sales_orders',
+                'entity_label'   => $entityLabel,
+                'user_id'        => (int) (session()->get('user_id') ?? 0) ?: null,
+                'actor_username' => (string) (session()->get('username') ?? ''),
+                'role_code'      => (string) (session()->get('role_code') ?? ''),
+                'ip_address'     => (string) $this->request->getIPAddress(),
+                'user_agent'     => substr((string) $this->request->getUserAgent()->getAgentString(), 0, 255),
+                'source'         => 'app',
+                'payload'        => [
+                    'format'      => 'XLSX',
+                    'report_type' => $reportType,
+                    'row_count'   => $rowCount,
+                    'filename'    => $filename,
+                ],
+            ]);
+        } catch (\Throwable) {
         }
-        rewind($fh);
-        $csv = (string) stream_get_contents($fh);
-        fclose($fh);
+    }
+
+    /**
+     * @param list<string>       $headers
+     * @param list<list<mixed>>  $rows
+     * @param list<int>          $numericCols
+     */
+    private function streamExcel(string $filename, string $sheetTitle, array $headers, array $rows, array $numericCols = []): ResponseInterface
+    {
+        $excel   = new ExcelExportService();
+        $content = $excel->generate($sheetTitle, $headers, $rows, $numericCols);
 
         return $this->response
-            ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->setStatusCode(200)
+            ->setHeader('Content-Type', ExcelExportService::MIME_XLSX)
             ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
             ->setHeader('X-Content-Type-Options', 'nosniff')
-            ->setBody($csv);
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+            ->setBody($content);
     }
 }

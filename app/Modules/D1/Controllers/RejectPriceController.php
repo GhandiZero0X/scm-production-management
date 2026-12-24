@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\D1\Controllers;
 
 use App\Controllers\BaseController;
+use App\Libraries\ExcelExportService;
 use App\Modules\D1\Exceptions\DomainValidationException;
 use App\Modules\D1\Services\RejectPriceSchemeService;
 use App\Modules\D1\Traits\ApiResponseTrait;
@@ -17,14 +18,15 @@ class RejectPriceController extends BaseController
     use ApiResponseTrait;
 
     private RejectPriceSchemeService $service;
-    private CoreCsvExportService $csvExport;
+    private ExcelExportService $excelExport;
 
     public function __construct(
         ?RejectPriceSchemeService $service = null,
-        ?CoreCsvExportService $csvExport = null
+        ?CoreCsvExportService $csvExport = null,
+        ?ExcelExportService $excelExport = null
     ) {
-        $this->service   = $service ?? Services::rejectPriceScheme();
-        $this->csvExport = $csvExport ?? Services::coreCsvExport();
+        $this->service     = $service ?? Services::rejectPriceScheme();
+        $this->excelExport = $excelExport ?? new ExcelExportService();
     }
 
     public function index()
@@ -225,15 +227,15 @@ class RejectPriceController extends BaseController
         }
     }
 
-    public function exportCsv()
+    public function exportExcel()
     {
         $filters = [
             'q'      => trim((string) $this->request->getGet('q')),
             'status' => trim((string) $this->request->getGet('status')),
         ];
 
-        $rows    = $this->service->list($filters);
-        $csvRows = array_map(static fn(array $r): array => [
+        $rows      = $this->service->list($filters);
+        $excelRows = array_map(static fn(array $r): array => [
             (int) $r['id'],
             (string) ($r['item_code'] ?? ''),
             (string) ($r['item_name'] ?? ''),
@@ -244,21 +246,58 @@ class RejectPriceController extends BaseController
         ], $rows);
 
         try {
-            $csv = $this->csvExport->buildCsv(
-                'reject_price_schemes',
-                'Export CSV Harga Khusus Reject',
-                'master_harga_reject',
-                ['ID', 'Kode FG', 'Nama Barang Jadi', 'Satuan Dasar', 'Harga Reject (Rp/PCS)', 'Diperbarui', 'Status'],
-                $csvRows
-            );
+            if ($excelRows === []) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-126',
+                    'Data tidak ditemukan untuk filter yang dipilih sehingga berkas ekspor tidak dapat dibuat.'
+                );
+            }
+
+            if (count($excelRows) > 10000) {
+                throw DomainValidationException::unprocessable(
+                    'VAL-127',
+                    'Jumlah data melebihi batas maksimum ekspor. Persempit rentang tanggal atau filter terlebih dahulu.'
+                );
+            }
+
+            $headers  = ['ID', 'Kode FG', 'Nama Barang Jadi', 'Satuan Dasar', 'Harga Reject (Rp/PCS)', 'Diperbarui', 'Status'];
+            $filename = 'master_harga_reject_' . \App\Libraries\AppClock::fileTimestampWib() . '.xlsx';
+            $content  = $this->excelExport->generate('Harga Khusus Reject', $headers, $excelRows, [0, 4]);
+
+            try {
+                Services::auditLog()->record([
+                    'event_category' => 'EXPORT',
+                    'domain_code'    => 'D1',
+                    'action'         => 'EXPORT',
+                    'status'         => 'SUCCESS',
+                    'entity_type'    => 'reject_price_schemes',
+                    'entity_label'   => 'Export Excel Harga Khusus Reject',
+                    'user_id'        => (int) (session()->get('user_id') ?? 0) ?: null,
+                    'actor_username' => (string) (session()->get('username') ?? ''),
+                    'role_code'      => (string) (session()->get('role_code') ?? ''),
+                    'ip_address'     => (string) $this->request->getIPAddress(),
+                    'user_agent'     => substr((string) $this->request->getUserAgent()->getAgentString(), 0, 255),
+                    'source'         => 'app',
+                    'payload'        => ['format' => 'XLSX', 'row_count' => count($excelRows), 'filename' => $filename],
+                ]);
+            } catch (Throwable) {
+            }
 
             return $this->response
-                ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
-                ->setHeader('Content-Disposition', 'attachment; filename="' . $csv['filename'] . '"')
-                ->setBody($csv['content']);
+                ->setStatusCode(200)
+                ->setHeader('Content-Type', ExcelExportService::MIME_XLSX)
+                ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+                ->setHeader('X-Content-Type-Options', 'nosniff')
+                ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+                ->setBody($content);
         } catch (Throwable $e) {
             return redirect()->back()->with('error', $this->safeErrorMessage($e));
         }
+    }
+
+    public function exportCsv()
+    {
+        return $this->exportExcel();
     }
 
     /**

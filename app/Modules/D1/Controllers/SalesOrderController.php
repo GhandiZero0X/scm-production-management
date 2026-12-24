@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\D1\Controllers;
 
 use App\Controllers\BaseController;
+use App\Libraries\ExcelExportService;
 use App\Modules\D1\Repositories\SalesOrderRepository;
 use App\Modules\D1\Services\SalesOrderService;
+use CodeIgniter\HTTP\ResponseInterface;
 
 class SalesOrderController extends BaseController
 {
@@ -230,41 +232,60 @@ class SalesOrderController extends BaseController
         }
     }
 
-    public function exportCsv()
+    public function exportExcel(): ResponseInterface
     {
         $rows = $this->repo->searchOrders([]);
-        \Config\Services::auditLog()->record([
-            'event_category' => 'EXPORT',
-            'domain_code'    => 'D1',
-            'action'         => 'EXPORT_SALES_ORDERS_CSV',
-            'status'         => 'SUCCESS',
-            'entity_type'    => 'sales_orders',
-            'entity_label'   => 'Export CSV Daftar Sales Order',
-            'user_id'        => (int) (session()->get('user_id') ?? 0),
-            'payload'        => ['format' => 'CSV', 'row_count' => count($rows)],
-        ]);
 
-        header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="sales_orders_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv"');
-
-        $out = fopen('php://output', 'w');
-        fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['No. SO', 'Tanggal', 'Kode Customer', 'Nama Customer', 'Tipe', 'Zona HPP', 'Total Netto', 'Status']);
-
+        $headers   = ['No. SO', 'Tanggal', 'Kode Customer', 'Nama Customer', 'Tipe', 'Zona HPP', 'Total Netto', 'Status'];
+        $excelRows = [];
         foreach ($rows as $r) {
-            fputcsv($out, [
-                $r['so_number'] ?? '',
-                $r['so_date'] ?? $r['order_date'] ?? '',
-                $r['customer_code'] ?? '',
-                $r['customer_name'] ?? '',
-                $r['so_type'] ?? '',
-                $r['hpp_zone'] ?? $r['hpp_zone_status'] ?? 'AMAN',
-                $r['net_amount'] ?? $r['total_amount'] ?? '0.00',
-                $r['status'] ?? '',
-            ]);
+            $excelRows[] = [
+                (string) ($r['so_number'] ?? ''),
+                (string) ($r['so_date'] ?? $r['order_date'] ?? ''),
+                (string) ($r['customer_code'] ?? ''),
+                (string) ($r['customer_name'] ?? ''),
+                (string) ($r['so_type'] ?? ''),
+                (string) ($r['hpp_zone'] ?? $r['hpp_zone_status'] ?? 'AMAN'),
+                (string) ($r['net_amount'] ?? $r['total_amount'] ?? '0.00'),
+                (string) ($r['status'] ?? ''),
+            ];
         }
-        fclose($out);
-        exit;
+
+        $excel    = new ExcelExportService();
+        $content  = $excel->generate('Daftar Sales Order', $headers, $excelRows, [6]);
+        $filename = 'sales_orders_' . \App\Libraries\AppClock::fileTimestampWib() . '.xlsx';
+
+        try {
+            \Config\Services::auditLog()->record([
+                'event_category' => 'EXPORT',
+                'domain_code'    => 'D1',
+                'action'         => 'EXPORT',
+                'status'         => 'SUCCESS',
+                'entity_type'    => 'sales_orders',
+                'entity_label'   => 'Export Excel Daftar Sales Order',
+                'user_id'        => (int) (session()->get('user_id') ?? 0) ?: null,
+                'actor_username' => (string) (session()->get('username') ?? ''),
+                'role_code'      => (string) (session()->get('role_code') ?? ''),
+                'ip_address'     => (string) $this->request->getIPAddress(),
+                'user_agent'     => substr((string) $this->request->getUserAgent()->getAgentString(), 0, 255),
+                'source'         => 'app',
+                'payload'        => ['format' => 'XLSX', 'row_count' => count($excelRows), 'filename' => $filename],
+            ]);
+        } catch (\Throwable) {
+        }
+
+        return $this->response
+            ->setStatusCode(200)
+            ->setHeader('Content-Type', ExcelExportService::MIME_XLSX)
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+            ->setBody($content);
+    }
+
+    public function exportCsv(): ResponseInterface
+    {
+        return $this->exportExcel();
     }
 
     public function exportPdf()
