@@ -96,10 +96,10 @@ class ProductionReports extends BaseController
             PpicMasterService::decimal($kpis['total_leftover_deduction'], 2),
             PpicMasterService::decimal($kpis['total_hpp'], 2),
             PpicMasterService::decimal($kpis['avg_hpp_per_unit'], 2)];
-        $content = self::buildCsv($lines);
-        $this->recordAudit('EXPORT_CSV', 'Laporan Produksi & HPP CSV (' . count($data['pro_rows']) . ' baris' . self::truncatedNote($data) . ')');
+        $content = \App\Modules\D3\Support\ExcelExporter::build($lines, 'Laporan Produksi & HPP');
+        $this->recordAudit('EXPORT_EXCEL', 'Laporan Produksi & HPP Excel (' . count($data['pro_rows']) . ' baris' . self::truncatedNote($data) . ')');
 
-        return $this->downloadResponse($this->reportFilename('Laporan_Produksi_Hpp', $filters, 'csv'), 'text/csv; charset=UTF-8', $content);
+        return $this->downloadResponse($this->reportFilename('Laporan_Produksi_Hpp', $filters, 'xlsx'), \App\Modules\D3\Support\ExcelExporter::MIME_XLSX, $content);
     }
 
     public function exportProductionHppPdf(): ResponseInterface
@@ -213,10 +213,10 @@ class ProductionReports extends BaseController
             $lines[] = $line;
         }
 
-        $content = self::buildCsv($lines);
-        $this->recordAudit('EXPORT_CSV', 'Laporan Pemakaian Bahan CSV (' . count($data['rows']) . ' baris' . self::truncatedNote($data) . ')');
+        $content = \App\Modules\D3\Support\ExcelExporter::build($lines, 'Pemakaian Bahan');
+        $this->recordAudit('EXPORT_EXCEL', 'Laporan Pemakaian Bahan Excel (' . count($data['rows']) . ' baris' . self::truncatedNote($data) . ')');
 
-        return $this->downloadResponse($this->reportFilename('Laporan_Pemakaian_Bahan_Baku', $filters, 'csv'), 'text/csv; charset=UTF-8', $content);
+        return $this->downloadResponse($this->reportFilename('Laporan_Pemakaian_Bahan_Baku', $filters, 'xlsx'), \App\Modules\D3\Support\ExcelExporter::MIME_XLSX, $content);
     }
 
     public function exportMaterialUsagePdf(): ResponseInterface
