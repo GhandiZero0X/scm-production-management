@@ -47,7 +47,7 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
         </div>
         <div class="d-flex flex-column gap-2">
             <?php foreach ($creditHeldDrafts as $ch): ?>
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 border rounded" style="background:#FFFBEB;">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 border rounded" style="background: var(--badge-warning-bg);">
                     <div>
                         <span class="jfn-doc-pill jfn-doc-so me-2"><?= esc($ch['so_number']) ?></span>
                         <strong><?= esc($ch['customer_name']) ?></strong>

@@ -90,13 +90,13 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
   }
 
   .jfn-table tbody tr.jfn-rcv-detail-row > td {
-    background-color: #F8FAFC !important;
+    background-color: var(--bg-surface-alt) !important;
     padding: 14px 16px 16px !important;
     border-bottom: 1px solid var(--jfn-border);
   }
 
   .jfn-table tbody tr.jfn-rcv-detail-row:hover > td {
-    background-color: #F8FAFC !important;
+    background-color: var(--bg-surface-alt) !important;
   }
 
   .jfn-rcv-doc-trigger {

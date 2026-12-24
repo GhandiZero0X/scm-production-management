@@ -174,15 +174,15 @@
 }
 
 .ir-toggle-btn.is-pass {
-  border-color: #16a34a;
-  background-color: #ecfdf5;
-  color: #15803d;
+  border-color: var(--badge-success-border);
+  background-color: var(--badge-success-bg);
+  color: var(--badge-success-text);
 }
 
 .ir-toggle-btn.is-fail {
-  border-color: #dc2626;
-  background-color: #fef2f2;
-  color: #b91c1c;
+  border-color: var(--badge-danger-border);
+  background-color: var(--badge-danger-bg);
+  color: var(--badge-danger-text);
 }
 
 /* Quantity Allocation Cards (Flat 4px, Crisp Border — No Left Stripe) */
@@ -195,15 +195,15 @@
 }
 
 .ir-qty-box--accepted {
-  border-color: #15803D;
+  border-color: var(--badge-success-border);
 }
 
 .ir-qty-box--hold {
-  border-color: #D97706;
+  border-color: var(--badge-warning-border);
 }
 
 .ir-qty-box--rejected {
-  border-color: #B91C1C;
+  border-color: var(--badge-danger-border);
 }
 
 .ir-qty-label {
@@ -212,9 +212,9 @@
   margin-bottom: 6px;
 }
 
-.ir-qty-label--accepted { color: #15803d; }
-.ir-qty-label--hold     { color: #b45309; }
-.ir-qty-label--rejected { color: #b91c1c; }
+.ir-qty-label--accepted { color: var(--badge-success-text); }
+.ir-qty-label--hold     { color: var(--badge-warning-text); }
+.ir-qty-label--rejected { color: var(--badge-danger-text); }
 
 .ir-balance-bar {
   display: flex;
@@ -225,20 +225,20 @@
   padding: 10px 14px;
   border-radius: 4px;
   border: 1px solid var(--jfn-border);
-  background-color: #F8FAFC;
+  background-color: var(--bg-surface-alt);
   font-size: 12.5px;
 }
 
 .ir-balance-bar.is-balanced {
-  border-color: #86efac;
-  background-color: #f0fdf4;
-  color: #166534;
+  border-color: var(--badge-success-border);
+  background-color: var(--badge-success-bg);
+  color: var(--badge-success-text);
 }
 
 .ir-balance-bar.is-mismatch {
-  border-color: #fca5a5;
-  background-color: #fef2f2;
-  color: #991b1b;
+  border-color: var(--badge-danger-border);
+  background-color: var(--badge-danger-bg);
+  color: var(--badge-danger-text);
 }
 
 /* Resolution Queue Card (Hold Tab) */
@@ -263,7 +263,7 @@
 
 .ir-hold-queue-item.is-selected {
   border-color: var(--jfn-gold-solid);
-  background-color: #fffbeb;
+  background-color: var(--jfn-row-selected);
 }
 
 /* Mini Parameter Summary Chips */

@@ -1,3 +1,14 @@
+window.addEventListener('storage', function (event) {
+  if (event.key !== 'scm_ui_theme') return;
+  var next = event.newValue || '';
+  if (next !== 'light' && next !== 'outdoor' && next !== 'dark') return;
+  document.documentElement.setAttribute('data-theme', next);
+  document.documentElement.setAttribute('data-bs-theme', next === 'dark' ? 'dark' : 'light');
+  try {
+    document.cookie = 'scm_ui_theme=' + encodeURIComponent(next) + '; path=/; max-age=31536000; SameSite=Lax';
+  } catch (_) {}
+});
+
 document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
   button.setAttribute('aria-pressed', 'false');
   button.addEventListener('click', function () {

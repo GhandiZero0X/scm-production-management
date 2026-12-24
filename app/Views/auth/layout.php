@@ -1,9 +1,43 @@
+<?php
+$authRoleCode     = strtolower(trim((string) (session()->get('role_code') ?? '')));
+$outdoorRoles     = ['production', 'warehouse', 'qc_inspector', 'logistics'];
+$roleDefaultTheme = in_array($authRoleCode, $outdoorRoles, true) ? 'outdoor' : 'light';
+$cookieTheme      = strtolower(trim((string) ($_COOKIE['scm_ui_theme'] ?? '')));
+$initialTheme     = in_array($cookieTheme, ['light', 'outdoor', 'dark'], true) ? $cookieTheme : $roleDefaultTheme;
+$initialBsTheme   = $initialTheme === 'dark' ? 'dark' : 'light';
+?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="<?= esc($initialTheme, 'attr') ?>" data-bs-theme="<?= esc($initialBsTheme, 'attr') ?>" data-role-default-theme="<?= esc($roleDefaultTheme, 'attr') ?>">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    (function () {
+      var VALID = { light: true, outdoor: true, dark: true };
+      var KEY = 'scm_ui_theme';
+      var roleDefault = <?= json_encode($roleDefaultTheme, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+      var readCookie = function (name) {
+        try {
+          var match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+          return match ? decodeURIComponent(match[1]) : '';
+        } catch (e) { return ''; }
+      };
+      var stored = '';
+      try { stored = window.localStorage.getItem(KEY) || ''; } catch (e) {}
+      var fromCookie = readCookie(KEY);
+      var chosen = VALID[stored] ? stored : (VALID[fromCookie] ? fromCookie : roleDefault);
+      if (!VALID[chosen]) chosen = 'light';
+      var root = document.documentElement;
+      root.setAttribute('data-theme', chosen);
+      root.setAttribute('data-bs-theme', chosen === 'dark' ? 'dark' : 'light');
+      if (VALID[stored] && fromCookie !== stored) {
+        try { document.cookie = KEY + '=' + encodeURIComponent(stored) + '; path=/; max-age=31536000; SameSite=Lax'; } catch (e) {}
+      } else if (!VALID[stored] && VALID[fromCookie]) {
+        try { window.localStorage.setItem(KEY, fromCookie); } catch (e) {}
+      }
+    })();
+  </script>
   <meta name="csrf-token" content="<?= esc(csrf_token()) ?>">
   <meta name="csrf-hash" content="<?= esc(csrf_hash()) ?>">
   <title><?= esc($title ?? 'Masuk - PT Jatim Food Nusantara') ?></title>

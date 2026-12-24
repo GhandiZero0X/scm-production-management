@@ -244,7 +244,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
         </a>
     </div>
 
-    <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-3" style="border: 1px solid var(--jfn-border); border-radius: 4px; background: #F8FAFC;">
+    <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-3" style="border: 1px solid var(--jfn-border); border-radius: 4px; background: var(--bg-surface-alt);">
         <div>
             <div class="jfn-caption">Net Sales (Bulan Berjalan)</div>
             <div class="fw-bold" style="font-size: 20px; color: var(--jfn-text-primary);"><?= $fmtRp($netSalesMonth) ?></div>
@@ -257,7 +257,7 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
         <div class="fw-bold text-secondary" style="font-size: 22px;">=</div>
         <div>
             <div class="jfn-caption">Laba Kotor (Margin <?= number_format($grossMarginPct, 1, ',', '.') ?>%)</div>
-            <div class="fw-bold" style="font-size: 20px; color: #15803D;"><?= $fmtRp($grossProfit) ?></div>
+            <div class="fw-bold" style="font-size: 20px; color: var(--jfn-green-bar);"><?= $fmtRp($grossProfit) ?></div>
         </div>
     </div>
 </div>

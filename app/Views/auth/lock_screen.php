@@ -18,9 +18,9 @@ $initials          = mb_strtoupper(
     align-items: center;
     gap: 12px;
     padding: 12px 14px;
-    border: 1px solid #e2dbd0;
+    border: 1px solid var(--border-color, #CBD5E1);
     border-radius: 6px;
-    background: #fcfaf5;
+    background: var(--bg-surface-alt, #F1F5F9);
     margin-bottom: 16px;
   }
   .lock-user-avatar {
@@ -39,21 +39,21 @@ $initials          = mb_strtoupper(
   .lock-user-name {
     font-weight: 700;
     font-size: 0.98rem;
-    color: #111827;
+    color: var(--text-primary, #0F172A);
     line-height: 1.25;
   }
   .lock-user-meta {
     font-size: 0.84rem;
-    color: #4b5563;
+    color: var(--text-secondary, #334155);
     margin-top: 2px;
   }
   .lock-secondary-btn {
     width: 100%;
     min-height: 44px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--input-border, #94A3B8);
     border-radius: 4px;
-    background: #ffffff;
-    color: #374151;
+    background: var(--bg-surface, #FFFFFF);
+    color: var(--text-primary, #0F172A);
     font: inherit;
     font-weight: 700;
     font-size: 0.94rem;
@@ -65,9 +65,9 @@ $initials          = mb_strtoupper(
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
   .lock-secondary-btn:hover {
-    background: #f8fafc;
-    border-color: #94a3b8;
-    color: #111827;
+    background: var(--bg-surface-alt, #F1F5F9);
+    border-color: var(--accent-primary, #E07A15);
+    color: var(--text-primary, #0F172A);
   }
 </style>
 

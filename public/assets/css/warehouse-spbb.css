@@ -91,7 +91,7 @@
 
 .jfn-pro-group-header {
   width: 100%;
-  background-color: #F8FAFC;
+  background-color: var(--bg-surface-alt);
   border: 0;
   border-bottom: 1px solid var(--jfn-border);
   padding: 14px 16px;
@@ -168,7 +168,7 @@
   padding: 2px 6px;
   border-radius: 3px;
   border: 1px solid var(--jfn-border);
-  background-color: #F1F5F9;
+  background-color: var(--bg-surface-alt);
   color: var(--jfn-text-primary);
 }
 
@@ -199,7 +199,7 @@
   padding: 8px 12px;
   border: 1px solid var(--jfn-border);
   border-radius: 4px;
-  background-color: #F1F5F9;
+  background-color: var(--bg-surface-alt);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -234,7 +234,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  background-color: #F8FAFC;
+  background-color: var(--bg-surface-alt);
   border: 1px solid var(--jfn-border);
   border-radius: 4px;
   padding: 12px 14px;
@@ -243,13 +243,14 @@
 
 /* Expired Locked Batch Row */
 .jfn-table tbody tr.jfn-spbb-expired-row td {
-  background-color: #FEF2F2;
-  color: #991B1B;
+  background-color: var(--badge-danger-bg);
+  color: var(--badge-danger-text);
   font-weight: 600;
 }
 
 .jfn-table tbody tr.jfn-spbb-expired-row:hover td {
-  background-color: #FEE2E2;
+  background-color: var(--badge-danger-bg);
+  filter: brightness(0.95);
 }
 
 .jfn-spbb-qty-input {
@@ -262,8 +263,8 @@
 }
 
 .jfn-spbb-qty-input:disabled {
-  background-color: #E5E7EB;
-  color: #4B5563;
+  background-color: var(--jfn-disabled);
+  color: var(--jfn-disabled-text);
   cursor: not-allowed;
 }
 

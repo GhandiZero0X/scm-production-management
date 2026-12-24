@@ -202,7 +202,7 @@ if ($isPro) {
     </div>
 
     <?php if (! empty($spbb['request_notes'])): ?>
-      <div class="mt-3 px-3 py-2 border" style="background-color: #F8FAFC; border-radius: 4px; font-size:14px;">
+      <div class="mt-3 px-3 py-2 border" style="background-color: var(--bg-surface-alt); border-radius: 4px; font-size:14px;">
         <strong><?= $spbb['spbb_type'] === 'LANJUTAN' ? 'Alasan SPBB Lanjutan:' : 'Catatan:' ?></strong>
         <?= esc($spbb['request_notes']) ?>
       </div>

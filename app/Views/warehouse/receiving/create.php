@@ -35,7 +35,7 @@ $bootstrapConfig = [
     padding: 8px 12px;
     border: 1px solid var(--jfn-border);
     border-radius: 4px;
-    background-color: #F1F5F9;
+    background-color: var(--bg-surface-alt);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -60,7 +60,7 @@ $bootstrapConfig = [
     font-weight: 700;
     border-color: var(--jfn-border-input);
     color: var(--jfn-text-primary);
-    background-color: #FFFFFF;
+    background-color: var(--bg-surface);
   }
 
   .jfn-supplier-toggle .btn-check:checked + .btn {

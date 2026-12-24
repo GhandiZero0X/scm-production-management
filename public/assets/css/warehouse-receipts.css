@@ -88,7 +88,7 @@
 }
 
 .jfn-note-strip {
-  background-color: #F8FAFC;
+  background-color: var(--bg-surface-alt);
   border: 1px solid var(--jfn-border);
   border-radius: 4px;
   padding: 12px 14px;
@@ -105,7 +105,7 @@
   padding: 8px 12px;
   border: 1px solid var(--jfn-border);
   border-radius: 4px;
-  background-color: #F1F5F9;
+  background-color: var(--bg-surface-alt);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -131,14 +131,14 @@
 
 /* Reference Strip & Claim Conversion Banner */
 .jfn-ref-strip {
-  background-color: #F8FAFC;
+  background-color: var(--bg-surface-alt);
   border: 1px solid var(--jfn-border);
   border-radius: 4px;
   padding: 12px 14px;
 }
 
 .jfn-conversion-banner {
-  background-color: #F8FAFC;
+  background-color: var(--bg-surface-alt);
   border: 1px solid var(--jfn-border);
   border-radius: 4px;
   padding: 10px 14px;
@@ -196,7 +196,7 @@
   font-size: 13px;
   font-weight: 700;
   border: 1px solid var(--jfn-border);
-  background-color: #F1F5F9;
+  background-color: var(--bg-surface-alt);
   color: var(--jfn-text-primary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -210,7 +210,7 @@
 
 /* Modal Metric Strip */
 .jfn-modal-metric-strip {
-  background-color: #F8FAFC;
+  background-color: var(--bg-surface-alt);
   border: 1px solid var(--jfn-border);
   border-radius: 4px;
   padding: 12px 14px;
@@ -224,7 +224,7 @@
 }
 
 .jfn-impact-item {
-  background-color: #F8FAFC;
+  background-color: var(--bg-surface-alt);
   border: 1px solid var(--jfn-border);
   border-radius: 4px;
   padding: 10px 12px;
