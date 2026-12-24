@@ -78,9 +78,9 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
 
 $routes->post('master/users/(:num)/reset-totp', '\Modules\Core\Controllers\Admin\UserMasterController::resetTotp/$1', ['filter' => 'admin_master', 'as' => 'master.users.reset_totp']);
 
-// Detail Kredit Customer & Ubah credit_limit (Manager SO & Direksi/Pimpinan; read-only untuk Admin/Sales)
-$routes->get('master/customers/(:num)/credit', '\Modules\Core\Controllers\Admin\CustomerMasterController::edit/$1', ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so,manajemen,sales', 'as' => 'master.customers.credit']);
-$routes->post('master/customers/(:num)/credit-limit', '\Modules\Core\Controllers\Admin\CustomerMasterController::updateCreditLimit/$1', ['filter' => 'd1_pricing_rbac:err=VAL-029,manager_so,manajemen', 'as' => 'master.customers.credit_limit']);
+// Detail Kredit Customer & Ubah credit_limit (khusus Direksi/Manajemen Pimpinan)
+$routes->get('master/customers/(:num)/credit', '\Modules\Core\Controllers\Admin\CustomerMasterController::edit/$1', ['filter' => 'd1_pricing_rbac:err=VAL-029,manajemen', 'as' => 'master.customers.credit']);
+$routes->post('master/customers/(:num)/credit-limit', '\Modules\Core\Controllers\Admin\CustomerMasterController::updateCreditLimit/$1', ['filter' => 'd1_pricing_rbac:err=VAL-029,manajemen', 'as' => 'master.customers.credit_limit']);
 
 $routes->group('master/export', ['filter' => 'auth'], static function (RouteCollection $routes) {
     $routes->get('(:segment)', '\Modules\Core\Controllers\Admin\MasterDataExportController::export/$1', ['as' => 'master.export']);

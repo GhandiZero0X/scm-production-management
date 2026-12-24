@@ -1169,7 +1169,7 @@
         window.addEventListener(
           'scroll',
           (e) => {
-            if (e.target && e.target.closest && e.target.closest('.jfn-select-menu')) return;
+            if (e.target && e.target.closest && (e.target.closest('.jfn-select-menu') || e.target.closest('.jfn-popover-panel'))) return;
             this._closeAllFloating();
           },
           true

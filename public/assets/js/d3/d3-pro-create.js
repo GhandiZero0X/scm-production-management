@@ -135,6 +135,37 @@
     }
 
     document.getElementById('totalTargetLabel').textContent = totalQty.toLocaleString('id-ID') + ' pcs';
+    form.querySelectorAll('.so-qty, .ret-qty').forEach(qtyEl => {
+      const tr = qtyEl.closest('tr');
+      const chk = tr?.querySelector('.so-check, .ret-check');
+      const rem = parseFloat(qtyEl.dataset.qtyRemaining || '0');
+      const val = parseFloat(qtyEl.value || '0');
+      const isPartial = Boolean(chk && chk.checked && rem > 0 && Number.isFinite(val) && val > 0 && val < rem);
+      qtyEl.classList.toggle('border-warning', isPartial);
+    });
+  };
+
+  const getPartialAllocations = () => {
+    const partials = [];
+    const selector = typeInput.value === 'TAMBAHAN_RETUR'
+      ? '#retTable tbody tr'
+      : '#soTable tbody tr';
+    document.querySelectorAll(selector).forEach(tr => {
+      const chk = tr.querySelector('.so-check, .ret-check');
+      const qtyEl = tr.querySelector('.so-qty, .ret-qty');
+      if (!chk || !chk.checked || !qtyEl) return;
+      const rem = parseFloat(qtyEl.dataset.qtyRemaining || '0');
+      const val = parseFloat(qtyEl.value || '0');
+      if (rem > 0 && Number.isFinite(val) && val > 0 && val < rem) {
+        const pill = tr.querySelector('.jfn-doc-pill');
+        partials.push({
+          doc: pill ? pill.textContent.trim() : 'Dokumen',
+          qty: val,
+          remaining: rem,
+        });
+      }
+    });
+    return partials;
   };
 
   document.getElementById('btnToggleProType')?.addEventListener('click', (e) => {
@@ -325,6 +356,21 @@
       badQty.focus();
       window.JfnERP?.toast?.('Qty alokasi harus >= 1 dan tidak boleh melebihi sisa SO.', 'warning');
       return;
+    }
+    const partials = getPartialAllocations();
+    if (partials.length > 0) {
+      const summaryText = partials
+        .map(p => p.doc + ': ' + p.qty.toLocaleString('id-ID') + ' pcs dari sisa ' + p.remaining.toLocaleString('id-ID') + ' pcs')
+        .join('; ');
+      form.dataset.confirmTitle = 'Periksa Qty Target PRO';
+      form.dataset.confirmMsg = 'Target lebih kecil dari jumlah yang tersedia (' + summaryText + '). Pastikan ini bukan salah ketik. Sisa dokumen akan tetap menunggu PRO berikutnya. Yakin tetap membuat PRO sebagian?';
+      form.dataset.confirmOk = 'Ya, Tetap Buat';
+      form.dataset.confirmVariant = 'warning';
+    } else {
+      form.dataset.confirmTitle = 'Buat PRO?';
+      form.dataset.confirmMsg = 'PRO dan 3 WO (L1, L2, L3) akan dibuat. Bahan belum diminta ke gudang sampai SPBB dirilis.';
+      form.dataset.confirmOk = 'Ya, Buat';
+      form.dataset.confirmVariant = 'primary';
     }
     hiddenBox.innerHTML = '';
     let idx = 0;

@@ -323,8 +323,8 @@ class PpicMasterService implements HppEstimateServiceInterface
             if (! empty($filters['q'])) {
                 $q = trim((string) $filters['q']);
                 $builder->groupStart()
-                    ->ilike('items.code', $q)
-                    ->orIlike('items.name', $q)
+                    ->like('items.code', $q, 'both', null, true)
+                    ->orLike('items.name', $q, 'both', null, true)
                     ->groupEnd();
             }
             if (! empty($filters['item_type'])) {
@@ -544,7 +544,7 @@ class PpicMasterService implements HppEstimateServiceInterface
             $builder->join('items', 'items.id = bom_headers.item_fg_id');
             if (! empty($filters['q'])) {
                 $q = trim((string) $filters['q']);
-                $builder->groupStart()->ilike('items.code', $q)->orIlike('items.name', $q)->groupEnd();
+                $builder->groupStart()->like('items.code', $q, 'both', null, true)->orLike('items.name', $q, 'both', null, true)->groupEnd();
             }
             $statusFilter = match (strtolower(trim((string) ($filters['status'] ?? '')))) {
                 'active' => 'ACTIVE',
