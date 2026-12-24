@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Core;
 
+use App\Libraries\ExcelExportService;
 use CodeIgniter\Test\CIUnitTestCase;
 use Modules\Core\Exceptions\DomainValidationException;
 use Modules\Core\Repositories\MasterLogExportRepositoryInterface;
 use Modules\Core\Services\MasterLogExportService;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use RuntimeException;
 use Tests\Support\D2\InMemoryAuditLogService;
 
@@ -113,7 +115,7 @@ final class MasterLogExportServiceTest extends CIUnitTestCase
         ], $overrides);
     }
 
-    public function testCsvExportIncludesAll21AuditColumnsBomAndWibTimestamp(): void
+    public function testExcelExportIncludesAll21AuditColumnsAndWibTimestamp(): void
     {
         $rowNulls = $this->sampleRow([
             'id'              => 102,
@@ -125,19 +127,18 @@ final class MasterLogExportServiceTest extends CIUnitTestCase
         ]);
 
         $service = $this->makeService([$this->sampleRow(), $rowNulls], $audit);
-        $result  = $service->exportCsv(['domain_code' => 'D3'], $this->actor('manager_so'));
+        $result  = $service->exportExcel(['domain_code' => 'D3'], $this->actor('manager_sales'));
 
-        $this->assertSame('master_log_activity_20261218_091530.csv', $result['filename']);
-        $this->assertSame('text/csv; charset=UTF-8', $result['mime']);
+        $this->assertSame('master_log_activity_20261218_091530.xlsx', $result['filename']);
+        $this->assertSame(ExcelExportService::MIME_XLSX, $result['mime']);
         $this->assertSame(2, $result['row_count']);
-        $this->assertStringStartsWith("\xEF\xBB\xBF", $result['content']);
+        $this->assertSame('XLSX', $result['format']);
+        $this->assertStringStartsWith("PK\x03\x04", $result['content']);
 
-        $rawCsv = substr($result['content'], 3);
-        $lines  = preg_split("/\r\n|\n|\r/", trim($rawCsv));
-        $this->assertIsArray($lines);
-        $this->assertCount(3, $lines);
+        $rows = $this->xlsxRows($result['content']);
+        $this->assertCount(3, $rows);
 
-        $headers = str_getcsv($lines[0], ',', '"', '');
+        $headers = array_map(static fn ($v): string => (string) ($v ?? ''), $rows[0]);
         $this->assertSame([
             'ID',
             'Waktu',
@@ -163,10 +164,10 @@ final class MasterLogExportServiceTest extends CIUnitTestCase
         ], $headers);
         $this->assertCount(21, $headers);
 
-        $firstData = str_getcsv($lines[1], ',', '"', '');
-        $this->assertSame('101', $firstData[0]);
+        $firstData = $rows[1];
+        $this->assertSame(101, $firstData[0]);
         $this->assertSame('2026-12-18 08:30:05 +07:00', $firstData[1]);
-        $this->assertSame('5', $firstData[2]);
+        $this->assertSame(5, $firstData[2]);
         $this->assertSame('prod_jfn', $firstData[3]);
         $this->assertSame('Budi Produksi', $firstData[4]);
         $this->assertSame('production', $firstData[5]);
@@ -175,10 +176,10 @@ final class MasterLogExportServiceTest extends CIUnitTestCase
         $this->assertSame('RECORD_LEFTOVER', $firstData[8]);
         $this->assertSame('SUCCESS', $firstData[9]);
         $this->assertSame('work_orders', $firstData[10]);
-        $this->assertSame('42', $firstData[11]);
+        $this->assertSame(42, $firstData[11]);
         $this->assertSame('WO-202612-0001-L1', $firstData[12]);
         $this->assertSame('WO-202612-0001-L1', $firstData[13]);
-        $this->assertSame('77', $firstData[14]);
+        $this->assertSame(77, $firstData[14]);
         $this->assertSame('{"qty_leftover":"0.0000"}', $firstData[15]);
         $this->assertSame('{"qty_leftover":"2.0000","qty_consumed":"253.0000"}', $firstData[16]);
         $this->assertSame('{"warehouse":"WH-PROD","batch":"BTH-RM-202612-001"}', $firstData[17]);
@@ -186,14 +187,14 @@ final class MasterLogExportServiceTest extends CIUnitTestCase
         $this->assertSame('Chrome/130.0', $firstData[19]);
         $this->assertSame('app', $firstData[20]);
 
-        $secondData = str_getcsv($lines[2], ',', '"', '');
-        $this->assertSame('', $secondData[14]); // parent_spbb_id null
-        $this->assertSame('', $secondData[15]); // old_values null
-        $this->assertSame('', $secondData[16]); // new_values null
-        $this->assertSame('', $secondData[17]); // payload empty
+        $secondData = $rows[2];
+        $this->assertSame('', (string) ($secondData[14] ?? '')); // parent_spbb_id null
+        $this->assertSame('', (string) ($secondData[15] ?? '')); // old_values null
+        $this->assertSame('', (string) ($secondData[16] ?? '')); // new_values null
+        $this->assertSame('', (string) ($secondData[17] ?? '')); // payload empty
     }
 
-    public function testCsvSanitizesFormulaInjectionValues(): void
+    public function testExcelSanitizesFormulaInjectionValues(): void
     {
         $this->assertSame("'=SUM(A1)", MasterLogExportService::sanitizeCsvCell('=SUM(A1)'));
         $this->assertSame("'+cmd", MasterLogExportService::sanitizeCsvCell('+cmd'));
@@ -211,12 +212,13 @@ final class MasterLogExportServiceTest extends CIUnitTestCase
         ]);
 
         $service = $this->makeService([$evilRow], $audit);
-        $result  = $service->exportCsv([], $this->actor());
+        $result  = $service->exportExcel([], $this->actor());
+        $text    = $this->xlsxToText($result['content']);
 
-        $this->assertStringContainsString("'=SUM(A1)", $result['content']);
-        $this->assertStringContainsString("'+cmd", $result['content']);
-        $this->assertStringContainsString("'-1+1", $result['content']);
-        $this->assertStringContainsString("'@evil", $result['content']);
+        $this->assertStringContainsString("'=SUM(A1)", $text);
+        $this->assertStringContainsString("'+cmd", $text);
+        $this->assertStringContainsString("'-1+1", $text);
+        $this->assertStringContainsString("'@evil", $text);
     }
 
     public function testRedactsSensitiveCredentialsInOldNewValuesAndPayload(): void
@@ -249,9 +251,10 @@ final class MasterLogExportServiceTest extends CIUnitTestCase
             ],
         ]);
 
-        $service   = $this->makeService([$sensitiveRow], $audit);
-        $csvResult = $service->exportCsv([], $this->actor());
-        $pdfResult = $service->exportPdf([], $this->actor());
+        $service     = $this->makeService([$sensitiveRow], $audit);
+        $excelResult = $service->exportExcel([], $this->actor());
+        $excelText   = $this->xlsxToText($excelResult['content']);
+        $pdfResult   = $service->exportPdf([], $this->actor());
 
         $forbiddenStrings = [
             'OldSecretHash123',
@@ -270,12 +273,12 @@ final class MasterLogExportServiceTest extends CIUnitTestCase
         ];
 
         foreach ($forbiddenStrings as $secret) {
-            $this->assertStringNotContainsString($secret, $csvResult['content']);
+            $this->assertStringNotContainsString($secret, $excelText);
             $this->assertStringNotContainsString($secret, (string) $pdfResult['html_preview']);
         }
 
-        $this->assertStringContainsString('tetap tampil', $csvResult['content']);
-        $this->assertStringContainsString('TOTP', $csvResult['content']);
+        $this->assertStringContainsString('tetap tampil', $excelText);
+        $this->assertStringContainsString('TOTP', $excelText);
         $this->assertStringContainsString('Baru', (string) $pdfResult['html_preview']);
     }
 
@@ -327,7 +330,7 @@ final class MasterLogExportServiceTest extends CIUnitTestCase
         $service = $this->makeService([$this->sampleRow()], $audit);
 
         try {
-            $service->exportCsv(['start_date' => '2026-12-20', 'end_date' => '2026-12-01'], $this->actor());
+            $service->exportExcel(['start_date' => '2026-12-20', 'end_date' => '2026-12-01'], $this->actor());
             $this->fail('Expected DomainValidationException VAL-125.');
         } catch (DomainValidationException $e) {
             $this->assertSame('VAL-125', $e->getErrorCode());
@@ -351,10 +354,10 @@ final class MasterLogExportServiceTest extends CIUnitTestCase
 
     public function testRejectsOverLimitRowsWithVal127(): void
     {
-        $csvService = $this->makeService([$this->sampleRow()], $audit, 10001);
+        $xlsxService = $this->makeService([$this->sampleRow()], $audit, 10001);
         try {
-            $csvService->exportCsv([], $this->actor());
-            $this->fail('Expected VAL-127 for CSV > 10.000 rows.');
+            $xlsxService->exportExcel([], $this->actor());
+            $this->fail('Expected VAL-127 for XLSX > 10.000 rows.');
         } catch (DomainValidationException $e) {
             $this->assertSame('VAL-127', $e->getErrorCode());
             $this->assertSame(422, $e->getHttpStatus());
@@ -378,7 +381,7 @@ final class MasterLogExportServiceTest extends CIUnitTestCase
             $service = $this->makeService([$this->sampleRow()], $audit);
 
             try {
-                $service->exportCsv([], $this->actor($role));
+                $service->exportExcel([], $this->actor($role));
                 $this->fail("Expected 403 VAL-123 for role {$role}");
             } catch (DomainValidationException $e) {
                 $this->assertSame(403, $e->getHttpStatus());
@@ -394,20 +397,22 @@ final class MasterLogExportServiceTest extends CIUnitTestCase
 
     public function testRejectsUnsupportedFormatWithVal124AndLogsAccessDenied(): void
     {
-        $service = $this->makeService([$this->sampleRow()], $audit);
+        foreach (['csv', 'xml'] as $badFormat) {
+            $service = $this->makeService([$this->sampleRow()], $audit);
 
-        try {
-            $service->export('xlsx', [], $this->actor());
-            $this->fail('Expected 403 VAL-124 for unsupported format.');
-        } catch (DomainValidationException $e) {
-            $this->assertSame(403, $e->getHttpStatus());
-            $this->assertSame('VAL-124', $e->getErrorCode());
+            try {
+                $service->export($badFormat, [], $this->actor());
+                $this->fail('Expected 403 VAL-124 for unsupported format: ' . $badFormat);
+            } catch (DomainValidationException $e) {
+                $this->assertSame(403, $e->getHttpStatus());
+                $this->assertSame('VAL-124', $e->getErrorCode());
+            }
+
+            $this->assertCount(1, $audit->records);
+            $this->assertSame('SECURITY', $audit->records[0]['event_category']);
+            $this->assertSame('ACCESS_DENIED', $audit->records[0]['action']);
+            $this->assertSame('FAILED', $audit->records[0]['status']);
         }
-
-        $this->assertCount(1, $audit->records);
-        $this->assertSame('SECURITY', $audit->records[0]['event_category']);
-        $this->assertSame('ACCESS_DENIED', $audit->records[0]['action']);
-        $this->assertSame('FAILED', $audit->records[0]['status']);
     }
 
     public function testHandlesPdfRenderFailureSafelyWithVal129(): void
@@ -432,17 +437,17 @@ final class MasterLogExportServiceTest extends CIUnitTestCase
         }
     }
 
-    public function testRecordsExportAuditLogOnSuccessfulCsvAndPdfExports(): void
+    public function testRecordsExportAuditLogOnSuccessfulExcelAndPdfExports(): void
     {
         $service = $this->makeService([$this->sampleRow()], $audit);
         $filters = ['domain_code' => 'D3', 'status' => 'SUCCESS'];
 
-        $service->exportCsv($filters, $this->actor('admin_master'));
-        $service->exportPdf($filters, $this->actor('manager_so'));
+        $service->exportExcel($filters, $this->actor('admin_master'));
+        $service->exportPdf($filters, $this->actor('manager_sales'));
 
         $this->assertCount(2, $audit->records);
 
-        foreach (['CSV', 'PDF'] as $idx => $expectedFormat) {
+        foreach (['XLSX', 'PDF'] as $idx => $expectedFormat) {
             $log = $audit->records[$idx];
             $this->assertSame('EXPORT', $log['event_category']);
             $this->assertSame('SYS', $log['domain_code']);
@@ -454,5 +459,32 @@ final class MasterLogExportServiceTest extends CIUnitTestCase
             $this->assertSame($filters, $log['payload']['filters'] ?? null);
             $this->assertSame(1, $log['payload']['row_count'] ?? null);
         }
+    }
+
+    /**
+     * @return list<list<mixed>>
+     */
+    private function xlsxRows(string $binary): array
+    {
+        $tmpFile = tempnam(sys_get_temp_dir(), 'log-xlsx-');
+        $this->assertIsString($tmpFile);
+        try {
+            file_put_contents($tmpFile, $binary);
+            $sheet = IOFactory::load($tmpFile)->getActiveSheet();
+
+            return $sheet->toArray(null, true, false, false);
+        } finally {
+            @unlink($tmpFile);
+        }
+    }
+
+    private function xlsxToText(string $binary): string
+    {
+        $lines = [];
+        foreach ($this->xlsxRows($binary) as $row) {
+            $lines[] = implode(' | ', array_map(static fn ($v): string => (string) ($v ?? ''), $row));
+        }
+
+        return implode("\n", $lines);
     }
 }

@@ -750,7 +750,7 @@ class AdminDashboardService
             $row['active_count']   = (int) ($st['active'] ?? 0);
             $row['inactive_count'] = (int) ($st['inactive'] ?? 0);
             $row['last_updated']   = (string) ($st['last_updated'] ?? '-');
-            $row['export_url']     = site_url('admin/export/' . $key . '?format=csv');
+            $row['export_url']     = site_url('admin/export/' . $key . '?format=xlsx');
         }
 
         return $rows;

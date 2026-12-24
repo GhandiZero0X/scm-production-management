@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\D4\Controllers;
 
 use App\Controllers\BaseController;
+use App\Libraries\ExcelExportService;
 use App\Libraries\RoleDashboardService;
 use App\Modules\D3\Services\SimplePdfBuilder;
 use App\Modules\D4\Exceptions\DomainValidationException;
@@ -238,11 +239,11 @@ class QcParameters extends BaseController
         }
     }
 
-    public function exportCsv(): ResponseInterface
+    public function exportExcel(): ResponseInterface
     {
         $filters = $this->filters();
         $rows    = $this->service->list($filters, $this->actor());
-        $lines   = [[
+        $headers = [
             'Kode',
             'Nama Parameter',
             'Tahap Inspeksi',
@@ -252,37 +253,40 @@ class QcParameters extends BaseController
             'Label Gagal',
             'Wajib',
             'Status',
-        ]];
+        ];
+        $dataRows = [];
 
         foreach ($rows as $row) {
-            $lines[] = [
-                $this->sanitizeCsvCell((string) ($row['code'] ?? '')),
-                $this->sanitizeCsvCell((string) ($row['name'] ?? '')),
-                $this->sanitizeCsvCell((string) ($row['stage_short_label'] ?? '')),
-                $this->sanitizeCsvCell((string) ($row['data_type_label'] ?? '')),
-                $this->sanitizeCsvCell((string) ($row['standard_limit_display'] ?? '')),
-                $this->sanitizeCsvCell((string) ($row['pass_label'] ?? '')),
-                $this->sanitizeCsvCell((string) ($row['fail_label'] ?? '')),
+            $dataRows[] = [
+                (string) ($row['code'] ?? ''),
+                (string) ($row['name'] ?? ''),
+                (string) ($row['stage_short_label'] ?? ''),
+                (string) ($row['data_type_label'] ?? ''),
+                (string) ($row['standard_limit_display'] ?? ''),
+                (string) ($row['pass_label'] ?? ''),
+                (string) ($row['fail_label'] ?? ''),
                 ! empty($row['is_mandatory']) ? 'Wajib' : 'Opsional',
                 ! empty($row['is_active']) ? 'Aktif' : 'Nonaktif',
             ];
         }
 
-        $this->recordExportAudit('CSV', 'Master Parameter QC CSV (' . count($rows) . ' baris)');
+        $this->recordExportAudit('XLSX', 'Master Parameter QC Excel (' . count($rows) . ' baris)');
 
-        $handle = fopen('php://temp', 'r+');
-        fwrite($handle, "\xEF\xBB\xBF");
-        foreach ($lines as $line) {
-            fputcsv($handle, $line, ';');
-        }
-        rewind($handle);
-        $content = stream_get_contents($handle);
-        fclose($handle);
+        $excel   = new ExcelExportService();
+        $content = $excel->generate('Master Parameter QC', $headers, $dataRows, []);
 
         return $this->response
-            ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
-            ->setHeader('Content-Disposition', 'attachment; filename="master-parameter-qc.csv"')
-            ->setBody((string) $content);
+            ->setStatusCode(200)
+            ->setHeader('Content-Type', ExcelExportService::MIME_XLSX)
+            ->setHeader('Content-Disposition', 'attachment; filename="master-parameter-qc.xlsx"')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+            ->setBody($content);
+    }
+
+    public function exportCsv(): ResponseInterface
+    {
+        return $this->exportExcel();
     }
 
     public function exportPdf(): ResponseInterface
@@ -392,8 +396,9 @@ class QcParameters extends BaseController
             'dashboardUrl'  => $dashUrl,
             'canWrite'      => in_array($roleCode, QcParameterService::WRITE_ROLES, true),
             'canDeactivate' => in_array($roleCode, QcParameterService::DEACTIVATE_ROLES, true),
-            'canExportCsv'  => in_array($roleCode, ['admin_master', 'qc_inspector'], true),
-            'canExportPdf'  => $roleCode === 'qc_inspector',
+            'canExportExcel' => in_array($roleCode, ['admin_master', 'qc_inspector'], true),
+            'canExportCsv'   => in_array($roleCode, ['admin_master', 'qc_inspector'], true),
+            'canExportPdf'   => $roleCode === 'qc_inspector',
             'success'       => session()->getFlashdata('success'),
             'error'         => session()->getFlashdata('error'),
             'breadcrumbs'   => [

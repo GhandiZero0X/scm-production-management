@@ -164,16 +164,16 @@
             const qtyVal = preset ? this.cleanNum(preset.qty_ordered, 1) : 1;
 
             tr.innerHTML = `
-        <td style="min-width:210px;">
+        <td>
           <select name="items[${idx}][item_id]" class="form-select form-select-sm js-so-item" required>
             ${itemsOptions}
           </select>
         </td>
-        <td style="min-width:155px;">
+        <td>
           <select name="items[${idx}][unit_id]" class="form-select form-select-sm js-so-unit" required></select>
-          <span class="jfn-so-submeta js-unit-conv-note" style="white-space:nowrap;">1 PCS = 1 PCS</span>
+          <span class="jfn-so-submeta js-unit-conv-note d-block">1 PCS = 1 PCS</span>
         </td>
-        <td style="min-width:120px; width:130px;">
+        <td class="jfn-num">
           <input
             type="number"
             step="1"
@@ -181,25 +181,25 @@
             name="items[${idx}][qty_ordered]"
             value="${this.escapeText(qtyVal)}"
             class="form-control form-control-sm text-end jfn-mono js-so-qty"
-            style="min-width:90px; width:100%; color:#111827; background-color:#ffffff;"
+            style="width:100%; color:#111827; background-color:#ffffff;"
             required
           >
-          <span class="jfn-so-submeta text-end js-qty-base-note" style="white-space:nowrap;">= 1 PCS</span>
+          <span class="jfn-so-submeta text-end js-qty-base-note d-block">= 1 PCS</span>
         </td>
         <td class="jfn-num">
           <div class="fw-semibold jfn-mono js-cell-hpp">Rp 0</div>
-          <span class="jfn-so-submeta js-cell-hpp-base">Rp 0/PCS</span>
+          <span class="jfn-so-submeta js-cell-hpp-base d-block">Rp 0/PCS</span>
         </td>
         <td class="jfn-num">
           <div class="fw-semibold jfn-mono js-cell-floor">Rp 0</div>
-          <span class="jfn-so-submeta js-cell-floor-base">Rp 0/PCS</span>
+          <span class="jfn-so-submeta js-cell-floor-base d-block">Rp 0/PCS</span>
         </td>
         <td class="jfn-num">
           <div class="fw-semibold jfn-mono js-cell-normal">Rp 0</div>
-          <span class="jfn-so-submeta js-cell-normal-base">Rp 0/PCS</span>
+          <span class="jfn-so-submeta js-cell-normal-base d-block">Rp 0/PCS</span>
         </td>
-        <td class="jfn-num" style="min-width:150px;">
-          <div class="d-flex flex-column align-items-end gap-1">
+        <td class="jfn-num">
+          <div class="d-flex flex-column align-items-end gap-0">
             <button type="button" class="jfn-chip jfn-chip-amber jfn-mono js-tier-pop-btn" data-jfn-popover-target="tierPop_${idx}">
               - Rp 0 <i class="bi bi-chevron-down small"></i>
             </button>
@@ -212,11 +212,11 @@
         </td>
         <td class="jfn-num">
           <div class="fw-semibold jfn-mono js-cell-net-unit">Rp 0</div>
-          <span class="jfn-so-submeta js-cell-net-base">Rp 0/PCS</span>
+          <span class="jfn-so-submeta js-cell-net-base d-block">Rp 0/PCS</span>
         </td>
         <td class="jfn-num fw-bold jfn-mono js-cell-subtotal">Rp 0</td>
-        <td class="jfn-nowrap js-cell-zone">
-          <span class="jfn-chip jfn-chip-green">Zona Aman</span>
+        <td class="text-center js-cell-zone">
+          <span class="jfn-chip jfn-chip-green">Aman</span>
         </td>
         <td class="text-center">
           <button type="button" class="btn-jfn-ghost btn-jfn-sm text-danger js-remove-row" title="Hapus baris">
@@ -374,15 +374,15 @@
 
                 tr.querySelector('.js-unit-conv-note').textContent = `1 ${unitCode} = ${this.formatQty(factor)} PCS`;
                 tr.querySelector('.js-qty-base-note').textContent = `= ${this.formatQty(qtyBase)} PCS`;
-                tr.querySelector('.js-cell-hpp').textContent = `${this.formatMoney(hppUnit)}/${unitCode}`;
+                tr.querySelector('.js-cell-hpp').textContent = this.formatMoney(hppUnit);
                 tr.querySelector('.js-cell-hpp-base').textContent = `${this.formatMoney(hppBase)}/PCS`;
-                tr.querySelector('.js-cell-floor').textContent = `${this.formatMoney(floorUnit)}/${unitCode}`;
+                tr.querySelector('.js-cell-floor').textContent = this.formatMoney(floorUnit);
                 tr.querySelector('.js-cell-floor-base').textContent = `${this.formatMoney(floorBase)}/PCS`;
-                tr.querySelector('.js-cell-normal').textContent = `${this.formatMoney(normalUnit)}/${unitCode}`;
+                tr.querySelector('.js-cell-normal').textContent = this.formatMoney(normalUnit);
                 tr.querySelector('.js-cell-normal-base').textContent = `${this.formatMoney(normalBase)}/PCS`;
                 tr.querySelector('.js-tier-pop-btn').innerHTML = `- ${this.formatMoney(finalDisc)} <i class="bi bi-chevron-down small"></i>`;
                 tr.querySelector('.js-scheme-badge-note').textContent = `${scheme.method || 'PROGRESIF'}`;
-                tr.querySelector('.js-cell-net-unit').textContent = `${this.formatMoney(netUnit)}/${unitCode}`;
+                tr.querySelector('.js-cell-net-unit').textContent = this.formatMoney(netUnit);
                 tr.querySelector('.js-cell-net-base').textContent = `${this.formatMoney(netBase)}/PCS`;
                 tr.querySelector('.js-cell-subtotal').textContent = this.formatMoney(lineNet);
 
@@ -391,12 +391,12 @@
                 if (netBase < hppBase) {
                     hasDanger = true;
                     tr.classList.add('is-danger-row');
-                    zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-red">Zona Bahaya</span>`;
+                    zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-red" style="font-size:11px; padding:2px 6px;">Bahaya</span>`;
                 } else if (netBase < floorBase) {
                     hasWarning = true;
-                    zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-amber">Zona Peringatan</span>`;
+                    zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-amber" style="font-size:11px; padding:2px 6px;">Peringatan</span>`;
                 } else {
-                    zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-green">Zona Aman</span>`;
+                    zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-green" style="font-size:11px; padding:2px 6px;">Aman</span>`;
                 }
 
                 const popBody = document.querySelector(`#tierPop_${idx} .js-tier-breakdown-body`);

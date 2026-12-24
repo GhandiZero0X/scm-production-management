@@ -41,39 +41,46 @@ class AuditLogController extends BaseController
                 ->with('error', 'Anda tidak memiliki hak akses untuk melihat Master Log Activity.');
         }
 
-        $isAuditRoute = str_starts_with(trim(uri_string(), '/'), 'audit/');
-        $exportCsvUrl = $isAuditRoute ? site_url('audit/logs/export/csv') : site_url('admin/logs/export/csv');
-        $exportPdfUrl = $isAuditRoute ? site_url('audit/logs/export/pdf') : site_url('admin/logs/export/pdf');
+        $isAuditRoute   = str_starts_with(trim(uri_string(), '/'), 'audit/');
+        $exportExcelUrl = $isAuditRoute ? site_url('audit/logs/export/xlsx') : site_url('admin/logs/export/xlsx');
+        $exportPdfUrl   = $isAuditRoute ? site_url('audit/logs/export/pdf') : site_url('admin/logs/export/pdf');
 
         return view('admin/logs/index', [
-            'title'        => 'Master Log Activity — PT Jatim Food Nusantara',
-            'pageTitle'    => 'Master Log Activity',
-            'domainCode'   => 'SYS',
-            'activeMenu'   => $roleCode === 'admin_master' ? 'audit_log_admin' : 'audit_log_mgmt',
-            'breadcrumbs'  => [
+            'title'          => 'Master Log Activity — PT Jatim Food Nusantara',
+            'pageTitle'      => 'Master Log Activity',
+            'domainCode'     => 'SYS',
+            'activeMenu'     => $roleCode === 'admin_master' ? 'audit_log_admin' : 'audit_log_mgmt',
+            'breadcrumbs'    => [
                 ['label' => 'Audit & Monitoring'],
                 ['label' => 'Master Log Activity'],
             ],
-            'actors'       => $this->auditLog->getActorOptions(),
-            'apiBaseUrl'   => site_url('api/v1/logs/activities'),
-            'exportUrl'    => $exportCsvUrl,
-            'exportCsvUrl' => $exportCsvUrl,
-            'exportPdfUrl' => $exportPdfUrl,
-            'canExportCsv' => in_array($roleCode, MasterLogExportService::ALLOWED_CSV_ROLES, true),
-            'canExportPdf' => in_array($roleCode, MasterLogExportService::ALLOWED_PDF_ROLES, true),
+            'actors'         => $this->auditLog->getActorOptions(),
+            'apiBaseUrl'     => site_url('api/v1/logs/activities'),
+            'exportUrl'      => $exportExcelUrl,
+            'exportExcelUrl' => $exportExcelUrl,
+            'exportCsvUrl'   => $exportExcelUrl,
+            'exportPdfUrl'   => $exportPdfUrl,
+            'canExportExcel' => in_array($roleCode, MasterLogExportService::ALLOWED_XLSX_ROLES, true),
+            'canExportCsv'   => in_array($roleCode, MasterLogExportService::ALLOWED_XLSX_ROLES, true),
+            'canExportPdf'   => in_array($roleCode, MasterLogExportService::ALLOWED_PDF_ROLES, true),
         ]);
     }
 
     public function export(): ResponseInterface
     {
-        $format = trim((string) ($this->request->getGet('format') ?? 'csv'));
+        $format = trim((string) ($this->request->getGet('format') ?? 'xlsx'));
 
         return $this->runExport($format);
     }
 
+    public function exportExcel(): ResponseInterface
+    {
+        return $this->runExport('xlsx');
+    }
+
     public function exportCsv(): ResponseInterface
     {
-        return $this->runExport('csv');
+        return $this->runExport('xlsx');
     }
 
     public function exportPdf(): ResponseInterface
