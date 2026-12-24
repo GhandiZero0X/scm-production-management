@@ -82,7 +82,7 @@ class AdminMasterFilter implements FilterInterface
             } catch (DomainValidationException|\Throwable) {
                 // ignore
             }
-            $session->remove(['user_id', 'full_name', 'username', 'email', 'role_id', 'role_code', 'role_name', 'domain_code', 'permissions', 'is_logged_in', 'mfa_verified', 'login_started_at', 'last_activity', 'session_token', 'is_dev_fallback']);
+            $session->remove(['user_id', 'full_name', 'username', 'email', 'role_id', 'role_code', 'role_name', 'domain_code', 'permissions', 'is_logged_in', 'mfa_verified', 'login_started_at', 'last_activity', 'screen_locked', 'locked_at', 'lock_return_url', 'session_token', 'is_dev_fallback']);
             $session->regenerate(true);
             $msg = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
             if ($isJson) {
@@ -93,25 +93,10 @@ class AdminMasterFilter implements FilterInterface
                 ->with('error', $msg);
         }
 
-        $autoLogoutEnabled = $session->get('auto_logout_enabled') !== false;
-        if ($autoLogoutEnabled && $lastActivity > 0 && (time() - $lastActivity) > $authService->getIdleTimeoutSeconds()) {
-            try {
-                $authService->checkIdleTimeout($lastActivity, $sessionUser, $reqCtx);
-            } catch (DomainValidationException|\Throwable) {
-                // ignore
-            }
-            $session->remove(['user_id', 'full_name', 'username', 'email', 'role_id', 'role_code', 'role_name', 'domain_code', 'permissions', 'is_logged_in', 'mfa_verified', 'login_started_at', 'last_activity', 'session_token', 'is_dev_fallback']);
-            $session->regenerate(true);
-            $msg = 'Sesi berakhir karena tidak ada aktivitas selama 1 jam. Silakan login kembali.';
-            if ($isJson) {
-                return $this->jsonError(401, 'VAL-009', $msg);
-            }
-
-            return redirect()->to(site_url('login?session_notice=idle_1h'))
-                ->with('error', $msg);
+        $lockResponse = (new AuthFilter())->enforceScreenLockAndRefreshActivity($request, $session, $isJson);
+        if ($lockResponse !== null) {
+            return $lockResponse;
         }
-
-        $session->set('last_activity', time());
 
         if ((string) $session->get('role_code') !== 'admin_master') {
             $msg = 'Anda tidak memiliki hak akses untuk aksi ini.';

@@ -142,6 +142,16 @@
           },
         });
 
+        if (res.status === 423) {
+          stopPolling();
+          if (window.JfnERP && typeof window.JfnERP.redirectToLockScreen === 'function') {
+            window.JfnERP.redirectToLockScreen();
+          } else {
+            window.location.replace(body.dataset.jfnLockScreenUrl || '/auth/lock-screen');
+          }
+          return;
+        }
+
         if (res.status === 401 || res.status === 403 || (res.redirected && res.url && res.url.includes('/login'))) {
           stopPolling();
           return;
@@ -602,6 +612,16 @@
             'X-Jfn-Background-Poll': '1',
           },
         });
+
+        if (res.status === 423) {
+          stopPolling();
+          if (window.JfnERP && typeof window.JfnERP.redirectToLockScreen === 'function') {
+            window.JfnERP.redirectToLockScreen();
+          } else {
+            window.location.replace(body.dataset.jfnLockScreenUrl || '/auth/lock-screen');
+          }
+          return;
+        }
 
         if (res.status === 401 || res.status === 403 || (res.redirected && res.url && res.url.includes('/login'))) {
           stopPolling();

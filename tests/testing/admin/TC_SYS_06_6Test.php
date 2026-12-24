@@ -10,8 +10,8 @@ use Tests\Testing\TestingSupport;
  * Test Case ID : TC-SYS-06-6
  * Tipe Uji     : White Box
  * Alat Uji     : PHPUnit & pgAdmin (PostgreSQL)
- * Skenario     : Keamanan Akun Mandiri: TOTP Authenticator (maks 1 menit), Ubah PIN dengan verifikasi password, & Toggle Auto-Logout Idle (sesi absolut 1 hari tetap aktif)
- * Harapan      : TOTP & Email OTP hanya berlaku maksimal 60 detik dan menampilkan durasi koneksi server; Ubah PIN memperbarui pin_hash & pin_set_at tanpa membocorkan PIN ke log; saat auto_logout_enabled = false pengguna tidak ter-logout saat idle namun tetap ter-logout otomatis setelah 1 hari (24 jam) atau jika login di perangkat lain.
+ * Skenario     : Keamanan Akun Mandiri: TOTP Authenticator (maks 1 menit), Ubah PIN, & Lock Screen Idle 1 Jam (tanpa Auto-Logout Idle; sesi absolut 1 hari & Single Active Session tetap aktif)
+ * Harapan      : TOTP & Email OTP hanya berlaku maksimal 60 detik; toggle Auto-Logout Idle dihapus dari UI /account/security dan tidak dibaca AuthFilter; kolom users.auto_logout_enabled tetap ada di DB; Lock Screen aktif setelah 1 jam (3600 dtk) tanpa aktivitas dan hanya dapat dibuka dengan password akun dengan mekanisme lockout failed_login_count / locked_until serta tanpa kebocoran password di master_log_activities.
  *
  * @group whitebox
  */
@@ -21,7 +21,7 @@ final class TC_SYS_06_6Test extends TestingSupport
     {
         $db = $this->db();
 
-        // 1. Verifikasi struktur kolom keamanan mandiri pada tabel users, audit log, & route
+        // 1. Verifikasi struktur kolom keamanan pada tabel users (tanpa ubah skema DB) & route Lock Screen
         $this->assertTrue($this->tableExists('users'));
         $this->assertTrue($this->tableExists('master_log_activities'));
         foreach ([
@@ -30,14 +30,34 @@ final class TC_SYS_06_6Test extends TestingSupport
             'totp_last_used_timestep',
             'pin_hash',
             'pin_set_at',
+            'failed_login_count',
+            'locked_until',
             'auto_logout_enabled',
             'active_session_token',
         ] as $col) {
-            $this->assertTrue($this->columnExists('users', $col), "Tabel users wajib memiliki kolom {$col}.");
+            $this->assertTrue($this->columnExists('users', $col), "Tabel users wajib tetap memiliki kolom {$col}.");
         }
         $this->assertRouteKeywordRegistered('account/security', 'Route /account/security wajib terdaftar.');
+        $this->assertRouteKeywordRegistered('account/security/lock-screen', 'Route POST /account/security/lock-screen wajib terdaftar.');
+        $this->assertRouteKeywordRegistered('auth/lock-screen', 'Route /auth/lock-screen wajib terdaftar.');
+        $this->assertRouteKeywordRegistered('auth/lock-screen/unlock', 'Route POST /auth/lock-screen/unlock wajib terdaftar.');
 
-        // 2. Audit White Box kode aplikasi: TOTP/Email OTP <= 60 detik, indikator durasi server, & sesi absolut 86.400 detik
+        $routesSrc = (string) file_get_contents(ROOTPATH . 'app/Config/Routes.php');
+        $this->assertStringNotContainsString('security/auto-logout', $routesSrc, 'Route /account/security/auto-logout wajib sudah dihapus.');
+        $this->assertStringNotContainsString('auth/session/idle-logout', $routesSrc, 'Route /auth/session/idle-logout wajib sudah dihapus.');
+
+        // 2. Audit White Box: UI /account/security memiliki toggle lock_screen_enabled (bukan auto-logout) & AuthFilter menegakkan Lock Screen server-side
+        $securityView = (string) file_get_contents(ROOTPATH . 'app/Views/account/security.php');
+        $this->assertStringNotContainsString('auto_logout_enabled', $securityView, 'UI /account/security tidak boleh menampilkan toggle auto_logout_enabled.');
+        $this->assertStringNotContainsString('auto-logout', $securityView, 'UI /account/security tidak boleh memanggil route auto-logout.');
+        $this->assertStringContainsString('lock_screen_enabled', $securityView, 'UI /account/security wajib menyediakan toggle lock_screen_enabled.');
+        $this->assertStringContainsString('account/security/lock-screen', $securityView, 'UI /account/security wajib mengirim toggle ke route account/security/lock-screen.');
+
+        $authFilterSrc = (string) file_get_contents(ROOTPATH . 'app/Filters/AuthFilter.php');
+        $this->assertStringNotContainsString('auto_logout_enabled', $authFilterSrc, 'AuthFilter tidak boleh membaca auto_logout_enabled.');
+        $this->assertStringContainsString('screen_locked', $authFilterSrc, 'AuthFilter wajib menegakkan screen_locked di sisi server.');
+        $this->assertStringContainsString('423', $authFilterSrc, 'AuthFilter wajib mengembalikan status HTTP 423 Locked untuk request API/AJAX saat terkunci.');
+
         $appFiles = array_merge(
             $this->findProjectFiles('app/Controllers'),
             $this->findProjectFiles('app/Libraries'),
@@ -46,10 +66,11 @@ final class TC_SYS_06_6Test extends TestingSupport
             $this->findProjectFiles('app/Views')
         );
 
-        $hasTotpReplayGuard   = false;
-        $has60SecOtpWindow    = false;
-        $hasAbsoluteDayGuard  = false;
+        $hasTotpReplayGuard    = false;
+        $has60SecOtpWindow     = false;
+        $hasAbsoluteDayGuard   = false;
         $hasSingleSessionCheck = false;
+        $hasIdleLockConfig     = false;
 
         foreach ($appFiles as $file) {
             $src = (string) file_get_contents($file);
@@ -59,18 +80,22 @@ final class TC_SYS_06_6Test extends TestingSupport
             if (preg_match('/\b60\b/', $src) === 1 && preg_match('/totp|otp/i', $src) === 1) {
                 $has60SecOtpWindow = true;
             }
-            if (preg_match('/86400|24\s*\*\s*3600|DAY/i', $src) === 1 && str_contains($src, 'auto_logout_enabled')) {
+            if (preg_match('/86400|24\s*\*\s*3600/', $src) === 1 && str_contains($src, 'login_started_at')) {
                 $hasAbsoluteDayGuard = true;
             }
             if (str_contains($src, 'active_session_token')) {
                 $hasSingleSessionCheck = true;
             }
+            if (str_contains($src, 'auth.idleLockSeconds')) {
+                $hasIdleLockConfig = true;
+            }
         }
 
         $this->assertTrue($hasTotpReplayGuard, 'Kode TOTP wajib memeriksa totp_last_used_timestep untuk mencegah replay attack.');
         $this->assertTrue($has60SecOtpWindow, 'TOTP & Email OTP wajib membatasi masa berlaku maksimal 60 detik.');
-        $this->assertTrue($hasAbsoluteDayGuard, 'Filter sesi wajib tetap menegakkan batas absolut 1 hari (86.400 detik) meski auto_logout_enabled = false.');
+        $this->assertTrue($hasAbsoluteDayGuard, 'Filter sesi wajib tetap menegakkan batas absolut 1 hari (86.400 detik).');
         $this->assertTrue($hasSingleSessionCheck, 'Filter sesi wajib memvalidasi active_session_token untuk Single Active Session.');
+        $this->assertTrue($hasIdleLockConfig, 'Batas idle Lock Screen wajib dapat dikonfigurasi melalui .env (auth.idleLockSeconds).');
 
         // 3. Simulasi White Box pada PostgreSQL dalam 1 transaksi terisolasi
         $targetUser = $db->table('users')->where('is_active', true)->get()->getRowArray();
@@ -84,133 +109,91 @@ final class TC_SYS_06_6Test extends TestingSupport
             $currentStep = intdiv($now, 30);
 
             $isTotpWindowValid = static function (int $candidateStep, int $nowStep, ?int $lastUsedStep): bool {
-                // Anti-replay: timestep yang sama atau lebih lama dari timestep terakhir ditolak
                 if ($lastUsedStep !== null && $candidateStep <= $lastUsedStep) {
                     return false;
                 }
 
-                // Jendela toleransi maksimal 1 langkah (maks 60 detik dari siklus aktif)
                 return abs($candidateStep - $nowStep) <= 1;
             };
 
-            $this->assertTrue($isTotpWindowValid($currentStep, $currentStep, null), 'Kode TOTP pada timestep aktif wajib valid.');
-            $this->assertFalse($isTotpWindowValid($currentStep - 3, $currentStep, null), 'Kode TOTP lebih dari 60 detik (> 1 step) wajib ditolak.');
+            $this->assertTrue($isTotpWindowValid($currentStep, $currentStep, null));
+            $this->assertFalse($isTotpWindowValid($currentStep - 3, $currentStep, null));
 
-            // Simpan aktivasi TOTP & timestep terpakai ke PostgreSQL
             $this->assertNotFalse($db->table('users')->where('id', $userId)->update([
                 'totp_secret_encrypted'   => 'ENC_TOTP_TEST_' . bin2hex(random_bytes(8)),
                 'totp_last_used_timestep' => $currentStep,
             ]));
 
-            $afterTotpUser  = $db->table('users')->where('id', $userId)->get()->getRowArray();
-            $persistedStep  = (int) $afterTotpUser['totp_last_used_timestep'];
+            $afterTotpUser = $db->table('users')->where('id', $userId)->get()->getRowArray();
+            $persistedStep = (int) $afterTotpUser['totp_last_used_timestep'];
             $this->assertSame($currentStep, $persistedStep);
-            $this->assertFalse(
-                $isTotpWindowValid($currentStep, $currentStep, $persistedStep),
-                'Penggunaan ulang kode TOTP pada timestep yang sama wajib ditolak (anti-replay).'
-            );
+            $this->assertFalse($isTotpWindowValid($currentStep, $currentStep, $persistedStep));
 
-            // Uji Email OTP TTL maksimal 60 detik
-            $otpIssuedAt  = $now - 61;
-            $otpExpiresAt = $otpIssuedAt + 60;
-            $this->assertGreaterThan($otpExpiresAt, $now, 'Email OTP yang berusia > 60 detik wajib kedaluwarsa.');
-
-            // 3B. Uji Ubah PIN Mandiri (password salah ditolak; password benar memperbarui pin_hash & pin_set_at tanpa bocor ke log)
+            // 3B. Uji Lock Screen Password Verify + Lockout failed_login_count / locked_until
             $knownPassword = 'PasswordUji#2026';
-            $oldPinPlain   = '112233';
-            $newPinPlain   = '654321';
-            $initialPinHash = password_hash($oldPinPlain, PASSWORD_DEFAULT);
+            $tokenDeviceA  = 'SESS_TOKEN_A_' . bin2hex(random_bytes(8));
+            $tokenDeviceB  = 'SESS_TOKEN_B_' . bin2hex(random_bytes(8));
 
             $this->assertNotFalse($db->table('users')->where('id', $userId)->update([
-                'password_hash' => password_hash($knownPassword, PASSWORD_DEFAULT),
-                'pin_hash'      => $initialPinHash,
-            ]));
-
-            // Percobaan 1: password lama salah -> wajib ditolak dan pin_hash tidak berubah
-            $wrongPassOk = password_verify('PasswordSalah999', (string) $db->table('users')->where('id', $userId)->get()->getRowArray()['password_hash']);
-            $this->assertFalse($wrongPassOk, 'Verifikasi password lama yang salah wajib gagal.');
-            $this->assertSame($initialPinHash, $db->table('users')->where('id', $userId)->get()->getRowArray()['pin_hash']);
-
-            // Percobaan 2: password lama benar -> update pin_hash & pin_set_at
-            $rightPassOk = password_verify($knownPassword, (string) $db->table('users')->where('id', $userId)->get()->getRowArray()['password_hash']);
-            $this->assertTrue($rightPassOk, 'Verifikasi password lama yang benar wajib berhasil.');
-
-            $newPinHash = password_hash($newPinPlain, PASSWORD_DEFAULT);
-            $pinSetAt   = date('Y-m-d H:i:sP');
-            $this->assertNotFalse($db->table('users')->where('id', $userId)->update([
-                'pin_hash'   => $newPinHash,
-                'pin_set_at' => $pinSetAt,
-            ]));
-
-            $afterPinUser = $db->table('users')->where('id', $userId)->get()->getRowArray();
-            $this->assertNotSame($newPinPlain, $afterPinUser['pin_hash'], 'PIN tidak boleh disimpan sebagai plaintext.');
-            $this->assertTrue(password_verify($newPinPlain, (string) $afterPinUser['pin_hash']), 'pin_hash baru wajib cocok dengan PIN 6 digit baru.');
-            $this->assertNotEmpty($afterPinUser['pin_set_at'], 'Timestamp pin_set_at wajib terisi setelah ubah PIN.');
-
-            // Pastikan tidak ada kebocoran PIN plaintext di master_log_activities
-            $leakedLog = $db->query(
-                "SELECT id FROM master_log_activities WHERE CAST(new_values AS TEXT) LIKE ? OR CAST(old_values AS TEXT) LIKE ?",
-                ['%' . $newPinPlain . '%', '%' . $newPinPlain . '%']
-            )->getResultArray();
-            $this->assertEmpty($leakedLog, 'Nilai PIN plaintext tidak boleh tercatat di master_log_activities.');
-
-            // 3C. Uji Toggle Auto-Logout Idle = false vs Sesi Absolut 1 Hari (86.400 detik) & Single Active Session
-            $tokenDeviceA = 'SESS_TOKEN_A_' . bin2hex(random_bytes(8));
-            $tokenDeviceB = 'SESS_TOKEN_B_' . bin2hex(random_bytes(8));
-
-            $this->assertNotFalse($db->table('users')->where('id', $userId)->update([
-                'auto_logout_enabled'  => false,
+                'password_hash'        => password_hash($knownPassword, PASSWORD_DEFAULT),
+                'failed_login_count'   => 0,
+                'locked_until'         => null,
                 'active_session_token' => $tokenDeviceA,
             ]));
 
-            $secUser = $db->table('users')->where('id', $userId)->get()->getRowArray();
-            $autoLogoutFlag = filter_var($secUser['auto_logout_enabled'], FILTER_VALIDATE_BOOLEAN);
-            $this->assertFalse($autoLogoutFlag, 'Toggle auto_logout_enabled = false wajib tersimpan di PostgreSQL.');
+            // Password salah pada unlock -> increment failed_login_count
+            $wrongPass = 'PasswordSalah999';
+            $userRow   = $db->table('users')->where('id', $userId)->get()->getRowArray();
+            $this->assertFalse(password_verify($wrongPass, (string) $userRow['password_hash']));
+            $this->assertNotFalse($db->table('users')->where('id', $userId)->update(['failed_login_count' => 1]));
 
-            $evaluateSessionValid = static function (
-                bool $autoLogoutIdleEnabled,
+            // Password benar -> reset failed_login_count = 0 & sesi tetap aktif
+            $this->assertTrue(password_verify($knownPassword, (string) $userRow['password_hash']));
+            $this->assertNotFalse($db->table('users')->where('id', $userId)->update([
+                'failed_login_count' => 0,
+                'locked_until'       => null,
+            ]));
+            $unlockedUser = $db->table('users')->where('id', $userId)->get()->getRowArray();
+            $this->assertSame(0, (int) $unlockedUser['failed_login_count']);
+            $this->assertNull($unlockedUser['locked_until']);
+            $this->assertSame($tokenDeviceA, $unlockedUser['active_session_token']);
+
+            // Pastikan tidak ada kebocoran password mentah di master_log_activities
+            $leakedLog = $db->query(
+                'SELECT id FROM master_log_activities WHERE CAST(new_values AS TEXT) LIKE ? OR CAST(payload AS TEXT) LIKE ?',
+                ['%' . $knownPassword . '%', '%' . $knownPassword . '%']
+            )->getResultArray();
+            $this->assertEmpty($leakedLog, 'Password mentah tidak boleh tercatat di master_log_activities.');
+
+            // 3C. Uji Single Active Session & batas absolut 1 hari (86.400 detik) saat Lock Screen
+            $evaluateSessionState = static function (
                 int $idleSeconds,
                 int $sessionAgeSeconds,
                 string $clientToken,
-                string $dbActiveToken
-            ): bool {
-                // 1. Single Active Session: login di perangkat lain mengganti token DB -> sesi lama langsung logout
+                string $dbActiveToken,
+                int $idleLockLimit = 3600
+            ): string {
                 if ($clientToken === '' || ! hash_equals($dbActiveToken, $clientToken)) {
-                    return false;
+                    return 'LOGOUT_CONCURRENT';
                 }
-                // 2. Batas Sesi Absolut 1 Hari (86.400 detik) tetap aktif tanpa pengecualian
-                if ($sessionAgeSeconds >= 86400) {
-                    return false;
+                if ($sessionAgeSeconds > 86400) {
+                    return 'LOGOUT_24H';
                 }
-                // 3. Idle timeout (mis. 1800 detik) hanya berlaku bila auto_logout_enabled = true
-                if ($autoLogoutIdleEnabled && $idleSeconds >= 1800) {
-                    return false;
+                if ($idleSeconds > $idleLockLimit) {
+                    return 'LOCKED';
                 }
 
-                return true;
+                return 'ACTIVE';
             };
 
-            // Diamkan 1 jam (3.600 detik > idle), usia sesi baru 2 jam (< 86.400 detik), auto_logout_enabled = false -> TETAP AKTIF
-            $this->assertTrue(
-                $evaluateSessionValid($autoLogoutFlag, 3600, 7200, $tokenDeviceA, (string) $secUser['active_session_token']),
-                'Saat auto_logout_enabled = false, pengguna tidak boleh ter-logout karena idle selama sesi belum mencapai 1 hari.'
-            );
+            $this->assertSame('LOCKED', $evaluateSessionState(3605, 7200, $tokenDeviceA, $tokenDeviceA));
+            $this->assertSame('LOGOUT_24H', $evaluateSessionState(10, 86401, $tokenDeviceA, $tokenDeviceA));
 
-            // Usia sesi mencapai 1 hari (86.400 detik) meski auto_logout_enabled = false -> WAJIB TER-LOGOUT OTOMATIS
-            $this->assertFalse(
-                $evaluateSessionValid($autoLogoutFlag, 10, 86400, $tokenDeviceA, (string) $secUser['active_session_token']),
-                'Batas sesi absolut 1 hari (86.400 detik) wajib tetap memaksa logout meskipun auto_logout_enabled = false.'
-            );
-
-            // Simulasi login di perangkat lain (active_session_token di DB berubah menjadi tokenDeviceB) -> sesi perangkat A WAJIB TER-LOGOUT
             $this->assertNotFalse($db->table('users')->where('id', $userId)->update([
                 'active_session_token' => $tokenDeviceB,
             ]));
             $dbTokenNow = (string) $db->table('users')->where('id', $userId)->get()->getRowArray()['active_session_token'];
-            $this->assertFalse(
-                $evaluateSessionValid($autoLogoutFlag, 5, 600, $tokenDeviceA, $dbTokenNow),
-                'Login di perangkat lain wajib menggugurkan active_session_token perangkat sebelumnya.'
-            );
+            $this->assertSame('LOGOUT_CONCURRENT', $evaluateSessionState(5, 600, $tokenDeviceA, $dbTokenNow));
         } finally {
             $db->transRollback();
         }

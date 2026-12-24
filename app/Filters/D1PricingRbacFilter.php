@@ -93,24 +93,10 @@ class D1PricingRbacFilter implements FilterInterface
                 ->with('error', $msg);
         }
 
-        $autoLogoutEnabled = $session->get('auto_logout_enabled') !== false;
-        if ($autoLogoutEnabled && $lastActivity > 0 && (time() - $lastActivity) > $authService->getIdleTimeoutSeconds()) {
-            try {
-                $authService->checkIdleTimeout($lastActivity, $sessionUser, $reqCtx);
-            } catch (\Throwable) {
-                // ignore
-            }
-            $session->destroy();
-            $msg = 'Sesi berakhir karena tidak ada aktivitas selama 1 jam. Silakan login kembali.';
-            if ($isJson) {
-                return $this->jsonError(401, 'VAL-009', $msg);
-            }
-
-            return redirect()->to(site_url('login?session_notice=idle_1h'))
-                ->with('error', $msg);
+        $lockResponse = (new AuthFilter())->enforceScreenLockAndRefreshActivity($request, $session, $isJson);
+        if ($lockResponse !== null) {
+            return $lockResponse;
         }
-
-        $session->set('last_activity', time());
 
         $errCode = 'VAL-029';
         $allowed = [];

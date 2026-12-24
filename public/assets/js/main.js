@@ -18,9 +18,10 @@
 (function (window, document) {
   'use strict';
 
-  const DEFAULT_IDLE_MS = 30 * 60 * 1000; // 30 menit default (override dari env)
+  const DEFAULT_IDLE_MS = 60 * 60 * 1000; // 1 jam (3600 detik) default (override dari env auth.idleLockSeconds)
   const DEFAULT_MAX_SESSION_MS = 24 * 60 * 60 * 1000; // 1 hari (86400 detik)
   const LS_LAST_ACTIVITY_KEY = 'jfn_last_activity_ms';
+  const LS_LOCK_SIGNAL_KEY = 'jfn_screen_lock_signal';
   const LS_LOGOUT_SIGNAL_KEY = 'jfn_session_logout_signal';
 
   const JfnERP = {
@@ -32,10 +33,12 @@
       loginUrl: '/login',
       logoutUrl: '/logout',
       heartbeatUrl: '/auth/session/heartbeat',
-      idleLogoutUrl: '/auth/session/idle-logout',
+      lockScreenUrl: '/auth/lock-screen',
+      lockSessionUrl: '/auth/lock-screen/lock',
+      sessionExpireUrl: '/auth/session/expire',
       authenticated: false,
-      autoLogoutEnabled: true,
-      idleTimeoutMs: DEFAULT_IDLE_MS,
+      lockScreenEnabled: true,
+      idleLockMs: DEFAULT_IDLE_MS,
       maxSessionMs: DEFAULT_MAX_SESSION_MS,
       loginStartedAtMs: 0,
       serverClockOffsetMs: 0,
@@ -276,6 +279,7 @@
           404: 'Data dokumen atau referensi yang diminta tidak ditemukan.',
           409: 'Dokumen atau transaksi ini sudah diproses sebelumnya.',
           422: 'Validasi data gagal. Periksa kembali kolom yang ditandai merah.',
+          423: 'Layar terkunci karena tidak ada aktivitas selama 1 jam. Silakan buka kunci untuk melanjutkan.',
           500: 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.',
         };
 
@@ -284,7 +288,9 @@
           fallbackMessages[response.status] ||
           fallbackMessages[500];
 
-        if (response.status === 401) {
+        if (response.status === 423) {
+          this.redirectToLockScreen((payload && payload.lock_url) || this.config.lockScreenUrl);
+        } else if (response.status === 401) {
           this.showSessionExpiredModal(message);
         } else if (!options.silentError) {
           this.toast(message, response.status === 422 ? 'warning' : 'danger');
@@ -772,13 +778,24 @@
     },
 
     /* ------------------------------------------------------------------------
-     * 9. SESSION POLICY: ABSOLUTE 24 JAM + AUTO-LOGOUT IDLE 1 JAM
+     * 9. SESSION POLICY: ABSOLUTE 24 JAM + LOCK SCREEN IDLE 1 JAM
      * ------------------------------------------------------------------------ */
     _idleTimerId: null,
     _sessionLogoutTriggered: false,
+    _screenLockTriggered: false,
+
+    redirectToLockScreen(lockUrl) {
+      if (this._screenLockTriggered) return;
+      this._screenLockTriggered = true;
+      if (this._idleTimerId) {
+        clearInterval(this._idleTimerId);
+        this._idleTimerId = null;
+      }
+      window.location.replace(lockUrl || this.config.lockScreenUrl || '/auth/lock-screen');
+    },
 
     showSessionExpiredModal(
-      message = 'Sesi berakhir karena tidak ada aktivitas selama 1 jam. Silakan login kembali.'
+      message = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.'
     ) {
       let modalEl = document.getElementById('jfnSessionExpiredModal');
       if (!modalEl) {
@@ -829,25 +846,24 @@
       }
     },
 
-    _triggerAutoLogout(reason) {
-      if (this._sessionLogoutTriggered) return;
-      this._sessionLogoutTriggered = true;
+    _triggerIdleLock() {
+      if (this._screenLockTriggered || this._sessionLogoutTriggered) return;
+      this._screenLockTriggered = true;
       if (this._idleTimerId) {
         clearInterval(this._idleTimerId);
         this._idleTimerId = null;
       }
 
-      const notice = reason === 'SESSION_EXPIRED_24H' ? 'expired_24h' : 'idle';
-      const fallbackRedirect = `${this.config.loginUrl}${this.config.loginUrl.includes('?') ? '&' : '?'}session_notice=${notice}`;
+      const fallbackLockUrl = this.config.lockScreenUrl || '/auth/lock-screen';
 
       try {
-        localStorage.setItem(LS_LOGOUT_SIGNAL_KEY, `${reason}:${Date.now()}`);
+        localStorage.setItem(LS_LOCK_SIGNAL_KEY, String(Date.now()));
       } catch (_) {
         // ignore
       }
 
       const csrf = this.getCsrfToken();
-      fetch(this.config.idleLogoutUrl, {
+      fetch(this.config.lockSessionUrl || '/auth/lock-screen/lock', {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
@@ -856,19 +872,61 @@
           'X-Requested-With': 'XMLHttpRequest',
           ...(csrf ? { [this.config.csrfHeader]: csrf } : {}),
         },
-        body: JSON.stringify({ reason }),
+        body: JSON.stringify({
+          return_url: window.location.pathname + window.location.search,
+        }),
+      })
+        .then(async (res) => {
+          const ct = res.headers.get('content-type') || '';
+          const payload = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+          if (res.status === 401 && payload && payload.redirect_url) {
+            window.location.replace(payload.redirect_url);
+            return;
+          }
+          window.location.replace((payload && payload.lock_url) || fallbackLockUrl);
+        })
+        .catch(() => {
+          window.location.replace(fallbackLockUrl);
+        });
+    },
+
+    _triggerAbsoluteSessionExpire() {
+      if (this._sessionLogoutTriggered) return;
+      this._sessionLogoutTriggered = true;
+      if (this._idleTimerId) {
+        clearInterval(this._idleTimerId);
+        this._idleTimerId = null;
+      }
+
+      const fallbackRedirect = `${this.config.loginUrl}${this.config.loginUrl.includes('?') ? '&' : '?'}session_notice=expired_24h`;
+
+      try {
+        localStorage.setItem(LS_LOGOUT_SIGNAL_KEY, `SESSION_EXPIRED_24H:${Date.now()}`);
+      } catch (_) {
+        // ignore
+      }
+
+      const csrf = this.getCsrfToken();
+      fetch(this.config.sessionExpireUrl || '/auth/session/expire', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          ...(csrf ? { [this.config.csrfHeader]: csrf } : {}),
+        },
+        body: JSON.stringify({ reason: 'SESSION_EXPIRED_24H' }),
       })
         .then(async (res) => {
           const ct = res.headers.get('content-type') || '';
           const payload = ct.includes('application/json') ? await res.json().catch(() => null) : null;
           this.config.loginUrl = (payload && payload.redirect_url) || fallbackRedirect;
-          this.showSessionExpiredModal(reason === 'SESSION_EXPIRED_24H'
-            ? 'Sesi login sudah mencapai batas maksimum. Login kembali untuk melanjutkan.'
-            : 'Sesi berakhir karena tidak ada aktivitas. Login kembali untuk melanjutkan.');
+          this.showSessionExpiredModal('Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.');
         })
         .catch(() => {
           this.config.loginUrl = fallbackRedirect;
-          this.showSessionExpiredModal('Sesi berakhir. Login kembali untuk melanjutkan.');
+          this.showSessionExpiredModal('Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.');
         });
     },
 
@@ -876,9 +934,9 @@
       if (!this.config.authenticated) return;
 
       const serverNowMs = () => Date.now() + (this.config.serverClockOffsetMs || 0);
-      const idleTimeoutSeconds = Math.max(5, Math.floor((this.config.idleTimeoutMs || DEFAULT_IDLE_MS) / 1000));
-      const heartbeatThrottleMs = Math.min(300, Math.max(5, Math.floor(idleTimeoutSeconds / 3))) * 1000;
-      const idleEnabled = Boolean(this.config.autoLogoutEnabled);
+      const idleLockSeconds = Math.max(5, Math.floor((this.config.idleLockMs || DEFAULT_IDLE_MS) / 1000));
+      const heartbeatThrottleMs = Math.min(300, Math.max(5, Math.floor(idleLockSeconds / 3))) * 1000;
+      const lockEnabled = Boolean(this.config.lockScreenEnabled);
 
       let lastActivityMs = Math.max(serverNowMs(), this._readLastActivityMs());
       let lastHeartbeatMs = serverNowMs();
@@ -886,7 +944,7 @@
       this._writeLastActivityMs(lastActivityMs);
 
       const sendHeartbeat = () => {
-        if (this._sessionLogoutTriggered || !dirtyActivitySinceHeartbeat) return;
+        if (this._sessionLogoutTriggered || this._screenLockTriggered || !dirtyActivitySinceHeartbeat) return;
         const now = serverNowMs();
         if (now - lastHeartbeatMs < heartbeatThrottleMs) return;
 
@@ -915,6 +973,11 @@
               this.updateCsrfToken(payload.csrf.hash);
             }
 
+            if (res.status === 423) {
+              this.redirectToLockScreen((payload && payload.lock_url) || this.config.lockScreenUrl);
+              return;
+            }
+
             if (res.status === 401) {
               const serverMsg = (payload && (payload.message || (payload.error && payload.error.message))) || '';
               if (serverMsg && /perangkat lain/i.test(serverMsg)) {
@@ -924,10 +987,8 @@
                   this._idleTimerId = null;
                 }
                 this.showSessionExpiredModal(serverMsg);
-              } else if (serverMsg && /maksimal 1 hari|24 jam/i.test(serverMsg)) {
-                this._triggerAutoLogout('SESSION_EXPIRED_24H');
               } else {
-                this._triggerAutoLogout('IDLE_TIMEOUT');
+                this._triggerAbsoluteSessionExpire();
               }
             }
           })
@@ -937,7 +998,7 @@
       };
 
       const recordRealActivity = () => {
-        if (this._sessionLogoutTriggered) return;
+        if (this._sessionLogoutTriggered || this._screenLockTriggered) return;
         const now = serverNowMs();
         lastActivityMs = now;
         dirtyActivitySinceHeartbeat = true;
@@ -946,7 +1007,7 @@
       };
 
       const checkSessionExpiry = () => {
-        if (this._sessionLogoutTriggered) return;
+        if (this._sessionLogoutTriggered || this._screenLockTriggered) return;
         const now = serverNowMs();
 
         if (
@@ -954,7 +1015,7 @@
           && this.config.loginStartedAtMs > 0
           && now - this.config.loginStartedAtMs > this.config.maxSessionMs
         ) {
-          this._triggerAutoLogout('SESSION_EXPIRED_24H');
+          this._triggerAbsoluteSessionExpire();
           return;
         }
         if (
@@ -969,7 +1030,7 @@
           }
         }
 
-        if (!idleEnabled) return;
+        if (!lockEnabled) return;
 
         const stored = this._readLastActivityMs();
         if (stored > lastActivityMs) {
@@ -977,54 +1038,29 @@
         }
 
         const idleMs = now - lastActivityMs;
-        if (idleMs >= idleTimeoutSeconds * 1000) {
-          this._triggerAutoLogout('IDLE_TIMEOUT');
-          return;
-        }
-        // Peringatan 2 menit sebelum sesi idle habis, dengan pilihan
-        // tetap login. Aktivitas apa pun menutup peringatan.
-        const warnBeforeMs = Math.min(120000, Math.floor(idleTimeoutSeconds * 1000 / 2));
-        if (idleTimeoutSeconds > 60 && idleMs >= idleTimeoutSeconds * 1000 - warnBeforeMs) {
-          if (!this._idleWarned) {
-            this._idleWarned = true;
-            const remainMin = Math.max(1, Math.round((idleTimeoutSeconds * 1000 - idleMs) / 60000));
-            if (window.JfnERP && window.JfnERP.confirm) {
-              window.JfnERP.confirm({
-                title: 'Sesi hampir berakhir',
-                message: 'Tidak ada aktivitas. Sesi berakhir sekitar ' + remainMin + ' menit lagi. Tetap login?',
-                confirmText: 'Tetap Login',
-                cancelText: 'Biarkan',
-                variant: 'primary',
-              }).then((ok) => {
-                this._idleWarned = false;
-                if (ok) recordRealActivity();
-              });
-            }
-          }
-        } else {
-          this._idleWarned = false;
+        if (idleMs >= idleLockSeconds * 1000) {
+          this._triggerIdleLock();
         }
       };
 
       window.addEventListener('storage', (e) => {
-        if (idleEnabled && e.key === LS_LAST_ACTIVITY_KEY && e.newValue) {
+        if (lockEnabled && e.key === LS_LAST_ACTIVITY_KEY && e.newValue) {
           const synced = parseInt(e.newValue, 10);
           if (Number.isFinite(synced) && synced > lastActivityMs) {
             lastActivityMs = synced;
           }
         }
+        if (lockEnabled && e.key === LS_LOCK_SIGNAL_KEY && e.newValue) {
+          this.redirectToLockScreen(this.config.lockScreenUrl);
+        }
         if (e.key === LS_LOGOUT_SIGNAL_KEY && e.newValue) {
-          const reason = String(e.newValue).startsWith('SESSION_EXPIRED_24H')
-            ? 'SESSION_EXPIRED_24H'
-            : 'IDLE_TIMEOUT';
-          const notice = reason === 'SESSION_EXPIRED_24H' ? 'expired_24h' : 'idle';
-          this.config.loginUrl = `${this.config.loginUrl}${this.config.loginUrl.includes('?') ? '&' : '?'}session_notice=${notice}`;
+          this.config.loginUrl = `${this.config.loginUrl}${this.config.loginUrl.includes('?') ? '&' : '?'}session_notice=expired_24h`;
           this.showSessionExpiredModal('Sesi berakhir di tab lain. Login kembali untuk melanjutkan.');
         }
       });
 
-      if (idleEnabled) {
-        // Aktivitas nyata pengguna (SENGAJA tanpa 'mousemove' agar getaran mouse tidak mencegah auto-logout)
+      if (lockEnabled) {
+        // Aktivitas nyata pengguna (SENGAJA tanpa 'mousemove' agar getaran mouse tidak mencegah lock screen)
         ['input', 'change', 'keydown', 'submit', 'click', 'scroll', 'touchstart', 'pointerdown'].forEach((evt) => {
           window.addEventListener(evt, recordRealActivity, { passive: true });
         });
@@ -1036,7 +1072,7 @@
         }
       });
 
-      const pollMs = idleEnabled ? Math.min(15000, Math.max(1000, Math.floor((idleTimeoutSeconds * 1000) / 10))) : 15000;
+      const pollMs = lockEnabled ? Math.min(15000, Math.max(1000, Math.floor((idleLockSeconds * 1000) / 10))) : 15000;
       this._idleTimerId = setInterval(checkSessionExpiry, pollMs);
       checkSessionExpiry();
     },
@@ -1494,6 +1530,11 @@
             cache: 'no-store',
           });
 
+          if (res.status === 423) {
+            stopped = true;
+            this.redirectToLockScreen();
+            return;
+          }
           if (res.status === 401 || (res.redirected && res.url && res.url.includes('/login'))) {
             stopped = true;
             return;
@@ -1574,8 +1615,8 @@
     const bodyDomain = ds.jfnDomain || 'SYS';
     const loginUrl = ds.jfnLoginUrl || '/login';
     const authenticated = ds.jfnAuthenticated === '1';
-    const autoLogoutEnabled = ds.autoLogoutEnabled !== '0';
-    const idleTimeoutSec = parseInt(ds.idleTimeoutSeconds || ds.jfnIdleTimeoutSeconds || '30', 10) || 30;
+    const lockScreenEnabled = ds.lockScreenEnabled !== '0';
+    const idleLockSec = parseInt(ds.idleLockSeconds || ds.jfnIdleLockSeconds || '3600', 10) || 3600;
     const maxSessionSec = parseInt(ds.jfnMaxSessionSeconds || '86400', 10) || 86400;
     const loginStartedAtSec = parseInt(ds.jfnLoginStartedAt || '0', 10) || 0;
     const serverNowSec = parseInt(ds.jfnServerNow || '0', 10) || 0;
@@ -1586,13 +1627,15 @@
       domain: bodyDomain,
       loginUrl,
       authenticated,
-      autoLogoutEnabled,
-      idleTimeoutMs: idleTimeoutSec * 1000,
+      lockScreenEnabled,
+      idleLockMs: idleLockSec * 1000,
       maxSessionMs: maxSessionSec * 1000,
       loginStartedAtMs: loginStartedAtSec > 0 ? loginStartedAtSec * 1000 : 0,
       serverClockOffsetMs,
       heartbeatUrl: ds.jfnHeartbeatUrl || '/auth/session/heartbeat',
-      idleLogoutUrl: ds.jfnIdleLogoutUrl || '/auth/session/idle-logout',
+      lockScreenUrl: ds.jfnLockScreenUrl || '/auth/lock-screen',
+      lockSessionUrl: ds.jfnLockSessionUrl || '/auth/lock-screen/lock',
+      sessionExpireUrl: ds.jfnSessionExpireUrl || '/auth/session/expire',
     });
   });
 })(window, document);
