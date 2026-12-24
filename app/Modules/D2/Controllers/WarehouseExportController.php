@@ -13,7 +13,7 @@ use Config\Services;
 use Throwable;
 
 /**
- * Controller ekspor CSV & PDF Domain D2 (Dashboard Gudang, Kartu Stok, Saldo, Master Gudang, & SPBB).
+ * Controller ekspor Excel (XLSX) & PDF Domain D2 (Dashboard Gudang, Kartu Stok, Saldo, Master Gudang, & SPBB).
  */
 class WarehouseExportController extends BaseController
 {
