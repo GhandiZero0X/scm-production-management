@@ -227,6 +227,7 @@ class ProductionOrders extends BaseController
         return [
             'id'         => (int) session()->get('user_id'),
             'username'   => (string) session()->get('username'),
+            'full_name'  => (string) (session()->get('full_name') ?? ''),
             'role_code'  => (string) session()->get('role_code'),
             'ip'         => $this->request->getIPAddress(),
             'user_agent' => $this->request->getUserAgent()->getAgentString(),
