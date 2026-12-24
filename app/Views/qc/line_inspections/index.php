@@ -96,7 +96,7 @@ $lulusHistoryCount = count(array_filter(
 </div>
 
 <!-- Primary Card -->
-<section class="jfn-card" data-live-refresh-zone="d4-qc-line-list" data-live-domain="D4">
+<section class="jfn-card">
   <!-- Tabs Bar -->
   <div role="tablist" aria-label="Daftar Inspeksi QC Lini Work Order" class="jfn-tabs-bar">
     <button type="button" role="tab" id="tab-list-wo" aria-selected="<?= $activeTab === 'list-wo' ? 'true' : 'false' ?>" aria-controls="panel-list-wo" tabindex="<?= $activeTab === 'list-wo' ? '0' : '-1' ?>" class="jfn-tab-btn <?= $activeTab === 'list-wo' ? 'is-active' : '' ?>" data-tab-target="list-wo">

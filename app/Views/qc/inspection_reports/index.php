@@ -97,7 +97,7 @@ $bootData = [
 </div>
 
 <!-- Main Workspace Card with 3 Tabs -->
-<div class="jfn-card" data-live-refresh-zone="d4-qc-ir-list" data-live-domain="D4">
+<div class="jfn-card">
   <div class="jfn-tabs-bar" role="tablist" aria-label="Menu Laporan Inspeksi">
     <button type="button"
             class="jfn-tab-btn <?= in_array($activeTab, ['list', 'create'], true) ? 'is-active' : '' ?>"

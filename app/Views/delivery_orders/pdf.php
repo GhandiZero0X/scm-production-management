@@ -98,6 +98,10 @@ foreach ($items as $it) {
             <td><strong><?= esc($do['customer_name'] ?? '-') ?></strong></td>
           </tr>
           <tr>
+            <td class="kv-k">PIC / Kontak</td>
+            <td><?= esc(! empty($do['customer_contact']) ? $do['customer_contact'] : '-') ?></td>
+          </tr>
+          <tr>
             <td class="kv-k">Alamat</td>
             <td><?= esc($do['shipping_address'] ?? '-') ?></td>
           </tr>

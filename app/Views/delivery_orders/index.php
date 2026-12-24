@@ -84,7 +84,7 @@ $bootData = [
 </div>
 
 <!-- Workspace Card with 2 Tabs (Form Buat DO muncul saat pilih SO) -->
-<div class="jfn-card" data-live-refresh-zone="d4-logistics-do-list" data-live-domain="D4">
+<div class="jfn-card">
   <div class="jfn-tabs-bar" role="tablist" aria-label="Alur Surat Jalan">
     <button type="button"
             class="jfn-tab-btn <?= $activeTab === 'history' ? 'is-active' : '' ?>"
@@ -233,14 +233,17 @@ $bootData = [
           <label for="doInputTypeDisplay" class="form-label fw-semibold small">Tipe DO</label>
           <input type="hidden" id="doInputType" value="REGULER">
           <input type="text" id="doInputTypeDisplay" class="form-control bg-light fw-medium" readonly value="REGULER (Gudang Barang Jadi)">
-          <div class="form-text small">Otomatis mengikuti tipe Sales Order (SO) yang dipilih.</div>
+        </div>
+        <div class="col-md-6">
+          <label for="doInputCustomerContact" class="form-label fw-semibold small">PIC / Kontak Customer</label>
+          <input type="text" id="doInputCustomerContact" class="form-control bg-light fw-medium" readonly value="-">
         </div>
       </div>
 
       <div class="row g-3">
         <div class="col-md-7">
-          <label for="doInputAddress" class="form-label fw-semibold small">Alamat Pengiriman <span class="text-danger">*</span></label>
-          <input id="doInputAddress" type="text" class="form-control" placeholder="Alamat tujuan pengiriman...">
+          <label for="doInputAddress" class="form-label fw-semibold small">Alamat Pengiriman</label>
+          <input id="doInputAddress" type="text" class="form-control bg-light">
         </div>
         <div class="col-md-5">
           <label for="doInputNotes" class="form-label fw-semibold small">Catatan Pengiriman</label>
@@ -286,8 +289,7 @@ $bootData = [
     <div id="doConfirmListSection">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-          <h2 class="h6 fw-bold mb-1">Antrean Konfirmasi Diterima (Status: Kirim)</h2>
-          <div class="text-muted small">Klik baris atau tombol <strong>Detail Konfirmasi</strong> untuk mencatat waktu terima (<code>received_at</code>) sebagai acuan durasi retur &amp; jatuh tempo pembayaran.</div>
+          <h2 class="h6 fw-bold mb-1">Antrean Konfirmasi Diterima (Status: Kirim)</div>
         </div>
       </div>
 
