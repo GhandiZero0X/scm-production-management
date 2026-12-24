@@ -22,7 +22,10 @@ class Dashboard extends BaseController
 
     public function index()
     {
-        $roleCode = (string) session()->get('role_code');
+        $roleCode = trim((string) session()->get('role_code'));
+        if ($roleCode === '') {
+            return redirect()->to(site_url('login'));
+        }
         if ($roleCode === 'admin_master') {
             return AdminDashboardController::renderDashboardView();
         }
@@ -42,7 +45,39 @@ class Dashboard extends BaseController
             return $this->renderLogisticsDashboard();
         }
 
-        return redirect()->to($this->dashboards->urlForRole($roleCode));
+        if ($this->dashboards->isBuiltInRole($roleCode)) {
+            return redirect()->to($this->dashboards->urlForRole($roleCode));
+        }
+
+        $permissions = session()->get('permissions');
+        if (! is_array($permissions)) {
+            $roleId = (int) (session()->get('role_id') ?? 0);
+            try {
+                $permissions = $roleId > 0 ? (new \App\Models\Core\PermissionModel())->codesForRole($roleId) : [];
+            } catch (\Throwable) {
+                $permissions = [];
+            }
+        }
+
+        $roleName   = (string) (session()->get('role_name') ?: $roleCode);
+        $definition = $this->dashboards->customDefinitionForSession($roleCode, $roleName, $permissions);
+
+        return view('dashboard/role', [
+            'title'       => 'Dashboard ' . $definition['label'] . ' - PT Jatim Food Nusantara',
+            'userName'    => session()->get('full_name'),
+            'roleCode'    => $roleCode,
+            'userRole'    => $roleName,
+            'domainCode'  => $definition['domain'],
+            'activeMenu'  => 'dashboard',
+            'definition'  => $definition,
+            'metrics'     => [],
+            'permissions' => $permissions,
+            'error'       => session()->getFlashdata('error'),
+            'breadcrumbs' => [
+                ['label' => 'Utama', 'url' => site_url('dashboard')],
+                ['label' => 'Dashboard ' . $definition['label'], 'url' => null],
+            ],
+        ]);
     }
 
     public function role(string $slug)

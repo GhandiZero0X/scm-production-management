@@ -108,13 +108,27 @@ class AdminMasterFilter implements FilterInterface
             return $lockResponse;
         }
 
-        if ((string) $session->get('role_code') !== 'admin_master') {
+        $sessionPerms = $session->get('permissions');
+        if (is_array($sessionPerms)) {
+            $hasManagePerm = in_array('sys.master.manage', $sessionPerms, true);
+        } elseif ((int) ($session->get('role_id') ?? 0) > 0) {
+            try {
+                $permCodes     = (new \App\Models\Core\PermissionModel())->codesForRole((int) $session->get('role_id'));
+                $hasManagePerm = in_array('sys.master.manage', $permCodes, true);
+            } catch (\Throwable) {
+                $hasManagePerm = $roleCode === 'admin_master';
+            }
+        } else {
+            $hasManagePerm = $roleCode === 'admin_master';
+        }
+
+        if (! $hasManagePerm) {
             $msg = 'Anda tidak memiliki hak akses untuk aksi ini.';
             if ($isJson) {
                 return $this->jsonError(403, 'VAL-014', $msg);
             }
 
-            return redirect()->to(site_url('dashboard'))
+            return redirect()->to((new \App\Libraries\RoleDashboardService())->urlForRole($roleCode))
                 ->with('error', $msg);
         }
 
