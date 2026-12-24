@@ -95,51 +95,128 @@ $woUomLower = strtolower($woUom);
 $woUomDec   = $woUom === 'KG' ? 2 : 0;
 $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 2, ',', '.');
 ?>
-<div class="jfn-page-header">
+<?php
+$woBadgeText = $displayStatus !== '' ? $displayStatus : $woStatusLabel((string) $wo['status']);
+$qcBadgeText = $qcStatusLabel((string) $wo['qc_status'], (string) $wo['status']);
+$metaOperator = (string) ($wo['operator_name'] ?: '-');
+if ($canProductionManage && ! empty($userName) && ($metaOperator === '-' || $metaOperator === (string) session()->get('username'))) {
+    $metaOperator = (string) $userName;
+}
+?>
+<!-- Header Bar (selaras pola detail Retur & PRO) -->
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
   <div>
-    <a class="jfn-back-link" href="<?= site_url('production/work-orders') ?>">Kembali ke Daftar WO</a>
+    <a class="d-inline-flex align-items-center gap-1 text-decoration-none text-muted small fw-medium mb-2" href="<?= site_url('production/work-orders') ?>">
+      &larr; Kembali ke Daftar WO
+    </a>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <h1 class="jfn-h1 mb-0"><?= esc($wo['wo_number']) ?></h1>
-      <span class="jfn-chip jfn-chip-blue"><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></span>
-      <?php
-      $woBadgeText = $displayStatus !== '' ? $displayStatus : $woStatusLabel((string) $wo['status']);
-      $qcBadgeText = $qcStatusLabel((string) $wo['qc_status'], (string) $wo['status']);
-      ?>
+      <span class="jfn-mono fw-bold px-3 py-1 rounded" style="background: #FEF3C7; color: #92400E; font-size: 1.15rem; border: 1px solid #FDE68A;">
+        <?= esc($wo['wo_number']) ?>
+      </span>
       <span class="jfn-chip <?= $wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'LULUS' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woBadgeText) ?></span>
       <?php if (! $isWaitingQc && $woBadgeText !== $qcBadgeText): ?>
-      <span class="jfn-chip <?= $qcChipClass((string) $wo['qc_status'], (string) $wo['status']) ?>"><?= esc($qcBadgeText) ?></span>
+        <span class="jfn-chip <?= $qcChipClass((string) $wo['qc_status'], (string) $wo['status']) ?>"><?= esc($qcBadgeText) ?></span>
       <?php endif; ?>
     </div>
-    <div class="d3-wo-meta mt-2">
-      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">PRO:</span> <?php if ($canView ?? false): ?><a class="jfn-doc-pill jfn-doc-pro" href="<?= site_url('production/orders/' . $wo['pro_id']) ?>"><?= esc($wo['pro_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['pro_number']) ?></span><?php endif; ?></div>
-      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Batch:</span> <?php if ($batchNumber !== ''): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($batchNumber) ?></span><?php else: ?><strong>Belum mulai</strong><?php endif; ?></div>
-      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Produk:</span> <strong><?= esc($wo['item_code'] . ' - ' . $wo['item_name']) ?></strong></div>
-      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Target:</span> <strong><?= esc($fmtNum($wo['qty_target'], $woUomDec) . ' ' . $woUomLower) ?></strong><?php if (! empty($wo['output_item_name']) && $woUom === 'KG'): ?> <span class="text-muted">(<?= esc($wo['output_item_name']) ?>)</span><?php endif; ?></div>
-      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Hasil Produksi:</span> <strong><?= esc($fmtNum($wo['qty_output'] ?? 0, $woUomDec) . ' ' . $woUomLower) ?></strong></div>
-      <?php
-      $metaOperator = (string) ($wo['operator_name'] ?: '-');
-      if ($canProductionManage && ! empty($userName) && ($metaOperator === '-' || $metaOperator === (string) session()->get('username'))) {
-          $metaOperator = (string) $userName;
-      }
-      ?>
-      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Operator:</span> <strong><?= esc($metaOperator) ?></strong></div>
-    </div>
-    <div class="d3-wo-meta d3-wo-meta--time mt-2">
-      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Dibuat:</span> <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['created_at'] ?? null)) ?></strong></div>
-      <?php if (! empty($wo['started_at'])): ?><div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Mulai:</span> <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['started_at'])) ?></strong></div><?php endif; ?>
-      <?php if (! empty($wo['completed_at'])): ?><div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Selesai:</span> <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['completed_at'])) ?></strong></div><?php endif; ?>
-    </div>
   </div>
-  <div class="jfn-page-actions">
-    <?php if ($canDoRelease): ?>
-      <form method="post" action="<?= site_url('production/orders/' . (int) $wo['pro_id'] . '/release-all') ?>" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="Rilis SPBB?" data-confirm-msg="SPBB L1, L2, dan L3 akan dikirim ke gudang untuk disiapkan. WO yang bahannya kurang tetap menunggu bahan." data-confirm-ok="Ya, Rilis" data-confirm-variant="primary">
-        <?= csrf_field() ?>
-        <button type="submit" class="btn-jfn-primary">Rilis SPBB</button>
-      </form>
-    <?php endif; ?>
-    <?php if ($canInspectNow): ?>
-      <a class="<?= $canDoRelease ? 'btn-jfn-secondary' : 'btn-jfn-primary' ?>" href="<?= site_url('qc/line-inspections/inspect/' . (int) $wo['id']) ?>">Isi QC</a>
-    <?php endif; ?>
+  <?php if ($canDoRelease || $canInspectNow): ?>
+    <div class="jfn-page-actions">
+      <?php if ($canDoRelease): ?>
+        <form method="post" action="<?= site_url('production/orders/' . (int) $wo['pro_id'] . '/release-all') ?>" class="js-confirm-form" data-jfn-lock-submit data-confirm-title="Rilis SPBB?" data-confirm-msg="SPBB L1, L2, dan L3 akan dikirim ke gudang untuk disiapkan. WO yang bahannya kurang tetap menunggu bahan." data-confirm-ok="Ya, Rilis" data-confirm-variant="primary">
+          <?= csrf_field() ?>
+          <button type="submit" class="btn-jfn-primary">Rilis SPBB</button>
+        </form>
+      <?php endif; ?>
+      <?php if ($canInspectNow): ?>
+        <a class="<?= $canDoRelease ? 'btn-jfn-secondary' : 'btn-jfn-primary' ?>" href="<?= site_url('qc/line-inspections/inspect/' . (int) $wo['id']) ?>">Isi QC</a>
+      <?php endif; ?>
+    </div>
+  <?php endif; ?>
+</div>
+
+<!-- 2-Card Header Grid -->
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <section class="jfn-card h-100">
+      <div class="jfn-card-header">
+        <h2 class="jfn-h3 mb-0">Informasi Header WO</h2>
+      </div>
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">No. PRO Acuan</div>
+          <div class="jfn-kv-value">
+            <?php if ($canView ?? false): ?>
+              <a class="jfn-doc-pill jfn-doc-pro text-decoration-none" href="<?= site_url('production/orders/' . $wo['pro_id']) ?>"><?= esc($wo['pro_number']) ?></a>
+            <?php else: ?>
+              <span class="jfn-doc-pill jfn-doc-pro"><?= esc($wo['pro_number']) ?></span>
+            <?php endif; ?>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Nomor Batch</div>
+          <div class="jfn-kv-value">
+            <?php if ($batchNumber !== ''): ?>
+              <span class="jfn-doc-pill jfn-doc-batch"><?= esc($batchNumber) ?></span>
+            <?php else: ?>
+              <span class="text-muted">Belum mulai</span>
+            <?php endif; ?>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Produk</div>
+          <div class="jfn-kv-value fw-semibold"><?= esc($wo['item_code'] . ' - ' . $wo['item_name']) ?></div>
+        </div>
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Operator</div>
+          <div class="jfn-kv-value fw-semibold"><?= esc($metaOperator) ?></div>
+        </div>
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Target Produksi</div>
+          <div class="jfn-kv-value fw-semibold">
+            <?= esc($fmtNum($wo['qty_target'], $woUomDec) . ' ' . $woUomLower) ?>
+            <?php if (! empty($wo['output_item_name']) && $woUom === 'KG'): ?>
+              <span class="text-muted fw-normal small">(<?= esc($wo['output_item_name']) ?>)</span>
+            <?php endif; ?>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Hasil Produksi</div>
+          <div class="jfn-kv-value fw-semibold"><?= esc($fmtNum($wo['qty_output'] ?? 0, $woUomDec) . ' ' . $woUomLower) ?></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-lg-5">
+    <section class="jfn-card h-100">
+      <div class="jfn-card-header">
+        <h2 class="jfn-h3 mb-0">Status &amp; Waktu WO</h2>
+      </div>
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Tahap WO</div>
+          <div class="jfn-kv-value"><span class="jfn-chip jfn-chip-blue"><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></span></div>
+        </div>
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Status / QC</div>
+          <div class="jfn-kv-value d-flex flex-wrap gap-1">
+            <span class="jfn-chip <?= $wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'LULUS' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woBadgeText) ?></span>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Dibuat Pada</div>
+          <div class="jfn-kv-value fw-semibold"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['created_at'] ?? null)) ?></div>
+        </div>
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Mulai Dikerjakan</div>
+          <div class="jfn-kv-value fw-semibold"><?= ! empty($wo['started_at']) ? esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['started_at'])) : '-' ?></div>
+        </div>
+        <div class="col-12">
+          <div class="jfn-kv-label">Selesai Dikerjakan</div>
+          <div class="jfn-kv-value fw-semibold"><?= ! empty($wo['completed_at']) ? esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['completed_at'])) : '-' ?></div>
+        </div>
+      </div>
+    </section>
   </div>
 </div>
 
