@@ -57,13 +57,7 @@ class ProductionReports extends BaseController
         }
         $filters = $this->hppFilters();
         $lines = [];
-        foreach ($this->reportMetaLines('Laporan Produksi dan HPP', $filters) as $meta) {
-            $lines[] = [$meta];
-        }
-        if (! empty($data['truncated'])) {
-            $lines[] = ['Catatan: data terpotong pada ' . $data['row_limit'] . ' baris pertama, persempit filter untuk data lengkap. Total pada baris TOTAL dihitung dari seluruh data terfilter.'];
-        }
-        $lines[] = [];
+        $lines = [];
         $lines[] = ['No. PRO', 'Batch', 'Dibuat', 'Tipe', 'Kode FG', 'Produk Jadi', 'Target (PCS)', 'Qty Bagus (PCS)', 'Reject (PCS)', 'Selisih Variansi (PCS)', 'Alasan Variansi', 'Bahan Fisik', 'Jasa Utilitas', 'SPBB Lanjutan', 'Pengurang Sisa', 'Total HPP', 'HPP per Qty Bagus'];
         foreach ($data['pro_rows'] as $r) {
             $qtyGood = PpicMasterService::decimal($r['qty_good'] ?? $r['qty_produced'] ?? '0', 4);
@@ -211,13 +205,7 @@ class ProductionReports extends BaseController
         $canViewFinancials = FinancialVisibility::canViewCurrent();
         $filters = $this->usageFilters();
         $lines = [];
-        foreach ($this->reportMetaLines('Laporan Pemakaian Bahan Baku', $filters) as $meta) {
-            $lines[] = [$meta];
-        }
-        if (! empty($data['truncated'])) {
-            $lines[] = ['Catatan: data terpotong pada ' . $data['row_limit'] . ' baris pertama, persempit filter untuk data lengkap.'];
-        }
-        $lines[] = [];
+        $lines = [];
         $lines[] = $canViewFinancials ? ['No. WO', 'Waktu WO', 'No. PRO', 'Batch', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Takaran Resep', 'Cadangan Awal', 'Cadangan Terpakai', 'Cadangan Sisa', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai', 'Subtotal Biaya'] : ['No. WO', 'Waktu WO', 'No. PRO', 'Batch', 'Tahap', 'Kode Item', 'Nama Item', 'Jenis', 'Satuan', 'Takaran Resep', 'Cadangan Awal', 'Cadangan Terpakai', 'Cadangan Sisa', 'Dari WH-PROD', 'Sisa Akhir', 'Meter Awal', 'Meter Akhir', 'Terpakai'];
         foreach ($data['rows'] as $r) {
             $reserveInitial = PpicMasterService::decimal($r['qty_reserve'] ?? '0', 4);
@@ -446,8 +434,13 @@ class ProductionReports extends BaseController
     /** @return array<string, string> */
     private function hppFilters(): array
     {
+        $q = trim((string) ($this->request->getGet('q') ?? ''));
+        if ($q === '') {
+            $q = trim((string) ($this->request->getGet('pro_number') ?? ''));
+        }
+
         return [
-            'q'          => trim((string) $this->request->getGet('q')),
+            'q'          => $q,
             'date_from'  => (string) $this->request->getGet('date_from'),
             'date_to'    => (string) $this->request->getGet('date_to'),
             'item_fg_id' => (string) $this->request->getGet('item_fg_id'),
@@ -458,8 +451,13 @@ class ProductionReports extends BaseController
     /** @return array<string, string> */
     private function usageFilters(): array
     {
+        $q = trim((string) ($this->request->getGet('q') ?? ''));
+        if ($q === '') {
+            $q = trim((string) ($this->request->getGet('pro_number') ?? ''));
+        }
+
         return [
-            'q'         => trim((string) $this->request->getGet('q')),
+            'q'         => $q,
             'date_from' => (string) $this->request->getGet('date_from'),
             'date_to'   => (string) $this->request->getGet('date_to'),
             'wo_type'   => (string) $this->request->getGet('wo_type'),
