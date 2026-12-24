@@ -121,9 +121,9 @@ $ageChip = static function (?string $ageStatus): array {
           <th>Kode &amp; Nama Bahan Baku</th>
           <th>Lokasi WH-RM</th>
           <th>Batch/Lot</th>
-          <th class="jfn-num">Qty Diterima</th>
+          <th class="jfn-num">Kuantitas Diterima</th>
           <th>Satuan</th>
-          <th>Tgl Kedaluwarsa</th>
+          <th>Tanggal Kedaluwarsa</th>
           <th>Status Umur</th>
           <th class="text-end">Aksi</th>
         </tr>

@@ -644,7 +644,7 @@ class ReturnReceiptPostingService
                     throw DomainValidationException::unprocessable(
                         'VAL-089',
                         'Kuantitas diterima harus > 0 dan tidak boleh melebihi qty_return.',
-                        ["items.{$idx}.qty_received" => ["Qty diterima ({$qtyReceived}) harus > 0 dan <= {$qtyReturnBase}."]]
+                        ["items.{$idx}.qty_received" => ["Kuantitas diterima ({$qtyReceived}) harus > 0 dan <= {$qtyReturnBase}."]]
                     );
                 }
 

@@ -36,7 +36,7 @@ class AccountSecurityController extends BaseController
 
         if ($user === null) {
             return redirect()->to(site_url('login'))
-                ->with('error', 'Sesi berakhir karena tidak aktif. Silakan login kembali.');
+                ->with('error', 'Sesi berakhir karena tidak aktif. Silakan masuk kembali.');
         }
 
         $totpActive              = ! empty($user['totp_enabled_at']) && ! empty($user['totp_secret_encrypted']);
@@ -258,7 +258,7 @@ class AccountSecurityController extends BaseController
             $label   = $authSvc->formatIdleDurationLabel($authSvc->getIdleLockSeconds());
             $message = $result['lock_screen_enabled']
                 ? "Kunci layar otomatis (Lock Screen) setelah {$label} tidak aktif telah diaktifkan."
-                : 'Kunci layar otomatis (Lock Screen) telah dinonaktifkan. Batas sesi login maksimal 1 hari tetap berlaku.';
+                : 'Kunci layar otomatis (Lock Screen) telah dinonaktifkan. Batas sesi masuk maksimal 1 hari tetap berlaku.';
 
             return redirect()->to(site_url('account/security'))
                 ->with('success', $message);

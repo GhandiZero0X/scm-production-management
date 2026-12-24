@@ -116,7 +116,7 @@ class IrReceiptQueueService implements IrReceiptQueueServiceInterface
             && (bccomp($qtyAccepted, bcadd((string) $irRow['qty_accepted'], '0', 4), 4) !== 0
                 || bccomp($qtyHold, bcadd((string) $irRow['qty_hold'], '0', 4), 4) !== 0
                 || bccomp($qtyRejected, bcadd((string) $irRow['qty_rejected'], '0', 4), 4) !== 0)) {
-            throw DomainValidationException::unprocessable('VAL-002', 'Qty Accepted, Hold, dan Rejected harus sama dengan Inspection Report.');
+            throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas Accepted, Hold, dan Rejected harus sama dengan Inspection Report.');
         }
 
         $actorId = (int) ($payload['actor_id'] ?? $payload['user_id'] ?? 0);

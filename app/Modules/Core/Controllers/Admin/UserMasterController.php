@@ -96,7 +96,7 @@ class UserMasterController extends BaseController
             $result = $this->service->createUser($this->request->getPost());
 
             $redirect = redirect()->to(site_url('admin/users'))
-                ->with('success', 'Pengguna baru berhasil ditambahkan. MFA akan aktif otomatis setelah pengguna membuat PIN 6 digit pada login pertama.');
+                ->with('success', 'Pengguna baru berhasil ditambahkan. MFA akan aktif otomatis setelah pengguna membuat PIN 6 digit pada masuk pertama kali.');
 
             if ($result['recovery_codes'] !== []) {
                 $redirect->with('new_recovery_codes', $result['recovery_codes']);

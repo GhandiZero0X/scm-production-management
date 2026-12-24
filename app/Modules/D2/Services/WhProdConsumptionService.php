@@ -157,7 +157,7 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
                 if (! isset($payloadByItem[$iid])
                     || bccomp($this->normalizeNonNegQty($payloadByItem[$iid]['qty_consumed'] ?? '0'), $d['qty_consumed'], 4) !== 0
                     || (isset($payloadByItem[$iid]['qty_leftover']) && bccomp($this->normalizeNonNegQty($payloadByItem[$iid]['qty_leftover']), $d['qty_leftover'], 4) !== 0)) {
-                    throw DomainValidationException::unprocessable('VAL-002', 'Qty konsumsi WH-PROD harus sama dengan snapshot Work Order.');
+                    throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas konsumsi WH-PROD harus sama dengan snapshot Work Order.');
                 }
             }
             foreach ($payloadByItem as $iid => $entry) {
@@ -176,14 +176,14 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
                 if (bccomp($qtyConsumed, '0.0000', 4) < 0) {
                     throw DomainValidationException::unprocessable(
                         'VAL-063b',
-                        'Qty konsumsi bahan baku tidak boleh negatif.'
+                        'Kuantitas konsumsi bahan baku tidak boleh negatif.'
                     );
                 }
 
                 if (bccomp($qtyLeftover, '0.0000', 4) < 0) {
                     throw DomainValidationException::unprocessable(
                         'VAL-063b',
-                        'Qty sisa bahan baku tidak boleh negatif.'
+                        'Kuantitas sisa bahan baku tidak boleh negatif.'
                     );
                 }
 
@@ -209,7 +209,7 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
                     if (bccomp($qtyLeftover, $totalReceived, 4) > 0) {
                         throw DomainValidationException::unprocessable(
                             'VAL-063b',
-                            'Qty sisa bahan baku tidak boleh negatif dan tidak boleh melebihi total bahan yang diterima WO.'
+                            'Kuantitas sisa bahan baku tidak boleh negatif dan tidak boleh melebihi total bahan yang diterima WO.'
                         );
                     }
                 }
@@ -605,7 +605,7 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
                     }
                     $remainingAlloc = bcsub(bcadd(bcadd((string) ($snap['qty_required'] ?? '0'), '0', 4), bcadd((string) ($snap['qty_additional'] ?? '0'), '0', 4), 4), bcadd((string) ($snap['qty_consumed'] ?? '0'), '0', 4), 4);
                     if (bccomp($qtyUsed, $remainingAlloc, 4) > 0) {
-                        throw DomainValidationException::unprocessable('VAL-002', 'Qty terpakai Perlengkapan QC melebihi sisa alokasi snapshot Work Order.');
+                        throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas terpakai Perlengkapan QC melebihi sisa alokasi snapshot Work Order.');
                     }
                 }
                 if ($itemId <= 0 || bccomp($qtyUsed, '0.0000', 4) <= 0) {
@@ -720,11 +720,11 @@ class WhProdConsumptionService implements WhProdConsumptionServiceInterface
                 $str = '0';
             }
         } else {
-            throw DomainValidationException::unprocessable('VAL-063b', 'Qty konsumsi atau sisa bahan tidak valid.');
+            throw DomainValidationException::unprocessable('VAL-063b', 'Kuantitas konsumsi atau sisa bahan tidak valid.');
         }
 
         if (! preg_match('/^-?\d+(\.\d+)?$/', $str)) {
-            throw DomainValidationException::unprocessable('VAL-063b', 'Qty konsumsi atau sisa bahan harus berupa angka.');
+            throw DomainValidationException::unprocessable('VAL-063b', 'Kuantitas konsumsi atau sisa bahan harus berupa angka.');
         }
 
         return bcadd($str, '0', 4);

@@ -166,7 +166,7 @@ $qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
           <th>Gudang &amp; Lokasi</th>
           <th>Batch/Lot</th>
           <th>No. Sales Order</th>
-          <th>Tgl Kedaluwarsa</th>
+          <th>Tanggal Kedaluwarsa</th>
           <th class="jfn-num">Masuk (IN)</th>
           <th class="jfn-num">Keluar (OUT)</th>
           <th>Satuan</th>

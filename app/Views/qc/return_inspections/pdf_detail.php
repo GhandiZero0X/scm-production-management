@@ -56,7 +56,7 @@ $inspAt      = formatDisplayWib((string) ($irr['inspected_at'] ?? $row['qc_verif
         <div class="meta-row"><strong>Nomor Retur:</strong> <span class="mono"><?= esc((string) ($row['return_number'] ?? '-')) ?></span></div>
         <div class="meta-row"><strong>Pelanggan:</strong> <?= esc((string) ($row['customer_name'] ?? '-')) ?></div>
         <div class="meta-row"><strong>Produk:</strong> <?= esc((string) ($row['item_name'] ?? '-')) ?></div>
-        <div class="meta-row"><strong>Qty Retur:</strong> <span class="mono"><?= number_format((float) ($row['qty_return'] ?? $row['qty_return_base'] ?? 0), 0, ',', '.') ?> <?= esc((string) ($row['unit_code'] ?? 'PCS')) ?></span></div>
+        <div class="meta-row"><strong>Kuantitas Retur:</strong> <span class="mono"><?= number_format((float) ($row['qty_return'] ?? $row['qty_return_base'] ?? 0), 0, ',', '.') ?> <?= esc((string) ($row['unit_code'] ?? 'PCS')) ?></span></div>
       </td>
       <td class="meta-box">
         <div class="meta-title">Tanda Terima &amp; Pemeriksa</div>

@@ -32,5 +32,5 @@
 </form>
 <?php endif ?>
 
-<p class="auth-back mt-3"><a href="<?= site_url('login') ?>">Kembali ke halaman login</a></p>
+<p class="auth-back mt-3"><a href="<?= site_url('login') ?>">Kembali ke halaman masuk</a></p>
 <?= $this->endSection() ?>

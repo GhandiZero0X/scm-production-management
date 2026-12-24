@@ -78,7 +78,7 @@ $inspAtText  = formatDisplayWib((string) ($ir['inspected_at'] ?? ''), 'd/m/Y H:i
   <table class="kpi-table">
     <tr>
       <td class="kpi-cell">
-        <div class="kpi-label">Qty Diinspeksi</div>
+        <div class="kpi-label">Kuantitas Diinspeksi</div>
         <div class="kpi-val"><?= number_format((float) ($ir['qty_inspected'] ?? 0), 0, ',', '.') ?></div>
       </td>
       <td class="kpi-cell">
@@ -137,7 +137,7 @@ $inspAtText  = formatDisplayWib((string) ($ir['inspected_at'] ?? ''), 'd/m/Y H:i
         <tr>
           <th style="width:28px;" class="text-center">No</th>
           <th>Tipe Penyelesaian</th>
-          <th class="text-right">Qty</th>
+          <th class="text-right">Kuantitas</th>
           <th>Diputuskan Oleh</th>
           <th>Waktu</th>
           <th>Catatan</th>

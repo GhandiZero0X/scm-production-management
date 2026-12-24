@@ -31,7 +31,7 @@ class Ci4SmtpOtpMailer implements OtpMailerInterface
 
         $this->sendHtmlMail(
             $toEmail,
-            'Kode Verifikasi Login (OTP) - PT Jatim Food Nusantara',
+            'Kode Verifikasi Masuk (OTP) - PT Jatim Food Nusantara',
             $htmlBody,
             $altBody
         );

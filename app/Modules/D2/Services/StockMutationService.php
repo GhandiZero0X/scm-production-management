@@ -354,7 +354,7 @@ class StockMutationService
         } else {
             throw DomainValidationException::unprocessable(
                 'VAL-002',
-                'Qty harus berupa angka lebih dari 0.',
+                'Kuantitas harus berupa angka lebih dari 0.',
                 ['qty' => ['Kuantitas tidak valid.']]
             );
         }
@@ -362,7 +362,7 @@ class StockMutationService
         if (! preg_match('/^\d+(\.\d+)?$/', $str)) {
             throw DomainValidationException::unprocessable(
                 'VAL-002',
-                'Qty harus berupa angka lebih dari 0.',
+                'Kuantitas harus berupa angka lebih dari 0.',
                 ['qty' => ['Kuantitas harus bernilai numerik positif.']]
             );
         }
@@ -371,7 +371,7 @@ class StockMutationService
         if (bccomp($normalized, '0.0000', 4) <= 0) {
             throw DomainValidationException::unprocessable(
                 'VAL-002',
-                'Qty harus berupa angka lebih dari 0.',
+                'Kuantitas harus berupa angka lebih dari 0.',
                 ['qty' => ['Kuantitas tidak boleh nol atau negatif.']]
             );
         }

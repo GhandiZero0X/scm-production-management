@@ -13,7 +13,7 @@ use Config\Services;
 use Throwable;
 
 /**
- * Web UI Controller for Master Warehouse & Location (master/warehouses).
+ * Web UI Controller for Master Gudang & Lokasi (master/warehouses).
  * - Read: admin_master, warehouse, ppic_manager
  * - Write (CRUD/Nonaktif): strictly admin_master only (VAL-023)
  */
@@ -177,7 +177,7 @@ class MasterWarehouseController extends BaseController
     {
         return $this->withCsrfHeader($this->apiError(
             'VAL-003',
-            'Hapus permanen tidak diizinkan (BR-01). Gunakan aksi nonaktifkan.',
+            'Hapus permanen tidak diizinkan. Gunakan aksi nonaktifkan.',
             405
         ));
     }

@@ -243,9 +243,9 @@ $formConfig = [
               <tr>
                 <th class="jfn-required">Batch/Lot &amp; Lokasi Rak (<?= esc($sourceWh) ?>)</th>
                 <th>Lokasi Rak</th>
-                <th>Tgl Kedaluwarsa</th>
+                <th>Tanggal Kedaluwarsa</th>
                 <th class="jfn-num">Saldo Rak Tersedia</th>
-                <th class="jfn-num jfn-required">Qty Picking (PCS)</th>
+                <th class="jfn-num jfn-required">Kuantitas Picking (PCS)</th>
                 <th>Satuan</th>
                 <th>Status</th>
                 <th class="text-center">Aksi</th>
@@ -290,7 +290,7 @@ $formConfig = [
                              min="0.0001"
                              value="<?= esc(number_format((float) $sug['qty_picked'], 4, '.', '')) ?>"
                              class="form-control form-control-sm jfn-qty-input js-picking-qty ms-auto"
-                             aria-label="Qty Picking PCS"
+                             aria-label="Kuantitas Picking PCS"
                              required>
                     </td>
                     <td class="jfn-nowrap fw-semibold">PCS</td>

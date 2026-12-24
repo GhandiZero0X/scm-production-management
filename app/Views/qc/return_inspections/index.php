@@ -141,7 +141,7 @@ $bootData = [
             <th>No. IRR</th>
             <th>Pelanggan</th>
             <th>Produk</th>
-            <th class="text-end">Qty</th>
+            <th class="text-end">Kuantitas</th>
             <th>Disposisi</th>
             <th>Status</th>
             <th class="text-end">Aksi</th>

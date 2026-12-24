@@ -84,7 +84,7 @@ class WarehouseExportService
         self::TYPE_STOCK_CARD     => 'Kartu Stok & Riwayat Mutasi',
         self::TYPE_STOCK_BALANCES => 'Rekap Saldo Stok Real-Time',
         self::TYPE_EXPIRY_MONITOR => 'Monitoring Umur Bahan Baku (Near-Expiry / Expired)',
-        self::TYPE_WAREHOUSES     => 'Master Warehouse & Location',
+        self::TYPE_WAREHOUSES     => 'Master Gudang & Lokasi',
         self::TYPE_SPBB           => 'Surat Pengeluaran Bahan Baku (SPBB)',
     ];
 

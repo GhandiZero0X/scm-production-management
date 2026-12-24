@@ -325,7 +325,7 @@ $warehousePills = [
           <line x1="16" y1="13" x2="8" y2="13" />
           <line x1="16" y1="17" x2="8" y2="17" />
         </svg>
-        <span>Download PDF</span>
+        <span>Export PDF</span>
       </a>
     <?php endif; ?>
     <a href="<?= site_url('warehouse/stock-card') ?>" class="btn-jfn-secondary">
@@ -421,7 +421,7 @@ $warehousePills = [
 
     <?php if ($hasActiveFilter): ?>
       <div class="mt-2 d-flex justify-content-end">
-        <a href="<?= site_url('warehouse/batch-balances') ?>" class="btn-jfn-secondary btn-jfn-sm">Reset Filter</a>
+        <a href="<?= site_url('warehouse/batch-balances') ?>" class="btn-jfn-secondary btn-jfn-sm">Reset</a>
       </div>
     <?php endif; ?>
   </form>
@@ -507,7 +507,7 @@ $warehousePills = [
                     <th>Sumber</th>
                     <th>Gudang</th>
                     <th>Lokasi</th>
-                    <th>Tgl Kedaluwarsa</th>
+                    <th>Tanggal Kedaluwarsa</th>
                     <th>Status Umur</th>
                     <th>Sales Order / Disposisi</th>
                     <th class="jfn-num">Masuk (IN)</th>

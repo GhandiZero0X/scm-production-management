@@ -144,7 +144,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
 
       <div class="col-12 col-md-4">
         <div class="jfn-kpi-card jfn-kpi-card--red">
-          <div class="jfn-kpi-title"><?= $activeTab === 'return_history' ? 'Total Qty Menunggu' : 'Total Qty Retur Menunggu' ?></div>
+          <div class="jfn-kpi-title"><?= $activeTab === 'return_history' ? 'Total Kuantitas Menunggu' : 'Total Kuantitas Retur Menunggu' ?></div>
           <div class="jfn-kpi-value"><?= esc($fmtCompactQty($retKpiData['pending_qty_base'] ?? '0')) ?> PCS</div>
           <div class="jfn-kpi-caption">Produk retur disetujui QC &amp; Manajer</div>
         </div>
@@ -270,11 +270,11 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
           </select>
         </div>
         <div class="col-6 col-md-3 col-lg-2">
-          <label for="receiptStartDate" class="form-label jfn-label">Tgl Mulai</label>
+          <label for="receiptStartDate" class="form-label jfn-label">Tanggal Mulai</label>
           <input type="date" id="receiptStartDate" name="start_date" class="form-control" value="<?= esc($filters['start_date'] ?? '') ?>">
         </div>
         <div class="col-6 col-md-3 col-lg-2">
-          <label for="receiptEndDate" class="form-label jfn-label">Tgl Akhir</label>
+          <label for="receiptEndDate" class="form-label jfn-label">Tanggal Akhir</label>
           <input type="date" id="receiptEndDate" name="end_date" class="form-control" value="<?= esc($filters['end_date'] ?? '') ?>">
         </div>
       <?php elseif ($activeTab === 'return_queue'): ?>
@@ -295,11 +295,11 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
           </select>
         </div>
         <div class="col-6 col-md-4 col-lg-2">
-          <label for="receiptStartDate" class="form-label jfn-label">Tgl Mulai</label>
+          <label for="receiptStartDate" class="form-label jfn-label">Tanggal Mulai</label>
           <input type="date" id="receiptStartDate" name="start_date" class="form-control" value="<?= esc($filters['start_date'] ?? '') ?>">
         </div>
         <div class="col-6 col-md-4 col-lg-2">
-          <label for="receiptEndDate" class="form-label jfn-label">Tgl Akhir</label>
+          <label for="receiptEndDate" class="form-label jfn-label">Tanggal Akhir</label>
           <input type="date" id="receiptEndDate" name="end_date" class="form-control" value="<?= esc($filters['end_date'] ?? '') ?>">
         </div>
       <?php endif; ?>
@@ -488,7 +488,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
               <th>Ref. SO</th>
               <th>Customer</th>
               <th>Barang</th>
-              <th class="jfn-num">Qty Retur</th>
+              <th class="jfn-num">Kuantitas Retur</th>
               <th>Satuan</th>
               <th>Persetujuan</th>
               <th class="text-end">Aksi</th>
@@ -558,7 +558,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
               <th>Barang</th>
               <th>Lokasi (WH-DEFECT)</th>
               <th>Batch Retur</th>
-              <th class="jfn-num">Qty Diterima</th>
+              <th class="jfn-num">Kuantitas Diterima</th>
               <th>Satuan</th>
               <th>Status Tindak Lanjut</th>
               <th class="text-end">Aksi</th>

@@ -77,7 +77,7 @@ class QcParameterService
      * @var array<string, string>
      */
     public const DATA_TYPE_LABELS = [
-        'BOOLEAN_STATUS' => 'Status Lulus/Gagal',
+        'BOOLEAN_STATUS' => 'Status Lulus / Tidak Lulus',
         'NUMERIC_MIN'    => 'Batas Minimal',
         'NUMERIC_MAX'    => 'Batas Maksimal',
         'NUMERIC_RANGE'  => 'Rentang Numerik',

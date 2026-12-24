@@ -133,7 +133,7 @@ $bootData = [
               <th>Nomor PRO</th>
               <th>Referensi WO L3</th>
               <th>Produk Barang Jadi</th>
-              <th class="text-end">Qty Produksi</th>
+              <th class="text-end">Kuantitas Produksi</th>
               <th>Status</th>
               <th class="text-end">Aksi</th>
             </tr>
@@ -180,7 +180,7 @@ $bootData = [
             <th>Nomor IR</th>
             <th>PRO</th>
             <th>Produk</th>
-            <th class="text-end">Qty PRO</th>
+            <th class="text-end">Kuantitas PRO</th>
             <th>Inspektur</th>
             <th>Waktu</th>
             <th>Status</th>
@@ -226,7 +226,7 @@ $bootData = [
             <div class="fw-semibold text-dark" id="irProSummaryItem">-</div>
           </div>
           <div class="col-md-3 text-md-end">
-            <div class="text-muted" style="font-size:11px;">Qty Produksi</div>
+            <div class="text-muted" style="font-size:11px;">Kuantitas Produksi</div>
             <div class="fw-bold text-primary" id="irProSummaryQty">0 pack</div>
           </div>
         </div>
@@ -323,13 +323,13 @@ $bootData = [
       </div>
 
       <div id="irQtyFailLockAlert" class="jfn-alert-danger mb-3" hidden>
-        <strong>Parameter Mutu Tidak Memenuhi Standar:</strong> Qty Accepted dikunci ke <strong>0</strong>. Alokasikan seluruh kuantitas ke <strong>Qty Hold</strong> atau <strong>Qty Rejected</strong>.
+        <strong>Parameter Mutu Tidak Memenuhi Standar:</strong> Kuantitas Accepted dikunci ke <strong>0</strong>. Alokasikan seluruh kuantitas ke <strong>Kuantitas Hold</strong> atau <strong>Kuantitas Rejected</strong>.
       </div>
 
       <div class="row g-3 mb-3">
         <div class="col-md-4">
           <div class="ir-qty-box ir-qty-box--accepted">
-            <label for="irQtyAccepted" class="ir-qty-label ir-qty-label--accepted">Qty Accepted (Lolos)</label>
+            <label for="irQtyAccepted" class="ir-qty-label ir-qty-label--accepted">Kuantitas Accepted (Lolos)</label>
             <div class="input-group input-group-sm">
               <input id="irQtyAccepted" type="number" step="1" min="0" value="0" class="form-control fw-bold">
               <span class="input-group-text">pack</span>
@@ -339,7 +339,7 @@ $bootData = [
         </div>
         <div class="col-md-4">
           <div class="ir-qty-box ir-qty-box--hold">
-            <label for="irQtyHold" class="ir-qty-label ir-qty-label--hold">Qty Hold (Karantina)</label>
+            <label for="irQtyHold" class="ir-qty-label ir-qty-label--hold">Kuantitas Hold (Karantina)</label>
             <div class="input-group input-group-sm">
               <input id="irQtyHold" type="number" step="1" min="0" value="0" class="form-control fw-bold">
               <span class="input-group-text">pack</span>
@@ -349,7 +349,7 @@ $bootData = [
         </div>
         <div class="col-md-4">
           <div class="ir-qty-box ir-qty-box--rejected">
-            <label for="irQtyRejected" class="ir-qty-label ir-qty-label--rejected">Qty Rejected (Afval)</label>
+            <label for="irQtyRejected" class="ir-qty-label ir-qty-label--rejected">Kuantitas Rejected (Afval)</label>
             <div class="input-group input-group-sm">
               <input id="irQtyRejected" type="number" step="1" min="0" value="0" class="form-control fw-bold">
               <span class="input-group-text">pack</span>

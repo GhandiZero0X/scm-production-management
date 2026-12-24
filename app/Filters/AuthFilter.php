@@ -39,7 +39,7 @@ class AuthFilter implements FilterInterface
                 $this->clearAuthSession($session);
 
                 return redirect()->to(site_url('login'))
-                    ->with('error', 'Sesi berakhir karena tidak aktif. Silakan login kembali.');
+                    ->with('error', 'Sesi berakhir karena tidak aktif. Silakan masuk kembali.');
             }
 
             if ($stage === AuthService::STAGE_SETUP_PIN) {
@@ -53,7 +53,7 @@ class AuthFilter implements FilterInterface
             $this->clearAuthSession($session);
 
             return redirect()->to(site_url('login'))
-                ->with('error', 'Sesi berakhir karena tidak aktif. Silakan login kembali.');
+                ->with('error', 'Sesi berakhir karena tidak aktif. Silakan masuk kembali.');
         }
 
         // 2. Development-only auto-auth fallback when no real session exists
@@ -82,7 +82,7 @@ class AuthFilter implements FilterInterface
                 return $this->jsonError(
                     401,
                     'VAL-009',
-                    'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+                    'Sesi berakhir karena tidak aktif. Silakan masuk kembali.'
                 );
             }
 
@@ -115,7 +115,7 @@ class AuthFilter implements FilterInterface
         if (($now - $loginStartedAt) > $authService->getSessionMaxLifetimeSeconds()) {
             $this->handleSessionExpired24h($request, $session);
 
-            $message = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
+            $message = 'Sesi masuk Anda telah mencapai batas maksimal 1 hari. Silakan masuk kembali.';
             if ($isApi) {
                 return $this->expireAuthCookies($this->jsonError(401, 'VAL-009', $message), $request);
             }
@@ -219,7 +219,7 @@ class AuthFilter implements FilterInterface
         $message = match ($reason) {
             'CONCURRENT_LOGIN' => 'Akun Anda sedang digunakan di perangkat lain. Sesi di perangkat ini telah diakhiri.',
             'ACCOUNT_INACTIVE' => 'Akun Anda telah dinonaktifkan. Silakan hubungi Admin.',
-            default            => 'Sesi Anda telah berakhir. Silakan login kembali.',
+            default            => 'Sesi Anda telah berakhir. Silakan masuk kembali.',
         };
 
         if ($isApi) {

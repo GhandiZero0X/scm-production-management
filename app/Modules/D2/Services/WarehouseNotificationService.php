@@ -198,7 +198,7 @@ class WarehouseNotificationService
                 'resolution_type' => $resolutionType,
                 'qty_accepted'    => $qtyAccepted,
                 'qty_rejected'    => $qtyRejected,
-                'summary'         => "{$irNumber} ({$resLabel}) • Qty {$qtyResolved} siap diposting.",
+                'summary'         => "{$irNumber} ({$resLabel}) • Kuantitas {$qtyResolved} siap diposting.",
                 'timestamp'       => $time['iso'],
                 'time_label'      => $time['label'],
                 'sort_ts'         => $time['unix'],

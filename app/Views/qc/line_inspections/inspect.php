@@ -168,7 +168,7 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
             <th scope="col" class="jfn-num">Cadangan</th>
             <th scope="col" class="jfn-num">Sudah Terpakai</th>
             <th scope="col" class="jfn-num">Sisa</th>
-            <th scope="col" class="jfn-num">Qty Terpakai</th>
+            <th scope="col" class="jfn-num">Kuantitas Terpakai</th>
           </tr>
         </thead>
         <tbody>
@@ -189,7 +189,7 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
             <td class="jfn-num"><?= esc($fmtQcQty($qcItem['qty_consumed'])) ?></td>
             <td class="jfn-num fw-semibold"><?= esc($fmtQcQty($qcItem['qty_allocation_remaining'])) ?></td>
             <td>
-              <input class="form-control form-control-sm text-end" type="number" name="qc_consumables[<?= (int) $qcItem['snapshot_id'] ?>]" data-qc-consumable-input data-snapshot-id="<?= (int) $qcItem['snapshot_id'] ?>" data-item-id="<?= (int) $qcItem['item_id'] ?>" data-item-label="<?= esc($qcItem['item_code'] . ' - ' . $qcItem['item_name'], 'attr') ?>" data-unit="<?= esc($qcItem['unit_code'], 'attr') ?>" data-max-remaining="<?= esc((string) $qcItem['qty_allocation_remaining'], 'attr') ?>" data-default-value="<?= esc($fmtQcInput($qcItem['qty_used_default']), 'attr') ?>" aria-label="Qty terpakai <?= esc($qcItem['item_name'], 'attr') ?>" min="0" max="<?= esc($fmtQcInput($qcItem['qty_allocation_remaining']), 'attr') ?>" step="<?= $qcIsInt ? '1' : '0.0001' ?>" <?= $qcIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> value="<?= esc($fmtQcInput($qcItem['qty_used_default']), 'attr') ?>" required <?= $formLocked ? 'disabled aria-disabled="true"' : '' ?>>
+              <input class="form-control form-control-sm text-end" type="number" name="qc_consumables[<?= (int) $qcItem['snapshot_id'] ?>]" data-qc-consumable-input data-snapshot-id="<?= (int) $qcItem['snapshot_id'] ?>" data-item-id="<?= (int) $qcItem['item_id'] ?>" data-item-label="<?= esc($qcItem['item_code'] . ' - ' . $qcItem['item_name'], 'attr') ?>" data-unit="<?= esc($qcItem['unit_code'], 'attr') ?>" data-max-remaining="<?= esc((string) $qcItem['qty_allocation_remaining'], 'attr') ?>" data-default-value="<?= esc($fmtQcInput($qcItem['qty_used_default']), 'attr') ?>" aria-label="Kuantitas terpakai <?= esc($qcItem['item_name'], 'attr') ?>" min="0" max="<?= esc($fmtQcInput($qcItem['qty_allocation_remaining']), 'attr') ?>" step="<?= $qcIsInt ? '1' : '0.0001' ?>" <?= $qcIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> value="<?= esc($fmtQcInput($qcItem['qty_used_default']), 'attr') ?>" required <?= $formLocked ? 'disabled aria-disabled="true"' : '' ?>>
             </td>
           </tr>
         <?php endforeach; ?>
@@ -248,7 +248,7 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
           <line x1="22" y1="2" x2="11" y2="13"/>
           <polygon points="22 2 15 22 11 13 2 9 22 2"/>
         </svg>
-        <span>Posting Hasil Inspeksi WO</span>
+        <span>Simpan Hasil Inspeksi WO</span>
       </button>
     </div>
   </div>

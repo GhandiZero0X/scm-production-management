@@ -92,7 +92,7 @@ class MasterDataApiController extends BaseController
             if ($actorId <= 0) {
                 throw DomainValidationException::unauthorized(
                     'VAL-009',
-                    'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+                    'Sesi berakhir karena tidak aktif. Silakan masuk kembali.'
                 );
             }
 

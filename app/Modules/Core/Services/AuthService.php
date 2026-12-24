@@ -304,7 +304,7 @@ class AuthService
             if ($user === null || ! $this->isUserActive($user)) {
                 throw DomainValidationException::unauthorized(
                     'VAL-009',
-                    'Sesi verifikasi berakhir. Silakan login kembali.'
+                    'Sesi verifikasi berakhir. Silakan masuk kembali.'
                 );
             }
 
@@ -454,7 +454,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unauthorized(
                         'VAL-009',
-                        'Sesi verifikasi berakhir. Silakan login kembali.'
+                        'Sesi verifikasi berakhir. Silakan masuk kembali.'
                     ),
                 ];
             }
@@ -631,7 +631,7 @@ class AuthService
         if ($user === null) {
             throw DomainValidationException::unauthorized(
                 'VAL-009',
-                'Sesi verifikasi berakhir. Silakan login kembali.'
+                'Sesi verifikasi berakhir. Silakan masuk kembali.'
             );
         }
 
@@ -804,7 +804,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unauthorized(
                         'VAL-009',
-                        'Sesi pengguna tidak valid. Silakan login kembali.'
+                        'Sesi pengguna tidak valid. Silakan masuk kembali.'
                     ),
                 ];
             }
@@ -913,7 +913,7 @@ class AuthService
 
         throw DomainValidationException::unauthorized(
             'VAL-009',
-            'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.'
+            'Sesi masuk Anda telah mencapai batas maksimal 1 hari. Silakan masuk kembali.'
         );
     }
 
@@ -983,7 +983,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unauthorized(
                         'VAL-009',
-                        'Akun tidak aktif atau sesi tidak valid. Silakan login kembali.'
+                        'Akun tidak aktif atau sesi tidak valid. Silakan masuk kembali.'
                     ),
                 ];
             }
@@ -1017,7 +1017,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unauthorized(
                         'VAL-009',
-                        'PIN 6 digit belum diatur pada akun Anda. Silakan keluar dan login kembali.'
+                        'PIN 6 digit belum diatur pada akun Anda. Silakan keluar dan masuk kembali.'
                     ),
                 ];
             }
@@ -1131,7 +1131,7 @@ class AuthService
                     'ok'        => false,
                     'exception' => DomainValidationException::unauthorized(
                         'VAL-009',
-                        'Sesi pengguna tidak valid. Silakan login kembali.'
+                        'Sesi pengguna tidak valid. Silakan masuk kembali.'
                     ),
                 ];
             }
@@ -1249,7 +1249,7 @@ class AuthService
             if ($user === null || ! $this->isUserActive($user)) {
                 throw DomainValidationException::unauthorized(
                     'VAL-009',
-                    'Sesi pengguna tidak valid. Silakan login kembali.'
+                    'Sesi pengguna tidak valid. Silakan masuk kembali.'
                 );
             }
 
@@ -1461,7 +1461,7 @@ class AuthService
         if ($userId <= 0 || $stage !== $expectedStage || $expiresAt <= $nowTs) {
             throw DomainValidationException::unauthorized(
                 'VAL-009',
-                'Sesi verifikasi berakhir. Silakan login kembali.'
+                'Sesi verifikasi berakhir. Silakan masuk kembali.'
             );
         }
 

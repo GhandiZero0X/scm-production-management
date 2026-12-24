@@ -1218,16 +1218,16 @@ class DoDispatchService
         } else {
             throw DomainValidationException::unprocessable(
                 'VAL-002',
-                'Qty harus berupa angka lebih dari 0.',
-                [$fieldName => ['Qty tidak valid.']]
+                'Kuantitas harus berupa angka lebih dari 0.',
+                [$fieldName => ['Kuantitas tidak valid.']]
             );
         }
 
         if (! preg_match('/^\d+(\.\d+)?$/', $str)) {
             throw DomainValidationException::unprocessable(
                 'VAL-002',
-                'Qty harus berupa angka lebih dari 0.',
-                [$fieldName => ['Qty harus berupa angka lebih dari 0.']]
+                'Kuantitas harus berupa angka lebih dari 0.',
+                [$fieldName => ['Kuantitas harus berupa angka lebih dari 0.']]
             );
         }
 
@@ -1235,8 +1235,8 @@ class DoDispatchService
         if (bccomp($normalized, '0.0000', 4) <= 0) {
             throw DomainValidationException::unprocessable(
                 'VAL-002',
-                'Qty harus berupa angka lebih dari 0.',
-                [$fieldName => ['Qty harus lebih dari 0.']]
+                'Kuantitas harus berupa angka lebih dari 0.',
+                [$fieldName => ['Kuantitas harus lebih dari 0.']]
             );
         }
 

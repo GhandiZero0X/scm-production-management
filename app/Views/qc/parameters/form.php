@@ -125,7 +125,7 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
             <div class="col-md-6">
                 <label for="qcp_data_type" class="form-label jfn-label jfn-required">Tipe Pengujian</label>
                 <select id="qcp_data_type" name="data_type" class="form-select" required>
-                    <option value="BOOLEAN_STATUS" <?= $dataType === 'BOOLEAN_STATUS' ? 'selected' : '' ?>>Status Lulus / Gagal (Boolean)</option>
+                    <option value="BOOLEAN_STATUS" <?= $dataType === 'BOOLEAN_STATUS' ? 'selected' : '' ?>>Status Lulus / Tidak Lulus (Boolean)</option>
                     <option value="NUMERIC_MIN" <?= $dataType === 'NUMERIC_MIN' ? 'selected' : '' ?>>Batas Minimal (≥ Min)</option>
                     <option value="NUMERIC_MAX" <?= $dataType === 'NUMERIC_MAX' ? 'selected' : '' ?>>Batas Maksimal (≤ Maks)</option>
                     <option value="NUMERIC_RANGE" <?= $dataType === 'NUMERIC_RANGE' ? 'selected' : '' ?>>Rentang Numerik (Min – Maks)</option>
@@ -148,7 +148,7 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
 
         <!-- Boolean Info Box -->
         <div id="booleanInfoBox" class="jfn-alert jfn-alert-info mb-3 d-none">
-            <span>Parameter bertipe <strong>Status Lulus / Gagal</strong> tidak memerlukan batas minimum, batas maksimum, maupun satuan ukur.</span>
+            <span>Parameter bertipe <strong>Status Lulus / Tidak Lulus</strong> tidak memerlukan batas minimum, batas maksimum, maupun satuan ukur.</span>
         </div>
 
         <!-- Numeric Standards Row -->

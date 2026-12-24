@@ -103,7 +103,7 @@ class AuthController extends BaseController
                 'recovery_codes' => $result['recovery_codes'],
                 'dashboard_path' => $this->dashboards->pathForRole($roleCode),
                 'dashboard_url'  => $this->dashboards->urlForRole($roleCode),
-            ], 'PIN berhasil dibuat dan login selesai.', 200, 'SYS');
+            ], 'PIN berhasil dibuat dan proses masuk selesai.', 200, 'SYS');
         } catch (\Throwable $e) {
             return $this->handleApiException($e);
         }
@@ -336,7 +336,7 @@ class AuthController extends BaseController
             $_SESSION = [];
             $session->destroy();
 
-            return $this->jsonSuccess(null, 'Logout berhasil.', 200, 'SYS');
+            return $this->jsonSuccess(null, 'Berhasil keluar.', 200, 'SYS');
         } catch (\Throwable $e) {
             return $this->handleApiException($e);
         }

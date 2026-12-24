@@ -1,8 +1,8 @@
 <?= $this->extend('auth/layout') ?>
 <?= $this->section('content') ?>
-<span class="auth-pill">Login Pertama - Aktivasi Keamanan</span>
+<span class="auth-pill">Masuk Pertama Kali - Aktivasi Keamanan</span>
 <h1>Buat PIN 6 Digit</h1>
-<p class="auth-subtitle">Halo <?= esc($user['full_name']) ?> (<?= esc($user['username']) ?>), buat PIN untuk verifikasi keamanan login berikutnya.</p>
+<p class="auth-subtitle">Halo <?= esc($user['full_name']) ?> (<?= esc($user['username']) ?>), buat PIN untuk verifikasi keamanan masuk berikutnya.</p>
 
 <?php if (! empty($error)): ?><div class="auth-alert auth-alert-error"><?= esc($error) ?></div><?php endif ?>
 

@@ -582,7 +582,7 @@ class ReceivingRmService
                     );
                 }
 
-                // Validate Qty > 0 (VAL-079)
+                // Validate Kuantitas > 0 (VAL-079)
                 $qtyNormalized = $this->normalizePositiveQty($entry['qty_received'] ?? null);
                 if ($qtyNormalized === null) {
                     $recordFailure(

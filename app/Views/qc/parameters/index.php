@@ -117,7 +117,7 @@ $stageChipClasses = [
         <div class="col-lg-3">
             <select name="data_type" aria-label="Filter Tipe Uji" class="form-select">
                 <option value="" <?= $dataType === '' ? 'selected' : '' ?>>Semua Tipe Uji</option>
-                <option value="BOOLEAN_STATUS" <?= $dataType === 'BOOLEAN_STATUS' ? 'selected' : '' ?>>Status Lulus/Gagal</option>
+                <option value="BOOLEAN_STATUS" <?= $dataType === 'BOOLEAN_STATUS' ? 'selected' : '' ?>>Status Lulus / Tidak Lulus</option>
                 <option value="NUMERIC_MIN" <?= $dataType === 'NUMERIC_MIN' ? 'selected' : '' ?>>Batas Minimal</option>
                 <option value="NUMERIC_MAX" <?= $dataType === 'NUMERIC_MAX' ? 'selected' : '' ?>>Batas Maksimal</option>
                 <option value="NUMERIC_RANGE" <?= $dataType === 'NUMERIC_RANGE' ? 'selected' : '' ?>>Rentang Numerik</option>
@@ -147,7 +147,7 @@ $stageChipClasses = [
                     <th>Tahap Inspeksi</th>
                     <th>Tipe Uji</th>
                     <th>Standar Batas</th>
-                    <th>Label Lulus / Gagal</th>
+                    <th>Label Lulus / Tidak Lulus</th>
                     <th>Wajib</th>
                     <th>Status</th>
                     <th class="text-end">Aksi</th>

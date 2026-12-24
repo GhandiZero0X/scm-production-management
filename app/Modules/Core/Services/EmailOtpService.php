@@ -202,7 +202,7 @@ class EmailOtpService
         if ($user === null || ! $this->isUserActive($user)) {
             throw DomainValidationException::unauthorized(
                 'VAL-009',
-                'Sesi verifikasi berakhir. Silakan login kembali.'
+                'Sesi verifikasi berakhir. Silakan masuk kembali.'
             );
         }
 
@@ -366,7 +366,7 @@ class EmailOtpService
                     'ok'        => false,
                     'exception' => DomainValidationException::unauthorized(
                         'VAL-009',
-                        'Sesi verifikasi berakhir. Silakan login kembali.'
+                        'Sesi verifikasi berakhir. Silakan masuk kembali.'
                     ),
                 ];
             }

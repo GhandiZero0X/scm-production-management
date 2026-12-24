@@ -189,7 +189,7 @@ $statusBadge = match ($doStatus) {
           <tr>
             <th>Produk Jadi</th>
             <th>Batch/Lot</th>
-            <th>Tgl Kedaluwarsa</th>
+            <th>Tanggal Kedaluwarsa</th>
             <th>Gudang</th>
             <th>Lokasi Rak</th>
             <th>Kunci SO</th>

@@ -205,9 +205,9 @@ $bootstrapConfig = [
           <tr>
             <th style="min-width:230px;">Bahan Baku <span class="text-danger">*</span></th>
             <th style="min-width:155px;">Lokasi WH-RM <span class="text-danger">*</span></th>
-            <th class="jfn-num" style="min-width:120px;">Qty Terima <span class="text-danger">*</span></th>
+            <th class="jfn-num" style="min-width:120px;">Kuantitas Terima <span class="text-danger">*</span></th>
             <th style="min-width:75px;">Satuan</th>
-            <th style="min-width:165px;">Tgl Kedaluwarsa <span class="text-danger">*</span></th>
+            <th style="min-width:165px;">Tanggal Kedaluwarsa <span class="text-danger">*</span></th>
             <th style="min-width:170px;">Batch/Lot (Auto)</th>
             <th class="text-end" style="width:64px;">Aksi</th>
           </tr>

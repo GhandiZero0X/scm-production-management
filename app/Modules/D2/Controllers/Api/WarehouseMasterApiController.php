@@ -12,7 +12,7 @@ use Config\Services;
 use Throwable;
 
 /**
- * REST API v1 write controller for Master Warehouse & Location (Domain D2).
+ * REST API v1 write controller for Master Gudang & Lokasi (Domain D2).
  * Strictly restricted to `admin_master` via RBAC filter + WarehouseMasterService.
  */
 class WarehouseMasterApiController extends BaseController
@@ -126,7 +126,7 @@ class WarehouseMasterApiController extends BaseController
     {
         return $this->apiError(
             'VAL-003',
-            'Hapus permanen tidak diizinkan (BR-01). Gunakan aksi nonaktifkan.',
+            'Hapus permanen tidak diizinkan. Gunakan aksi nonaktifkan.',
             405
         );
     }

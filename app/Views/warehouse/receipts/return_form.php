@@ -1,6 +1,6 @@
 <?php
 /**
- * Form Posting Return Receipt (Domain D2 / UC-17)
+ * Form Posting Penerimaan Retur (Domain D2 / UC-17)
  * Lokasi: app/Views/warehouse/receipts/return_form.php
  */
 
@@ -160,9 +160,9 @@ $formConfig = [
           <tr>
             <th>Barang Retur</th>
             <th class="jfn-required">Batch Asal DO</th>
-            <th class="jfn-required">Tgl Kedaluwarsa</th>
-            <th class="jfn-num">Qty Disetujui (PCS)</th>
-            <th class="jfn-num jfn-required">Qty Diterima Fisik (PCS)</th>
+            <th class="jfn-required">Tanggal Kedaluwarsa</th>
+            <th class="jfn-num">Kuantitas Disetujui (PCS)</th>
+            <th class="jfn-num jfn-required">Kuantitas Diterima Fisik (PCS)</th>
             <th>Satuan</th>
             <th class="jfn-required">Lokasi WH-DEFECT</th>
             <th>Batch Retur (Auto)</th>
@@ -220,7 +220,7 @@ $formConfig = [
                        max="<?= esc($maxBase) ?>"
                        value="<?= esc(number_format((float) $maxBase, 4, '.', '')) ?>"
                        class="form-control form-control-sm jfn-qty-input js-rr-qty-input ms-auto"
-                       aria-label="Qty Diterima Fisik <?= esc((string) ($item['item_name'] ?? '')) ?>"
+                       aria-label="Kuantitas Diterima Fisik <?= esc((string) ($item['item_name'] ?? '')) ?>"
                        required>
               </td>
               <td class="jfn-nowrap fw-semibold"><?= esc($baseUnit) ?></td>
@@ -275,7 +275,7 @@ $formConfig = [
             <th>Gudang &amp; Lokasi</th>
             <th>Batch Retur (Baru)</th>
             <th>Batch Asal DO</th>
-            <th>Tgl Kedaluwarsa</th>
+            <th>Tanggal Kedaluwarsa</th>
             <th class="jfn-num">Masuk (IN)</th>
             <th class="jfn-num">Keluar (OUT)</th>
             <th>Satuan</th>
@@ -291,7 +291,7 @@ $formConfig = [
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
         </svg>
-        <span>Posting Return Receipt</span>
+        <span>Posting Penerimaan Retur</span>
       </button>
     </div>
   </section>

@@ -300,7 +300,7 @@ if ($isPro) {
                 <th>Bahan / Item</th>
                 <th>Batch/Lot &amp; Exp</th>
                 <th>Alur &amp; Lokasi</th>
-                <th class="jfn-num">Qty Keluar</th>
+                <th class="jfn-num">Kuantitas Keluar</th>
                 <th>Satuan</th>
               </tr>
             <?php else: ?>
@@ -308,10 +308,10 @@ if ($isPro) {
                 <th>No</th>
                 <th>Bahan Baku</th>
                 <th>Batch/Lot</th>
-                <th>Tgl Kedaluwarsa</th>
+                <th>Tanggal Kedaluwarsa</th>
                 <th>Asal (WH-RM)</th>
                 <th>Tujuan (WH-PROD)</th>
-                <th class="jfn-num">Qty Keluar</th>
+                <th class="jfn-num">Kuantitas Keluar</th>
                 <th>Satuan</th>
               </tr>
             <?php endif; ?>

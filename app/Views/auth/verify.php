@@ -1,6 +1,6 @@
 <?= $this->extend('auth/layout') ?>
 <?= $this->section('content') ?>
-<h1>Verifikasi Login</h1>
+<h1>Verifikasi Masuk</h1>
 <p class="auth-subtitle">Akun: <?= esc($user['full_name']) ?> (<?= esc($user['username']) ?>)</p>
 
 <?php if (! empty($error)): ?><div class="auth-alert auth-alert-error"><?= esc($error) ?></div><?php endif ?>
@@ -97,7 +97,7 @@ $defaultMethod = $tabs[0]['key'] ?? 'pin';
     <button id="btnVerifyTotp" class="auth-primary" type="submit">Verifikasi &amp; Masuk</button>
   </form>
 <?php elseif ($method === 'pin' && $hasPin): ?>
-  <div class="auth-info">Masukkan PIN 6 digit yang dibuat saat login pertama (verifikasi mode offline).</div>
+  <div class="auth-info">Masukkan PIN 6 digit yang dibuat saat masuk pertama kali (verifikasi mode offline).</div>
   <form method="post" action="<?= site_url('auth/verify') ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="method" value="pin">
@@ -117,7 +117,7 @@ $defaultMethod = $tabs[0]['key'] ?? 'pin';
     <button class="auth-primary" type="submit">Verifikasi &amp; Masuk</button>
   </form>
 <?php elseif ($method === 'recovery' && $canUseRecovery): ?>
-  <div class="auth-info">Masukkan salah satu kode pemulihan yang Anda simpan saat login pertama. Kode hanya berlaku satu kali.</div>
+  <div class="auth-info">Masukkan salah satu kode pemulihan yang Anda simpan saat masuk pertama kali. Kode hanya berlaku satu kali.</div>
   <form method="post" action="<?= site_url('auth/verify-recovery') ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="method" value="recovery">
@@ -214,6 +214,6 @@ $defaultMethod = $tabs[0]['key'] ?? 'pin';
 
 <form method="post" action="<?= site_url('auth/cancel') ?>" class="auth-back mt-3">
   <?= csrf_field() ?>
-  <button type="submit" class="auth-link-btn">Kembali ke halaman login</button>
+  <button type="submit" class="auth-link-btn">Kembali ke halaman masuk</button>
 </form>
 <?= $this->endSection() ?>

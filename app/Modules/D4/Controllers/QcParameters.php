@@ -317,7 +317,7 @@ class QcParameters extends BaseController
         $pdf = SimplePdfBuilder::buildTablePdf(
             'Master Parameter Mutu QC - PT Jatim Food Nusantara',
             'Daftar standar parameter pengujian mutu per tahap inspeksi Work Order dan QC Akhir.',
-            ['Kode', 'Nama Parameter', 'Tahap', 'Tipe Uji', 'Standar Batas', 'Label Lulus / Gagal', 'Sifat', 'Status'],
+            ['Kode', 'Nama Parameter', 'Tahap', 'Tipe Uji', 'Standar Batas', 'Label Lulus / Tidak Lulus', 'Sifat', 'Status'],
             $pdfRows,
             [11, 22, 11, 13, 15, 16, 6, 6],
             [

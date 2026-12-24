@@ -427,16 +427,16 @@ class InspectionReportService
         if (bccomp($totalAllocated, $qtyProduced, self::SCALE) !== 0) {
             throw new QcValidationException(
                 'VAL-003',
-                'Total kuantitas Accepted + Hold + Rejected harus sama dengan Qty Produksi (' . number_format((float) $qtyProduced, 0, ',', '.') . ' pack).',
-                ['qty_allocation' => 'Jumlah alokasi tidak sama dengan Qty Produksi.']
+                'Total kuantitas Accepted + Hold + Rejected harus sama dengan Kuantitas Produksi (' . number_format((float) $qtyProduced, 0, ',', '.') . ' pack).',
+                ['qty_allocation' => 'Jumlah alokasi tidak sama dengan Kuantitas Produksi.']
             );
         }
 
         if (! $allParamsPass && bccomp($qtyAccepted, '0', self::SCALE) > 0) {
             throw new QcValidationException(
                 'VAL-002',
-                'Jika ada parameter FINAL_IR yang tidak lolos, Qty Accepted harus 0 (alokasikan ke Hold atau Rejected).',
-                ['qty_accepted' => 'Qty Accepted harus 0 karena parameter FINAL_IR tidak memenuhi standar.']
+                'Jika ada parameter FINAL_IR yang tidak lolos, Kuantitas Accepted harus 0 (alokasikan ke Hold atau Rejected).',
+                ['qty_accepted' => 'Kuantitas Accepted harus 0 karena parameter FINAL_IR tidak memenuhi standar.']
             );
         }
 
@@ -444,7 +444,7 @@ class InspectionReportService
         if (bccomp($qtyHold, '0', self::SCALE) > 0 && $holdNotes === '') {
             throw new QcValidationException(
                 'VAL-002',
-                'Catatan alasan Hold wajib diisi apabila Qty Hold > 0.',
+                'Catatan alasan Hold wajib diisi apabila Kuantitas Hold > 0.',
                 ['hold_notes' => 'Alasan hold wajib diisi.']
             );
         }
@@ -617,7 +617,7 @@ class InspectionReportService
             if (! $allHoldPassed && bccomp($qtyRelease, '0', self::SCALE) > 0) {
                 throw new QcValidationException(
                     'VAL-003',
-                    'Terdapat parameter FINAL_IR yang tidak memenuhi standar sehingga Qty Release Accepted harus 0 (alokasikan ke Confirm Rejected).',
+                    'Terdapat parameter FINAL_IR yang tidak memenuhi standar sehingga Kuantitas Release Accepted harus 0 (alokasikan ke Confirm Rejected).',
                     ['qty_release' => 'Harus 0 apabila ada parameter FINAL_IR yang tidak lulus.']
                 );
             }

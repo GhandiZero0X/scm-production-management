@@ -234,7 +234,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
     <div class="jfn-settings-content">
         <div class="mb-4">
             <h2 class="jfn-h2 mb-1">Pengaturan Keamanan</h2>
-            <p class="jfn-caption mb-0">Kelola metode verifikasi multi-faktor, PIN offline, dan keamanan sesi login akun Anda.</p>
+            <p class="jfn-caption mb-0">Kelola metode verifikasi multi-faktor, PIN offline, dan keamanan sesi masuk akun Anda.</p>
         </div>
 
         <!-- Section 1: PIN (Offline) -->
@@ -418,7 +418,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                 <div>
                     <h3 class="jfn-h3 mb-0">Kunci Layar Otomatis (Lock Screen)</h3>
                     <div class="jfn-caption mt-1">
-                        Jika aktif, layar otomatis terkunci setelah <?= esc($idleLockLabel) ?> tanpa aktivitas dan meminta PIN 6 digit untuk membuka kembali. Batas sesi login maksimal 1 hari dan Single Active Session tetap berlaku.
+                        Jika aktif, layar otomatis terkunci setelah <?= esc($idleLockLabel) ?> tanpa aktivitas dan meminta PIN 6 digit untuk membuka kembali. Batas sesi masuk maksimal 1 hari dan Single Active Session tetap berlaku.
                     </div>
                 </div>
                 <?php if ($lockScreenEnabled): ?>
@@ -536,9 +536,9 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                 <div class="modal-body px-4 pt-3 pb-4">
                     <div class="jfn-pin-info-box mb-3">
                         <?php if ($hasPin): ?>
-                            Masukkan <strong>PIN saat ini</strong>, lalu isi <strong>PIN 6 digit</strong> baru untuk verifikasi login mode offline.
+                            Masukkan <strong>PIN saat ini</strong>, lalu isi <strong>PIN 6 digit</strong> baru untuk verifikasi masuk mode offline.
                         <?php else: ?>
-                            Isi <strong>PIN 6 digit</strong> baru untuk verifikasi login mode offline.
+                            Isi <strong>PIN 6 digit</strong> baru untuk verifikasi masuk mode offline.
                         <?php endif; ?>
                     </div>
 
@@ -609,7 +609,7 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                 </div>
                 <div class="modal-body">
                     <p class="jfn-caption mb-3">
-                        Masukkan kata sandi akun Anda saat ini untuk menonaktifkan Authenticator. Setelah dinonaktifkan, login berikutnya akan memakai PIN atau Email OTP.
+                        Masukkan kata sandi akun Anda saat ini untuk menonaktifkan Authenticator. Setelah dinonaktifkan, masuk berikutnya akan memakai PIN atau Email OTP.
                     </p>
                     <label for="current_password" class="form-label jfn-label jfn-required">Kata Sandi Saat Ini</label>
                     <input type="password" id="current_password" name="current_password" class="form-control" required autocomplete="current-password">
@@ -797,7 +797,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     if (result.status === 401) {
-                        showErr('Sesi Anda telah berakhir. Mengalihkan ke halaman login...');
+                        showErr('Sesi Anda telah berakhir. Mengalihkan ke halaman masuk...');
                         setTimeout(function () { window.location.href = '<?= site_url('login') ?>'; }, 1000);
                         return;
                     }

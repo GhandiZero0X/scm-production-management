@@ -51,7 +51,7 @@ class D1PricingRbacFilter implements FilterInterface
                 return $this->jsonError(
                     401,
                     'VAL-009',
-                    'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+                    'Sesi berakhir karena tidak aktif. Silakan masuk kembali.'
                 );
             }
 
@@ -91,7 +91,7 @@ class D1PricingRbacFilter implements FilterInterface
                 // ignore
             }
             $session->destroy();
-            $msg = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
+            $msg = 'Sesi masuk Anda telah mencapai batas maksimal 1 hari. Silakan masuk kembali.';
             if ($isJson) {
                 return $this->jsonError(401, 'VAL-009', $msg);
             }

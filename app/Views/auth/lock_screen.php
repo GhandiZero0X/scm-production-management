@@ -236,7 +236,7 @@ $initials          = mb_strtoupper(
         }
 
         if (res.status === 401 && payload.redirect_url) {
-          showError(payload.message || 'Sesi berakhir. Mengalihkan ke halaman login...');
+          showError(payload.message || 'Sesi berakhir. Mengalihkan ke halaman masuk...');
           window.setTimeout(function () {
             window.location.replace(payload.redirect_url);
           }, 900);

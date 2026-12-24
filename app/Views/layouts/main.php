@@ -281,7 +281,7 @@ if ($isAuthenticated && $currentRoleCode !== '') {
                 <input type="text" class="form-control" value="SO-202612-0001" readonly>
               </div>
               <div class="col-md-3">
-                <label class="form-label jfn-label jfn-required">Input Error (Validasi)</label>
+                <label class="form-label jfn-label jfn-required">Kesalahan Input (Validasi)</label>
                 <input type="number" class="form-control is-invalid" value="0">
                 <div class="invalid-feedback d-block">Qty harus berupa angka lebih dari 0.</div>
               </div>

@@ -117,10 +117,10 @@ if ($inspDateFormatted !== '-') {
   <table class="do-print-table" style="margin-bottom: 16px;">
     <thead>
       <tr>
-        <th style="text-align:center;">Qty Diinspeksi</th>
-        <th style="text-align:center;">Qty Accepted (Lolos)</th>
-        <th style="text-align:center;">Qty Hold (Sisa)</th>
-        <th style="text-align:center;">Qty Rejected (Ditolak)</th>
+        <th style="text-align:center;">Kuantitas Diinspeksi</th>
+        <th style="text-align:center;">Kuantitas Accepted (Lolos)</th>
+        <th style="text-align:center;">Kuantitas Hold (Sisa)</th>
+        <th style="text-align:center;">Kuantitas Rejected (Ditolak)</th>
       </tr>
     </thead>
     <tbody>
@@ -170,7 +170,7 @@ if ($inspDateFormatted !== '-') {
         <tr>
           <th style="width:40px; text-align:center;">No</th>
           <th>Tipe Penyelesaian Hold</th>
-          <th style="text-align:right;">Qty</th>
+          <th style="text-align:right;">Kuantitas</th>
           <th>Diputuskan Oleh</th>
           <th>Waktu</th>
           <th>Catatan</th>

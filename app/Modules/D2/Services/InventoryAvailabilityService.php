@@ -211,14 +211,14 @@ class InventoryAvailabilityService implements InventoryAvailabilityServiceInterf
         } else {
             throw DomainValidationException::unprocessable(
                 'VAL-002',
-                'Qty harus berupa angka lebih dari 0.'
+                'Kuantitas harus berupa angka lebih dari 0.'
             );
         }
 
         if (! preg_match('/^\d+(\.\d+)?$/', $str)) {
             throw DomainValidationException::unprocessable(
                 'VAL-002',
-                'Qty harus berupa angka lebih dari 0.'
+                'Kuantitas harus berupa angka lebih dari 0.'
             );
         }
 
@@ -226,7 +226,7 @@ class InventoryAvailabilityService implements InventoryAvailabilityServiceInterf
         if (bccomp($normalized, '0.0000', 4) <= 0) {
             throw DomainValidationException::unprocessable(
                 'VAL-002',
-                'Qty harus berupa angka lebih dari 0.'
+                'Kuantitas harus berupa angka lebih dari 0.'
             );
         }
 
