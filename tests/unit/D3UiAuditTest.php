@@ -478,7 +478,8 @@ final class D3UiAuditTest extends CIUnitTestCase
             $this->assertStringContainsString("dateTimeSeconds(\$row['created_at']", $bomSource);
             $this->assertStringNotContainsString("dateTimeSeconds(\$row['updated_at']", $bomSource);
         }
-        $this->assertStringContainsString('Buat Versi Baru', $this->source('app/Views/ppic/bom/index.php'));
+        // Buat Versi Baru hanya dari detail, tidak ada di daftar Master BOM.
+        $this->assertStringNotContainsString('Buat Versi Baru', $this->source('app/Views/ppic/bom/index.php'));
         $this->assertStringContainsString('Buat Versi Baru', $this->source('app/Views/ppic/bom/detail.php'));
         $this->assertStringContainsString('Buat Versi Baru Master BOM', $this->source('app/Views/ppic/bom/form.php'));
         foreach (['app/Views/ppic/bom/detail.php'] as $bomDetail) {

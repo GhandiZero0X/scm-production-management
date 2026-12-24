@@ -48,7 +48,6 @@
           <td class="d3-sticky-action">
             <div class="ppic-row-actions">
               <?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/bom/' . $row['id']) ?>">Detail</a><?php endif; ?>
-              <?php if ($canManage): ?><a class="btn-jfn-ghost btn-jfn-sm" href="<?= site_url('production/bom/' . $row['id'] . '/edit') ?>">Buat Versi Baru</a><?php endif; ?>
             </div>
           </td>
         </tr>
