@@ -16,12 +16,12 @@ $selectedCust = (string) old('customer_id', '');
 
     <div class="jfn-page-header">
         <div>
-            <a href="<?= site_url('sales/orders') ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> Kembali ke Daftar</a>
+            <a href="<?= site_url('sales/orders') ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> <?= esc(lang('Common.actions.back')) ?></a>
             <div class="jfn-so-title-row">
-                <h1 class="jfn-h1">Buat Sales Order Reject (SO-REJ)</h1>
-                <span class="jfn-chip jfn-chip-amber">Bypass Produksi D3</span>
+                <h1 class="jfn-h1"><?= esc(lang('Sales.so.reject_title')) ?></h1>
+                <span class="jfn-chip jfn-chip-amber">SO-REJ</span>
             </div>
-            <p class="jfn-caption mt-1 mb-0">Penjualan stok <code>WH-DEFECT</code> berstatus Siap Jual Reject memakai Harga Khusus Reject (tanpa PRO/WO).</p>
+            <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Admin.pricing.reject_subtitle')) ?></p>
         </div>
     </div>
 

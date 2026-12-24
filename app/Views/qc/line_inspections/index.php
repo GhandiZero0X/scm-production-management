@@ -14,20 +14,20 @@
         <line x1="19" y1="12" x2="5" y2="12" />
         <polyline points="12 19 5 12 12 5" />
       </svg>
-      <span>Kembali ke Dashboard</span>
+      <span><?= esc(lang('Common.actions.back_dashboard')) ?></span>
     </a>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <h1 class="jfn-h1">Inspeksi QC Lini Work Order</h1>
+      <h1 class="jfn-h1"><?= esc(lang('QualityLogistics.line_inspections.index_title')) ?></h1>
     </div>
     <p class="jfn-caption mt-1 mb-0">
-      Pilih Work Order pada daftar di bawah untuk memulai pemeriksaan mutu in-process lini WO L1, WO L2, atau WO L3.
+      <?= esc(lang('QualityLogistics.dashboard.qc_subtitle')) ?>
     </p>
   </div>
 
   <div class="jfn-page-actions">
     <a id="btn-export-excel" href="<?= site_url('qc/line-inspections/export/xlsx') ?>" class="btn-jfn-secondary">
       <i class="bi bi-file-earmark-excel"></i>
-      <span>Export Excel</span>
+      <span><?= esc(lang('Common.actions.export_excel')) ?></span>
     </a>
     <a id="btn-export-pdf" href="<?= site_url('qc/line-inspections/export/pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -36,7 +36,7 @@
         <line x1="16" y1="13" x2="8" y2="13"/>
         <line x1="16" y1="17" x2="8" y2="17"/>
       </svg>
-      <span>Unduh PDF</span>
+      <span><?= esc(lang('Common.actions.export_pdf')) ?></span>
     </a>
   </div>
 </div>

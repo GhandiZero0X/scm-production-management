@@ -15,7 +15,7 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Notifikasi</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Production.notifications.title')) ?></h1>
   </div>
   <div class="jfn-page-actions">
     <span class="jfn-caption"><?= (int) ($pendingCount ?? 0) ?> perlu ditindaklanjuti</span>

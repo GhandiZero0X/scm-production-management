@@ -35,12 +35,12 @@ $oldAct    = is_bool($oldActRaw)
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Konversi Satuan Jual' : 'Tambah Konversi Satuan Jual' ?></h1>
-        <p class="jfn-caption mt-1 mb-0">Tetapkan satuan kemasan penjualan dan jumlah satuan dasar (PCS) per satuan untuk item Barang Jadi (FG)</p>
+        <h1 class="jfn-h1"><?= esc($isEdit ? lang('Admin.unit_conversions.edit_title') : lang('Admin.unit_conversions.create_title')) ?></h1>
+        <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Admin.unit_conversions.form_subtitle')) ?></p>
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('admin/unit-conversions') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-arrow-left"></i> Kembali ke Daftar
+            <i class="bi bi-arrow-left"></i> <?= esc(lang('Admin.common.back_to_list')) ?>
         </a>
     </div>
 </div>
@@ -48,7 +48,7 @@ $oldAct    = is_bool($oldActRaw)
 <?php if ($errors !== []): ?>
     <div class="jfn-alert jfn-alert-danger mb-3">
         <div>
-            <strong>Periksa kembali isian formulir:</strong>
+            <strong><?= esc(lang('Admin.common.check_form_errors')) ?></strong>
             <ul class="mb-0 mt-1 ps-3">
                 <?php foreach ($errors as $err): ?>
                     <li><?= esc((string) $err) ?></li>
@@ -63,7 +63,7 @@ $oldAct    = is_bool($oldActRaw)
         <?= csrf_field() ?>
         <div class="row g-3">
             <div class="col-md-6">
-                <label for="item_id" class="form-label jfn-label">Barang Jadi (FG) <span class="text-danger">*</span></label>
+                <label for="item_id" class="form-label jfn-label"><?= esc(lang('Admin.unit_conversions.label_fg_item')) ?> <span class="text-danger">*</span></label>
                 <select id="item_id" name="item_id" class="form-select" <?= $isEdit ? 'disabled' : 'required' ?>>
                     <?php foreach ($fgItems as $fg): ?>
                         <option value="<?= esc((string) $fg['id']) ?>"
@@ -77,19 +77,19 @@ $oldAct    = is_bool($oldActRaw)
                 <?php if ($isEdit): ?>
                     <input type="hidden" name="item_id" value="<?= esc($oldItemId) ?>">
                 <?php endif; ?>
-                <div class="form-text">Hanya menampilkan item bertipe Barang Jadi (FG).</div>
+                <div class="form-text"><?= esc(lang('Admin.unit_conversions.fg_item_hint')) ?></div>
             </div>
 
             <div class="col-md-6">
-                <label for="baseUnitDisplay" class="form-label jfn-label">Satuan Dasar Item</label>
+                <label for="baseUnitDisplay" class="form-label jfn-label"><?= esc(lang('Admin.unit_conversions.label_base_unit')) ?></label>
                 <input type="text" id="baseUnitDisplay" class="form-control jfn-mono" value="PCS — Pieces" readonly>
-                <div class="form-text">Otomatis mengikuti satuan dasar dari item FG terpilih.</div>
+                <div class="form-text"><?= esc(lang('Admin.unit_conversions.base_unit_hint')) ?></div>
             </div>
 
             <div class="col-md-6">
-                <label for="unit_id" class="form-label jfn-label">Satuan Jual <span class="text-danger">*</span></label>
+                <label for="unit_id" class="form-label jfn-label"><?= esc(lang('Admin.unit_conversions.label_sales_unit')) ?> <span class="text-danger">*</span></label>
                 <select id="unit_id" name="unit_id" class="form-select <?= isset($errors['unit_id']) ? 'is-invalid' : '' ?>" required>
-                    <option value="">-- Pilih Satuan Jual --</option>
+                    <option value=""><?= esc(lang('Admin.unit_conversions.ph_select_sales_unit')) ?></option>
                     <?php foreach ($units as $u): ?>
                         <option value="<?= esc((string) $u['id']) ?>"
                             data-unit-code="<?= esc((string) $u['code']) ?>"
@@ -98,18 +98,18 @@ $oldAct    = is_bool($oldActRaw)
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <div class="form-text">Kombinasi item dan satuan jual harus unik.</div>
+                <div class="form-text"><?= esc(lang('Admin.unit_conversions.sales_unit_hint')) ?></div>
             </div>
 
             <div class="col-md-6">
-                <label for="conversion_factor" class="form-label jfn-label">Faktor Konversi ke Satuan Dasar <span class="text-danger">*</span></label>
+                <label for="conversion_factor" class="form-label jfn-label"><?= esc(lang('Admin.unit_conversions.label_factor')) ?> <span class="text-danger">*</span></label>
                 <div class="input-group">
                     <input type="number" step="0.0001" min="0.0001" id="conversion_factor" name="conversion_factor"
                         class="form-control jfn-mono <?= isset($errors['conversion_factor']) ? 'is-invalid' : '' ?>"
                         value="<?= esc($oldFactor) ?>" required>
                     <span class="input-group-text jfn-mono" id="factorSuffix">PCS / UNIT</span>
                 </div>
-                <div class="form-text">Nilai harus lebih dari 0.</div>
+                <div class="form-text"><?= esc(lang('Admin.unit_conversions.factor_hint')) ?></div>
             </div>
 
             <!-- Ringkasan Konversi Live -->
@@ -117,12 +117,12 @@ $oldAct    = is_bool($oldActRaw)
                 <div class="p-3 jfn-detail-box">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <div class="jfn-caption">Ringkasan Konversi</div>
+                            <div class="jfn-caption"><?= esc(lang('Admin.unit_conversions.summary_title')) ?></div>
                             <div class="fw-bold fs-5 jfn-mono" id="conversionSummaryText">1 UNIT = 40 PCS</div>
                         </div>
                         <div class="col-md-6">
-                            <div class="jfn-caption">Acuan Stok &amp; Produksi</div>
-                            <div class="fw-semibold text-primary" id="baseStockNote">Tetap dalam Satuan Dasar (PCS)</div>
+                            <div class="jfn-caption"><?= esc(lang('Admin.unit_conversions.base_stock_title')) ?></div>
+                            <div class="fw-semibold text-primary" id="baseStockNote"><?= esc(lang('Admin.unit_conversions.base_stock_note', ['code' => 'PCS'])) ?></div>
                         </div>
                     </div>
                 </div>
@@ -132,8 +132,8 @@ $oldAct    = is_bool($oldActRaw)
                 <input type="hidden" name="is_default_sales" value="0">
                 <div class="p-3 jfn-switch-box d-flex align-items-center justify-content-between">
                     <div>
-                        <div class="fw-semibold">Jadikan Satuan Default Penjualan</div>
-                        <div class="jfn-caption">Otomatis terpilih saat Sales Staff membuat Sales Order untuk item FG ini</div>
+                        <div class="fw-semibold"><?= esc(lang('Admin.unit_conversions.default_sales_title')) ?></div>
+                        <div class="jfn-caption"><?= esc(lang('Admin.unit_conversions.default_sales_hint')) ?></div>
                     </div>
                     <div class="form-check form-switch m-0">
                         <input class="form-check-input" type="checkbox" role="switch" id="is_default_sales" name="is_default_sales" value="1" <?= $oldDefault ? 'checked' : '' ?>>
@@ -145,8 +145,8 @@ $oldAct    = is_bool($oldActRaw)
                 <input type="hidden" name="is_active" value="0">
                 <div class="p-3 jfn-switch-box d-flex align-items-center justify-content-between">
                     <div>
-                        <div class="fw-semibold">Status Konversi Aktif</div>
-                        <div class="jfn-caption">Konversi yang dinonaktifkan tidak muncul pada SO baru, namun histori SO lama tetap utuh</div>
+                        <div class="fw-semibold"><?= esc(lang('Admin.unit_conversions.status_title')) ?></div>
+                        <div class="jfn-caption"><?= esc(lang('Admin.unit_conversions.status_hint')) ?></div>
                     </div>
                     <div class="form-check form-switch m-0">
                         <input class="form-check-input" type="checkbox" role="switch" id="is_active" name="is_active" value="1" <?= $oldAct ? 'checked' : '' ?>>
@@ -156,8 +156,8 @@ $oldAct    = is_bool($oldActRaw)
         </div>
 
         <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
-            <a href="<?= site_url('admin/unit-conversions') ?>" class="btn-jfn-secondary">Batal</a>
-            <button type="submit" class="btn-jfn-primary"><?= $isEdit ? 'Simpan Perubahan' : 'Simpan Konversi' ?></button>
+            <a href="<?= site_url('admin/unit-conversions') ?>" class="btn-jfn-secondary"><?= esc(lang('Common.actions.cancel')) ?></a>
+            <button type="submit" class="btn-jfn-primary"><?= esc($isEdit ? lang('Common.actions.save_changes') : lang('Admin.unit_conversions.save_create_btn')) ?></button>
         </div>
     </form>
 </div>
@@ -174,6 +174,7 @@ $oldAct    = is_bool($oldActRaw)
         const suffixEl = document.getElementById('factorSuffix');
         const summaryEl = document.getElementById('conversionSummaryText');
         const baseNoteEl = document.getElementById('baseStockNote');
+        const baseStockNoteTpl = <?= json_encode(lang('Admin.unit_conversions.base_stock_note')) ?>;
 
         function syncPreview() {
             const itemOpt = itemSel.options[itemSel.selectedIndex];
@@ -186,7 +187,7 @@ $oldAct    = is_bool($oldActRaw)
             baseDisplay.value = baseText;
             suffixEl.textContent = `${baseCode} / ${unitCode}`;
             summaryEl.textContent = `1 ${unitCode} = ${factor} ${baseCode}`;
-            baseNoteEl.textContent = `Tetap dalam Satuan Dasar (${baseCode})`;
+            baseNoteEl.textContent = baseStockNoteTpl.replace('{code}', baseCode);
         }
 
         itemSel.addEventListener('change', syncPreview);

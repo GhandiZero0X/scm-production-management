@@ -68,6 +68,7 @@ $routes->group('account', ['filter' => 'auth'], static function ($routes) {
     $routes->post('security/recovery-codes/regenerate', '\Modules\Core\Controllers\AccountSecurityController::regenerateRecoveryCodes', ['as' => 'account.security.recovery.regenerate']);
     $routes->post('security/lock-screen', '\Modules\Core\Controllers\AccountSecurityController::updateLockScreen', ['as' => 'account.security.lock_screen']);
     $routes->post('security/pin', '\Modules\Core\Controllers\AccountSecurityController::updatePin', ['as' => 'account.security.pin']);
+    $routes->post('security/locale', '\Modules\Core\Controllers\AccountSecurityController::updateLocale', ['as' => 'account.security.locale']);
 });
 
 $routes->post('api/v1/auth/login', 'Api\AuthController::login');

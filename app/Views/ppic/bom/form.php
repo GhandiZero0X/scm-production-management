@@ -99,8 +99,8 @@ $fmtInputQty = static function (mixed $value): string {
 ?>
 <div class="jfn-page-header">
   <div>
-    <a class="jfn-back-link" href="<?= site_url('production/bom') ?>">Kembali ke Daftar</a>
-    <h1 class="jfn-h1"><?= $isEdit ? 'Buat Versi Baru Master BOM' : 'Tambah Master BOM' ?></h1>
+    <a class="jfn-back-link" href="<?= site_url('production/bom') ?>"><?= esc(lang('Common.actions.back')) ?></a>
+    <h1 class="jfn-h1"><?= esc($isEdit ? (ui_locale() === 'default' ? 'Buat Versi Baru Master BOM' : lang('Production.bom.new_ver_title')) : lang('Production.bom.create_title')) ?></h1>
     <p class="jfn-caption mt-1 mb-0">Versi lama tidak diedit. Simpan untuk membuat versi berikutnya yang belum jadi Default.</p>
   </div>
 </div>

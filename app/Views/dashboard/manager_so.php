@@ -25,9 +25,9 @@ $pendingReturns   = is_array($pendingReturns ?? null) ? $pendingReturns : [];
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1">Dashboard Manager SO</h1>
+        <h1 class="jfn-h1"><?= esc(lang('Sales.dashboard.manager_title')) ?></h1>
         <p class="jfn-caption mb-0">
-            Pusat keputusan persetujuan SO, pengendalian margin 3 Zona, ACC retur defect, dan performa laba kotor.
+            <?= esc(lang('Sales.dashboard.manager_subtitle')) ?>
         </p>
     </div>
     <div class="jfn-page-actions">

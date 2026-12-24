@@ -14,10 +14,10 @@ declare(strict_types=1);
 $e = static fn(mixed $val): string => htmlspecialchars((string) ($val ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<?= function_exists('ui_html_lang') ? ui_html_lang() : 'id' ?>">
 <head>
     <meta charset="UTF-8">
-    <title>PT Jatim Food Nusantara — Laporan Master Log Activity</title>
+    <title><?= $e(lang('Admin.logs.pdf_title')) ?></title>
     <?php
     $pageSize     = 'A4 landscape';
     $pageMargin   = '10mm 10mm 14mm 10mm';
@@ -144,26 +144,26 @@ $e = static fn(mixed $val): string => htmlspecialchars((string) ($val ?? ''), EN
 </head>
 <body>
     <?php
-    $divisionName = 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — AUDIT TRAIL & KEPATUHAN';
-    $docTitle     = 'LAPORAN MASTER LOG ACTIVITY';
-    $docSubtitle  = 'DOKUMEN AUDIT RESMI';
+    $divisionName = lang('Admin.logs.pdf_division');
+    $docTitle     = lang('Admin.logs.pdf_doc_title');
+    $docSubtitle  = lang('Admin.logs.pdf_doc_subtitle');
     $docNumber    = '';
     require $__sharedDir . '_official_letterhead.php';
     ?>
 
     <table class="meta-box">
         <tr>
-            <td class="meta-label">Filter Aktif</td>
+            <td class="meta-label"><?= $e(lang('Admin.logs.pdf_active_filter')) ?></td>
             <td class="meta-val" colspan="3"><?= $e($filterSummary) ?></td>
         </tr>
         <tr>
-            <td class="meta-label">Total Diekspor</td>
-            <td class="meta-val"><strong><?= $e($totalRows) ?></strong> baris aktivitas</td>
-            <td class="meta-label">Waktu Cetak</td>
+            <td class="meta-label"><?= $e(lang('Admin.logs.pdf_total_exported')) ?></td>
+            <td class="meta-val"><strong><?= $e($totalRows) ?></strong> <?= $e(lang('Admin.logs.pdf_rows_unit')) ?></td>
+            <td class="meta-label"><?= $e(lang('Admin.logs.pdf_printed_at')) ?></td>
             <td class="meta-val"><?= $e($printedAt) ?></td>
         </tr>
         <tr>
-            <td class="meta-label">Diunduh Oleh</td>
+            <td class="meta-label"><?= $e(lang('Admin.logs.pdf_downloaded_by')) ?></td>
             <td class="meta-val" colspan="3"><?= $e($downloader) ?> (<?= $e($downloaderRole) ?>)</td>
         </tr>
     </table>
@@ -171,14 +171,14 @@ $e = static fn(mixed $val): string => htmlspecialchars((string) ($val ?? ''), EN
     <table class="log-table">
         <thead>
             <tr>
-                <th style="width: 5%;">ID</th>
-                <th style="width: 10%;">Waktu (WIB)</th>
-                <th style="width: 14%;">Pelaku</th>
-                <th style="width: 10%;">Domain &amp; Kategori</th>
-                <th style="width: 11%;">Aksi &amp; Status</th>
-                <th style="width: 17%;">Objek &amp; Dokumen</th>
-                <th style="width: 23%;">Ringkasan Perubahan &amp; Konteks</th>
-                <th style="width: 10%;">IP &amp; Sumber</th>
+                <th style="width: 5%;"><?= $e(lang('Admin.logs.pdf_col_id')) ?></th>
+                <th style="width: 10%;"><?= $e(lang('Admin.logs.pdf_col_time')) ?></th>
+                <th style="width: 14%;"><?= $e(lang('Admin.logs.pdf_col_actor')) ?></th>
+                <th style="width: 10%;"><?= $e(lang('Admin.logs.pdf_col_domain_cat')) ?></th>
+                <th style="width: 11%;"><?= $e(lang('Admin.logs.pdf_col_action_status')) ?></th>
+                <th style="width: 17%;"><?= $e(lang('Admin.logs.pdf_col_object_doc')) ?></th>
+                <th style="width: 23%;"><?= $e(lang('Admin.logs.pdf_col_summary')) ?></th>
+                <th style="width: 10%;"><?= $e(lang('Admin.logs.pdf_col_ip_source')) ?></th>
             </tr>
         </thead>
         <tbody>
@@ -218,7 +218,7 @@ $e = static fn(mixed $val): string => htmlspecialchars((string) ($val ?? ''), EN
                     <td class="summary-cell"><?= $e($row['summary']) ?></td>
                     <td>
                         <div class="mono"><?= $e($row['ip_address'] !== '' ? $row['ip_address'] : '-') ?></div>
-                        <div class="muted">Sumber: <?= $e($row['source']) ?></div>
+                        <div class="muted"><?= $e(lang('Admin.logs.pdf_source_prefix')) ?> <?= $e($row['source']) ?></div>
                     </td>
                 </tr>
             <?php endforeach; ?>

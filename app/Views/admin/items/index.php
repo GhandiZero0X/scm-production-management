@@ -12,10 +12,10 @@ $units   = $units ?? [];
 $filters = $filters ?? ['q' => '', 'item_type' => '', 'unit_id' => '', 'status' => ''];
 
 $typeLabels = [
-    'FG'            => ['Barang Jadi', 'jfn-chip-green'],
-    'RM'            => ['Bahan Baku', 'jfn-chip-amber'],
-    'QC_CONSUMABLE' => ['Perlengkapan QC', 'jfn-chip-blue'],
-    'JASA'          => ['JASA (Non-Inventori)', 'jfn-chip-bluegray'],
+    'FG'            => [lang('Admin.items.type_fg'), 'jfn-chip-green'],
+    'RM'            => [lang('Admin.items.type_rm'), 'jfn-chip-amber'],
+    'QC_CONSUMABLE' => [lang('Admin.items.type_qc'), 'jfn-chip-blue'],
+    'JASA'          => [lang('Admin.items.type_jasa'), 'jfn-chip-bluegray'],
 ];
 ?>
 <?php $this->extend('layouts/main'); ?>
@@ -23,25 +23,25 @@ $typeLabels = [
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1">Master Item</h1>
-        <p class="jfn-caption mt-1 mb-0">Daftar identitas terpadu untuk Barang Jadi (FG), Bahan Baku (RM), Utilitas (JASA), dan Perlengkapan QC</p>
+        <h1 class="jfn-h1"><?= esc(lang('Admin.items.title')) ?></h1>
+        <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Admin.items.subtitle')) ?></p>
     </div>
     <div class="jfn-page-actions">
         <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
         <?php $currentRole = strtolower(trim((string) session()->get('role_code'))); ?>
         <?php if ($currentRole !== 'sales'): ?>
             <a href="<?= site_url('admin/export/items') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
-                <i class="bi bi-file-earmark-excel"></i> Export Excel
+                <i class="bi bi-file-earmark-excel"></i> <?= esc(lang('Common.actions.export_excel')) ?>
             </a>
         <?php endif; ?>
         <?php if (in_array($currentRole, ['manager_sales', 'manajemen'], true)): ?>
             <a href="<?= site_url('master/export/items/pdf') . ($qs !== '' ? '?' . $qs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-                <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
+                <i class="bi bi-file-earmark-pdf"></i> <?= esc(lang('Common.actions.export_pdf')) ?>
             </a>
         <?php endif; ?>
         <?php if ($currentRole === 'admin_master'): ?>
             <a href="<?= site_url('admin/items/create') ?>" class="btn-jfn-primary">
-                <i class="bi bi-plus-lg"></i> Tambah Item
+                <i class="bi bi-plus-lg"></i> <?= esc(lang('Admin.items.add_btn')) ?>
             </a>
         <?php endif; ?>
     </div>
@@ -52,10 +52,10 @@ $typeLabels = [
 <div class="jfn-alert jfn-alert-info d-flex flex-wrap align-items-center justify-content-between gap-2">
     <div>
         <i class="bi bi-info-circle-fill me-2"></i>
-        Item bertipe <strong>JASA</strong> (Listrik, Air, Gas) bersifat non-inventori &mdash; tidak masuk stok gudang/SPBB dan langsung digunakan pada perhitungan BOM &amp; HPP. Variasi satuan jual FG diatur pada Konversi Satuan Jual.
+        <?= esc(lang('Admin.items.info_banner')) ?>
     </div>
     <a href="<?= site_url('admin/unit-conversions') ?>" class="btn-jfn-secondary btn-jfn-sm">
-        <i class="bi bi-arrow-left-right"></i> Atur Konversi Satuan Jual
+        <i class="bi bi-arrow-left-right"></i> <?= esc(lang('Admin.items.btn_manage_conversions')) ?>
     </a>
 </div>
 <?php endif; ?>
@@ -64,23 +64,23 @@ $typeLabels = [
 <div class="row g-3">
     <div class="col-md-4">
         <div class="jfn-kpi-card jfn-kpi-card--green h-100">
-            <div class="jfn-kpi-title">Barang Jadi (FG)</div>
-            <div class="jfn-kpi-value"><?= esc((string) ($stats['FG'] ?? 0)) ?> Item</div>
-            <div class="jfn-kpi-caption">Produk snack siap jual</div>
+            <div class="jfn-kpi-title"><?= esc(lang('Admin.items.kpi_fg_title')) ?></div>
+            <div class="jfn-kpi-value"><?= esc(lang('Admin.items.item_unit', ['count' => (int) ($stats['FG'] ?? 0)])) ?></div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Admin.items.kpi_fg_caption')) ?></div>
         </div>
     </div>
     <div class="col-md-4">
         <div class="jfn-kpi-card jfn-kpi-card--amber h-100">
-            <div class="jfn-kpi-title">Bahan Baku (RM)</div>
-            <div class="jfn-kpi-value"><?= esc((string) ($stats['RM'] ?? 0)) ?> Item</div>
-            <div class="jfn-kpi-caption">Kentang, bumbu, minyak, kemasan</div>
+            <div class="jfn-kpi-title"><?= esc(lang('Admin.items.kpi_rm_title')) ?></div>
+            <div class="jfn-kpi-value"><?= esc(lang('Admin.items.item_unit', ['count' => (int) ($stats['RM'] ?? 0)])) ?></div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Admin.items.kpi_rm_caption')) ?></div>
         </div>
     </div>
     <div class="col-md-4">
         <div class="jfn-kpi-card jfn-kpi-card--blue h-100">
-            <div class="jfn-kpi-title">Perlengkapan QC &amp; Jasa</div>
-            <div class="jfn-kpi-value"><?= esc((string) (($stats['QC_CONSUMABLE'] ?? 0) + ($stats['JASA'] ?? 0))) ?> Item</div>
-            <div class="jfn-kpi-caption"><?= esc((string) ($stats['QC_CONSUMABLE'] ?? 0)) ?> QC &bull; <?= esc((string) ($stats['JASA'] ?? 0)) ?> Jasa Utilitas</div>
+            <div class="jfn-kpi-title"><?= esc(lang('Admin.items.kpi_qc_jasa_title')) ?></div>
+            <div class="jfn-kpi-value"><?= esc(lang('Admin.items.item_unit', ['count' => (int) (($stats['QC_CONSUMABLE'] ?? 0) + ($stats['JASA'] ?? 0))])) ?></div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Admin.items.kpi_qc_jasa_caption', ['qc' => (int) ($stats['QC_CONSUMABLE'] ?? 0), 'jasa' => (int) ($stats['JASA'] ?? 0)])) ?></div>
         </div>
     </div>
 </div>
@@ -90,11 +90,11 @@ $typeLabels = [
     <div class="d-flex flex-wrap gap-2 mb-3">
         <?php
         $tabs = [
-            ''              => 'Semua Item (' . ($stats['all'] ?? 0) . ')',
-            'FG'            => 'Barang Jadi (FG)',
-            'RM'            => 'Bahan Baku (RM)',
-            'QC_CONSUMABLE' => 'Perlengkapan QC',
-            'JASA'          => 'JASA (Non-Inventori)',
+            ''              => lang('Admin.items.tab_all', ['count' => (int) ($stats['all'] ?? 0)]),
+            'FG'            => lang('Admin.items.type_fg_full'),
+            'RM'            => lang('Admin.items.type_rm_full'),
+            'QC_CONSUMABLE' => lang('Admin.items.type_qc'),
+            'JASA'          => lang('Admin.items.type_jasa'),
         ];
         foreach ($tabs as $tVal => $tLabel):
             $isTabActive = ($filters['item_type'] ?? '') === $tVal;
@@ -108,20 +108,20 @@ $typeLabels = [
 
     <form method="get" action="<?= site_url('admin/items') ?>" class="row g-2 mb-3">
         <div class="col-lg-5">
-            <input type="text" name="q" class="form-control" value="<?= esc((string) ($filters['q'] ?? '')) ?>" placeholder="Cari kode atau nama item...">
+            <input type="text" name="q" class="form-control" value="<?= esc((string) ($filters['q'] ?? '')) ?>" placeholder="<?= esc(lang('Admin.items.search_ph'), 'attr') ?>">
         </div>
         <div class="col-lg-2">
             <select name="item_type" class="form-select">
-                <option value="">Semua Tipe</option>
-                <option value="FG" <?= ($filters['item_type'] ?? '') === 'FG' ? 'selected' : '' ?>>Barang Jadi (FG)</option>
-                <option value="RM" <?= ($filters['item_type'] ?? '') === 'RM' ? 'selected' : '' ?>>Bahan Baku (RM)</option>
-                <option value="QC_CONSUMABLE" <?= ($filters['item_type'] ?? '') === 'QC_CONSUMABLE' ? 'selected' : '' ?>>Perlengkapan QC</option>
-                <option value="JASA" <?= ($filters['item_type'] ?? '') === 'JASA' ? 'selected' : '' ?>>JASA</option>
+                <option value=""><?= esc(lang('Admin.items.all_types')) ?></option>
+                <option value="FG" <?= ($filters['item_type'] ?? '') === 'FG' ? 'selected' : '' ?>><?= esc(lang('Admin.items.type_fg_full')) ?></option>
+                <option value="RM" <?= ($filters['item_type'] ?? '') === 'RM' ? 'selected' : '' ?>><?= esc(lang('Admin.items.type_rm_full')) ?></option>
+                <option value="QC_CONSUMABLE" <?= ($filters['item_type'] ?? '') === 'QC_CONSUMABLE' ? 'selected' : '' ?>><?= esc(lang('Admin.items.type_qc')) ?></option>
+                <option value="JASA" <?= ($filters['item_type'] ?? '') === 'JASA' ? 'selected' : '' ?>><?= esc(lang('Admin.items.type_jasa_short')) ?></option>
             </select>
         </div>
         <div class="col-lg-2">
             <select name="unit_id" class="form-select">
-                <option value="">Semua Satuan</option>
+                <option value=""><?= esc(lang('Admin.items.all_units')) ?></option>
                 <?php foreach ($units as $u): ?>
                     <option value="<?= esc((string) $u['id']) ?>" <?= (string) $u['id'] === ($filters['unit_id'] ?? '') ? 'selected' : '' ?>>
                         <?= esc((string) $u['code']) ?>
@@ -131,13 +131,13 @@ $typeLabels = [
         </div>
         <div class="col-lg-2">
             <select name="status" class="form-select">
-                <option value="">Semua Status</option>
-                <option value="active" <?= ($filters['status'] ?? '') === 'active' ? 'selected' : '' ?>>Aktif</option>
-                <option value="inactive" <?= ($filters['status'] ?? '') === 'inactive' ? 'selected' : '' ?>>Nonaktif</option>
+                <option value=""><?= esc(lang('Common.labels.all_status')) ?></option>
+                <option value="active" <?= ($filters['status'] ?? '') === 'active' ? 'selected' : '' ?>><?= esc(lang('Common.status.active')) ?></option>
+                <option value="inactive" <?= ($filters['status'] ?? '') === 'inactive' ? 'selected' : '' ?>><?= esc(lang('Common.status.inactive')) ?></option>
             </select>
         </div>
         <div class="col-lg-1 d-grid">
-            <button type="submit" class="btn-jfn-primary">Filter</button>
+            <button type="submit" class="btn-jfn-primary"><?= esc(lang('Common.actions.filter')) ?></button>
         </div>
     </form>
 
@@ -145,20 +145,20 @@ $typeLabels = [
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>Kode Item</th>
-                    <th>Nama Item</th>
-                    <th>Tipe Item</th>
-                    <th>Satuan Dasar</th>
-                    <th>Status</th>
+                    <th><?= esc(lang('Admin.items.col_code')) ?></th>
+                    <th><?= esc(lang('Admin.items.col_name')) ?></th>
+                    <th><?= esc(lang('Admin.items.col_type')) ?></th>
+                    <th><?= esc(lang('Admin.items.col_base_unit')) ?></th>
+                    <th><?= esc(lang('Common.labels.status')) ?></th>
                     <?php if ((string) session()->get('role_code') === 'admin_master'): ?>
-                        <th class="text-end">Aksi</th>
+                        <th class="text-end"><?= esc(lang('Common.labels.action')) ?></th>
                     <?php endif; ?>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($items === []): ?>
                     <tr>
-                        <td colspan="6" class="jfn-empty-state">Belum ada data item sesuai filter.</td>
+                        <td colspan="6" class="jfn-empty-state"><?= esc(lang('Admin.items.empty')) ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($items as $it): ?>
@@ -173,23 +173,23 @@ $typeLabels = [
                             <td><span class="jfn-mono fw-semibold"><?= esc((string) $it['unit_code']) ?></span></td>
                             <td>
                                 <?php if ($isActive): ?>
-                                    <span class="jfn-chip jfn-chip-green">Aktif</span>
+                                    <span class="jfn-chip jfn-chip-green"><?= esc(lang('Common.status.active')) ?></span>
                                 <?php else: ?>
-                                    <span class="jfn-chip jfn-chip-gray">Nonaktif</span>
+                                    <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Common.status.inactive')) ?></span>
                                 <?php endif; ?>
                             </td>
                             <?php if ((string) session()->get('role_code') === 'admin_master'): ?>
                                 <td class="text-end jfn-nowrap">
                                     <div class="d-inline-flex gap-1">
-                                        <a href="<?= site_url('admin/items/' . $it['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">Ubah</a>
+                                        <a href="<?= site_url('admin/items/' . $it['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Common.actions.edit')) ?></a>
                                         <form method="post" action="<?= site_url('admin/items/' . $it['id'] . '/toggle-status') ?>" class="d-inline js-confirm-form"
-                                            data-confirm-title="<?= $isActive ? 'Nonaktifkan Item' : 'Aktifkan Item' ?>"
-                                            data-confirm-msg="Yakin ingin <?= $isActive ? 'menonaktifkan' : 'mengaktifkan' ?> item <?= esc((string) $it['code']) ?>?">
+                                            data-confirm-title="<?= esc($isActive ? lang('Common.actions.deactivate') : lang('Common.actions.activate'), 'attr') ?>"
+                                            data-confirm-msg="<?= esc(lang('Common.confirm.default_message'), 'attr') ?>">
                                             <?= csrf_field() ?>
                                             <?php if ($isActive): ?>
-                                                <button type="submit" class="btn-jfn-danger-outline btn-jfn-sm">Nonaktifkan</button>
+                                                <button type="submit" class="btn-jfn-danger-outline btn-jfn-sm"><?= esc(lang('Common.actions.deactivate')) ?></button>
                                             <?php else: ?>
-                                                <button type="submit" class="btn-jfn-secondary btn-jfn-sm">Aktifkan</button>
+                                                <button type="submit" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Common.actions.activate')) ?></button>
                                             <?php endif; ?>
                                         </form>
                                     </div>
@@ -201,7 +201,7 @@ $typeLabels = [
             </tbody>
         </table>
     </div>
-    <div class="jfn-caption mt-3">Menampilkan <?= count($items) ?> item</div>
+    <div class="jfn-caption mt-3"><?= esc(lang('Admin.items.showing_count', ['count' => count($items)])) ?></div>
 </div>
 
 <?php $this->endSection(); ?>
@@ -214,7 +214,7 @@ $typeLabels = [
             const ok = await JfnERP.confirm({
                 title: form.dataset.confirmTitle,
                 message: form.dataset.confirmMsg,
-                confirmText: 'Ya, Lanjutkan',
+                confirmText: <?= json_encode(lang('Admin.common.confirm_continue')) ?>,
                 variant: 'danger'
             });
             if (ok) form.submit();

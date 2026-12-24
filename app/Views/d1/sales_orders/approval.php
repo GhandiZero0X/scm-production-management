@@ -10,28 +10,28 @@ $roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_sales');
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1">Antrean Approval Sales Order</h1>
-        <p class="jfn-caption mt-1 mb-0">Tinjau Sales Order berstatus Submitted / Pending Approval sesuai level approval (MANAGER_SO atau DIREKSI).</p>
+        <h1 class="jfn-h1"><?= esc(lang('Sales.so.approval_title')) ?></h1>
+        <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Sales.so.approval_sub')) ?></p>
     </div>
 </div>
 
 <form method="get" action="<?= site_url('manager-so/so-approval') ?>" class="jfn-card mt-3">
     <div class="row g-2 align-items-end">
         <div class="col-md-5">
-            <label class="form-label jfn-label">Pencarian No. SO / Customer</label>
-            <input type="text" name="q" class="form-control" value="<?= esc((string) ($filters['q'] ?? '')) ?>" placeholder="SO-202612-... atau nama customer">
+            <label class="form-label jfn-label"><?= esc(lang('Common.labels.search')) ?></label>
+            <input type="text" name="q" class="form-control" value="<?= esc((string) ($filters['q'] ?? '')) ?>" placeholder="<?= esc(lang('Sales.so.search_ph'), 'attr') ?>">
         </div>
         <div class="col-md-3">
-            <label class="form-label jfn-label">Dari Tanggal</label>
+            <label class="form-label jfn-label"><?= esc(lang('Common.labels.date_from')) ?></label>
             <input type="date" name="start_date" class="form-control" value="<?= esc((string) ($filters['start_date'] ?? '')) ?>">
         </div>
         <div class="col-md-2">
-            <label class="form-label jfn-label">Sampai Tanggal</label>
+            <label class="form-label jfn-label"><?= esc(lang('Common.labels.date_to')) ?></label>
             <input type="date" name="end_date" class="form-control" value="<?= esc((string) ($filters['end_date'] ?? '')) ?>">
         </div>
         <div class="col-md-2 d-flex gap-2">
-            <button type="submit" class="btn-jfn-primary w-100">Filter</button>
-            <a href="<?= site_url('manager-so/so-approval') ?>" class="btn-jfn-ghost">Reset</a>
+            <button type="submit" class="btn-jfn-primary w-100"><?= esc(lang('Common.actions.filter')) ?></button>
+            <a href="<?= site_url('manager-so/so-approval') ?>" class="btn-jfn-ghost"><?= esc(lang('Common.actions.reset')) ?></a>
         </div>
     </div>
 </form>
@@ -41,21 +41,21 @@ $roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_sales');
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>No. SO</th>
-                    <th>Tanggal SO</th>
-                    <th>Customer</th>
-                    <th>Tipe</th>
-                    <th>Status</th>
-                    <th>Zona HPP</th>
-                    <th>Level Approval</th>
-                    <th class="jfn-num">Total Netto</th>
-                    <th class="text-end">Aksi</th>
+                    <th><?= esc(lang('Sales.so.col_so_number')) ?></th>
+                    <th><?= esc(lang('Sales.so.col_date')) ?></th>
+                    <th><?= esc(lang('Sales.so.col_customer')) ?></th>
+                    <th><?= esc(lang('Sales.so.col_type')) ?></th>
+                    <th><?= esc(lang('Sales.so.col_status')) ?></th>
+                    <th><?= esc(lang('Sales.so.col_zone')) ?></th>
+                    <th>Level</th>
+                    <th class="jfn-num"><?= esc(lang('Sales.so.col_total')) ?></th>
+                    <th class="text-end"><?= esc(lang('Common.labels.action')) ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($orders === []): ?>
                     <tr>
-                        <td colspan="9" class="text-center text-muted py-4">Belum ada data Sales Order pada antrean persetujuan.</td>
+                        <td colspan="9" class="text-center text-muted py-4"><?= esc(lang('Sales.so.empty_approval')) ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($orders as $ord): ?>

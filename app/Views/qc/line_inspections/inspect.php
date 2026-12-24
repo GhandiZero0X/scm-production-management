@@ -13,10 +13,10 @@
         <line x1="19" y1="12" x2="5" y2="12" />
         <polyline points="12 19 5 12 12 5" />
       </svg>
-      <span>Kembali ke Daftar</span>
+      <span><?= esc(lang('Common.actions.back')) ?></span>
     </a>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <h1 class="jfn-h1">Input Inspeksi QC Lini Work Order</h1>
+      <h1 class="jfn-h1"><?= esc(lang('QualityLogistics.line_inspections.inspect_title')) ?></h1>
       <span class="jfn-doc-pill jfn-doc-wo"><?= esc($selectedWo['wo_number']) ?></span>
       <span class="jfn-doc-pill jfn-doc-pro"><?= esc($selectedWo['pro_number']) ?></span>
       <?php if (! empty($selectedWo['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-code">Batch <?= esc($selectedWo['batch_number']) ?></span><?php endif; ?>

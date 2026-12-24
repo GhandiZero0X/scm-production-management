@@ -34,7 +34,7 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Skema Diskon &mdash; ' . esc($schemeName) : 'Tambah Skema Diskon &amp; Tier' ?></h1>
+        <h1 class="jfn-h1"><?= esc($isEdit ? lang('Admin.pricing.discount_edit_title', ['name' => (string) $schemeName]) : lang('Admin.pricing.discount_create_title')) ?></h1>
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('master/discount-schemes') ?>" class="btn-jfn-secondary">

@@ -32,12 +32,12 @@ $oldAct    = is_bool($oldActRaw)
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Master Item' : 'Tambah Item Baru' ?></h1>
-        <p class="jfn-caption mt-1 mb-0">Daftarkan identitas item baru beserta satuan standar dari Master Satuan</p>
+        <h1 class="jfn-h1"><?= esc($isEdit ? lang('Admin.items.edit_title') : lang('Admin.items.create_title')) ?></h1>
+        <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Admin.items.form_subtitle')) ?></p>
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('admin/items') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-arrow-left"></i> Kembali ke Daftar
+            <i class="bi bi-arrow-left"></i> <?= esc(lang('Admin.common.back_to_list')) ?>
         </a>
     </div>
 </div>
@@ -45,7 +45,7 @@ $oldAct    = is_bool($oldActRaw)
 <?php if ($errors !== []): ?>
     <div class="jfn-alert jfn-alert-danger mb-3">
         <div>
-            <strong>Periksa kembali isian formulir:</strong>
+            <strong><?= esc(lang('Admin.common.check_form_errors')) ?></strong>
             <ul class="mb-0 mt-1 ps-3">
                 <?php foreach ($errors as $err): ?>
                     <li><?= esc((string) $err) ?></li>
@@ -60,47 +60,47 @@ $oldAct    = is_bool($oldActRaw)
         <?= csrf_field() ?>
         <div class="row g-3">
             <div class="col-md-6">
-                <label for="item_type" class="form-label jfn-label">Tipe Item <span class="text-danger">*</span></label>
+                <label for="item_type" class="form-label jfn-label"><?= esc(lang('Admin.items.label_type')) ?> <span class="text-danger">*</span></label>
                 <select id="item_type" name="item_type" class="form-select" required>
-                    <option value="FG" <?= $oldType === 'FG' ? 'selected' : '' ?>>Barang Jadi (FG)</option>
-                    <option value="RM" <?= $oldType === 'RM' ? 'selected' : '' ?>>Bahan Baku (RM)</option>
-                    <option value="QC_CONSUMABLE" <?= $oldType === 'QC_CONSUMABLE' ? 'selected' : '' ?>>Perlengkapan QC (QC_CONSUMABLE)</option>
-                    <option value="JASA" <?= $oldType === 'JASA' ? 'selected' : '' ?>>JASA (Non-Inventori)</option>
+                    <option value="FG" <?= $oldType === 'FG' ? 'selected' : '' ?>><?= esc(lang('Admin.items.type_fg_full')) ?></option>
+                    <option value="RM" <?= $oldType === 'RM' ? 'selected' : '' ?>><?= esc(lang('Admin.items.type_rm_full')) ?></option>
+                    <option value="QC_CONSUMABLE" <?= $oldType === 'QC_CONSUMABLE' ? 'selected' : '' ?>><?= esc(lang('Admin.items.type_qc_full')) ?></option>
+                    <option value="JASA" <?= $oldType === 'JASA' ? 'selected' : '' ?>><?= esc(lang('Admin.items.type_jasa')) ?></option>
                 </select>
-                <div class="form-text">Menentukan prefix kode item otomatis (FG-, RM-, JSA-, atau QC-).</div>
+                <div class="form-text"><?= esc(lang('Admin.items.type_hint')) ?></div>
             </div>
             <div class="col-md-6">
                 <div class="d-flex justify-content-between align-items-center">
-                    <label for="code" class="form-label jfn-label">Kode Item</label>
-                    <?php if (! $isEdit): ?><span class="jfn-chip jfn-chip-gray">Otomatis</span><?php endif; ?>
+                    <label for="code" class="form-label jfn-label"><?= esc(lang('Admin.items.label_code')) ?></label>
+                    <?php if (! $isEdit): ?><span class="jfn-chip jfn-chip-gray"><?= esc(lang('Admin.common.auto_badge')) ?></span><?php endif; ?>
                 </div>
                 <input type="text" id="code" name="code" class="form-control jfn-mono" value="<?= esc($oldCode) ?>"
-                    <?= $isEdit ? 'readonly' : '' ?> maxlength="30" placeholder="Otomatis jika dikosongkan">
-                <div class="form-text">Otomatis mengikuti tipe item.</div>
+                    <?= $isEdit ? 'readonly' : '' ?> maxlength="30" placeholder="<?= esc(lang('Admin.items.ph_code_auto'), 'attr') ?>">
+                <div class="form-text"><?= esc(lang('Admin.items.code_auto_hint')) ?></div>
             </div>
             <div class="col-md-6">
-                <label for="name" class="form-label jfn-label">Nama Item <span class="text-danger">*</span></label>
+                <label for="name" class="form-label jfn-label"><?= esc(lang('Admin.items.label_name')) ?> <span class="text-danger">*</span></label>
                 <input type="text" id="name" name="name" class="form-control <?= isset($errors['name']) ? 'is-invalid' : '' ?>"
-                    value="<?= esc($oldName) ?>" maxlength="150" required placeholder="Contoh: Keripik Kentang Barbeque 100g">
+                    value="<?= esc($oldName) ?>" maxlength="150" required placeholder="<?= esc(lang('Admin.items.ph_name'), 'attr') ?>">
             </div>
             <div class="col-md-6">
-                <label for="unit_id" class="form-label jfn-label">Satuan Dasar (Base UoM) <span class="text-danger">*</span></label>
+                <label for="unit_id" class="form-label jfn-label"><?= esc(lang('Admin.items.label_base_unit')) ?> <span class="text-danger">*</span></label>
                 <select id="unit_id" name="unit_id" class="form-select <?= isset($errors['unit_id']) ? 'is-invalid' : '' ?>" required>
-                    <option value="">-- Pilih Satuan Dasar --</option>
+                    <option value=""><?= esc(lang('Admin.items.ph_select_base_unit')) ?></option>
                     <?php foreach ($units as $u): ?>
                         <option value="<?= esc((string) $u['id']) ?>" <?= (string) $u['id'] === $oldUnit ? 'selected' : '' ?>>
                             <?= esc((string) $u['code']) ?> &mdash; <?= esc((string) $u['name']) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <div class="form-text">Satuan acuan stok gudang, BOM, dan HPP.</div>
+                <div class="form-text"><?= esc(lang('Admin.items.base_unit_hint')) ?></div>
             </div>
             <div class="col-12">
                 <input type="hidden" name="is_active" value="0">
                 <div class="p-3 jfn-switch-box d-flex align-items-center justify-content-between">
                     <div>
-                        <div class="fw-semibold">Status Item Aktif</div>
-                        <div class="jfn-caption">Item aktif tersedia untuk transaksi pembelian, produksi, dan penjualan</div>
+                        <div class="fw-semibold"><?= esc(lang('Admin.items.status_title')) ?></div>
+                        <div class="jfn-caption"><?= esc(lang('Admin.items.status_hint')) ?></div>
                     </div>
                     <div class="form-check form-switch m-0">
                         <input class="form-check-input" type="checkbox" role="switch" id="is_active" name="is_active" value="1" <?= $oldAct ? 'checked' : '' ?>>
@@ -110,13 +110,13 @@ $oldAct    = is_bool($oldActRaw)
             <div class="col-12">
                 <div class="jfn-alert jfn-alert-info mb-0">
                     <i class="bi bi-info-circle-fill me-2"></i>
-                    Item bertipe Jasa (Listrik, Air, Gas) tidak dikelola di gudang dan tidak memicu SPBB. Harga/tarif standar RM &amp; Jasa diatur pada menu Harga Standar Item.
+                    <?= esc(lang('Admin.items.form_info_banner')) ?>
                 </div>
             </div>
         </div>
         <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
-            <a href="<?= site_url('admin/items') ?>" class="btn-jfn-secondary">Batal</a>
-            <button type="submit" class="btn-jfn-primary"><?= $isEdit ? 'Simpan Perubahan' : 'Simpan Item' ?></button>
+            <a href="<?= site_url('admin/items') ?>" class="btn-jfn-secondary"><?= esc(lang('Common.actions.cancel')) ?></a>
+            <button type="submit" class="btn-jfn-primary"><?= esc($isEdit ? lang('Common.actions.save_changes') : lang('Admin.items.save_create_btn')) ?></button>
         </div>
     </form>
 </div>

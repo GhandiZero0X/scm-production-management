@@ -19,10 +19,10 @@ class AdminDashboardController extends BaseController
         $dashboard = Services::adminDashboard()->getDashboardData();
 
         return view('admin/dashboard', [
-            'title'       => 'Dashboard Admin Master Data — PT Jatim Food Nusantara',
+            'title'       => lang('Admin.dashboard.page_title'),
             'userName'    => session()->get('full_name') ?? 'Andi Pratama',
             'roleCode'    => 'admin_master',
-            'userRole'    => session()->get('role_name') ?: 'Admin Master Data',
+            'userRole'    => session()->get('role_name') ?: lang('Nav.roles.admin_master'),
             'domainCode'  => 'SYS',
             'activeMenu'  => 'dashboard',
             'dashboard'   => $dashboard,
@@ -31,8 +31,8 @@ class AdminDashboardController extends BaseController
             'error'       => session()->getFlashdata('error'),
             'success'     => session()->getFlashdata('success'),
             'breadcrumbs' => [
-                ['label' => 'Utama', 'url' => site_url('dashboard/admin')],
-                ['label' => 'Dashboard Admin', 'url' => null],
+                ['label' => lang('Nav.groups.main'), 'url' => site_url('dashboard/admin')],
+                ['label' => lang('Nav.items.dash_admin'), 'url' => null],
             ],
         ]);
     }

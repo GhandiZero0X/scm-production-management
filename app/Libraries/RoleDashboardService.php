@@ -116,11 +116,21 @@ class RoleDashboardService
         return $this->definitions[$roleCode ?? ''] ?? null;
     }
 
+    public function isBuiltInRole(?string $roleCode): bool
+    {
+        return $this->definitionForRole($roleCode) !== null;
+    }
+
     public function pathForRole(?string $roleCode): string
     {
-        $definition = $this->definitionForRole($roleCode);
+        $normalized = trim((string) ($roleCode ?? ''));
+        if ($normalized === '') {
+            return 'login';
+        }
 
-        return $definition === null ? 'login' : 'dashboard/' . $definition['slug'];
+        $definition = $this->definitionForRole($normalized);
+
+        return $definition === null ? 'dashboard' : 'dashboard/' . $definition['slug'];
     }
 
     public function urlForRole(?string $roleCode): string
@@ -137,6 +147,119 @@ class RoleDashboardService
         }
 
         return null;
+    }
+
+    /**
+     * Membangun definisi dashboard default yang aman untuk role kustom berdasarkan permissions.
+     *
+     * @param list<string> $permissions
+     *
+     * @return array{slug: string, label: string, domain: string, description: string, menus: list<array{0: string, 1: string, 2: string, 3?: string}>}
+     */
+    public function customDefinitionForSession(string $roleCode, string $roleName, array $permissions): array
+    {
+        $cleanPerms = array_values(array_unique(array_filter(
+            array_map(static fn($p): string => trim((string) $p), $permissions),
+            static fn(string $p): bool => $p !== ''
+        )));
+
+        $domainsFound = [];
+        foreach ($cleanPerms as $perm) {
+            if (str_starts_with($perm, 'd1.')) {
+                $domainsFound['D1'] = true;
+            } elseif (str_starts_with($perm, 'd2.')) {
+                $domainsFound['D2'] = true;
+            } elseif (str_starts_with($perm, 'd3.')) {
+                $domainsFound['D3'] = true;
+            } elseif (str_starts_with($perm, 'd4.')) {
+                $domainsFound['D4'] = true;
+            } elseif (str_starts_with($perm, 'sys.')) {
+                $domainsFound['SYS'] = true;
+            }
+        }
+
+        $domain = count($domainsFound) === 1 ? (string) array_key_first($domainsFound) : 'SYS';
+
+        $catalog = [
+            'sys.master.manage' => [
+                ['Master Pengguna', 'Kelola akun pengguna internal, status aktif, dan keamanan login.', 'Kelola', 'admin/users'],
+                ['Master Role & Hak Akses', 'Kelola daftar role dan matriks hak akses per domain.', 'Kelola', 'admin/roles'],
+                ['Master Satuan & Konversi', 'Kelola satuan baku dan faktor konversi penjualan.', 'Kelola', 'admin/units'],
+                ['Master Customer & Item', 'Kelola data customer serta item barang jadi, bahan baku, dan jasa.', 'Kelola', 'admin/items'],
+                ['Log Aktivitas', 'Pantau catatan aktivitas sistem dan perubahan data master.', 'Lihat', 'admin/logs'],
+            ],
+            'd1.so.create' => [
+                ['Daftar Sales Order', 'Buat dan pantau Sales Order reguler maupun reject.', 'Kelola', 'sales/orders'],
+                ['Retur Penjualan', 'Ajukan dan pantau retur penjualan pelanggan.', 'Kelola', 'sales/returns'],
+                ['Laporan Penjualan', 'Lihat dan ekspor rekap penjualan perusahaan.', 'Lihat', 'reports/sales'],
+            ],
+            'd1.so.approve' => [
+                ['Antrean Persetujuan SO', 'Tinjau dan setujui Sales Order yang menunggu keputusan.', 'Persetujuan', 'manager-so/so-approval'],
+                ['Antrean Persetujuan Retur', 'Tinjau dan setujui retur yang telah terverifikasi.', 'Persetujuan', 'manager-so/return-approval'],
+                ['Status & Pemenuhan SO', 'Pantau progres pengiriman Sales Order pelanggan.', 'Lihat', 'reports/so-status'],
+            ],
+            'd1.so.approve_direksi' => [
+                ['Antrean Persetujuan SO', 'Tinjau dan setujui Sales Order eskalasi direksi.', 'Persetujuan', 'manager-so/so-approval'],
+                ['Daftar Sales Order', 'Pantau daftar keseluruhan Sales Order perusahaan.', 'Lihat', 'manager-so/sales-orders'],
+                ['Verifikasi Dokumen', 'Periksa keaslian dokumen resmi penjualan.', 'Verifikasi', 'verify-documents'],
+            ],
+            'd1.report.laba_rugi' => [
+                ['Laporan Laba Rugi', 'Pantau ringkasan penjualan, HPP, dan laba rugi perusahaan.', 'Lihat', 'reports/profit-loss'],
+                ['Laporan Produksi & HPP', 'Pantau hasil produksi serta biaya pokok produksi.', 'Lihat', 'reports/production-hpp'],
+                ['Log Aktivitas', 'Pantau catatan aktivitas operasional dan persetujuan.', 'Lihat', 'audit/logs'],
+            ],
+            'd2.inventory.post' => [
+                ['Penerimaan Bahan Baku', 'Catat penerimaan bahan baku dengan nomor batch dan kedaluwarsa.', 'Posting', 'warehouse/receiving'],
+                ['SPBB FEFO', 'Kelola pengeluaran bahan baku produksi sesuai urutan FEFO.', 'Posting', 'warehouse/spbb'],
+                ['Kartu Stok & Mutasi', 'Pantau mutasi keluar-masuk barang dan saldo batch gudang.', 'Lihat', 'warehouse/stock-card'],
+                ['Barang Keluar (DO)', 'Proses pengeluaran barang jadi untuk pengiriman pelanggan.', 'Posting', 'warehouse/do-dispatch'],
+            ],
+            'd3.ppic.manage' => [
+                ['Bill of Materials (BOM)', 'Kelola resep komposisi bahan baku dan jasa produksi.', 'Kelola', 'production/bom'],
+                ['Harga Standar Item', 'Kelola tarif standar bahan baku dan utilitas produksi.', 'Kelola', 'master/standard-costs'],
+                ['Laporan Pemakaian Bahan', 'Pantau realisasi pemakaian bahan produksi.', 'Lihat', 'reports/material-usage'],
+            ],
+            'd3.production.manage' => [
+                ['Production Order (PRO)', 'Kelola rencana dan eksekusi Production Order.', 'Kelola', 'production/orders'],
+                ['Work Order (L1–L3)', 'Jalankan tahapan lini penggorengan, pembumbuan, dan pengemasan.', 'Eksekusi', 'production/work-orders'],
+                ['Hasil Produksi', 'Catat hasil akhir produksi dan rekap HPP.', 'Input', 'production/results'],
+            ],
+            'd4.qc.inspect' => [
+                ['Inspeksi QC Lini', 'Lakukan pemeriksaan mutu pada Work Order lini produksi.', 'Inspeksi', 'qc/line-inspections'],
+                ['Inspeksi Barang Jadi', 'Buat laporan inspeksi akhir barang jadi dan disposisi.', 'Inspeksi', 'qc/inspection-reports'],
+                ['Inspeksi Barang Retur', 'Verifikasi mutu atas pengajuan retur pelanggan.', 'Inspeksi', 'qc/return-inspections'],
+                ['Parameter QC', 'Kelola standar parameter uji mutu tiap lini.', 'Kelola', 'qc/parameters'],
+            ],
+            'd4.do.manage' => [
+                ['Delivery Order (DO)', 'Terbitkan surat jalan pengiriman untuk Sales Order.', 'Kelola', 'delivery-orders'],
+                ['Konfirmasi DO', 'Konfirmasi penerimaan barang oleh pelanggan.', 'Konfirmasi', 'delivery-orders/confirm'],
+            ],
+        ];
+
+        $menus     = [];
+        $seenUrls  = [];
+        foreach ($cleanPerms as $perm) {
+            foreach ($catalog[$perm] ?? [] as $item) {
+                $url = $item[3] ?? '';
+                if ($url !== '' && isset($seenUrls[$url])) {
+                    continue;
+                }
+                if ($url !== '') {
+                    $seenUrls[$url] = true;
+                }
+                $menus[] = $item;
+            }
+        }
+
+        $label = trim($roleName) !== '' ? trim($roleName) : $roleCode;
+
+        return [
+            'slug'        => '',
+            'label'       => $label,
+            'domain'      => $domain,
+            'description' => 'Akses menu dan fitur di bawah menyesuaikan hak akses yang ditetapkan untuk peran Anda.',
+            'menus'       => $menus,
+        ];
     }
 
     public function metricsForRole(?string $roleCode): array

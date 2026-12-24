@@ -51,10 +51,10 @@ $renderTypeBadge = static function (string $doType): string {
 
 $renderStatusBadge = static function (string $status): string {
     return match ($status) {
-        'Siap Kirim' => '<span class="jfn-chip jfn-chip-blue">Siap Kirim</span>',
-        'Kirim'      => '<span class="jfn-chip jfn-chip-amber">Kirim</span>',
-        'Diterima'   => '<span class="jfn-chip jfn-chip-green">Diterima</span>',
-        default      => '<span class="jfn-chip jfn-chip-gray">' . esc($status) . '</span>',
+        'Siap Kirim' => '<span class="jfn-chip jfn-chip-blue">' . esc(ui_status_label('Siap Kirim')) . '</span>',
+        'Kirim'      => '<span class="jfn-chip jfn-chip-amber">' . esc(ui_status_label('Dalam Perjalanan')) . '</span>',
+        'Diterima'   => '<span class="jfn-chip jfn-chip-green">' . esc(ui_status_label('Diterima')) . '</span>',
+        default      => '<span class="jfn-chip jfn-chip-gray">' . esc(ui_status_label($status)) . '</span>',
     };
 };
 
@@ -100,13 +100,9 @@ $curStatus    = (string) ($filters['status'] ?? '');
 <!-- 1. Page Header -->
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Barang Keluar (Delivery Order)</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Warehouse.do_dispatch.index_title')) ?></h1>
     <p class="jfn-caption mt-1 mb-0">
-      <?php if ($isHistory): ?>
-        Riwayat dokumen pengiriman yang telah diposting keluar dari gudang dan diterima pelanggan
-      <?php else: ?>
-        Pilih dokumen DO berstatus Siap Kirim untuk picking batch &amp; rak serta pencatatan barang keluar
-      <?php endif; ?>
+      <?= esc(lang('Warehouse.dashboard.subtitle')) ?>
     </p>
   </div>
   <div class="jfn-page-actions">

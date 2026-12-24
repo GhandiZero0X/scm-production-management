@@ -511,13 +511,13 @@ class AdminDashboardService
         foreach ($missingMargins as $fg) {
             $items[] = [
                 'category'     => 'master',
-                'type_label'   => 'Margin Jual Standar',
+                'type_label'   => lang('Admin.dashboard.act_margin_type'),
                 'code'         => (string) $fg['code'],
                 'subject'      => (string) $fg['name'],
-                'description'  => 'Belum memiliki Margin Jual Standar aktif sehingga belum dapat dipakai di Sales Order',
-                'status_label' => 'Belum Lengkap',
+                'description'  => lang('Admin.dashboard.act_margin_desc'),
+                'status_label' => lang('Admin.dashboard.act_status_incomplete'),
                 'status_chip'  => 'jfn-chip-amber',
-                'action_label' => 'Lengkapi →',
+                'action_label' => lang('Admin.dashboard.act_btn_complete'),
                 'action_url'   => site_url('master/selling-prices/create?item_id=' . (int) $fg['id']),
                 'action_type'  => 'link',
                 'btn_class'    => 'btn-jfn-secondary btn-jfn-sm',
@@ -542,13 +542,13 @@ class AdminDashboardService
         foreach ($missingCosts as $item) {
             $items[] = [
                 'category'     => 'master',
-                'type_label'   => 'Harga Standar ' . (string) $item['item_type'],
+                'type_label'   => lang('Admin.dashboard.act_std_cost_type', ['type' => (string) $item['item_type']]),
                 'code'         => (string) $item['code'],
                 'subject'      => (string) $item['name'],
-                'description'  => 'Belum memiliki tarif Harga Standar aktif untuk perhitungan Estimasi HPP',
-                'status_label' => 'Belum Diatur',
+                'description'  => lang('Admin.dashboard.act_std_cost_desc'),
+                'status_label' => lang('Admin.dashboard.act_status_unset'),
                 'status_chip'  => 'jfn-chip-amber',
-                'action_label' => 'Atur Harga →',
+                'action_label' => lang('Admin.dashboard.act_btn_set_price'),
                 'action_url'   => site_url('master/standard-costs/create?item_id=' . (int) $item['id']),
                 'action_type'  => 'link',
                 'btn_class'    => 'btn-jfn-secondary btn-jfn-sm',
@@ -568,13 +568,13 @@ class AdminDashboardService
         foreach ($lockedUsers as $u) {
             $items[] = [
                 'category'     => 'security',
-                'type_label'   => 'Keamanan Akun',
+                'type_label'   => lang('Admin.dashboard.act_security_type'),
                 'code'         => (string) $u['username'],
                 'subject'      => (string) $u['full_name'],
-                'description'  => 'Akun terkunci sementara setelah beberapa kali gagal memasukkan kata sandi atau MFA',
-                'status_label' => 'Terkunci',
+                'description'  => lang('Admin.dashboard.act_locked_desc'),
+                'status_label' => lang('Admin.dashboard.act_status_locked'),
                 'status_chip'  => 'jfn-chip-red',
-                'action_label' => 'Buka Kunci',
+                'action_label' => lang('Admin.dashboard.act_btn_unlock'),
                 'action_url'   => site_url('admin/users/' . (int) $u['id'] . '/unlock'),
                 'action_type'  => 'post',
                 'btn_class'    => 'btn-jfn-danger-outline btn-jfn-sm',
@@ -596,13 +596,13 @@ class AdminDashboardService
         foreach ($pendingPinUsers as $u) {
             $items[] = [
                 'category'     => 'security',
-                'type_label'   => 'Onboarding Akun',
+                'type_label'   => lang('Admin.dashboard.act_onboarding_type'),
                 'code'         => (string) $u['username'],
                 'subject'      => (string) $u['full_name'],
-                'description'  => 'Akun baru belum menyelesaikan masuk pertama kali dan pembuatan PIN 6 digit',
-                'status_label' => 'Masuk Pertama Kali',
+                'description'  => lang('Admin.dashboard.act_pending_pin_desc'),
+                'status_label' => lang('Admin.dashboard.act_status_first_login'),
                 'status_chip'  => 'jfn-chip-blue',
-                'action_label' => 'Lihat Akun',
+                'action_label' => lang('Admin.dashboard.act_btn_view_account'),
                 'action_url'   => site_url('admin/users?status=pending_pin'),
                 'action_type'  => 'link',
                 'btn_class'    => 'btn-jfn-secondary btn-jfn-sm',
@@ -647,98 +647,98 @@ class AdminDashboardService
 
         $rows = [
             [
-                'label'        => 'Master Pengguna',
+                'label'        => lang('Admin.dashboard.ms_users'),
                 'subtitle'     => null,
                 'group_key'    => 'akses',
-                'group_label'  => 'Akses & Pengguna',
+                'group_label'  => lang('Admin.dashboard.ms_group_access'),
                 'export_type'  => 'users',
                 'manage_url'   => site_url('admin/users'),
             ],
             [
-                'label'        => 'Level & Hak Akses',
+                'label'        => lang('Admin.dashboard.ms_roles'),
                 'subtitle'     => null,
                 'group_key'    => 'akses',
-                'group_label'  => 'Akses & Pengguna',
+                'group_label'  => lang('Admin.dashboard.ms_group_access'),
                 'export_type'  => 'roles',
                 'manage_url'   => site_url('admin/roles'),
             ],
             [
-                'label'        => 'Master Satuan (UoM)',
+                'label'        => lang('Admin.dashboard.ms_units'),
                 'subtitle'     => null,
                 'group_key'    => 'inti',
-                'group_label'  => 'Master Data Inti',
+                'group_label'  => lang('Admin.dashboard.ms_group_core'),
                 'export_type'  => 'units',
                 'manage_url'   => site_url('admin/units'),
             ],
             [
-                'label'        => 'Konversi Satuan Jual',
+                'label'        => lang('Admin.dashboard.ms_unit_conversions'),
                 'subtitle'     => null,
                 'group_key'    => 'inti',
-                'group_label'  => 'Master Data Inti',
+                'group_label'  => lang('Admin.dashboard.ms_group_core'),
                 'export_type'  => 'unit_conversions',
                 'manage_url'   => site_url('admin/unit-conversions'),
             ],
             [
-                'label'        => 'Master Customer',
+                'label'        => lang('Admin.dashboard.ms_customers'),
                 'subtitle'     => null,
                 'group_key'    => 'inti',
-                'group_label'  => 'Master Data Inti',
+                'group_label'  => lang('Admin.dashboard.ms_group_core'),
                 'export_type'  => 'customers',
                 'manage_url'   => site_url('admin/customers'),
             ],
             [
-                'label'        => 'Master Item (FG / RM / Jasa / QC)',
+                'label'        => lang('Admin.dashboard.ms_items'),
                 'subtitle'     => null,
                 'group_key'    => 'inti',
-                'group_label'  => 'Master Data Inti',
+                'group_label'  => lang('Admin.dashboard.ms_group_core'),
                 'export_type'  => 'items',
                 'manage_url'   => site_url('admin/items'),
             ],
             [
-                'label'        => 'Margin Jual Standar',
+                'label'        => lang('Admin.dashboard.ms_selling_prices'),
                 'subtitle'     => null,
                 'group_key'    => 'harga',
-                'group_label'  => 'Harga & Diskon',
+                'group_label'  => lang('Admin.dashboard.ms_group_pricing'),
                 'export_type'  => 'selling_prices',
                 'manage_url'   => site_url('master/selling-prices'),
             ],
             [
-                'label'        => 'Harga Khusus Reject',
+                'label'        => lang('Admin.dashboard.ms_reject_prices'),
                 'subtitle'     => null,
                 'group_key'    => 'harga',
-                'group_label'  => 'Harga & Diskon',
+                'group_label'  => lang('Admin.dashboard.ms_group_pricing'),
                 'export_type'  => 'reject_prices',
                 'manage_url'   => site_url('master/reject-prices'),
             ],
             [
-                'label'        => 'Skema Diskon Bertingkat',
+                'label'        => lang('Admin.dashboard.ms_discount_schemes'),
                 'subtitle'     => null,
                 'group_key'    => 'harga',
-                'group_label'  => 'Harga & Diskon',
+                'group_label'  => lang('Admin.dashboard.ms_group_pricing'),
                 'export_type'  => 'discount_schemes',
                 'manage_url'   => site_url('master/discount-schemes'),
             ],
             [
-                'label'        => 'Gudang & Lokasi',
+                'label'        => lang('Admin.dashboard.ms_warehouses'),
                 'subtitle'     => null,
                 'group_key'    => 'operasional',
-                'group_label'  => 'Operasional',
+                'group_label'  => lang('Admin.dashboard.ms_group_operational'),
                 'export_type'  => 'warehouses',
                 'manage_url'   => site_url('master/warehouses'),
             ],
             [
-                'label'        => 'Harga Standar Item (RM & Jasa)',
-                'subtitle'     => $stats['standard_costs']['rm_jasa_covered'] . ' / ' . $rmJasaTotal . ' Item RM & Jasa Memiliki Tarif Aktif',
+                'label'        => lang('Admin.dashboard.ms_standard_costs'),
+                'subtitle'     => lang('Admin.dashboard.ms_standard_costs_sub', ['covered' => $stats['standard_costs']['rm_jasa_covered'], 'total' => $rmJasaTotal]),
                 'group_key'    => 'operasional',
-                'group_label'  => 'Operasional',
+                'group_label'  => lang('Admin.dashboard.ms_group_operational'),
                 'export_type'  => 'standard_costs',
                 'manage_url'   => site_url('master/standard-costs'),
             ],
             [
-                'label'        => 'Master Parameter QC',
-                'subtitle'     => $stats['qc_parameters']['active'] . ' Parameter Aktif (' . $qcStages . ' Tahap Inspeksi)',
+                'label'        => lang('Admin.dashboard.ms_qc_parameters'),
+                'subtitle'     => lang('Admin.dashboard.ms_qc_parameters_sub', ['active' => $stats['qc_parameters']['active'], 'stages' => $qcStages]),
                 'group_key'    => 'operasional',
-                'group_label'  => 'Operasional',
+                'group_label'  => lang('Admin.dashboard.ms_group_operational'),
                 'export_type'  => 'qc_parameters',
                 'manage_url'   => site_url('qc/parameters'),
             ],
@@ -800,19 +800,19 @@ class AdminDashboardService
             $inactive   = (int) ($r['inactive_count'] ?? 0);
 
             if ($locked > 0) {
-                $statusLabel = $locked . ' Terkunci';
+                $statusLabel = lang('Admin.dashboard.rd_locked', ['count' => $locked]);
                 $statusChip  = 'jfn-chip-red';
             } elseif ($firstLogin > 0) {
-                $statusLabel = $mfaActive . ' Aktif • ' . $firstLogin . ' Baru';
+                $statusLabel = lang('Admin.dashboard.rd_active_new', ['active' => $mfaActive, 'new' => $firstLogin]);
                 $statusChip  = 'jfn-chip-blue';
             } elseif ($total === 0) {
-                $statusLabel = 'Belum Ada Akun';
+                $statusLabel = lang('Admin.dashboard.rd_no_accounts');
                 $statusChip  = 'jfn-chip-gray';
             } elseif ($inactive === $total) {
-                $statusLabel = 'Nonaktif';
+                $statusLabel = lang('Admin.dashboard.rd_inactive');
                 $statusChip  = 'jfn-chip-gray';
             } else {
-                $statusLabel = $mfaActive . ' / ' . $total . ' Aktif';
+                $statusLabel = lang('Admin.dashboard.rd_active_of', ['active' => $mfaActive, 'total' => $total]);
                 $statusChip  = 'jfn-chip-green';
             }
 
@@ -885,13 +885,13 @@ class AdminDashboardService
             $status   = strtoupper((string) ($r['status'] ?? 'SUCCESS'));
 
             $badgeLabel = match (true) {
-                $status === 'FAILED'         => 'Ditolak / Gagal',
-                $category === 'EXPORT'       => 'Export CSV',
-                $action === 'CREATE'         => 'Tambah Master',
-                $action === 'UPDATE'         => 'Perbarui Master',
-                $action === 'TOGGLE_STATUS'  => 'Ubah Status',
-                $action === 'UNLOCK'         => 'Buka Kunci',
-                $action === 'SYNC_PERMISSIONS' => 'Ubah Hak Akses',
+                $status === 'FAILED'         => lang('Admin.dashboard.act_badge_failed'),
+                $category === 'EXPORT'       => lang('Admin.dashboard.act_badge_export'),
+                $action === 'CREATE'         => lang('Admin.dashboard.act_badge_create'),
+                $action === 'UPDATE'         => lang('Admin.dashboard.act_badge_update'),
+                $action === 'TOGGLE_STATUS'  => lang('Admin.dashboard.act_badge_toggle'),
+                $action === 'UNLOCK'         => lang('Admin.dashboard.act_badge_unlock'),
+                $action === 'SYNC_PERMISSIONS' => lang('Admin.dashboard.act_badge_sync_perms'),
                 default                      => ucwords(strtolower(str_replace('_', ' ', $action))),
             };
 
@@ -905,7 +905,7 @@ class AdminDashboardService
             $result[] = [
                 'id'           => (int) $r['id'],
                 'timestamp'    => $this->formatWib((string) ($r['created_at'] ?? ''), 'd/m/Y H:i'),
-                'actor_name'   => (string) ($r['actor_full_name'] ?: ($r['actor_username'] ?: 'Sistem')),
+                'actor_name'   => (string) ($r['actor_full_name'] ?: ($r['actor_username'] ?: lang('Admin.dashboard.system_actor'))),
                 'badge_label'  => $badgeLabel,
                 'badge_chip'   => $badgeChip,
                 'entity_label' => (string) ($r['entity_label'] ?: ($r['document_number'] ?: $r['entity_type'])),

@@ -38,7 +38,7 @@ class AuditLogController extends BaseController
         $roleCode = strtolower(trim((string) session()->get('role_code')));
         if (! in_array($roleCode, self::VIEWER_ROLES, true)) {
             return redirect()->to(site_url('dashboard'))
-                ->with('error', 'Anda tidak memiliki hak akses untuk melihat Master Log Activity.');
+                ->with('error', lang('Admin.logs.flash_no_access'));
         }
 
         $isAuditRoute   = str_starts_with(trim(uri_string(), '/'), 'audit/');
@@ -46,13 +46,13 @@ class AuditLogController extends BaseController
         $exportPdfUrl   = $isAuditRoute ? site_url('audit/logs/export/pdf') : site_url('admin/logs/export/pdf');
 
         return view('admin/logs/index', [
-            'title'          => 'Master Log Activity — PT Jatim Food Nusantara',
-            'pageTitle'      => 'Master Log Activity',
+            'title'          => lang('Admin.logs.page_title'),
+            'pageTitle'      => lang('Admin.logs.title'),
             'domainCode'     => 'SYS',
             'activeMenu'     => $roleCode === 'admin_master' ? 'audit_log_admin' : 'audit_log_mgmt',
             'breadcrumbs'    => [
-                ['label' => 'Audit & Monitoring'],
-                ['label' => 'Master Log Activity'],
+                ['label' => lang('Admin.logs.breadcrumb_group')],
+                ['label' => lang('Admin.logs.title')],
             ],
             'actors'         => $this->auditLog->getActorOptions(),
             'apiBaseUrl'     => site_url('api/v1/logs/activities'),
@@ -132,13 +132,15 @@ class AuditLogController extends BaseController
             }
 
             if ($e->getHttpStatus() === 403) {
-                $escapedMsg = htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8');
-                $html       = <<<HTML
+                $escapedMsg   = htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8');
+                $escapedTitle = htmlspecialchars(lang('Common.errors.access_denied_title'), ENT_QUOTES, 'UTF-8');
+                $htmlLang     = function_exists('ui_html_lang') ? ui_html_lang() : 'id';
+                $html         = <<<HTML
                 <!DOCTYPE html>
-                <html lang="id">
-                <head><meta charset="UTF-8"><title>403 Akses Ditolak</title></head>
+                <html lang="{$htmlLang}">
+                <head><meta charset="UTF-8"><title>{$escapedTitle}</title></head>
                 <body style="font-family:sans-serif;padding:40px;color:#2B2622;">
-                  <h1>403 — Akses Ditolak</h1>
+                  <h1>{$escapedTitle}</h1>
                   <p>{$escapedMsg}</p>
                 </body>
                 </html>
@@ -154,11 +156,11 @@ class AuditLogController extends BaseController
                 ->with('error', $e->getMessage());
         } catch (Throwable) {
             if ($this->wantsJson()) {
-                return $this->jsonError('Gagal membuat berkas ekspor. Silakan coba kembali.', 'VAL-129', 500);
+                return $this->jsonError(lang('Admin.logs.flash_export_failed'), 'VAL-129', 500);
             }
 
             return redirect()->to($this->buildLogIndexRedirectUrl($filters))
-                ->with('error', 'Gagal membuat berkas ekspor. Silakan coba kembali.');
+                ->with('error', lang('Admin.logs.flash_export_failed'));
         }
     }
 

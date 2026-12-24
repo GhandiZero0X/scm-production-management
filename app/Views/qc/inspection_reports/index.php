@@ -41,7 +41,7 @@ $bootData = [
 <!-- Page Header -->
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Inspeksi Barang Jadi</h1>
+    <h1 class="jfn-h1"><?= esc(lang('QualityLogistics.inspection_reports.index_title')) ?></h1>
     <p class="jfn-caption mt-1 mb-0">
       Inspeksi akhir hasil produksi (PRO Result), penetapan kuantitas Accepted / Hold / Rejected, serta penyelesaian stok Hold.
     </p>

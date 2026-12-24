@@ -307,16 +307,16 @@ $warehousePills = [
 <!-- 1. Page Header -->
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Rekap Saldo Batch</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Warehouse.batch_balances.title')) ?></h1>
     <p class="jfn-caption mt-1 mb-0">
-      Ringkasan posisi saldo seluruh Batch/Lot pada 4 gudang
+      <?= esc(lang('Warehouse.batch_balances.subtitle')) ?>
     </p>
   </div>
   <div class="jfn-page-actions">
     <?php if (! empty($canExport)): ?>
       <a href="<?= site_url('warehouse/batch-balances/export/xlsx' . $exportQuery) ?>" class="btn-jfn-secondary">
         <i class="bi bi-file-earmark-excel"></i>
-        <span>Export Excel</span>
+        <span><?= esc(lang('Common.actions.export_excel')) ?></span>
       </a>
       <a href="<?= site_url('warehouse/batch-balances/export/pdf' . $exportQuery) ?>" class="btn-jfn-danger-outline">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

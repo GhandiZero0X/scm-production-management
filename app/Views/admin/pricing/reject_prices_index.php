@@ -25,25 +25,25 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1">Master Harga Khusus Reject</h1>
-        <p class="jfn-caption mt-1 mb-0">Tarif jual khusus untuk stok Barang Reject (WH-DEFECT) berstatus Siap Jual Reject pada transaksi SO Reject</p>
+        <h1 class="jfn-h1"><?= esc(lang('Admin.pricing.reject_title')) ?></h1>
+        <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Admin.pricing.reject_subtitle')) ?></p>
     </div>
     <div class="jfn-page-actions">
         <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
         <?php $currentRole = strtolower(trim((string) session()->get('role_code'))); ?>
         <?php if ($currentRole !== 'sales'): ?>
             <a href="<?= site_url('master/export/reject_prices') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
-                <i class="bi bi-file-earmark-excel"></i> Export Excel
+                <i class="bi bi-file-earmark-excel"></i> <?= esc(lang('Common.actions.export_excel')) ?>
             </a>
         <?php endif; ?>
         <?php if (in_array($currentRole, ['manager_sales', 'manajemen'], true)): ?>
             <a href="<?= site_url('master/export/reject_prices/pdf') . ($qs !== '' ? '?' . $qs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-                <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
+                <i class="bi bi-file-earmark-pdf"></i> <?= esc(lang('Common.actions.export_pdf')) ?>
             </a>
         <?php endif; ?>
         <?php if ($canWrite): ?>
             <a href="<?= site_url('master/reject-prices/create') ?>" class="btn-jfn-primary">
-                <i class="bi bi-plus-lg"></i> Tambah Harga Reject
+                <i class="bi bi-plus-lg"></i> <?= esc(lang('Admin.pricing.reject_add_btn')) ?>
             </a>
         <?php endif; ?>
     </div>
@@ -54,17 +54,17 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
         <div class="col-lg-8">
             <input type="search" name="q" class="form-control"
                    value="<?= esc((string) ($filters['q'] ?? '')) ?>"
-                   placeholder="Cari kode atau nama FG...">
+                   placeholder="<?= esc(lang('Admin.items.search_ph'), 'attr') ?>">
         </div>
         <div class="col-lg-3">
-            <select name="status" aria-label="Filter Status" class="form-select">
-                <option value="">Semua Status</option>
-                <option value="active" <?= ($filters['status'] ?? '') === 'active' ? 'selected' : '' ?>>Aktif</option>
-                <option value="inactive" <?= ($filters['status'] ?? '') === 'inactive' ? 'selected' : '' ?>>Nonaktif</option>
+            <select name="status" aria-label="<?= esc(lang('Common.labels.status'), 'attr') ?>" class="form-select">
+                <option value=""><?= esc(lang('Common.labels.all_status')) ?></option>
+                <option value="active" <?= ($filters['status'] ?? '') === 'active' ? 'selected' : '' ?>><?= esc(lang('Common.status.active')) ?></option>
+                <option value="inactive" <?= ($filters['status'] ?? '') === 'inactive' ? 'selected' : '' ?>><?= esc(lang('Common.status.inactive')) ?></option>
             </select>
         </div>
         <div class="col-lg-1 d-grid">
-            <button type="submit" class="btn-jfn-primary">Filter</button>
+            <button type="submit" class="btn-jfn-primary"><?= esc(lang('Common.actions.filter')) ?></button>
         </div>
     </form>
 
@@ -72,19 +72,19 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>Kode FG</th>
-                    <th>Nama Barang Jadi</th>
-                    <th>Satuan Dasar</th>
-                    <th class="jfn-num">Harga Reject / Satuan Dasar</th>
-                    <th>Diperbarui</th>
-                    <th>Status</th>
-                    <th class="text-end">Aksi</th>
+                    <th><?= esc(lang('Common.labels.item_code')) ?></th>
+                    <th><?= esc(lang('Common.labels.item_name')) ?></th>
+                    <th><?= esc(lang('Admin.items.col_base_unit')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Admin.pricing.tab_reject')) ?></th>
+                    <th><?= esc(lang('Common.labels.updated_at')) ?></th>
+                    <th><?= esc(lang('Common.labels.status')) ?></th>
+                    <th class="text-end"><?= esc(lang('Common.labels.action')) ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($rows === []): ?>
                     <tr>
-                        <td colspan="7" class="jfn-empty-state">Belum ada data harga khusus reject sesuai filter.</td>
+                        <td colspan="7" class="jfn-empty-state"><?= esc(lang('Admin.pricing.empty_reject')) ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($rows as $row): ?>

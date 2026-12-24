@@ -5,9 +5,11 @@ $roleDefaultTheme = in_array($authRoleCode, $outdoorRoles, true) ? 'outdoor' : '
 $cookieTheme      = strtolower(trim((string) ($_COOKIE['scm_ui_theme'] ?? '')));
 $initialTheme     = in_array($cookieTheme, ['light', 'outdoor', 'dark'], true) ? $cookieTheme : $roleDefaultTheme;
 $initialBsTheme   = $initialTheme === 'dark' ? 'dark' : 'light';
+$activeUiLocale   = ui_locale();
+$activeHtmlLang   = ui_html_lang();
 ?>
 <!DOCTYPE html>
-<html lang="id" data-theme="<?= esc($initialTheme, 'attr') ?>" data-bs-theme="<?= esc($initialBsTheme, 'attr') ?>" data-role-default-theme="<?= esc($roleDefaultTheme, 'attr') ?>">
+<html lang="<?= esc($activeHtmlLang, 'attr') ?>" data-ui-locale="<?= esc($activeUiLocale, 'attr') ?>" data-theme="<?= esc($initialTheme, 'attr') ?>" data-bs-theme="<?= esc($initialBsTheme, 'attr') ?>" data-role-default-theme="<?= esc($roleDefaultTheme, 'attr') ?>">
 
 <head>
   <meta charset="UTF-8">
@@ -40,7 +42,7 @@ $initialBsTheme   = $initialTheme === 'dark' ? 'dark' : 'light';
   </script>
   <meta name="csrf-token" content="<?= esc(csrf_token()) ?>">
   <meta name="csrf-hash" content="<?= esc(csrf_hash()) ?>">
-  <title><?= esc($title ?? 'Masuk - PT Jatim Food Nusantara') ?></title>
+  <title><?= esc($title ?? lang('Auth.meta.login_title')) ?></title>
   <link rel="icon" type="image/png" href="<?= base_url('assets/img/maskot.png') ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -79,8 +81,8 @@ $initialBsTheme   = $initialTheme === 'dark' ? 'dark' : 'light';
         <div class="brand-header">
           <img class="auth-logo" src="<?= base_url('assets/img/logo-snack-kentang.png') ?>" alt="Logo Snack Kentang">
           <div>
-            <div class="brand-title">PT Jatim Food Nusantara</div>
-            <div class="brand-sub">SCM &amp; Production Management</div>
+            <div class="brand-title"><?= esc(lang('Common.app.company')) ?></div>
+            <div class="brand-sub"><?= esc(lang('Common.app.system_title')) ?></div>
           </div>
         </div>
 

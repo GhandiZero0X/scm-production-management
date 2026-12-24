@@ -11,16 +11,16 @@ $customers = $customers ?? [];
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1">Laporan Status &amp; Pemenuhan Sales Order</h1>
-        <p class="jfn-caption mt-1 mb-0">Pemantauan kuantitas pesanan, pengiriman, dan sisa kewajiban pemenuhan SO.</p>
+        <h1 class="jfn-h1"><?= esc(lang('Sales.reports.so_status_title')) ?></h1>
+        <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Sales.reports.so_status_sub')) ?></p>
     </div>
     <div class="jfn-page-actions">
         <?php $repQs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '' && $v !== 0 && $v !== '0')); ?>
         <a href="<?= site_url('reports/so-status/export-excel') . ($repQs !== '' ? '?' . $repQs : '') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-file-earmark-excel"></i> Export Excel
+            <i class="bi bi-file-earmark-excel"></i> <?= esc(ui_locale() === 'default' ? 'Export Excel' : lang('Common.actions.export_excel')) ?>
         </a>
         <a href="<?= site_url('reports/so-status/export-pdf') . ($repQs !== '' ? '?' . $repQs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-            <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
+            <i class="bi bi-file-earmark-pdf"></i> <?= esc(lang('Common.actions.export_pdf')) ?>
         </a>
     </div>
 </div>
@@ -29,17 +29,17 @@ $customers = $customers ?? [];
 <div class="jfn-card mt-3">
     <form method="get" action="<?= site_url('reports/so-status') ?>" class="row g-2 align-items-end">
         <div class="col-md-2">
-            <label class="form-label jfn-label">Periode Dari</label>
+            <label class="form-label jfn-label"><?= esc(lang('Common.labels.date_from')) ?></label>
             <input type="date" name="start_date" class="form-control" value="<?= esc((string) ($filters['start_date'] ?? '')) ?>">
         </div>
         <div class="col-md-2">
-            <label class="form-label jfn-label">Sampai</label>
+            <label class="form-label jfn-label"><?= esc(lang('Common.labels.date_to')) ?></label>
             <input type="date" name="end_date" class="form-control" value="<?= esc((string) ($filters['end_date'] ?? '')) ?>">
         </div>
         <div class="col-md-3">
-            <label class="form-label jfn-label">Customer</label>
+            <label class="form-label jfn-label"><?= esc(lang('Common.labels.customer')) ?></label>
             <select name="customer_id" class="form-select">
-                <option value="0">Semua Customer</option>
+                <option value="0"><?= esc(lang('Common.labels.all')) ?></option>
                 <?php foreach ($customers as $c): ?>
                     <option value="<?= (int) $c['id'] ?>" <?= (int) ($filters['customer_id'] ?? 0) === (int) $c['id'] ? 'selected' : '' ?>>
                         <?= esc((string) $c['name']) ?>

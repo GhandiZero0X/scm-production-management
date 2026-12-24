@@ -10,10 +10,10 @@ $doItemsMap  = $doItemsMap ?? [];
 <div class="jfn-page-header">
     <div>
         <a href="<?= site_url('sales/returns') ?>" class="btn-jfn-ghost btn-jfn-sm mb-2">
-            <i class="bi bi-arrow-left"></i> Kembali ke Daftar
+            <i class="bi bi-arrow-left"></i> <?= esc(lang('Common.actions.back')) ?>
         </a>
-        <h1 class="jfn-h1">Buat Pengajuan Retur Penjualan</h1>
-        <p class="jfn-caption mt-1 mb-0">Minimal pesanan <strong>1.000 PCS</strong> untuk dapat diretur. Tidak ada blokir waktu 24 jam; sistem menampilkan durasi sejak <code>received_at</code> dan mewajibkan catatan pengecualian jika retur melebihi 20% kumulatif item SO.</p>
+        <h1 class="jfn-h1"><?= esc(lang('Sales.returns.create_title')) ?></h1>
+        <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Sales.returns.index_subtitle')) ?></p>
     </div>
 </div>
 

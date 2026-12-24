@@ -13,8 +13,8 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1 mb-1">Dashboard Sales</h1>
-        <p class="jfn-caption mb-0">Ringkasan pesanan penjualan, status pemenuhan, dan jendela retur 24 jam</p>
+        <h1 class="jfn-h1 mb-1"><?= esc(lang('Sales.dashboard.sales_title')) ?></h1>
+        <p class="jfn-caption mb-0"><?= esc(lang('Sales.dashboard.sales_subtitle')) ?></p>
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('sales/orders/create') ?>" class="btn-jfn-primary">

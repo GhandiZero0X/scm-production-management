@@ -51,7 +51,7 @@ $stepClass = static function (array $step): string {
 <?= view('d3/partials/toast_link') ?>
 <div class="jfn-page-header">
   <div class="d3-header-main">
-    <h1 class="jfn-h1">Dashboard Produksi</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Production.dashboard.prod_title')) ?></h1>
   </div>
   <div class="jfn-page-actions ms-auto flex-shrink-0">
     <?php if (! empty($canViewBom)): ?><a href="<?= site_url('production/bom') ?>" class="btn-jfn-secondary">Master BOM</a><?php endif; ?>

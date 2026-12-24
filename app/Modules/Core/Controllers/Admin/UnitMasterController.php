@@ -34,13 +34,13 @@ class UnitMasterController extends BaseController
         ];
 
         return view('admin/units/index', [
-            'title'       => 'Master Satuan Ukur — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Master Satuan Ukur',
+            'title'       => lang('Admin.units.page_title'),
+            'pageTitle'   => lang('Admin.units.title'),
             'domainCode'  => 'SYS',
             'activeMenu'  => 'admin_units',
             'breadcrumbs' => [
-                ['label' => 'Master Data Inti'],
-                ['label' => 'Master Satuan'],
+                ['label' => lang('Nav.groups.core_master')],
+                ['label' => lang('Nav.items.admin_units')],
             ],
             'units'   => $this->repo->searchUnits($filters),
             'filters' => $filters,
@@ -50,14 +50,14 @@ class UnitMasterController extends BaseController
     public function create()
     {
         return view('admin/units/form', [
-            'title'       => 'Tambah Satuan Baru — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Tambah Satuan Baru',
+            'title'       => lang('Admin.units.create_page_title'),
+            'pageTitle'   => lang('Admin.units.create_title'),
             'domainCode'  => 'SYS',
             'activeMenu'  => 'admin_units',
             'breadcrumbs' => [
-                ['label' => 'Master Data Inti'],
-                ['label' => 'Master Satuan', 'url' => site_url('admin/units')],
-                ['label' => 'Tambah Satuan'],
+                ['label' => lang('Nav.groups.core_master')],
+                ['label' => lang('Nav.items.admin_units'), 'url' => site_url('admin/units')],
+                ['label' => lang('Admin.units.add_btn')],
             ],
             'mode' => 'create',
             'unit' => null,
@@ -73,8 +73,8 @@ class UnitMasterController extends BaseController
         ];
 
         $messages = [
-            'code' => ['required' => 'Kode satuan wajib diisi.'],
-            'name' => ['required' => 'Nama wajib diisi.'],
+            'code' => ['required' => lang('Admin.units.val_code_req')],
+            'name' => ['required' => lang('Admin.units.val_name_req')],
         ];
 
         if (! $this->validate($rules, $messages)) {
@@ -84,7 +84,7 @@ class UnitMasterController extends BaseController
         try {
             $this->service->createUnit($this->request->getPost());
 
-            return redirect()->to(site_url('admin/units'))->with('success', 'Satuan ukur baru berhasil ditambahkan.');
+            return redirect()->to(site_url('admin/units'))->with('success', lang('Admin.units.flash_created'));
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
@@ -94,18 +94,18 @@ class UnitMasterController extends BaseController
     {
         $unit = $this->repo->findUnit($id);
         if ($unit === null) {
-            return redirect()->to(site_url('admin/units'))->with('error', 'Data satuan tidak ditemukan.');
+            return redirect()->to(site_url('admin/units'))->with('error', lang('Admin.units.flash_not_found'));
         }
 
         return view('admin/units/form', [
-            'title'       => 'Ubah Satuan — ' . $unit['code'] . ' — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Ubah Satuan — ' . $unit['code'],
+            'title'       => lang('Admin.units.edit_meta_title', ['code' => (string) $unit['code']]),
+            'pageTitle'   => lang('Admin.units.edit_page_title', ['code' => (string) $unit['code']]),
             'domainCode'  => 'SYS',
             'activeMenu'  => 'admin_units',
             'breadcrumbs' => [
-                ['label' => 'Master Data Inti'],
-                ['label' => 'Master Satuan', 'url' => site_url('admin/units')],
-                ['label' => 'Ubah Satuan'],
+                ['label' => lang('Nav.groups.core_master')],
+                ['label' => lang('Nav.items.admin_units'), 'url' => site_url('admin/units')],
+                ['label' => lang('Admin.units.edit_title')],
             ],
             'mode' => 'edit',
             'unit' => $unit,
@@ -121,8 +121,8 @@ class UnitMasterController extends BaseController
         ];
 
         $messages = [
-            'code' => ['required' => 'Kode satuan wajib diisi.'],
-            'name' => ['required' => 'Nama wajib diisi.'],
+            'code' => ['required' => lang('Admin.units.val_code_req')],
+            'name' => ['required' => lang('Admin.units.val_name_req')],
         ];
 
         if (! $this->validate($rules, $messages)) {
@@ -132,7 +132,7 @@ class UnitMasterController extends BaseController
         try {
             $this->service->updateUnit($id, $this->request->getPost());
 
-            return redirect()->to(site_url('admin/units'))->with('success', 'Data satuan berhasil diperbarui.');
+            return redirect()->to(site_url('admin/units'))->with('success', lang('Admin.units.flash_updated'));
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
@@ -144,7 +144,7 @@ class UnitMasterController extends BaseController
             $active = $this->service->toggleUnit($id);
 
             return redirect()->to(site_url('admin/units'))
-                ->with('success', $active ? 'Satuan berhasil diaktifkan.' : 'Satuan berhasil dinonaktifkan.');
+                ->with('success', $active ? lang('Admin.units.flash_activated') : lang('Admin.units.flash_deactivated'));
         } catch (\Throwable $e) {
             return redirect()->to(site_url('admin/units'))->with('error', $e->getMessage());
         }

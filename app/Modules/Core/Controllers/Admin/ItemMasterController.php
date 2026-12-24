@@ -36,13 +36,13 @@ class ItemMasterController extends BaseController
         ];
 
         return view('admin/items/index', [
-            'title'       => 'Master Item — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Master Item',
+            'title'       => lang('Admin.items.page_title'),
+            'pageTitle'   => lang('Admin.items.title'),
             'domainCode'  => 'SYS',
             'activeMenu'  => 'admin_items',
             'breadcrumbs' => [
-                ['label' => 'Master Data Inti'],
-                ['label' => 'Master Item'],
+                ['label' => lang('Nav.groups.core_master')],
+                ['label' => lang('Nav.items.admin_items')],
             ],
             'items'   => $this->repo->searchItems($filters),
             'stats'   => $this->repo->getItemTypeStats(),
@@ -61,14 +61,14 @@ class ItemMasterController extends BaseController
         ];
 
         return view('admin/items/form', [
-            'title'       => 'Tambah Item Baru — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Tambah Item Baru',
+            'title'       => lang('Admin.items.create_page_title'),
+            'pageTitle'   => lang('Admin.items.create_title'),
             'domainCode'  => 'SYS',
             'activeMenu'  => 'admin_items',
             'breadcrumbs' => [
-                ['label' => 'Master Data Inti'],
-                ['label' => 'Master Item', 'url' => site_url('admin/items')],
-                ['label' => 'Tambah Item'],
+                ['label' => lang('Nav.groups.core_master')],
+                ['label' => lang('Nav.items.admin_items'), 'url' => site_url('admin/items')],
+                ['label' => lang('Admin.items.add_btn')],
             ],
             'mode'      => 'create',
             'item'      => null,
@@ -86,9 +86,9 @@ class ItemMasterController extends BaseController
         ];
 
         $messages = [
-            'item_type' => ['required' => 'Tipe item wajib dipilih.', 'in_list' => 'Tipe item tidak valid.'],
-            'name'      => ['required' => 'Nama wajib diisi.'],
-            'unit_id'   => ['required' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.', 'is_not_unique' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.'],
+            'item_type' => ['required' => lang('Admin.items.val_type_req'), 'in_list' => lang('Admin.items.val_type_invalid')],
+            'name'      => ['required' => lang('Admin.items.val_name_req')],
+            'unit_id'   => ['required' => lang('Admin.items.val_unit_req'), 'is_not_unique' => lang('Admin.items.val_unit_req')],
         ];
 
         if (! $this->validate($rules, $messages)) {
@@ -98,7 +98,7 @@ class ItemMasterController extends BaseController
         try {
             $this->service->createItem($this->request->getPost());
 
-            return redirect()->to(site_url('admin/items'))->with('success', 'Item baru berhasil ditambahkan.');
+            return redirect()->to(site_url('admin/items'))->with('success', lang('Admin.items.flash_created'));
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
@@ -108,18 +108,18 @@ class ItemMasterController extends BaseController
     {
         $item = $this->repo->findItem($id);
         if ($item === null) {
-            return redirect()->to(site_url('admin/items'))->with('error', 'Data item tidak ditemukan.');
+            return redirect()->to(site_url('admin/items'))->with('error', lang('Admin.items.flash_not_found'));
         }
 
         return view('admin/items/form', [
-            'title'       => 'Ubah Item — ' . $item['code'] . ' — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Ubah Item — ' . $item['code'],
+            'title'       => lang('Admin.items.edit_meta_title', ['code' => (string) $item['code']]),
+            'pageTitle'   => lang('Admin.items.edit_page_title', ['code' => (string) $item['code']]),
             'domainCode'  => 'SYS',
             'activeMenu'  => 'admin_items',
             'breadcrumbs' => [
-                ['label' => 'Master Data Inti'],
-                ['label' => 'Master Item', 'url' => site_url('admin/items')],
-                ['label' => 'Ubah Item'],
+                ['label' => lang('Nav.groups.core_master')],
+                ['label' => lang('Nav.items.admin_items'), 'url' => site_url('admin/items')],
+                ['label' => lang('Admin.items.edit_title')],
             ],
             'mode'      => 'edit',
             'item'      => $item,
@@ -137,9 +137,9 @@ class ItemMasterController extends BaseController
         ];
 
         $messages = [
-            'item_type' => ['required' => 'Tipe item wajib dipilih.', 'in_list' => 'Tipe item tidak valid.'],
-            'name'      => ['required' => 'Nama wajib diisi.'],
-            'unit_id'   => ['required' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.', 'is_not_unique' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.'],
+            'item_type' => ['required' => lang('Admin.items.val_type_req'), 'in_list' => lang('Admin.items.val_type_invalid')],
+            'name'      => ['required' => lang('Admin.items.val_name_req')],
+            'unit_id'   => ['required' => lang('Admin.items.val_unit_req'), 'is_not_unique' => lang('Admin.items.val_unit_req')],
         ];
 
         if (! $this->validate($rules, $messages)) {
@@ -149,7 +149,7 @@ class ItemMasterController extends BaseController
         try {
             $this->service->updateItem($id, $this->request->getPost());
 
-            return redirect()->to(site_url('admin/items'))->with('success', 'Data item berhasil diperbarui.');
+            return redirect()->to(site_url('admin/items'))->with('success', lang('Admin.items.flash_updated'));
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
@@ -161,7 +161,7 @@ class ItemMasterController extends BaseController
             $active = $this->service->toggleItem($id);
 
             return redirect()->to(site_url('admin/items'))
-                ->with('success', $active ? 'Item berhasil diaktifkan.' : 'Item berhasil dinonaktifkan.');
+                ->with('success', $active ? lang('Admin.items.flash_activated') : lang('Admin.items.flash_deactivated'));
         } catch (\Throwable $e) {
             return redirect()->to(site_url('admin/items'))->with('error', $e->getMessage());
         }

@@ -22,7 +22,10 @@ class Dashboard extends BaseController
 
     public function index()
     {
-        $roleCode = (string) session()->get('role_code');
+        $roleCode = trim((string) session()->get('role_code'));
+        if ($roleCode === '') {
+            return redirect()->to(site_url('login'));
+        }
         if ($roleCode === 'admin_master') {
             return AdminDashboardController::renderDashboardView();
         }
@@ -42,7 +45,39 @@ class Dashboard extends BaseController
             return $this->renderLogisticsDashboard();
         }
 
-        return redirect()->to($this->dashboards->urlForRole($roleCode));
+        if ($this->dashboards->isBuiltInRole($roleCode)) {
+            return redirect()->to($this->dashboards->urlForRole($roleCode));
+        }
+
+        $permissions = session()->get('permissions');
+        if (! is_array($permissions)) {
+            $roleId = (int) (session()->get('role_id') ?? 0);
+            try {
+                $permissions = $roleId > 0 ? (new \App\Models\Core\PermissionModel())->codesForRole($roleId) : [];
+            } catch (\Throwable) {
+                $permissions = [];
+            }
+        }
+
+        $roleName   = (string) (session()->get('role_name') ?: $roleCode);
+        $definition = $this->dashboards->customDefinitionForSession($roleCode, $roleName, $permissions);
+
+        return view('dashboard/role', [
+            'title'       => lang('Admin.common.dashboard_role_title', ['role' => $definition['label']]) . ' — ' . lang('Common.app.company'),
+            'userName'    => session()->get('full_name'),
+            'roleCode'    => $roleCode,
+            'userRole'    => $roleName,
+            'domainCode'  => $definition['domain'],
+            'activeMenu'  => 'dashboard',
+            'definition'  => $definition,
+            'metrics'     => [],
+            'permissions' => $permissions,
+            'error'       => session()->getFlashdata('error'),
+            'breadcrumbs' => [
+                ['label' => lang('Nav.groups.main'), 'url' => site_url('dashboard')],
+                ['label' => lang('Admin.common.dashboard_role_title', ['role' => $definition['label']]), 'url' => null],
+            ],
+        ]);
     }
 
     public function role(string $slug)
@@ -52,7 +87,10 @@ class Dashboard extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        $roleCode = (string) session()->get('role_code');
+        $roleCode = trim((string) session()->get('role_code'));
+        if ($roleCode === '') {
+            return redirect()->to(site_url('login'));
+        }
         if ($roleCode !== $targetRole) {
             try {
                 Services::auditLog()->record([
@@ -76,7 +114,7 @@ class Dashboard extends BaseController
             }
 
             return redirect()->to($this->dashboards->urlForRole($roleCode))
-                ->with('error', 'Dashboard itu bukan untuk peran Anda. Anda diarahkan ke dashboard peran Anda.');
+                ->with('error', lang('Admin.common.dashboard_wrong_role'));
         }
 
         if ($roleCode === 'admin_master') {
@@ -101,7 +139,7 @@ class Dashboard extends BaseController
         $definition = $this->dashboards->definitionForRole($roleCode);
 
         return view('dashboard/role', [
-            'title' => 'Dashboard ' . $definition['label'] . ' - PT Jatim Food Nusantara',
+            'title' => lang('Admin.common.dashboard_role_title', ['role' => $definition['label']]) . ' — ' . lang('Common.app.company'),
             'userName' => session()->get('full_name'),
             'roleCode' => $roleCode,
             'userRole' => session()->get('role_name') ?: $definition['label'],
@@ -112,8 +150,8 @@ class Dashboard extends BaseController
             'permissions' => session()->get('permissions') ?? [],
             'error' => session()->getFlashdata('error'),
             'breadcrumbs' => [
-                ['label' => 'Utama', 'url' => $this->dashboards->urlForRole($roleCode)],
-                ['label' => 'Dashboard ' . $definition['label'], 'url' => null],
+                ['label' => lang('Nav.groups.main'), 'url' => $this->dashboards->urlForRole($roleCode)],
+                ['label' => lang('Admin.common.dashboard_role_title', ['role' => $definition['label']]), 'url' => null],
             ],
         ]);
     }

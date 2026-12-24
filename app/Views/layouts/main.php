@@ -6,9 +6,11 @@ $roleDefaultTheme   = in_array($currentRoleCode, $outdoorRoles, true) ? 'outdoor
 $cookieTheme        = strtolower(trim((string) ($_COOKIE['scm_ui_theme'] ?? '')));
 $initialTheme       = in_array($cookieTheme, ['light', 'outdoor', 'dark'], true) ? $cookieTheme : $roleDefaultTheme;
 $initialBsTheme     = $initialTheme === 'dark' ? 'dark' : 'light';
+$activeUiLocale     = ui_locale();
+$activeHtmlLang     = ui_html_lang();
 ?>
 <!DOCTYPE html>
-<html lang="id" data-theme="<?= esc($initialTheme, 'attr') ?>" data-bs-theme="<?= esc($initialBsTheme, 'attr') ?>" data-role-default-theme="<?= esc($roleDefaultTheme, 'attr') ?>">
+<html lang="<?= esc($activeHtmlLang, 'attr') ?>" data-ui-locale="<?= esc($activeUiLocale, 'attr') ?>" data-theme="<?= esc($initialTheme, 'attr') ?>" data-bs-theme="<?= esc($initialBsTheme, 'attr') ?>" data-role-default-theme="<?= esc($roleDefaultTheme, 'attr') ?>">
 
 <head>
   <meta charset="UTF-8">
@@ -47,8 +49,8 @@ $initialBsTheme     = $initialTheme === 'dark' ? 'dark' : 'light';
   <?php
   $resolvedTitle = $title
       ?? (isset($pageTitle) && $pageTitle !== ''
-          ? $pageTitle . ' — PT Jatim Food Nusantara'
-          : 'SCM & Production Management — PT Jatim Food Nusantara');
+          ? $pageTitle . ' — ' . lang('Common.app.company')
+          : lang('Common.app.default_title'));
   ?>
   <title><?= esc($resolvedTitle) ?></title>
   <link rel="icon" type="image/png" href="<?= base_url('assets/img/maskot.png') ?>">
@@ -160,7 +162,7 @@ if ($isAuthenticated && $currentRoleCode !== '') {
         <?php if ($pageContent !== ''): ?>
           <?= $pageContent ?>
           <footer class="jfn-caption pt-3 border-top mt-2">
-            PT Jatim Food Nusantara &bull; Sistem SCM &amp; Production
+            <?= esc(lang('Common.app.footer')) ?>
           </footer>
         <?php else: ?>
           <!-- ===============================================================
@@ -404,6 +406,11 @@ if ($isAuthenticated && $currentRoleCode !== '') {
 
   <!-- Bootstrap 5.3.9 JS Bundle -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Localized UI Strings for JS -->
+  <script>
+    window.__JFN_I18N__ = <?= json_encode(ui_js_i18n(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+  </script>
 
   <!-- Global JS Kolaborasi D1–D4 -->
   <script src="<?= base_url('assets/js/main.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/main.js') ?: '1') ?>"></script>

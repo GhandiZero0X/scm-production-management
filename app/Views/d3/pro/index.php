@@ -13,7 +13,7 @@ $openOrders = $openOrders ?? [];
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Daftar PRO</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Production.pro.index_title')) ?></h1>
   </div>
   <div class="jfn-page-actions ppic-actions">
 

@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'dashboard' => [
+        'qc_title'     => 'Quality Control Dashboard',
+        'qc_subtitle'  => 'Overview of line QC inspections, finished goods, return inspections, and quality parameters.',
+        'log_title'    => 'Logistics Dashboard',
+        'log_subtitle' => 'Monitor Delivery Order (DO) creation, shipments in transit, and delivery confirmations.',
+    ],
+    'parameters' => [
+        'index_title'  => 'QC Parameters Master',
+        'create_title' => 'Add New QC Parameter',
+        'edit_title'   => 'Edit QC Parameter',
+        'add_btn'      => 'Add QC Parameter',
+        'col_code'     => 'Parameter Code',
+        'col_name'     => 'Parameter Name',
+        'col_stage'    => 'Inspection Stage',
+        'col_range'    => 'Tolerance Range',
+        'col_status'   => 'Status',
+        'empty'        => 'No QC parameters found.',
+    ],
+    'line_inspections' => [
+        'index_title'   => 'Work Order Line QC Inspections',
+        'inspect_title' => 'Record Work Order Line QC Inspection',
+        'print_title'   => 'Print Line QC Inspection Report',
+        'col_qci_no'    => 'Inspection No.',
+        'col_wo_no'     => 'WO Number',
+        'col_pro_no'    => 'PRO Number',
+        'col_result'    => 'QC Decision',
+        'empty'         => 'No line QC inspections found.',
+    ],
+    'inspection_reports' => [
+        'index_title' => 'Finished Goods Inspections (IR)',
+        'print_title' => 'Print Finished Goods Inspection Report',
+        'col_ir_no'   => 'IR Number',
+        'col_pro_no'  => 'PRO Number',
+        'col_product' => 'Product',
+        'col_status'  => 'QC Status',
+        'empty'       => 'No finished goods inspections found.',
+    ],
+    'return_inspections' => [
+        'index_title' => 'Return Inspection List & Status (IRR)',
+        'print_title' => 'Print Return Inspection Report (IRR)',
+        'col_irr_no'  => 'IRR Number',
+        'col_ret_no'  => 'Return No.',
+        'col_result'  => 'Inspection Result',
+        'empty'       => 'No return inspections found.',
+    ],
+    'do' => [
+        'index_title'   => 'Delivery Orders (DO)',
+        'show_title'    => 'Delivery Order Detail — {do}',
+        'print_title'   => 'Print Delivery Order',
+        'confirm_title' => 'Confirm Delivery Receipt',
+        'create_btn'    => 'Create Delivery Order',
+        'col_do_no'     => 'DO Number',
+        'col_so_no'     => 'SO Number',
+        'col_customer'  => 'Customer',
+        'col_product'   => 'Product',
+        'col_date'      => 'Delivery Date',
+        'col_status'    => 'DO Status',
+        'empty'         => 'No Delivery Orders found.',
+    ],
+];
