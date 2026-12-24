@@ -95,6 +95,9 @@
     const endEl = tr.querySelector('.meter-end');
     const usedEl = tr.querySelector('.jasa-used');
     const subEl = tr.querySelector('.jasa-sub');
+    const varianceWrap = tr.querySelector('.jasa-variance-wrap');
+    const varianceInput = tr.querySelector('.jasa-variance-input');
+    const expected = parseFloat(tr.dataset.expected || '0') || 0;
     const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
     const unit = tr.dataset.unit || '';
     const recalc = () => {
@@ -112,8 +115,17 @@
       } else {
         endEl?.classList.toggle('is-invalid', halfFilled && rawE === '');
         const used = hasBoth && e >= s ? (e - s) : 0;
+        const isOver = hasBoth && expected > 0 && used > expected + 0.0001;
         const sub = used * stdCost;
-        if (usedEl) usedEl.textContent = used.toLocaleString('id-ID', { maximumFractionDigits: 4 }) + (unit ? ' ' + unit : '');
+        if (usedEl) {
+          usedEl.textContent = used.toLocaleString('id-ID', { maximumFractionDigits: 4 }) + (unit ? ' ' + unit : '');
+          usedEl.classList.toggle('text-danger', isOver);
+          usedEl.classList.toggle('fw-bold', isOver);
+        }
+        if (varianceWrap) {
+          const hasReason = (varianceInput?.value.trim() ?? '') !== '';
+          varianceWrap.classList.toggle('d-none', !isOver && !hasReason);
+        }
         if (subEl) subEl.textContent = window.D3Format.rupiah(sub);
       }
       updateLiveTotals();
@@ -127,21 +139,45 @@
 
   document.querySelectorAll('tr[data-rm-row]').forEach(tr => {
     const qtyReq = parseFloat(tr.dataset.qtyReq || '0') || 0;
+    const qtyRecipe = parseFloat(tr.dataset.qtyRecipe || '0') || 0;
     const stdCost = parseFloat(tr.dataset.stdCost || '0') || 0;
     const inp = tr.querySelector('.wo-consumed-input');
     const leftoverEl = tr.querySelector('.rm-leftover');
     const subEl = tr.querySelector('.rm-sub');
+    const varianceWrap = tr.querySelector('.rm-variance-wrap');
+    const varianceLabel = tr.querySelector('.rm-variance-label');
+    const varianceInput = tr.querySelector('.rm-variance-input');
     const recalcRm = () => {
       const rawConsumed = inp?.value.trim() ?? '';
-      const consumed = rawConsumed === ''
+      const hasVal = rawConsumed !== '' && Number.isFinite(parseFloat(rawConsumed));
+      const consumed = !hasVal
         ? Math.max(0, parseFloat(tr.dataset.qtyConsumed || '0') || 0)
         : Math.max(0, parseFloat(rawConsumed) || 0);
-      const leftover = rawConsumed === '' && parseFloat(tr.dataset.qtyConsumed || '0') === 0
+      const leftover = !hasVal && parseFloat(tr.dataset.qtyConsumed || '0') === 0
         ? qtyReq
         : Math.max(0, qtyReq - consumed);
       const sub = Math.min(qtyReq, consumed) * stdCost;
       if (leftoverEl) leftoverEl.textContent = leftover.toLocaleString('id-ID', { maximumFractionDigits: 4 });
       if (subEl) subEl.textContent = window.D3Format.rupiah(sub);
+      if (varianceWrap && qtyRecipe > 0) {
+        const diff = hasVal ? (consumed - qtyRecipe) : 0;
+        const hasReason = (varianceInput?.value.trim() ?? '') !== '';
+        const show = (hasVal && Math.abs(diff) > 0.0001) || hasReason;
+        varianceWrap.classList.toggle('d-none', !show);
+        if (varianceLabel) {
+          if (diff > 0.0001) {
+            varianceLabel.textContent = 'Melebihi standar BOM (+' + diff.toLocaleString('id-ID', { maximumFractionDigits: 4 }) + ')';
+            varianceLabel.classList.add('text-danger');
+            varianceLabel.classList.remove('text-warning');
+          } else if (diff < -0.0001) {
+            varianceLabel.textContent = 'Kurang dari standar BOM (' + diff.toLocaleString('id-ID', { maximumFractionDigits: 4 }) + ')';
+            varianceLabel.classList.add('text-warning');
+            varianceLabel.classList.remove('text-danger');
+          } else {
+            varianceLabel.textContent = 'Catatan selisih';
+          }
+        }
+      }
       updateLiveTotals();
     };
     inp?.addEventListener('input', recalcRm);

@@ -40,9 +40,17 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
       <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Dicatat oleh:</span> <strong><?= esc($res['created_by_name'] ?? '-') ?></strong></div>
     </div>
   </div>
-  <?php if (! empty($canQcInspect) && ($res['status'] ?? '') === 'Pending QC'): ?>
-    <div class="jfn-page-actions ppic-actions"><a class="btn-jfn-primary" href="<?= site_url('qc/inspection-reports/create?pro_result_id=' . (int) $res['id']) ?>">Isi QC Akhir</a></div>
-  <?php endif; ?>
+  <div class="jfn-page-actions ppic-actions d-flex flex-wrap gap-2">
+    <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('reports/material-usage/export.xlsx?pro_number=' . urlencode((string) $res['pro_number'])) ?>">Unduh Excel Bahan</a>
+    <a class="btn-jfn-danger-outline btn-jfn-sm" href="<?= site_url('reports/material-usage/export.pdf?pro_number=' . urlencode((string) $res['pro_number'])) ?>">Unduh PDF Bahan</a>
+    <?php if (! empty($canViewFinancials)): ?>
+      <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('reports/production-hpp/export.xlsx?pro_number=' . urlencode((string) $res['pro_number'])) ?>">Unduh Excel HPP</a>
+      <a class="btn-jfn-danger-outline btn-jfn-sm" href="<?= site_url('reports/production-hpp/export.pdf?pro_number=' . urlencode((string) $res['pro_number'])) ?>">Unduh PDF HPP</a>
+    <?php endif; ?>
+    <?php if (! empty($canQcInspect) && ($res['status'] ?? '') === 'Pending QC'): ?>
+      <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('qc/inspection-reports/create?pro_result_id=' . (int) $res['id']) ?>">Isi QC Akhir</a>
+    <?php endif; ?>
+  </div>
 </div>
 
 <div class="d3-kpi-grid">
@@ -73,6 +81,56 @@ $qcStatusLabel = static fn (string $status): string => match ($status) {
           <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money"><span class="d3-hpp-level-value"><?= esc($fmtRp($wo['hpp_material_snapshot'])) ?></span></td>
           <td class="jfn-num d3-money"><span class="d3-hpp-level-value"><?= esc($fmtRp($wo['hpp_overhead_snapshot'])) ?></span></td>
           <td class="jfn-num d3-money fw-semibold"><span class="d3-hpp-level-value"><?= esc($fmtRp($wo['hpp_level_total'])) ?></span></td><?php endif; ?>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<?php $usageVariances = $detail['usage_variances'] ?? []; ?>
+<section class="jfn-card mt-3">
+  <div class="jfn-card-header">
+    <div>
+      <h2 class="jfn-h3">Selisih Pemakaian Bahan &amp; Utilitas</h2>
+      <span class="jfn-caption">Pemakaian yang melebihi standar BOM ditandai merah beserta alasannya.</span>
+    </div>
+  </div>
+  <div class="jfn-table-wrap">
+    <table class="jfn-table">
+      <thead>
+        <tr>
+          <th scope="col">Tahap</th>
+          <th scope="col">Jenis</th>
+          <th scope="col">Item</th>
+          <th scope="col" class="jfn-num">Standar BOM</th>
+          <th scope="col" class="jfn-num">Terpakai</th>
+          <th scope="col" class="jfn-num">Selisih</th>
+          <th scope="col">Alasan / Catatan</th>
+        </tr>
+      </thead>
+      <tbody>
+      <?php if ($usageVariances === []): ?>
+        <?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada data pemakaian bahan atau utilitas.', 'colspan' => 7]) ?>
+      <?php endif; ?>
+      <?php foreach ($usageVariances as $uv): ?>
+        <?php
+        $stdQty = (float) ($uv['qty_standard'] ?? 0);
+        $usedQty = (float) ($uv['qty_consumed'] ?? 0);
+        $diffQty = (float) ($uv['variance_qty'] ?? ($usedQty - $stdQty));
+        $isOver = $diffQty > 0.0001;
+        $isUnder = $diffQty < -0.0001;
+        $chipClass = $isOver ? 'jfn-chip-red' : ($isUnder ? 'jfn-chip-amber' : 'jfn-chip-green');
+        $diffLabel = ($isOver ? '+' : '') . number_format($diffQty, 2, ',', '.') . ' ' . ($uv['unit_code'] ?? '');
+        ?>
+        <tr class="<?= $isOver ? 'is-danger-row' : '' ?>">
+          <td class="jfn-nowrap"><?= esc(($uv['wo_type'] ?? '') . ' - ' . ($uv['level_name'] ?? '')) ?></td>
+          <td class="jfn-nowrap"><?= esc(($uv['item_type_snapshot'] ?? '') === 'JASA' ? 'Utilitas' : 'Bahan Baku') ?></td>
+          <td><strong><?= esc($uv['item_code'] ?? '') ?></strong> - <?= esc($uv['item_name'] ?? '') ?></td>
+          <td class="jfn-num"><?= esc(number_format($stdQty, 2, ',', '.') . ' ' . ($uv['unit_code'] ?? '')) ?></td>
+          <td class="jfn-num fw-semibold"><?= esc(number_format($usedQty, 2, ',', '.') . ' ' . ($uv['unit_code'] ?? '')) ?></td>
+          <td class="jfn-num"><span class="jfn-chip <?= $chipClass ?>"><?= esc($diffLabel) ?></span></td>
+          <td><?= ! empty($uv['variance_reason']) ? esc($uv['variance_reason']) : '-' ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

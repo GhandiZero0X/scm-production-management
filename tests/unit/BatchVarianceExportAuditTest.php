@@ -7,7 +7,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 /**
  * Audit batch produksi, hasil QC per batch, variansi, cadangan
  * WH-PROD, dan penempatan export. Export hanya di Laporan, halaman
- * operasional D3 tidak punya tombol CSV atau PDF.
+ * operasional D3 tidak punya tombol Excel atau PDF.
  */
 final class BatchVarianceExportAuditTest extends CIUnitTestCase
 {
@@ -27,7 +27,6 @@ final class BatchVarianceExportAuditTest extends CIUnitTestCase
             'app/Views/d3/wo/index.php',
             'app/Views/d3/wo/detail.php',
             'app/Views/d3/pro_results/index.php',
-            'app/Views/d3/pro_results/detail.php',
             'app/Views/ppic/bom/index.php',
             'app/Views/ppic/standard_costs/index.php',
             'app/Views/dashboard/ppic.php',
@@ -35,7 +34,7 @@ final class BatchVarianceExportAuditTest extends CIUnitTestCase
         ];
         foreach ($operational as $path) {
             $view = $this->source($path);
-            $this->assertStringNotContainsString('Unduh CSV', $view, $path);
+            $this->assertStringNotContainsString('Unduh Excel', $view, $path);
             $this->assertStringNotContainsString('Unduh PDF', $view, $path);
         }
 
@@ -46,9 +45,13 @@ final class BatchVarianceExportAuditTest extends CIUnitTestCase
         $this->assertStringNotContainsString('production/bom/export', $routes);
         $this->assertStringNotContainsString('master/standard-costs/export', $routes);
         // Export tetap ada di Laporan rekap periode.
-        $this->assertStringContainsString('reports/production-hpp/export.csv', $routes);
+        $this->assertStringContainsString('reports/production-hpp/export.xlsx', $routes);
+        $this->assertStringNotContainsString('export.csv', $routes);
         $this->assertStringContainsString('reports/material-usage/export.pdf', $routes);
-        $this->assertStringContainsString('Unduh CSV', $this->source('app/Views/d3/reports/production_hpp.php'));
+        $this->assertStringContainsString('Unduh Excel', $this->source('app/Views/d3/reports/production_hpp.php'));
+        $proResult = $this->source('app/Views/d3/pro_results/detail.php');
+        $this->assertStringContainsString('reports/material-usage/export.xlsx', $proResult);
+        $this->assertStringNotContainsString('export.csv', $proResult);
         $this->assertStringContainsString('Unduh PDF', $this->source('app/Views/d3/reports/material_usage.php'));
     }
 

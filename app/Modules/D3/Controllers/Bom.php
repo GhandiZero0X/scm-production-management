@@ -157,7 +157,7 @@ class Bom extends BaseController
 
     private function actor(): array
     {
-        return ['id' => (int) session()->get('user_id'), 'username' => session()->get('username'), 'role_code' => session()->get('role_code'), 'ip' => $this->request->getIPAddress(), 'user_agent' => $this->request->getUserAgent()->getAgentString()];
+        return ['id' => (int) session()->get('user_id'), 'username' => session()->get('username'), 'full_name' => (string) (session()->get('full_name') ?? ''), 'role_code' => session()->get('role_code'), 'ip' => $this->request->getIPAddress(), 'user_agent' => $this->request->getUserAgent()->getAgentString()];
     }
 
     private function errors(DomainValidationException $e): array

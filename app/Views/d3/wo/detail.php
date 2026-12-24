@@ -116,7 +116,13 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
       <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Produk:</span> <strong><?= esc($wo['item_code'] . ' - ' . $wo['item_name']) ?></strong></div>
       <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Target:</span> <strong><?= esc($fmtNum($wo['qty_target'], $woUomDec) . ' ' . $woUomLower) ?></strong><?php if (! empty($wo['output_item_name']) && $woUom === 'KG'): ?> <span class="text-muted">(<?= esc($wo['output_item_name']) ?>)</span><?php endif; ?></div>
       <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Hasil Produksi:</span> <strong><?= esc($fmtNum($wo['qty_output'] ?? 0, $woUomDec) . ' ' . $woUomLower) ?></strong></div>
-      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Operator:</span> <strong><?= esc((string) ($wo['operator_name'] ?: '-')) ?></strong></div>
+      <?php
+      $metaOperator = (string) ($wo['operator_name'] ?: '-');
+      if ($canProductionManage && ! empty($userName) && ($metaOperator === '-' || $metaOperator === (string) session()->get('username'))) {
+          $metaOperator = (string) $userName;
+      }
+      ?>
+      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Operator:</span> <strong><?= esc($metaOperator) ?></strong></div>
     </div>
     <div class="d3-wo-meta d3-wo-meta--time mt-2">
       <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Dibuat:</span> <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($wo['created_at'] ?? null)) ?></strong></div>
@@ -400,21 +406,34 @@ foreach ($siblings as $s) {
           $rmReserve = (float) ($rm['qty_reserve'] ?? 0);
           $rmMaxAlloc = (string) ($rm['qty_allocation'] ?? $rm['qty_required'] ?? '0.00');
           ?>
-          <tr data-rm-row data-qty-req="<?= esc($rmMaxAlloc, 'attr') ?>" data-qty-consumed="<?= esc((string) ($rm['qty_consumed'] ?? '0'), 'attr') ?>" data-qty-reserve="<?= esc((string) $rmReserve, 'attr') ?>"<?php if (! empty($canViewFinancials)): ?> data-std-cost="<?= esc((string) ($rm['standard_cost_snapshot'] ?? '0')) ?>"<?php endif; ?>>
-            <td><strong><?= esc($rm['item_code']) ?></strong> - <?= esc($rm['item_name']) ?> (<?= esc($rm['unit_code']) ?>)</td>
-            <td class="d3-col-center fw-semibold"><?= esc($fmtNum($rmRecipe, 2)) ?></td>
+          <tr data-rm-row data-qty-req="<?= esc($rmMaxAlloc, 'attr') ?>" data-qty-recipe="<?= esc((string) (float) $rmRecipe, 'attr') ?>" data-qty-consumed="<?= esc((string) ($rm['qty_consumed'] ?? '0'), 'attr') ?>" data-qty-reserve="<?= esc((string) $rmReserve, 'attr') ?>"<?php if (! empty($canViewFinancials)): ?> data-std-cost="<?= esc((string) ($rm['standard_cost_snapshot'] ?? '0')) ?>"<?php endif; ?>>
+            <?php
+            $rmRecorded = (float) ($rm['qty_consumed'] ?? 0) > 0 || (float) ($rm['qty_leftover'] ?? 0) > 0 || (float) ($rm['qty_reserve_used'] ?? 0) > 0 || ($wo['status'] ?? '') === 'Completed';
+            $rmCurVal = isset($oldRm[$rm['id']]['qty_consumed']) ? (float) $oldRm[$rm['id']]['qty_consumed'] : ($rmRecorded ? (float) $rm['qty_consumed'] : (float) $rmRecipe);
+            $rmDiff = $rmRecorded ? ($rmCurVal - (float) $rmRecipe) : 0.0;
+            $rmReasonVal = (string) ($oldRm[$rm['id']]['variance_reason'] ?? ($rm['variance_reason'] ?? ''));
+            $rmShowReason = ($rmRecorded && abs($rmDiff) > 0.0001) || $rmReasonVal !== '';
+            $rmReasonBadge = $rmDiff > 0.0001 ? 'Melebihi standar BOM' : ($rmDiff < -0.0001 ? 'Kurang dari standar BOM' : 'Catatan selisih');
+            ?>
+            <td>
+              <strong><?= esc($rm['item_code']) ?></strong> - <?= esc($rm['item_name']) ?> (<?= esc($rm['unit_code']) ?>)
+              <div class="mt-1 rm-variance-wrap<?= $rmShowReason ? '' : ' d-none' ?>">
+                <label class="d-block small fw-semibold rm-variance-label <?= $rmDiff > 0.0001 ? 'text-danger' : 'text-warning' ?>" for="rm-reason-<?= (int) $rm['id'] ?>"><?= esc($rmReasonBadge) ?></label>
+                <input id="rm-reason-<?= (int) $rm['id'] ?>" class="form-control form-control-sm mt-1 rm-variance-input<?= $canExecute ? '' : ' d3-locked-control' ?>" name="rm[<?= (int) $rm['id'] ?>][variance_reason]" type="text" maxlength="500" placeholder="Jelaskan alasan pemakaian melebihi/kurang dari BOM" value="<?= esc($rmReasonVal, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
+              </div>
+            </td>
+            <td class="jfn-num fw-semibold"><?= esc($fmtNum($rmRecipe, 2)) ?></td>
             <?php $rmReserveUsed = (float) ($rm['qty_reserve_used'] ?? 0); $rmReserveLeft = max(0.0, $rmReserve - $rmReserveUsed); ?>
-            <td class="d3-col-center"><?= $rmReserve > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtNum($rmReserve, 2)) . '</span>' : '-' ?></td>
-            <td class="d3-col-center"><?= esc($fmtNum($rmReserveUsed, 2)) ?></td>
-            <td class="d3-col-center fw-semibold"><?= esc($fmtNum($rmReserveLeft, 2)) ?></td>
-            <td class="d3-col-center"><?= esc($fmtNum($rmMaxAlloc, 2)) ?></td>
-            <td class="d3-col-center d3-col-150">
+            <td class="jfn-num"><?= $rmReserve > 0 ? '<span class="jfn-chip jfn-chip-amber">+' . esc($fmtNum($rmReserve, 2)) . '</span>' : '-' ?></td>
+            <td class="jfn-num"><?= esc($fmtNum($rmReserveUsed, 2)) ?></td>
+            <td class="jfn-num fw-semibold"><?= esc($fmtNum($rmReserveLeft, 2)) ?></td>
+            <td class="jfn-num"><?= esc($fmtNum($rmMaxAlloc, 2)) ?></td>
+            <td class="jfn-num d3-col-150">
               <?php $rmIsInt = in_array(strtoupper(trim((string) ($rm['unit_code'] ?? ''))), ['PCS', 'PACK', 'DUS', 'KARTON', 'PALLET', 'BOX', 'UNIT', 'BH', 'BOTOL', 'SAK', 'LEMBAR'], true); ?>
-              <?php $rmRecorded = (float) ($rm['qty_consumed'] ?? 0) > 0 || (float) ($rm['qty_leftover'] ?? 0) > 0 || (float) ($rm['qty_reserve_used'] ?? 0) > 0 || ($wo['status'] ?? '') === 'Completed'; ?>
-              <input class="form-control form-control-sm text-center wo-consumed-input<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Jumlah terpakai <?= esc($rm['item_name'], 'attr') ?>" name="rm[<?= (int) $rm['id'] ?>][qty_consumed]" type="number" min="0" max="<?= esc($rmMaxAlloc, 'attr') ?>" step="<?= $rmIsInt ? '1' : '0.01' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-max-consumed="<?= esc($rmMaxAlloc, 'attr') ?>" placeholder="Belum diisi" value="<?= esc(isset($oldRm[$rm['id']]['qty_consumed']) ? $fmtInput($oldRm[$rm['id']]['qty_consumed']) : ($rmRecorded ? $fmtInput($rm['qty_consumed']) : ''), 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
+              <input class="form-control form-control-sm text-end wo-consumed-input<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Jumlah terpakai <?= esc($rm['item_name'], 'attr') ?>" name="rm[<?= (int) $rm['id'] ?>][qty_consumed]" type="number" min="0" max="<?= esc($rmMaxAlloc, 'attr') ?>" step="<?= $rmIsInt ? '1' : '0.01' ?>" <?= $rmIsInt ? 'inputmode="numeric" data-jfn-int="1"' : 'inputmode="decimal"' ?> data-max-consumed="<?= esc($rmMaxAlloc, 'attr') ?>" placeholder="Belum diisi" value="<?= esc(isset($oldRm[$rm['id']]['qty_consumed']) ? $fmtInput($oldRm[$rm['id']]['qty_consumed']) : ($rmRecorded ? $fmtInput($rm['qty_consumed']) : ''), 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
               <div class="invalid-feedback d-block d-none rm-consumed-err"></div>
             </td>
-            <td class="d3-col-center fw-semibold rm-leftover"><?= esc($fmtNum($rm['qty_leftover'] ?? 0, 4)) ?></td>
+            <td class="jfn-num fw-semibold rm-leftover"><?= esc($fmtNum($rm['qty_leftover'] ?? 0, 4)) ?></td>
             <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money fw-semibold rm-sub"><?= esc($fmtRp($rm['subtotal_cost'] ?? 0)) ?></td><?php endif; ?>
           </tr>
         <?php endforeach; ?>
@@ -511,30 +530,14 @@ foreach ($siblings as $s) {
           <h2 class="jfn-h3">Pemakaian Utilitas</h2>
           <span class="jfn-caption">Meter akhir tidak boleh lebih kecil dari meter awal.</span>
         </div>
-        <?php if ($jasaItems !== []): ?>
-        <div class="d3-utility-summary" aria-label="Ringkasan pemakaian utilitas">
-          <?php foreach ($jasaItems as $meterItem): ?>
-            <?php
-            $meterStartValue = $oldJasa[$meterItem['id']]['meter_start'] ?? ($meterItem['meter_start'] ?? ($meterItem['suggested_meter_start'] ?? null));
-            $meterEndValue = $oldJasa[$meterItem['id']]['meter_end'] ?? ($meterItem['meter_end'] ?? null);
-            $meterUsedValue = $meterStartValue !== null && $meterStartValue !== '' && $meterEndValue !== null && $meterEndValue !== ''
-                ? max(0.0, (float) $meterEndValue - (float) $meterStartValue) : 0.0;
-            $meterExpected = max(0.0, (float) ($meterItem['qty_required'] ?? 0));
-            ?>
-            <div class="d3-utility-summary__item" data-utility-meter="<?= (int) $meterItem['id'] ?>" data-expected="<?= esc((string) $meterExpected, 'attr') ?>" data-unit="<?= esc((string) $meterItem['unit_code'], 'attr') ?>">
-              <strong><?= esc($meterItem['item_name']) ?></strong>
-              <div class="d3-utility-summary__value" data-meter-label aria-live="polite"><?= esc($fmtNum($meterUsedValue, 2)) ?> <?= esc($meterItem['unit_code']) ?> dari takaran <?= esc($fmtNum($meterExpected, 2)) ?> <?= esc($meterItem['unit_code']) ?></div>
-            </div>
-          <?php endforeach; ?>
-        </div>
-        <?php endif; ?>
         <div class="jfn-table-wrap">
           <table class="jfn-table d3-meter-table">
             <thead>
               <tr>
                 <th scope="col">Utilitas</th>
-                <th scope="col">Meter Awal</th>
-                <th scope="col">Meter Akhir</th>
+                <th scope="col" class="jfn-num">Standar BOM</th>
+                <th scope="col" class="jfn-num">Meter Awal</th>
+                <th scope="col" class="jfn-num">Meter Akhir</th>
                 <th scope="col" class="jfn-num">Pemakaian</th>
                 <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Harga Standar</th>
                 <th scope="col" class="jfn-num">Subtotal</th><?php endif; ?>
@@ -542,7 +545,7 @@ foreach ($siblings as $s) {
             </thead>
             <tbody>
             <?php if ($jasaItems === []): ?>
-              <tr><td colspan="<?= ! empty($canViewFinancials) ? 6 : 4 ?>" class="text-center jfn-caption">Tidak ada utilitas pada tahap ini.</td></tr>
+              <tr><td colspan="<?= ! empty($canViewFinancials) ? 7 : 5 ?>" class="text-center jfn-caption">Tidak ada utilitas pada tahap ini.</td></tr>
             <?php endif; ?>
             <?php foreach ($jasaItems as $j): ?>
               <?php
@@ -550,13 +553,23 @@ foreach ($siblings as $s) {
               $mEnd   = $fmtInput($oldJasa[$j['id']]['meter_end'] ?? ($j['meter_end'] ?? ''));
               $hasMeters = $mStart !== '' && $mStart !== null && $mEnd !== '' && $mEnd !== null;
               $initUsed  = $hasMeters ? max(0, (float) $mEnd - (float) $mStart) : 0.0;
+              $jExpected = max(0.0, (float) ($j['qty_required'] ?? 0));
+              $jReasonVal = (string) ($oldJasa[$j['id']]['variance_reason'] ?? ($j['variance_reason'] ?? ''));
+              $jOver = $hasMeters && $jExpected > 0 && $initUsed > ($jExpected + 0.0001);
               $initSub   = $hasMeters ? $initUsed * (float) ($j['standard_cost_snapshot'] ?? 0) : 0.0;
               ?>
-              <tr data-jasa-row data-snapshot-id="<?= (int) $j['id'] ?>"<?php if (! empty($canViewFinancials)): ?> data-std-cost="<?= esc((string) ($j['standard_cost_snapshot'] ?? 0)) ?>"<?php endif; ?> data-unit="<?= esc((string) $j['unit_code']) ?>">
-                <td><strong><?= esc($j['item_name']) ?></strong><br><span class="jfn-caption"><?= esc($j['item_code']) ?> (<?= esc($j['unit_code']) ?>)</span></td>
-                <td class="d3-col-110"><input class="form-control form-control-sm text-center meter-start<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Meter awal <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>></td>
-                <td class="d3-col-110"><input class="form-control form-control-sm text-center meter-end<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Meter akhir <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>></td>
-                <td class="jfn-num jasa-used"><?= esc($fmtNum($initUsed, 2)) ?> <?= esc($j['unit_code']) ?></td>
+              <tr data-jasa-row data-snapshot-id="<?= (int) $j['id'] ?>" data-expected="<?= esc((string) $jExpected, 'attr') ?>"<?php if (! empty($canViewFinancials)): ?> data-std-cost="<?= esc((string) ($j['standard_cost_snapshot'] ?? 0)) ?>"<?php endif; ?> data-unit="<?= esc((string) $j['unit_code']) ?>">
+                <td>
+                  <strong><?= esc($j['item_name']) ?></strong><br><span class="jfn-caption"><?= esc($j['item_code']) ?> (<?= esc($j['unit_code']) ?>)</span>
+                  <div class="mt-1 jasa-variance-wrap<?= ($jOver || $jReasonVal !== '') ? '' : ' d-none' ?>">
+                    <label class="d-block small fw-semibold text-danger" for="jasa-reason-<?= (int) $j['id'] ?>">Melebihi standar BOM</label>
+                    <input id="jasa-reason-<?= (int) $j['id'] ?>" class="form-control form-control-sm mt-1 jasa-variance-input<?= $canExecute ? '' : ' d3-locked-control' ?>" name="jasa[<?= (int) $j['id'] ?>][variance_reason]" type="text" maxlength="500" placeholder="Jelaskan alasan pemakaian melebihi standar BOM" value="<?= esc($jReasonVal, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>>
+                  </div>
+                </td>
+                <td class="jfn-num fw-semibold"><?= esc($fmtNum($jExpected, 2)) ?> <?= esc($j['unit_code']) ?></td>
+                <td class="d3-col-110"><input class="form-control form-control-sm text-end meter-start<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Meter awal <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>></td>
+                <td class="d3-col-110"><input class="form-control form-control-sm text-end meter-end<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Meter akhir <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>></td>
+                <td class="jfn-num jasa-used<?= $jOver ? ' text-danger fw-bold' : '' ?>"><?= esc($fmtNum($initUsed, 2)) ?> <?= esc($j['unit_code']) ?></td>
                 <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money"><?= esc($fmtRp($j['standard_cost_snapshot'] ?? 0)) ?></td>
                 <td class="jfn-num d3-money fw-semibold jasa-sub"><?= esc($fmtRp($initSub)) ?></td><?php endif; ?>
               </tr>
@@ -582,7 +595,7 @@ foreach ($siblings as $s) {
           <div class="d3-wo-field">
             <label class="form-label jfn-label">Target</label>
             <div class="input-group">
-              <input class="form-control d3-locked-control" value="<?= esc($fmtNum($wo['qty_target'], $woUomDec)) ?>" disabled aria-disabled="true" tabindex="-1" aria-label="Target <?= esc($fmtNum($wo['qty_target'], $woUomDec), 'attr') ?> <?= esc($woUomLower, 'attr') ?>">
+              <input class="form-control text-end d3-locked-control" value="<?= esc($fmtNum($wo['qty_target'], $woUomDec)) ?>" disabled aria-disabled="true" tabindex="-1" aria-label="Target <?= esc($fmtNum($wo['qty_target'], $woUomDec), 'attr') ?> <?= esc($woUomLower, 'attr') ?>">
               <span class="input-group-text"><?= esc($woUomLower) ?></span>
             </div>
           </div>
@@ -600,7 +613,7 @@ foreach ($siblings as $s) {
                   ? 'Hasil produksi terlalu besar dari target (' . $fmtNum($wo['qty_target'], $woUomDec) . ' ' . $woUomLower . '). Maksimal ' . $fmtNum($maxQtyOut, $woUomDec) . ' ' . $woUomLower . '.'
                   : 'Jumlah hasil produksi terlalu besar. Periksa kembali angka yang diketik.';
               ?>
-              <input class="form-control<?= $canExecute ? '' : ' d3-locked-control' ?>" id="qty_output" name="qty_output" type="number" min="0" max="<?= esc((string) $maxQtyOut, 'attr') ?>" step="<?= $woUom === 'KG' ? '0.01' : '1' ?>" <?= $woUom === 'KG' ? 'inputmode="decimal"' : 'inputmode="numeric" data-jfn-int="1"' ?> data-wip-gauge-input data-qty-target="<?= esc((string) $woTargetFloat, 'attr') ?>" data-qty-max="<?= esc((string) $maxQtyOut, 'attr') ?>" data-d3-message="<?= esc($maxQtyOutMsg, 'attr') ?>" data-uom="<?= esc($woUomLower, 'attr') ?>" value="<?= esc($dispOutVal, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs . ($isWaitingQc ? ' aria-describedby="qtyOutputLockNote"' : '') ?>>
+              <input class="form-control text-end<?= $canExecute ? '' : ' d3-locked-control' ?>" id="qty_output" name="qty_output" type="number" min="0" max="<?= esc((string) $maxQtyOut, 'attr') ?>" step="<?= $woUom === 'KG' ? '0.01' : '1' ?>" <?= $woUom === 'KG' ? 'inputmode="decimal"' : 'inputmode="numeric" data-jfn-int="1"' ?> data-wip-gauge-input data-qty-target="<?= esc((string) $woTargetFloat, 'attr') ?>" data-qty-max="<?= esc((string) $maxQtyOut, 'attr') ?>" data-d3-message="<?= esc($maxQtyOutMsg, 'attr') ?>" data-uom="<?= esc($woUomLower, 'attr') ?>" value="<?= esc($dispOutVal, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs . ($isWaitingQc ? ' aria-describedby="qtyOutputLockNote"' : '') ?>>
               <span class="input-group-text"><?= esc($woUomLower) ?></span>
             </div>
             <?php if ($isWaitingQc): ?><div class="jfn-caption mt-1" id="qtyOutputLockNote">Hasil sudah tersimpan dan tidak bisa diubah selama diperiksa QC.</div><?php endif; ?>
@@ -627,7 +640,15 @@ foreach ($siblings as $s) {
           </div>
           <div class="d3-wo-field d3-wo-field--full">
             <label class="form-label jfn-label" for="operator_name">Operator</label>
-            <input class="form-control d3-locked-control" id="operator_name" name="operator_name" maxlength="120" value="<?= esc((string) ($wo['operator_name'] ?: ($canProductionManage ? ($userName ?? '') : '')), 'attr') ?>" <?= $lockedAttrs ?>>
+            <?php
+            $dispOperator = (string) ($wo['operator_name'] ?: '');
+            if ($dispOperator === '' && $canProductionManage) {
+                $dispOperator = (string) ($userName ?? '');
+            } elseif ($canProductionManage && ! empty($userName) && $dispOperator === (string) session()->get('username')) {
+                $dispOperator = (string) $userName;
+            }
+            ?>
+            <input class="form-control d3-locked-control" id="operator_name" name="operator_name" maxlength="120" value="<?= esc($dispOperator, 'attr') ?>" <?= $lockedAttrs ?>>
           </div>
           <div class="d3-wo-field d3-wo-field--full">
             <label class="form-label jfn-label" for="execution_notes">Catatan</label>

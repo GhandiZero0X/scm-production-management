@@ -48,7 +48,7 @@ class ProductionReports extends BaseController
         ]);
     }
 
-    public function exportProductionHppCsv(): ResponseInterface
+    public function exportProductionHppExcel(): ResponseInterface
     {
         try {
             $data = $this->service->getProductionHppReport($this->hppFilters());
@@ -96,10 +96,10 @@ class ProductionReports extends BaseController
             PpicMasterService::decimal($kpis['total_leftover_deduction'], 2),
             PpicMasterService::decimal($kpis['total_hpp'], 2),
             PpicMasterService::decimal($kpis['avg_hpp_per_unit'], 2)];
-        $content = self::buildCsv($lines);
-        $this->recordAudit('EXPORT_CSV', 'Laporan Produksi & HPP CSV (' . count($data['pro_rows']) . ' baris' . self::truncatedNote($data) . ')');
+        $content = \App\Modules\D3\Support\ExcelExporter::build($lines, 'Laporan Produksi & HPP');
+        $this->recordAudit('EXPORT_EXCEL', 'Laporan Produksi & HPP Excel (' . count($data['pro_rows']) . ' baris' . self::truncatedNote($data) . ')');
 
-        return $this->downloadResponse($this->reportFilename('Laporan_Produksi_Hpp', $filters, 'csv'), 'text/csv; charset=UTF-8', $content);
+        return $this->downloadResponse($this->reportFilename('Laporan_Produksi_Hpp', $filters, 'xlsx'), \App\Modules\D3\Support\ExcelExporter::MIME_XLSX, $content);
     }
 
     public function exportProductionHppPdf(): ResponseInterface
@@ -168,7 +168,7 @@ class ProductionReports extends BaseController
         ]);
     }
 
-    public function exportMaterialUsageCsv(): ResponseInterface
+    public function exportMaterialUsageExcel(): ResponseInterface
     {
         try {
             $data = $this->materialUsageData($this->usageFilters());
@@ -213,10 +213,10 @@ class ProductionReports extends BaseController
             $lines[] = $line;
         }
 
-        $content = self::buildCsv($lines);
-        $this->recordAudit('EXPORT_CSV', 'Laporan Pemakaian Bahan CSV (' . count($data['rows']) . ' baris' . self::truncatedNote($data) . ')');
+        $content = \App\Modules\D3\Support\ExcelExporter::build($lines, 'Pemakaian Bahan');
+        $this->recordAudit('EXPORT_EXCEL', 'Laporan Pemakaian Bahan Excel (' . count($data['rows']) . ' baris' . self::truncatedNote($data) . ')');
 
-        return $this->downloadResponse($this->reportFilename('Laporan_Pemakaian_Bahan_Baku', $filters, 'csv'), 'text/csv; charset=UTF-8', $content);
+        return $this->downloadResponse($this->reportFilename('Laporan_Pemakaian_Bahan_Baku', $filters, 'xlsx'), \App\Modules\D3\Support\ExcelExporter::MIME_XLSX, $content);
     }
 
     public function exportMaterialUsagePdf(): ResponseInterface
@@ -399,42 +399,9 @@ class ProductionReports extends BaseController
         ];
     }
 
-    /**
-     * Sel teks yang diawali karakter formula spreadsheet (=, +, -, @, tab,
-     * carriage return, termasuk sesudah spasi) diberi awalan apostrof agar
-     * tidak dieksekusi sebagai formula saat dibuka di Excel/Sheets. Nilai
-     * numerik murni, termasuk negatif, dibiarkan apa adanya.
-     */
     private function hasPermission(string ...$codes): bool
     {
         return array_intersect($codes, session()->get('permissions') ?? []) !== [];
-    }
-
-    private static function csvCell(string $value): string
-    {
-        if (is_numeric(trim($value))) {
-            return $value;
-        }
-        $stripped = ltrim($value, " \t\r\n");
-        if ($stripped !== '' && in_array($stripped[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-            return "'" . $value;
-        }
-        return $value;
-    }
-
-    /** @param list<list<string>> $lines */
-    private static function buildCsv(array $lines): string
-    {
-        $handle = fopen('php://temp', 'r+');
-        fwrite($handle, "\xEF\xBB\xBF");
-        foreach ($lines as $line) {
-            fputcsv($handle, array_map(static fn (string $cell): string => self::csvCell($cell), $line), ';');
-        }
-        rewind($handle);
-        $content = stream_get_contents($handle);
-        fclose($handle);
-
-        return (string) $content;
     }
 
     private function downloadResponse(string $filename, string $contentType, string $content): ResponseInterface
