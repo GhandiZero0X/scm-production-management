@@ -16,7 +16,7 @@ class AuthService
     public const LOCKOUT_SECONDS              = 900;
     public const PENDING_TTL_SECONDS          = 600;
     public const SESSION_MAX_LIFETIME_SECONDS = 86400;
-    public const IDLE_TIMEOUT_SECONDS         = 1800;
+    public const IDLE_LOCK_SECONDS            = 3600;
     public const RESET_TOKEN_TTL_SECONDS      = 1800;
     public const REMEMBER_TOKEN_TTL_SECONDS   = 86400;
     public const BEARER_TOKEN_TTL_SECONDS     = 86400;
@@ -73,6 +73,19 @@ class AuthService
         return $this->emailOtp->getActiveOtpMeta($userId);
     }
 
+    public function now(): int
+    {
+        return ($this->clock)();
+    }
+
+    public function getSessionSlidingExpirationSeconds(): int
+    {
+        $sessionConfig = config('Session');
+        $expiration    = (int) ($sessionConfig->expiration ?? self::SESSION_MAX_LIFETIME_SECONDS);
+
+        return max(60, $expiration > 0 ? $expiration : self::SESSION_MAX_LIFETIME_SECONDS);
+    }
+
     public function getSessionMaxLifetimeSeconds(): int
     {
         $raw = env('AUTH_SESSION_MAX_LIFETIME_SECONDS', self::SESSION_MAX_LIFETIME_SECONDS);
@@ -80,11 +93,40 @@ class AuthService
         return max(60, (int) $raw);
     }
 
-    public function getIdleTimeoutSeconds(): int
+    public function getIdleLockSeconds(): int
     {
-        $raw = env('AUTH_SESSION_IDLE_TIMEOUT_SECONDS', self::IDLE_TIMEOUT_SECONDS);
+        $raw = env('auth.idleLockSeconds');
+        if ($raw === null || $raw === '') {
+            $raw = env('AUTH_IDLE_LOCK_SECONDS');
+        }
+        if ($raw === null || $raw === '') {
+            $raw = self::IDLE_LOCK_SECONDS;
+        }
 
         return max(5, (int) $raw);
+    }
+
+    public function isIdleLockExceeded(int $lastActivity): bool
+    {
+        if ($lastActivity <= 0) {
+            return false;
+        }
+
+        return (($this->clock)() - $lastActivity) > $this->getIdleLockSeconds();
+    }
+
+    public function formatIdleDurationLabel(?int $seconds = null): string
+    {
+        $sec = max(5, $seconds ?? $this->getIdleLockSeconds());
+        if ($sec < 60) {
+            return "{$sec} detik";
+        }
+
+        if ($sec % 3600 === 0) {
+            return ((int) ($sec / 3600)) . ' jam';
+        }
+
+        return max(1, (int) round($sec / 60)) . ' menit';
     }
 
     public function isRecoveryCodeAllowedForRole(?string $roleCode): bool
@@ -876,53 +918,194 @@ class AuthService
     }
 
     /**
-     * Checks idle timeout. Records LOGOUT (IDLE_TIMEOUT) and throws VAL-009 on expiry.
+     * Records an audit entry when a user's session is locked due to inactivity.
      *
-     * @param array<string, mixed>|null $sessionUser
-     * @param array<string, mixed>      $context
+     * @param array<string, mixed> $sessionUser
+     * @param array<string, mixed> $context
      */
-    public function checkIdleTimeout(int $lastActivity, ?array $sessionUser = null, array $context = []): void
+    public function recordScreenLocked(array $sessionUser, array $context = [], string $reason = 'IDLE_LOCK'): void
     {
-        if ($lastActivity <= 0) {
+        $userId = (int) ($sessionUser['user_id'] ?? 0);
+        if ($userId <= 0) {
             return;
         }
 
-        $idleSeconds = $this->getIdleTimeoutSeconds();
-        $nowTs       = ($this->clock)();
-        if (($nowTs - $lastActivity) <= $idleSeconds) {
-            return;
-        }
+        $this->recordAuthAudit(
+            'AUTH',
+            'SCREEN_LOCKED',
+            'SUCCESS',
+            'auth_session',
+            $userId,
+            (string) ($sessionUser['username'] ?? ''),
+            [
+                'user_id'    => $userId,
+                'username'   => (string) ($sessionUser['username'] ?? ''),
+                'role_code'  => (string) ($sessionUser['role_code'] ?? ''),
+                'ip_address' => $context['ip_address'] ?? null,
+                'user_agent' => $context['user_agent'] ?? null,
+            ],
+            [
+                'reason'       => $reason,
+                'idle_seconds' => $this->getIdleLockSeconds(),
+            ]
+        );
+    }
 
-        if ($sessionUser !== null && (int) ($sessionUser['user_id'] ?? 0) > 0) {
-            $userId = (int) $sessionUser['user_id'];
-            $this->clearActiveSessionIfMatches($userId, (string) ($sessionUser['session_token'] ?? ''));
-
-            $this->recordAuthAudit(
-                'AUTH',
-                'LOGOUT',
-                'SUCCESS',
-                'auth_session',
-                $userId,
-                (string) ($sessionUser['username'] ?? ''),
-                [
-                    'user_id'    => $userId,
-                    'username'   => (string) ($sessionUser['username'] ?? ''),
-                    'role_code'  => (string) ($sessionUser['role_code'] ?? ''),
-                    'ip_address' => $context['ip_address'] ?? null,
-                    'user_agent' => $context['user_agent'] ?? null,
-                ],
-                [
-                    'reason'       => 'IDLE_TIMEOUT',
-                    'idle_seconds' => $idleSeconds,
-                ]
+    /**
+     * Verifies the currently authenticated user's 6-digit PIN to unlock a locked screen.
+     * Increments failed_login_count and applies locked_until lockout on repeated failures.
+     * Never logs raw PINs or hashes.
+     *
+     * @param array<string, mixed> $context
+     *
+     * @return array{user: array<string, mixed>, unlocked_at: int}
+     */
+    public function verifyUnlockPin(
+        int $userId,
+        string $pin,
+        array $context = [],
+        int $lockedAt = 0
+    ): array {
+        $pin = trim($pin);
+        if (preg_match('/^\d{6}$/', $pin) !== 1) {
+            throw DomainValidationException::unprocessable(
+                'VAL-007b',
+                'PIN wajib terdiri dari 6 digit angka.'
             );
         }
 
-        $idleMinutes = max(1, (int) round($idleSeconds / 60));
-        throw DomainValidationException::unauthorized(
-            'VAL-009',
-            "Sesi berakhir karena tidak ada aktivitas selama {$idleMinutes} menit. Silakan login kembali."
-        );
+        $nowTs = ($this->clock)();
+
+        $txResult = $this->repo->transaction(function () use ($userId, $pin, $nowTs, $context, $lockedAt): array {
+            $user = $this->repo->findUserByIdForUpdate($userId);
+            if ($user === null || ! $this->isUserActive($user)) {
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::unauthorized(
+                        'VAL-009',
+                        'Akun tidak aktif atau sesi tidak valid. Silakan login kembali.'
+                    ),
+                ];
+            }
+
+            $actor = $this->actorContext($user, $context);
+
+            if ($this->isUserLocked($user, $nowTs)) {
+                $this->recordAuthAudit(
+                    'AUTH',
+                    'SCREEN_UNLOCK_FAILED',
+                    'FAILED',
+                    'auth_session',
+                    $userId,
+                    (string) $user['username'],
+                    $actor,
+                    ['reason' => 'ACCOUNT_LOCKED', 'method' => 'OFFLINE_PIN']
+                );
+
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::unauthorized(
+                        'VAL-007c',
+                        'Akun terkunci sementara karena terlalu banyak percobaan gagal. Coba lagi nanti atau hubungi Admin Master Data.'
+                    ),
+                ];
+            }
+
+            $pinHash = (string) ($user['pin_hash'] ?? '');
+            if ($pinHash === '') {
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::unauthorized(
+                        'VAL-009',
+                        'PIN 6 digit belum diatur pada akun Anda. Silakan keluar dan login kembali.'
+                    ),
+                ];
+            }
+
+            if (! password_verify($pin, $pinHash)) {
+                $newCount = (int) ($user['failed_login_count'] ?? 0) + 1;
+                $update   = ['failed_login_count' => $newCount];
+                $isLocked = $newCount >= self::MAX_FAILED_ATTEMPTS;
+                if ($isLocked) {
+                    $update['locked_until']              = $this->formatTimestamp($nowTs + self::LOCKOUT_SECONDS);
+                    $update['active_session_token']      = null;
+                    $update['active_session_updated_at'] = null;
+                }
+
+                $this->repo->updateUser($userId, $update);
+
+                $this->recordAuthAudit(
+                    'AUTH',
+                    'SCREEN_UNLOCK_FAILED',
+                    'FAILED',
+                    'auth_session',
+                    $userId,
+                    (string) $user['username'],
+                    $actor,
+                    [
+                        'reason'             => 'INVALID_PIN',
+                        'method'             => 'OFFLINE_PIN',
+                        'failed_login_count' => $newCount,
+                        'locked'             => $isLocked,
+                    ]
+                );
+
+                if ($isLocked) {
+                    return [
+                        'ok'        => false,
+                        'exception' => DomainValidationException::unauthorized(
+                            'VAL-007c',
+                            'Akun terkunci sementara karena terlalu banyak percobaan gagal. Coba lagi nanti atau hubungi Admin Master Data.'
+                        ),
+                    ];
+                }
+
+                $remaining = max(0, self::MAX_FAILED_ATTEMPTS - $newCount);
+
+                return [
+                    'ok'        => false,
+                    'exception' => DomainValidationException::unprocessable(
+                        'VAL-007',
+                        "PIN salah. Sisa percobaan: {$remaining}."
+                    ),
+                ];
+            }
+
+            $this->repo->updateUser($userId, [
+                'failed_login_count' => 0,
+                'locked_until'       => null,
+            ]);
+
+            $lockedDuration = $lockedAt > 0 ? max(0, $nowTs - $lockedAt) : null;
+
+            $this->recordAuthAudit(
+                'AUTH',
+                'SCREEN_UNLOCK',
+                'SUCCESS',
+                'auth_session',
+                $userId,
+                (string) $user['username'],
+                $actor,
+                [
+                    'method'                  => 'OFFLINE_PIN',
+                    'locked_duration_seconds' => $lockedDuration,
+                ]
+            );
+
+            return [
+                'ok'          => true,
+                'user'        => $user,
+                'unlocked_at' => $nowTs,
+            ];
+        });
+
+        if (! $txResult['ok']) {
+            throw $txResult['exception'];
+        }
+
+        unset($txResult['ok']);
+
+        return $txResult;
     }
 
     /**
@@ -1052,13 +1235,14 @@ class AuthService
     }
 
     /**
-     * Updates the authenticated user's own auto_logout_enabled preference and records SECURITY/UPDATE audit.
+     * Updates the authenticated user's own Lock Screen preference (stored in users.auto_logout_enabled
+     * to avoid any database schema migration) and records a SECURITY/UPDATE audit entry.
      *
      * @param array<string, mixed> $context
      *
-     * @return array{auto_logout_enabled: bool, previous: bool}
+     * @return array{lock_screen_enabled: bool, previous: bool}
      */
-    public function updateAutoLogoutSetting(int $userId, bool $enabled, array $context = []): array
+    public function updateLockScreenSetting(int $userId, bool $enabled, array $context = []): array
     {
         return $this->repo->transaction(function () use ($userId, $enabled, $context): array {
             $user = $this->repo->findUserByIdForUpdate($userId);
@@ -1069,7 +1253,7 @@ class AuthService
                 );
             }
 
-            $previous = $this->isAutoLogoutEnabled($user);
+            $previous = $this->isLockScreenEnabled($user);
             $nowStr   = $this->formatTimestamp(($this->clock)());
 
             $this->repo->updateUser($userId, [
@@ -1086,11 +1270,11 @@ class AuthService
                     'entity_type'    => 'users',
                     'entity_id'      => $userId,
                     'entity_label'   => (string) ($user['username'] ?? 'unknown'),
-                    'old_values'     => ['auto_logout_enabled' => $previous],
-                    'new_values'     => ['auto_logout_enabled' => $enabled],
+                    'old_values'     => ['lock_screen_enabled' => $previous],
+                    'new_values'     => ['lock_screen_enabled' => $enabled],
                     'payload'        => [
-                        'setting'      => 'auto_logout_enabled',
-                        'idle_seconds' => $this->getIdleTimeoutSeconds(),
+                        'setting'           => 'lock_screen_enabled',
+                        'idle_lock_seconds' => $this->getIdleLockSeconds(),
                     ],
                     'source'         => 'app',
                     'user_id'        => $userId,
@@ -1100,11 +1284,11 @@ class AuthService
                     'user_agent'     => $context['user_agent'] ?? null,
                 ]);
             } catch (\Throwable $e) {
-                log_message('error', 'Audit log auto_logout_enabled gagal dicatat: {message}', ['message' => $e->getMessage()]);
+                log_message('error', 'Audit log lock_screen_enabled gagal dicatat: {message}', ['message' => $e->getMessage()]);
             }
 
             return [
-                'auto_logout_enabled' => $enabled,
+                'lock_screen_enabled' => $enabled,
                 'previous'            => $previous,
             ];
         });
@@ -1113,7 +1297,7 @@ class AuthService
     /**
      * @param array<string, mixed> $user
      */
-    private function isAutoLogoutEnabled(array $user): bool
+    public function isLockScreenEnabled(array $user): bool
     {
         if (! array_key_exists('auto_logout_enabled', $user) || $user['auto_logout_enabled'] === null) {
             return true;
@@ -1303,7 +1487,7 @@ class AuthService
     public function domainForRole(string $roleCode): string
     {
         return match ($roleCode) {
-            'sales', 'manager_so' => 'D1',
+            'sales', 'manager_sales' => 'D1',
             'warehouse' => 'D2',
             'ppic_manager', 'production' => 'D3',
             'qc_inspector', 'logistics' => 'D4',
@@ -1450,7 +1634,9 @@ class AuthService
             'mfa_verified'        => true,
             'login_started_at'    => $nowTs,
             'last_activity'       => $nowTs,
-            'auto_logout_enabled' => $this->isAutoLogoutEnabled($user),
+            'session_expires_at'  => $nowTs + $this->getSessionSlidingExpirationSeconds(),
+            'lock_screen_enabled' => $this->isLockScreenEnabled($user),
+            'screen_locked'       => false,
             'session_token'       => $sessionToken,
         ];
     }

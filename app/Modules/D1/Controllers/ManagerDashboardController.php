@@ -22,14 +22,14 @@ class ManagerDashboardController extends BaseController
 
         $payload = array_merge($data, [
             'pageTitle'   => 'Dashboard Manager SO',
-            'activeMenu'  => 'dash_manager_so',
-            'roleCode'    => 'manager_so',
+            'activeMenu'  => 'dash_manager_sales',
+            'roleCode'    => 'manager_sales',
             'breadcrumbs' => [
                 ['label' => 'Utama'],
                 ['label' => 'Dashboard Manager SO'],
             ],
         ]);
 
-        return view('dashboard/manager_so', $payload);
+        return view('dashboard/manager_sales', $payload);
     }
 }

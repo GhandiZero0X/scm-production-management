@@ -1,7 +1,7 @@
 /*!
  * ============================================================================
  * PT JATIM FOOD NUSANTARA — Notifikasi Pop-up Real-Time Terpusat (8 Peran)
- * warehouse, logistics, qc_inspector, sales, manager_so, manajemen,
+ * warehouse, logistics, qc_inspector, sales, manager_sales, manajemen,
  * production, ppic_manager
  * Anti-XSS via textContent, cursor terisolasi per role_code + user_id.
  * ============================================================================
@@ -141,6 +141,16 @@
             'X-Live-Refresh': '1',
           },
         });
+
+        if (res.status === 423) {
+          stopPolling();
+          if (window.JfnERP && typeof window.JfnERP.redirectToLockScreen === 'function') {
+            window.JfnERP.redirectToLockScreen();
+          } else {
+            window.location.replace(body.dataset.jfnLockScreenUrl || '/auth/lock-screen');
+          }
+          return;
+        }
 
         if (res.status === 401 || res.status === 403 || (res.redirected && res.url && res.url.includes('/login'))) {
           stopPolling();
@@ -602,6 +612,16 @@
             'X-Jfn-Background-Poll': '1',
           },
         });
+
+        if (res.status === 423) {
+          stopPolling();
+          if (window.JfnERP && typeof window.JfnERP.redirectToLockScreen === 'function') {
+            window.JfnERP.redirectToLockScreen();
+          } else {
+            window.location.replace(body.dataset.jfnLockScreenUrl || '/auth/lock-screen');
+          }
+          return;
+        }
 
         if (res.status === 401 || res.status === 403 || (res.redirected && res.url && res.url.includes('/login'))) {
           stopPolling();

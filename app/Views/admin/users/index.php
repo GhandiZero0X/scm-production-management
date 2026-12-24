@@ -22,7 +22,7 @@ $users   = $users ?? [];
     <div class="jfn-page-actions">
         <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
         <a href="<?= site_url('admin/export/users') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-download"></i> Export CSV
+            <i class="bi bi-file-earmark-excel"></i> Export Excel
         </a>
         <a href="<?= site_url('admin/users/create') ?>" class="btn-jfn-primary">
             <i class="bi bi-plus-lg"></i> Tambah Pengguna

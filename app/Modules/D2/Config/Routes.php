@@ -63,7 +63,7 @@ $routes->group('api/v1/inventory', static function (RouteCollection $routes): vo
         'filter' => 'warehouse_rbac:admin_master,warehouse,ppic_manager,production',
     ]);
     $routes->get('balances', [InventoryQueryController::class, 'balances'], [
-        'filter' => 'warehouse_rbac:admin_master,warehouse,ppic_manager,production,sales,manager_so,qc_inspector,logistics,manajemen',
+        'filter' => 'warehouse_rbac:admin_master,warehouse,ppic_manager,production,sales,manager_sales,qc_inspector,logistics,manajemen',
     ]);
     $routes->get('batch-recap', [InventoryQueryController::class, 'batchRecap'], [
         'filter' => 'warehouse_rbac:err=VAL-092,warehouse,ppic_manager,production',
@@ -90,10 +90,10 @@ $routes->group('api/v1/inventory', static function (RouteCollection $routes): vo
         'filter' => 'warehouse_rbac:admin_master,qc_inspector,warehouse',
     ]);
     $routes->get('return-receipts', [InventoryQueryController::class, 'returnReceipts'], [
-        'filter' => 'warehouse_rbac:admin_master,warehouse,qc_inspector,manager_so,sales',
+        'filter' => 'warehouse_rbac:admin_master,warehouse,qc_inspector,manager_sales,sales',
     ]);
     $routes->get('do-dispatch-allocations', [InventoryQueryController::class, 'dispatchAllocations'], [
-        'filter' => 'warehouse_rbac:admin_master,warehouse,qc_inspector,logistics,sales,manager_so',
+        'filter' => 'warehouse_rbac:admin_master,warehouse,qc_inspector,logistics,sales,manager_sales',
     ]);
     $routes->get('exports/(:segment)/(:segment)', [WarehouseExportController::class, 'apiExport'], [
         'filter' => 'warehouse_rbac',

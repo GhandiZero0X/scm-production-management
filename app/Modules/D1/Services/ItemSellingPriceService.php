@@ -22,7 +22,7 @@ class ItemSellingPriceService
     public const READ_ROLES = [
         'admin_master',
         'sales',
-        'manager_so',
+        'manager_sales',
         'ppic_manager',
         'production',
         'warehouse',

@@ -227,7 +227,7 @@ body {
   flex-direction: column;
   background-color: var(--jfn-surface);
   border-right: 1px solid var(--jfn-border);
-  transition: transform 0.22s ease;
+  transition: transform 0.22s ease, width 0.2s ease;
 }
 
 .jfn-sidebar-brand {
@@ -403,6 +403,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  transition: left 0.2s ease;
 }
 
 .jfn-breadcrumb {
@@ -478,6 +479,7 @@ body {
   margin-left: var(--jfn-sidebar-w);
   min-width: 0;
   background-color: var(--jfn-bg);
+  transition: margin-left 0.2s ease;
 }
 
 .jfn-main {
@@ -554,6 +556,117 @@ body {
   inset: 0;
   background: rgba(43, 38, 34, 0.35);
   z-index: 1025;
+}
+
+/* Compact fit SO item table (tetap 11 kolom, muat tanpa scroll samping) */
+.jfn-so-fit-wrap {
+  width: 100%;
+  overflow-x: hidden;
+  border: 1px solid var(--jfn-border);
+  border-radius: 4px;
+}
+
+.jfn-so-fit-table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.jfn-so-fit-table thead th {
+  font-size: 11px !important;
+  font-weight: 700;
+  padding: 7px 5px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jfn-so-fit-table tbody td {
+  font-size: 11.5px !important;
+  padding: 7px 5px !important;
+  vertical-align: middle;
+}
+
+.jfn-so-fit-table .form-select-sm,
+.jfn-so-fit-table .form-control-sm {
+  font-size: 11.5px !important;
+  padding: 4px 6px !important;
+  min-height: 32px !important;
+}
+
+.jfn-so-fit-table .form-select-sm {
+  padding-right: 22px !important;
+}
+
+.jfn-so-fit-table .jfn-mono {
+  font-size: 11.5px !important;
+}
+
+.jfn-so-fit-table .jfn-so-submeta {
+  font-size: 10px !important;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.jfn-so-fit-table .jfn-chip {
+  font-size: 10.5px !important;
+  padding: 2px 5px !important;
+  white-space: nowrap;
+}
+
+.jfn-so-fit-table .js-remove-row {
+  min-height: 30px !important;
+  padding: 2px 5px !important;
+}
+
+/* Collapsible Sidebar — Desktop (>= 992px, berlaku di semua domain) */
+@media (min-width: 992px) {
+  body.jfn-sidebar-collapsed {
+    --jfn-sidebar-w: 72px;
+  }
+
+  body.jfn-sidebar-collapsed .jfn-sidebar-brand {
+    justify-content: center;
+    padding: 0 8px;
+  }
+
+  body.jfn-sidebar-collapsed .jfn-sidebar-brand > div,
+  body.jfn-sidebar-collapsed .jfn-nav-group-label,
+  body.jfn-sidebar-collapsed .jfn-nav-label {
+    display: none;
+  }
+
+  body.jfn-sidebar-collapsed .jfn-sidebar-nav {
+    padding: 12px 8px;
+    gap: 12px;
+  }
+
+  body.jfn-sidebar-collapsed .jfn-nav-link {
+    justify-content: center;
+    padding: 10px 0;
+  }
+
+  body.jfn-sidebar-collapsed .jfn-nav-link-inner {
+    justify-content: center;
+    gap: 0;
+  }
+
+  body.jfn-sidebar-collapsed .jfn-nav-badge {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+    line-height: 16px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body.jfn-sidebar-collapsed .jfn-main {
+    max-width: none;
+  }
 }
 
 /* Responsive App Shell (< 992px) */

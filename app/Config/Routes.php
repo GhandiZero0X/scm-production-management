@@ -25,8 +25,12 @@ $routes->post('auth/verify-otp', 'Auth::verifyOtp');
 $routes->post('auth/verify-totp', 'Auth::verifyTotp');
 $routes->post('auth/verify-recovery', 'Auth::verifyRecovery');
 $routes->post('auth/resend-otp', 'Auth::resendOtp');
+$routes->post('auth/session/keep-alive', 'Auth::sessionKeepAlive', ['filter' => 'auth']);
 $routes->post('auth/session/heartbeat', 'Auth::sessionHeartbeat', ['filter' => 'auth']);
-$routes->post('auth/session/idle-logout', 'Auth::idleLogout');
+$routes->post('auth/session/expire', 'Auth::expireSession');
+$routes->get('auth/lock-screen', 'Auth::lockScreen', ['as' => 'auth.lock_screen']);
+$routes->post('auth/lock-screen/unlock', 'Auth::unlockScreen', ['as' => 'auth.unlock_screen']);
+$routes->post('auth/lock-screen/lock', 'Auth::lockSession', ['as' => 'auth.lock_session']);
 $routes->get('auth/create-pin', 'Auth::createPin');
 $routes->post('auth/create-pin', 'Auth::createPin');
 $routes->get('auth/recovery-code', 'Auth::recoveryCode');
@@ -62,7 +66,7 @@ $routes->group('account', ['filter' => 'auth'], static function ($routes) {
     $routes->post('security/totp/cancel', '\Modules\Core\Controllers\AccountSecurityController::cancelTotp', ['as' => 'account.security.totp.cancel']);
     $routes->post('security/totp/disable', '\Modules\Core\Controllers\AccountSecurityController::disableTotp', ['as' => 'account.security.totp.disable']);
     $routes->post('security/recovery-codes/regenerate', '\Modules\Core\Controllers\AccountSecurityController::regenerateRecoveryCodes', ['as' => 'account.security.recovery.regenerate']);
-    $routes->post('security/auto-logout', '\Modules\Core\Controllers\AccountSecurityController::updateAutoLogout', ['as' => 'account.security.auto_logout']);
+    $routes->post('security/lock-screen', '\Modules\Core\Controllers\AccountSecurityController::updateLockScreen', ['as' => 'account.security.lock_screen']);
     $routes->post('security/pin', '\Modules\Core\Controllers\AccountSecurityController::updatePin', ['as' => 'account.security.pin']);
 });
 

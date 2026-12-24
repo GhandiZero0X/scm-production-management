@@ -4,6 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="<?= esc(csrf_token()) ?>">
+  <meta name="csrf-hash" content="<?= esc(csrf_hash()) ?>">
   <title><?= esc($title ?? 'Masuk - PT Jatim Food Nusantara') ?></title>
   <link rel="icon" type="image/png" href="<?= base_url('assets/img/maskot.png') ?>">
   <link rel="preconnect" href="https://fonts.googleapis.com">

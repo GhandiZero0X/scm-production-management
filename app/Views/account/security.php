@@ -8,8 +8,8 @@
  * @var bool $isOnboarding
  * @var bool $isAdminMaster
  * @var int $activeRecoveryCodeCount
- * @var bool $autoLogoutEnabled
- * @var int $idleTimeoutSeconds
+ * @var bool $lockScreenEnabled
+ * @var string $idleLockLabel
  * @var array<string, int> $totpTiming
  * @var string $dashboardUrl
  */
@@ -20,13 +20,8 @@ $enrollment              = $enrollment ?? null;
 $isOnboarding            = (bool) ($isOnboarding ?? false);
 $isAdminMaster           = (bool) ($isAdminMaster ?? ((string) ($user['role_code'] ?? '') === 'admin_master'));
 $activeRecoveryCodeCount = (int) ($activeRecoveryCodeCount ?? 0);
-$autoLogoutEnabled       = (bool) ($autoLogoutEnabled ?? true);
-$idleTimeoutSeconds      = max(5, (int) ($idleTimeoutSeconds ?? 30));
-$idleTimeoutMinutes      = $idleTimeoutSeconds >= 60
-    ? (($idleTimeoutSeconds % 60 === 0)
-        ? (string) (int) ($idleTimeoutSeconds / 60)
-        : rtrim(rtrim(number_format($idleTimeoutSeconds / 60, 1, ',', ''), '0'), ','))
-    : '1';
+$lockScreenEnabled       = (bool) ($lockScreenEnabled ?? true);
+$idleLockLabel           = (string) ($idleLockLabel ?? '1 jam');
 $totpTiming              = $totpTiming ?? [
     'server_now_unix'               => time(),
     'totp_period_seconds'           => 30,
@@ -417,34 +412,38 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
             <?php endif; ?>
         </section>
 
-        <!-- Section 3: Logout Otomatis -->
+        <!-- Section 3: Kunci Layar Otomatis (Lock Screen) -->
         <section class="jfn-settings-section">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div>
-                    <h3 class="jfn-h3 mb-0">Logout Otomatis Saat Tidak Aktif</h3>
+                    <h3 class="jfn-h3 mb-0">Kunci Layar Otomatis (Lock Screen)</h3>
                     <div class="jfn-caption mt-1">
-                        Jika aktif, akun otomatis keluar setelah <?= esc($idleTimeoutMinutes) ?> menit tanpa aktivitas. Batas sesi login maksimal tetap 1 hari.
+                        Jika aktif, layar otomatis terkunci setelah <?= esc($idleLockLabel) ?> tanpa aktivitas dan meminta PIN 6 digit untuk membuka kembali. Batas sesi login maksimal 1 hari dan Single Active Session tetap berlaku.
                     </div>
                 </div>
-                <?php if ($autoLogoutEnabled): ?>
+                <?php if ($lockScreenEnabled): ?>
                     <span class="jfn-chip jfn-chip-green">Aktif</span>
                 <?php else: ?>
                     <span class="jfn-chip jfn-chip-gray">Nonaktif</span>
                 <?php endif; ?>
             </div>
 
-            <form method="post" action="<?= site_url('account/security/auto-logout') ?>" class="jfn-settings-row">
+            <form method="post" action="<?= site_url('account/security/lock-screen') ?>" class="jfn-settings-row">
                 <?= csrf_field() ?>
-                <input type="hidden" name="auto_logout_enabled" value="0">
+                <input type="hidden" name="lock_screen_enabled" value="0">
                 <div class="d-flex align-items-center gap-3 min-w-0">
                     <span class="jfn-settings-icon-box" aria-hidden="true">
-                        <i class="bi bi-clock-history"></i>
+                        <i class="bi bi-lock"></i>
                     </span>
                     <div>
-                        <label class="fw-semibold mb-0" for="autoLogoutSwitch" style="color: #1f1b17; cursor: pointer;">
-                            <?= $autoLogoutEnabled ? 'Logout otomatis sedang aktif' : 'Logout otomatis sedang nonaktif' ?>
+                        <label class="fw-semibold mb-0" for="lockScreenSwitch" style="color: #1f1b17; cursor: pointer;">
+                            <?= $lockScreenEnabled ? 'Kunci layar otomatis sedang aktif' : 'Kunci layar otomatis sedang nonaktif' ?>
                         </label>
-                        <div class="jfn-caption mt-1">Otomatis mengakhiri sesi saat layar tidak digunakan selama <?= esc($idleTimeoutMinutes) ?> menit.</div>
+                        <div class="jfn-caption mt-1">
+                            <?= $lockScreenEnabled
+                                ? 'Layar akan terkunci setelah ' . esc($idleLockLabel) . ' tanpa aktivitas.'
+                                : 'Layar tidak akan terkunci otomatis saat Anda tidak aktif.' ?>
+                        </div>
                     </div>
                 </div>
                 <div class="form-check form-switch jfn-settings-switch m-0">
@@ -452,10 +451,10 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
                         class="form-check-input"
                         type="checkbox"
                         role="switch"
-                        id="autoLogoutSwitch"
-                        name="auto_logout_enabled"
+                        id="lockScreenSwitch"
+                        name="lock_screen_enabled"
                         value="1"
-                        <?= $autoLogoutEnabled ? 'checked' : '' ?>
+                        <?= $lockScreenEnabled ? 'checked' : '' ?>
                         onchange="this.form.submit()"
                     >
                 </div>

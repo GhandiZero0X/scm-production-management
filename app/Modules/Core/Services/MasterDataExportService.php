@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Core\Services;
 
 use App\Contracts\Sys\AuditLogServiceInterface;
+use App\Libraries\ExcelExportService;
 use App\Modules\D1\Services\D1PdfExportService;
 use Config\Services;
 use DateTimeImmutable;
@@ -15,13 +16,14 @@ use Modules\Core\Repositories\PgMasterDataExportRepository;
 use Modules\Core\Traits\CsvSanitizerTrait;
 
 /**
- * Layanan Export CSV Master Data Terpadu (UC-29, Tabel 2.4, FR-SYS-07*, FR-SYS-08*, NFR-SEC-09*, VAL-123..VAL-129).
+ * Layanan Export Excel (.xlsx) & PDF Master Data Terpadu (UC-29, Tabel 2.4, FR-SYS-07*, FR-SYS-08*, NFR-SEC-09*, VAL-123..VAL-129).
  */
 class MasterDataExportService
 {
     use CsvSanitizerTrait;
 
-    public const MAX_CSV_ROWS = 10000;
+    public const MAX_XLSX_ROWS = 10000;
+    public const MAX_CSV_ROWS  = self::MAX_XLSX_ROWS;
 
     /**
      * @var list<string>
@@ -72,52 +74,52 @@ class MasterDataExportService
      */
     private const ROLE_EXPORT_MATRIX = [
         'admin_master' => [
-            'users'            => ['csv'],
-            'roles'            => ['csv'],
-            'units'            => ['csv'],
-            'unit_conversions' => ['csv'],
-            'customers'        => ['csv'],
-            'items'            => ['csv'],
-            'selling_prices'   => ['csv'],
-            'discount_schemes' => ['csv'],
-            'reject_prices'    => ['csv'],
-            'warehouses'       => ['csv'],
-            'standard_costs'   => ['csv'],
-            'qc_parameters'    => ['csv'],
+            'users'            => ['xlsx'],
+            'roles'            => ['xlsx'],
+            'units'            => ['xlsx'],
+            'unit_conversions' => ['xlsx'],
+            'customers'        => ['xlsx'],
+            'items'            => ['xlsx'],
+            'selling_prices'   => ['xlsx'],
+            'discount_schemes' => ['xlsx'],
+            'reject_prices'    => ['xlsx'],
+            'warehouses'       => ['xlsx'],
+            'standard_costs'   => ['xlsx'],
+            'qc_parameters'    => ['xlsx'],
         ],
-        'manager_so' => [
-            'customers'        => ['csv', 'pdf'],
-            'items'            => ['csv', 'pdf'],
-            'unit_conversions' => ['csv', 'pdf'],
-            'selling_prices'   => ['csv', 'pdf'],
-            'discount_schemes' => ['csv', 'pdf'],
-            'reject_prices'    => ['csv', 'pdf'],
+        'manager_sales' => [
+            'customers'        => ['xlsx', 'pdf'],
+            'items'            => ['xlsx', 'pdf'],
+            'unit_conversions' => ['xlsx', 'pdf'],
+            'selling_prices'   => ['xlsx', 'pdf'],
+            'discount_schemes' => ['xlsx', 'pdf'],
+            'reject_prices'    => ['xlsx', 'pdf'],
         ],
         'manajemen' => [
-            'customers'        => ['csv', 'pdf'],
-            'items'            => ['csv', 'pdf'],
-            'unit_conversions' => ['csv', 'pdf'],
-            'selling_prices'   => ['csv', 'pdf'],
-            'discount_schemes' => ['csv', 'pdf'],
-            'reject_prices'    => ['csv', 'pdf'],
+            'customers'        => ['xlsx', 'pdf'],
+            'items'            => ['xlsx', 'pdf'],
+            'unit_conversions' => ['xlsx', 'pdf'],
+            'selling_prices'   => ['xlsx', 'pdf'],
+            'discount_schemes' => ['xlsx', 'pdf'],
+            'reject_prices'    => ['xlsx', 'pdf'],
         ],
         'sales' => [
-            'customers'        => ['csv', 'pdf'],
-            'items'            => ['csv', 'pdf'],
-            'unit_conversions' => ['csv', 'pdf'],
-            'selling_prices'   => ['csv', 'pdf'],
-            'discount_schemes' => ['csv', 'pdf'],
-            'reject_prices'    => ['csv', 'pdf'],
+            'customers'        => ['xlsx', 'pdf'],
+            'items'            => ['xlsx', 'pdf'],
+            'unit_conversions' => ['xlsx', 'pdf'],
+            'selling_prices'   => ['xlsx', 'pdf'],
+            'discount_schemes' => ['xlsx', 'pdf'],
+            'reject_prices'    => ['xlsx', 'pdf'],
         ],
         'ppic_manager' => [
-            'warehouses'     => ['csv'],
-            'standard_costs' => ['csv'],
+            'warehouses'     => ['xlsx'],
+            'standard_costs' => ['xlsx'],
         ],
         'warehouse' => [
-            'warehouses' => ['csv'],
+            'warehouses' => ['xlsx'],
         ],
         'qc_inspector' => [
-            'qc_parameters' => ['csv'],
+            'qc_parameters' => ['xlsx'],
         ],
     ];
 
@@ -142,15 +144,18 @@ class MasterDataExportService
     private MasterDataExportRepositoryInterface $repository;
     private AuditLogServiceInterface $auditLog;
     private ?string $clockNow;
+    private ExcelExportService $excelExport;
 
     public function __construct(
         ?MasterDataExportRepositoryInterface $repository = null,
         ?AuditLogServiceInterface $auditLog = null,
-        ?string $clockNow = null
+        ?string $clockNow = null,
+        ?ExcelExportService $excelExport = null
     ) {
-        $this->repository = $repository ?? new PgMasterDataExportRepository();
-        $this->auditLog   = $auditLog ?? Services::auditLog();
-        $this->clockNow   = $clockNow;
+        $this->repository  = $repository ?? new PgMasterDataExportRepository();
+        $this->auditLog    = $auditLog ?? Services::auditLog();
+        $this->clockNow    = $clockNow;
+        $this->excelExport = $excelExport ?? new ExcelExportService();
     }
 
     /**
@@ -161,12 +166,15 @@ class MasterDataExportService
      */
     public function export(
         string $type,
-        string $format = 'csv',
+        string $format = 'xlsx',
         array $filters = [],
         ?array $actor = null
     ): array {
         $normalizedType   = strtolower(trim($type));
-        $normalizedFormat = strtolower(trim($format === '' ? 'csv' : $format));
+        $normalizedFormat = strtolower(trim($format === '' ? 'xlsx' : $format));
+        if ($normalizedFormat === 'excel') {
+            $normalizedFormat = 'xlsx';
+        }
         $resolvedActor    = $this->resolveActor($actor);
 
         if (! in_array($normalizedType, self::SUPPORTED_TYPES, true)) {
@@ -211,7 +219,7 @@ class MasterDataExportService
             );
         }
 
-        $rows = $this->repository->fetchRows($normalizedType, $filters, self::MAX_CSV_ROWS + 1);
+        $rows = $this->repository->fetchRows($normalizedType, $filters, self::MAX_XLSX_ROWS + 1);
 
         // VAL-126: Dataset kosong
         if ($rows === []) {
@@ -221,8 +229,8 @@ class MasterDataExportService
             );
         }
 
-        // VAL-127: Batas maksimum 10.000 baris CSV
-        if (count($rows) > self::MAX_CSV_ROWS) {
+        // VAL-127: Batas maksimum 10.000 baris Excel
+        if (count($rows) > self::MAX_XLSX_ROWS) {
             throw DomainValidationException::unprocessable(
                 'VAL-127',
                 'Jumlah data melebihi batas maksimum ekspor. Persempit rentang tanggal atau filter terlebih dahulu.'
@@ -281,35 +289,18 @@ class MasterDataExportService
             ];
         }
 
-        $stream = fopen('php://temp', 'w+b');
-        if ($stream === false) {
-            throw new DomainValidationException('VAL-129', 'Gagal membuat berkas ekspor. Silakan coba kembali.', 500);
+        try {
+            $content = $this->excelExport->generate(
+                $label,
+                $headers,
+                $mappedRows,
+                $this->numericColumnsForType($normalizedType)
+            );
+        } catch (\Throwable $e) {
+            throw new DomainValidationException('VAL-129', 'Gagal membuat berkas ekspor. Silakan coba kembali.', 500, [], $e);
         }
 
-        fwrite($stream, "\xEF\xBB\xBF");
-        fputcsv($stream, $headers);
-
-        foreach ($mappedRows as $mappedRow) {
-            $sanitizedRow = [];
-            foreach ($mappedRow as $cell) {
-                if (is_int($cell)) {
-                    $sanitizedRow[] = $cell;
-                } else {
-                    $sanitizedRow[] = $this->sanitizeCsvValue($cell);
-                }
-            }
-            fputcsv($stream, $sanitizedRow);
-        }
-
-        rewind($stream);
-        $content = stream_get_contents($stream);
-        fclose($stream);
-
-        if ($content === false) {
-            throw new DomainValidationException('VAL-129', 'Gagal membuat berkas ekspor. Silakan coba kembali.', 500);
-        }
-
-        $filename = sprintf('master_%s_%s.csv', $normalizedType, $now->format('Ymd_His'));
+        $filename = sprintf('master_%s_%s.xlsx', $normalizedType, $now->format('Ymd_His'));
 
         $this->auditLog->record([
             'event_category' => 'EXPORT',
@@ -317,14 +308,14 @@ class MasterDataExportService
             'action'         => 'EXPORT',
             'status'         => 'SUCCESS',
             'entity_type'    => $normalizedType,
-            'entity_label'   => 'Export CSV ' . $label,
+            'entity_label'   => 'Export Excel ' . $label,
             'user_id'        => $resolvedActor['user_id'],
             'actor_username' => $resolvedActor['actor_username'],
             'role_code'      => $resolvedActor['role_code'],
             'ip_address'     => $resolvedActor['ip_address'],
             'payload'        => [
                 'master_type' => $normalizedType,
-                'format'      => 'CSV',
+                'format'      => 'XLSX',
                 'filename'    => $filename,
                 'row_count'   => count($mappedRows),
                 'filters'     => $activeFilters,
@@ -334,11 +325,36 @@ class MasterDataExportService
         return [
             'filename'  => $filename,
             'content'   => $content,
-            'mime'      => 'text/csv; charset=UTF-8',
+            'mime'      => ExcelExportService::MIME_XLSX,
             'row_count' => count($mappedRows),
             'type'      => $normalizedType,
-            'format'    => 'CSV',
+            'format'    => 'XLSX',
         ];
+    }
+
+    /**
+     * Indeks kolom 0-based yang diformat sebagai angka (TYPE_NUMERIC) di Excel.
+     * Kolom kode master, nomor telepon/kontak, dan deskripsi tier tetap dipaksa TYPE_STRING.
+     *
+     * @return list<int>
+     */
+    private function numericColumnsForType(string $type): array
+    {
+        return match ($type) {
+            'users'            => [0],
+            'roles'            => [0, 4, 5],
+            'units'            => [0, 4],
+            'unit_conversions' => [0, 4],
+            'customers'        => [0],
+            'items'            => [0],
+            'selling_prices'   => [0, 4],
+            'discount_schemes' => [0, 4, 6],
+            'reject_prices'    => [0, 4],
+            'warehouses'       => [],
+            'standard_costs'   => [0, 5],
+            'qc_parameters'    => [4, 5],
+            default            => [],
+        };
     }
 
     /**

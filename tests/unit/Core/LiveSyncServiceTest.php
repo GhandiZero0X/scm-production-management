@@ -126,7 +126,7 @@ final class LiveSyncServiceTest extends CIUnitTestCase
     {
         $authMock = $this->createMock(AuthService::class);
         $authMock->method('getSessionMaxLifetimeSeconds')->willReturn(86400);
-        $authMock->method('getIdleTimeoutSeconds')->willReturn(60);
+        $authMock->method('getIdleLockSeconds')->willReturn(60);
         Services::injectMock('authService', $authMock);
 
         $session        = Services::session();
@@ -134,14 +134,14 @@ final class LiveSyncServiceTest extends CIUnitTestCase
         $initialLastAct = $now - 10;
 
         $session->set([
-            'user_id'             => 10,
-            'username'            => 'sales_jfn',
-            'role_code'           => 'sales',
-            'is_logged_in'        => true,
-            'mfa_verified'        => true,
-            'login_started_at'    => $now - 120,
-            'last_activity'       => $initialLastAct,
-            'auto_logout_enabled' => true,
+            'user_id'          => 10,
+            'username'         => 'sales_jfn',
+            'role_code'        => 'sales',
+            'is_logged_in'     => true,
+            'mfa_verified'     => true,
+            'login_started_at' => $now - 120,
+            'last_activity'    => $initialLastAct,
+            'screen_locked'    => false,
         ]);
 
         $request = new IncomingRequest(
@@ -161,26 +161,27 @@ final class LiveSyncServiceTest extends CIUnitTestCase
         $this->assertSame($initialLastAct, (int) $session->get('last_activity'));
     }
 
-    public function testAuthFilterReturns401OnLiveRefreshWhenIdleTimeoutExceeded(): void
+    public function testAuthFilterReturns423OnLiveRefreshWhenIdleLockExceeded(): void
     {
-        $idleTimeout = 60;
-        $authMock    = $this->createMock(AuthService::class);
+        $idleLock = 60;
+        $authMock = $this->createMock(AuthService::class);
         $authMock->method('getSessionMaxLifetimeSeconds')->willReturn(86400);
-        $authMock->method('getIdleTimeoutSeconds')->willReturn($idleTimeout);
+        $authMock->method('getIdleLockSeconds')->willReturn($idleLock);
+        $authMock->method('formatIdleDurationLabel')->willReturn('1 menit');
         Services::injectMock('authService', $authMock);
 
         $session = Services::session();
         $now     = time();
 
         $session->set([
-            'user_id'             => 10,
-            'username'            => 'sales_jfn',
-            'role_code'           => 'sales',
-            'is_logged_in'        => true,
-            'mfa_verified'        => true,
-            'login_started_at'    => $now - ($idleTimeout + 180),
-            'last_activity'       => $now - ($idleTimeout + 20),
-            'auto_logout_enabled' => true,
+            'user_id'          => 10,
+            'username'         => 'sales_jfn',
+            'role_code'        => 'sales',
+            'is_logged_in'     => true,
+            'mfa_verified'     => true,
+            'login_started_at' => $now - ($idleLock + 180),
+            'last_activity'    => $now - ($idleLock + 20),
+            'screen_locked'    => false,
         ]);
 
         $request = new IncomingRequest(
@@ -197,11 +198,14 @@ final class LiveSyncServiceTest extends CIUnitTestCase
         $response = $filter->before($request);
 
         $this->assertNotNull($response);
-        $this->assertSame(401, $response->getStatusCode());
+        $this->assertSame(423, $response->getStatusCode());
+        $this->assertTrue($session->get('screen_locked'));
+        $this->assertSame(10, (int) $session->get('user_id'));
 
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
         $this->assertSame('error', $body['status'] ?? null);
+        $this->assertTrue($body['locked'] ?? false);
     }
 
     public function testLiveAwareDebugToolbarSkipsInjectionOnLiveRefreshHeader(): void

@@ -7,7 +7,7 @@
 $roleLabels = [
     'admin_master' => 'Admin Master Data',
     'sales'        => 'Sales Staff',
-    'manager_so'   => 'Manager SO',
+    'manager_sales'   => 'Manager SO',
     'ppic_manager' => 'PPIC Manager',
     'production'   => 'Production Staff',
     'warehouse'    => 'Warehouse Staff',
@@ -46,7 +46,7 @@ $initials = mb_strtoupper(
 
 <header class="jfn-topbar">
   <div class="d-flex align-items-center gap-3 min-w-0">
-    <button type="button" class="btn-jfn-ghost btn-jfn-sm d-lg-none px-2" data-jfn-sidebar-toggle aria-label="Buka Menu">
+    <button type="button" class="btn-jfn-ghost btn-jfn-sm px-2" data-jfn-sidebar-toggle aria-label="Buka/Tutup Sidebar" title="Buka/Tutup Sidebar">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
     </button>
 
@@ -171,6 +171,15 @@ $initials = mb_strtoupper(
           cache: 'no-store'
         });
 
+        if (res.status === 423) {
+          stopped = true;
+          if (window.JfnERP && typeof window.JfnERP.redirectToLockScreen === 'function') {
+            window.JfnERP.redirectToLockScreen();
+          } else {
+            window.location.replace(document.body?.dataset?.jfnLockScreenUrl || '/auth/lock-screen');
+          }
+          return;
+        }
         if (res.status === 401 || (res.redirected && res.url && res.url.includes('/login'))) {
           stopped = true;
           return;

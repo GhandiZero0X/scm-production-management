@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Core\Services;
 
 use App\Contracts\Sys\AuditLogServiceInterface;
+use App\Libraries\ExcelExportService;
 use Config\Services;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -16,29 +17,31 @@ use Modules\Core\Repositories\MasterLogExportRepositoryInterface;
 use Throwable;
 
 /**
- * Layanan Export CSV (21 kolom lengkap) & Export PDF Master Log Activity
+ * Layanan Export Excel (.xlsx, 21 kolom lengkap) & Export PDF Master Log Activity
  * (UC-28, UC-29, FR-SYS-07*, FR-SYS-08*, NFR-SEC-09*, NFR-INT-06*, NFR-PER-02*, VAL-123..VAL-129).
  */
 class MasterLogExportService
 {
-    public const MAX_CSV_ROWS = 10000;
-    public const MAX_PDF_ROWS = 1000;
+    public const MAX_XLSX_ROWS = 10000;
+    public const MAX_CSV_ROWS  = self::MAX_XLSX_ROWS;
+    public const MAX_PDF_ROWS  = 1000;
 
     /**
-     * Peran yang diizinkan mengekspor CSV Master Log Activity.
+     * Peran yang diizinkan mengekspor Excel/CSV Master Log Activity.
      *
      * @var list<string>
      */
-    public const ALLOWED_CSV_ROLES = ['admin_master', 'manager_so', 'manajemen'];
+    public const ALLOWED_CSV_ROLES  = ['admin_master', 'manager_sales', 'manajemen'];
+    public const ALLOWED_XLSX_ROLES = self::ALLOWED_CSV_ROLES;
 
     /**
      * Peran yang diizinkan mengekspor PDF Master Log Activity.
-     * Catatan: Sesuai Tabel 2.4 SRS v12 dapat dikunci hanya ['manager_so', 'manajemen']
+     * Catatan: Sesuai Tabel 2.4 SRS v12 dapat dikunci hanya ['manager_sales', 'manajemen']
      * bila diperlukan pengujian ketat.
      *
      * @var list<string>
      */
-    public const ALLOWED_PDF_ROLES = ['admin_master', 'manager_so', 'manajemen'];
+    public const ALLOWED_PDF_ROLES = ['admin_master', 'manager_sales', 'manajemen'];
 
     /**
      * Key sensitif/kredensial yang wajib disensor dari old_values, new_values, dan payload.
@@ -100,6 +103,11 @@ class MasterLogExportService
     /**
      * @var list<string>
      */
+    public const XLSX_HEADERS = self::CSV_HEADERS;
+
+    /**
+     * @var list<string>
+     */
     private const FILTER_KEYS = [
         'start_date',
         'end_date',
@@ -126,6 +134,8 @@ class MasterLogExportService
      */
     private $pdfRenderer;
 
+    private ExcelExportService $excelExport;
+
     /**
      * @param (callable(string): string)|null $pdfRenderer
      */
@@ -134,13 +144,26 @@ class MasterLogExportService
         ?AuditLogServiceInterface $auditLog = null,
         ?string $clockNow = null,
         ?string $logoPath = null,
-        ?callable $pdfRenderer = null
+        ?callable $pdfRenderer = null,
+        ?ExcelExportService $excelExport = null
     ) {
         $this->repository  = $repository ?? new AuditLogRepository();
         $this->auditLog    = $auditLog ?? Services::auditLog();
         $this->clockNow    = $clockNow;
         $this->logoPath    = $logoPath;
         $this->pdfRenderer = $pdfRenderer;
+        $this->excelExport = $excelExport ?? new ExcelExportService();
+    }
+
+    /**
+     * @param array<string, mixed>      $filters
+     * @param array<string, mixed>|null $actor
+     *
+     * @return array{filename: string, content: string, mime: string, row_count: int, format: string, html_preview: ?string}
+     */
+    public function exportExcel(array $filters = [], ?array $actor = null): array
+    {
+        return $this->export('xlsx', $filters, $actor);
     }
 
     /**
@@ -176,14 +199,17 @@ class MasterLogExportService
      */
     public function export(string $format, array $filters = [], ?array $actor = null): array
     {
-        $normalizedFormat = strtolower(trim($format === '' ? 'csv' : $format));
+        $normalizedFormat = strtolower(trim($format === '' ? 'xlsx' : $format));
+        if ($normalizedFormat === 'excel') {
+            $normalizedFormat = 'xlsx';
+        }
         $resolvedActor    = $this->resolveActor($actor);
         $activeFilters    = $this->extractActiveFilters($filters);
 
         $this->assertRbacAndFormat($normalizedFormat, $activeFilters, $resolvedActor);
         $this->assertValidDateRange($filters);
 
-        $maxRows = $normalizedFormat === 'csv' ? self::MAX_CSV_ROWS : self::MAX_PDF_ROWS;
+        $maxRows = $normalizedFormat === 'xlsx' ? self::MAX_XLSX_ROWS : self::MAX_PDF_ROWS;
         $result  = $this->repository->fetchForExport($activeFilters, $maxRows);
         $rows    = $result['items'] ?? [];
         $total   = (int) ($result['total'] ?? count($rows));
@@ -206,10 +232,10 @@ class MasterLogExportService
         $rowCount    = count($rows);
         $htmlPreview = null;
 
-        if ($normalizedFormat === 'csv') {
-            $filename = sprintf('master_log_activity_%s.csv', $nowWib->format('Ymd_His'));
-            $content  = $this->buildCsvContent($rows);
-            $mime     = 'text/csv; charset=UTF-8';
+        if ($normalizedFormat === 'xlsx') {
+            $filename = sprintf('master_log_activity_%s.xlsx', $nowWib->format('Ymd_His'));
+            $content  = $this->buildXlsxContent($rows);
+            $mime     = ExcelExportService::MIME_XLSX;
         } else {
             $filename    = sprintf('master_log_activity_%s.pdf', $nowWib->format('Ymd_His'));
             $htmlPreview = $this->renderPdfHtml($rows, $activeFilters, $resolvedActor, $nowWib);
@@ -291,11 +317,7 @@ class MasterLogExportService
      */
     public static function sanitizeCsvCell(string $value): string
     {
-        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-            return "'" . $value;
-        }
-
-        return $value;
+        return ExcelExportService::sanitizeCell($value);
     }
 
     /**
@@ -410,7 +432,7 @@ class MasterLogExportService
         }
 
         $allowedForFormat = match ($format) {
-            'csv'   => self::ALLOWED_CSV_ROLES,
+            'xlsx'  => self::ALLOWED_XLSX_ROLES,
             'pdf'   => self::ALLOWED_PDF_ROLES,
             default => [],
         };
@@ -468,22 +490,15 @@ class MasterLogExportService
     /**
      * @param list<array<string, mixed>> $rows
      */
-    private function buildCsvContent(array $rows): string
+    private function buildXlsxContent(array $rows): string
     {
-        $stream = fopen('php://temp', 'w+b');
-        if ($stream === false) {
-            throw new DomainValidationException('VAL-129', 'Gagal membuat berkas ekspor. Silakan coba kembali.', 500);
-        }
-
-        fwrite($stream, "\xEF\xBB\xBF");
-        fputcsv($stream, self::CSV_HEADERS, ',', '"', '');
-
+        $tableRows = [];
         foreach ($rows as $row) {
             $oldJson     = $this->encodeRedactedJson($row['old_values'] ?? null, false);
             $newJson     = $this->encodeRedactedJson($row['new_values'] ?? null, false);
             $payloadJson = $this->encodeRedactedJson($row['payload'] ?? null, true);
 
-            $cells = [
+            $tableRows[] = [
                 (string) ($row['id'] ?? ''),
                 $this->formatCsvWibTimestamp((string) ($row['created_at'] ?? '')),
                 $row['user_id'] !== null && $row['user_id'] !== '' ? (string) $row['user_id'] : '',
@@ -506,24 +521,13 @@ class MasterLogExportService
                 (string) ($row['user_agent'] ?? ''),
                 (string) ($row['source'] ?? 'app'),
             ];
-
-            $sanitized = array_map(
-                static fn(string $cell): string => self::sanitizeCsvCell($cell),
-                $cells
-            );
-
-            fputcsv($stream, $sanitized, ',', '"', '');
         }
 
-        rewind($stream);
-        $content = stream_get_contents($stream);
-        fclose($stream);
-
-        if ($content === false) {
-            throw new DomainValidationException('VAL-129', 'Gagal membuat berkas ekspor. Silakan coba kembali.', 500);
+        try {
+            return $this->excelExport->generate('Master Log Activity', self::XLSX_HEADERS, $tableRows, [0, 2, 11, 14]);
+        } catch (Throwable $e) {
+            throw new DomainValidationException('VAL-129', 'Gagal membuat berkas ekspor. Silakan coba kembali.', 500, [], $e);
         }
-
-        return $content;
     }
 
     /**

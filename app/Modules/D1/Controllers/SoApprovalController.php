@@ -18,7 +18,7 @@ class SoApprovalController extends BaseController
     public function index()
     {
         $role = strtolower(trim((string) session()->get('role_code')));
-        if (! in_array($role, ['manager_so', 'manajemen'], true)) {
+        if (! in_array($role, ['manager_sales', 'manajemen'], true)) {
             return $this->response->setStatusCode(403)
                 ->setBody('403 Forbidden: Halaman khusus Manager SO atau Direksi/Pimpinan.');
         }
@@ -40,7 +40,7 @@ class SoApprovalController extends BaseController
     public function decide(int $id)
     {
         $role = strtolower(trim((string) session()->get('role_code')));
-        if (! in_array($role, ['manager_so', 'manajemen'], true)) {
+        if (! in_array($role, ['manager_sales', 'manajemen'], true)) {
             return $this->response->setStatusCode(403)
                 ->setBody('403 Forbidden: Hanya Manager SO atau Direksi/Pimpinan yang dapat menyetujui SO.');
         }

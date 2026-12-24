@@ -513,7 +513,7 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
     <div>
       <h2 class="jfn-h3">Ringkasan &amp; Ekspor Data Master</h2>
       <p class="jfn-caption mb-0">
-        Rekap jumlah data aktif/nonaktif seluruh kelompok master beserta pintasan kelola dan unduh CSV
+        Rekap jumlah data aktif/nonaktif seluruh kelompok master beserta pintasan kelola dan unduh Excel
       </p>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-1" role="group" aria-label="Filter Kelompok Data Master">
@@ -553,9 +553,9 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
             <td class="text-end jfn-nowrap">
               <div class="d-inline-flex align-items-center gap-2">
                 <a href="<?= esc($ms['manage_url']) ?>" class="btn-jfn-secondary btn-jfn-sm">Kelola</a>
-                <a href="<?= esc($ms['export_url']) ?>" class="btn-jfn-secondary btn-jfn-sm" title="Unduh CSV <?= esc($ms['label']) ?>">
-                  <i class="bi bi-download"></i>
-                  <span>CSV</span>
+                <a href="<?= esc($ms['export_url']) ?>" class="btn-jfn-secondary btn-jfn-sm" title="Export Excel <?= esc($ms['label']) ?>">
+                  <i class="bi bi-file-earmark-excel"></i>
+                  <span>Excel</span>
                 </a>
               </div>
             </td>

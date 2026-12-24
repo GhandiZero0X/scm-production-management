@@ -18,9 +18,10 @@
 (function (window, document) {
   'use strict';
 
-  const DEFAULT_IDLE_MS = 30 * 60 * 1000; // 30 menit default (override dari env)
+  const DEFAULT_IDLE_MS = 60 * 60 * 1000; // 1 jam (3600 detik) default (override dari env auth.idleLockSeconds)
   const DEFAULT_MAX_SESSION_MS = 24 * 60 * 60 * 1000; // 1 hari (86400 detik)
   const LS_LAST_ACTIVITY_KEY = 'jfn_last_activity_ms';
+  const LS_LOCK_SIGNAL_KEY = 'jfn_screen_lock_signal';
   const LS_LOGOUT_SIGNAL_KEY = 'jfn_session_logout_signal';
 
   const JfnERP = {
@@ -31,11 +32,14 @@
       csrfHashMetaName: 'csrf-hash',
       loginUrl: '/login',
       logoutUrl: '/logout',
-      heartbeatUrl: '/auth/session/heartbeat',
-      idleLogoutUrl: '/auth/session/idle-logout',
+      keepAliveUrl: '/auth/session/keep-alive',
+      heartbeatUrl: '/auth/session/keep-alive',
+      lockScreenUrl: '/auth/lock-screen',
+      lockSessionUrl: '/auth/lock-screen/lock',
+      sessionExpireUrl: '/auth/session/expire',
       authenticated: false,
-      autoLogoutEnabled: true,
-      idleTimeoutMs: DEFAULT_IDLE_MS,
+      lockScreenEnabled: true,
+      idleLockMs: DEFAULT_IDLE_MS,
       maxSessionMs: DEFAULT_MAX_SESSION_MS,
       loginStartedAtMs: 0,
       serverClockOffsetMs: 0,
@@ -167,26 +171,42 @@
     /* ------------------------------------------------------------------------
      * 4. CODEIGNITER 4 CSRF TOKEN SYNC (Multi-Tab Safe)
      * ------------------------------------------------------------------------ */
+    getCsrfTokenName() {
+      const metaName = document.querySelector(`meta[name="${this.config.csrfMetaName}"]`);
+      if (metaName && metaName.content && /^[a-zA-Z0-9_-]+$/.test(metaName.content) && !/^[a-f0-9]{32}$/i.test(metaName.content)) {
+        return metaName.content;
+      }
+      return 'csrf_test_name';
+    },
+
     getCsrfToken() {
-      const meta =
-        document.querySelector(`meta[name="${this.config.csrfHashMetaName}"]`) ||
-        document.querySelector(`meta[name="${this.config.csrfMetaName}"]`);
-      if (meta && meta.content) return meta.content;
-      const hidden = document.querySelector('input[name="csrf_test_name"], input[data-jfn-csrf]');
+      const metaHash = document.querySelector(`meta[name="${this.config.csrfHashMetaName}"]`);
+      if (metaHash && metaHash.content) return metaHash.content;
+      const tokenName = this.getCsrfTokenName();
+      const hidden =
+        document.querySelector(`input[name="${CSS.escape(tokenName)}"]`) ||
+        document.querySelector('input[name="csrf_test_name"], input[data-jfn-csrf], input[type="hidden"][name^="csrf"]');
       return hidden ? hidden.value : '';
     },
 
     updateCsrfToken(newToken, fromStorage = false) {
       if (!newToken) return;
-      const meta =
-        document.querySelector(`meta[name="${this.config.csrfHashMetaName}"]`) ||
-        document.querySelector(`meta[name="${this.config.csrfMetaName}"]`);
-      if (meta) meta.setAttribute('content', newToken);
-      document
-        .querySelectorAll('input[name="csrf_test_name"], input[data-jfn-csrf]')
-        .forEach((el) => {
-          el.value = newToken;
-        });
+      const metaHash = document.querySelector(`meta[name="${this.config.csrfHashMetaName}"]`);
+      if (metaHash) metaHash.setAttribute('content', newToken);
+
+      const tokenName = this.getCsrfTokenName();
+      const selector = [
+        `input[name="${CSS.escape(tokenName)}"]`,
+        'input[name="csrf_test_name"]',
+        'input[data-jfn-csrf]',
+        'input[type="hidden"][name^="csrf"]',
+      ].join(', ');
+      document.querySelectorAll(selector).forEach((el) => {
+        el.value = newToken;
+      });
+      document.querySelectorAll('[data-csrf-hash]').forEach((el) => {
+        el.setAttribute('data-csrf-hash', newToken);
+      });
 
       // Sinkronkan token rotasi ke tab lain pada origin yang sama (tanpa mengubah $regenerate = true).
       if (!fromStorage) {
@@ -206,6 +226,21 @@
           this.updateCsrfToken(e.newValue, true);
         }
       });
+      // Pastikan seluruh form non-GET selalu memakai token CSRF terbaru tepat sebelum submit.
+      document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!form || !(form instanceof HTMLFormElement)) return;
+        const method = (form.getAttribute('method') || form.method || 'GET').toUpperCase();
+        if (method === 'GET' || method === 'HEAD') return;
+        const latest = this.getCsrfToken();
+        if (!latest) return;
+        const tokenName = this.getCsrfTokenName();
+        form
+          .querySelectorAll(`input[name="${CSS.escape(tokenName)}"], input[name="csrf_test_name"], input[data-jfn-csrf], input[type="hidden"][name^="csrf"]`)
+          .forEach((el) => {
+            el.value = latest;
+          });
+      }, true);
     },
 
     /* ------------------------------------------------------------------------
@@ -264,8 +299,19 @@
         }
       }
 
-      if (payload && payload.csrf_hash) {
-        this.updateCsrfToken(payload.csrf_hash);
+      const rotatedCsrfFromPayload = payload && (
+        (payload.csrf && payload.csrf.hash) ||
+        payload.csrf_hash ||
+        payload.csrf_token
+      );
+      if (rotatedCsrfFromPayload) {
+        this.updateCsrfToken(rotatedCsrfFromPayload);
+      }
+
+      if (response.ok && !headers.has('X-Jfn-Background-Poll') && !headers.has('X-Live-Refresh')) {
+        if (typeof this._notifyServerActivitySynced === 'function') {
+          this._notifyServerActivitySynced();
+        }
       }
 
       if (!response.ok) {
@@ -276,6 +322,7 @@
           404: 'Data dokumen atau referensi yang diminta tidak ditemukan.',
           409: 'Dokumen atau transaksi ini sudah diproses sebelumnya.',
           422: 'Validasi data gagal. Periksa kembali kolom yang ditandai merah.',
+          423: 'Layar terkunci karena tidak ada aktivitas selama 1 jam. Silakan buka kunci untuk melanjutkan.',
           500: 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.',
         };
 
@@ -284,7 +331,9 @@
           fallbackMessages[response.status] ||
           fallbackMessages[500];
 
-        if (response.status === 401) {
+        if (response.status === 423) {
+          this.redirectToLockScreen((payload && payload.lock_url) || this.config.lockScreenUrl);
+        } else if (response.status === 401) {
           this.showSessionExpiredModal(message);
         } else if (!options.silentError) {
           this.toast(message, response.status === 422 ? 'warning' : 'danger');
@@ -772,13 +821,24 @@
     },
 
     /* ------------------------------------------------------------------------
-     * 9. SESSION POLICY: ABSOLUTE 24 JAM + AUTO-LOGOUT IDLE 1 JAM
+     * 9. SESSION POLICY: ABSOLUTE 24 JAM + LOCK SCREEN IDLE 1 JAM
      * ------------------------------------------------------------------------ */
     _idleTimerId: null,
     _sessionLogoutTriggered: false,
+    _screenLockTriggered: false,
+
+    redirectToLockScreen(lockUrl) {
+      if (this._screenLockTriggered) return;
+      this._screenLockTriggered = true;
+      if (this._idleTimerId) {
+        clearInterval(this._idleTimerId);
+        this._idleTimerId = null;
+      }
+      window.location.replace(lockUrl || this.config.lockScreenUrl || '/auth/lock-screen');
+    },
 
     showSessionExpiredModal(
-      message = 'Sesi berakhir karena tidak ada aktivitas selama 1 jam. Silakan login kembali.'
+      message = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.'
     ) {
       let modalEl = document.getElementById('jfnSessionExpiredModal');
       if (!modalEl) {
@@ -829,25 +889,24 @@
       }
     },
 
-    _triggerAutoLogout(reason) {
-      if (this._sessionLogoutTriggered) return;
-      this._sessionLogoutTriggered = true;
+    _triggerIdleLock() {
+      if (this._screenLockTriggered || this._sessionLogoutTriggered) return;
+      this._screenLockTriggered = true;
       if (this._idleTimerId) {
         clearInterval(this._idleTimerId);
         this._idleTimerId = null;
       }
 
-      const notice = reason === 'SESSION_EXPIRED_24H' ? 'expired_24h' : 'idle';
-      const fallbackRedirect = `${this.config.loginUrl}${this.config.loginUrl.includes('?') ? '&' : '?'}session_notice=${notice}`;
+      const fallbackLockUrl = this.config.lockScreenUrl || '/auth/lock-screen';
 
       try {
-        localStorage.setItem(LS_LOGOUT_SIGNAL_KEY, `${reason}:${Date.now()}`);
+        localStorage.setItem(LS_LOCK_SIGNAL_KEY, String(Date.now()));
       } catch (_) {
         // ignore
       }
 
       const csrf = this.getCsrfToken();
-      fetch(this.config.idleLogoutUrl, {
+      fetch(this.config.lockSessionUrl || '/auth/lock-screen/lock', {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
@@ -856,52 +915,111 @@
           'X-Requested-With': 'XMLHttpRequest',
           ...(csrf ? { [this.config.csrfHeader]: csrf } : {}),
         },
-        body: JSON.stringify({ reason }),
+        body: JSON.stringify({
+          return_url: window.location.pathname + window.location.search,
+        }),
+      })
+        .then(async (res) => {
+          const ct = res.headers.get('content-type') || '';
+          const payload = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+          if (res.status === 401 && payload && payload.redirect_url) {
+            window.location.replace(payload.redirect_url);
+            return;
+          }
+          window.location.replace((payload && payload.lock_url) || fallbackLockUrl);
+        })
+        .catch(() => {
+          window.location.replace(fallbackLockUrl);
+        });
+    },
+
+    _triggerAbsoluteSessionExpire() {
+      if (this._sessionLogoutTriggered) return;
+      this._sessionLogoutTriggered = true;
+      if (this._idleTimerId) {
+        clearInterval(this._idleTimerId);
+        this._idleTimerId = null;
+      }
+
+      const fallbackRedirect = `${this.config.loginUrl}${this.config.loginUrl.includes('?') ? '&' : '?'}session_notice=expired_24h`;
+
+      try {
+        localStorage.setItem(LS_LOGOUT_SIGNAL_KEY, `SESSION_EXPIRED_24H:${Date.now()}`);
+      } catch (_) {
+        // ignore
+      }
+
+      const csrf = this.getCsrfToken();
+      fetch(this.config.sessionExpireUrl || '/auth/session/expire', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          ...(csrf ? { [this.config.csrfHeader]: csrf } : {}),
+        },
+        body: JSON.stringify({ reason: 'SESSION_EXPIRED_24H' }),
       })
         .then(async (res) => {
           const ct = res.headers.get('content-type') || '';
           const payload = ct.includes('application/json') ? await res.json().catch(() => null) : null;
           this.config.loginUrl = (payload && payload.redirect_url) || fallbackRedirect;
-          this.showSessionExpiredModal(reason === 'SESSION_EXPIRED_24H'
-            ? 'Sesi login sudah mencapai batas maksimum. Login kembali untuk melanjutkan.'
-            : 'Sesi berakhir karena tidak ada aktivitas. Login kembali untuk melanjutkan.');
+          this.showSessionExpiredModal('Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.');
         })
         .catch(() => {
           this.config.loginUrl = fallbackRedirect;
-          this.showSessionExpiredModal('Sesi berakhir. Login kembali untuk melanjutkan.');
+          this.showSessionExpiredModal('Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.');
         });
     },
 
     initIdleTimer() {
       if (!this.config.authenticated) return;
 
+      const DEFAULT_KEEP_ALIVE_THROTTLE_SEC = 180; // 3 menit (dalam rentang 2–5 menit)
       const serverNowMs = () => Date.now() + (this.config.serverClockOffsetMs || 0);
-      const idleTimeoutSeconds = Math.max(5, Math.floor((this.config.idleTimeoutMs || DEFAULT_IDLE_MS) / 1000));
-      const heartbeatThrottleMs = Math.min(300, Math.max(5, Math.floor(idleTimeoutSeconds / 3))) * 1000;
-      const idleEnabled = Boolean(this.config.autoLogoutEnabled);
+      const idleLockSeconds = Math.max(5, Math.floor((this.config.idleLockMs || DEFAULT_IDLE_MS) / 1000));
+      const keepAliveThrottleMs = Math.min(DEFAULT_KEEP_ALIVE_THROTTLE_SEC, Math.max(5, Math.floor(idleLockSeconds / 3))) * 1000;
+      const lockEnabled = Boolean(this.config.lockScreenEnabled);
 
       let lastActivityMs = Math.max(serverNowMs(), this._readLastActivityMs());
       let lastHeartbeatMs = serverNowMs();
       let dirtyActivitySinceHeartbeat = false;
+      let keepAliveInFlight = false;
       this._writeLastActivityMs(lastActivityMs);
 
-      const sendHeartbeat = () => {
-        if (this._sessionLogoutTriggered || !dirtyActivitySinceHeartbeat) return;
+      this._notifyServerActivitySynced = () => {
         const now = serverNowMs();
-        if (now - lastHeartbeatMs < heartbeatThrottleMs) return;
+        lastActivityMs = now;
+        lastHeartbeatMs = now;
+        dirtyActivitySinceHeartbeat = false;
+        this._writeLastActivityMs(now);
+      };
 
+      const sendKeepAlive = () => {
+        if (this._sessionLogoutTriggered || this._screenLockTriggered || !dirtyActivitySinceHeartbeat || keepAliveInFlight) return;
+        const now = serverNowMs();
+        if (now - lastHeartbeatMs < keepAliveThrottleMs) return;
+
+        keepAliveInFlight = true;
         dirtyActivitySinceHeartbeat = false;
         lastHeartbeatMs = now;
-        const csrf = this.getCsrfToken();
 
-        fetch(this.config.heartbeatUrl, {
+        const csrfName = this.getCsrfTokenName();
+        const csrf = this.getCsrfToken();
+        const url = this.config.keepAliveUrl || this.config.heartbeatUrl || '/auth/session/keep-alive';
+        const body = csrf ? `${encodeURIComponent(csrfName)}=${encodeURIComponent(csrf)}` : '';
+
+        fetch(url, {
           method: 'POST',
           credentials: 'same-origin',
           headers: {
             'Accept': 'application/json',
             'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
             ...(csrf ? { [this.config.csrfHeader]: csrf } : {}),
           },
+          body,
         })
           .then(async (res) => {
             const rotatedHeader = res.headers.get(this.config.csrfHeader);
@@ -909,44 +1027,69 @@
 
             const ct = res.headers.get('content-type') || '';
             const payload = ct.includes('application/json') ? await res.json().catch(() => null) : null;
-            if (payload && payload.csrf_hash) {
-              this.updateCsrfToken(payload.csrf_hash);
-            } else if (payload && payload.csrf && payload.csrf.hash) {
-              this.updateCsrfToken(payload.csrf.hash);
+            const rotatedBody = payload && (
+              (payload.csrf && payload.csrf.hash) ||
+              payload.csrf_hash ||
+              payload.csrf_token
+            );
+            if (rotatedBody) {
+              this.updateCsrfToken(rotatedBody);
+            }
+
+            if (res.ok && payload && payload.server_now_unix) {
+              this.config.serverClockOffsetMs = payload.server_now_unix * 1000 - Date.now();
+            }
+
+            if (res.status === 423) {
+              this.redirectToLockScreen((payload && payload.lock_url) || this.config.lockScreenUrl);
+              return;
             }
 
             if (res.status === 401) {
               const serverMsg = (payload && (payload.message || (payload.error && payload.error.message))) || '';
-              if (serverMsg && /perangkat lain/i.test(serverMsg)) {
-                this._sessionLogoutTriggered = true;
-                if (this._idleTimerId) {
-                  clearInterval(this._idleTimerId);
-                  this._idleTimerId = null;
-                }
-                this.showSessionExpiredModal(serverMsg);
-              } else if (serverMsg && /maksimal 1 hari|24 jam/i.test(serverMsg)) {
-                this._triggerAutoLogout('SESSION_EXPIRED_24H');
-              } else {
-                this._triggerAutoLogout('IDLE_TIMEOUT');
+              this._sessionLogoutTriggered = true;
+              if (this._idleTimerId) {
+                clearInterval(this._idleTimerId);
+                this._idleTimerId = null;
               }
+              this.showSessionExpiredModal(serverMsg || 'Sesi Anda telah berakhir. Silakan login kembali.');
+              return;
+            }
+
+            if (res.status === 403) {
+              // Coba sinkron ulang token CSRF terbaru dari tab lain dan jadwalkan ulang tanpa mengganggu form.
+              try {
+                const storedHash = window.localStorage.getItem('jfn_csrf_hash');
+                if (storedHash && storedHash !== csrf) {
+                  this.updateCsrfToken(storedHash, true);
+                }
+              } catch (_) {
+                // ignore storage errors
+              }
+              dirtyActivitySinceHeartbeat = true;
             }
           })
           .catch(() => {
             dirtyActivitySinceHeartbeat = true;
+            lastHeartbeatMs = 0;
+          })
+          .finally(() => {
+            keepAliveInFlight = false;
           });
       };
 
-      const recordRealActivity = () => {
-        if (this._sessionLogoutTriggered) return;
+      const recordRealActivity = (evt) => {
+        if (evt && evt.isTrusted === false) return;
+        if (this._sessionLogoutTriggered || this._screenLockTriggered) return;
         const now = serverNowMs();
         lastActivityMs = now;
         dirtyActivitySinceHeartbeat = true;
         this._writeLastActivityMs(now);
-        sendHeartbeat();
+        sendKeepAlive();
       };
 
       const checkSessionExpiry = () => {
-        if (this._sessionLogoutTriggered) return;
+        if (this._sessionLogoutTriggered || this._screenLockTriggered) return;
         const now = serverNowMs();
 
         if (
@@ -954,7 +1097,7 @@
           && this.config.loginStartedAtMs > 0
           && now - this.config.loginStartedAtMs > this.config.maxSessionMs
         ) {
-          this._triggerAutoLogout('SESSION_EXPIRED_24H');
+          this._triggerAbsoluteSessionExpire();
           return;
         }
         if (
@@ -969,7 +1112,12 @@
           }
         }
 
-        if (!idleEnabled) return;
+        // Flush aktivitas nyata yang tertahan throttle saat pengguna lanjut membaca/mengisi form.
+        if (dirtyActivitySinceHeartbeat && !keepAliveInFlight && (now - lastHeartbeatMs >= keepAliveThrottleMs)) {
+          sendKeepAlive();
+        }
+
+        if (!lockEnabled) return;
 
         const stored = this._readLastActivityMs();
         if (stored > lastActivityMs) {
@@ -977,58 +1125,31 @@
         }
 
         const idleMs = now - lastActivityMs;
-        if (idleMs >= idleTimeoutSeconds * 1000) {
-          this._triggerAutoLogout('IDLE_TIMEOUT');
-          return;
-        }
-        // Peringatan 2 menit sebelum sesi idle habis, dengan pilihan
-        // tetap login. Aktivitas apa pun menutup peringatan.
-        const warnBeforeMs = Math.min(120000, Math.floor(idleTimeoutSeconds * 1000 / 2));
-        if (idleTimeoutSeconds > 60 && idleMs >= idleTimeoutSeconds * 1000 - warnBeforeMs) {
-          if (!this._idleWarned) {
-            this._idleWarned = true;
-            const remainMin = Math.max(1, Math.round((idleTimeoutSeconds * 1000 - idleMs) / 60000));
-            if (window.JfnERP && window.JfnERP.confirm) {
-              window.JfnERP.confirm({
-                title: 'Sesi hampir berakhir',
-                message: 'Tidak ada aktivitas. Sesi berakhir sekitar ' + remainMin + ' menit lagi. Tetap login?',
-                confirmText: 'Tetap Login',
-                cancelText: 'Biarkan',
-                variant: 'primary',
-              }).then((ok) => {
-                this._idleWarned = false;
-                if (ok) recordRealActivity();
-              });
-            }
-          }
-        } else {
-          this._idleWarned = false;
+        if (idleMs >= idleLockSeconds * 1000) {
+          this._triggerIdleLock();
         }
       };
 
       window.addEventListener('storage', (e) => {
-        if (idleEnabled && e.key === LS_LAST_ACTIVITY_KEY && e.newValue) {
+        if (e.key === LS_LAST_ACTIVITY_KEY && e.newValue) {
           const synced = parseInt(e.newValue, 10);
           if (Number.isFinite(synced) && synced > lastActivityMs) {
             lastActivityMs = synced;
           }
         }
+        if (lockEnabled && e.key === LS_LOCK_SIGNAL_KEY && e.newValue) {
+          this.redirectToLockScreen(this.config.lockScreenUrl);
+        }
         if (e.key === LS_LOGOUT_SIGNAL_KEY && e.newValue) {
-          const reason = String(e.newValue).startsWith('SESSION_EXPIRED_24H')
-            ? 'SESSION_EXPIRED_24H'
-            : 'IDLE_TIMEOUT';
-          const notice = reason === 'SESSION_EXPIRED_24H' ? 'expired_24h' : 'idle';
-          this.config.loginUrl = `${this.config.loginUrl}${this.config.loginUrl.includes('?') ? '&' : '?'}session_notice=${notice}`;
+          this.config.loginUrl = `${this.config.loginUrl}${this.config.loginUrl.includes('?') ? '&' : '?'}session_notice=expired_24h`;
           this.showSessionExpiredModal('Sesi berakhir di tab lain. Login kembali untuk melanjutkan.');
         }
       });
 
-      if (idleEnabled) {
-        // Aktivitas nyata pengguna (SENGAJA tanpa 'mousemove' agar getaran mouse tidak mencegah auto-logout)
-        ['input', 'change', 'keydown', 'submit', 'click', 'scroll', 'touchstart', 'pointerdown'].forEach((evt) => {
-          window.addEventListener(evt, recordRealActivity, { passive: true });
-        });
-      }
+      // Aktivitas nyata pengguna (selalu aktif saat login, termasuk jika lock screen dimatikan; SENGAJA tanpa 'mousemove')
+      ['input', 'keydown', 'change', 'click', 'submit', 'touchstart'].forEach((evt) => {
+        window.addEventListener(evt, recordRealActivity, { passive: true, capture: true });
+      });
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
@@ -1036,7 +1157,7 @@
         }
       });
 
-      const pollMs = idleEnabled ? Math.min(15000, Math.max(1000, Math.floor((idleTimeoutSeconds * 1000) / 10))) : 15000;
+      const pollMs = lockEnabled ? Math.min(15000, Math.max(1000, Math.floor((idleLockSeconds * 1000) / 10))) : 15000;
       this._idleTimerId = setInterval(checkSessionExpiry, pollMs);
       checkSessionExpiry();
     },
@@ -1050,21 +1171,58 @@
       const toggleBtns = document.querySelectorAll('[data-jfn-sidebar-toggle]');
       if (!sidebar) return;
 
+      const STORAGE_KEY = 'jfn_sidebar_collapsed';
+      const isDesktop = () => window.innerWidth >= 992;
+
+      const syncAria = () => {
+        const expanded = isDesktop()
+          ? !document.body.classList.contains('jfn-sidebar-collapsed')
+          : sidebar.classList.contains('is-open');
+        toggleBtns.forEach((btn) => {
+          btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        });
+      };
+
       const closeSidebar = () => {
         sidebar.classList.remove('is-open');
         if (backdrop) backdrop.classList.remove('is-open');
+        syncAria();
       };
+
+      // Restore desktop collapsed preference
+      try {
+        if (isDesktop() && localStorage.getItem(STORAGE_KEY) === '1') {
+          document.body.classList.add('jfn-sidebar-collapsed');
+        }
+      } catch (e) {}
+      syncAria();
 
       toggleBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
-          sidebar.classList.toggle('is-open');
-          if (backdrop) backdrop.classList.toggle('is-open');
+          if (isDesktop()) {
+            const collapsed = document.body.classList.toggle('jfn-sidebar-collapsed');
+            try {
+              localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
+            } catch (e) {}
+          } else {
+            sidebar.classList.toggle('is-open');
+            if (backdrop) backdrop.classList.toggle('is-open');
+          }
+          syncAria();
         });
       });
 
       if (backdrop) {
         backdrop.addEventListener('click', closeSidebar);
       }
+
+      window.addEventListener('resize', () => {
+        if (isDesktop()) {
+          sidebar.classList.remove('is-open');
+          if (backdrop) backdrop.classList.remove('is-open');
+        }
+        syncAria();
+      });
     },
 
     _positionFloating(triggerEl, panelEl, alignRight = false, matchTriggerWidth = false) {
@@ -1494,6 +1652,11 @@
             cache: 'no-store',
           });
 
+          if (res.status === 423) {
+            stopped = true;
+            this.redirectToLockScreen();
+            return;
+          }
           if (res.status === 401 || (res.redirected && res.url && res.url.includes('/login'))) {
             stopped = true;
             return;
@@ -1574,8 +1737,8 @@
     const bodyDomain = ds.jfnDomain || 'SYS';
     const loginUrl = ds.jfnLoginUrl || '/login';
     const authenticated = ds.jfnAuthenticated === '1';
-    const autoLogoutEnabled = ds.autoLogoutEnabled !== '0';
-    const idleTimeoutSec = parseInt(ds.idleTimeoutSeconds || ds.jfnIdleTimeoutSeconds || '30', 10) || 30;
+    const lockScreenEnabled = ds.lockScreenEnabled !== '0';
+    const idleLockSec = parseInt(ds.idleLockSeconds || ds.jfnIdleLockSeconds || '3600', 10) || 3600;
     const maxSessionSec = parseInt(ds.jfnMaxSessionSeconds || '86400', 10) || 86400;
     const loginStartedAtSec = parseInt(ds.jfnLoginStartedAt || '0', 10) || 0;
     const serverNowSec = parseInt(ds.jfnServerNow || '0', 10) || 0;
@@ -1586,13 +1749,16 @@
       domain: bodyDomain,
       loginUrl,
       authenticated,
-      autoLogoutEnabled,
-      idleTimeoutMs: idleTimeoutSec * 1000,
+      lockScreenEnabled,
+      idleLockMs: idleLockSec * 1000,
       maxSessionMs: maxSessionSec * 1000,
       loginStartedAtMs: loginStartedAtSec > 0 ? loginStartedAtSec * 1000 : 0,
       serverClockOffsetMs,
-      heartbeatUrl: ds.jfnHeartbeatUrl || '/auth/session/heartbeat',
-      idleLogoutUrl: ds.jfnIdleLogoutUrl || '/auth/session/idle-logout',
+      keepAliveUrl: ds.jfnKeepAliveUrl || ds.jfnHeartbeatUrl || '/auth/session/keep-alive',
+      heartbeatUrl: ds.jfnHeartbeatUrl || ds.jfnKeepAliveUrl || '/auth/session/keep-alive',
+      lockScreenUrl: ds.jfnLockScreenUrl || '/auth/lock-screen',
+      lockSessionUrl: ds.jfnLockSessionUrl || '/auth/lock-screen/lock',
+      sessionExpireUrl: ds.jfnSessionExpireUrl || '/auth/session/expire',
     });
   });
 })(window, document);

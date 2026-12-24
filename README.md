@@ -56,7 +56,7 @@ Sistem diimplementasikan sebagai **Modular Monolith** dengan **53 tabel PostgreS
 
 | Kode | Modul (`app/Modules/`) | Kepemilikan Data Utama | Layanan & Implementasi Utama |
 | :--- | :--- | :--- | :--- |
-| **Core** *(12 Tabel)* | `app/Modules/Core` — Core System & Shared Master | `users` (MFA Hybrid, TOTP, Single Session), `roles`, `permissions`, `email_otp_codes`, `user_recovery_codes`, `document_sequences` (termasuk `QCI`), `master_log_activities`, `units`, `items` (`FG`/`RM`/`JASA`/`QC_CONSUMABLE`), `item_unit_conversions`, `customers` | MFA Hybrid 3 faktor (**Email OTP**, **TOTP Authenticator RFC 6238**, **PIN 6 digit**), Recovery Code khusus `admin_master`, Single Active Session (`active_session_token`), Auto-Logout per user (`auto_logout_enabled`), Timezone `Asia/Jakarta`, RBAC 9 peran, Audit Trail *append-only* |
+| **Core** *(12 Tabel)* | `app/Modules/Core` — Core System & Shared Master | `users` (MFA Hybrid, TOTP, Single Session), `roles`, `permissions`, `email_otp_codes`, `user_recovery_codes`, `document_sequences` (termasuk `QCI`), `master_log_activities`, `units`, `items` (`FG`/`RM`/`JASA`/`QC_CONSUMABLE`), `item_unit_conversions`, `customers` | MFA Hybrid 3 faktor (**Email OTP**, **TOTP Authenticator RFC 6238**, **PIN 6 digit**), Recovery Code khusus `admin_master`, Single Active Session (`active_session_token`), Lock Screen idle 1 jam (`auth.idleLockSeconds`), Timezone `Asia/Jakarta`, RBAC 9 peran, Audit Trail *append-only* |
 | **D1** *(7 Tabel)* | `app/Modules/D1` — Sales & Procurement | Margin jual standar (`item_selling_prices`), skema diskon 1 tabel (`discount_schemes` + `tiers jsonb`), harga reject (`reject_price_schemes`), `sales_orders` & `sales_order_items` (multi-satuan jual & `*_base`), `sales_returns`, laporan | Data SO *Approved/Partially Delivered* (`qty_ordered_base`), approval berjenjang & batas kredit, status retur, pembaruan progres kirim, laporan penjualan & laba rugi |
 | **D2** *(14 Tabel)* | `app/Modules/D2` — Warehouse & Inventory | `warehouses`, `batches`, `rm_receivings`, `spbb_documents` (item fisik `RM`/`QC_CONSUMABLE`), `ir_receipts`, `return_receipts`, `do_dispatch_allocations`, `stock_balances` (*row-lock* `SELECT ... FOR UPDATE`), `stock_ledger` | RM Receiving mendukung tipe supplier **`PERUSAHAAN`** & **`UMKM`** (tanpa dokumen supplier), SPBB FEFO netto (potong sisa `WH-PROD`), Rekap Saldo terkelompok per Item, Export PDF berkop resmi (A4 Landscape untuk SPBB satuan/per PRO/rekap PRO) |
 | **D3** *(9 Tabel)* | `app/Modules/D3` — Production | `item_standard_costs` (`RM` & `JASA`), `bom_headers`, `bom_levels`, `bom_items` (`RM` & `JASA`), `production_orders`, `work_orders` (`qc_status`), `wo_bom_snapshots`, `pro_results` | Rilis PRO/SPBB awal per WO, pencatatan meteran utilitas awal/akhir (`meter_start`/`meter_end`), pencatatan sisa bahan `WH-PROD`, estimasi & rekap HPP bersih *real-time* |
@@ -102,7 +102,7 @@ Hal-hal berikut berada di luar cakupan rilis saat ini: modul PR/PO (*backlog* fa
 - **Kebijakan Sesi**:
   - **Single Active Session** (`active_session_token`): satu akun hanya dapat memiliki 1 sesi aktif pada satu waktu (login baru memvalidasi ulang/menggantikan token sesi sebelumnya).
   - **Batas Sesi Absolut**: maksimal **1 hari (24 jam / 86.400 detik)** melalui `AUTH_SESSION_MAX_LIFETIME_SECONDS = 86400`.
-  - **Auto-Logout Idle**: dapat dikonfigurasi melalui `.env` (`AUTH_SESSION_IDLE_TIMEOUT_SECONDS`, default template `1800` detik; dapat disetel `30` detik untuk pengujian cepat atau `3600` detik untuk operasional) serta dilengkapi *toggle* aktif/nonaktif mandiri per pengguna (`auto_logout_enabled`).
+  - **Lock Screen Idle (1 Jam)**: dapat dikonfigurasi melalui `.env` (`auth.idleLockSeconds`, default `3600` detik / 1 jam; dapat disetel mis. `10` detik untuk pengujian cepat). Saat batas idle tercapai, layar dikunci di sisi server tanpa menghapus sesi pengguna dan hanya dapat dibuka dengan PIN 6 digit (atau pengguna memilih Keluar / Ganti Akun). Pengguna juga dapat mematikan fitur ini secara mandiri di menu **Pengaturan**.
 - **Keamanan Aplikasi 6 Pilar**:
   1. **CSRF Protection**: Token CSRF wajib pada seluruh form HTML & request AJAX (`X-CSRF-TOKEN`).
   2. **Anti-XSS**: *Output escaping* konsisten menggunakan `esc()` di sisi server (PHP/View) dan manipulasi DOM aman via `textContent` di sisi klien (JavaScript).
@@ -239,7 +239,7 @@ AUTH_EMAIL_OTP_ENABLED = false
 AUTH_EMAIL_OTP_TTL_SECONDS = 60
 AUTH_EMAIL_OTP_COOLDOWN_SECONDS = 60
 AUTH_SESSION_MAX_LIFETIME_SECONDS = 86400
-AUTH_SESSION_IDLE_TIMEOUT_SECONDS = 3600   # Default template: 1800 / 3600 detik untuk operasional
+auth.idleLockSeconds = 3600               # Default 3600 detik (1 jam) sebelum layar terkunci
 
 # Notifikasi Real-Time Lintas Peran
 NOTIF_POLL_INTERVAL_SECONDS = 10
@@ -321,7 +321,7 @@ Sesuai `app/Database/Seeds/MasterDataSeeder.php`, sistem menyiapkan **9 peran in
 > - Seluruh password, **PIN**, *recovery code*, dan kode OTP di basis data disimpan dalam bentuk hash `bcrypt`, sedangkan rahasia TOTP dienkripsi dengan `encryption.key`.
 > - **Uji Onboarding Akun Baru (`sales_baru`, `mfa_enabled = false`)**: saat login pertama kali, pengguna wajib mengatur **PIN** 6 digit sebelum masuk ke dashboard; setelah tersimpan, `mfa_enabled` otomatis menjadi `true`.
 > - **Login Berikutnya (`mfa_enabled = true`)**: mendukung **Email OTP** (TTL 60 detik), **TOTP Authenticator** (30 detik, anti-replay), atau **PIN** 6 digit. Khusus peran `admin_master` tersedia **Recovery Code** sekali pakai (`REC-ADMIN-001` pada data *seeder*).
-> - Pengguna dapat mengganti **PIN** secara mandiri dan mengatur *toggle* **Auto-Logout Idle** melalui menu **Keamanan Akun**.
+> - Pengguna dapat mengganti **PIN** secara mandiri dan mengelola **Authenticator (TOTP)** melalui menu **Keamanan Akun**.
 
 ---
 
@@ -583,7 +583,7 @@ psql -U postgres -h localhost -p 5432 -d scm_jfn_dev -f scm_jfn_dev_backup.sql
 | **Kode MFA Email OTP tidak masuk / kedaluwarsa** | `AUTH_EMAIL_OTP_ENABLED` masih `false`, kredensial SMTP salah, atau melewati TTL **60 detik** | Pastikan konfigurasi SMTP di `.env` benar dan `AUTH_EMAIL_OTP_ENABLED = true`. Untuk mode offline/alternatif, gunakan **PIN** 6 digit atau **TOTP Authenticator** (serta Recovery Code khusus `admin_master`). |
 | **Kode TOTP Authenticator selalu gagal / tidak aktif** | `encryption.key` kosong, jam perangkat selisih, atau kode sudah dipakai (*anti-replay*) | Jalankan `php spark key:generate` lalu jalankan ulang *seeder* bila memakai `admin_jfn`. Pastikan waktu server & perangkat sinkron dalam zona **`Asia/Jakarta`** dan tunggu jendela 30 detik berikutnya bila kode sama baru saja digunakan. |
 | **Waktu transaksi / notifikasi meleset 7 jam** | Konfigurasi timezone aplikasi atau PHP masih `UTC` | Pastikan `app.appTimezone = 'Asia/Jakarta'` aktif di `.env` dan `app/Config/App.php`, serta `date.timezone = Asia/Jakarta` pada `php.ini`. |
-| **User tiba-tiba keluar (logout otomatis) saat pengujian** | `AUTH_SESSION_IDLE_TIMEOUT_SECONDS` disetel singkat (mis. `30` detik), melewati batas absolut **1 hari (86.400 detik)**, atau login di perangkat lain (*Single Active Session*) | Sesuaikan `AUTH_SESSION_IDLE_TIMEOUT_SECONDS` di `.env` (mis. `1800` / `3600` detik untuk operasional) atau nonaktifkan sementara *toggle* **Auto-Logout Idle** pada menu **Keamanan Akun**. |
+| **Layar tiba-tiba terkunci (Lock Screen) atau sesi berakhir saat pengujian** | `auth.idleLockSeconds` disetel singkat (mis. `10` detik), melewati batas absolut **1 hari (86.400 detik)**, atau login di perangkat lain (*Single Active Session*) | Masukkan PIN 6 digit pada halaman Lock Screen untuk melanjutkan, matikan sementara di menu **Pengaturan**, atau sesuaikan `auth.idleLockSeconds` di `.env` (default `3600` detik untuk operasional). |
 | **Error izin tulis pada `writable/`** | Folder `writable/cache`, `logs`, `session`, atau `uploads` tidak dapat ditulis web server | Berikan izin tulis yang sesuai pada direktori `writable/` (misalnya `chmod -R 775 writable/` pada Linux). |
 | **Halaman 404 atau struktur folder `app/` terekspos** | `DocumentRoot` web server mengarah ke root proyek, bukan ke `public/` | Ubah `DocumentRoot` Apache atau `root` Nginx agar menunjuk langsung ke folder `public/` dan aktifkan `mod_rewrite`. |
 | **Error validasi CSRF / Cookie tidak tersimpan di lokal** | Atribut `Secure` cookie aktif saat mengakses lewat `http://localhost` atau header `X-CSRF-TOKEN` hilang pada AJAX | Sesuaikan `cookie.secure` di `.env` untuk HTTP lokal dan sertakan token CSRF pada setiap form maupun header `X-CSRF-TOKEN` request AJAX. |

@@ -33,9 +33,9 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
     <div class="jfn-page-actions">
         <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
         <a href="<?= site_url('master/export/discount_schemes') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-download"></i> Unduh CSV
+            <i class="bi bi-file-earmark-excel"></i> Export Excel
         </a>
-        <?php if (in_array((string) session()->get('role_code'), ['sales', 'manager_so', 'manajemen'], true)): ?>
+        <?php if (in_array((string) session()->get('role_code'), ['sales', 'manager_sales', 'manajemen'], true)): ?>
             <a href="<?= site_url('master/export/discount_schemes/pdf') . ($qs !== '' ? '?' . $qs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
                 <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
             </a>

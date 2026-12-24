@@ -15,16 +15,16 @@ use Throwable;
 class DiscountSchemeService
 {
     /**
-     * SRS Tabel 2.3 (UC-05): admin_master (CRUD), manager_so (CRU), sales (R).
+     * SRS Tabel 2.3 (UC-05): admin_master (CRUD), manager_sales (CRU), sales (R).
      *
      * @var list<string>
      */
-    public const READ_ROLES = ['admin_master', 'manager_so', 'sales'];
+    public const READ_ROLES = ['admin_master', 'manager_sales', 'sales'];
 
     /**
      * @var list<string>
      */
-    public const WRITE_ROLES = ['admin_master', 'manager_so'];
+    public const WRITE_ROLES = ['admin_master', 'manager_sales'];
 
     /**
      * @var list<string>

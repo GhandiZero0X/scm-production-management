@@ -130,21 +130,21 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
                 </button>
             </div>
 
-            <div class="jfn-table-wrap">
-                <table class="jfn-table">
+            <div class="jfn-so-fit-wrap">
+                <table class="jfn-table jfn-so-fit-table w-100 mb-0">
                     <thead>
                         <tr>
-                            <th>Item FG *</th>
-                            <th>Satuan Jual *</th>
-                            <th class="jfn-num">Qty *</th>
-                            <th class="jfn-num">Est. HPP</th>
-                            <th class="jfn-num">Floor Price</th>
-                            <th class="jfn-num">Harga Normal</th>
-                            <th class="jfn-num">Diskon</th>
-                            <th class="jfn-num">Harga Netto/Unit</th>
-                            <th class="jfn-num">Subtotal Netto</th>
-                            <th>Zona</th>
-                            <th class="text-center">Hapus</th>
+                            <th style="width:16%;">Item FG *</th>
+                            <th style="width:10%;">Satuan *</th>
+                            <th class="jfn-num" style="width:6.5%;">Qty *</th>
+                            <th class="jfn-num" style="width:9%;">Est. HPP</th>
+                            <th class="jfn-num" style="width:9%;">Floor Price</th>
+                            <th class="jfn-num" style="width:9%;">Harga Normal</th>
+                            <th class="jfn-num" style="width:10.5%;">Diskon</th>
+                            <th class="jfn-num" style="width:9%;">Netto/Unit</th>
+                            <th class="jfn-num" style="width:9.5%;">Subtotal Netto</th>
+                            <th class="text-center" style="width:7.5%;">Zona</th>
+                            <th class="text-center" style="width:4%;">Aksi</th>
                         </tr>
                     </thead>
                     <tbody id="soItemsBody"></tbody>
@@ -167,13 +167,13 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
                 </div>
                 <div class="col-md-3">
                     <div class="p-3 border" style="background-color:#F8FAFC; border-radius:4px;">
-                        <div class="jfn-caption">Eksposur Berjalan</div>
+                        <div class="jfn-caption">Limit Terpakai Saat Ini (Piutang)</div>
                         <div class="fw-bold jfn-mono" id="soCredExposure">Rp 0</div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="p-3 border" style="background-color:#F8FAFC; border-radius:4px;">
-                        <div class="jfn-caption">Proyeksi Setelah SO Ini</div>
+                        <div class="jfn-caption">Limit Terpakai Setelah SO Ini</div>
                         <div class="fw-bold jfn-mono" id="soCredProjected">Rp 0</div>
                     </div>
                 </div>

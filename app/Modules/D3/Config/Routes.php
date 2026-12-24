@@ -83,10 +83,10 @@ $routes->get('production/results/(:num)', '\App\Modules\D3\Controllers\ProResult
 
 // Laporan Produksi, Pemakaian Bahan & Rekap HPP (UC-27, UC-29, API-20)
 $routes->get('reports/production-hpp', '\App\Modules\D3\Controllers\ProductionReports::productionHpp', ['filter' => 'auth:any,d3.ppic.manage,d1.so.approve,d1.report.laba_rugi']);
-$routes->get('reports/production-hpp/export.csv', '\App\Modules\D3\Controllers\ProductionReports::exportProductionHppCsv', ['filter' => 'auth:any,d3.ppic.manage,d1.so.approve,d1.report.laba_rugi']);
+$routes->get('reports/production-hpp/export.xlsx', '\App\Modules\D3\Controllers\ProductionReports::exportProductionHppExcel', ['filter' => 'auth:any,d3.ppic.manage,d1.so.approve,d1.report.laba_rugi']);
 $routes->get('reports/production-hpp/export.pdf', '\App\Modules\D3\Controllers\ProductionReports::exportProductionHppPdf', ['filter' => 'auth:any,d3.ppic.manage,d1.so.approve,d1.report.laba_rugi']);
 $routes->get('reports/material-usage', '\App\Modules\D3\Controllers\ProductionReports::materialUsage', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
-$routes->get('reports/material-usage/export.csv', '\App\Modules\D3\Controllers\ProductionReports::exportMaterialUsageCsv', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
+$routes->get('reports/material-usage/export.xlsx', '\App\Modules\D3\Controllers\ProductionReports::exportMaterialUsageExcel', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('reports/material-usage/export.pdf', '\App\Modules\D3\Controllers\ProductionReports::exportMaterialUsagePdf', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
 $routes->get('api/v1/production/hpp-summary', '\App\Modules\D3\Controllers\Api\ProController::hppSummary', ['filter' => 'auth:any,d3.ppic.manage,d1.so.approve,d1.report.laba_rugi']);
 

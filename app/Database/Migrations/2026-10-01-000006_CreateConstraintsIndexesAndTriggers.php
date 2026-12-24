@@ -28,6 +28,8 @@ class CreateConstraintsIndexesAndTriggers extends Migration
         ['item_unit_conversions', 'chk_item_unit_conv_pos', 'conversion_factor > 0'],
         ['customers', 'chk_cust_credit_limit', 'credit_limit >= 0'],
         ['customers', 'chk_cust_payment_term', 'payment_term_days >= 0'],
+        ['customers', 'chk_cust_temp_credit_limit', 'temp_credit_limit IS NULL OR temp_credit_limit > 0'],
+        ['customers', 'chk_cust_temp_limit_dates', 'temp_limit_start IS NULL OR temp_limit_end IS NULL OR temp_limit_end >= temp_limit_start'],
         // D1 Sales & Procurement
         ['item_selling_prices', 'chk_sell_margin_pos', 'standard_margin_pct > 0'],
         ['discount_schemes', 'chk_disc_method', "method IN ('PROGRESIF','ALL_UNIT')"],

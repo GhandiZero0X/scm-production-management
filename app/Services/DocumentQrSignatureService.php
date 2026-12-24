@@ -161,6 +161,20 @@ final class DocumentQrSignatureService
     }
 
     /**
+     * Respons standar saat verifikasi QR tidak valid (tanpa membocorkan data dokumen apapun).
+     *
+     * @return array{valid: bool, status_label: string, reason: string}
+     */
+    private static function invalidQrResult(): array
+    {
+        return [
+            'valid'        => false,
+            'status_label' => 'Dokumen Tidak Valid',
+            'reason'       => 'File tidak dapat diverifikasi oleh sistem.',
+        ];
+    }
+
+    /**
      * Verifikasi token HMAC dari URL QR scan secara real-time terhadap database.
      *
      * @return array<string, mixed>
@@ -172,16 +186,16 @@ final class DocumentQrSignatureService
         $cleanSig   = strtolower(trim($providedSig));
 
         if (! isset(self::ALLOWED_ENTITIES[$normEntity])) {
-            return ['valid' => false, 'reason' => 'Jenis dokumen tidak dikenali.'];
+            return self::invalidQrResult();
         }
 
         $meta = self::ALLOWED_ENTITIES[$normEntity];
         if (! isset($meta['roles'][$normRole])) {
-            return ['valid' => false, 'reason' => 'Peran penandatangan tidak dikenali.'];
+            return self::invalidQrResult();
         }
 
         if ($entityId <= 0 || $cleanSig === '') {
-            return ['valid' => false, 'reason' => 'Parameter verifikasi tidak lengkap.'];
+            return self::invalidQrResult();
         }
 
         $conn     = $db ?? Database::connect();
@@ -204,12 +218,12 @@ final class DocumentQrSignatureService
         )->getRowArray();
 
         if (! is_array($row)) {
-            return ['valid' => false, 'reason' => 'Dokumen tidak ditemukan di sistem.'];
+            return self::invalidQrResult();
         }
 
         $signerId = (int) ($row['signer_user_id'] ?? 0);
         if ($signerId <= 0) {
-            return ['valid' => false, 'reason' => 'Dokumen belum ditandatangani oleh peran tersebut.'];
+            return self::invalidQrResult();
         }
 
         $docNumber = (string) ($row['doc_number'] ?? '');
@@ -226,11 +240,14 @@ final class DocumentQrSignatureService
             $docStatus
         );
 
-        $isMatch = hash_equals($expectedSig, $cleanSig);
+        if (! hash_equals($expectedSig, $cleanSig)) {
+            return self::invalidQrResult();
+        }
 
         return [
-            'valid'            => $isMatch,
-            'reason'           => $isMatch ? 'Tanda tangan elektronik sah dan sesuai dengan data sistem.' : 'Kode verifikasi tidak cocok — dokumen kemungkinan telah berubah atau dipalsukan.',
+            'valid'            => true,
+            'status_label'     => 'DOKUMEN TERDAFTAR DI SISTEM',
+            'reason'           => 'Tanda tangan elektronik sah dan sesuai dengan data sistem.',
             'entity_type'      => $normEntity,
             'entity_label'     => $meta['label'],
             'document_number'  => $docNumber,

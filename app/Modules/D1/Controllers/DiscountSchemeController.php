@@ -324,7 +324,7 @@ class DiscountSchemeController extends BaseController
     private function resolveActiveMenu(string $roleCode): string
     {
         return match ($roleCode) {
-            'manager_so' => 'mso_discount_3zona',
+            'manager_sales' => 'mso_discount_3zona',
             'sales'      => 'sales_discount',
             default      => 'admin_discounts',
         };

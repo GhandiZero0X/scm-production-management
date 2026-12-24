@@ -361,64 +361,57 @@ final class AuthServiceTest extends CIUnitTestCase
         }
     }
 
-    public function testIdleTimeoutThirtySecondsAndAbsoluteLifetime24HoursProduceVal009AndClearToken(): void
+    public function testIdleLockThirtySecondsAndAbsoluteLifetime24Hours(): void
     {
-        $prevIdle = getenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS');
-        $_ENV['AUTH_SESSION_IDLE_TIMEOUT_SECONDS']    = '30';
-        $_SERVER['AUTH_SESSION_IDLE_TIMEOUT_SECONDS'] = '30';
-        putenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS=30');
+        $prevIdle = getenv('auth.idleLockSeconds');
+        unset($_ENV['auth.idleLockSeconds'], $_SERVER['auth.idleLockSeconds']);
+        putenv('auth.idleLockSeconds');
+
+        // Default is 3600 seconds (1 hour)
+        $defaultService = $this->makeService();
+        $this->assertSame(3600, $defaultService->getIdleLockSeconds());
+
+        $_ENV['auth.idleLockSeconds']    = '30';
+        $_SERVER['auth.idleLockSeconds'] = '30';
+        putenv('auth.idleLockSeconds=30');
 
         try {
             $service = $this->makeService();
+            $this->assertSame(30, $service->getIdleLockSeconds());
             $login   = $service->verifyMfa(2, 'pin', '123456', false);
             $token   = (string) $login['session_data']['session_token'];
             $this->assertNotNull($this->repo->users[2]['active_session_token']);
-            $this->assertTrue($login['session_data']['auto_logout_enabled']);
+            $this->assertFalse($login['session_data']['screen_locked']);
 
-            // Exactly 30s idle is still valid
-            $service->checkIdleTimeout($this->nowTs - 30, [
+            // Exactly 30s idle is NOT locked yet
+            $this->assertFalse($service->isIdleLockExceeded($this->nowTs - 30));
+
+            // 31s triggers lock (session token stays intact)
+            $this->assertTrue($service->isIdleLockExceeded($this->nowTs - 31));
+            $this->assertNotNull($this->repo->users[2]['active_session_token']);
+
+            // recordScreenLocked logs AUTH / SCREEN_LOCKED / SUCCESS without destroying token
+            $service->recordScreenLocked([
+                'user_id'   => 2,
+                'username'  => 'sales_jfn',
+                'role_code' => 'sales',
+            ], ['ip_address' => '10.0.0.10']);
+            $this->assertNotNull($this->repo->users[2]['active_session_token']);
+
+            // Absolute 24h lifetime: 86400s valid, 86401s throws VAL-009 and clears active_session_token
+            $service->checkAbsoluteSessionLifetime($this->nowTs - 86400, [
                 'user_id'       => 2,
                 'username'      => 'sales_jfn',
                 'role_code'     => 'sales',
                 'session_token' => $token,
             ]);
 
-            // 31s triggers VAL-009, clears active_session_token, and logs LOGOUT (IDLE_TIMEOUT, idle_seconds=30)
-            try {
-                $service->checkIdleTimeout($this->nowTs - 31, [
-                    'user_id'       => 2,
-                    'username'      => 'sales_jfn',
-                    'role_code'     => 'sales',
-                    'session_token' => $token,
-                ]);
-                $this->fail('Expected VAL-009 for idle timeout');
-            } catch (DomainValidationException $e) {
-                $this->assertSame('VAL-009', $e->getErrorCode());
-                $this->assertStringContainsString('30 detik', $e->getMessage());
-            }
-            $this->assertNull($this->repo->users[2]['active_session_token']);
-            $this->assertNull($this->repo->users[2]['active_session_updated_at']);
-
-            // Re-login and test absolute 24h lifetime
-            $login2 = $service->verifyMfa(2, 'pin', '123456', false);
-            $token2 = (string) $login2['session_data']['session_token'];
-            $this->assertNotNull($this->repo->users[2]['active_session_token']);
-
-            // Exactly 86400s is still valid
-            $service->checkAbsoluteSessionLifetime($this->nowTs - 86400, [
-                'user_id'       => 2,
-                'username'      => 'sales_jfn',
-                'role_code'     => 'sales',
-                'session_token' => $token2,
-            ]);
-
-            // 86401s triggers VAL-009, clears active_session_token, and logs LOGOUT (SESSION_EXPIRED_24H)
             try {
                 $service->checkAbsoluteSessionLifetime($this->nowTs - 86401, [
                     'user_id'       => 2,
                     'username'      => 'sales_jfn',
                     'role_code'     => 'sales',
-                    'session_token' => $token2,
+                    'session_token' => $token,
                 ]);
                 $this->fail('Expected VAL-009 for 24h absolute lifetime');
             } catch (DomainValidationException $e) {
@@ -427,29 +420,32 @@ final class AuthServiceTest extends CIUnitTestCase
             $this->assertNull($this->repo->users[2]['active_session_token']);
             $this->assertNull($this->repo->users[2]['active_session_updated_at']);
 
+            $lockLogs = array_values(array_filter($this->audit->records, static fn ($r) => $r['action'] === 'SCREEN_LOCKED'));
+            $this->assertCount(1, $lockLogs);
+            $this->assertSame('IDLE_LOCK', $lockLogs[0]['payload']['reason']);
+            $this->assertSame(30, $lockLogs[0]['payload']['idle_seconds']);
+
             $logoutLogs = array_values(array_filter($this->audit->records, static fn ($r) => $r['action'] === 'LOGOUT'));
-            $this->assertCount(2, $logoutLogs);
-            $this->assertSame('IDLE_TIMEOUT', $logoutLogs[0]['payload']['reason']);
-            $this->assertSame(30, $logoutLogs[0]['payload']['idle_seconds']);
-            $this->assertSame('SESSION_EXPIRED_24H', $logoutLogs[1]['payload']['reason']);
+            $this->assertCount(1, $logoutLogs);
+            $this->assertSame('SESSION_EXPIRED_24H', $logoutLogs[0]['payload']['reason']);
         } finally {
             if ($prevIdle === false) {
-                unset($_ENV['AUTH_SESSION_IDLE_TIMEOUT_SECONDS'], $_SERVER['AUTH_SESSION_IDLE_TIMEOUT_SECONDS']);
-                putenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS');
+                unset($_ENV['auth.idleLockSeconds'], $_SERVER['auth.idleLockSeconds']);
+                putenv('auth.idleLockSeconds');
             } else {
-                $_ENV['AUTH_SESSION_IDLE_TIMEOUT_SECONDS']    = $prevIdle;
-                $_SERVER['AUTH_SESSION_IDLE_TIMEOUT_SECONDS'] = $prevIdle;
-                putenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS=' . $prevIdle);
+                $_ENV['auth.idleLockSeconds']    = $prevIdle;
+                $_SERVER['auth.idleLockSeconds'] = $prevIdle;
+                putenv('auth.idleLockSeconds=' . $prevIdle);
             }
         }
     }
 
-    public function testAuthFilterAutoLogoutToggleAndAbsoluteLifetime(): void
+    public function testAuthFilterIdleLockScreenAndAbsoluteLifetime(): void
     {
-        $prevIdle = getenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS');
-        $_ENV['AUTH_SESSION_IDLE_TIMEOUT_SECONDS']    = '30';
-        $_SERVER['AUTH_SESSION_IDLE_TIMEOUT_SECONDS'] = '30';
-        putenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS=30');
+        $prevIdle = getenv('auth.idleLockSeconds');
+        $_ENV['auth.idleLockSeconds']    = '30';
+        $_SERVER['auth.idleLockSeconds'] = '30';
+        putenv('auth.idleLockSeconds=30');
 
         $this->nowTs = time();
         $service     = $this->makeService();
@@ -463,45 +459,78 @@ final class AuthServiceTest extends CIUnitTestCase
             $login1      = $service->verifyMfa(2, 'pin', '123456', false);
             $oldActivity = time() - 10;
             $session->set(array_merge($login1['session_data'], [
-                'login_started_at'    => time() - 60,
-                'last_activity'       => $oldActivity,
-                'auto_logout_enabled' => true,
+                'login_started_at' => time() - 60,
+                'last_activity'    => $oldActivity,
+                'screen_locked'    => false,
             ]));
             $pollReq = new IncomingRequest($appConfig, new SiteURI($appConfig, 'api/v1/notifications'), null, new UserAgent());
             Services::injectMock('request', $pollReq);
             $this->assertNull($filter->before($pollReq));
             $this->assertSame($oldActivity, $session->get('last_activity'));
 
-            // 2. auto_logout_enabled = true & idle > 30s -> API 401 + clears active_session_token
+            // 2. Idle > 30s with lock_screen_enabled = true -> API 423 Locked, keeps session & active_session_token
             $session->set(array_merge($login1['session_data'], [
                 'login_started_at'    => $this->nowTs - 120,
                 'last_activity'       => $this->nowTs - 35,
-                'auto_logout_enabled' => true,
+                'lock_screen_enabled' => true,
+                'screen_locked'       => false,
             ]));
             $apiReq = new IncomingRequest($appConfig, new SiteURI($appConfig, 'api/v1/auth/me'), null, new UserAgent());
             Services::injectMock('request', $apiReq);
-            $respIdle = $filter->before($apiReq);
-            $this->assertInstanceOf(ResponseInterface::class, $respIdle);
-            $this->assertSame(401, $respIdle->getStatusCode());
-            $this->assertNull($this->repo->users[2]['active_session_token']);
+            $respLocked = $filter->before($apiReq);
+            $this->assertInstanceOf(ResponseInterface::class, $respLocked);
+            $this->assertSame(423, $respLocked->getStatusCode());
+            $lockedBody = json_decode((string) $respLocked->getBody(), true);
+            $this->assertTrue($lockedBody['locked'] ?? false);
+            $this->assertTrue($session->get('screen_locked'));
+            $this->assertGreaterThan(0, (int) $session->get('locked_at'));
+            $this->assertSame(2, (int) $session->get('user_id'));
+            $this->assertNotNull($this->repo->users[2]['active_session_token']);
 
-            // 3. auto_logout_enabled = false & idle > 30s -> STILL ALLOWED
-            $loginOff = $service->verifyMfa(2, 'pin', '123456', false);
-            $session->set(array_merge($loginOff['session_data'], [
+            // 2b. Idle > 30s with lock_screen_enabled = false -> STILL ALLOWED (no automatic lock)
+            $session->set(array_merge($login1['session_data'], [
                 'login_started_at'    => time() - 120,
                 'last_activity'       => time() - 600,
-                'auto_logout_enabled' => false,
+                'lock_screen_enabled' => false,
+                'screen_locked'       => false,
             ]));
             $allowReq = new IncomingRequest($appConfig, new SiteURI($appConfig, 'dashboard/sales'), null, new UserAgent());
             Services::injectMock('request', $allowReq);
             $this->assertNull($filter->before($allowReq));
+            $this->assertFalse($session->get('screen_locked'));
             $this->assertNotNull($this->repo->users[2]['active_session_token']);
 
-            // 4. auto_logout_enabled = false & absolute > 86400s -> STILL LOGGED OUT
-            $session->set(array_merge($loginOff['session_data'], [
-                'login_started_at'    => time() - 86401,
-                'last_activity'       => time() - 10,
-                'auto_logout_enabled' => false,
+            // Restore locked state for step 3
+            $session->set(array_merge($login1['session_data'], [
+                'login_started_at'    => $this->nowTs - 120,
+                'last_activity'       => $this->nowTs - 35,
+                'lock_screen_enabled' => true,
+                'screen_locked'       => true,
+                'locked_at'           => $this->nowTs - 5,
+            ]));
+            $session->remove('lock_return_url');
+
+            // 3. Web request while screen_locked === true -> redirects to auth/lock-screen and stores lock_return_url
+            $webLockedReq = new IncomingRequest($appConfig, new SiteURI($appConfig, 'dashboard/sales'), null, new UserAgent());
+            $webLockedReq->setMethod('GET');
+            Services::injectMock('request', $webLockedReq);
+            $respWebLocked = $filter->before($webLockedReq);
+            $this->assertInstanceOf(ResponseInterface::class, $respWebLocked);
+            $this->assertStringContainsString('auth/lock-screen', $respWebLocked->getHeaderLine('Location'));
+            $this->assertSame('/dashboard/sales', $session->get('lock_return_url'));
+
+            // 4. Polling while screen_locked === true -> 423 Locked with no sensitive data
+            $pollLockedReq = new IncomingRequest($appConfig, new SiteURI($appConfig, 'api/v1/notifications'), null, new UserAgent());
+            Services::injectMock('request', $pollLockedReq);
+            $respPollLocked = $filter->before($pollLockedReq);
+            $this->assertInstanceOf(ResponseInterface::class, $respPollLocked);
+            $this->assertSame(423, $respPollLocked->getStatusCode());
+
+            // 5. Absolute > 86400s even while screen_locked === true -> LOGGED OUT & clears active_session_token
+            $session->set(array_merge($login1['session_data'], [
+                'login_started_at' => $this->nowTs - 86401,
+                'last_activity'    => $this->nowTs - 10,
+                'screen_locked'    => true,
             ]));
             $webReq = new IncomingRequest($appConfig, new SiteURI($appConfig, 'dashboard/sales'), null, new UserAgent());
             Services::injectMock('request', $webReq);
@@ -509,40 +538,54 @@ final class AuthServiceTest extends CIUnitTestCase
             $this->assertInstanceOf(ResponseInterface::class, $respExp);
             $this->assertStringContainsString('session_notice=expired_24h', $respExp->getHeaderLine('Location'));
             $this->assertNull($this->repo->users[2]['active_session_token']);
+
+            // 6. Single Active Session: concurrent login while screen_locked === true kicks out old session
+            $loginOld = $service->verifyMfa(2, 'pin', '123456', false);
+            $service->verifyMfa(2, 'pin', '123456', false); // device 2 supersedes device 1
+            $session->set(array_merge($loginOld['session_data'], [
+                'login_started_at' => $this->nowTs - 60,
+                'last_activity'    => $this->nowTs - 50,
+                'screen_locked'    => true,
+            ]));
+            $concurrentReq = new IncomingRequest($appConfig, new SiteURI($appConfig, 'dashboard/sales'), null, new UserAgent());
+            Services::injectMock('request', $concurrentReq);
+            $respConcurrent = $filter->before($concurrentReq);
+            $this->assertInstanceOf(ResponseInterface::class, $respConcurrent);
+            $this->assertStringContainsString('login', $respConcurrent->getHeaderLine('Location'));
         } finally {
             Services::resetSingle('authService');
             if ($prevIdle === false) {
-                unset($_ENV['AUTH_SESSION_IDLE_TIMEOUT_SECONDS'], $_SERVER['AUTH_SESSION_IDLE_TIMEOUT_SECONDS']);
-                putenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS');
+                unset($_ENV['auth.idleLockSeconds'], $_SERVER['auth.idleLockSeconds']);
+                putenv('auth.idleLockSeconds');
             } else {
-                $_ENV['AUTH_SESSION_IDLE_TIMEOUT_SECONDS']    = $prevIdle;
-                $_SERVER['AUTH_SESSION_IDLE_TIMEOUT_SECONDS'] = $prevIdle;
-                putenv('AUTH_SESSION_IDLE_TIMEOUT_SECONDS=' . $prevIdle);
+                $_ENV['auth.idleLockSeconds']    = $prevIdle;
+                $_SERVER['auth.idleLockSeconds'] = $prevIdle;
+                putenv('auth.idleLockSeconds=' . $prevIdle);
             }
         }
     }
 
-    public function testUpdateAutoLogoutSettingPersistsAndLogsSecurityAudit(): void
+    public function testUpdateLockScreenSettingPersistsAndLogsSecurityAudit(): void
     {
         $service = $this->makeService();
         $this->assertTrue($this->repo->users[2]['auto_logout_enabled'] ?? true);
 
-        $resOff = $service->updateAutoLogoutSetting(2, false, [
+        $resOff = $service->updateLockScreenSetting(2, false, [
             'ip_address' => '10.0.0.50',
             'user_agent' => 'PHPUnit',
         ]);
-        $this->assertFalse($resOff['auto_logout_enabled']);
+        $this->assertFalse($resOff['lock_screen_enabled']);
         $this->assertTrue($resOff['previous']);
         $this->assertFalse($this->repo->users[2]['auto_logout_enabled']);
 
         $loginAfterToggle = $service->verifyMfa(2, 'pin', '123456', false);
-        $this->assertFalse($loginAfterToggle['session_data']['auto_logout_enabled']);
+        $this->assertFalse($loginAfterToggle['session_data']['lock_screen_enabled']);
 
-        $resOn = $service->updateAutoLogoutSetting(2, true, [
+        $resOn = $service->updateLockScreenSetting(2, true, [
             'ip_address' => '10.0.0.50',
             'user_agent' => 'PHPUnit',
         ]);
-        $this->assertTrue($resOn['auto_logout_enabled']);
+        $this->assertTrue($resOn['lock_screen_enabled']);
         $this->assertFalse($resOn['previous']);
         $this->assertTrue($this->repo->users[2]['auto_logout_enabled']);
 
@@ -551,10 +594,73 @@ final class AuthServiceTest extends CIUnitTestCase
             static fn ($r) => $r['event_category'] === 'SECURITY' && $r['action'] === 'UPDATE' && $r['entity_type'] === 'users'
         ));
         $this->assertCount(2, $auditLogs);
-        $this->assertSame(['auto_logout_enabled' => true], $auditLogs[0]['old_values']);
-        $this->assertSame(['auto_logout_enabled' => false], $auditLogs[0]['new_values']);
-        $this->assertSame(['auto_logout_enabled' => false], $auditLogs[1]['old_values']);
-        $this->assertSame(['auto_logout_enabled' => true], $auditLogs[1]['new_values']);
+        $this->assertSame(['lock_screen_enabled' => true], $auditLogs[0]['old_values']);
+        $this->assertSame(['lock_screen_enabled' => false], $auditLogs[0]['new_values']);
+        $this->assertSame(['lock_screen_enabled' => false], $auditLogs[1]['old_values']);
+        $this->assertSame(['lock_screen_enabled' => true], $auditLogs[1]['new_values']);
+    }
+
+    public function testVerifyUnlockPinSuccessWrongAttemptsAndLockout(): void
+    {
+        $service = $this->makeService();
+        $login   = $service->verifyMfa(2, 'pin', '123456', false);
+        $this->assertNotNull($login['session_data']['session_token']);
+
+        // 1. Empty or non-6-digit PIN -> VAL-007b
+        foreach (['', '12345', '12ab56'] as $invalidFormat) {
+            try {
+                $service->verifyUnlockPin(2, $invalidFormat, ['ip_address' => '10.0.0.50']);
+                $this->fail('Expected VAL-007b for invalid PIN format');
+            } catch (DomainValidationException $e) {
+                $this->assertSame('VAL-007b', $e->getErrorCode());
+            }
+        }
+
+        // 2. Wrong PIN twice -> increments failed_login_count, does not lock yet
+        for ($i = 1; $i <= 2; $i++) {
+            try {
+                $service->verifyUnlockPin(2, '999999', ['ip_address' => '10.0.0.50']);
+                $this->fail('Expected VAL-007 for wrong PIN');
+            } catch (DomainValidationException $e) {
+                $this->assertSame('VAL-007', $e->getErrorCode());
+            }
+            $this->assertSame($i, $this->repo->users[2]['failed_login_count']);
+            $this->assertNull($this->repo->users[2]['locked_until']);
+        }
+
+        // 3. Valid 6-digit PIN -> resets failed_login_count = 0, logs SCREEN_UNLOCK without PIN leak
+        $ok = $service->verifyUnlockPin(2, '123456', ['ip_address' => '10.0.0.50'], $this->nowTs - 120);
+        $this->assertSame(2, $ok['user']['id']);
+        $this->assertSame(0, $this->repo->users[2]['failed_login_count']);
+        $this->assertNull($this->repo->users[2]['locked_until']);
+
+        $unlockLogs = array_values(array_filter(
+            $this->audit->records,
+            static fn ($r) => $r['event_category'] === 'AUTH' && $r['action'] === 'SCREEN_UNLOCK' && $r['status'] === 'SUCCESS'
+        ));
+        $this->assertCount(1, $unlockLogs);
+        $this->assertSame('OFFLINE_PIN', $unlockLogs[0]['payload']['method'] ?? null);
+        $this->assertStringNotContainsString('123456', (string) json_encode($unlockLogs[0]));
+        $this->assertStringNotContainsString('999999', (string) json_encode($this->audit->records));
+
+        // 4. 5 consecutive wrong PINs -> locks account (locked_until set), clears token, throws VAL-007c
+        for ($i = 1; $i <= 4; $i++) {
+            try {
+                $service->verifyUnlockPin(2, '00000' . $i, ['ip_address' => '10.0.0.50']);
+                $this->fail('Expected VAL-007');
+            } catch (DomainValidationException $e) {
+                $this->assertSame('VAL-007', $e->getErrorCode());
+            }
+        }
+        try {
+            $service->verifyUnlockPin(2, '000005', ['ip_address' => '10.0.0.50']);
+            $this->fail('Expected VAL-007c on 5th failed attempt');
+        } catch (DomainValidationException $e) {
+            $this->assertSame('VAL-007c', $e->getErrorCode());
+        }
+        $this->assertSame(5, $this->repo->users[2]['failed_login_count']);
+        $this->assertNotNull($this->repo->users[2]['locked_until']);
+        $this->assertNull($this->repo->users[2]['active_session_token']);
     }
 
     public function testChangePinBySelfSuccessValidationAndAuditLogWithoutLeak(): void

@@ -102,8 +102,8 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
         || (($roleCode ?? '') === 'production' && $activeTab === 'ledger');
     ?>
     <?php if ($canExportCurrentTab): ?>
-      <a href="<?= site_url('warehouse/stock-card/export/csv' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-secondary">
-        Export CSV
+      <a href="<?= site_url('warehouse/stock-card/export/xlsx' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-secondary">
+        <i class="bi bi-file-earmark-excel"></i> Export Excel
       </a>
       <a href="<?= site_url('warehouse/stock-card/export/pdf' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-danger-outline">
         Export PDF

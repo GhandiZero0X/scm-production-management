@@ -51,8 +51,6 @@
     }
     var metaHash = document.querySelector('meta[name="csrf-hash"]');
     if (metaHash) metaHash.setAttribute('content', hash);
-    var metaToken = document.querySelector('meta[name="csrf-token"]');
-    if (metaToken) metaToken.setAttribute('content', hash);
     document.querySelectorAll('input[name="csrf_test_name"], input[data-jfn-csrf]').forEach(function (el) {
       el.value = hash;
     });
@@ -296,6 +294,16 @@
       headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-Jfn-Background-Poll': '1' },
       credentials: 'same-origin'
     }).then(function (response) {
+      if (response.status === 423) {
+        if (timer) window.clearInterval(timer);
+        timer = null;
+        if (window.JfnERP && typeof window.JfnERP.redirectToLockScreen === 'function') {
+          window.JfnERP.redirectToLockScreen();
+        } else {
+          window.location.replace(body.dataset.jfnLockScreenUrl || '/auth/lock-screen');
+        }
+        throw new Error('screen locked');
+      }
       if (response.status === 401 || (response.redirected && response.url && response.url.includes('/login'))) {
         // Sesi berakhir: hentikan polling, beri pesan, jangan redirect
         // mendadak saat user sedang mengisi form.

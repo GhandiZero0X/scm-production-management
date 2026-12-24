@@ -14,7 +14,7 @@ use Throwable;
 
 /**
  * Layanan notifikasi pop-up real-time terpusat berbasis cursor untuk 8 peran:
- * warehouse, logistics, qc_inspector, sales, manager_so, manajemen, production, dan ppic_manager.
+ * warehouse, logistics, qc_inspector, sales, manager_sales, manajemen, production, dan ppic_manager.
  */
 class RoleNotificationService
 {
@@ -27,7 +27,7 @@ class RoleNotificationService
         'logistics',
         'qc_inspector',
         'sales',
-        'manager_so',
+        'manager_sales',
         'manajemen',
         'production',
         'ppic_manager',
@@ -297,7 +297,7 @@ class RoleNotificationService
                 ],
             ],
 
-            'manager_so' => [
+            'manager_sales' => [
                 'so_pending_approval' => [
                     'category'    => 'so_approval',
                     'badge_label' => 'Approval SO',

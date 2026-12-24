@@ -186,6 +186,7 @@ class CreateD3ProductionTables extends Migration
             'meter_end'              => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => true],
             'qty_consumed'           => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
             'qty_consumed_posted'    => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
+            'variance_reason'        => ['type' => 'TEXT', 'null' => true],
             'standard_cost_snapshot' => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false],
             'subtotal_cost'          => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false],
         ]);

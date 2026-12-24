@@ -781,15 +781,22 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                     } else {
                         $qtyConsumed = bcsub($meterEnd, $meterStart, 4);
                     }
+                    $jasaStandard = PpicMasterService::decimal($snap['qty_required'] ?? '0', 4);
+                    $jasaReason   = $this->snapshotVarianceReason($rowIn, $snap);
+                    $this->assertSnapshotVarianceReason($snap, 'jasa', 'utilitas', $jasaStandard, $qtyConsumed, $jasaReason, $isComplete);
                     $subtotal    = bcmul($qtyConsumed, $stdCost, 2);
                     $hppOverhead = bcadd($hppOverhead, $subtotal, 2);
 
-                    $this->repo->updateWoSnapshot($snapId, [
+                    $jasaUpdate = [
                         'meter_start'   => $meterStart,
                         'meter_end'     => $meterEnd,
                         'qty_consumed'  => $qtyConsumed,
                         'subtotal_cost' => $subtotal,
-                    ]);
+                    ];
+                    if (array_key_exists('variance_reason', $rowIn) && $this->db->fieldExists('variance_reason', 'wo_bom_snapshots')) {
+                        $jasaUpdate['variance_reason'] = $jasaReason !== '' ? substr($jasaReason, 0, 500) : null;
+                    }
+                    $this->repo->updateWoSnapshot($snapId, $jasaUpdate);
                     $newValues['snapshots'][] = [
                         'snapshot_id' => $snapId, 'item_id' => $itemId,
                         'qty_consumed' => $qtyConsumed,
@@ -880,14 +887,20 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                             'Jumlah bahan terpakai (' . ($snap['item_code'] ?? '') . ') tidak boleh lebih kecil dari jumlah yang sudah dipotong dari WH-PROD (' . $qtyPosted . ').'
                         );
                     }
+                    $rmReason = $this->snapshotVarianceReason($rowIn, $snap);
+                    $this->assertSnapshotVarianceReason($snap, 'rm', 'bahan', $qtyRecipe, $qtyConsumed, $rmReason, $isComplete);
                     $subtotal    = bcmul($qtyConsumed, $stdCost, 2);
                     $hppMaterial = bcadd($hppMaterial, $subtotal, 2);
-                    $this->repo->updateWoSnapshot($snapId, [
-                        'qty_leftover'  => $qtyLeftover,
-                        'qty_consumed'  => $qtyConsumed,
+                    $rmUpdate = [
+                        'qty_leftover'     => $qtyLeftover,
+                        'qty_consumed'     => $qtyConsumed,
                         'qty_reserve_used' => $qtyReserveUsed,
-                        'subtotal_cost' => $subtotal,
-                    ]);
+                        'subtotal_cost'    => $subtotal,
+                    ];
+                    if (array_key_exists('variance_reason', $rowIn) && $this->db->fieldExists('variance_reason', 'wo_bom_snapshots')) {
+                        $rmUpdate['variance_reason'] = $rmReason !== '' ? substr($rmReason, 0, 500) : null;
+                    }
+                    $this->repo->updateWoSnapshot($snapId, $rmUpdate);
                     $newValues['snapshots'][] = [
                         'snapshot_id' => $snapId, 'item_id' => $itemId,
                         'qty_leftover' => $qtyLeftover, 'qty_consumed' => $qtyConsumed,
@@ -903,10 +916,20 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
             $newStatus = $isComplete ? 'Completed' : ($wasRework ? 'Rework' : 'In Progress');
             $now       = $nowDt->format('Y-m-d H:i:sP');
 
+            $actorFullName = trim((string) ($actor['full_name'] ?? $actor['name'] ?? ''));
+            $actorUsername = trim((string) ($actor['username'] ?? ''));
+            $existingOperator = trim((string) ($wo['operator_name'] ?? ''));
+            if ($operator === '' || ($actorFullName !== '' && $actorUsername !== '' && strcasecmp($operator, $actorUsername) === 0)) {
+                $operator = $actorFullName !== '' ? $actorFullName : $operator;
+            }
+            if ($existingOperator !== '' && $actorFullName !== '' && $actorUsername !== '' && strcasecmp($existingOperator, $actorUsername) === 0) {
+                $existingOperator = $actorFullName;
+            }
+
             $updateWo = [
                 'status'                => $newStatus,
                 'qty_output'            => $qtyOutput,
-                'operator_name'         => $operator !== '' ? $operator : (trim((string) ($wo['operator_name'] ?? '')) !== '' ? $wo['operator_name'] : (trim((string) ($actor['full_name'] ?? $actor['name'] ?? $actor['username'] ?? '')) ?: null)),
+                'operator_name'         => $operator !== '' ? $operator : ($existingOperator !== '' ? $existingOperator : ($actorFullName !== '' ? $actorFullName : ($actorUsername !== '' ? $actorUsername : null))),
                 'execution_notes'       => $varianceReason !== '' ? $varianceReason : $wo['execution_notes'],
                 'hpp_material_snapshot' => $hppMaterial,
                 'hpp_overhead_snapshot' => $hppOverhead,
@@ -1813,6 +1836,52 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
         }
 
         return bcadd($normalized, '0', 4);
+    }
+
+    /**
+     * Alasan selisih per baris snapshot. Input yang dikirim, termasuk
+     * kosong, menang atas alasan lama. Bila input tidak mengirim alasan,
+     * alasan yang sudah tersimpan tetap dipakai.
+     *
+     * @param array<string, mixed> $rowIn
+     * @param array<string, mixed> $snap
+     */
+    private function snapshotVarianceReason(array $rowIn, array $snap): string
+    {
+        if (array_key_exists('variance_reason', $rowIn)) {
+            return is_scalar($rowIn['variance_reason']) ? trim((string) $rowIn['variance_reason']) : '';
+        }
+
+        return is_scalar($snap['variance_reason'] ?? null) ? trim((string) $snap['variance_reason']) : '';
+    }
+
+    /**
+     * Pemakaian melebihi standar BOM wajib beralasan, termasuk saat simpan
+     * progres. Pemakaian bahan yang kurang dari resep baru wajib beralasan
+     * saat WO diselesaikan, karena simpan progres memang bisa belum penuh.
+     *
+     * @param array<string, mixed> $snap
+     */
+    private function assertSnapshotVarianceReason(array $snap, string $field, string $kind, string $standard, string $consumed, string $reason, bool $isComplete): void
+    {
+        $comparison = bccomp($consumed, $standard, 4);
+        $requiresReason = $comparison > 0 || ($isComplete && $kind === 'bahan' && $comparison < 0);
+        if (! $requiresReason || $reason !== '') {
+            return;
+        }
+
+        $itemLabel = trim((string) ($snap['item_code'] ?? ''));
+        $itemName  = trim((string) ($snap['item_name'] ?? ''));
+        if ($itemName !== '') {
+            $itemLabel = $itemLabel !== '' ? $itemLabel . ' - ' . $itemName : $itemName;
+        }
+        $direction = $comparison > 0 ? 'melebihi' : 'kurang dari';
+        $message   = 'Catatan selisih ' . $kind . ($itemLabel !== '' ? ' ' . $itemLabel : '')
+            . ' wajib diisi karena pemakaian ' . $direction . ' standar BOM.';
+
+        throw DomainValidationException::unprocessable('VAL-002', $message, [
+            $field . '[' . (int) ($snap['id'] ?? 0) . '][variance_reason]' => [$message],
+        ]);
     }
 
     private function parseExecutionTime(mixed $value, string $label, DateTimeZone $tz): ?DateTimeImmutable

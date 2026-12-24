@@ -27,7 +27,7 @@ class WarehouseRbacFilter implements FilterInterface
     private const DEFAULT_READ_ROLES = [
         'admin_master',
         'sales',
-        'manager_so',
+        'manager_sales',
         'ppic_manager',
         'production',
         'warehouse',
@@ -97,11 +97,18 @@ class WarehouseRbacFilter implements FilterInterface
             return redirect()->to(site_url('login'));
         }
 
+        $authFilter        = new AuthFilter();
+        $singleSessionResp = $authFilter->validateSingleActiveSession($request, $session, $userId, $roleCode, $isJson);
+        if ($singleSessionResp !== null) {
+            return $singleSessionResp;
+        }
+
         $authService    = Services::authService();
+        $now            = $authService->now();
         $lastActivity   = (int) ($session->get('last_activity') ?? 0);
         $loginStartedAt = (int) ($session->get('login_started_at') ?? 0);
         if ($loginStartedAt <= 0) {
-            $loginStartedAt = $lastActivity > 0 ? $lastActivity : time();
+            $loginStartedAt = $lastActivity > 0 ? $lastActivity : $now;
             $session->set('login_started_at', $loginStartedAt);
         }
 
@@ -116,13 +123,13 @@ class WarehouseRbacFilter implements FilterInterface
             'user_agent' => method_exists($request, 'getUserAgent') ? (string) $request->getUserAgent() : null,
         ];
 
-        if ((time() - $loginStartedAt) > $authService->getSessionMaxLifetimeSeconds()) {
+        if (($now - $loginStartedAt) > $authService->getSessionMaxLifetimeSeconds()) {
             try {
                 $authService->checkAbsoluteSessionLifetime($loginStartedAt, $sessionUser, $reqCtx);
             } catch (DomainValidationException|\Throwable) {
                 // ignore
             }
-            $session->remove(['user_id', 'full_name', 'username', 'email', 'role_id', 'role_code', 'role_name', 'domain_code', 'permissions', 'is_logged_in', 'mfa_verified', 'login_started_at', 'last_activity', 'session_token', 'is_dev_fallback']);
+            $session->remove(['user_id', 'full_name', 'username', 'email', 'role_id', 'role_code', 'role_name', 'domain_code', 'permissions', 'is_logged_in', 'mfa_verified', 'login_started_at', 'last_activity', 'session_expires_at', 'screen_locked', 'locked_at', 'lock_return_url', 'session_token', 'is_dev_fallback']);
             $session->regenerate(true);
             $msg = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
             if ($isJson) {
@@ -133,24 +140,10 @@ class WarehouseRbacFilter implements FilterInterface
                 ->with('error', $msg);
         }
 
-        $autoLogoutEnabled = $session->get('auto_logout_enabled') !== false;
-        if ($autoLogoutEnabled && $lastActivity > 0 && (time() - $lastActivity) > $authService->getIdleTimeoutSeconds()) {
-            try {
-                $authService->checkIdleTimeout($lastActivity, $sessionUser, $reqCtx);
-            } catch (DomainValidationException|\Throwable) {
-                // ignore
-            }
-            $session->remove(['user_id', 'full_name', 'username', 'email', 'role_id', 'role_code', 'role_name', 'domain_code', 'permissions', 'is_logged_in', 'mfa_verified', 'login_started_at', 'last_activity', 'session_token', 'is_dev_fallback']);
-            $session->regenerate(true);
-            $msg = 'Sesi berakhir karena tidak ada aktivitas selama 1 jam. Silakan login kembali.';
-            if ($isJson) {
-                return $this->jsonError(401, 'VAL-009', $msg);
-            }
-
-            return redirect()->to(site_url('login?session_notice=idle_1h'))
-                ->with('error', $msg);
+        $lockResponse = $authFilter->enforceScreenLockAndRefreshActivity($request, $session, $isJson);
+        if ($lockResponse !== null) {
+            return $lockResponse;
         }
-        $session->set('last_activity', time());
 
         $errCode = 'VAL-003';
         $allowed = [];
@@ -196,7 +189,7 @@ class WarehouseRbacFilter implements FilterInterface
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
-        return null;
+        return (new AuthFilter())->after($request, $response, $arguments);
     }
 
     private function wantsJson(RequestInterface $request): bool
@@ -269,9 +262,10 @@ class WarehouseRbacFilter implements FilterInterface
             'role_code'       => 'warehouse',
             'is_logged_in'     => true,
             'mfa_verified'     => true,
-            'login_started_at' => time(),
-            'last_activity'    => time(),
-            'is_dev_fallback'  => true,
+            'login_started_at'   => time(),
+            'last_activity'      => time(),
+            'session_expires_at' => time() + Services::authService()->getSessionSlidingExpirationSeconds(),
+            'is_dev_fallback'    => true,
         ]);
     }
 

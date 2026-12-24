@@ -78,11 +78,11 @@ class Filters extends BaseFilters
      */
     public array $globals = [
         'before' => [
-            'csrf' => ['except' => ['api/v1/*', 'auth/session/heartbeat']],
+            'csrf' => ['except' => ['api/v1/*']],
         ],
         'after' => [
             'secureheaders',
-            'toolbar' => ['except' => ['api/*', 'auth/otp/*', 'auth/verify-otp', 'auth/verify-totp', 'auth/verify-recovery', 'auth/resend-otp', 'auth/session/*', 'd2/notifications/*', 'notifications/*']],
+            'toolbar' => ['except' => ['api/*', 'auth/otp/*', 'auth/verify-otp', 'auth/verify-totp', 'auth/verify-recovery', 'auth/resend-otp', 'auth/session/*', 'auth/lock-screen/*', 'd2/notifications/*', 'notifications/*']],
         ],
     ];
 

@@ -41,10 +41,10 @@ $isAuthenticated = (int) ($sess->get('user_id') ?? 0) > 0
     && $sess->get('is_logged_in') === true
     && $sess->get('mfa_verified') === true;
 $authSvc = \Config\Services::authService();
-$idleTimeoutSeconds = $authSvc->getIdleTimeoutSeconds();
+$idleLockSeconds    = $authSvc->getIdleLockSeconds();
 $maxSessionSeconds  = $authSvc->getSessionMaxLifetimeSeconds();
 $loginStartedAt     = (int) ($sess->get('login_started_at') ?? time());
-$autoLogoutEnabled  = $sess->get('auto_logout_enabled') !== false;
+$lockScreenEnabled  = $sess->get('lock_screen_enabled') !== false;
 $serverNowUnix      = time();
 $currentRoleCode    = strtolower(trim((string) ($sess->get('role_code') ?? '')));
 $currentUserId      = (int) ($sess->get('user_id') ?? 0);
@@ -54,7 +54,7 @@ $d2PopupDuration    = max(3, (int) (env('D2_NOTIF_POPUP_DURATION_SECONDS', 15) ?
 $isProductionUser   = $isAuthenticated && in_array($currentRoleCode, ['ppic_manager', 'production'], true);
 $d3PollInterval     = max(3, (int) (env('NOTIF_POLL_INTERVAL_SECONDS', 10) ?: 10));
 $d3PopupDuration    = max(3, (int) (env('NOTIF_POPUP_DURATION_SECONDS', 15) ?: 15));
-$isNotifRole        = $isAuthenticated && in_array($currentRoleCode, ['warehouse', 'logistics', 'qc_inspector', 'sales', 'manager_so', 'manajemen', 'production', 'ppic_manager'], true);
+$isNotifRole        = $isAuthenticated && in_array($currentRoleCode, ['warehouse', 'logistics', 'qc_inspector', 'sales', 'manager_sales', 'manajemen', 'production', 'ppic_manager'], true);
 $notifPollInterval  = max(3, (int) (env('NOTIF_POLL_INTERVAL_SECONDS', env('D2_NOTIF_POLL_INTERVAL_SECONDS', 10)) ?: 10));
 $notifPopupDuration = max(3, (int) (env('NOTIF_POPUP_DURATION_SECONDS', env('D2_NOTIF_POPUP_DURATION_SECONDS', 15)) ?: 15));
 $initialSidebarBadges = [];
@@ -70,14 +70,17 @@ if ($isAuthenticated && $currentRoleCode !== '') {
   data-jfn-domain="<?= esc($domainCode ?? 'SYS') ?>"
   data-jfn-login-url="<?= esc(site_url('login')) ?>"
   data-jfn-authenticated="<?= $isAuthenticated ? '1' : '0' ?>"
-  data-auto-logout-enabled="<?= $autoLogoutEnabled ? '1' : '0' ?>"
-  data-idle-timeout-seconds="<?= esc((string) $idleTimeoutSeconds, 'attr') ?>"
-  data-jfn-idle-timeout-seconds="<?= esc((string) $idleTimeoutSeconds, 'attr') ?>"
+  data-lock-screen-enabled="<?= $lockScreenEnabled ? '1' : '0' ?>"
+  data-idle-lock-seconds="<?= esc((string) $idleLockSeconds, 'attr') ?>"
+  data-jfn-idle-lock-seconds="<?= esc((string) $idleLockSeconds, 'attr') ?>"
   data-jfn-max-session-seconds="<?= esc((string) $maxSessionSeconds, 'attr') ?>"
   data-jfn-login-started-at="<?= esc((string) $loginStartedAt, 'attr') ?>"
   data-jfn-server-now="<?= esc((string) $serverNowUnix, 'attr') ?>"
-  data-jfn-heartbeat-url="<?= esc(site_url('auth/session/heartbeat'), 'attr') ?>"
-  data-jfn-idle-logout-url="<?= esc(site_url('auth/session/idle-logout'), 'attr') ?>"
+  data-jfn-keep-alive-url="<?= esc(site_url('auth/session/keep-alive'), 'attr') ?>"
+  data-jfn-heartbeat-url="<?= esc(site_url('auth/session/keep-alive'), 'attr') ?>"
+  data-jfn-lock-screen-url="<?= esc(site_url('auth/lock-screen'), 'attr') ?>"
+  data-jfn-lock-session-url="<?= esc(site_url('auth/lock-screen/lock'), 'attr') ?>"
+  data-jfn-session-expire-url="<?= esc(site_url('auth/session/expire'), 'attr') ?>"
   data-notif-sound-url="<?= esc(base_url('assets/notif/notifikasi.mp3'), 'attr') ?>"
   <?php if ($isNotifRole): ?>
   data-notif-poll-url="<?= esc(site_url('notifications/poll'), 'attr') ?>"
@@ -92,6 +95,13 @@ if ($isAuthenticated && $currentRoleCode !== '') {
   data-d3-notif-popup-duration="<?= esc((string) $d3PopupDuration, 'attr') ?>"
   <?php endif; ?>
 >
+  <script>
+    try {
+      if (window.innerWidth >= 992 && localStorage.getItem('jfn_sidebar_collapsed') === '1') {
+        document.body.classList.add('jfn-sidebar-collapsed');
+      }
+    } catch (e) {}
+  </script>
   <div class="jfn-shell">
     <!-- Backdrop Mobile Drawer -->
     <div class="jfn-sidebar-backdrop"></div>

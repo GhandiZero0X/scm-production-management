@@ -46,7 +46,7 @@ foreach ($items as $it) {
     </div>
 </div>
 
-<?php if ($roleCode === 'manager_so' && $status === 'Pending Approval'): ?>
+<?php if ($roleCode === 'manager_sales' && $status === 'Pending Approval'): ?>
     <div class="jfn-info-card jfn-info-card--amber">
         <div class="jfn-card-header">
             <h2 class="jfn-h3">Keputusan Persetujuan Manager SO</h2>

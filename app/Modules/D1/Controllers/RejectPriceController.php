@@ -290,7 +290,7 @@ class RejectPriceController extends BaseController
     private function resolveActiveMenu(string $roleCode): string
     {
         return match ($roleCode) {
-            'manager_so' => 'mso_rej_price',
+            'manager_sales' => 'mso_rej_price',
             'sales'      => 'sales_rej_price',
             default      => 'admin_rej_price',
         };

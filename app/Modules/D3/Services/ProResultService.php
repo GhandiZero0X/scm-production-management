@@ -70,9 +70,33 @@ class ProResultService implements ProResultQueryServiceInterface, ProResultServi
         if (array_key_exists('l3_execution_notes', $res)) {
             $res['variance_reason'] = trim((string) $res['l3_execution_notes']) !== '' ? (string) $res['l3_execution_notes'] : null;
         }
+        $proId = (int) $res['pro_id'];
+        $db = $this->repo->connection();
+        $hasReasonCol = $db->fieldExists('variance_reason', 'wo_bom_snapshots');
+        $reasonSelect = $hasReasonCol ? 's.variance_reason' : "NULL::text AS variance_reason";
+        $usageVariances = $db->query(
+            "SELECT wo.wo_type, wo.level_name, s.item_type_snapshot,
+                    i.code AS item_code, i.name AS item_name, u.code AS unit_code,
+                    CASE WHEN s.item_type_snapshot = 'RM' AND s.qty_recipe > 0 THEN s.qty_recipe ELSE s.qty_required END AS qty_standard,
+                    s.qty_consumed,
+                    (s.qty_consumed - CASE WHEN s.item_type_snapshot = 'RM' AND s.qty_recipe > 0 THEN s.qty_recipe ELSE s.qty_required END) AS variance_qty,
+                    {$reasonSelect}
+             FROM wo_bom_snapshots s
+             INNER JOIN work_orders wo ON wo.id = s.work_order_id
+             INNER JOIN items i ON i.id = s.item_id
+             INNER JOIN units u ON u.id = i.unit_id
+             WHERE wo.pro_id = ?
+               AND s.item_type_snapshot IN ('RM', 'JASA')
+             ORDER BY CASE wo.wo_type WHEN 'L1' THEN 1 WHEN 'L2' THEN 2 WHEN 'L3' THEN 3 ELSE 4 END ASC,
+                      CASE s.item_type_snapshot WHEN 'RM' THEN 1 ELSE 2 END ASC,
+                      i.code ASC",
+            [$proId]
+        )->getResultArray();
+
         return [
-            'result'      => $res,
-            'work_orders' => $this->repo->findProWorkOrders((int) $res['pro_id']),
+            'result'          => $res,
+            'work_orders'     => $this->repo->findProWorkOrders($proId),
+            'usage_variances' => $usageVariances,
         ];
     }
 
