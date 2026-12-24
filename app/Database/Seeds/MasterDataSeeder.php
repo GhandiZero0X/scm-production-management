@@ -108,7 +108,7 @@ class MasterDataSeeder extends Seeder
             ['id' => 2, 'user_id' => 3, 'otp_hash' => password_hash('739204', PASSWORD_BCRYPT), 'expires_at' => '2026-12-12 09:05:00+07', 'used_at' => null, 'created_at' => '2026-12-12 09:00:00+07'],
         ]);
 
-        // 6. units (10 units)
+        // 6. units (11 units)
         $this->db->table('units')->insertBatch([
             ['id' => 1, 'code' => 'PCS', 'name' => 'Pieces', 'description' => 'Satuan dasar per bungkus / buah', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 2, 'code' => 'PACK', 'name' => 'Pack', 'description' => 'Satuan paket isi beberapa bungkus', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
@@ -120,6 +120,7 @@ class MasterDataSeeder extends Seeder
             ['id' => 8, 'code' => 'LITER', 'name' => 'Liter', 'description' => 'Satuan volume cair liter', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 9, 'code' => 'KWH', 'name' => 'Kilowatt-hour', 'description' => 'Satuan energi listrik utilitas produksi', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 10, 'code' => 'M3', 'name' => 'Meter Kubik', 'description' => 'Satuan volume air/gas utilitas produksi', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 11, 'code' => 'BAR', 'name' => 'Bar', 'description' => 'Satuan tekanan gas LPG utilitas produksi', 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
         ]);
 
         // 7. items (14 FG, 11 RM, 4 JASA, 4 QC_CONSUMABLE = 33 items, termasuk nonaktif)
@@ -137,7 +138,7 @@ class MasterDataSeeder extends Seeder
             // JASA (9-11 eksisting)
             ['id' => 9, 'code' => 'JSA-LST-01', 'name' => 'Listrik Produksi', 'item_type' => 'JASA', 'unit_id' => 9, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 10, 'code' => 'JSA-AIR-01', 'name' => 'Air Bersih Produksi', 'item_type' => 'JASA', 'unit_id' => 10, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
-            ['id' => 11, 'code' => 'JSA-GAS-01', 'name' => 'Gas LPG Industri', 'item_type' => 'JASA', 'unit_id' => 6, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
+            ['id' => 11, 'code' => 'JSA-GAS-01', 'name' => 'Gas LPG Industri', 'item_type' => 'JASA', 'unit_id' => 11, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             // QC_CONSUMABLE (12-13 eksisting)
             ['id' => 12, 'code' => 'QC-LBL-01', 'name' => 'Label Karantina & Sampel QC', 'item_type' => 'QC_CONSUMABLE', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
             ['id' => 13, 'code' => 'QC-PLK-01', 'name' => 'Plastik Sampel Uji Mutu', 'item_type' => 'QC_CONSUMABLE', 'unit_id' => 1, 'is_active' => true, 'created_at' => $ts, 'updated_at' => $ts],
