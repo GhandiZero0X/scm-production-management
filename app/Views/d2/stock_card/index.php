@@ -76,20 +76,34 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
+<!-- 1. Page Header -->
 <div class="jfn-page-header">
-  <div>
-    <a href="<?= esc($dashboardUrl) ?>" class="jfn-back-link">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" />
-      </svg>
-      <span>Kembali ke Dashboard</span>
-    </a>
+  <div style="flex: 1 1 320px; min-width: 0;">
     <h1 class="jfn-h1">Kartu Stok &amp; Umur Batch</h1>
     <p class="jfn-caption mt-1 mb-0">
       Riwayat pergerakan stok masuk, keluar, saldo akhir berjalan, serta rekap saldo aktif per gudang, lokasi rak, batch, dan alokasi Sales Order.
     </p>
   </div>
   <div class="jfn-page-actions">
+    <?php
+    $canExportCurrentTab = in_array($roleCode ?? '', ['warehouse', 'ppic_manager'], true)
+        || (($roleCode ?? '') === 'production' && $activeTab === 'ledger');
+    ?>
+    <?php if ($canExportCurrentTab): ?>
+      <a href="<?= site_url('warehouse/stock-card/export/xlsx' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-secondary">
+        <i class="bi bi-file-earmark-excel"></i>
+        <span>Export Excel</span>
+      </a>
+      <a href="<?= site_url('warehouse/stock-card/export/pdf' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-danger-outline">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="16" y1="13" x2="8" y2="13" />
+          <line x1="16" y1="17" x2="8" y2="17" />
+        </svg>
+        <span>Export PDF</span>
+      </a>
+    <?php endif; ?>
     <a href="<?= site_url('warehouse/batch-balances') ?>" class="btn-jfn-secondary">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
@@ -97,18 +111,6 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
       </svg>
       <span>Rekap Saldo Batch</span>
     </a>
-    <?php
-    $canExportCurrentTab = in_array($roleCode ?? '', ['warehouse', 'ppic_manager'], true)
-        || (($roleCode ?? '') === 'production' && $activeTab === 'ledger');
-    ?>
-    <?php if ($canExportCurrentTab): ?>
-      <a href="<?= site_url('warehouse/stock-card/export/xlsx' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-secondary">
-        <i class="bi bi-file-earmark-excel"></i> Export Excel
-      </a>
-      <a href="<?= site_url('warehouse/stock-card/export/pdf' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-danger-outline">
-        Export PDF
-      </a>
-    <?php endif; ?>
   </div>
 </div>
 

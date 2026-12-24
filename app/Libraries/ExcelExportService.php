@@ -21,12 +21,22 @@ class ExcelExportService
 
     /**
      * Proteksi Excel Formula Injection:
-     * awali dengan tanda kutip tunggal (') jika nilai teks dimulai karakter =, +, -, @, tab, atau \r.
+     * awali dengan tanda kutip tunggal (') jika nilai teks dimulai karakter =, @, tab, atau \r,
+     * atau karakter +/- yang diikuti ekspresi/angka (nilai tunggal '-' atau '+' dibiarkan bersih).
      */
     public static function sanitizeCell(mixed $value): string
     {
         $str = (string) ($value ?? '');
-        if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+        if ($str === '') {
+            return '';
+        }
+
+        $first = $str[0];
+        if (in_array($first, ['=', '@', "\t", "\r"], true)) {
+            return "'" . $str;
+        }
+
+        if (($first === '-' || $first === '+') && strlen($str) > 1) {
             return "'" . $str;
         }
 
