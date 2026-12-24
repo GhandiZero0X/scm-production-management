@@ -17,7 +17,7 @@
     };
 
     const INSPECT_BASE_URL = (initial.inspectBaseUrl || '').replace(/\/+$/, '');
-    const EXPORT_CSV_BASE = initial.exportCsvBase || '';
+    const EXPORT_EXCEL_BASE = initial.exportExcelBase || initial.exportCsvBase || '';
     const EXPORT_PDF_BASE = initial.exportPdfBase || '';
     const PRINT_BASE_URL = initial.printBaseUrl || '';
     const CAN_INSPECT = Boolean(initial.canInspect);
@@ -210,7 +210,10 @@
       if (searchF) params.set('search', searchF);
 
       const qs = params.toString();
-      document.getElementById('btn-export-csv').href = qs ? `${EXPORT_CSV_BASE}?${qs}` : EXPORT_CSV_BASE;
+      const excelBtn = document.getElementById('btn-export-excel') || document.getElementById('btn-export-csv');
+      if (excelBtn) {
+        excelBtn.href = qs ? `${EXPORT_EXCEL_BASE}?${qs}` : EXPORT_EXCEL_BASE;
+      }
       document.getElementById('btn-export-pdf').href = qs ? `${EXPORT_PDF_BASE}?${qs}` : EXPORT_PDF_BASE;
     }
 

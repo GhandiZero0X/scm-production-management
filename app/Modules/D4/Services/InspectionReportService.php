@@ -718,16 +718,17 @@ class InspectionReportService
             $this->auditLog->record([
                 'event_category' => 'EXPORT',
                 'domain_code'    => 'D4',
-                'action'         => 'IR_EXPORT_' . strtoupper($format),
+                'action'         => 'EXPORT',
                 'status'         => 'SUCCESS',
                 'entity_type'    => 'inspection_reports',
                 'entity_label'   => 'Laporan Inspeksi (' . strtoupper($format) . ')',
                 'user_id'        => (int) ($actor['user_id'] ?? 1),
+                'actor_username' => (string) ($actor['username'] ?? $actor['actor_username'] ?? ''),
                 'role_code'      => (string) ($actor['role_code'] ?? 'qc_inspector'),
                 'ip_address'     => (string) ($requestMeta['ip_address'] ?? '127.0.0.1'),
-                'user_agent'     => (string) ($requestMeta['user_agent'] ?? ''),
+                'user_agent'     => substr((string) ($requestMeta['user_agent'] ?? ''), 0, 255),
                 'source'         => 'app',
-                'new_values'     => [
+                'payload'        => [
                     'format'    => strtoupper($format),
                     'filters'   => $filters,
                     'row_count' => $rowCount,

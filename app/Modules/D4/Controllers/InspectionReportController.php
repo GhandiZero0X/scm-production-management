@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\D4\Controllers;
 
 use App\Controllers\BaseController;
+use App\Libraries\ExcelExportService;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D4\Exceptions\QcValidationException;
 use App\Modules\D4\Services\D4PdfService;
@@ -193,9 +194,9 @@ class InspectionReportController extends BaseController
     }
 
     /**
-     * Ekspor Laporan Inspeksi ke CSV (UTF-8 BOM untuk Excel).
+     * Ekspor Laporan Inspeksi (IR) ke format Excel (.xlsx).
      */
-    public function exportCsv(): ResponseInterface
+    public function exportExcel(): ResponseInterface
     {
         $actor   = $this->resolveActor();
         $filters = [
@@ -208,14 +209,12 @@ class InspectionReportController extends BaseController
 
         $rows = $this->irService->getIrList($filters);
 
-        $this->irService->recordExportLog('CSV', $filters, count($rows), $actor, [
+        $this->irService->recordExportLog('XLSX', $filters, count($rows), $actor, [
             'ip_address' => (string) $this->request->getIPAddress(),
             'user_agent' => (string) $this->request->getUserAgent()->getAgentString(),
         ]);
 
-        $handle = fopen('php://temp', 'r+');
-        fwrite($handle, "\xEF\xBB\xBF");
-        fputcsv($handle, [
+        $headers = [
             'Nomor IR',
             'Nomor PRO',
             'Kode Produk',
@@ -230,42 +229,49 @@ class InspectionReportController extends BaseController
             'Inspektur',
             'Waktu Inspeksi',
             'Catatan Hold',
-        ]);
+        ];
 
+        $dataRows = [];
         foreach ($rows as $r) {
             $paramSummary = implode('; ', array_map(
                 static fn (array $p): string => ($p['param_name'] ?? $p['param_code']) . ': ' . ($p['recorded_value_text'] ?: '-'),
                 $r['parameters'] ?? []
             ));
 
-            fputcsv($handle, [
-                $r['ir_number'],
-                $r['pro_number'],
-                $r['item_code'],
-                $r['item_name'],
-                $r['qty_inspected'],
-                $r['qty_accepted'],
-                $r['qty_hold'],
-                $r['qty_hold_remaining'],
-                $r['qty_rejected'],
+            $dataRows[] = [
+                (string) ($r['ir_number'] ?? ''),
+                (string) ($r['pro_number'] ?? ''),
+                (string) ($r['item_code'] ?? ''),
+                (string) ($r['item_name'] ?? ''),
+                $r['qty_inspected'] ?? 0,
+                $r['qty_accepted'] ?? 0,
+                $r['qty_hold'] ?? 0,
+                $r['qty_hold_remaining'] ?? 0,
+                $r['qty_rejected'] ?? 0,
                 $paramSummary !== '' ? $paramSummary : '-',
-                $r['status'],
-                $r['inspector_name'],
-                $r['inspected_at'],
-                $r['hold_notes'] ?? '',
-            ]);
+                (string) ($r['status'] ?? ''),
+                (string) ($r['inspector_name'] ?? ''),
+                (string) ($r['inspected_at'] ?? ''),
+                (string) ($r['hold_notes'] ?? ''),
+            ];
         }
 
-        rewind($handle);
-        $csvContent = (string) stream_get_contents($handle);
-        fclose($handle);
-
-        $filename = 'laporan_inspeksi_ir_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv';
+        $excel    = new ExcelExportService();
+        $content  = $excel->generate('Laporan Inspeksi IR', $headers, $dataRows, [4, 5, 6, 7, 8]);
+        $filename = 'laporan_inspeksi_ir_' . \App\Libraries\AppClock::fileTimestampWib() . '.xlsx';
 
         return $this->response
-            ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->setStatusCode(200)
+            ->setHeader('Content-Type', ExcelExportService::MIME_XLSX)
             ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
-            ->setBody($csvContent);
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+            ->setBody($content);
+    }
+
+    public function exportCsv(): ResponseInterface
+    {
+        return $this->exportExcel();
     }
 
     /**

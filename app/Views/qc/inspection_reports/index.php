@@ -24,7 +24,8 @@ $bootData = [
         'store'           => site_url('qc/inspection-reports'),
         'resolveHoldBase' => site_url('qc/inspection-reports/__ID__/resolve-hold'),
         'printBase'       => site_url('qc/inspection-reports/__ID__/print'),
-        'exportCsv'       => site_url('qc/inspection-reports/export/csv'),
+        'exportExcel'     => site_url('qc/inspection-reports/export/xlsx'),
+        'exportCsv'       => site_url('qc/inspection-reports/export/xlsx'),
         'exportPdf'       => site_url('qc/inspection-reports/export/pdf'),
     ],
 ];
@@ -45,13 +46,8 @@ $bootData = [
     </p>
   </div>
   <div class="jfn-page-actions">
-    <a id="btnIrExportCsv" href="<?= site_url('qc/inspection-reports/export/csv') ?>" class="btn-jfn-secondary">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="7 10 12 15 17 10"/>
-        <line x1="12" y1="15" x2="12" y2="3"/>
-      </svg>
-      Unduh CSV
+    <a id="btnIrExportExcel" href="<?= site_url('qc/inspection-reports/export/xlsx') ?>" class="btn-jfn-secondary">
+      <i class="bi bi-file-earmark-excel"></i> Export Excel
     </a>
     <a id="btnIrExportPdf" href="<?= site_url('qc/inspection-reports/export/pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

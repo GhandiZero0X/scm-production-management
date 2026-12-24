@@ -49,7 +49,7 @@
   const doTableBody = document.getElementById('doTableBody');
   const doTableCount = document.getElementById('doTableCount');
   const doTablePagination = document.getElementById('doTablePagination');
-  const btnExportCsv = document.getElementById('btnDoExportCsv');
+  const btnExportExcel = document.getElementById('btnDoExportExcel') || document.getElementById('btnDoExportCsv');
   const btnExportPdf = document.getElementById('btnDoExportPdf');
 
   // Create Form Elements
@@ -329,8 +329,9 @@
     if (filterSearch && filterSearch.value.trim()) params.set('q', filterSearch.value.trim());
 
     const qs = params.toString();
-    if (btnExportCsv && state.urls.exportCsv) {
-      btnExportCsv.href = state.urls.exportCsv + (qs ? '?' + qs : '');
+    const exportExcelUrl = state.urls.exportExcel || state.urls.exportCsv;
+    if (btnExportExcel && exportExcelUrl) {
+      btnExportExcel.href = exportExcelUrl + (qs ? '?' + qs : '');
     }
     if (btnExportPdf && state.urls.exportPdf) {
       btnExportPdf.href = state.urls.exportPdf + (qs ? '?' + qs : '');
