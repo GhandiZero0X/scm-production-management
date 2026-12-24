@@ -1071,6 +1071,14 @@
         menu.className = 'jfn-select-menu';
         menu.setAttribute('role', 'listbox');
 
+        const syncDisabled = () => {
+          trigger.disabled = selectEl.disabled;
+          if (selectEl.disabled) {
+            wrap.classList.remove('is-open');
+            menu.classList.remove('is-open');
+          }
+        };
+
         let searchInput = null;
         if (isSearchable) {
           searchInput = document.createElement('input');
@@ -1093,6 +1101,7 @@
         };
 
         const syncOptions = () => {
+          syncDisabled();
           menu.querySelectorAll('.jfn-select-option').forEach((el) => el.remove());
           const selectedOpt = selectEl.options[selectEl.selectedIndex];
           labelSpan.textContent = selectedOpt ? selectedOpt.textContent : 'Pilih...';
@@ -1118,6 +1127,12 @@
 
         syncOptions();
         selectEl.addEventListener('change', syncOptions);
+        if (typeof MutationObserver !== 'undefined') {
+          new MutationObserver(syncDisabled).observe(selectEl, {
+            attributes: true,
+            attributeFilter: ['disabled'],
+          });
+        }
 
         trigger.addEventListener('click', (e) => {
           e.stopPropagation();

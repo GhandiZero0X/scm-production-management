@@ -212,14 +212,31 @@
       const items = Array.isArray(so.items) ? so.items : [];
       const activeItems = items.filter((it) => Number(it.qty_remaining ?? 0) > 0.0001);
       const displayItems = activeItems.length > 0 ? activeItems : items;
+      const isRejectSo = String(so.so_type || 'REGULER').toUpperCase() === 'REJECT';
+
       const productHtml = displayItems.length > 0
+        ? displayItems.map((it) => `<div class="small lh-sm mb-1 fw-medium text-dark">${escapeHtml(it.item_name || it.item_code || '-')}</div>`).join('')
+        : '<span class="text-muted small">-</span>';
+
+      const qtySoHtml = displayItems.length > 0
         ? displayItems.map((it) => {
-            const qtyText = formatNumber(it.qty_remaining ?? it.qty_ordered ?? 0, 0);
+            const rem = Number(it.qty_remaining ?? it.qty_ordered ?? 0);
+            const ord = Number(it.qty_ordered ?? rem);
             const unitText = it.unit_code || it.unit_name || '';
-            return `<div class="small lh-sm mb-1">
-              <span class="fw-medium text-dark">${escapeHtml(it.item_name || it.item_code || '-')}</span>
-              <span class="text-muted">(${escapeHtml(qtyText)}${unitText ? ' ' + escapeHtml(unitText) : ''})</span>
-            </div>`;
+            const suffix = unitText ? ' ' + escapeHtml(unitText) : '';
+            const extra = ord > rem + 0.0001 ? ` <span class="text-muted">/ ${escapeHtml(formatNumber(ord, 0))}</span>` : '';
+            return `<div class="small lh-sm mb-1 font-monospace fw-semibold text-dark">${escapeHtml(formatNumber(rem, 0))}${extra}${suffix}</div>`;
+          }).join('')
+        : '<span class="text-muted small">-</span>';
+
+      const stockHtml = displayItems.length > 0
+        ? displayItems.map((it) => {
+            const rem = Number(it.qty_remaining ?? it.qty_ordered ?? 0);
+            const avail = isRejectSo ? Number(it.stock_defect ?? 0) : Number(it.stock_fg ?? 0);
+            const availBase = isRejectSo ? Number(it.stock_defect_base ?? 0) : Number(it.stock_fg_base ?? 0);
+            const unitText = it.unit_code || it.unit_name || '';
+            const cls = avail >= rem && availBase > 0 ? 'text-success' : (availBase > 0 ? 'text-warning' : 'text-danger');
+            return `<div class="small lh-sm mb-1 font-monospace fw-semibold ${cls}">${escapeHtml(formatNumber(avail, 0))}${unitText ? ' ' + escapeHtml(unitText) : ''}</div>`;
           }).join('')
         : '<span class="text-muted small">-</span>';
 
@@ -228,10 +245,10 @@
         <td><span class="jfn-doc-pill">${escapeHtml(so.so_number)}</span></td>
         <td>${typeChip(so.so_type || 'REGULER')}</td>
         <td class="fw-medium text-dark">${escapeHtml(so.customer_name || '-')}</td>
-        <td style="min-width:190px;">${productHtml}</td>
-        <td class="small text-muted text-truncate" style="max-width:220px;">${escapeHtml(so.shipping_address || '-')}</td>
-        <td><span class="jfn-chip-info">${escapeHtml(so.status || 'Approved')}</span></td>
-        <td class="text-end">
+        <td style="min-width:180px;">${productHtml}</td>
+        <td class="text-end text-nowrap">${qtySoHtml}</td>
+        <td class="text-end text-nowrap">${stockHtml}</td>
+        <td class="text-end text-nowrap">
           <button type="button" class="btn-jfn-primary btn-sm" data-create-do-so="${so.sales_order_id}">Buat DO</button>
         </td>
       </tr>
@@ -351,7 +368,7 @@
     state.doPage = pg.page;
 
     if (rows.length === 0) {
-      doTableBody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">Tidak ada Surat Jalan yang sesuai filter.</td></tr>';
+      doTableBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada Surat Jalan yang sesuai filter.</td></tr>';
       return;
     }
 
@@ -388,18 +405,13 @@
 
       return `
         <tr>
-          <td><span class="jfn-doc-pill">${escapeHtml(d.do_number)}</span></td>
+          <td class="text-nowrap"><span class="jfn-doc-pill">${escapeHtml(d.do_number)}</span></td>
           <td>${typeChip(d.do_type)}</td>
           <td>${refHtml}</td>
-          <td>
-            <div class="fw-medium text-dark">${escapeHtml(d.customer_name || '-')}</div>
-            <div class="text-muted small text-truncate" style="max-width:200px;">${escapeHtml(d.shipping_address || '')}</div>
-          </td>
+          <td class="fw-medium text-dark">${escapeHtml(d.customer_name || '-')}</td>
           <td>${billHtml}</td>
-          <td class="small text-muted">${escapeHtml(formatDateTime(d.dispatched_at))}</td>
-          <td class="small text-muted">${escapeHtml(formatDateTime(d.received_at))}</td>
           <td>${statusChip(d.status)}</td>
-          <td class="text-end">
+          <td class="text-end text-nowrap">
             <div class="d-inline-flex gap-1 align-items-center">
               ${confirmBtn}
               ${payBtn}

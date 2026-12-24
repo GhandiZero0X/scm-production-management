@@ -195,11 +195,12 @@ class QcLineInspectionController extends BaseController
                 'errors'     => $e->getErrors(),
                 'csrf_hash'  => csrf_hash(),
             ]);
-        } catch (DomainValidationException|\App\Modules\D3\Exceptions\DomainValidationException $e) {
-            return $this->response->setStatusCode($e->getStatusCode())->setJSON([
+        } catch (\App\Modules\D3\Exceptions\DomainValidationException $e) {
+            return $this->response->setStatusCode($e->getHttpStatus())->setJSON([
                 'status'     => 'error',
                 'error_code' => $e->getErrorCode(),
                 'message'    => $e->getMessage(),
+                'errors'     => $e->getErrors(),
                 'csrf_hash'  => csrf_hash(),
             ]);
         } catch (InvalidArgumentException $e) {
