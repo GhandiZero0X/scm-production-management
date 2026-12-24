@@ -78,7 +78,7 @@ class Filters extends BaseFilters
      */
     public array $globals = [
         'before' => [
-            'csrf' => ['except' => ['api/v1/*', 'auth/session/heartbeat']],
+            'csrf' => ['except' => ['api/v1/*']],
         ],
         'after' => [
             'secureheaders',

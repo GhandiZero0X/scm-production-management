@@ -25,6 +25,7 @@ $routes->post('auth/verify-otp', 'Auth::verifyOtp');
 $routes->post('auth/verify-totp', 'Auth::verifyTotp');
 $routes->post('auth/verify-recovery', 'Auth::verifyRecovery');
 $routes->post('auth/resend-otp', 'Auth::resendOtp');
+$routes->post('auth/session/keep-alive', 'Auth::sessionKeepAlive', ['filter' => 'auth']);
 $routes->post('auth/session/heartbeat', 'Auth::sessionHeartbeat', ['filter' => 'auth']);
 $routes->post('auth/session/expire', 'Auth::expireSession');
 $routes->get('auth/lock-screen', 'Auth::lockScreen', ['as' => 'auth.lock_screen']);
