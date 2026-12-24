@@ -21,8 +21,8 @@ $lossCount      = (int) ($kpi['loss_count'] ?? 0);
     </div>
     <div class="jfn-page-actions">
         <?php $repQs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '' && $v !== 0 && $v !== '0')); ?>
-        <a href="<?= site_url('reports/profit-loss/export-csv') . ($repQs !== '' ? '?' . $repQs : '') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-download"></i> Unduh CSV
+        <a href="<?= site_url('reports/profit-loss/export-excel') . ($repQs !== '' ? '?' . $repQs : '') ?>" class="btn-jfn-secondary">
+            <i class="bi bi-file-earmark-excel"></i> Export Excel
         </a>
         <a href="<?= site_url('reports/profit-loss/export-pdf') . ($repQs !== '' ? '?' . $repQs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
             <i class="bi bi-file-earmark-pdf"></i> Unduh PDF

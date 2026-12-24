@@ -50,7 +50,8 @@ $routes->group('master/selling-prices', static function (RouteCollection $routes
 
     $routes->get('/', [SellingPriceController::class, 'index'], ['filter' => $readFilter]);
     $routes->get('preview', [SellingPriceController::class, 'preview'], ['filter' => $readFilter]);
-    $routes->get('export-csv', [SellingPriceController::class, 'exportCsv'], ['filter' => $readFilter]);
+    $routes->get('export-excel', [SellingPriceController::class, 'exportExcel'], ['filter' => $readFilter]);
+    $routes->get('export-csv', [SellingPriceController::class, 'exportExcel'], ['filter' => $readFilter]);
     $routes->get('create', [SellingPriceController::class, 'create'], ['filter' => $writeFilter]);
     $routes->post('/', [SellingPriceController::class, 'store'], ['filter' => $writeFilter]);
     $routes->get('(:num)/edit', [SellingPriceController::class, 'edit'], ['filter' => $writeFilter]);
@@ -69,7 +70,8 @@ $routes->group('master/reject-prices', static function (RouteCollection $routes)
     $deleteFilter = 'd1_pricing_rbac:err=VAL-029,admin_master';
 
     $routes->get('/', [RejectPriceController::class, 'index'], ['filter' => $readFilter]);
-    $routes->get('export-csv', [RejectPriceController::class, 'exportCsv'], ['filter' => $readFilter]);
+    $routes->get('export-excel', [RejectPriceController::class, 'exportExcel'], ['filter' => $readFilter]);
+    $routes->get('export-csv', [RejectPriceController::class, 'exportExcel'], ['filter' => $readFilter]);
     $routes->get('create', [RejectPriceController::class, 'create'], ['filter' => $writeFilter]);
     $routes->post('/', [RejectPriceController::class, 'store'], ['filter' => $writeFilter]);
     $routes->get('(:num)/edit', [RejectPriceController::class, 'edit'], ['filter' => $writeFilter]);
@@ -89,7 +91,8 @@ $routes->group('master/discount-schemes', static function (RouteCollection $rout
 
     $routes->get('/', [DiscountSchemeController::class, 'index'], ['filter' => $readFilter]);
     $routes->match(['get', 'post'], 'simulate', [DiscountSchemeController::class, 'simulate'], ['filter' => $readFilter]);
-    $routes->get('export-csv', [DiscountSchemeController::class, 'exportCsv'], ['filter' => $readFilter]);
+    $routes->get('export-excel', [DiscountSchemeController::class, 'exportExcel'], ['filter' => $readFilter]);
+    $routes->get('export-csv', [DiscountSchemeController::class, 'exportExcel'], ['filter' => $readFilter]);
     $routes->get('create', [DiscountSchemeController::class, 'create'], ['filter' => $writeFilter]);
     $routes->post('/', [DiscountSchemeController::class, 'store'], ['filter' => $writeFilter]);
     $routes->get('(:num)', [DiscountSchemeController::class, 'show'], ['filter' => $readFilter]);
@@ -120,13 +123,16 @@ $routes->get('sales/master/unit-conversions', '\Modules\Core\Controllers\Admin\U
 // Laporan Penjualan & Status Pemenuhan SO (UC-26 / FR-D1-10 & FR-D1-13)
 $routes->get('reports/sales', 'SalesReportController::sales', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
 $routes->get('reports/sales/export-pdf', 'SalesReportController::exportSalesPdf', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
-$routes->get('reports/sales/export-csv', 'SalesReportController::exportSalesCsv', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
+$routes->get('reports/sales/export-excel', 'SalesReportController::exportSalesExcel', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
+$routes->get('reports/sales/export-csv', 'SalesReportController::exportSalesExcel', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
 $routes->get('reports/so-status', 'SalesReportController::soStatus', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
 $routes->get('reports/so-status/export-pdf', 'SalesReportController::exportSoStatusPdf', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
-$routes->get('reports/so-status/export-csv', 'SalesReportController::exportSoStatusCsv', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
+$routes->get('reports/so-status/export-excel', 'SalesReportController::exportSoStatusExcel', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
+$routes->get('reports/so-status/export-csv', 'SalesReportController::exportSoStatusExcel', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
 $routes->get('reports/profit-loss', 'SalesReportController::profitLoss', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,manager_sales,manajemen,admin_master']);
 $routes->get('reports/profit-loss/export-pdf', 'SalesReportController::exportProfitLossPdf', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,manager_sales,manajemen,admin_master']);
-$routes->get('reports/profit-loss/export-csv', 'SalesReportController::exportProfitLossCsv', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,manager_sales,manajemen,admin_master']);
+$routes->get('reports/profit-loss/export-excel', 'SalesReportController::exportProfitLossExcel', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,manager_sales,manajemen,admin_master']);
+$routes->get('reports/profit-loss/export-csv', 'SalesReportController::exportProfitLossExcel', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,manager_sales,manajemen,admin_master']);
 
 // -----------------------------------------------------------------------------
 // Sales Order, SO Reject (SO-REJ), Retur (RET) & Approval
@@ -140,7 +146,8 @@ $routes->group('sales', [
     $routes->post('orders', 'SalesOrderController::store');
     $routes->get('orders/reject/create', 'SalesOrderRejectController::create');
     $routes->post('orders/reject', 'SalesOrderRejectController::store');
-    $routes->get('orders/export-csv', 'SalesOrderController::exportCsv');
+    $routes->get('orders/export-excel', 'SalesOrderController::exportExcel');
+    $routes->get('orders/export-csv', 'SalesOrderController::exportExcel');
     $routes->get('orders/export-pdf', 'SalesOrderController::exportPdf');
     $routes->get('orders/(:num)/export-pdf', 'SalesOrderController::exportDetailPdf/$1');
     $routes->get('orders/(:num)', 'SalesOrderController::show/$1');

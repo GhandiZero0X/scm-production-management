@@ -18,8 +18,8 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
     </div>
     <div class="jfn-page-actions">
         <?php $soQs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
-        <a href="<?= site_url('sales/orders/export-csv') . ($soQs !== '' ? '?' . $soQs : '') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-download"></i> Unduh CSV
+        <a href="<?= site_url('sales/orders/export-excel') . ($soQs !== '' ? '?' . $soQs : '') ?>" class="btn-jfn-secondary">
+            <i class="bi bi-file-earmark-excel"></i> Export Excel
         </a>
         <a href="<?= site_url('sales/orders/export-pdf') . ($soQs !== '' ? '?' . $soQs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
             <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
