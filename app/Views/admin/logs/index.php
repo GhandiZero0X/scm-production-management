@@ -4,17 +4,19 @@
  * @var list<array<string, mixed>> $actors
  * @var string $apiBaseUrl
  * @var string $exportUrl
+ * @var string $exportExcelUrl
  * @var string $exportCsvUrl
  * @var string $exportPdfUrl
+ * @var bool $canExportExcel
  * @var bool $canExportCsv
  * @var bool $canExportPdf
  */
-$actors       = $actors ?? [];
-$apiBaseUrl   = $apiBaseUrl ?? site_url('api/v1/logs/activities');
-$exportCsvUrl = $exportCsvUrl ?? ($exportUrl ?? site_url('admin/logs/export/csv'));
-$exportPdfUrl = $exportPdfUrl ?? site_url('admin/logs/export/pdf');
-$canExportCsv = $canExportCsv ?? true;
-$canExportPdf = $canExportPdf ?? true;
+$actors         = $actors ?? [];
+$apiBaseUrl     = $apiBaseUrl ?? site_url('api/v1/logs/activities');
+$exportExcelUrl = $exportExcelUrl ?? ($exportCsvUrl ?? ($exportUrl ?? site_url('admin/logs/export/xlsx')));
+$exportPdfUrl   = $exportPdfUrl ?? site_url('admin/logs/export/pdf');
+$canExportExcel = $canExportExcel ?? ($canExportCsv ?? true);
+$canExportPdf   = $canExportPdf ?? true;
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
@@ -50,9 +52,9 @@ $canExportPdf = $canExportPdf ?? true;
         <button type="button" id="btnRefreshLogs" class="btn-jfn-secondary">
             <i class="bi bi-arrow-clockwise"></i> Perbarui Log
         </button>
-        <?php if ($canExportCsv): ?>
-            <a href="<?= esc($exportCsvUrl) ?>" id="btnExportCsv" class="btn-jfn-secondary">
-                <i class="bi bi-download"></i> Unduh CSV
+        <?php if ($canExportExcel): ?>
+            <a href="<?= esc($exportExcelUrl) ?>" id="btnExportExcel" class="btn-jfn-secondary">
+                <i class="bi bi-file-earmark-excel"></i> Export Excel
             </a>
         <?php endif; ?>
         <?php if ($canExportPdf): ?>
@@ -319,7 +321,7 @@ $canExportPdf = $canExportPdf ?? true;
 <script>
     (function() {
         const apiBaseUrl = <?= json_encode($apiBaseUrl) ?>;
-        const exportCsvBaseUrl = <?= json_encode($exportCsvUrl) ?>;
+        const exportExcelBaseUrl = <?= json_encode($exportExcelUrl) ?>;
         const exportPdfBaseUrl = <?= json_encode($exportPdfUrl) ?>;
         let currentPage = 1;
         const perPage = 15;
@@ -457,10 +459,10 @@ $canExportPdf = $canExportPdf ?? true;
             params.delete('page');
             params.delete('per_page');
             const qs = params.toString();
-            const csvBtn = document.getElementById('btnExportCsv');
+            const excelBtn = document.getElementById('btnExportExcel');
             const pdfBtn = document.getElementById('btnExportPdf');
-            if (csvBtn) {
-                csvBtn.href = qs ? `${exportCsvBaseUrl}?${qs}` : exportCsvBaseUrl;
+            if (excelBtn) {
+                excelBtn.href = qs ? `${exportExcelBaseUrl}?${qs}` : exportExcelBaseUrl;
             }
             if (pdfBtn) {
                 pdfBtn.href = qs ? `${exportPdfBaseUrl}?${qs}` : exportPdfBaseUrl;

@@ -10,8 +10,8 @@ use Tests\Testing\TestingSupport;
  * Test Case ID : TC-SYS-08-1
  * Tipe Uji     : Black Box
  * Alat Uji     : Browser (UI Web), Excel & PDF Viewer
- * Skenario     : Admin Master Data ekspor seluruh master data (termasuk Master Satuan & Master Komponen/Tarif Utilitas) ke CSV tanpa kolom rahasia
- * Harapan      : Seluruh CSV terunduh lengkap; kolom password_hash, pin_hash, rahasia/token OTP, dan recovery code tidak muncul pada berkas CSV Master User.
+ * Skenario     : Admin Master Data ekspor seluruh master data (termasuk Master Satuan & Master Komponen/Tarif Utilitas) ke Excel (.xlsx) tanpa kolom rahasia
+ * Harapan      : Seluruh berkas Excel (.xlsx) terunduh lengkap; kolom password_hash, pin_hash, rahasia/token OTP, dan recovery code tidak muncul pada berkas Excel Master User.
  *
  * @group blackbox
  */
