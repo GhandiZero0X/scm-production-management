@@ -387,6 +387,9 @@
           data.new_events.slice(0, MAX_VISIBLE_TOASTS).reverse().forEach((ev) => {
             renderToast(ev);
           });
+          if (window.JfnERP && typeof window.JfnERP.playNotificationSound === 'function') {
+            window.JfnERP.playNotificationSound();
+          }
         }
       } catch (_) {
         // Silently ignore transient network blips

@@ -564,6 +564,83 @@
     },
 
     /* ------------------------------------------------------------------------
+     * 6B. NOTIFICATION SOUND (DEFAULT D1-D4)
+     * ------------------------------------------------------------------------ */
+    _notifAudio: null,
+    _notifAudioUnlocked: false,
+    _notifSoundPending: false,
+    _notifUnlockBound: false,
+    _lastNotifSoundAt: 0,
+    _getNotifAudio() {
+      const soundUrl = document.body?.dataset?.notifSoundUrl || '';
+      if (!soundUrl || typeof Audio !== 'function') return null;
+      if (!this._notifAudio || this._notifAudioSrc !== soundUrl) {
+        this._notifAudio = new Audio(soundUrl);
+        this._notifAudio.preload = 'auto';
+        this._notifAudio.volume = 1.0;
+        this._notifAudioSrc = soundUrl;
+      }
+      return this._notifAudio;
+    },
+    initNotificationSound() {
+      if (this._notifUnlockBound || !document.body?.dataset?.notifSoundUrl) return;
+      this._notifUnlockBound = true;
+      this._getNotifAudio();
+      const unlock = () => {
+        if (this._notifAudioUnlocked) return;
+        const audio = this._getNotifAudio();
+        if (!audio) return;
+        const shouldPlayNow = this._notifSoundPending;
+        this._notifSoundPending = false;
+        if (shouldPlayNow) {
+          audio.currentTime = 0;
+          audio.play().then(() => {
+            this._notifAudioUnlocked = true;
+            this._lastNotifSoundAt = Date.now();
+          }).catch(() => {});
+          return;
+        }
+        const prevMuted = audio.muted;
+        audio.muted = true;
+        audio.play().then(() => {
+          audio.pause();
+          audio.currentTime = 0;
+          audio.muted = prevMuted;
+          this._notifAudioUnlocked = true;
+        }).catch(() => {
+          audio.muted = prevMuted;
+        });
+      };
+      document.addEventListener('pointerdown', unlock, { passive: true, capture: true });
+      document.addEventListener('keydown', unlock, { passive: true, capture: true });
+    },
+    playNotificationSound() {
+      const audio = this._getNotifAudio();
+      if (!audio) return;
+      const now = Date.now();
+      if (now - this._lastNotifSoundAt < 800) return;
+      this.initNotificationSound();
+      try {
+        audio.muted = false;
+        audio.volume = 1.0;
+        audio.currentTime = 0;
+        this._lastNotifSoundAt = now;
+        const p = audio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            this._notifAudioUnlocked = true;
+            this._notifSoundPending = false;
+          }).catch(() => {
+            this._notifSoundPending = true;
+            this._lastNotifSoundAt = 0;
+          });
+        }
+      } catch (_) {
+        this._notifSoundPending = true;
+      }
+    },
+
+    /* ------------------------------------------------------------------------
      * 7. TOAST NOTIFICATIONS (TOP-RIGHT)
      * ------------------------------------------------------------------------ */
     toast(message, type = 'info', durationMs = 4500) {
@@ -1469,6 +1546,7 @@
     const serverNowSec = parseInt(ds.jfnServerNow || '0', 10) || 0;
     const serverClockOffsetMs = serverNowSec > 0 ? serverNowSec * 1000 - Date.now() : 0;
 
+    JfnERP.initNotificationSound();
     JfnERP.init({
       domain: bodyDomain,
       loginUrl,
