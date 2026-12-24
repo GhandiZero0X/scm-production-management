@@ -135,12 +135,8 @@
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const rawCost = parseFloat((costInput ? costInput.value : '0').replace(',', '.'));
-        if (!Number.isFinite(rawCost) || rawCost <= 0) {
-            JfnERP.toast('Harga standar tidak boleh diisi 0.', 'warning');
-            if (costInput) costInput.focus();
-            return;
-        }
+        // Harga wajib dan lebih dari 0 sudah divalidasi inline oleh
+        // d3-forms (min 0.01), jadi tidak diulang toast di sini.
         if (saveBtn) saveBtn.disabled = true;
 
         try {

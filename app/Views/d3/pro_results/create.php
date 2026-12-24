@@ -18,6 +18,7 @@ foreach ($errors ?? [] as $errMsg) {
         $errQty = (string) $errMsg;
     }
 }
+$summaryErrors = array_values(array_filter($errors ?? [], static fn ($e) => $e !== $errPro && $e !== $errQty));
 ?>
 <div class="jfn-page-header">
   <div>
@@ -26,8 +27,8 @@ foreach ($errors ?? [] as $errMsg) {
   </div>
 </div>
 
-<?php if (! empty($errors)): ?>
-  <div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div>
+<?php if ($summaryErrors !== []): ?>
+  <div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($summaryErrors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div>
 <?php endif; ?>
 
 <?php if ($readyPros === []): ?>

@@ -14,10 +14,6 @@
   </div>
 </div>
 
-<?php if (! empty($errors)): ?>
-  <div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($errors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div>
-<?php endif; ?>
-
 <?php if ($eligibleWos === []): ?>
   <div class="jfn-alert jfn-alert-warning mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
     <span><strong>Belum ada WO yang bisa diajukan.</strong> WO L1 sampai L3 harus sedang dikerjakan, Rework, atau menunggu inspeksi QC dan sudah punya SPBB awal.</span>
@@ -36,7 +32,11 @@ foreach ($errors ?? [] as $errMsg) {
         $errNotes = (string) $errMsg;
     }
 }
+$summaryErrors = array_values(array_filter($errors ?? [], static fn ($e) => $e !== $errWo && $e !== $errNotes));
 ?>
+<?php if ($summaryErrors !== []): ?>
+  <div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($summaryErrors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div>
+<?php endif; ?>
 
 <form method="post" action="<?= site_url('production/spbb-requests') ?>" id="spbbLjtForm" class="js-confirm-form" data-d3-validate data-old-wo-id="<?= (int) ($old['wo_id'] ?? 0) ?>" data-jfn-lock-submit data-jfn-dirty-warn data-jfn-no-enter-submit data-confirm-title="Kirim pengajuan SPBB lanjutan?" data-confirm-msg="Pengajuan dikirim ke gudang untuk disiapkan." data-confirm-ok="Ya, Kirim" data-confirm-variant="primary">
   <?= csrf_field() ?>

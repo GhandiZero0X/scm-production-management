@@ -108,64 +108,130 @@ if (($pro['status'] ?? '') === 'Completed') {
     }
 }
 ?>
-<div class="jfn-page-header">
+<?php
+$proTypeLabel = match ($pro['pro_type'] ?? '') {
+    'TAMBAHAN_RETUR' => 'Tambahan Retur',
+    'KONSOLIDASI'    => 'Konsolidasi SO',
+    'TUNGGAL'        => 'PRO Tunggal',
+    default          => (string) ($pro['pro_type'] ?? ''),
+};
+$hasRework = $pro['has_rework'] ?? (array_filter($workOrders, static fn (array $w): bool => ($w['status'] ?? '') === 'Rework' || ($w['qc_status'] ?? '') === 'TIDAK_LULUS') !== [] ? 1 : 0);
+$hasPendingMaterial = $pro['has_pending_material'] ?? (array_filter($workOrders, static fn (array $w): bool => ($w['status'] ?? '') === 'Pending Material') !== [] ? 1 : 0);
+$displayStatus = \App\Modules\D3\Support\D3Presenter::proDisplayStatus((string) ($pro['status'] ?? ''), $hasRework, $hasPendingMaterial);
+$returnNums = array_values(array_unique(array_filter(array_map(
+    static fn (array $a): string => trim((string) ($a['return_number'] ?? '')),
+    $allocations
+))));
+$hasDraftOrPendingWo = false;
+foreach ($workOrders as $woItem) {
+    if (in_array((string) ($woItem['status'] ?? ''), ['Draft', 'Pending Material'], true)) {
+        $hasDraftOrPendingWo = true;
+        break;
+    }
+}
+?>
+<!-- Header Bar (selaras pola detail Retur) -->
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
   <div>
-    <a class="jfn-back-link" href="<?= site_url('production/orders') ?>">Kembali ke Daftar</a>
+    <a class="d-inline-flex align-items-center gap-1 text-decoration-none text-muted small fw-medium mb-2" href="<?= site_url('production/orders') ?>">
+      &larr; Kembali ke Daftar
+    </a>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <h1 class="jfn-h1 mb-0"><?= esc($pro['pro_number']) ?></h1>
-      <?php
-      $proTypeLabel = match ($pro['pro_type'] ?? '') {
-          'TAMBAHAN_RETUR' => 'Tambahan Retur',
-          'KONSOLIDASI'    => 'Konsolidasi SO',
-          'TUNGGAL'        => 'PRO Tunggal',
-          default          => (string) ($pro['pro_type'] ?? ''),
-      };
-      $hasRework = $pro['has_rework'] ?? (array_filter($workOrders, static fn (array $w): bool => ($w['status'] ?? '') === 'Rework' || ($w['qc_status'] ?? '') === 'TIDAK_LULUS') !== [] ? 1 : 0);
-      $hasPendingMaterial = $pro['has_pending_material'] ?? (array_filter($workOrders, static fn (array $w): bool => ($w['status'] ?? '') === 'Pending Material') !== [] ? 1 : 0);
-      $displayStatus = \App\Modules\D3\Support\D3Presenter::proDisplayStatus((string) ($pro['status'] ?? ''), $hasRework, $hasPendingMaterial);
-      ?>
-      <span class="jfn-chip jfn-chip-blue"><?= esc($proTypeLabel) ?></span>
+      <span class="jfn-mono fw-bold px-3 py-1 rounded" style="background: #FEF3C7; color: #92400E; font-size: 1.15rem; border: 1px solid #FDE68A;">
+        <?= esc($pro['pro_number']) ?>
+      </span>
       <span class="jfn-chip <?= esc($displayStatus['chip'], 'attr') ?>"><?= esc($displayStatus['label']) ?></span>
     </div>
-    <?php
-    $returnNums = array_values(array_unique(array_filter(array_map(
-        static fn (array $a): string => trim((string) ($a['return_number'] ?? '')),
-        $allocations
-    ))));
-    ?>
-    <div class="d3-wo-meta mt-2">
-      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Produk:</span> <strong><?= esc($pro['item_code'] . ' - ' . $pro['item_name']) ?></strong> (BOM v<?= esc((string) $pro['bom_version']) ?>)</div>
-      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Batch:</span> <?php if (! empty($pro['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-batch"><?= esc($pro['batch_number']) ?></span><?php else: ?><strong>Belum mulai</strong><?php endif; ?></div>
-      <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Target:</span> <strong><?= esc($fmtNum($pro['qty_target'])) ?> pcs</strong></div>
-      <?php if ($allocations !== []): ?>
-        <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">SO:</span> <?php foreach ($allocations as $a): ?><span class="jfn-doc-pill jfn-doc-so"><?= esc((string) $a['so_number']) ?></span><?php endforeach; ?></div>
-      <?php endif; ?>
-      <?php if ($returnNums !== []): ?>
-        <div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Retur:</span> <?php foreach ($returnNums as $retNum): ?><span class="jfn-doc-pill jfn-doc-ret"><?= esc($retNum) ?></span><?php endforeach; ?></div>
-      <?php endif; ?>
-    </div>
-    <div class="d3-wo-meta d3-wo-meta--time mt-2">
-      <?php if (! empty($pro['created_at'])): ?><div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Dibuat:</span> <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($pro['created_at'])) ?></strong></div><?php endif; ?>
-      <?php if (! empty($pro['updated_at'])): ?><div class="d3-wo-meta__item"><span class="d3-wo-meta__label">Diperbarui:</span> <strong><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($pro['updated_at'])) ?></strong></div><?php endif; ?>
-    </div>
   </div>
-  <div class="jfn-page-actions ppic-actions">
-
-    <?php
-    $hasDraftOrPendingWo = false;
-    foreach ($workOrders as $woItem) {
-        if (in_array((string) ($woItem['status'] ?? ''), ['Draft', 'Pending Material'], true)) {
-            $hasDraftOrPendingWo = true;
-            break;
-        }
-    }
-    ?>
-    <?php if (! empty($canManage) && $hasDraftOrPendingWo): ?>
+  <?php if (! empty($canManage) && $hasDraftOrPendingWo): ?>
+    <div class="jfn-page-actions ppic-actions">
       <form method="post" action="<?= site_url('production/orders/' . (int) $pro['id'] . '/release-all') ?>" class="d-inline js-confirm-form" data-jfn-lock-submit data-confirm-title="Rilis SPBB?" data-confirm-msg="SPBB L1, L2, dan L3 akan dikirim ke gudang untuk disiapkan. WO yang bahannya kurang tetap menunggu bahan." data-confirm-ok="Ya, Rilis" data-confirm-variant="primary">
         <?= csrf_field() ?>
         <button type="submit" class="btn-jfn-primary">Rilis SPBB</button>
       </form>
-    <?php endif; ?>
+    </div>
+  <?php endif; ?>
+</div>
+
+<!-- 2-Card Header Grid (selaras Informasi Header Retur & Verifikasi QC) -->
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <section class="jfn-card h-100">
+      <div class="jfn-card-header">
+        <h2 class="jfn-h3 mb-0">Informasi Header PRO</h2>
+      </div>
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Produk</div>
+          <div class="jfn-kv-value fw-semibold">
+            <?= esc($pro['item_code'] . ' - ' . $pro['item_name']) ?>
+            <span class="text-muted fw-normal small">(BOM v<?= esc((string) $pro['bom_version']) ?>)</span>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Target Produksi</div>
+          <div class="jfn-kv-value fw-semibold"><?= esc($fmtNum($pro['qty_target'])) ?> pcs</div>
+        </div>
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Nomor Batch</div>
+          <div class="jfn-kv-value">
+            <?php if (! empty($pro['batch_number'])): ?>
+              <span class="jfn-doc-pill jfn-doc-batch"><?= esc($pro['batch_number']) ?></span>
+            <?php else: ?>
+              <span class="text-muted">Belum mulai</span>
+            <?php endif; ?>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">No. SO Acuan</div>
+          <div class="jfn-kv-value d-flex flex-wrap gap-1">
+            <?php if ($allocations !== []): ?>
+              <?php foreach ($allocations as $a): ?>
+                <span class="jfn-doc-pill jfn-doc-so"><?= esc((string) $a['so_number']) ?></span>
+              <?php endforeach; ?>
+            <?php else: ?>
+              <span class="text-muted">-</span>
+            <?php endif; ?>
+          </div>
+        </div>
+        <?php if ($returnNums !== []): ?>
+          <div class="col-12">
+            <div class="jfn-kv-label">No. Retur Acuan</div>
+            <div class="jfn-kv-value d-flex flex-wrap gap-1">
+              <?php foreach ($returnNums as $retNum): ?>
+                <span class="jfn-doc-pill jfn-doc-ret"><?= esc($retNum) ?></span>
+              <?php endforeach; ?>
+            </div>
+          </div>
+        <?php endif; ?>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-lg-5">
+    <section class="jfn-card h-100">
+      <div class="jfn-card-header">
+        <h2 class="jfn-h3 mb-0">Status &amp; Waktu PRO</h2>
+      </div>
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Tipe PRO</div>
+          <div class="jfn-kv-value"><span class="jfn-chip jfn-chip-blue"><?= esc($proTypeLabel) ?></span></div>
+        </div>
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Status PRO</div>
+          <div class="jfn-kv-value"><span class="jfn-chip <?= esc($displayStatus['chip'], 'attr') ?>"><?= esc($displayStatus['label']) ?></span></div>
+        </div>
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Dibuat Pada</div>
+          <div class="jfn-kv-value fw-semibold"><?= ! empty($pro['created_at']) ? esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($pro['created_at'])) : '-' ?></div>
+        </div>
+        <div class="col-sm-6">
+          <div class="jfn-kv-label">Terakhir Diperbarui</div>
+          <div class="jfn-kv-value fw-semibold"><?= ! empty($pro['updated_at']) ? esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($pro['updated_at'])) : '-' ?></div>
+        </div>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -411,8 +477,8 @@ $timeline[] = ['label' => 'PRO Result', 'state' => ($pro['status'] ?? '') === 'C
           <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($event['occurred_at'] ?? null)) ?></td>
           <td><strong><?= esc($event['event_label'] ?? '-') ?></strong></td>
           <td><?php $docNum = (string) ($event['document_number'] ?? '-'); $docClass = str_starts_with($docNum, 'IRR') ? 'jfn-doc-irr' : (str_starts_with($docNum, 'WO') ? 'jfn-doc-wo' : (str_starts_with($docNum, 'BTH') ? 'jfn-doc-batch' : 'jfn-doc-code')); ?><span class="jfn-doc-pill <?= $docClass ?>"><?= esc($docNum) ?></span></td>
-          <td class="jfn-nowrap"><?php if (! empty($event['pro_id'])): ?><a href="<?= site_url('production/orders/' . (int) $event['pro_id']) ?>"><?= esc($event['pro_number'] ?? '-') ?></a><?php else: ?>-<?php endif; ?></td>
-          <td class="jfn-nowrap"><?php if (! empty($event['wo_id'])): ?><a href="<?= site_url('production/work-orders/' . (int) $event['wo_id']) ?>"><?= esc($event['wo_number'] ?? '-') ?></a><?php else: ?>-<?php endif; ?></td>
+          <td class="jfn-nowrap"><?php if (! empty($event['pro_id'])): ?><a class="jfn-doc-pill jfn-doc-pro text-decoration-none" href="<?= site_url('production/orders/' . (int) $event['pro_id']) ?>"><?= esc($event['pro_number'] ?? '-') ?></a><?php else: ?>-<?php endif; ?></td>
+          <td class="jfn-nowrap"><?php if (! empty($event['wo_id'])): ?><a class="jfn-doc-pill jfn-doc-wo text-decoration-none" href="<?= site_url('production/work-orders/' . (int) $event['wo_id']) ?>"><?= esc($event['wo_number'] ?? '-') ?></a><?php else: ?>-<?php endif; ?></td>
           <td><?= esc($event['detail_label'] ?? '-') ?></td>
         </tr>
       <?php endforeach; ?>

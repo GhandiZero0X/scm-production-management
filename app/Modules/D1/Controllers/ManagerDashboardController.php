@@ -30,6 +30,6 @@ class ManagerDashboardController extends BaseController
             ],
         ]);
 
-        return view('dashboard/manager_sales', $payload);
+        return view('dashboard/manager_so', $payload);
     }
 }

@@ -312,7 +312,8 @@
       el?.focus();
       window.JfnERP?.toast?.(message, 'warning');
     };
-    if (!fgSelect.value) { fail('Pilih produk jadi dulu.', fgSelect); return; }
+    // Produk jadi wajib, qty alokasi min/maks, dan alasan versi Nonaktif
+    // sudah divalidasi inline oleh d3-forms, jadi tidak diulang toast di sini.
     if (bomSelect && !bomSelect.value) { fail('Versi BOM belum tersedia untuk produk ini.', bomSelect); return; }
     if (typeInput.value === 'TAMBAHAN_RETUR') {
       if (!document.querySelector('#retTable .ret-check:checked')) {
@@ -337,24 +338,6 @@
       dupPrio.scrollIntoView({ behavior: 'smooth', block: 'center' });
       dupPrio.focus();
       window.JfnERP?.toast?.('Urutan prioritas alokasi SO tidak boleh sama (duplikat).', 'warning');
-      return;
-    }
-    const bomOpt = bomSelect?.options[bomSelect.selectedIndex];
-    if (bomOpt?.dataset?.status === 'INACTIVE' && !(bomReasonInput?.value || '').trim()) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      bomReasonInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      bomReasonInput?.focus();
-      window.JfnERP?.toast?.('Alasan wajib diisi bila memakai versi BOM Nonaktif.', 'warning');
-      return;
-    }
-    const badQty = validateAllocQty();
-    if (badQty) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      badQty.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      badQty.focus();
-      window.JfnERP?.toast?.('Qty alokasi harus >= 1 dan tidak boleh melebihi sisa SO.', 'warning');
       return;
     }
     const partials = getPartialAllocations();

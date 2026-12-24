@@ -851,7 +851,8 @@ class WorkOrderService implements WorkOrderQcGateServiceInterface
                             throw DomainValidationException::unprocessable('VAL-002', 'Jumlah bahan terpakai tidak boleh negatif.');
                         }
                         if (bccomp($qtyConsumed, $maxLeftover, 4) > 0) {
-                            throw DomainValidationException::unprocessable('VAL-002', 'Jumlah bahan terpakai (' . ($snap['item_code'] ?? '') . ') tidak boleh melebihi total alokasi (' . $maxLeftover . ').');
+                            $maxLabel = rtrim(rtrim($maxLeftover, '0'), '.');
+                            throw DomainValidationException::unprocessable('VAL-002', trim(($snap['item_code'] ?? '') . ' Maks. ' . $maxLabel . ' ' . ($snap['unit_code'] ?? '')) . '.');
                         }
                         $qtyLeftover = bcsub($maxLeftover, $qtyConsumed, 4);
                         $reserveUsedRaw = bcsub($qtyConsumed, $qtyRecipe, 4);
