@@ -171,6 +171,15 @@ $initials = mb_strtoupper(
           cache: 'no-store'
         });
 
+        if (res.status === 423) {
+          stopped = true;
+          if (window.JfnERP && typeof window.JfnERP.redirectToLockScreen === 'function') {
+            window.JfnERP.redirectToLockScreen();
+          } else {
+            window.location.replace(document.body?.dataset?.jfnLockScreenUrl || '/auth/lock-screen');
+          }
+          return;
+        }
         if (res.status === 401 || (res.redirected && res.url && res.url.includes('/login'))) {
           stopped = true;
           return;

@@ -158,27 +158,10 @@ class AuthFilter implements FilterInterface
             );
         }
 
-        // 4b. Idle timeout check (only when user's auto_logout_enabled === true)
-        $autoLogoutEnabled = $session->get('auto_logout_enabled') !== false;
-        $idleSeconds       = $authService->getIdleTimeoutSeconds();
-        if ($autoLogoutEnabled && $lastActivity > 0 && (time() - $lastActivity) > $idleSeconds) {
-            $this->handleIdleTimeout($request, $session);
-
-            $idleMinutes = max(1, (int) round($idleSeconds / 60));
-            $message     = "Sesi berakhir karena tidak ada aktivitas selama {$idleMinutes} menit. Silakan login kembali.";
-            if ($isApi) {
-                return $this->expireAuthCookies($this->jsonError(401, 'VAL-009', $message), $request);
-            }
-
-            return $this->expireAuthCookies(
-                redirect()->to(site_url('login?session_notice=idle'))->with('error', $message),
-                $request
-            );
-        }
-
-        // 4c. Refresh last_activity only on real user requests/heartbeats, not background polls
-        if (! $this->isBackgroundPoll($request)) {
-            $session->set('last_activity', time());
+        // 4b. Server-enforced Idle Lock Screen check + refresh last_activity on real user requests only
+        $lockResponse = $this->enforceScreenLockAndRefreshActivity($request, $session, $isApi);
+        if ($lockResponse !== null) {
+            return $lockResponse;
         }
 
         // 5. Permission check (if arguments supplied)
@@ -247,28 +230,103 @@ class AuthFilter implements FilterInterface
         $this->clearAuthSession($session);
     }
 
-    private function handleIdleTimeout(RequestInterface $request, object $session): void
-    {
-        $sessionUser = [
-            'user_id'       => (int) ($session->get('user_id') ?? 0),
-            'username'      => (string) ($session->get('username') ?? ''),
-            'role_code'     => (string) ($session->get('role_code') ?? ''),
-            'session_token' => (string) ($session->get('session_token') ?? ''),
-        ];
-        $lastActivity = (int) ($session->get('last_activity') ?? 0);
+    /**
+     * Enforces server-side Lock Screen after inactivity without destroying the session.
+     * Background polling never resets last_activity and receives 423 Locked when locked.
+     */
+    public function enforceScreenLockAndRefreshActivity(
+        RequestInterface $request,
+        object $session,
+        bool $isApi
+    ): ?ResponseInterface {
+        $authService    = Services::authService();
+        $lastActivity   = (int) ($session->get('last_activity') ?? 0);
+        $idleSeconds    = $authService->getIdleLockSeconds();
+        $isPoll            = $this->isBackgroundPoll($request);
+        $lockScreenEnabled = $session->get('lock_screen_enabled') !== false;
+        $isScreenLocked    = $session->get('screen_locked') === true;
 
-        try {
-            Services::authService()->checkIdleTimeout($lastActivity, $sessionUser, [
-                'ip_address' => $request->getIPAddress(),
-                'user_agent' => method_exists($request, 'getUserAgent') ? (string) $request->getUserAgent() : null,
-            ]);
-        } catch (DomainValidationException) {
-            // Expected timeout exception; audit already recorded inside checkIdleTimeout
-        } catch (\Throwable) {
-            // Do not block session invalidation if audit DB is unavailable
+        if ($lockScreenEnabled && ! $isScreenLocked && $lastActivity > 0 && (time() - $lastActivity) > $idleSeconds) {
+            $lockData = [
+                'screen_locked' => true,
+                'locked_at'     => time(),
+            ];
+
+            if (! $isApi && ! $isPoll && strtoupper($request->getMethod()) === 'GET') {
+                $returnUrl = $this->extractSafeReturnUrl($request, $authService);
+                if ($returnUrl !== null) {
+                    $lockData['lock_return_url'] = $returnUrl;
+                }
+            }
+
+            $session->set($lockData);
+
+            $sessionUser = [
+                'user_id'   => (int) ($session->get('user_id') ?? 0),
+                'username'  => (string) ($session->get('username') ?? ''),
+                'role_code' => (string) ($session->get('role_code') ?? ''),
+            ];
+            try {
+                $authService->recordScreenLocked($sessionUser, [
+                    'ip_address' => $request->getIPAddress(),
+                    'user_agent' => method_exists($request, 'getUserAgent') ? (string) $request->getUserAgent() : null,
+                ], 'IDLE_LOCK');
+            } catch (\Throwable) {
+                // Do not block lock screen enforcement if audit DB is unavailable
+            }
+
+            $isScreenLocked = true;
         }
 
-        $this->clearAuthSession($session);
+        if ($isScreenLocked) {
+            if (! $isApi && ! $isPoll && strtoupper($request->getMethod()) === 'GET' && empty($session->get('lock_return_url'))) {
+                $returnUrl = $this->extractSafeReturnUrl($request, $authService);
+                if ($returnUrl !== null) {
+                    $session->set('lock_return_url', $returnUrl);
+                }
+            }
+
+            if ($isApi || $isPoll) {
+                $durationLabel = $authService->formatIdleDurationLabel($idleSeconds);
+
+                return Services::response()
+                    ->setStatusCode(423)
+                    ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+                    ->setContentType('application/json', 'utf-8')
+                    ->setJSON([
+                        'status'     => 'error',
+                        'error_code' => 'VAL-009',
+                        'locked'     => true,
+                        'message'    => "Layar terkunci karena tidak ada aktivitas selama {$durationLabel}. Silakan masukkan PIN 6 digit untuk membuka kunci.",
+                        'lock_url'   => site_url('auth/lock-screen'),
+                        'errors'     => (object) [],
+                    ]);
+            }
+
+            return redirect()->to(site_url('auth/lock-screen'))
+                ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        }
+
+        if (! $isPoll) {
+            $session->set('last_activity', time());
+        }
+
+        return null;
+    }
+
+    private function extractSafeReturnUrl(RequestInterface $request, AuthService $authService): ?string
+    {
+        $uri  = $request->getUri();
+        $raw  = ltrim((string) $uri->getPath(), '/');
+        $raw  = preg_replace('#^index\.php/#i', '', $raw) ?? $raw;
+        $path = '/' . ltrim($raw, '/');
+
+        $query = (string) $uri->getQuery();
+        if ($query !== '') {
+            $path .= '?' . $query;
+        }
+
+        return $authService->sanitizeRedirectPath($path);
     }
 
     private function isBackgroundPoll(RequestInterface $request): bool
@@ -320,7 +378,10 @@ class AuthFilter implements FilterInterface
             'mfa_verified',
             'login_started_at',
             'last_activity',
-            'auto_logout_enabled',
+            'lock_screen_enabled',
+            'screen_locked',
+            'locked_at',
+            'lock_return_url',
             'session_token',
             'is_dev_fallback',
             'auth_pending_user_id',
@@ -357,7 +418,8 @@ class AuthFilter implements FilterInterface
             'mfa_verified'     => true,
             'login_started_at'    => time(),
             'last_activity'       => time(),
-            'auto_logout_enabled' => true,
+            'lock_screen_enabled' => true,
+            'screen_locked'       => false,
             'is_dev_fallback'     => true,
         ]);
     }

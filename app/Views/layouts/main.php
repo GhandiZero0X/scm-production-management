@@ -41,10 +41,10 @@ $isAuthenticated = (int) ($sess->get('user_id') ?? 0) > 0
     && $sess->get('is_logged_in') === true
     && $sess->get('mfa_verified') === true;
 $authSvc = \Config\Services::authService();
-$idleTimeoutSeconds = $authSvc->getIdleTimeoutSeconds();
+$idleLockSeconds    = $authSvc->getIdleLockSeconds();
 $maxSessionSeconds  = $authSvc->getSessionMaxLifetimeSeconds();
 $loginStartedAt     = (int) ($sess->get('login_started_at') ?? time());
-$autoLogoutEnabled  = $sess->get('auto_logout_enabled') !== false;
+$lockScreenEnabled  = $sess->get('lock_screen_enabled') !== false;
 $serverNowUnix      = time();
 $currentRoleCode    = strtolower(trim((string) ($sess->get('role_code') ?? '')));
 $currentUserId      = (int) ($sess->get('user_id') ?? 0);
@@ -70,14 +70,16 @@ if ($isAuthenticated && $currentRoleCode !== '') {
   data-jfn-domain="<?= esc($domainCode ?? 'SYS') ?>"
   data-jfn-login-url="<?= esc(site_url('login')) ?>"
   data-jfn-authenticated="<?= $isAuthenticated ? '1' : '0' ?>"
-  data-auto-logout-enabled="<?= $autoLogoutEnabled ? '1' : '0' ?>"
-  data-idle-timeout-seconds="<?= esc((string) $idleTimeoutSeconds, 'attr') ?>"
-  data-jfn-idle-timeout-seconds="<?= esc((string) $idleTimeoutSeconds, 'attr') ?>"
+  data-lock-screen-enabled="<?= $lockScreenEnabled ? '1' : '0' ?>"
+  data-idle-lock-seconds="<?= esc((string) $idleLockSeconds, 'attr') ?>"
+  data-jfn-idle-lock-seconds="<?= esc((string) $idleLockSeconds, 'attr') ?>"
   data-jfn-max-session-seconds="<?= esc((string) $maxSessionSeconds, 'attr') ?>"
   data-jfn-login-started-at="<?= esc((string) $loginStartedAt, 'attr') ?>"
   data-jfn-server-now="<?= esc((string) $serverNowUnix, 'attr') ?>"
   data-jfn-heartbeat-url="<?= esc(site_url('auth/session/heartbeat'), 'attr') ?>"
-  data-jfn-idle-logout-url="<?= esc(site_url('auth/session/idle-logout'), 'attr') ?>"
+  data-jfn-lock-screen-url="<?= esc(site_url('auth/lock-screen'), 'attr') ?>"
+  data-jfn-lock-session-url="<?= esc(site_url('auth/lock-screen/lock'), 'attr') ?>"
+  data-jfn-session-expire-url="<?= esc(site_url('auth/session/expire'), 'attr') ?>"
   data-notif-sound-url="<?= esc(base_url('assets/notif/notifikasi.mp3'), 'attr') ?>"
   <?php if ($isNotifRole): ?>
   data-notif-poll-url="<?= esc(site_url('notifications/poll'), 'attr') ?>"
