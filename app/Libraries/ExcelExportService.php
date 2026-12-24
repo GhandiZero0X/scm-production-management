@@ -177,6 +177,166 @@ class ExcelExportService
     }
 
     /**
+     * Menghasilkan binary string workbook .xlsx dari array baris laporan fleksibel
+     * (mendukung baris metadata di bagian atas sebelum header tabel serta baris TOTAL).
+     *
+     * @param list<list<mixed>> $lines         Seluruh baris laporan (metadata opsional + header + data + total)
+     * @param string            $sheetTitle    Judul worksheet
+     * @param list<int>         $stringCols    Indeks kolom 0-based yang wajib ditulis eksplisit sebagai TYPE_STRING
+     * @param array<int, int>   $decimalScales Peta indeks kolom 0-based => jumlah desimal tampilan (0, 2, atau 4)
+     */
+    public function buildLines(
+        array $lines,
+        string $sheetTitle = 'Laporan',
+        array $stringCols = [],
+        array $decimalScales = []
+    ): string {
+        $spreadsheet = new Spreadsheet();
+        $sheet       = $spreadsheet->getActiveSheet();
+        $sheet->setTitle(self::sanitizeSheetTitle($sheetTitle));
+
+        $stringColMap   = array_flip($stringCols);
+        $headerRowIndex = 0;
+        $maxCols        = 1;
+
+        foreach (array_values($lines) as $i => $row) {
+            $rowNum   = $i + 1;
+            $values   = array_values($row);
+            $colCount = count($values);
+            if ($colCount > $maxCols) {
+                $maxCols = $colCount;
+            }
+            if ($headerRowIndex === 0 && $colCount >= 3) {
+                $headerRowIndex = $rowNum;
+            }
+
+            foreach ($values as $cIdx => $val) {
+                $cellCoord = Coordinate::stringFromColumnIndex($cIdx + 1) . $rowNum;
+                $raw       = $val === null ? '' : (string) $val;
+
+                $isMetaOrHeader = $headerRowIndex > 0 ? $rowNum <= $headerRowIndex : $rowNum === 1;
+                $forceString    = isset($stringColMap[$cIdx]) || $isMetaOrHeader;
+
+                if (! $forceString && $raw !== '' && is_numeric($raw) && ! preg_match('/^0\d+/', $raw)) {
+                    $floatVal = (float) $raw;
+                    $sheet->setCellValueExplicit($cellCoord, $floatVal, DataType::TYPE_NUMERIC);
+                    $sheet->getStyle($cellCoord)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+
+                    if (isset($decimalScales[$cIdx])) {
+                        $scale = $decimalScales[$cIdx];
+                        if ($scale === 0) {
+                            $numFormat = '#,##0';
+                        } elseif ($scale === 2) {
+                            $numFormat = '#,##0.00';
+                        } else {
+                            $numFormat = abs($floatVal - round($floatVal, 2)) < 0.00001
+                                ? '#,##0.00'
+                                : '#,##0.0000';
+                        }
+                        $sheet->getStyle($cellCoord)->getNumberFormat()->setFormatCode($numFormat);
+                    }
+                    continue;
+                }
+
+                // Formula-injection neutralization (termasuk bila ada spasi awal sebelum =, +, -, @, \t, \r)
+                $safeText = $raw;
+                if ($safeText !== '') {
+                    $stripped = ltrim($safeText, " \t\r\n");
+                    if (
+                        in_array($safeText[0], ['=', '+', '-', '@', "\t", "\r"], true)
+                        || ($stripped !== '' && in_array($stripped[0], ['=', '+', '-', '@', "\t", "\r"], true))
+                    ) {
+                        $safeText = "'" . $safeText;
+                    }
+                }
+                $sheet->setCellValueExplicit($cellCoord, $safeText, DataType::TYPE_STRING);
+            }
+        }
+
+        $lastCol = Coordinate::stringFromColumnIndex(max(1, $maxCols));
+        $lastRow = max(1, count($lines));
+
+        if ($headerRowIndex > 0) {
+            $headerRange = 'A' . $headerRowIndex . ':' . $lastCol . $headerRowIndex;
+            $sheet->getStyle($headerRange)->applyFromArray([
+                'font' => [
+                    'bold'  => true,
+                    'color' => ['rgb' => '111827'],
+                ],
+                'fill' => [
+                    'fillType'   => Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => 'E5E7EB'],
+                ],
+                'alignment' => [
+                    'vertical' => Alignment::VERTICAL_CENTER,
+                ],
+                'borders' => [
+                    'allBorders' => [
+                        'borderStyle' => Border::BORDER_THIN,
+                        'color'       => ['rgb' => 'CBD5E1'],
+                    ],
+                ],
+            ]);
+            $sheet->getRowDimension($headerRowIndex)->setRowHeight(22);
+
+            if ($lastRow > $headerRowIndex) {
+                $bodyRange = 'A' . ($headerRowIndex + 1) . ':' . $lastCol . $lastRow;
+                $sheet->getStyle($bodyRange)->applyFromArray([
+                    'alignment' => [
+                        'vertical' => Alignment::VERTICAL_CENTER,
+                    ],
+                    'borders' => [
+                        'allBorders' => [
+                            'borderStyle' => Border::BORDER_THIN,
+                            'color'       => ['rgb' => 'D1D5DB'],
+                        ],
+                    ],
+                ]);
+
+                // Tebalkan baris TOTAL di bagian bawah tabel bila ada
+                $lastLineFirstCell = strtoupper(trim((string) ($lines[$lastRow - 1][0] ?? '')));
+                if ($lastLineFirstCell === 'TOTAL') {
+                    $totalRange = 'A' . $lastRow . ':' . $lastCol . $lastRow;
+                    $sheet->getStyle($totalRange)->applyFromArray([
+                        'font' => [
+                            'bold'  => true,
+                            'color' => ['rgb' => '111827'],
+                        ],
+                        'fill' => [
+                            'fillType'   => Fill::FILL_SOLID,
+                            'startColor' => ['rgb' => 'F3F4F6'],
+                        ],
+                    ]);
+                }
+            }
+
+            $sheet->freezePane('A' . ($headerRowIndex + 1));
+        }
+
+        for ($col = 1; $col <= $maxCols; $col++) {
+            $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($col))->setAutoSize(true);
+        }
+
+        $stream = fopen('php://temp', 'r+');
+        if ($stream === false) {
+            $spreadsheet->disconnectWorksheets();
+            throw new \RuntimeException('Failed to open memory stream for Excel (.xlsx) generation.');
+        }
+
+        try {
+            $writer = new Xlsx($spreadsheet);
+            $writer->save($stream);
+            rewind($stream);
+            $content = stream_get_contents($stream);
+
+            return $content === false ? '' : $content;
+        } finally {
+            fclose($stream);
+            $spreadsheet->disconnectWorksheets();
+        }
+    }
+
+    /**
      * Wrapper helper yang mengembalikan payload lengkap siap dikirim sebagai HTTP download .xlsx.
      *
      * @param string              $sheetTitle

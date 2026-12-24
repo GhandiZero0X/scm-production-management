@@ -96,10 +96,33 @@ class ProductionReports extends BaseController
             PpicMasterService::decimal($kpis['total_leftover_deduction'], 2),
             PpicMasterService::decimal($kpis['total_hpp'], 2),
             PpicMasterService::decimal($kpis['avg_hpp_per_unit'], 2)];
-        $content = \App\Modules\D3\Support\ExcelExporter::build($lines, 'Laporan Produksi & HPP');
-        $this->recordAudit('EXPORT_EXCEL', 'Laporan Produksi & HPP Excel (' . count($data['pro_rows']) . ' baris' . self::truncatedNote($data) . ')');
+        $stringCols    = [0, 1, 2, 3, 4, 5, 10];
+        $decimalScales = [
+            6  => 4,
+            7  => 4,
+            8  => 4,
+            9  => 4,
+            11 => 2,
+            12 => 2,
+            13 => 2,
+            14 => 2,
+            15 => 2,
+            16 => 2,
+        ];
+        $filename = $this->reportFilename('Laporan_Produksi_Hpp', $filters, 'xlsx');
+        $content  = \App\Modules\D3\Support\ExcelExporter::build($lines, 'Laporan Produksi & HPP', $stringCols, $decimalScales);
+        $this->recordAudit(
+            'XLSX',
+            'Laporan Produksi & HPP Excel (' . count($data['pro_rows']) . ' baris' . self::truncatedNote($data) . ')',
+            [
+                'report_type' => 'production_hpp',
+                'filename'    => $filename,
+                'row_count'   => count($data['pro_rows']),
+                'filters'     => array_filter($filters, static fn (string $v): bool => $v !== ''),
+            ]
+        );
 
-        return $this->downloadResponse($this->reportFilename('Laporan_Produksi_Hpp', $filters, 'xlsx'), \App\Modules\D3\Support\ExcelExporter::MIME_XLSX, $content);
+        return $this->downloadResponse($filename, \App\Modules\D3\Support\ExcelExporter::MIME_XLSX, $content);
     }
 
     public function exportProductionHppPdf(): ResponseInterface
@@ -145,9 +168,19 @@ class ProductionReports extends BaseController
             [11, 14, 16, 7, 8, 7, 9, 8, 10, 10],
             $summary
         );
-        $this->recordAudit('EXPORT_PDF', 'Laporan Produksi & HPP PDF (' . count($rows) . ' baris' . self::truncatedNote($data) . ')');
+        $filename = $this->reportFilename('Laporan_Produksi_Hpp', $filters, 'pdf');
+        $this->recordAudit(
+            'PDF',
+            'Laporan Produksi & HPP PDF (' . count($rows) . ' baris' . self::truncatedNote($data) . ')',
+            [
+                'report_type' => 'production_hpp',
+                'filename'    => $filename,
+                'row_count'   => count($rows),
+                'filters'     => array_filter($filters, static fn (string $v): bool => $v !== ''),
+            ]
+        );
 
-        return $this->downloadResponse($this->reportFilename('Laporan_Produksi_Hpp', $filters, 'pdf'), 'application/pdf', $pdf);
+        return $this->downloadResponse($filename, 'application/pdf', $pdf);
     }
 
     public function materialUsage(): string|RedirectResponse
@@ -213,10 +246,35 @@ class ProductionReports extends BaseController
             $lines[] = $line;
         }
 
-        $content = \App\Modules\D3\Support\ExcelExporter::build($lines, 'Pemakaian Bahan');
-        $this->recordAudit('EXPORT_EXCEL', 'Laporan Pemakaian Bahan Excel (' . count($data['rows']) . ' baris' . self::truncatedNote($data) . ')');
+        $stringCols    = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+        $decimalScales = [
+            9  => 4,
+            10 => 4,
+            11 => 4,
+            12 => 4,
+            13 => 4,
+            14 => 4,
+            15 => 4,
+            16 => 4,
+            17 => 4,
+        ];
+        if ($canViewFinancials) {
+            $decimalScales[18] = 2;
+        }
+        $filename = $this->reportFilename('Laporan_Pemakaian_Bahan_Baku', $filters, 'xlsx');
+        $content  = \App\Modules\D3\Support\ExcelExporter::build($lines, 'Pemakaian Bahan', $stringCols, $decimalScales);
+        $this->recordAudit(
+            'XLSX',
+            'Laporan Pemakaian Bahan Excel (' . count($data['rows']) . ' baris' . self::truncatedNote($data) . ')',
+            [
+                'report_type' => 'material_usage',
+                'filename'    => $filename,
+                'row_count'   => count($data['rows']),
+                'filters'     => array_filter($filters, static fn (string $v): bool => $v !== ''),
+            ]
+        );
 
-        return $this->downloadResponse($this->reportFilename('Laporan_Pemakaian_Bahan_Baku', $filters, 'xlsx'), \App\Modules\D3\Support\ExcelExporter::MIME_XLSX, $content);
+        return $this->downloadResponse($filename, \App\Modules\D3\Support\ExcelExporter::MIME_XLSX, $content);
     }
 
     public function exportMaterialUsagePdf(): ResponseInterface
@@ -264,9 +322,19 @@ class ProductionReports extends BaseController
             $canViewFinancials ? [11, 11, 14, 15, 7, 7, 7, 7, 7, 7, 7] : [12, 12, 15, 17, 8, 8, 8, 8, 7, 8],
             $summary
         );
-        $this->recordAudit('EXPORT_PDF', 'Laporan Pemakaian Bahan PDF (' . count($rows) . ' baris' . self::truncatedNote($data) . ')');
+        $filename = $this->reportFilename('Laporan_Pemakaian_Bahan_Baku', $filters, 'pdf');
+        $this->recordAudit(
+            'PDF',
+            'Laporan Pemakaian Bahan PDF (' . count($rows) . ' baris' . self::truncatedNote($data) . ')',
+            [
+                'report_type' => 'material_usage',
+                'filename'    => $filename,
+                'row_count'   => count($rows),
+                'filters'     => array_filter($filters, static fn (string $v): bool => $v !== ''),
+            ]
+        );
 
-        return $this->downloadResponse($this->reportFilename('Laporan_Pemakaian_Bahan_Baku', $filters, 'pdf'), 'application/pdf', $pdf);
+        return $this->downloadResponse($filename, 'application/pdf', $pdf);
     }
 
     /**
@@ -406,12 +474,19 @@ class ProductionReports extends BaseController
 
     private function downloadResponse(string $filename, string $contentType, string $content): ResponseInterface
     {
-        return $this->response->setHeader('Content-Type', $contentType)
+        return $this->response
+            ->setStatusCode(200)
+            ->setHeader('Content-Type', $contentType)
             ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
             ->setBody($content);
     }
 
-    private function recordAudit(string $action, string $label): void
+    /**
+     * @param array<string, mixed> $extraPayload
+     */
+    private function recordAudit(string $format, string $label, array $extraPayload = []): void
     {
         $userId = (int) session()->get('user_id');
         if ($userId <= 0) {
@@ -420,15 +495,16 @@ class ProductionReports extends BaseController
         Services::auditLog()->record([
             'event_category' => 'EXPORT',
             'domain_code'    => 'D3',
-            'action'         => $action,
+            'action'         => 'EXPORT',
             'status'         => 'SUCCESS',
             'entity_type'    => 'production_reports',
             'entity_label'   => $label,
             'user_id'        => $userId,
-            'username'       => (string) session()->get('username'),
+            'actor_username' => (string) session()->get('username'),
             'role_code'      => (string) session()->get('role_code'),
             'ip_address'     => $this->request->getIPAddress(),
             'user_agent'     => $this->request->getUserAgent()->getAgentString(),
+            'payload'        => array_merge(['format' => strtoupper($format)], $extraPayload),
         ]);
     }
 
