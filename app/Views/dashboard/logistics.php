@@ -123,9 +123,9 @@ $progressBars = [
 <!-- 1. Action Header Bar -->
 <div class="jfn-page-header">
   <div class="jfn-page-title-wrap">
-    <h1 class="jfn-page-title">Dashboard Logistik</h1>
+    <h1 class="jfn-page-title"><?= esc(lang('QualityLogistics.dashboard.log_title')) ?></h1>
     <p class="jfn-page-subtitle">
-      Ringkasan antrean Sales Order, penerbitan Surat Jalan (DO), pengiriman aktif, dan konfirmasi penerimaan pelanggan
+      <?= esc(lang('QualityLogistics.dashboard.log_subtitle')) ?>
     </p>
   </div>
   <div class="jfn-page-actions">

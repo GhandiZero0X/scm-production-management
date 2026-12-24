@@ -35,13 +35,13 @@ class UserMasterController extends BaseController
         ];
 
         return view('admin/users/index', [
-            'title'       => 'Master Pengguna — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Master Pengguna',
+            'title'       => lang('Admin.users.page_title'),
+            'pageTitle'   => lang('Admin.users.title'),
             'domainCode'  => 'SYS',
             'activeMenu'  => 'admin_users',
             'breadcrumbs' => [
-                ['label' => 'Akses & Pengguna', 'url' => site_url('admin/users')],
-                ['label' => 'Master Pengguna'],
+                ['label' => lang('Nav.groups.access_users'), 'url' => site_url('admin/users')],
+                ['label' => lang('Nav.items.admin_users')],
             ],
             'users'   => $this->repo->searchUsers($filters),
             'roles'   => $this->repo->getAllRoles(),
@@ -53,14 +53,14 @@ class UserMasterController extends BaseController
     public function create()
     {
         return view('admin/users/form', [
-            'title'       => 'Tambah Pengguna Baru — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Tambah Pengguna Baru',
+            'title'       => lang('Admin.users.create_page_title'),
+            'pageTitle'   => lang('Admin.users.create_title'),
             'domainCode'  => 'SYS',
             'activeMenu'  => 'admin_users',
             'breadcrumbs' => [
-                ['label' => 'Akses & Pengguna', 'url' => site_url('admin/users')],
-                ['label' => 'Master Pengguna', 'url' => site_url('admin/users')],
-                ['label' => 'Tambah Pengguna'],
+                ['label' => lang('Nav.groups.access_users'), 'url' => site_url('admin/users')],
+                ['label' => lang('Nav.items.admin_users'), 'url' => site_url('admin/users')],
+                ['label' => lang('Admin.users.add_btn')],
             ],
             'mode'  => 'create',
             'user'  => null,
@@ -80,12 +80,12 @@ class UserMasterController extends BaseController
         ];
 
         $messages = [
-            'full_name'        => ['required' => 'Field Nama Lengkap wajib diisi.'],
-            'username'         => ['required' => 'Field Username wajib diisi.', 'is_unique' => 'Username sudah digunakan.'],
-            'email'            => ['required' => 'Field Alamat Email Aktif wajib diisi.', 'is_unique' => 'Email sudah digunakan.'],
-            'role_id'          => ['required' => 'Field Peran / Level wajib diisi.', 'is_not_unique' => 'Level tidak valid.'],
-            'password'         => ['required' => 'Field Kata Sandi wajib diisi.', 'min_length' => 'Kata sandi tidak memenuhi ketentuan.'],
-            'password_confirm' => ['matches' => 'Konfirmasi kata sandi tidak sesuai.'],
+            'full_name'        => ['required' => lang('Admin.users.val_full_name_req')],
+            'username'         => ['required' => lang('Admin.users.val_username_req'), 'is_unique' => lang('Admin.users.val_username_unique')],
+            'email'            => ['required' => lang('Admin.users.val_email_req'), 'is_unique' => lang('Admin.users.val_email_unique')],
+            'role_id'          => ['required' => lang('Admin.users.val_role_req'), 'is_not_unique' => lang('Admin.users.val_role_invalid')],
+            'password'         => ['required' => lang('Admin.users.val_password_req'), 'min_length' => lang('Admin.users.val_password_min')],
+            'password_confirm' => ['matches' => lang('Admin.users.val_password_confirm')],
         ];
 
         if (! $this->validate($rules, $messages)) {
@@ -96,7 +96,7 @@ class UserMasterController extends BaseController
             $result = $this->service->createUser($this->request->getPost());
 
             $redirect = redirect()->to(site_url('admin/users'))
-                ->with('success', 'Pengguna baru berhasil ditambahkan. MFA akan aktif otomatis setelah pengguna membuat PIN 6 digit pada masuk pertama kali.');
+                ->with('success', lang('Admin.users.flash_created'));
 
             if ($result['recovery_codes'] !== []) {
                 $redirect->with('new_recovery_codes', $result['recovery_codes']);
@@ -112,7 +112,7 @@ class UserMasterController extends BaseController
     {
         $user = $this->repo->findById($id);
         if ($user === null) {
-            return redirect()->to(site_url('admin/users'))->with('error', 'Data pengguna tidak ditemukan.');
+            return redirect()->to(site_url('admin/users'))->with('error', lang('Admin.users.flash_not_found'));
         }
 
         $targetIsAdminMaster = ((string) ($user['role_code'] ?? '')) === 'admin_master';
@@ -121,14 +121,14 @@ class UserMasterController extends BaseController
             : 0;
 
         return view('admin/users/form', [
-            'title'       => 'Ubah Pengguna — ' . $user['full_name'] . ' — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Ubah Pengguna — ' . $user['full_name'],
+            'title'       => lang('Admin.users.edit_meta_title', ['name' => (string) $user['full_name']]),
+            'pageTitle'   => lang('Admin.users.edit_page_title', ['name' => (string) $user['full_name']]),
             'domainCode'  => 'SYS',
             'activeMenu'  => 'admin_users',
             'breadcrumbs' => [
-                ['label' => 'Akses & Pengguna', 'url' => site_url('admin/users')],
-                ['label' => 'Master Pengguna', 'url' => site_url('admin/users')],
-                ['label' => 'Ubah Pengguna'],
+                ['label' => lang('Nav.groups.access_users'), 'url' => site_url('admin/users')],
+                ['label' => lang('Nav.items.admin_users'), 'url' => site_url('admin/users')],
+                ['label' => lang('Admin.users.edit_title')],
             ],
             'mode'                => 'edit',
             'user'                => $user,
@@ -148,11 +148,11 @@ class UserMasterController extends BaseController
         ];
 
         $messages = [
-            'full_name'        => ['required' => 'Field Nama Lengkap wajib diisi.'],
-            'email'            => ['required' => 'Field Alamat Email Aktif wajib diisi.', 'is_unique' => 'Email sudah digunakan.'],
-            'role_id'          => ['required' => 'Field Peran / Level wajib diisi.', 'is_not_unique' => 'Level tidak valid.'],
-            'password'         => ['min_length' => 'Kata sandi tidak memenuhi ketentuan.'],
-            'password_confirm' => ['matches' => 'Konfirmasi kata sandi tidak sesuai.'],
+            'full_name'        => ['required' => lang('Admin.users.val_full_name_req')],
+            'email'            => ['required' => lang('Admin.users.val_email_req'), 'is_unique' => lang('Admin.users.val_email_unique')],
+            'role_id'          => ['required' => lang('Admin.users.val_role_req'), 'is_not_unique' => lang('Admin.users.val_role_invalid')],
+            'password'         => ['min_length' => lang('Admin.users.val_password_min')],
+            'password_confirm' => ['matches' => lang('Admin.users.val_password_confirm')],
         ];
 
         if (! $this->validate($rules, $messages)) {
@@ -162,7 +162,7 @@ class UserMasterController extends BaseController
         try {
             $this->service->updateUser($id, $this->request->getPost());
 
-            return redirect()->to(site_url('admin/users'))->with('success', 'Data pengguna berhasil diperbarui.');
+            return redirect()->to(site_url('admin/users'))->with('success', lang('Admin.users.flash_updated'));
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
@@ -174,7 +174,7 @@ class UserMasterController extends BaseController
             $active = $this->service->toggleActive($id);
 
             return redirect()->to(site_url('admin/users'))
-                ->with('success', $active ? 'Akun pengguna diaktifkan.' : 'Akun pengguna dinonaktifkan. Riwayat transaksi dan log tetap utuh.');
+                ->with('success', $active ? lang('Admin.users.flash_activated') : lang('Admin.users.flash_deactivated'));
         } catch (\Throwable $e) {
             return redirect()->to(site_url('admin/users'))->with('error', $e->getMessage());
         }
@@ -185,7 +185,7 @@ class UserMasterController extends BaseController
         try {
             $this->service->unlockAccount($id);
 
-            return redirect()->to(site_url('admin/users'))->with('success', 'Kunci sementara akun berhasil dibuka.');
+            return redirect()->to(site_url('admin/users'))->with('success', lang('Admin.users.flash_unlocked'));
         } catch (\Throwable $e) {
             return redirect()->to(site_url('admin/users'))->with('error', $e->getMessage());
         }
@@ -203,7 +203,7 @@ class UserMasterController extends BaseController
             );
 
             return redirect()->to(site_url('admin/users/' . $id . '/edit'))
-                ->with('success', 'Authenticator (TOTP) pengguna berhasil direset.');
+                ->with('success', lang('Admin.users.flash_totp_reset'));
         } catch (\Throwable $e) {
             return redirect()->to(site_url('admin/users/' . $id . '/edit'))
                 ->with('error', $e->getMessage());
@@ -219,13 +219,13 @@ class UserMasterController extends BaseController
             ]);
 
             return redirect()->to(site_url('admin/users/' . $id . '/edit'))
-                ->with('success', 'Kode Pemulihan baru untuk akun Admin Master Data berhasil dibuat.')
+                ->with('success', lang('Admin.users.flash_recovery_regen'))
                 ->with('new_recovery_codes', $result['recovery_codes']);
         } catch (\Modules\Core\Exceptions\DomainValidationException $e) {
             if ($e->getHttpStatus() === 403) {
                 return $this->response->setStatusCode(403)
                     ->setContentType('text/html', 'utf-8')
-                    ->setBody('<h1>403 — Akses Ditolak</h1><p>' . esc($e->getMessage()) . '</p>');
+                    ->setBody('<h1>' . esc(lang('Common.errors.access_denied_title')) . '</h1><p>' . esc($e->getMessage()) . '</p>');
             }
 
             return redirect()->to(site_url('admin/users/' . $id . '/edit'))

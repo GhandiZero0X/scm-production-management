@@ -53,8 +53,8 @@ $proTypeChip = static function (string $proType): array {
 $stockChip = static function (string $status): array {
     return match ($status) {
         'SPLIT_BATCH' => ['jfn-chip-amber', 'Split Batch'],
-        'STOK_KURANG' => ['jfn-chip-red', 'Stok Kurang'],
-        default       => ['jfn-chip-green', 'Stok Cukup'],
+        'STOK_KURANG' => ['jfn-chip-red', ui_locale() === 'default' ? 'Stok Kurang' : lang('Warehouse.spbb.stock_short')],
+        default       => ['jfn-chip-green', lang('Common.status.active')],
     };
 };
 
@@ -76,11 +76,9 @@ $tabs = [
 <!-- 1. Page Header -->
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Pengeluaran Bahan Baku (SPBB FEFO)</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Warehouse.spbb.index_title')) ?></h1>
     <p class="jfn-caption mt-1 mb-0">
-      <?= $isHistory
-          ? 'Riwayat dokumen SPBB yang telah diposting dan siap cetak PDF'
-          : 'Antrean permintaan bahan baku untuk produksi' ?>
+      <?= esc(lang('Warehouse.spbb.process_title')) ?>
     </p>
   </div>
   <div class="jfn-page-actions">
@@ -88,7 +86,7 @@ $tabs = [
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
       </svg>
-      <span><?= $isHistory ? 'Perbarui Data' : 'Perbarui Antrean' ?></span>
+      <span><?= esc(lang('Common.actions.refresh')) ?></span>
     </a>
   </div>
 </div>

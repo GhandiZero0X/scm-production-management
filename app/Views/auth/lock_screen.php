@@ -71,10 +71,10 @@ $initials          = mb_strtoupper(
   }
 </style>
 
-<div class="auth-pill"><i class="bi bi-lock-fill me-1" aria-hidden="true"></i> Layar Terkunci</div>
-<h1>Sesi Terkunci</h1>
+<div class="auth-pill"><i class="bi bi-lock-fill me-1" aria-hidden="true"></i> <?= esc(lang('Auth.lock_screen.pill')) ?></div>
+<h1><?= esc(lang('Auth.lock_screen.heading')) ?></h1>
 <p class="auth-subtitle">
-  Sesi terkunci karena tidak ada aktivitas selama <strong><?= esc($idleDurationLabel) ?></strong>. Masukkan PIN 6 digit Anda untuk melanjutkan.
+  <?= esc(lang('Auth.lock_screen.subtitle', ['duration' => $idleDurationLabel])) ?>
 </p>
 
 <div class="lock-user-card">
@@ -91,9 +91,9 @@ $initials          = mb_strtoupper(
 
 <form id="formUnlockScreen" method="post" action="<?= esc($unlockUrl) ?>" autocomplete="off">
   <?= csrf_field() ?>
-  <label>PIN 6 Digit</label>
+  <label><?= esc(lang('Auth.lock_screen.pin_label')) ?></label>
   <div class="auth-digits-wrap">
-    <div class="auth-digits" data-digits aria-label="PIN 6 Digit">
+    <div class="auth-digits" data-digits aria-label="<?= esc(lang('Auth.lock_screen.pin_label'), 'attr') ?>">
       <input type="hidden" id="unlockPinValue" name="pin" data-digits-value>
       <?php for ($i = 1; $i <= 6; $i++): ?>
         <input
@@ -102,24 +102,24 @@ $initials          = mb_strtoupper(
           pattern="[0-9]*"
           maxlength="1"
           autocomplete="one-time-code"
-          aria-label="Digit PIN ke-<?= $i ?>"
+          aria-label="<?= esc(lang('Auth.lock_screen.pin_digit_aria', ['num' => $i]), 'attr') ?>"
           <?= $i === 1 ? 'autofocus' : '' ?>
         >
       <?php endfor ?>
     </div>
-    <button type="button" class="auth-digits-eye" data-toggle-digits aria-pressed="false" aria-label="Tampilkan PIN">
+    <button type="button" class="auth-digits-eye" data-toggle-digits aria-pressed="false" aria-label="<?= esc(lang('Auth.lock_screen.toggle_pin_aria'), 'attr') ?>">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
     </button>
   </div>
 
-  <button id="btnUnlockScreen" class="auth-primary" type="submit">Buka Kunci</button>
+  <button id="btnUnlockScreen" class="auth-primary" type="submit"><?= esc(lang('Auth.lock_screen.unlock_btn')) ?></button>
 </form>
 
 <form id="formLockLogout" method="post" action="<?= esc($logoutUrl) ?>" class="mt-3">
   <?= csrf_field() ?>
   <button type="submit" class="lock-secondary-btn">
     <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-    <span>Keluar / Ganti Akun</span>
+    <span><?= esc(lang('Auth.lock_screen.logout_switch_btn')) ?></span>
   </button>
 </form>
 
@@ -192,7 +192,7 @@ $initials          = mb_strtoupper(
     syncPin();
 
     if (!/^\d{6}$/.test(hiddenPin.value)) {
-      showError('PIN wajib terdiri dari 6 digit angka.');
+      showError(<?= json_encode(lang('Auth.lock_screen.pin_6_digits_err'), JSON_UNESCAPED_UNICODE) ?>);
       var firstEmpty = boxes.find(function (b) { return !b.value; }) || boxes[0];
       if (firstEmpty) firstEmpty.focus();
       return;
@@ -200,7 +200,7 @@ $initials          = mb_strtoupper(
 
     submitting = true;
     btn.disabled = true;
-    btn.textContent = 'Memverifikasi...';
+    btn.textContent = <?= json_encode(lang('Auth.lock_screen.verifying'), JSON_UNESCAPED_UNICODE) ?>;
     if (alertEl) alertEl.classList.add('d-none');
 
     var csrfInput = form.querySelector('input[type="hidden"][name^="csrf"]');
@@ -236,18 +236,18 @@ $initials          = mb_strtoupper(
         }
 
         if (res.status === 401 && payload.redirect_url) {
-          showError(payload.message || 'Sesi berakhir. Mengalihkan ke halaman masuk...');
+          showError(payload.message || <?= json_encode(lang('Auth.lock_screen.session_ended'), JSON_UNESCAPED_UNICODE) ?>);
           window.setTimeout(function () {
             window.location.replace(payload.redirect_url);
           }, 900);
           return;
         }
 
-        showError(payload.message || 'PIN salah. Silakan coba kembali.');
+        showError(payload.message || <?= json_encode(lang('Auth.lock_screen.wrong_pin'), JSON_UNESCAPED_UNICODE) ?>);
         clearPinAndFocus();
       })
       .catch(function () {
-        showError('Gagal terhubung ke server. Silakan periksa koneksi Anda dan coba kembali.');
+        showError(<?= json_encode(lang('Auth.lock_screen.network_error'), JSON_UNESCAPED_UNICODE) ?>);
       })
       .finally(function () {
         submitting = false;

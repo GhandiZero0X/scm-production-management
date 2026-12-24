@@ -7,7 +7,7 @@
 <?= view('d3/partials/toast_link') ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">SPBB Lanjutan</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Production.spbb_requests.index_title')) ?></h1>
   </div>
   <div class="jfn-page-actions">
     <?php if ($canManage ?? false): ?><a class="btn-jfn-primary" href="<?= site_url('production/spbb-requests/create') ?>">+ Ajukan SPBB Lanjutan</a><?php endif; ?>

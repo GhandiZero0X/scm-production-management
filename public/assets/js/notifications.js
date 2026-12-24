@@ -416,7 +416,8 @@
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';
       closeBtn.className = 'jfn-rt-toast__close';
-      closeBtn.setAttribute('aria-label', 'Tutup notifikasi');
+      const notifI18n = (window.JfnERP && window.JfnERP.i18n && window.JfnERP.i18n.notifications) || {};
+      closeBtn.setAttribute('aria-label', notifI18n.close_label || 'Tutup notifikasi');
       closeBtn.textContent = '\u00d7';
 
       headEl.appendChild(headLeft);
@@ -433,13 +434,13 @@
         const link = document.createElement('a');
         link.href = ev.url;
         link.className = 'jfn-rt-toast__link';
-        link.textContent = 'Lihat Detail \u2192';
+        link.textContent = notifI18n.view_detail || 'Lihat Detail \u2192';
         footerEl.appendChild(link);
       }
 
       const durationHint = document.createElement('span');
       durationHint.className = 'jfn-caption';
-      durationHint.textContent = `${popupDurationSec} dtk`;
+      durationHint.textContent = `${popupDurationSec} ${notifI18n.sec_short || 'dtk'}`;
       footerEl.appendChild(durationHint);
 
       bodyEl.appendChild(headEl);
@@ -504,6 +505,7 @@
       const countEl = document.getElementById('jfnNotifHeaderCount');
       const listEl = document.getElementById('jfnNotifList');
 
+      const notifI18n = (window.JfnERP && window.JfnERP.i18n && window.JfnERP.i18n.notifications) || {};
       const total = Math.max(0, parseInt((counts && counts.total) || 0, 10) || 0);
 
       if (badge) {
@@ -511,7 +513,7 @@
         badge.classList.toggle('d-none', total <= 0);
       }
       if (countEl) {
-        countEl.textContent = `${total} antrean`;
+        countEl.textContent = `${total} ${notifI18n.queue_suffix || 'antrean'}`;
       }
       if (!listEl) return;
 
@@ -531,7 +533,7 @@
       if (!Array.isArray(recentItems) || recentItems.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'jfn-caption text-center py-3';
-        empty.textContent = 'Tidak ada notifikasi baru.';
+        empty.textContent = notifI18n.empty || 'Tidak ada notifikasi baru.';
         listEl.appendChild(empty);
         return;
       }

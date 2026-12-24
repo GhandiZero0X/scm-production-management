@@ -52,29 +52,29 @@ $stageChipClasses = [
 <div class="jfn-page-header">
     <div>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <h1 class="jfn-h1 mb-0">Master Parameter QC</h1>
+            <h1 class="jfn-h1 mb-0"><?= esc(lang('QualityLogistics.parameters.index_title')) ?></h1>
             <?php if (! $canWrite): ?>
-                <span class="jfn-chip jfn-chip-gray">Hanya Baca</span>
+                <span class="jfn-chip jfn-chip-gray">Read-Only</span>
             <?php endif; ?>
         </div>
         <p class="jfn-caption mt-1 mb-0">
-            Standar parameter pengujian mutu untuk inspeksi setiap lini Work Order dan pemeriksaan akhir
+            <?= esc(lang('QualityLogistics.dashboard.qc_subtitle')) ?>
         </p>
     </div>
     <div class="jfn-page-actions">
         <?php if ($canExportExcel ?? $canExportCsv): ?>
             <a href="<?= site_url('master/export/qc_parameters') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
-                <i class="bi bi-file-earmark-excel"></i> Export Excel
+                <i class="bi bi-file-earmark-excel"></i> <?= esc(lang('Common.actions.export_excel')) ?>
             </a>
         <?php endif; ?>
         <?php if ($canExportPdf): ?>
             <a href="<?= site_url('qc/parameters/export.pdf') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-danger-outline">
-                <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
+                <i class="bi bi-file-earmark-pdf"></i> <?= esc(lang('Common.actions.export_pdf')) ?>
             </a>
         <?php endif; ?>
         <?php if ($canWrite): ?>
             <a href="<?= site_url('qc/parameters/create') ?>" class="btn-jfn-primary">
-                <i class="bi bi-plus-lg"></i> Tambah Parameter QC
+                <i class="bi bi-plus-lg"></i> <?= esc(lang('QualityLogistics.parameters.add_btn')) ?>
             </a>
         <?php endif; ?>
     </div>

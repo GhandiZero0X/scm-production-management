@@ -13,27 +13,27 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1">Daftar Sales Order</h1>
-        <p class="jfn-caption mt-1 mb-0">Kelola pesanan Reguler &amp; Reject multi-satuan (PCS, Pack, Dus, Karton, Pallet) dengan validasi Pengaman HPP 3 Zona.</p>
+        <h1 class="jfn-h1"><?= esc(lang('Sales.so.index_title')) ?></h1>
+        <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Sales.so.index_subtitle')) ?></p>
     </div>
     <div class="jfn-page-actions">
         <?php $soQs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
         <a href="<?= site_url('sales/orders/export-excel') . ($soQs !== '' ? '?' . $soQs : '') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-file-earmark-excel"></i> Export Excel
+            <i class="bi bi-file-earmark-excel"></i> <?= esc(ui_locale() === 'default' ? 'Export Excel' : lang('Common.actions.export_excel')) ?>
         </a>
         <a href="<?= site_url('sales/orders/export-pdf') . ($soQs !== '' ? '?' . $soQs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-            <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
+            <i class="bi bi-file-earmark-pdf"></i> <?= esc(lang('Common.actions.export_pdf')) ?>
         </a>
         <?php if ($roleCode === 'sales'): ?>
             <a href="<?= site_url('sales/orders/reject/create') ?>" class="btn-jfn-secondary">
-                <i class="bi bi-plus-lg"></i> Buat SO Reject
+                <i class="bi bi-plus-lg"></i> <?= esc(lang('Sales.so.add_reject_btn')) ?>
             </a>
             <a href="<?= site_url('sales/orders/create') ?>" class="btn-jfn-primary">
-                <i class="bi bi-plus-lg"></i> Buat SO Reguler
+                <i class="bi bi-plus-lg"></i> <?= esc(lang('Sales.so.add_regular_btn')) ?>
             </a>
         <?php elseif ($roleCode === 'manager_sales'): ?>
             <a href="<?= site_url('manager-so/so-approval') ?>" class="btn-jfn-primary">
-                <i class="bi bi-check2-square"></i> Antrean Approval (<?= esc((string) $stats['pending_approval']) ?>)
+                <i class="bi bi-check2-square"></i> <?= esc(lang('Sales.so.approval_title')) ?> (<?= esc((string) $stats['pending_approval']) ?>)
             </a>
         <?php endif; ?>
     </div>

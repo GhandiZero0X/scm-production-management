@@ -10,6 +10,7 @@ use CodeIgniter\Filters\ForceHTTPS;
 use CodeIgniter\Filters\Honeypot;
 use CodeIgniter\Filters\InvalidChars;
 use App\Filters\AuthFilter;
+use App\Filters\LocaleFilter;
 use CodeIgniter\Filters\PageCache;
 use CodeIgniter\Filters\PerformanceMetrics;
 use CodeIgniter\Filters\SecureHeaders;
@@ -27,6 +28,7 @@ class Filters extends BaseFilters
      */
     public array $aliases = [
         'csrf'          => CSRF::class,
+        'locale'        => LocaleFilter::class,
         'auth'          => AuthFilter::class,
         'toolbar'       => \App\Filters\LiveAwareDebugToolbar::class,
         'honeypot'      => Honeypot::class,
@@ -78,6 +80,7 @@ class Filters extends BaseFilters
      */
     public array $globals = [
         'before' => [
+            'locale',
             'csrf' => ['except' => ['api/v1/*']],
         ],
         'after' => [

@@ -29,8 +29,10 @@ $totpTiming              = $totpTiming ?? [
     'totp_max_window_seconds'       => 60,
 ];
 $dashboardUrl            = $dashboardUrl ?? site_url('dashboard');
+$activeLocale            = \App\Filters\LocaleFilter::normalize($activeLocale ?? ui_locale());
 $newRecoveryCodes        = session()->getFlashdata('new_recovery_codes');
 $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
+$activeLocaleLabel       = lang('Common.language.option_' . $activeLocale . '_title');
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('styles'); ?>
@@ -185,6 +187,25 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
     filter: brightness(0.96);
     color: #ffffff;
   }
+  .jfn-lang-card__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: var(--bg-surface-alt, #f1f5f9);
+    border: 1px solid var(--border-color, #cbd5e1);
+    color: var(--text-primary, #0f172a);
+    align-self: flex-start;
+  }
+  .jfn-theme-card.is-selected .jfn-lang-card__badge {
+    background: var(--badge-warning-bg, #fef3c7);
+    border-color: var(--accent-primary, #e07a15);
+    color: var(--badge-warning-text, #92400e);
+  }
   @media (max-width: 767.98px) {
     .jfn-settings-tabs {
       padding: 10px 16px 0;
@@ -199,12 +220,12 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1">Pengaturan</h1>
-        <p class="jfn-caption mt-1 mb-0">Kelola tampilan antarmuka, keamanan akun, dan perlindungan akses untuk <?= esc((string) ($user['full_name'] ?? '')) ?> (<?= esc((string) ($user['username'] ?? '')) ?>)</p>
+        <h1 class="jfn-h1"><?= esc(lang('Common.settings.page_title')) ?></h1>
+        <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Common.settings.subtitle', ['name' => (string) ($user['full_name'] ?? ''), 'username' => (string) ($user['username'] ?? '')])) ?></p>
     </div>
     <div class="jfn-page-actions">
         <a href="<?= esc($dashboardUrl) ?>" class="btn-jfn-secondary">
-            <i class="bi bi-arrow-left"></i> <?= $isOnboarding ? 'Lanjut ke Dashboard' : 'Kembali ke Dashboard' ?>
+            <i class="bi bi-arrow-left"></i> <?= esc($isOnboarding ? lang('Common.actions.go_dashboard') : lang('Common.actions.back_dashboard')) ?>
         </a>
     </div>
 </div>
@@ -213,10 +234,10 @@ $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
     <div class="jfn-alert jfn-alert-info">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 w-100">
             <div>
-                <strong>Langkah Opsional — Aktifkan Authenticator:</strong>
-                PIN 6 digit sudah aktif. Anda dapat mengaktifkan aplikasi Authenticator (QR Code) sekarang atau langsung melanjutkan ke Dashboard.
+                <strong><?= esc(lang('Common.settings.onboarding_title')) ?></strong>
+                <?= esc(lang('Common.settings.onboarding_desc')) ?>
             </div>
-            <a href="<?= esc($dashboardUrl) ?>" class="btn-jfn-secondary btn-jfn-sm">Lanjut ke Dashboard</a>
+            <a href="<?= esc($dashboardUrl) ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Common.actions.go_dashboard')) ?></a>
         </div>
     </div>
 <?php endif; ?>
@@ -228,14 +249,18 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
 
 <div class="jfn-settings-shell">
     <!-- Tab Menu Halaman Pengaturan -->
-    <nav class="jfn-settings-tabs" role="tablist" aria-label="Menu Pengaturan">
+    <nav class="jfn-settings-tabs" role="tablist" aria-label="<?= esc(lang('Common.settings.tab_aria'), 'attr') ?>">
         <a href="#tampilan-tema" class="jfn-settings-tab-item is-active" data-settings-tab="theme" role="tab" aria-selected="true">
             <i class="bi bi-palette"></i>
-            <span>Tampilan &amp; Tema</span>
+            <span><?= esc(lang('Common.settings.tab_theme')) ?></span>
+        </a>
+        <a href="#bahasa-antarmuka" class="jfn-settings-tab-item" data-settings-tab="language" role="tab" aria-selected="false">
+            <i class="bi bi-translate"></i>
+            <span><?= esc(lang('Common.settings.tab_language')) ?></span>
         </a>
         <a href="#keamanan-akun" class="jfn-settings-tab-item" data-settings-tab="security" role="tab" aria-selected="false">
             <i class="bi bi-shield-lock"></i>
-            <span>Keamanan</span>
+            <span><?= esc(lang('Common.settings.tab_security')) ?></span>
         </a>
     </nav>
 
@@ -245,17 +270,17 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
         <section class="jfn-settings-section mb-4" id="tampilan-tema" aria-labelledby="themeSettingsHeading">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div>
-                    <h2 class="jfn-h2 mb-1" id="themeSettingsHeading">Tampilan &amp; Tema Antarmuka</h2>
-                    <p class="jfn-caption mb-0">Sesuaikan kontras dan warna antarmuka sesuai lingkungan kerja Anda (lapangan, gudang, atau ruang kantor).</p>
+                    <h2 class="jfn-h2 mb-1" id="themeSettingsHeading"><?= ui_locale() === 'default' ? 'Tampilan &amp; Tema Antarmuka' : esc(lang('Common.settings.theme_heading')) ?></h2>
+                    <p class="jfn-caption mb-0"><?= esc(lang('Common.settings.theme_subtitle')) ?></p>
                 </div>
-                <span id="activeThemeBadge" class="jfn-chip jfn-chip-amber">Tema Aktif</span>
+                <span id="activeThemeBadge" class="jfn-chip jfn-chip-amber"><?= esc(lang('Common.settings.theme_active_badge')) ?></span>
             </div>
 
             <?php if ($isFieldRole): ?>
                 <div class="jfn-alert jfn-alert-info mb-3">
                     <div>
                         <i class="bi bi-brightness-high me-1" aria-hidden="true"></i>
-                        <strong>Rekomendasi Peran Lapangan:</strong> Akun peran produksi, gudang, QC, dan logistik secara otomatis menggunakan mode <strong>Terang Kontras Tinggi (Lapangan / Outdoor)</strong> apabila belum memilih tema secara manual.
+                        <strong><?= esc(lang('Common.settings.field_role_rec_title')) ?></strong> <?= esc(lang('Common.settings.field_role_rec_desc')) ?>
                     </div>
                 </div>
             <?php endif; ?>
@@ -289,11 +314,11 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                         </div>
                     </div>
                     <div class="jfn-theme-card__head">
-                        <span class="jfn-theme-card__title">Terang Kontras Tinggi (Lapangan / Outdoor)</span>
+                        <span class="jfn-theme-card__title"><?= ui_locale() === 'default' ? 'Terang Kontras Tinggi (Lapangan / Outdoor)' : esc(lang('Common.settings.theme_outdoor_title')) ?></span>
                         <span class="jfn-theme-card__radio" aria-hidden="true"></span>
                     </div>
                     <p class="jfn-theme-card__desc">
-                        Teks pekat &amp; kontras tajam untuk area produksi, gudang, dan penggunaan di bawah cahaya terang.
+                        <?= esc(lang('Common.settings.theme_outdoor_desc')) ?>
                     </p>
                     <div class="jfn-theme-swatches" aria-hidden="true">
                         <span class="jfn-theme-swatch" style="background:#FFFFFF;" title="Permukaan #FFFFFF"></span>
@@ -332,11 +357,11 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                         </div>
                     </div>
                     <div class="jfn-theme-card__head">
-                        <span class="jfn-theme-card__title">Gelap (Dark Mode Office)</span>
+                        <span class="jfn-theme-card__title"><?= ui_locale() === 'default' ? 'Gelap (Dark Mode Office)' : esc(lang('Common.settings.theme_dark_title')) ?></span>
                         <span class="jfn-theme-card__radio" aria-hidden="true"></span>
                     </div>
                     <p class="jfn-theme-card__desc">
-                        Latar gelap nyaman di mata untuk penggunaan di ruang kantor.
+                        <?= esc(lang('Common.settings.theme_dark_desc')) ?>
                     </p>
                     <div class="jfn-theme-swatches" aria-hidden="true">
                         <span class="jfn-theme-swatch" style="background:#0B1120;" title="Latar #0B1120"></span>
@@ -375,11 +400,11 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                         </div>
                     </div>
                     <div class="jfn-theme-card__head">
-                        <span class="jfn-theme-card__title">Terang Standar</span>
+                        <span class="jfn-theme-card__title"><?= ui_locale() === 'default' ? 'Terang Standar' : esc(lang('Common.settings.theme_light_title')) ?></span>
                         <span class="jfn-theme-card__radio" aria-hidden="true"></span>
                     </div>
                     <p class="jfn-theme-card__desc">
-                        Tampilan terang bawaan sistem.
+                        <?= esc(lang('Common.settings.theme_light_desc')) ?>
                     </p>
                     <div class="jfn-theme-swatches" aria-hidden="true">
                         <span class="jfn-theme-swatch" style="background:#F8FAFC;" title="Latar #F8FAFC"></span>
@@ -394,30 +419,125 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3 pt-3 border-top">
                 <div class="jfn-caption mb-0">
                     <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
-                    Tema diterapkan seketika, sinkron antar tab, dan tersimpan otomatis di perangkat ini tanpa mengubah data akun di server.
+                    <?= esc(lang('Common.settings.theme_footer_hint')) ?>
                 </div>
                 <button type="button" id="btnSaveThemePreference" class="btn-jfn-primary">
-                    <i class="bi bi-check2-circle"></i> Simpan Preferensi Tema
+                    <i class="bi bi-check2-circle"></i> <?= ui_locale() === 'default' ? 'Simpan Preferensi Tema' : esc(lang('Common.settings.theme_save_btn')) ?>
                 </button>
             </div>
         </section>
 
+        <!-- Section 0B: Bahasa Antarmuka -->
+        <section class="jfn-settings-section mb-4" id="bahasa-antarmuka" aria-labelledby="languageSettingsHeading">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                    <h2 class="jfn-h2 mb-1" id="languageSettingsHeading"><?= esc(lang('Common.language.heading')) ?></h2>
+                    <p class="jfn-caption mb-0"><?= esc(lang('Common.language.subtitle')) ?></p>
+                </div>
+                <span id="activeLanguageBadge" class="jfn-chip jfn-chip-blue"><?= esc(lang('Common.language.active_badge', ['language' => $activeLocaleLabel])) ?></span>
+            </div>
+
+            <form method="post" action="<?= site_url('account/security/locale') ?>" id="languageSettingsForm" data-jfn-lock-submit>
+                <?= csrf_field() ?>
+                <div class="jfn-theme-grid" role="radiogroup" aria-labelledby="languageSettingsHeading" id="languageRadioGroup">
+                    <!-- Pilihan 1: Default Sistem (Indonesia + Standar ERP) -->
+                    <label class="jfn-theme-card <?= $activeLocale === 'default' ? 'is-selected' : '' ?>" data-locale-card="default" for="localeOptionDefault">
+                        <input
+                            class="jfn-theme-card__input"
+                            type="radio"
+                            name="ui_locale"
+                            id="localeOptionDefault"
+                            value="default"
+                            <?= $activeLocale === 'default' ? 'checked' : '' ?>
+                        >
+                        <span class="jfn-lang-card__badge">
+                            <i class="bi bi-globe2" aria-hidden="true"></i>
+                            <span><?= esc(lang('Common.language.option_default_badge')) ?></span>
+                        </span>
+                        <div class="jfn-theme-card__head">
+                            <span class="jfn-theme-card__title"><?= esc(lang('Common.language.option_default_title')) ?></span>
+                            <span class="jfn-theme-card__radio" aria-hidden="true"></span>
+                        </div>
+                        <p class="jfn-theme-card__desc mb-0">
+                            <?= esc(lang('Common.language.option_default_desc')) ?>
+                        </p>
+                    </label>
+
+                    <!-- Pilihan 2: Bahasa Indonesia -->
+                    <label class="jfn-theme-card <?= $activeLocale === 'id' ? 'is-selected' : '' ?>" data-locale-card="id" for="localeOptionId">
+                        <input
+                            class="jfn-theme-card__input"
+                            type="radio"
+                            name="ui_locale"
+                            id="localeOptionId"
+                            value="id"
+                            <?= $activeLocale === 'id' ? 'checked' : '' ?>
+                        >
+                        <span class="jfn-lang-card__badge">
+                            <i class="bi bi-translate" aria-hidden="true"></i>
+                            <span><?= esc(lang('Common.language.option_id_badge')) ?></span>
+                        </span>
+                        <div class="jfn-theme-card__head">
+                            <span class="jfn-theme-card__title"><?= esc(lang('Common.language.option_id_title')) ?></span>
+                            <span class="jfn-theme-card__radio" aria-hidden="true"></span>
+                        </div>
+                        <p class="jfn-theme-card__desc mb-0">
+                            <?= esc(lang('Common.language.option_id_desc')) ?>
+                        </p>
+                    </label>
+
+                    <!-- Pilihan 3: English (Bahasa Inggris) -->
+                    <label class="jfn-theme-card <?= $activeLocale === 'en' ? 'is-selected' : '' ?>" data-locale-card="en" for="localeOptionEn">
+                        <input
+                            class="jfn-theme-card__input"
+                            type="radio"
+                            name="ui_locale"
+                            id="localeOptionEn"
+                            value="en"
+                            <?= $activeLocale === 'en' ? 'checked' : '' ?>
+                        >
+                        <span class="jfn-lang-card__badge">
+                            <i class="bi bi-globe" aria-hidden="true"></i>
+                            <span><?= esc(lang('Common.language.option_en_badge')) ?></span>
+                        </span>
+                        <div class="jfn-theme-card__head">
+                            <span class="jfn-theme-card__title"><?= esc(lang('Common.language.option_en_title')) ?></span>
+                            <span class="jfn-theme-card__radio" aria-hidden="true"></span>
+                        </div>
+                        <p class="jfn-theme-card__desc mb-0">
+                            <?= esc(lang('Common.language.option_en_desc')) ?>
+                        </p>
+                    </label>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3 pt-3 border-top">
+                    <div class="jfn-caption mb-0">
+                        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                        <?= esc(lang('Common.language.footer_hint')) ?>
+                    </div>
+                    <button type="submit" id="btnSaveLanguagePreference" class="btn-jfn-primary">
+                        <i class="bi bi-check2-circle"></i> <?= esc(lang('Common.language.save_btn')) ?>
+                    </button>
+                </div>
+            </form>
+        </section>
+
         <div class="mb-4 pt-2" id="keamanan-akun">
-            <h2 class="jfn-h2 mb-1">Pengaturan Keamanan</h2>
-            <p class="jfn-caption mb-0">Kelola metode verifikasi multi-faktor, PIN offline, dan keamanan sesi masuk akun Anda.</p>
+            <h2 class="jfn-h2 mb-1"><?= esc(lang('Common.settings.security_heading')) ?></h2>
+            <p class="jfn-caption mb-0"><?= esc(lang('Common.settings.security_subtitle')) ?></p>
         </div>
 
         <!-- Section 1: PIN (Offline) -->
         <section class="jfn-settings-section">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div>
-                    <h3 class="jfn-h3 mb-0">PIN (Offline)</h3>
-                    <div class="jfn-caption mt-1">PIN 6 digit digunakan sebagai verifikasi masuk secara offline maupun cadangan apabila Authenticator tidak tersedia.</div>
+                    <h3 class="jfn-h3 mb-0"><?= esc(lang('Common.settings.pin_heading')) ?></h3>
+                    <div class="jfn-caption mt-1"><?= esc(lang('Common.settings.pin_desc')) ?></div>
                 </div>
                 <?php if ($hasPin): ?>
-                    <span class="jfn-chip jfn-chip-green">Sudah Diatur</span>
+                    <span class="jfn-chip jfn-chip-green"><?= esc(lang('Common.settings.pin_status_set')) ?></span>
                 <?php else: ?>
-                    <span class="jfn-chip jfn-chip-amber">Belum Diatur</span>
+                    <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Common.settings.pin_status_unset')) ?></span>
                 <?php endif; ?>
             </div>
 
@@ -427,15 +547,15 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                         <i class="bi bi-key"></i>
                     </span>
                     <div>
-                        <div class="fw-semibold" style="color: var(--text-primary);">Status PIN 6 Digit</div>
+                        <div class="fw-semibold" style="color: var(--text-primary);"><?= esc(lang('Common.settings.pin_status_label')) ?></div>
                         <div class="jfn-caption mt-1">
-                            Terakhir diperbarui:
+                            <?= esc(lang('Common.settings.pin_last_updated')) ?>
                             <span class="jfn-mono"><?= formatDisplayWib(! empty($user['pin_set_at']) ? (string) $user['pin_set_at'] : null, 'd/m/Y H:i', '—') ?></span>
                         </div>
                     </div>
                 </div>
                 <button type="button" class="btn-jfn-primary" data-bs-toggle="modal" data-bs-target="#changePinModal">
-                    <i class="bi bi-key"></i> <?= $hasPin ? 'Ubah PIN' : 'Atur PIN' ?>
+                    <i class="bi bi-key"></i> <?= esc($hasPin ? lang('Common.settings.pin_change_btn') : lang('Common.settings.pin_setup_btn')) ?>
                 </button>
             </div>
         </section>
@@ -444,13 +564,13 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
         <section class="jfn-settings-section">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div>
-                    <h3 class="jfn-h3 mb-0">Verifikasi Dua Langkah — Authenticator (TOTP)</h3>
-                    <div class="jfn-caption mt-1">Kode 6 digit berbasis waktu 30 detik (batas validasi maksimal 1 menit / 60 detik).</div>
+                    <h3 class="jfn-h3 mb-0"><?= esc(lang('Common.settings.totp_heading')) ?></h3>
+                    <div class="jfn-caption mt-1"><?= esc(lang('Common.settings.totp_desc')) ?></div>
                 </div>
                 <?php if ($totpActive): ?>
-                    <span class="jfn-chip jfn-chip-green">Aktif</span>
+                    <span class="jfn-chip jfn-chip-green"><?= esc(lang('Common.settings.totp_active')) ?></span>
                 <?php else: ?>
-                    <span class="jfn-chip jfn-chip-gray">Belum Aktif</span>
+                    <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Common.settings.totp_inactive')) ?></span>
                 <?php endif; ?>
             </div>
 
@@ -461,21 +581,21 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                             <i class="bi bi-shield-check"></i>
                         </span>
                         <div>
-                            <div class="fw-semibold" style="color: var(--jfn-green-text);">Authenticator aktif melindungi akun Anda</div>
+                            <div class="fw-semibold" style="color: var(--jfn-green-text);"><?= esc(lang('Common.settings.totp_protecting')) ?></div>
                             <div class="jfn-caption mt-1">
-                                Diaktifkan pada: <span class="jfn-mono"><?= formatDisplayWib((string) $user['totp_enabled_at'], 'd/m/Y H:i', '—') ?></span>
+                                <?= esc(lang('Common.settings.totp_enabled_at')) ?> <span class="jfn-mono"><?= formatDisplayWib((string) $user['totp_enabled_at'], 'd/m/Y H:i', '—') ?></span>
                             </div>
                         </div>
                     </div>
                     <?php if ($hasPin): ?>
                         <button type="button" class="btn-jfn-danger-outline" data-bs-toggle="modal" data-bs-target="#disableTotpModal">
-                            <i class="bi bi-shield-x"></i> Nonaktifkan Authenticator
+                            <i class="bi bi-shield-x"></i> <?= esc(lang('Common.settings.totp_disable_btn')) ?>
                         </button>
                     <?php endif; ?>
                 </div>
                 <?php if (! $hasPin): ?>
                     <div class="jfn-alert jfn-alert-warning mt-3 mb-0">
-                        <div>Authenticator tidak dapat dinonaktifkan karena akun Anda belum memiliki PIN 6 digit.</div>
+                        <div><?= esc(lang('Common.settings.totp_cannot_disable_pin')) ?></div>
                     </div>
                 <?php endif; ?>
 
@@ -486,15 +606,15 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                             <div class="p-3 rounded border jfn-qr-surface d-inline-block">
                                 <?= $enrollment['qr_svg'] ?>
                             </div>
-                            <div class="jfn-caption mt-2">Pindai QR Code dengan aplikasi Authenticator Anda</div>
+                            <div class="jfn-caption mt-2"><?= esc(lang('Common.settings.totp_scan_qr')) ?></div>
                         </div>
                         <div class="col-md-7">
                             <div class="mb-3">
-                                <div class="jfn-kv-label mb-1">Atau masukkan kunci manual (Base32)</div>
+                                <div class="jfn-kv-label mb-1"><?= esc(lang('Common.settings.totp_manual_key')) ?></div>
                                 <div class="d-flex align-items-center gap-2">
                                     <code id="totpManualSecret" class="p-2 rounded border bg-light jfn-mono flex-grow-1"><?= esc((string) $enrollment['secret_formatted']) ?></code>
                                     <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnCopyTotpSecret">
-                                        <i class="bi bi-clipboard"></i> Salin
+                                        <i class="bi bi-clipboard"></i> <?= esc(lang('Common.actions.copy')) ?>
                                     </button>
                                 </div>
                             </div>
@@ -509,10 +629,10 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                                 data-enrollment-expires-at="<?= (int) ($enrollment['enrollment_expires_at_unix'] ?? (time() + 60)) ?>"
                             >
                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                    <span>Sisa waktu kode 30 dtk: <strong id="enrollPeriodRemaining" class="jfn-mono"><?= str_pad((string) (int) ($enrollment['totp_period_remaining_seconds'] ?? $totpTiming['totp_period_remaining_seconds']), 2, '0', STR_PAD_LEFT) ?> dtk</strong></span>
-                                    <span id="enrollWindowRemaining" class="jfn-chip jfn-chip-amber">Batas konfirmasi 01:00</span>
+                                    <span><?= esc(lang('Common.settings.totp_remaining_30s')) ?> <strong id="enrollPeriodRemaining" class="jfn-mono"><?= str_pad((string) (int) ($enrollment['totp_period_remaining_seconds'] ?? $totpTiming['totp_period_remaining_seconds']), 2, '0', STR_PAD_LEFT) ?> <?= esc(lang('Common.time.sec_short')) ?></strong></span>
+                                    <span id="enrollWindowRemaining" class="jfn-chip jfn-chip-amber"><?= esc(lang('Common.settings.totp_confirm_limit')) ?></span>
                                 </div>
-                                <div class="jfn-caption mt-1 mb-0">Batas validasi kode TOTP maksimal <strong>1 menit (60 detik)</strong>.</div>
+                                <div class="jfn-caption mt-1 mb-0"><?= esc(lang('Common.settings.totp_max_window_note')) ?></div>
                             </div>
 
                             <div id="totpEnrollFeedback" class="jfn-alert jfn-alert-danger d-none mb-2" role="alert" aria-live="polite"></div>
@@ -523,7 +643,7 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                                 <?php if ($isOnboarding): ?>
                                     <input type="hidden" name="onboarding" value="1">
                                 <?php endif; ?>
-                                <label for="confirmTotpCode" class="form-label jfn-label jfn-required">Kode Konfirmasi 6 Digit</label>
+                                <label for="confirmTotpCode" class="form-label jfn-label jfn-required"><?= esc(lang('Common.settings.totp_code_label')) ?></label>
                                 <div class="input-group mb-3">
                                     <input
                                         id="confirmTotpCode"
@@ -540,10 +660,10 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                                 </div>
                                 <div class="d-flex flex-wrap gap-2">
                                     <button id="btnConfirmTotp" type="submit" class="btn-jfn-primary">
-                                        <i class="bi bi-check-lg"></i> Verifikasi &amp; Aktifkan
+                                        <i class="bi bi-check-lg"></i> <?= esc(lang('Common.settings.totp_verify_enable_btn')) ?>
                                     </button>
                                     <button type="submit" form="cancelTotpEnrollForm" class="btn-jfn-secondary">
-                                        Batal
+                                        <?= esc(lang('Common.actions.cancel')) ?>
                                     </button>
                                 </div>
                             </form>
@@ -565,8 +685,8 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                             <i class="bi bi-shield"></i>
                         </span>
                         <div>
-                            <div class="fw-semibold" style="color: var(--text-primary);">Aktifkan Authenticator (TOTP)</div>
-                            <div class="jfn-caption mt-1">Tambahkan lapisan verifikasi tambahan melalui aplikasi Authenticator di ponsel Anda.</div>
+                            <div class="fw-semibold" style="color: var(--text-primary);"><?= esc(lang('Common.settings.totp_enable_title')) ?></div>
+                            <div class="jfn-caption mt-1"><?= esc(lang('Common.settings.totp_enable_desc')) ?></div>
                         </div>
                     </div>
                     <form method="post" action="<?= site_url('account/security/totp/start') ?>" data-jfn-lock-submit class="m-0">
@@ -575,7 +695,7 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                             <input type="hidden" name="onboarding" value="1">
                         <?php endif; ?>
                         <button type="submit" class="btn-jfn-primary">
-                            <i class="bi bi-qr-code-scan"></i> Aktifkan Authenticator
+                            <i class="bi bi-qr-code-scan"></i> <?= esc(lang('Common.settings.totp_enable_btn')) ?>
                         </button>
                     </form>
                 </div>
@@ -586,15 +706,15 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
         <section class="jfn-settings-section">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div>
-                    <h3 class="jfn-h3 mb-0">Kunci Layar Otomatis (Lock Screen)</h3>
+                    <h3 class="jfn-h3 mb-0"><?= esc(lang('Common.settings.lock_heading')) ?></h3>
                     <div class="jfn-caption mt-1">
-                        Jika aktif, layar otomatis terkunci setelah <?= esc($idleLockLabel) ?> tanpa aktivitas dan meminta PIN 6 digit untuk membuka kembali. Batas sesi masuk maksimal 1 hari dan Single Active Session tetap berlaku.
+                        <?= esc(lang('Common.settings.lock_desc', ['duration' => $idleLockLabel])) ?>
                     </div>
                 </div>
                 <?php if ($lockScreenEnabled): ?>
-                    <span class="jfn-chip jfn-chip-green">Aktif</span>
+                    <span class="jfn-chip jfn-chip-green"><?= esc(lang('Common.status.active')) ?></span>
                 <?php else: ?>
-                    <span class="jfn-chip jfn-chip-gray">Nonaktif</span>
+                    <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Common.status.inactive')) ?></span>
                 <?php endif; ?>
             </div>
 
@@ -607,12 +727,12 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                     </span>
                     <div>
                         <label class="fw-semibold mb-0" for="lockScreenSwitch" style="color: var(--text-primary); cursor: pointer;">
-                            <?= $lockScreenEnabled ? 'Kunci layar otomatis sedang aktif' : 'Kunci layar otomatis sedang nonaktif' ?>
+                            <?= esc($lockScreenEnabled ? lang('Common.settings.lock_enabled_label') : lang('Common.settings.lock_disabled_label')) ?>
                         </label>
                         <div class="jfn-caption mt-1">
-                            <?= $lockScreenEnabled
-                                ? 'Layar akan terkunci setelah ' . esc($idleLockLabel) . ' tanpa aktivitas.'
-                                : 'Layar tidak akan terkunci otomatis saat Anda tidak aktif.' ?>
+                            <?= esc($lockScreenEnabled
+                                ? lang('Common.settings.lock_enabled_hint', ['duration' => $idleLockLabel])
+                                : lang('Common.settings.lock_disabled_hint')) ?>
                         </div>
                     </div>
                 </div>
@@ -629,7 +749,7 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                     >
                 </div>
                 <noscript>
-                    <button type="submit" class="btn-jfn-secondary btn-jfn-sm">Simpan Pengaturan</button>
+                    <button type="submit" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Common.settings.lock_save_btn')) ?></button>
                 </noscript>
             </form>
         </section>
@@ -639,18 +759,18 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
             <section class="jfn-settings-section">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                     <div>
-                        <h3 class="jfn-h3 mb-0">Kode Pemulihan (Admin Master Data)</h3>
-                        <div class="jfn-caption mt-1">Kode sekali pakai darurat apabila Anda tidak dapat mengakses Authenticator maupun PIN.</div>
+                        <h3 class="jfn-h3 mb-0"><?= esc(lang('Common.settings.recovery_heading')) ?></h3>
+                        <div class="jfn-caption mt-1"><?= esc(lang('Common.settings.recovery_desc')) ?></div>
                     </div>
                     <span class="jfn-chip <?= $activeRecoveryCodeCount > 0 ? 'jfn-chip-green' : 'jfn-chip-amber' ?>">
-                        <?= esc((string) $activeRecoveryCodeCount) ?> Kode Aktif
+                        <?= esc(lang('Common.settings.recovery_active_count', ['count' => $activeRecoveryCodeCount])) ?>
                     </span>
                 </div>
 
                 <?php if ($newRecoveryCodes !== []): ?>
                     <div class="jfn-alert jfn-alert-warning mb-3">
                         <div>
-                            <strong><i class="bi bi-key-fill me-1"></i> Kode Pemulihan Baru (Hanya Ditampilkan Sekali):</strong>
+                            <strong><i class="bi bi-key-fill me-1"></i> <?= esc(lang('Common.settings.recovery_new_banner')) ?></strong>
                             <div class="mt-2 d-flex flex-wrap gap-2">
                                 <?php foreach ($newRecoveryCodes as $rc): ?>
                                     <span class="jfn-doc-pill jfn-doc-code"><?= esc((string) $rc) ?></span>
@@ -666,16 +786,16 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                             <i class="bi bi-life-preserver"></i>
                         </span>
                         <div>
-                            <div class="fw-semibold" style="color: var(--text-primary);">Perbarui Kode Darurat</div>
-                            <div class="jfn-caption mt-1">Membuat ulang akan menonaktifkan kode lama dan menghasilkan 8 kode baru.</div>
+                            <div class="fw-semibold" style="color: var(--text-primary);"><?= esc(lang('Common.settings.recovery_update_title')) ?></div>
+                            <div class="jfn-caption mt-1"><?= esc(lang('Common.settings.recovery_update_desc')) ?></div>
                         </div>
                     </div>
                     <form method="post" action="<?= site_url('account/security/recovery-codes/regenerate') ?>" class="d-inline js-confirm-form m-0"
-                        data-confirm-title="Buat Ulang Kode Pemulihan"
-                        data-confirm-msg="Semua kode pemulihan lama yang belum dipakai akan dinonaktifkan dan diganti dengan 8 kode baru. Lanjutkan?">
+                        data-confirm-title="<?= esc(lang('Common.settings.recovery_confirm_title'), 'attr') ?>"
+                        data-confirm-msg="<?= esc(lang('Common.settings.recovery_confirm_msg'), 'attr') ?>">
                         <?= csrf_field() ?>
                         <button type="submit" class="btn-jfn-secondary">
-                            <i class="bi bi-arrow-repeat"></i> Buat Ulang Kode Pemulihan
+                            <i class="bi bi-arrow-repeat"></i> <?= esc(lang('Common.settings.recovery_regen_btn')) ?>
                         </button>
                     </form>
                 </div>
@@ -691,25 +811,21 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                 <?= csrf_field() ?>
                 <div class="modal-header border-0 pb-0 pt-4 px-4">
                     <div class="w-100 text-center position-relative">
-                        <button type="button" class="btn-close position-absolute end-0 top-0" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                        <button type="button" class="btn-close position-absolute end-0 top-0" data-bs-dismiss="modal" aria-label="<?= esc(lang('Common.actions.close'), 'attr') ?>"></button>
                         <div class="d-inline-flex align-items-center gap-2 mb-2">
                             <img src="<?= base_url('assets/img/logo-snack-kentang.png') ?>" alt="Logo PT Jatim Food Nusantara" width="32" height="32" style="object-fit: contain; border: 0; box-shadow: none; background: transparent;">
                             <div class="text-start lh-sm">
-                                <div class="fw-bold" style="font-size: 0.85rem; color: var(--text-primary);">PT Jatim Food Nusantara</div>
-                                <div style="font-size: 0.72rem; color: var(--accent-primary); font-weight: 600;">Keamanan Akun</div>
+                                <div class="fw-bold" style="font-size: 0.85rem; color: var(--text-primary);"><?= esc(lang('Common.app.company')) ?></div>
+                                <div style="font-size: 0.72rem; color: var(--accent-primary); font-weight: 600;"><?= esc(lang('Common.settings.pin_modal_brand_sub')) ?></div>
                             </div>
                         </div>
-                        <h2 class="modal-title fw-bold mb-1" id="changePinModalLabel" style="font-size: 1.35rem; color: var(--text-primary);"><?= $hasPin ? 'Ubah PIN (6 Digit)' : 'Atur PIN (6 Digit)' ?></h2>
-                        <div class="jfn-caption">Akun: <?= esc((string) ($user['full_name'] ?? '')) ?> (<?= esc((string) ($user['username'] ?? '')) ?>)</div>
+                        <h2 class="modal-title fw-bold mb-1" id="changePinModalLabel" style="font-size: 1.35rem; color: var(--text-primary);"><?= esc($hasPin ? lang('Common.settings.pin_modal_change_title') : lang('Common.settings.pin_modal_setup_title')) ?></h2>
+                        <div class="jfn-caption"><?= esc(lang('Common.labels.account')) ?>: <?= esc((string) ($user['full_name'] ?? '')) ?> (<?= esc((string) ($user['username'] ?? '')) ?>)</div>
                     </div>
                 </div>
                 <div class="modal-body px-4 pt-3 pb-4">
                     <div class="jfn-pin-info-box mb-3">
-                        <?php if ($hasPin): ?>
-                            Masukkan <strong>PIN saat ini</strong>, lalu isi <strong>PIN 6 digit</strong> baru untuk verifikasi masuk mode offline.
-                        <?php else: ?>
-                            Isi <strong>PIN 6 digit</strong> baru untuk verifikasi masuk mode offline.
-                        <?php endif; ?>
+                        <?= esc($hasPin ? lang('Common.settings.pin_modal_change_info') : lang('Common.settings.pin_modal_setup_info')) ?>
                     </div>
 
                     <div id="changePinClientError" class="jfn-alert jfn-alert-danger d-none py-2 px-3 mb-3" role="alert"></div>
@@ -717,13 +833,13 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                     <?php if ($hasPin): ?>
                         <div class="mb-3" data-pin-group="currentPinInput">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <label class="form-label jfn-label jfn-required mb-0">PIN Saat Ini (6 Digit)</label>
-                                <button type="button" class="jfn-pin-toggle-btn" data-toggle-pin-visibility="currentPinBoxes">Tampilkan</button>
+                                <label class="form-label jfn-label jfn-required mb-0"><?= esc(lang('Common.settings.pin_current_label')) ?></label>
+                                <button type="button" class="jfn-pin-toggle-btn" data-toggle-pin-visibility="currentPinBoxes"><?= esc(lang('Common.actions.show')) ?></button>
                             </div>
                             <input type="hidden" id="currentPinInput" name="current_pin">
-                            <div class="jfn-pin-boxes" id="currentPinBoxes" aria-label="PIN Saat Ini 6 Digit">
+                            <div class="jfn-pin-boxes" id="currentPinBoxes" aria-label="<?= esc(lang('Common.settings.pin_current_label'), 'attr') ?>">
                                 <?php for ($i = 0; $i < 6; $i++): ?>
-                                    <input type="text" inputmode="numeric" maxlength="1" class="jfn-pin-box" autocomplete="current-password" aria-label="Digit PIN saat ini ke-<?= $i + 1 ?>">
+                                    <input type="text" inputmode="numeric" maxlength="1" class="jfn-pin-box" autocomplete="current-password" aria-label="<?= esc(lang('Auth.lock_screen.pin_digit_aria', ['num' => $i + 1]), 'attr') ?>">
                                 <?php endfor; ?>
                             </div>
                         </div>
@@ -731,35 +847,35 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
 
                     <div class="mb-3" data-pin-group="newPinInput">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="form-label jfn-label jfn-required mb-0">PIN Baru (6 Digit)</label>
-                            <button type="button" class="jfn-pin-toggle-btn" data-toggle-pin-visibility="newPinBoxes">Tampilkan</button>
+                            <label class="form-label jfn-label jfn-required mb-0"><?= esc(lang('Common.settings.pin_new_label')) ?></label>
+                            <button type="button" class="jfn-pin-toggle-btn" data-toggle-pin-visibility="newPinBoxes"><?= esc(lang('Common.actions.show')) ?></button>
                         </div>
                         <input type="hidden" id="newPinInput" name="new_pin">
-                        <div class="jfn-pin-boxes" id="newPinBoxes" aria-label="PIN Baru 6 Digit">
+                        <div class="jfn-pin-boxes" id="newPinBoxes" aria-label="<?= esc(lang('Common.settings.pin_new_label'), 'attr') ?>">
                             <?php for ($i = 0; $i < 6; $i++): ?>
-                                <input type="text" inputmode="numeric" maxlength="1" class="jfn-pin-box" autocomplete="new-password" aria-label="Digit PIN baru ke-<?= $i + 1 ?>">
+                                <input type="text" inputmode="numeric" maxlength="1" class="jfn-pin-box" autocomplete="new-password" aria-label="<?= esc(lang('Auth.lock_screen.pin_digit_aria', ['num' => $i + 1]), 'attr') ?>">
                             <?php endfor; ?>
                         </div>
                     </div>
 
                     <div class="mb-4" data-pin-group="confirmPinInput">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="form-label jfn-label jfn-required mb-0">Konfirmasi PIN Baru</label>
-                            <button type="button" class="jfn-pin-toggle-btn" data-toggle-pin-visibility="confirmPinBoxes">Tampilkan</button>
+                            <label class="form-label jfn-label jfn-required mb-0"><?= esc(lang('Common.settings.pin_confirm_label')) ?></label>
+                            <button type="button" class="jfn-pin-toggle-btn" data-toggle-pin-visibility="confirmPinBoxes"><?= esc(lang('Common.actions.show')) ?></button>
                         </div>
                         <input type="hidden" id="confirmPinInput" name="confirm_pin">
-                        <div class="jfn-pin-boxes" id="confirmPinBoxes" aria-label="Konfirmasi PIN Baru 6 Digit">
+                        <div class="jfn-pin-boxes" id="confirmPinBoxes" aria-label="<?= esc(lang('Common.settings.pin_confirm_label'), 'attr') ?>">
                             <?php for ($i = 0; $i < 6; $i++): ?>
-                                <input type="text" inputmode="numeric" maxlength="1" class="jfn-pin-box" autocomplete="new-password" aria-label="Digit konfirmasi PIN ke-<?= $i + 1 ?>">
+                                <input type="text" inputmode="numeric" maxlength="1" class="jfn-pin-box" autocomplete="new-password" aria-label="<?= esc(lang('Auth.lock_screen.pin_digit_aria', ['num' => $i + 1]), 'attr') ?>">
                             <?php endfor; ?>
                         </div>
                     </div>
 
                     <button id="btnSubmitChangePin" type="submit" class="jfn-btn-auth-orange">
-                        Simpan PIN
+                        <?= esc(lang('Common.settings.pin_save_btn')) ?>
                     </button>
                     <div class="text-center mt-2">
-                        <button type="button" class="btn-jfn-ghost btn-jfn-sm" style="color: var(--accent-primary);" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" class="btn-jfn-ghost btn-jfn-sm" style="color: var(--accent-primary);" data-bs-dismiss="modal"><?= esc(lang('Common.actions.cancel')) ?></button>
                     </div>
                 </div>
             </form>
@@ -774,19 +890,19 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
             <form method="post" action="<?= site_url('account/security/totp/disable') ?>" data-jfn-lock-submit>
                 <?= csrf_field() ?>
                 <div class="modal-header">
-                    <h2 class="jfn-h3 modal-title" id="disableTotpModalLabel">Nonaktifkan Authenticator (TOTP)</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    <h2 class="jfn-h3 modal-title" id="disableTotpModalLabel"><?= esc(lang('Common.settings.disable_totp_title')) ?></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(lang('Common.actions.close'), 'attr') ?>"></button>
                 </div>
                 <div class="modal-body">
                     <p class="jfn-caption mb-3">
-                        Masukkan kata sandi akun Anda saat ini untuk menonaktifkan Authenticator. Setelah dinonaktifkan, masuk berikutnya akan memakai PIN atau Email OTP.
+                        <?= esc(lang('Common.settings.disable_totp_desc')) ?>
                     </p>
-                    <label for="current_password" class="form-label jfn-label jfn-required">Kata Sandi Saat Ini</label>
+                    <label for="current_password" class="form-label jfn-label jfn-required"><?= esc(lang('Common.settings.current_password_label')) ?></label>
                     <input type="password" id="current_password" name="current_password" class="form-control" required autocomplete="current-password">
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn-jfn-danger">Nonaktifkan Authenticator</button>
+                    <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal"><?= esc(lang('Common.actions.cancel')) ?></button>
+                    <button type="submit" class="btn-jfn-danger"><?= esc(lang('Common.settings.totp_disable_btn')) ?></button>
                 </div>
             </form>
         </div>
@@ -806,11 +922,15 @@ document.addEventListener('DOMContentLoaded', function () {
     const saveThemeBtn = document.getElementById('btnSaveThemePreference');
     const settingsTabLinks = Array.from(document.querySelectorAll('[data-settings-tab]'));
 
-    const themeLabelMap = (window.JfnERP && window.JfnERP.THEME_LABELS) || {
+    const i18nTheme = (window.JfnERP && window.JfnERP.i18n && window.JfnERP.i18n.theme) || {};
+    const themeLabelMap = i18nTheme.labels || (window.JfnERP && window.JfnERP.THEME_LABELS) || {
         outdoor: 'Terang Kontras Tinggi (Lapangan / Outdoor)',
         dark: 'Gelap (Dark Mode Office)',
         light: 'Terang Standar',
     };
+    const activePrefix = i18nTheme.active_prefix || 'Aktif: ';
+    const themeChangedTpl = i18nTheme.changed_toast || 'Tema antarmuka diubah ke {label}.';
+    const themeSavedTpl = i18nTheme.saved_toast || 'Preferensi tema "{label}" berhasil disimpan.';
 
     const syncThemeUi = function (theme) {
         const resolved = themeLabelMap[theme] ? theme : 'light';
@@ -821,10 +941,26 @@ document.addEventListener('DOMContentLoaded', function () {
             card.classList.toggle('is-selected', card.getAttribute('data-theme-card') === resolved);
         });
         if (activeThemeBadge) {
-            activeThemeBadge.textContent = 'Aktif: ' + (themeLabelMap[resolved] || resolved);
+            activeThemeBadge.textContent = activePrefix + (themeLabelMap[resolved] || resolved);
             activeThemeBadge.className = 'jfn-chip ' + (resolved === 'dark' ? 'jfn-chip-blue' : (resolved === 'outdoor' ? 'jfn-chip-amber' : 'jfn-chip-gray'));
         }
     };
+
+    // Language Switcher ("Bahasa Antarmuka") interactive card selection
+    const localeRadios = Array.from(document.querySelectorAll('input[name="ui_locale"]'));
+    const localeCards = Array.from(document.querySelectorAll('[data-locale-card]'));
+    const syncLocaleCards = function (chosen) {
+        localeCards.forEach(function (card) {
+            card.classList.toggle('is-selected', card.getAttribute('data-locale-card') === chosen);
+        });
+    };
+    localeRadios.forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            if (radio.checked) {
+                syncLocaleCards(radio.value);
+            }
+        });
+    });
 
     if (themeRadios.length > 0) {
         const currentTheme = (window.JfnERP && typeof window.JfnERP.getTheme === 'function')
@@ -841,7 +977,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     window.JfnERP.applyTheme(chosen, {
                         persist: true,
                         notify: true,
-                        notifyMessage: 'Tema antarmuka diubah ke ' + label + '.',
+                        notifyMessage: themeChangedTpl.replace('{label}', label),
                     });
                 } else {
                     document.documentElement.setAttribute('data-theme', chosen);
@@ -860,7 +996,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     window.JfnERP.applyTheme(chosen, {
                         persist: true,
                         notify: true,
-                        notifyMessage: 'Preferensi tema "' + label + '" berhasil disimpan.',
+                        notifyMessage: themeSavedTpl.replace('{label}', label),
                     });
                 }
                 syncThemeUi(chosen);

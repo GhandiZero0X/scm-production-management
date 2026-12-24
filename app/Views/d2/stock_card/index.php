@@ -79,9 +79,9 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
 <!-- 1. Page Header -->
 <div class="jfn-page-header">
   <div style="flex: 1 1 320px; min-width: 0;">
-    <h1 class="jfn-h1">Kartu Stok &amp; Umur Batch</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Warehouse.stock_card.title')) ?></h1>
     <p class="jfn-caption mt-1 mb-0">
-      Riwayat pergerakan stok masuk, keluar, saldo akhir berjalan, serta rekap saldo aktif per gudang, lokasi rak, batch, dan alokasi Sales Order.
+      <?= esc(lang('Warehouse.stock_card.subtitle')) ?>
     </p>
   </div>
   <div class="jfn-page-actions">

@@ -38,17 +38,17 @@ $bootData = [
 <!-- Page Header -->
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Surat Jalan (Delivery Order)</h1>
+    <h1 class="jfn-h1"><?= esc(lang('QualityLogistics.do.index_title')) ?></h1>
     <p class="jfn-caption mt-1 mb-0">
-      Pantau surat jalan tipe Reguler, Reject, dan Pengganti beserta status penagihan, jatuh tempo pembayaran, dan waktu terima pelanggan.
+      <?= esc(lang('QualityLogistics.dashboard.log_subtitle')) ?>
     </p>
   </div>
   <div class="jfn-page-actions">
     <a id="btnDoExportExcel" href="<?= site_url('delivery-orders/export/xlsx') ?>" class="btn-jfn-secondary">
-      <i class="bi bi-file-earmark-excel"></i> Export Excel
+      <i class="bi bi-file-earmark-excel"></i> <?= esc(lang('Common.actions.export_excel')) ?>
     </a>
     <a id="btnDoExportPdf" href="<?= site_url('delivery-orders/export/pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-      Unduh PDF
+      <?= esc(lang('Common.actions.export_pdf')) ?>
     </a>
   </div>
 </div>

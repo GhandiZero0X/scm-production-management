@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Modules\Core\Controllers;
 
 use App\Controllers\BaseController;
+use App\Filters\LocaleFilter;
 use App\Libraries\RoleDashboardService;
+use CodeIgniter\Cookie\Cookie;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\Cookie as CookieConfig;
 use Config\Services;
 use Modules\Core\Exceptions\DomainValidationException;
 use Modules\Core\Repositories\UserMfaRepositoryInterface;
@@ -51,13 +54,13 @@ class AccountSecurityController extends BaseController
         $idleLockLabel           = $authSvc->formatIdleDurationLabel($idleLockSeconds);
 
         return view('account/security', [
-            'title'                   => 'Pengaturan — PT Jatim Food Nusantara',
-            'pageTitle'               => 'Pengaturan',
+            'title'                   => lang('Common.settings.meta_title'),
+            'pageTitle'               => lang('Common.settings.page_title'),
             'domainCode'              => 'SYS',
             'activeMenu'              => '',
             'breadcrumbs'             => [
-                ['label' => 'Dashboard', 'url' => $this->dashboards->urlForRole($roleCode)],
-                ['label' => 'Pengaturan'],
+                ['label' => lang('Nav.topbar.dashboard'), 'url' => $this->dashboards->urlForRole($roleCode)],
+                ['label' => lang('Common.settings.page_title')],
             ],
             'user'                    => $user,
             'hasPin'                  => ! empty($user['pin_hash']),
@@ -70,6 +73,7 @@ class AccountSecurityController extends BaseController
             'idleLockLabel'           => $idleLockLabel,
             'totpTiming'              => $this->totp->getTimingMeta(),
             'dashboardUrl'            => $this->dashboards->urlForRole($roleCode),
+            'activeLocale'            => ui_locale(),
         ]);
     }
 
@@ -322,5 +326,40 @@ class AccountSecurityController extends BaseController
             return redirect()->to(site_url('account/security'))
                 ->with('error', $e->getMessage());
         }
+    }
+
+    public function updateLocale(): RedirectResponse
+    {
+        $rawLocale = strtolower(trim((string) ($this->request->getPost('ui_locale') ?? '')));
+
+        if (! LocaleFilter::isSupported($rawLocale)) {
+            return redirect()->to(site_url('account/security#bahasa-antarmuka'))
+                ->with('error', lang('Common.language.invalid_error'));
+        }
+
+        session()->set(LocaleFilter::SESSION_KEY, $rawLocale);
+        LocaleFilter::applyLocale($rawLocale, $this->request);
+
+        $cookieConfig = config(CookieConfig::class);
+        $isHttps      = $this->request->isSecure()
+            || strtolower((string) $this->request->getHeaderLine('X-Forwarded-Proto')) === 'https'
+            || $cookieConfig->secure;
+
+        $localeCookie = (new Cookie(LocaleFilter::COOKIE_NAME, $rawLocale, [
+            'expires'  => time() + LocaleFilter::COOKIE_TTL,
+            'path'     => '/',
+            'domain'   => $cookieConfig->domain,
+            'secure'   => $isHttps,
+            'httponly' => true,
+            'samesite' => Cookie::SAMESITE_LAX,
+            'raw'      => false,
+        ]))->withPrefix('');
+
+        $languageLabel = lang('Common.language.option_' . $rawLocale . '_title');
+        $toastMessage  = lang('Common.language.saved_toast', ['language' => $languageLabel]);
+
+        return redirect()->to(site_url('account/security#bahasa-antarmuka'))
+            ->setCookie($localeCookie)
+            ->with('success', $toastMessage);
     }
 }

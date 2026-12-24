@@ -71,7 +71,7 @@ class Auth extends BaseController
         }
 
         $response = $this->response->setBody(view('auth/login', [
-            'title'           => 'Masuk - PT Jatim Food Nusantara',
+            'title'           => lang('Auth.meta.login_title'),
             'error'           => $errorMessage,
             'success'         => session()->getFlashdata('success'),
             'oldIdentity'     => $oldIdentity,
@@ -187,7 +187,7 @@ class Auth extends BaseController
         }
 
         return view('auth/create_pin', [
-            'title' => 'Buat PIN - PT Jatim Food Nusantara',
+            'title' => lang('Auth.meta.create_pin_title'),
             'user'  => $user,
             'error' => session()->getFlashdata('error'),
         ]);
@@ -265,7 +265,7 @@ class Auth extends BaseController
         $activeOtpMeta = $emailOtpEnabled ? $this->auth->getActiveEmailOtpMeta($userId) : null;
 
         return view('auth/verify', [
-            'title'                    => 'Verifikasi Masuk - PT Jatim Food Nusantara',
+            'title'                    => lang('Auth.meta.verify_title'),
             'user'                     => $user,
             'method'                   => $method,
             'totpEnabled'              => $totpEnabled,
@@ -828,7 +828,7 @@ class Auth extends BaseController
                 : $this->dashboards->urlForRole($roleCode);
 
             return view('auth/recovery_code', [
-                'title'         => 'Simpan Kode Pemulihan - PT Jatim Food Nusantara',
+                'title'         => lang('Auth.meta.recovery_code_title'),
                 'recoveryCodes' => $codes,
                 'dashboardUrl'  => $dashboardUrl,
             ]);
@@ -958,7 +958,7 @@ class Auth extends BaseController
             ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
             ->setHeader('Pragma', 'no-cache')
             ->setBody(view('auth/lock_screen', [
-                'title'             => 'Layar Terkunci - PT Jatim Food Nusantara',
+                'title'             => lang('Auth.meta.lock_screen_title'),
                 'fullName'          => (string) ($session->get('full_name') ?? ''),
                 'username'          => (string) ($session->get('username') ?? ''),
                 'roleName'          => (string) ($session->get('role_name') ?? ''),
@@ -1125,7 +1125,7 @@ class Auth extends BaseController
         }
 
         return view('auth/forgot_password', [
-            'title'   => 'Lupa Kata Sandi - PT Jatim Food Nusantara',
+            'title'   => lang('Auth.meta.forgot_password_title'),
             'error'   => session()->getFlashdata('error'),
             'success' => session()->getFlashdata('success'),
         ]);
@@ -1136,7 +1136,7 @@ class Auth extends BaseController
         $row = $this->auth->validateResetToken($token);
         if ($row === null) {
             return view('auth/reset_password', [
-                'title'   => 'Atur Ulang Kata Sandi - PT Jatim Food Nusantara',
+                'title'   => lang('Auth.meta.reset_password_title'),
                 'token'   => '',
                 'invalid' => true,
                 'error'   => 'Tautan atur ulang tidak berlaku atau sudah kedaluwarsa.',
@@ -1158,7 +1158,7 @@ class Auth extends BaseController
         }
 
         return view('auth/reset_password', [
-            'title'   => 'Atur Ulang Kata Sandi - PT Jatim Food Nusantara',
+            'title'   => lang('Auth.meta.reset_password_title'),
             'token'   => $token,
             'invalid' => false,
             'error'   => session()->getFlashdata('error'),

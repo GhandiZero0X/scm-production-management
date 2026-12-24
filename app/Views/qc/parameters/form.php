@@ -46,7 +46,7 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Parameter QC' : 'Tambah Parameter QC Baru' ?></h1>
+        <h1 class="jfn-h1"><?= esc($isEdit ? lang('QualityLogistics.parameters.edit_title') : lang('QualityLogistics.parameters.create_title')) ?></h1>
         <p class="jfn-caption mt-1 mb-0">
             Definisikan parameter pengujian mutu, batas standar numerik atau status, serta label kelulusan untuk tahap inspeksi terkait
         </p>

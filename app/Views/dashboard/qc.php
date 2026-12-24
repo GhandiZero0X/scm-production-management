@@ -77,9 +77,9 @@ $failOffset    = -($passDash + $holdDash);
 <!-- 1. Action Header Bar -->
 <div class="jfn-page-header">
   <div class="jfn-page-title-wrap">
-    <h1 class="jfn-page-title">Dashboard QC</h1>
+    <h1 class="jfn-page-title"><?= esc(lang('QualityLogistics.dashboard.qc_title')) ?></h1>
     <p class="jfn-page-subtitle">
-      Ringkasan mutu lini produksi, kepatuhan parameter WO L1–L3, dan antrean inspeksi harian
+      <?= esc(lang('QualityLogistics.dashboard.qc_subtitle')) ?>
     </p>
   </div>
   <div class="jfn-page-actions">

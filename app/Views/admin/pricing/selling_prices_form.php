@@ -25,7 +25,7 @@ $isActive       = $isEdit ? ! empty($record['is_active']) : true;
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Margin Jual Standar' : 'Atur Margin Jual Standar' ?></h1>
+        <h1 class="jfn-h1"><?= esc($isEdit ? lang('Admin.pricing.selling_edit_title') : lang('Admin.pricing.selling_create_title')) ?></h1>
         <p class="jfn-caption mt-1 mb-0">Tetapkan persentase margin jual reguler untuk satu produk Barang Jadi (FG)</p>
     </div>
     <div class="jfn-page-actions">

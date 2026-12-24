@@ -112,4 +112,20 @@ final class RolePermissionServiceTest extends CIUnitTestCase
             $this->assertSame('VAL-012', $e->getErrorCode());
         }
     }
+
+    public function testAdminMasterCannotRevokeSysMasterManagePermission(): void
+    {
+        $db      = $this->makeFakeDb();
+        $audit   = new InMemoryAuditLogService();
+        $service = new RolePermissionService(new RolePermissionRepository($db), $audit, $db);
+
+        try {
+            $service->syncRolePermissions(1, [9], ['user_id' => 1, 'actor_username' => 'admin_jfn', 'role_code' => 'admin_master']);
+            $this->fail('Expected DomainValidationException when revoking sys.master.manage from admin_master.');
+        } catch (DomainValidationException $e) {
+            $this->assertSame('VAL-014', $e->getErrorCode());
+            $this->assertSame(422, $e->getHttpStatus());
+            $this->assertSame([1, 9], $db->rolePermissions[1]);
+        }
+    }
 }

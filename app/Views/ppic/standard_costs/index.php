@@ -28,7 +28,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
 <div class="jfn-page-header">
     <div>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <h1 class="jfn-h1 mb-0">Harga Standar</h1>
+            <h1 class="jfn-h1 mb-0"><?= esc(lang('Production.standard_costs.index_title')) ?></h1>
         </div>
     </div>
     <div class="jfn-page-actions">

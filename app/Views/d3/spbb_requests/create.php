@@ -9,7 +9,7 @@
 <div class="jfn-page-header">
   <div>
     <a class="jfn-back-link" href="<?= site_url('production/spbb-requests') ?>">Kembali ke Daftar</a>
-    <h1 class="jfn-h1">Ajukan SPBB Lanjutan</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Production.spbb_requests.create_title')) ?></h1>
     <p class="jfn-caption mt-1 mb-0">Bahan baku dan Perlengkapan QC WO L1 sampai L3. Utilitas tidak diajukan di sini.</p>
   </div>
 </div>

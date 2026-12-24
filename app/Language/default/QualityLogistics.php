@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'dashboard' => [
+        'qc_title'        => 'Dashboard QC',
+        'qc_subtitle'     => 'Ringkasan inspeksi QC lini, barang jadi, barang retur, dan parameter mutu.',
+        'log_title'       => 'Dashboard Logistik',
+        'log_subtitle'    => 'Pantau pembuatan Surat Jalan (DO), pengiriman dalam perjalanan, dan konfirmasi penerimaan.',
+    ],
+    'parameters' => [
+        'index_title'  => 'Master Parameter QC',
+        'create_title' => 'Tambah Parameter QC Baru',
+        'edit_title'   => 'Ubah Parameter QC',
+        'add_btn'      => 'Tambah Parameter QC',
+        'col_code'     => 'Kode Parameter',
+        'col_name'     => 'Nama Parameter',
+        'col_stage'    => 'Tahap Inspeksi',
+        'col_range'    => 'Batas Toleransi',
+        'col_status'   => 'Status',
+        'empty'        => 'Belum ada data parameter QC.',
+    ],
+    'line_inspections' => [
+        'index_title'   => 'Inspeksi QC Lini Work Order',
+        'inspect_title' => 'Input Inspeksi QC Lini Work Order',
+        'print_title'   => 'Cetak Hasil Inspeksi Per Lini WO',
+        'col_qci_no'    => 'No. Inspeksi',
+        'col_wo_no'     => 'No. WO',
+        'col_pro_no'    => 'No. PRO',
+        'col_result'    => 'Keputusan QC',
+        'empty'         => 'Belum ada data inspeksi QC lini.',
+    ],
+    'inspection_reports' => [
+        'index_title' => 'Inspeksi Barang Jadi',
+        'print_title' => 'Cetak Inspeksi Barang Jadi',
+        'col_ir_no'   => 'No. IR',
+        'col_pro_no'  => 'No. PRO',
+        'col_product' => 'Produk',
+        'col_status'  => 'Status QC',
+        'empty'       => 'Belum ada data inspeksi barang jadi.',
+    ],
+    'return_inspections' => [
+        'index_title' => 'Daftar & Status Inspeksi Barang Retur (IRR)',
+        'print_title' => 'Cetak Inspeksi Barang Retur (IRR)',
+        'col_irr_no'  => 'No. IRR',
+        'col_ret_no'  => 'No. Retur',
+        'col_result'  => 'Hasil Inspeksi',
+        'empty'       => 'Belum ada data inspeksi barang retur.',
+    ],
+    'do' => [
+        'index_title'   => 'Surat Jalan (Delivery Order)',
+        'show_title'    => 'Detail Surat Jalan — {do}',
+        'print_title'   => 'Cetak Surat Jalan (Delivery Order)',
+        'confirm_title' => 'Konfirmasi Penerimaan DO',
+        'create_btn'    => 'Buat Delivery Order',
+        'col_do_no'     => 'No. DO',
+        'col_so_no'     => 'No. SO',
+        'col_customer'  => 'Customer',
+        'col_product'   => 'Produk',
+        'col_date'      => 'Tanggal Kirim',
+        'col_status'    => 'Status DO',
+        'empty'         => 'Belum ada data Delivery Order.',
+    ],
+];

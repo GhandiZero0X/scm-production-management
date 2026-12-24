@@ -36,13 +36,13 @@ class CustomerMasterController extends BaseController
         ];
 
         return view('admin/customers/index', [
-            'title'       => 'Master Data Customer — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Master Data Customer',
+            'title'       => lang('Admin.customers.page_title'),
+            'pageTitle'   => lang('Admin.customers.title'),
             'domainCode'  => 'SYS',
             'activeMenu'  => 'admin_customers',
             'breadcrumbs' => [
-                ['label' => 'Master Data Inti'],
-                ['label' => 'Master Customer'],
+                ['label' => lang('Nav.groups.core_master')],
+                ['label' => lang('Nav.items.admin_customers')],
             ],
             'customers' => $this->repo->searchCustomers($filters),
             'filters'   => $filters,
@@ -52,14 +52,14 @@ class CustomerMasterController extends BaseController
     public function create()
     {
         return view('admin/customers/form', [
-            'title'             => 'Tambah Customer Baru — PT Jatim Food Nusantara',
-            'pageTitle'         => 'Tambah Customer Baru',
+            'title'             => lang('Admin.customers.create_page_title'),
+            'pageTitle'         => lang('Admin.customers.create_title'),
             'domainCode'        => 'SYS',
             'activeMenu'        => 'admin_customers',
             'breadcrumbs'       => [
-                ['label' => 'Master Data Inti'],
-                ['label' => 'Master Customer', 'url' => site_url('admin/customers')],
-                ['label' => 'Tambah Customer'],
+                ['label' => lang('Nav.groups.core_master')],
+                ['label' => lang('Nav.items.admin_customers'), 'url' => site_url('admin/customers')],
+                ['label' => lang('Admin.customers.add_btn')],
             ],
             'mode'              => 'create',
             'customer'          => null,
@@ -82,9 +82,9 @@ class CustomerMasterController extends BaseController
         ];
 
         $messages = [
-            'name'             => ['required' => 'Nama wajib diisi.'],
-            'contact_info'     => ['required' => 'Alamat pengiriman dan kontak wajib diisi.'],
-            'shipping_address' => ['required' => 'Alamat pengiriman dan kontak wajib diisi.'],
+            'name'             => ['required' => lang('Admin.customers.val_name_req')],
+            'contact_info'     => ['required' => lang('Admin.customers.val_contact_address_req')],
+            'shipping_address' => ['required' => lang('Admin.customers.val_contact_address_req')],
         ];
 
         if (! $this->validate($rules, $messages)) {
@@ -94,7 +94,7 @@ class CustomerMasterController extends BaseController
         try {
             $this->service->createCustomer($this->request->getPost());
 
-            return redirect()->to(site_url('admin/customers'))->with('success', 'Data customer baru berhasil ditambahkan.');
+            return redirect()->to(site_url('admin/customers'))->with('success', lang('Admin.customers.flash_created'));
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
@@ -104,7 +104,7 @@ class CustomerMasterController extends BaseController
     {
         $customer = $this->repo->findCustomer($id);
         if ($customer === null) {
-            return redirect()->to(site_url('admin/customers'))->with('error', 'Data customer tidak ditemukan.');
+            return redirect()->to(site_url('admin/customers'))->with('error', lang('Admin.customers.flash_not_found'));
         }
 
         $roleCode          = strtolower(trim((string) session()->get('role_code')));
@@ -115,14 +115,18 @@ class CustomerMasterController extends BaseController
         $canEditTempCredit = $showCreditSummary && in_array($roleCode, CreditExposureService::TEMP_CREDIT_LIMIT_ROLES, true);
 
         return view('admin/customers/form', [
-            'title'             => ($canEditMaster ? 'Ubah Data Customer — ' : 'Detail Kredit Customer — ') . $customer['name'] . ' — PT Jatim Food Nusantara',
-            'pageTitle'         => ($canEditMaster ? 'Ubah Data Customer — ' : 'Detail Kredit Customer — ') . $customer['name'],
+            'title'             => $canEditMaster
+                ? lang('Admin.customers.edit_meta_title', ['name' => (string) $customer['name']])
+                : lang('Admin.customers.credit_meta_title', ['name' => (string) $customer['name']]),
+            'pageTitle'         => $canEditMaster
+                ? lang('Admin.customers.edit_page_title', ['name' => (string) $customer['name']])
+                : lang('Admin.customers.credit_page_title', ['name' => (string) $customer['name']]),
             'domainCode'        => 'SYS',
             'activeMenu'        => $canEditMaster ? 'admin_customers' : 'sales_customers',
             'breadcrumbs'       => [
-                ['label' => 'Master Data Inti'],
-                ['label' => 'Master Customer', 'url' => $canEditMaster ? site_url('admin/customers') : site_url('sales/master/customers')],
-                ['label' => $canEditMaster ? 'Ubah Customer' : 'Detail Kredit Customer'],
+                ['label' => lang('Nav.groups.core_master')],
+                ['label' => lang('Nav.items.admin_customers'), 'url' => $canEditMaster ? site_url('admin/customers') : site_url('sales/master/customers')],
+                ['label' => $canEditMaster ? lang('Admin.customers.edit_title') : lang('Admin.customers.credit_detail')],
             ],
             'mode'              => 'edit',
             'customer'          => $customer,
@@ -140,7 +144,7 @@ class CustomerMasterController extends BaseController
         $roleCode = strtolower(trim((string) session()->get('role_code')));
         if (! in_array($roleCode, CreditExposureService::CREDIT_LIMIT_ROLES, true)) {
             return $this->response->setStatusCode(403)
-                ->setBody('403 Forbidden: Hanya Direksi/Manajemen Pimpinan yang berhak mengubah batas kredit customer.');
+                ->setBody(lang('Admin.customers.err_403_credit'));
         }
 
         $rules = [
@@ -148,8 +152,8 @@ class CustomerMasterController extends BaseController
             'reason'       => 'required',
         ];
         $messages = [
-            'credit_limit' => ['required' => 'Batas kredit baru wajib diisi.'],
-            'reason'       => ['required' => 'Alasan perubahan batas kredit wajib diisi.'],
+            'credit_limit' => ['required' => lang('Admin.customers.val_credit_limit_req')],
+            'reason'       => ['required' => lang('Admin.customers.val_credit_reason_req')],
         ];
 
         if (! $this->validate($rules, $messages)) {
@@ -160,7 +164,7 @@ class CustomerMasterController extends BaseController
             $this->service->updateCustomerCreditLimit($id, $this->request->getPost());
 
             return redirect()->to(site_url('master/customers/' . $id . '/credit'))
-                ->with('success', 'Batas kredit customer berhasil diperbarui.');
+                ->with('success', lang('Admin.customers.flash_credit_updated'));
         } catch (UnauthorizedActionException $e) {
             return $this->response->setStatusCode(403)->setBody($e->getMessage());
         } catch (\Throwable $e) {
@@ -173,7 +177,7 @@ class CustomerMasterController extends BaseController
         $roleCode = strtolower(trim((string) session()->get('role_code')));
         if (! in_array($roleCode, CreditExposureService::TEMP_CREDIT_LIMIT_ROLES, true)) {
             return $this->response->setStatusCode(403)
-                ->setBody('403 Forbidden: Hanya Manager Sales/SO atau Direksi/Manajemen Pimpinan yang berhak mengatur batas kredit sementara.');
+                ->setBody(lang('Admin.customers.err_403_temp_credit'));
         }
 
         $rules = [
@@ -183,10 +187,10 @@ class CustomerMasterController extends BaseController
             'temp_limit_reason' => 'required',
         ];
         $messages = [
-            'temp_credit_limit' => ['required' => 'Nominal batas kredit sementara wajib diisi.'],
-            'temp_limit_start'  => ['required' => 'Tanggal mulai wajib diisi.'],
-            'temp_limit_end'    => ['required' => 'Tanggal selesai wajib diisi.'],
-            'temp_limit_reason' => ['required' => 'Alasan limit kredit sementara wajib diisi.'],
+            'temp_credit_limit' => ['required' => lang('Admin.customers.val_temp_limit_req')],
+            'temp_limit_start'  => ['required' => lang('Admin.customers.val_temp_start_req')],
+            'temp_limit_end'    => ['required' => lang('Admin.customers.val_temp_end_req')],
+            'temp_limit_reason' => ['required' => lang('Admin.customers.val_temp_reason_req')],
         ];
 
         if (! $this->validate($rules, $messages)) {
@@ -197,7 +201,7 @@ class CustomerMasterController extends BaseController
             $this->service->updateTempCreditLimit($id, $this->request->getPost());
 
             return redirect()->to(site_url('master/customers/' . $id . '/credit'))
-                ->with('success', 'Batas kredit sementara customer berhasil disimpan.');
+                ->with('success', lang('Admin.customers.flash_temp_credit_saved'));
         } catch (UnauthorizedActionException $e) {
             return $this->response->setStatusCode(403)->setBody($e->getMessage());
         } catch (\Throwable $e) {
@@ -210,7 +214,7 @@ class CustomerMasterController extends BaseController
         $roleCode = strtolower(trim((string) session()->get('role_code')));
         if (! in_array($roleCode, CreditExposureService::TEMP_CREDIT_LIMIT_ROLES, true)) {
             return $this->response->setStatusCode(403)
-                ->setBody('403 Forbidden: Hanya Manager Sales/SO atau Direksi/Manajemen Pimpinan yang berhak mengakhiri batas kredit sementara.');
+                ->setBody(lang('Admin.customers.err_403_end_temp'));
         }
 
         try {
@@ -218,7 +222,7 @@ class CustomerMasterController extends BaseController
             $this->service->endTempCreditLimit($id, $reason);
 
             return redirect()->to(site_url('master/customers/' . $id . '/credit'))
-                ->with('success', 'Batas kredit sementara berhasil diakhiri. Limit kembali ke batas normal.');
+                ->with('success', lang('Admin.customers.flash_temp_credit_ended'));
         } catch (UnauthorizedActionException $e) {
             return $this->response->setStatusCode(403)->setBody($e->getMessage());
         } catch (\Throwable $e) {
@@ -236,7 +240,7 @@ class CustomerMasterController extends BaseController
             || array_key_exists('temp_limit_end', $post)
         ) {
             return $this->response->setStatusCode(403)
-                ->setBody('403 Forbidden: Admin Master Data tidak berwenang mengubah batas kredit customer.');
+                ->setBody(lang('Admin.customers.err_403_admin_credit'));
         }
 
         $rules = [
@@ -246,9 +250,9 @@ class CustomerMasterController extends BaseController
         ];
 
         $messages = [
-            'name'             => ['required' => 'Nama wajib diisi.'],
-            'contact_info'     => ['required' => 'Alamat pengiriman dan kontak wajib diisi.'],
-            'shipping_address' => ['required' => 'Alamat pengiriman dan kontak wajib diisi.'],
+            'name'             => ['required' => lang('Admin.customers.val_name_req')],
+            'contact_info'     => ['required' => lang('Admin.customers.val_contact_address_req')],
+            'shipping_address' => ['required' => lang('Admin.customers.val_contact_address_req')],
         ];
 
         if (! $this->validate($rules, $messages)) {
@@ -264,7 +268,7 @@ class CustomerMasterController extends BaseController
             ];
             $this->service->updateCustomer($id, $masterPayload);
 
-            return redirect()->to(site_url('admin/customers'))->with('success', 'Data customer berhasil diperbarui.');
+            return redirect()->to(site_url('admin/customers'))->with('success', lang('Admin.customers.flash_updated'));
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
@@ -276,7 +280,7 @@ class CustomerMasterController extends BaseController
             $active = $this->service->toggleCustomer($id);
 
             return redirect()->to(site_url('admin/customers'))
-                ->with('success', $active ? 'Customer berhasil diaktifkan.' : 'Customer berhasil dinonaktifkan.');
+                ->with('success', $active ? lang('Admin.customers.flash_activated') : lang('Admin.customers.flash_deactivated'));
         } catch (\Throwable $e) {
             return redirect()->to(site_url('admin/customers'))->with('error', $e->getMessage());
         }

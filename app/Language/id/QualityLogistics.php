@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'dashboard' => [
+        'qc_title'     => 'Dasbor Kendali Mutu',
+        'qc_subtitle'  => 'Ringkasan inspeksi mutu lini, barang jadi, barang retur, dan parameter mutu.',
+        'log_title'    => 'Dasbor Logistik',
+        'log_subtitle' => 'Pantau pembuatan surat jalan pengiriman, pengiriman dalam perjalanan, dan konfirmasi penerimaan.',
+    ],
+    'parameters' => [
+        'index_title'  => 'Data Parameter Kendali Mutu',
+        'create_title' => 'Tambah Parameter Kendali Mutu Baru',
+        'edit_title'   => 'Ubah Parameter Kendali Mutu',
+        'add_btn'      => 'Tambah Parameter Mutu',
+        'col_code'     => 'Kode Parameter',
+        'col_name'     => 'Nama Parameter',
+        'col_stage'    => 'Tahap Inspeksi',
+        'col_range'    => 'Batas Toleransi',
+        'col_status'   => 'Status',
+        'empty'        => 'Belum ada data parameter kendali mutu.',
+    ],
+    'line_inspections' => [
+        'index_title'   => 'Inspeksi Mutu Lini Perintah Kerja',
+        'inspect_title' => 'Masukan Inspeksi Mutu Lini Perintah Kerja',
+        'print_title'   => 'Cetak Hasil Inspeksi Per Lini Kerja',
+        'col_qci_no'    => 'No. Inspeksi',
+        'col_wo_no'     => 'No. Perintah Kerja',
+        'col_pro_no'    => 'No. Perintah Produksi',
+        'col_result'    => 'Keputusan Mutu',
+        'empty'         => 'Belum ada data inspeksi mutu lini.',
+    ],
+    'inspection_reports' => [
+        'index_title' => 'Inspeksi Barang Jadi',
+        'print_title' => 'Cetak Inspeksi Barang Jadi',
+        'col_ir_no'   => 'No. Laporan Inspeksi',
+        'col_pro_no'  => 'No. Perintah Produksi',
+        'col_product' => 'Produk',
+        'col_status'  => 'Status Mutu',
+        'empty'       => 'Belum ada data inspeksi barang jadi.',
+    ],
+    'return_inspections' => [
+        'index_title' => 'Daftar & Status Inspeksi Barang Retur',
+        'print_title' => 'Cetak Inspeksi Barang Retur',
+        'col_irr_no'  => 'No. Inspeksi Retur',
+        'col_ret_no'  => 'No. Pengembalian',
+        'col_result'  => 'Hasil Inspeksi',
+        'empty'       => 'Belum ada data inspeksi barang retur.',
+    ],
+    'do' => [
+        'index_title'   => 'Surat Jalan Pengiriman',
+        'show_title'    => 'Rincian Surat Jalan — {do}',
+        'print_title'   => 'Cetak Surat Jalan Pengiriman',
+        'confirm_title' => 'Konfirmasi Penerimaan Pengiriman',
+        'create_btn'    => 'Buat Surat Jalan',
+        'col_do_no'     => 'No. Surat Jalan',
+        'col_so_no'     => 'No. Pesanan',
+        'col_customer'  => 'Pelanggan',
+        'col_product'   => 'Produk',
+        'col_date'      => 'Tanggal Kirim',
+        'col_status'    => 'Status Pengiriman',
+        'empty'         => 'Belum ada data surat jalan pengiriman.',
+    ],
+];

@@ -22,8 +22,8 @@ $roleDistribution = $dashboard['role_distribution'] ?? [];
 $recentActivities = $dashboard['recent_activities'] ?? [];
 
 $salesUnitsText = ! empty($unitKpi['sales_unit_names'])
-    ? 'Termasuk ' . implode(', ', array_slice($unitKpi['sales_unit_names'], 0, 4))
-    : (($unitKpi['conversion_active_count'] ?? 0) . ' konversi satuan aktif');
+    ? lang('Admin.dashboard.kpi_units_including', ['units' => implode(', ', array_slice($unitKpi['sales_unit_names'], 0, 4))])
+    : lang('Admin.dashboard.kpi_units_conversions', ['count' => (int) ($unitKpi['conversion_active_count'] ?? 0)]);
 
 $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0), 0, ',', '.');
 ?>
@@ -34,88 +34,99 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
 <!-- 1. Page Header -->
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Dashboard Admin Master Data</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Admin.dashboard.title')) ?></h1>
     <p class="jfn-caption mt-1 mb-0">
-      Pemantauan kelengkapan data master, keamanan akun pengguna, dan pembaruan referensi perusahaan
+      <?= esc(lang('Admin.dashboard.subtitle')) ?>
     </p>
   </div>
   <div class="jfn-page-actions">
     <a href="<?= site_url('admin/roles') ?>" class="btn-jfn-secondary">
       <i class="bi bi-shield-check"></i>
-      <span>Atur Hak Akses</span>
+      <span><?= esc(lang('Admin.roles.manage_permissions')) ?></span>
     </a>
     <a href="<?= site_url('admin/users/create') ?>" class="btn-jfn-primary">
       <i class="bi bi-plus-lg"></i>
-      <span>Tambah Pengguna</span>
+      <span><?= esc(lang('Admin.users.add_btn')) ?></span>
     </a>
   </div>
 </div>
 
 <!-- 2. Row 1: 4 KPI Cards (Real-time DB) -->
-<section aria-label="Ringkasan Master Data" class="row g-3">
+<section aria-label="<?= esc(lang('Admin.dashboard.aria_summary'), 'attr') ?>" class="row g-3">
   <div class="col-12 col-md-6 col-xl-3">
     <article class="jfn-kpi-card jfn-kpi-card--green h-100">
-      <div class="jfn-kpi-title">Total Pengguna Aktif</div>
-      <div class="jfn-kpi-value"><?= (int) ($userKpi['active_count'] ?? 0) ?> Akun</div>
+      <div class="jfn-kpi-title"><?= esc(lang('Admin.dashboard.active_users')) ?></div>
+      <div class="jfn-kpi-value"><?= (int) ($userKpi['active_count'] ?? 0) ?></div>
       <div class="jfn-kpi-caption">
-        <?= (int) ($userKpi['mfa_active_count'] ?? 0) ?> MFA Aktif &bull; <?= (int) ($userKpi['pending_pin_count'] ?? 0) ?> Belum Set PIN
+        <?= esc(lang('Admin.dashboard.kpi_users_caption', [
+            'mfa'     => (int) ($userKpi['mfa_active_count'] ?? 0),
+            'pending' => (int) ($userKpi['pending_pin_count'] ?? 0),
+        ])) ?>
       </div>
     </article>
   </div>
 
   <div class="col-12 col-md-6 col-xl-3">
     <article class="jfn-kpi-card jfn-kpi-card--gold h-100">
-      <div class="jfn-kpi-title">Master Item Terpadu</div>
-      <div class="jfn-kpi-value"><?= (int) ($itemKpi['active_count'] ?? 0) ?> Item</div>
+      <div class="jfn-kpi-title"><?= esc(lang('Admin.items.title')) ?></div>
+      <div class="jfn-kpi-value"><?= (int) ($itemKpi['active_count'] ?? 0) ?></div>
       <div class="jfn-kpi-caption">
-        <?= (int) ($itemKpi['fg_count'] ?? 0) ?> FG &bull; <?= (int) ($itemKpi['rm_count'] ?? 0) ?> RM &bull; <?= (int) ($itemKpi['jasa_count'] ?? 0) ?> Jasa &bull; <?= (int) ($itemKpi['qc_consumable_count'] ?? 0) ?> QC
+        <?= esc(lang('Admin.dashboard.kpi_items_caption', [
+            'fg'   => (int) ($itemKpi['fg_count'] ?? 0),
+            'rm'   => (int) ($itemKpi['rm_count'] ?? 0),
+            'jasa' => (int) ($itemKpi['jasa_count'] ?? 0),
+            'qc'   => (int) ($itemKpi['qc_consumable_count'] ?? 0),
+        ])) ?>
       </div>
     </article>
   </div>
 
   <div class="col-12 col-md-6 col-xl-3">
     <article class="jfn-kpi-card jfn-kpi-card--blue h-100">
-      <div class="jfn-kpi-title">Master Satuan</div>
-      <div class="jfn-kpi-value"><?= (int) ($unitKpi['active_count'] ?? 0) ?> Satuan</div>
+      <div class="jfn-kpi-title"><?= esc(lang('Admin.dashboard.total_units')) ?></div>
+      <div class="jfn-kpi-value"><?= (int) ($unitKpi['active_count'] ?? 0) ?></div>
       <div class="jfn-kpi-caption"><?= esc($salesUnitsText) ?></div>
     </article>
   </div>
 
   <div class="col-12 col-md-6 col-xl-3">
     <article class="jfn-kpi-card jfn-kpi-card--amber h-100">
-      <div class="jfn-kpi-title">Master Parameter QC</div>
-      <div class="jfn-kpi-value"><?= (int) ($qcKpi['active_count'] ?? 0) ?> Parameter</div>
+      <div class="jfn-kpi-title"><?= esc(lang('QualityLogistics.parameters.index_title')) ?></div>
+      <div class="jfn-kpi-value"><?= (int) ($qcKpi['active_count'] ?? 0) ?></div>
       <div class="jfn-kpi-caption">
-        <?= (int) ($qcKpi['wo_line_count'] ?? 0) ?> Parameter Lini WO &bull; <?= (int) ($qcKpi['final_ir_count'] ?? 0) ?> QC Akhir
+        <?= esc(lang('Admin.dashboard.kpi_qc_caption', [
+            'wo' => (int) ($qcKpi['wo_line_count'] ?? 0),
+            'ir' => (int) ($qcKpi['final_ir_count'] ?? 0),
+        ])) ?>
       </div>
     </article>
   </div>
 </section>
 
 <!-- 3. Pintasan Akses Cepat Pengelolaan Master -->
-<section aria-label="Akses Cepat Pengelolaan Master" class="jfn-card">
+<section aria-label="<?= esc(lang('Admin.dashboard.aria_quick_actions'), 'attr') ?>" class="jfn-card">
   <div class="jfn-card-header">
     <div>
-      <h2 class="jfn-h3">Akses Cepat Pengelolaan Master</h2>
-      <p class="jfn-caption mb-0">Pintasan langsung ke seluruh modul master data terpadu dan jejak audit</p>
+      <h2 class="jfn-h3"><?= esc(lang('Admin.dashboard.quick_actions')) ?></h2>
+      <p class="jfn-caption mb-0"><?= esc(lang('Admin.dashboard.subtitle')) ?></p>
     </div>
   </div>
 
   <?php
   $quickLinks = [
-      ['url' => 'admin/users/create',      'icon' => 'bi-person-plus',    'title' => '+ Tambah Pengguna',            'desc' => 'Buat akun & peran pengguna baru'],
-      ['url' => 'admin/roles',             'icon' => 'bi-shield-lock',    'title' => 'Level & Hak Akses',            'desc' => 'Atur izin 9 peran internal'],
-      ['url' => 'admin/units',             'icon' => 'bi-rulers',         'title' => 'Master Satuan (UoM)',          'desc' => 'Kelola satuan dasar & jual'],
-      ['url' => 'admin/customers/create',  'icon' => 'bi-shop',           'title' => '+ Tambah Customer',            'desc' => 'Pelanggan & alamat kirim'],
-      ['url' => 'admin/items/create',      'icon' => 'bi-box-seam',       'title' => '+ Tambah Item',                'desc' => 'FG, RM, Jasa Utilitas, & QC'],
-      ['url' => 'admin/unit-conversions',  'icon' => 'bi-arrow-left-right','title' => 'Konversi Satuan Jual FG',     'desc' => 'Atur Pack, Dus, Karton, & Pallet'],
-      ['url' => 'master/selling-prices',   'icon' => 'bi-graph-up-arrow', 'title' => 'Margin Jual Standar',          'desc' => 'Atur margin standar produk FG'],
-      ['url' => 'master/reject-prices',    'icon' => 'bi-tag',            'title' => 'Harga Khusus Reject',          'desc' => 'Tarif jual barang reject per PCS'],
-      ['url' => 'master/discount-schemes', 'icon' => 'bi-percent',        'title' => 'Skema Diskon Bertingkat',      'desc' => 'Tier diskon & margin minimum'],
-      ['url' => 'master/warehouses',       'icon' => 'bi-building',       'title' => 'Gudang & Lokasi Rak',          'desc' => 'WH-RM, WH-PROD, WH-FG, WH-DEFECT'],
-      ['url' => 'master/standard-costs',   'icon' => 'bi-cash-coin',      'title' => 'Harga Standar Item (RM & Jasa)','desc' => 'Tarif standar bahan & utilitas'],
-      ['url' => 'qc/parameters',           'icon' => 'bi-clipboard-check','title' => 'Master Parameter QC',          'desc' => 'Standar uji L1–L3 & Final IR'],
-      ['url' => 'admin/logs',              'icon' => 'bi-clock-history',  'title' => 'Buka Master Log Activity',     'desc' => 'Jejak audit & keamanan akun'],
+      ['url' => 'admin/users/create',      'icon' => 'bi-person-plus',     'title' => '+ ' . lang('Admin.users.add_btn'),        'desc' => lang('Admin.users.subtitle')],
+      ['url' => 'admin/roles',             'icon' => 'bi-shield-lock',     'title' => lang('Admin.roles.title'),                 'desc' => lang('Admin.roles.subtitle')],
+      ['url' => 'admin/units',             'icon' => 'bi-rulers',          'title' => lang('Admin.units.title'),                 'desc' => lang('Admin.units.subtitle')],
+      ['url' => 'admin/customers/create',  'icon' => 'bi-shop',            'title' => '+ ' . lang('Admin.customers.add_btn'),    'desc' => lang('Admin.customers.subtitle')],
+      ['url' => 'admin/items/create',      'icon' => 'bi-box-seam',        'title' => '+ ' . lang('Admin.items.add_btn'),        'desc' => lang('Admin.items.subtitle')],
+      ['url' => 'admin/unit-conversions',  'icon' => 'bi-arrow-left-right','title' => lang('Admin.unit_conversions.title'),      'desc' => lang('Admin.unit_conversions.subtitle')],
+      ['url' => 'master/selling-prices',   'icon' => 'bi-graph-up-arrow',  'title' => lang('Admin.pricing.tab_selling'),         'desc' => lang('Admin.pricing.selling_subtitle')],
+      ['url' => 'master/reject-prices',    'icon' => 'bi-tag',             'title' => lang('Admin.pricing.tab_reject'),          'desc' => lang('Admin.pricing.reject_subtitle')],
+      ['url' => 'master/discount-schemes', 'icon' => 'bi-percent',         'title' => lang('Admin.pricing.tab_discount'),        'desc' => lang('Admin.pricing.discount_subtitle')],
+      ['url' => 'master/warehouses',       'icon' => 'bi-building',        'title' => lang('Warehouse.warehouses.title'),        'desc' => lang('Warehouse.warehouses.subtitle')],
+      ['url' => 'master/standard-costs',   'icon' => 'bi-cash-coin',       'title' => lang('Nav.items.admin_standard_cost'),     'desc' => lang('Production.standard_costs.index_title')],
+      ['url' => 'qc/parameters',           'icon' => 'bi-clipboard-check', 'title' => lang('QualityLogistics.parameters.index_title'), 'desc' => lang('QualityLogistics.dashboard.qc_subtitle')],
+      ['url' => 'admin/logs',              'icon' => 'bi-clock-history',   'title' => lang('Admin.logs.title'),                  'desc' => lang('Admin.logs.subtitle')],
   ];
   ?>
 
@@ -138,19 +149,19 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
 </section>
 
 <!-- 4. Row 2: Grafik Keamanan Akun (Donut) & Sebaran Hak Akses per 9 Peran -->
-<section aria-label="Grafik Keamanan Akun dan Sebaran Hak Akses" class="row g-3">
+<section aria-label="<?= esc(lang('Admin.dashboard.aria_security_roles'), 'attr') ?>" class="row g-3">
   <div class="col-12 col-xl-4">
     <article class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
       <div>
-        <h2 class="jfn-h3">Status Keamanan Akun</h2>
+        <h2 class="jfn-h3"><?= esc(lang('Admin.dashboard.security_status_title')) ?></h2>
         <p class="jfn-caption mb-0">
-          Proporsi aktivasi MFA Hybrid dari <?= (int) ($donut['total'] ?? 0) ?> pengguna terdaftar
+          <?= esc(lang('Admin.dashboard.security_status_subtitle', ['total' => (int) ($donut['total'] ?? 0)])) ?>
         </p>
       </div>
 
       <div class="adm-donut-wrap">
         <svg viewBox="0 0 164 164" width="164" height="164" style="transform: rotate(-90deg);" role="img"
-          aria-label="Donut status keamanan akun">
+          aria-label="<?= esc(lang('Admin.dashboard.aria_donut'), 'attr') ?>">
           <circle cx="82" cy="82" r="60" fill="none" stroke="#F6F4EF" stroke-width="22"></circle>
           <?php if (($donut['mfa_active_len'] ?? 0) > 0): ?>
             <circle cx="82" cy="82" r="60" fill="none" stroke="#15803D" stroke-width="22"
@@ -170,7 +181,7 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
         </svg>
         <div class="adm-donut-center">
           <span class="fs-3 fw-bold lh-1"><?= (int) ($donut['total'] ?? 0) ?></span>
-          <span class="jfn-caption">Total Akun</span>
+          <span class="jfn-caption"><?= esc(lang('Admin.dashboard.total_accounts')) ?></span>
         </div>
       </div>
 
@@ -178,23 +189,23 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
         <li class="d-flex align-items-center justify-content-between gap-2 small">
           <span class="d-flex align-items-center gap-2">
             <span class="adm-dot" style="background-color:#15803D;"></span>
-            <span>MFA Aktif</span>
+            <span><?= esc(lang('Admin.dashboard.mfa_active')) ?></span>
           </span>
-          <span class="fw-semibold jfn-num"><?= (int) ($donut['mfa_active'] ?? 0) ?> Akun (<?= esc((string) ($donut['mfa_active_pct'] ?? 0)) ?>%)</span>
+          <span class="fw-semibold jfn-num"><?= esc(lang('Admin.dashboard.accounts_pct', ['count' => (int) ($donut['mfa_active'] ?? 0), 'pct' => (string) ($donut['mfa_active_pct'] ?? 0)])) ?></span>
         </li>
         <li class="d-flex align-items-center justify-content-between gap-2 small">
           <span class="d-flex align-items-center gap-2">
             <span class="adm-dot" style="background-color:#1D4ED8;"></span>
-            <span>Login Pertama (Belum Set PIN)</span>
+            <span><?= esc(lang('Admin.dashboard.first_login_no_pin')) ?></span>
           </span>
-          <span class="fw-semibold jfn-num"><?= (int) ($donut['first_login'] ?? 0) ?> Akun (<?= esc((string) ($donut['first_login_pct'] ?? 0)) ?>%)</span>
+          <span class="fw-semibold jfn-num"><?= esc(lang('Admin.dashboard.accounts_pct', ['count' => (int) ($donut['first_login'] ?? 0), 'pct' => (string) ($donut['first_login_pct'] ?? 0)])) ?></span>
         </li>
         <li class="d-flex align-items-center justify-content-between gap-2 small">
           <span class="d-flex align-items-center gap-2">
             <span class="adm-dot" style="background-color:#B91C1C;"></span>
-            <span>Nonaktif / Terkunci</span>
+            <span><?= esc(lang('Admin.dashboard.inactive_locked')) ?></span>
           </span>
-          <span class="fw-semibold jfn-num"><?= (int) ($donut['inactive_locked'] ?? 0) ?> Akun (<?= esc((string) ($donut['inactive_locked_pct'] ?? 0)) ?>%)</span>
+          <span class="fw-semibold jfn-num"><?= esc(lang('Admin.dashboard.accounts_pct', ['count' => (int) ($donut['inactive_locked'] ?? 0), 'pct' => (string) ($donut['inactive_locked_pct'] ?? 0)])) ?></span>
         </li>
       </ul>
     </article>
@@ -204,12 +215,12 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
     <article class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
       <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
         <div>
-          <h2 class="jfn-h3">Sebaran Hak Akses per Peran</h2>
+          <h2 class="jfn-h3"><?= esc(lang('Admin.dashboard.role_perm_title')) ?></h2>
           <p class="jfn-caption mb-0">
-            Jumlah izin aktif pada <?= count($rolePerms['roles'] ?? []) ?> level peran internal (dari <?= (int) ($rolePerms['total_permissions'] ?? 0) ?> total izin)
+            <?= esc(lang('Admin.dashboard.role_perm_subtitle', ['roles' => count($rolePerms['roles'] ?? []), 'total' => (int) ($rolePerms['total_permissions'] ?? 0)])) ?>
           </p>
         </div>
-        <span class="jfn-chip jfn-chip-gray">Skala: 0–<?= (int) ($rolePerms['total_permissions'] ?? 0) ?> Izin</span>
+        <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Admin.dashboard.role_perm_scale', ['total' => (int) ($rolePerms['total_permissions'] ?? 0)])) ?></span>
       </div>
 
       <div class="d-flex flex-column gap-3 my-auto">
@@ -222,8 +233,8 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
           };
           ?>
           <div class="row g-2 align-items-center">
-            <div class="col-5 col-sm-4 col-md-3 small fw-semibold text-truncate" title="<?= esc($rp['name']) ?>">
-              <?= esc($rp['name']) ?>
+            <div class="col-5 col-sm-4 col-md-3 small fw-semibold text-truncate" title="<?= esc(ui_role_label((string) $rp['code'], (string) $rp['name']), 'attr') ?>">
+              <?= esc(ui_role_label((string) $rp['code'], (string) $rp['name'])) ?>
             </div>
             <div class="col-5 col-sm-6 col-md-7">
               <div class="adm-progress-track">
@@ -231,7 +242,7 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
               </div>
             </div>
             <div class="col-2 text-end small fw-semibold jfn-num">
-              <?= (int) $rp['perm_count'] ?> Izin
+              <?= esc(lang('Admin.dashboard.perm_unit', ['count' => (int) $rp['perm_count']])) ?>
             </div>
           </div>
         <?php endforeach; ?>
@@ -241,23 +252,23 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
 </section>
 
 <!-- 5. Row 3: Struktur Estimasi HPP vs Harga Jual FG & Komposisi Item + Lokasi Rak per 4 Gudang -->
-<section aria-label="Grafik Struktur Harga, Komposisi Item, dan Gudang" class="row g-3">
+<section aria-label="<?= esc(lang('Admin.dashboard.aria_pricing_comp'), 'attr') ?>" class="row g-3">
   <div class="col-12 col-xl-7">
     <article class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
       <div>
-        <h2 class="jfn-h3">Struktur Estimasi HPP vs Harga Jual (FG)</h2>
+        <h2 class="jfn-h3"><?= esc(lang('Admin.dashboard.hpp_chart_title')) ?></h2>
         <p class="jfn-caption mb-0">
-          Perbandingan Material BOM, Overhead Utilitas, Floor Price, Harga Normal, &amp; Harga Reject per PCS
+          <?= esc(lang('Admin.dashboard.hpp_chart_subtitle')) ?>
         </p>
       </div>
 
       <div class="d-flex flex-wrap align-items-center gap-3 jfn-caption">
-        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch" style="background-color:#E07A15;"></span> Material BOM</span>
-        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch" style="background-color:#F9B115;"></span> Overhead L1–L3</span>
-        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch" style="background-color:#15803D;"></span> Harga Jual Normal</span>
-        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch" style="background-color:#64748B;"></span> Harga Reject</span>
+        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch" style="background-color:#E07A15;"></span> <?= esc(lang('Admin.dashboard.legend_material_bom')) ?></span>
+        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch" style="background-color:#F9B115;"></span> <?= esc(lang('Admin.dashboard.legend_overhead')) ?></span>
+        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch" style="background-color:#15803D;"></span> <?= esc(lang('Admin.dashboard.legend_normal_price')) ?></span>
+        <span class="d-inline-flex align-items-center gap-1"><span class="adm-swatch" style="background-color:#64748B;"></span> <?= esc(lang('Admin.dashboard.legend_reject_price')) ?></span>
         <span class="d-inline-flex align-items-center gap-1">
-          <span style="width:16px;border-top:2px dashed #E07A15;display:inline-block;"></span> Floor Price
+          <span style="width:16px;border-top:2px dashed #E07A15;display:inline-block;"></span> <?= esc(lang('Admin.dashboard.legend_floor_price')) ?>
         </span>
       </div>
 
@@ -278,10 +289,10 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
       ?>
 
       <?php if ($fgSeries === []): ?>
-        <div class="jfn-alert jfn-alert-info mb-0">Belum ada item Barang Jadi (FG) aktif untuk ditampilkan.</div>
+        <div class="jfn-alert jfn-alert-info mb-0"><?= esc(lang('Admin.dashboard.no_active_fg')) ?></div>
       <?php else: ?>
         <div class="w-100 overflow-x-auto pb-2">
-          <svg viewBox="0 0 <?= $svgWidth ?> <?= $svgHeight ?>" width="<?= $svgWidth ?>" height="<?= $svgHeight ?>" style="display: block; min-width: 100%; height: auto;" role="img" aria-label="Grafik perbandingan struktur HPP dan harga jual FG">
+          <svg viewBox="0 0 <?= $svgWidth ?> <?= $svgHeight ?>" width="<?= $svgWidth ?>" height="<?= $svgHeight ?>" style="display: block; min-width: 100%; height: auto;" role="img" aria-label="<?= esc(lang('Admin.dashboard.aria_hpp_chart'), 'attr') ?>">
             <?php for ($g = 0; $g <= 4; $g++): ?>
               <?php
               $gy    = $baseY - ($g * 40);
@@ -338,7 +349,7 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
               <text x="<?= round($bar1X + $barW / 2, 1) ?>" y="<?= round(max(14, $hppTop - 6), 1) ?>" fill="#2B2622"
                 font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle"
                 paint-order="stroke" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round">
-                <?= esc($fg['has_bom'] ? $fmtRp($hppVal) : 'No BOM') ?>
+                <?= esc($fg['has_bom'] ? $fmtRp($hppVal) : lang('Admin.dashboard.no_bom')) ?>
               </text>
 
               <!-- Bar 2: Harga Normal -->
@@ -372,7 +383,7 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
                 <?= esc($fg['item_code']) ?>
               </text>
               <text x="<?= round($centerX, 1) ?>" y="242" fill="#6B645C" font-family="Plus Jakarta Sans, sans-serif" font-size="10.5" text-anchor="middle">
-                Floor: <?= esc($floorVal > 0 ? $fmtRp($floorVal) : '-') ?>
+                <?= esc(lang('Admin.dashboard.floor_prefix', ['price' => $floorVal > 0 ? $fmtRp($floorVal) : '-'])) ?>
               </text>
             <?php endforeach; ?>
           </svg>
@@ -384,28 +395,28 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
   <div class="col-12 col-xl-5">
     <article class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
       <div>
-        <h2 class="jfn-h3">Komposisi Item &amp; Lokasi Gudang</h2>
+        <h2 class="jfn-h3"><?= esc(lang('Admin.dashboard.item_wh_title')) ?></h2>
         <p class="jfn-caption mb-0">
-          Proporsi <?= (int) ($itemComp['total'] ?? 0) ?> item aktif dan sebaran <?= (int) ($whLocs['total_locations'] ?? 0) ?> lokasi rak pada <?= (int) ($whLocs['total_warehouses'] ?? 0) ?> gudang
+          <?= esc(lang('Admin.dashboard.item_wh_subtitle', ['items' => (int) ($itemComp['total'] ?? 0), 'locs' => (int) ($whLocs['total_locations'] ?? 0), 'warehouses' => (int) ($whLocs['total_warehouses'] ?? 0)])) ?>
         </p>
       </div>
 
       <div class="d-flex flex-column gap-2">
         <div class="d-flex align-items-center justify-content-between small">
-          <span class="fw-semibold">Komposisi Master Item</span>
-          <span class="jfn-caption jfn-num">Total: <?= (int) ($itemComp['total'] ?? 0) ?> Item</span>
+          <span class="fw-semibold"><?= esc(lang('Admin.dashboard.item_comp_label')) ?></span>
+          <span class="jfn-caption jfn-num"><?= esc(lang('Admin.dashboard.item_comp_total', ['total' => (int) ($itemComp['total'] ?? 0)])) ?></span>
         </div>
         <div class="adm-segmented-track">
-          <div style="width: <?= esc((string) ($itemComp['fg_pct'] ?? 0)) ?>%; background-color:#E07A15;" title="Barang Jadi (FG): <?= (int) ($itemComp['fg'] ?? 0) ?>"></div>
-          <div style="width: <?= esc((string) ($itemComp['rm_pct'] ?? 0)) ?>%; background-color:#F9B115;" title="Bahan Baku (RM): <?= (int) ($itemComp['rm'] ?? 0) ?>"></div>
-          <div style="width: <?= esc((string) ($itemComp['jasa_pct'] ?? 0)) ?>%; background-color:#15803D;" title="Jasa Utilitas (JASA): <?= (int) ($itemComp['jasa'] ?? 0) ?>"></div>
-          <div style="width: <?= esc((string) ($itemComp['qc_pct'] ?? 0)) ?>%; background-color:#1D4ED8;" title="Perlengkapan QC: <?= (int) ($itemComp['qc'] ?? 0) ?>"></div>
+          <div style="width: <?= esc((string) ($itemComp['fg_pct'] ?? 0)) ?>%; background-color:#E07A15;" title="<?= esc(lang('Admin.dashboard.tip_fg', ['count' => (int) ($itemComp['fg'] ?? 0)]), 'attr') ?>"></div>
+          <div style="width: <?= esc((string) ($itemComp['rm_pct'] ?? 0)) ?>%; background-color:#F9B115;" title="<?= esc(lang('Admin.dashboard.tip_rm', ['count' => (int) ($itemComp['rm'] ?? 0)]), 'attr') ?>"></div>
+          <div style="width: <?= esc((string) ($itemComp['jasa_pct'] ?? 0)) ?>%; background-color:#15803D;" title="<?= esc(lang('Admin.dashboard.tip_jasa', ['count' => (int) ($itemComp['jasa'] ?? 0)]), 'attr') ?>"></div>
+          <div style="width: <?= esc((string) ($itemComp['qc_pct'] ?? 0)) ?>%; background-color:#1D4ED8;" title="<?= esc(lang('Admin.dashboard.tip_qc', ['count' => (int) ($itemComp['qc'] ?? 0)]), 'attr') ?>"></div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-3 small">
-          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot" style="background-color:#E07A15;"></span> FG: <strong><?= (int) ($itemComp['fg'] ?? 0) ?></strong></span>
-          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot" style="background-color:#F9B115;"></span> RM: <strong><?= (int) ($itemComp['rm'] ?? 0) ?></strong></span>
-          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot" style="background-color:#15803D;"></span> Jasa: <strong><?= (int) ($itemComp['jasa'] ?? 0) ?></strong></span>
-          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot" style="background-color:#1D4ED8;"></span> QC: <strong><?= (int) ($itemComp['qc'] ?? 0) ?></strong></span>
+          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot" style="background-color:#E07A15;"></span> <?= esc(lang('Admin.dashboard.short_fg')) ?> <strong><?= (int) ($itemComp['fg'] ?? 0) ?></strong></span>
+          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot" style="background-color:#F9B115;"></span> <?= esc(lang('Admin.dashboard.short_rm')) ?> <strong><?= (int) ($itemComp['rm'] ?? 0) ?></strong></span>
+          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot" style="background-color:#15803D;"></span> <?= esc(lang('Admin.dashboard.short_jasa')) ?> <strong><?= (int) ($itemComp['jasa'] ?? 0) ?></strong></span>
+          <span class="d-inline-flex align-items-center gap-1"><span class="adm-dot" style="background-color:#1D4ED8;"></span> <?= esc(lang('Admin.dashboard.short_qc')) ?> <strong><?= (int) ($itemComp['qc'] ?? 0) ?></strong></span>
         </div>
       </div>
 
@@ -413,8 +424,8 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
 
       <div class="d-flex flex-column gap-2 my-auto">
         <div class="d-flex align-items-center justify-content-between small">
-          <span class="fw-semibold">Lokasi Rak per Gudang</span>
-          <span class="jfn-caption jfn-num"><?= (int) ($whLocs['total_warehouses'] ?? 0) ?> Gudang &bull; <?= (int) ($whLocs['total_locations'] ?? 0) ?> Lokasi</span>
+          <span class="fw-semibold"><?= esc(lang('Admin.dashboard.wh_loc_title')) ?></span>
+          <span class="jfn-caption jfn-num"><?= esc(lang('Admin.dashboard.wh_loc_total', ['warehouses' => (int) ($whLocs['total_warehouses'] ?? 0), 'locs' => (int) ($whLocs['total_locations'] ?? 0)])) ?></span>
         </div>
 
         <?php foreach (($whLocs['warehouses'] ?? []) as $wh): ?>
@@ -428,7 +439,7 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
               </div>
             </div>
             <div class="col-2 text-end small fw-semibold jfn-num">
-              <?= (int) $wh['location_count'] ?> Rak
+              <?= esc(lang('Admin.dashboard.rack_unit', ['count' => (int) $wh['location_count']])) ?>
             </div>
           </div>
         <?php endforeach; ?>
@@ -438,43 +449,43 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
 </section>
 
 <!-- 6. Tabel "Perlu Tindakan Admin" -->
-<section aria-label="Perlu Tindakan Admin" class="jfn-card">
+<section aria-label="<?= esc(lang('Admin.dashboard.aria_action_items'), 'attr') ?>" class="jfn-card">
   <div class="jfn-card-header">
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <h2 class="jfn-h3">Perlu Tindakan Admin</h2>
+      <h2 class="jfn-h3"><?= esc(lang('Admin.dashboard.action_needed_title')) ?></h2>
       <?php if (($actionData['total'] ?? 0) > 0): ?>
-        <span class="jfn-chip jfn-chip-amber"><?= (int) $actionData['total'] ?> Perlu Ditindaklanjuti</span>
+        <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Admin.dashboard.action_needed_badge', ['count' => (int) $actionData['total']])) ?></span>
       <?php else: ?>
-        <span class="jfn-chip jfn-chip-green">Semua Lengkap &amp; Aman</span>
+        <span class="jfn-chip jfn-chip-green"><?= esc(lang('Admin.dashboard.action_all_complete')) ?></span>
       <?php endif; ?>
     </div>
-    <div class="d-flex flex-wrap align-items-center gap-1" role="group" aria-label="Filter Tindakan Admin">
+    <div class="d-flex flex-wrap align-items-center gap-1" role="group" aria-label="<?= esc(lang('Admin.dashboard.aria_action_filter'), 'attr') ?>">
       <button type="button" data-action-filter="all" class="adm-filter-pill action-filter-btn is-active">
-        Semua (<?= (int) ($actionData['total'] ?? 0) ?>)
+        <?= esc(lang('Admin.dashboard.filter_all_count', ['count' => (int) ($actionData['total'] ?? 0)])) ?>
       </button>
       <button type="button" data-action-filter="master" class="adm-filter-pill action-filter-btn">
-        Kelengkapan Master (<?= (int) ($actionData['master_count'] ?? 0) ?>)
+        <?= esc(lang('Admin.dashboard.filter_master_count', ['count' => (int) ($actionData['master_count'] ?? 0)])) ?>
       </button>
       <button type="button" data-action-filter="security" class="adm-filter-pill action-filter-btn">
-        Keamanan Akun (<?= (int) ($actionData['security_count'] ?? 0) ?>)
+        <?= esc(lang('Admin.dashboard.filter_security_count', ['count' => (int) ($actionData['security_count'] ?? 0)])) ?>
       </button>
     </div>
   </div>
 
   <?php if (($actionData['items'] ?? []) === []): ?>
     <div class="jfn-alert jfn-alert-success mb-0">
-      Seluruh data master utama (Margin FG, Harga Standar RM/Jasa) sudah lengkap dan tidak ada akun terkunci atau tertunda.
+      <?= esc(lang('Admin.dashboard.action_empty')) ?>
     </div>
   <?php else: ?>
     <div class="jfn-table-wrap">
       <table class="jfn-table">
         <thead>
           <tr>
-            <th>Kategori</th>
-            <th>Data / Akun Terkait</th>
-            <th>Keterangan Kendala</th>
-            <th>Status</th>
-            <th class="text-end">Aksi</th>
+            <th><?= esc(lang('Admin.dashboard.col_category')) ?></th>
+            <th><?= esc(lang('Admin.dashboard.col_related')) ?></th>
+            <th><?= esc(lang('Admin.dashboard.col_issue')) ?></th>
+            <th><?= esc(lang('Admin.dashboard.col_status')) ?></th>
+            <th class="text-end"><?= esc(lang('Admin.dashboard.col_action')) ?></th>
           </tr>
         </thead>
         <tbody>
@@ -508,20 +519,20 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
 </section>
 
 <!-- 7. Tabel "Ringkasan & Ekspor Data Master" -->
-<section aria-label="Ringkasan dan Ekspor Data Master" class="jfn-card">
+<section aria-label="<?= esc(lang('Admin.dashboard.aria_master_summary'), 'attr') ?>" class="jfn-card">
   <div class="jfn-card-header">
     <div>
-      <h2 class="jfn-h3">Ringkasan &amp; Ekspor Data Master</h2>
+      <h2 class="jfn-h3"><?= esc(lang('Admin.dashboard.master_summary_title')) ?></h2>
       <p class="jfn-caption mb-0">
-        Rekap jumlah data aktif/nonaktif seluruh kelompok master beserta pintasan kelola dan unduh Excel
+        <?= esc(lang('Admin.dashboard.master_summary_subtitle')) ?>
       </p>
     </div>
-    <div class="d-flex flex-wrap align-items-center gap-1" role="group" aria-label="Filter Kelompok Data Master">
-      <button type="button" data-master-filter="all" class="adm-filter-pill master-filter-btn is-active">Semua</button>
-      <button type="button" data-master-filter="akses" class="adm-filter-pill master-filter-btn">Akses</button>
-      <button type="button" data-master-filter="inti" class="adm-filter-pill master-filter-btn">Data Inti</button>
-      <button type="button" data-master-filter="harga" class="adm-filter-pill master-filter-btn">Harga &amp; Diskon</button>
-      <button type="button" data-master-filter="operasional" class="adm-filter-pill master-filter-btn">Operasional</button>
+    <div class="d-flex flex-wrap align-items-center gap-1" role="group" aria-label="<?= esc(lang('Admin.dashboard.aria_master_filter'), 'attr') ?>">
+      <button type="button" data-master-filter="all" class="adm-filter-pill master-filter-btn is-active"><?= esc(lang('Admin.dashboard.filter_all')) ?></button>
+      <button type="button" data-master-filter="akses" class="adm-filter-pill master-filter-btn"><?= esc(lang('Admin.dashboard.filter_access')) ?></button>
+      <button type="button" data-master-filter="inti" class="adm-filter-pill master-filter-btn"><?= esc(lang('Admin.dashboard.filter_core')) ?></button>
+      <button type="button" data-master-filter="harga" class="adm-filter-pill master-filter-btn"><?= esc(lang('Admin.dashboard.filter_pricing')) ?></button>
+      <button type="button" data-master-filter="operasional" class="adm-filter-pill master-filter-btn"><?= esc(lang('Admin.dashboard.filter_operational')) ?></button>
     </div>
   </div>
 
@@ -529,12 +540,12 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
     <table class="jfn-table">
       <thead>
         <tr>
-          <th>Jenis Data Master</th>
-          <th>Kelompok</th>
-          <th class="jfn-num">Aktif</th>
-          <th class="jfn-num">Nonaktif</th>
-          <th>Pembaruan Terakhir</th>
-          <th class="text-end">Aksi</th>
+          <th><?= esc(lang('Admin.dashboard.col_master_type')) ?></th>
+          <th><?= esc(lang('Admin.dashboard.col_group')) ?></th>
+          <th class="jfn-num"><?= esc(lang('Admin.dashboard.col_active')) ?></th>
+          <th class="jfn-num"><?= esc(lang('Admin.dashboard.col_inactive')) ?></th>
+          <th><?= esc(lang('Admin.dashboard.col_last_updated')) ?></th>
+          <th class="text-end"><?= esc(lang('Admin.dashboard.col_action')) ?></th>
         </tr>
       </thead>
       <tbody>
@@ -552,10 +563,10 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
             <td class="jfn-nowrap text-secondary"><?= esc($ms['last_updated']) ?></td>
             <td class="text-end jfn-nowrap">
               <div class="d-inline-flex align-items-center gap-2">
-                <a href="<?= esc($ms['manage_url']) ?>" class="btn-jfn-secondary btn-jfn-sm">Kelola</a>
-                <a href="<?= esc($ms['export_url']) ?>" class="btn-jfn-secondary btn-jfn-sm" title="Export Excel <?= esc($ms['label']) ?>">
+                <a href="<?= esc($ms['manage_url']) ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Admin.dashboard.btn_manage')) ?></a>
+                <a href="<?= esc($ms['export_url']) ?>" class="btn-jfn-secondary btn-jfn-sm" title="<?= esc(lang('Admin.dashboard.export_excel_title', ['label' => $ms['label']]), 'attr') ?>">
                   <i class="bi bi-file-earmark-excel"></i>
-                  <span>Excel</span>
+                  <span><?= esc(lang('Admin.dashboard.btn_excel')) ?></span>
                 </a>
               </div>
             </td>
@@ -571,30 +582,30 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
   <div class="col-12 col-xl-6">
     <article class="jfn-card h-100 d-flex flex-column gap-3">
       <div class="jfn-card-header mb-0 pb-0 border-0">
-        <h2 class="jfn-h3">Distribusi Akun &amp; Keamanan (<?= count($roleDistribution) ?> Peran)</h2>
-        <a href="<?= site_url('admin/roles') ?>" class="small fw-semibold text-decoration-none" style="color: #B45309;">Kelola Level &rarr;</a>
+        <h2 class="jfn-h3"><?= esc(lang('Admin.dashboard.role_dist_title', ['count' => count($roleDistribution)])) ?></h2>
+        <a href="<?= site_url('admin/roles') ?>" class="small fw-semibold text-decoration-none" style="color: #B45309;"><?= esc(lang('Admin.dashboard.manage_levels_link')) ?> &rarr;</a>
       </div>
 
       <div class="jfn-table-wrap flex-grow-1">
         <table class="jfn-table">
           <thead>
             <tr>
-              <th>Peran</th>
-              <th class="jfn-num">Akun</th>
-              <th>Status MFA</th>
-              <th class="text-end">Izin</th>
+              <th><?= esc(lang('Admin.dashboard.col_role')) ?></th>
+              <th class="jfn-num"><?= esc(lang('Admin.dashboard.col_accounts')) ?></th>
+              <th><?= esc(lang('Admin.dashboard.col_mfa_status')) ?></th>
+              <th class="text-end"><?= esc(lang('Admin.dashboard.col_perms')) ?></th>
             </tr>
           </thead>
           <tbody>
             <?php foreach ($roleDistribution as $rd): ?>
               <tr>
-                <td class="fw-semibold"><?= esc($rd['name']) ?></td>
+                <td class="fw-semibold"><?= esc(ui_role_label((string) $rd['code'], (string) $rd['name'])) ?></td>
                 <td class="jfn-num"><?= (int) $rd['total_users'] ?></td>
                 <td class="jfn-nowrap">
                   <span class="jfn-chip <?= esc($rd['status_chip']) ?>"><?= esc($rd['status_label']) ?></span>
                 </td>
                 <td class="text-end jfn-nowrap">
-                  <a href="<?= esc($rd['permissions_url']) ?>" class="small fw-semibold text-decoration-none" style="color: #B45309;">Atur</a>
+                  <a href="<?= esc($rd['permissions_url']) ?>" class="small fw-semibold text-decoration-none" style="color: #B45309;"><?= esc(lang('Admin.dashboard.btn_configure')) ?></a>
                 </td>
               </tr>
             <?php endforeach; ?>
@@ -608,14 +619,14 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
     <article class="jfn-card h-100 d-flex flex-column gap-3">
       <div class="jfn-card-header mb-0 pb-0 border-0">
         <div>
-          <h2 class="jfn-h3">Pembaruan Master Terbaru</h2>
-          <p class="jfn-caption mb-0">5 aktivitas master &amp; ekspor terbaru dari Master Log Activity</p>
+          <h2 class="jfn-h3"><?= esc(lang('Admin.dashboard.recent_activities')) ?></h2>
+          <p class="jfn-caption mb-0"><?= esc(lang('Admin.logs.subtitle')) ?></p>
         </div>
-        <a href="<?= site_url('admin/logs') ?>" class="small fw-semibold text-decoration-none" style="color: #B45309;">Lihat Log &rarr;</a>
+        <a href="<?= site_url('admin/logs') ?>" class="small fw-semibold text-decoration-none" style="color: #B45309;"><?= esc(lang('Admin.dashboard.view_all_logs')) ?> &rarr;</a>
       </div>
 
       <?php if ($recentActivities === []): ?>
-        <div class="jfn-alert jfn-alert-info mb-0">Belum ada catatan aktivitas master yang terekam.</div>
+        <div class="jfn-alert jfn-alert-info mb-0"><?= esc(lang('Admin.dashboard.recent_empty')) ?></div>
       <?php else: ?>
         <ul class="adm-activity-list flex-grow-1">
           <?php foreach ($recentActivities as $act): ?>
@@ -626,7 +637,7 @@ $fmtRp = static fn(mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0),
               </div>
               <div class="small">
                 <strong><?= esc($act['entity_label']) ?></strong>
-                <span class="text-secondary"> &bull; oleh <?= esc($act['actor_name']) ?></span>
+                <span class="text-secondary"> &bull; <?= esc(lang('Admin.dashboard.by_actor', ['actor' => $act['actor_name']])) ?></span>
               </div>
             </li>
           <?php endforeach; ?>

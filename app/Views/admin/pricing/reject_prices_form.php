@@ -31,7 +31,7 @@ foreach ($fgItems as $fg) {
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Harga Khusus Reject' : 'Tambah Harga Khusus Reject' ?></h1>
+        <h1 class="jfn-h1"><?= esc($isEdit ? lang('Admin.pricing.reject_edit_title') : lang('Admin.pricing.reject_create_title')) ?></h1>
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('master/reject-prices') ?>" class="btn-jfn-secondary">

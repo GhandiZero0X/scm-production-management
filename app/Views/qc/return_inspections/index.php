@@ -45,17 +45,17 @@ $bootData = [
 <!-- Page Title & Actions -->
 <div class="jfn-page-header mb-3">
   <div>
-    <h1 class="jfn-h1 mb-1">Daftar &amp; Status Inspeksi Barang Retur (IRR)</h1>
+    <h1 class="jfn-h1 mb-1"><?= esc(lang('QualityLogistics.return_inspections.index_title')) ?></h1>
     <p class="jfn-caption mb-0">
-      Pemantauan dokumen retur pelanggan dari verifikasi IR historis (Tahap 1) hingga pemeriksaan fisik IRR &amp; disposisi gudang cacat (Tahap 2).
+      <?= esc(lang('QualityLogistics.dashboard.qc_subtitle')) ?>
     </p>
   </div>
   <div class="jfn-page-actions">
     <a href="<?= site_url('qc/return-inspections/export/xlsx') ?>" class="btn-jfn-secondary">
-      <i class="bi bi-file-earmark-excel"></i> Export Excel
+      <i class="bi bi-file-earmark-excel"></i> <?= esc(lang('Common.actions.export_excel')) ?>
     </a>
     <a href="<?= site_url('qc/return-inspections/export/pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-      <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
+      <i class="bi bi-file-earmark-pdf"></i> <?= esc(lang('Common.actions.export_pdf')) ?>
     </a>
   </div>
 </div>

@@ -25,6 +25,7 @@
   const LS_LOGOUT_SIGNAL_KEY = 'jfn_session_logout_signal';
 
   const JfnERP = {
+    i18n: (typeof window !== 'undefined' && window.__JFN_I18N__) ? window.__JFN_I18N__ : {},
     config: {
       domain: 'SYS',            // Override per halaman: 'D1' | 'D2' | 'D3' | 'D4'
       csrfHeader: 'X-CSRF-TOKEN',
@@ -281,7 +282,7 @@
       try {
         response = await fetch(url, fetchOpts);
       } catch (networkErr) {
-        const msg = 'Koneksi ke server terputus. Transaksi tidak diproses, silakan coba kembali.';
+        const msg = (this.i18n && this.i18n.network_error) || 'Koneksi ke server terputus. Transaksi tidak diproses, silakan coba kembali.';
         if (!options.silentError) this.toast(msg, 'danger');
         throw { status: 0, message: msg, errors: {} };
       }
@@ -315,15 +316,16 @@
       }
 
       if (!response.ok) {
+        const httpI18n = (this.i18n && this.i18n.http_errors) || {};
         const fallbackMessages = {
-          400: 'Permintaan atau filter tidak valid. Periksa kembali input Anda.',
-          401: 'Sesi berakhir karena tidak aktif. Silakan masuk kembali.',
-          403: 'Anda tidak memiliki hak akses untuk aksi ini.',
-          404: 'Data dokumen atau referensi yang diminta tidak ditemukan.',
-          409: 'Dokumen atau transaksi ini sudah diproses sebelumnya.',
-          422: 'Validasi data gagal. Periksa kembali kolom yang ditandai merah.',
-          423: 'Layar terkunci karena tidak ada aktivitas selama 1 jam. Silakan buka kunci untuk melanjutkan.',
-          500: 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.',
+          400: httpI18n[400] || 'Permintaan atau filter tidak valid. Periksa kembali input Anda.',
+          401: httpI18n[401] || 'Sesi berakhir karena tidak aktif. Silakan masuk kembali.',
+          403: httpI18n[403] || 'Anda tidak memiliki hak akses untuk aksi ini.',
+          404: httpI18n[404] || 'Data dokumen atau referensi yang diminta tidak ditemukan.',
+          409: httpI18n[409] || 'Dokumen atau transaksi ini sudah diproses sebelumnya.',
+          422: httpI18n[422] || 'Validasi data gagal. Periksa kembali kolom yang ditandai merah.',
+          423: httpI18n[423] || 'Layar terkunci karena tidak ada aktivitas selama 1 jam. Silakan buka kunci untuk melanjutkan.',
+          500: httpI18n[500] || 'Transaksi gagal diproses dan seluruh perubahan dibatalkan. Silakan coba lagi.',
         };
 
         const message =
@@ -389,8 +391,9 @@
       });
     },
 
-    setButtonLoading(btn, isLoading, loadingText = 'Memproses...') {
+    setButtonLoading(btn, isLoading, loadingText) {
       if (!btn) return;
+      const resolvedLoading = loadingText || (this.i18n && this.i18n.processing) || 'Memproses...';
       if (isLoading) {
         if (!btn.dataset.jfnOriginalHtml) {
           btn.dataset.jfnOriginalHtml = btn.innerHTML;
@@ -398,7 +401,7 @@
         btn.disabled = true;
         btn.innerHTML =
           `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> ` +
-          this.escapeHtml(loadingText);
+          this.escapeHtml(resolvedLoading);
       } else {
         btn.disabled = false;
         if (btn.dataset.jfnOriginalHtml) {
@@ -731,7 +734,7 @@
       const closeBtn = document.createElement('button');
       closeBtn.type = 'button';
       closeBtn.className = 'btn-close btn-sm';
-      closeBtn.setAttribute('aria-label', 'Tutup');
+      closeBtn.setAttribute('aria-label', (this.i18n && this.i18n.close) || 'Tutup');
       closeBtn.addEventListener('click', () => item.remove());
 
       item.appendChild(textSpan);
@@ -749,10 +752,10 @@
      * 8. CONFIRMATION MODAL (Bootstrap 5.3.9 — Approve / Nonaktifkan / Posting)
      * ------------------------------------------------------------------------ */
     confirm({
-      title = 'Konfirmasi Tindakan',
-      message = 'Apakah Anda yakin ingin melanjutkan?',
-      confirmText = 'Lanjutkan',
-      cancelText = 'Batal',
+      title = (JfnERP.i18n && JfnERP.i18n.confirm_title) || 'Konfirmasi Tindakan',
+      message = (JfnERP.i18n && JfnERP.i18n.confirm_message) || 'Apakah Anda yakin ingin melanjutkan?',
+      confirmText = (JfnERP.i18n && JfnERP.i18n.continue) || 'Lanjutkan',
+      cancelText = (JfnERP.i18n && JfnERP.i18n.cancel) || 'Batal',
       variant = 'primary',
     } = {}) {
       return new Promise((resolve) => {
@@ -838,10 +841,12 @@
     },
 
     showSessionExpiredModal(
-      message = 'Sesi masuk Anda telah mencapai batas maksimal 1 hari. Silakan masuk kembali.'
+      message = (JfnERP.i18n && JfnERP.i18n.session_expired_24h) || 'Sesi masuk Anda telah mencapai batas maksimal 1 hari. Silakan masuk kembali.'
     ) {
       let modalEl = document.getElementById('jfnSessionExpiredModal');
       if (!modalEl) {
+        const expTitle = this.escapeHtml((this.i18n && this.i18n.session_expired_title) || 'Sesi Berakhir');
+        const reloginText = this.escapeHtml((this.i18n && this.i18n.session_expired_login_btn) || 'Masuk Kembali');
         modalEl = document.createElement('div');
         modalEl.id = 'jfnSessionExpiredModal';
         modalEl.className = 'modal fade';
@@ -851,11 +856,11 @@
           <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content jfn-modal">
               <div class="modal-header">
-                <h2 class="jfn-h3 modal-title">Sesi Berakhir</h2>
+                <h2 class="jfn-h3 modal-title">${expTitle}</h2>
               </div>
               <div class="modal-body" id="jfnSessionExpiredMsg"></div>
               <div class="modal-footer">
-                <a class="btn-jfn-primary" id="jfnSessionLoginBtn">Masuk Kembali</a>
+                <a class="btn-jfn-primary" id="jfnSessionLoginBtn">${reloginText}</a>
               </div>
             </div>
           </div>`;
@@ -1338,7 +1343,7 @@
           searchInput = document.createElement('input');
           searchInput.type = 'text';
           searchInput.className = 'jfn-select-search';
-          searchInput.placeholder = 'Cari pilihan...';
+          searchInput.placeholder = (this.i18n && this.i18n.search_option) || 'Cari pilihan...';
           searchInput.addEventListener('click', (e) => e.stopPropagation());
           searchInput.addEventListener('input', () => {
             const q = searchInput.value.trim().toLowerCase();
@@ -1358,7 +1363,7 @@
           syncDisabled();
           menu.querySelectorAll('.jfn-select-option').forEach((el) => el.remove());
           const selectedOpt = selectEl.options[selectEl.selectedIndex];
-          labelSpan.textContent = selectedOpt ? selectedOpt.textContent : 'Pilih...';
+          labelSpan.textContent = selectedOpt ? selectedOpt.textContent : ((this.i18n && this.i18n.select_placeholder) || 'Pilih...');
 
           Array.from(selectEl.options).forEach((opt, idx) => {
             const itemBtn = document.createElement('button');
@@ -1442,10 +1447,10 @@
         form.addEventListener('submit', async (e) => {
           e.preventDefault();
           const ok = await this.confirm({
-            title: form.dataset.confirmTitle || 'Konfirmasi Tindakan',
-            message: form.dataset.confirmMsg || 'Apakah Anda yakin ingin melanjutkan?',
-            confirmText: form.dataset.confirmOk || 'Ya, Lanjutkan',
-            cancelText: form.dataset.confirmCancel || 'Batal',
+            title: form.dataset.confirmTitle || (this.i18n && this.i18n.confirm_title) || 'Konfirmasi Tindakan',
+            message: form.dataset.confirmMsg || (this.i18n && this.i18n.confirm_message) || 'Apakah Anda yakin ingin melanjutkan?',
+            confirmText: form.dataset.confirmOk || (this.i18n && this.i18n.confirm_ok) || 'Ya, Lanjutkan',
+            cancelText: form.dataset.confirmCancel || (this.i18n && this.i18n.cancel) || 'Batal',
             variant: form.dataset.confirmVariant || 'danger',
           });
           if (ok) {
@@ -1555,7 +1560,10 @@
       const perPage = Math.max(1, Number(opts.perPage || 10));
       const totalPages = total === 0 ? 0 : Math.ceil(total / perPage);
       const page = totalPages === 0 ? 1 : Math.min(Math.max(1, Number(opts.page || 1)), totalPages);
-      const itemLabel = opts.itemLabel || 'data';
+      const itemLabel = opts.itemLabel || (this.i18n && this.i18n.default_item_label) || 'data';
+      const prevLabel = this.escapeHtml((this.i18n && this.i18n.prev_page) || 'Sebelumnya');
+      const nextLabel = this.escapeHtml((this.i18n && this.i18n.next_page) || 'Berikutnya');
+      const showingTpl = (this.i18n && this.i18n.showing_range) || 'Menampilkan {from}–{to} dari {total} {item}';
       const onPageChange = typeof opts.onPageChange === 'function' ? opts.onPageChange : () => {};
 
       const startIndex = total === 0 ? 0 : (page - 1) * perPage;
@@ -1566,16 +1574,22 @@
       if (containerEl) {
         let buttonsHtml = '';
         if (totalPages > 1) {
-          buttonsHtml += `<button type="button" class="btn-jfn-secondary btn-jfn-sm" data-jfn-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>Sebelumnya</button>`;
+          buttonsHtml += `<button type="button" class="btn-jfn-secondary btn-jfn-sm" data-jfn-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>${prevLabel}</button>`;
           for (let p = 1; p <= totalPages; p += 1) {
             const cls = p === page ? 'btn-jfn-primary btn-jfn-sm' : 'btn-jfn-secondary btn-jfn-sm';
             buttonsHtml += `<button type="button" class="${cls}" data-jfn-page="${p}">${p}</button>`;
           }
-          buttonsHtml += `<button type="button" class="btn-jfn-secondary btn-jfn-sm" data-jfn-page="${page + 1}" ${page >= totalPages ? 'disabled' : ''}>Berikutnya</button>`;
+          buttonsHtml += `<button type="button" class="btn-jfn-secondary btn-jfn-sm" data-jfn-page="${page + 1}" ${page >= totalPages ? 'disabled' : ''}>${nextLabel}</button>`;
         }
 
+        const showingText = showingTpl
+          .replace('{from}', String(fromRow))
+          .replace('{to}', String(toRow))
+          .replace('{total}', String(total))
+          .replace('{item}', itemLabel);
+
         containerEl.innerHTML = `
-          <span class="jfn-caption">Menampilkan ${fromRow}&ndash;${toRow} dari ${total} ${this.escapeHtml(itemLabel)}</span>
+          <span class="jfn-caption">${this.escapeHtml(showingText)}</span>
           ${buttonsHtml ? `<div class="d-flex align-items-center gap-1 flex-wrap">${buttonsHtml}</div>` : ''}
         `;
 

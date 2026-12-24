@@ -32,8 +32,8 @@ class RolePermissionRepository
         $search = trim($search);
         if ($search !== '') {
             $like   = '%' . strtolower($search) . '%';
-            $where  = 'WHERE (LOWER(r.code) LIKE ? OR LOWER(r.name) LIKE ?)';
-            $params = [$like, $like];
+            $where  = "WHERE (LOWER(r.code) LIKE ? OR LOWER(r.name) LIKE ? OR LOWER(COALESCE(r.description, '')) LIKE ?)";
+            $params = [$like, $like, $like];
         }
 
         $sql = <<<SQL
@@ -57,6 +57,21 @@ class RolePermissionRepository
         $row = $this->db->query('SELECT * FROM roles WHERE id = ? LIMIT 1', [$roleId])->getRowArray();
 
         return $row ?: null;
+    }
+
+    public function existsCode(string $code, ?int $excludeId = null): bool
+    {
+        $sql    = 'SELECT id FROM roles WHERE LOWER(code) = LOWER(?)' . ($excludeId !== null ? ' AND id <> ?' : '') . ' LIMIT 1';
+        $params = $excludeId !== null ? [$code, $excludeId] : [$code];
+
+        return $this->db->query($sql, $params)->getRowArray() !== null;
+    }
+
+    public function countUsersByRole(int $roleId): int
+    {
+        $row = $this->db->query('SELECT COUNT(*) AS cnt FROM users WHERE role_id = ?', [$roleId])->getRowArray();
+
+        return (int) ($row['cnt'] ?? 0);
     }
 
     /**

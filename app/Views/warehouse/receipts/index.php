@@ -93,18 +93,10 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
 <div class="jfn-page-header">
   <div>
     <h1 class="jfn-h1">
-      <?= $isReturnTab ? 'Penerimaan Retur (Return Receipt)' : 'Penerimaan Hasil QC (IR Receipt)' ?>
+      <?= esc($isReturnTab ? lang('Warehouse.receipts.tab_return_queue') : lang('Warehouse.receipts.tab_ir_queue')) ?>
     </h1>
     <p class="jfn-caption mt-1 mb-0">
-      <?php if ($activeTab === 'ir_queue'): ?>
-        Antrean hasil Inspection Report (IR) dan penyelesaian Hold dari QC yang menunggu diposting ke WH-FG / WH-DEFECT
-      <?php elseif ($activeTab === 'ir_history'): ?>
-        Riwayat penerimaan hasil produksi yang telah masuk ke Gudang Barang Jadi dan Gudang Reject
-      <?php elseif ($activeTab === 'return_queue'): ?>
-        Daftar pengajuan retur berstatus Approved yang menunggu penerimaan fisik di Gudang Reject (WH-DEFECT)
-      <?php else: ?>
-        Riwayat penerimaan barang retur defect yang telah tercatat ke Gudang Reject (WH-DEFECT)
-      <?php endif; ?>
+      <?= esc(lang('Warehouse.receipts.index_title')) ?>
     </p>
   </div>
   <div class="jfn-page-actions">
@@ -112,7 +104,7 @@ $buildHistoryPill = static function (string $statusVal) use ($filters): string {
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
       </svg>
-      <span><?= $isHistoryTab ? 'Perbarui Data' : 'Perbarui Antrean' ?></span>
+      <span><?= esc(lang('Common.actions.refresh')) ?></span>
     </a>
   </div>
 </div>

@@ -202,9 +202,9 @@ $initialChartPayload = [
 <!-- 1. Header + 2 Tombol Aksi Cepat Besar -->
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Dashboard Gudang</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Warehouse.dashboard.title')) ?></h1>
     <p class="jfn-caption mt-1 mb-0">
-      Ringkasan stok gudang, antrean kerja harian, dan umur bahan baku
+      <?= esc(lang('Warehouse.dashboard.subtitle')) ?>
     </p>
   </div>
   <div class="jfn-page-actions">

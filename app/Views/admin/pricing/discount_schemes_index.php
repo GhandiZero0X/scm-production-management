@@ -27,58 +27,58 @@ $buildPageUrl = static function (int $targetPage) use ($filters): string {
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1">Skema Diskon Bertingkat</h1>
-        <p class="jfn-caption mt-1 mb-0">Kelola skema diskon progresif/all-unit serta batas margin minimum (Floor Price). Transaksi di bawah HPP diteruskan ke approval Direksi.</p>
+        <h1 class="jfn-h1"><?= esc(lang('Admin.pricing.discount_title')) ?></h1>
+        <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Admin.pricing.discount_subtitle')) ?></p>
     </div>
     <div class="jfn-page-actions">
         <?php $qs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '')); ?>
         <?php $currentRole = strtolower(trim((string) session()->get('role_code'))); ?>
         <?php if ($currentRole !== 'sales'): ?>
             <a href="<?= site_url('master/export/discount_schemes') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
-                <i class="bi bi-file-earmark-excel"></i> Export Excel
+                <i class="bi bi-file-earmark-excel"></i> <?= esc(lang('Common.actions.export_excel')) ?>
             </a>
         <?php endif; ?>
         <?php if (in_array($currentRole, ['manager_sales', 'manajemen'], true)): ?>
             <a href="<?= site_url('master/export/discount_schemes/pdf') . ($qs !== '' ? '?' . $qs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-                <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
+                <i class="bi bi-file-earmark-pdf"></i> <?= esc(lang('Common.actions.export_pdf')) ?>
             </a>
         <?php endif; ?>
         <?php if ($canWrite): ?>
             <a href="<?= site_url('master/discount-schemes/create') ?>" class="btn-jfn-primary">
-                <i class="bi bi-plus-lg"></i> Tambah Skema Diskon
+                <i class="bi bi-plus-lg"></i> <?= esc(lang('Admin.pricing.discount_add_btn')) ?>
             </a>
         <?php endif; ?>
     </div>
 </div>
 
 <!-- 1. Dedicated 4-Column Filter Card -->
-<section aria-label="Filter Skema Diskon" class="jfn-card mb-3">
+<section aria-label="<?= esc(lang('Common.actions.filter'), 'attr') ?>" class="jfn-card mb-3">
     <form id="discountFilterForm" method="get" action="<?= site_url('master/discount-schemes') ?>" class="row g-3">
         <div class="col-12 col-md-6 col-xl-4">
-            <label for="filter-skema-search" class="form-label jfn-label">Cari Nama Skema / Item FG</label>
+            <label for="filter-skema-search" class="form-label jfn-label"><?= esc(lang('Common.labels.search')) ?></label>
             <div class="jfn-input-icon-wrap">
                 <i class="bi bi-search jfn-input-icon-left" aria-hidden="true"></i>
                 <input id="filter-skema-search" type="search" name="q" class="form-control jfn-input-with-icon"
                        value="<?= esc((string) ($filters['q'] ?? '')) ?>"
-                       placeholder="Contoh: Progresif, FG-0001...">
+                       placeholder="<?= esc(lang('Common.placeholders.search'), 'attr') ?>">
             </div>
         </div>
 
         <div class="col-12 col-md-6 col-xl-4">
-            <label for="filter-metode-diskon" class="form-label jfn-label">Metode Diskon</label>
+            <label for="filter-metode-diskon" class="form-label jfn-label"><?= esc(lang('Common.labels.type')) ?></label>
             <select id="filter-metode-diskon" name="method" class="form-select js-auto-submit">
-                <option value="">Semua Metode</option>
+                <option value=""><?= esc(lang('Common.labels.all')) ?></option>
                 <option value="PROGRESIF" <?= ($filters['method'] ?? '') === 'PROGRESIF' ? 'selected' : '' ?>>Progresif</option>
                 <option value="ALL_UNIT" <?= ($filters['method'] ?? '') === 'ALL_UNIT' ? 'selected' : '' ?>>All-Unit</option>
             </select>
         </div>
 
         <div class="col-12 col-md-6 col-xl-4">
-            <label for="filter-status-skema" class="form-label jfn-label">Status</label>
+            <label for="filter-status-skema" class="form-label jfn-label"><?= esc(lang('Common.labels.status')) ?></label>
             <select id="filter-status-skema" name="status" class="form-select js-auto-submit">
-                <option value="">Semua Status</option>
-                <option value="active" <?= ($filters['status'] ?? '') === 'active' ? 'selected' : '' ?>>Aktif</option>
-                <option value="inactive" <?= ($filters['status'] ?? '') === 'inactive' ? 'selected' : '' ?>>Nonaktif</option>
+                <option value=""><?= esc(lang('Common.labels.all_status')) ?></option>
+                <option value="active" <?= ($filters['status'] ?? '') === 'active' ? 'selected' : '' ?>><?= esc(lang('Common.status.active')) ?></option>
+                <option value="inactive" <?= ($filters['status'] ?? '') === 'inactive' ? 'selected' : '' ?>><?= esc(lang('Common.status.inactive')) ?></option>
             </select>
         </div>
     </form>

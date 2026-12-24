@@ -56,7 +56,12 @@
     });
   }
 
+  function getNotifI18n() {
+    return (window.JfnERP && window.JfnERP.i18n && window.JfnERP.i18n.notifications) || {};
+  }
+
   function updateBadgeOnly(pendingCount) {
+    var ni = getNotifI18n();
     var badge = document.getElementById('jfnNotifBadge');
     var countEl = document.getElementById('jfnNotifHeaderCount');
     var btn = document.getElementById('jfnNotifBtn');
@@ -65,10 +70,10 @@
       badge.classList.toggle('d-none', pendingCount <= 0);
     }
     if (btn) {
-      btn.setAttribute('aria-label', pendingCount > 0 ? 'Notifikasi, ' + pendingCount + ' perlu ditindaklanjuti' : 'Notifikasi');
+      btn.setAttribute('aria-label', pendingCount > 0 ? (ni.title || 'Notifikasi') + ', ' + pendingCount + ' ' + (ni.action_needed || 'perlu ditindaklanjuti') : (ni.title || 'Notifikasi'));
     }
     if (countEl) {
-      countEl.textContent = pendingCount > 0 ? pendingCount + ' perlu ditindaklanjuti' : 'Tidak ada yang perlu ditindaklanjuti';
+      countEl.textContent = pendingCount > 0 ? pendingCount + ' ' + (ni.action_needed || 'perlu ditindaklanjuti') : (ni.action_needed_none || 'Tidak ada yang perlu ditindaklanjuti');
     }
   }
 
@@ -77,6 +82,7 @@
   }
 
   function updateTopbar(pendingCount, events) {
+    var ni = getNotifI18n();
     var badge = document.getElementById('jfnNotifBadge');
     var countEl = document.getElementById('jfnNotifHeaderCount');
     var listEl = document.getElementById('jfnNotifList');
@@ -87,10 +93,10 @@
       badge.classList.toggle('d-none', pendingCount <= 0);
     }
     if (btn) {
-      btn.setAttribute('aria-label', pendingCount > 0 ? 'Notifikasi, ' + pendingCount + ' perlu ditindaklanjuti' : 'Notifikasi');
+      btn.setAttribute('aria-label', pendingCount > 0 ? (ni.title || 'Notifikasi') + ', ' + pendingCount + ' ' + (ni.action_needed || 'perlu ditindaklanjuti') : (ni.title || 'Notifikasi'));
     }
     if (countEl) {
-      countEl.textContent = pendingCount > 0 ? pendingCount + ' perlu ditindaklanjuti' : 'Tidak ada yang perlu ditindaklanjuti';
+      countEl.textContent = pendingCount > 0 ? pendingCount + ' ' + (ni.action_needed || 'perlu ditindaklanjuti') : (ni.action_needed_none || 'Tidak ada yang perlu ditindaklanjuti');
     }
     if (!listEl) return;
 
@@ -98,7 +104,7 @@
     if (!events.length) {
       var empty = document.createElement('div');
       empty.className = 'jfn-caption text-center py-3';
-      empty.textContent = 'Tidak ada notifikasi baru.';
+      empty.textContent = ni.empty || 'Tidak ada notifikasi baru.';
       listEl.appendChild(empty);
       return;
     }
@@ -116,7 +122,7 @@
       title.textContent = event.title;
       var chip = document.createElement('span');
       chip.className = 'jfn-chip ' + (event.is_resolved ? 'jfn-chip-green' : (isImportant(event) ? 'jfn-chip-red' : 'jfn-chip-amber'));
-      chip.textContent = event.is_resolved ? 'Selesai' : (isImportant(event) ? 'Penting' : 'Perlu ditindaklanjuti');
+      chip.textContent = event.is_resolved ? (ni.resolved || 'Selesai') : (isImportant(event) ? (ni.important || 'Penting') : (ni.action_needed || 'Perlu ditindaklanjuti'));
       topRow.append(title, chip);
 
       var message = document.createElement('div');
@@ -221,10 +227,11 @@
     title.className = 'd3-notif-toast__title';
     title.textContent = event.title;
     headLeft.append(metaRow, title);
+    var ni = getNotifI18n();
     var close = document.createElement('button');
     close.type = 'button';
     close.className = 'd3-notif-toast__close';
-    close.setAttribute('aria-label', 'Tutup notifikasi');
+    close.setAttribute('aria-label', ni.close_label || 'Tutup notifikasi');
     close.textContent = '×';
     head.append(headLeft, close);
 
@@ -237,10 +244,10 @@
     var open = document.createElement('a');
     open.className = 'd3-notif-toast__link';
     open.href = event.url;
-    open.textContent = 'Lihat Detail →';
+    open.textContent = ni.view_detail || 'Lihat Detail →';
     var hint = document.createElement('span');
     hint.className = 'jfn-caption';
-    hint.textContent = important ? 'Tutup manual' : Math.round(popupDurationMs / 1000) + ' dtk';
+    hint.textContent = important ? (ni.manual_close || 'Tutup manual') : Math.round(popupDurationMs / 1000) + ' ' + (ni.sec_short || 'dtk');
     footer.append(open, hint);
 
     toastBody.append(head, summary, footer);

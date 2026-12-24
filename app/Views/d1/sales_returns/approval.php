@@ -8,8 +8,8 @@ $returns = $returns ?? [];
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1">Antrean Approval Retur Verified Defect</h1>
-        <p class="jfn-caption mt-1 mb-0">ACC dokumen retur yang telah diverifikasi cacat oleh QC Inspector untuk diproses Return Receipt di Gudang (WH-DEFECT).</p>
+        <h1 class="jfn-h1"><?= esc(lang('Sales.returns.approval_title')) ?></h1>
+        <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Sales.returns.approval_sub')) ?></p>
     </div>
 </div>
 
@@ -18,18 +18,18 @@ $returns = $returns ?? [];
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>No. RET</th>
-                    <th>DO &amp; SO Asal</th>
-                    <th>Customer</th>
-                    <th>Flag &amp; Pengecualian</th>
-                    <th>Hasil Verifikasi QC</th>
-                    <th class="text-end">Aksi</th>
+                    <th><?= esc(lang('Sales.returns.col_ret_no')) ?></th>
+                    <th><?= esc(lang('Sales.returns.col_do_no')) ?> / <?= esc(lang('Sales.returns.col_so_no')) ?></th>
+                    <th><?= esc(lang('Sales.returns.col_customer')) ?></th>
+                    <th><?= esc(lang('Common.labels.notes')) ?></th>
+                    <th>QC</th>
+                    <th class="text-end"><?= esc(lang('Common.labels.action')) ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($returns === []): ?>
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-4">Tidak ada pengajuan retur berstatus Verified Defect.</td>
+                        <td colspan="6" class="text-center text-muted py-4"><?= esc(lang('Sales.returns.empty_approval')) ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($returns as $r): ?>

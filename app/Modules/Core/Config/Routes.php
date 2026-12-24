@@ -21,8 +21,13 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
     $routes->get('users/export-csv', '\Modules\Core\Controllers\Admin\UserMasterController::exportCsv', ['as' => 'admin.users.export']);
     $routes->get('users/export-excel', '\Modules\Core\Controllers\Admin\UserMasterController::exportCsv', ['as' => 'admin.users.export_excel']);
 
-    // UC-02: Level & Hak Akses
+    // UC-02: Level & Hak Akses (Master Role CRUD)
     $routes->get('roles', '\Modules\Core\Controllers\Admin\RolePermissionController::index', ['as' => 'admin.roles.index']);
+    $routes->get('roles/create', '\Modules\Core\Controllers\Admin\RolePermissionController::create', ['as' => 'admin.roles.create']);
+    $routes->post('roles', '\Modules\Core\Controllers\Admin\RolePermissionController::store', ['as' => 'admin.roles.store']);
+    $routes->get('roles/(:num)/edit', '\Modules\Core\Controllers\Admin\RolePermissionController::edit/$1', ['as' => 'admin.roles.edit']);
+    $routes->post('roles/(:num)', '\Modules\Core\Controllers\Admin\RolePermissionController::update/$1', ['as' => 'admin.roles.update']);
+    $routes->post('roles/(:num)/delete', '\Modules\Core\Controllers\Admin\RolePermissionController::delete/$1', ['as' => 'admin.roles.delete']);
     $routes->get('roles/(:num)/permissions', '\Modules\Core\Controllers\Admin\RolePermissionController::editPermissions/$1', ['as' => 'admin.roles.permissions']);
     $routes->post('roles/(:num)/permissions', '\Modules\Core\Controllers\Admin\RolePermissionController::updatePermissions/$1', ['as' => 'admin.roles.permissions.save']);
     $routes->get('roles/export-csv', '\Modules\Core\Controllers\Admin\RolePermissionController::exportCsv', ['as' => 'admin.roles.export']);

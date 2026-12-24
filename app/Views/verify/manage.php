@@ -19,8 +19,8 @@ $fmtRp          = static fn(?float $v): string => $v !== null ? 'Rp ' . number_f
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1">Verifikasi Dokumen</h1>
-        <p class="jfn-caption mt-1 mb-0">Cek keaslian file PDF (SHA-256) terhadap arsip resmi sistem atau cari dokumen berdasarkan nomor sebagai pembanding.</p>
+        <h1 class="jfn-h1"><?= esc(lang('Admin.verify.title')) ?></h1>
+        <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Admin.verify.subtitle')) ?></p>
     </div>
 </div>
 

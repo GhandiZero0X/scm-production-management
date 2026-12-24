@@ -36,7 +36,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Pemakaian Bahan, Perlengkapan QC, dan Utilitas</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Production.reports.material_title')) ?></h1>
   </div>
   <div class="jfn-page-actions ppic-actions">
     <?php if ($canExportMaterial ?? false): ?>

@@ -16,19 +16,19 @@ $lossCount      = (int) ($kpi['loss_count'] ?? 0);
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1">Laporan Laba Rugi</h1>
-        <p class="jfn-caption mt-1 mb-0">Perbandingan pendapatan bersih (Net Sales) terhadap snapshot estimasi HPP per item Sales Order aktif.</p>
+        <h1 class="jfn-h1"><?= esc(lang('Sales.reports.pnl_title')) ?></h1>
+        <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Sales.reports.pnl_subtitle')) ?></p>
     </div>
     <div class="jfn-page-actions">
         <?php $repQs = http_build_query(array_filter($filters, static fn($v): bool => $v !== '' && $v !== 0 && $v !== '0')); ?>
         <a href="<?= site_url('reports/profit-loss/export-excel') . ($repQs !== '' ? '?' . $repQs : '') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-file-earmark-excel"></i> Export Excel
+            <i class="bi bi-file-earmark-excel"></i> <?= esc(ui_locale() === 'default' ? 'Export Excel' : lang('Common.actions.export_excel')) ?>
         </a>
         <a href="<?= site_url('reports/profit-loss/export-pdf') . ($repQs !== '' ? '?' . $repQs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-            <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
+            <i class="bi bi-file-earmark-pdf"></i> <?= esc(lang('Common.actions.export_pdf')) ?>
         </a>
         <button type="button" onclick="window.print()" class="btn-jfn-secondary">
-            <i class="bi bi-printer"></i> Cetak
+            <i class="bi bi-printer"></i> <?= esc(lang('Common.actions.print')) ?>
         </button>
     </div>
 </div>
@@ -37,11 +37,11 @@ $lossCount      = (int) ($kpi['loss_count'] ?? 0);
 <div class="jfn-card mt-3">
     <form method="get" action="<?= site_url('reports/profit-loss') ?>" class="row g-2 align-items-end">
         <div class="col-md-2">
-            <label class="form-label small fw-semibold mb-1">Periode Dari *</label>
+            <label class="form-label small fw-semibold mb-1"><?= esc(lang('Common.labels.date_from')) ?> *</label>
             <input type="date" name="start_date" class="form-control" value="<?= esc((string) ($filters['start_date'] ?? '')) ?>">
         </div>
         <div class="col-md-2">
-            <label class="form-label small fw-semibold mb-1">Sampai *</label>
+            <label class="form-label small fw-semibold mb-1"><?= esc(lang('Common.labels.date_to')) ?> *</label>
             <input type="date" name="end_date" class="form-control" value="<?= esc((string) ($filters['end_date'] ?? '')) ?>">
         </div>
         <div class="col-md-2">

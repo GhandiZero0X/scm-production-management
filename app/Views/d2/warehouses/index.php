@@ -32,10 +32,10 @@ $locations = $selectedWarehouse['locations'] ?? [];
         <line x1="19" y1="12" x2="5" y2="12" />
         <polyline points="12 19 5 12 12 5" />
       </svg>
-      <span>Kembali ke Dashboard</span>
+      <span><?= esc(lang('Common.actions.back_dashboard')) ?></span>
     </a>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <h1 class="jfn-h1">Master Gudang &amp; Lokasi</h1>
+      <h1 class="jfn-h1"><?= esc(lang('Warehouse.warehouses.title')) ?></h1>
       <?php if ($isReadOnly): ?>
         <span class="jfn-chip jfn-chip-bluegray">Baca Saja</span>
       <?php endif; ?>

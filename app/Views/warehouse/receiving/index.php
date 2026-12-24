@@ -234,9 +234,9 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
 <!-- 1. Page Header -->
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Penerimaan Bahan Baku (Receiving RM)</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Warehouse.receiving.index_title')) ?></h1>
     <p class="jfn-caption mt-1 mb-0">
-      Daftar riwayat penerimaan bahan baku masuk ke Gudang Bahan Baku (WH-RM)
+      <?= esc(lang('Warehouse.receiving.create_title')) ?>
     </p>
   </div>
   <?php if (! empty($canCreate)): ?>
@@ -245,7 +245,7 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
         </svg>
-        <span>Buat Receiving RM Baru</span>
+        <span><?= esc(lang('Warehouse.receiving.add_btn')) ?></span>
       </a>
     </div>
   <?php endif; ?>

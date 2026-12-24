@@ -29,17 +29,17 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
 
     <div class="jfn-page-header">
         <div>
-            <a href="<?= site_url('sales/orders') ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> Kembali ke Daftar</a>
+            <a href="<?= site_url('sales/orders') ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> <?= esc(lang('Common.actions.back')) ?></a>
             <div class="jfn-so-title-row">
-                <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Sales Order Draft' : 'Buat Sales Order Reguler' ?></h1>
+                <h1 class="jfn-h1"><?= esc($isEdit ? lang('Sales.so.edit_title') : lang('Sales.so.create_title')) ?></h1>
                 <?php if ($isEdit): ?>
                     <span class="jfn-doc-pill jfn-doc-so"><?= esc((string) $order['so_number']) ?></span>
                     <span class="jfn-chip <?= ($order['status'] ?? '') === 'Draft' ? 'jfn-chip-amber' : 'jfn-chip-gray' ?>">
-                        <?= esc((string) ($order['status'] ?? 'Draft')) ?>
+                        <?= esc(ui_status_label((string) ($order['status'] ?? 'Draft'))) ?>
                     </span>
                 <?php endif; ?>
             </div>
-            <p class="jfn-caption mt-1 mb-0">Harga Jual Normal dihitung otomatis: (Estimasi HPP dasar &times; Konversi Satuan) &times; (1 + Margin Standar). Tier diskon dievaluasi dari total PCS.</p>
+            <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Sales.so.index_subtitle')) ?></p>
         </div>
     </div>
 

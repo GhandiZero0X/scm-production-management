@@ -3,5 +3,5 @@
 declare(strict_types=1);
 
 return [
-    'disallowedAction' => 'Sesi form tidak valid. Muat ulang halaman dan coba lagi.',
+    'disallowedAction' => 'Invalid form session. Please reload the page and try again.',
 ];

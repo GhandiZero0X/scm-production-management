@@ -40,7 +40,7 @@ $lockToggleOn   = $isEdit && ! empty($detail['is_active']) && ! $canDelete;
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1"><?= $isEdit ? 'Ubah Harga Standar' : 'Tambah Harga Standar' ?></h1>
+        <h1 class="jfn-h1"><?= esc($isEdit ? lang('Production.standard_costs.edit_title') : lang('Production.standard_costs.create_title')) ?></h1>
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('master/standard-costs') ?>" class="btn-jfn-secondary">

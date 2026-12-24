@@ -15,7 +15,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">Daftar WO</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Production.wo.index_title')) ?></h1>
   </div>
   <div class="jfn-page-actions ppic-actions">
 

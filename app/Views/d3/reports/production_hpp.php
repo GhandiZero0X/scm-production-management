@@ -36,7 +36,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . $fmtDec($v, 2);
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1">HPP Produksi</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Production.reports.hpp_title')) ?></h1>
     <p class="jfn-caption mt-1 mb-0">
       HPP lama tidak berubah saat harga standar diganti.
     </p>

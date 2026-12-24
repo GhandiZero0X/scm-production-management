@@ -386,3 +386,46 @@
   padding-bottom: 0;
   border-bottom: 0;
 }
+
+/* ============================================================================
+ * Master Role & Permission Matrix Cards (Theme-Compatible: Light/Outdoor/Dark)
+ * ============================================================================ */
+
+.jfn-perm-card {
+  display: block;
+  padding: 12px 14px;
+  border-radius: var(--jfn-radius-control);
+  border: 1px solid var(--jfn-border);
+  background-color: var(--jfn-surface);
+  color: var(--jfn-text-primary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.jfn-perm-card:hover:not(.is-disabled):not(.is-locked) {
+  border-color: var(--jfn-primary);
+  background-color: var(--jfn-surface-subtle);
+}
+
+.jfn-perm-card.is-selected {
+  border-color: var(--jfn-amber-border);
+  background-color: var(--jfn-row-selected);
+}
+
+.jfn-perm-card.is-locked {
+  border-color: var(--jfn-green-border);
+  background-color: var(--jfn-green-bg);
+  cursor: not-allowed;
+}
+
+.jfn-perm-card.is-disabled {
+  background-color: var(--jfn-surface-subtle);
+  color: var(--jfn-text-muted);
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.jfn-perm-code {
+  color: var(--jfn-text-muted);
+  font-size: 12px;
+}

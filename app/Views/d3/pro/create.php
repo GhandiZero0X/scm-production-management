@@ -48,8 +48,8 @@ foreach ((is_array($old['allocations'] ?? null) ? $old['allocations'] : []) as $
 ?>
 <div class="jfn-page-header">
   <div>
-    <a class="jfn-back-link" href="<?= site_url('production/orders') ?>">Kembali ke Daftar</a>
-    <h1 class="jfn-h1">Buat PRO</h1>
+    <a class="jfn-back-link" href="<?= site_url('production/orders') ?>"><?= esc(lang('Common.actions.back')) ?></a>
+    <h1 class="jfn-h1"><?= esc(lang('Production.pro.create_title')) ?></h1>
   </div>
 </div>
 

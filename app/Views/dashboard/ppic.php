@@ -26,7 +26,7 @@ $fmtRp  = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ?? 0
 <?= view('d3/partials/toast_link') ?>
 <div class="jfn-page-header">
   <div class="d3-header-main">
-    <h1 class="jfn-h1">Dashboard PPIC</h1>
+    <h1 class="jfn-h1"><?= esc(lang('Production.dashboard.ppic_title')) ?></h1>
   </div>
   <?php if (! empty($canPpicManage)): ?>
   <div class="jfn-page-actions ms-auto flex-shrink-0">

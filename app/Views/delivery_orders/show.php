@@ -68,13 +68,13 @@ $billBadge = ! $isBillable
 <!-- 1. Page Header -->
 <div class="jfn-page-header">
   <div class="d-flex flex-wrap align-items-center gap-2">
-    <h1 class="jfn-h1">Detail Surat Jalan &mdash; <?= esc((string) ($do['do_number'] ?? '')) ?></h1>
+    <h1 class="jfn-h1"><?= esc(lang('QualityLogistics.do.show_title', ['do' => (string) ($do['do_number'] ?? '')])) ?></h1>
     <?= $typeBadge ?>
     <?= $statusBadge ?>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('delivery-orders/' . $doId . '/print') ?>" target="_blank" rel="noopener" class="btn-jfn-secondary">Cetak Surat Jalan</a>
-    <a href="<?= site_url('delivery-orders?tab=history') ?>" class="btn-jfn-secondary">&larr; Kembali ke Daftar</a>
+    <a href="<?= site_url('delivery-orders/' . $doId . '/print') ?>" target="_blank" rel="noopener" class="btn-jfn-secondary"><?= esc(lang('Common.actions.print')) ?></a>
+    <a href="<?= site_url('delivery-orders?tab=history') ?>" class="btn-jfn-secondary">&larr; <?= esc(lang('Common.actions.back')) ?></a>
   </div>
 </div>
 

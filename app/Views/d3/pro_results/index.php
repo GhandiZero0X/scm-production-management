@@ -12,7 +12,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 ?>
 <div class="jfn-page-header">
   <div>
-    <h1 class="jfn-h1"><?= ! empty($canViewFinancials) ? 'PRO Result dan HPP' : 'PRO Result' ?></h1>
+    <h1 class="jfn-h1"><?= esc(! empty($canViewFinancials) ? lang('Production.pro_results.index_title_hpp') : lang('Production.pro_results.index_title')) ?></h1>
   </div>
   <div class="jfn-page-actions ppic-actions">
 

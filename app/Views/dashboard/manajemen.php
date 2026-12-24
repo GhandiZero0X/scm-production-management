@@ -11,9 +11,9 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1">Dashboard Manajemen / Pimpinan (Direksi)</h1>
+        <h1 class="jfn-h1"><?= esc(lang('Sales.dashboard.exec_title')) ?></h1>
         <p class="jfn-caption mt-1 mb-0">
-            Persetujuan SO di bawah HPP, pengendalian kredit &amp; jaminan customer, pemantauan tunggakan DO, serta audit aktivitas sistem.
+            <?= esc(lang('Sales.dashboard.exec_subtitle')) ?>
         </p>
     </div>
     <div class="jfn-page-actions">

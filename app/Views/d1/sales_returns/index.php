@@ -10,13 +10,13 @@ $roleCode = $roleCode ?? 'sales';
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1">Daftar Retur Penjualan (RET)</h1>
-        <p class="jfn-caption mt-1 mb-0">Minimal pesanan <strong>1.000 PCS</strong> untuk dapat diretur; verifikasi dilakukan QC berbasis dokumen IR historis tanpa unggah foto/video.</p>
+        <h1 class="jfn-h1"><?= esc(lang('Sales.returns.index_title')) ?></h1>
+        <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Sales.returns.index_subtitle')) ?></p>
     </div>
     <?php if ($roleCode === 'sales'): ?>
         <div class="jfn-page-actions">
             <a href="<?= site_url('sales/returns/create') ?>" class="btn-jfn-primary">
-                <i class="bi bi-plus-lg"></i> Ajukan Retur
+                <i class="bi bi-plus-lg"></i> <?= esc(lang('Sales.returns.add_btn')) ?>
             </a>
         </div>
     <?php endif; ?>
@@ -27,19 +27,19 @@ $roleCode = $roleCode ?? 'sales';
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>No. RET</th>
-                    <th>DO &amp; SO Asal</th>
-                    <th>Customer</th>
-                    <th>Waktu Pengajuan</th>
-                    <th>Catatan QC</th>
-                    <th>Status</th>
-                    <th class="text-end">Aksi</th>
+                    <th><?= esc(lang('Sales.returns.col_ret_no')) ?></th>
+                    <th><?= esc(lang('Sales.returns.col_do_no')) ?> / <?= esc(lang('Sales.returns.col_so_no')) ?></th>
+                    <th><?= esc(lang('Sales.returns.col_customer')) ?></th>
+                    <th><?= esc(lang('Sales.returns.col_date')) ?></th>
+                    <th><?= esc(lang('Common.labels.notes')) ?></th>
+                    <th><?= esc(lang('Common.labels.status')) ?></th>
+                    <th class="text-end"><?= esc(lang('Common.labels.action')) ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($returns === []): ?>
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">Belum ada dokumen Retur Penjualan.</td>
+                        <td colspan="7" class="text-center text-muted py-4"><?= esc(lang('Sales.returns.empty')) ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($returns as $r): ?>
@@ -76,9 +76,9 @@ $roleCode = $roleCode ?? 'sales';
                             </td>
                             <td class="jfn-mono jfn-nowrap"><?= formatDisplayWib(! empty($r['submitted_at']) ? (string) $r['submitted_at'] : null, 'd/m/Y H:i', '—') ?></td>
                             <td><?= esc((string) ($r['qc_verification_notes'] ?: $r['claim_notes'] ?: '-')) ?></td>
-                            <td><span class="jfn-chip <?= $chipClass ?>"><?= esc($st) ?></span></td>
+                            <td><span class="jfn-chip <?= $chipClass ?>"><?= esc(ui_status_label($st)) ?></span></td>
                             <td class="text-end jfn-nowrap">
-                                <a href="<?= site_url('sales/returns/' . $r['id']) ?>" class="btn-jfn-secondary btn-jfn-sm" title="Detail Retur">
+                                <a href="<?= site_url('sales/returns/' . $r['id']) ?>" class="btn-jfn-secondary btn-jfn-sm" title="<?= esc(lang('Common.actions.detail'), 'attr') ?>">
                                     <i class="bi bi-eye"></i>
                                 </a>
                             </td>

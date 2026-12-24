@@ -36,13 +36,13 @@ class UnitConversionController extends BaseController
         ];
 
         return view('admin/unit_conversions/index', [
-            'title'       => 'Konversi Satuan Jual — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Konversi Satuan Jual',
+            'title'       => lang('Admin.unit_conversions.page_title'),
+            'pageTitle'   => lang('Admin.unit_conversions.title'),
             'domainCode'  => 'SYS',
             'activeMenu'  => 'admin_conversions',
             'breadcrumbs' => [
-                ['label' => 'Master Data Inti'],
-                ['label' => 'Konversi Satuan Jual'],
+                ['label' => lang('Nav.groups.core_master')],
+                ['label' => lang('Nav.items.admin_conversions')],
             ],
             'conversions' => $this->repo->searchConversions($filters),
             'fgItems'     => $this->repo->getActiveFgItems(),
@@ -54,14 +54,14 @@ class UnitConversionController extends BaseController
     public function create()
     {
         return view('admin/unit_conversions/form', [
-            'title'       => 'Tambah Konversi Satuan Jual — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Tambah Konversi Satuan Jual',
+            'title'       => lang('Admin.unit_conversions.create_page_title'),
+            'pageTitle'   => lang('Admin.unit_conversions.create_title'),
             'domainCode'  => 'SYS',
             'activeMenu'  => 'admin_conversions',
             'breadcrumbs' => [
-                ['label' => 'Master Data Inti'],
-                ['label' => 'Konversi Satuan Jual', 'url' => site_url('admin/unit-conversions')],
-                ['label' => 'Tambah Konversi'],
+                ['label' => lang('Nav.groups.core_master')],
+                ['label' => lang('Nav.items.admin_conversions'), 'url' => site_url('admin/unit-conversions')],
+                ['label' => lang('Admin.unit_conversions.add_btn')],
             ],
             'mode'       => 'create',
             'conversion' => null,
@@ -79,9 +79,9 @@ class UnitConversionController extends BaseController
         ];
 
         $messages = [
-            'item_id'           => ['required' => 'Barang Jadi (FG) wajib dipilih.', 'is_not_unique' => 'Item FG tidak ditemukan.'],
-            'unit_id'           => ['required' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.', 'is_not_unique' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.'],
-            'conversion_factor' => ['required' => 'Faktor konversi wajib diisi.', 'numeric' => 'Faktor konversi harus berupa angka lebih dari 0.'],
+            'item_id'           => ['required' => lang('Admin.unit_conversions.val_item_req'), 'is_not_unique' => lang('Admin.unit_conversions.val_item_not_found')],
+            'unit_id'           => ['required' => lang('Admin.unit_conversions.val_unit_req'), 'is_not_unique' => lang('Admin.unit_conversions.val_unit_req')],
+            'conversion_factor' => ['required' => lang('Admin.unit_conversions.val_factor_req'), 'numeric' => lang('Admin.unit_conversions.val_factor_numeric')],
         ];
 
         if (! $this->validate($rules, $messages)) {
@@ -91,7 +91,7 @@ class UnitConversionController extends BaseController
         try {
             $this->service->createConversion($this->request->getPost());
 
-            return redirect()->to(site_url('admin/unit-conversions'))->with('success', 'Konversi satuan jual berhasil ditambahkan.');
+            return redirect()->to(site_url('admin/unit-conversions'))->with('success', lang('Admin.unit_conversions.flash_created'));
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
@@ -101,18 +101,18 @@ class UnitConversionController extends BaseController
     {
         $conversion = $this->repo->findConversion($id);
         if ($conversion === null) {
-            return redirect()->to(site_url('admin/unit-conversions'))->with('error', 'Data konversi satuan jual tidak ditemukan.');
+            return redirect()->to(site_url('admin/unit-conversions'))->with('error', lang('Admin.unit_conversions.flash_not_found'));
         }
 
         return view('admin/unit_conversions/form', [
-            'title'       => 'Ubah Konversi — ' . $conversion['item_code'] . ' — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Ubah Konversi — ' . $conversion['item_code'],
+            'title'       => lang('Admin.unit_conversions.edit_meta_title', ['code' => (string) $conversion['item_code']]),
+            'pageTitle'   => lang('Admin.unit_conversions.edit_page_title', ['code' => (string) $conversion['item_code']]),
             'domainCode'  => 'SYS',
             'activeMenu'  => 'admin_conversions',
             'breadcrumbs' => [
-                ['label' => 'Master Data Inti'],
-                ['label' => 'Konversi Satuan Jual', 'url' => site_url('admin/unit-conversions')],
-                ['label' => 'Ubah Konversi'],
+                ['label' => lang('Nav.groups.core_master')],
+                ['label' => lang('Nav.items.admin_conversions'), 'url' => site_url('admin/unit-conversions')],
+                ['label' => lang('Admin.unit_conversions.edit_title')],
             ],
             'mode'       => 'edit',
             'conversion' => $conversion,
@@ -129,8 +129,8 @@ class UnitConversionController extends BaseController
         ];
 
         $messages = [
-            'unit_id'           => ['required' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.', 'is_not_unique' => 'Satuan wajib dipilih dari daftar Master Satuan yang aktif.'],
-            'conversion_factor' => ['required' => 'Faktor konversi wajib diisi.', 'numeric' => 'Faktor konversi harus berupa angka lebih dari 0.'],
+            'unit_id'           => ['required' => lang('Admin.unit_conversions.val_unit_req'), 'is_not_unique' => lang('Admin.unit_conversions.val_unit_req')],
+            'conversion_factor' => ['required' => lang('Admin.unit_conversions.val_factor_req'), 'numeric' => lang('Admin.unit_conversions.val_factor_numeric')],
         ];
 
         if (! $this->validate($rules, $messages)) {
@@ -140,7 +140,7 @@ class UnitConversionController extends BaseController
         try {
             $this->service->updateConversion($id, $this->request->getPost());
 
-            return redirect()->to(site_url('admin/unit-conversions'))->with('success', 'Data konversi satuan jual berhasil diperbarui.');
+            return redirect()->to(site_url('admin/unit-conversions'))->with('success', lang('Admin.unit_conversions.flash_updated'));
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
@@ -152,7 +152,7 @@ class UnitConversionController extends BaseController
             $active = $this->service->toggleConversion($id);
 
             return redirect()->to(site_url('admin/unit-conversions'))
-                ->with('success', $active ? 'Konversi satuan jual diaktifkan.' : 'Konversi satuan jual dinonaktifkan.');
+                ->with('success', $active ? lang('Admin.unit_conversions.flash_activated') : lang('Admin.unit_conversions.flash_deactivated'));
         } catch (\Throwable $e) {
             return redirect()->to(site_url('admin/unit-conversions'))->with('error', $e->getMessage());
         }
