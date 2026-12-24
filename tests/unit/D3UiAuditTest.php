@@ -345,6 +345,42 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringNotContainsString('tidak boleh melebihi total alokasi', $service);
     }
 
+    public function testD3FormValidationMessagesAreNotDoubled(): void
+    {
+        // Validasi generik cukup pesan inline per field, tanpa ringkasan
+        // yang mengulang pesan yang sama di atas form.
+        $forms = $this->source('public/assets/js/d3/d3-forms.js');
+        $this->assertStringNotContainsString('showSummary', $forms);
+
+        // Hasil produksi WO divalidasi khusus dengan pesan inline sendiri,
+        // generik dan bubble bawaan browser tidak ikut menambah pesan.
+        $woDetail = $this->source('app/Views/d3/wo/detail.php');
+        $this->assertStringContainsString('id="qty_output" name="qty_output" type="number" data-d3-skip-validate', $woDetail);
+        $woJs = $this->source('public/assets/js/d3/d3-wo-detail.js');
+        $this->assertStringNotContainsString('reportValidity', $woJs);
+        $this->assertStringNotContainsString("errToast = qtyOutputErr", $woJs);
+
+        // Toast khusus yang aturannya sudah divalidasi inline generik
+        // tidak dipertahankan sebagai lapisan kedua.
+        $proJs = $this->source('public/assets/js/d3/d3-pro-create.js');
+        $this->assertStringNotContainsString('Qty alokasi harus >= 1', $proJs);
+        $this->assertStringNotContainsString('Alasan wajib diisi bila memakai versi BOM Nonaktif.', $proJs);
+        $costJs = $this->source('public/assets/js/d3/d3-standard-cost-form.js');
+        $this->assertStringNotContainsString("toast('Harga standar tidak boleh diisi 0.'", $costJs);
+
+        // Error backend yang sudah tampil inline per field tidak diulang
+        // di ringkasan, dan flash error tidak mengulang ringkasan harga standar.
+        foreach (['app/Views/d3/pro_results/create.php', 'app/Views/d3/spbb_requests/create.php'] as $view) {
+            $this->assertStringContainsString('$summaryErrors', $this->source($view), $view);
+        }
+        $costController = $this->source('app/Modules/D3/Controllers/StandardCosts.php');
+        $this->assertSame(2, substr_count($costController, "with('error', \$this->safeErrorMessage(\$e))"));
+
+        // Helper cadangan BOM opsional tidak ikut memblokir submit form.
+        $bomForm = $this->source('app/Views/ppic/bom/form.php');
+        $this->assertStringContainsString('data-reserve-pct data-d3-skip-validate', $bomForm);
+    }
+
     public function testHppLevelIsItsOwnColumnNotMergedIntoStageCell(): void
     {
         foreach (['app/Views/d3/pro/detail.php', 'app/Views/d3/wo/index.php'] as $view) {

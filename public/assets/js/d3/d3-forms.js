@@ -77,39 +77,6 @@
     return message;
   }
 
-  function showSummary(form, errors) {
-    var summary = form.querySelector('[data-d3-error-summary]');
-    if (!summary) {
-      summary = document.createElement('div');
-      summary.className = 'jfn-alert jfn-alert-danger d3-error-summary mb-3';
-      summary.setAttribute('role', 'alert');
-      summary.setAttribute('tabindex', '-1');
-      summary.setAttribute('data-d3-error-summary', '');
-      form.insertBefore(summary, form.firstChild);
-    }
-    summary.textContent = '';
-    var strong = document.createElement('strong');
-    strong.textContent = 'Periksa lagi:';
-    summary.appendChild(strong);
-    var list = document.createElement('ul');
-    list.className = 'mb-0';
-    errors.forEach(function (item) {
-      var li = document.createElement('li');
-      var link = document.createElement('a');
-      link.href = '#' + item.field.id;
-      link.textContent = item.message;
-      link.addEventListener('click', function (event) {
-        event.preventDefault();
-        revealField(item.field);
-      });
-      li.appendChild(link);
-      list.appendChild(li);
-    });
-    summary.appendChild(list);
-    summary.hidden = errors.length === 0;
-    return summary;
-  }
-
   function revealField(field) {
     var panel = field.closest('[data-step-panel]');
     if (panel && panel.classList.contains('d-none')) {
@@ -129,7 +96,8 @@
       var message = validateField(field);
       if (message) errors.push({ field: field, message: message });
     });
-    if (errors.length) showSummary(form, errors);
+    // Pesan cukup inline di bawah field, tanpa ringkasan yang
+    // mengulang pesan yang sama di atas form.
     return errors;
   }
 

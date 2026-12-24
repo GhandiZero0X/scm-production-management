@@ -196,7 +196,7 @@ $fmtInputQty = static function (mixed $value): string {
           <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap mb-3">
             <div class="input-group input-group-sm d3-reserve-helper" title="Tambah cadangan Rework ke semua Bahan Baku di tahap ini">
               <span class="input-group-text">Cadangan</span>
-              <input type="number" class="form-control text-end" min="1" max="100" step="1" value="10" data-reserve-pct>
+              <input type="number" class="form-control text-end" min="1" max="100" step="1" value="10" data-reserve-pct data-d3-skip-validate>
               <span class="input-group-text">%</span>
               <button type="button" class="btn btn-outline-warning fw-semibold text-nowrap" data-apply-reserve>Tambah ke Bahan Baku</button>
             </div>
