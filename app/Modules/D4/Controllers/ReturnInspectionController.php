@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\D4\Controllers;
 
 use App\Controllers\BaseController;
+use App\Libraries\ExcelExportService;
 use App\Modules\D1\Exceptions\DomainValidationException as D1DomainValidationException;
 use App\Modules\D2\Exceptions\DomainValidationException;
 use App\Modules\D4\Exceptions\QcValidationException;
@@ -175,16 +176,15 @@ class ReturnInspectionController extends BaseController
     }
 
     /**
-     * Ekspor CSV Daftar & Status Inspeksi Barang Retur (IRR).
+     * Ekspor Excel (.xlsx) Daftar & Status Inspeksi Barang Retur (IRR).
      */
-    public function exportCsv(): ResponseInterface
+    public function exportExcel(): ResponseInterface
     {
         $dashboard = $this->irrService->getDashboardData();
         $rows      = $dashboard['rows'] ?? [];
         $actor     = $this->resolveActor();
 
-        $fh = fopen('php://temp', 'r+');
-        fputcsv($fh, [
+        $headers = [
             'No. Retur',
             'No. IRR',
             'Pelanggan',
@@ -197,40 +197,50 @@ class ReturnInspectionController extends BaseController
             'Catatan Kondisi Fisik',
             'Inspektur QC',
             'Waktu Inspeksi',
-        ]);
+        ];
 
+        $dataRows = [];
         foreach ($rows as $r) {
             $rr  = $r['return_receipt'] ?? null;
             $irr = $r['return_inspection'] ?? null;
 
-            fputcsv($fh, [
-                $r['return_number'] ?? '',
-                $irr['ir_return_number'] ?? '-',
-                $r['customer_name'] ?? '',
-                ($r['item_code'] ?? '') . ' - ' . ($r['item_name'] ?? ''),
+            $dataRows[] = [
+                (string) ($r['return_number'] ?? ''),
+                (string) ($irr['ir_return_number'] ?? '-'),
+                (string) ($r['customer_name'] ?? ''),
+                (string) ($r['item_code'] ?? '') . ' - ' . (string) ($r['item_name'] ?? ''),
                 number_format((float) ($r['qty_return_total'] ?? 0), 0, '.', ''),
-                $rr['rr_number'] ?? 'Belum tiba di gudang',
-                $r['status'] ?? '',
-                $r['disposition_label'] ?? 'Belum Ada Disposisi',
-                $irr['defect_classification'] ?? '-',
-                $irr['physical_condition_notes'] ?? '-',
-                $irr['inspector_name'] ?? '-',
-                $irr['inspected_at'] ?? '-',
-            ]);
+                (string) ($rr['rr_number'] ?? 'Belum tiba di gudang'),
+                (string) ($r['status'] ?? ''),
+                (string) ($r['disposition_label'] ?? 'Belum Ada Disposisi'),
+                (string) ($irr['defect_classification'] ?? '-'),
+                (string) ($irr['physical_condition_notes'] ?? '-'),
+                (string) ($irr['inspector_name'] ?? '-'),
+                (string) ($irr['inspected_at'] ?? '-'),
+            ];
         }
 
-        rewind($fh);
-        $csv = (string) stream_get_contents($fh);
-        fclose($fh);
+        $excel    = new ExcelExportService();
+        $content  = $excel->generate('Inspeksi Retur IRR', $headers, $dataRows, [4]);
+        $filename = 'inspeksi_retur_irr_' . \App\Libraries\AppClock::fileTimestampWib() . '.xlsx';
 
-        $this->recordExportLog('EXPORT_IRR_CSV', $actor, ['row_count' => count($rows)]);
-
-        $filename = 'inspeksi_retur_irr_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv';
+        $this->recordExportLog('XLSX', $actor, [
+            'row_count' => count($rows),
+            'filename'  => $filename,
+        ]);
 
         return $this->response
-            ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->setStatusCode(200)
+            ->setHeader('Content-Type', ExcelExportService::MIME_XLSX)
             ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
-            ->setBody("\xEF\xBB\xBF" . $csv);
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+            ->setBody($content);
+    }
+
+    public function exportCsv(): ResponseInterface
+    {
+        return $this->exportExcel();
     }
 
     /**
@@ -241,7 +251,7 @@ class ReturnInspectionController extends BaseController
         $dashboard = $this->irrService->getDashboardData();
         $actor     = $this->resolveActor();
 
-        $this->recordExportLog('EXPORT_IRR_PDF', $actor, ['row_count' => count($dashboard['rows'] ?? [])]);
+        $this->recordExportLog('PDF', $actor, ['row_count' => count($dashboard['rows'] ?? [])]);
 
         $html = view('qc/return_inspections/pdf', [
             'rows'        => $dashboard['rows'] ?? [],
@@ -373,22 +383,24 @@ class ReturnInspectionController extends BaseController
      * @param array<string, mixed> $actor
      * @param array<string, mixed> $meta
      */
-    private function recordExportLog(string $action, array $actor, array $meta): void
+    private function recordExportLog(string $format, array $actor, array $meta): void
     {
+        $fmt = strtoupper(trim($format));
         try {
             Services::auditLog()->record([
                 'event_category' => 'EXPORT',
                 'domain_code'    => 'D4',
-                'action'         => $action,
+                'action'         => 'EXPORT',
                 'status'         => 'SUCCESS',
                 'entity_type'    => 'return_inspections',
-                'entity_label'   => 'Inspeksi Barang Retur (IRR)',
+                'entity_label'   => 'Inspeksi Barang Retur (IRR) (' . $fmt . ')',
                 'user_id'        => (int) ($actor['user_id'] ?? 1),
+                'actor_username' => (string) ($actor['username'] ?? $actor['actor_username'] ?? ''),
                 'role_code'      => (string) ($actor['role_code'] ?? 'qc_inspector'),
                 'ip_address'     => (string) $this->request->getIPAddress(),
-                'user_agent'     => (string) $this->request->getUserAgent()->getAgentString(),
+                'user_agent'     => substr((string) $this->request->getUserAgent()->getAgentString(), 0, 255),
                 'source'         => 'app',
-                'new_values'     => $meta,
+                'payload'        => array_merge(['format' => $fmt], $meta),
             ]);
         } catch (Throwable) {
         }

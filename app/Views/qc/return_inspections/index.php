@@ -51,8 +51,8 @@ $bootData = [
     </p>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('qc/return-inspections/export/csv') ?>" class="btn-jfn-secondary">
-      <i class="bi bi-download"></i> Unduh CSV
+    <a href="<?= site_url('qc/return-inspections/export/xlsx') ?>" class="btn-jfn-secondary">
+      <i class="bi bi-file-earmark-excel"></i> Export Excel
     </a>
     <a href="<?= site_url('qc/return-inspections/export/pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
       <i class="bi bi-file-earmark-pdf"></i> Unduh PDF

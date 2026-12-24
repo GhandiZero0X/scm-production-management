@@ -25,13 +25,9 @@
   </div>
 
   <div class="jfn-page-actions">
-    <a id="btn-export-csv" href="<?= site_url('qc/line-inspections/export/csv') ?>" class="btn-jfn-secondary">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="7 10 12 15 17 10"/>
-        <line x1="12" y1="15" x2="12" y2="3"/>
-      </svg>
-      <span>Unduh CSV</span>
+    <a id="btn-export-excel" href="<?= site_url('qc/line-inspections/export/xlsx') ?>" class="btn-jfn-secondary">
+      <i class="bi bi-file-earmark-excel"></i>
+      <span>Export Excel</span>
     </a>
     <a id="btn-export-pdf" href="<?= site_url('qc/line-inspections/export/pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -268,9 +264,10 @@ $lulusHistoryCount = count(array_filter(
 <?= $this->section('scripts') ?>
 <script type="application/json" id="qci-list-state">
 <?= json_encode([
-    'inspectBaseUrl' => site_url('qc/line-inspections/inspect'),
-    'exportCsvBase'  => site_url('qc/line-inspections/export/csv'),
-    'exportPdfBase'  => site_url('qc/line-inspections/export/pdf'),
+    'inspectBaseUrl'  => site_url('qc/line-inspections/inspect'),
+    'exportExcelBase' => site_url('qc/line-inspections/export/xlsx'),
+    'exportCsvBase'   => site_url('qc/line-inspections/export/xlsx'),
+    'exportPdfBase'   => site_url('qc/line-inspections/export/pdf'),
     'printBaseUrl'   => site_url('qc/line-inspections/__ID__/print'),
     'canInspect'     => $canInspect,
     'workOrders'     => $workOrders,

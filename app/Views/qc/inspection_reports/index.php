@@ -24,7 +24,8 @@ $bootData = [
         'store'           => site_url('qc/inspection-reports'),
         'resolveHoldBase' => site_url('qc/inspection-reports/__ID__/resolve-hold'),
         'printBase'       => site_url('qc/inspection-reports/__ID__/print'),
-        'exportCsv'       => site_url('qc/inspection-reports/export/csv'),
+        'exportExcel'     => site_url('qc/inspection-reports/export/xlsx'),
+        'exportCsv'       => site_url('qc/inspection-reports/export/xlsx'),
         'exportPdf'       => site_url('qc/inspection-reports/export/pdf'),
     ],
 ];
@@ -46,8 +47,8 @@ $bootData = [
     </p>
   </div>
   <div class="jfn-page-actions">
-    <a id="btnIrExportCsv" href="<?= site_url('qc/inspection-reports/export/csv') ?>" class="btn-jfn-secondary">
-      Unduh CSV
+    <a id="btnIrExportExcel" href="<?= site_url('qc/inspection-reports/export/xlsx') ?>" class="btn-jfn-secondary">
+      <i class="bi bi-file-earmark-excel"></i> Export Excel
     </a>
     <a id="btnIrExportPdf" href="<?= site_url('qc/inspection-reports/export/pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
       Unduh PDF

@@ -130,7 +130,7 @@
   const irTableBody = document.getElementById('irTableBody');
   const irTableCount = document.getElementById('irTableCount');
   const irTablePagination = document.getElementById('irTablePagination');
-  const btnExportCsv = document.getElementById('btnIrExportCsv');
+  const btnExportExcel = document.getElementById('btnIrExportExcel') || document.getElementById('btnIrExportCsv');
   const btnExportPdf = document.getElementById('btnIrExportPdf');
 
   // Modals
@@ -889,8 +889,9 @@
     if (filterSearch && filterSearch.value.trim()) params.set('search', filterSearch.value.trim());
 
     const qs = params.toString();
-    if (btnExportCsv && state.urls.exportCsv) {
-      btnExportCsv.href = state.urls.exportCsv + (qs ? '?' + qs : '');
+    const exportExcelUrl = state.urls.exportExcel || state.urls.exportCsv;
+    if (btnExportExcel && exportExcelUrl) {
+      btnExportExcel.href = exportExcelUrl + (qs ? '?' + qs : '');
     }
     if (btnExportPdf && state.urls.exportPdf) {
       btnExportPdf.href = state.urls.exportPdf + (qs ? '?' + qs : '');
