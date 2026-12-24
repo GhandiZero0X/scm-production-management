@@ -1,7 +1,7 @@
 <?php
 $orders   = isset($orders) && is_array($orders) ? $orders : [];
 $filters  = isset($filters) && is_array($filters) ? $filters : [];
-$roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_so');
+$roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_sales');
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>

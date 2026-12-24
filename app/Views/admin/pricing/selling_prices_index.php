@@ -23,7 +23,7 @@ $status   = $filters['status'] ?? 'active';
         <a href="<?= site_url('master/export/selling_prices') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
             <i class="bi bi-download"></i> Unduh CSV
         </a>
-        <?php if (in_array((string) session()->get('role_code'), ['sales', 'manager_so', 'manajemen'], true)): ?>
+        <?php if (in_array((string) session()->get('role_code'), ['sales', 'manager_sales', 'manajemen'], true)): ?>
             <a href="<?= site_url('master/export/selling_prices/pdf') . ($qs !== '' ? '?' . $qs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
                 <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
             </a>

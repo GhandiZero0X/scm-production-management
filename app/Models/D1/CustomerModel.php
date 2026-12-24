@@ -24,6 +24,12 @@ class CustomerModel extends Model
         'shipping_address',
         'credit_limit',
         'payment_term_days',
+        'temp_credit_limit',
+        'temp_limit_start',
+        'temp_limit_end',
+        'temp_limit_reason',
+        'temp_limit_set_by',
+        'temp_limit_set_at',
         'is_active',
     ];
 }

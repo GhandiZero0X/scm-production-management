@@ -102,27 +102,29 @@ class CustomerMasterController extends BaseController
             return redirect()->to(site_url('admin/customers'))->with('error', 'Data customer tidak ditemukan.');
         }
 
-        $roleCode      = strtolower(trim((string) session()->get('role_code')));
-        $creditSummary = (new CreditExposureService())->getCustomerSummary($id);
-        $canEditCredit = in_array($roleCode, CreditExposureService::CREDIT_LIMIT_ROLES, true);
-        $canEditMaster = $roleCode === 'admin_master';
+        $roleCode          = strtolower(trim((string) session()->get('role_code')));
+        $creditSummary     = (new CreditExposureService())->getCustomerSummary($id);
+        $canEditCredit     = in_array($roleCode, CreditExposureService::CREDIT_LIMIT_ROLES, true);
+        $canEditTempCredit = in_array($roleCode, CreditExposureService::TEMP_CREDIT_LIMIT_ROLES, true);
+        $canEditMaster     = $roleCode === 'admin_master';
 
         return view('admin/customers/form', [
-            'title'         => 'Detail / Ubah Customer — ' . $customer['name'] . ' — PT Jatim Food Nusantara',
-            'pageTitle'     => 'Detail / Ubah Customer — ' . $customer['name'],
-            'domainCode'    => 'SYS',
-            'activeMenu'    => $canEditMaster ? 'admin_customers' : 'sales_customers',
-            'breadcrumbs'   => [
+            'title'             => 'Detail / Ubah Customer — ' . $customer['name'] . ' — PT Jatim Food Nusantara',
+            'pageTitle'         => 'Detail / Ubah Customer — ' . $customer['name'],
+            'domainCode'        => 'SYS',
+            'activeMenu'        => $canEditMaster ? 'admin_customers' : 'sales_customers',
+            'breadcrumbs'       => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Master Customer', 'url' => $canEditMaster ? site_url('admin/customers') : site_url('sales/master/customers')],
                 ['label' => 'Detail Customer'],
             ],
-            'mode'          => 'edit',
-            'customer'      => $customer,
-            'nextCode'      => $customer['code'],
-            'creditSummary' => $creditSummary,
-            'canEditCredit' => $canEditCredit,
-            'canEditMaster' => $canEditMaster,
+            'mode'              => 'edit',
+            'customer'          => $customer,
+            'nextCode'          => $customer['code'],
+            'creditSummary'     => $creditSummary,
+            'canEditCredit'     => $canEditCredit,
+            'canEditTempCredit' => $canEditTempCredit,
+            'canEditMaster'     => $canEditMaster,
         ]);
     }
 
@@ -152,6 +154,64 @@ class CustomerMasterController extends BaseController
 
             return redirect()->to(site_url('master/customers/' . $id . '/credit'))
                 ->with('success', 'Batas kredit customer berhasil diperbarui.');
+        } catch (UnauthorizedActionException $e) {
+            return $this->response->setStatusCode(403)->setBody($e->getMessage());
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
+    }
+
+    public function updateTempCreditLimit(int $id)
+    {
+        $roleCode = strtolower(trim((string) session()->get('role_code')));
+        if (! in_array($roleCode, CreditExposureService::TEMP_CREDIT_LIMIT_ROLES, true)) {
+            return $this->response->setStatusCode(403)
+                ->setBody('403 Forbidden: Hanya Manager Sales/SO atau Direksi/Manajemen Pimpinan yang berhak mengatur batas kredit sementara.');
+        }
+
+        $rules = [
+            'temp_credit_limit' => 'required',
+            'temp_limit_start'  => 'required',
+            'temp_limit_end'    => 'required',
+            'temp_limit_reason' => 'required',
+        ];
+        $messages = [
+            'temp_credit_limit' => ['required' => 'Nominal batas kredit sementara wajib diisi.'],
+            'temp_limit_start'  => ['required' => 'Tanggal mulai wajib diisi.'],
+            'temp_limit_end'    => ['required' => 'Tanggal selesai wajib diisi.'],
+            'temp_limit_reason' => ['required' => 'Alasan limit kredit sementara wajib diisi.'],
+        ];
+
+        if (! $this->validate($rules, $messages)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        try {
+            $this->service->updateTempCreditLimit($id, $this->request->getPost());
+
+            return redirect()->to(site_url('master/customers/' . $id . '/credit'))
+                ->with('success', 'Batas kredit sementara customer berhasil disimpan.');
+        } catch (UnauthorizedActionException $e) {
+            return $this->response->setStatusCode(403)->setBody($e->getMessage());
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
+    }
+
+    public function endTempCreditLimit(int $id)
+    {
+        $roleCode = strtolower(trim((string) session()->get('role_code')));
+        if (! in_array($roleCode, CreditExposureService::TEMP_CREDIT_LIMIT_ROLES, true)) {
+            return $this->response->setStatusCode(403)
+                ->setBody('403 Forbidden: Hanya Manager Sales/SO atau Direksi/Manajemen Pimpinan yang berhak mengakhiri batas kredit sementara.');
+        }
+
+        try {
+            $reason = trim((string) $this->request->getPost('reason'));
+            $this->service->endTempCreditLimit($id, $reason);
+
+            return redirect()->to(site_url('master/customers/' . $id . '/credit'))
+                ->with('success', 'Batas kredit sementara berhasil diakhiri. Limit kembali ke batas normal.');
         } catch (UnauthorizedActionException $e) {
             return $this->response->setStatusCode(403)->setBody($e->getMessage());
         } catch (\Throwable $e) {

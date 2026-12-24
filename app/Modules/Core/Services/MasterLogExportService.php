@@ -29,16 +29,16 @@ class MasterLogExportService
      *
      * @var list<string>
      */
-    public const ALLOWED_CSV_ROLES = ['admin_master', 'manager_so', 'manajemen'];
+    public const ALLOWED_CSV_ROLES = ['admin_master', 'manager_sales', 'manajemen'];
 
     /**
      * Peran yang diizinkan mengekspor PDF Master Log Activity.
-     * Catatan: Sesuai Tabel 2.4 SRS v12 dapat dikunci hanya ['manager_so', 'manajemen']
+     * Catatan: Sesuai Tabel 2.4 SRS v12 dapat dikunci hanya ['manager_sales', 'manajemen']
      * bila diperlukan pengujian ketat.
      *
      * @var list<string>
      */
-    public const ALLOWED_PDF_ROLES = ['admin_master', 'manager_so', 'manajemen'];
+    public const ALLOWED_PDF_ROLES = ['admin_master', 'manager_sales', 'manajemen'];
 
     /**
      * Key sensitif/kredensial yang wajib disensor dari old_values, new_values, dan payload.

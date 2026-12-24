@@ -21,11 +21,123 @@ class CreditExposureService
         'manajemen',
     ];
 
+    /**
+     * Role yang berhak membuat, mengubah, dan mengakhiri Credit Limit Sementara.
+     * (Manager Sales/SO dan Direksi/Manajemen Pimpinan)
+     */
+    public const TEMP_CREDIT_LIMIT_ROLES = [
+        'manager_sales',
+        'manajemen',
+    ];
+
     private BaseConnection $db;
 
     public function __construct(?BaseConnection $db = null)
     {
         $this->db = $db ?? Database::connect();
+    }
+
+    /**
+     * Fungsi murni penentuan status dan nilai limit kredit efektif (Asia/Jakarta, inklusif).
+     *
+     * @param array<string, mixed> $customerRow
+     * @return array{
+     *   normal_limit: string,
+     *   effective_limit: string,
+     *   temp_credit_limit: ?string,
+     *   temp_limit_start: ?string,
+     *   temp_limit_end: ?string,
+     *   temp_limit_reason: ?string,
+     *   temp_limit_set_by: ?int,
+     *   temp_limit_set_at: ?string,
+     *   temp_limit_status: string,
+     *   temp_limit_status_label: string,
+     *   is_temp_active: bool
+     * }
+     */
+    public static function resolveEffectiveCreditLimit(array $customerRow, ?string $todayYmd = null): array
+    {
+        $today       = $todayYmd !== null && trim($todayYmd) !== '' ? trim($todayYmd) : AppClock::todayWib();
+        $normalLimit = bcadd((string) ($customerRow['credit_limit'] ?? '0'), '0', 2);
+
+        $tempRaw   = $customerRow['temp_credit_limit'] ?? null;
+        $tempStart = isset($customerRow['temp_limit_start']) && trim((string) $customerRow['temp_limit_start']) !== ''
+            ? substr(trim((string) $customerRow['temp_limit_start']), 0, 10)
+            : null;
+        $tempEnd   = isset($customerRow['temp_limit_end']) && trim((string) $customerRow['temp_limit_end']) !== ''
+            ? substr(trim((string) $customerRow['temp_limit_end']), 0, 10)
+            : null;
+        $tempReason = isset($customerRow['temp_limit_reason']) && trim((string) $customerRow['temp_limit_reason']) !== ''
+            ? trim((string) $customerRow['temp_limit_reason'])
+            : null;
+        $tempSetBy = isset($customerRow['temp_limit_set_by']) && $customerRow['temp_limit_set_by'] !== null
+            ? (int) $customerRow['temp_limit_set_by']
+            : null;
+        $tempSetAt = isset($customerRow['temp_limit_set_at']) && $customerRow['temp_limit_set_at'] !== null
+            ? (string) $customerRow['temp_limit_set_at']
+            : null;
+
+        $tempLimit = ($tempRaw !== null && is_numeric((string) $tempRaw))
+            ? bcadd((string) $tempRaw, '0', 2)
+            : null;
+
+        $status      = 'NONE';
+        $statusLabel = '';
+        $isActive    = false;
+        $effective   = $normalLimit;
+
+        if ($tempLimit !== null && $tempStart !== null && $tempEnd !== null) {
+            if ($today < $tempStart) {
+                $status      = 'TERJADWAL';
+                $statusLabel = 'Terjadwal';
+            } elseif ($today >= $tempStart && $today <= $tempEnd) {
+                $status      = 'AKTIF';
+                $statusLabel = 'Aktif';
+                $isActive    = true;
+                $effective   = $tempLimit;
+            } else {
+                $status      = 'BERAKHIR';
+                $statusLabel = 'Berakhir';
+            }
+        }
+
+        return [
+            'normal_limit'            => $normalLimit,
+            'effective_limit'         => $effective,
+            'temp_credit_limit'       => $tempLimit,
+            'temp_limit_start'        => $tempStart,
+            'temp_limit_end'          => $tempEnd,
+            'temp_limit_reason'       => $tempReason,
+            'temp_limit_set_by'       => $tempSetBy,
+            'temp_limit_set_at'       => $tempSetAt,
+            'temp_limit_status'       => $status,
+            'temp_limit_status_label' => $statusLabel,
+            'is_temp_active'          => $isActive,
+        ];
+    }
+
+    /**
+     * Ambil batas kredit efektif customer pada tanggal hari ini (zona waktu Asia/Jakarta, inklusif).
+     * Jika hari ini berada di antara temp_limit_start dan temp_limit_end, pakai temp_credit_limit.
+     * Selain itu pakai credit_limit normal.
+     */
+    public function getEffectiveCreditLimit(int $customerId, ?string $todayYmd = null): string
+    {
+        if ($customerId <= 0) {
+            return '0.00';
+        }
+
+        $hasTempCols = $this->db->fieldExists('temp_credit_limit', 'customers');
+        $sql = $hasTempCols
+            ? 'SELECT credit_limit, temp_credit_limit, temp_limit_start, temp_limit_end, temp_limit_reason, temp_limit_set_by, temp_limit_set_at FROM customers WHERE id = ? LIMIT 1'
+            : 'SELECT credit_limit FROM customers WHERE id = ? LIMIT 1';
+
+        $row = $this->db->query($sql, [$customerId])->getRowArray();
+        if (! is_array($row)) {
+            return '0.00';
+        }
+
+        return self::resolveEffectiveCreditLimit($row, $todayYmd)['effective_limit'];
     }
 
     /**
@@ -36,8 +148,13 @@ class CreditExposureService
      */
     public function lockCustomerForUpdate(int $customerId): ?array
     {
+        $hasTempCols = $this->db->fieldExists('temp_credit_limit', 'customers');
+        $cols = $hasTempCols
+            ? 'id, code, name, credit_limit, payment_term_days, temp_credit_limit, temp_limit_start, temp_limit_end, temp_limit_reason, temp_limit_set_by, temp_limit_set_at, is_active'
+            : 'id, code, name, credit_limit, payment_term_days, is_active';
+
         $row = $this->db->query(
-            'SELECT id, code, name, credit_limit, payment_term_days, is_active FROM customers WHERE id = ? FOR UPDATE',
+            "SELECT {$cols} FROM customers WHERE id = ? FOR UPDATE",
             [$customerId]
         )->getRowArray();
 
@@ -196,24 +313,40 @@ class CreditExposureService
      */
     public function getCustomerSummary(int $customerId, ?int $excludeSalesOrderId = null): array
     {
+        $hasTempCols = $this->db->fieldExists('temp_credit_limit', 'customers');
+        $cols = $hasTempCols
+            ? 'id, credit_limit, payment_term_days, temp_credit_limit, temp_limit_start, temp_limit_end, temp_limit_reason, temp_limit_set_by, temp_limit_set_at'
+            : 'id, credit_limit, payment_term_days';
+
         $cust = $this->db->query(
-            'SELECT id, credit_limit, payment_term_days FROM customers WHERE id = ? LIMIT 1',
+            "SELECT {$cols} FROM customers WHERE id = ? LIMIT 1",
             [$customerId]
         )->getRowArray();
 
         if (! is_array($cust)) {
             return [
-                'customer_id'        => $customerId,
-                'credit_limit'       => '0.00',
-                'payment_term_days'  => 14,
-                'unpaid_do_exposure' => '0.00',
-                'open_so_exposure'   => '0.00',
-                'credit_exposure'    => '0.00',
-                'available_credit'   => '0.00',
-                'arrears_amount'     => '0.00',
-                'overdue_do_count'   => 0,
-                'overdue_dos'        => [],
-                'unpaid_dos'         => [],
+                'customer_id'             => $customerId,
+                'credit_limit'            => '0.00',
+                'normal_credit_limit'     => '0.00',
+                'payment_term_days'       => 14,
+                'unpaid_do_exposure'      => '0.00',
+                'open_so_exposure'        => '0.00',
+                'credit_exposure'         => '0.00',
+                'available_credit'        => '0.00',
+                'available_credit_display'=> '0.00',
+                'arrears_amount'          => '0.00',
+                'overdue_do_count'        => 0,
+                'overdue_dos'             => [],
+                'unpaid_dos'              => [],
+                'temp_credit_limit'       => null,
+                'temp_limit_start'        => null,
+                'temp_limit_end'          => null,
+                'temp_limit_reason'       => null,
+                'temp_limit_set_by'       => null,
+                'temp_limit_set_at'       => null,
+                'temp_limit_status'       => 'NONE',
+                'temp_limit_status_label' => '',
+                'is_temp_active'          => false,
             ];
         }
 
@@ -263,22 +396,35 @@ class CreditExposureService
             }
         }
 
-        $limit          = bcadd((string) ($cust['credit_limit'] ?? '0'), '0', 2);
+        $limitInfo      = self::resolveEffectiveCreditLimit($cust);
+        $limit          = $this->getEffectiveCreditLimit($customerId);
         $creditExposure = bcadd($unpaidDoExposure, $openSoExposure, 2);
         $available      = bcsub($limit, $creditExposure, 2);
+        $availDisplay   = bccomp($available, '0.00', 2) > 0 ? $available : '0.00';
 
         return [
-            'customer_id'        => $customerId,
-            'credit_limit'       => $limit,
-            'payment_term_days'  => (int) ($cust['payment_term_days'] ?? 14),
-            'unpaid_do_exposure' => $unpaidDoExposure,
-            'open_so_exposure'   => $openSoExposure,
-            'credit_exposure'    => $creditExposure,
-            'available_credit'   => $available,
-            'arrears_amount'     => $arrearsAmount,
-            'overdue_do_count'   => count($overdueDos),
-            'overdue_dos'        => $overdueDos,
-            'unpaid_dos'         => $unpaidDos,
+            'customer_id'              => $customerId,
+            'credit_limit'             => $limit,
+            'normal_credit_limit'      => $limitInfo['normal_limit'],
+            'payment_term_days'        => (int) ($cust['payment_term_days'] ?? 14),
+            'unpaid_do_exposure'       => $unpaidDoExposure,
+            'open_so_exposure'         => $openSoExposure,
+            'credit_exposure'          => $creditExposure,
+            'available_credit'         => $available,
+            'available_credit_display' => $availDisplay,
+            'arrears_amount'           => $arrearsAmount,
+            'overdue_do_count'         => count($overdueDos),
+            'overdue_dos'              => $overdueDos,
+            'unpaid_dos'               => $unpaidDos,
+            'temp_credit_limit'        => $limitInfo['temp_credit_limit'],
+            'temp_limit_start'         => $limitInfo['temp_limit_start'],
+            'temp_limit_end'           => $limitInfo['temp_limit_end'],
+            'temp_limit_reason'        => $limitInfo['temp_limit_reason'],
+            'temp_limit_set_by'        => $limitInfo['temp_limit_set_by'],
+            'temp_limit_set_at'        => $limitInfo['temp_limit_set_at'],
+            'temp_limit_status'        => $limitInfo['temp_limit_status'],
+            'temp_limit_status_label'  => $limitInfo['temp_limit_status_label'],
+            'is_temp_active'           => $limitInfo['is_temp_active'],
         ];
     }
 

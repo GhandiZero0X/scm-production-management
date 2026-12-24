@@ -31,9 +31,9 @@ class SalesReturnController extends BaseController
         return view('D1/sales_returns/index', [
             'pageTitle'   => 'Daftar Retur Penjualan',
             'roleCode'    => $role,
-            'activeMenu'  => $role === 'manager_so' ? 'mso_ret_list' : 'sales_returns',
+            'activeMenu'  => $role === 'manager_sales' ? 'mso_ret_list' : 'sales_returns',
             'breadcrumbs' => [
-                ['label' => $role === 'manager_so' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_so' ? 'dashboard/manager-so' : 'dashboard/sales')],
+                ['label' => $role === 'manager_sales' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_sales' ? 'dashboard/manager-so' : 'dashboard/sales')],
                 ['label' => 'Retur Penjualan'],
             ],
             'returns'     => $returns,
@@ -72,9 +72,9 @@ class SalesReturnController extends BaseController
         return view('D1/sales_returns/show', [
             'pageTitle'   => $return['return_number'],
             'roleCode'    => $role,
-            'activeMenu'  => $role === 'manager_so' ? 'mso_ret_list' : 'sales_returns',
+            'activeMenu'  => $role === 'manager_sales' ? 'mso_ret_list' : 'sales_returns',
             'breadcrumbs' => [
-                ['label' => $role === 'manager_so' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_so' ? 'dashboard/manager-so' : 'dashboard/sales')],
+                ['label' => $role === 'manager_sales' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_sales' ? 'dashboard/manager-so' : 'dashboard/sales')],
                 ['label' => 'Retur Penjualan', 'url' => site_url('sales/returns')],
                 ['label' => $return['return_number']],
             ],
@@ -126,8 +126,36 @@ class SalesReturnController extends BaseController
         ]);
 
         $filename = 'retur_penjualan_' . ((string) ($return['return_number'] ?? $id)) . '.pdf';
+        $canonicalData = [
+            'entity'        => 'sales_returns',
+            'id'            => $id,
+            'return_number' => (string) ($return['return_number'] ?? ''),
+            'status'        => (string) ($return['status'] ?? ''),
+            'claim_notes'   => (string) ($return['claim_notes'] ?? ''),
+            'qc_by'         => (string) ($return['qc_verified_by'] ?? ''),
+            'qc_at'         => (string) ($return['qc_verified_at'] ?? ''),
+            'approved_by'   => (string) ($return['approved_by'] ?? ''),
+            'approved_at'   => (string) ($return['approved_at'] ?? ''),
+            'updated_at'    => (string) ($return['updated_at'] ?? ''),
+            'items'         => array_map(static fn(array $it): array => [
+                'id'                  => (int) ($it['id'] ?? 0),
+                'qty_return'          => (string) ($it['qty_return'] ?? '0'),
+                'qty_received_defect' => (string) ($it['qty_received_defect'] ?? '0'),
+                'qty_replaced'        => (string) ($it['qty_replaced'] ?? '0'),
+            ], $items),
+        ];
 
-        return \App\Modules\D1\Services\D1PdfExportService::responseSalesReturnDetail($this->response, $return, $items, $filename);
+        $verifSvc = new \App\Services\DocumentVerificationService();
+        $issued   = $verifSvc->issueOrGetPdf(
+            'sales_returns',
+            $id,
+            (string) ($return['return_number'] ?? $id),
+            $canonicalData,
+            static fn(): string => \App\Modules\D1\Services\D1PdfExportService::renderSalesReturnDetailBytes($return, $items),
+            (int) (session()->get('user_id') ?? 0) ?: null
+        );
+
+        return \App\Modules\D1\Services\D1PdfExportService::streamInlinePdfBytes($this->response, $issued['bytes'], $filename);
     }
 
     public function create()
@@ -232,7 +260,7 @@ class SalesReturnController extends BaseController
 
     public function approvalQueue()
     {
-        if ((string) session()->get('role_code') !== 'manager_so') {
+        if ((string) session()->get('role_code') !== 'manager_sales') {
             return redirect()->to(site_url('sales/returns'))->with('error', 'VAL-052: Hanya Manager SO yang dapat menyetujui retur.');
         }
 
@@ -260,7 +288,7 @@ class SalesReturnController extends BaseController
 
         return view('D1/sales_returns/approval', [
             'pageTitle'   => 'Antrean Approval Retur Verified Defect',
-            'roleCode'    => 'manager_so',
+            'roleCode'    => 'manager_sales',
             'activeMenu'  => 'mso_return_approval',
             'breadcrumbs' => [
                 ['label' => 'Manager SO', 'url' => site_url('dashboard/manager-so')],
@@ -272,7 +300,7 @@ class SalesReturnController extends BaseController
 
     public function approve(int $id)
     {
-        if ((string) session()->get('role_code') !== 'manager_so') {
+        if ((string) session()->get('role_code') !== 'manager_sales') {
             return redirect()->to(site_url('sales/returns'))->with('error', 'VAL-052: Anda tidak memiliki hak akses untuk menyetujui retur.');
         }
 

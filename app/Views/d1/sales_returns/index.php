@@ -53,7 +53,7 @@ $roleCode = $roleCode ?? 'sales';
                             default                 => 'jfn-chip-blue',
                         };
                         $soUrl = ! empty($r['sales_order_id'])
-                            ? site_url(($roleCode === 'manager_so' ? 'manager-so/so-approval/' : 'sales/orders/') . $r['sales_order_id'])
+                            ? site_url(($roleCode === 'manager_sales' ? 'manager-so/so-approval/' : 'sales/orders/') . $r['sales_order_id'])
                             : '';
                         ?>
                         <tr>

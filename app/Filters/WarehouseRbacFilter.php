@@ -27,7 +27,7 @@ class WarehouseRbacFilter implements FilterInterface
     private const DEFAULT_READ_ROLES = [
         'admin_master',
         'sales',
-        'manager_so',
+        'manager_sales',
         'ppic_manager',
         'production',
         'warehouse',

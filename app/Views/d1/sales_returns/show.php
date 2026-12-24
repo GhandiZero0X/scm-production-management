@@ -33,8 +33,8 @@ if ($rcvSnap !== '' && $subAt !== '') {
 <div class="jfn-page-header">
     <div>
         <?php
-        $backUrl   = (($roleCode ?? '') === 'manager_so' && $st === 'Verified Defect') ? site_url('manager-so/return-approval') : site_url('sales/returns');
-        $backLabel = (($roleCode ?? '') === 'manager_so' && $st === 'Verified Defect') ? 'Kembali ke Antrean Retur' : 'Kembali ke Retur Penjualan';
+        $backUrl   = (($roleCode ?? '') === 'manager_sales' && $st === 'Verified Defect') ? site_url('manager-so/return-approval') : site_url('sales/returns');
+        $backLabel = (($roleCode ?? '') === 'manager_sales' && $st === 'Verified Defect') ? 'Kembali ke Antrean Retur' : 'Kembali ke Retur Penjualan';
         ?>
         <a href="<?= $backUrl ?>" class="btn-jfn-ghost btn-jfn-sm mb-2">
             <i class="bi bi-arrow-left"></i> <?= $backLabel ?>
@@ -50,7 +50,7 @@ if ($rcvSnap !== '' && $subAt !== '') {
                 <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
             </a>
         <?php endif; ?>
-        <?php if (($roleCode ?? '') === 'manager_so' && $st === 'Verified Defect'): ?>
+        <?php if (($roleCode ?? '') === 'manager_sales' && $st === 'Verified Defect'): ?>
             <form method="post" action="<?= site_url('manager-so/return-approval/' . $ret['id'] . '/approve') ?>" class="d-inline js-confirm-form"
                 data-confirm-title="Konfirmasi ACC Retur Defect"
                 data-confirm-msg="Setujui pengajuan retur <?= esc((string) $ret['return_number']) ?>? Status akan menjadi Approved dan diteruskan ke Gudang (WH-DEFECT).">

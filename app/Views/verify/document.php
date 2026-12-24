@@ -87,13 +87,23 @@ $isValid = ! empty($result['valid']);
         <div class="verify-badge <?= $isValid ? 'is-valid' : 'is-invalid' ?>">
             <i class="bi <?= $isValid ? 'bi-patch-check-fill' : 'bi-x-octagon-fill' ?> fs-3"></i>
             <div>
-                <div class="fw-bold"><?= $isValid ? 'DOKUMEN SAH & TERVERIFIKASI' : 'VERIFIKASI TIDAK VALID' ?></div>
-                <div style="font-size: 0.82rem;"><?= esc((string) ($result['reason'] ?? '')) ?></div>
+                <div class="fw-bold"><?= $isValid ? 'DOKUMEN TERDAFTAR DI SISTEM' : 'Dokumen Tidak Valid' ?></div>
+                <div style="font-size: 0.82rem;"><?= esc($isValid ? (string) ($result['reason'] ?? '') : 'File tidak dapat diverifikasi oleh sistem.') ?></div>
             </div>
         </div>
 
-        <div class="p-4">
-            <?php if (! empty($result['document_number'])): ?>
+        <?php if ($isValid): ?>
+            <div class="px-4 pt-3">
+                <div class="alert alert-info py-2 px-3 mb-0" style="font-size: 0.82rem;">
+                    <i class="bi bi-info-circle-fill me-1"></i>
+                    Halaman QR ini hanya memastikan dokumen <strong>terdaftar</strong> di sistem.
+                    Keaslian isi file PDF (pencocokan hash SHA-256) dicek melalui halaman
+                    <strong><a href="<?= site_url('verify-documents') ?>" class="alert-link">Verifikasi Dokumen</a></strong>
+                    (khusus Manager Sales &amp; Direksi/Manajemen).
+                </div>
+            </div>
+
+            <div class="p-4">
                 <div class="kv-row">
                     <span class="kv-label">Jenis Dokumen</span>
                     <span class="kv-val"><?= esc((string) ($result['entity_label'] ?? '-')) ?></span>
@@ -118,16 +128,14 @@ $isValid = ! empty($result['valid']);
                     <span class="kv-label">Waktu Tanda Tangan</span>
                     <span class="kv-val font-monospace"><?= esc((string) ($result['signed_at'] ?? '-')) ?></span>
                 </div>
-                <?php if ($isValid && ! empty($result['verify_code'])): ?>
+                <?php if (! empty($result['verify_code'])): ?>
                     <div class="kv-row">
                         <span class="kv-label">Kode Verifikasi</span>
                         <span class="kv-val font-monospace"><?= esc((string) $result['verify_code']) ?></span>
                     </div>
                 <?php endif; ?>
-            <?php else: ?>
-                <p class="text-center text-muted mb-0">QR Code yang dipindai tidak merujuk pada dokumen resmi yang valid.</p>
-            <?php endif; ?>
-        </div>
+            </div>
+        <?php endif; ?>
 
         <div class="px-4 py-3 bg-light border-top text-center text-muted" style="font-size: 0.75rem;">
             Waktu verifikasi dicek secara real-time dari basis data PT Jatim Food Nusantara (Asia/Jakarta).

@@ -78,9 +78,11 @@ $routes->group('admin', ['filter' => 'admin_master'], static function (RouteColl
 
 $routes->post('master/users/(:num)/reset-totp', '\Modules\Core\Controllers\Admin\UserMasterController::resetTotp/$1', ['filter' => 'admin_master', 'as' => 'master.users.reset_totp']);
 
-// Detail Kredit Customer & Ubah credit_limit (khusus Direksi/Manajemen Pimpinan)
-$routes->get('master/customers/(:num)/credit', '\Modules\Core\Controllers\Admin\CustomerMasterController::edit/$1', ['filter' => 'd1_pricing_rbac:err=VAL-029,manajemen', 'as' => 'master.customers.credit']);
+// Detail Kredit Customer, Ubah credit_limit permanen (Direksi/Manajemen Pimpinan), & Limit Sementara (Manager Sales & Direksi)
+$routes->get('master/customers/(:num)/credit', '\Modules\Core\Controllers\Admin\CustomerMasterController::edit/$1', ['filter' => 'd1_pricing_rbac:err=VAL-029,manager_sales,manajemen', 'as' => 'master.customers.credit']);
 $routes->post('master/customers/(:num)/credit-limit', '\Modules\Core\Controllers\Admin\CustomerMasterController::updateCreditLimit/$1', ['filter' => 'd1_pricing_rbac:err=VAL-029,manajemen', 'as' => 'master.customers.credit_limit']);
+$routes->post('master/customers/(:num)/temp-credit-limit', '\Modules\Core\Controllers\Admin\CustomerMasterController::updateTempCreditLimit/$1', ['filter' => 'd1_pricing_rbac:err=VAL-029,manager_sales,manajemen', 'as' => 'master.customers.temp_credit_limit']);
+$routes->post('master/customers/(:num)/temp-credit-limit/end', '\Modules\Core\Controllers\Admin\CustomerMasterController::endTempCreditLimit/$1', ['filter' => 'd1_pricing_rbac:err=VAL-029,manager_sales,manajemen', 'as' => 'master.customers.temp_credit_limit.end']);
 
 $routes->group('master/export', ['filter' => 'auth'], static function (RouteCollection $routes) {
     $routes->get('(:segment)', '\Modules\Core\Controllers\Admin\MasterDataExportController::export/$1', ['as' => 'master.export']);
@@ -94,6 +96,13 @@ $routes->group('audit', ['filter' => 'auth'], static function (RouteCollection $
     $routes->get('logs/export/csv', '\Modules\Core\Controllers\Admin\AuditLogController::exportCsv', ['as' => 'audit.logs.export.csv']);
     $routes->get('logs/export/pdf', '\Modules\Core\Controllers\Admin\AuditLogController::exportPdf', ['as' => 'audit.logs.export.pdf']);
     $routes->get('logs/export', '\Modules\Core\Controllers\Admin\AuditLogController::export', ['as' => 'audit.logs.export.auto']);
+});
+
+// Verifikasi Dokumen (khusus Manager Sales & Direksi/Manajemen)
+$routes->group('verify-documents', ['filter' => 'd1_pricing_rbac:err=VAL-029,manager_sales,manajemen'], static function (RouteCollection $routes) {
+    $routes->get('/', '\Modules\Core\Controllers\DocumentVerificationPageController::index', ['as' => 'verify.documents.index']);
+    $routes->post('check', '\Modules\Core\Controllers\DocumentVerificationPageController::checkUpload', ['as' => 'verify.documents.check']);
+    $routes->get('pdf/(:segment)/(:num)', '\Modules\Core\Controllers\DocumentVerificationPageController::officialPdf/$1/$2', ['as' => 'verify.documents.pdf']);
 });
 
 $routes->group('api/v1', ['filter' => 'admin_master'], static function (RouteCollection $routes) {
@@ -131,7 +140,7 @@ $routes->get('notifications/poll', '\Modules\Core\Controllers\RoleNotificationCo
 // untuk Sales (d1.so.create) dan Admin Master (sys.master.manage,
 // pengelola master customer di web).
 $routes->group('api/v1', static function (RouteCollection $routes) {
-    $masterReadFilter = 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics';
+    $masterReadFilter = 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_sales,ppic_manager,production,warehouse,qc_inspector,logistics';
 
     $routes->get('customers', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::customersIndex', ['filter' => $masterReadFilter]);
     $routes->get('customers/(:num)', '\Modules\Core\Controllers\Api\V1\MasterDataApiController::customerShow/$1', ['filter' => $masterReadFilter]);

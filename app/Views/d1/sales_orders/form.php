@@ -167,13 +167,13 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
                 </div>
                 <div class="col-md-3">
                     <div class="p-3 border" style="background-color:#F8FAFC; border-radius:4px;">
-                        <div class="jfn-caption">Eksposur Berjalan</div>
+                        <div class="jfn-caption">Limit Terpakai Saat Ini (Piutang)</div>
                         <div class="fw-bold jfn-mono" id="soCredExposure">Rp 0</div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="p-3 border" style="background-color:#F8FAFC; border-radius:4px;">
-                        <div class="jfn-caption">Proyeksi Setelah SO Ini</div>
+                        <div class="jfn-caption">Limit Terpakai Setelah SO Ini</div>
                         <div class="fw-bold jfn-mono" id="soCredProjected">Rp 0</div>
                     </div>
                 </div>

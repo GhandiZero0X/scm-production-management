@@ -53,9 +53,9 @@ class SalesOrderController extends BaseController
         return view('D1/sales_orders/index', [
             'pageTitle'        => 'Daftar Sales Order',
             'roleCode'         => $role,
-            'activeMenu'       => $role === 'manager_so' ? 'mso_so_list' : 'sales_so',
+            'activeMenu'       => $role === 'manager_sales' ? 'mso_so_list' : 'sales_so',
             'breadcrumbs'      => [
-                ['label' => $role === 'manager_so' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_so' ? 'dashboard/manager-so' : 'dashboard/sales')],
+                ['label' => $role === 'manager_sales' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_sales' ? 'dashboard/manager-so' : 'dashboard/sales')],
                 ['label' => 'Daftar SO'],
             ],
             'stats'            => $this->repo->getKpiStats(),
@@ -126,7 +126,7 @@ class SalesOrderController extends BaseController
             return redirect()->to(site_url('sales/orders'))->with('error', 'Data Sales Order tidak ditemukan.');
         }
 
-        $listUrl = $role === 'manager_so' ? site_url('manager-so/sales-orders') : site_url('sales/orders');
+        $listUrl = $role === 'manager_sales' ? site_url('manager-so/sales-orders') : site_url('sales/orders');
         $perms   = (array) (session()->get('permissions') ?? []);
         $canConfirmPayment = strtolower(trim($role)) === 'sales' || in_array('d1.payment.confirm', $perms, true);
 
@@ -138,9 +138,9 @@ class SalesOrderController extends BaseController
         return view('D1/sales_orders/show', [
             'pageTitle'         => $order['so_number'],
             'roleCode'          => $role,
-            'activeMenu'        => $role === 'manager_so' ? 'mso_so_list' : 'sales_so',
+            'activeMenu'        => $role === 'manager_sales' ? 'mso_so_list' : 'sales_so',
             'breadcrumbs'       => [
-                ['label' => $role === 'manager_so' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_so' ? 'dashboard/manager-so' : 'dashboard/sales')],
+                ['label' => $role === 'manager_sales' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_sales' ? 'dashboard/manager-so' : 'dashboard/sales')],
                 ['label' => 'Daftar SO', 'url' => $listUrl],
                 ['label' => $order['so_number']],
             ],
@@ -352,7 +352,36 @@ class SalesOrderController extends BaseController
         ]);
 
         $filename = 'sales_order_' . ((string) ($order['so_number'] ?? $id)) . '.pdf';
+        $canonicalData = [
+            'entity'       => 'sales_orders',
+            'id'           => $id,
+            'so_number'    => (string) ($order['so_number'] ?? ''),
+            'so_date'      => (string) ($order['so_date'] ?? ''),
+            'status'       => (string) ($order['status'] ?? ''),
+            'gross_amount' => (string) ($order['gross_amount'] ?? '0'),
+            'discount'     => (string) ($order['total_discount_amount'] ?? '0'),
+            'net_amount'   => (string) ($order['net_amount'] ?? '0'),
+            'approved_by'  => (string) ($order['approved_by'] ?? ''),
+            'approved_at'  => (string) ($order['approved_at'] ?? ''),
+            'updated_at'   => (string) ($order['updated_at'] ?? ''),
+            'items'        => array_map(static fn(array $it): array => [
+                'id'            => (int) ($it['id'] ?? 0),
+                'qty_ordered'   => (string) ($it['qty_ordered'] ?? '0'),
+                'qty_delivered' => (string) ($it['qty_delivered'] ?? '0'),
+                'subtotal_net'  => (string) ($it['subtotal_net'] ?? '0'),
+            ], is_array($order['items'] ?? null) ? $order['items'] : []),
+        ];
 
-        return \App\Modules\D1\Services\D1PdfExportService::responseSalesOrderDetail($this->response, $order, $filename);
+        $verifSvc = new \App\Services\DocumentVerificationService();
+        $issued   = $verifSvc->issueOrGetPdf(
+            'sales_orders',
+            $id,
+            (string) ($order['so_number'] ?? $id),
+            $canonicalData,
+            static fn(): string => \App\Modules\D1\Services\D1PdfExportService::renderSalesOrderDetailBytes($order),
+            (int) (session()->get('user_id') ?? 0) ?: null
+        );
+
+        return \App\Modules\D1\Services\D1PdfExportService::streamInlinePdfBytes($this->response, $issued['bytes'], $filename);
     }
 }
