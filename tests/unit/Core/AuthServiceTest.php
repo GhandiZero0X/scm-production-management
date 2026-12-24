@@ -502,11 +502,11 @@ final class AuthServiceTest extends CIUnitTestCase
 
             // Restore locked state for step 3
             $session->set(array_merge($login1['session_data'], [
-                'login_started_at'    => time() - 120,
-                'last_activity'       => time() - 35,
+                'login_started_at'    => $this->nowTs - 120,
+                'last_activity'       => $this->nowTs - 35,
                 'lock_screen_enabled' => true,
                 'screen_locked'       => true,
-                'locked_at'           => time() - 5,
+                'locked_at'           => $this->nowTs - 5,
             ]));
             $session->remove('lock_return_url');
 
@@ -528,8 +528,8 @@ final class AuthServiceTest extends CIUnitTestCase
 
             // 5. Absolute > 86400s even while screen_locked === true -> LOGGED OUT & clears active_session_token
             $session->set(array_merge($login1['session_data'], [
-                'login_started_at' => time() - 86401,
-                'last_activity'    => time() - 10,
+                'login_started_at' => $this->nowTs - 86401,
+                'last_activity'    => $this->nowTs - 10,
                 'screen_locked'    => true,
             ]));
             $webReq = new IncomingRequest($appConfig, new SiteURI($appConfig, 'dashboard/sales'), null, new UserAgent());
@@ -543,8 +543,8 @@ final class AuthServiceTest extends CIUnitTestCase
             $loginOld = $service->verifyMfa(2, 'pin', '123456', false);
             $service->verifyMfa(2, 'pin', '123456', false); // device 2 supersedes device 1
             $session->set(array_merge($loginOld['session_data'], [
-                'login_started_at' => time() - 60,
-                'last_activity'    => time() - 50,
+                'login_started_at' => $this->nowTs - 60,
+                'last_activity'    => $this->nowTs - 50,
                 'screen_locked'    => true,
             ]));
             $concurrentReq = new IncomingRequest($appConfig, new SiteURI($appConfig, 'dashboard/sales'), null, new UserAgent());
