@@ -485,10 +485,10 @@ $initialChartPayload = [
       </div>
 
       <?php if (in_array($roleCode ?? '', ['warehouse', 'ppic_manager'], true)): ?>
-        <a id="btnExportCsv"
-           href="<?= site_url('warehouse/dashboard/export/csv' . ($activeFilter !== 'all' ? '?age_filter=' . urlencode($activeFilter) : '')) ?>"
+        <a id="btnExportExcel"
+           href="<?= site_url('warehouse/dashboard/export/xlsx' . ($activeFilter !== 'all' ? '?age_filter=' . urlencode($activeFilter) : '')) ?>"
            class="btn-jfn-secondary btn-jfn-sm">
-          Export CSV
+          <i class="bi bi-file-earmark-excel"></i> Export Excel
         </a>
         <a id="btnExportPdf"
            href="<?= site_url('warehouse/dashboard/export/pdf' . ($activeFilter !== 'all' ? '?age_filter=' . urlencode($activeFilter) : '')) ?>"
@@ -881,7 +881,7 @@ $initialChartPayload = [
     const tbody = document.getElementById('whMonitoringTbody');
     const emptyRow = document.getElementById('whMonitoringEmptyRow');
     const limitNote = document.getElementById('whMonitoringLimitNote');
-    const csvLink = document.getElementById('btnExportCsv');
+    const excelLink = document.getElementById('btnExportExcel');
     const pdfLink = document.getElementById('btnExportPdf');
 
     function applyAgeFilter(filterVal) {
@@ -924,8 +924,8 @@ $initialChartPayload = [
       }
 
       const qs = filterVal !== 'all' ? `?age_filter=${encodeURIComponent(filterVal)}` : '';
-      if (csvLink) {
-        csvLink.href = `${csvLink.href.split('?')[0]}${qs}`;
+      if (excelLink) {
+        excelLink.href = `${excelLink.href.split('?')[0]}${qs}`;
       }
       if (pdfLink) {
         pdfLink.href = `${pdfLink.href.split('?')[0]}${qs}`;
