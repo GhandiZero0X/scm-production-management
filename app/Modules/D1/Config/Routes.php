@@ -20,10 +20,10 @@ use CodeIgniter\Router\RouteCollection;
 // Dashboard Sales & Manager SO (Domain D1)
 // -----------------------------------------------------------------------------
 $routes->get('dashboard/sales', [SalesDashboardController::class, 'index'], [
-    'filter' => 'd1_pricing_rbac:err=VAL-019,sales,manager_so,admin_master',
+    'filter' => 'd1_pricing_rbac:err=VAL-019,sales,manager_sales,admin_master',
 ]);
 $routes->get('sales/dashboard', static fn() => redirect()->to(site_url('dashboard/sales')), [
-    'filter' => 'd1_pricing_rbac:err=VAL-019,sales,manager_so,admin_master',
+    'filter' => 'd1_pricing_rbac:err=VAL-019,sales,manager_sales,admin_master',
 ]);
 
 $routes->get('dashboard/manajemen', [ManajemenDashboardController::class, 'index'], [
@@ -34,10 +34,10 @@ $routes->get('manajemen/dashboard', static fn() => redirect()->to(site_url('dash
 ]);
 
 $routes->get('dashboard/manager-so', [ManagerDashboardController::class, 'index'], [
-    'filter' => 'd1_pricing_rbac:err=VAL-019,manager_so,manajemen,admin_master',
+    'filter' => 'd1_pricing_rbac:err=VAL-019,manager_sales,manajemen,admin_master',
 ]);
 $routes->get('manager-so/dashboard', static fn() => redirect()->to(site_url('dashboard/manager-so')), [
-    'filter' => 'd1_pricing_rbac:err=VAL-019,manager_so,manajemen,admin_master',
+    'filter' => 'd1_pricing_rbac:err=VAL-019,manager_sales,manajemen,admin_master',
 ]);
 
 // -----------------------------------------------------------------------------
@@ -45,7 +45,7 @@ $routes->get('manager-so/dashboard', static fn() => redirect()->to(site_url('das
 // RBAC: Tulis hanya admin_master; Baca sesuai SRS Tabel 2.3 (VAL-019)
 // -----------------------------------------------------------------------------
 $routes->group('master/selling-prices', static function (RouteCollection $routes): void {
-    $readFilter  = 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics';
+    $readFilter  = 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_sales,ppic_manager,production,warehouse,qc_inspector,logistics';
     $writeFilter = 'd1_pricing_rbac:err=VAL-019,admin_master';
 
     $routes->get('/', [SellingPriceController::class, 'index'], ['filter' => $readFilter]);
@@ -61,11 +61,11 @@ $routes->group('master/selling-prices', static function (RouteCollection $routes
 
 // -----------------------------------------------------------------------------
 // Master Harga Khusus Reject (UC-05 / FR-D1-04)
-// RBAC: admin_master (CRUD), manager_so (CRU), sales (R) (VAL-029)
+// RBAC: admin_master (CRUD), manager_sales (CRU), sales (R) (VAL-029)
 // -----------------------------------------------------------------------------
 $routes->group('master/reject-prices', static function (RouteCollection $routes): void {
-    $readFilter   = 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so,sales';
-    $writeFilter  = 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so';
+    $readFilter   = 'd1_pricing_rbac:err=VAL-029,admin_master,manager_sales,sales';
+    $writeFilter  = 'd1_pricing_rbac:err=VAL-029,admin_master,manager_sales';
     $deleteFilter = 'd1_pricing_rbac:err=VAL-029,admin_master';
 
     $routes->get('/', [RejectPriceController::class, 'index'], ['filter' => $readFilter]);
@@ -80,11 +80,11 @@ $routes->group('master/reject-prices', static function (RouteCollection $routes)
 
 // -----------------------------------------------------------------------------
 // Master Skema Diskon Bertingkat (UC-05 / FR-D1-02)
-// RBAC: admin_master (CRUD), manager_so (CRU), sales (R) (VAL-029)
+// RBAC: admin_master (CRUD), manager_sales (CRU), sales (R) (VAL-029)
 // -----------------------------------------------------------------------------
 $routes->group('master/discount-schemes', static function (RouteCollection $routes): void {
-    $readFilter   = 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so,sales';
-    $writeFilter  = 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so';
+    $readFilter   = 'd1_pricing_rbac:err=VAL-029,admin_master,manager_sales,sales';
+    $writeFilter  = 'd1_pricing_rbac:err=VAL-029,admin_master,manager_sales';
     $deleteFilter = 'd1_pricing_rbac:err=VAL-029,admin_master';
 
     $routes->get('/', [DiscountSchemeController::class, 'index'], ['filter' => $readFilter]);
@@ -106,34 +106,34 @@ $routes->get('admin/selling-prices', static fn() => redirect()->to(site_url('mas
 $routes->get('admin/reject-prices', static fn() => redirect()->to(site_url('master/reject-prices')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master']);
 $routes->get('admin/discount-schemes', static fn() => redirect()->to(site_url('master/discount-schemes')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master']);
 
-$routes->get('manager-so/discount-schemes', static fn() => redirect()->to(site_url('master/discount-schemes')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so']);
-$routes->get('manager-so/reject-prices', static fn() => redirect()->to(site_url('master/reject-prices')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so']);
+$routes->get('manager-so/discount-schemes', static fn() => redirect()->to(site_url('master/discount-schemes')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_sales']);
+$routes->get('manager-so/reject-prices', static fn() => redirect()->to(site_url('master/reject-prices')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_sales']);
 
-$routes->get('sales/master/discount-schemes', static fn() => redirect()->to(site_url('master/discount-schemes')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so,sales']);
-$routes->get('sales/master/reject-prices', static fn() => redirect()->to(site_url('master/reject-prices')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_so,sales']);
+$routes->get('sales/master/discount-schemes', static fn() => redirect()->to(site_url('master/discount-schemes')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_sales,sales']);
+$routes->get('sales/master/reject-prices', static fn() => redirect()->to(site_url('master/reject-prices')), ['filter' => 'd1_pricing_rbac:err=VAL-029,admin_master,manager_sales,sales']);
 
 // Master Data Read-Only untuk Sales Staff (UC-03 / FR-D1-01) — memakai ulang controller Admin
-$routes->get('sales/master/customers', '\Modules\Core\Controllers\Admin\CustomerMasterController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,manajemen,ppic_manager,production,warehouse,qc_inspector,logistics']);
-$routes->get('sales/master/items-fg', '\Modules\Core\Controllers\Admin\ItemMasterController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics']);
-$routes->get('sales/master/unit-conversions', '\Modules\Core\Controllers\Admin\UnitConversionController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_so,ppic_manager,production,warehouse,qc_inspector,logistics']);
+$routes->get('sales/master/customers', '\Modules\Core\Controllers\Admin\CustomerMasterController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_sales,manajemen,ppic_manager,production,warehouse,qc_inspector,logistics']);
+$routes->get('sales/master/items-fg', '\Modules\Core\Controllers\Admin\ItemMasterController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_sales,ppic_manager,production,warehouse,qc_inspector,logistics']);
+$routes->get('sales/master/unit-conversions', '\Modules\Core\Controllers\Admin\UnitConversionController::index', ['filter' => 'd1_pricing_rbac:err=VAL-019,admin_master,sales,manager_sales,ppic_manager,production,warehouse,qc_inspector,logistics']);
 
 // Laporan Penjualan & Status Pemenuhan SO (UC-26 / FR-D1-10 & FR-D1-13)
-$routes->get('reports/sales', 'SalesReportController::sales', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_so,manajemen,admin_master']);
-$routes->get('reports/sales/export-pdf', 'SalesReportController::exportSalesPdf', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_so,manajemen,admin_master']);
-$routes->get('reports/sales/export-csv', 'SalesReportController::exportSalesCsv', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_so,manajemen,admin_master']);
-$routes->get('reports/so-status', 'SalesReportController::soStatus', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_so,manajemen,admin_master']);
-$routes->get('reports/so-status/export-pdf', 'SalesReportController::exportSoStatusPdf', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_so,manajemen,admin_master']);
-$routes->get('reports/so-status/export-csv', 'SalesReportController::exportSoStatusCsv', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_so,manajemen,admin_master']);
-$routes->get('reports/profit-loss', 'SalesReportController::profitLoss', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,manager_so,manajemen,admin_master']);
-$routes->get('reports/profit-loss/export-pdf', 'SalesReportController::exportProfitLossPdf', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,manager_so,manajemen,admin_master']);
-$routes->get('reports/profit-loss/export-csv', 'SalesReportController::exportProfitLossCsv', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,manager_so,manajemen,admin_master']);
+$routes->get('reports/sales', 'SalesReportController::sales', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
+$routes->get('reports/sales/export-pdf', 'SalesReportController::exportSalesPdf', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
+$routes->get('reports/sales/export-csv', 'SalesReportController::exportSalesCsv', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
+$routes->get('reports/so-status', 'SalesReportController::soStatus', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
+$routes->get('reports/so-status/export-pdf', 'SalesReportController::exportSoStatusPdf', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
+$routes->get('reports/so-status/export-csv', 'SalesReportController::exportSoStatusCsv', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,sales,manager_sales,manajemen,admin_master']);
+$routes->get('reports/profit-loss', 'SalesReportController::profitLoss', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,manager_sales,manajemen,admin_master']);
+$routes->get('reports/profit-loss/export-pdf', 'SalesReportController::exportProfitLossPdf', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,manager_sales,manajemen,admin_master']);
+$routes->get('reports/profit-loss/export-csv', 'SalesReportController::exportProfitLossCsv', ['namespace' => 'App\Modules\D1\Controllers', 'filter' => 'd1_pricing_rbac:err=VAL-003,manager_sales,manajemen,admin_master']);
 
 // -----------------------------------------------------------------------------
 // Sales Order, SO Reject (SO-REJ), Retur (RET) & Approval
 // -----------------------------------------------------------------------------
 $routes->group('sales', [
     'namespace' => 'App\Modules\D1\Controllers',
-    'filter'    => 'd1_pricing_rbac:err=VAL-019,sales,manager_so,manajemen,admin_master',
+    'filter'    => 'd1_pricing_rbac:err=VAL-019,sales,manager_sales,manajemen,admin_master',
 ], static function (RouteCollection $routes): void {
     $routes->get('orders', 'SalesOrderController::index');
     $routes->get('orders/create', 'SalesOrderController::create');
@@ -161,7 +161,7 @@ $routes->group('sales', [
 
 $routes->group('manager-so', [
     'namespace' => 'App\Modules\D1\Controllers',
-    'filter'    => 'd1_pricing_rbac:err=VAL-019,manager_so,manajemen,admin_master',
+    'filter'    => 'd1_pricing_rbac:err=VAL-019,manager_sales,manajemen,admin_master',
 ], static function (RouteCollection $routes): void {
     $routes->get('sales-orders', 'SalesOrderController::index');
     $routes->get('so-approval', 'SoApprovalController::index');

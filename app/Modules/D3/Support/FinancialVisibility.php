@@ -19,7 +19,7 @@ final class FinancialVisibility
         'ppic_manager',
         'admin_master',
         'manajemen',
-        'manager_so',
+        'manager_sales',
     ];
 
     /** @var list<string> */

@@ -97,7 +97,7 @@ final class D1PdfExportService
 
         return match ($role) {
             'manajemen'  => 'MANAJEMEN & DIREKSI',
-            'manager_so' => 'DIVISI PENJUALAN & APPROVAL SO',
+            'manager_sales' => 'DIVISI PENJUALAN & APPROVAL SO',
             'sales'      => 'DIVISI PENJUALAN & KOMERSIAL',
             'admin_master' => 'DIVISI ADMINISTRASI MASTER DATA',
             default      => 'DIVISI PENJUALAN & KOMERSIAL',
@@ -411,15 +411,12 @@ HTML;
     }
 
     /**
-     * Render detail satu Sales Order (Reguler atau Reject) ke PDF A4 Portrait dengan kop surat resmi.
+     * Render bytes PDF detail satu Sales Order (Reguler atau Reject).
      *
      * @param array<string, mixed> $order
      */
-    public static function responseSalesOrderDetail(
-        ResponseInterface $response,
-        array $order,
-        string $filename
-    ): ResponseInterface {
+    public static function renderSalesOrderDetailBytes(array $order): string
+    {
         $html = self::buildSalesOrderDetailHtml($order);
 
         $options = new Options();
@@ -443,7 +440,18 @@ HTML;
         $canvas->page_text(34, $h - 24, 'Dicetak oleh: ' . $downloader . ' • ' . $printedAt, $font, 7.2, [0.42, 0.45, 0.50]);
         $canvas->page_text($w - 110, $h - 24, 'Halaman {PAGE_NUM} dari {PAGE_COUNT}', $font, 7.2, [0.42, 0.45, 0.50]);
 
-        $safeFilename = preg_replace('/[^a-zA-Z0-9._-]/', '_', $filename) ?? 'sales_order.pdf';
+        return (string) $dompdf->output();
+    }
+
+    /**
+     * Kembalikan ResponseInterface inline dari bytes PDF yang sudah dirender/diarsipkan.
+     */
+    public static function streamInlinePdfBytes(
+        ResponseInterface $response,
+        string $pdfBytes,
+        string $filename
+    ): ResponseInterface {
+        $safeFilename = preg_replace('/[^a-zA-Z0-9._-]/', '_', $filename) ?? 'dokumen.pdf';
         if (! str_ends_with(strtolower($safeFilename), '.pdf')) {
             $safeFilename .= '.pdf';
         }
@@ -454,7 +462,20 @@ HTML;
             ->setHeader('Content-Disposition', 'inline; filename="' . $safeFilename . '"')
             ->setHeader('X-Content-Type-Options', 'nosniff')
             ->setHeader('Cache-Control', 'private, max-age=0, must-revalidate')
-            ->setBody((string) $dompdf->output());
+            ->setBody($pdfBytes);
+    }
+
+    /**
+     * Render detail satu Sales Order (Reguler atau Reject) ke PDF A4 Portrait dengan kop surat resmi.
+     *
+     * @param array<string, mixed> $order
+     */
+    public static function responseSalesOrderDetail(
+        ResponseInterface $response,
+        array $order,
+        string $filename
+    ): ResponseInterface {
+        return self::streamInlinePdfBytes($response, self::renderSalesOrderDetailBytes($order), $filename);
     }
 
     /**
@@ -762,17 +783,13 @@ HTML;
     }
 
     /**
-     * Render detail satu Retur Penjualan (RET) ke PDF A4 Portrait dengan kop surat resmi.
+     * Render bytes PDF detail satu Retur Penjualan (RET).
      *
      * @param array<string, mixed>       $ret
      * @param list<array<string, mixed>> $items
      */
-    public static function responseSalesReturnDetail(
-        ResponseInterface $response,
-        array $ret,
-        array $items,
-        string $filename
-    ): ResponseInterface {
+    public static function renderSalesReturnDetailBytes(array $ret, array $items): string
+    {
         $html = self::buildSalesReturnDetailHtml($ret, $items);
 
         $options = new Options();
@@ -796,18 +813,22 @@ HTML;
         $canvas->page_text(34, $h - 24, 'Dicetak oleh: ' . $downloader . ' • ' . $printedAt, $font, 7.2, [0.42, 0.45, 0.50]);
         $canvas->page_text($w - 110, $h - 24, 'Halaman {PAGE_NUM} dari {PAGE_COUNT}', $font, 7.2, [0.42, 0.45, 0.50]);
 
-        $safeFilename = preg_replace('/[^a-zA-Z0-9._-]/', '_', $filename) ?? 'retur_penjualan.pdf';
-        if (! str_ends_with(strtolower($safeFilename), '.pdf')) {
-            $safeFilename .= '.pdf';
-        }
+        return (string) $dompdf->output();
+    }
 
-        return $response
-            ->setStatusCode(200)
-            ->setHeader('Content-Type', 'application/pdf')
-            ->setHeader('Content-Disposition', 'inline; filename="' . $safeFilename . '"')
-            ->setHeader('X-Content-Type-Options', 'nosniff')
-            ->setHeader('Cache-Control', 'private, max-age=0, must-revalidate')
-            ->setBody((string) $dompdf->output());
+    /**
+     * Render detail satu Retur Penjualan (RET) ke PDF A4 Portrait dengan kop surat resmi.
+     *
+     * @param array<string, mixed>       $ret
+     * @param list<array<string, mixed>> $items
+     */
+    public static function responseSalesReturnDetail(
+        ResponseInterface $response,
+        array $ret,
+        array $items,
+        string $filename
+    ): ResponseInterface {
+        return self::streamInlinePdfBytes($response, self::renderSalesReturnDetailBytes($ret, $items), $filename);
     }
 
     /**

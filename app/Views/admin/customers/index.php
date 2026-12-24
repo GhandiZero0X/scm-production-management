@@ -20,7 +20,7 @@ $filters   = $filters ?? ['q' => '', 'status' => ''];
         <a href="<?= site_url('admin/export/customers') . ($qs !== '' ? '?' . $qs : '') ?>" class="btn-jfn-secondary">
             <i class="bi bi-download"></i> Unduh CSV
         </a>
-        <?php if (in_array((string) session()->get('role_code'), ['sales', 'manager_so', 'manajemen'], true)): ?>
+        <?php if (in_array((string) session()->get('role_code'), ['sales', 'manager_sales', 'manajemen'], true)): ?>
             <a href="<?= site_url('master/export/customers/pdf') . ($qs !== '' ? '?' . $qs : '') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
                 <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
             </a>
@@ -100,7 +100,7 @@ $filters   = $filters ?? ['q' => '', 'status' => ''];
                                                 <button type="submit" class="btn-jfn-secondary btn-jfn-sm">Aktifkan</button>
                                             <?php endif; ?>
                                         </form>
-                                    <?php elseif (strtolower(trim((string) ($roleCode ?? session('role_code') ?? ''))) === 'manajemen'): ?>
+                                    <?php elseif (in_array(strtolower(trim((string) ($roleCode ?? session('role_code') ?? ''))), ['manager_sales', 'manajemen'], true)): ?>
                                         <a href="<?= site_url('master/customers/' . $c['id'] . '/credit') ?>" class="btn-jfn-secondary btn-jfn-sm">Detail Kredit</a>
                                     <?php else: ?>
                                         <span class="text-muted">—</span>

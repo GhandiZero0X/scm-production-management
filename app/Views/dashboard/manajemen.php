@@ -179,7 +179,7 @@ $customerCreditRows = is_array($customerCreditRows ?? null) ? $customerCreditRow
                     <th>Nama Customer</th>
                     <th class="jfn-num">Termin</th>
                     <th class="jfn-num">Batas Kredit</th>
-                    <th class="jfn-num">Eksposur Berjalan</th>
+                    <th class="jfn-num">Limit Terpakai Saat Ini (Piutang)</th>
                     <th class="jfn-num">Tunggakan DO</th>
                     <th class="text-end">Aksi</th>
                 </tr>

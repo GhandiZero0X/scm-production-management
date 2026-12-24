@@ -76,7 +76,7 @@ class LiveSyncService
     public function domainsForRole(string $roleCode): array
     {
         return match (strtolower(trim($roleCode))) {
-            'sales', 'manager_so' => ['D1'],
+            'sales', 'manager_sales' => ['D1'],
             'warehouse'           => ['D2'],
             'production', 'ppic_manager' => ['D3', 'D2'],
             'qc_inspector', 'logistics'  => ['D4'],
@@ -102,7 +102,7 @@ class LiveSyncService
                 ],
             ],
 
-            'manager_so' => [
+            'manager_sales' => [
                 'd1.so_approval' => [
                     "SELECT COUNT(*) AS cnt FROM sales_orders WHERE status IN ('Submitted', 'Pending Approval')",
                 ],
