@@ -120,8 +120,10 @@ $routes->group('qc/parameters', static function (RouteCollection $routes) use (
     $routes->get('/', [QcParameters::class, 'index'], ['filter' => $qcpReadFilter]);
     $routes->get('create', [QcParameters::class, 'create'], ['filter' => $qcpWriteFilter]);
     $routes->post('/', [QcParameters::class, 'store'], ['filter' => $qcpWriteFilter]);
-    $routes->get('export.csv', [QcParameters::class, 'exportCsv'], ['filter' => $qcpCsvFilter]);
-    $routes->get('export-csv', [QcParameters::class, 'exportCsv'], ['filter' => $qcpCsvFilter]);
+    $routes->get('export.xlsx', [QcParameters::class, 'exportExcel'], ['filter' => $qcpCsvFilter]);
+    $routes->get('export-excel', [QcParameters::class, 'exportExcel'], ['filter' => $qcpCsvFilter]);
+    $routes->get('export.csv', [QcParameters::class, 'exportExcel'], ['filter' => $qcpCsvFilter]);
+    $routes->get('export-csv', [QcParameters::class, 'exportExcel'], ['filter' => $qcpCsvFilter]);
     $routes->get('export.pdf', [QcParameters::class, 'exportPdf'], ['filter' => $qcpPdfFilter]);
     $routes->get('(:num)/edit', [QcParameters::class, 'edit/$1'], ['filter' => $qcpWriteFilter]);
     $routes->post('(:num)/update', [QcParameters::class, 'update/$1'], ['filter' => $qcpWriteFilter]);

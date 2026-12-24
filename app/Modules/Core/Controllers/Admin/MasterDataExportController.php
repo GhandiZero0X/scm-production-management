@@ -25,7 +25,7 @@ class MasterDataExportController extends BaseController
 
     public function export(string $type): ResponseInterface
     {
-        $format = trim((string) ($this->request->getGet('format') ?? 'csv'));
+        $format = trim((string) ($this->request->getGet('format') ?? 'xlsx'));
 
         return $this->runExport($type, $format);
     }
@@ -58,6 +58,7 @@ class MasterDataExportController extends BaseController
                 ->setHeader('Content-Type', $result['mime'])
                 ->setHeader('Content-Disposition', $disposition . '; filename="' . $result['filename'] . '"')
                 ->setHeader('X-Content-Type-Options', 'nosniff')
+                ->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
                 ->setBody($result['content']);
         } catch (DomainValidationException $e) {
             if ($this->wantsJson()) {
