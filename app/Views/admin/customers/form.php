@@ -5,6 +5,7 @@
  * @var array<string, mixed>|null $customer
  * @var string $nextCode
  * @var array<string, mixed>|null $creditSummary
+ * @var bool|null $showCreditSummary
  * @var bool|null $canEditCredit
  * @var bool|null $canEditTempCredit
  * @var bool|null $canEditMaster
@@ -15,11 +16,12 @@ $nextCode          = $nextCode ?? 'CUST-001';
 $isEdit            = ($mode === 'edit' && is_array($customer));
 $errors            = session()->getFlashdata('errors');
 $errors            = is_array($errors) ? $errors : [];
-$creditSummary     = is_array($creditSummary ?? null) ? $creditSummary : null;
 $roleCode          = strtolower(trim((string) session()->get('role_code')));
-$canEditCredit     = $canEditCredit ?? ($roleCode === 'manajemen');
-$canEditTempCredit = $canEditTempCredit ?? in_array($roleCode, ['manager_sales', 'manajemen'], true);
 $canEditMaster     = $canEditMaster ?? ($roleCode === 'admin_master');
+$showCreditSummary = $showCreditSummary ?? (! $canEditMaster);
+$creditSummary     = ($showCreditSummary && is_array($creditSummary ?? null)) ? $creditSummary : null;
+$canEditCredit     = $showCreditSummary ? ($canEditCredit ?? ($roleCode === 'manajemen')) : false;
+$canEditTempCredit = $showCreditSummary ? ($canEditTempCredit ?? in_array($roleCode, ['manager_sales', 'manajemen'], true)) : false;
 $backUrl           = $canEditMaster ? site_url('admin/customers') : site_url('sales/master/customers');
 
 $actionUrl = $isEdit
@@ -57,8 +59,16 @@ $fmtRp              = static fn(float $v): string => 'Rp ' . number_format($v, 0
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1"><?= $isEdit ? ($canEditMaster ? 'Ubah &amp; Ringkasan Kredit Customer' : 'Detail Kredit Customer') : 'Tambah Customer Baru' ?></h1>
-        <p class="jfn-caption mt-1 mb-0"><?= $isEdit ? 'Informasi pelanggan, termin pembayaran, eksposur kredit berjalan, dan tunggakan DO' : 'Customer baru otomatis memiliki credit_limit Rp 0 dan termin pembayaran 14 hari' ?></p>
+        <h1 class="jfn-h1"><?= $isEdit ? ($canEditMaster ? 'Ubah Data Customer' : 'Detail Kredit Customer') : 'Tambah Customer Baru' ?></h1>
+        <p class="jfn-caption mt-1 mb-0">
+            <?php if (! $isEdit): ?>
+                Tambahkan data pelanggan baru dengan termin pembayaran standar 14 hari
+            <?php elseif ($canEditMaster): ?>
+                Kelola informasi identitas, kontak, alamat pengiriman, termin pembayaran, dan status aktif pelanggan
+            <?php else: ?>
+                Informasi pelanggan, termin pembayaran, eksposur kredit berjalan, dan tunggakan DO
+            <?php endif; ?>
+        </p>
     </div>
     <div class="jfn-page-actions">
         <a href="<?= $backUrl ?>" class="btn-jfn-secondary">
@@ -80,7 +90,7 @@ $fmtRp              = static fn(float $v): string => 'Rp ' . number_format($v, 0
     </div>
 <?php endif; ?>
 
-<?php if ($isEdit): ?>
+<?php if ($isEdit && $showCreditSummary): ?>
     <div class="jfn-card mb-3">
         <div class="jfn-card-header">
             <div>
@@ -237,6 +247,10 @@ $fmtRp              = static fn(float $v): string => 'Rp ' . number_format($v, 0
                     </div>
                 </div>
             </div>
+            <div class="col-md-6">
+                <label for="payment_term_days_display" class="form-label jfn-label">Termin Pembayaran</label>
+                <input type="text" id="payment_term_days_display" class="form-control jfn-mono" value="<?= $paymentTermDays ?> hari" readonly>
+            </div>
             <div class="col-12">
                 <label for="shipping_address" class="form-label jfn-label">Alamat Pengiriman Lengkap <span class="text-danger">*</span></label>
                 <textarea id="shipping_address" name="shipping_address" rows="3" class="form-control <?= isset($errors['shipping_address']) ? 'is-invalid' : '' ?>"
@@ -252,7 +266,7 @@ $fmtRp              = static fn(float $v): string => 'Rp ' . number_format($v, 0
     </form>
 </div>
 
-<?php if ($isEdit && ($canEditCredit || $canEditTempCredit)): ?>
+<?php if ($isEdit && $showCreditSummary && ($canEditCredit || $canEditTempCredit)): ?>
     <?php
     $permUrl = site_url('master/customers/' . ($customer['id'] ?? 0) . '/credit-limit');
     $tempUrl = site_url('master/customers/' . ($customer['id'] ?? 0) . '/temp-credit-limit');

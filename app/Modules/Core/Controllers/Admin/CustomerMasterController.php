@@ -52,18 +52,23 @@ class CustomerMasterController extends BaseController
     public function create()
     {
         return view('admin/customers/form', [
-            'title'       => 'Tambah Customer Baru — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Tambah Customer Baru',
-            'domainCode'  => 'SYS',
-            'activeMenu'  => 'admin_customers',
-            'breadcrumbs' => [
+            'title'             => 'Tambah Customer Baru — PT Jatim Food Nusantara',
+            'pageTitle'         => 'Tambah Customer Baru',
+            'domainCode'        => 'SYS',
+            'activeMenu'        => 'admin_customers',
+            'breadcrumbs'       => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Master Customer', 'url' => site_url('admin/customers')],
                 ['label' => 'Tambah Customer'],
             ],
-            'mode'     => 'create',
-            'customer' => null,
-            'nextCode' => $this->repo->nextCustomerCode(),
+            'mode'              => 'create',
+            'customer'          => null,
+            'nextCode'          => $this->repo->nextCustomerCode(),
+            'creditSummary'     => null,
+            'showCreditSummary' => false,
+            'canEditCredit'     => false,
+            'canEditTempCredit' => false,
+            'canEditMaster'     => true,
         ]);
     }
 
@@ -103,25 +108,27 @@ class CustomerMasterController extends BaseController
         }
 
         $roleCode          = strtolower(trim((string) session()->get('role_code')));
-        $creditSummary     = (new CreditExposureService())->getCustomerSummary($id);
-        $canEditCredit     = in_array($roleCode, CreditExposureService::CREDIT_LIMIT_ROLES, true);
-        $canEditTempCredit = in_array($roleCode, CreditExposureService::TEMP_CREDIT_LIMIT_ROLES, true);
-        $canEditMaster     = $roleCode === 'admin_master';
+        $canEditMaster     = ($roleCode === 'admin_master');
+        $showCreditSummary = ! $canEditMaster;
+        $creditSummary     = $showCreditSummary ? (new CreditExposureService())->getCustomerSummary($id) : null;
+        $canEditCredit     = $showCreditSummary && in_array($roleCode, CreditExposureService::CREDIT_LIMIT_ROLES, true);
+        $canEditTempCredit = $showCreditSummary && in_array($roleCode, CreditExposureService::TEMP_CREDIT_LIMIT_ROLES, true);
 
         return view('admin/customers/form', [
-            'title'             => 'Detail / Ubah Customer — ' . $customer['name'] . ' — PT Jatim Food Nusantara',
-            'pageTitle'         => 'Detail / Ubah Customer — ' . $customer['name'],
+            'title'             => ($canEditMaster ? 'Ubah Data Customer — ' : 'Detail Kredit Customer — ') . $customer['name'] . ' — PT Jatim Food Nusantara',
+            'pageTitle'         => ($canEditMaster ? 'Ubah Data Customer — ' : 'Detail Kredit Customer — ') . $customer['name'],
             'domainCode'        => 'SYS',
             'activeMenu'        => $canEditMaster ? 'admin_customers' : 'sales_customers',
             'breadcrumbs'       => [
                 ['label' => 'Master Data Inti'],
                 ['label' => 'Master Customer', 'url' => $canEditMaster ? site_url('admin/customers') : site_url('sales/master/customers')],
-                ['label' => 'Detail Customer'],
+                ['label' => $canEditMaster ? 'Ubah Customer' : 'Detail Kredit Customer'],
             ],
             'mode'              => 'edit',
             'customer'          => $customer,
             'nextCode'          => $customer['code'],
             'creditSummary'     => $creditSummary,
+            'showCreditSummary' => $showCreditSummary,
             'canEditCredit'     => $canEditCredit,
             'canEditTempCredit' => $canEditTempCredit,
             'canEditMaster'     => $canEditMaster,
@@ -221,6 +228,17 @@ class CustomerMasterController extends BaseController
 
     public function update(int $id)
     {
+        $post = (array) $this->request->getPost();
+        if (
+            array_key_exists('credit_limit', $post)
+            || array_key_exists('temp_credit_limit', $post)
+            || array_key_exists('temp_limit_start', $post)
+            || array_key_exists('temp_limit_end', $post)
+        ) {
+            return $this->response->setStatusCode(403)
+                ->setBody('403 Forbidden: Admin Master Data tidak berwenang mengubah batas kredit customer.');
+        }
+
         $rules = [
             'name'             => 'required|max_length[150]',
             'contact_info'     => 'required|max_length[100]',
@@ -238,7 +256,13 @@ class CustomerMasterController extends BaseController
         }
 
         try {
-            $this->service->updateCustomer($id, $this->request->getPost());
+            $masterPayload = [
+                'name'             => $post['name'] ?? '',
+                'contact_info'     => $post['contact_info'] ?? '',
+                'shipping_address' => $post['shipping_address'] ?? '',
+                'is_active'        => $post['is_active'] ?? '0',
+            ];
+            $this->service->updateCustomer($id, $masterPayload);
 
             return redirect()->to(site_url('admin/customers'))->with('success', 'Data customer berhasil diperbarui.');
         } catch (\Throwable $e) {
