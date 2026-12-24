@@ -2590,7 +2590,7 @@ body[data-jfn-domain="D3"] .jfn-main a.jfn-doc-pill.jfn-doc-batch:hover { text-d
     overflow: visible;
     text-align: center;
     background-color: var(--d3-surface, #FFFFFF);
-    box-shadow: -6px 0 10px -8px rgba(15, 23, 42, 0.22);
+    box-shadow: none;
   }
 
   body[data-jfn-domain="D3"] .jfn-main .jfn-table thead th.d3-sticky-action {
@@ -2603,7 +2603,7 @@ body[data-jfn-domain="D3"] .jfn-main a.jfn-doc-pill.jfn-doc-batch:hover { text-d
   }
 
   body[data-jfn-domain="D3"] .jfn-main .jfn-table tbody tr:hover td.d3-sticky-action {
-    background-color: #FFFBEB;
+    background-color: var(--jfn-row-hover);
   }
 
   body[data-jfn-domain="D3"] .jfn-main .jfn-table td:last-child:not(.d3-sticky-action) {
