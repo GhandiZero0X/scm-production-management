@@ -356,7 +356,7 @@ class SpbbRequestService implements SpbbRequestServiceInterface
                     $netRequired = '0.0000';
                 }
                 if (bccomp($qtyRequested, $netRequired, 4) > 0) {
-                    throw DomainValidationException::unprocessable('VAL-002', 'Qty SPBB Awal melebihi kebutuhan snapshot sesudah dipotong sisa WH-PROD.');
+                    throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas SPBB Awal melebihi kebutuhan snapshot sesudah dipotong sisa WH-PROD.');
                 }
                 continue;
             }
@@ -382,16 +382,16 @@ class SpbbRequestService implements SpbbRequestServiceInterface
         } elseif (is_string($rawQty)) {
             $str = trim($rawQty);
         } else {
-            throw DomainValidationException::unprocessable('VAL-002', 'Qty permintaan SPBB harus lebih dari 0.');
+            throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas permintaan SPBB harus lebih dari 0.');
         }
 
         if (! preg_match('/^\d+(\.\d+)?$/', $str)) {
-            throw DomainValidationException::unprocessable('VAL-002', 'Qty permintaan SPBB harus lebih dari 0.');
+            throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas permintaan SPBB harus lebih dari 0.');
         }
 
         $normalized = bcadd($str, '0', 4);
         if (bccomp($normalized, '0.0000', 4) <= 0) {
-            throw DomainValidationException::unprocessable('VAL-002', 'Qty permintaan SPBB harus lebih dari 0.');
+            throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas permintaan SPBB harus lebih dari 0.');
         }
 
         return $normalized;

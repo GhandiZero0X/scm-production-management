@@ -66,7 +66,7 @@ class Auth extends BaseController
         if (empty($errorMessage)) {
             $notice = (string) ($this->request->getGet('session_notice') ?? '');
             if ($notice === 'expired_24h') {
-                $errorMessage = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
+                $errorMessage = 'Sesi masuk Anda telah mencapai batas maksimal 1 hari. Silakan masuk kembali.';
             }
         }
 
@@ -135,7 +135,7 @@ class Auth extends BaseController
             $this->clearPendingSession();
 
             return redirect()->to(site_url('login'))
-                ->with('error', 'Sesi verifikasi berakhir. Silakan login kembali.');
+                ->with('error', 'Sesi verifikasi berakhir. Silakan masuk kembali.');
         }
 
         if ($this->request->getMethod() === 'POST') {
@@ -211,7 +211,7 @@ class Auth extends BaseController
             $this->clearPendingSession();
 
             return redirect()->to(site_url('login'))
-                ->with('error', 'Sesi verifikasi berakhir. Silakan login kembali.');
+                ->with('error', 'Sesi verifikasi berakhir. Silakan masuk kembali.');
         }
 
         if ($this->request->getMethod() === 'POST') {
@@ -265,7 +265,7 @@ class Auth extends BaseController
         $activeOtpMeta = $emailOtpEnabled ? $this->auth->getActiveEmailOtpMeta($userId) : null;
 
         return view('auth/verify', [
-            'title'                    => 'Verifikasi Login - PT Jatim Food Nusantara',
+            'title'                    => 'Verifikasi Masuk - PT Jatim Food Nusantara',
             'user'                     => $user,
             'method'                   => $method,
             'totpEnabled'              => $totpEnabled,
@@ -890,7 +890,7 @@ class Auth extends BaseController
 
     public function expireSession(): ResponseInterface
     {
-        $msg = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
+        $msg = 'Sesi masuk Anda telah mencapai batas maksimal 1 hari. Silakan masuk kembali.';
 
         $sessionUser = [
             'user_id'       => (int) (session()->get('user_id') ?? 0),
@@ -939,7 +939,7 @@ class Auth extends BaseController
             $sessionCookieName = config('Session')->cookieName;
 
             return redirect()->to(site_url('login'))
-                ->with('error', 'Sesi Anda telah berakhir. Silakan login kembali.')
+                ->with('error', 'Sesi Anda telah berakhir. Silakan masuk kembali.')
                 ->setCookie('jfn_remember', '', -3600, '', '/', '', $this->isHttps(), true, 'Lax')
                 ->setCookie($sessionCookieName, '', -3600, '', '/', '', $this->isHttps(), true, 'Lax');
         }
@@ -975,7 +975,7 @@ class Auth extends BaseController
     {
         $session = session();
         if (! $this->isFullyLoggedIn()) {
-            return $this->authJsonResponse(401, 'error', 'Sesi Anda telah berakhir. Silakan login kembali.', [
+            return $this->authJsonResponse(401, 'error', 'Sesi Anda telah berakhir. Silakan masuk kembali.', [
                 'error_code'   => 'VAL-009',
                 'redirect_url' => site_url('login'),
             ]);
@@ -1013,7 +1013,7 @@ class Auth extends BaseController
 
         if (! $this->isFullyLoggedIn()) {
             $sessionCookieName = config('Session')->cookieName;
-            $message           = 'Sesi Anda telah berakhir. Silakan login kembali.';
+            $message           = 'Sesi Anda telah berakhir. Silakan masuk kembali.';
 
             if ($isAjax) {
                 return $this->authJsonResponse(401, 'error', $message, [
@@ -1168,13 +1168,13 @@ class Auth extends BaseController
     public function google(): RedirectResponse
     {
         return redirect()->to(site_url('login'))
-            ->with('error', 'Login Google belum dipakai. Silakan masuk dengan username atau email dan kata sandi.');
+            ->with('error', 'Masuk dengan Google belum digunakan. Silakan masuk dengan username atau email dan kata sandi.');
     }
 
     public function googleCallback(): RedirectResponse
     {
         return redirect()->to(site_url('login'))
-            ->with('error', 'Login Google belum dipakai. Silakan masuk dengan username atau email dan kata sandi.');
+            ->with('error', 'Masuk dengan Google belum digunakan. Silakan masuk dengan username atau email dan kata sandi.');
     }
 
     public function rememberLogin(): RedirectResponse
@@ -1224,7 +1224,7 @@ class Auth extends BaseController
 
         if ($this->hasValidPendingStage()) {
             return $this->redirectToPendingStage()
-                ->with('error', 'Selesaikan verifikasi login atau kembali ke halaman masuk.');
+                ->with('error', 'Selesaikan verifikasi masuk atau kembali ke halaman masuk.');
         }
 
         return redirect()->to(site_url('login'));

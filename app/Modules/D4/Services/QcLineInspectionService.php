@@ -588,7 +588,7 @@ class QcLineInspectionService
             $this->db->table('wo_qc_inspection_details')->insertBatch($detailRows);
 
             // Perbarui gate status pada D3 melalui API-22 (otomatis mencatat audit log via API-01).
-            // Qty terpakai nyata Perlengkapan QC diteruskan apa adanya dari
+            // Kuantitas terpakai nyata Perlengkapan QC diteruskan apa adanya dari
             // QC Inspector, D3 yang memvalidasi alokasi, mengurangi stok
             // WH-PROD, dan mencatat usage per inspeksi.
             $gateResult = $this->workOrderQcGate->updateQcStatus($workOrderId, [

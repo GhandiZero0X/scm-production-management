@@ -1,6 +1,6 @@
 <?php
 /**
- * Form Verifikasi & Posting IR Receipt (Domain D2 / UC-17)
+ * Form Verifikasi & Posting Penerimaan IR (Domain D2 / UC-17)
  * Lokasi: app/Views/warehouse/receipts/ir_form.php
  */
 
@@ -65,7 +65,7 @@ $formConfig = [
 <div class="jfn-page-header">
   <div class="d-flex flex-wrap align-items-center gap-2">
     <h1 class="jfn-h1">
-      Verifikasi &amp; Posting IR Receipt &mdash; <?= esc((string) ($data['preview_ir_receipt_no'] ?? '')) ?>
+      Verifikasi &amp; Posting Penerimaan IR &mdash; <?= esc((string) ($data['preview_ir_receipt_no'] ?? '')) ?>
     </h1>
     <span class="jfn-doc-pill jfn-doc-qc">Ref: <?= esc((string) ($ir['ir_number'] ?? '')) ?></span>
     <?php if ($isHoldPost): ?>
@@ -195,7 +195,7 @@ $formConfig = [
 
       <div class="row g-3 mb-3">
         <div class="col-12 col-md-6">
-          <label for="inputIrExpiredDate" class="form-label jfn-label jfn-required">Tgl Kedaluwarsa Kemasan</label>
+          <label for="inputIrExpiredDate" class="form-label jfn-label jfn-required">Tanggal Kedaluwarsa Kemasan</label>
           <input type="date" id="inputIrExpiredDate" name="expired_date" class="form-control" value="<?= esc((string) ($data['default_expired_date'] ?? '')) ?>" required>
           <div class="jfn-caption mt-1">Wajib lebih besar dari tanggal terima.</div>
         </div>
@@ -295,7 +295,7 @@ $formConfig = [
     <section class="jfn-card mb-3">
       <div class="row g-3">
         <div class="col-12 col-md-6">
-          <label for="inputIrExpiredDate" class="form-label jfn-label jfn-required">Tgl Kedaluwarsa Batch Reject</label>
+          <label for="inputIrExpiredDate" class="form-label jfn-label jfn-required">Tanggal Kedaluwarsa Batch Reject</label>
           <input type="date" id="inputIrExpiredDate" name="expired_date" class="form-control" value="<?= esc((string) ($data['default_expired_date'] ?? '')) ?>" required>
         </div>
       </div>
@@ -315,7 +315,7 @@ $formConfig = [
           <thead>
             <tr>
               <th>Kunci SO &amp; Disposisi Awal</th>
-              <th class="jfn-num">Qty Rejected</th>
+              <th class="jfn-num">Kuantitas Rejected</th>
               <th>Satuan</th>
               <th>Gudang</th>
               <th>Lokasi Rak (WH-DEFECT)</th>
@@ -381,7 +381,7 @@ $formConfig = [
             <th>Gudang &amp; Lokasi</th>
             <th>Batch/Lot</th>
             <th>No. Sales Order</th>
-            <th>Tgl Kedaluwarsa</th>
+            <th>Tanggal Kedaluwarsa</th>
             <th class="jfn-num">Masuk (IN)</th>
             <th class="jfn-num">Keluar (OUT)</th>
             <th>Satuan</th>
@@ -397,7 +397,7 @@ $formConfig = [
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="20 6 9 17 4 12"/>
         </svg>
-        <span>Posting IR Receipt</span>
+        <span>Posting Penerimaan IR</span>
       </button>
     </div>
   </section>
@@ -441,8 +441,8 @@ $formConfig = [
               <tr>
                 <th>Kode &amp; Nama Barang</th>
                 <th>Kategori</th>
-                <th class="jfn-num">Qty Order</th>
-                <th class="jfn-num">Qty Masuk</th>
+                <th class="jfn-num">Kuantitas Order</th>
+                <th class="jfn-num">Kuantitas Masuk</th>
                 <th>Satuan</th>
                 <th>Gudang &amp; Lokasi</th>
                 <th>Batch/Lot</th>

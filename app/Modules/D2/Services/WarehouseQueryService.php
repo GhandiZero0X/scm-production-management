@@ -10,7 +10,7 @@ use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 
 /**
- * API-08: Read-only Master Warehouse & Location query with has_active_stock flag.
+ * API-08: Read-only Master Gudang & Lokasi query with has_active_stock flag.
  */
 class WarehouseQueryService implements WarehouseQueryServiceInterface
 {

@@ -156,9 +156,9 @@ $soFactor      = (string) ($claimSummary['so_conversion_factor'] ?? '1');
           <th>Lokasi</th>
           <th>Batch Asal DO</th>
           <th>Batch Retur</th>
-          <th>Tgl Kedaluwarsa</th>
-          <th class="jfn-num">Qty Disetujui (PCS)</th>
-          <th class="jfn-num">Qty Diterima Fisik (PCS)</th>
+          <th>Tanggal Kedaluwarsa</th>
+          <th class="jfn-num">Kuantitas Disetujui (PCS)</th>
+          <th class="jfn-num">Kuantitas Diterima Fisik (PCS)</th>
           <th>Satuan</th>
           <th>Status QC Retur</th>
           <th class="text-end">Aksi</th>

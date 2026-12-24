@@ -194,12 +194,12 @@ $tabs = [
         </div>
 
         <div class="col-6 col-md-3 col-lg-2">
-          <label for="spbbStartDate" class="form-label jfn-label">Tgl Mulai</label>
+          <label for="spbbStartDate" class="form-label jfn-label">Tanggal Mulai</label>
           <input type="date" id="spbbStartDate" name="start_date" class="form-control" value="<?= esc($filters['start_date'] ?? '') ?>">
         </div>
 
         <div class="col-6 col-md-3 col-lg-2">
-          <label for="spbbEndDate" class="form-label jfn-label">Tgl Akhir</label>
+          <label for="spbbEndDate" class="form-label jfn-label">Tanggal Akhir</label>
           <input type="date" id="spbbEndDate" name="end_date" class="form-control" value="<?= esc($filters['end_date'] ?? '') ?>">
         </div>
 
@@ -309,9 +309,9 @@ $tabs = [
                       <th>Bahan / Item</th>
                       <th>Alur Gudang</th>
                       <th>Batch FEFO</th>
-                      <th class="jfn-num">Qty Keluar</th>
+                      <th class="jfn-num">Kuantitas Keluar</th>
                       <th>Satuan</th>
-                      <th>Tgl Posting</th>
+                      <th>Tanggal Posting</th>
                       <th class="text-end">Aksi</th>
                     <?php else: ?>
                       <th>Dokumen Acuan</th>
@@ -320,7 +320,7 @@ $tabs = [
                       <th>Level</th>
                       <th>Alur Gudang</th>
                       <th>Bahan / Item</th>
-                      <th class="jfn-num">Qty</th>
+                      <th class="jfn-num">Kuantitas</th>
                       <th>Satuan</th>
                       <th>Status Stok</th>
                       <th class="text-end">Aksi</th>

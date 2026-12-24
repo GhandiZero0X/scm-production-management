@@ -74,7 +74,7 @@ $logoDataUri = $logoDataUri ?? '';
         <th style="width: 12%;">Nomor IR</th>
         <th style="width: 16%;">PRO &amp; Produk</th>
         <th style="width: 22%;">Parameter Mutu</th>
-        <th style="width: 7%;" class="text-right">Qty Insp.</th>
+        <th style="width: 7%;" class="text-right">Kuantitas Insp.</th>
         <th style="width: 7%;" class="text-right">Accepted</th>
         <th style="width: 7%;" class="text-right">Sisa Hold</th>
         <th style="width: 7%;" class="text-right">Rejected</th>

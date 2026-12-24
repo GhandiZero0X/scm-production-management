@@ -170,9 +170,9 @@ $billBadge = ! $isBillable
           <th class="text-center">No</th>
           <th>Kode Barang</th>
           <th>Nama Barang</th>
-          <th class="jfn-num">Qty Kirim</th>
+          <th class="jfn-num">Kuantitas Kirim</th>
           <th>Satuan</th>
-          <th class="jfn-num">Qty Dasar (PCS)</th>
+          <th class="jfn-num">Kuantitas Dasar (PCS)</th>
         </tr>
       </thead>
       <tbody>

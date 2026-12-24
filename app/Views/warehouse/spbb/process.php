@@ -219,7 +219,7 @@ $processConfig = [
           <span><?= esc($midCardTitle) ?></span>
         </h2>
         <div class="jfn-caption">
-          Batch diurutkan otomatis berdasarkan tanggal kedaluwarsa terdekat (FEFO). Batch Expired diblokir permanen (Qty = 0).
+          Batch diurutkan otomatis berdasarkan tanggal kedaluwarsa terdekat (FEFO). Batch Expired diblokir permanen (Kuantitas = 0).
         </div>
       </div>
     </div>
@@ -283,10 +283,10 @@ $processConfig = [
                   <tr>
                     <th>Batch/Lot</th>
                     <th>Lokasi Asal</th>
-                    <th>Tgl Kedaluwarsa</th>
+                    <th>Tanggal Kedaluwarsa</th>
                     <th>Status Umur</th>
                     <th class="jfn-num">Saldo Tersedia</th>
-                    <th class="jfn-num">Qty Keluar</th>
+                    <th class="jfn-num">Kuantitas Keluar</th>
                     <th>Satuan</th>
                   </tr>
                 </thead>
@@ -330,7 +330,7 @@ $processConfig = [
                                    class="form-control form-control-sm jfn-spbb-qty-input"
                                    value="0"
                                    disabled
-                                   aria-label="Qty Keluar <?= esc($batch['batch_number']) ?>">
+                                   aria-label="Kuantitas Keluar <?= esc($batch['batch_number']) ?>">
                           <?php else: ?>
                             <input type="number"
                                    step="0.0001"
@@ -338,7 +338,7 @@ $processConfig = [
                                    max="<?= esc($batch['qty_on_hand']) ?>"
                                    class="form-control form-control-sm jfn-spbb-qty-input js-spbb-qty-input"
                                    value="<?= esc(rtrim(rtrim($batch['recommended_qty'], '0'), '.') ?: '0') ?>"
-                                   aria-label="Qty Keluar <?= esc($batch['batch_number']) ?>">
+                                   aria-label="Kuantitas Keluar <?= esc($batch['batch_number']) ?>">
                           <?php endif; ?>
                         </td>
                         <td class="jfn-nowrap jfn-mono fw-semibold"><?= esc($ig['unit_code']) ?></td>

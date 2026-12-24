@@ -189,7 +189,7 @@ class ReturnInspectionController extends BaseController
             'No. IRR',
             'Pelanggan',
             'Produk',
-            'Qty Retur',
+            'Kuantitas Retur',
             'No. Tanda Terima (RR)',
             'Status Retur',
             'Disposisi',

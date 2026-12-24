@@ -121,7 +121,7 @@ class TotpService
         if ($user === null || ! $this->isUserActive($user)) {
             throw DomainValidationException::unauthorized(
                 'VAL-009',
-                'Sesi pengguna tidak valid. Silakan login kembali.'
+                'Sesi pengguna tidak valid. Silakan masuk kembali.'
             );
         }
 
@@ -268,7 +268,7 @@ class TotpService
             if ($user === null || ! $this->isUserActive($user)) {
                 throw DomainValidationException::unauthorized(
                     'VAL-009',
-                    'Sesi pengguna tidak valid. Silakan login kembali.'
+                    'Sesi pengguna tidak valid. Silakan masuk kembali.'
                 );
             }
 
@@ -339,7 +339,7 @@ class TotpService
                     'ok'        => false,
                     'exception' => DomainValidationException::unauthorized(
                         'VAL-009',
-                        'Sesi verifikasi berakhir. Silakan login kembali.'
+                        'Sesi verifikasi berakhir. Silakan masuk kembali.'
                     ),
                 ];
             }
@@ -498,7 +498,7 @@ class TotpService
             if ($user === null || ! $this->isUserActive($user)) {
                 throw DomainValidationException::unauthorized(
                     'VAL-009',
-                    'Sesi pengguna tidak valid. Silakan login kembali.'
+                    'Sesi pengguna tidak valid. Silakan masuk kembali.'
                 );
             }
 

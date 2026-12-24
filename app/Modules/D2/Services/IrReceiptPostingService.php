@@ -397,7 +397,7 @@ class IrReceiptPostingService
             $qtyAlloc = bcadd(trim((string) $alloc['qty_allocated']), '0', 4);
             $qtyFulf  = bcadd(trim((string) $alloc['qty_fulfilled']), '0', 4);
             if (bccomp($qtyAlloc, '0.0000', 4) < 0 || bccomp($qtyFulf, '0.0000', 4) < 0 || bccomp($qtyFulf, $qtyAlloc, 4) > 0) {
-                throw DomainValidationException::unprocessable('VAL-002', 'Qty alokasi Sales Order untuk IR Receipt tidak valid.');
+                throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas alokasi Sales Order untuk IR Receipt tidak valid.');
             }
             $qtyOpen  = bcsub($qtyAlloc, $qtyFulf, 4);
             if (bccomp($qtyOpen, '0.0000', 4) < 0) {

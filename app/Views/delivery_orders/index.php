@@ -154,7 +154,7 @@ $bootData = [
               <th>Tipe</th>
               <th>Pelanggan</th>
               <th>Produk</th>
-              <th class="text-end">Qty SO</th>
+              <th class="text-end">Kuantitas SO</th>
               <th class="text-end">Stok Tersedia</th>
               <th class="text-end">Aksi</th>
             </tr>
@@ -370,7 +370,7 @@ $bootData = [
               <tr>
                 <th class="text-center">No</th>
                 <th>Kode &amp; Nama Barang</th>
-                <th class="text-end">Qty Kirim</th>
+                <th class="text-end">Kuantitas Kirim</th>
                 <th>Satuan</th>
               </tr>
             </thead>

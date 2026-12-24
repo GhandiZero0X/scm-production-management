@@ -1077,7 +1077,7 @@ class SpbbPostingService
                     throw DomainValidationException::unprocessable(
                         'VAL-085',
                         "Total kuantitas keluar untuk {$reqInfo['item_code']} ({$issuedTotal}) harus sama dengan kuantitas diminta ({$reqInfo['qty_requested']}).",
-                        ['allocations' => ["Total Qty Keluar {$reqInfo['item_code']} harus sama dengan {$reqInfo['qty_requested']}."]]
+                        ['allocations' => ["Total Kuantitas Keluar {$reqInfo['item_code']} harus sama dengan {$reqInfo['qty_requested']}."]]
                     );
                 }
             }
@@ -1688,16 +1688,16 @@ class SpbbPostingService
         } elseif (is_string($rawQty)) {
             $str = trim($rawQty);
         } else {
-            throw DomainValidationException::unprocessable('VAL-002', 'Qty harus berupa angka lebih dari 0.');
+            throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas harus berupa angka lebih dari 0.');
         }
 
         if (! preg_match('/^\d+(\.\d+)?$/', $str)) {
-            throw DomainValidationException::unprocessable('VAL-002', 'Qty harus berupa angka lebih dari 0.');
+            throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas harus berupa angka lebih dari 0.');
         }
 
         $normalized = bcadd($str, '0', 4);
         if (bccomp($normalized, '0.0000', 4) <= 0) {
-            throw DomainValidationException::unprocessable('VAL-002', 'Qty harus berupa angka lebih dari 0.');
+            throw DomainValidationException::unprocessable('VAL-002', 'Kuantitas harus berupa angka lebih dari 0.');
         }
 
         return $normalized;

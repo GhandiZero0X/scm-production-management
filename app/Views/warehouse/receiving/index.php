@@ -337,7 +337,7 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
 
     <?php if ($hasActiveFilter): ?>
       <div class="mt-2 d-flex justify-content-end">
-        <a href="<?= site_url('warehouse/receiving') ?>" class="btn-jfn-secondary btn-jfn-sm">Reset Filter</a>
+        <a href="<?= site_url('warehouse/receiving') ?>" class="btn-jfn-secondary btn-jfn-sm">Reset</a>
       </div>
     <?php endif; ?>
   </form>
@@ -456,7 +456,7 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
                     Rincian
                   </button>
                   <a href="<?= site_url('warehouse/receiving/' . $rcvId) ?>" class="btn-jfn-secondary btn-jfn-sm">
-                    Lihat Detail
+                    Detail
                   </a>
                 </div>
               </td>
@@ -485,9 +485,9 @@ $hasActiveFilter = ($filters['q'] ?? '') !== ''
                             <th>No. Batch/Lot</th>
                             <th>Bahan Baku</th>
                             <th>Lokasi WH-RM</th>
-                            <th class="jfn-rcv-num">Qty Diterima</th>
+                            <th class="jfn-rcv-num">Kuantitas Diterima</th>
                             <th>Satuan</th>
-                            <th>Tgl Kedaluwarsa &amp; Status Umur</th>
+                            <th>Tanggal Kedaluwarsa &amp; Status Umur</th>
                           </tr>
                         </thead>
                         <tbody>

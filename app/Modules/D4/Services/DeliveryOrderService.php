@@ -354,7 +354,7 @@ class DeliveryOrderService
             $rem       = bcsub(bcsub($ordered, $deliv, self::SCALE), $pendingDo, self::SCALE);
 
             if ($doType !== 'PENGGANTI' && bccomp($qtyStr, $rem, self::SCALE) > 0) {
-                throw new QcValidationException('VAL-003', 'Qty kirim melebihi sisa order SO yang belum dibuatkan DO untuk item #' . $soiId . '.');
+                throw new QcValidationException('VAL-003', 'Kuantitas kirim melebihi sisa order SO yang belum dibuatkan DO untuk item #' . $soiId . '.');
             }
 
             $factor  = $this->normalizeDecimal($soi['conversion_factor_snapshot'] ?? '1') ?? '1.0000';
@@ -371,7 +371,7 @@ class DeliveryOrderService
         }
 
         if ($insertItems === []) {
-            throw new QcValidationException('VAL-002', 'Masukkan minimal satu item dengan Qty Kirim > 0.');
+            throw new QcValidationException('VAL-002', 'Masukkan minimal satu item dengan Kuantitas Kirim > 0.');
         }
 
         $isBillable = $doType !== 'PENGGANTI';

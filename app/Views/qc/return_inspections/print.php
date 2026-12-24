@@ -86,7 +86,7 @@ if ($inspAt !== '-') {
         <span class="do-print-v"><?= esc((string) ($row['item_name'] ?? '-')) ?></span>
       </div>
       <div class="do-print-kv">
-        <span class="do-print-k">Qty Retur</span>
+        <span class="do-print-k">Kuantitas Retur</span>
         <span class="do-print-v do-print-mono"><?= number_format((float) ($row['qty_return'] ?? $row['qty_return_base'] ?? 0), 0, ',', '.') ?> <?= esc((string) ($row['unit_code'] ?? 'PCS')) ?></span>
       </div>
     </div>

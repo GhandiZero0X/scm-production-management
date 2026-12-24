@@ -66,7 +66,7 @@ class WarehouseRbacFilter implements FilterInterface
             }
 
             return redirect()->to(site_url('login'))
-                ->with('error', 'Sesi berakhir karena tidak aktif. Silakan login kembali.');
+                ->with('error', 'Sesi berakhir karena tidak aktif. Silakan masuk kembali.');
         }
 
         $userId   = (int) ($session->get('user_id') ?? 0);
@@ -90,7 +90,7 @@ class WarehouseRbacFilter implements FilterInterface
                 return $this->jsonError(
                     401,
                     'VAL-009',
-                    'Sesi berakhir karena tidak aktif. Silakan login kembali.'
+                    'Sesi berakhir karena tidak aktif. Silakan masuk kembali.'
                 );
             }
 
@@ -131,7 +131,7 @@ class WarehouseRbacFilter implements FilterInterface
             }
             $session->remove(['user_id', 'full_name', 'username', 'email', 'role_id', 'role_code', 'role_name', 'domain_code', 'permissions', 'is_logged_in', 'mfa_verified', 'login_started_at', 'last_activity', 'session_expires_at', 'screen_locked', 'locked_at', 'lock_return_url', 'session_token', 'is_dev_fallback']);
             $session->regenerate(true);
-            $msg = 'Sesi login Anda telah mencapai batas maksimal 1 hari. Silakan login kembali.';
+            $msg = 'Sesi masuk Anda telah mencapai batas maksimal 1 hari. Silakan masuk kembali.';
             if ($isJson) {
                 return $this->jsonError(401, 'VAL-009', $msg);
             }

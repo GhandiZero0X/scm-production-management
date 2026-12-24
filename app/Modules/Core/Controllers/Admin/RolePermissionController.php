@@ -93,7 +93,7 @@ class RolePermissionController extends BaseController
             $this->rbacService->syncRolePermissions($roleId, (array) ($this->request->getPost('permission_ids') ?? []));
 
             return redirect()->to(site_url('admin/roles/' . $roleId . '/permissions'))
-                ->with('success', 'Pembagian hak akses berhasil disimpan dan berlaku pada sesi login berikutnya milik pengguna terkait.');
+                ->with('success', 'Pembagian hak akses berhasil disimpan dan berlaku pada sesi masuk berikutnya milik pengguna terkait.');
         } catch (\Throwable $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }

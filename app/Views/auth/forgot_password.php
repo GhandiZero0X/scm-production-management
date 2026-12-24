@@ -17,6 +17,6 @@
   <button class="auth-primary" type="submit">Kirim Tautan Atur Ulang</button>
 </form>
 
-<p class="auth-back"><a href="<?= site_url('login') ?>">Kembali ke halaman login</a></p>
+<p class="auth-back"><a href="<?= site_url('login') ?>">Kembali ke halaman masuk</a></p>
 <p class="auth-footer">Email tidak bisa diakses? <strong>Hubungi Admin Master Data</strong></p>
 <?= $this->endSection() ?>

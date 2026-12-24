@@ -146,7 +146,7 @@ $curStatus    = (string) ($filters['status'] ?? '');
 
       <div class="col-12 col-md-4">
         <div class="jfn-kpi-card jfn-kpi-card--amber">
-          <div class="jfn-kpi-title">Total Qty Terkirim</div>
+          <div class="jfn-kpi-title">Total Kuantitas Terkirim</div>
           <div class="jfn-kpi-value"><?= esc($fmtCompactQty($kpiData['history_total_qty_base'] ?? '0')) ?> PCS</div>
           <div class="jfn-kpi-caption">Ekuivalen satuan dasar dari WH-FG &amp; WH-DEFECT</div>
         </div>
@@ -174,7 +174,7 @@ $curStatus    = (string) ($filters['status'] ?? '');
 
       <div class="col-12 col-md-4">
         <div class="jfn-kpi-card jfn-kpi-card--amber">
-          <div class="jfn-kpi-title">Total Qty Siap Kirim</div>
+          <div class="jfn-kpi-title">Total Kuantitas Siap Kirim</div>
           <div class="jfn-kpi-value"><?= esc($fmtCompactQty($kpiData['ready_qty_base'] ?? '0')) ?> PCS</div>
           <div class="jfn-kpi-caption">Ekuivalen satuan dasar siap muat</div>
         </div>
@@ -265,11 +265,11 @@ $curStatus    = (string) ($filters['status'] ?? '');
 
       <?php if ($isHistory): ?>
         <div class="col-6 col-lg-2">
-          <label for="doStartDate" class="form-label jfn-label">Tgl Kirim Awal</label>
+          <label for="doStartDate" class="form-label jfn-label">Tanggal Kirim Awal</label>
           <input type="date" id="doStartDate" name="start_date" class="form-control" value="<?= esc($filters['start_date'] ?? '') ?>">
         </div>
         <div class="col-6 col-lg-2">
-          <label for="doEndDate" class="form-label jfn-label">Tgl Kirim Akhir</label>
+          <label for="doEndDate" class="form-label jfn-label">Tanggal Kirim Akhir</label>
           <input type="date" id="doEndDate" name="end_date" class="form-control" value="<?= esc($filters['end_date'] ?? '') ?>">
         </div>
       <?php endif; ?>
@@ -301,7 +301,7 @@ $curStatus    = (string) ($filters['status'] ?? '');
               <th>Gudang Asal</th>
               <th>Produk</th>
               <th>Batch Tersedia</th>
-              <th class="jfn-num">Qty DO (Pesanan)</th>
+              <th class="jfn-num">Kuantitas DO (Pesanan)</th>
               <th class="jfn-num">Target Picking (PCS)</th>
               <th>Status</th>
               <th class="text-end">Aksi</th>
@@ -404,8 +404,8 @@ $curStatus    = (string) ($filters['status'] ?? '');
               <th>Customer</th>
               <th>Gudang Asal</th>
               <th>Batch / Rak Picking</th>
-              <th class="jfn-num">Qty DO (Pesanan)</th>
-              <th class="jfn-num">Qty Terkirim (PCS)</th>
+              <th class="jfn-num">Kuantitas DO (Pesanan)</th>
+              <th class="jfn-num">Kuantitas Terkirim (PCS)</th>
               <th>Status</th>
               <th class="text-end">Aksi</th>
             </tr>
@@ -452,7 +452,7 @@ $curStatus    = (string) ($filters['status'] ?? '');
                 <td class="jfn-num fw-bold jfn-nowrap"><?= esc($fmtQty((string) $row['total_qty_base'])) ?></td>
                 <td class="jfn-nowrap"><?= $renderStatusBadge((string) $row['status']) ?></td>
                 <td class="text-end jfn-nowrap">
-                  <a href="<?= site_url("warehouse/do-dispatch/{$doId}") ?>" class="btn-jfn-secondary btn-jfn-sm">Lihat Detail</a>
+                  <a href="<?= site_url("warehouse/do-dispatch/{$doId}") ?>" class="btn-jfn-secondary btn-jfn-sm">Detail</a>
                 </td>
               </tr>
             <?php endforeach; ?>

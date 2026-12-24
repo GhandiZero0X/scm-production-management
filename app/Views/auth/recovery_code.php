@@ -1,6 +1,6 @@
 <?= $this->extend('auth/layout') ?>
 <?= $this->section('content') ?>
-<span class="auth-pill">Login Pertama - Kode Pemulihan</span>
+<span class="auth-pill">Masuk Pertama Kali - Kode Pemulihan</span>
 <h1>Simpan Kode Pemulihan</h1>
 <p class="auth-subtitle">Delapan kode di bawah ini hanya ditampilkan satu kali. Setiap kode hanya dapat digunakan satu kali apabila Anda tidak dapat memakai PIN atau Email OTP.</p>
 
