@@ -52,12 +52,12 @@ $canExportPdf = $canExportPdf ?? true;
         </button>
         <?php if ($canExportCsv): ?>
             <a href="<?= esc($exportCsvUrl) ?>" id="btnExportCsv" class="btn-jfn-secondary">
-                <i class="bi bi-download"></i> Export CSV
+                <i class="bi bi-download"></i> Unduh CSV
             </a>
         <?php endif; ?>
         <?php if ($canExportPdf): ?>
             <a href="<?= esc($exportPdfUrl) ?>" id="btnExportPdf" class="btn-jfn-danger-outline">
-                <i class="bi bi-file-earmark-pdf"></i> Export PDF
+                <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
             </a>
         <?php endif; ?>
     </div>

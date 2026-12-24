@@ -641,4 +641,263 @@ class SalesReportController extends BaseController
             'summary_row'  => ['', '', '', '', 'TOTAL', 'Rp ' . number_format($totNet, 0, ',', '.'), 'Rp ' . number_format($totHpp, 0, ',', '.'), 'Rp ' . number_format($totProf, 0, ',', '.'), number_format($totMargin, 1, ',', '.') . '%'],
         ], 'laporan_laba_rugi_' . \App\Libraries\AppClock::fileTimestampWib() . '.pdf');
     }
+
+    public function exportSalesCsv()
+    {
+        $db         = Database::connect();
+        $nowWib     = \App\Libraries\AppClock::nowWib();
+        $startDate  = trim((string) ($this->request->getGet('start_date') ?? $nowWib->format('Y-m-01')));
+        $endDate    = trim((string) ($this->request->getGet('end_date') ?? $nowWib->format('Y-m-t')));
+        $customerId = (int) ($this->request->getGet('customer_id') ?? 0);
+        $itemId     = (int) ($this->request->getGet('item_id') ?? 0);
+        $soType     = strtoupper(trim((string) ($this->request->getGet('so_type') ?? '')));
+        $status     = trim((string) ($this->request->getGet('status') ?? ''));
+        $allowedSt  = ['Approved', 'Partially Delivered', 'Fully Delivered'];
+
+        $builder = $db->table('sales_order_items soi')
+            ->select('so.so_number, so.so_date, so.so_type, so.status, c.name AS customer_name, i.name AS item_name, u.code AS unit_code, soi.qty_ordered, soi.qty_ordered_base, soi.base_unit_price, soi.tiered_discount_amount, soi.subtotal_net')
+            ->join('sales_orders so', 'so.id = soi.sales_order_id', 'inner')
+            ->join('customers c', 'c.id = so.customer_id', 'inner')
+            ->join('items i', 'i.id = soi.item_id', 'inner')
+            ->join('units u', 'u.id = soi.unit_id', 'inner')
+            ->whereIn('so.status', in_array($status, $allowedSt, true) ? [$status] : $allowedSt);
+
+        if ($startDate !== '') {
+            $builder->where('so.so_date >=', $startDate);
+        }
+        if ($endDate !== '') {
+            $builder->where('so.so_date <=', $endDate);
+        }
+        if ($customerId > 0) {
+            $builder->where('so.customer_id', $customerId);
+        }
+        if ($itemId > 0) {
+            $builder->where('soi.item_id', $itemId);
+        }
+        if (in_array($soType, ['REGULER', 'REJECT'], true)) {
+            $builder->where('so.so_type', $soType);
+        }
+
+        $rows = $builder->orderBy('so.so_date', 'DESC')->orderBy('so.id', 'DESC')->get()->getResultArray();
+        $csvRows = [];
+        foreach ($rows as $r) {
+            $qty   = (float) ($r['qty_ordered'] ?? 0);
+            $gross = $qty * (float) ($r['base_unit_price'] ?? 0);
+            $disc  = (float) ($r['tiered_discount_amount'] ?? 0);
+            $net   = (float) ($r['subtotal_net'] ?? 0);
+            $csvRows[] = [
+                (string) ($r['so_number'] ?? ''),
+                (string) ($r['so_date'] ?? ''),
+                (string) ($r['so_type'] ?? ''),
+                (string) ($r['status'] ?? ''),
+                (string) ($r['customer_name'] ?? ''),
+                (string) ($r['item_name'] ?? ''),
+                (string) $qty,
+                (string) ($r['unit_code'] ?? ''),
+                (string) ($r['qty_ordered_base'] ?? '0'),
+                number_format($gross, 2, '.', ''),
+                number_format($disc, 2, '.', ''),
+                number_format($net, 2, '.', ''),
+            ];
+        }
+
+        \Config\Services::auditLog()->record([
+            'event_category' => 'EXPORT',
+            'domain_code'    => 'D1',
+            'action'         => 'EXPORT_SALES_REPORT_CSV',
+            'status'         => 'SUCCESS',
+            'entity_type'    => 'sales_orders',
+            'entity_label'   => 'Unduh CSV Laporan Penjualan',
+            'user_id'        => (int) (session()->get('user_id') ?? 0),
+            'role_code'      => (string) (session()->get('role_code') ?? ''),
+            'payload'        => ['format' => 'CSV', 'row_count' => count($csvRows)],
+        ]);
+
+        return $this->streamCsv(
+            'laporan_penjualan_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv',
+            ['No. SO', 'Tanggal', 'Tipe', 'Status', 'Customer', 'Item FG', 'Qty', 'Satuan', 'Qty Dasar (PCS)', 'Bruto', 'Diskon', 'Netto'],
+            $csvRows
+        );
+    }
+
+    public function exportSoStatusCsv()
+    {
+        $db         = Database::connect();
+        $nowWib     = \App\Libraries\AppClock::nowWib();
+        $startDate  = trim((string) ($this->request->getGet('start_date') ?? $nowWib->format('Y-m-01')));
+        $endDate    = trim((string) ($this->request->getGet('end_date') ?? $nowWib->format('Y-m-t')));
+        $customerId = (int) ($this->request->getGet('customer_id') ?? 0);
+        $status     = trim((string) ($this->request->getGet('status') ?? ''));
+        $soType     = strtoupper(trim((string) ($this->request->getGet('so_type') ?? '')));
+
+        $builder = $db->table('sales_order_items soi')
+            ->select('so.so_number, so.so_date, so.so_type, so.status, c.name AS customer_name, i.name AS item_name, u.code AS unit_code, soi.qty_ordered, soi.qty_ordered_base, soi.qty_delivered, soi.qty_delivered_base')
+            ->join('sales_orders so', 'so.id = soi.sales_order_id', 'inner')
+            ->join('customers c', 'c.id = so.customer_id', 'inner')
+            ->join('items i', 'i.id = soi.item_id', 'inner')
+            ->join('units u', 'u.id = soi.unit_id', 'inner');
+
+        if ($startDate !== '') {
+            $builder->where('so.so_date >=', $startDate);
+        }
+        if ($endDate !== '') {
+            $builder->where('so.so_date <=', $endDate);
+        }
+        if ($customerId > 0) {
+            $builder->where('so.customer_id', $customerId);
+        }
+        if ($status !== '') {
+            $builder->where('so.status', $status);
+        }
+        if (in_array($soType, ['REGULER', 'REJECT'], true)) {
+            $builder->where('so.so_type', $soType);
+        }
+
+        $rows = $builder->orderBy('so.so_date', 'DESC')->orderBy('so.id', 'DESC')->get()->getResultArray();
+        $csvRows = [];
+        foreach ($rows as $r) {
+            $ordBase = (float) ($r['qty_ordered_base'] ?? 0);
+            $delBase = ((float) ($r['qty_delivered'] ?? 0)) <= 0 ? 0.0 : (float) ($r['qty_delivered_base'] ?? 0);
+            $remBase = max(0.0, $ordBase - $delBase);
+            $pct     = $ordBase > 0 ? min(100.0, round(($delBase / $ordBase) * 100, 1)) : 0.0;
+            $csvRows[] = [
+                (string) ($r['so_number'] ?? ''),
+                (string) ($r['so_date'] ?? ''),
+                (string) ($r['so_type'] ?? ''),
+                (string) ($r['customer_name'] ?? ''),
+                (string) ($r['item_name'] ?? ''),
+                (string) ($r['status'] ?? ''),
+                (string) $ordBase,
+                (string) $delBase,
+                (string) $remBase,
+                number_format($pct, 1, '.', '') . '%',
+            ];
+        }
+
+        \Config\Services::auditLog()->record([
+            'event_category' => 'EXPORT',
+            'domain_code'    => 'D1',
+            'action'         => 'EXPORT_SO_STATUS_CSV',
+            'status'         => 'SUCCESS',
+            'entity_type'    => 'sales_orders',
+            'entity_label'   => 'Unduh CSV Status & Pemenuhan SO',
+            'user_id'        => (int) (session()->get('user_id') ?? 0),
+            'role_code'      => (string) (session()->get('role_code') ?? ''),
+            'payload'        => ['format' => 'CSV', 'row_count' => count($csvRows)],
+        ]);
+
+        return $this->streamCsv(
+            'laporan_status_so_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv',
+            ['No. SO', 'Tanggal', 'Tipe', 'Customer', 'Item FG', 'Status', 'Dipesan (PCS)', 'Terkirim (PCS)', 'Sisa (PCS)', 'Progres'],
+            $csvRows
+        );
+    }
+
+    public function exportProfitLossCsv()
+    {
+        $db         = Database::connect();
+        $nowWib     = \App\Libraries\AppClock::nowWib();
+        $startDate  = trim((string) ($this->request->getGet('start_date') ?? $nowWib->format('Y-m-01')));
+        $endDate    = trim((string) ($this->request->getGet('end_date') ?? $nowWib->format('Y-m-t')));
+        $customerId = (int) ($this->request->getGet('customer_id') ?? 0);
+        $itemId     = (int) ($this->request->getGet('item_id') ?? 0);
+        $soType     = strtoupper(trim((string) ($this->request->getGet('so_type') ?? '')));
+        $status     = trim((string) ($this->request->getGet('status') ?? ''));
+        $allowedSt  = ['Approved', 'Partially Delivered', 'Fully Delivered'];
+
+        $builder = $db->table('sales_order_items soi')
+            ->select('so.so_number, so.so_date, so.so_type, so.status, c.name AS customer_name, i.name AS item_name, u.code AS unit_code, soi.qty_ordered, soi.subtotal_net, soi.estimated_hpp_unit_snapshot')
+            ->join('sales_orders so', 'so.id = soi.sales_order_id', 'inner')
+            ->join('customers c', 'c.id = so.customer_id', 'inner')
+            ->join('items i', 'i.id = soi.item_id', 'inner')
+            ->join('units u', 'u.id = soi.unit_id', 'inner')
+            ->whereIn('so.status', in_array($status, $allowedSt, true) ? [$status] : $allowedSt);
+
+        if ($startDate !== '') {
+            $builder->where('so.so_date >=', $startDate);
+        }
+        if ($endDate !== '') {
+            $builder->where('so.so_date <=', $endDate);
+        }
+        if ($customerId > 0) {
+            $builder->where('so.customer_id', $customerId);
+        }
+        if ($itemId > 0) {
+            $builder->where('soi.item_id', $itemId);
+        }
+        if (in_array($soType, ['REGULER', 'REJECT'], true)) {
+            $builder->where('so.so_type', $soType);
+        }
+
+        $rows = $builder->orderBy('so.so_date', 'DESC')->orderBy('so.id', 'DESC')->get()->getResultArray();
+        $csvRows = [];
+        foreach ($rows as $r) {
+            $qty    = (float) ($r['qty_ordered'] ?? 0);
+            $net    = (float) ($r['subtotal_net'] ?? 0);
+            $hpp    = ((float) ($r['estimated_hpp_unit_snapshot'] ?? 0)) * $qty;
+            $profit = $net - $hpp;
+            $margin = $net > 0 ? round(($profit / $net) * 100, 1) : 0.0;
+            $csvRows[] = [
+                (string) ($r['so_number'] ?? ''),
+                (string) ($r['so_date'] ?? ''),
+                (string) ($r['so_type'] ?? ''),
+                (string) ($r['status'] ?? ''),
+                (string) ($r['customer_name'] ?? ''),
+                (string) ($r['item_name'] ?? ''),
+                (string) $qty,
+                (string) ($r['unit_code'] ?? ''),
+                number_format($net, 2, '.', ''),
+                number_format($hpp, 2, '.', ''),
+                number_format($profit, 2, '.', ''),
+                number_format($margin, 1, '.', '') . '%',
+            ];
+        }
+
+        \Config\Services::auditLog()->record([
+            'event_category' => 'EXPORT',
+            'domain_code'    => 'D1',
+            'action'         => 'EXPORT_PROFIT_LOSS_CSV',
+            'status'         => 'SUCCESS',
+            'entity_type'    => 'sales_orders',
+            'entity_label'   => 'Unduh CSV Laporan Laba Rugi',
+            'user_id'        => (int) (session()->get('user_id') ?? 0),
+            'role_code'      => (string) (session()->get('role_code') ?? ''),
+            'payload'        => ['format' => 'CSV', 'row_count' => count($csvRows)],
+        ]);
+
+        return $this->streamCsv(
+            'laporan_laba_rugi_' . \App\Libraries\AppClock::fileTimestampWib() . '.csv',
+            ['No. SO', 'Tanggal', 'Tipe', 'Status', 'Customer', 'Item FG', 'Qty', 'Satuan', 'Net Sales', 'Est. HPP', 'Laba Kotor', 'Margin'],
+            $csvRows
+        );
+    }
+
+    /**
+     * @param list<string> $headers
+     * @param list<list<string>> $rows
+     */
+    private function streamCsv(string $filename, array $headers, array $rows)
+    {
+        $fh = fopen('php://temp', 'r+');
+        fwrite($fh, "\xEF\xBB\xBF");
+        $sanitize = static function (string $val): string {
+            if ($val !== '' && preg_match('/^[=+\-@\t\r]/', $val) === 1) {
+                return "'" . $val;
+            }
+            return $val;
+        };
+        fputcsv($fh, array_map($sanitize, $headers));
+        foreach ($rows as $row) {
+            fputcsv($fh, array_map($sanitize, $row));
+        }
+        rewind($fh);
+        $csv = (string) stream_get_contents($fh);
+        fclose($fh);
+
+        return $this->response
+            ->setHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setHeader('X-Content-Type-Options', 'nosniff')
+            ->setBody($csv);
+    }
 }

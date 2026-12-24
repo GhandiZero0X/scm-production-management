@@ -366,7 +366,9 @@ class PaymentConfirmationService
                  WHERE doi.delivery_order_id = ?',
                 [$doId]
             )->getRowArray();
-            $totalBill = bcadd((string) ($billRow['total_bill'] ?? '0'), '0', 2);
+            $totalBillRaw = bcadd((string) ($billRow['total_bill'] ?? '0'), '0', 2);
+            // Bulatkan ke Rupiah penuh agar selaras dengan nominal bulat yang ditampilkan di UI (tanpa selisih sen).
+            $totalBill = number_format(round((float) $totalBillRaw), 2, '.', '');
             if (bccomp($totalBill, '0.00', 2) > 0 && bccomp($amount, $totalBill, 2) < 0) {
                 $billFmt = number_format((float) $totalBill, 0, ',', '.');
                 $amtFmt  = number_format((float) $amount, 0, ',', '.');
