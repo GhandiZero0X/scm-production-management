@@ -338,14 +338,15 @@
         errToast = 'Jumlah bahan terpakai wajib diisi sebelum menyelesaikan WO, termasuk 0 bila tidak terpakai.';
       } else if (!validateConsumed(inp) && !invalidEl) {
         invalidEl = inp;
-        errToast = 'Jumlah bahan terpakai tidak boleh melebihi total alokasi.';
+        // Pesan inline "Maks. ..." di bawah input sudah cukup, tanpa toast kedua.
+        errToast = '';
       }
     });
 
     if (invalidEl) {
       invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       invalidEl.focus();
-      window.JfnERP?.toast?.(errToast, 'warning');
+      if (errToast) window.JfnERP?.toast?.(errToast, 'warning');
       return true;
     }
     return false;
@@ -408,7 +409,8 @@
       document.querySelectorAll('.wo-consumed-input').forEach((inp) => {
         if (!validateConsumed(inp) && !invalidEl) {
           invalidEl = inp;
-          message = 'Jumlah bahan terpakai tidak boleh melebihi total alokasi.';
+          // Pesan inline "Maks. ..." di bawah input sudah cukup, tanpa toast kedua.
+          message = '';
         }
       });
     }
@@ -432,7 +434,7 @@
     if (invalidEl) {
       invalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       invalidEl.focus();
-      window.JfnERP?.toast?.(message, 'warning');
+      if (message) window.JfnERP?.toast?.(message, 'warning');
       return false;
     }
     return true;

@@ -327,6 +327,24 @@ final class D3UiAuditTest extends CIUnitTestCase
         $this->assertStringContainsString('d3-stat-grid', $woDetail);
     }
 
+    public function testWoMaterialMaxValidationIsSingleMaksMessage(): void
+    {
+        $woDetail = $this->source('app/Views/d3/wo/detail.php');
+        // Satu sumber batas: data-max-consumed. Atribut min/max HTML
+        // dihilangkan supaya validasi generik dan bubble bawaan browser
+        // tidak menambah pesan maksimal kedua.
+        $this->assertStringContainsString('data-d3-skip-validate data-max-consumed=', $woDetail);
+        $this->assertStringNotContainsString('max="<?= esc($rmMaxAlloc', $woDetail);
+        $forms = $this->source('public/assets/js/d3/d3-forms.js');
+        $this->assertStringContainsString('field.dataset.d3SkipValidate !== undefined', $forms);
+        $woJs = $this->source('public/assets/js/d3/d3-wo-detail.js');
+        $this->assertStringContainsString("err = 'Maks. '", $woJs);
+        $this->assertStringNotContainsString('tidak boleh melebihi total alokasi', $woJs);
+        $service = $this->source('app/Modules/D3/Services/WorkOrderService.php');
+        $this->assertStringContainsString("' Maks. '", $service);
+        $this->assertStringNotContainsString('tidak boleh melebihi total alokasi', $service);
+    }
+
     public function testHppLevelIsItsOwnColumnNotMergedIntoStageCell(): void
     {
         foreach (['app/Views/d3/pro/detail.php', 'app/Views/d3/wo/index.php'] as $view) {

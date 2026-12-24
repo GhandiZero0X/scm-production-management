@@ -37,6 +37,10 @@
   }
 
   function validateField(field) {
+    // Field dengan validasi khusus sendiri (mis. pemakaian bahan WO,
+    // pesannya cukup "Maks. 88") tidak divalidasi ulang di sini supaya
+    // pesan maksimalnya tidak dobel.
+    if (field.dataset.d3SkipValidate !== undefined) return '';
     if (field.disabled || field.readOnly || field.type === 'hidden') return '';
     var value = String(field.value == null ? '' : field.value).trim();
     var message = '';
