@@ -426,6 +426,7 @@ class Dashboard extends BaseController
             'openSalesOrders' => $openSalesOrders,
             'inTransitDos'    => $inTransitDos,
             'recentDos'       => array_slice($doList, 0, 8),
+            'allDos'          => $doList,
         ]);
     }
 }

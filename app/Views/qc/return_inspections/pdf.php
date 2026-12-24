@@ -9,7 +9,7 @@ $logoDataUri = $logoDataUri ?? '';
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title>Laporan Daftar Inspeksi Retur (IRR) — PT Jatim Food Nusantara</title>
+  <title>Laporan Daftar Inspeksi Barang Retur (IRR) — PT Jatim Food Nusantara</title>
   <?php
   $pageSize     = 'A4 landscape';
   $pageMargin   = '10mm 10mm 14mm 10mm';

@@ -14,7 +14,7 @@ $inspAt      = formatDisplayWib((string) ($irr['inspected_at'] ?? $row['qc_verif
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <title><?= esc($title ?? 'Inspeksi Retur (IRR)') ?></title>
+  <title><?= esc($title ?? 'Inspeksi Barang Retur (IRR)') ?></title>
   <?php
   $pageSize     = 'A4 portrait';
   $pageMargin   = '12mm 12mm 16mm 12mm';
@@ -39,7 +39,7 @@ $inspAt      = formatDisplayWib((string) ($irr['inspected_at'] ?? $row['qc_verif
 <body>
   <?php
   $divisionName = 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI QUALITY CONTROL';
-  $docTitle     = 'INSPEKSI RETUR (IRR)';
+  $docTitle     = 'INSPEKSI BARANG RETUR (IRR)';
   $docNumber    = $docNum;
   $docSubtitle  = 'Status: ' . $status;
   require $__sharedDir . '_official_letterhead.php';

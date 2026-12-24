@@ -21,7 +21,7 @@
       <span class="jfn-doc-pill jfn-doc-pro"><?= esc($selectedWo['pro_number']) ?></span>
       <?php if (! empty($selectedWo['batch_number'])): ?><span class="jfn-doc-pill jfn-doc-code">Batch <?= esc($selectedWo['batch_number']) ?></span><?php endif; ?>
       <span class="jfn-chip <?= $selectedWo['qc_status'] === 'TIDAK_LULUS' ? 'jfn-chip-red' : 'jfn-chip-amber' ?>">
-        <?= $selectedWo['qc_status'] === 'TIDAK_LULUS' ? 'Rework • Cek Ulang' : 'Pending QC' ?>
+        <?= $selectedWo['qc_status'] === 'TIDAK_LULUS' ? 'Rework • Cek Ulang' : 'Menunggu QC' ?>
       </span>
     </div>
     <p class="jfn-caption mt-1 mb-0">
@@ -42,7 +42,7 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
 <?php endif; ?>
 <?php if (! $canInspect): ?>
   <div class="jfn-alert jfn-alert-info">
-    <span><strong>Mode Tinjau (Read-Only):</strong> Peran aktif Anda hanya memiliki akses melihat. Posting hasil inspeksi dilakukan oleh QC Inspector.</span>
+    <span><strong>Mode Tinjau (Hanya Baca):</strong> Peran aktif Anda hanya memiliki akses melihat. Posting hasil inspeksi dilakukan oleh Inspektor QC.</span>
   </div>
 <?php endif; ?>
 
@@ -55,13 +55,13 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
   </div>
 <?php endif; ?>
 
-<!-- Info Card: DATA UTAMA (4px Gold Left Accent Bar selaras layouts/main.php) -->
+<!-- Info Card: DATA UTAMA (selaras pola warehouse form bernomor) -->
 <section class="jfn-info-card">
   <div class="jfn-card-header">
-    <div class="d-flex align-items-center gap-2">
-      <span class="jfn-tag-gold">DATA UTAMA</span>
-      <h2 class="jfn-h3">Data Utama Inspeksi Work Order</h2>
-    </div>
+    <h2 class="jfn-section-title">
+      <span class="jfn-step-num" aria-hidden="true">1</span>
+      <span>Data Utama Inspeksi Work Order</span>
+    </h2>
     <span class="jfn-caption">WO &amp; Referensi PRO Terkunci Sesuai Pilihan Daftar</span>
   </div>
 
@@ -142,10 +142,10 @@ $finishedQty = (float) ($selectedWo['qty_output'] ?? 0);
 <!-- Primary Card: RINCIAN Parameter & Evaluasi -->
 <section class="jfn-card d-flex flex-column gap-3">
   <div class="jfn-card-header mb-0">
-    <div class="d-flex align-items-center gap-2">
-      <span class="jfn-tag-neutral">RINCIAN</span>
-      <h2 class="jfn-h3">Parameter Pemeriksaan Mutu</h2>
-    </div>
+    <h2 class="jfn-section-title">
+      <span class="jfn-step-num" aria-hidden="true">2</span>
+      <span>Parameter Pemeriksaan Mutu</span>
+    </h2>
     <span class="jfn-caption">Semua parameter bertanda Wajib harus lulus agar status WO otomatis LULUS.</span>
   </div>
 

@@ -224,8 +224,8 @@ $menuGroups = [
         'label' => 'Quality Control',
         'items' => [
             ['key' => 'qc_line',       'icon' => 'qc_search', 'label' => 'Inspeksi QC Lini',     'url' => 'qc/line-inspections',   'sidebar_badge_key' => 'd4.wo_qc_line', 'badge_type' => 'amber',  'available' => true, 'roles' => ['qc_inspector']],
-            ['key' => 'qc_ir',         'icon' => 'receipt',   'label' => 'Laporan Inspeksi (IR)','url' => 'qc/inspection-reports', 'sidebar_badge_key' => 'd4.ir_pending', 'badge_type' => 'blue',   'available' => true, 'roles' => ['qc_inspector']],
-            ['key' => 'qc_irr',        'icon' => 'retur',     'label' => 'Inspeksi Retur (IRR)', 'url' => 'qc/return-inspections', 'sidebar_badge_key' => 'd4.return_qc',  'badge_type' => 'danger', 'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_ir',         'icon' => 'receipt',   'label' => 'Inspeksi Barang Jadi','url' => 'qc/inspection-reports', 'sidebar_badge_key' => 'd4.ir_pending', 'badge_type' => 'blue',   'available' => true, 'roles' => ['qc_inspector']],
+            ['key' => 'qc_irr',        'icon' => 'retur',     'label' => 'Inspeksi Barang Retur', 'url' => 'qc/return-inspections', 'sidebar_badge_key' => 'd4.return_qc',  'badge_type' => 'danger', 'available' => true, 'roles' => ['qc_inspector']],
             ['key' => 'd4_qc_params',  'icon' => 'sliders',   'label' => 'Parameter QC',         'url' => 'qc/parameters',         'available' => true, 'roles' => ['qc_inspector']],
         ],
     ],

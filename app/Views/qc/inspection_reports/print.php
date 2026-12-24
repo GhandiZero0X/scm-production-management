@@ -37,11 +37,11 @@ if ($inspDateFormatted !== '-') {
     </a>
     <div>
       <div class="do-preview-title-row">
-        <h1 class="do-preview-title">Cetak Laporan Inspeksi (IR)</h1>
+        <h1 class="do-preview-title">Cetak Inspeksi Barang Jadi</h1>
         <span class="<?= esc($statusChipClass) ?>"><?= esc($statusChipLabel) ?></span>
       </div>
       <p class="do-preview-subtitle">
-        Pratinjau dokumen resmi Laporan Inspeksi akhir hasil produksi <strong class="do-print-mono"><?= esc((string) ($ir['ir_number'] ?? '-')) ?></strong>.
+        Pratinjau dokumen resmi Inspeksi Barang Jadi akhir hasil produksi <strong class="do-print-mono"><?= esc((string) ($ir['ir_number'] ?? '-')) ?></strong>.
       </p>
     </div>
   </div>
@@ -51,7 +51,7 @@ if ($inspDateFormatted !== '-') {
       <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
       <rect x="6" y="14" width="12" height="8"/>
     </svg>
-    <span>Cetak Laporan Inspeksi</span>
+    <span>Cetak Inspeksi Barang Jadi</span>
   </a>
 </div>
 

@@ -32,26 +32,34 @@
     }
 
     function switchTab(tabKey) {
-      document.querySelectorAll('.jfn-tab-btn').forEach((btn) => {
-        const active = btn.dataset.tabTarget === tabKey;
+      const normalized = tabKey === 'history-qci' ? 'history-qci' : 'list-wo';
+      document.querySelectorAll('.jfn-do-tab').forEach((btn) => {
+        const active = btn.dataset.tabTarget === normalized;
         btn.classList.toggle('is-active', active);
         btn.setAttribute('aria-selected', active ? 'true' : 'false');
         btn.setAttribute('tabindex', active ? '0' : '-1');
       });
 
-      ['list-wo', 'recheck-qci', 'history-qci'].forEach((key) => {
-        const panel = document.getElementById('panel-' + key);
-        if (!panel) return;
-        if (key === tabKey) {
-          panel.removeAttribute('hidden');
-          panel.classList.remove('d-none');
-          panel.classList.add('d-flex');
+      const listPanel = document.getElementById('panel-list-wo');
+      const recheckPanel = document.getElementById('panel-recheck-qci');
+      const historyPanel = document.getElementById('panel-history-qci');
+
+      const showPanel = (el, visible) => {
+        if (!el) return;
+        if (visible) {
+          el.removeAttribute('hidden');
+          el.classList.remove('d-none');
+          el.classList.add('d-flex');
         } else {
-          panel.setAttribute('hidden', '');
-          panel.classList.remove('d-flex');
-          panel.classList.add('d-none');
+          el.setAttribute('hidden', '');
+          el.classList.remove('d-flex');
+          el.classList.add('d-none');
         }
-      });
+      };
+
+      showPanel(listPanel, normalized === 'list-wo');
+      showPanel(recheckPanel, normalized === 'list-wo');
+      showPanel(historyPanel, normalized === 'history-qci');
     }
 
     function getQcStatusChip(qcStatus) {
@@ -237,8 +245,13 @@
         return;
       }
 
+      const stageChipClass = (woType) => {
+        if (woType === 'L1') return 'jfn-chip-amber';
+        if (woType === 'L2') return 'jfn-chip-blue';
+        return 'jfn-chip-gray';
+      };
+
       tbody.innerHTML = rows.slice(pg.startIndex, pg.endIndex).map((row) => {
-        const stageInfo = STAGE_LABELS[row.wo_type] || { short: row.wo_type };
         const statusChip = row.result_status === 'LULUS'
           ? '<span class="jfn-chip jfn-chip-green">LULUS</span>'
           : '<span class="jfn-chip jfn-chip-red">TIDAK LULUS</span>';
@@ -246,27 +259,23 @@
         return `
           <tr>
             <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-qc">${JfnERP.escapeHtml(row.inspection_number)}</span></td>
-            <td>
-              <div class="jfn-mono fw-semibold">${JfnERP.escapeHtml(row.wo_number)}</div>
-              <div class="jfn-caption jfn-mono">${JfnERP.escapeHtml(row.pro_number)}</div>
-            </td>
-            <td class="jfn-nowrap">${JfnERP.escapeHtml(stageInfo.short)}</td>
-            <td class="jfn-mono jfn-nowrap">Cek ke-${row.check_sequence}</td>
-            <td>${JfnERP.escapeHtml(row.param_summary)}</td>
+            <td class="jfn-nowrap jfn-mono fw-semibold">${JfnERP.escapeHtml(row.wo_number)}</td>
+            <td class="jfn-nowrap jfn-mono text-muted">${JfnERP.escapeHtml(row.pro_number)}</td>
             <td class="jfn-nowrap">
-              <div class="fw-medium">${JfnERP.escapeHtml(row.inspector_name)}</div>
-              <div class="jfn-caption jfn-mono">${JfnERP.escapeHtml(row.inspected_at_fmt)}</div>
+              <span class="jfn-chip ${stageChipClass(row.wo_type)}">${JfnERP.escapeHtml(row.wo_type)}</span>
             </td>
+            <td class="jfn-nowrap fw-medium">${JfnERP.escapeHtml(row.inspector_name)}</td>
+            <td class="jfn-nowrap jfn-caption jfn-mono">${JfnERP.escapeHtml(row.inspected_at_fmt)}</td>
             <td class="jfn-nowrap">${statusChip}</td>
             <td class="text-end jfn-nowrap">
-              <button type="button" class="btn-jfn-ghost btn-jfn-sm" data-detail-qci="${row.id}">Detail</button>
+              <button type="button" class="btn-jfn-secondary btn-jfn-sm" data-detail-qci="${row.id}">Detail</button>
             </td>
           </tr>`;
       }).join('');
     }
 
     // Event Listeners: Tabs
-    document.querySelectorAll('.jfn-tab-btn').forEach((btn) => {
+    document.querySelectorAll('.jfn-do-tab').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tabTarget));
     });
 

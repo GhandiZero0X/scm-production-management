@@ -32,100 +32,83 @@ $bootData = [
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('styles') ?>
+<link rel="stylesheet" href="<?= base_url('assets/css/warehouse-do-dispatch.css') ?>">
 <link rel="stylesheet" href="<?= base_url('assets/css/qc-inspection-report.css') ?>">
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
 <!-- Page Header -->
 <div class="jfn-page-header">
-  <div class="jfn-page-title-wrap">
-    <h1 class="jfn-page-title">Laporan Inspeksi (IR)</h1>
-    <p class="jfn-page-subtitle">
+  <div>
+    <h1 class="jfn-h1">Inspeksi Barang Jadi</h1>
+    <p class="jfn-caption mt-1 mb-0">
       Inspeksi akhir hasil produksi (PRO Result), penetapan kuantitas Accepted / Hold / Rejected, serta penyelesaian stok Hold.
     </p>
   </div>
   <div class="jfn-page-actions">
     <a id="btnIrExportCsv" href="<?= site_url('qc/inspection-reports/export/csv') ?>" class="btn-jfn-secondary">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="7 10 12 15 17 10"/>
-        <line x1="12" y1="15" x2="12" y2="3"/>
-      </svg>
       Unduh CSV
     </a>
     <a id="btnIrExportPdf" href="<?= site_url('qc/inspection-reports/export/pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="6 9 6 2 18 2 18 9"/>
-        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-        <rect x="6" y="14" width="12" height="8"/>
-      </svg>
       Unduh PDF
     </a>
   </div>
 </div>
 
-<!-- 4 KPI Cards -->
-<div class="row g-3 mb-4">
-  <div class="col-6 col-xl-3">
+<!-- 4 KPI Cards (selaras warehouse) -->
+<div class="row g-3 mb-3">
+  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--blue">
-      <div class="jfn-kpi-label">Total IR Bulan Ini</div>
+      <div class="jfn-kpi-title">Total IR Bulan Ini</div>
       <div class="jfn-kpi-value" id="kpiTotalMonth"><?= number_format((int) ($kpis['total_month'] ?? 0), 0, ',', '.') ?></div>
-      <div class="jfn-kpi-sub">Dokumen inspeksi final PRO</div>
+      <div class="jfn-kpi-caption">Dokumen inspeksi final PRO</div>
     </div>
   </div>
-  <div class="col-6 col-xl-3">
+  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--green">
-      <div class="jfn-kpi-label">Posted (Lolos Penuh)</div>
+      <div class="jfn-kpi-title">Terposting (Lolos Penuh)</div>
       <div class="jfn-kpi-value" id="kpiPostedCount"><?= number_format((int) ($kpis['posted_count'] ?? 0), 0, ',', '.') ?></div>
-      <div class="jfn-kpi-sub">Siap masuk gudang FG</div>
+      <div class="jfn-kpi-caption">Siap masuk gudang Barang Jadi</div>
     </div>
   </div>
-  <div class="col-6 col-xl-3">
+  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--amber">
-      <div class="jfn-kpi-label">Hold Pending</div>
+      <div class="jfn-kpi-title">Hold Pending</div>
       <div class="jfn-kpi-value" id="kpiHoldPendingCount"><?= number_format((int) ($kpis['hold_pending_count'] ?? 0), 0, ',', '.') ?></div>
-      <div class="jfn-kpi-sub">Menunggu verifikasi ulang QC</div>
+      <div class="jfn-kpi-caption">Menunggu verifikasi ulang QC</div>
     </div>
   </div>
-  <div class="col-6 col-xl-3">
+  <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--gold">
-      <div class="jfn-kpi-label">Closed (Hold Selesai)</div>
+      <div class="jfn-kpi-title">Selesai (Hold Ditutup)</div>
       <div class="jfn-kpi-value" id="kpiClosedCount"><?= number_format((int) ($kpis['closed_count'] ?? 0), 0, ',', '.') ?></div>
-      <div class="jfn-kpi-sub">Seluruh qty hold terselesaikan</div>
+      <div class="jfn-kpi-caption">Seluruh qty hold terselesaikan</div>
     </div>
   </div>
 </div>
 
-<!-- Main Workspace Card with 3 Tabs -->
+<!-- Main Workspace Card (selaras pola warehouse/do_dispatch/index.php) -->
 <div class="jfn-card">
-  <div class="jfn-tabs-bar" role="tablist" aria-label="Menu Laporan Inspeksi">
-    <button type="button"
-            class="jfn-tab-btn <?= in_array($activeTab, ['list', 'create'], true) ? 'is-active' : '' ?>"
-            data-ir-tab="list"
-            role="tab"
-            aria-selected="<?= in_array($activeTab, ['list', 'create'], true) ? 'true' : 'false' ?>">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-        <polyline points="14 2 14 8 20 8"/>
-        <line x1="16" y1="13" x2="8" y2="13"/>
-        <line x1="16" y1="17" x2="8" y2="17"/>
-      </svg>
-      Daftar &amp; Status IR
-      <span id="tabPendingProBadge" class="jfn-chip-info" <?= empty($pendingProResults) ? 'hidden' : '' ?>><?= count($pendingProResults) ?></span>
-    </button>
+  <div class="jfn-do-tabs" role="tablist" aria-label="Menu Inspeksi Barang Jadi">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <button type="button"
+              class="jfn-do-tab <?= in_array($activeTab, ['list', 'create'], true) ? 'is-active' : '' ?>"
+              data-ir-tab="list"
+              role="tab"
+              aria-selected="<?= in_array($activeTab, ['list', 'create'], true) ? 'true' : 'false' ?>">
+        <span>Daftar &amp; Status IR</span>
+        <span id="tabPendingProBadge" class="jfn-do-tab-count" <?= empty($pendingProResults) ? 'hidden' : '' ?>><?= count($pendingProResults) ?></span>
+      </button>
 
-    <button type="button"
-            class="jfn-tab-btn <?= $activeTab === 'hold' ? 'is-active' : '' ?>"
-            data-ir-tab="hold"
-            role="tab"
-            aria-selected="<?= $activeTab === 'hold' ? 'true' : 'false' ?>">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <circle cx="12" cy="12" r="10"/>
-        <polyline points="12 6 12 12 16 14"/>
-      </svg>
-      Penyelesaian Hold
-      <span id="tabHoldBadge" class="jfn-chip-warning" <?= empty($holdPendingIrs) ? 'hidden' : '' ?>><?= count($holdPendingIrs) ?></span>
-    </button>
+      <button type="button"
+              class="jfn-do-tab <?= $activeTab === 'hold' ? 'is-active' : '' ?>"
+              data-ir-tab="hold"
+              role="tab"
+              aria-selected="<?= $activeTab === 'hold' ? 'true' : 'false' ?>">
+        <span>Penyelesaian Hold</span>
+        <span id="tabHoldBadge" class="jfn-do-tab-count" <?= empty($holdPendingIrs) ? 'hidden' : '' ?>><?= count($holdPendingIrs) ?></span>
+      </button>
+    </div>
   </div>
 
   <!-- ====================================================================== -->
@@ -137,7 +120,7 @@ $bootData = [
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <div class="d-flex align-items-center gap-2">
           <span class="jfn-tag-gold">Siap Inspeksi</span>
-          <h2 class="h6 fw-bold mb-0">Antrean Hasil Produksi (PRO Result · Pending QC)</h2>
+          <h2 class="h6 fw-bold mb-0">Antrean Hasil Produksi (PRO Result · Menunggu QC)</h2>
         </div>
         <span class="text-muted small">Klik baris atau tombol <strong>Input IR</strong> untuk langsung mengisi form inspeksi</span>
       </div>
@@ -148,7 +131,7 @@ $bootData = [
             <tr>
               <th>Nomor PRO</th>
               <th>Referensi WO L3</th>
-              <th>Produk Finish Good</th>
+              <th>Produk Barang Jadi</th>
               <th class="text-end">Qty Produksi</th>
               <th>Status</th>
               <th class="text-end">Aksi</th>
@@ -163,8 +146,8 @@ $bootData = [
 
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
       <div>
-        <h2 class="h6 fw-bold mb-1">Daftar &amp; Status Laporan Inspeksi (IR)</h2>
-        <div class="text-muted small" id="irTableCount">Menampilkan <?= count($irList) ?> Laporan Inspeksi</div>
+        <h2 class="h6 fw-bold mb-1">Daftar &amp; Status Inspeksi Barang Jadi</h2>
+        <div class="text-muted small" id="irTableCount">Menampilkan <?= count($irList) ?> Inspeksi Barang Jadi</div>
       </div>
 
       <!-- Horizontal Filter Bar -->
@@ -172,9 +155,9 @@ $bootData = [
         <div class="ir-filter-item--status">
           <select id="irFilterStatus" class="form-select form-select-sm" aria-label="Filter Status IR">
             <option value="">Semua Status</option>
-            <option value="Posted">Posted</option>
-            <option value="Hold Pending">Hold Pending</option>
-            <option value="Closed">Closed</option>
+            <option value="Posted">Terposting</option>
+            <option value="Hold Pending">Hold Menunggu</option>
+            <option value="Closed">Selesai</option>
           </select>
         </div>
         <div class="ir-filter-item--date">
@@ -194,10 +177,11 @@ $bootData = [
         <thead>
           <tr>
             <th>Nomor IR</th>
-            <th>Referensi PRO &amp; Produk</th>
-            <th>Ringkasan Parameter</th>
-            <th>Alokasi Kuantitas</th>
-            <th>Inspektur &amp; Waktu</th>
+            <th>PRO</th>
+            <th>Produk</th>
+            <th class="text-end">Qty PRO</th>
+            <th>Inspektur</th>
+            <th>Waktu</th>
             <th>Status</th>
             <th class="text-end">Aksi</th>
           </tr>
@@ -216,18 +200,18 @@ $bootData = [
   <section data-ir-panel="create" <?= $activeTab === 'create' ? '' : 'hidden class="d-none"' ?>>
     <?php if (! $canManageIr) : ?>
       <div class="jfn-alert-warning mb-3">
-        Anda masuk dalam mode lihat saja. Hanya peran <strong>QC Inspector</strong> yang dapat memposting Laporan Inspeksi baru.
+        Anda masuk dalam mode lihat saja. Hanya peran <strong>Inspektor QC</strong> yang dapat memposting Inspeksi Barang Jadi baru.
       </div>
     <?php endif; ?>
 
     <!-- Section 1: Referensi PRO Result (Read-only dari pilihan Daftar & Status IR) -->
     <div class="mb-4">
-      <div class="d-flex align-items-center justify-content-between mb-2">
-        <div class="d-flex align-items-center gap-2">
-          <span class="jfn-tag-gold">Data Utama</span>
-          <h2 class="h6 fw-bold mb-0">Form Input Laporan Inspeksi (IR)</h2>
-        </div>
-        <button type="button" id="btnBackToIrList" class="btn-jfn-ghost btn-sm">&larr; Kembali ke Daftar &amp; Status IR</button>
+      <div class="jfn-card-header mb-2">
+        <h2 class="jfn-section-title">
+          <span class="jfn-step-num" aria-hidden="true">1</span>
+          <span>Data Utama Inspeksi Barang Jadi</span>
+        </h2>
+        <button type="button" id="btnBackToIrList" class="btn-jfn-secondary btn-sm">&larr; Kembali ke Daftar</button>
       </div>
 
       <div id="irProSummaryCard" class="p-3 rounded border bg-light" hidden>
@@ -237,7 +221,7 @@ $bootData = [
             <div class="fw-bold text-dark" id="irProSummaryNumber">-</div>
           </div>
           <div class="col-md-5">
-            <div class="text-muted" style="font-size:11px;">Produk Finish Good</div>
+            <div class="text-muted" style="font-size:11px;">Produk Barang Jadi</div>
             <div class="fw-semibold text-dark" id="irProSummaryItem">-</div>
           </div>
           <div class="col-md-3 text-md-end">
@@ -250,12 +234,12 @@ $bootData = [
 
     <!-- Section 2: Parameter QC FINAL_IR (Interaktif dari Master Parameter QC) -->
     <div class="mb-4">
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-        <div class="d-flex align-items-center gap-2">
-          <span class="jfn-tag-neutral">Rincian</span>
-          <h2 class="h6 fw-bold mb-0">Parameter Inspeksi Akhir (FINAL_IR)</h2>
-        </div>
-        <span class="text-muted small">Seluruh parameter wajib memenuhi standar agar stok dapat masuk ke <strong>Accepted</strong></span>
+      <div class="jfn-card-header mb-2">
+        <h2 class="jfn-section-title">
+          <span class="jfn-step-num" aria-hidden="true">2</span>
+          <span>Parameter Inspeksi Akhir (FINAL_IR)</span>
+        </h2>
+        <span class="jfn-caption">Seluruh parameter wajib memenuhi standar agar stok dapat masuk ke <strong>Accepted</strong></span>
       </div>
 
       <div class="row g-3" id="irFinalParamsGrid">
@@ -330,11 +314,11 @@ $bootData = [
 
     <!-- Section 3: Alokasi Kuantitas -->
     <div class="mb-3">
-      <div class="d-flex align-items-center justify-content-between mb-2">
-        <div class="d-flex align-items-center gap-2">
-          <span class="jfn-tag-gold">Keputusan Stok</span>
-          <h2 class="h6 fw-bold mb-0">Alokasi Kuantitas Hasil Inspeksi</h2>
-        </div>
+      <div class="jfn-card-header mb-2">
+        <h2 class="jfn-section-title">
+          <span class="jfn-step-num" aria-hidden="true">3</span>
+          <span>Alokasi Kuantitas Hasil Inspeksi</span>
+        </h2>
       </div>
 
       <div id="irQtyFailLockAlert" class="jfn-alert-danger mb-3" hidden>
@@ -349,7 +333,7 @@ $bootData = [
               <input id="irQtyAccepted" type="number" step="1" min="0" value="0" class="form-control fw-bold">
               <span class="input-group-text">pack</span>
             </div>
-            <div class="text-muted mt-1" style="font-size:11.5px;">Masuk ke stok Good Warehouse</div>
+            <div class="text-muted mt-1" style="font-size:11.5px;">Masuk ke stok Gudang Barang Jadi</div>
           </div>
         </div>
         <div class="col-md-4">
@@ -386,7 +370,7 @@ $bootData = [
 
     <div class="jfn-card-footer d-flex justify-content-end gap-2 pt-3 border-top">
       <button type="button" id="btnResetIrCreate" class="btn-jfn-ghost">Reset Input</button>
-      <button type="button" id="btnSubmitIrCreate" class="btn-jfn-primary" disabled>Posting Laporan Inspeksi (IR)</button>
+      <button type="button" id="btnSubmitIrCreate" class="btn-jfn-primary" disabled>Posting Inspeksi Barang Jadi</button>
     </div>
   </section>
 
@@ -396,7 +380,7 @@ $bootData = [
   <section data-ir-panel="hold" <?= $activeTab === 'hold' ? '' : 'hidden class="d-none"' ?>>
     <div id="irHoldEmptyState" class="text-center py-5" hidden>
       <div class="fw-bold text-dark mb-1">Tidak Ada Antrean Hold Pending</div>
-      <div class="text-muted small">Seluruh Laporan Inspeksi dengan kuantitas Hold telah diselesaikan.</div>
+      <div class="text-muted small">Seluruh data Inspeksi Barang Jadi dengan kuantitas Hold telah diselesaikan.</div>
     </div>
 
     <div id="irHoldFormContainer" class="row g-4">
@@ -436,7 +420,7 @@ $bootData = [
               <span class="jfn-tag-neutral">Verifikasi Ulang</span>
               <h3 class="h6 fw-bold mb-0">Pemeriksaan Parameter Akhir Ulang (FINAL_IR)</h3>
             </div>
-            <span class="text-muted small">Semua parameter wajib lulus agar stok dapat di-<strong>Release Accepted</strong></span>
+            <span class="text-muted small">Semua parameter wajib lulus agar stok dapat di-<strong>Lepas (Diterima)</strong></span>
           </div>
           <div class="row g-3" id="irHoldParamsGrid">
             <?php foreach ($holdCheckParams as $idx => $hp) : ?>
@@ -511,14 +495,14 @@ $bootData = [
         </div>
 
         <div id="irHoldFailLockAlert" class="jfn-alert-danger mb-3" hidden>
-          <strong>Parameter FINAL_IR Tidak Memenuhi Standar:</strong> <strong>Release Accepted</strong> dikunci ke <strong>0</strong>. Alokasikan kuantitas ke <strong>Confirm Rejected</strong>.
+          <strong>Parameter FINAL_IR Tidak Memenuhi Standar:</strong> <strong>Lepas (Diterima)</strong> dikunci ke <strong>0</strong>. Alokasikan kuantitas ke <strong>Konfirmasi (Ditolak)</strong>.
         </div>
 
         <!-- Keputusan Kuantitas -->
         <div class="row g-3 mb-2">
           <div class="col-md-6">
             <div class="ir-qty-box ir-qty-box--accepted">
-              <label for="irHoldQtyRelease" class="ir-qty-label ir-qty-label--accepted">Release Accepted (Loloskan)</label>
+              <label for="irHoldQtyRelease" class="ir-qty-label ir-qty-label--accepted">Lepas / Diterima (Loloskan)</label>
               <div class="input-group input-group-sm">
                 <input id="irHoldQtyRelease" type="number" step="1" min="0" value="0" class="form-control fw-bold">
                 <span class="input-group-text">pack</span>
@@ -527,7 +511,7 @@ $bootData = [
           </div>
           <div class="col-md-6">
             <div class="ir-qty-box ir-qty-box--rejected">
-              <label for="irHoldQtyReject" class="ir-qty-label ir-qty-label--rejected">Confirm Rejected (Tolak)</label>
+              <label for="irHoldQtyReject" class="ir-qty-label ir-qty-label--rejected">Konfirmasi / Ditolak (Tolak)</label>
               <div class="input-group input-group-sm">
                 <input id="irHoldQtyReject" type="number" step="1" min="0" value="0" class="form-control fw-bold">
                 <span class="input-group-text">pack</span>
@@ -562,12 +546,12 @@ $bootData = [
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title fw-bold" id="irDetailModalTitle">Detail Laporan Inspeksi</h5>
+        <h5 class="modal-title fw-bold" id="irDetailModalTitle">Detail Inspeksi Barang Jadi</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
       <div class="modal-body" id="irDetailModalBody"></div>
       <div class="modal-footer">
-        <a id="irDetailPrintBtn" href="#" target="_blank" rel="noopener" class="btn-jfn-secondary">Cetak Laporan Inspeksi</a>
+        <a id="irDetailPrintBtn" href="#" target="_blank" rel="noopener" class="btn-jfn-secondary">Cetak Inspeksi Barang Jadi</a>
         <button type="button" class="btn-jfn-ghost" data-bs-dismiss="modal">Tutup</button>
       </div>
     </div>

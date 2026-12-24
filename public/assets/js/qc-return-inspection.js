@@ -231,12 +231,12 @@
   }
 
   function renderStatusChip(status) {
-    if (status === 'Pending QC') return '<span class="jfn-chip-warning">Pending QC</span>';
-    if (status === 'Verified Defect') return '<span class="jfn-chip-info">Verified Defect</span>';
-    if (status === 'Approved') return '<span class="jfn-chip-info">Approved</span>';
-    if (status === 'Replacement In Progress') return '<span class="jfn-chip-warning">Replacement In Progress</span>';
-    if (status === 'Completed') return '<span class="jfn-chip-success">Completed</span>';
-    if (status === 'Cancelled') return '<span class="jfn-chip-danger">Cancelled</span>';
+    if (status === 'Pending QC') return '<span class="jfn-chip-warning">Menunggu QC</span>';
+    if (status === 'Verified Defect') return '<span class="jfn-chip-info">Cacat Terverifikasi</span>';
+    if (status === 'Approved') return '<span class="jfn-chip-info">Disetujui</span>';
+    if (status === 'Replacement In Progress') return '<span class="jfn-chip-warning">Penggantian Berjalan</span>';
+    if (status === 'Completed') return '<span class="jfn-chip-success">Selesai</span>';
+    if (status === 'Cancelled') return '<span class="jfn-chip-danger">Dibatalkan</span>';
     return `<span class="jfn-chip-neutral">${escapeHtml(status)}</span>`;
   }
 
@@ -277,62 +277,48 @@
     }
 
     if (pageRows.length === 0) {
-      tableBody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Tidak ada dokumen retur yang sesuai filter.</td></tr>';
+      tableBody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Tidak ada dokumen retur yang sesuai filter.</td></tr>';
       if (paginationEl) paginationEl.innerHTML = '';
       return;
     }
 
     tableBody.innerHTML = pageRows
       .map((r) => {
-        const rr = r.return_receipt;
         const irr = r.return_inspection;
-        const hist = r.historical_ir;
 
-        const irrPill = irr
-          ? `<div class="mt-1"><span class="jfn-doc-pill jfn-doc-ir">${escapeHtml(irr.ir_return_number)}</span></div>`
+        const irrCell = irr
+          ? `<span class="jfn-doc-pill jfn-doc-ir">${escapeHtml(irr.ir_return_number)}</span>`
           : (r.stage2_editable
-              ? '<div class="small fw-semibold mt-1" style="color:#E07A15;">Siap Input IRR</div>'
-              : '<div class="small text-muted mt-1">IRR: Belum terbit</div>');
+              ? '<span class="jfn-chip jfn-chip-amber">Siap Input</span>'
+              : '<span class="text-muted small">-</span>');
 
-        const rrCol = rr
-          ? `<div class="font-monospace small fw-semibold">${escapeHtml(rr.rr_number)}</div>
-             <div class="small text-success">${escapeHtml(rr.warehouse_code || 'WH-DEFECT')} · ${escapeHtml(rr.receipt_date || '')}</div>`
-          : `<div class="font-monospace small">${hist ? 'IR Lama: ' + escapeHtml(hist.ir_number) : 'IR Lama: -'}</div>
-             <div class="small text-muted">Belum tiba di gudang</div>`;
-
-        const paramCol = irr
-          ? `<div class="small fw-semibold text-dark">${escapeHtml(irr.defect_classification)}</div>
-             <div class="small text-muted text-truncate" style="max-width:210px;" title="${escapeHtml(irr.physical_condition_notes)}">${escapeHtml(irr.physical_condition_notes)}</div>`
-          : (r.status === 'Pending QC'
-              ? '<span class="small text-muted">Menunggu verifikasi IR historis</span>'
-              : '<span class="small text-muted">Menunggu pemeriksaan fisik</span>');
+        const dispLabel = r.disposition_code === 'DIJUAL_KEMBALI'
+          ? '<span class="jfn-chip jfn-chip-green">Layak Jual Reject</span>'
+          : (r.disposition_code === 'TIDAK_LAYAK_JUAL'
+              ? '<span class="jfn-chip jfn-chip-red">Tidak Layak Jual</span>'
+              : '<span class="text-muted small">-</span>');
 
         let actionBtn = '';
         if (r.status === 'Pending QC') {
-          actionBtn = `<button type="button" class="btn-jfn-primary btn-sm" data-open-stage1="${r.sales_return_id}">Verifikasi Tahap 1</button>`;
+          actionBtn = `<button type="button" class="btn-jfn-primary btn-sm" data-open-stage1="${r.sales_return_id}">Verifikasi</button>`;
         } else if (r.stage2_editable) {
           actionBtn = `<button type="button" class="btn-jfn-primary btn-sm" data-open-stage2="${r.sales_return_id}">Input IRR</button>`;
         } else if (irr) {
-          actionBtn = `<button type="button" class="btn-jfn-secondary btn-sm" data-open-detail="${r.sales_return_id}">Detail IRR</button>`;
+          actionBtn = `<button type="button" class="btn-jfn-secondary btn-sm" data-open-detail="${r.sales_return_id}">Detail</button>`;
         } else {
-          actionBtn = `<button type="button" class="btn-jfn-secondary btn-sm" data-open-stage2="${r.sales_return_id}">Lihat Tahap 2</button>`;
+          actionBtn = `<button type="button" class="btn-jfn-secondary btn-sm" data-open-stage2="${r.sales_return_id}">Lihat</button>`;
         }
 
         return `
           <tr class="irr-row-clickable" data-row-id="${r.sales_return_id}">
-            <td>
-              <span class="jfn-doc-pill jfn-doc-pro">${escapeHtml(r.return_number)}</span>
-              ${irrPill}
-            </td>
-            <td>
-              <div class="fw-semibold text-dark">${escapeHtml(r.customer_name)}</div>
-              <div class="small text-muted">${escapeHtml(r.item_code)} · ${escapeHtml(r.item_name)} (${formatNumber(r.qty_return_total, 0)} ${escapeHtml(r.unit_code)})</div>
-            </td>
-            <td>${rrCol}</td>
-            <td>${paramCol}</td>
-            <td class="small">${escapeHtml(r.disposition_label)}</td>
-            <td>${renderStatusChip(r.status)}</td>
-            <td class="text-end">${actionBtn}</td>
+            <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro">${escapeHtml(r.return_number)}</span></td>
+            <td class="jfn-nowrap">${irrCell}</td>
+            <td class="jfn-nowrap fw-semibold text-dark">${escapeHtml(r.customer_name)}</td>
+            <td class="fw-medium text-dark text-truncate" style="max-width:220px;" title="${escapeHtml(r.item_name)}">${escapeHtml(r.item_name)}</td>
+            <td class="text-end jfn-nowrap jfn-mono fw-semibold">${formatNumber(r.qty_return_total, 0)} <span class="text-muted fw-normal">${escapeHtml(r.unit_code)}</span></td>
+            <td class="jfn-nowrap">${dispLabel}</td>
+            <td class="jfn-nowrap">${renderStatusChip(r.status)}</td>
+            <td class="text-end jfn-nowrap">${actionBtn}</td>
           </tr>
         `;
       })

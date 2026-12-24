@@ -48,7 +48,7 @@ $inspAtText  = formatDisplayWib((string) ($ir['inspected_at'] ?? ''), 'd/m/Y H:i
 <body>
   <?php
   $divisionName = 'MANUFACTURING & SUPPLY CHAIN MANAGEMENT — DIVISI QUALITY CONTROL';
-  $docTitle     = 'LAPORAN INSPEKSI (IR)';
+  $docTitle     = 'INSPEKSI BARANG JADI';
   $docNumber    = (string) ($ir['ir_number'] ?? '-');
   $docSubtitle  = 'Status: ' . $status;
   require $__sharedDir . '_official_letterhead.php';

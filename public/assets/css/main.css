@@ -351,22 +351,12 @@ body {
   line-height: 1.25;
 }
 
-.jfn-nav-badge--danger {
-  background-color: var(--jfn-red-bg);
-  color: var(--jfn-red-soft-text);
-  border: 1px solid var(--jfn-red-border);
-}
-
-.jfn-nav-badge--blue {
-  background: #dbeafe;
-  color: #1e40af;
-  border: 1px solid #93c5fd;
-}
-
+.jfn-nav-badge--danger,
+.jfn-nav-badge--blue,
 .jfn-nav-badge--green {
-  background: #dcfce7;
-  color: #166534;
-  border: 1px solid #86efac;
+  background: var(--jfn-primary-gradient);
+  color: #FFFFFF;
+  border: 0;
 }
 
 .jfn-badge-updated {
