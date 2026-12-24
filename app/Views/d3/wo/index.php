@@ -38,6 +38,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
       <thead>
         <tr>
           <th scope="col">Dibuat</th>
+          <th scope="col">Selesai</th>
           <th scope="col">No. WO</th>
           <th scope="col">No. PRO</th>
           <th scope="col">Tahap</th>
@@ -49,7 +50,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         </tr>
       </thead>
       <tbody>
-      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 9 : 8]) ?><?php endif; ?>
+      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada WO yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 10 : 9]) ?><?php endif; ?>
       <?php foreach ($rows as $row): ?>
         <?php
         $stChip = match ($row['status']) {
@@ -87,7 +88,8 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         }
         ?>
         <tr>
-          <td class="jfn-nowrap" data-order="<?= esc((string) ($row['created_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null)) ?><?php if (! empty($row['completed_at'])): ?><div class="jfn-caption">Selesai <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['completed_at'])) ?></div><?php endif; ?></td>
+          <td class="jfn-nowrap" data-order="<?= esc((string) ($row['created_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null)) ?></td>
+          <td class="jfn-nowrap" data-order="<?= esc((string) ($row['completed_at'] ?? ''), 'attr') ?>"><?= ! empty($row['completed_at']) ? esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['completed_at'])) : '-' ?></td>
           <td data-order="<?= esc((string) $row['wo_number'], 'attr') ?>">
             <?php if ($canView ?? false): ?><a class="jfn-doc-pill jfn-doc-wo" href="<?= site_url('production/work-orders/' . $row['id']) ?>"><?= esc($row['wo_number']) ?></a><?php else: ?><span class="jfn-doc-pill jfn-doc-wo"><?= esc($row['wo_number']) ?></span><?php endif; ?>
           </td>

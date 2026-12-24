@@ -2663,7 +2663,7 @@ body[data-jfn-domain="D3"] .jfn-main a.jfn-doc-pill.jfn-doc-batch:hover { text-d
 
   body[data-jfn-domain="D3"] .jfn-main .jfn-table thead th.d3-sticky-action {
     z-index: 3;
-    background-color: var(--jfn-table-header, #E5E7EB);
+    background-color: var(--d3-surface-subtle);
   }
 
   body[data-jfn-domain="D3"] .jfn-main .jfn-table tbody tr:nth-child(even) td.d3-sticky-action {
