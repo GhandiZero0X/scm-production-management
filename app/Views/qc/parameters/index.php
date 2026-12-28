@@ -159,10 +159,7 @@ $stageChipClasses = [
                     <th><?= esc(lang('Admin.qc_parameters.col_code')) ?></th>
                     <th><?= esc(lang('Admin.qc_parameters.col_name')) ?></th>
                     <th><?= esc(lang('Admin.qc_parameters.col_stage')) ?></th>
-                    <th><?= esc(lang('Admin.qc_parameters.col_type')) ?></th>
                     <th><?= esc(lang('Admin.qc_parameters.col_limit')) ?></th>
-                    <th><?= esc(lang('Admin.qc_parameters.col_labels')) ?></th>
-                    <th><?= esc(lang('Admin.qc_parameters.col_mandatory')) ?></th>
                     <th><?= esc(lang('Admin.qc_parameters.col_status')) ?></th>
                     <th class="text-end"><?= esc(lang('Admin.qc_parameters.col_action')) ?></th>
                 </tr>
@@ -170,7 +167,7 @@ $stageChipClasses = [
             <tbody>
                 <?php if ($rows === []): ?>
                     <tr>
-                        <td colspan="9" class="jfn-empty-state"><?= esc(lang('Admin.qc_parameters.empty')) ?></td>
+                        <td colspan="6" class="jfn-empty-state"><?= esc(lang('Admin.qc_parameters.empty')) ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($rows as $row): ?>
@@ -182,29 +179,37 @@ $stageChipClasses = [
                         $stageDisp   = $stageLabels[$stageCode] ?? (string) ($row['stage_short_label'] ?? $stageCode);
                         $typeCode    = (string) ($row['data_type'] ?? '');
                         $typeDisp    = $typeLabels[$typeCode] ?? (string) ($row['data_type_label'] ?? '');
+                        $detailJson  = json_encode([
+                            'code'        => (string) ($row['code'] ?? ''),
+                            'name'        => (string) ($row['name'] ?? ''),
+                            'description' => (string) ($row['description'] ?? ''),
+                            'stage'       => $stageDisp,
+                            'type'        => $typeDisp,
+                            'limit'       => (string) ($row['standard_limit_display'] ?? 'Status'),
+                            'unit'        => (string) ($row['unit_label'] ?? ''),
+                            'pass_label'  => (string) ($row['pass_label'] ?? ''),
+                            'fail_label'  => (string) ($row['fail_label'] ?? ''),
+                            'mandatory'   => $isMandatory ? lang('Admin.qc_parameters.badge_mandatory') : lang('Admin.qc_parameters.badge_optional'),
+                            'is_mandatory'=> $isMandatory,
+                            'status'      => $isActive ? lang('Admin.qc_parameters.status_active') : lang('Admin.qc_parameters.status_inactive'),
+                            'is_active'   => $isActive,
+                            'edit_url'    => $canWrite ? site_url('qc/parameters/' . $row['id'] . '/edit') : '',
+                        ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
                         ?>
                         <tr>
                             <td class="jfn-nowrap">
-                                <span class="jfn-doc-pill jfn-doc-qc"><?= esc((string) ($row['code'] ?? '')) ?></span>
+                                <button type="button"
+                                        class="btn btn-link p-0 text-decoration-none js-view-qc-param"
+                                        data-detail="<?= esc($detailJson, 'attr') ?>"
+                                        title="Lihat detail <?= esc((string) ($row['code'] ?? ''), 'attr') ?>">
+                                    <span class="jfn-doc-pill jfn-doc-qc"><?= esc((string) ($row['code'] ?? '')) ?></span>
+                                </button>
                             </td>
                             <td class="fw-semibold"><?= esc((string) ($row['name'] ?? '')) ?></td>
                             <td class="jfn-nowrap">
                                 <span class="jfn-chip <?= $stageChip ?>"><?= esc($stageDisp) ?></span>
                             </td>
-                            <td class="jfn-nowrap text-muted"><?= esc($typeDisp) ?></td>
                             <td class="jfn-mono fw-semibold jfn-nowrap"><?= esc((string) ($row['standard_limit_display'] ?? 'Status')) ?></td>
-                            <td>
-                                <span class="text-success fw-semibold"><?= esc((string) ($row['pass_label'] ?? '')) ?></span>
-                                <span class="text-muted">/</span>
-                                <span class="text-danger fw-semibold"><?= esc((string) ($row['fail_label'] ?? '')) ?></span>
-                            </td>
-                            <td class="jfn-nowrap">
-                                <?php if ($isMandatory): ?>
-                                    <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Admin.qc_parameters.badge_mandatory')) ?></span>
-                                <?php else: ?>
-                                    <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Admin.qc_parameters.badge_optional')) ?></span>
-                                <?php endif; ?>
-                            </td>
                             <td class="jfn-nowrap">
                                 <?php if ($isActive): ?>
                                     <span class="jfn-chip jfn-chip-green"><?= esc(lang('Admin.qc_parameters.status_active')) ?></span>
@@ -213,27 +218,28 @@ $stageChipClasses = [
                                 <?php endif; ?>
                             </td>
                             <td class="text-end jfn-nowrap">
-                                <?php if ($canWrite || $canDeactivate): ?>
-                                    <div class="d-inline-flex gap-1">
-                                        <?php if ($canWrite): ?>
-                                            <a href="<?= site_url('qc/parameters/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">
-                                                <?= esc(lang('Admin.qc_parameters.btn_edit')) ?>
-                                            </a>
-                                        <?php endif; ?>
-                                        <?php if ($canDeactivate): ?>
-                                            <button type="button"
-                                                    class="<?= $isActive ? 'btn-jfn-danger-outline' : 'btn-jfn-secondary' ?> btn-jfn-sm js-toggle-qc-param"
-                                                    data-url="<?= site_url('qc/parameters/' . $row['id'] . '/toggle-status') ?>"
-                                                    data-title="<?= esc($isActive ? lang('Admin.qc_parameters.confirm_deactivate_title') : lang('Admin.qc_parameters.confirm_activate_title'), 'attr') ?>"
-                                                    data-msg="<?= esc(lang($isActive ? 'Admin.qc_parameters.confirm_deactivate_msg' : 'Admin.qc_parameters.confirm_activate_msg', ['code' => (string) $row['code']]), 'attr') ?>"
-                                                    data-variant="<?= $isActive ? 'danger' : 'primary' ?>">
-                                                <?= esc($isActive ? lang('Admin.qc_parameters.btn_deactivate') : lang('Admin.qc_parameters.btn_activate')) ?>
-                                            </button>
-                                        <?php endif; ?>
-                                    </div>
-                                <?php else: ?>
-                                    <span class="jfn-caption"><?= esc(lang('Admin.qc_parameters.read_only')) ?></span>
-                                <?php endif; ?>
+                                <div class="d-inline-flex gap-1">
+                                    <button type="button"
+                                            class="btn-jfn-secondary btn-jfn-sm js-view-qc-param"
+                                            data-detail="<?= esc($detailJson, 'attr') ?>">
+                                        Detail
+                                    </button>
+                                    <?php if ($canWrite): ?>
+                                        <a href="<?= site_url('qc/parameters/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">
+                                            <?= esc(lang('Admin.qc_parameters.btn_edit')) ?>
+                                        </a>
+                                    <?php endif; ?>
+                                    <?php if ($canDeactivate): ?>
+                                        <button type="button"
+                                                class="<?= $isActive ? 'btn-jfn-danger-outline' : 'btn-jfn-secondary' ?> btn-jfn-sm js-toggle-qc-param"
+                                                data-url="<?= site_url('qc/parameters/' . $row['id'] . '/toggle-status') ?>"
+                                                data-title="<?= esc($isActive ? lang('Admin.qc_parameters.confirm_deactivate_title') : lang('Admin.qc_parameters.confirm_activate_title'), 'attr') ?>"
+                                                data-msg="<?= esc(lang($isActive ? 'Admin.qc_parameters.confirm_deactivate_msg' : 'Admin.qc_parameters.confirm_activate_msg', ['code' => (string) $row['code']]), 'attr') ?>"
+                                                data-variant="<?= $isActive ? 'danger' : 'primary' ?>">
+                                            <?= esc($isActive ? lang('Admin.qc_parameters.btn_deactivate') : lang('Admin.qc_parameters.btn_activate')) ?>
+                                        </button>
+                                    <?php endif; ?>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -278,6 +284,60 @@ $stageChipClasses = [
     <?php endif; ?>
 </section>
 
+<!-- Modal Detail Parameter QC -->
+<div class="modal fade jfn-modal" id="qcParamDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="qcParamDetailTitle">Detail Parameter QC</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body" id="qcParamDetailBody">
+                <dl class="row g-2 mb-0 small">
+                    <dt class="col-5 text-muted"><?= esc(lang('Admin.qc_parameters.col_code')) ?></dt>
+                    <dd class="col-7 jfn-mono fw-semibold mb-2" data-field="code">-</dd>
+
+                    <dt class="col-5 text-muted"><?= esc(lang('Admin.qc_parameters.col_name')) ?></dt>
+                    <dd class="col-7 fw-semibold mb-2" data-field="name">-</dd>
+
+                    <dt class="col-5 text-muted"><?= esc(lang('Admin.qc_parameters.col_stage')) ?></dt>
+                    <dd class="col-7 mb-2" data-field="stage">-</dd>
+
+                    <dt class="col-5 text-muted"><?= esc(lang('Admin.qc_parameters.col_type')) ?></dt>
+                    <dd class="col-7 mb-2" data-field="type">-</dd>
+
+                    <dt class="col-5 text-muted"><?= esc(lang('Admin.qc_parameters.col_limit')) ?></dt>
+                    <dd class="col-7 jfn-mono fw-semibold mb-2" data-field="limit">-</dd>
+
+                    <dt class="col-5 text-muted"><?= esc(lang('Admin.qc_parameters.col_labels')) ?></dt>
+                    <dd class="col-7 mb-2">
+                        <span class="text-success fw-semibold" data-field="pass_label">-</span>
+                        <span class="text-muted">/</span>
+                        <span class="text-danger fw-semibold" data-field="fail_label">-</span>
+                    </dd>
+
+                    <dt class="col-5 text-muted"><?= esc(lang('Admin.qc_parameters.col_mandatory')) ?></dt>
+                    <dd class="col-7 mb-2" data-field="mandatory">-</dd>
+
+                    <dt class="col-5 text-muted"><?= esc(lang('Admin.qc_parameters.col_status')) ?></dt>
+                    <dd class="col-7 mb-2" data-field="status">-</dd>
+
+                    <dt class="col-5 text-muted" data-desc-row>Deskripsi</dt>
+                    <dd class="col-7 mb-0" data-field="description" data-desc-row>-</dd>
+                </dl>
+            </div>
+            <div class="modal-footer">
+                <?php if ($canWrite): ?>
+                    <a href="#" id="qcParamDetailEditBtn" class="btn-jfn-secondary btn-jfn-sm d-none">
+                        <?= esc(lang('Admin.qc_parameters.btn_edit')) ?>
+                    </a>
+                <?php endif; ?>
+                <button type="button" class="btn-jfn-ghost btn-jfn-sm" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <?php $this->endSection(); ?>
 
 <?php $this->section('scripts'); ?>
@@ -287,6 +347,40 @@ $stageChipClasses = [
         'confirm_continue' => lang('Admin.qc_parameters.btn_confirm_continue'),
         'status_updated'   => lang('Admin.qc_parameters.flash_status_updated'),
     ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
+    const detailModalEl = document.getElementById('qcParamDetailModal');
+    const detailTitle   = document.getElementById('qcParamDetailTitle');
+    const detailEditBtn = document.getElementById('qcParamDetailEditBtn');
+
+    document.querySelectorAll('.js-view-qc-param').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (!detailModalEl) return;
+            let d = {};
+            try { d = JSON.parse(btn.dataset.detail || '{}'); } catch (_) { return; }
+
+            if (detailTitle) detailTitle.textContent = d.code ? `Detail · ${d.code}` : 'Detail Parameter QC';
+            detailModalEl.querySelectorAll('[data-field]').forEach((el) => {
+                const key = el.dataset.field;
+                el.textContent = d[key] ? String(d[key]) : '-';
+            });
+
+            const hasDesc = Boolean(d.description && String(d.description).trim() !== '');
+            detailModalEl.querySelectorAll('[data-desc-row]').forEach((el) => {
+                el.classList.toggle('d-none', !hasDesc);
+            });
+
+            if (detailEditBtn) {
+                if (d.edit_url) {
+                    detailEditBtn.href = d.edit_url;
+                    detailEditBtn.classList.remove('d-none');
+                } else {
+                    detailEditBtn.classList.add('d-none');
+                }
+            }
+
+            bootstrap.Modal.getOrCreateInstance(detailModalEl).show();
+        });
+    });
 
     document.querySelectorAll('.js-toggle-qc-param').forEach((btn) => {
         btn.addEventListener('click', async () => {
