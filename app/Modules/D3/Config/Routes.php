@@ -69,7 +69,7 @@ $routes->post('production/work-orders/(:num)/release', '\App\Modules\D3\Controll
 $routes->post('production/work-orders/(:num)/execute', '\App\Modules\D3\Controllers\WorkOrders::execute/$1', ['filter' => 'auth:d3.production.manage']);
 
 // Request SPBB Lanjutan (Production) & Notifikasi Produksi (PPIC)
-$routes->get('production/spbb-requests', '\App\Modules\D3\Controllers\SpbbRequests::index', ['filter' => 'auth:any,d3.production.manage,d2.inventory.post']);
+$routes->get('production/spbb-requests', '\App\Modules\D3\Controllers\SpbbRequests::index', ['filter' => 'auth:any,d3.production.manage,d3.ppic.manage,d2.inventory.post']);
 $routes->get('production/spbb-requests/create', '\App\Modules\D3\Controllers\SpbbRequests::create', ['filter' => 'auth:d3.production.manage']);
 $routes->post('production/spbb-requests', '\App\Modules\D3\Controllers\SpbbRequests::store', ['filter' => 'auth:d3.production.manage']);
 $routes->get('production/notifications', '\App\Modules\D3\Controllers\D3Notifications::index', ['filter' => 'auth:any,d3.ppic.manage,d3.production.manage']);
