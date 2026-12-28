@@ -55,14 +55,14 @@ class StandardCosts extends BaseController
         if ($this->wantsJson()) {
             return $this->apiSuccess(
                 ['items' => $rows],
-                'Harga Standar dimuat.',
+                lang('Production.standard_costs.api_loaded'),
                 200,
                 'D3',
                 ['pagination' => $pagination]
             );
         }
 
-        return view('ppic/standard_costs/index', $this->viewData('Harga Standar') + [
+        return view('ppic/standard_costs/index', $this->viewData(lang('Production.standard_costs.index_title')) + [
             'filters'    => $filters,
             'rows'       => $rows,
             'pagination' => $pagination,
@@ -74,7 +74,7 @@ class StandardCosts extends BaseController
         $detail = $this->service->find($id, $this->actor());
         if ($detail === null) {
             if ($this->wantsJson()) {
-                return $this->apiError('VAL-004', 'Harga Standar tidak ditemukan.', 404);
+                return $this->apiError('VAL-004', lang('Production.standard_costs.flash_not_found'), 404);
             }
             throw PageNotFoundException::forPageNotFound();
         }
@@ -83,10 +83,10 @@ class StandardCosts extends BaseController
         $detail['history'] = $historyData['history'];
 
         if ($this->wantsJson()) {
-            return $this->apiSuccess($detail, 'Detail Harga Standar dimuat.');
+            return $this->apiSuccess($detail, lang('Production.standard_costs.api_detail_loaded'));
         }
 
-        return view('ppic/standard_costs/detail', $this->viewData('Detail Harga Standar') + [
+        return view('ppic/standard_costs/detail', $this->viewData(lang('Production.standard_costs.detail_title')) + [
             'detail' => $detail,
         ]);
     }
@@ -96,7 +96,7 @@ class StandardCosts extends BaseController
         try {
             $data = $this->service->historyByItem($itemId, $this->actor());
 
-            return $this->apiSuccess($data, 'Riwayat Tarif dimuat.');
+            return $this->apiSuccess($data, lang('Production.standard_costs.api_history_loaded'));
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
@@ -106,7 +106,7 @@ class StandardCosts extends BaseController
     {
         $items = $this->service->listEligibleItems($this->actor());
 
-        return view('ppic/standard_costs/form', $this->viewData('Tambah Harga Standar') + [
+        return view('ppic/standard_costs/form', $this->viewData(lang('Production.standard_costs.create_title')) + [
             'mode'   => 'create',
             'items'  => $items,
             'detail' => null,
@@ -125,14 +125,14 @@ class StandardCosts extends BaseController
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiCreated(
                     $created,
-                    'Harga Standar tersimpan. Tarif lama menjadi Nonaktif.',
+                    lang('Production.standard_costs.flash_created_api'),
                     'D3',
                     ['redirect_url' => site_url('master/standard-costs')]
                 ));
             }
 
             return redirect()->to(site_url('master/standard-costs'))
-                ->with('success', 'Harga Standar tersimpan.');
+                ->with('success', lang('Production.standard_costs.flash_created'));
         } catch (Throwable $e) {
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiFromException($e));
@@ -150,12 +150,12 @@ class StandardCosts extends BaseController
         $detail = $this->service->find($id, $this->actor());
         if ($detail === null) {
             return redirect()->to(site_url('master/standard-costs'))
-                ->with('error', 'Harga Standar tidak ditemukan.');
+                ->with('error', lang('Production.standard_costs.flash_not_found'));
         }
 
         $items = $this->service->listEligibleItems($this->actor());
 
-        return view('ppic/standard_costs/form', $this->viewData('Ubah Harga Standar') + [
+        return view('ppic/standard_costs/form', $this->viewData(lang('Production.standard_costs.edit_title')) + [
             'mode'   => 'edit',
             'items'  => $items,
             'detail' => $detail,
@@ -174,7 +174,7 @@ class StandardCosts extends BaseController
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiSuccess(
                     $updated,
-                    'Harga Standar diperbarui.',
+                    lang('Production.standard_costs.flash_updated'),
                     200,
                     'D3',
                     ['redirect_url' => site_url('master/standard-costs')]
@@ -182,7 +182,7 @@ class StandardCosts extends BaseController
             }
 
             return redirect()->to(site_url('master/standard-costs'))
-                ->with('success', 'Harga Standar diperbarui.');
+                ->with('success', lang('Production.standard_costs.flash_updated'));
         } catch (Throwable $e) {
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiFromException($e));
@@ -200,8 +200,8 @@ class StandardCosts extends BaseController
         try {
             $updated = $this->service->toggleStatus($id, $this->actor());
             $msg     = ! empty($updated['is_active'])
-                ? 'Harga Standar aktif.'
-                : 'Harga Standar nonaktif.';
+                ? lang('Production.standard_costs.flash_active')
+                : lang('Production.standard_costs.flash_inactive');
 
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiSuccess($updated, $msg));
@@ -221,7 +221,7 @@ class StandardCosts extends BaseController
     {
         try {
             $result = $this->service->deactivate($id, $this->actor());
-            $msg    = 'Harga Standar nonaktif.';
+            $msg    = lang('Production.standard_costs.flash_inactive');
 
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiSuccess($result, $msg));
@@ -264,8 +264,8 @@ class StandardCosts extends BaseController
         $roleCode = (string) session()->get('role_code');
         $dashUrl  = (new RoleDashboardService())->urlForRole($roleCode);
         $rootCrumb = $roleCode === 'admin_master'
-            ? ['label' => 'Master Operasional', 'url' => $dashUrl]
-            : ['label' => 'Master BOM', 'url' => $dashUrl];
+            ? ['label' => lang('Production.standard_costs.crumb_master_ops'), 'url' => $dashUrl]
+            : ['label' => lang('Production.bom.index_title'), 'url' => $dashUrl];
 
         return [
             'title'        => $title . ' - PT Jatim Food Nusantara',
@@ -285,7 +285,7 @@ class StandardCosts extends BaseController
             'error'        => session()->getFlashdata('error'),
             'breadcrumbs'  => [
                 $rootCrumb,
-                ['label' => 'Harga Standar', 'url' => site_url('master/standard-costs')],
+                ['label' => lang('Production.standard_costs.index_title'), 'url' => site_url('master/standard-costs')],
             ],
         ];
     }
@@ -354,14 +354,14 @@ class StandardCosts extends BaseController
             return $flat !== [] ? $flat : [$e->getMessage()];
         }
 
-        return ['Terjadi kesalahan saat memproses data. Silakan coba kembali.'];
+        return [lang('Production.standard_costs.err_generic')];
     }
 
     private function safeErrorMessage(Throwable $e): string
     {
         return $e instanceof DomainValidationException
             ? $e->getMessage()
-            : 'Terjadi kesalahan saat memproses data. Silakan coba kembali.';
+            : lang('Production.standard_costs.err_generic');
     }
 
     private function withCsrfHeader(ResponseInterface $response): ResponseInterface

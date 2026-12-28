@@ -31,10 +31,24 @@
 
     if (!itemSelect || !form) return;
 
+    const I18N = window.D3_SC_I18N || {
+        active: 'Aktif',
+        inactive: 'Nonaktif',
+        noHistory: 'Belum ada riwayat tarif untuk item ini.',
+        loadHistoryError: 'Tidak dapat memuat riwayat tarif.',
+        noActiveCost: 'Belum ada tarif aktif',
+        typeRm: 'Bahan Baku',
+        typeJasa: 'Jasa Utilitas',
+        typeQc: 'Perlengkapan QC',
+        byActor: 'oleh {name}',
+        historyCaption: 'Menampilkan riwayat tarif untuk {item}',
+        savedOk: 'Harga standar item berhasil disimpan.',
+    };
+
     function syncStatusLabel() {
         if (!activeInput || !statusLabel) return;
         const on = activeInput.checked;
-        statusLabel.textContent = on ? 'Aktif' : 'Nonaktif';
+        statusLabel.textContent = on ? I18N.active : I18N.inactive;
         statusLabel.className = 'jfn-toggle-status ' + (on ? 'is-active' : 'is-inactive');
     }
 
@@ -54,7 +68,7 @@
             const rows = (res.data && Array.isArray(res.data.history)) ? res.data.history : [];
             if (rows.length === 0) {
                 const tr = document.createElement('tr');
-                const td = createCell('Belum ada riwayat tarif untuk item ini.', 'jfn-empty-state');
+                const td = createCell(I18N.noHistory, 'jfn-empty-state');
                 td.colSpan = 4;
                 tr.appendChild(td);
                 historyBody.replaceChildren(tr);
@@ -67,13 +81,14 @@
                 const unit = r.unit_code ? ' / ' + r.unit_code : '';
                 tr.appendChild(createCell(JfnERP.formatDate(r.effective_date), 'jfn-num jfn-nowrap'));
                 tr.appendChild(createCell(window.D3Format.rupiah(r.standard_cost) + unit, 'jfn-num fw-bold jfn-nowrap'));
-                tr.appendChild(createCell((window.JfnERP && window.JfnERP.formatDateTimeWib ? window.JfnERP.formatDateTimeWib(r.updated_at, true) + ' WIB' : (r.updated_at || '-')) + ' oleh ' + (r.actor_name || '-'), 'jfn-nowrap'));
+                const byText = String(I18N.byActor || 'oleh {name}').replace('{name}', r.actor_name || '-');
+                tr.appendChild(createCell((window.JfnERP && window.JfnERP.formatDateTimeWib ? window.JfnERP.formatDateTimeWib(r.updated_at, true) + ' WIB' : (r.updated_at || '-')) + ' ' + byText, 'jfn-nowrap'));
 
                 const statusTd = document.createElement('td');
                 statusTd.className = 'jfn-nowrap';
                 const chip = document.createElement('span');
                 chip.className = r.is_active ? 'jfn-chip jfn-chip-green' : 'jfn-chip jfn-chip-gray';
-                chip.textContent = r.is_active ? 'Aktif' : 'Nonaktif';
+                chip.textContent = r.is_active ? I18N.active : I18N.inactive;
                 statusTd.appendChild(chip);
                 tr.appendChild(statusTd);
 
@@ -82,7 +97,7 @@
             historyBody.replaceChildren(frag);
         } catch (_) {
             const tr = document.createElement('tr');
-            const td = createCell('Tidak dapat memuat riwayat tarif.', 'jfn-empty-state');
+            const td = createCell(I18N.loadHistoryError, 'jfn-empty-state');
             td.colSpan = 4;
             tr.appendChild(td);
             historyBody.replaceChildren(tr);
@@ -105,7 +120,7 @@
         const actCost  = opt.dataset.activeCost || '';
         const actDate  = opt.dataset.activeDate || '';
 
-        const typeDesc = type === 'JASA' ? 'Jasa Utilitas' : (type === 'QC_CONSUMABLE' ? 'Perlengkapan QC' : 'Bahan Baku');
+        const typeDesc = type === 'JASA' ? I18N.typeJasa : (type === 'QC_CONSUMABLE' ? I18N.typeQc : I18N.typeRm);
         if (typeUnitEl) {
             typeUnitEl.value = typeDesc + ' • ' + unitCode + (unitName ? ' - ' + unitName : '');
         }
@@ -113,13 +128,13 @@
             unitSuffixEl.textContent = unitCode ? '/ ' + unitCode : '/ -';
         }
         if (cmpCostEl) {
-            cmpCostEl.textContent = actCost !== '' ? window.D3Format.rupiah(actCost) + ' / ' + unitCode : 'Belum ada tarif aktif';
+            cmpCostEl.textContent = actCost !== '' ? window.D3Format.rupiah(actCost) + ' / ' + unitCode : I18N.noActiveCost;
         }
         if (cmpDateEl) {
             cmpDateEl.textContent = actDate !== '' ? JfnERP.formatDate(actDate) : '-';
         }
         if (historyCap) {
-            historyCap.textContent = 'Menampilkan riwayat tarif untuk ' + opt.textContent.trim();
+            historyCap.textContent = String(I18N.historyCaption || 'Menampilkan riwayat tarif untuk {item}').replace('{item}', opt.textContent.trim());
         }
 
         loadItemHistory(opt.value);
@@ -154,7 +169,7 @@
                 form,
             });
 
-            JfnERP.toast(res.message || 'Harga standar item berhasil disimpan.', 'success');
+            JfnERP.toast(res.message || I18N.savedOk, 'success');
             setTimeout(() => {
                 window.location.href = (res.meta && res.meta.redirect_url) || document.getElementById('standardCostForm')?.dataset.indexUrl || '';
             }, 400);

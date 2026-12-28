@@ -10,7 +10,7 @@ $canWrite  = $canWrite ?? false;
 $canDelete = $canDelete ?? false;
 $history   = $detail['history'] ?? [];
 $typeCode  = (string) ($detail['item_type'] ?? '');
-$typeLabel = match ($typeCode) { 'JASA' => 'Jasa Utilitas', 'QC_CONSUMABLE' => 'Perlengkapan QC', default => 'Bahan Baku' };
+$typeLabel = match ($typeCode) { 'JASA' => lang('Production.bom.type_jasa'), 'QC_CONSUMABLE' => lang('Production.bom.type_qc'), default => lang('Production.bom.type_rm') };
 $typeChip  = $typeCode === 'JASA' ? 'jfn-chip-indigo' : ($typeCode === 'QC_CONSUMABLE' ? 'jfn-chip-amber' : 'jfn-chip-blue');
 $isActive  = ! empty($detail['is_active']);
 ?>
@@ -22,30 +22,30 @@ $isActive  = ! empty($detail['is_active']);
 <div class="jfn-page-header">
     <div>
         <a class="jfn-back-link" href="<?= site_url('master/standard-costs') ?>">
-            <i class="bi bi-arrow-left"></i> Kembali ke Daftar
+            <i class="bi bi-arrow-left"></i> <?= esc(lang('Production.standard_costs.btn_back_list_short')) ?>
         </a>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <h1 class="jfn-h1 mb-0"><?= esc((string) $detail['item_code']) ?> - <?= esc((string) $detail['item_name']) ?></h1>
             <span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span>
-            <span class="jfn-chip <?= $isActive ? 'jfn-chip-green' : 'jfn-chip-gray' ?>"><?= $isActive ? 'Aktif' : 'Nonaktif' ?></span>
+            <span class="jfn-chip <?= $isActive ? 'jfn-chip-green' : 'jfn-chip-gray' ?>"><?= esc($isActive ? lang('Production.standard_costs.status_active') : lang('Production.standard_costs.status_inactive')) ?></span>
         </div>
         <p class="jfn-caption mt-1 mb-0">
-            Satuan: <span class="jfn-mono fw-semibold"><?= esc((string) $detail['unit_code']) ?></span> (<?= esc((string) ($detail['unit_name'] ?? '')) ?>)
+            <?= esc(lang('Production.standard_costs.unit_label')) ?> <span class="jfn-mono fw-semibold"><?= esc((string) $detail['unit_code']) ?></span> (<?= esc((string) ($detail['unit_name'] ?? '')) ?>)
         </p>
     </div>
     <div class="jfn-page-actions">
         <?php if ($canWrite): ?>
             <a class="btn-jfn-primary" href="<?= site_url('master/standard-costs/' . $detail['id'] . '/edit') ?>">
-                <i class="bi bi-pencil-square"></i> Ubah
+                <i class="bi bi-pencil-square"></i> <?= esc(lang('Production.standard_costs.btn_edit')) ?>
             </a>
         <?php endif; ?>
         <?php if ($canDelete): ?>
             <button type="button"
                     class="<?= $isActive ? 'btn-jfn-danger-outline' : 'btn-jfn-secondary' ?> js-toggle-detail-cost"
                     data-url="<?= site_url('master/standard-costs/' . $detail['id'] . '/toggle-status') ?>"
-                    data-title="<?= $isActive ? 'Nonaktifkan Harga Standar' : 'Aktifkan Harga Standar' ?>"
-                    data-msg="<?= $isActive ? 'Item ' . esc((string) $detail['item_code']) . ' tidak akan punya harga aktif.' : 'Harga aktif ' . esc((string) $detail['item_code']) . ' sebelumnya menjadi Nonaktif.' ?>">
-                <?= $isActive ? 'Nonaktifkan' : 'Aktifkan' ?>
+                    data-title="<?= esc($isActive ? lang('Production.standard_costs.toggle_off_title') : lang('Production.standard_costs.toggle_on_title'), 'attr') ?>"
+                    data-msg="<?= esc($isActive ? lang('Production.standard_costs.toggle_off_msg', ['code' => (string) $detail['item_code']]) : lang('Production.standard_costs.toggle_on_msg', ['code' => (string) $detail['item_code']]), 'attr') ?>">
+                <?= esc($isActive ? lang('Production.standard_costs.btn_deactivate') : lang('Production.standard_costs.btn_activate')) ?>
             </button>
         <?php endif; ?>
     </div>
@@ -55,28 +55,28 @@ $isActive  = ! empty($detail['is_active']);
 <div class="d3-kpi-grid">
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--gold">
-            <div class="jfn-kpi-title">Harga Standar</div>
+            <div class="jfn-kpi-title"><?= esc(lang('Production.standard_costs.col_cost')) ?></div>
             <div class="jfn-kpi-value jfn-num">Rp <?= esc(number_format((float) $detail['standard_cost'], 2, ',', '.')) ?></div>
-            <div class="jfn-kpi-caption">Per <?= esc((string) $detail['unit_code']) ?></div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Production.standard_costs.kpi_unit_prefix', ['unit' => (string) $detail['unit_code']])) ?></div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--blue">
-            <div class="jfn-kpi-title">Berlaku</div>
+            <div class="jfn-kpi-title"><?= esc(lang('Production.standard_costs.col_effective')) ?></div>
             <div class="jfn-kpi-value jfn-num"><?= esc(formatDisplayWib((string) $detail['effective_date'], 'd/m/Y', '-')) ?></div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--green">
-            <div class="jfn-kpi-title">Diperbarui</div>
+            <div class="jfn-kpi-title"><?= esc(lang('Production.standard_costs.col_updated')) ?></div>
             <div class="jfn-kpi-value"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($detail['updated_at'] ?? null)) ?></div>
-            <div class="jfn-kpi-caption">oleh <?= esc((string) ($detail['actor_name'] ?? '-')) ?> | Item: <?= ! empty($detail['item_is_active']) ? 'Aktif' : 'Nonaktif' ?></div>
+            <div class="jfn-kpi-caption"><?= esc(lang('Production.standard_costs.by_actor', ['name' => (string) ($detail['actor_name'] ?? '-')])) ?> | <?= esc(lang('Production.standard_costs.kpi_item_status', ['status' => ! empty($detail['item_is_active']) ? lang('Production.standard_costs.status_active') : lang('Production.standard_costs.status_inactive')])) ?></div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="jfn-kpi-card jfn-kpi-card--amber">
-            <div class="jfn-kpi-title">Riwayat Harga</div>
-            <div class="jfn-kpi-value"><?= esc((string) count($history)) ?> versi</div>
+            <div class="jfn-kpi-title"><?= esc(lang('Production.standard_costs.modal_history_title')) ?></div>
+            <div class="jfn-kpi-value"><?= esc(lang('Production.standard_costs.kpi_versions', ['count' => count($history)])) ?></div>
         </div>
     </div>
 </div>
@@ -84,26 +84,26 @@ $isActive  = ! empty($detail['is_active']);
 <section class="jfn-card">
     <div class="jfn-card-header">
         <div>
-            <h2 class="jfn-h3 mb-0">Riwayat Harga</h2>
-            <div class="jfn-caption">Baris tersorot sedang dibuka</div>
+            <h2 class="jfn-h3 mb-0"><?= esc(lang('Production.standard_costs.modal_history_title')) ?></h2>
+            <div class="jfn-caption"><?= esc(lang('Production.standard_costs.history_highlight_cap')) ?></div>
         </div>
     </div>
     <div class="jfn-table-wrap">
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th scope="col">Berlaku</th>
-                    <th scope="col" class="jfn-num">Harga Standar</th>
-                    <th scope="col" class="jfn-num">Selisih</th>
-                    <th scope="col">Diperbarui</th>
-                    <th scope="col">Status</th>
-                    <th scope="col" class="text-end">Aksi</th>
+                    <th scope="col"><?= esc(lang('Production.standard_costs.col_effective')) ?></th>
+                    <th scope="col" class="jfn-num"><?= esc(lang('Production.standard_costs.col_cost')) ?></th>
+                    <th scope="col" class="jfn-num"><?= esc(lang('Production.standard_costs.col_diff')) ?></th>
+                    <th scope="col"><?= esc(lang('Production.standard_costs.col_updated')) ?></th>
+                    <th scope="col"><?= esc(lang('Production.standard_costs.col_status')) ?></th>
+                    <th scope="col" class="text-end"><?= esc(lang('Production.standard_costs.col_action')) ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($history === []): ?>
                     <tr>
-                        <td colspan="6" class="jfn-empty-state">Belum ada riwayat harga.</td>
+                        <td colspan="6" class="jfn-empty-state"><?= esc(lang('Production.standard_costs.history_empty')) ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($history as $idx => $row): ?>
@@ -122,14 +122,14 @@ $isActive  = ! empty($detail['is_active']);
                             <td class="jfn-num jfn-nowrap"><?= esc(formatDisplayWib((string) $row['effective_date'], 'd/m/Y', '-')) ?></td>
                             <td class="jfn-num fw-bold jfn-nowrap">Rp <?= esc(number_format((float) $row['standard_cost'], 2, ',', '.')) ?></td>
                             <td class="jfn-num jfn-nowrap"><?= $deltaHtml ?></td>
-                            <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['updated_at'] ?? null)) ?><div class="jfn-caption">oleh <?= esc((string) ($row['actor_name'] ?? '-')) ?></div></td>
+                            <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['updated_at'] ?? null)) ?><div class="jfn-caption"><?= esc(lang('Production.standard_costs.by_actor', ['name' => (string) ($row['actor_name'] ?? '-')])) ?></div></td>
                             <td class="jfn-nowrap">
                                 <span class="jfn-chip <?= ! empty($row['is_active']) ? 'jfn-chip-green' : 'jfn-chip-gray' ?>">
-                                    <?= ! empty($row['is_active']) ? 'Aktif' : 'Nonaktif' ?>
+                                    <?= esc(! empty($row['is_active']) ? lang('Production.standard_costs.status_active') : lang('Production.standard_costs.status_inactive')) ?>
                                 </span>
                             </td>
                             <td class="text-end jfn-nowrap">
-                                <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('master/standard-costs/' . $row['id']) ?>">Lihat</a>
+                                <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('master/standard-costs/' . $row['id']) ?>"><?= esc(lang('Production.standard_costs.btn_view')) ?></a>
                             </td>
                         </tr>
                     <?php endforeach; ?>

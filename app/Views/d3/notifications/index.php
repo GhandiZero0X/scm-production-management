@@ -18,16 +18,16 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
     <h1 class="jfn-h1"><?= esc(lang('Production.notifications.title')) ?></h1>
   </div>
   <div class="jfn-page-actions">
-    <span class="jfn-caption"><?= (int) ($pendingCount ?? 0) ?> perlu ditindaklanjuti</span>
+    <span class="jfn-caption"><?= esc(lang('Production.notifications.pending_count', ['count' => (int) ($pendingCount ?? 0)])) ?></span>
   </div>
 </div>
 
 <section class="jfn-card mb-3" data-live-refresh-zone="d3-notifications-events" data-live-domain="D3">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">Perlu Ditindaklanjuti dan Selesai</h2>
+    <h2 class="jfn-h3"><?= esc(lang('Production.notifications.section_events')) ?></h2>
   </div>
   <?php if ($events === []): ?>
-    <p class="jfn-caption mb-0">Belum ada notifikasi.</p>
+    <p class="jfn-caption mb-0"><?= esc(lang('Production.notifications.empty')) ?></p>
   <?php else: ?>
     <div class="d3-notification-list">
       <?php foreach ($events as $event): ?>
@@ -35,10 +35,10 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
           <div>
             <strong><?= esc($event['title']) ?></strong>
             <div><?= esc($event['message']) ?></div>
-            <div class="jfn-caption"><?= esc($event['time_label']) ?>, <?= esc($event['status_label'] ?? (empty($event['is_resolved']) ? 'Perlu ditindaklanjuti' : 'Selesai')) ?><?php if (! empty($event['is_resolved']) && ! empty($event['resolved_label'])): ?> - <?= esc($event['resolved_label']) ?><?php endif; ?></div>
+            <div class="jfn-caption"><?= esc($event['time_label']) ?>, <?= esc($event['status_label'] ?? (empty($event['is_resolved']) ? lang('Production.notifications.status_pending') : lang('Production.notifications.status_done'))) ?><?php if (! empty($event['is_resolved']) && ! empty($event['resolved_label'])): ?> - <?= esc($event['resolved_label']) ?><?php endif; ?></div>
           </div>
           <div class="d3-notification-actions">
-            <a class="btn-jfn-primary btn-jfn-sm" href="<?= esc($event['url'], 'attr') ?>">Lihat</a>
+            <a class="btn-jfn-primary btn-jfn-sm" href="<?= esc($event['url'], 'attr') ?>"><?= esc(lang('Production.notifications.view_btn')) ?></a>
           </div>
         </article>
       <?php endforeach; ?>
@@ -49,15 +49,15 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
 <?php if ($isPpic): ?>
 <section class="jfn-card mb-3" data-live-refresh-zone="d3-notifications-pending-wo" data-live-domain="D3">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">WO Menunggu Bahan</h2>
-    <span class="jfn-caption"><?= count($pendingWos) ?> WO</span>
+    <h2 class="jfn-h3"><?= esc(lang('Production.notifications.pending_wo_title')) ?></h2>
+    <span class="jfn-caption"><?= esc(lang('Production.notifications.pending_wo_count', ['count' => count($pendingWos)])) ?></span>
   </div>
   <?php if ($pendingWos === []): ?>
-    <p class="jfn-caption mb-0">Tidak ada WO menunggu bahan.</p>
+    <p class="jfn-caption mb-0"><?= esc(lang('Production.notifications.pending_wo_empty')) ?></p>
   <?php else: ?>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
-      <thead><tr><th scope="col">No. WO</th><th scope="col">Diperbarui</th><th scope="col">No. PRO</th><th scope="col">Tahap</th><th scope="col">Produk</th><th scope="col" class="jfn-num">Target</th><th scope="col" class="no-sort">Aksi</th></tr></thead>
+      <thead><tr><th scope="col"><?= esc(lang('Production.notifications.col_wo_no')) ?></th><th scope="col"><?= esc(lang('Production.notifications.col_updated')) ?></th><th scope="col"><?= esc(lang('Production.notifications.col_pro_no')) ?></th><th scope="col"><?= esc(lang('Production.notifications.col_stage')) ?></th><th scope="col"><?= esc(lang('Production.notifications.col_product')) ?></th><th scope="col" class="jfn-num"><?= esc(lang('Production.notifications.col_target')) ?></th><th scope="col" class="no-sort"><?= esc(lang('Production.notifications.col_action')) ?></th></tr></thead>
       <tbody>
       <?php foreach ($pendingWos as $wo): ?>
         <tr>
@@ -67,7 +67,7 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
           <td><?= esc($wo['wo_type'] . ' - ' . $wo['level_name']) ?></td>
           <td><?= esc($wo['item_code'] . ' - ' . $wo['item_name']) ?></td>
           <td class="jfn-num"><?= esc(number_format((float) $wo['qty_target'], 0, ',', '.')) ?> <?= in_array($wo['wo_type'] ?? '', ['L1', 'L2'], true) ? 'kg' : 'pcs' ?></td>
-          <td><?php if ($canViewWo): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders/' . $wo['id']) ?>">Lihat WO</a><?php endif; ?></td>
+          <td><?php if ($canViewWo): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/work-orders/' . $wo['id']) ?>"><?= esc(lang('Production.notifications.view_wo_btn')) ?></a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -78,26 +78,26 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
 
 <section class="jfn-card mb-3" data-live-refresh-zone="d3-notifications-spbb-lanjutan" data-live-domain="D3">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">SPBB Lanjutan</h2>
-    <span class="jfn-caption"><?= count($spbbLanjutan) ?> pengajuan</span>
+    <h2 class="jfn-h3"><?= esc(lang('Production.notifications.spbb_title')) ?></h2>
+    <span class="jfn-caption"><?= esc(lang('Production.notifications.spbb_count', ['count' => count($spbbLanjutan)])) ?></span>
   </div>
   <?php if ($spbbLanjutan === []): ?>
-    <p class="jfn-caption mb-0">Tidak ada pengajuan SPBB Lanjutan.</p>
+    <p class="jfn-caption mb-0"><?= esc(lang('Production.notifications.spbb_empty')) ?></p>
   <?php else: ?>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
-      <thead><tr><th scope="col">No. SPBB Lanjutan</th><th scope="col">Dibuat</th><th scope="col">No. WO</th><th scope="col">No. PRO</th><th scope="col">SPBB Awal</th><th scope="col">Alasan</th><th scope="col">Status</th></tr></thead>
+      <thead><tr><th scope="col"><?= esc(lang('Production.notifications.spbb_col_no')) ?></th><th scope="col"><?= esc(lang('Production.notifications.spbb_col_created')) ?></th><th scope="col"><?= esc(lang('Production.notifications.col_wo_no')) ?></th><th scope="col"><?= esc(lang('Production.notifications.col_pro_no')) ?></th><th scope="col"><?= esc(lang('Production.notifications.spbb_col_parent')) ?></th><th scope="col"><?= esc(lang('Production.notifications.spbb_col_reason')) ?></th><th scope="col"><?= esc(lang('Production.notifications.spbb_col_status')) ?></th></tr></thead>
       <tbody>
       <?php foreach ($spbbLanjutan as $spbb): ?>
         <?php $st = (string) ($spbb['status'] ?? 'Requested'); ?>
         <tr>
           <td><span class="jfn-doc-pill jfn-doc-code"><?= esc($spbb['spbb_number'] ?? $spbb['doc_number'] ?? '-') ?></span></td>
-          <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($spbb['created_at'] ?? null)) ?><?php if (! empty($spbb['posted_at'])): ?><div class="jfn-caption">Diserahkan <?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($spbb['posted_at'])) ?></div><?php endif; ?></td>
+          <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($spbb['created_at'] ?? null)) ?><?php if (! empty($spbb['posted_at'])): ?><div class="jfn-caption"><?= esc(lang('Production.notifications.spbb_posted_at', ['time' => \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($spbb['posted_at'])])) ?></div><?php endif; ?></td>
           <td><?php if (! empty($spbb['work_order_id'] ?? $spbb['wo_id'] ?? null)): ?><a href="<?= site_url('production/work-orders/' . (int) ($spbb['work_order_id'] ?? $spbb['wo_id'])) ?>"><?= esc($spbb['wo_number'] ?? ('WO #' . ($spbb['work_order_id'] ?? $spbb['wo_id']))) ?></a><?php else: ?>-<?php endif; ?></td>
           <td><?php if (! empty($spbb['pro_id'])): ?><a href="<?= site_url('production/orders/' . (int) $spbb['pro_id']) ?>"><?= esc($spbb['pro_number'] ?? ('PRO #' . $spbb['pro_id'])) ?></a><?php else: ?>-<?php endif; ?></td>
           <td><?= esc($spbb['parent_spbb_number'] ?? ($spbb['parent_spbb_id'] ? 'SPBB #' . $spbb['parent_spbb_id'] : '-')) ?></td>
           <td><?= esc($spbb['request_notes'] ?? $spbb['notes'] ?? '-') ?></td>
-          <td><span class="jfn-chip <?= $st === 'Posted' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($st === 'Posted' ? 'Sudah Diserahkan' : 'Menunggu Gudang') ?></span></td>
+          <td><span class="jfn-chip <?= $st === 'Posted' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($st === 'Posted' ? lang('Production.notifications.spbb_status_posted') : lang('Production.notifications.spbb_status_waiting')) ?></span></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -108,24 +108,24 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
 
 <section class="jfn-card mb-3" data-live-refresh-zone="d3-notifications-near-expiry" data-live-domain="D3">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">Sisa WH-PROD Mendekati Kedaluwarsa</h2>
-    <span class="jfn-caption"><?= count($nearExpiry) ?> batch</span>
+    <h2 class="jfn-h3"><?= esc(lang('Production.notifications.near_expiry_hdr')) ?></h2>
+    <span class="jfn-caption"><?= esc(lang('Production.notifications.near_expiry_count', ['count' => count($nearExpiry)])) ?></span>
   </div>
   <?php if ($nearExpiry === []): ?>
-    <p class="jfn-caption mb-0">Tidak ada batch mendekati kedaluwarsa.</p>
+    <p class="jfn-caption mb-0"><?= esc(lang('Production.notifications.near_expiry_empty')) ?></p>
   <?php else: ?>
-  <?php if (count($nearExpiry) >= 25): ?><p class="jfn-caption">Menampilkan 25 batch pertama. Pakai yang kedaluwarsanya paling awal dulu.</p><?php endif; ?>
+  <?php if (count($nearExpiry) >= 25): ?><p class="jfn-caption"><?= esc(lang('Production.notifications.near_expiry_limit')) ?></p><?php endif; ?>
   <div class="jfn-table-wrap">
     <table class="jfn-table">
-      <thead><tr><th scope="col">Item</th><th scope="col">Batch</th><th scope="col">Tanggal Kedaluwarsa</th><th scope="col">Status</th><th scope="col" class="jfn-num">Saldo WH-PROD</th></tr></thead>
+      <thead><tr><th scope="col"><?= esc(lang('Production.notifications.batch_col_item')) ?></th><th scope="col"><?= esc(lang('Production.notifications.batch_col_batch')) ?></th><th scope="col"><?= esc(lang('Production.notifications.batch_col_expired')) ?></th><th scope="col"><?= esc(lang('Production.notifications.batch_col_status')) ?></th><th scope="col" class="jfn-num"><?= esc(lang('Production.notifications.batch_col_balance')) ?></th></tr></thead>
       <tbody>
       <?php foreach ($nearExpiry as $batch): ?>
         <?php
         $age = (string) ($batch['age_status'] ?? 'NEAR_EXPIRY');
         $ageLabel = match ($age) {
-            'EXPIRED' => 'Kedaluwarsa',
-            'NEAR_EXPIRY' => 'Mendekati Kedaluwarsa',
-            'AKTIF' => 'Aktif',
+            'EXPIRED' => lang('Production.notifications.age_expired'),
+            'NEAR_EXPIRY' => lang('Production.notifications.age_near'),
+            'AKTIF' => lang('Production.notifications.age_active'),
             default => $age,
         };
         $expiredDate = (string) ($batch['expired_date'] ?? '');

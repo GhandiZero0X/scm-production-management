@@ -866,33 +866,33 @@ class D3DashboardService
         foreach ($pendingWos as $wo) {
             $alerts[] = [
                 'tone'  => 'danger',
-                'title' => ($wo['wo_number'] ?? '-') . ' menunggu bahan',
+                'title' => lang('Production.dashboard.alert_pending_title', ['wo' => ($wo['wo_number'] ?? '-')]),
                 'desc'  => 'PRO ' . ($wo['pro_number'] ?? '-') . ', ' . ($wo['item_name'] ?? '') . ', ' . ($wo['level_name'] ?? '') . '.',
-                'tag'   => 'Menunggu Bahan',
+                'tag'   => lang('Production.dashboard.alert_pending_tag'),
             ];
         }
         foreach ($spbbLanjutan as $spbb) {
             $alerts[] = [
                 'tone'  => 'warning',
-                'title' => 'SPBB Lanjutan ' . ($spbb['spbb_number'] ?? $spbb['doc_number'] ?? 'baru'),
-                'desc'  => 'Bahan cadangan habis. Menunggu gudang menyerahkan bahan.',
-                'tag'   => 'SPBB Lanjutan',
+                'title' => lang('Production.dashboard.alert_spbb_title', ['doc' => ($spbb['spbb_number'] ?? $spbb['doc_number'] ?? 'baru')]),
+                'desc'  => lang('Production.dashboard.alert_spbb_desc'),
+                'tag'   => lang('Production.dashboard.alert_spbb_tag'),
             ];
         }
         foreach ($nearExpiry as $batch) {
             $alerts[] = [
                 'tone'  => 'amber',
-                'title' => 'Bahan hampir kedaluwarsa: ' . ($batch['item_name'] ?? $batch['item_code'] ?? '-'),
-                'desc'  => 'Batch ' . ($batch['batch_number'] ?? '-') . ', kedaluwarsa ' . ($batch['expired_date'] ?? '-') . '. Pakai batch ini lebih dulu.',
-                'tag'   => 'Segera Pakai',
+                'title' => lang('Production.dashboard.alert_expiry_title', ['item' => ($batch['item_name'] ?? $batch['item_code'] ?? '-')]),
+                'desc'  => lang('Production.dashboard.alert_expiry_desc', ['batch' => ($batch['batch_number'] ?? '-'), 'date' => ($batch['expired_date'] ?? '-')]),
+                'tag'   => lang('Production.dashboard.alert_expiry_tag'),
             ];
         }
         foreach ($openSos as $so) {
             $alerts[] = [
                 'tone'  => 'info',
-                'title' => 'SO Approved Menunggu PRO: ' . ($so['so_number'] ?? '-'),
-                'desc'  => 'Status ' . ($so['status'] ?? 'Approved') . ', sisa ' . number_format((float) ($so['qty_unallocated_total'] ?? 0), 0, ',', '.') . ' pcs belum dialokasikan ke PRO.',
-                'tag'   => 'SO Approved',
+                'title' => lang('Production.dashboard.alert_so_title', ['so' => ($so['so_number'] ?? '-')]),
+                'desc'  => lang('Production.dashboard.alert_so_desc', ['status' => ($so['status'] ?? 'Approved'), 'qty' => number_format((float) ($so['qty_unallocated_total'] ?? 0), 0, ',', '.')]),
+                'tag'   => lang('Production.dashboard.alert_so_tag'),
             ];
         }
 

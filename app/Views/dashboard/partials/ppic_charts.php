@@ -17,11 +17,11 @@ foreach ($hppRows as $row) {
   <div class="col-12 col-xl-7">
     <section class="jfn-card h-100 d3-chart-card" aria-labelledby="ppic-hpp-title">
       <div class="jfn-card-header">
-        <h2 class="jfn-h3" id="ppic-hpp-title">Produk mana HPP-nya paling tinggi?</h2>
-        <span class="jfn-caption"><?= esc($period['label']) ?>, rupiah per PCS</span>
+        <h2 class="jfn-h3" id="ppic-hpp-title"><?= esc(lang('Production.dashboard.hpp_chart_title')) ?></h2>
+        <span class="jfn-caption"><?= esc(lang('Production.dashboard.hpp_chart_sub', ['label' => $period['label']])) ?></span>
       </div>
       <?php if ($hppRows === []): ?>
-        <p class="jfn-caption mb-0">Belum ada HPP produk pada periode ini.</p>
+        <p class="jfn-caption mb-0"><?= esc(lang('Production.dashboard.hpp_chart_empty')) ?></p>
       <?php else: ?>
         <div class="d3-hbar-chart">
           <?php foreach ($hppRows as $row): ?>
@@ -38,14 +38,14 @@ foreach ($hppRows as $row) {
   <div class="col-12 col-xl-5">
     <section class="jfn-card h-100 d3-chart-card" aria-labelledby="ppic-bom-status-title">
       <div class="jfn-card-header">
-        <h2 class="jfn-h3" id="ppic-bom-status-title">BOM mana yang belum bisa dipakai?</h2>
-        <span class="jfn-caption"><?= (int) ($bomStatus['total'] ?? 0) ?> versi</span>
+        <h2 class="jfn-h3" id="ppic-bom-status-title"><?= esc(lang('Production.dashboard.bom_chart_title')) ?></h2>
+        <span class="jfn-caption"><?= (int) ($bomStatus['total'] ?? 0) ?> <?= esc(lang('Production.dashboard.bom_chart_unit')) ?></span>
       </div>
       <?= view('dashboard/partials/status_bars', [
           'segments' => $bomStatus['segments'] ?? [],
           'total' => (int) ($bomStatus['total'] ?? 0),
-          'unit' => 'versi',
-          'emptyText' => 'Belum ada Master BOM.',
+          'unit' => lang('Production.dashboard.bom_chart_unit'),
+          'emptyText' => lang('Production.dashboard.bom_chart_empty'),
       ]) ?>
     </section>
   </div>

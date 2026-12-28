@@ -36,9 +36,9 @@ if ($rowCount > 0) {
     $last = $rowCount - 1;
     $endLabels = [
         'target' => ['x' => $points['target'][$last][0] + 10, 'y' => $points['target'][$last][1] + 4,
-            'text' => 'Target ' . $fmt($rows[$last]['target_pcs'])],
+            'text' => lang('Production.dashboard.trend_target') . ' ' . $fmt($rows[$last]['target_pcs'])],
         'result' => ['x' => $points['result'][$last][0] + 10, 'y' => $points['result'][$last][1] + 4,
-            'text' => 'Hasil ' . $fmt($rows[$last]['result_pcs'])],
+            'text' => lang('Production.dashboard.trend_result') . ' ' . $fmt($rows[$last]['result_pcs'])],
     ];
     if (abs($endLabels['target']['y'] - $endLabels['result']['y']) < 18) {
         $mid = ($endLabels['target']['y'] + $endLabels['result']['y']) / 2;
@@ -121,21 +121,21 @@ $linePath = static function (array $list): string {
 <section class="jfn-card mb-3 d3-chart-card" aria-labelledby="<?= esc($idPrefix, 'attr') ?>-title">
   <div class="jfn-card-header">
     <div>
-      <h2 class="jfn-h3" id="<?= esc($idPrefix, 'attr') ?>-title">Hasil produksi mengejar target?</h2>
-      <div class="jfn-caption"><?= esc($period['label']) ?>, <?= esc($period['range_label']) ?>, PCS per <?= ($period['key'] ?? '') === 'year' ? 'bulan' : 'hari' ?></div>
+      <h2 class="jfn-h3" id="<?= esc($idPrefix, 'attr') ?>-title"><?= esc(lang('Production.dashboard.trend_title')) ?></h2>
+      <div class="jfn-caption"><?= esc(lang('Production.dashboard.trend_sub', ['label' => $period['label'], 'range' => $period['range_label'], 'unit' => lang(($period['key'] ?? '') === 'year' ? 'Production.dashboard.trend_per_month' : 'Production.dashboard.trend_per_day')])) ?></div>
     </div>
-    <div class="d3-chart-legend" aria-label="Legenda target dan hasil">
-      <span><i class="d3-chart-line-swatch d3-chart-line-swatch--target"></i>Target <?= esc($fmt($trend['total_target'] ?? 0)) ?> PCS</span>
-      <span><i class="d3-chart-line-swatch d3-chart-line-swatch--result"></i>Hasil <?= esc($fmt($trend['total_result'] ?? 0)) ?> PCS</span>
+    <div class="d3-chart-legend" aria-label="<?= esc(lang('Production.dashboard.trend_legend_aria'), 'attr') ?>">
+      <span><i class="d3-chart-line-swatch d3-chart-line-swatch--target"></i><?= esc(lang('Production.dashboard.trend_target')) ?> <?= esc($fmt($trend['total_target'] ?? 0)) ?> PCS</span>
+      <span><i class="d3-chart-line-swatch d3-chart-line-swatch--result"></i><?= esc(lang('Production.dashboard.trend_result')) ?> <?= esc($fmt($trend['total_result'] ?? 0)) ?> PCS</span>
     </div>
   </div>
   <?php if ($rows === [] || (float) ($trend['max'] ?? 0) <= 0): ?>
-    <p class="jfn-caption mb-0">Belum ada target atau hasil produksi pada periode ini.</p>
+    <p class="jfn-caption mb-0"><?= esc(lang('Production.dashboard.trend_empty')) ?></p>
   <?php else: ?>
     <figure class="d3-trend-figure">
       <svg class="d3-trend-svg" style="min-width: <?= $width ?>px" viewBox="0 0 <?= $width ?> 232" role="img" aria-labelledby="<?= esc($idPrefix, 'attr') ?>-svg-title <?= esc($idPrefix, 'attr') ?>-svg-desc">
-        <title id="<?= esc($idPrefix, 'attr') ?>-svg-title">Target dan hasil produksi <?= esc($period['label']) ?></title>
-        <desc id="<?= esc($idPrefix, 'attr') ?>-svg-desc">Garis putus-putus adalah target. Garis penuh adalah hasil. Total target <?= esc($fmt($trend['total_target'] ?? 0)) ?> PCS, total hasil <?= esc($fmt($trend['total_result'] ?? 0)) ?> PCS.</desc>
+        <title id="<?= esc($idPrefix, 'attr') ?>-svg-title"><?= esc(lang('Production.dashboard.trend_svg_title', ['label' => $period['label']])) ?></title>
+        <desc id="<?= esc($idPrefix, 'attr') ?>-svg-desc"><?= esc(lang('Production.dashboard.trend_svg_desc', ['target' => $fmt($trend['total_target'] ?? 0), 'result' => $fmt($trend['total_result'] ?? 0)])) ?></desc>
         <?php for ($g = 0; $g <= 4; $g++): $y = 26 + ($g * 41); $value = $max * (1 - ($g / 4)); ?>
           <line x1="56" y1="<?= $y ?>" x2="<?= $width - 20 ?>" y2="<?= $y ?>" class="d3-chart-gridline"></line>
           <text x="48" y="<?= $y + 4 ?>" text-anchor="end" class="d3-chart-axis"><?= esc($fmt($value)) ?></text>
@@ -160,10 +160,10 @@ $linePath = static function (array $list): string {
       </svg>
     </figure>
     <details class="d3-chart-data">
-      <summary>Lihat angka target dan hasil</summary>
+      <summary><?= esc(lang('Production.dashboard.trend_view_table')) ?></summary>
       <div class="jfn-table-wrap">
         <table class="jfn-table">
-          <thead><tr><th scope="col">Tanggal</th><th scope="col" class="jfn-num">Target (PCS)</th><th scope="col" class="jfn-num">Hasil (PCS)</th></tr></thead>
+          <thead><tr><th scope="col"><?= esc(lang('Production.dashboard.trend_col_date')) ?></th><th scope="col" class="jfn-num"><?= esc(lang('Production.dashboard.trend_col_target')) ?></th><th scope="col" class="jfn-num"><?= esc(lang('Production.dashboard.trend_col_result')) ?></th></tr></thead>
           <tbody>
           <?php foreach ($rows as $row): ?>
             <tr><td><?= esc($row['day']) ?></td><td class="jfn-num"><?= esc($fmt($row['target_pcs'])) ?></td><td class="jfn-num"><?= esc($fmt($row['result_pcs'])) ?></td></tr>
