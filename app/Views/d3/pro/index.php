@@ -18,7 +18,7 @@ $openOrders = $openOrders ?? [];
   <div class="jfn-page-actions ppic-actions">
 
     <?php if ($canManage): ?>
-      <a class="btn-jfn-primary" href="<?= site_url('production/orders/create') ?>">+ Buat PRO</a>
+      <a class="btn-jfn-primary" href="<?= site_url('production/orders/create') ?>"><?= esc(lang('Production.pro.add_btn')) ?></a>
     <?php endif; ?>
   </div>
 </div>
@@ -26,53 +26,53 @@ $openOrders = $openOrders ?? [];
 <section class="jfn-card">
   <form method="get" class="ppic-filter-grid ppic-filter-grid--bom">
     <div>
-      <label class="form-label jfn-label" for="q">Cari PRO atau Produk</label>
-      <input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="No. PRO, kode, atau nama produk">
+      <label class="form-label jfn-label" for="q"><?= esc(lang('Production.pro.filter_search')) ?></label>
+      <input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q']) ?>" placeholder="<?= esc(lang('Production.pro.filter_search_ph'), 'attr') ?>">
     </div>
     <div>
-      <label class="form-label jfn-label" for="pro_type">Tipe PRO</label>
+      <label class="form-label jfn-label" for="pro_type"><?= esc(lang('Production.pro.filter_type')) ?></label>
       <select class="form-select" id="pro_type" name="pro_type">
-        <option value="">Semua tipe</option>
-        <option value="TUNGGAL" <?= $filters['pro_type'] === 'TUNGGAL' ? 'selected' : '' ?>>Tunggal</option>
-        <option value="KONSOLIDASI" <?= $filters['pro_type'] === 'KONSOLIDASI' ? 'selected' : '' ?>>Konsolidasi</option>
-        <option value="TAMBAHAN_RETUR" <?= $filters['pro_type'] === 'TAMBAHAN_RETUR' ? 'selected' : '' ?>>Tambahan Retur</option>
+        <option value=""><?= esc(lang('Production.pro.filter_type_all')) ?></option>
+        <option value="TUNGGAL" <?= $filters['pro_type'] === 'TUNGGAL' ? 'selected' : '' ?>><?= esc(lang('Production.pro.type_single_short')) ?></option>
+        <option value="KONSOLIDASI" <?= $filters['pro_type'] === 'KONSOLIDASI' ? 'selected' : '' ?>><?= esc(lang('Production.pro.type_cons_short')) ?></option>
+        <option value="TAMBAHAN_RETUR" <?= $filters['pro_type'] === 'TAMBAHAN_RETUR' ? 'selected' : '' ?>><?= esc(lang('Production.pro.type_return')) ?></option>
       </select>
     </div>
     <div>
-      <label class="form-label jfn-label" for="status">Status PRO</label>
+      <label class="form-label jfn-label" for="status"><?= esc(lang('Production.pro.filter_status')) ?></label>
       <select class="form-select" id="status" name="status">
-        <option value="">Semua status</option>
-        <option value="Draft" <?= $filters['status'] === 'Draft' ? 'selected' : '' ?>>Belum Dirilis</option>
-        <option value="In Progress" <?= $filters['status'] === 'In Progress' ? 'selected' : '' ?>>Berjalan</option>
-        <option value="Completed" <?= $filters['status'] === 'Completed' ? 'selected' : '' ?>>Selesai</option>
+        <option value=""><?= esc(lang('Production.pro.filter_status_all')) ?></option>
+        <option value="Draft" <?= $filters['status'] === 'Draft' ? 'selected' : '' ?>><?= esc(lang('Production.pro.status_draft')) ?></option>
+        <option value="In Progress" <?= $filters['status'] === 'In Progress' ? 'selected' : '' ?>><?= esc(lang('Production.pro.status_progress')) ?></option>
+        <option value="Completed" <?= $filters['status'] === 'Completed' ? 'selected' : '' ?>><?= esc(lang('Production.pro.status_completed')) ?></option>
       </select>
     </div>
     <div>
-      <label class="form-label jfn-label" for="date_from">Dibuat dari</label>
+      <label class="form-label jfn-label" for="date_from"><?= esc(lang('Production.pro.filter_date_from')) ?></label>
       <input class="form-control" id="date_from" name="date_from" type="date" value="<?= esc($filters['date_from'] ?? '', 'attr') ?>">
     </div>
     <div>
-      <label class="form-label jfn-label" for="date_to">Sampai</label>
+      <label class="form-label jfn-label" for="date_to"><?= esc(lang('Production.pro.filter_date_to')) ?></label>
       <input class="form-control" id="date_to" name="date_to" type="date" value="<?= esc($filters['date_to'] ?? '', 'attr') ?>">
     </div>
-    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/orders'), 'submitLabel' => 'Filter']) ?>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/orders'), 'submitLabel' => lang('Production.reports.filter_btn'), 'resetLabel' => lang('Production.reports.reset_btn')]) ?>
   </form>
 </section>
 
 <ul class="nav nav-tabs mt-3" id="proIndexTabs" role="tablist">
   <li class="nav-item" role="presentation">
     <button class="nav-link active fw-semibold" id="tab-pro-list-btn" data-bs-toggle="tab" data-bs-target="#tab-pro-list" type="button" role="tab">
-      PRO (<?= count($rows) ?>)
+      <?= esc(lang('Production.pro.tab_pro', ['count' => count($rows)])) ?>
     </button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link fw-semibold" id="tab-so-open-btn" data-bs-toggle="tab" data-bs-target="#tab-so-open" type="button" role="tab">
-      SO Siap Produksi (<?= count($openOrders) ?>)
+      <?= esc(lang('Production.pro.tab_so', ['count' => count($openOrders)])) ?>
     </button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link fw-semibold" id="tab-ret-open-btn" data-bs-toggle="tab" data-bs-target="#tab-ret-open" type="button" role="tab">
-      Retur Siap Produksi (<?= count($openReturns ?? []) ?>)
+      <?= esc(lang('Production.pro.tab_ret', ['count' => count($openReturns ?? [])])) ?>
     </button>
   </li>
 </ul>
@@ -84,19 +84,19 @@ $openOrders = $openOrders ?? [];
     <table class="jfn-table ppic-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th scope="col">Dibuat</th>
-          <th scope="col">No. PRO</th>
-          <th scope="col">Tipe</th>
-          <th scope="col" style="min-width:185px;">Produk Jadi</th>
-          <th scope="col" class="jfn-num">Target (PCS)</th>
-          <th scope="col">Progres WO</th>
-          <th scope="col">Status</th>
-          <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Estimasi HPP per Unit</th><?php endif; ?>
-          <th scope="col" class="no-sort d3-sticky-action">Aksi</th>
+          <th scope="col"><?= esc(lang('Production.pro.col_created')) ?></th>
+          <th scope="col"><?= esc(lang('Production.pro.col_pro_no')) ?></th>
+          <th scope="col"><?= esc(lang('Production.pro.col_type')) ?></th>
+          <th scope="col" style="min-width:185px;"><?= esc(lang('Production.pro.col_fg')) ?></th>
+          <th scope="col" class="jfn-num"><?= esc(lang('Production.pro.col_target_pcs')) ?></th>
+          <th scope="col"><?= esc(lang('Production.pro.col_wo_progress')) ?></th>
+          <th scope="col"><?= esc(lang('Production.pro.col_status')) ?></th>
+          <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num"><?= esc(lang('Production.pro.col_est_hpp')) ?></th><?php endif; ?>
+          <th scope="col" class="no-sort d3-sticky-action"><?= esc(lang('Production.pro.col_action')) ?></th>
         </tr>
       </thead>
       <tbody>
-      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada PRO yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 9 : 8]) ?><?php endif; ?>
+      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => lang('Production.pro.empty_filtered'), 'colspan' => ! empty($canViewFinancials) ? 9 : 8]) ?><?php endif; ?>
       <?php foreach ($rows as $row): ?>
         <?php
         $typeChip = match ($row['pro_type']) {
@@ -105,9 +105,9 @@ $openOrders = $openOrders ?? [];
             default          => 'jfn-chip-gray',
         };
         $typeLabel = match ($row['pro_type']) {
-            'TAMBAHAN_RETUR' => 'Tambahan Retur',
-            'KONSOLIDASI'    => 'Konsolidasi SO',
-            'TUNGGAL'        => 'PRO Tunggal',
+            'TAMBAHAN_RETUR' => lang('Production.pro.type_return'),
+            'KONSOLIDASI'    => lang('Production.pro.type_cons'),
+            'TUNGGAL'        => lang('Production.pro.type_single'),
             default          => (string) $row['pro_type'],
         };
         $displayStatus = \App\Modules\D3\Support\D3Presenter::proDisplayStatus((string) $row['status'], $row['has_rework'] ?? 0, $row['has_pending_material'] ?? 0);
@@ -130,7 +130,7 @@ $openOrders = $openOrders ?? [];
                     : ($woPassed >= $woTotal ? 'bg-success' : 'bg-primary'));
             ?>
             <div class="d-flex justify-content-between small mb-1">
-              <span class="fw-semibold"><?= esc((string) $woPassed) ?> / <?= esc((string) $woTotal) ?> Lulus</span>
+              <span class="fw-semibold"><?= esc(lang('Production.pro.wo_passed_fmt', ['passed' => (string) $woPassed, 'total' => (string) $woTotal])) ?></span>
               <span class="jfn-caption"><?= $woPct ?>%</span>
             </div>
             <div class="progress d3-progress--sm">
@@ -139,7 +139,7 @@ $openOrders = $openOrders ?? [];
           </td>
           <td><span class="jfn-chip <?= esc($displayStatus['chip'], 'attr') ?>"><?= esc($displayStatus['label']) ?></span></td>
           <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money" data-order="<?= esc((string) $row['hpp_per_unit']) ?>"><?= esc($fmtRp($row['hpp_per_unit'])) ?></td><?php endif; ?>
-          <td class="d3-sticky-action"><?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . $row['id']) ?>">Detail</a><?php endif; ?></td>
+          <td class="d3-sticky-action"><?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders/' . $row['id']) ?>"><?= esc(lang('Production.pro.detail_btn')) ?></a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -150,23 +150,23 @@ $openOrders = $openOrders ?? [];
 
 <div class="tab-pane fade" id="tab-so-open" role="tabpanel">
 <section class="jfn-card mt-3" data-live-refresh-zone="d3-pro-so-queue" data-live-domain="D3">
-  <div class="jfn-card-header"><h2 class="jfn-h3">SO Siap Produksi</h2></div>
+  <div class="jfn-card-header"><h2 class="jfn-h3"><?= esc(lang('Production.pro.so_ready')) ?></h2></div>
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th scope="col">Dibuat</th>
-          <th scope="col">No. SO</th>
-          <th scope="col">Pelanggan</th>
-          <th scope="col" style="min-width:185px;">Produk Jadi</th>
-          <th scope="col">Status SO</th>
-          <th scope="col" class="jfn-num">Sisa (PCS)</th>
-          <th scope="col" class="no-sort d3-sticky-action">Aksi</th>
+          <th scope="col"><?= esc(lang('Production.pro.col_created')) ?></th>
+          <th scope="col"><?= esc(lang('Production.pro.col_so_no')) ?></th>
+          <th scope="col"><?= esc(lang('Production.pro.col_customer')) ?></th>
+          <th scope="col" style="min-width:185px;"><?= esc(lang('Production.pro.col_fg')) ?></th>
+          <th scope="col"><?= esc(lang('Production.pro.col_so_status')) ?></th>
+          <th scope="col" class="jfn-num"><?= esc(lang('Production.pro.col_remaining_pcs')) ?></th>
+          <th scope="col" class="no-sort d3-sticky-action"><?= esc(lang('Production.pro.col_action')) ?></th>
         </tr>
       </thead>
       <tbody>
       <?php if ($openOrders === []): ?>
-        <tr><td colspan="7" class="text-center jfn-caption py-3">Belum ada SO yang siap dibuatkan PRO.</td></tr>
+        <tr><td colspan="7" class="text-center jfn-caption py-3"><?= esc(lang('Production.pro.empty_so')) ?></td></tr>
       <?php endif; ?>
       <?php foreach ($openOrders as $so): ?>
         <?php $soCreated = ! empty($so['created_at']) ? \App\Modules\D3\Support\D3Presenter::dateTimeSeconds($so['created_at']) : formatDisplayWib(! empty($so['so_date']) ? (string) $so['so_date'] : null, 'd/m/Y', '-'); ?>
@@ -175,11 +175,11 @@ $openOrders = $openOrders ?? [];
           <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-so"><?= esc($so['so_number']) ?></span></td>
           <td><?= esc($so['customer_name']) ?></td>
           <td><?= esc($so['item_name']) ?></td>
-          <td><span class="jfn-chip jfn-chip-green"><?= esc(match ((string) $so['status']) { 'Approved' => 'Disetujui', 'Partially Delivered' => 'Sebagian Terkirim', default => (string) $so['status'] }) ?></span></td>
+          <td><span class="jfn-chip jfn-chip-green"><?= esc(match ((string) $so['status']) { 'Approved' => lang('Production.pro.status_approved'), 'Partially Delivered' => lang('Production.pro.status_partial'), default => (string) $so['status'] }) ?></span></td>
           <td class="jfn-num fw-semibold"><?= esc($fmtNum($so['qty_unallocated_base'])) ?> pcs</td>
           <td>
             <?php if ($canManage): ?>
-              <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/orders/create?sales_order_item_id=' . (int) $so['sales_order_item_id']) ?>">Buat PRO</a>
+              <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/orders/create?sales_order_item_id=' . (int) $so['sales_order_item_id']) ?>"><?= esc(lang('Production.pro.create_btn')) ?></a>
             <?php else: ?>
               <span class="jfn-caption">-</span>
             <?php endif; ?>
@@ -194,24 +194,24 @@ $openOrders = $openOrders ?? [];
 
 <div class="tab-pane fade" id="tab-ret-open" role="tabpanel">
 <section class="jfn-card mt-3" data-live-refresh-zone="d3-pro-retur-queue" data-live-domain="D3">
-  <div class="jfn-card-header"><h2 class="jfn-h3">Retur Siap Produksi</h2></div>
+  <div class="jfn-card-header"><h2 class="jfn-h3"><?= esc(lang('Production.pro.ret_ready')) ?></h2></div>
   <div class="jfn-table-wrap ppic-table-wrap">
     <table class="jfn-table ppic-table" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th scope="col">Dibuat</th>
-          <th scope="col">Disetujui</th>
-          <th scope="col">No. Retur</th>
-          <th scope="col">No. SO</th>
-          <th scope="col">Pelanggan</th>
-          <th scope="col" style="min-width:185px;">Produk Jadi</th>
-          <th scope="col" class="jfn-num">Qty Retur (PCS)</th>
-          <th scope="col" class="no-sort d3-sticky-action">Aksi</th>
+          <th scope="col"><?= esc(lang('Production.pro.col_created')) ?></th>
+          <th scope="col"><?= esc(lang('Production.pro.col_approved')) ?></th>
+          <th scope="col"><?= esc(lang('Production.pro.col_ret_no')) ?></th>
+          <th scope="col"><?= esc(lang('Production.pro.col_so_no')) ?></th>
+          <th scope="col"><?= esc(lang('Production.pro.col_customer')) ?></th>
+          <th scope="col" style="min-width:185px;"><?= esc(lang('Production.pro.col_fg')) ?></th>
+          <th scope="col" class="jfn-num"><?= esc(lang('Production.pro.col_ret_qty_pcs')) ?></th>
+          <th scope="col" class="no-sort d3-sticky-action"><?= esc(lang('Production.pro.col_action')) ?></th>
         </tr>
       </thead>
       <tbody>
       <?php if (empty($openReturns)): ?>
-        <tr><td colspan="8" class="text-center jfn-caption py-3">Belum ada retur yang siap dibuatkan PRO.</td></tr>
+        <tr><td colspan="8" class="text-center jfn-caption py-3"><?= esc(lang('Production.pro.empty_ret')) ?></td></tr>
       <?php endif; ?>
       <?php foreach (($openReturns ?? []) as $ret): ?>
         <tr>
@@ -224,7 +224,7 @@ $openOrders = $openOrders ?? [];
           <td class="jfn-num fw-semibold"><?= esc($fmtNum($ret['qty_returned_base'] ?? 0)) ?> pcs</td>
           <td>
             <?php if ($canManage): ?>
-              <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/orders/create?sales_return_id=' . (int) $ret['sales_return_id']) ?>">Buat PRO</a>
+              <a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('production/orders/create?sales_return_id=' . (int) $ret['sales_return_id']) ?>"><?= esc(lang('Production.pro.create_btn')) ?></a>
             <?php else: ?>
               <span class="jfn-caption">-</span>
             <?php endif; ?>

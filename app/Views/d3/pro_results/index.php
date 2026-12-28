@@ -18,9 +18,9 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 
     <?php if ($canManage): ?>
       <?php if (count($readyPros) > 0): ?>
-        <a class="btn-jfn-primary" href="<?= site_url('production/results/create') ?>">+ Isi PRO Result (<?= count($readyPros) ?> siap)</a>
+        <a class="btn-jfn-primary" href="<?= site_url('production/results/create') ?>"><?= esc(lang('Production.pro_results.add_btn', ['count' => count($readyPros)])) ?></a>
       <?php else: ?>
-        <button type="button" class="btn-jfn-secondary" disabled title="Belum ada PRO yang semua WO-nya selesai dan lulus QC">Isi PRO Result (0 siap)</button>
+        <button type="button" class="btn-jfn-secondary" disabled title="<?= esc(lang('Production.pro_results.add_btn_title'), 'attr') ?>"><?= esc(lang('Production.pro_results.add_btn_disabled')) ?></button>
       <?php endif; ?>
     <?php endif; ?>
   </div>
@@ -28,11 +28,11 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
 
 <section class="jfn-card mb-3">
   <form method="get" class="ppic-filter-grid ppic-filter-grid--fields-4">
-    <div><label class="form-label jfn-label" for="q">Cari PRO / Produk</label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q'] ?? '') ?>" placeholder="No. PRO, kode, atau nama produk"></div>
-    <div><label class="form-label jfn-label" for="status">Status QC Akhir</label><select class="form-select" id="status" name="status"><option value="">Semua status</option><option value="Pending QC" <?= ($filters['status'] ?? '') === 'Pending QC' ? 'selected' : '' ?>>Menunggu QC Akhir</option><option value="Inspected" <?= ($filters['status'] ?? '') === 'Inspected' ? 'selected' : '' ?>>Sudah Diinspeksi QC</option></select></div>
-    <div><label class="form-label jfn-label" for="date_from">Dicatat dari</label><input class="form-control" id="date_from" name="date_from" type="date" value="<?= esc($filters['date_from'] ?? '', 'attr') ?>"></div>
-    <div><label class="form-label jfn-label" for="date_to">Sampai</label><input class="form-control" id="date_to" name="date_to" type="date" value="<?= esc($filters['date_to'] ?? '', 'attr') ?>"></div>
-    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/results'), 'submitLabel' => 'Filter']) ?>
+    <div><label class="form-label jfn-label" for="q"><?= esc(lang('Production.pro_results.filter_search')) ?></label><input class="form-control" id="q" name="q" data-d3-search value="<?= esc($filters['q'] ?? '') ?>" placeholder="<?= esc(lang('Production.pro_results.filter_search_ph'), 'attr') ?>"></div>
+    <div><label class="form-label jfn-label" for="status"><?= esc(lang('Production.pro_results.filter_qc_final')) ?></label><select class="form-select" id="status" name="status"><option value=""><?= esc(lang('Production.pro_results.filter_status_all')) ?></option><option value="Pending QC" <?= ($filters['status'] ?? '') === 'Pending QC' ? 'selected' : '' ?>><?= esc(lang('Production.pro_results.status_waiting_qc')) ?></option><option value="Inspected" <?= ($filters['status'] ?? '') === 'Inspected' ? 'selected' : '' ?>><?= esc(lang('Production.pro_results.status_inspected')) ?></option></select></div>
+    <div><label class="form-label jfn-label" for="date_from"><?= esc(lang('Production.pro_results.filter_date_from')) ?></label><input class="form-control" id="date_from" name="date_from" type="date" value="<?= esc($filters['date_from'] ?? '', 'attr') ?>"></div>
+    <div><label class="form-label jfn-label" for="date_to"><?= esc(lang('Production.pro_results.filter_date_to')) ?></label><input class="form-control" id="date_to" name="date_to" type="date" value="<?= esc($filters['date_to'] ?? '', 'attr') ?>"></div>
+    <?= view('d3/partials/ui/filter_actions', ['resetUrl' => site_url('production/results'), 'submitLabel' => lang('Production.reports.filter_btn'), 'resetLabel' => lang('Production.reports.reset_btn')]) ?>
   </form>
 </section>
 
@@ -41,21 +41,21 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
     <table class="jfn-table d3-table-cards" data-jfn-datatable="true" data-dt-order-col="0" data-dt-order-dir="desc">
       <thead>
         <tr>
-          <th scope="col">Dicatat</th>
-          <th scope="col">No. PRO</th>
-          <th scope="col" style="min-width:185px;">Produk Jadi</th>
-          <th scope="col" class="jfn-num">Target</th>
-          <th scope="col" class="jfn-num">Lolos QC</th>
-          <th scope="col" class="jfn-num">Rusak</th>
-          <th scope="col" class="jfn-num">Selisih</th>
-          <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num">Total HPP</th>
-          <th scope="col" class="jfn-num">HPP per Unit</th><?php endif; ?>
-          <th scope="col">Status QC Akhir</th>
-          <th scope="col" class="no-sort d3-sticky-action">Aksi</th>
+          <th scope="col"><?= esc(lang('Production.pro_results.col_recorded')) ?></th>
+          <th scope="col"><?= esc(lang('Production.pro_results.col_pro_no')) ?></th>
+          <th scope="col" style="min-width:185px;"><?= esc(lang('Production.pro_results.col_fg')) ?></th>
+          <th scope="col" class="jfn-num"><?= esc(lang('Production.pro_results.col_target')) ?></th>
+          <th scope="col" class="jfn-num"><?= esc(lang('Production.pro_results.col_good')) ?></th>
+          <th scope="col" class="jfn-num"><?= esc(lang('Production.pro_results.col_reject')) ?></th>
+          <th scope="col" class="jfn-num"><?= esc(lang('Production.pro_results.col_diff')) ?></th>
+          <?php if (! empty($canViewFinancials)): ?><th scope="col" class="jfn-num"><?= esc(lang('Production.pro_results.col_total_hpp')) ?></th>
+          <th scope="col" class="jfn-num"><?= esc(lang('Production.pro_results.col_hpp_unit')) ?></th><?php endif; ?>
+          <th scope="col"><?= esc(lang('Production.pro_results.col_qc_final')) ?></th>
+          <th scope="col" class="no-sort d3-sticky-action"><?= esc(lang('Production.pro_results.col_action')) ?></th>
         </tr>
       </thead>
       <tbody>
-      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => 'Belum ada PRO Result yang sesuai filter.', 'colspan' => ! empty($canViewFinancials) ? 11 : 9]) ?><?php endif; ?>
+      <?php if ($rows === []): ?><?= view('d3/partials/ui/empty_state', ['message' => lang('Production.pro_results.empty_filtered'), 'colspan' => ! empty($canViewFinancials) ? 11 : 9]) ?><?php endif; ?>
       <?php foreach ($rows as $row): ?>
         <tr>
           <td class="jfn-nowrap" data-order="<?= esc((string) ($row['created_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['created_at'] ?? null)) ?></td>
@@ -68,10 +68,10 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
           <td class="jfn-num"><?= esc(($varQty > 0 ? '+' : '') . $fmtNum($varQty)) ?> pcs<?php if (! empty($row['variance_reason'])): ?><div class="jfn-caption"><?= esc($row['variance_reason']) ?></div><?php endif; ?></td>
           <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money" data-order="<?= esc((string) $row['total_hpp_snapshot'], 'attr') ?>"><?= esc($fmtRp($row['total_hpp_snapshot'])) ?></td>
           <td class="jfn-num d3-money fw-semibold" data-order="<?= esc((string) $row['hpp_per_unit_snapshot'], 'attr') ?>"><?= esc($fmtRp($row['hpp_per_unit_snapshot'])) ?></td><?php endif; ?>
-          <td data-order="<?= esc((string) $row['status'], 'attr') ?>"><span class="jfn-chip <?= $row['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($row['status'] === 'Inspected' ? 'Sudah Diinspeksi QC' : 'Menunggu QC Akhir') ?></span></td>
+          <td data-order="<?= esc((string) $row['status'], 'attr') ?>"><span class="jfn-chip <?= $row['status'] === 'Inspected' ? 'jfn-chip-green' : 'jfn-chip-amber' ?>"><?= esc($row['status'] === 'Inspected' ? lang('Production.pro_results.status_inspected') : lang('Production.pro_results.status_waiting_qc')) ?></span></td>
           <td class="d3-sticky-action">
-            <?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/results/' . $row['id']) ?>">Detail</a><?php endif; ?>
-            <?php if (! empty($canQcInspect) && ($row['status'] ?? '') === 'Pending QC'): ?><a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('qc/inspection-reports/create?pro_result_id=' . (int) $row['id']) ?>">Isi QC Akhir</a><?php endif; ?>
+            <?php if ($canView ?? false): ?><a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/results/' . $row['id']) ?>"><?= esc(lang('Production.pro_results.btn_detail')) ?></a><?php endif; ?>
+            <?php if (! empty($canQcInspect) && ($row['status'] ?? '') === 'Pending QC'): ?><a class="btn-jfn-primary btn-jfn-sm" href="<?= site_url('qc/inspection-reports/create?pro_result_id=' . (int) $row['id']) ?>"><?= esc(lang('Production.pro_results.fill_final_qc')) ?></a><?php endif; ?>
           </td>
         </tr>
       <?php endforeach; ?>

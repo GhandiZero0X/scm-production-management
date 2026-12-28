@@ -38,7 +38,7 @@ class ProductionReports extends BaseController
             return redirect()->to(site_url('reports/production-hpp'))->with('error', $e->getMessage());
         }
 
-        return view('d3/reports/production_hpp', $this->viewData('Laporan Produksi & Rekap HPP', 'rep_prod_hpp') + [
+        return view('d3/reports/production_hpp', $this->viewData(lang('Production.reports.hpp_page_title'), 'rep_prod_hpp') + [
             'filters'   => $filters,
             'kpis'      => $data['kpis'],
             'rows'      => $data['pro_rows'],
@@ -186,7 +186,7 @@ class ProductionReports extends BaseController
             return redirect()->to(site_url('reports/material-usage'))->with('error', $e->getMessage());
         }
 
-        return view('d3/reports/material_usage', $this->viewData('Laporan Pemakaian Bahan & Utilitas', 'rep_mat_usage') + [
+        return view('d3/reports/material_usage', $this->viewData(lang('Production.reports.material_page_title'), 'rep_mat_usage') + [
             'filters'   => $filters,
             'kpis'      => $data['kpis'],
             'rows'      => $data['rows'],
@@ -524,7 +524,7 @@ class ProductionReports extends BaseController
             'canExportMaterial' => $this->hasPermission('d3.ppic.manage', 'd3.production.manage'),
             'canViewPro' => $this->hasPermission('d3.ppic.manage', 'd3.production.manage'),
             'breadcrumbs' => [
-                ['label' => 'Laporan', 'url' => $dashUrl],
+                ['label' => lang('Production.reports.crumb_reports'), 'url' => $dashUrl],
                 ['label' => $title, 'url' => null],
             ],
         ];

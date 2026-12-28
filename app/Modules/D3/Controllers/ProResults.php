@@ -27,7 +27,7 @@ class ProResults extends BaseController
         $filters = $this->filters();
         $data    = FinancialVisibility::sanitize($this->service->indexData($filters));
 
-        return view('d3/pro_results/index', $this->viewData('PRO Result') + [
+        return view('d3/pro_results/index', $this->viewData(lang('Production.pro_results.index_title')) + [
             'filters'   => $filters,
             'rows'      => $data['rows'],
             'readyPros' => $data['ready_pros'],
@@ -39,7 +39,7 @@ class ProResults extends BaseController
         $data      = FinancialVisibility::sanitize($this->service->indexData());
         $selProId  = (int) ($this->request->getGet('pro_id') ?: 0);
 
-        return view('d3/pro_results/create', $this->viewData('Isi PRO Result') + [
+        return view('d3/pro_results/create', $this->viewData(lang('Production.pro_results.create_title')) + [
             'readyPros'     => $data['ready_pros'],
             'selectedProId' => $selProId,
             'old'           => FinancialVisibility::sanitize(session()->getFlashdata('old') ?? []),
@@ -52,14 +52,14 @@ class ProResults extends BaseController
         try {
             $input = $this->request->getPost();
             if (! FinancialVisibility::canViewCurrent() && FinancialVisibility::financialInputKeys($input) !== []) {
-                throw new DomainValidationException('VAL-003', 'Production Staff tidak boleh mengirim harga atau HPP. Harga dihitung sistem dari snapshot PPIC.', 403, ['validation' => ['Production Staff tidak boleh mengirim harga atau HPP.']]);
+                throw new DomainValidationException('VAL-003', lang('Production.pro.err_no_financial'), 403, ['validation' => [lang('Production.pro.err_no_financial')]]);
             }
             $detail = $this->service->recordResult($input, $this->actor(), 'web');
             $resId  = (int) ($detail['result']['id'] ?? 0);
 
             return redirect()->to(site_url('production/results/' . $resId))
-                ->with('success', FinancialVisibility::canViewCurrent() ? 'PRO Result tersimpan dan terkirim ke QC. HPP sudah terkunci.' : 'PRO Result tersimpan dan terkirim ke QC.')
-                ->with('success_link', ['url' => site_url('production/results/' . $resId), 'label' => 'Lihat PRO Result']);
+                ->with('success', FinancialVisibility::canViewCurrent() ? lang('Production.pro_results.flash_saved_hpp') : lang('Production.pro_results.flash_saved'))
+                ->with('success_link', ['url' => site_url('production/results/' . $resId), 'label' => lang('Production.pro_results.flash_view')]);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
 
@@ -76,7 +76,7 @@ class ProResults extends BaseController
             throw PageNotFoundException::forPageNotFound();
         }
 
-        return view('d3/pro_results/detail', $this->viewData('Detail PRO Result ' . $detail['result']['pro_number']) + [
+        return view('d3/pro_results/detail', $this->viewData(lang('Production.pro_results.detail_title', ['pro' => $detail['result']['pro_number']])) + [
             'detail' => $detail,
         ]);
     }
@@ -129,8 +129,8 @@ class ProResults extends BaseController
             'success'     => session()->getFlashdata('success'),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
-                ['label' => $roleCode === 'ppic_manager' ? 'PPIC' : 'Production', 'url' => $dashUrl],
-                ['label' => 'PRO Result', 'url' => site_url('production/results')],
+                ['label' => $roleCode === 'ppic_manager' ? lang('Production.bom.crumb_ppic') : lang('Production.notifications.crumb_production'), 'url' => $dashUrl],
+                ['label' => lang('Production.pro_results.index_title'), 'url' => site_url('production/results')],
                 ['label' => $title, 'url' => null],
             ],
         ];
