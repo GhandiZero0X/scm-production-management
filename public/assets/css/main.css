@@ -2493,3 +2493,420 @@ html[data-theme="dark"] .jfn-sidebar-backdrop {
   border: 1px solid rgba(15, 23, 42, 0.25);
   display: inline-block;
 }
+
+/* ============================================================================
+ * COMPACT 100%-FIT SCALE — Sales Staff, Manager Sales, & Manajemen Pimpinan
+ * Menyesuaikan kepadatan layout (≈ skala 80–85% asli tanpa CSS zoom) agar
+ * dashboard, form, KPI, dan tabel muat rapi di zoom browser 100%.
+ * ============================================================================ */
+body[data-role-code="sales"],
+body[data-role-code="manager_sales"],
+body[data-role-code="manajemen"] {
+  --jfn-sidebar-w: 224px;
+  --jfn-topbar-h: 54px;
+  --jfn-control-h: 36px;
+  --bs-body-font-size: 0.8125rem;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+body[data-role-code="sales"] .jfn-sidebar-brand,
+body[data-role-code="manager_sales"] .jfn-sidebar-brand,
+body[data-role-code="manajemen"] .jfn-sidebar-brand {
+  padding: 0 14px;
+  gap: 9px;
+}
+
+body[data-role-code="sales"] .jfn-sidebar-brand img,
+body[data-role-code="manager_sales"] .jfn-sidebar-brand img,
+body[data-role-code="manajemen"] .jfn-sidebar-brand img {
+  width: 36px;
+  height: 36px;
+}
+
+body[data-role-code="sales"] .jfn-brand-title,
+body[data-role-code="manager_sales"] .jfn-brand-title,
+body[data-role-code="manajemen"] .jfn-brand-title {
+  font-size: 14px;
+}
+
+body[data-role-code="sales"] .jfn-brand-subtitle,
+body[data-role-code="manager_sales"] .jfn-brand-subtitle,
+body[data-role-code="manajemen"] .jfn-brand-subtitle {
+  font-size: 11.5px;
+}
+
+body[data-role-code="sales"] .jfn-sidebar-nav,
+body[data-role-code="manager_sales"] .jfn-sidebar-nav,
+body[data-role-code="manajemen"] .jfn-sidebar-nav {
+  padding: 12px 10px;
+  gap: 14px;
+}
+
+body[data-role-code="sales"] .jfn-nav-group-label,
+body[data-role-code="manager_sales"] .jfn-nav-group-label,
+body[data-role-code="manajemen"] .jfn-nav-group-label {
+  font-size: 11.5px;
+  padding: 0 10px;
+  margin-bottom: 4px;
+}
+
+body[data-role-code="sales"] .jfn-nav-link,
+body[data-role-code="manager_sales"] .jfn-nav-link,
+body[data-role-code="manajemen"] .jfn-nav-link {
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 13px;
+  gap: 8px;
+}
+
+body[data-role-code="sales"] .jfn-nav-badge,
+body[data-role-code="manager_sales"] .jfn-nav-badge,
+body[data-role-code="manajemen"] .jfn-nav-badge {
+  font-size: 11px;
+  padding: 1px 6px;
+}
+
+body[data-role-code="sales"] .jfn-topbar,
+body[data-role-code="manager_sales"] .jfn-topbar,
+body[data-role-code="manajemen"] .jfn-topbar {
+  padding: 0 18px;
+  gap: 12px;
+}
+
+body[data-role-code="sales"] .jfn-breadcrumb,
+body[data-role-code="manager_sales"] .jfn-breadcrumb,
+body[data-role-code="manajemen"] .jfn-breadcrumb {
+  font-size: 12.5px;
+  gap: 6px;
+}
+
+body[data-role-code="sales"] .jfn-avatar,
+body[data-role-code="manager_sales"] .jfn-avatar,
+body[data-role-code="manajemen"] .jfn-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+body[data-role-code="sales"] .jfn-user-name,
+body[data-role-code="manager_sales"] .jfn-user-name,
+body[data-role-code="manajemen"] .jfn-user-name {
+  font-size: 12.5px;
+}
+
+body[data-role-code="sales"] .jfn-user-role,
+body[data-role-code="manager_sales"] .jfn-user-role,
+body[data-role-code="manajemen"] .jfn-user-role {
+  font-size: 11.5px;
+}
+
+body[data-role-code="sales"] .jfn-main,
+body[data-role-code="manager_sales"] .jfn-main,
+body[data-role-code="manajemen"] .jfn-main {
+  padding: calc(var(--jfn-topbar-h) + 14px) 16px 24px;
+  gap: 12px;
+  max-width: 100%;
+}
+
+/* Typography scale */
+body[data-role-code="sales"] .jfn-h1,
+body[data-role-code="manager_sales"] .jfn-h1,
+body[data-role-code="manajemen"] .jfn-h1 {
+  font-size: 20px;
+}
+
+body[data-role-code="sales"] .jfn-h2,
+body[data-role-code="manager_sales"] .jfn-h2,
+body[data-role-code="manajemen"] .jfn-h2 {
+  font-size: 16.5px;
+}
+
+body[data-role-code="sales"] .jfn-h3,
+body[data-role-code="manager_sales"] .jfn-h3,
+body[data-role-code="manajemen"] .jfn-h3,
+body[data-role-code="sales"] .jfn-section-title,
+body[data-role-code="manager_sales"] .jfn-section-title,
+body[data-role-code="manajemen"] .jfn-section-title {
+  font-size: 14.5px;
+}
+
+body[data-role-code="sales"] .jfn-step-num,
+body[data-role-code="manager_sales"] .jfn-step-num,
+body[data-role-code="manajemen"] .jfn-step-num {
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+
+body[data-role-code="sales"] .jfn-caption,
+body[data-role-code="manager_sales"] .jfn-caption,
+body[data-role-code="manajemen"] .jfn-caption {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+body[data-role-code="sales"] .jfn-mono,
+body[data-role-code="manager_sales"] .jfn-mono,
+body[data-role-code="manajemen"] .jfn-mono {
+  font-size: 12px;
+}
+
+/* Cards & KPIs */
+body[data-role-code="sales"] .jfn-card,
+body[data-role-code="manager_sales"] .jfn-card,
+body[data-role-code="manajemen"] .jfn-card,
+body[data-role-code="sales"] .jfn-info-card,
+body[data-role-code="manager_sales"] .jfn-info-card,
+body[data-role-code="manajemen"] .jfn-info-card {
+  padding: 14px 16px;
+}
+
+body[data-role-code="sales"] .jfn-card-header,
+body[data-role-code="manager_sales"] .jfn-card-header,
+body[data-role-code="manajemen"] .jfn-card-header {
+  margin-bottom: 12px;
+  gap: 6px 12px;
+}
+
+body[data-role-code="sales"] .jfn-card-footer,
+body[data-role-code="manager_sales"] .jfn-card-footer,
+body[data-role-code="manajemen"] .jfn-card-footer {
+  margin-top: 14px;
+  padding-top: 12px;
+  gap: 8px;
+}
+
+body[data-role-code="sales"] .jfn-kpi-card,
+body[data-role-code="manager_sales"] .jfn-kpi-card,
+body[data-role-code="manajemen"] .jfn-kpi-card,
+body[data-role-code="sales"] .jfn-sd-kpi,
+body[data-role-code="manager_sales"] .jfn-sd-kpi,
+body[data-role-code="manajemen"] .jfn-sd-kpi {
+  padding: 12px 14px;
+  gap: 4px;
+}
+
+body[data-role-code="sales"] .jfn-kpi-title,
+body[data-role-code="manager_sales"] .jfn-kpi-title,
+body[data-role-code="manajemen"] .jfn-kpi-title,
+body[data-role-code="sales"] .jfn-sd-kpi-title,
+body[data-role-code="manager_sales"] .jfn-sd-kpi-title,
+body[data-role-code="manajemen"] .jfn-sd-kpi-title {
+  font-size: 12px;
+}
+
+body[data-role-code="sales"] .jfn-kpi-value,
+body[data-role-code="manager_sales"] .jfn-kpi-value,
+body[data-role-code="manajemen"] .jfn-kpi-value,
+body[data-role-code="sales"] .jfn-sd-kpi-val,
+body[data-role-code="manager_sales"] .jfn-sd-kpi-val,
+body[data-role-code="manajemen"] .jfn-sd-kpi-val {
+  font-size: clamp(18px, 1.45vw, 22px) !important;
+  line-height: 1.2;
+}
+
+body[data-role-code="sales"] .jfn-kpi-caption,
+body[data-role-code="manager_sales"] .jfn-kpi-caption,
+body[data-role-code="manajemen"] .jfn-kpi-caption,
+body[data-role-code="sales"] .jfn-sd-kpi-sub,
+body[data-role-code="manager_sales"] .jfn-sd-kpi-sub,
+body[data-role-code="manajemen"] .jfn-sd-kpi-sub {
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+/* Buttons, back link, & badges */
+body[data-role-code="sales"] .btn-jfn-primary,
+body[data-role-code="sales"] .btn-jfn-secondary,
+body[data-role-code="sales"] .btn-jfn-ghost,
+body[data-role-code="sales"] .btn-jfn-danger,
+body[data-role-code="sales"] .btn-jfn-danger-outline,
+body[data-role-code="manager_sales"] .btn-jfn-primary,
+body[data-role-code="manager_sales"] .btn-jfn-secondary,
+body[data-role-code="manager_sales"] .btn-jfn-ghost,
+body[data-role-code="manager_sales"] .btn-jfn-danger,
+body[data-role-code="manager_sales"] .btn-jfn-danger-outline,
+body[data-role-code="manajemen"] .btn-jfn-primary,
+body[data-role-code="manajemen"] .btn-jfn-secondary,
+body[data-role-code="manajemen"] .btn-jfn-ghost,
+body[data-role-code="manajemen"] .btn-jfn-danger,
+body[data-role-code="manajemen"] .btn-jfn-danger-outline {
+  min-height: 36px;
+  padding: 0 13px;
+  font-size: 12.5px;
+  gap: 6px;
+}
+
+body[data-role-code="sales"] .btn-jfn-sm,
+body[data-role-code="manager_sales"] .btn-jfn-sm,
+body[data-role-code="manajemen"] .btn-jfn-sm {
+  min-height: 30px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+
+body[data-role-code="sales"] .jfn-back-link,
+body[data-role-code="manager_sales"] .jfn-back-link,
+body[data-role-code="manajemen"] .jfn-back-link {
+  min-height: 34px;
+  padding: 0 11px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+}
+
+body[data-role-code="sales"] .jfn-doc-pill,
+body[data-role-code="manager_sales"] .jfn-doc-pill,
+body[data-role-code="manajemen"] .jfn-doc-pill {
+  font-size: 11.5px;
+  padding: 2px 6px;
+}
+
+body[data-role-code="sales"] .jfn-chip,
+body[data-role-code="manager_sales"] .jfn-chip,
+body[data-role-code="manajemen"] .jfn-chip {
+  font-size: 11.5px;
+  padding: 2px 7px;
+  gap: 4px;
+}
+
+body[data-role-code="sales"] .jfn-alert,
+body[data-role-code="manager_sales"] .jfn-alert,
+body[data-role-code="manajemen"] .jfn-alert,
+body[data-role-code="sales"] .jfn-sd-alert,
+body[data-role-code="manager_sales"] .jfn-sd-alert,
+body[data-role-code="manajemen"] .jfn-sd-alert {
+  padding: 10px 12px;
+  font-size: 12.5px;
+  gap: 8px;
+}
+
+/* Form controls */
+body[data-role-code="sales"] .form-label.jfn-label,
+body[data-role-code="manager_sales"] .form-label.jfn-label,
+body[data-role-code="manajemen"] .form-label.jfn-label {
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+
+body[data-role-code="sales"] .form-control,
+body[data-role-code="sales"] .form-select,
+body[data-role-code="manager_sales"] .form-control,
+body[data-role-code="manager_sales"] .form-select,
+body[data-role-code="manajemen"] .form-control,
+body[data-role-code="manajemen"] .form-select {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+
+body[data-role-code="sales"] .form-control-sm,
+body[data-role-code="sales"] .form-select-sm,
+body[data-role-code="manager_sales"] .form-control-sm,
+body[data-role-code="manager_sales"] .form-select-sm,
+body[data-role-code="manajemen"] .form-control-sm,
+body[data-role-code="manajemen"] .form-select-sm {
+  min-height: 32px;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+
+body[data-role-code="sales"] .jfn-so-lock-field,
+body[data-role-code="manager_sales"] .jfn-so-lock-field,
+body[data-role-code="manajemen"] .jfn-so-lock-field {
+  min-height: 36px;
+  padding: 5px 10px;
+}
+
+body[data-role-code="sales"] .jfn-so-totals-row,
+body[data-role-code="manager_sales"] .jfn-so-totals-row,
+body[data-role-code="manajemen"] .jfn-so-totals-row {
+  font-size: 13px;
+}
+
+body[data-role-code="sales"] .jfn-kv-label,
+body[data-role-code="manager_sales"] .jfn-kv-label,
+body[data-role-code="manajemen"] .jfn-kv-label {
+  font-size: 11.5px;
+  margin-bottom: 2px;
+}
+
+body[data-role-code="sales"] .jfn-kv-value,
+body[data-role-code="manager_sales"] .jfn-kv-value,
+body[data-role-code="manajemen"] .jfn-kv-value {
+  font-size: 13px;
+}
+
+/* Tables */
+body[data-role-code="sales"] .jfn-table,
+body[data-role-code="manager_sales"] .jfn-table,
+body[data-role-code="manajemen"] .jfn-table {
+  font-size: 12.5px;
+}
+
+body[data-role-code="sales"] .jfn-table thead th,
+body[data-role-code="manager_sales"] .jfn-table thead th,
+body[data-role-code="manajemen"] .jfn-table thead th {
+  font-size: 12px;
+  padding: 8px 8px;
+  line-height: 1.25;
+}
+
+body[data-role-code="sales"] .jfn-table tbody td,
+body[data-role-code="manager_sales"] .jfn-table tbody td,
+body[data-role-code="manajemen"] .jfn-table tbody td {
+  padding: 8px 8px;
+  line-height: 1.35;
+}
+
+body[data-role-code="sales"] .jfn-table tfoot td,
+body[data-role-code="sales"] .jfn-table tfoot th,
+body[data-role-code="manager_sales"] .jfn-table tfoot td,
+body[data-role-code="manager_sales"] .jfn-table tfoot th,
+body[data-role-code="manajemen"] .jfn-table tfoot td,
+body[data-role-code="manajemen"] .jfn-table tfoot th {
+  padding: 8px 8px;
+}
+
+body[data-role-code="sales"] .jfn-so-submeta,
+body[data-role-code="manager_sales"] .jfn-so-submeta,
+body[data-role-code="manajemen"] .jfn-so-submeta {
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+body[data-role-code="sales"] .jfn-sd-do-card,
+body[data-role-code="manager_sales"] .jfn-sd-do-card,
+body[data-role-code="manajemen"] .jfn-sd-do-card {
+  padding: 10px 12px;
+}
+
+body[data-role-code="sales"] .jfn-sd-badge-timer,
+body[data-role-code="manager_sales"] .jfn-sd-badge-timer,
+body[data-role-code="manajemen"] .jfn-sd-badge-timer {
+  font-size: 11.5px;
+  padding: 2px 6px;
+}
+
+body[data-role-code="sales"] .jfn-so-unit-pill,
+body[data-role-code="manager_sales"] .jfn-so-unit-pill,
+body[data-role-code="manajemen"] .jfn-so-unit-pill {
+  font-size: 12px;
+  padding: 4px 10px;
+}
+
+body[data-role-code="sales"] #btnSubmitSo,
+body[data-role-code="manager_sales"] #btnSubmitSo,
+body[data-role-code="manajemen"] #btnSubmitSo {
+  min-height: 36px !important;
+  padding: 0 18px !important;
+}
+
+/* Pastikan sidebar collapsed tetap mempertahankan lebar 72px */
+@media (min-width: 992px) {
+  body[data-role-code="sales"].jfn-sidebar-collapsed,
+  body[data-role-code="manager_sales"].jfn-sidebar-collapsed,
+  body[data-role-code="manajemen"].jfn-sidebar-collapsed {
+    --jfn-sidebar-w: 72px;
+  }
+}

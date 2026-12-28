@@ -181,7 +181,7 @@
             name="items[${idx}][qty_ordered]"
             value="${this.escapeText(qtyVal)}"
             class="form-control form-control-sm text-end jfn-mono js-so-qty"
-            style="width:100%; color:#111827; background-color:#ffffff;"
+            style="width:100%;"
             required
           >
           <span class="jfn-so-submeta text-end js-qty-base-note d-block">= 1 PCS</span>
