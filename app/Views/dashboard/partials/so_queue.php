@@ -6,19 +6,15 @@ $basePath = (string) ($basePath ?? 'dashboard/production');
 $canCreatePro = ! empty($canCreatePro);
 $fmtNum = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
 ?>
-<section class="jfn-card mb-3" aria-labelledby="d3-so-queue-title">
+<section class="jfn-card h-100" aria-labelledby="d3-so-queue-title">
   <div class="jfn-card-header d3-so-queue-header">
-    <h2 class="jfn-h3" id="d3-so-queue-title"><?= esc(lang('Production.dashboard.so_queue_title')) ?></h2>
-    <form method="get" action="<?= site_url($basePath) ?>" class="d3-so-limit-form">
-      <input type="hidden" name="period" value="<?= esc($period, 'attr') ?>">
-      <label for="d3-so-limit"><?= esc(lang('Production.dashboard.so_queue_show')) ?></label>
-      <select class="form-select" id="d3-so-limit" name="so_limit" onchange="this.form.submit()">
-        <?php foreach ([5, 10, 20, 50] as $option): ?>
-          <option value="<?= $option ?>" <?= $soLimit === $option ? 'selected' : '' ?>><?= esc(lang('Production.dashboard.so_queue_option', ['n' => $option])) ?></option>
-        <?php endforeach; ?>
-      </select>
-      <noscript><button type="submit" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Production.dashboard.apply')) ?></button></noscript>
-    </form>
+    <div class="d-flex align-items-center gap-2">
+      <h2 class="jfn-h3 mb-0" id="d3-so-queue-title"><?= esc(lang('Production.dashboard.so_queue_title')) ?></h2>
+      <span class="jfn-chip <?= $openSos !== [] ? 'jfn-chip-blue' : 'jfn-chip-gray' ?>"><?= esc(lang('Production.dashboard.so_queue_option', ['n' => count($openSos)])) ?></span>
+    </div>
+    <?php if ($canCreatePro): ?>
+      <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders') ?>"><?= esc(lang('Production.dashboard.prod_view_all_pros')) ?></a>
+    <?php endif; ?>
   </div>
   <?php if ($openSos === []): ?>
     <p class="jfn-caption mb-0"><?= esc(lang('Production.dashboard.so_queue_empty')) ?></p>
@@ -27,8 +23,8 @@ $fmtNum = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',
       <table class="jfn-table d3-dashboard-so-table">
         <thead>
           <tr>
-            <th scope="col"><?= esc(lang('Production.dashboard.so_col_no')) ?></th>
             <th scope="col"><?= esc(lang('Production.dashboard.so_col_created')) ?></th>
+            <th scope="col"><?= esc(lang('Production.dashboard.so_col_no')) ?></th>
             <th scope="col"><?= esc(lang('Production.dashboard.so_col_customer')) ?></th>
             <th scope="col"><?= esc(lang('Production.dashboard.so_col_product')) ?></th>
             <th scope="col" class="jfn-num"><?= esc(lang('Production.dashboard.so_col_remaining')) ?></th>
@@ -40,8 +36,8 @@ $fmtNum = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',
         <?php foreach ($openSos as $so): ?>
           <?php $firstItem = $so['items'][0] ?? []; ?>
           <tr>
+            <td class="jfn-nowrap jfn-caption"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($so['created_at'] ?? null)) ?></td>
             <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-code"><?= esc($so['so_number'] ?? '-') ?></span></td>
-            <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($so['created_at'] ?? null)) ?></td>
             <td><?= esc($so['customer_name'] ?? '-') ?></td>
             <td><strong><?= esc($firstItem['item_code'] ?? '-') ?></strong><br><span class="jfn-caption"><?= esc($firstItem['item_name'] ?? '') ?><?= count($so['items'] ?? []) > 1 ? ' ' . esc(lang('Production.dashboard.so_more_items', ['n' => count($so['items']) - 1])) : '' ?></span></td>
             <td class="jfn-num"><?= esc($fmtNum($so['qty_unallocated_total'] ?? 0)) ?> pcs</td>
