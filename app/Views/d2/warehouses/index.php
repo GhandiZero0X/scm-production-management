@@ -88,6 +88,8 @@ $locations = $selectedWarehouse['locations'] ?? [];
     $whActive    = ! empty($wh['is_active']);
     $activeLocs  = (int) ($wh['active_location_count'] ?? 0);
     $canDeactWh  = ! $hasStock && $activeLocs === 0;
+    $whDisplayName = ui_warehouse_name((string) $wh['code'], (string) $wh['name']);
+    $locCountKey   = $locCount === 1 ? 'Admin.warehouses.location_count_one' : 'Admin.warehouses.location_count';
     ?>
     <div class="col-12 col-md-6 col-xl-3">
       <div class="jfn-kpi-card <?= $isSelected ? 'jfn-kpi-card--gold' : 'jfn-kpi-card--slate' ?> position-relative h-100 d-flex flex-column justify-content-between"
@@ -96,7 +98,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
           <div class="d-flex align-items-center justify-content-between gap-2">
             <a href="<?= site_url('master/warehouses') . '?warehouse_code=' . urlencode((string) $wh['code']) ?>"
               class="text-decoration-none stretched-link"
-              aria-label="<?= esc(lang('Admin.warehouses.aria_select_warehouse', ['code' => (string) $wh['code'], 'name' => (string) $wh['name']]), 'attr') ?>">
+              aria-label="<?= esc(lang('Admin.warehouses.aria_select_warehouse', ['code' => (string) $wh['code'], 'name' => $whDisplayName]), 'attr') ?>">
               <span class="jfn-doc-pill jfn-doc-pro"><?= esc($wh['code']) ?></span>
             </a>
             <div class="d-flex align-items-center gap-1 position-relative" style="z-index: 2;">
@@ -120,11 +122,11 @@ $locations = $selectedWarehouse['locations'] ?? [];
             </div>
           </div>
 
-          <div class="fw-bold fs-6 mt-2" style="color: var(--jfn-text-primary);"><?= esc($wh['name']) ?></div>
+          <div class="fw-bold fs-6 mt-2" style="color: var(--jfn-text-primary);"><?= esc($whDisplayName) ?></div>
         </div>
 
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top">
-          <span class="jfn-caption text-nowrap"><?= esc(lang('Admin.warehouses.location_count', ['count' => (string) $locCount])) ?></span>
+          <span class="jfn-caption text-nowrap"><?= esc(lang($locCountKey, ['count' => (string) $locCount])) ?></span>
           <div class="d-flex flex-wrap align-items-center justify-content-end gap-1 ms-auto">
             <?php if ($hasStock): ?>
               <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Admin.warehouses.status_stocked')) ?></span>
@@ -167,7 +169,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
   <div class="jfn-card-header">
     <div>
       <h2 class="jfn-h3">
-        <?= esc(lang('Admin.warehouses.loc_list_title', ['code' => (string) ($selectedWarehouse['code'] ?? '-'), 'name' => (string) ($selectedWarehouse['name'] ?? '-')])) ?>
+        <?= esc(lang('Admin.warehouses.loc_list_title', ['code' => (string) ($selectedWarehouse['code'] ?? '-'), 'name' => ui_warehouse_name((string) ($selectedWarehouse['code'] ?? ''), (string) ($selectedWarehouse['name'] ?? '-'))])) ?>
       </h2>
       <div class="jfn-caption"><?= esc(lang('Admin.warehouses.loc_list_subtitle')) ?></div>
     </div>
@@ -207,14 +209,15 @@ $locations = $selectedWarehouse['locations'] ?? [];
         <tbody>
           <?php foreach ($locations as $loc): ?>
             <?php
-            $locHasStock = ! empty($loc['has_active_stock']);
-            $locActive   = ! empty($loc['is_active']);
+            $locHasStock    = ! empty($loc['has_active_stock']);
+            $locActive      = ! empty($loc['is_active']);
+            $locDisplayName = ui_location_name((string) $loc['code'], (string) $loc['name']);
             ?>
-            <tr data-search="<?= esc(strtolower($loc['code'] . ' ' . $loc['name'])) ?>"
+            <tr data-search="<?= esc(strtolower($loc['code'] . ' ' . $loc['name'] . ' ' . $locDisplayName)) ?>"
               data-stock="<?= $locHasStock ? 'stocked' : 'empty' ?>"
               data-status="<?= $locActive ? 'active' : 'inactive' ?>">
               <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-code"><?= esc($loc['code']) ?></span></td>
-              <td class="fw-medium"><?= esc($loc['name']) ?></td>
+              <td class="fw-medium"><?= esc($locDisplayName) ?></td>
               <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-pro"><?= esc($selectedWarehouse['code']) ?></span></td>
               <td class="jfn-num fw-semibold"><?= (int) ($loc['active_batch_count'] ?? 0) ?></td>
               <td class="jfn-nowrap">
@@ -237,7 +240,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
                     class="btn-jfn-secondary btn-jfn-sm js-view-location-balance"
                     data-location-id="<?= (int) $loc['location_id'] ?>"
                     data-location-code="<?= esc($loc['code']) ?>"
-                    data-location-name="<?= esc($loc['name']) ?>"
+                    data-location-name="<?= esc($locDisplayName) ?>"
                     data-warehouse-code="<?= esc($selectedWarehouse['code']) ?>">
                     <?= esc(lang('Admin.warehouses.btn_view_balance')) ?>
                   </button>
@@ -391,7 +394,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
                 <option value=""><?= esc(lang('Admin.warehouses.ph_select_wh')) ?></option>
                 <?php foreach ($activeWarehouses as $aw): ?>
                   <option value="<?= (int) $aw['warehouse_id'] ?>">
-                    <?= esc($aw['code']) ?> &mdash; <?= esc($aw['name']) ?>
+                    <?= esc($aw['code']) ?> &mdash; <?= esc(ui_warehouse_name((string) $aw['code'], (string) $aw['name'])) ?>
                   </option>
                 <?php endforeach; ?>
               </select>
