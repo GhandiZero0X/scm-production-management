@@ -4,7 +4,7 @@ $total = (int) ($total ?? array_sum(array_map(static fn (array $s): int => (int)
 $unit = (string) ($unit ?? '');
 ?>
 <?php if ($total <= 0): ?>
-  <p class="jfn-caption mb-0"><?= esc((string) ($emptyText ?? 'Belum ada data.')) ?></p>
+  <p class="jfn-caption mb-0"><?= esc((string) ($emptyText ?? lang('Production.dashboard.no_data'))) ?></p>
 <?php else: ?>
   <div class="d3-stacked-track" role="img" aria-label="<?= esc(implode(', ', array_map(static fn (array $s): string => $s['label'] . ' ' . (int) $s['value'], $segments)), 'attr') ?>">
     <?php foreach ($segments as $segment): ?>

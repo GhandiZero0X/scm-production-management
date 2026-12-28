@@ -27,7 +27,7 @@ class D3Notifications extends BaseController
             : ['pending_material' => [], 'spbb_lanjutan' => [], 'near_expiry' => []];
 
         return view('d3/notifications/index', [
-            'title' => 'Notifikasi - PT Jatim Food Nusantara',
+            'title' => lang('Production.notifications.title') . ' - PT Jatim Food Nusantara',
             'userName' => session()->get('full_name'),
             'roleCode' => $roleCode,
             'userRole' => session()->get('role_name'),
@@ -43,8 +43,8 @@ class D3Notifications extends BaseController
             'notifData' => $ppicData,
             'notifCount' => $result['pending_count'],
             'breadcrumbs' => [
-                ['label' => $roleCode === 'ppic_manager' ? 'PPIC' : 'Production', 'url' => site_url($roleCode === 'ppic_manager' ? 'dashboard/ppic' : 'dashboard/production')],
-                ['label' => 'Notifikasi', 'url' => null],
+                ['label' => $roleCode === 'ppic_manager' ? lang('Production.notifications.crumb_ppic') : lang('Production.notifications.crumb_production'), 'url' => site_url($roleCode === 'ppic_manager' ? 'dashboard/ppic' : 'dashboard/production')],
+                ['label' => lang('Production.notifications.title'), 'url' => null],
             ],
         ]);
     }

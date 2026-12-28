@@ -28,7 +28,7 @@ class WorkOrders extends BaseController
         $result  = FinancialVisibility::sanitize($this->service->listWorkOrders($filters));
         $kpis    = array_filter($filters, static fn (string $value): bool => $value !== '') === [] ? $result['kpis'] : FinancialVisibility::sanitize($this->service->listWorkOrders([]))['kpis'];
 
-        return view('d3/wo/index', $this->viewData('Daftar WO') + [
+        return view('d3/wo/index', $this->viewData(lang('Production.wo.index_title')) + [
             'filters' => $filters,
             'rows'    => $result['rows'],
             'kpis'    => $kpis,
@@ -56,7 +56,7 @@ class WorkOrders extends BaseController
 
             return redirect()->to(site_url('production/work-orders/' . $id))
                 ->with($res['released'] ? 'success' : 'error', $res['message'])
-                ->with('success_link', ['url' => site_url('production/work-orders/' . $id), 'label' => 'Lihat WO']);
+                ->with('success_link', ['url' => site_url('production/work-orders/' . $id), 'label' => lang('Production.wo.view_wo')]);
         } catch (DomainValidationException $e) {
             return redirect()->to(site_url('production/work-orders/' . $id))->with('error', $e->getMessage());
         }
@@ -67,13 +67,13 @@ class WorkOrders extends BaseController
         try {
             $input = $this->request->getPost();
             if (! FinancialVisibility::canViewCurrent() && FinancialVisibility::financialInputKeys($input) !== []) {
-                throw new DomainValidationException('VAL-003', 'Production Staff tidak boleh mengirim harga atau HPP. Harga dihitung sistem dari snapshot PPIC.', 403, ['validation' => ['Production Staff tidak boleh mengirim harga atau HPP.']]);
+                throw new DomainValidationException('VAL-003', lang('Production.pro.err_no_financial'), 403, ['validation' => [lang('Production.pro.err_no_financial')]]);
             }
             $this->service->executeWorkOrder($id, $input, $this->actor());
 
             return redirect()->to(site_url('production/work-orders/' . $id))
-                ->with('success', 'Hasil kerja WO tersimpan.')
-                ->with('success_link', ['url' => site_url('production/work-orders/' . $id), 'label' => 'Lihat WO']);
+                ->with('success', lang('Production.wo.flash_saved'))
+                ->with('success_link', ['url' => site_url('production/work-orders/' . $id), 'label' => lang('Production.wo.view_wo')]);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
 
@@ -129,8 +129,8 @@ class WorkOrders extends BaseController
             'success'     => session()->getFlashdata('success'),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
-                ['label' => $roleCode === 'ppic_manager' ? 'PPIC' : 'Production', 'url' => $dashUrl],
-                ['label' => 'WO', 'url' => site_url('production/work-orders')],
+                ['label' => $roleCode === 'ppic_manager' ? lang('Production.bom.crumb_ppic') : lang('Production.notifications.crumb_production'), 'url' => $dashUrl],
+                ['label' => lang('Production.wo.crumb_wo'), 'url' => site_url('production/work-orders')],
                 ['label' => $title, 'url' => null],
             ],
         ];
