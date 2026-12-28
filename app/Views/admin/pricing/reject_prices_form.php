@@ -35,7 +35,7 @@ foreach ($fgItems as $fg) {
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('master/reject-prices') ?>" class="btn-jfn-secondary">
-            &larr; Kembali ke Daftar
+            &larr; <?= esc(lang('Admin.pricing.back_to_list')) ?>
         </a>
     </div>
 </div>
@@ -45,7 +45,7 @@ foreach ($fgItems as $fg) {
 
     <div class="row g-3">
         <div class="col-md-6">
-            <label for="rp_item_id" class="form-label jfn-label jfn-required">Barang Jadi (FG)</label>
+            <label for="rp_item_id" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.pricing.reject_label_item')) ?></label>
             <select id="rp_item_id" name="item_id" class="form-select" <?= $isEdit ? 'disabled' : 'required' ?>>
                 <?php foreach ($fgItems as $fg): ?>
                     <option value="<?= esc((string) $fg['id']) ?>"
@@ -61,14 +61,14 @@ foreach ($fgItems as $fg) {
         </div>
 
         <div class="col-md-6">
-            <label for="rp_price" class="form-label jfn-label jfn-required">Harga Reject / Satuan Dasar (Rp)</label>
+            <label for="rp_price" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.pricing.reject_label_price')) ?></label>
             <div class="jfn-input-affix-wrap">
                 <span class="jfn-affix-left">Rp</span>
                 <input type="number" step="0.01" min="0.01" id="rp_price" name="reject_price"
                        class="form-control jfn-num fw-semibold jfn-input-has-prefix" value="<?= esc($rejectPrice) ?>" required>
             </div>
             <div class="jfn-caption mt-1" id="rp_unit_hint">
-                Satuan Dasar: <?= esc($defaultUnit) ?> &bull; Harus lebih besar dari Rp 0 dan terpisah dari harga jual reguler
+                <?= esc(lang('Admin.pricing.reject_unit_hint', ['unit' => $defaultUnit])) ?>
             </div>
         </div>
     </div>
@@ -76,26 +76,26 @@ foreach ($fgItems as $fg) {
     <!-- Status Toggle Row -->
     <div class="p-3 jfn-switch-box d-flex align-items-center justify-content-between gap-3">
         <div>
-            <div class="fw-semibold">Status Aktif</div>
-            <div class="jfn-caption">Tarif reject aktif langsung digunakan saat pembuatan Sales Order Reject</div>
+            <div class="fw-semibold"><?= esc(lang('Admin.pricing.reject_switch_title')) ?></div>
+            <div class="jfn-caption"><?= esc(lang('Admin.pricing.reject_switch_desc')) ?></div>
         </div>
         <div class="d-inline-flex align-items-center gap-2 shrink-0">
             <div class="form-check form-switch m-0">
                 <input class="form-check-input" type="checkbox" role="switch" id="rp_is_active" name="is_active" value="1" <?= $isActive ? 'checked' : '' ?>>
             </div>
             <span id="rp_status_label" class="jfn-toggle-status <?= $isActive ? 'is-active' : 'is-inactive' ?>">
-                <?= $isActive ? 'Aktif' : 'Nonaktif' ?>
+                <?= esc($isActive ? lang('Admin.pricing.status_active') : lang('Admin.pricing.status_inactive')) ?>
             </span>
         </div>
     </div>
 
     <p class="jfn-caption mb-0">
-        Nominal ditetapkan per 1 satuan dasar (PCS) dan otomatis dikalikan faktor konversi apabila dijual dalam satuan Pack, Dus, Karton, atau Pallet pada SO Reject.
+        <?= esc(lang('Admin.pricing.reject_conversion_note')) ?>
     </p>
 
     <div class="jfn-card-footer mt-0">
-        <a href="<?= site_url('master/reject-prices') ?>" class="btn-jfn-secondary">Batal</a>
-        <button type="submit" class="btn-jfn-primary" id="btnSaveReject">Simpan Harga Reject</button>
+        <a href="<?= site_url('master/reject-prices') ?>" class="btn-jfn-secondary"><?= esc(lang('Admin.pricing.btn_cancel')) ?></a>
+        <button type="submit" class="btn-jfn-primary" id="btnSaveReject"><?= esc(lang('Admin.pricing.reject_save_btn')) ?></button>
     </div>
 </form>
 
@@ -104,6 +104,13 @@ foreach ($fgItems as $fg) {
 <?php $this->section('scripts'); ?>
 <script>
 (function () {
+    const I18N = <?= json_encode([
+        'status_active'   => lang('Admin.pricing.status_active'),
+        'status_inactive' => lang('Admin.pricing.status_inactive'),
+        'unit_hint_tpl'   => lang('Admin.pricing.reject_unit_hint', ['unit' => '__UNIT__']),
+        'saved'           => lang('Admin.pricing.reject_flash_created'),
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
     const form        = document.getElementById('rejectPriceForm');
     const itemSelect  = document.getElementById('rp_item_id');
     const priceInput  = document.getElementById('rp_price');
@@ -114,14 +121,14 @@ foreach ($fgItems as $fg) {
 
     function syncStatusLabel() {
         const on = activeInput.checked;
-        statusLabel.textContent = on ? 'Aktif' : 'Nonaktif';
+        statusLabel.textContent = on ? I18N.status_active : I18N.status_inactive;
         statusLabel.className = 'jfn-toggle-status ' + (on ? 'is-active' : 'is-inactive');
     }
 
     function syncUnitHint() {
         const opt  = itemSelect.options[itemSelect.selectedIndex];
         const unit = (opt && opt.dataset.unitCode) ? opt.dataset.unitCode : 'PCS';
-        unitHint.textContent = `Satuan Dasar: ${unit} • Harus lebih besar dari Rp 0 dan terpisah dari harga jual reguler`;
+        unitHint.textContent = I18N.unit_hint_tpl.replace('__UNIT__', unit);
     }
 
     activeInput.addEventListener('change', syncStatusLabel);
@@ -142,7 +149,7 @@ foreach ($fgItems as $fg) {
                 domain: 'D1',
                 body: payload,
             });
-            JfnERP.toast(res.message || 'Harga khusus reject berhasil disimpan.', 'success');
+            JfnERP.toast(res.message || I18N.saved, 'success');
             setTimeout(() => {
                 window.location.href = (res.meta && res.meta.redirect_url) || '<?= site_url('master/reject-prices') ?>';
             }, 400);

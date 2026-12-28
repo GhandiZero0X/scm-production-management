@@ -32,11 +32,25 @@ $exportParams = array_filter([
 $qs = http_build_query($exportParams);
 
 $stageTabs = [
-    ''         => ['label' => 'Semua', 'count' => (int) ($stageCounts['ALL'] ?? 0)],
-    'WO_L1'    => ['label' => 'WO L1 Penggorengan', 'count' => (int) ($stageCounts['WO_L1'] ?? 0)],
-    'WO_L2'    => ['label' => 'WO L2 Pembumbuan', 'count' => (int) ($stageCounts['WO_L2'] ?? 0)],
-    'WO_L3'    => ['label' => 'WO L3 Pengemasan', 'count' => (int) ($stageCounts['WO_L3'] ?? 0)],
-    'FINAL_IR' => ['label' => 'QC Akhir (IR)', 'count' => (int) ($stageCounts['FINAL_IR'] ?? 0)],
+    ''         => ['label' => lang('Admin.qc_parameters.tab_all'), 'count' => (int) ($stageCounts['ALL'] ?? 0)],
+    'WO_L1'    => ['label' => lang('Admin.qc_parameters.tab_wo_l1'), 'count' => (int) ($stageCounts['WO_L1'] ?? 0)],
+    'WO_L2'    => ['label' => lang('Admin.qc_parameters.tab_wo_l2'), 'count' => (int) ($stageCounts['WO_L2'] ?? 0)],
+    'WO_L3'    => ['label' => lang('Admin.qc_parameters.tab_wo_l3'), 'count' => (int) ($stageCounts['WO_L3'] ?? 0)],
+    'FINAL_IR' => ['label' => lang('Admin.qc_parameters.tab_final_ir'), 'count' => (int) ($stageCounts['FINAL_IR'] ?? 0)],
+];
+
+$stageLabels = [
+    'WO_L1'    => lang('Admin.qc_parameters.tab_wo_l1'),
+    'WO_L2'    => lang('Admin.qc_parameters.tab_wo_l2'),
+    'WO_L3'    => lang('Admin.qc_parameters.tab_wo_l3'),
+    'FINAL_IR' => lang('Admin.qc_parameters.tab_final_ir'),
+];
+
+$typeLabels = [
+    'BOOLEAN_STATUS' => lang('Admin.qc_parameters.type_boolean'),
+    'NUMERIC_MIN'    => lang('Admin.qc_parameters.type_min'),
+    'NUMERIC_MAX'    => lang('Admin.qc_parameters.type_max'),
+    'NUMERIC_RANGE'  => lang('Admin.qc_parameters.type_range'),
 ];
 
 $stageChipClasses = [
@@ -54,7 +68,7 @@ $stageChipClasses = [
         <div class="d-flex flex-wrap align-items-center gap-2">
             <h1 class="jfn-h1 mb-0"><?= esc(lang('QualityLogistics.parameters.index_title')) ?></h1>
             <?php if (! $canWrite): ?>
-                <span class="jfn-chip jfn-chip-gray">Read-Only</span>
+                <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Admin.qc_parameters.badge_readonly')) ?></span>
             <?php endif; ?>
         </div>
         <p class="jfn-caption mt-1 mb-0">
@@ -81,7 +95,7 @@ $stageChipClasses = [
 </div>
 
 <!-- Stage Filter Tabs -->
-<div role="tablist" aria-label="Filter Tahap Inspeksi" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+<div role="tablist" aria-label="<?= esc(lang('Admin.qc_parameters.tab_aria'), 'attr') ?>" class="d-flex flex-wrap align-items-center gap-2 mb-3">
     <?php foreach ($stageTabs as $stageKey => $tabInfo): ?>
         <?php
         $tabParams = array_filter([
@@ -112,29 +126,29 @@ $stageChipClasses = [
                    name="q"
                    class="form-control"
                    value="<?= esc((string) ($filters['q'] ?? '')) ?>"
-                   placeholder="Cari kode atau nama parameter mutu...">
+                   placeholder="<?= esc(lang('Admin.qc_parameters.search_ph'), 'attr') ?>">
         </div>
         <div class="col-lg-3">
-            <select name="data_type" aria-label="Filter Tipe Uji" class="form-select">
-                <option value="" <?= $dataType === '' ? 'selected' : '' ?>>Semua Tipe Uji</option>
-                <option value="BOOLEAN_STATUS" <?= $dataType === 'BOOLEAN_STATUS' ? 'selected' : '' ?>>Status Lulus / Tidak Lulus</option>
-                <option value="NUMERIC_MIN" <?= $dataType === 'NUMERIC_MIN' ? 'selected' : '' ?>>Batas Minimal</option>
-                <option value="NUMERIC_MAX" <?= $dataType === 'NUMERIC_MAX' ? 'selected' : '' ?>>Batas Maksimal</option>
-                <option value="NUMERIC_RANGE" <?= $dataType === 'NUMERIC_RANGE' ? 'selected' : '' ?>>Rentang Numerik</option>
+            <select name="data_type" aria-label="<?= esc(lang('Admin.qc_parameters.filter_type_aria'), 'attr') ?>" class="form-select">
+                <option value="" <?= $dataType === '' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.all_types')) ?></option>
+                <option value="BOOLEAN_STATUS" <?= $dataType === 'BOOLEAN_STATUS' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.type_boolean')) ?></option>
+                <option value="NUMERIC_MIN" <?= $dataType === 'NUMERIC_MIN' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.type_min')) ?></option>
+                <option value="NUMERIC_MAX" <?= $dataType === 'NUMERIC_MAX' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.type_max')) ?></option>
+                <option value="NUMERIC_RANGE" <?= $dataType === 'NUMERIC_RANGE' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.type_range')) ?></option>
             </select>
         </div>
         <div class="col-lg-2">
-            <select name="status" aria-label="Filter Status" class="form-select">
-                <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>Aktif</option>
-                <option value="inactive" <?= $status === 'inactive' ? 'selected' : '' ?>>Nonaktif</option>
-                <option value="all" <?= $status === 'all' ? 'selected' : '' ?>>Semua Status</option>
+            <select name="status" aria-label="<?= esc(lang('Admin.qc_parameters.filter_status_aria'), 'attr') ?>" class="form-select">
+                <option value="active" <?= $status === 'active' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.status_active')) ?></option>
+                <option value="inactive" <?= $status === 'inactive' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.status_inactive')) ?></option>
+                <option value="all" <?= $status === 'all' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.all_status')) ?></option>
             </select>
         </div>
         <div class="col-lg-1 d-grid">
-            <button type="submit" class="btn-jfn-primary">Filter</button>
+            <button type="submit" class="btn-jfn-primary"><?= esc(lang('Admin.qc_parameters.btn_filter')) ?></button>
         </div>
         <div class="col-lg-1 d-grid">
-            <a href="<?= site_url('qc/parameters') ?>" class="btn-jfn-secondary text-center">Reset</a>
+            <a href="<?= site_url('qc/parameters') ?>" class="btn-jfn-secondary text-center"><?= esc(lang('Admin.qc_parameters.btn_reset')) ?></a>
         </div>
     </form>
 
@@ -142,21 +156,21 @@ $stageChipClasses = [
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>Kode</th>
-                    <th>Nama Parameter</th>
-                    <th>Tahap Inspeksi</th>
-                    <th>Tipe Uji</th>
-                    <th>Standar Batas</th>
-                    <th>Label Lulus / Tidak Lulus</th>
-                    <th>Wajib</th>
-                    <th>Status</th>
-                    <th class="text-end">Aksi</th>
+                    <th><?= esc(lang('Admin.qc_parameters.col_code')) ?></th>
+                    <th><?= esc(lang('Admin.qc_parameters.col_name')) ?></th>
+                    <th><?= esc(lang('Admin.qc_parameters.col_stage')) ?></th>
+                    <th><?= esc(lang('Admin.qc_parameters.col_type')) ?></th>
+                    <th><?= esc(lang('Admin.qc_parameters.col_limit')) ?></th>
+                    <th><?= esc(lang('Admin.qc_parameters.col_labels')) ?></th>
+                    <th><?= esc(lang('Admin.qc_parameters.col_mandatory')) ?></th>
+                    <th><?= esc(lang('Admin.qc_parameters.col_status')) ?></th>
+                    <th class="text-end"><?= esc(lang('Admin.qc_parameters.col_action')) ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($rows === []): ?>
                     <tr>
-                        <td colspan="9" class="jfn-empty-state">Belum ada data parameter QC sesuai filter.</td>
+                        <td colspan="9" class="jfn-empty-state"><?= esc(lang('Admin.qc_parameters.empty')) ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($rows as $row): ?>
@@ -165,6 +179,9 @@ $stageChipClasses = [
                         $isMandatory = ! empty($row['is_mandatory']);
                         $stageCode   = (string) ($row['inspection_stage'] ?? '');
                         $stageChip   = $stageChipClasses[$stageCode] ?? 'jfn-chip-gray';
+                        $stageDisp   = $stageLabels[$stageCode] ?? (string) ($row['stage_short_label'] ?? $stageCode);
+                        $typeCode    = (string) ($row['data_type'] ?? '');
+                        $typeDisp    = $typeLabels[$typeCode] ?? (string) ($row['data_type_label'] ?? '');
                         ?>
                         <tr>
                             <td class="jfn-nowrap">
@@ -172,9 +189,9 @@ $stageChipClasses = [
                             </td>
                             <td class="fw-semibold"><?= esc((string) ($row['name'] ?? '')) ?></td>
                             <td class="jfn-nowrap">
-                                <span class="jfn-chip <?= $stageChip ?>"><?= esc((string) ($row['stage_short_label'] ?? $stageCode)) ?></span>
+                                <span class="jfn-chip <?= $stageChip ?>"><?= esc($stageDisp) ?></span>
                             </td>
-                            <td class="jfn-nowrap text-muted"><?= esc((string) ($row['data_type_label'] ?? '')) ?></td>
+                            <td class="jfn-nowrap text-muted"><?= esc($typeDisp) ?></td>
                             <td class="jfn-mono fw-semibold jfn-nowrap"><?= esc((string) ($row['standard_limit_display'] ?? 'Status')) ?></td>
                             <td>
                                 <span class="text-success fw-semibold"><?= esc((string) ($row['pass_label'] ?? '')) ?></span>
@@ -183,16 +200,16 @@ $stageChipClasses = [
                             </td>
                             <td class="jfn-nowrap">
                                 <?php if ($isMandatory): ?>
-                                    <span class="jfn-chip jfn-chip-amber">Wajib</span>
+                                    <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Admin.qc_parameters.badge_mandatory')) ?></span>
                                 <?php else: ?>
-                                    <span class="jfn-chip jfn-chip-gray">Opsional</span>
+                                    <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Admin.qc_parameters.badge_optional')) ?></span>
                                 <?php endif; ?>
                             </td>
                             <td class="jfn-nowrap">
                                 <?php if ($isActive): ?>
-                                    <span class="jfn-chip jfn-chip-green">Aktif</span>
+                                    <span class="jfn-chip jfn-chip-green"><?= esc(lang('Admin.qc_parameters.status_active')) ?></span>
                                 <?php else: ?>
-                                    <span class="jfn-chip jfn-chip-gray">Nonaktif</span>
+                                    <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Admin.qc_parameters.status_inactive')) ?></span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-end jfn-nowrap">
@@ -200,22 +217,22 @@ $stageChipClasses = [
                                     <div class="d-inline-flex gap-1">
                                         <?php if ($canWrite): ?>
                                             <a href="<?= site_url('qc/parameters/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm">
-                                                Ubah
+                                                <?= esc(lang('Admin.qc_parameters.btn_edit')) ?>
                                             </a>
                                         <?php endif; ?>
                                         <?php if ($canDeactivate): ?>
                                             <button type="button"
                                                     class="<?= $isActive ? 'btn-jfn-danger-outline' : 'btn-jfn-secondary' ?> btn-jfn-sm js-toggle-qc-param"
                                                     data-url="<?= site_url('qc/parameters/' . $row['id'] . '/toggle-status') ?>"
-                                                    data-title="<?= $isActive ? 'Nonaktifkan Parameter QC' : 'Aktifkan Parameter QC' ?>"
-                                                    data-msg="Yakin ingin <?= $isActive ? 'menonaktifkan' : 'mengaktifkan kembali' ?> parameter <?= esc((string) $row['code']) ?>?<?= $isActive ? ' Parameter yang sudah dipakai pada histori inspeksi tidak dihapus, hanya dinonaktifkan.' : '' ?>"
+                                                    data-title="<?= esc($isActive ? lang('Admin.qc_parameters.confirm_deactivate_title') : lang('Admin.qc_parameters.confirm_activate_title'), 'attr') ?>"
+                                                    data-msg="<?= esc(lang($isActive ? 'Admin.qc_parameters.confirm_deactivate_msg' : 'Admin.qc_parameters.confirm_activate_msg', ['code' => (string) $row['code']]), 'attr') ?>"
                                                     data-variant="<?= $isActive ? 'danger' : 'primary' ?>">
-                                                <?= $isActive ? 'Nonaktifkan' : 'Aktifkan' ?>
+                                                <?= esc($isActive ? lang('Admin.qc_parameters.btn_deactivate') : lang('Admin.qc_parameters.btn_activate')) ?>
                                             </button>
                                         <?php endif; ?>
                                     </div>
                                 <?php else: ?>
-                                    <span class="jfn-caption">Hanya Baca</span>
+                                    <span class="jfn-caption"><?= esc(lang('Admin.qc_parameters.read_only')) ?></span>
                                 <?php endif; ?>
                             </td>
                         </tr>
@@ -228,7 +245,11 @@ $stageChipClasses = [
     <?php if ($pagination['total'] > 0): ?>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-3 border-top">
             <div class="jfn-caption">
-                Menampilkan <?= (int) $pagination['from'] ?>–<?= (int) $pagination['to'] ?> dari <?= (int) $pagination['total'] ?> parameter QC
+                <?= esc(lang('Admin.qc_parameters.pagination_summary', [
+                    'from'  => (string) (int) $pagination['from'],
+                    'to'    => (string) (int) $pagination['to'],
+                    'total' => (string) (int) $pagination['total'],
+                ])) ?>
             </div>
             <?php if ($pagination['total_pages'] > 1): ?>
                 <div class="d-flex align-items-center gap-1">
@@ -240,7 +261,7 @@ $stageChipClasses = [
                     };
                     ?>
                     <?php if ($pagination['page'] > 1): ?>
-                        <a href="<?= $buildPageUrl($pagination['page'] - 1) ?>" class="btn-jfn-secondary btn-jfn-sm">Sebelumnya</a>
+                        <a href="<?= $buildPageUrl($pagination['page'] - 1) ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Admin.qc_parameters.page_prev')) ?></a>
                     <?php endif; ?>
                     <?php for ($p = 1; $p <= $pagination['total_pages']; $p++): ?>
                         <a href="<?= $buildPageUrl($p) ?>"
@@ -249,7 +270,7 @@ $stageChipClasses = [
                         </a>
                     <?php endfor; ?>
                     <?php if ($pagination['page'] < $pagination['total_pages']): ?>
-                        <a href="<?= $buildPageUrl($pagination['page'] + 1) ?>" class="btn-jfn-secondary btn-jfn-sm">Berikutnya</a>
+                        <a href="<?= $buildPageUrl($pagination['page'] + 1) ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Admin.qc_parameters.page_next')) ?></a>
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
@@ -262,19 +283,24 @@ $stageChipClasses = [
 <?php $this->section('scripts'); ?>
 <script>
 (function () {
+    const I18N = <?= json_encode([
+        'confirm_continue' => lang('Admin.qc_parameters.btn_confirm_continue'),
+        'status_updated'   => lang('Admin.qc_parameters.flash_status_updated'),
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
     document.querySelectorAll('.js-toggle-qc-param').forEach((btn) => {
         btn.addEventListener('click', async () => {
             const ok = await JfnERP.confirm({
                 title: btn.dataset.title,
                 message: btn.dataset.msg,
-                confirmText: 'Ya, Lanjutkan',
+                confirmText: I18N.confirm_continue,
                 variant: btn.dataset.variant || 'danger',
             });
             if (!ok) return;
 
             try {
                 const res = await JfnERP.apiFetch(btn.dataset.url, { method: 'PATCH', domain: 'D4' });
-                JfnERP.toast(res.message || 'Status parameter QC berhasil diperbarui.', 'success');
+                JfnERP.toast(res.message || I18N.status_updated, 'success');
                 setTimeout(() => window.location.reload(), 400);
             } catch (_) {}
         });

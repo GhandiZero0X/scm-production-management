@@ -59,7 +59,7 @@ class DiscountSchemeController extends BaseController
         if ($this->wantsJson()) {
             return $this->apiSuccess(
                 ['items' => $rows],
-                'Daftar skema diskon berhasil dimuat.',
+                lang('Admin.pricing.discount_flash_loaded'),
                 200,
                 'D1',
                 ['pagination' => $pagination]
@@ -69,13 +69,13 @@ class DiscountSchemeController extends BaseController
         $roleCode = (string) session('role_code');
 
         return view('admin/pricing/discount_schemes_index', [
-            'title'       => 'Skema Diskon Bertingkat — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Skema Diskon Bertingkat',
+            'title'       => lang('Admin.pricing.discount_page_title'),
+            'pageTitle'   => lang('Admin.pricing.discount_title'),
             'domainCode'  => 'D1',
             'activeMenu'  => $this->resolveActiveMenu($roleCode),
             'breadcrumbs' => [
-                ['label' => 'Master Harga & Diskon'],
-                ['label' => 'Skema Diskon'],
+                ['label' => lang('Admin.pricing.bc_group')],
+                ['label' => lang('Admin.pricing.tab_discount')],
             ],
             'rows'         => $rows,
             'totalSchemes' => $total,
@@ -91,14 +91,14 @@ class DiscountSchemeController extends BaseController
         $record = $this->service->find($id);
         if ($record === null) {
             if ($this->wantsJson()) {
-                return $this->apiError('VAL-004', 'Data skema diskon tidak ditemukan.', 404);
+                return $this->apiError('VAL-004', lang('Admin.pricing.discount_flash_not_found'), 404);
             }
 
             return redirect()->to(site_url('master/discount-schemes'))
-                ->with('error', 'Data skema diskon tidak ditemukan.');
+                ->with('error', lang('Admin.pricing.discount_flash_not_found'));
         }
 
-        return $this->apiSuccess($record, 'Detail skema diskon berhasil dimuat.');
+        return $this->apiSuccess($record, lang('Admin.pricing.discount_flash_detail_loaded'));
     }
 
     public function create()
@@ -106,14 +106,14 @@ class DiscountSchemeController extends BaseController
         $roleCode = (string) session('role_code');
 
         return view('admin/pricing/discount_schemes_form', [
-            'title'       => 'Tambah Skema Diskon & Tier — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Tambah Skema Diskon & Tier',
+            'title'       => lang('Admin.pricing.discount_create_page_title'),
+            'pageTitle'   => lang('Admin.pricing.discount_create_title'),
             'domainCode'  => 'D1',
             'activeMenu'  => $this->resolveActiveMenu($roleCode),
             'breadcrumbs' => [
-                ['label' => 'Master Harga & Diskon'],
-                ['label' => 'Skema Diskon', 'url' => site_url('master/discount-schemes')],
-                ['label' => 'Tambah Skema'],
+                ['label' => lang('Admin.pricing.bc_group')],
+                ['label' => lang('Admin.pricing.tab_discount'), 'url' => site_url('master/discount-schemes')],
+                ['label' => lang('Admin.pricing.bc_discount_create')],
             ],
             'mode'    => 'create',
             'record'  => null,
@@ -131,14 +131,14 @@ class DiscountSchemeController extends BaseController
             if ($this->wantsJson()) {
                 return $this->apiCreated(
                     $created,
-                    'Skema diskon berhasil disimpan.',
+                    lang('Admin.pricing.discount_flash_created'),
                     'D1',
                     ['redirect_url' => site_url('master/discount-schemes')]
                 );
             }
 
             return redirect()->to(site_url('master/discount-schemes'))
-                ->with('success', 'Skema diskon berhasil disimpan.');
+                ->with('success', lang('Admin.pricing.discount_flash_created'));
         } catch (Throwable $e) {
             if ($this->wantsJson()) {
                 return $this->apiFromException($e);
@@ -153,20 +153,20 @@ class DiscountSchemeController extends BaseController
         $record = $this->service->find($id);
         if ($record === null) {
             return redirect()->to(site_url('master/discount-schemes'))
-                ->with('error', 'Data skema diskon tidak ditemukan.');
+                ->with('error', lang('Admin.pricing.discount_flash_not_found'));
         }
 
         $roleCode = (string) session('role_code');
 
         return view('admin/pricing/discount_schemes_form', [
-            'title'       => 'Ubah Skema Diskon & Tier — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Ubah Skema Diskon — ' . (string) ($record['name'] ?? ''),
+            'title'       => lang('Admin.pricing.discount_edit_page_title'),
+            'pageTitle'   => lang('Admin.pricing.discount_edit_title', ['name' => (string) ($record['name'] ?? '')]),
             'domainCode'  => 'D1',
             'activeMenu'  => $this->resolveActiveMenu($roleCode),
             'breadcrumbs' => [
-                ['label' => 'Master Harga & Diskon'],
-                ['label' => 'Skema Diskon', 'url' => site_url('master/discount-schemes')],
-                ['label' => 'Ubah Skema'],
+                ['label' => lang('Admin.pricing.bc_group')],
+                ['label' => lang('Admin.pricing.tab_discount'), 'url' => site_url('master/discount-schemes')],
+                ['label' => lang('Admin.pricing.bc_discount_edit')],
             ],
             'mode'    => 'edit',
             'record'  => $record,
@@ -184,7 +184,7 @@ class DiscountSchemeController extends BaseController
             if ($this->wantsJson()) {
                 return $this->apiSuccess(
                     $updated,
-                    'Skema diskon berhasil diperbarui.',
+                    lang('Admin.pricing.discount_flash_updated'),
                     200,
                     'D1',
                     ['redirect_url' => site_url('master/discount-schemes')]
@@ -192,7 +192,7 @@ class DiscountSchemeController extends BaseController
             }
 
             return redirect()->to(site_url('master/discount-schemes'))
-                ->with('success', 'Skema diskon berhasil diperbarui.');
+                ->with('success', lang('Admin.pricing.discount_flash_updated'));
         } catch (Throwable $e) {
             if ($this->wantsJson()) {
                 return $this->apiFromException($e);
@@ -206,7 +206,9 @@ class DiscountSchemeController extends BaseController
     {
         try {
             $active = $this->service->toggleStatus($id);
-            $msg    = $active ? 'Skema diskon diaktifkan.' : 'Skema diskon dinonaktifkan.';
+            $msg    = $active
+                ? lang('Admin.pricing.discount_flash_activated')
+                : lang('Admin.pricing.discount_flash_deactivated');
 
             if ($this->wantsJson()) {
                 return $this->apiSuccess(['id' => $id, 'is_active' => $active], $msg);
@@ -227,8 +229,8 @@ class DiscountSchemeController extends BaseController
         try {
             $result = $this->service->delete($id);
             $msg    = $result['deactivated']
-                ? 'Skema diskon sudah dipakai pada transaksi sehingga dinonaktifkan.'
-                : 'Skema diskon berhasil dihapus.';
+                ? lang('Admin.pricing.discount_flash_deleted_used')
+                : lang('Admin.pricing.discount_flash_deleted');
 
             if ($this->wantsJson()) {
                 return $this->apiSuccess($result, $msg);
@@ -254,7 +256,7 @@ class DiscountSchemeController extends BaseController
         try {
             $result = $this->service->simulate($input);
 
-            return $this->apiSuccess($result, 'Simulasi Floor Price dan Diskon Maksimal Aman berhasil dihitung.');
+            return $this->apiSuccess($result, lang('Admin.pricing.discount_flash_sim_ok'));
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
@@ -283,14 +285,14 @@ class DiscountSchemeController extends BaseController
             if ($excelRows === []) {
                 throw DomainValidationException::unprocessable(
                     'VAL-126',
-                    'Data tidak ditemukan untuk filter yang dipilih sehingga berkas ekspor tidak dapat dibuat.'
+                    lang('Admin.pricing.export_empty')
                 );
             }
 
             if (count($excelRows) > 10000) {
                 throw DomainValidationException::unprocessable(
                     'VAL-127',
-                    'Jumlah data melebihi batas maksimum ekspor. Persempit rentang tanggal atau filter terlebih dahulu.'
+                    lang('Admin.pricing.export_max_rows')
                 );
             }
 
@@ -373,6 +375,6 @@ class DiscountSchemeController extends BaseController
     {
         return $e instanceof DomainValidationException
             ? $e->getMessage()
-            : 'Terjadi kesalahan saat memproses data. Silakan coba kembali.';
+            : lang('Admin.pricing.generic_error');
     }
 }

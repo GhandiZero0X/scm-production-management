@@ -46,14 +46,14 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
 
 <div class="jfn-page-header">
     <div>
-        <h1 class="jfn-h1"><?= esc($isEdit ? lang('QualityLogistics.parameters.edit_title') : lang('QualityLogistics.parameters.create_title')) ?></h1>
+        <h1 class="jfn-h1"><?= esc($isEdit ? lang('Admin.qc_parameters.edit_title') : lang('Admin.qc_parameters.create_title')) ?></h1>
         <p class="jfn-caption mt-1 mb-0">
-            Definisikan parameter pengujian mutu, batas standar numerik atau status, serta label kelulusan untuk tahap inspeksi terkait
+            <?= esc(lang('Admin.qc_parameters.form_subtitle')) ?>
         </p>
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('qc/parameters') ?>" class="btn-jfn-secondary">
-            <i class="bi bi-arrow-left"></i> Kembali ke Daftar
+            <i class="bi bi-arrow-left"></i> <?= esc(lang('Admin.qc_parameters.back_to_list')) ?>
         </a>
     </div>
 </div>
@@ -61,7 +61,7 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
 <?php if ($errors !== []): ?>
     <div class="jfn-alert jfn-alert-danger mb-3">
         <div>
-            <strong>Periksa kembali input Anda:</strong>
+            <strong><?= esc(lang('Admin.qc_parameters.errors_heading')) ?></strong>
             <ul class="mb-0 mt-1">
                 <?php foreach ($errors as $error): ?>
                     <li><?= esc((string) $error) ?></li>
@@ -80,55 +80,55 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
             <div>
                 <h2 class="jfn-section-title">
                     <span class="jfn-step-num" aria-hidden="true">1</span>
-                    <span>Identitas &amp; Tahap Inspeksi</span>
+                    <span><?= esc(lang('Admin.qc_parameters.sec1_title')) ?></span>
                 </h2>
-                <div class="jfn-caption">Tentukan tahap inspeksi, kode unik parameter, nama pengujian mutu, dan tipe pengukurannya</div>
+                <div class="jfn-caption"><?= esc(lang('Admin.qc_parameters.sec1_desc')) ?></div>
             </div>
         </div>
 
         <div class="row g-3">
             <div class="col-md-6">
-                <label for="qcp_stage" class="form-label jfn-label jfn-required">Tahap Inspeksi</label>
+                <label for="qcp_stage" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.qc_parameters.label_stage')) ?></label>
                 <select id="qcp_stage" name="inspection_stage" class="form-select" required>
-                    <option value="WO_L1" <?= $selectedStage === 'WO_L1' ? 'selected' : '' ?>>WO L1 - Penggorengan</option>
-                    <option value="WO_L2" <?= $selectedStage === 'WO_L2' ? 'selected' : '' ?>>WO L2 - Pembumbuan</option>
-                    <option value="WO_L3" <?= $selectedStage === 'WO_L3' ? 'selected' : '' ?>>WO L3 - Pengemasan</option>
-                    <option value="FINAL_IR" <?= $selectedStage === 'FINAL_IR' ? 'selected' : '' ?>>QC Akhir / Final IR</option>
+                    <option value="WO_L1" <?= $selectedStage === 'WO_L1' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.opt_wo_l1')) ?></option>
+                    <option value="WO_L2" <?= $selectedStage === 'WO_L2' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.opt_wo_l2')) ?></option>
+                    <option value="WO_L3" <?= $selectedStage === 'WO_L3' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.opt_wo_l3')) ?></option>
+                    <option value="FINAL_IR" <?= $selectedStage === 'FINAL_IR' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.opt_final_ir')) ?></option>
                 </select>
             </div>
 
             <div class="col-md-6">
-                <label for="qcp_code" class="form-label jfn-label jfn-required">Kode Parameter</label>
+                <label for="qcp_code" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.qc_parameters.label_code')) ?></label>
                 <input type="text"
                        id="qcp_code"
                        name="code"
                        maxlength="30"
                        class="form-control jfn-mono fw-semibold text-uppercase"
                        value="<?= esc($codeValue) ?>"
-                       placeholder="Contoh: QCP-L1-01"
+                       placeholder="<?= esc(lang('Admin.qc_parameters.ph_code'), 'attr') ?>"
                        required>
-                <div class="jfn-caption mt-1">Kode unik parameter mutu (otomatis disarankan sesuai tahap saat tambah baru).</div>
+                <div class="jfn-caption mt-1"><?= esc(lang('Admin.qc_parameters.hint_code')) ?></div>
             </div>
 
             <div class="col-md-6">
-                <label for="qcp_name" class="form-label jfn-label jfn-required">Nama Parameter Mutu</label>
+                <label for="qcp_name" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.qc_parameters.label_name')) ?></label>
                 <input type="text"
                        id="qcp_name"
                        name="name"
                        maxlength="120"
                        class="form-control"
                        value="<?= esc($nameValue) ?>"
-                       placeholder="Contoh: Suhu Minyak Penggorengan, Kadar Air Keripik (%)"
+                       placeholder="<?= esc(lang('Admin.qc_parameters.ph_name'), 'attr') ?>"
                        required>
             </div>
 
             <div class="col-md-6">
-                <label for="qcp_data_type" class="form-label jfn-label jfn-required">Tipe Pengujian</label>
+                <label for="qcp_data_type" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.qc_parameters.label_type')) ?></label>
                 <select id="qcp_data_type" name="data_type" class="form-select" required>
-                    <option value="BOOLEAN_STATUS" <?= $dataType === 'BOOLEAN_STATUS' ? 'selected' : '' ?>>Status Lulus / Tidak Lulus (Boolean)</option>
-                    <option value="NUMERIC_MIN" <?= $dataType === 'NUMERIC_MIN' ? 'selected' : '' ?>>Batas Minimal (≥ Min)</option>
-                    <option value="NUMERIC_MAX" <?= $dataType === 'NUMERIC_MAX' ? 'selected' : '' ?>>Batas Maksimal (≤ Maks)</option>
-                    <option value="NUMERIC_RANGE" <?= $dataType === 'NUMERIC_RANGE' ? 'selected' : '' ?>>Rentang Numerik (Min – Maks)</option>
+                    <option value="BOOLEAN_STATUS" <?= $dataType === 'BOOLEAN_STATUS' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.type_boolean_form')) ?></option>
+                    <option value="NUMERIC_MIN" <?= $dataType === 'NUMERIC_MIN' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.type_min_form')) ?></option>
+                    <option value="NUMERIC_MAX" <?= $dataType === 'NUMERIC_MAX' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.type_max_form')) ?></option>
+                    <option value="NUMERIC_RANGE" <?= $dataType === 'NUMERIC_RANGE' ? 'selected' : '' ?>><?= esc(lang('Admin.qc_parameters.type_range_form')) ?></option>
                 </select>
             </div>
         </div>
@@ -140,47 +140,47 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
             <div>
                 <h2 class="jfn-section-title">
                     <span class="jfn-step-num" aria-hidden="true">2</span>
-                    <span>Standar Batas &amp; Label Hasil Uji</span>
+                    <span><?= esc(lang('Admin.qc_parameters.sec2_title')) ?></span>
                 </h2>
-                <div class="jfn-caption">Atur ambang batas numerik (bila tipe numerik) serta label status lulus dan gagal</div>
+                <div class="jfn-caption"><?= esc(lang('Admin.qc_parameters.sec2_desc')) ?></div>
             </div>
         </div>
 
         <!-- Boolean Info Box -->
         <div id="booleanInfoBox" class="jfn-alert jfn-alert-info mb-3 d-none">
-            <span>Parameter bertipe <strong>Status Lulus / Tidak Lulus</strong> tidak memerlukan batas minimum, batas maksimum, maupun satuan ukur.</span>
+            <span><?= esc(lang('Admin.qc_parameters.boolean_info')) ?></span>
         </div>
 
         <!-- Numeric Standards Row -->
         <div id="numericBoundsRow" class="row g-3 mb-3">
             <div class="col-md-4" id="minValueWrap">
-                <label for="qcp_min_value" class="form-label jfn-label jfn-required">Batas Minimum</label>
+                <label for="qcp_min_value" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.qc_parameters.label_min_value')) ?></label>
                 <input type="number"
                        step="0.01"
                        id="qcp_min_value"
                        name="min_value"
                        class="form-control jfn-num fw-semibold"
                        value="<?= esc($minValue) ?>"
-                       placeholder="Contoh: 160.00">
-                <div class="jfn-caption mt-1">Wajib untuk tipe Batas Minimal &amp; Rentang Numerik.</div>
+                       placeholder="<?= esc(lang('Admin.qc_parameters.ph_min_value'), 'attr') ?>">
+                <div class="jfn-caption mt-1"><?= esc(lang('Admin.qc_parameters.hint_min_value')) ?></div>
             </div>
 
             <div class="col-md-4" id="maxValueWrap">
-                <label for="qcp_max_value" class="form-label jfn-label jfn-required">Batas Maksimum</label>
+                <label for="qcp_max_value" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.qc_parameters.label_max_value')) ?></label>
                 <input type="number"
                        step="0.01"
                        id="qcp_max_value"
                        name="max_value"
                        class="form-control jfn-num fw-semibold"
                        value="<?= esc($maxValue) ?>"
-                       placeholder="Contoh: 180.00">
-                <div class="jfn-caption mt-1" id="maxValueHint">Harus lebih besar atau sama dengan Batas Minimum.</div>
+                       placeholder="<?= esc(lang('Admin.qc_parameters.ph_max_value'), 'attr') ?>">
+                <div class="jfn-caption mt-1" id="maxValueHint"><?= esc(lang('Admin.qc_parameters.hint_max_value')) ?></div>
             </div>
 
             <div class="col-md-4" id="unitLabelWrap">
-                <label for="qcp_unit_label" class="form-label jfn-label">Satuan Pengukuran</label>
+                <label for="qcp_unit_label" class="form-label jfn-label"><?= esc(lang('Admin.qc_parameters.label_unit')) ?></label>
                 <select id="qcp_unit_label" name="unit_label" class="form-select">
-                    <option value="">-- Pilih Satuan --</option>
+                    <option value=""><?= esc(lang('Admin.qc_parameters.ph_select_unit')) ?></option>
                     <?php
                     $unitCodes = array_map(static fn (array $u): string => (string) ($u['code'] ?? ''), $units);
                     if ($unitLabel !== '' && ! in_array($unitLabel, $unitCodes, true)):
@@ -201,8 +201,8 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
         <div class="row g-3 mb-3">
             <div class="col-md-6">
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                    <label for="qcp_pass_label" class="form-label jfn-label jfn-required mb-0">Label Hasil Lulus</label>
-                    <span class="jfn-chip jfn-chip-green" id="passLabelPreview"><?= esc($passLabel !== '' ? $passLabel : 'Lulus') ?></span>
+                    <label for="qcp_pass_label" class="form-label jfn-label jfn-required mb-0"><?= esc(lang('Admin.qc_parameters.label_pass')) ?></label>
+                    <span class="jfn-chip jfn-chip-green" id="passLabelPreview"><?= esc($passLabel !== '' ? $passLabel : lang('Admin.qc_parameters.default_pass_label')) ?></span>
                 </div>
                 <input type="text"
                        id="qcp_pass_label"
@@ -210,14 +210,14 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
                        maxlength="40"
                        class="form-control"
                        value="<?= esc($passLabel) ?>"
-                       placeholder="Contoh: Memenuhi Standar, Lulus, OK"
+                       placeholder="<?= esc(lang('Admin.qc_parameters.ph_pass'), 'attr') ?>"
                        required>
             </div>
 
             <div class="col-md-6">
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                    <label for="qcp_fail_label" class="form-label jfn-label jfn-required mb-0">Label Hasil Gagal</label>
-                    <span class="jfn-chip jfn-chip-red" id="failLabelPreview"><?= esc($failLabel !== '' ? $failLabel : 'Tidak Lulus') ?></span>
+                    <label for="qcp_fail_label" class="form-label jfn-label jfn-required mb-0"><?= esc(lang('Admin.qc_parameters.label_fail')) ?></label>
+                    <span class="jfn-chip jfn-chip-red" id="failLabelPreview"><?= esc($failLabel !== '' ? $failLabel : lang('Admin.qc_parameters.default_fail_label')) ?></span>
                 </div>
                 <input type="text"
                        id="qcp_fail_label"
@@ -225,27 +225,27 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
                        maxlength="40"
                        class="form-control"
                        value="<?= esc($failLabel) ?>"
-                       placeholder="Contoh: Di Luar Standar, Bocor, Tidak OK"
+                       placeholder="<?= esc(lang('Admin.qc_parameters.ph_fail'), 'attr') ?>"
                        required>
             </div>
         </div>
 
         <!-- Description -->
         <div class="mb-3">
-            <label for="qcp_description" class="form-label jfn-label">Deskripsi Standar Operasional (Opsional)</label>
+            <label for="qcp_description" class="form-label jfn-label"><?= esc(lang('Admin.qc_parameters.label_desc')) ?></label>
             <textarea id="qcp_description"
                       name="description"
                       rows="2"
                       class="form-control"
-                      placeholder="Jelaskan panduan singkat pemeriksaan mutu untuk parameter ini..."><?= esc($description) ?></textarea>
+                      placeholder="<?= esc(lang('Admin.qc_parameters.ph_desc'), 'attr') ?>"><?= esc($description) ?></textarea>
         </div>
 
         <!-- Switches -->
         <div class="d-flex flex-column gap-2 mb-3">
             <div class="p-3 jfn-switch-box d-flex align-items-center justify-content-between gap-3">
                 <div>
-                    <div class="fw-semibold">Parameter Wajib Lulus (Gatekeeper)</div>
-                    <div class="jfn-caption">Jika parameter wajib ini gagal saat inspeksi lini Work Order, sistem otomatis menetapkan Tidak Lulus dan menahan lanjut hingga cek ulang lulus</div>
+                    <div class="fw-semibold"><?= esc(lang('Admin.qc_parameters.switch_mandatory_title')) ?></div>
+                    <div class="jfn-caption"><?= esc(lang('Admin.qc_parameters.switch_mandatory_desc')) ?></div>
                 </div>
                 <div class="d-inline-flex align-items-center gap-2 shrink-0">
                     <div class="form-check form-switch m-0">
@@ -258,18 +258,16 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
                                <?= $isMandatory ? 'checked' : '' ?>>
                     </div>
                     <span id="qcp_mandatory_label" class="jfn-toggle-status <?= $isMandatory ? 'is-active' : 'is-inactive' ?>">
-                        <?= $isMandatory ? 'Wajib' : 'Opsional' ?>
+                        <?= esc($isMandatory ? lang('Admin.qc_parameters.badge_mandatory') : lang('Admin.qc_parameters.badge_optional')) ?>
                     </span>
                 </div>
             </div>
 
             <div class="p-3 jfn-switch-box d-flex align-items-center justify-content-between gap-3">
                 <div>
-                    <div class="fw-semibold">Status Parameter Aktif</div>
+                    <div class="fw-semibold"><?= esc(lang('Admin.qc_parameters.switch_active_title')) ?></div>
                     <div class="jfn-caption">
-                        <?= $lockToggleOn
-                            ? 'Menonaktifkan parameter QC hanya dapat dilakukan oleh Admin Master Data.'
-                            : 'Parameter yang sudah dipakai pada histori inspeksi tidak dapat dihapus, hanya dinonaktifkan' ?>
+                        <?= esc($lockToggleOn ? lang('Admin.qc_parameters.switch_active_locked') : lang('Admin.qc_parameters.switch_active_desc')) ?>
                     </div>
                 </div>
                 <div class="d-inline-flex align-items-center gap-2 shrink-0">
@@ -287,16 +285,16 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
                         <?php endif; ?>
                     </div>
                     <span id="qcp_status_label" class="jfn-toggle-status <?= $isActive ? 'is-active' : 'is-inactive' ?>">
-                        <?= $isActive ? 'Aktif' : 'Nonaktif' ?>
+                        <?= esc($isActive ? lang('Admin.qc_parameters.status_active') : lang('Admin.qc_parameters.status_inactive')) ?>
                     </span>
                 </div>
             </div>
         </div>
 
         <div class="jfn-card-footer">
-            <a href="<?= site_url('qc/parameters') ?>" class="btn-jfn-secondary">Batal</a>
+            <a href="<?= site_url('qc/parameters') ?>" class="btn-jfn-secondary"><?= esc(lang('Admin.qc_parameters.btn_cancel')) ?></a>
             <button type="submit" class="btn-jfn-primary" id="btnSaveQcParam">
-                <i class="bi bi-check2-circle"></i> Simpan Parameter QC
+                <i class="bi bi-check2-circle"></i> <?= esc(lang('Admin.qc_parameters.btn_save')) ?>
             </button>
         </div>
     </section>
@@ -307,6 +305,16 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
 <?php $this->section('scripts'); ?>
 <script>
 (function () {
+    const I18N = <?= json_encode([
+        'default_pass'    => lang('Admin.qc_parameters.default_pass_label'),
+        'default_fail'    => lang('Admin.qc_parameters.default_fail_label'),
+        'badge_mandatory' => lang('Admin.qc_parameters.badge_mandatory'),
+        'badge_optional'  => lang('Admin.qc_parameters.badge_optional'),
+        'status_active'   => lang('Admin.qc_parameters.status_active'),
+        'status_inactive' => lang('Admin.qc_parameters.status_inactive'),
+        'saved'           => lang('Admin.qc_parameters.flash_created'),
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
     const form            = document.getElementById('qcParameterForm');
     const stageSelect     = document.getElementById('qcp_stage');
     const codeInput       = document.getElementById('qcp_code');
@@ -379,22 +387,22 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
 
     function syncLabelPreviews() {
         if (passInput && passPreview) {
-            passPreview.textContent = passInput.value.trim() || 'Lulus';
+            passPreview.textContent = passInput.value.trim() || I18N.default_pass;
         }
         if (failInput && failPreview) {
-            failPreview.textContent = failInput.value.trim() || 'Tidak Lulus';
+            failPreview.textContent = failInput.value.trim() || I18N.default_fail;
         }
     }
 
     function syncSwitches() {
         if (mandatoryInput && mandatoryLabel) {
             const m = mandatoryInput.checked;
-            mandatoryLabel.textContent = m ? 'Wajib' : 'Opsional';
+            mandatoryLabel.textContent = m ? I18N.badge_mandatory : I18N.badge_optional;
             mandatoryLabel.className = 'jfn-toggle-status ' + (m ? 'is-active' : 'is-inactive');
         }
         if (activeInput && statusLabel) {
             const a = activeInput.checked;
-            statusLabel.textContent = a ? 'Aktif' : 'Nonaktif';
+            statusLabel.textContent = a ? I18N.status_active : I18N.status_inactive;
             statusLabel.className = 'jfn-toggle-status ' + (a ? 'is-active' : 'is-inactive');
         }
     }
@@ -437,7 +445,7 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
                 form,
             });
 
-            JfnERP.toast(res.message || 'Parameter QC berhasil disimpan.', 'success');
+            JfnERP.toast(res.message || I18N.saved, 'success');
             setTimeout(() => {
                 window.location.href = (res.meta && res.meta.redirect_url) || '<?= site_url('qc/parameters') ?>';
             }, 400);
