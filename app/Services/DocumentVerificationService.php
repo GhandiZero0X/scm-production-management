@@ -9,7 +9,11 @@ use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 
 /**
- * Layanan penerbitan arsip PDF resmi (non-publik) & verifikasi keaslian SHA-256.
+ * Layanan penerbitan arsip PDF resmi (non-publik) & verifikasi keaslian SHA-256
+ * lintas domain (D1, D2, D4):
+ * - D1: sales_orders, sales_returns
+ * - D2: spbb_documents
+ * - D4: delivery_orders, inspection_reports, wo_qc_inspections, return_inspections
  *
  * - File PDF disimpan di writable/uploads/verified_pdfs/ (di luar folder public).
  * - Unduhan ulang mengembalikan file yang sama selama fingerprint data tidak berubah.
@@ -26,7 +30,28 @@ final class DocumentVerificationService
 
     public const STORAGE_SUBDIR = 'uploads/verified_pdfs';
 
-    public const SUPPORTED_ENTITIES = ['sales_orders', 'sales_returns'];
+    public const SUPPORTED_ENTITIES = [
+        'sales_orders',
+        'sales_returns',
+        'spbb_documents',
+        'production_orders',
+        'delivery_orders',
+        'inspection_reports',
+        'wo_qc_inspections',
+        'return_inspections',
+    ];
+
+    /** @var array<string, array{doc_col: string, label: string}> */
+    private const ENTITY_META = [
+        'sales_orders'       => ['doc_col' => 'so_number', 'label' => 'Sales Order'],
+        'sales_returns'      => ['doc_col' => 'return_number', 'label' => 'Retur Penjualan'],
+        'spbb_documents'     => ['doc_col' => 'spbb_number', 'label' => 'Surat Pengeluaran Bahan Baku (SPBB)'],
+        'production_orders'  => ['doc_col' => 'pro_number', 'label' => 'Rekap SPBB per PRO'],
+        'delivery_orders'    => ['doc_col' => 'do_number', 'label' => 'Surat Jalan / Delivery Order (DO)'],
+        'inspection_reports' => ['doc_col' => 'ir_number', 'label' => 'Inspection Report Akhir (IR)'],
+        'wo_qc_inspections'  => ['doc_col' => 'inspection_number', 'label' => 'Inspeksi QC Lini WO'],
+        'return_inspections' => ['doc_col' => 'ir_return_number', 'label' => 'Inspeksi Retur (QC)'],
+    ];
 
     private BaseConnection $db;
 
@@ -35,17 +60,12 @@ final class DocumentVerificationService
         $this->db = $db ?? Database::connect();
     }
 
-    /**
-     * Cek apakah role saat ini berhak mengakses halaman Verifikasi Dokumen.
-     */
     public static function isAuthorizedRole(string $roleCode): bool
     {
         return in_array(strtolower(trim($roleCode)), self::ALLOWED_ROLES, true);
     }
 
     /**
-     * Hitung fingerprint deterministik dari data dokumen yang ditampilkan di PDF.
-     *
      * @param array<string, mixed> $canonicalData
      */
     public static function computeDataFingerprint(array $canonicalData): string
@@ -135,7 +155,6 @@ final class DocumentVerificationService
             }
         }
 
-        // Generate versi baru (pertama kali atau data dokumen berubah)
         $bytes  = $pdfGenerator();
         $sha256 = strtolower(hash('sha256', $bytes));
         $nowWib = AppClock::dbNowWib();
@@ -190,8 +209,6 @@ final class DocumentVerificationService
     }
 
     /**
-     * Verifikasi hash SHA-256 dari file PDF yang diunggah (tanpa menyimpan file upload).
-     *
      * @return array<string, mixed>
      */
     public function verifyByUploadedFile(string $tmpFilePath): array
@@ -206,8 +223,6 @@ final class DocumentVerificationService
     }
 
     /**
-     * Verifikasi hash SHA-256 terhadap tabel sales_orders dan sales_returns.
-     *
      * @return array<string, mixed>
      */
     public function verifyByHash(string $sha256): array
@@ -232,52 +247,19 @@ final class DocumentVerificationService
     }
 
     /**
-     * Cari dokumen resmi berdasarkan hash SHA-256.
+     * Cari dokumen resmi berdasarkan hash SHA-256 di seluruh tabel D1, D2, dan D4.
      *
      * @return array<string, mixed>|null
      */
     public function findBySha256(string $sha256): ?array
     {
-        if ($this->db->fieldExists('pdf_sha256', 'sales_orders')) {
-            $so = $this->db->query(
-                'SELECT so.id, so.so_number AS document_number, so.so_date AS doc_date,
-                        so.net_amount AS total_amount, so.status,
-                        so.pdf_path, so.pdf_sha256, so.pdf_issued_at,
-                        c.code AS customer_code, c.name AS customer_name,
-                        COALESCE(up.full_name, uc.full_name, \'-\') AS issuer_name
-                 FROM sales_orders so
-                 LEFT JOIN customers c ON c.id = so.customer_id
-                 LEFT JOIN users up ON up.id = so.pdf_issued_by
-                 LEFT JOIN users uc ON uc.id = so.created_by
-                 WHERE LOWER(so.pdf_sha256) = ?
-                 LIMIT 1',
-                [$sha256]
-            )->getRowArray();
-
-            if (is_array($so)) {
-                return $this->normalizeDocumentMeta('sales_orders', 'Sales Order', $so);
+        foreach (self::SUPPORTED_ENTITIES as $entity) {
+            if (! $this->db->fieldExists('pdf_sha256', $entity)) {
+                continue;
             }
-        }
-
-        if ($this->db->fieldExists('pdf_sha256', 'sales_returns')) {
-            $sr = $this->db->query(
-                'SELECT sr.id, sr.return_number AS document_number, sr.submitted_at AS doc_date,
-                        NULL AS total_amount, sr.status,
-                        sr.pdf_path, sr.pdf_sha256, sr.pdf_issued_at,
-                        c.code AS customer_code, c.name AS customer_name,
-                        COALESCE(up.full_name, uc.full_name, \'-\') AS issuer_name
-                 FROM sales_returns sr
-                 LEFT JOIN sales_orders so ON so.id = sr.sales_order_id
-                 LEFT JOIN customers c ON c.id = so.customer_id
-                 LEFT JOIN users up ON up.id = sr.pdf_issued_by
-                 LEFT JOIN users uc ON uc.id = sr.created_by
-                 WHERE LOWER(sr.pdf_sha256) = ?
-                 LIMIT 1',
-                [$sha256]
-            )->getRowArray();
-
-            if (is_array($sr)) {
-                return $this->normalizeDocumentMeta('sales_returns', 'Retur Penjualan', $sr);
+            $row = $this->queryDocumentRow($entity, 'sha', $sha256);
+            if (is_array($row)) {
+                return $this->normalizeDocumentMeta($entity, self::ENTITY_META[$entity]['label'], $row);
             }
         }
 
@@ -285,7 +267,7 @@ final class DocumentVerificationService
     }
 
     /**
-     * Cari dokumen resmi berdasarkan nomor dokumen (case-insensitive) untuk pembanding.
+     * Cari dokumen resmi berdasarkan nomor dokumen (case-insensitive) di seluruh tabel D1, D2, dan D4.
      *
      * @return array<string, mixed>|null
      */
@@ -296,61 +278,17 @@ final class DocumentVerificationService
             return null;
         }
 
-        $hasSoPdf = $this->db->fieldExists('pdf_sha256', 'sales_orders');
-        $soPdfSql = $hasSoPdf
-            ? 'so.pdf_path, so.pdf_sha256, so.pdf_issued_at, COALESCE(up.full_name, uc.full_name, \'-\') AS issuer_name'
-            : 'NULL AS pdf_path, NULL AS pdf_sha256, NULL AS pdf_issued_at, COALESCE(uc.full_name, \'-\') AS issuer_name';
-        $soJoinUp = $hasSoPdf ? 'LEFT JOIN users up ON up.id = so.pdf_issued_by' : '';
-
-        $so = $this->db->query(
-            "SELECT so.id, so.so_number AS document_number, so.so_date AS doc_date,
-                    so.net_amount AS total_amount, so.status,
-                    c.code AS customer_code, c.name AS customer_name,
-                    {$soPdfSql}
-             FROM sales_orders so
-             LEFT JOIN customers c ON c.id = so.customer_id
-             LEFT JOIN users uc ON uc.id = so.created_by
-             {$soJoinUp}
-             WHERE UPPER(TRIM(so.so_number)) = ?
-             LIMIT 1",
-            [$needle]
-        )->getRowArray();
-
-        if (is_array($so)) {
-            return $this->normalizeDocumentMeta('sales_orders', 'Sales Order', $so);
-        }
-
-        $hasSrPdf = $this->db->fieldExists('pdf_sha256', 'sales_returns');
-        $srPdfSql = $hasSrPdf
-            ? 'sr.pdf_path, sr.pdf_sha256, sr.pdf_issued_at, COALESCE(up.full_name, uc.full_name, \'-\') AS issuer_name'
-            : 'NULL AS pdf_path, NULL AS pdf_sha256, NULL AS pdf_issued_at, COALESCE(uc.full_name, \'-\') AS issuer_name';
-        $srJoinUp = $hasSrPdf ? 'LEFT JOIN users up ON up.id = sr.pdf_issued_by' : '';
-
-        $sr = $this->db->query(
-            "SELECT sr.id, sr.return_number AS document_number, sr.submitted_at AS doc_date,
-                    NULL AS total_amount, sr.status,
-                    c.code AS customer_code, c.name AS customer_name,
-                    {$srPdfSql}
-             FROM sales_returns sr
-             LEFT JOIN sales_orders so ON so.id = sr.sales_order_id
-             LEFT JOIN customers c ON c.id = so.customer_id
-             LEFT JOIN users uc ON uc.id = sr.created_by
-             {$srJoinUp}
-             WHERE UPPER(TRIM(sr.return_number)) = ?
-             LIMIT 1",
-            [$needle]
-        )->getRowArray();
-
-        if (is_array($sr)) {
-            return $this->normalizeDocumentMeta('sales_returns', 'Retur Penjualan', $sr);
+        foreach (self::SUPPORTED_ENTITIES as $entity) {
+            $row = $this->queryDocumentRow($entity, 'number', $needle);
+            if (is_array($row)) {
+                return $this->normalizeDocumentMeta($entity, self::ENTITY_META[$entity]['label'], $row);
+            }
         }
 
         return null;
     }
 
     /**
-     * Ambil bytes PDF resmi tersimpan untuk dibuka sebagai pembanding.
-     *
      * @return array{bytes: string, filename: string, sha256: string}|null
      */
     public function getOfficialPdfForPreview(string $entityType, int $entityId): ?array
@@ -363,7 +301,7 @@ final class DocumentVerificationService
             return null;
         }
 
-        $docCol = $normEntity === 'sales_orders' ? 'so_number' : 'return_number';
+        $docCol = self::ENTITY_META[$normEntity]['doc_col'];
         $row    = $this->db->query(
             "SELECT {$docCol} AS doc_number, pdf_path, pdf_sha256 FROM {$normEntity} WHERE id = ? LIMIT 1",
             [$entityId]
@@ -389,6 +327,127 @@ final class DocumentVerificationService
     }
 
     /**
+     * @return array<string, mixed>|null
+     */
+    private function queryDocumentRow(string $entity, string $mode, string $value): ?array
+    {
+        $hasPdf = $this->db->fieldExists('pdf_sha256', $entity);
+        $pdfSel = $hasPdf
+            ? 'd.pdf_path, d.pdf_sha256, d.pdf_issued_at'
+            : 'NULL AS pdf_path, NULL AS pdf_sha256, NULL AS pdf_issued_at';
+        $issuerJoin = $hasPdf ? 'LEFT JOIN users up ON up.id = d.pdf_issued_by' : '';
+
+        $meta   = self::ENTITY_META[$entity];
+        $docCol = $meta['doc_col'];
+        $where  = $mode === 'sha' ? 'LOWER(d.pdf_sha256) = ?' : "UPPER(TRIM(d.{$docCol})) = ?";
+
+        switch ($entity) {
+            case 'sales_orders':
+                $sql = "SELECT d.id, d.so_number AS document_number, d.so_date AS doc_date,
+                               d.net_amount AS total_amount, d.status, {$pdfSel},
+                               c.code AS customer_code, c.name AS customer_name,
+                               COALESCE(" . ($hasPdf ? 'up.full_name, ' : '') . "uc.full_name, '-') AS issuer_name
+                        FROM sales_orders d
+                        LEFT JOIN customers c ON c.id = d.customer_id
+                        LEFT JOIN users uc ON uc.id = d.created_by
+                        {$issuerJoin}
+                        WHERE {$where} LIMIT 1";
+                break;
+
+            case 'sales_returns':
+                $sql = "SELECT d.id, d.return_number AS document_number, d.submitted_at AS doc_date,
+                               NULL AS total_amount, d.status, {$pdfSel},
+                               c.code AS customer_code, c.name AS customer_name,
+                               COALESCE(" . ($hasPdf ? 'up.full_name, ' : '') . "uc.full_name, '-') AS issuer_name
+                        FROM sales_returns d
+                        LEFT JOIN sales_orders so ON so.id = d.sales_order_id
+                        LEFT JOIN customers c ON c.id = so.customer_id
+                        LEFT JOIN users uc ON uc.id = d.created_by
+                        {$issuerJoin}
+                        WHERE {$where} LIMIT 1";
+                break;
+
+            case 'spbb_documents':
+                $sql = "SELECT d.id, d.spbb_number AS document_number, d.created_at AS doc_date,
+                               NULL AS total_amount, d.status, {$pdfSel},
+                               '' AS customer_code, 'Internal (Warehouse / Produksi)' AS customer_name,
+                               COALESCE(" . ($hasPdf ? 'up.full_name, ' : '') . "ur.full_name, '-') AS issuer_name
+                        FROM spbb_documents d
+                        LEFT JOIN users ur ON ur.id = d.requested_by
+                        {$issuerJoin}
+                        WHERE {$where} LIMIT 1";
+                break;
+
+            case 'production_orders':
+                $sql = "SELECT d.id, d.pro_number AS document_number, d.created_at AS doc_date,
+                               NULL AS total_amount, d.status, {$pdfSel},
+                               '' AS customer_code, 'Internal (Warehouse / Produksi)' AS customer_name,
+                               COALESCE(" . ($hasPdf ? 'up.full_name, ' : '') . "uc.full_name, '-') AS issuer_name
+                        FROM production_orders d
+                        LEFT JOIN users uc ON uc.id = d.created_by
+                        {$issuerJoin}
+                        WHERE {$where} LIMIT 1";
+                break;
+
+            case 'delivery_orders':
+                $sql = "SELECT d.id, d.do_number AS document_number, d.created_at AS doc_date,
+                               NULL AS total_amount, d.status, {$pdfSel},
+                               c.code AS customer_code, c.name AS customer_name,
+                               COALESCE(" . ($hasPdf ? 'up.full_name, ' : '') . "uc.full_name, '-') AS issuer_name
+                        FROM delivery_orders d
+                        LEFT JOIN sales_orders so ON so.id = d.sales_order_id
+                        LEFT JOIN customers c ON c.id = so.customer_id
+                        LEFT JOIN users uc ON uc.id = d.created_by
+                        {$issuerJoin}
+                        WHERE {$where} LIMIT 1";
+                break;
+
+            case 'inspection_reports':
+                $sql = "SELECT d.id, d.ir_number AS document_number, d.inspected_at AS doc_date,
+                               NULL AS total_amount, d.status, {$pdfSel},
+                               '' AS customer_code, 'Internal (Quality Control)' AS customer_name,
+                               COALESCE(" . ($hasPdf ? 'up.full_name, ' : '') . "ui.full_name, '-') AS issuer_name
+                        FROM inspection_reports d
+                        LEFT JOIN users ui ON ui.id = d.inspector_id
+                        {$issuerJoin}
+                        WHERE {$where} LIMIT 1";
+                break;
+
+            case 'wo_qc_inspections':
+                $sql = "SELECT d.id, d.inspection_number AS document_number, d.inspected_at AS doc_date,
+                               NULL AS total_amount, d.result_status AS status, {$pdfSel},
+                               '' AS customer_code, 'Internal (Quality Control)' AS customer_name,
+                               COALESCE(" . ($hasPdf ? 'up.full_name, ' : '') . "ui.full_name, '-') AS issuer_name
+                        FROM wo_qc_inspections d
+                        LEFT JOIN users ui ON ui.id = d.inspector_id
+                        {$issuerJoin}
+                        WHERE {$where} LIMIT 1";
+                break;
+
+            case 'return_inspections':
+                $sql = "SELECT d.id, d.ir_return_number AS document_number, d.inspected_at AS doc_date,
+                               NULL AS total_amount, 'Inspected' AS status, {$pdfSel},
+                               c.code AS customer_code, c.name AS customer_name,
+                               COALESCE(" . ($hasPdf ? 'up.full_name, ' : '') . "ui.full_name, '-') AS issuer_name
+                        FROM return_inspections d
+                        LEFT JOIN sales_returns sr ON sr.id = d.sales_return_id
+                        LEFT JOIN sales_orders so ON so.id = sr.sales_order_id
+                        LEFT JOIN customers c ON c.id = so.customer_id
+                        LEFT JOIN users ui ON ui.id = d.inspector_id
+                        {$issuerJoin}
+                        WHERE {$where} LIMIT 1";
+                break;
+
+            default:
+                return null;
+        }
+
+        $row = $this->db->query($sql, [$value])->getRowArray();
+
+        return is_array($row) ? $row : null;
+    }
+
+    /**
      * @param array<string, mixed> $row
      * @return array<string, mixed>
      */
@@ -398,12 +457,12 @@ final class DocumentVerificationService
         $absPath = $relPath !== '' ? $this->resolveAbsolutePath($relPath) : null;
         $hasFile = $absPath !== null && is_file($absPath);
 
-        $rawDate = (string) ($row['doc_date'] ?? '');
+        $rawDate     = (string) ($row['doc_date'] ?? '');
         $dateDisplay = $rawDate !== ''
             ? AppClock::formatDisplayWib($rawDate, 'd/m/Y')
             : '-';
 
-        $issuedAtRaw = (string) ($row['pdf_issued_at'] ?? '');
+        $issuedAtRaw   = (string) ($row['pdf_issued_at'] ?? '');
         $issuedDisplay = $issuedAtRaw !== ''
             ? AppClock::formatDisplayWib($issuedAtRaw, 'd/m/Y H:i') . ' WIB'
             : '-';

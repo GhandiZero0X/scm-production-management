@@ -47,15 +47,22 @@ class CreateD4QualityLogisticsTables extends Migration
             'sample_weight_avg_g' => ['type' => 'NUMERIC', 'constraint' => '10,2', 'null' => true],
             'notes'               => ['type' => 'TEXT', 'null' => true],
             'inspector_id'        => ['type' => 'INTEGER', 'null' => false],
-            'inspected_at'        => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
-            'created_at'          => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
-            'updated_at'          => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'inspected_at'         => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'pdf_path'             => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
+            'pdf_sha256'           => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
+            'pdf_issued_at'        => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'pdf_issued_by'        => ['type' => 'INTEGER', 'null' => true],
+            'pdf_data_fingerprint' => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
+            'created_at'           => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'updated_at'           => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addUniqueKey(['work_order_id', 'check_sequence'], 'uq_wo_qci_seq');
         $this->forge->addKey('pro_id');
         $this->forge->addKey('result_status');
+        $this->forge->addKey('pdf_sha256');
         $this->forge->addForeignKey('inspector_id', 'users', 'id', '', 'RESTRICT', 'fk_wo_qci_inspector');
+        $this->forge->addForeignKey('pdf_issued_by', 'users', 'id', '', 'RESTRICT', 'fk_wo_qci_pdf_issued_by');
         $this->forge->createTable('wo_qc_inspections');
 
         // 4. wo_qc_inspection_details
@@ -116,14 +123,21 @@ class CreateD4QualityLogisticsTables extends Migration
             'qty_hold_remaining' => ['type' => 'NUMERIC', 'constraint' => '15,4', 'null' => false, 'default' => 0],
             'status'             => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => false, 'default' => 'Posted'],
             'inspector_id'       => ['type' => 'INTEGER', 'null' => false],
-            'inspected_at'       => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
-            'created_at'         => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
-            'updated_at'         => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'inspected_at'         => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'pdf_path'             => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
+            'pdf_sha256'           => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
+            'pdf_issued_at'        => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'pdf_issued_by'        => ['type' => 'INTEGER', 'null' => true],
+            'pdf_data_fingerprint' => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
+            'created_at'           => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'updated_at'           => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addKey('status');
         $this->forge->addKey('inspected_at');
+        $this->forge->addKey('pdf_sha256');
         $this->forge->addForeignKey('inspector_id', 'users', 'id', '', 'RESTRICT', 'fk_ir_inspector');
+        $this->forge->addForeignKey('pdf_issued_by', 'users', 'id', '', 'RESTRICT', 'fk_ir_pdf_issued_by');
         $this->forge->createTable('inspection_reports');
 
         // 6. ir_parameter_results
@@ -169,11 +183,18 @@ class CreateD4QualityLogisticsTables extends Migration
             'physical_condition_notes' => ['type' => 'TEXT', 'null' => false],
             'inspector_id'             => ['type' => 'INTEGER', 'null' => false],
             'inspected_at'             => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'pdf_path'                 => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
+            'pdf_sha256'               => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
+            'pdf_issued_at'            => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'pdf_issued_by'            => ['type' => 'INTEGER', 'null' => true],
+            'pdf_data_fingerprint'     => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
             'created_at'               => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addKey('sales_return_id');
+        $this->forge->addKey('pdf_sha256');
         $this->forge->addForeignKey('inspector_id', 'users', 'id', '', 'RESTRICT', 'fk_ret_ir_inspector');
+        $this->forge->addForeignKey('pdf_issued_by', 'users', 'id', '', 'RESTRICT', 'fk_ret_ir_pdf_issued_by');
         $this->forge->createTable('return_inspections');
 
         // 9. reject_dispositions
@@ -218,10 +239,15 @@ class CreateD4QualityLogisticsTables extends Migration
             'payment_due_date'  => ['type' => 'DATE', 'null' => true],
             'payment_reference' => ['type' => 'VARCHAR', 'constraint' => 50, 'null' => true],
             'paid_at'           => ['type' => 'TIMESTAMPTZ', 'null' => true],
-            'paid_confirmed_by' => ['type' => 'INTEGER', 'null' => true],
-            'created_by'            => ['type' => 'INTEGER', 'null' => false],
-            'created_at'            => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
-            'updated_at'            => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'paid_confirmed_by'    => ['type' => 'INTEGER', 'null' => true],
+            'pdf_path'             => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
+            'pdf_sha256'           => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
+            'pdf_issued_at'        => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'pdf_issued_by'        => ['type' => 'INTEGER', 'null' => true],
+            'pdf_data_fingerprint' => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
+            'created_by'           => ['type' => 'INTEGER', 'null' => false],
+            'created_at'           => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'updated_at'           => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addKey('sales_order_id');
@@ -229,10 +255,12 @@ class CreateD4QualityLogisticsTables extends Migration
         $this->forge->addKey('do_type');
         $this->forge->addKey('status');
         $this->forge->addKey('received_at');
+        $this->forge->addKey('pdf_sha256');
         $this->forge->addKey(['payment_status', 'payment_due_date'], false, false, 'idx_do_payment_due');
         $this->forge->addForeignKey('dispatched_by', 'users', 'id', '', 'RESTRICT', 'fk_do_dispatched');
         $this->forge->addForeignKey('received_confirmed_by', 'users', 'id', '', 'RESTRICT', 'fk_do_received_by');
         $this->forge->addForeignKey('paid_confirmed_by', 'users', 'id', '', 'RESTRICT', 'fk_do_paid_by');
+        $this->forge->addForeignKey('pdf_issued_by', 'users', 'id', '', 'RESTRICT', 'fk_do_pdf_issued_by');
         $this->forge->addForeignKey('created_by', 'users', 'id', '', 'RESTRICT', 'fk_do_created');
         $this->forge->createTable('delivery_orders');
 

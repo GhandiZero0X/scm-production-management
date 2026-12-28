@@ -114,19 +114,26 @@ class CreateD2WarehouseTables extends Migration
             'request_notes'   => ['type' => 'TEXT', 'null' => true],
             'idempotency_key' => ['type' => 'VARCHAR', 'constraint' => 80, 'null' => true, 'unique' => true],
             'requested_by'    => ['type' => 'INTEGER', 'null' => false],
-            'posted_by'       => ['type' => 'INTEGER', 'null' => true],
-            'posted_at'       => ['type' => 'TIMESTAMPTZ', 'null' => true],
-            'created_at'      => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
-            'updated_at'      => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'posted_by'            => ['type' => 'INTEGER', 'null' => true],
+            'posted_at'            => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'pdf_path'             => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
+            'pdf_sha256'           => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
+            'pdf_issued_at'        => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'pdf_issued_by'        => ['type' => 'INTEGER', 'null' => true],
+            'pdf_data_fingerprint' => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
+            'created_at'           => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
+            'updated_at'           => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addKey('pro_id');
         $this->forge->addKey('wo_id');
         $this->forge->addKey('parent_spbb_id');
         $this->forge->addKey('status');
+        $this->forge->addKey('pdf_sha256');
         $this->forge->addForeignKey('parent_spbb_id', 'spbb_documents', 'id', '', 'RESTRICT', 'fk_spbb_parent');
         $this->forge->addForeignKey('requested_by', 'users', 'id', '', 'RESTRICT', 'fk_spbb_req_by');
         $this->forge->addForeignKey('posted_by', 'users', 'id', '', 'RESTRICT', 'fk_spbb_post_by');
+        $this->forge->addForeignKey('pdf_issued_by', 'users', 'id', '', 'RESTRICT', 'fk_spbb_pdf_issued_by');
         $this->forge->createTable('spbb_documents');
 
         // 7. spbb_items
