@@ -158,7 +158,7 @@ foreach ($items as $it) {
                             <div class="fw-semibold"><?= number_format($qtyDel, 0, ',', '.') ?> <?= esc($unitCode) ?></div>
                             <span class="jfn-so-submeta"><?= number_format((float) $it['qty_delivered_base'], 0, ',', '.') ?> PCS</span>
                             <div class="jfn-progress mt-1">
-                                <div class="jfn-progress-bar" style="width:<?= $pct ?>%;"></div>
+                                <div class="jfn-progress-bar ux-dyn-width" style="--u-width:<?= $pct ?>%"></div>
                             </div>
                         </td>
                         <td class="jfn-num">
@@ -176,7 +176,7 @@ foreach ($items as $it) {
                             <div class="fw-semibold jfn-mono">Rp <?= number_format((float) ($it['net_unit_price'] ?? 0), 0, ',', '.') ?>/<?= esc($unitCode) ?></div>
                             <span class="jfn-so-submeta">Rp <?= number_format($netBase, 0, ',', '.') ?>/PCS</span>
                         </td>
-                        <td class="jfn-num fw-bold jfn-mono">Rp <?= number_format((float) ($it['line_subtotal_net'] ?? 0), 0, ',', '.') ?></td>
+                        <td class="jfn-num fw-semibold jfn-mono">Rp <?= number_format((float) ($it['line_subtotal_net'] ?? 0), 0, ',', '.') ?></td>
                         <td class="jfn-nowrap">
                             <?php $iz = (string) ($it['item_zone'] ?? 'ZONA_AMAN'); ?>
                             <span class="jfn-chip <?= $iz === 'ZONA_PERINGATAN' ? 'jfn-chip-amber' : ($iz === 'ZONA_BAHAYA' ? 'jfn-chip-red' : 'jfn-chip-green') ?>">

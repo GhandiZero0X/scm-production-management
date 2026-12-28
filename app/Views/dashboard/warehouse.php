@@ -51,151 +51,6 @@ $initialChartPayload = [
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('styles') ?>
-<style>
-  .jfn-wh-tabs-box {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    background-color: var(--bg-surface-alt);
-    padding: 4px;
-    border-radius: 4px;
-    border: 1px solid var(--jfn-border);
-  }
-
-  .jfn-wh-tab-btn {
-    min-height: 40px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--jfn-text-secondary);
-    font-size: 14px;
-    font-weight: 600;
-    padding: 6px 14px;
-    border-radius: 4px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
-  }
-
-  .jfn-wh-tab-btn:hover {
-    color: var(--jfn-text-primary);
-    background-color: var(--table-header-bg);
-  }
-
-  .jfn-wh-tab-btn.is-active {
-    background-color: var(--bg-surface);
-    border-color: var(--jfn-primary);
-    color: var(--jfn-amber-text);
-    font-weight: 700;
-  }
-
-  .jfn-wh-legend-sq {
-    width: 12px;
-    height: 12px;
-    border-radius: 2px;
-    display: inline-block;
-    flex-shrink: 0;
-  }
-
-  .jfn-wh-stacked-bar {
-    width: 100%;
-    height: 16px;
-    border-radius: 3px;
-    overflow: hidden;
-    display: flex;
-    background-color: var(--table-header-bg);
-    border: 1px solid var(--jfn-border);
-  }
-
-  .jfn-wh-queue-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 16px 18px;
-    min-height: 76px;
-    border: 1px solid var(--jfn-border-input);
-    border-radius: 4px;
-    background-color: var(--bg-surface);
-    color: var(--jfn-text-primary);
-    text-decoration: none;
-    transition: background-color 0.12s ease, border-color 0.12s ease;
-  }
-
-  .jfn-wh-queue-card:hover {
-    background-color: var(--jfn-row-hover);
-    border-color: var(--jfn-primary);
-    color: var(--jfn-text-primary);
-  }
-
-  .jfn-wh-queue-count {
-    min-width: 52px;
-    height: 44px;
-    padding: 0 10px;
-    border-radius: 4px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 22px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    flex-shrink: 0;
-    border: 1px solid var(--jfn-border);
-    background-color: var(--bg-surface-alt);
-    color: var(--jfn-text-primary);
-  }
-
-  .jfn-wh-queue-count--amber {
-    background-color: var(--jfn-amber-bg);
-    border-color: var(--jfn-amber-border);
-    color: var(--jfn-amber-text);
-  }
-
-  .jfn-wh-queue-count--blue {
-    background-color: var(--jfn-blue-bg);
-    border-color: var(--jfn-blue-bar);
-    color: var(--jfn-blue-text);
-  }
-
-  .jfn-wh-queue-count--green {
-    background-color: var(--jfn-green-bg);
-    border-color: var(--jfn-green-bar);
-    color: var(--jfn-green-text);
-  }
-
-  .jfn-wh-queue-label {
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--jfn-text-primary);
-    line-height: 1.3;
-  }
-
-  .jfn-wh-queue-action {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--jfn-amber-text);
-    white-space: nowrap;
-    flex-shrink: 0;
-    padding: 6px 12px;
-    border: 1px solid var(--jfn-primary);
-    border-radius: 4px;
-    background-color: var(--jfn-row-selected);
-  }
-
-  .jfn-wh-strip {
-    background-color: #F8FAFC;
-    border: 1px solid var(--jfn-border);
-    border-radius: 4px;
-    padding: 12px 14px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-  }
-</style>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -364,13 +219,13 @@ $initialChartPayload = [
           </div>
         </div>
 
-        <div class="d-flex align-items-center gap-4" style="font-size: 14px; font-weight: 600; color: var(--jfn-text-primary);">
+        <div class="d-flex align-items-center gap-4 ux-fs-14px fw-semibold ux-c-jfn-text-primary" >
           <span class="d-inline-flex align-items-center gap-2">
-            <span class="jfn-wh-legend-sq" style="background-color:#15803D;" aria-hidden="true"></span>
+            <span class="jfn-wh-legend-sq ux-bg-chart-success" aria-hidden="true"></span>
             <span><?= esc(lang('Warehouse.dashboard.trend_legend_in')) ?></span>
           </span>
           <span class="d-inline-flex align-items-center gap-2">
-            <span class="jfn-wh-legend-sq" style="background-color:#B45309;" aria-hidden="true"></span>
+            <span class="jfn-wh-legend-sq ux-bg-accent-primary" aria-hidden="true"></span>
             <span><?= esc(lang('Warehouse.dashboard.trend_legend_out')) ?></span>
           </span>
         </div>
@@ -386,35 +241,35 @@ $initialChartPayload = [
         <h2 class="jfn-h3"><?= esc(lang('Warehouse.dashboard.age_card_title')) ?></h2>
 
         <div class="d-flex flex-column gap-2">
-          <div class="fw-bold" style="font-size:15px; color: var(--jfn-text-primary);"><?= esc(lang('Warehouse.dashboard.age_rm_title')) ?></div>
+          <div class="fw-semibold ux-fs-15px ux-c-jfn-text-primary"><?= esc(lang('Warehouse.dashboard.age_rm_title')) ?></div>
           <div class="d-flex align-items-center gap-4">
             <svg id="whAgeDonutSvg" width="136" height="136" viewBox="0 0 136 136" class="flex-shrink-0" role="img" aria-label="<?= esc(lang('Warehouse.dashboard.age_donut_aria'), 'attr') ?>"></svg>
 
-            <div class="flex-grow-1 min-w-0 d-flex flex-column gap-2" style="font-size: 14px;">
+            <div class="flex-grow-1 min-w-0 d-flex flex-column gap-2 ux-fs-14px" >
               <div class="d-flex align-items-center justify-content-between gap-2">
-                <span class="d-inline-flex align-items-center gap-2" style="color: var(--jfn-text-secondary);">
-                  <span class="jfn-wh-legend-sq" style="background-color:#15803D;" aria-hidden="true"></span>
+                <span class="d-inline-flex align-items-center gap-2 ux-c-jfn-text-secondary">
+                  <span class="jfn-wh-legend-sq ux-bg-chart-success" aria-hidden="true"></span>
                   <span><?= esc(lang('Warehouse.dashboard.age_active_label')) ?></span>
                 </span>
-                <span class="fw-bold jfn-nowrap" style="color: var(--jfn-text-primary); font-variant-numeric: tabular-nums;">
+                <span class="fw-semibold jfn-nowrap ux-c-jfn-text-primary ux-num" >
                   <?= (int) ($ageProp['aktif_count'] ?? 0) ?> (<?= (int) ($ageProp['aktif_pct'] ?? 0) ?>%)
                 </span>
               </div>
               <div class="d-flex align-items-center justify-content-between gap-2">
-                <span class="d-inline-flex align-items-center gap-2" style="color: var(--jfn-text-secondary);">
-                  <span class="jfn-wh-legend-sq" style="background-color:#D97706;" aria-hidden="true"></span>
+                <span class="d-inline-flex align-items-center gap-2 ux-c-jfn-text-secondary">
+                  <span class="jfn-wh-legend-sq ux-bg-jfn-amber-border" aria-hidden="true"></span>
                   <span><?= esc(lang('Warehouse.dashboard.age_near_label')) ?></span>
                 </span>
-                <span class="fw-bold jfn-nowrap" style="color: var(--jfn-amber-text); font-variant-numeric: tabular-nums;">
+                <span class="fw-semibold jfn-nowrap ux-c-jfn-amber-text ux-num" >
                   <?= (int) ($ageProp['near_expiry_count'] ?? 0) ?> (<?= (int) ($ageProp['near_expiry_pct'] ?? 0) ?>%)
                 </span>
               </div>
               <div class="d-flex align-items-center justify-content-between gap-2">
-                <span class="d-inline-flex align-items-center gap-2" style="color: var(--jfn-text-secondary);">
-                  <span class="jfn-wh-legend-sq" style="background-color:#B91C1C;" aria-hidden="true"></span>
+                <span class="d-inline-flex align-items-center gap-2 ux-c-jfn-text-secondary">
+                  <span class="jfn-wh-legend-sq ux-bg-chart-danger" aria-hidden="true"></span>
                   <span><?= esc(lang('Warehouse.dashboard.age_expired_label')) ?></span>
                 </span>
-                <span class="fw-bold jfn-nowrap" style="color: var(--jfn-red-bar); font-variant-numeric: tabular-nums;">
+                <span class="fw-semibold jfn-nowrap ux-c-jfn-red-bar ux-num" >
                   <?= (int) ($ageProp['expired_count'] ?? 0) ?> (<?= (int) ($ageProp['expired_pct'] ?? 0) ?>%)
                 </span>
               </div>
@@ -422,31 +277,31 @@ $initialChartPayload = [
           </div>
         </div>
 
-        <hr class="my-1" style="border-color: var(--jfn-border); opacity: 1;">
+        <hr class="my-1 ux-bdc-jfn-border ux-opacity-1" >
 
         <div class="d-flex flex-column gap-2">
-          <div class="fw-bold" style="font-size:15px; color: var(--jfn-text-primary);">
+          <div class="fw-semibold ux-fs-15px ux-c-jfn-text-primary">
             <?= esc(lang('Warehouse.dashboard.reject_title', ['qty' => $fmtQty($rejectComp['total_qty'] ?? '0')])) ?>
           </div>
           <div class="jfn-wh-stacked-bar" role="img" aria-label="<?= esc(lang('Warehouse.dashboard.reject_bar_aria'), 'attr') ?>">
-            <div style="width: <?= (int) ($rejectComp['siap_jual_pct'] ?? 0) ?>%; background-color:#B45309;"></div>
-            <div style="width: <?= (int) ($rejectComp['pending_qc_pct'] ?? 0) ?>%; background-color:#475569;"></div>
+            <div class="ux-dyn-width ux-bg-accent-primary" style="--u-width:<?= (int) ($rejectComp['siap_jual_pct'] ?? 0) ?>%"></div>
+            <div class="ux-dyn-width ux-bg-text-muted" style="--u-width:<?= (int) ($rejectComp['pending_qc_pct'] ?? 0) ?>%"></div>
           </div>
-          <div class="row g-2" style="font-size: 14px;">
+          <div class="row g-2 ux-fs-14px" >
             <div class="col-6 d-flex align-items-center gap-2">
-              <span class="jfn-wh-legend-sq" style="background-color:#B45309;" aria-hidden="true"></span>
+              <span class="jfn-wh-legend-sq ux-bg-accent-primary" aria-hidden="true"></span>
               <div>
-                <div style="color: var(--jfn-text-secondary);"><?= esc(lang('Warehouse.dashboard.reject_sellable')) ?></div>
-                <div class="fw-bold jfn-nowrap" style="color: var(--jfn-text-primary); font-variant-numeric: tabular-nums;">
+                <div><?= esc(lang('Warehouse.dashboard.reject_sellable')) ?></div>
+                <div class="fw-semibold jfn-nowrap ux-c-jfn-text-primary ux-num">
                   <?= esc($fmtQty($rejectComp['siap_jual_qty'] ?? '0')) ?> PCS (<?= (int) ($rejectComp['siap_jual_pct'] ?? 0) ?>%)
                 </div>
               </div>
             </div>
             <div class="col-6 d-flex align-items-center gap-2">
-              <span class="jfn-wh-legend-sq" style="background-color:#475569;" aria-hidden="true"></span>
+              <span class="jfn-wh-legend-sq ux-bg-text-muted" aria-hidden="true"></span>
               <div>
-                <div style="color: var(--jfn-text-secondary);"><?= esc(lang('Warehouse.dashboard.reject_pending_qc')) ?></div>
-                <div class="fw-bold jfn-nowrap" style="color: var(--jfn-text-primary); font-variant-numeric: tabular-nums;">
+                <div><?= esc(lang('Warehouse.dashboard.reject_pending_qc')) ?></div>
+                <div class="fw-semibold jfn-nowrap ux-c-jfn-text-primary ux-num">
                   <?= esc($fmtQty($rejectComp['pending_qc_qty'] ?? '0')) ?> PCS (<?= (int) ($rejectComp['pending_qc_pct'] ?? 0) ?>%)
                 </div>
               </div>
@@ -529,15 +384,15 @@ $initialChartPayload = [
           ?>
           <tr data-age-status="<?= esc($ageStatus) ?>"
               class="<?= $isExpired ? 'is-danger-row' : '' ?>"
-              <?= $hidden ? 'style="display:none;"' : '' ?>>
+              <?= $hidden ? 'class="d-none"' : '' ?>>
             <td class="jfn-nowrap"><span class="jfn-doc-pill jfn-doc-code"><?= esc($row['batch_number']) ?></span></td>
             <td>
-              <span class="fw-bold"><?= esc($row['item_name']) ?></span>
+              <span class="fw-semibold"><?= esc($row['item_name']) ?></span>
               <span class="jfn-caption"> (<span class="jfn-mono"><?= esc($row['location_code']) ?></span>)</span>
             </td>
-            <td class="jfn-num fw-bold"><?= esc($fmtQtyTwo($row['qty_on_hand'])) ?></td>
-            <td class="jfn-nowrap jfn-mono fw-bold"><?= esc($row['unit_code']) ?></td>
-            <td class="jfn-nowrap <?= $isExpired ? 'fw-bold' : '' ?>" style="<?= $isExpired ? 'color:#991B1B;' : 'font-variant-numeric:tabular-nums;' ?>">
+            <td class="jfn-num fw-semibold"><?= esc($fmtQtyTwo($row['qty_on_hand'])) ?></td>
+            <td class="jfn-nowrap jfn-mono fw-semibold"><?= esc($row['unit_code']) ?></td>
+            <td class="jfn-nowrap <?= $isExpired ? 'fw-semibold ux-c-danger' : 'ux-num' ?>">
               <?= esc($row['expired_date_formatted'] . ($isNear || $isExpired ? $daysText : '')) ?>
             </td>
             <td class="jfn-nowrap">
@@ -549,12 +404,12 @@ $initialChartPayload = [
                 <span class="jfn-chip jfn-chip-green"><?= esc(lang('Warehouse.dashboard.badge_active')) ?></span>
               <?php endif; ?>
             </td>
-            <td class="<?= $isExpired || $isNear ? 'fw-bold' : '' ?>" style="<?= $isExpired ? 'color:#991B1B;' : '' ?>">
+            <td class="<?= $isExpired || $isNear ? 'fw-semibold' : '' ?><?= $isExpired ? ' ux-c-danger' : '' ?>">
               <?= esc($row['keterangan']) ?>
             </td>
           </tr>
         <?php endforeach; ?>
-        <tr id="whMonitoringEmptyRow" style="display: none;">
+        <tr id="whMonitoringEmptyRow" class="d-none">
           <td colspan="7" class="text-center py-4 jfn-caption">
             <?= esc(lang('Warehouse.dashboard.monitor_empty')) ?>
           </td>
@@ -587,7 +442,7 @@ $initialChartPayload = [
 
   <?php if (($fgAlloc['rows'] ?? []) === []): ?>
     <div class="jfn-empty-state py-4">
-      <p class="fw-bold mb-1" style="font-size: 16px;"><?= esc(lang('Warehouse.dashboard.fg_alloc_empty_title')) ?></p>
+      <p class="fw-semibold mb-1 ux-fs-16px"><?= esc(lang('Warehouse.dashboard.fg_alloc_empty_title')) ?></p>
       <p class="jfn-caption mb-0"><?= esc(lang('Warehouse.dashboard.fg_alloc_empty_desc')) ?></p>
     </div>
   <?php else: ?>
@@ -595,16 +450,15 @@ $initialChartPayload = [
       <?php foreach ($fgAlloc['rows'] as $idx => $soRow): ?>
         <div class="col-12 col-md-6">
           <div class="d-flex flex-column gap-1">
-            <div class="d-flex align-items-center justify-content-between gap-2" style="font-size:14.5px;">
+            <div class="d-flex align-items-center justify-content-between gap-2 ux-fs-14-5px" >
               <span class="text-truncate">
-                <span class="jfn-mono fw-bold"><?= esc($soRow['so_number']) ?></span>
+                <span class="jfn-mono fw-semibold"><?= esc($soRow['so_number']) ?></span>
                 <span class="jfn-caption"> &bull; <?= esc($soRow['customer_name']) ?></span>
               </span>
-              <span class="fw-bold jfn-nowrap" style="font-variant-numeric: tabular-nums;"><?= esc($fmtQty($soRow['qty_locked'])) ?> PCS</span>
+              <span class="fw-semibold jfn-nowrap ux-num" ><?= esc($fmtQty($soRow['qty_locked'])) ?> PCS</span>
             </div>
             <div class="jfn-progress">
-              <div class="jfn-progress-bar"
-                   style="width: <?= (int) $soRow['width_pct'] ?>%;<?= $idx < 2 ? ' background-color: #15803D;' : '' ?>"></div>
+              <div class="jfn-progress-bar ux-dyn-width<?= $idx < 2 ? ' ux-bg-chart-success' : '' ?>" style="--u-width:<?= (int) $soRow['width_pct'] ?>%"></div>
             </div>
           </div>
         </div>
@@ -616,7 +470,7 @@ $initialChartPayload = [
     <?php foreach ($whSummary as $whItem): ?>
       <span>
         <strong class="jfn-mono"><?= esc($whItem['warehouse_code']) ?>:</strong>
-        <span style="color: var(--jfn-text-primary); font-weight: 600;"><?= esc($fmtQty($whItem['total_qty']) . ' ' . $whItem['unit_label']) ?></span>
+        <span class="ux-c-jfn-text-primary fw-semibold"><?= esc($fmtQty($whItem['total_qty']) . ' ' . $whItem['unit_label']) ?></span>
       </span>
     <?php endforeach; ?>
   </div>
@@ -700,7 +554,7 @@ $initialChartPayload = [
       for (let i = 0; i <= 4; i++) {
         const y = yTop + (chartHeight / 4) * i;
         svg.appendChild(createSvgEl('line', {
-          x1: 72, y1: y, x2: 588, y2: y, stroke: '#CBD5E1', 'stroke-width': 1,
+          x1: 72, y1: y, x2: 588, y2: y, stroke: getComputedStyle(document.documentElement).getPropertyValue('--border-color').trim(), 'stroke-width': 1,
         }));
 
         const tickVal = ceilVal * (1 - i / 4);
@@ -714,7 +568,7 @@ $initialChartPayload = [
           'text-anchor': 'end',
           'font-size': 13,
           'font-weight': 600,
-          fill: '#374151',
+          fill: getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim(),
           'font-family': 'Plus Jakarta Sans, sans-serif',
         });
         textEl.textContent = tickLabel;
@@ -736,7 +590,7 @@ $initialChartPayload = [
           const xIn = centerX - barWidth - 2;
           const yIn = yBottom - inHeight;
           svg.appendChild(createSvgEl('rect', {
-            x: xIn, y: yIn, width: barWidth, height: inHeight, fill: '#15803D', rx: 2,
+            x: xIn, y: yIn, width: barWidth, height: inHeight, fill: getComputedStyle(document.documentElement).getPropertyValue('--chart-success').trim(), rx: 2,
           }));
 
           if (inVal > 0 && inHeight >= 18) {
@@ -745,8 +599,8 @@ $initialChartPayload = [
               y: Math.max(14, yIn - 5),
               'text-anchor': 'middle',
               'font-size': 12,
-              'font-weight': 700,
-              fill: '#14532D',
+              'font-weight': 600,
+              fill: getComputedStyle(document.documentElement).getPropertyValue('--jfn-green-text').trim(),
               'font-family': 'Plus Jakarta Sans, sans-serif',
             });
             lbl.textContent = JfnERP.formatNumber(inVal, 0);
@@ -758,7 +612,7 @@ $initialChartPayload = [
           const xOut = centerX + 2;
           const yOut = yBottom - outHeight;
           svg.appendChild(createSvgEl('rect', {
-            x: xOut, y: yOut, width: barWidth, height: outHeight, fill: '#B45309', rx: 2,
+            x: xOut, y: yOut, width: barWidth, height: outHeight, fill: getComputedStyle(document.documentElement).getPropertyValue('--accent-primary').trim(), rx: 2,
           }));
 
           if (outVal > 0 && outHeight >= 18) {
@@ -767,8 +621,8 @@ $initialChartPayload = [
               y: Math.max(14, yOut - 5),
               'text-anchor': 'middle',
               'font-size': 12,
-              'font-weight': 700,
-              fill: '#92400E',
+              'font-weight': 600,
+              fill: getComputedStyle(document.documentElement).getPropertyValue('--jfn-amber-text').trim(),
               'font-family': 'Plus Jakarta Sans, sans-serif',
             });
             lbl.textContent = JfnERP.formatNumber(outVal, 0);
@@ -782,7 +636,7 @@ $initialChartPayload = [
           'text-anchor': 'middle',
           'font-size': 13,
           'font-weight': 600,
-          fill: '#111827',
+          fill: getComputedStyle(document.documentElement).getPropertyValue('--text-primary').trim(),
           'font-family': 'Plus Jakarta Sans, sans-serif',
         });
         xLbl.textContent = day.label || '';
@@ -799,14 +653,14 @@ $initialChartPayload = [
       const circumference = 2 * Math.PI * radius;
 
       svg.appendChild(createSvgEl('circle', {
-        cx: 68, cy: 68, r: radius, fill: 'none', stroke: '#E5E7EB', 'stroke-width': 20,
+        cx: 68, cy: 68, r: radius, fill: 'none', stroke: getComputedStyle(document.documentElement).getPropertyValue('--border-color').trim(), 'stroke-width': 20,
       }));
 
       const total = Number(prop.total_batches || 0);
       const segments = [
-        { count: Number(prop.aktif_count || 0), color: '#15803D' },
-        { count: Number(prop.near_expiry_count || 0), color: '#D97706' },
-        { count: Number(prop.expired_count || 0), color: '#B91C1C' },
+        { count: Number(prop.aktif_count || 0), color: getComputedStyle(document.documentElement).getPropertyValue('--chart-success').trim() },
+        { count: Number(prop.near_expiry_count || 0), color: getComputedStyle(document.documentElement).getPropertyValue('--chart-warning').trim() },
+        { count: Number(prop.expired_count || 0), color: getComputedStyle(document.documentElement).getPropertyValue('--chart-danger').trim() },
       ];
 
       if (total > 0) {
@@ -834,8 +688,8 @@ $initialChartPayload = [
         y: 66,
         'text-anchor': 'middle',
         'font-size': 22,
-        'font-weight': 700,
-        fill: '#111827',
+        'font-weight': 600,
+        fill: getComputedStyle(document.documentElement).getPropertyValue('--text-primary').trim(),
         'font-family': 'Plus Jakarta Sans, sans-serif',
       });
       numText.textContent = JfnERP.formatNumber(total, 0);
@@ -847,7 +701,7 @@ $initialChartPayload = [
         'text-anchor': 'middle',
         'font-size': 12.5,
         'font-weight': 600,
-        fill: '#374151',
+        fill: getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim(),
         'font-family': 'Plus Jakarta Sans, sans-serif',
       });
       subText.textContent = I18N.totalBatch;

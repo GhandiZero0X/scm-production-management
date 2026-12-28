@@ -18,7 +18,7 @@
 
 .jfn-sd-kpi-title {
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--jfn-text-secondary, #374151);
 }
 
@@ -29,7 +29,7 @@
 
 .jfn-sd-kpi-val {
     font-size: 30px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
     margin: 4px 0;
@@ -72,7 +72,7 @@
 
 .jfn-sd-alert-link {
     color: var(--jfn-amber-text, #92400E);
-    font-weight: 700;
+    font-weight: 600;
     white-space: nowrap;
 }
 
@@ -89,7 +89,7 @@
     padding: 3px 8px;
     border-radius: 3px;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     background-color: var(--jfn-amber-bg, #FEF3C7);
     border: 1px solid var(--jfn-amber-border, #F59E0B);
@@ -124,7 +124,7 @@
     background-color: var(--bg-surface-alt, #F8FAFC);
     color: var(--jfn-text-primary, #111827);
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 

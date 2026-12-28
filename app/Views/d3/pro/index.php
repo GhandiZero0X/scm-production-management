@@ -87,7 +87,7 @@ $openOrders = $openOrders ?? [];
           <th scope="col"><?= esc(lang('Production.pro.col_created')) ?></th>
           <th scope="col"><?= esc(lang('Production.pro.col_pro_no')) ?></th>
           <th scope="col"><?= esc(lang('Production.pro.col_type')) ?></th>
-          <th scope="col" style="min-width:185px;"><?= esc(lang('Production.pro.col_fg')) ?></th>
+          <th scope="col" class="ux-minw-185px"><?= esc(lang('Production.pro.col_fg')) ?></th>
           <th scope="col" class="jfn-num"><?= esc(lang('Production.pro.col_target_pcs')) ?></th>
           <th scope="col"><?= esc(lang('Production.pro.col_wo_progress')) ?></th>
           <th scope="col"><?= esc(lang('Production.pro.col_status')) ?></th>
@@ -158,7 +158,7 @@ $openOrders = $openOrders ?? [];
           <th scope="col"><?= esc(lang('Production.pro.col_created')) ?></th>
           <th scope="col"><?= esc(lang('Production.pro.col_so_no')) ?></th>
           <th scope="col"><?= esc(lang('Production.pro.col_customer')) ?></th>
-          <th scope="col" style="min-width:185px;"><?= esc(lang('Production.pro.col_fg')) ?></th>
+          <th scope="col" class="ux-minw-185px"><?= esc(lang('Production.pro.col_fg')) ?></th>
           <th scope="col"><?= esc(lang('Production.pro.col_so_status')) ?></th>
           <th scope="col" class="jfn-num"><?= esc(lang('Production.pro.col_remaining_pcs')) ?></th>
           <th scope="col" class="no-sort d3-sticky-action"><?= esc(lang('Production.pro.col_action')) ?></th>
@@ -204,7 +204,7 @@ $openOrders = $openOrders ?? [];
           <th scope="col"><?= esc(lang('Production.pro.col_ret_no')) ?></th>
           <th scope="col"><?= esc(lang('Production.pro.col_so_no')) ?></th>
           <th scope="col"><?= esc(lang('Production.pro.col_customer')) ?></th>
-          <th scope="col" style="min-width:185px;"><?= esc(lang('Production.pro.col_fg')) ?></th>
+          <th scope="col" class="ux-minw-185px"><?= esc(lang('Production.pro.col_fg')) ?></th>
           <th scope="col" class="jfn-num"><?= esc(lang('Production.pro.col_ret_qty_pcs')) ?></th>
           <th scope="col" class="no-sort d3-sticky-action"><?= esc(lang('Production.pro.col_action')) ?></th>
         </tr>

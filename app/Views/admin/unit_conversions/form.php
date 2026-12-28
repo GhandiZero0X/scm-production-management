@@ -118,7 +118,7 @@ $oldAct    = is_bool($oldActRaw)
                     <div class="row g-3">
                         <div class="col-md-6">
                             <div class="jfn-caption"><?= esc(lang('Admin.unit_conversions.summary_title')) ?></div>
-                            <div class="fw-bold fs-5 jfn-mono" id="conversionSummaryText">1 UNIT = 40 PCS</div>
+                            <div class="fw-semibold fs-5 jfn-mono" id="conversionSummaryText">1 UNIT = 40 PCS</div>
                         </div>
                         <div class="col-md-6">
                             <div class="jfn-caption"><?= esc(lang('Admin.unit_conversions.base_stock_title')) ?></div>

@@ -89,7 +89,7 @@ $fmtRp          = static fn(?float $v): string => $v !== null ? 'Rp ' . number_f
         <div class="d-flex align-items-center gap-3 p-3 rounded-3 <?= $isMatched ? 'bg-success-subtle text-success-emphasis' : 'bg-danger-subtle text-danger-emphasis' ?>">
             <i class="bi <?= $isMatched ? 'bi-patch-check-fill' : 'bi-x-octagon-fill' ?> fs-2"></i>
             <div>
-                <div class="fw-bold fs-5"><?= esc($isMatched ? (string) ($verifyResult['status_label'] ?? lang('Admin.verify.valid_badge')) : lang('Admin.verify.invalid_badge')) ?></div>
+                <div class="fw-semibold fs-5"><?= esc($isMatched ? (string) ($verifyResult['status_label'] ?? lang('Admin.verify.valid_badge')) : lang('Admin.verify.invalid_badge')) ?></div>
                 <div><?= esc($isMatched ? (string) ($verifyResult['message'] ?? '') : lang('Admin.verify.invalid_msg')) ?></div>
             </div>
         </div>

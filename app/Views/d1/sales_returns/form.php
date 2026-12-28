@@ -63,19 +63,19 @@ $retI18n     = [
                 </div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold"><?= esc(lang('Sales.returns.col_so_no')) ?></label>
-                    <input type="text" id="infoSoNumber" class="form-control" readonly value="—" style="background-color: var(--jfn-surface-subtle);">
+                    <input type="text" id="infoSoNumber" class="form-control ux-bg-jfn-surface-subtle-3616e" readonly value="—" >
                 </div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold"><?= esc(lang('Sales.returns.col_customer')) ?></label>
-                    <input type="text" id="infoCustomer" class="form-control" readonly value="—" style="background-color: var(--jfn-surface-subtle);">
+                    <input type="text" id="infoCustomer" class="form-control ux-bg-jfn-surface-subtle-3616e" readonly value="—" >
                 </div>
                 <div class="col-md-6">
                     <label class="form-label fw-semibold"><?= esc(lang('Sales.returns.do_received_date')) ?></label>
-                    <input type="text" id="infoReceivedAt" class="form-control jfn-mono" readonly value="—" style="background-color: var(--jfn-surface-subtle);">
+                    <input type="text" id="infoReceivedAt" class="form-control jfn-mono ux-bg-jfn-surface-subtle-3616e" readonly value="—" >
                 </div>
                 <div class="col-md-6">
                     <label class="form-label fw-semibold"><?= esc(lang('Sales.returns.elapsed_since_rcv')) ?></label>
-                    <div id="infoSlaBadge" class="form-control d-flex align-items-center" style="background-color: var(--jfn-surface-subtle);">
+                    <div id="infoSlaBadge" class="form-control d-flex align-items-center ux-bg-jfn-surface-subtle-3616e" >
                         <span class="text-muted"><?= esc(lang('Sales.returns.select_do_first')) ?></span>
                     </div>
                 </div>
@@ -91,11 +91,11 @@ $retI18n     = [
             <table class="jfn-table">
                 <thead>
                     <tr>
-                        <th style="width: 44px;" class="text-center"><?= esc(lang('Sales.returns.th_pick')) ?></th>
+                        <th class="ux-w-44px text-center"><?= esc(lang('Sales.returns.th_pick')) ?></th>
                         <th><?= esc(lang('Sales.returns.th_item_fg')) ?></th>
                         <th class="text-end"><?= esc(lang('Sales.returns.th_qty_do_received')) ?></th>
                         <th><?= esc(lang('Sales.returns.th_return_unit')) ?></th>
-                        <th style="width: 180px;"><?= esc(lang('Sales.returns.th_qty_return')) ?> <span class="text-danger">*</span></th>
+                        <th class="ux-w-180px"><?= esc(lang('Sales.returns.th_qty_return')) ?> <span class="text-danger">*</span></th>
                     </tr>
                 </thead>
                 <tbody id="retItemsBody">
@@ -119,7 +119,7 @@ $retI18n     = [
             <div id="retExceptionWrap" class="mt-3 pt-3 border-top <?= old('exception_notes') ? '' : 'd-none' ?>">
                 <div class="jfn-alert jfn-alert-warning py-2 mb-2">
                     <i class="bi bi-exclamation-triangle me-1"></i>
-                    <span id="retExceptionMsg" style="font-size:14.5px;"><?= esc(lang('Sales.returns.exception_warn')) ?></span>
+                    <span id="retExceptionMsg" class="ux-fs-14-5px"><?= esc(lang('Sales.returns.exception_warn')) ?></span>
                 </div>
                 <label for="exceptionNotes" class="form-label fw-semibold"><?= esc(lang('Sales.returns.exception_label')) ?> <span class="text-danger">*</span></label>
                 <textarea id="exceptionNotes" name="exception_notes" rows="2" class="form-control" placeholder="<?= esc(lang('Sales.returns.exception_ph'), 'attr') ?>"><?= esc((string) old('exception_notes', '')) ?></textarea>
@@ -129,7 +129,7 @@ $retI18n     = [
 
     <div class="d-flex justify-content-end gap-2">
         <a href="<?= site_url('sales/returns') ?>" class="btn-jfn-secondary"><?= esc(lang('Sales.returns.cancel_btn')) ?></a>
-        <button type="submit" class="btn-jfn-primary" style="min-height: 46px; padding: 0 24px;" <?= $eligibleDos === [] ? 'disabled' : '' ?>>
+        <button type="submit" class="btn-jfn-primary ux-minh-46px ux-p-0-24px"  <?= $eligibleDos === [] ? 'disabled' : '' ?>>
             <i class="bi bi-send"></i> <?= esc(lang('Sales.returns.submit_btn')) ?>
         </button>
     </div>

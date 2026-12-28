@@ -236,7 +236,7 @@ $formConfig = [
       <div class="mb-4">
         <div class="jfn-item-strip mb-2">
           <div class="d-flex flex-wrap align-items-center gap-2">
-            <span class="fw-bold"><?= esc((string) $it['item_code']) ?> &bull; <?= esc((string) $it['item_name']) ?></span>
+            <span class="fw-semibold"><?= esc((string) $it['item_code']) ?> &bull; <?= esc((string) $it['item_name']) ?></span>
             <?php if ($doType === 'REJECT'): ?>
               <span class="jfn-chip jfn-chip-red">WH-DEFECT &bull; SIAP_JUAL_REJECT</span>
             <?php else: ?>
@@ -384,7 +384,7 @@ $formConfig = [
 
     <div class="jfn-card-footer">
       <a href="<?= site_url('warehouse/do-dispatch?tab=queue') ?>" class="btn-jfn-secondary"><?= esc(lang('Common.actions.cancel')) ?></a>
-      <button type="submit" id="btnPostDispatch" class="btn-jfn-primary" style="min-height: 46px; padding: 0 24px;" <?= empty($data['all_sufficient']) ? 'disabled' : '' ?>>
+      <button type="submit" id="btnPostDispatch" class="btn-jfn-primary ux-minh-46px ux-p-0-24px" <?= empty($data['all_sufficient']) ? 'disabled' : '' ?>>
         <?= esc(lang('Warehouse.do_dispatch.proc_btn_submit')) ?>
       </button>
     </div>

@@ -116,7 +116,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                                 <span class="jfn-chip <?= $typeChip ?>"><?= esc($typeLabel) ?></span>
                             </td>
                             <td class="jfn-mono jfn-nowrap"><?= esc((string) ($row['unit_code'] ?? '-')) ?></td>
-                            <td class="jfn-num d3-money fw-bold jfn-nowrap"><?= esc($costFmt) ?></td>
+                            <td class="jfn-num d3-money fw-semibold jfn-nowrap"><?= esc($costFmt) ?></td>
                             <td class="jfn-num text-muted jfn-nowrap"><?= esc($effDateFmt) ?></td>
                             <td class="jfn-nowrap" data-order="<?= esc((string) ($row['updated_at'] ?? ''), 'attr') ?>"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['updated_at'] ?? null)) ?><div class="jfn-caption"><?= esc(lang('Admin.standard_costs.by_actor', ['actor' => (string) ($row['actor_name'] ?? '-')])) ?></div></td>
                             <td class="jfn-nowrap">
@@ -129,13 +129,13 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
                             <td class="text-end jfn-nowrap">
                                 <div class="d-inline-flex gap-1">
                                     <button type="button"
-                                            class="btn-jfn-ghost btn-jfn-sm text-nowrap js-item-history" style="flex:0 0 auto;overflow-wrap:normal"
+                                            class="btn-jfn-ghost btn-jfn-sm text-nowrap js-item-history ux-flex-0-0-auto ux-overflow-wrap-normal" 
                                             data-url="<?= site_url('master/standard-costs/item/' . $row['item_id'] . '/history') ?>"
                                             data-item-label="<?= esc((string) $row['item_code'] . ' - ' . (string) $row['item_name'], 'attr') ?>">
                                         <?= esc(lang('Admin.standard_costs.btn_history')) ?>
                                     </button>
                                     <?php if ($canWrite): ?>
-                                        <a href="<?= site_url('master/standard-costs/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm text-nowrap" style="flex:0 0 auto;overflow-wrap:normal">
+                                        <a href="<?= site_url('master/standard-costs/' . $row['id'] . '/edit') ?>" class="btn-jfn-secondary btn-jfn-sm text-nowrap ux-flex-0-0-auto ux-overflow-wrap-normal" >
                                             <?= esc(lang('Admin.standard_costs.btn_edit')) ?>
                                         </a>
                                     <?php endif; ?>
@@ -204,7 +204,7 @@ $qs           = http_build_query(array_filter($filters, static fn (string $v): b
         <div class="modal-content">
             <div class="modal-header">
                 <div>
-                    <h2 class="modal-title fs-5 fw-bold" id="historyModalLabel"><?= esc(lang('Admin.standard_costs.modal_history_title')) ?></h2>
+                    <h2 class="modal-title fs-5 fw-semibold" id="historyModalLabel"><?= esc(lang('Admin.standard_costs.modal_history_title')) ?></h2>
                     <div class="jfn-caption" id="historyModalSubtitle">-</div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(lang('Admin.standard_costs.btn_close'), 'attr') ?>"></button>

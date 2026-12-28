@@ -370,7 +370,7 @@ if ($isAuthenticated && $currentRoleCode !== '') {
                           <div class="d-flex justify-content-between jfn-caption mb-2">
                             <span>Tier 3 (5%)</span><span class="jfn-num">-Rp 196.000</span>
                           </div>
-                          <div class="d-flex justify-content-between fw-bold border-top pt-2">
+                          <div class="d-flex justify-content-between fw-semibold border-top pt-2">
                             <span>Total Diskon</span><span class="jfn-num">-Rp 490.000</span>
                           </div>
                         </div>
@@ -417,12 +417,12 @@ if ($isAuthenticated && $currentRoleCode !== '') {
   <script src="<?= base_url('assets/js/main.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/main.js') ?: '1') ?>"></script>
 
   <?php if ($isNotifRole): ?>
-    <div id="jfnNotifToastStack" class="position-fixed bottom-0 end-0 p-3 d-print-none" style="z-index: 1080;" aria-live="polite" aria-atomic="true"></div>
+    <div id="jfnNotifToastStack" class="position-fixed bottom-0 end-0 p-3 d-print-none ux-z-1080" aria-live="polite" aria-atomic="true"></div>
     <script src="<?= base_url('assets/js/notifications.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/notifications.js') ?: '1') ?>"></script>
   <?php endif; ?>
 
   <?php if ($isProductionUser): ?>
-    <div id="d3NotifToastStack" class="position-fixed bottom-0 end-0 p-3 d-print-none" style="z-index: 1080;" aria-live="polite" aria-atomic="true"></div>
+    <div id="d3NotifToastStack" class="position-fixed bottom-0 end-0 p-3 d-print-none ux-z-1080" aria-live="polite" aria-atomic="true"></div>
     <script src="<?= base_url('assets/js/d3/d3-notifications.js') . '?v=' . (@filemtime(FCPATH . 'assets/js/d3/d3-notifications.js') ?: '1') ?>"></script>
   <?php endif; ?>
 

@@ -363,7 +363,7 @@ $curStatus    = (string) ($filters['status'] ?? '');
                     —
                   <?php endif; ?>
                 </td>
-                <td class="jfn-num fw-bold jfn-nowrap"><?= esc($fmtQty((string) $row['total_qty_base'])) ?></td>
+                <td class="jfn-num fw-semibold jfn-nowrap"><?= esc($fmtQty((string) $row['total_qty_base'])) ?></td>
                 <td class="jfn-nowrap">
                   <?= $renderStatusBadge((string) $row['status']) ?>
                   <?php if (empty($row['is_stock_sufficient'])): ?>
@@ -445,7 +445,7 @@ $curStatus    = (string) ($filters['status'] ?? '');
                     —
                   <?php endif; ?>
                 </td>
-                <td class="jfn-num fw-bold jfn-nowrap"><?= esc($fmtQty((string) $row['total_qty_base'])) ?></td>
+                <td class="jfn-num fw-semibold jfn-nowrap"><?= esc($fmtQty((string) $row['total_qty_base'])) ?></td>
                 <td class="jfn-nowrap"><?= $renderStatusBadge((string) $row['status']) ?></td>
                 <td class="text-end jfn-nowrap">
                   <a href="<?= site_url("warehouse/do-dispatch/{$doId}") ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Common.actions.detail')) ?></a>

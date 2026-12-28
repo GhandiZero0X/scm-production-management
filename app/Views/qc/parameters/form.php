@@ -103,7 +103,7 @@ $lockToggleOn  = $isEdit && ! empty($detail['is_active']) && ! $canDeactivate;
                        id="qcp_code"
                        name="code"
                        maxlength="30"
-                       class="form-control jfn-mono fw-semibold text-uppercase"
+                       class="form-control jfn-mono fw-semibold "
                        value="<?= esc($codeValue) ?>"
                        placeholder="<?= esc(lang('Admin.qc_parameters.ph_code'), 'attr') ?>"
                        required>

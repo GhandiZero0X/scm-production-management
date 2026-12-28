@@ -32,7 +32,7 @@ $fmtQty = static fn (mixed $v): string => rtrim(rtrim(number_format((float) ($v 
       &larr; <?= esc(lang('Production.bom.back_to_list')) ?>
     </a>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <span class="jfn-mono fw-bold px-3 py-1 rounded" style="background: var(--badge-warning-bg); color: var(--badge-warning-text); font-size: 1.15rem; border: 1px solid var(--badge-warning-border);">
+      <span class="jfn-mono fw-semibold px-3 py-1 rounded ux-bg-badge-warning-bg ux-c-badge-warning-text ux-fs-1-15rem ux-bd-1px-solid-badge-warning-border" >
         <?= esc($detail['item_code']) ?>
       </span>
       <span class="jfn-chip jfn-chip-gold"><?= esc(lang('Production.bom.version_badge', ['ver' => (string) $detail['version']])) ?></span>

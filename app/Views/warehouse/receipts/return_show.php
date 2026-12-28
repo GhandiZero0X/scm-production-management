@@ -184,7 +184,7 @@ $soFactor      = (string) ($claimSummary['so_conversion_factor'] ?? '1');
             <td class="jfn-mono fw-semibold jfn-nowrap"><?= esc((string) $item['batch_number']) ?></td>
             <td class="jfn-nowrap text-secondary"><?= esc($fmtDate((string) $item['expired_date'])) ?></td>
             <td class="jfn-num text-secondary"><?= esc($fmtQty((string) ($item['qty_return_base'] ?? '0'))) ?></td>
-            <td class="jfn-num fw-bold text-success"><?= esc($fmtQty((string) ($item['qty_received'] ?? '0'))) ?></td>
+            <td class="jfn-num fw-semibold text-success"><?= esc($fmtQty((string) ($item['qty_received'] ?? '0'))) ?></td>
             <td class="jfn-mono jfn-nowrap"><?= esc((string) ($item['base_unit_code'] ?? 'PCS')) ?></td>
             <td>
               <?php if ($hasIrr && $isSellable): ?>

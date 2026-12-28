@@ -12,65 +12,6 @@ $initials          = mb_strtoupper(
     mb_substr($words[0], 0, 1) . (isset($words[1]) ? mb_substr($words[1], 0, 1) : mb_substr($words[0], 1, 1))
 );
 ?>
-<style>
-  .lock-user-card {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-    border: 1px solid var(--border-color, #CBD5E1);
-    border-radius: 6px;
-    background: var(--bg-surface-alt, #F1F5F9);
-    margin-bottom: 16px;
-  }
-  .lock-user-avatar {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #f9b115, #e07a15);
-    color: #ffffff;
-    font-weight: 800;
-    font-size: 0.95rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-  .lock-user-name {
-    font-weight: 700;
-    font-size: 0.98rem;
-    color: var(--text-primary, #0F172A);
-    line-height: 1.25;
-  }
-  .lock-user-meta {
-    font-size: 0.84rem;
-    color: var(--text-secondary, #334155);
-    margin-top: 2px;
-  }
-  .lock-secondary-btn {
-    width: 100%;
-    min-height: 44px;
-    border: 1px solid var(--input-border, #94A3B8);
-    border-radius: 4px;
-    background: var(--bg-surface, #FFFFFF);
-    color: var(--text-primary, #0F172A);
-    font: inherit;
-    font-weight: 700;
-    font-size: 0.94rem;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
-  }
-  .lock-secondary-btn:hover {
-    background: var(--bg-surface-alt, #F1F5F9);
-    border-color: var(--accent-primary, #E07A15);
-    color: var(--text-primary, #0F172A);
-  }
-</style>
-
 <div class="auth-pill"><i class="bi bi-lock-fill me-1" aria-hidden="true"></i> <?= esc(lang('Auth.lock_screen.pill')) ?></div>
 <h1><?= esc(lang('Auth.lock_screen.heading')) ?></h1>
 <p class="auth-subtitle">

@@ -43,7 +43,7 @@ $fmtRp    = static fn (mixed $v): string => 'Rp ' . number_format((float) ($v ??
         <tr>
           <th scope="col"><?= esc(lang('Production.pro_results.col_recorded')) ?></th>
           <th scope="col"><?= esc(lang('Production.pro_results.col_pro_no')) ?></th>
-          <th scope="col" style="min-width:185px;"><?= esc(lang('Production.pro_results.col_fg')) ?></th>
+          <th scope="col" class="ux-minw-185px"><?= esc(lang('Production.pro_results.col_fg')) ?></th>
           <th scope="col" class="jfn-num"><?= esc(lang('Production.pro_results.col_target')) ?></th>
           <th scope="col" class="jfn-num"><?= esc(lang('Production.pro_results.col_good')) ?></th>
           <th scope="col" class="jfn-num"><?= esc(lang('Production.pro_results.col_reject')) ?></th>

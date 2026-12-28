@@ -105,7 +105,7 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
 
             <div class="col-md-6 d-flex flex-column justify-content-end">
                 <label class="form-label jfn-label"><?= esc(lang('Admin.pricing.discount_label_status')) ?></label>
-                <div class="px-3 jfn-switch-box d-flex align-items-center justify-content-between" style="min-height: 44px;">
+                <div class="px-3 jfn-switch-box d-flex align-items-center justify-content-between ux-minh-44px" >
                     <span class="jfn-caption"><?= esc(lang('Admin.pricing.discount_switch_desc')) ?></span>
                     <div class="d-inline-flex align-items-center gap-2 shrink-0">
                         <div class="form-check form-switch m-0">
@@ -139,12 +139,12 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
             <table class="jfn-table" id="tierEditorTable">
                 <thead>
                     <tr>
-                        <th style="width: 100px;"><?= esc(lang('Admin.pricing.discount_tier_col_order')) ?></th>
+                        <th class="ux-w-100px"><?= esc(lang('Admin.pricing.discount_tier_col_order')) ?></th>
                         <th><?= esc(lang('Admin.pricing.discount_tier_col_min')) ?> <span class="text-danger">*</span></th>
                         <th><?= esc(lang('Admin.pricing.discount_tier_col_max_form')) ?></th>
-                        <th style="width: 90px;"><?= esc(lang('Admin.pricing.discount_tier_col_unit')) ?></th>
-                        <th style="width: 150px;"><?= esc(lang('Admin.pricing.discount_tier_col_disc')) ?> <span class="text-danger">*</span></th>
-                        <th class="text-end" style="width: 76px;"><?= esc(lang('Admin.pricing.discount_col_action')) ?></th>
+                        <th class="ux-w-90px"><?= esc(lang('Admin.pricing.discount_tier_col_unit')) ?></th>
+                        <th class="ux-w-150px"><?= esc(lang('Admin.pricing.discount_tier_col_disc')) ?> <span class="text-danger">*</span></th>
+                        <th class="text-end ux-w-76px" ><?= esc(lang('Admin.pricing.discount_col_action')) ?></th>
                     </tr>
                 </thead>
                 <tbody id="tierTableBody"></tbody>
@@ -240,20 +240,20 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
         tr.innerHTML = `
             <td class="fw-semibold jfn-nowrap tier-order-cell">${tierLabel}</td>
             <td>
-                <input type="number" step="0.0001" min="0" class="form-control form-control-sm jfn-num tier-min-qty"
-                       style="min-width: 110px;"
+                <input type="number" step="0.0001" min="0" class="form-control form-control-sm jfn-num tier-min-qty ux-minw-110px"
+                       
                        value="${JfnERP.escapeHtml(stripTrailingZeros(tier.min_qty ?? '0'))}" required>
             </td>
             <td>
-                <input type="number" step="0.0001" min="0" class="form-control form-control-sm jfn-num tier-max-qty"
-                       style="min-width: 140px;"
+                <input type="number" step="0.0001" min="0" class="form-control form-control-sm jfn-num tier-max-qty ux-minw-140px"
+                       
                        placeholder="${JfnERP.escapeHtml(I18N.unlimited)}"
                        value="${JfnERP.escapeHtml(stripTrailingZeros(tier.max_qty ?? ''))}">
             </td>
             <td class="jfn-mono jfn-nowrap">PCS</td>
             <td>
-                <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm jfn-num tier-disc-pct"
-                       style="min-width: 100px;"
+                <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm jfn-num tier-disc-pct ux-minw-100px"
+                       
                        value="${JfnERP.escapeHtml(tier.discount_pct ?? '0.00')}" required>
             </td>
             <td class="text-end jfn-nowrap">

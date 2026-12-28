@@ -49,46 +49,6 @@ $bootstrapConfig = [
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('styles') ?>
-<style>
-  .jfn-locked-field {
-    min-height: 44px;
-    padding: 8px 12px;
-    border: 1px solid var(--jfn-border);
-    border-radius: 4px;
-    background-color: var(--bg-surface-alt);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .jfn-locked-field-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    color: var(--jfn-text-primary);
-    font-size: 15px;
-  }
-
-  .jfn-supplier-toggle .btn {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14.5px;
-    font-weight: 700;
-    border-color: var(--jfn-border-input);
-    color: var(--jfn-text-primary);
-    background-color: var(--bg-surface);
-  }
-
-  .jfn-supplier-toggle .btn-check:checked + .btn {
-    background: var(--jfn-primary-gradient);
-    border-color: transparent;
-    color: #FFFFFF;
-  }
-</style>
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
@@ -223,13 +183,13 @@ $bootstrapConfig = [
       <table class="jfn-table" id="receivingItemsTable">
         <thead>
           <tr>
-            <th style="min-width:230px;"><?= esc(lang('Warehouse.receiving.form_col_item')) ?> <span class="text-danger">*</span></th>
-            <th style="min-width:155px;"><?= esc(lang('Warehouse.receiving.form_col_loc')) ?> <span class="text-danger">*</span></th>
-            <th class="jfn-num" style="min-width:120px;"><?= esc(lang('Warehouse.receiving.form_col_qty')) ?> <span class="text-danger">*</span></th>
-            <th style="min-width:75px;"><?= esc(lang('Warehouse.receiving.form_col_unit')) ?></th>
-            <th style="min-width:165px;"><?= esc(lang('Warehouse.receiving.form_col_expiry')) ?> <span class="text-danger">*</span></th>
-            <th style="min-width:170px;"><?= esc(lang('Warehouse.receiving.form_col_batch_auto')) ?></th>
-            <th class="text-end" style="width:64px;"><?= esc(lang('Warehouse.receiving.form_col_action')) ?></th>
+            <th class="ux-minw-230px"><?= esc(lang('Warehouse.receiving.form_col_item')) ?> <span class="text-danger">*</span></th>
+            <th class="ux-minw-155px"><?= esc(lang('Warehouse.receiving.form_col_loc')) ?> <span class="text-danger">*</span></th>
+            <th class="jfn-num ux-minw-120px"><?= esc(lang('Warehouse.receiving.form_col_qty')) ?> <span class="text-danger">*</span></th>
+            <th class="ux-minw-75px"><?= esc(lang('Warehouse.receiving.form_col_unit')) ?></th>
+            <th class="ux-minw-165px"><?= esc(lang('Warehouse.receiving.form_col_expiry')) ?> <span class="text-danger">*</span></th>
+            <th class="ux-minw-170px"><?= esc(lang('Warehouse.receiving.form_col_batch_auto')) ?></th>
+            <th class="text-end ux-w-64px"><?= esc(lang('Warehouse.receiving.form_col_action')) ?></th>
           </tr>
         </thead>
         <tbody id="receivingRowsBody">
@@ -278,7 +238,7 @@ $bootstrapConfig = [
     <!-- Inline Card Footer -->
     <div class="jfn-card-footer">
       <button type="button" class="btn-jfn-secondary" id="btnResetReceivingForm"><?= esc(lang('Warehouse.receiving.btn_reset_cancel')) ?></button>
-      <button type="submit" class="btn-jfn-primary" id="btnSubmitReceiving" data-jfn-loading-text="<?= esc(lang('Warehouse.receiving.btn_submitting'), 'attr') ?>" style="min-height: 46px; padding: 0 24px;">
+      <button type="submit" class="btn-jfn-primary ux-minh-46px ux-p-0-24px" id="btnSubmitReceiving" data-jfn-loading-text="<?= esc(lang('Warehouse.receiving.btn_submitting'), 'attr') ?>">
         <?= esc(lang('Warehouse.receiving.btn_submit')) ?>
       </button>
     </div>

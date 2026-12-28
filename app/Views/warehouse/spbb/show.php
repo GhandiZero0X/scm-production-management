@@ -138,7 +138,7 @@ if ($isPro) {
     <?php else: ?>
       <div class="d-flex align-items-center gap-2">
         <label for="selectSpbbDoc" class="jfn-caption fw-semibold mb-0 jfn-nowrap"><?= esc(lang('Warehouse.spbb.show_select_spbb')) ?></label>
-        <select id="selectSpbbDoc" class="form-select form-select-sm jfn-mono" data-jfn-native="true" style="min-width:260px;">
+        <select id="selectSpbbDoc" class="form-select form-select-sm jfn-mono ux-minw-260px" data-jfn-native="true">
           <?php foreach ($selectorRows as $sel): ?>
             <option value="<?= site_url('warehouse/spbb/' . (int) $sel['spbb_id'] . '?mode=single' . $originQuery) ?>"
                     <?= (int) $sel['spbb_id'] === $spbbId ? 'selected' : '' ?>>
@@ -202,7 +202,7 @@ if ($isPro) {
     </div>
 
     <?php if (! empty($spbb['request_notes'])): ?>
-      <div class="mt-3 px-3 py-2 border" style="background-color: var(--bg-surface-alt); border-radius: 4px; font-size:14px;">
+      <div class="mt-3 px-3 py-2 border ux-bg-bg-surface-alt ux-r-4px ux-fs-14px">
         <strong><?= esc($spbb['spbb_type'] === 'LANJUTAN' ? lang('Warehouse.spbb.show_reason_lanjutan') : lang('Warehouse.spbb.show_note_label')) ?></strong>
         <?= esc($spbb['request_notes']) ?>
       </div>
@@ -213,7 +213,7 @@ if ($isPro) {
 <!-- 3. MAIN CARD — Official A4 Paper Print Preview -->
 <section class="jfn-card" aria-label="<?= esc(lang('Warehouse.spbb.show_preview_title'), 'attr') ?>">
   <div class="jfn-a4-stage">
-    <div class="w-100 d-flex flex-wrap align-items-center justify-content-between jfn-no-print" style="max-width:920px;">
+    <div class="w-100 d-flex flex-wrap align-items-center justify-content-between jfn-no-print ux-maxw-920px">
       <h2 class="jfn-h3"><?= esc(lang('Warehouse.spbb.show_preview_title')) ?></h2>
       <span class="jfn-caption">
         <?php if ($isPro): ?>
@@ -230,10 +230,10 @@ if ($isPro) {
       <!-- Letterhead -->
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3">
-          <img src="<?= esc($logoUrl) ?>" alt="Logo PT Jatim Food Nusantara" width="52" height="52" style="width:52px;height:52px;object-fit:contain;flex-shrink:0;">
+          <img src="<?= esc($logoUrl) ?>" alt="Logo PT Jatim Food Nusantara" width="52" height="52" class="ux-w-52px ux-h-52px ux-object-fit-contain ux-flex-shrink-0">
           <div>
-            <div class="jfn-h3" style="letter-spacing:-0.01em;">PT JATIM FOOD NUSANTARA</div>
-            <div class="jfn-caption" style="font-size:13px;"><?= esc(lang('Warehouse.spbb.pdf_division')) ?></div>
+            <div class="jfn-h3 ux-ls-0-01em">PT JATIM FOOD NUSANTARA</div>
+            <div class="jfn-caption ux-fs-13px"><?= esc(lang('Warehouse.spbb.pdf_division')) ?></div>
           </div>
         </div>
 
@@ -242,7 +242,7 @@ if ($isPro) {
             <?= esc($isPro ? lang('Warehouse.spbb.pdf_title_recap') : lang('Warehouse.spbb.pdf_title_single')) ?>
           </div>
           <div class="jfn-mono fw-semibold"><?= esc($isPro ? $pro['pro_number'] : $spbb['spbb_number']) ?></div>
-          <div class="fw-semibold" style="font-size:12px;color:#B45309;">
+          <div class="fw-semibold ux-fs-12px ux-c-accent-primary">
             <?= esc($isPro ? lang('Warehouse.spbb.pdf_badge_recap') : lang('Warehouse.spbb.pdf_badge_single', ['type' => $spbbTypeLabel])) ?>
           </div>
         </div>
@@ -251,7 +251,7 @@ if ($isPro) {
       <div class="jfn-a4-divider"></div>
 
       <!-- 2-Column Document Summary -->
-      <div class="row g-3" style="font-size:13.5px;">
+      <div class="row g-3 ux-fs-13-5px" >
         <?php if ($isPro): ?>
           <div class="col-12 col-md-6 d-flex flex-column gap-1">
             <div><span class="text-secondary"><?= esc(lang('Warehouse.spbb.col_pro_no')) ?>:</span> <strong class="jfn-mono"><?= esc($pro['pro_number']) ?></strong></div>
@@ -324,7 +324,7 @@ if ($isPro) {
                   <td class="jfn-num"><?= $idx + 1 ?></td>
                   <td>
                     <div class="jfn-mono fw-semibold jfn-nowrap"><?= esc($crow['spbb_number']) ?></div>
-                    <span class="jfn-chip <?= esc($ctClass) ?> mt-1" style="font-size:12px;padding:2px 7px;">
+                    <span class="jfn-chip <?= esc($ctClass) ?> mt-1 ux-fs-12px ux-p-2px-7px">
                       <?= esc($ctLabel) ?><?= ! empty($crow['parent_spbb_number']) ? ' • ' . esc(lang('Warehouse.spbb.pdf_parent_prefix')) . ' ' . esc($crow['parent_spbb_number']) : '' ?>
                     </span>
                   </td>
@@ -343,7 +343,7 @@ if ($isPro) {
                     <?= esc((string) ($crow['source_location_code'] ?? '-')) ?> &rarr;
                     <?= esc((string) ($crow['dest_location_code'] ?? '-')) ?>
                   </td>
-                  <td class="jfn-num fw-bold"><?= esc($fmtQty($crow['qty_issued'])) ?></td>
+                  <td class="jfn-num fw-semibold"><?= esc($fmtQty($crow['qty_issued'])) ?></td>
                   <td class="jfn-mono jfn-nowrap"><?= esc($crow['unit_code']) ?></td>
                 </tr>
               <?php endforeach; ?>
@@ -358,7 +358,7 @@ if ($isPro) {
                   <td class="jfn-mono jfn-nowrap">
                     <?= esc((string) ($sitem['dest_location_code'] ?? '-')) ?>
                   </td>
-                  <td class="jfn-num fw-bold"><?= esc($fmtQty($sitem['qty_issued'])) ?></td>
+                  <td class="jfn-num fw-semibold"><?= esc($fmtQty($sitem['qty_issued'])) ?></td>
                   <td class="jfn-mono jfn-nowrap"><?= esc($sitem['unit_code']) ?></td>
                 </tr>
               <?php endforeach; ?>
@@ -369,7 +369,7 @@ if ($isPro) {
 
       <!-- Compact Notes Box -->
       <?php if ($isPro && ! empty($pro['notes'])): ?>
-        <div class="px-3 py-2 rounded border" style="background-color: var(--jfn-surface-subtle); font-size:12.5px;">
+        <div class="px-3 py-2 rounded border ux-bg-jfn-surface-subtle-3616e ux-fs-12-5px" >
           <?php foreach ($pro['notes'] as $n): ?>
             <div>
               <strong><?= esc(lang('Warehouse.spbb.pdf_notes_recap', ['type' => $n['spbb_type']])) ?> (<span class="jfn-mono"><?= esc($n['spbb_number']) ?></span>):</strong>
@@ -378,7 +378,7 @@ if ($isPro) {
           <?php endforeach; ?>
         </div>
       <?php elseif (! $isPro && ! empty($spbb['request_notes'])): ?>
-        <div class="px-3 py-2 rounded border" style="background-color: var(--jfn-surface-subtle); font-size:12.5px;">
+        <div class="px-3 py-2 rounded border ux-bg-jfn-surface-subtle-3616e ux-fs-12-5px">
           <strong><?= esc(lang('Warehouse.spbb.pdf_notes_issue')) ?></strong> <?= esc($spbb['request_notes']) ?>
         </div>
       <?php endif; ?>
@@ -417,7 +417,7 @@ if ($isPro) {
         <div class="row g-4 pt-4 text-center">
           <?php foreach ($recapSigners as $sig): ?>
             <div class="col-12 <?= $sigColClass ?> d-flex flex-column align-items-center gap-5">
-              <span class="text-secondary" style="font-size:13px;"><?= esc($sig['label']) ?></span>
+              <span class="text-secondary ux-fs-13px" ><?= esc($sig['label']) ?></span>
               <div class="jfn-a4-signature-line"><?= esc($sig['name']) ?></div>
             </div>
           <?php endforeach; ?>
@@ -425,11 +425,11 @@ if ($isPro) {
       <?php else: ?>
         <div class="row g-4 pt-4 text-center">
           <div class="col-12 col-sm-6 d-flex flex-column align-items-center gap-5">
-            <span class="text-secondary" style="font-size:13px;"><?= esc(lang('Warehouse.spbb.pdf_sig_wh')) ?></span>
+            <span class="text-secondary ux-fs-13px"><?= esc(lang('Warehouse.spbb.pdf_sig_wh')) ?></span>
             <div class="jfn-a4-signature-line"><?= esc((string) ($spbb['posted_by_name'] ?? $signers['warehouse'])) ?></div>
           </div>
           <div class="col-12 col-sm-6 d-flex flex-column align-items-center gap-5">
-            <span class="text-secondary" style="font-size:13px;">
+            <span class="text-secondary ux-fs-13px">
               <?= esc(lang('Warehouse.spbb.pdf_sig_prod')) ?>
             </span>
             <div class="jfn-a4-signature-line"><?= esc((string) ($spbb['requested_by_name'] ?? $signers['production'])) ?></div>

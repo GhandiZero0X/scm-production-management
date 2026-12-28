@@ -168,17 +168,17 @@ $soI18n = [
                 <table class="jfn-table jfn-so-fit-table w-100 mb-0">
                     <thead>
                         <tr>
-                            <th style="width:16%;"><?= esc(lang('Sales.so.th_item_fg')) ?></th>
-                            <th style="width:10%;"><?= esc(lang('Sales.so.th_unit')) ?></th>
-                            <th class="jfn-num" style="width:6.5%;"><?= esc(lang('Sales.so.th_qty')) ?></th>
-                            <th class="jfn-num" style="width:9%;"><?= esc(lang('Sales.so.th_est_hpp')) ?></th>
-                            <th class="jfn-num" style="width:9%;"><?= esc(lang('Sales.so.th_floor_price')) ?></th>
-                            <th class="jfn-num" style="width:9%;"><?= esc(lang('Sales.so.th_normal_price')) ?></th>
-                            <th class="jfn-num" style="width:10.5%;"><?= esc(lang('Sales.so.th_discount')) ?></th>
-                            <th class="jfn-num" style="width:9%;"><?= esc(lang('Sales.so.th_net_unit')) ?></th>
-                            <th class="jfn-num" style="width:9.5%;"><?= esc(lang('Sales.so.th_subtotal_net')) ?></th>
-                            <th class="text-center" style="width:7.5%;"><?= esc(lang('Sales.so.th_zone')) ?></th>
-                            <th class="text-center" style="width:4%;"><?= esc(lang('Sales.so.th_action')) ?></th>
+                            <th class="ux-w-16pct"><?= esc(lang('Sales.so.th_item_fg')) ?></th>
+                            <th class="ux-w-10pct"><?= esc(lang('Sales.so.th_unit')) ?></th>
+                            <th class="jfn-num ux-w-6-5pct" ><?= esc(lang('Sales.so.th_qty')) ?></th>
+                            <th class="jfn-num ux-w-9pct" ><?= esc(lang('Sales.so.th_est_hpp')) ?></th>
+                            <th class="jfn-num ux-w-9pct" ><?= esc(lang('Sales.so.th_floor_price')) ?></th>
+                            <th class="jfn-num ux-w-9pct" ><?= esc(lang('Sales.so.th_normal_price')) ?></th>
+                            <th class="jfn-num ux-w-10-5pct" ><?= esc(lang('Sales.so.th_discount')) ?></th>
+                            <th class="jfn-num ux-w-9pct" ><?= esc(lang('Sales.so.th_net_unit')) ?></th>
+                            <th class="jfn-num ux-w-9-5pct" ><?= esc(lang('Sales.so.th_subtotal_net')) ?></th>
+                            <th class="text-center ux-w-7-5pct" ><?= esc(lang('Sales.so.th_zone')) ?></th>
+                            <th class="text-center ux-w-4pct" ><?= esc(lang('Sales.so.th_action')) ?></th>
                         </tr>
                     </thead>
                     <tbody id="soItemsBody"></tbody>
@@ -194,27 +194,27 @@ $soI18n = [
             </div>
             <div class="row g-3" id="soCreditMetrics">
                 <div class="col-md-3">
-                    <div class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius:4px;">
+                    <div class="p-3 border ux-bg-bg-surface-alt ux-r-4px" >
                         <div class="jfn-caption"><?= esc(lang('Sales.so.credit_limit_label')) ?></div>
-                        <div class="fw-bold jfn-mono" id="soCredLimit">Rp 0</div>
+                        <div class="fw-semibold jfn-mono" id="soCredLimit">Rp 0</div>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius:4px;">
+                    <div class="p-3 border ux-bg-bg-surface-alt ux-r-4px" >
                         <div class="jfn-caption"><?= esc(lang('Sales.so.credit_used_now')) ?></div>
-                        <div class="fw-bold jfn-mono" id="soCredExposure">Rp 0</div>
+                        <div class="fw-semibold jfn-mono" id="soCredExposure">Rp 0</div>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius:4px;">
+                    <div class="p-3 border ux-bg-bg-surface-alt ux-r-4px" >
                         <div class="jfn-caption"><?= esc(lang('Sales.so.credit_used_after')) ?></div>
-                        <div class="fw-bold jfn-mono" id="soCredProjected">Rp 0</div>
+                        <div class="fw-semibold jfn-mono" id="soCredProjected">Rp 0</div>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius:4px;">
+                    <div class="p-3 border ux-bg-bg-surface-alt ux-r-4px" >
                         <div class="jfn-caption"><?= esc(lang('Sales.so.credit_arrears')) ?></div>
-                        <div class="fw-bold jfn-mono" id="soCredArrears">Rp 0</div>
+                        <div class="fw-semibold jfn-mono" id="soCredArrears">Rp 0</div>
                     </div>
                 </div>
             </div>
@@ -222,7 +222,7 @@ $soI18n = [
             <div id="soCreditOptionBox" class="mt-3 pt-3 border-top <?= ($oldSettlement !== '') ? '' : 'd-none' ?>">
                 <div class="jfn-alert jfn-alert-warning py-2 mb-3">
                     <i class="bi bi-exclamation-triangle me-1"></i>
-                    <span id="soCreditAlertText" style="font-size:14.5px;"><?= esc(lang('Sales.so.credit_over_alert')) ?></span>
+                    <span id="soCreditAlertText" class="ux-fs-14-5px"><?= esc(lang('Sales.so.credit_over_alert')) ?></span>
                 </div>
                 <div class="row g-3">
                     <div class="col-md-4" id="soSettlementSelectWrap">
@@ -296,11 +296,11 @@ $soI18n = [
                 <div class="col-lg-5">
                     <div class="jfn-so-totals-box">
                         <div class="jfn-so-totals-row">
-                            <span style="color:var(--jfn-text-secondary);"><?= esc(lang('Sales.so.gross_sales')) ?></span>
+                            <span class="ux-c-jfn-text-secondary"><?= esc(lang('Sales.so.gross_sales')) ?></span>
                             <span id="soSummaryGross" class="jfn-mono fw-semibold">Rp 0</span>
                         </div>
                         <div class="jfn-so-totals-row">
-                            <span style="color:var(--jfn-text-secondary);"><?= esc(lang('Sales.so.total_discount')) ?></span>
+                            <span class="ux-c-jfn-text-secondary"><?= esc(lang('Sales.so.total_discount')) ?></span>
                             <span id="soSummaryDisc" class="jfn-mono text-danger">- Rp 0</span>
                         </div>
                         <div id="soGrandNetRow" class="jfn-so-totals-row is-grand">
@@ -314,7 +314,7 @@ $soI18n = [
             <div class="jfn-card-footer">
                 <a href="<?= site_url('sales/orders') ?>" class="btn-jfn-ghost"><?= esc(lang('Sales.so.cancel_btn')) ?></a>
                 <button type="submit" name="submit_action" value="draft" class="btn-jfn-secondary"><?= esc(lang('Sales.so.save_draft_btn')) ?></button>
-                <button type="submit" id="btnSubmitSo" name="submit_action" value="submit" class="btn-jfn-primary" style="min-height: 46px; padding: 0 24px;">
+                <button type="submit" id="btnSubmitSo" name="submit_action" value="submit" class="btn-jfn-primary ux-minh-46px ux-p-0-24px" >
                     <?= esc($isEdit ? lang('Sales.so.save_resubmit_btn') : lang('Sales.so.save_submit_btn')) ?>
                 </button>
             </div>

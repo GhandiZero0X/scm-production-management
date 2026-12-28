@@ -36,191 +36,6 @@ $activeLocaleLabel       = lang('Common.language.option_' . $activeLocale . '_ti
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('styles'); ?>
-<style>
-  .jfn-settings-shell {
-    background: var(--bg-surface, #ffffff);
-    border: 1px solid var(--border-color, #cbd5e1);
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: none;
-  }
-  .jfn-settings-tabs {
-    background: var(--bg-surface-alt, #f1f5f9);
-    border-bottom: 1px solid var(--border-color, #cbd5e1);
-    padding: 12px 24px 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .jfn-settings-tab-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 16px;
-    border-radius: 10px 10px 0 0;
-    border: 1px solid transparent;
-    border-bottom: 0;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--text-secondary, #334155);
-    text-decoration: none;
-    margin-bottom: -1px;
-    transition: background-color 0.15s ease, color 0.15s ease;
-  }
-  .jfn-settings-tab-item:hover {
-    color: var(--accent-primary, #e07a15);
-    background: var(--bg-surface, #ffffff);
-  }
-  .jfn-settings-tab-item.is-active {
-    background: var(--bg-surface, #ffffff);
-    border-color: var(--border-color, #cbd5e1);
-    color: var(--accent-primary, #e07a15);
-    box-shadow: inset 0 3px 0 var(--accent-primary, #e07a15);
-  }
-  .jfn-settings-content {
-    padding: 24px 28px;
-    min-width: 0;
-  }
-  .jfn-settings-pane {
-    display: none;
-  }
-  .jfn-settings-pane.is-active {
-    display: block;
-  }
-  .jfn-settings-section {
-    border: 1px solid var(--border-color, #cbd5e1);
-    border-radius: 14px;
-    padding: 20px 22px;
-    background: var(--bg-surface, #ffffff);
-  }
-  .jfn-settings-section + .jfn-settings-section {
-    margin-top: 16px;
-  }
-  .jfn-settings-row {
-    border: 1px solid var(--border-color, #cbd5e1);
-    border-radius: 12px;
-    padding: 14px 16px;
-    background: var(--bg-surface-alt, #f1f5f9);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-  }
-  .jfn-settings-icon-box {
-    width: 42px;
-    height: 42px;
-    border-radius: 10px;
-    border: 1px solid var(--border-color, #cbd5e1);
-    background: var(--bg-surface, #ffffff);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--accent-primary, #e07a15);
-    font-size: 1.15rem;
-    flex-shrink: 0;
-  }
-  .jfn-settings-switch .form-check-input {
-    width: 2.65rem;
-    height: 1.45rem;
-    cursor: pointer;
-  }
-  .jfn-settings-switch .form-check-input:checked {
-    background-color: var(--accent-primary, #e07a15);
-    border-color: var(--accent-primary, #e07a15);
-  }
-  .jfn-pin-info-box {
-    background: var(--badge-warning-bg, #fef3c7);
-    border: 1px solid var(--badge-warning-border, #d97706);
-    border-radius: 10px;
-    padding: 10px 14px;
-    font-size: 0.86rem;
-    color: var(--badge-warning-text, #92400e);
-  }
-  .jfn-pin-boxes {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 10px;
-  }
-  .jfn-pin-box {
-    width: 100%;
-    height: 48px;
-    text-align: center;
-    font-family: "Spline Sans Mono", monospace;
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--text-primary, #0f172a);
-    background: var(--input-bg, #ffffff);
-    border: 1.5px solid var(--input-border, #94a3b8);
-    border-radius: 10px;
-    outline: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    -webkit-text-security: disc;
-  }
-  .jfn-pin-box:focus {
-    border-color: var(--accent-primary, #e07a15);
-    box-shadow: 0 0 0 3px rgba(224, 122, 21, 0.22);
-  }
-  .jfn-pin-box.is-invalid {
-    border-color: var(--badge-danger-border, #dc2626);
-    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
-  }
-  .jfn-pin-toggle-btn {
-    border: 0;
-    background: transparent;
-    color: var(--accent-primary, #e07a15);
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    padding: 0;
-  }
-  .jfn-pin-boxes.show-digits .jfn-pin-box {
-    -webkit-text-security: none;
-  }
-  .jfn-btn-auth-orange {
-    width: 100%;
-    border: 0;
-    border-radius: 10px;
-    padding: 11px 16px;
-    font-weight: 700;
-    font-size: 0.95rem;
-    color: #ffffff;
-    background: var(--jfn-primary-gradient, linear-gradient(180deg, #f59e0b 0%, #e07a15 100%));
-    box-shadow: none;
-    transition: filter 0.15s ease, transform 0.1s ease;
-  }
-  .jfn-btn-auth-orange:hover {
-    filter: brightness(0.96);
-    color: #ffffff;
-  }
-  .jfn-lang-card__badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border-radius: 6px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    background: var(--bg-surface-alt, #f1f5f9);
-    border: 1px solid var(--border-color, #cbd5e1);
-    color: var(--text-primary, #0f172a);
-    align-self: flex-start;
-  }
-  .jfn-theme-card.is-selected .jfn-lang-card__badge {
-    background: var(--badge-warning-bg, #fef3c7);
-    border-color: var(--accent-primary, #e07a15);
-    color: var(--badge-warning-text, #92400e);
-  }
-  @media (max-width: 767.98px) {
-    .jfn-settings-tabs {
-      padding: 10px 16px 0;
-    }
-    .jfn-settings-content {
-      padding: 18px 16px;
-    }
-  }
-</style>
 <?php $this->endSection(); ?>
 <?php $this->section('content'); ?>
 
@@ -304,18 +119,18 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                     >
                     <div class="jfn-theme-card__preview jfn-theme-card__preview--outdoor" aria-hidden="true">
                         <div class="jfn-theme-preview__sidebar">
-                            <span class="jfn-theme-preview__bar" style="background:#C25E00; width:80%;"></span>
-                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#0F172A;"></span>
-                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#1E293B; width:65%;"></span>
+                            <span class="jfn-theme-preview__bar ux-bg-c25e00 ux-w-80pct" ></span>
+                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short ux-bg-0f172a" ></span>
+                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short ux-bg-1e293b ux-w-65pct" ></span>
                         </div>
                         <div class="jfn-theme-preview__main">
-                            <span class="jfn-theme-preview__bar" style="background:#0F172A; width:60%;"></span>
+                            <span class="jfn-theme-preview__bar ux-bg-0f172a ux-w-60pct" ></span>
                             <div class="jfn-theme-preview__surface">
-                                <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#1E293B; width:75%;"></span>
+                                <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short ux-bg-1e293b w-75" ></span>
                                 <div class="jfn-theme-preview__badges">
-                                    <span class="jfn-theme-preview__pill" style="background:#BBF7D0; border:1px solid #15803D;"></span>
-                                    <span class="jfn-theme-preview__pill" style="background:#FDE68A; border:1px solid #B45309;"></span>
-                                    <span class="jfn-theme-preview__pill" style="background:#FECACA; border:1px solid #B91C1C;"></span>
+                                    <span class="jfn-theme-preview__pill ux-bg-bbf7d0 ux-bd-1px-solid-15803d" ></span>
+                                    <span class="jfn-theme-preview__pill ux-bg-fde68a ux-bd-1px-solid-b45309" ></span>
+                                    <span class="jfn-theme-preview__pill ux-bg-fecaca ux-bd-1px-solid-b91c1c" ></span>
                                 </div>
                             </div>
                         </div>
@@ -328,11 +143,11 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                         <?= esc(lang('Common.settings.theme_outdoor_desc')) ?>
                     </p>
                     <div class="jfn-theme-swatches" aria-hidden="true">
-                        <span class="jfn-theme-swatch" style="background:#FFFFFF;" title="Permukaan #FFFFFF"></span>
-                        <span class="jfn-theme-swatch" style="background:#F1F5F9;" title="Latar #F1F5F9"></span>
-                        <span class="jfn-theme-swatch" style="background:#0F172A;" title="Teks #0F172A"></span>
-                        <span class="jfn-theme-swatch" style="background:#64748B;" title="Border #64748B"></span>
-                        <span class="jfn-theme-swatch" style="background:#C25E00;" title="Aksen #C25E00"></span>
+                        <span class="jfn-theme-swatch ux-bg-ffffff" title="Permukaan #FFFFFF"></span>
+                        <span class="jfn-theme-swatch ux-bg-f1f5f9" title="Latar #F1F5F9"></span>
+                        <span class="jfn-theme-swatch ux-bg-0f172a" title="Teks #0F172A"></span>
+                        <span class="jfn-theme-swatch ux-bg-64748b" title="Border #64748B"></span>
+                        <span class="jfn-theme-swatch ux-bg-c25e00" title="Aksen #C25E00"></span>
                     </div>
                 </label>
 
@@ -347,18 +162,18 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                     >
                     <div class="jfn-theme-card__preview jfn-theme-card__preview--dark" aria-hidden="true">
                         <div class="jfn-theme-preview__sidebar">
-                            <span class="jfn-theme-preview__bar" style="background:#F59E0B; width:80%;"></span>
-                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#F8FAFC;"></span>
-                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#CBD5E1; width:65%;"></span>
+                            <span class="jfn-theme-preview__bar ux-bg-f59e0b ux-w-80pct" ></span>
+                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short ux-bg-f8fafc" ></span>
+                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short ux-bg-cbd5e1 ux-w-65pct" ></span>
                         </div>
                         <div class="jfn-theme-preview__main">
-                            <span class="jfn-theme-preview__bar" style="background:#F8FAFC; width:60%;"></span>
+                            <span class="jfn-theme-preview__bar ux-bg-f8fafc ux-w-60pct" ></span>
                             <div class="jfn-theme-preview__surface">
-                                <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#CBD5E1; width:75%;"></span>
+                                <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short ux-bg-cbd5e1 w-75" ></span>
                                 <div class="jfn-theme-preview__badges">
-                                    <span class="jfn-theme-preview__pill" style="background:#123224; border:1px solid #22C55E;"></span>
-                                    <span class="jfn-theme-preview__pill" style="background:#36250E; border:1px solid #F59E0B;"></span>
-                                    <span class="jfn-theme-preview__pill" style="background:#3A161A; border:1px solid #EF4444;"></span>
+                                    <span class="jfn-theme-preview__pill ux-bg-123224 ux-bd-1px-solid-22c55e" ></span>
+                                    <span class="jfn-theme-preview__pill ux-bg-36250e ux-bd-1px-solid-f59e0b" ></span>
+                                    <span class="jfn-theme-preview__pill ux-bg-3a161a ux-bd-1px-solid-ef4444" ></span>
                                 </div>
                             </div>
                         </div>
@@ -371,11 +186,11 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                         <?= esc(lang('Common.settings.theme_dark_desc')) ?>
                     </p>
                     <div class="jfn-theme-swatches" aria-hidden="true">
-                        <span class="jfn-theme-swatch" style="background:#0B1120;" title="Latar #0B1120"></span>
-                        <span class="jfn-theme-swatch" style="background:#1E293B;" title="Permukaan #1E293B"></span>
-                        <span class="jfn-theme-swatch" style="background:#F8FAFC;" title="Teks #F8FAFC"></span>
-                        <span class="jfn-theme-swatch" style="background:#334155;" title="Border #334155"></span>
-                        <span class="jfn-theme-swatch" style="background:#F59E0B;" title="Aksen #F59E0B"></span>
+                        <span class="jfn-theme-swatch ux-bg-0b1120" title="Latar #0B1120"></span>
+                        <span class="jfn-theme-swatch ux-bg-1e293b" title="Permukaan #1E293B"></span>
+                        <span class="jfn-theme-swatch ux-bg-f8fafc" title="Teks #F8FAFC"></span>
+                        <span class="jfn-theme-swatch ux-bg-334155" title="Border #334155"></span>
+                        <span class="jfn-theme-swatch ux-bg-f59e0b" title="Aksen #F59E0B"></span>
                     </div>
                 </label>
 
@@ -390,18 +205,18 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                     >
                     <div class="jfn-theme-card__preview jfn-theme-card__preview--light" aria-hidden="true">
                         <div class="jfn-theme-preview__sidebar">
-                            <span class="jfn-theme-preview__bar" style="background:#E07A15; width:80%;"></span>
-                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#0F172A;"></span>
-                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#475569; width:65%;"></span>
+                            <span class="jfn-theme-preview__bar ux-bg-b45309 ux-w-80pct" ></span>
+                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short ux-bg-0f172a" ></span>
+                            <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short ux-bg-475569 ux-w-65pct" ></span>
                         </div>
                         <div class="jfn-theme-preview__main">
-                            <span class="jfn-theme-preview__bar" style="background:#0F172A; width:60%;"></span>
+                            <span class="jfn-theme-preview__bar ux-bg-0f172a ux-w-60pct" ></span>
                             <div class="jfn-theme-preview__surface">
-                                <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short" style="background:#334155; width:75%;"></span>
+                                <span class="jfn-theme-preview__bar jfn-theme-preview__bar--short ux-bg-334155 w-75" ></span>
                                 <div class="jfn-theme-preview__badges">
-                                    <span class="jfn-theme-preview__pill" style="background:#DCFCE7; border:1px solid #15803D;"></span>
-                                    <span class="jfn-theme-preview__pill" style="background:#FEF3C7; border:1px solid #D97706;"></span>
-                                    <span class="jfn-theme-preview__pill" style="background:#FEF2F2; border:1px solid #DC2626;"></span>
+                                    <span class="jfn-theme-preview__pill ux-bg-dcfce7 ux-bd-1px-solid-15803d" ></span>
+                                    <span class="jfn-theme-preview__pill ux-bg-fef3c7 ux-bd-1px-solid-d97706" ></span>
+                                    <span class="jfn-theme-preview__pill ux-bg-fef2f2 ux-bd-1px-solid-dc2626" ></span>
                                 </div>
                             </div>
                         </div>
@@ -414,11 +229,11 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                         <?= esc(lang('Common.settings.theme_light_desc')) ?>
                     </p>
                     <div class="jfn-theme-swatches" aria-hidden="true">
-                        <span class="jfn-theme-swatch" style="background:#F8FAFC;" title="Latar #F8FAFC"></span>
-                        <span class="jfn-theme-swatch" style="background:#FFFFFF;" title="Permukaan #FFFFFF"></span>
-                        <span class="jfn-theme-swatch" style="background:#0F172A;" title="Teks #0F172A"></span>
-                        <span class="jfn-theme-swatch" style="background:#CBD5E1;" title="Border #CBD5E1"></span>
-                        <span class="jfn-theme-swatch" style="background:#E07A15;" title="Aksen #E07A15"></span>
+                        <span class="jfn-theme-swatch ux-bg-f8fafc" title="Latar #F8FAFC"></span>
+                        <span class="jfn-theme-swatch ux-bg-ffffff" title="Permukaan #FFFFFF"></span>
+                        <span class="jfn-theme-swatch ux-bg-0f172a" title="Teks #0F172A"></span>
+                        <span class="jfn-theme-swatch ux-bg-cbd5e1" title="Border #CBD5E1"></span>
+                        <span class="jfn-theme-swatch ux-bg-b45309" title="Aksen #E07A15"></span>
                     </div>
                 </label>
             </div>
@@ -559,7 +374,7 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                         <i class="bi bi-key"></i>
                     </span>
                     <div>
-                        <div class="fw-semibold" style="color: var(--text-primary);"><?= esc(lang('Common.settings.pin_status_label')) ?></div>
+                        <div class="fw-semibold ux-c-text-primary" ><?= esc(lang('Common.settings.pin_status_label')) ?></div>
                         <div class="jfn-caption mt-1">
                             <?= esc(lang('Common.settings.pin_last_updated')) ?>
                             <span class="jfn-mono"><?= formatDisplayWib(! empty($user['pin_set_at']) ? (string) $user['pin_set_at'] : null, 'd/m/Y H:i', '—') ?></span>
@@ -587,13 +402,13 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
             </div>
 
             <?php if ($totpActive): ?>
-                <div class="jfn-settings-row" style="background: var(--jfn-green-bg); border-color: var(--jfn-green-border);">
+                <div class="jfn-settings-row ux-bg-jfn-green-bg ux-bdc-jfn-green-border" >
                     <div class="d-flex align-items-center gap-3 min-w-0">
-                        <span class="jfn-settings-icon-box" style="color: var(--jfn-green-text); border-color: var(--jfn-green-border);" aria-hidden="true">
+                        <span class="jfn-settings-icon-box ux-c-jfn-green-text ux-bdc-jfn-green-border" aria-hidden="true">
                             <i class="bi bi-shield-check"></i>
                         </span>
                         <div>
-                            <div class="fw-semibold" style="color: var(--jfn-green-text);"><?= esc(lang('Common.settings.totp_protecting')) ?></div>
+                            <div class="fw-semibold ux-c-jfn-green-text" ><?= esc(lang('Common.settings.totp_protecting')) ?></div>
                             <div class="jfn-caption mt-1">
                                 <?= esc(lang('Common.settings.totp_enabled_at')) ?> <span class="jfn-mono"><?= formatDisplayWib((string) $user['totp_enabled_at'], 'd/m/Y H:i', '—') ?></span>
                             </div>
@@ -612,7 +427,7 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                 <?php endif; ?>
 
             <?php elseif ($enrollment !== null): ?>
-                <div class="jfn-settings-row d-block" style="background: var(--bg-surface);">
+                <div class="jfn-settings-row d-block ux-bg-bg-surface" >
                     <div class="row g-3 align-items-center">
                         <div class="col-md-5 text-center">
                             <div class="p-3 rounded border jfn-qr-surface d-inline-block">
@@ -633,8 +448,8 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
 
                             <div
                                 id="totpEnrollTimerBox"
-                                class="p-2 px-3 rounded border mb-3"
-                                style="background: var(--badge-warning-bg); border-color: var(--badge-warning-border) !important; font-size: 0.86rem; color: var(--badge-warning-text);"
+                                class="p-2 px-3 rounded border mb-3 ux-bg-badge-warning-bg ux-bdc-badge-warning-border--important ux-fs-0-86rem ux-c-badge-warning-text"
+                                
                                 data-server-now="<?= (int) ($enrollment['server_now_unix'] ?? $totpTiming['server_now_unix']) ?>"
                                 data-period="<?= (int) ($enrollment['totp_period_seconds'] ?? 30) ?>"
                                 data-period-remaining="<?= (int) ($enrollment['totp_period_remaining_seconds'] ?? $totpTiming['totp_period_remaining_seconds']) ?>"
@@ -648,7 +463,7 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                             </div>
 
                             <div id="totpEnrollFeedback" class="jfn-alert jfn-alert-danger d-none mb-2" role="alert" aria-live="polite"></div>
-                            <div id="totpEnrollConnStatus" class="jfn-caption mb-2 d-none" style="color: var(--badge-warning-text);" aria-live="polite"></div>
+                            <div id="totpEnrollConnStatus" class="jfn-caption mb-2 d-none ux-c-badge-warning-text" aria-live="polite"></div>
 
                             <form id="formConfirmTotp" method="post" action="<?= site_url('account/security/totp/confirm') ?>">
                                 <?= csrf_field() ?>
@@ -697,7 +512,7 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                             <i class="bi bi-shield"></i>
                         </span>
                         <div>
-                            <div class="fw-semibold" style="color: var(--text-primary);"><?= esc(lang('Common.settings.totp_enable_title')) ?></div>
+                            <div class="fw-semibold ux-c-text-primary" ><?= esc(lang('Common.settings.totp_enable_title')) ?></div>
                             <div class="jfn-caption mt-1"><?= esc(lang('Common.settings.totp_enable_desc')) ?></div>
                         </div>
                     </div>
@@ -738,7 +553,7 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                         <i class="bi bi-lock"></i>
                     </span>
                     <div>
-                        <label class="fw-semibold mb-0" for="lockScreenSwitch" style="color: var(--text-primary); cursor: pointer;">
+                        <label class="fw-semibold mb-0 ux-c-text-primary ux-cursor-pointer" for="lockScreenSwitch" >
                             <?= esc($lockScreenEnabled ? lang('Common.settings.lock_enabled_label') : lang('Common.settings.lock_disabled_label')) ?>
                         </label>
                         <div class="jfn-caption mt-1">
@@ -798,7 +613,7 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                             <i class="bi bi-life-preserver"></i>
                         </span>
                         <div>
-                            <div class="fw-semibold" style="color: var(--text-primary);"><?= esc(lang('Common.settings.recovery_update_title')) ?></div>
+                            <div class="fw-semibold ux-c-text-primary" ><?= esc(lang('Common.settings.recovery_update_title')) ?></div>
                             <div class="jfn-caption mt-1"><?= esc(lang('Common.settings.recovery_update_desc')) ?></div>
                         </div>
                     </div>
@@ -818,21 +633,21 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
 </div>
 
 <div class="modal fade" id="changePinModal" tabindex="-1" aria-labelledby="changePinModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
-        <div class="modal-content jfn-modal" style="border-radius: 18px;">
+    <div class="modal-dialog modal-dialog-centered ux-maxw-440px" >
+        <div class="modal-content jfn-modal ux-r-18px" >
             <form id="changePinForm" method="post" action="<?= site_url('account/security/pin') ?>" novalidate>
                 <?= csrf_field() ?>
                 <div class="modal-header border-0 pb-0 pt-4 px-4">
                     <div class="w-100 text-center position-relative">
                         <button type="button" class="btn-close position-absolute end-0 top-0" data-bs-dismiss="modal" aria-label="<?= esc(lang('Common.actions.close'), 'attr') ?>"></button>
                         <div class="d-inline-flex align-items-center gap-2 mb-2">
-                            <img src="<?= base_url('assets/img/logo-snack-kentang.png') ?>" alt="Logo PT Jatim Food Nusantara" width="32" height="32" style="object-fit: contain; border: 0; box-shadow: none; background: transparent;">
+                            <img src="<?= base_url('assets/img/logo-snack-kentang.png') ?>" alt="Logo PT Jatim Food Nusantara" width="32" height="32" class="ux-object-fit-contain ux-bd-0 ux-box-shadow-none ux-bg-transparent">
                             <div class="text-start lh-sm">
-                                <div class="fw-bold" style="font-size: 0.85rem; color: var(--text-primary);"><?= esc(lang('Common.app.company')) ?></div>
-                                <div style="font-size: 0.72rem; color: var(--accent-primary); font-weight: 600;"><?= esc(lang('Common.settings.pin_modal_brand_sub')) ?></div>
+                                <div class="fw-semibold ux-fs-0-85rem ux-c-text-primary" ><?= esc(lang('Common.app.company')) ?></div>
+                                <div class="ux-fs-0-72rem ux-c-accent-primary fw-semibold"><?= esc(lang('Common.settings.pin_modal_brand_sub')) ?></div>
                             </div>
                         </div>
-                        <h2 class="modal-title fw-bold mb-1" id="changePinModalLabel" style="font-size: 1.35rem; color: var(--text-primary);"><?= esc($hasPin ? lang('Common.settings.pin_modal_change_title') : lang('Common.settings.pin_modal_setup_title')) ?></h2>
+                        <h2 class="modal-title fw-semibold mb-1 ux-fs-1-35rem ux-c-text-primary" id="changePinModalLabel" ><?= esc($hasPin ? lang('Common.settings.pin_modal_change_title') : lang('Common.settings.pin_modal_setup_title')) ?></h2>
                         <div class="jfn-caption"><?= esc(lang('Common.labels.account')) ?>: <?= esc((string) ($user['full_name'] ?? '')) ?> (<?= esc((string) ($user['username'] ?? '')) ?>)</div>
                     </div>
                 </div>
@@ -888,7 +703,7 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                         <?= esc(lang('Common.settings.pin_save_btn')) ?>
                     </button>
                     <div class="text-center mt-2">
-                        <button type="button" class="btn-jfn-ghost btn-jfn-sm" style="color: var(--accent-primary);" data-bs-dismiss="modal"><?= esc(lang('Common.actions.cancel')) ?></button>
+                        <button type="button" class="btn-jfn-ghost btn-jfn-sm ux-c-accent-primary" data-bs-dismiss="modal"><?= esc(lang('Common.actions.cancel')) ?></button>
                     </div>
                 </div>
             </form>

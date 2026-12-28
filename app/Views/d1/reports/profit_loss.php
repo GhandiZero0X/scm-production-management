@@ -193,10 +193,10 @@ $lossCount      = (int) ($kpi['loss_count'] ?? 0);
                                 <div><?= number_format((float) $r['hpp_line'], 0, ',', '.') ?></div>
                                 <div class="jfn-caption">Rp <?= number_format((float) $r['hpp_unit'], 0, ',', '.') ?>/<?= esc((string) $r['unit_code']) ?></div>
                             </td>
-                            <td class="text-end jfn-mono fw-bold <?= $profit < 0 ? 'text-danger' : 'text-success' ?>">
+                            <td class="text-end jfn-mono fw-semibold <?= $profit < 0 ? 'text-danger' : 'text-success' ?>">
                                 <?= $profit < 0 ? '-' : '' ?><?= number_format(abs($profit), 0, ',', '.') ?>
                             </td>
-                            <td class="text-end jfn-mono <?= $margin < 0 ? 'text-danger fw-bold' : '' ?>">
+                            <td class="text-end jfn-mono <?= $margin < 0 ? 'text-danger fw-semibold' : '' ?>">
                                 <?= number_format($margin, 1, ',', '.') ?>%
                             </td>
                             <td class="jfn-nowrap">
@@ -208,7 +208,7 @@ $lossCount      = (int) ($kpi['loss_count'] ?? 0);
             </tbody>
             <?php if ($rows !== []): ?>
                 <tfoot>
-                    <tr class="fw-bold" style="background-color: var(--jfn-surface-subtle);">
+                    <tr class="fw-semibold ux-bg-jfn-surface-subtle-3616e" >
                         <td colspan="5"><?= esc(lang('Sales.reports.total_rows', ['count' => count($rows)])) ?></td>
                         <td class="text-end jfn-mono"><?= number_format((float) ($kpi['total_qty_base'] ?? 0), 0, ',', '.') ?> PCS</td>
                         <td class="text-end jfn-mono">Rp <?= number_format((float) ($kpi['net_sales'] ?? 0), 0, ',', '.') ?></td>

@@ -266,7 +266,7 @@ $formConfig = [
                   <div class="jfn-caption mt-1"><?= esc((string) $dist['customer_name']) ?></div>
                 </td>
                 <td class="jfn-num"><?= esc($fmtQty((string) $dist['qty_open_before'])) ?></td>
-                <td class="jfn-num fw-bold text-success"><?= esc($fmtQty((string) $dist['qty_received'])) ?></td>
+                <td class="jfn-num fw-semibold text-success"><?= esc($fmtQty((string) $dist['qty_received'])) ?></td>
                 <td class="jfn-nowrap fw-semibold"><?= esc($unitCode) ?></td>
                 <td class="jfn-nowrap">
                   <?php if ($statusType === 'FULL'): ?>
@@ -310,8 +310,8 @@ $formConfig = [
     <section class="jfn-card mb-3">
       <div class="row g-3">
         <div class="col-12 col-md-6">
-          <label for="inputIrExpiredDate" class="form-label jfn-label jfn-required"><?= esc(lang('Warehouse.receipts.ir_form_exp_reject')) ?></label>
-          <input type="date" id="inputIrExpiredDate" name="expired_date" class="form-control" value="<?= esc((string) ($data['default_expired_date'] ?? '')) ?>" required>
+          <label for="inputIrExpiredDateReject" class="form-label jfn-label jfn-required"><?= esc(lang('Warehouse.receipts.ir_form_exp_reject')) ?></label>
+          <input type="date" id="inputIrExpiredDateReject" name="expired_date" class="form-control" value="<?= esc((string) ($data['default_expired_date'] ?? '')) ?>" required>
         </div>
       </div>
     </section>
@@ -345,7 +345,7 @@ $formConfig = [
                   <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.receipts.ir_form_defect_disp')) ?></span>
                 </div>
               </td>
-              <td class="jfn-num fw-bold text-danger"><?= esc($fmtQty($postableRej)) ?></td>
+              <td class="jfn-num fw-semibold text-danger"><?= esc($fmtQty($postableRej)) ?></td>
               <td class="jfn-nowrap fw-semibold"><?= esc($unitCode) ?></td>
               <td class="jfn-mono jfn-nowrap">WH-DEFECT</td>
               <td>
@@ -408,7 +408,7 @@ $formConfig = [
 
     <div class="jfn-card-footer">
       <a href="<?= site_url('warehouse/receipts?tab=ir_queue') ?>" class="btn-jfn-secondary"><?= esc(lang('Common.actions.cancel')) ?></a>
-      <button type="submit" id="btnPostIrReceipt" class="btn-jfn-primary" style="min-height: 46px; padding: 0 24px;">
+      <button type="submit" id="btnPostIrReceipt" class="btn-jfn-primary ux-minh-46px ux-p-0-24px">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="20 6 9 17 4 12"/>
         </svg>
@@ -437,15 +437,15 @@ $formConfig = [
           <div class="row g-2">
             <div class="col-12 col-sm-4">
               <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.modal_so_order')) ?></div>
-              <div class="jfn-kv-value fw-bold" id="modalMetricOrder">-</div>
+              <div class="jfn-kv-value fw-semibold" id="modalMetricOrder">-</div>
             </div>
             <div class="col-12 col-sm-4">
               <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.modal_so_alloc')) ?></div>
-              <div class="jfn-kv-value fw-bold" id="modalMetricAlloc">-</div>
+              <div class="jfn-kv-value fw-semibold" id="modalMetricAlloc">-</div>
             </div>
             <div class="col-12 col-sm-4">
               <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.modal_so_fulfill')) ?></div>
-              <div class="jfn-kv-value fw-bold" id="modalMetricFulfill">-</div>
+              <div class="jfn-kv-value fw-semibold" id="modalMetricFulfill">-</div>
             </div>
           </div>
         </div>

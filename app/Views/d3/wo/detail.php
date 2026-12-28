@@ -110,7 +110,7 @@ if ($canProductionManage && ! empty($userName) && ($metaOperator === '-' || $met
       &larr; <?= esc(lang('Production.wo.back_to_list')) ?>
     </a>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <span class="jfn-mono fw-bold px-3 py-1 rounded" style="background: var(--badge-warning-bg); color: var(--badge-warning-text); font-size: 1.15rem; border: 1px solid var(--badge-warning-border);">
+      <span class="jfn-mono fw-semibold px-3 py-1 rounded ux-bg-badge-warning-bg ux-c-badge-warning-text ux-fs-1-15rem ux-bd-1px-solid-badge-warning-border" >
         <?= esc($wo['wo_number']) ?>
       </span>
       <span class="jfn-chip <?= $wo['status'] === 'Completed' && ($wo['qc_status'] ?? '') === 'LULUS' ? 'jfn-chip-green' : ($wo['status'] === 'Rework' ? 'jfn-chip-red' : 'jfn-chip-amber') ?>"><?= esc($woBadgeText) ?></span>
@@ -252,7 +252,7 @@ foreach ($siblings as $s) {
     <?php else: ?>
       <div class="wo-step-card <?= $isCurrent ? 'is-current' : '' ?> <?= $isLocked ? 'is-locked' : $sibState ?>" <?= $isLocked ? 'title="' . esc(lang('Production.pro.locked_title', ['stage' => $prevType]), 'attr') . '"' : '' ?>>
     <?php endif; ?>
-      <div class="fw-bold small"><?= esc(\App\Modules\D3\Support\D3Presenter::stageLabel((string) $sib['wo_type'], (string) $sib['level_name'])) ?></div>
+      <div class="fw-semibold small"><?= esc(\App\Modules\D3\Support\D3Presenter::stageLabel((string) $sib['wo_type'], (string) $sib['level_name'])) ?></div>
       <?php
       $sibStatusText = (string) ($sib['display_status'] ?? $woStatusLabel((string) $sib['status']));
       $sibQcText = (string) $qcStatusLabel((string) $sib['qc_status'], (string) $sib['status']);
@@ -646,7 +646,7 @@ foreach ($siblings as $s) {
                 <td class="jfn-num fw-semibold"><?= esc($fmtNum($jExpected, 2)) ?> <?= esc($j['unit_code']) ?></td>
                 <td class="d3-col-110"><input class="form-control form-control-sm text-end meter-start<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Meter awal <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_start]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mStart, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>></td>
                 <td class="d3-col-110"><input class="form-control form-control-sm text-end meter-end<?= $canExecute ? '' : ' d3-locked-control' ?>" aria-label="Meter akhir <?= esc($j['item_name'], 'attr') ?>" name="jasa[<?= (int) $j['id'] ?>][meter_end]" type="number" min="0" step="0.01" data-d3-decimals="2" value="<?= esc((string) $mEnd, 'attr') ?>" <?= $canExecute ? '' : $lockedAttrs ?>></td>
-                <td class="jfn-num jasa-used<?= $jOver ? ' text-danger fw-bold' : '' ?>"><?= esc($fmtNum($initUsed, 2)) ?> <?= esc($j['unit_code']) ?></td>
+                <td class="jfn-num jasa-used<?= $jOver ? ' text-danger fw-semibold' : '' ?>"><?= esc($fmtNum($initUsed, 2)) ?> <?= esc($j['unit_code']) ?></td>
                 <?php if (! empty($canViewFinancials)): ?><td class="jfn-num d3-money"><?= esc($fmtRp($j['standard_cost_snapshot'] ?? 0)) ?></td>
                 <td class="jfn-num d3-money fw-semibold jasa-sub"><?= esc($fmtRp($initSub)) ?></td><?php endif; ?>
               </tr>

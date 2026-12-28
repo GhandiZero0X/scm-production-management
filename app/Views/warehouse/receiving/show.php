@@ -99,7 +99,7 @@ $ageChip = static function (?string $ageStatus): array {
   </div>
 
   <?php if (! empty($receiving['notes'])): ?>
-    <div class="mt-3 p-3 border" style="background-color: var(--bg-surface-alt); border-color: var(--jfn-border) !important; border-radius: 4px;">
+    <div class="mt-3 p-3 border ux-bg-bg-surface-alt ux-bdc-jfn-border--important ux-r-4px">
       <span class="jfn-caption fw-semibold"><?= esc(lang('Warehouse.receiving.show_notes_label')) ?></span>
       <span><?= esc($receiving['notes']) ?></span>
     </div>

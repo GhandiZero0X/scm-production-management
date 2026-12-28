@@ -195,7 +195,7 @@ $oldIsActive = old('is_active') !== null
 
         <div class="row g-3">
             <div class="col-md-4">
-                <div class="p-3 rounded border h-100" style="background: var(--jfn-surface-subtle);">
+                <div class="p-3 rounded border h-100 ux-bg-jfn-surface-subtle" >
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="jfn-kv-label"><?= esc(lang('Common.settings.pin_heading')) ?></span>
                         <?php if ($hasPin): ?>
@@ -211,7 +211,7 @@ $oldIsActive = old('is_active') !== null
             </div>
 
             <div class="col-md-4">
-                <div class="p-3 rounded border h-100" style="background: var(--jfn-surface-subtle);">
+                <div class="p-3 rounded border h-100 ux-bg-jfn-surface-subtle" >
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="jfn-kv-label">Authenticator (TOTP)</span>
                         <?php if ($totpActive): ?>
@@ -239,7 +239,7 @@ $oldIsActive = old('is_active') !== null
             </div>
 
             <div class="col-md-4">
-                <div class="p-3 rounded border h-100" style="background: var(--jfn-surface-subtle);">
+                <div class="p-3 rounded border h-100 ux-bg-jfn-surface-subtle" >
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="jfn-kv-label"><?= esc(lang('Admin.users.lockout_label')) ?></span>
                         <?php if ($isLocked): ?>
@@ -267,7 +267,7 @@ $oldIsActive = old('is_active') !== null
         </div>
 
         <?php if ($targetIsAdminMaster): ?>
-            <div class="p-3 rounded border mt-3" style="background: var(--jfn-surface-subtle);">
+            <div class="p-3 rounded border mt-3 ux-bg-jfn-surface-subtle" >
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     <div>
                         <span class="jfn-kv-label"><?= esc(lang('Admin.users.recovery_admin_label')) ?></span>

@@ -206,7 +206,7 @@ $qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
               <?php endif; ?>
             </td>
             <td class="jfn-nowrap"><?= esc($fmtDate((string) $item['expired_date'])) ?></td>
-            <td class="jfn-num fw-bold text-success"><?= esc($fmtQty((string) $item['qty_received'])) ?></td>
+            <td class="jfn-num fw-semibold text-success"><?= esc($fmtQty((string) $item['qty_received'])) ?></td>
             <td class="jfn-num text-secondary">0,00</td>
             <td class="jfn-nowrap fw-semibold"><?= esc((string) ($item['unit_code'] ?? 'PCS')) ?></td>
           </tr>
@@ -220,7 +220,7 @@ $qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
       <?php if ($holdReceipt !== null): ?>
         <span>
           <?= esc(lang('Warehouse.receipts.ir_show_hold_resolved', ['qty' => $fmtQty($qtyHold), 'unit' => (string) ($receipt['unit_code'] ?? 'PCS')])) ?>
-          <a href="<?= site_url('warehouse/receipts/ir/' . (int) $holdReceipt['id']) ?>" class="fw-bold jfn-mono">
+          <a href="<?= site_url('warehouse/receipts/ir/' . (int) $holdReceipt['id']) ?>" class="fw-semibold jfn-mono">
             <?= esc((string) $holdReceipt['ir_receipt_number']) ?>
           </a>.
         </span>

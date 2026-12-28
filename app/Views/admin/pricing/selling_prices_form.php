@@ -102,15 +102,15 @@ $isActive       = $isEdit ? ! empty($record['is_active']) : true;
             <div class="row g-3">
                 <div class="col-md-4">
                     <div class="jfn-caption"><?= esc(lang('Admin.pricing.selling_sim_hpp_label')) ?></div>
-                    <div class="fs-6 fw-bold jfn-num" id="simHppText"><?= esc(lang('Admin.pricing.selling_sim_loading')) ?></div>
+                    <div class="fs-6 fw-semibold jfn-num" id="simHppText"><?= esc(lang('Admin.pricing.selling_sim_loading')) ?></div>
                 </div>
                 <div class="col-md-4">
                     <div class="jfn-caption" id="simFloorLabel"><?= esc(lang('Admin.pricing.selling_sim_floor_label')) ?></div>
-                    <div class="fs-6 fw-bold jfn-num" id="simFloorText">—</div>
+                    <div class="fs-6 fw-semibold jfn-num" id="simFloorText">—</div>
                 </div>
                 <div class="col-md-4">
                     <div class="jfn-caption" id="simNormalLabel"><?= esc(lang('Admin.pricing.selling_sim_normal_label')) ?></div>
-                    <div class="fs-6 fw-bold text-success jfn-num" id="simNormalText">—</div>
+                    <div class="fs-6 fw-semibold text-success jfn-num" id="simNormalText">—</div>
                 </div>
             </div>
         </div>

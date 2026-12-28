@@ -56,7 +56,7 @@ $oldAct    = is_bool($oldActRaw)
         <div class="row g-3">
             <div class="col-md-6">
                 <label for="code" class="form-label jfn-label"><?= esc(lang('Admin.units.label_code')) ?> <span class="text-danger">*</span></label>
-                <input type="text" id="code" name="code" class="form-control jfn-mono text-uppercase <?= isset($errors['code']) ? 'is-invalid' : '' ?>"
+                <input type="text" id="code" name="code" class="form-control jfn-mono  <?= isset($errors['code']) ? 'is-invalid' : '' ?>"
                     value="<?= esc($oldCode) ?>" maxlength="20" required placeholder="<?= esc(lang('Admin.units.ph_code'), 'attr') ?>">
                 <div class="form-text"><?= esc(lang('Admin.units.code_hint')) ?></div>
             </div>

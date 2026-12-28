@@ -19,8 +19,10 @@
     // 1. Index Filter Date-Range Guard (VAL-091)
     // -------------------------------------------------------------------------
     const filterForm = document.getElementById('receiptFilterForm');
-    const startInp = document.getElementById('receiptStartDate');
-    const endInp = document.getElementById('receiptEndDate');
+    const startInp = document.getElementById('receiptStartDate')
+      || document.getElementById('receiptStartDateReturn');
+    const endInp = document.getElementById('receiptEndDate')
+      || document.getElementById('receiptEndDateReturn');
     const idxI18nEl = document.getElementById('receiptIndexI18n');
     let idxI18n = { dateRangeError: 'Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.' };
     if (idxI18nEl) {
@@ -83,7 +85,8 @@
 
     const previewBody = document.getElementById('irMutationPreviewBody');
     const receiptDateInp = document.getElementById('inputIrReceiptDate');
-    const expiredDateInp = document.getElementById('inputIrExpiredDate');
+    const expiredDateInp = document.getElementById('inputIrExpiredDate')
+      || document.getElementById('inputIrExpiredDateReject');
     const defectSelect = document.getElementById('selectDefectLocation');
     const submitBtn = document.getElementById('btnPostIrReceipt');
 

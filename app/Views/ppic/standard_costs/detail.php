@@ -124,7 +124,7 @@ $isActive  = ! empty($detail['is_active']);
                         ?>
                         <tr class="<?= (int) $row['id'] === (int) $detail['id'] ? 'is-selected' : '' ?>">
                             <td class="jfn-num jfn-nowrap"><?= esc(formatDisplayWib((string) $row['effective_date'], 'd/m/Y', '-')) ?></td>
-                            <td class="jfn-num fw-bold jfn-nowrap">Rp <?= esc(number_format((float) $row['standard_cost'], 2, ',', '.')) ?></td>
+                            <td class="jfn-num fw-semibold jfn-nowrap">Rp <?= esc(number_format((float) $row['standard_cost'], 2, ',', '.')) ?></td>
                             <td class="jfn-num jfn-nowrap"><?= $deltaHtml ?></td>
                             <td class="jfn-nowrap"><?= esc(\App\Modules\D3\Support\D3Presenter::dateTimeSeconds($row['updated_at'] ?? null)) ?><div class="jfn-caption"><?= esc(lang('Admin.standard_costs.by_actor', ['actor' => (string) ($row['actor_name'] ?? '-')])) ?></div></td>
                             <td class="jfn-nowrap">

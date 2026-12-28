@@ -153,7 +153,7 @@ $selectedIds  = is_array($oldPermInput)
 
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top">
             <div class="d-flex align-items-center gap-2 flex-wrap">
-                <input type="text" id="permSearchInput" class="form-control form-control-sm" style="width: 260px;" placeholder="<?= esc(lang('Admin.roles.search_perm_ph'), 'attr') ?>">
+                <input type="text" id="permSearchInput" class="form-control form-control-sm ux-w-260px" placeholder="<?= esc(lang('Admin.roles.search_perm_ph'), 'attr') ?>">
                 <span class="jfn-chip jfn-chip-amber" id="selectedCountBadge">
                     <?= esc(lang('Admin.roles.global_selected_count', ['checked' => count($selectedIds), 'total' => $totalPerms])) ?>
                 </span>
@@ -172,7 +172,7 @@ $selectedIds  = is_array($oldPermInput)
                     <h3 class="jfn-h3 mb-0"><?= esc((string) ($group['label'] ?? '')) ?></h3>
                     <span class="jfn-chip jfn-chip-green js-group-counter"><?= esc(lang('Admin.roles.group_selected_count', ['checked' => 0, 'total' => count($group['items'])])) ?></span>
                 </div>
-                <label class="form-check m-0 d-flex align-items-center gap-2" style="cursor: pointer;">
+                <label class="form-check m-0 d-flex align-items-center gap-2 ux-cursor-pointer" >
                     <input type="checkbox" class="form-check-input js-group-select-all">
                     <span class="fw-semibold small"><?= esc(lang('Common.actions.select_all')) ?></span>
                 </label>

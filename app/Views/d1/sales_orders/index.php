@@ -47,7 +47,7 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
         </div>
         <div class="d-flex flex-column gap-2">
             <?php foreach ($creditHeldDrafts as $ch): ?>
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 border rounded" style="background: var(--badge-warning-bg);">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 border rounded ux-bg-badge-warning-bg" >
                     <div>
                         <span class="jfn-doc-pill jfn-doc-so me-2"><?= esc($ch['so_number']) ?></span>
                         <strong><?= esc($ch['customer_name']) ?></strong>
@@ -187,7 +187,7 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
                                 <div class="fw-semibold"><?= number_format((float) ($qs['ordered_unit'] ?? 0), 0, ',', '.') ?> <?= esc((string) ($qs['unit_code'] ?? 'PCS')) ?></div>
                                 <span class="jfn-so-submeta"><?= number_format($ordBase, 0, ',', '.') ?> PCS</span>
                             </td>
-                            <td class="jfn-num fw-bold jfn-mono">Rp <?= number_format((float) ($ord['net_amount'] ?? $ord['total_amount'] ?? 0), 0, ',', '.') ?></td>
+                            <td class="jfn-num fw-semibold jfn-mono">Rp <?= number_format((float) ($ord['net_amount'] ?? $ord['total_amount'] ?? 0), 0, ',', '.') ?></td>
                             <td class="jfn-nowrap">
                                 <?php if ($soType === 'REJECT'): ?>
                                     <span class="text-muted">—</span>
@@ -216,13 +216,13 @@ $creditHeldDrafts = isset($creditHeldDrafts) && is_array($creditHeldDrafts) ? $c
                                 ?>
                                 <span class="jfn-chip <?= $stClass ?>"><?= esc($status) ?></span>
                             </td>
-                            <td style="min-width:130px;">
-                                <div class="fw-semibold jfn-mono" style="font-size: 14px;">
+                            <td class="ux-minw-130px">
+                                <div class="fw-semibold jfn-mono ux-fs-14px" >
                                     <?= number_format((float) ($qs['delivered_unit'] ?? 0), 0, ',', '.') ?> / <?= number_format((float) ($qs['ordered_unit'] ?? 0), 0, ',', '.') ?> <?= esc((string) ($qs['unit_code'] ?? 'PCS')) ?>
                                 </div>
                                 <div class="jfn-so-submeta mb-1"><?= number_format($delBase, 0, ',', '.') ?> / <?= number_format($ordBase, 0, ',', '.') ?> PCS</div>
                                 <div class="jfn-progress">
-                                    <div class="jfn-progress-bar" style="width:<?= $pct ?>%;"></div>
+                                    <div class="jfn-progress-bar ux-dyn-width" style="--u-width:<?= $pct ?>%"></div>
                                 </div>
                             </td>
                             <td class="text-end jfn-nowrap">

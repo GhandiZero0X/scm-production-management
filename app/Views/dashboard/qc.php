@@ -40,9 +40,9 @@ $donut = array_merge([
 $defects = array_merge([
     'total_cases' => 17,
     'items'       => [
-        ['label' => lang('QualityLogistics.dashboard.qc_defect_moisture'), 'pct' => 44, 'color' => '#B91C1C'],
-        ['label' => lang('QualityLogistics.dashboard.qc_defect_weight'),   'pct' => 31, 'color' => '#E07A15'],
-        ['label' => lang('QualityLogistics.dashboard.qc_defect_seal'),     'pct' => 25, 'color' => '#334155'],
+        ['label' => lang('QualityLogistics.dashboard.qc_defect_moisture'), 'pct' => 44, 'color' => 'var(--chart-danger)'],
+        ['label' => lang('QualityLogistics.dashboard.qc_defect_weight'),   'pct' => 31, 'color' => 'var(--chart-accent)'],
+        ['label' => lang('QualityLogistics.dashboard.qc_defect_seal'),     'pct' => 25, 'color' => 'var(--text-secondary)'],
     ],
 ], is_array($defects ?? null) ? $defects : []);
 
@@ -53,11 +53,11 @@ $queues = $queues ?? [
 ];
 
 $linePassRates = $linePassRates ?? [
-    ['code' => 'WO L1',  'desc' => lang('QualityLogistics.dashboard.qc_line_desc_l1'),  'pct' => 88.0, 'color' => '#F9B115'],
-    ['code' => 'WO L2',  'desc' => lang('QualityLogistics.dashboard.qc_line_desc_l2'),  'pct' => 96.0, 'color' => '#15803D'],
-    ['code' => 'WO L3',  'desc' => lang('QualityLogistics.dashboard.qc_line_desc_l3'),  'pct' => 92.5, 'color' => '#15803D'],
-    ['code' => 'IR PRO', 'desc' => lang('QualityLogistics.dashboard.qc_line_desc_ir'),  'pct' => 95.0, 'color' => '#15803D'],
-    ['code' => 'IRR',    'desc' => lang('QualityLogistics.dashboard.qc_line_desc_irr'), 'pct' => 78.0, 'color' => '#E07A15'],
+    ['code' => 'WO L1',  'desc' => lang('QualityLogistics.dashboard.qc_line_desc_l1'),  'pct' => 88.0, 'color' => 'var(--chart-accent-soft)'],
+    ['code' => 'WO L2',  'desc' => lang('QualityLogistics.dashboard.qc_line_desc_l2'),  'pct' => 96.0, 'color' => 'var(--chart-success)'],
+    ['code' => 'WO L3',  'desc' => lang('QualityLogistics.dashboard.qc_line_desc_l3'),  'pct' => 92.5, 'color' => 'var(--chart-success)'],
+    ['code' => 'IR PRO', 'desc' => lang('QualityLogistics.dashboard.qc_line_desc_ir'),  'pct' => 95.0, 'color' => 'var(--chart-success)'],
+    ['code' => 'IRR',    'desc' => lang('QualityLogistics.dashboard.qc_line_desc_irr'), 'pct' => 78.0, 'color' => 'var(--chart-accent)'],
 ];
 
 $summaryStrip = array_merge([
@@ -147,7 +147,7 @@ $failOffset    = -($passDash + $holdDash);
     <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
       <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
         <div>
-          <h2 class="h6 fw-bold mb-1"><?= esc(lang('QualityLogistics.dashboard.qc_trend_title')) ?></h2>
+          <h2 class="h6 fw-semibold mb-1"><?= esc(lang('QualityLogistics.dashboard.qc_trend_title')) ?></h2>
           <p id="qcTrendSubtitle" class="text-muted small mb-0">
             <?= esc(lang('QualityLogistics.dashboard.qc_trend_subtitle_default')) ?>
           </p>
@@ -160,11 +160,11 @@ $failOffset    = -($passDash + $holdDash);
 
       <div class="d-flex align-items-center gap-4 small text-muted">
         <span class="d-inline-flex align-items-center gap-2">
-          <span class="qcd-legend-dot" style="background:#15803D;"></span>
+          <span class="qcd-legend-dot ux-bg-chart-success-5712f" ></span>
           <span><?= esc(lang('QualityLogistics.dashboard.qc_legend_pass')) ?></span>
         </span>
         <span class="d-inline-flex align-items-center gap-2">
-          <span class="qcd-legend-dot" style="background:#E07A15;"></span>
+          <span class="qcd-legend-dot ux-bg-accent-primary-4f6e0" ></span>
           <span><?= esc(lang('QualityLogistics.dashboard.qc_legend_fail')) ?></span>
         </span>
       </div>
@@ -178,45 +178,45 @@ $failOffset    = -($passDash + $holdDash);
   <!-- Right Card: Dual Visual Card -->
   <div class="col-xl-5">
     <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
-      <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.dashboard.qc_proportion_title')) ?></h2>
+      <h2 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.dashboard.qc_proportion_title')) ?></h2>
 
       <!-- Top Section: QC Status Donut + Legend -->
       <div>
         <div class="fw-semibold small text-dark mb-2"><?= esc(lang('QualityLogistics.dashboard.qc_status_period_title', ['period' => (string) $donut['period_label']])) ?></div>
         <div class="d-flex align-items-center gap-4">
           <svg width="128" height="128" viewBox="0 0 128 128" class="flex-shrink-0" role="img" aria-label="<?= esc(lang('QualityLogistics.dashboard.qc_donut_aria'), 'attr') ?>">
-            <circle cx="64" cy="64" r="46" fill="none" stroke="#F6F4EF" stroke-width="18"></circle>
-            <circle cx="64" cy="64" r="46" fill="none" stroke="#15803D" stroke-width="18"
+            <circle cx="64" cy="64" r="46" fill="none" class="ux-stroke-track" stroke-width="18"></circle>
+            <circle cx="64" cy="64" r="46" fill="none" class="ux-stroke-success" stroke-width="18"
                     stroke-dasharray="<?= $passDash ?> <?= round($circumference, 2) ?>"
                     stroke-dashoffset="0" transform="rotate(-90 64 64)"></circle>
-            <circle cx="64" cy="64" r="46" fill="none" stroke="#F9B115" stroke-width="18"
+            <circle cx="64" cy="64" r="46" fill="none" class="ux-stroke-accent-soft" stroke-width="18"
                     stroke-dasharray="<?= $holdDash ?> <?= round($circumference, 2) ?>"
                     stroke-dashoffset="<?= $holdOffset ?>" transform="rotate(-90 64 64)"></circle>
-            <circle cx="64" cy="64" r="46" fill="none" stroke="#B91C1C" stroke-width="18"
+            <circle cx="64" cy="64" r="46" fill="none" class="ux-stroke-danger" stroke-width="18"
                     stroke-dasharray="<?= $failDash ?> <?= round($circumference, 2) ?>"
                     stroke-dashoffset="<?= $failOffset ?>" transform="rotate(-90 64 64)"></circle>
-            <text x="64" y="62" text-anchor="middle" font-size="20" font-weight="700" fill="#2B2622" font-family="Plus Jakarta Sans, sans-serif"><?= (int) $donut['total_docs'] ?></text>
-            <text x="64" y="77" text-anchor="middle" font-size="11" fill="#6B645C" font-family="Plus Jakarta Sans, sans-serif"><?= esc(lang('QualityLogistics.dashboard.qc_total_docs_label')) ?></text>
+            <text x="64" y="62" text-anchor="middle" font-size="20" font-weight="700" class="ux-fill-text" font-family="Plus Jakarta Sans, sans-serif"><?= (int) $donut['total_docs'] ?></text>
+            <text x="64" y="77" text-anchor="middle" font-size="11" class="ux-fill-muted" font-family="Plus Jakarta Sans, sans-serif"><?= esc(lang('QualityLogistics.dashboard.qc_total_docs_label')) ?></text>
           </svg>
 
           <div class="flex-grow-1 d-flex flex-column gap-2 small">
             <div class="d-flex justify-content-between align-items-center gap-2">
               <span class="d-inline-flex align-items-center gap-2 text-muted">
-                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#15803D;"></span>
+                <span class="qcd-legend-dot qcd-legend-dot--circle ux-bg-chart-success-5712f" ></span>
                 <span><?= esc(lang('QualityLogistics.dashboard.qc_legend_posted')) ?></span>
               </span>
               <span class="fw-semibold text-dark text-nowrap"><?= (int) $donut['passed_docs'] ?> <?= esc(lang('QualityLogistics.dashboard.qc_doc_short')) ?> (<?= (int) $donut['passed_pct'] ?>%)</span>
             </div>
             <div class="d-flex justify-content-between align-items-center gap-2">
               <span class="d-inline-flex align-items-center gap-2 text-muted">
-                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#F9B115;"></span>
+                <span class="qcd-legend-dot qcd-legend-dot--circle ux-bg-accent-primary-4f6e0" ></span>
                 <span><?= esc(lang('QualityLogistics.dashboard.qc_legend_hold_recheck')) ?></span>
               </span>
               <span class="fw-semibold text-dark text-nowrap"><?= (int) $donut['hold_docs'] ?> <?= esc(lang('QualityLogistics.dashboard.qc_doc_short')) ?> (<?= (int) $donut['hold_pct'] ?>%)</span>
             </div>
             <div class="d-flex justify-content-between align-items-center gap-2">
               <span class="d-inline-flex align-items-center gap-2 text-muted">
-                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background:#B91C1C;"></span>
+                <span class="qcd-legend-dot qcd-legend-dot--circle ux-bg-chart-danger-743b7" ></span>
                 <span><?= esc(lang('QualityLogistics.dashboard.qc_legend_rejected')) ?></span>
               </span>
               <span class="fw-semibold text-dark text-nowrap"><?= (int) $donut['failed_docs'] ?> <?= esc(lang('QualityLogistics.dashboard.qc_doc_short')) ?> (<?= (int) $donut['failed_pct'] ?>%)</span>
@@ -235,16 +235,16 @@ $failOffset    = -($passDash + $holdDash);
         <?php else : ?>
           <div class="qcd-stacked-bar mb-2" role="img" aria-label="<?= esc(lang('QualityLogistics.dashboard.qc_defects_bar_aria'), 'attr') ?>">
             <?php foreach ($defects['items'] as $dItem) : ?>
-              <div style="width: <?= (float) $dItem['pct'] ?>%; background: <?= esc($dItem['color']) ?>;"></div>
+              <div class="ux-dyn-width ux-dyn-background" style="--u-width:<?= (float) $dItem['pct'] ?>%; --u-background:<?= esc($dItem['color']) ?>"></div>
             <?php endforeach; ?>
           </div>
           <div class="row g-2 small">
             <?php foreach ($defects['items'] as $dItem) : ?>
               <div class="col-4 d-flex align-items-center gap-2">
-                <span class="qcd-legend-dot qcd-legend-dot--circle" style="background: <?= esc($dItem['color']) ?>;"></span>
+                <span class="qcd-legend-dot qcd-legend-dot--circle ux-dyn-background" style="--u-background:<?= esc($dItem['color']) ?>"></span>
                 <div class="text-truncate">
-                  <div class="text-muted text-truncate" style="font-size:11.5px;"><?= esc($dItem['label']) ?></div>
-                  <div class="fw-bold text-dark"><?= (int) $dItem['pct'] ?>%</div>
+                  <div class="text-muted text-truncate ux-fs-11-5px" ><?= esc($dItem['label']) ?></div>
+                  <div class="fw-semibold text-dark"><?= (int) $dItem['pct'] ?>%</div>
                 </div>
               </div>
             <?php endforeach; ?>
@@ -260,7 +260,7 @@ $failOffset    = -($passDash + $holdDash);
   <!-- Left Card: Antrean Operasional QC -->
   <div class="col-xl-6">
     <div class="jfn-card h-100 d-flex flex-column gap-3">
-      <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.dashboard.qc_queues_title')) ?></h2>
+      <h2 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.dashboard.qc_queues_title')) ?></h2>
       <div class="d-flex flex-column gap-2">
         <?php foreach ($queues as $q) : ?>
           <a href="<?= esc($q['url']) ?>" class="qcd-queue-link">
@@ -278,7 +278,7 @@ $failOffset    = -($passDash + $holdDash);
   <div class="col-xl-6">
     <div class="jfn-card h-100 d-flex flex-column justify-content-between gap-3">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h2 class="h6 fw-bold mb-0"><?= esc(lang('QualityLogistics.dashboard.qc_line_pass_title')) ?></h2>
+        <h2 class="h6 fw-semibold mb-0"><?= esc(lang('QualityLogistics.dashboard.qc_line_pass_title')) ?></h2>
         <span class="jfn-chip-info"><?= esc(lang('QualityLogistics.dashboard.qc_line_pass_badge', ['rate' => (string) $kpis['fpy_rate']])) ?></span>
       </div>
 
@@ -290,10 +290,10 @@ $failOffset    = -($passDash + $holdDash);
                 <strong class="font-monospace text-dark"><?= esc($lp['code']) ?></strong>
                 <span class="text-muted">• <?= esc($lp['desc']) ?></span>
               </span>
-              <span class="fw-bold text-dark text-nowrap"><?= number_format((float) $lp['pct'], 1, $decSep, $thoSep) ?>%</span>
+              <span class="fw-semibold text-dark text-nowrap"><?= number_format((float) $lp['pct'], 1, $decSep, $thoSep) ?>%</span>
             </div>
             <div class="qcd-progress-track">
-              <div class="qcd-progress-fill" style="width: <?= (float) $lp['pct'] ?>%; background: <?= esc($lp['color']) ?>;"></div>
+              <div class="qcd-progress-fill ux-dyn-width ux-dyn-background" style="--u-width:<?= (float) $lp['pct'] ?>%; --u-background:<?= esc($lp['color']) ?>"></div>
             </div>
           </div>
         <?php endforeach; ?>

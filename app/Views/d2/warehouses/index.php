@@ -92,8 +92,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
     $locCountKey   = $locCount === 1 ? 'Admin.warehouses.location_count_one' : 'Admin.warehouses.location_count';
     ?>
     <div class="col-12 col-md-6 col-xl-3">
-      <div class="jfn-kpi-card <?= $isSelected ? 'jfn-kpi-card--gold' : 'jfn-kpi-card--slate' ?> position-relative h-100 d-flex flex-column justify-content-between"
-        style="cursor: pointer; <?= $isSelected ? 'background-color: var(--jfn-row-selected); border-color: var(--jfn-primary); border-width: 2px;' : '' ?>">
+      <div class="jfn-kpi-card <?= $isSelected ? 'jfn-kpi-card--gold' : 'jfn-kpi-card--slate' ?> position-relative h-100 d-flex flex-column justify-content-between ux-cursor-pointer <?= $isSelected ? 'ux-selected' : '' ?>">
         <div>
           <div class="d-flex align-items-center justify-content-between gap-2">
             <a href="<?= site_url('master/warehouses') . '?warehouse_code=' . urlencode((string) $wh['code']) ?>"
@@ -101,7 +100,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
               aria-label="<?= esc(lang('Admin.warehouses.aria_select_warehouse', ['code' => (string) $wh['code'], 'name' => $whDisplayName]), 'attr') ?>">
               <span class="jfn-doc-pill jfn-doc-pro"><?= esc($wh['code']) ?></span>
             </a>
-            <div class="d-flex align-items-center gap-1 position-relative" style="z-index: 2;">
+            <div class="d-flex align-items-center gap-1 position-relative ux-z-2" >
               <?php if ($whActive): ?>
                 <span class="jfn-chip jfn-chip-green"><?= esc(lang('Admin.warehouses.status_active')) ?></span>
               <?php else: ?>
@@ -122,7 +121,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
             </div>
           </div>
 
-          <div class="fw-bold fs-6 mt-2" style="color: var(--jfn-text-primary);"><?= esc($whDisplayName) ?></div>
+          <div class="fw-semibold fs-6 mt-2 ux-c-jfn-text-primary"><?= esc($whDisplayName) ?></div>
         </div>
 
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top">
@@ -135,7 +134,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
             <?php endif; ?>
             <?php if ($canManage): ?>
               <?php if ($whActive): ?>
-                <span class="d-inline-block position-relative" style="z-index: 2;"
+                <span class="d-inline-block position-relative ux-z-2" 
                   <?= $canDeactWh ? '' : 'title="' . esc(lang('Admin.warehouses.tip_wh_cannot_deactivate'), 'attr') . '"' ?>>
                   <button type="button"
                     class="<?= $canDeactWh ? 'btn-jfn-danger-outline' : 'btn-jfn-secondary' ?> btn-jfn-sm js-toggle-warehouse"
@@ -148,8 +147,8 @@ $locations = $selectedWarehouse['locations'] ?? [];
                 </span>
               <?php else: ?>
                 <button type="button"
-                  class="btn-jfn-secondary btn-jfn-sm position-relative js-toggle-warehouse"
-                  style="z-index: 2;"
+                  class="btn-jfn-secondary btn-jfn-sm position-relative js-toggle-warehouse ux-z-2"
+                  
                   data-id="<?= (int) $wh['warehouse_id'] ?>"
                   data-code="<?= esc($wh['code']) ?>"
                   data-next-active="1">
@@ -174,13 +173,13 @@ $locations = $selectedWarehouse['locations'] ?? [];
       <div class="jfn-caption"><?= esc(lang('Admin.warehouses.loc_list_subtitle')) ?></div>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <input type="text" id="locSearchInput" class="form-control" style="width: 240px;" placeholder="<?= esc(lang('Admin.warehouses.search_loc_ph'), 'attr') ?>">
-      <select id="locStatusFilter" class="form-select" style="width: 170px;" data-jfn-native aria-label="<?= esc(lang('Admin.warehouses.filter_loc_status_aria'), 'attr') ?>">
+      <input type="text" id="locSearchInput" class="form-control ux-w-240px" placeholder="<?= esc(lang('Admin.warehouses.search_loc_ph'), 'attr') ?>">
+      <select id="locStatusFilter" class="form-select ux-w-170px" data-jfn-native aria-label="<?= esc(lang('Admin.warehouses.filter_loc_status_aria'), 'attr') ?>">
         <option value="all" selected><?= esc(lang('Admin.warehouses.all_status')) ?></option>
         <option value="active"><?= esc(lang('Admin.warehouses.status_active')) ?></option>
         <option value="inactive"><?= esc(lang('Admin.warehouses.status_inactive')) ?></option>
       </select>
-      <select id="locStockFilter" class="form-select" style="width: 195px;" data-jfn-native aria-label="<?= esc(lang('Admin.warehouses.filter_loc_stock_aria'), 'attr') ?>">
+      <select id="locStockFilter" class="form-select ux-w-195px" data-jfn-native aria-label="<?= esc(lang('Admin.warehouses.filter_loc_stock_aria'), 'attr') ?>">
         <option value="all" selected><?= esc(lang('Admin.warehouses.all_stock_status')) ?></option>
         <option value="stocked"><?= esc(lang('Admin.warehouses.status_stocked')) ?></option>
         <option value="empty"><?= esc(lang('Admin.warehouses.status_empty')) ?></option>
@@ -563,7 +562,7 @@ $locations = $selectedWarehouse['locations'] ?? [];
                 <td class="jfn-nowrap">${allocHtml}</td>
                 <td class="jfn-num fw-semibold text-success">${JfnERP.escapeHtml(fmtQty(row.qty_in))}</td>
                 <td class="jfn-num fw-semibold text-danger">${JfnERP.escapeHtml(fmtQty(row.qty_out))}</td>
-                <td class="jfn-num fw-bold">${JfnERP.escapeHtml(fmtQty(row.qty_on_hand))}</td>
+                <td class="jfn-num fw-semibold">${JfnERP.escapeHtml(fmtQty(row.qty_on_hand))}</td>
                 <td class="jfn-nowrap jfn-mono fw-semibold">${JfnERP.escapeHtml(row.unit_code)}</td>
               </tr>`;
           }).join('');

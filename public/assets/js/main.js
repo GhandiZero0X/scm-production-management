@@ -1221,6 +1221,12 @@
         backdrop.addEventListener('click', closeSidebar);
       }
 
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sidebar.classList.contains('is-open')) {
+          closeSidebar();
+        }
+      });
+
       window.addEventListener('resize', () => {
         if (isDesktop()) {
           sidebar.classList.remove('is-open');
@@ -1262,6 +1268,8 @@
 
     _closeAllFloating() {
       document.querySelectorAll('.jfn-popover-panel.is-open').forEach((p) => p.classList.remove('is-open'));
+      document.querySelectorAll('[data-jfn-popover-target]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      document.querySelectorAll('.jfn-select-trigger').forEach((b) => b.setAttribute('aria-expanded', 'false'));
       document.querySelectorAll('.jfn-select-menu.is-open').forEach((m) => m.classList.remove('is-open'));
       document.querySelectorAll('.jfn-select-wrap.is-open').forEach((w) => w.classList.remove('is-open'));
     },
@@ -1271,6 +1279,8 @@
         if (trigger.dataset.jfnPopoverBound === 'true') return;
         trigger.dataset.jfnPopoverBound = 'true';
 
+        trigger.setAttribute('aria-haspopup', 'true');
+        trigger.setAttribute('aria-expanded', 'false');
         trigger.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -1287,6 +1297,7 @@
               document.body.appendChild(panel);
             }
             JfnERP._positionFloating(trigger, panel, true, false);
+            trigger.setAttribute('aria-expanded', 'true');
           }
         });
       });
@@ -1295,8 +1306,11 @@
         window._jfnPopoverOutsideBound = true;
         document.addEventListener('click', (e) => {
           if (!e.target.closest('.jfn-popover-panel') && !e.target.closest('[data-jfn-popover-target]')) {
-            document.querySelectorAll('.jfn-popover-panel.is-open').forEach((p) => p.classList.remove('is-open'));
+            JfnERP._closeAllFloating();
           }
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') JfnERP._closeAllFloating();
         });
       }
     },
@@ -1320,6 +1334,15 @@
         const trigger = document.createElement('button');
         trigger.type = 'button';
         trigger.className = 'jfn-select-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        if (selectEl.id) trigger.setAttribute('aria-controls', selectEl.id);
+        const nativeLabel = selectEl.id
+          ? document.querySelector('label[for="' + selectEl.id + '"]')
+          : null;
+        if (nativeLabel && nativeLabel.textContent.trim()) {
+          trigger.setAttribute('aria-label', nativeLabel.textContent.trim().replace(/\s*\*\s*$/, ''));
+        }
         trigger.disabled = selectEl.disabled;
 
         const labelSpan = document.createElement('span');
@@ -1369,6 +1392,8 @@
             const itemBtn = document.createElement('button');
             itemBtn.type = 'button';
             itemBtn.className = 'jfn-select-option' + (idx === selectEl.selectedIndex ? ' is-selected' : '');
+            itemBtn.setAttribute('role', 'option');
+            itemBtn.setAttribute('aria-selected', idx === selectEl.selectedIndex ? 'true' : 'false');
             itemBtn.textContent = opt.textContent;
             itemBtn.disabled = opt.disabled;
 
@@ -1404,6 +1429,7 @@
               document.body.appendChild(menu);
             }
             wrap.classList.add('is-open');
+            trigger.setAttribute('aria-expanded', 'true');
             this._positionFloating(trigger, menu, false, true);
 
             if (searchInput) {

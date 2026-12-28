@@ -47,7 +47,7 @@ $menus       = is_array($definition['menus'] ?? null) ? $definition['menus'] : [
     <div class="row g-3">
       <?php foreach ($menus as $menu): ?>
         <div class="col-12 col-md-6 col-xl-4">
-          <article class="h-100 border p-3" style="border-radius: 4px; background: var(--jfn-surface); border-color: var(--jfn-border) !important;">
+          <article class="h-100 border p-3 ux-r-4px ux-bg-jfn-surface ux-bdc-jfn-border--important" >
             <div class="d-flex justify-content-between align-items-start gap-2">
               <h3 class="h6 mb-2"><?= esc((string) $menu[0]) ?></h3>
               <?php if (! empty($menu[3])): ?><span class="jfn-chip jfn-chip-green"><?= esc(lang('Admin.common.available')) ?></span><?php else: ?><span class="jfn-chip jfn-chip-amber"><?= esc(lang('Admin.common.coming_soon')) ?></span><?php endif; ?>
