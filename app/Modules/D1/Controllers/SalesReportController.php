@@ -231,7 +231,7 @@ class SalesReportController extends BaseController
 
         if ($startDate !== '' && $endDate !== '' && $startDate > $endDate) {
             return redirect()->to(site_url('reports/profit-loss'))
-                ->with('error', 'Tanggal awal periode tidak boleh lebih besar dari tanggal akhir.');
+                ->with('error', lang('Sales.reports.flash_invalid_period'));
         }
 
         $builder = $db->table('sales_order_items soi')
@@ -312,12 +312,12 @@ class SalesReportController extends BaseController
         $items     = $db->table('items')->select('id, code, name')->where('item_type', 'FG')->where('is_active', true)->orderBy('name', 'ASC')->get()->getResultArray();
 
         return view('D1/reports/profit_loss', [
-            'pageTitle'   => 'Laporan Laba Rugi',
+            'pageTitle'   => lang('Sales.reports.pnl_title'),
             'roleCode'    => $role,
             'activeMenu'  => 'mso_rep_pnl',
             'breadcrumbs' => [
-                ['label' => 'Laporan & Audit'],
-                ['label' => 'Laporan Laba Rugi'],
+                ['label' => lang('Sales.reports.bc_reports_audit')],
+                ['label' => lang('Sales.reports.pnl_title')],
             ],
             'filters'     => [
                 'start_date'  => $startDate,
@@ -623,20 +623,30 @@ class SalesReportController extends BaseController
         ]);
 
         return \App\Modules\D1\Services\D1PdfExportService::responseInline($this->response, [
-            'title'        => 'LAPORAN LABA RUGI',
-            'subtitle'     => 'Perbandingan Net Sales vs Snapshot Estimasi HPP',
+            'title'        => lang('Sales.reports.pdf_pnl_title'),
+            'subtitle'     => lang('Sales.reports.pdf_pnl_subtitle'),
             'filter_label' => \App\Modules\D1\Services\D1PdfExportService::formatFilterLabel([
                 'start_date' => $startDate,
                 'end_date'   => $endDate,
                 'so_type'    => $soType,
                 'status'     => $status,
             ], [
-                'start_date' => 'Periode Dari',
-                'end_date'   => 'Sampai',
-                'so_type'    => 'Tipe SO',
-                'status'     => 'Status SO',
+                'start_date' => lang('Sales.reports.pdf_f_period_from'),
+                'end_date'   => lang('Sales.reports.pdf_f_period_to'),
+                'so_type'    => lang('Sales.reports.filter_so_type'),
+                'status'     => lang('Sales.reports.filter_so_status'),
             ]),
-            'headers'      => ['No. SO', 'Tanggal', 'Customer', 'Item FG', 'Qty', 'Net Sales', 'Est. HPP', 'Laba Kotor', 'Margin'],
+            'headers'      => [
+                lang('Sales.so.col_so_number'),
+                lang('Sales.reports.col_so_date'),
+                lang('Sales.reports.filter_customer'),
+                lang('Sales.reports.filter_item_fg'),
+                lang('Sales.reports.col_qty'),
+                lang('Sales.reports.kpi_net_sales'),
+                lang('Sales.reports.pdf_h_est_hpp'),
+                lang('Sales.reports.gross_profit'),
+                lang('Sales.reports.col_margin'),
+            ],
             'rows'         => $pdfRows,
             'numeric_cols' => [4, 5, 6, 7, 8],
             'mono_cols'    => [0],
@@ -859,8 +869,21 @@ class SalesReportController extends BaseController
 
         return $this->streamExcel(
             $filename,
-            'Laporan Laba Rugi',
-            ['No. SO', 'Tanggal', 'Tipe', 'Status', 'Customer', 'Item FG', 'Qty', 'Satuan', 'Net Sales', 'Est. HPP', 'Laba Kotor', 'Margin'],
+            lang('Sales.reports.pnl_title'),
+            [
+                lang('Sales.so.col_so_number'),
+                lang('Sales.reports.col_so_date'),
+                lang('Sales.reports.col_type'),
+                lang('Sales.so.col_status'),
+                lang('Sales.reports.filter_customer'),
+                lang('Sales.reports.filter_item_fg'),
+                lang('Sales.reports.col_qty'),
+                lang('QualityLogistics.do.col_unit'),
+                lang('Sales.reports.kpi_net_sales'),
+                lang('Sales.reports.pdf_h_est_hpp'),
+                lang('Sales.reports.gross_profit'),
+                lang('Sales.reports.col_margin'),
+            ],
             $excelRows,
             [6, 8, 9, 10]
         );

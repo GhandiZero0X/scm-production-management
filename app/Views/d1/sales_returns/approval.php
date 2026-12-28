@@ -22,7 +22,7 @@ $returns = $returns ?? [];
                     <th><?= esc(lang('Sales.returns.col_do_no')) ?> / <?= esc(lang('Sales.returns.col_so_no')) ?></th>
                     <th><?= esc(lang('Sales.returns.col_customer')) ?></th>
                     <th><?= esc(lang('Common.labels.notes')) ?></th>
-                    <th>QC</th>
+                    <th><?= esc(lang('Sales.returns.col_qc')) ?></th>
                     <th class="text-end"><?= esc(lang('Common.labels.action')) ?></th>
                 </tr>
             </thead>
@@ -45,21 +45,21 @@ $returns = $returns ?? [];
                             </td>
                             <td>
                                 <?php if (! empty($r['has_exceeds_qty_limit'])): ?>
-                                    <span class="jfn-chip jfn-chip-red">&gt; 20% Kumulatif</span>
+                                    <span class="jfn-chip jfn-chip-red"><?= esc(lang('Sales.returns.flag_over_20')) ?></span>
                                 <?php endif; ?>
                                 <?php if (! empty($r['has_below_min_order_qty'])): ?>
-                                    <span class="jfn-chip jfn-chip-amber">&lt; 1.000 PCS</span>
+                                    <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Sales.returns.flag_under_1000')) ?></span>
                                 <?php endif; ?>
                                 <?php if (! empty($r['exception_notes'])): ?>
                                     <div class="jfn-caption mt-1"><?= esc((string) $r['exception_notes']) ?></div>
                                 <?php elseif (empty($r['has_exceeds_qty_limit']) && empty($r['has_below_min_order_qty'])): ?>
-                                    <span class="jfn-caption text-muted">Normal</span>
+                                    <span class="jfn-caption text-muted"><?= esc(lang('Sales.returns.flag_normal')) ?></span>
                                 <?php endif; ?>
                             </td>
                             <td><?= esc((string) ($r['qc_verification_notes'] ?? '-')) ?></td>
                             <td class="text-end jfn-nowrap">
                                 <a href="<?= site_url('sales/returns/' . $r['id']) ?>" class="btn-jfn-primary btn-jfn-sm">
-                                    <i class="bi bi-eye"></i> Tinjau &amp; ACC
+                                    <i class="bi bi-eye"></i> <?= esc(lang('Sales.returns.btn_review_acc')) ?>
                                 </a>
                             </td>
                         </tr>

@@ -49,21 +49,21 @@ foreach ($items as $it) {
 <?php if ($roleCode === 'manager_sales' && $status === 'Pending Approval'): ?>
     <div class="jfn-info-card jfn-info-card--amber">
         <div class="jfn-card-header">
-            <h2 class="jfn-h3">Keputusan Persetujuan Manager SO</h2>
-            <span class="jfn-chip jfn-chip-amber">Menunggu Persetujuan</span>
+            <h2 class="jfn-h3"><?= esc(lang('Sales.so.decision_title_manager')) ?></h2>
+            <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Sales.so.decision_waiting_badge')) ?></span>
         </div>
         <form method="post" action="<?= site_url('manager-so/so-approval/' . $order['id'] . '/decide') ?>" data-jfn-lock-submit class="row g-2 align-items-end">
             <?= csrf_field() ?>
             <div class="col-lg-7">
-                <label class="form-label jfn-label">Catatan Persetujuan / Instruksi Revisi (Wajib diisi jika dikembalikan)</label>
-                <input type="text" name="notes" class="form-control" placeholder="Contoh: Disetujui sesuai margin negosiasi / Mohon kurangi diskon agar masuk Zona Aman">
+                <label class="form-label jfn-label"><?= esc(lang('Sales.so.decision_notes_label')) ?></label>
+                <input type="text" name="notes" class="form-control" placeholder="<?= esc(lang('Sales.so.decision_notes_ph'), 'attr') ?>">
             </div>
             <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end gap-2">
                 <button type="submit" name="decision" value="REVISE" class="btn-jfn-danger-outline">
-                    <i class="bi bi-arrow-return-left"></i> Kembalikan Revisi
+                    <i class="bi bi-arrow-return-left"></i> <?= esc(lang('Sales.so.decision_btn_revise')) ?>
                 </button>
                 <button type="submit" name="decision" value="APPROVE" class="btn-jfn-primary">
-                    <i class="bi bi-check2-circle"></i> Setujui Sales Order
+                    <i class="bi bi-check2-circle"></i> <?= esc(lang('Sales.so.decision_btn_approve')) ?>
                 </button>
             </div>
         </form>

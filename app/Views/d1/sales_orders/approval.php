@@ -47,7 +47,7 @@ $roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_sales');
                     <th><?= esc(lang('Sales.so.col_type')) ?></th>
                     <th><?= esc(lang('Sales.so.col_status')) ?></th>
                     <th><?= esc(lang('Sales.so.col_zone')) ?></th>
-                    <th>Level</th>
+                    <th><?= esc(lang('Sales.so.col_level')) ?></th>
                     <th class="jfn-num"><?= esc(lang('Sales.so.col_total')) ?></th>
                     <th class="text-end"><?= esc(lang('Common.labels.action')) ?></th>
                 </tr>
@@ -81,14 +81,14 @@ $roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_sales');
                                 <span class="jfn-doc-pill jfn-doc-code mb-1"><?= esc((string) ($ord['customer_code'] ?? '-')) ?></span>
                                 <div class="fw-semibold"><?= esc((string) ($ord['customer_name'] ?? '-')) ?></div>
                             </td>
-                            <td><span class="jfn-chip jfn-chip-gray"><?= esc(ucfirst(strtolower($soType))) ?></span></td>
+                            <td><span class="jfn-chip jfn-chip-gray"><?= esc($soType === 'REJECT' ? lang('Sales.so.type_reject') : lang('Sales.so.type_regular')) ?></span></td>
                             <td><span class="jfn-chip jfn-chip-amber"><?= esc((string) ($ord['status'] ?? 'Pending Approval')) ?></span></td>
                             <td>
                                 <?php if ($soType === 'REJECT'): ?>
                                     <span class="jfn-chip jfn-chip-gray">—</span>
                                 <?php else: ?>
                                     <span class="jfn-chip <?= $zone === 'PERINGATAN' ? 'jfn-chip-amber' : ($zone === 'BAHAYA' ? 'jfn-chip-red' : 'jfn-chip-green') ?>">
-                                        Zona <?= esc(ucfirst(strtolower($zone))) ?>
+                                        <?= esc($zone === 'PERINGATAN' ? lang('Sales.so.zone_warning') : ($zone === 'BAHAYA' ? lang('Sales.so.zone_danger') : lang('Sales.so.zone_safe'))) ?>
                                     </span>
                                 <?php endif; ?>
                             </td>
@@ -99,7 +99,7 @@ $roleCode = (string) ($roleCode ?? session('role_code') ?? 'manager_sales');
                             </td>
                             <td class="jfn-num fw-bold jfn-mono">Rp <?= number_format($netAmt, 0, ',', '.') ?></td>
                             <td class="text-end jfn-nowrap">
-                                <a href="<?= $detailUrl ?>" class="btn-jfn-secondary btn-jfn-sm">Tinjau</a>
+                                <a href="<?= $detailUrl ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Sales.so.btn_review')) ?></a>
                             </td>
                         </tr>
                     <?php endforeach; ?>

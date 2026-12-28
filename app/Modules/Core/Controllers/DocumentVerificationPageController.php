@@ -28,7 +28,7 @@ class DocumentVerificationPageController extends BaseController
         if (! DocumentVerificationService::isAuthorizedRole($roleCode)) {
             return $this->response
                 ->setStatusCode(403)
-                ->setBody('403 Forbidden: Halaman Verifikasi Dokumen hanya dapat diakses oleh Manager Sales dan Direksi/Manajemen.');
+                ->setBody(lang('Admin.verify.err_403'));
         }
 
         return null;
@@ -52,13 +52,13 @@ class DocumentVerificationPageController extends BaseController
         }
 
         return view('verify/manage', [
-            'title'          => 'Verifikasi Dokumen — PT Jatim Food Nusantara',
-            'pageTitle'      => 'Verifikasi Dokumen',
+            'title'          => lang('Admin.verify.page_title'),
+            'pageTitle'      => lang('Admin.verify.title'),
             'domainCode'     => 'D1',
             'activeMenu'     => 'verify_documents',
             'breadcrumbs'    => [
-                ['label' => 'Laporan & Audit'],
-                ['label' => 'Verifikasi Dokumen'],
+                ['label' => lang('Admin.verify.bc_reports_audit')],
+                ['label' => lang('Admin.verify.title')],
             ],
             'docQuery'       => $docQuery,
             'searchResult'   => $searchResult,
@@ -79,16 +79,16 @@ class DocumentVerificationPageController extends BaseController
         $verifyResult = null;
 
         if ($file === null || ! $file->isValid()) {
-            $uploadError = 'Silakan pilih file PDF yang valid untuk diverifikasi.';
+            $uploadError = lang('Admin.verify.err_invalid_file');
         } elseif ($file->getSize() > DocumentVerificationService::MAX_UPLOAD_BYTES) {
-            $uploadError = 'Ukuran file melebihi batas maksimal 5 MB.';
+            $uploadError = lang('Admin.verify.err_max_size');
         } else {
             $ext  = strtolower((string) $file->getClientExtension());
             $mime = strtolower((string) $file->getMimeType());
             $isPdf = $ext === 'pdf' && in_array($mime, ['application/pdf', 'application/x-pdf'], true);
 
             if (! $isPdf) {
-                $uploadError = 'Format file wajib PDF (.pdf).';
+                $uploadError = lang('Admin.verify.err_format_pdf');
             } else {
                 // Jangan simpan file upload — langsung hitung hash SHA-256 dari temp file
                 $verifyResult = $this->service->verifyByUploadedFile($file->getTempName());
@@ -96,13 +96,13 @@ class DocumentVerificationPageController extends BaseController
         }
 
         return view('verify/manage', [
-            'title'          => 'Verifikasi Dokumen — PT Jatim Food Nusantara',
-            'pageTitle'      => 'Verifikasi Dokumen',
+            'title'          => lang('Admin.verify.page_title'),
+            'pageTitle'      => lang('Admin.verify.title'),
             'domainCode'     => 'D1',
             'activeMenu'     => 'verify_documents',
             'breadcrumbs'    => [
-                ['label' => 'Laporan & Audit'],
-                ['label' => 'Verifikasi Dokumen'],
+                ['label' => lang('Admin.verify.bc_reports_audit')],
+                ['label' => lang('Admin.verify.title')],
             ],
             'docQuery'       => '',
             'searchResult'   => null,
@@ -121,7 +121,7 @@ class DocumentVerificationPageController extends BaseController
         $official = $this->service->getOfficialPdfForPreview($entityType, $entityId);
         if ($official === null) {
             return redirect()->to(site_url('verify-documents'))
-                ->with('error', 'PDF resmi untuk dokumen tersebut belum diterbitkan atau file arsip tidak ditemukan.');
+                ->with('error', lang('Admin.verify.err_pdf_missing'));
         }
 
         return D1PdfExportService::streamInlinePdfBytes(
