@@ -32,7 +32,9 @@ $dashboardUrl            = $dashboardUrl ?? site_url('dashboard');
 $activeLocale            = \App\Filters\LocaleFilter::normalize($activeLocale ?? ui_locale());
 $newRecoveryCodes        = session()->getFlashdata('new_recovery_codes');
 $newRecoveryCodes        = is_array($newRecoveryCodes) ? $newRecoveryCodes : [];
-$activeLocaleLabel       = lang('Common.language.option_' . $activeLocale . '_title');
+$activeLocaleLabel       = $activeLocale === 'ja'
+    ? lang('Common.language.option_ja_active_label')
+    : lang('Common.language.option_' . $activeLocale . '_title');
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('styles'); ?>
@@ -263,7 +265,7 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
 
             <form method="post" action="<?= site_url('account/security/locale') ?>" id="languageSettingsForm" data-jfn-lock-submit>
                 <?= csrf_field() ?>
-                <div class="jfn-theme-grid" role="radiogroup" aria-labelledby="languageSettingsHeading" id="languageRadioGroup">
+                <div class="jfn-theme-grid jfn-lang-grid" role="radiogroup" aria-labelledby="languageSettingsHeading" id="languageRadioGroup">
                     <!-- Pilihan 1: Default Sistem (Indonesia + Standar ERP) -->
                     <label class="jfn-theme-card <?= $activeLocale === 'default' ? 'is-selected' : '' ?>" data-locale-card="default" for="localeOptionDefault">
                         <input
@@ -330,6 +332,32 @@ $isFieldRole     = in_array($userRoleCode, ['production', 'warehouse', 'qc_inspe
                         </div>
                         <p class="jfn-theme-card__desc mb-0">
                             <?= esc(lang('Common.language.option_en_desc')) ?>
+                        </p>
+                    </label>
+
+                    <!-- Pilihan 4: 日本語 (Japanese) — Experimental -->
+                    <label class="jfn-theme-card <?= $activeLocale === 'ja' ? 'is-selected' : '' ?>" data-locale-card="ja" for="localeOptionJa">
+                        <input
+                            class="jfn-theme-card__input"
+                            type="radio"
+                            name="ui_locale"
+                            id="localeOptionJa"
+                            value="ja"
+                            <?= $activeLocale === 'ja' ? 'checked' : '' ?>
+                        >
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <span class="jfn-lang-card__badge mb-0">
+                                <i class="bi bi-translate" aria-hidden="true"></i>
+                                <span><?= esc(lang('Common.language.option_ja_badge')) ?></span>
+                            </span>
+                            <span class="jfn-chip jfn-chip-amber jfn-lang-card__exp"><?= esc(lang('Common.language.option_ja_exp_badge')) ?></span>
+                        </div>
+                        <div class="jfn-theme-card__head">
+                            <span class="jfn-theme-card__title"><?= esc(lang('Common.language.option_ja_title')) ?></span>
+                            <span class="jfn-theme-card__radio" aria-hidden="true"></span>
+                        </div>
+                        <p class="jfn-theme-card__desc mb-0">
+                            <?= esc(lang('Common.language.option_ja_desc')) ?>
                         </p>
                     </label>
                 </div>

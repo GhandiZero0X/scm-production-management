@@ -2522,10 +2522,48 @@ html[data-theme="dark"] .jfn-sidebar-backdrop {
   gap: 14px;
 }
 
+.jfn-lang-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1199.98px) {
+  .jfn-lang-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 991.98px) {
   .jfn-theme-grid {
     grid-template-columns: 1fr;
   }
+}
+
+@media (max-width: 767.98px) {
+  .jfn-lang-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.jfn-lang-card__exp {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+/* Font fallback for Japanese (Kanji/Kana) UI */
+html[data-ui-locale="ja"] body,
+html[lang="ja"] body {
+  font-family: "Plus Jakarta Sans", "Noto Sans JP", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Meiryo", system-ui, -apple-system, sans-serif;
+}
+
+html[data-ui-locale="ja"] .jfn-nav-link,
+html[data-ui-locale="ja"] .jfn-chip,
+html[data-ui-locale="ja"] .btn-jfn-primary,
+html[data-ui-locale="ja"] .btn-jfn-secondary,
+html[data-ui-locale="ja"] .btn-jfn-ghost {
+  line-height: 1.4;
 }
 
 .jfn-theme-card {

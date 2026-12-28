@@ -137,6 +137,23 @@ body {
   overflow-x: hidden;
 }
 
+/* Font fallback & wrapping safety for Japanese (Kanji/Kana) Auth UI */
+html[data-ui-locale="ja"] body,
+html[lang="ja"] body {
+  font-family: "Plus Jakarta Sans", "Noto Sans JP", "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Meiryo", system-ui, -apple-system, sans-serif;
+}
+
+html[data-ui-locale="ja"] .auth-tabs a {
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+html[data-ui-locale="ja"] .auth-primary,
+html[data-ui-locale="ja"] .auth-secondary,
+html[data-ui-locale="ja"] .auth-check {
+  line-height: 1.4;
+}
+
 /* =====================================================
    BACKGROUND SILHOUETTES
    ===================================================== */
