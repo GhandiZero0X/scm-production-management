@@ -38,7 +38,7 @@ final class DocumentQrSignatureService
             'label'   => 'Sales Order',
             'roles'   => [
                 'CREATOR'  => ['user_col' => 'created_by', 'time_col' => 'created_at', 'title' => 'Sales Staff (Pembuat)'],
-                'APPROVED' => ['user_col' => 'approved_by', 'time_col' => 'approved_at', 'title' => 'Manager SO / Direksi (Penyetuju)'],
+                'APPROVED' => ['user_col' => 'approved_by', 'time_col' => 'approved_at', 'title' => 'Manager Sales / Direksi (Penyetuju)'],
             ],
         ],
         'sales_returns' => [
@@ -48,7 +48,7 @@ final class DocumentQrSignatureService
             'roles'   => [
                 'CREATOR'  => ['user_col' => 'created_by', 'time_col' => 'submitted_at', 'title' => 'Sales Staff (Pengaju)'],
                 'QC'       => ['user_col' => 'qc_verified_by', 'time_col' => 'qc_verified_at', 'title' => 'QC Inspector (Verifikator)'],
-                'APPROVED' => ['user_col' => 'approved_by', 'time_col' => 'approved_at', 'title' => 'Manager SO (Penyetuju)'],
+                'APPROVED' => ['user_col' => 'approved_by', 'time_col' => 'approved_at', 'title' => 'Manager Sales (Penyetuju)'],
             ],
         ],
         'spbb_documents' => [

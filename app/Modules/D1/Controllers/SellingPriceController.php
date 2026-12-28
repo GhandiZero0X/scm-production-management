@@ -40,17 +40,17 @@ class SellingPriceController extends BaseController
         $rows = $this->service->list($filters);
 
         if ($this->wantsJson()) {
-            return $this->apiSuccess(['items' => $rows], 'Daftar margin jual standar berhasil dimuat.');
+            return $this->apiSuccess(['items' => $rows], lang('Admin.pricing.selling_flash_loaded'));
         }
 
         return view('admin/pricing/selling_prices_index', [
-            'title'       => 'Margin Jual Standar — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Margin Jual Standar',
+            'title'       => lang('Admin.pricing.selling_page_title'),
+            'pageTitle'   => lang('Admin.pricing.tab_selling'),
             'domainCode'  => 'D1',
             'activeMenu'  => 'admin_margin',
             'breadcrumbs' => [
-                ['label' => 'Master Harga & Diskon'],
-                ['label' => 'Margin Jual Standar'],
+                ['label' => lang('Admin.pricing.bc_group')],
+                ['label' => lang('Admin.pricing.tab_selling')],
             ],
             'rows'     => $rows,
             'filters'  => $filters,
@@ -61,14 +61,14 @@ class SellingPriceController extends BaseController
     public function create()
     {
         return view('admin/pricing/selling_prices_form', [
-            'title'       => 'Atur Margin Jual Standar — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Atur Margin Jual Standar',
+            'title'       => lang('Admin.pricing.selling_create_page_title'),
+            'pageTitle'   => lang('Admin.pricing.selling_create_title'),
             'domainCode'  => 'D1',
             'activeMenu'  => 'admin_margin',
             'breadcrumbs' => [
-                ['label' => 'Master Harga & Diskon'],
-                ['label' => 'Margin Jual Standar', 'url' => site_url('master/selling-prices')],
-                ['label' => 'Atur Margin FG'],
+                ['label' => lang('Admin.pricing.bc_group')],
+                ['label' => lang('Admin.pricing.tab_selling'), 'url' => site_url('master/selling-prices')],
+                ['label' => lang('Admin.pricing.bc_selling_create')],
             ],
             'mode'    => 'create',
             'record'  => null,
@@ -86,14 +86,14 @@ class SellingPriceController extends BaseController
             if ($this->wantsJson()) {
                 return $this->apiCreated(
                     $created,
-                    'Margin jual standar berhasil disimpan.',
+                    lang('Admin.pricing.selling_flash_created'),
                     'D1',
                     ['redirect_url' => site_url('master/selling-prices')]
                 );
             }
 
             return redirect()->to(site_url('master/selling-prices'))
-                ->with('success', 'Margin jual standar berhasil disimpan.');
+                ->with('success', lang('Admin.pricing.selling_flash_created'));
         } catch (Throwable $e) {
             if ($this->wantsJson()) {
                 return $this->apiFromException($e);
@@ -108,18 +108,18 @@ class SellingPriceController extends BaseController
         $record = $this->service->find($id);
         if ($record === null) {
             return redirect()->to(site_url('master/selling-prices'))
-                ->with('error', 'Data margin jual standar tidak ditemukan.');
+                ->with('error', lang('Admin.pricing.selling_flash_not_found'));
         }
 
         return view('admin/pricing/selling_prices_form', [
-            'title'       => 'Ubah Margin Jual Standar — PT Jatim Food Nusantara',
-            'pageTitle'   => 'Ubah Margin Jual Standar',
+            'title'       => lang('Admin.pricing.selling_edit_page_title'),
+            'pageTitle'   => lang('Admin.pricing.selling_edit_title'),
             'domainCode'  => 'D1',
             'activeMenu'  => 'admin_margin',
             'breadcrumbs' => [
-                ['label' => 'Master Harga & Diskon'],
-                ['label' => 'Margin Jual Standar', 'url' => site_url('master/selling-prices')],
-                ['label' => 'Ubah Margin FG'],
+                ['label' => lang('Admin.pricing.bc_group')],
+                ['label' => lang('Admin.pricing.tab_selling'), 'url' => site_url('master/selling-prices')],
+                ['label' => lang('Admin.pricing.bc_selling_edit')],
             ],
             'mode'    => 'edit',
             'record'  => $record,
@@ -137,7 +137,7 @@ class SellingPriceController extends BaseController
             if ($this->wantsJson()) {
                 return $this->apiSuccess(
                     $updated,
-                    'Margin jual standar berhasil diperbarui.',
+                    lang('Admin.pricing.selling_flash_updated'),
                     200,
                     'D1',
                     ['redirect_url' => site_url('master/selling-prices')]
@@ -145,7 +145,7 @@ class SellingPriceController extends BaseController
             }
 
             return redirect()->to(site_url('master/selling-prices'))
-                ->with('success', 'Margin jual standar berhasil diperbarui.');
+                ->with('success', lang('Admin.pricing.selling_flash_updated'));
         } catch (Throwable $e) {
             if ($this->wantsJson()) {
                 return $this->apiFromException($e);
@@ -159,7 +159,9 @@ class SellingPriceController extends BaseController
     {
         try {
             $active = $this->service->toggleStatus($id);
-            $msg    = $active ? 'Margin jual standar diaktifkan.' : 'Margin jual standar dinonaktifkan.';
+            $msg    = $active
+                ? lang('Admin.pricing.selling_flash_activated')
+                : lang('Admin.pricing.selling_flash_deactivated');
 
             if ($this->wantsJson()) {
                 return $this->apiSuccess(['id' => $id, 'is_active' => $active], $msg);
@@ -179,7 +181,7 @@ class SellingPriceController extends BaseController
     {
         try {
             $result = $this->service->deactivate($id);
-            $msg    = 'Margin jual standar dinonaktifkan.';
+            $msg    = lang('Admin.pricing.selling_flash_deactivated');
 
             if ($this->wantsJson()) {
                 return $this->apiSuccess($result, $msg);
@@ -206,7 +208,7 @@ class SellingPriceController extends BaseController
                 $marginPct !== null ? (string) $marginPct : null
             );
 
-            return $this->apiSuccess($preview, 'Pratinjau harga jual normal berhasil dihitung.');
+            return $this->apiSuccess($preview, lang('Admin.pricing.selling_flash_preview_ok'));
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
@@ -237,14 +239,14 @@ class SellingPriceController extends BaseController
             if ($excelRows === []) {
                 throw DomainValidationException::unprocessable(
                     'VAL-126',
-                    'Data tidak ditemukan untuk filter yang dipilih sehingga berkas ekspor tidak dapat dibuat.'
+                    lang('Admin.pricing.export_empty')
                 );
             }
 
             if (count($excelRows) > 10000) {
                 throw DomainValidationException::unprocessable(
                     'VAL-127',
-                    'Jumlah data melebihi batas maksimum ekspor. Persempit rentang tanggal atau filter terlebih dahulu.'
+                    lang('Admin.pricing.export_max_rows')
                 );
             }
 
@@ -328,6 +330,6 @@ class SellingPriceController extends BaseController
     {
         return $e instanceof DomainValidationException
             ? $e->getMessage()
-            : 'Terjadi kesalahan saat memproses data. Silakan coba kembali.';
+            : lang('Admin.pricing.generic_error');
     }
 }

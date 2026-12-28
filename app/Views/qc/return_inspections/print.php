@@ -169,7 +169,7 @@ if ($inspAt !== '-') {
     <div class="do-print-sig-box">
       <div>
         <div class="do-print-sig-title">Mengetahui,</div>
-        <div class="do-print-sig-role">Manager SO / Gudang</div>
+        <div class="do-print-sig-role">Manager Sales / Gudang</div>
       </div>
       <div class="do-print-sig-line">Nama &amp; Tanda Tangan</div>
     </div>

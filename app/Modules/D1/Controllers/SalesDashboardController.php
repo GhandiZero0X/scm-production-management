@@ -33,13 +33,13 @@ class SalesDashboardController extends BaseController
         }
 
         $payload = array_merge($data, [
-            'pageTitle'        => 'Dashboard Sales Staff',
+            'pageTitle'        => lang('Sales.dashboard.sales_page_title'),
             'activeMenu'       => 'dash_sales',
             'roleCode'         => 'sales',
             'creditHeldDrafts' => $creditHeldDrafts,
             'breadcrumbs'      => [
-                ['label' => 'Utama'],
-                ['label' => 'Dashboard Sales Staff'],
+                ['label' => lang('Nav.groups.main')],
+                ['label' => lang('Sales.dashboard.sales_page_title')],
             ],
         ]);
 

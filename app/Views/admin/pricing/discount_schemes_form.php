@@ -38,7 +38,7 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
     </div>
     <div class="jfn-page-actions">
         <a href="<?= site_url('master/discount-schemes') ?>" class="btn-jfn-secondary">
-            &larr; Kembali ke Daftar
+            &larr; <?= esc(lang('Admin.pricing.back_to_list')) ?>
         </a>
     </div>
 </div>
@@ -49,19 +49,19 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
     <!-- TOP CARD -->
     <section class="jfn-card">
         <div class="jfn-card-header">
-            <h2 class="jfn-h3 mb-0">Header Skema &amp; Pengaman 3 Zona</h2>
+            <h2 class="jfn-h3 mb-0"><?= esc(lang('Admin.pricing.discount_section_header')) ?></h2>
         </div>
 
         <div class="row g-3">
             <div class="col-md-6">
-                <label for="ds_name" class="form-label jfn-label jfn-required">Nama Skema</label>
+                <label for="ds_name" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.pricing.discount_label_name')) ?></label>
                 <input type="text" id="ds_name" name="name" class="form-control" maxlength="120" value="<?= esc($schemeName) ?>" required>
             </div>
 
             <div class="col-md-6">
-                <label for="ds_item_id" class="form-label jfn-label">Cakupan Item FG</label>
+                <label for="ds_item_id" class="form-label jfn-label"><?= esc(lang('Admin.pricing.discount_label_scope')) ?></label>
                 <select id="ds_item_id" name="item_id" class="form-select">
-                    <option value="">Global &mdash; Berlaku untuk Semua Item FG</option>
+                    <option value=""><?= esc(lang('Admin.pricing.discount_scope_global_form')) ?></option>
                     <?php foreach ($fgItems as $fg): ?>
                         <option value="<?= esc((string) $fg['id']) ?>" <?= (string) $fg['id'] === (string) $selectedItem ? 'selected' : '' ?>>
                             <?= esc((string) $fg['code']) ?> &mdash; <?= esc((string) $fg['name']) ?>
@@ -71,14 +71,14 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
             </div>
 
             <div class="col-md-6">
-                <label class="form-label jfn-label jfn-required">Metode Diskon</label>
+                <label class="form-label jfn-label jfn-required"><?= esc(lang('Admin.pricing.discount_label_method')) ?></label>
                 <div class="row g-2" id="methodRadioGroup">
                     <div class="col-sm-6">
                         <label class="jfn-radio-card <?= $schemeMethod === 'PROGRESIF' ? 'is-selected' : '' ?>">
                             <input type="radio" name="method" value="PROGRESIF" <?= $schemeMethod === 'PROGRESIF' ? 'checked' : '' ?>>
                             <span>
-                                <strong class="d-block small">Progresif</strong>
-                                <span class="jfn-caption">Graduated Tier</span>
+                                <strong class="d-block small"><?= esc(lang('Admin.pricing.discount_method_progresif')) ?></strong>
+                                <span class="jfn-caption"><?= esc(lang('Admin.pricing.discount_method_progresif_sub')) ?></span>
                             </span>
                         </label>
                     </div>
@@ -86,8 +86,8 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
                         <label class="jfn-radio-card <?= $schemeMethod === 'ALL_UNIT' ? 'is-selected' : '' ?>">
                             <input type="radio" name="method" value="ALL_UNIT" <?= $schemeMethod === 'ALL_UNIT' ? 'checked' : '' ?>>
                             <span>
-                                <strong class="d-block small">All-Unit</strong>
-                                <span class="jfn-caption">Flat Volume</span>
+                                <strong class="d-block small"><?= esc(lang('Admin.pricing.discount_method_all_unit')) ?></strong>
+                                <span class="jfn-caption"><?= esc(lang('Admin.pricing.discount_method_all_unit_sub')) ?></span>
                             </span>
                         </label>
                     </div>
@@ -95,7 +95,7 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
             </div>
 
             <div class="col-md-6">
-                <label for="ds_min_margin" class="form-label jfn-label jfn-required">Margin Minimum / Floor Price (%)</label>
+                <label for="ds_min_margin" class="form-label jfn-label jfn-required"><?= esc(lang('Admin.pricing.discount_label_min_margin')) ?></label>
                 <div class="jfn-input-affix-wrap">
                     <input type="number" step="0.01" min="0" max="999.99" id="ds_min_margin" name="min_margin_pct"
                            class="form-control jfn-num fw-semibold jfn-input-has-suffix" value="<?= esc($minMarginPct) ?>" required>
@@ -104,15 +104,15 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
             </div>
 
             <div class="col-md-6 d-flex flex-column justify-content-end">
-                <label class="form-label jfn-label">Status Skema</label>
+                <label class="form-label jfn-label"><?= esc(lang('Admin.pricing.discount_label_status')) ?></label>
                 <div class="px-3 jfn-switch-box d-flex align-items-center justify-content-between" style="min-height: 44px;">
-                    <span class="jfn-caption">Skema aktif diterapkan otomatis pada Sales Order</span>
+                    <span class="jfn-caption"><?= esc(lang('Admin.pricing.discount_switch_desc')) ?></span>
                     <div class="d-inline-flex align-items-center gap-2 shrink-0">
                         <div class="form-check form-switch m-0">
                             <input class="form-check-input" type="checkbox" role="switch" id="ds_is_active" name="is_active" value="1" <?= $isActive ? 'checked' : '' ?>>
                         </div>
                         <span id="ds_status_label" class="jfn-toggle-status <?= $isActive ? 'is-active' : 'is-inactive' ?>">
-                            <?= $isActive ? 'Aktif' : 'Nonaktif' ?>
+                            <?= esc($isActive ? lang('Admin.pricing.status_active') : lang('Admin.pricing.status_inactive')) ?>
                         </span>
                     </div>
                 </div>
@@ -120,7 +120,7 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
             <div class="col-12">
                 <div class="jfn-alert jfn-alert-info mb-0 py-2">
                     <i class="bi bi-info-circle me-1"></i>
-                    <span class="small">Tidak ada pemangkasan otomatis atau blokir keras pada transaksi Zona Bahaya (Harga Netto &lt; HPP). Sales Order di bawah HPP akan memerlukan alasan non-profit dan eskalasi persetujuan Direksi.</span>
+                    <span class="small"><?= esc(lang('Admin.pricing.discount_danger_zone_info')) ?></span>
                 </div>
             </div>
         </div>
@@ -129,9 +129,9 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
     <!-- BOTTOM CARD -->
     <section class="jfn-card">
         <div class="jfn-card-header">
-            <h3 class="jfn-h3 mb-0">Daftar Tier (Rentang Tidak Boleh Tumpang Tindih)</h3>
+            <h3 class="jfn-h3 mb-0"><?= esc(lang('Admin.pricing.discount_section_tiers')) ?></h3>
             <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnAddTier">
-                <i class="bi bi-plus-lg"></i> Tambah Tier
+                <i class="bi bi-plus-lg"></i> <?= esc(lang('Admin.pricing.discount_add_tier_btn')) ?>
             </button>
         </div>
 
@@ -139,12 +139,12 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
             <table class="jfn-table" id="tierEditorTable">
                 <thead>
                     <tr>
-                        <th style="width: 100px;">Urutan</th>
-                        <th>Min. Qty (PCS) <span class="text-danger">*</span></th>
-                        <th>Maks. Qty (PCS) (Kosong = Tanpa Batas)</th>
-                        <th style="width: 90px;">Satuan</th>
-                        <th style="width: 150px;">Diskon (%) <span class="text-danger">*</span></th>
-                        <th class="text-end" style="width: 76px;">Aksi</th>
+                        <th style="width: 100px;"><?= esc(lang('Admin.pricing.discount_tier_col_order')) ?></th>
+                        <th><?= esc(lang('Admin.pricing.discount_tier_col_min')) ?> <span class="text-danger">*</span></th>
+                        <th><?= esc(lang('Admin.pricing.discount_tier_col_max_form')) ?></th>
+                        <th style="width: 90px;"><?= esc(lang('Admin.pricing.discount_tier_col_unit')) ?></th>
+                        <th style="width: 150px;"><?= esc(lang('Admin.pricing.discount_tier_col_disc')) ?> <span class="text-danger">*</span></th>
+                        <th class="text-end" style="width: 76px;"><?= esc(lang('Admin.pricing.discount_col_action')) ?></th>
                     </tr>
                 </thead>
                 <tbody id="tierTableBody"></tbody>
@@ -152,20 +152,22 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
         </div>
 
         <p class="jfn-caption mb-3">
-            Rentang tier mengacu pada satuan dasar (PCS) dan tidak boleh tumpang tindih.
+            <?= esc(lang('Admin.pricing.discount_tier_range_note')) ?>
         </p>
 
         <!-- Simulation Strip -->
         <div class="jfn-sim-strip">
             <i class="bi bi-calculator jfn-sim-strip__icon" aria-hidden="true"></i>
             <p class="mb-0" id="simResultStrip">
-                Contoh Simulasi (HPP Rp 7.000, Harga Normal Rp 10.000, Margin Min 15%): <strong>Floor Price = Rp 8.050</strong> &bull; <strong>Diskon Maksimal Aman = 19,50%</strong>.
+                <?= esc(lang('Admin.pricing.discount_sim_prefix', ['hpp' => 'Rp 7.000', 'normal' => 'Rp 10.000', 'min' => '15'])) ?>
+                <strong><?= esc(lang('Admin.pricing.discount_sim_floor', ['floor' => 'Rp 8.050'])) ?></strong> &bull;
+                <strong><?= esc(lang('Admin.pricing.discount_sim_max_disc', ['disc' => '19,50'])) ?></strong>.
             </p>
         </div>
 
         <div class="jfn-card-footer">
-            <a href="<?= site_url('master/discount-schemes') ?>" class="btn-jfn-secondary">Batal</a>
-            <button type="submit" class="btn-jfn-primary" id="btnSaveScheme">Simpan Skema &amp; Tier</button>
+            <a href="<?= site_url('master/discount-schemes') ?>" class="btn-jfn-secondary"><?= esc(lang('Admin.pricing.btn_cancel')) ?></a>
+            <button type="submit" class="btn-jfn-primary" id="btnSaveScheme"><?= esc(lang('Admin.pricing.discount_save_btn')) ?></button>
         </div>
     </section>
 </form>
@@ -175,6 +177,20 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
 <?php $this->section('scripts'); ?>
 <script>
 (function () {
+    const I18N = <?= json_encode([
+        'status_active'     => lang('Admin.pricing.status_active'),
+        'status_inactive'   => lang('Admin.pricing.status_inactive'),
+        'tier_label_tpl'    => lang('Admin.pricing.discount_tier_label', ['n' => '__N__']),
+        'unlimited'         => lang('Admin.pricing.discount_tier_unlimited'),
+        'delete_aria_tpl'   => lang('Admin.pricing.discount_tier_delete_aria', ['n' => '__N__']),
+        'delete_title'      => lang('Admin.pricing.discount_tier_delete_title'),
+        'min_one_tier'      => lang('Admin.pricing.discount_tier_min_one'),
+        'sim_prefix_tpl'    => lang('Admin.pricing.discount_sim_prefix', ['hpp' => '__HPP__', 'normal' => '__NORMAL__', 'min' => '__MIN__']),
+        'sim_floor_tpl'     => lang('Admin.pricing.discount_sim_floor', ['floor' => '__FLOOR__']),
+        'sim_max_disc_tpl'  => lang('Admin.pricing.discount_sim_max_disc', ['disc' => '__DISC__']),
+        'saved'             => lang('Admin.pricing.discount_flash_created'),
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
     const initialTiers = <?= json_encode(array_values($tiers), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
     const tbody        = document.getElementById('tierTableBody');
     const addBtn       = document.getElementById('btnAddTier');
@@ -203,7 +219,7 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
 
     function syncStatusLabel() {
         const on = activeInput.checked;
-        statusLabel.textContent = on ? 'Aktif' : 'Nonaktif';
+        statusLabel.textContent = on ? I18N.status_active : I18N.status_inactive;
         statusLabel.className = 'jfn-toggle-status ' + (on ? 'is-active' : 'is-inactive');
     }
 
@@ -219,8 +235,10 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
 
     function createTierRow(tier, index) {
         const tr = document.createElement('tr');
+        const tierLabel  = JfnERP.escapeHtml(I18N.tier_label_tpl.replace('__N__', String(index + 1)));
+        const deleteAria = JfnERP.escapeHtml(I18N.delete_aria_tpl.replace('__N__', String(index + 1)));
         tr.innerHTML = `
-            <td class="fw-semibold jfn-nowrap tier-order-cell">Tier ${index + 1}</td>
+            <td class="fw-semibold jfn-nowrap tier-order-cell">${tierLabel}</td>
             <td>
                 <input type="number" step="0.0001" min="0" class="form-control form-control-sm jfn-num tier-min-qty"
                        style="min-width: 110px;"
@@ -229,7 +247,7 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
             <td>
                 <input type="number" step="0.0001" min="0" class="form-control form-control-sm jfn-num tier-max-qty"
                        style="min-width: 140px;"
-                       placeholder="Tanpa Batas"
+                       placeholder="${JfnERP.escapeHtml(I18N.unlimited)}"
                        value="${JfnERP.escapeHtml(stripTrailingZeros(tier.max_qty ?? ''))}">
             </td>
             <td class="jfn-mono jfn-nowrap">PCS</td>
@@ -239,14 +257,14 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
                        value="${JfnERP.escapeHtml(tier.discount_pct ?? '0.00')}" required>
             </td>
             <td class="text-end jfn-nowrap">
-                <button type="button" class="jfn-btn-icon-danger btn-remove-tier" aria-label="Hapus Tier ${index + 1}" title="Hapus Tier">
+                <button type="button" class="jfn-btn-icon-danger btn-remove-tier" aria-label="${deleteAria}" title="${JfnERP.escapeHtml(I18N.delete_title)}">
                     <i class="bi bi-trash"></i>
                 </button>
             </td>
         `;
         tr.querySelector('.btn-remove-tier').addEventListener('click', () => {
             if (tbody.querySelectorAll('tr').length <= 1) {
-                JfnERP.toast('Minimal 1 lapisan tier harus dipertahankan.', 'warning');
+                JfnERP.toast(I18N.min_one_tier, 'warning');
                 return;
             }
             tr.remove();
@@ -257,9 +275,9 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
 
     function renumberTiers() {
         tbody.querySelectorAll('tr').forEach((tr, idx) => {
-            tr.querySelector('.tier-order-cell').textContent = `Tier ${idx + 1}`;
+            tr.querySelector('.tier-order-cell').textContent = I18N.tier_label_tpl.replace('__N__', String(idx + 1));
             const delBtn = tr.querySelector('.btn-remove-tier');
-            if (delBtn) delBtn.setAttribute('aria-label', `Hapus Tier ${idx + 1}`);
+            if (delBtn) delBtn.setAttribute('aria-label', I18N.delete_aria_tpl.replace('__N__', String(idx + 1)));
         });
     }
 
@@ -310,10 +328,19 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
             const floorText  = JfnERP.formatRupiah(d.floor_price);
             const maxDisc    = JfnERP.formatNumber(d.max_safe_discount_pct, 2);
 
+            const prefixHtml = JfnERP.escapeHtml(
+                I18N.sim_prefix_tpl
+                    .replace('__HPP__', hppText)
+                    .replace('__NORMAL__', normalText)
+                    .replace('__MIN__', minPctText)
+            );
+            const floorHtml = JfnERP.escapeHtml(I18N.sim_floor_tpl.replace('__FLOOR__', floorText));
+            const maxDiscHtml = JfnERP.escapeHtml(I18N.sim_max_disc_tpl.replace('__DISC__', maxDisc));
+
             simStrip.innerHTML =
-                `Contoh Simulasi (HPP ${JfnERP.escapeHtml(hppText)}, Harga Normal ${JfnERP.escapeHtml(normalText)}, Margin Min ${JfnERP.escapeHtml(minPctText)}%): ` +
-                `<span class="fw-semibold">Floor Price = ${JfnERP.escapeHtml(floorText)}</span> &bull; ` +
-                `<span class="fw-semibold">Diskon Maksimal Aman = ${JfnERP.escapeHtml(maxDisc)}%</span>.`;
+                `${prefixHtml} ` +
+                `<span class="fw-semibold">${floorHtml}</span> &bull; ` +
+                `<span class="fw-semibold">${maxDiscHtml}</span>.`;
         } catch (_) {}
     }
 
@@ -344,7 +371,7 @@ $tiers = is_array($record['tiers'] ?? null) && $record['tiers'] !== []
                 domain: 'D1',
                 body: payload,
             });
-            JfnERP.toast(res.message || 'Skema diskon berhasil disimpan.', 'success');
+            JfnERP.toast(res.message || I18N.saved, 'success');
             setTimeout(() => {
                 window.location.href = (res.meta && res.meta.redirect_url) || '<?= site_url('master/discount-schemes') ?>';
             }, 400);

@@ -31,7 +31,7 @@ class WarehouseMasterApiController extends BaseController
         try {
             $created = $this->service->createWarehouse($this->extractPayload(), $this->resolveActor());
 
-            return $this->apiCreated($created, 'Gudang berhasil ditambahkan.');
+            return $this->apiCreated($created, lang('Admin.warehouses.flash_wh_created'));
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
@@ -42,7 +42,7 @@ class WarehouseMasterApiController extends BaseController
         try {
             $updated = $this->service->updateWarehouse($id, $this->extractPayload(), $this->resolveActor());
 
-            return $this->apiSuccess($updated, 'Data gudang berhasil diperbarui.');
+            return $this->apiSuccess($updated, lang('Admin.warehouses.flash_wh_updated'));
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
@@ -54,7 +54,7 @@ class WarehouseMasterApiController extends BaseController
             $payload  = $this->extractPayload();
             $isActive = filter_var($payload['is_active'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $updated  = $this->service->setWarehouseStatus($id, $isActive, $this->resolveActor());
-            $msg      = $isActive ? 'Gudang berhasil diaktifkan.' : 'Gudang berhasil dinonaktifkan.';
+            $msg      = $isActive ? lang('Admin.warehouses.flash_wh_activated') : lang('Admin.warehouses.flash_wh_deactivated');
 
             return $this->apiSuccess($updated, $msg);
         } catch (Throwable $e) {
@@ -66,7 +66,7 @@ class WarehouseMasterApiController extends BaseController
     {
         try {
             $updated = $this->service->toggleWarehouseStatus($id, $this->resolveActor());
-            $msg     = ! empty($updated['is_active']) ? 'Gudang berhasil diaktifkan.' : 'Gudang berhasil dinonaktifkan.';
+            $msg     = ! empty($updated['is_active']) ? lang('Admin.warehouses.flash_wh_activated') : lang('Admin.warehouses.flash_wh_deactivated');
 
             return $this->apiSuccess($updated, $msg);
         } catch (Throwable $e) {
@@ -79,7 +79,7 @@ class WarehouseMasterApiController extends BaseController
         try {
             $created = $this->service->createLocation($this->extractPayload(), $this->resolveActor());
 
-            return $this->apiCreated($created, 'Lokasi rak berhasil ditambahkan.');
+            return $this->apiCreated($created, lang('Admin.warehouses.flash_loc_created'));
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
@@ -90,7 +90,7 @@ class WarehouseMasterApiController extends BaseController
         try {
             $updated = $this->service->updateLocation($id, $this->extractPayload(), $this->resolveActor());
 
-            return $this->apiSuccess($updated, 'Data lokasi rak berhasil diperbarui.');
+            return $this->apiSuccess($updated, lang('Admin.warehouses.flash_loc_updated'));
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
@@ -102,7 +102,7 @@ class WarehouseMasterApiController extends BaseController
             $payload  = $this->extractPayload();
             $isActive = filter_var($payload['is_active'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $updated  = $this->service->setLocationStatus($id, $isActive, $this->resolveActor());
-            $msg      = $isActive ? 'Lokasi rak berhasil diaktifkan.' : 'Lokasi rak berhasil dinonaktifkan.';
+            $msg      = $isActive ? lang('Admin.warehouses.flash_loc_activated') : lang('Admin.warehouses.flash_loc_deactivated');
 
             return $this->apiSuccess($updated, $msg);
         } catch (Throwable $e) {
@@ -114,7 +114,7 @@ class WarehouseMasterApiController extends BaseController
     {
         try {
             $updated = $this->service->toggleLocationStatus($id, $this->resolveActor());
-            $msg     = ! empty($updated['is_active']) ? 'Lokasi rak berhasil diaktifkan.' : 'Lokasi rak berhasil dinonaktifkan.';
+            $msg     = ! empty($updated['is_active']) ? lang('Admin.warehouses.flash_loc_activated') : lang('Admin.warehouses.flash_loc_deactivated');
 
             return $this->apiSuccess($updated, $msg);
         } catch (Throwable $e) {
@@ -126,7 +126,7 @@ class WarehouseMasterApiController extends BaseController
     {
         return $this->apiError(
             'VAL-003',
-            'Hapus permanen tidak diizinkan. Gunakan aksi nonaktifkan.',
+            lang('Admin.warehouses.flash_delete_forbidden'),
             405
         );
     }

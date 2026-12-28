@@ -55,14 +55,14 @@ class StandardCosts extends BaseController
         if ($this->wantsJson()) {
             return $this->apiSuccess(
                 ['items' => $rows],
-                lang('Production.standard_costs.api_loaded'),
+                lang('Admin.standard_costs.flash_loaded'),
                 200,
                 'D3',
                 ['pagination' => $pagination]
             );
         }
 
-        return view('ppic/standard_costs/index', $this->viewData(lang('Production.standard_costs.index_title')) + [
+        return view('ppic/standard_costs/index', $this->viewData(lang('Admin.standard_costs.title')) + [
             'filters'    => $filters,
             'rows'       => $rows,
             'pagination' => $pagination,
@@ -74,7 +74,7 @@ class StandardCosts extends BaseController
         $detail = $this->service->find($id, $this->actor());
         if ($detail === null) {
             if ($this->wantsJson()) {
-                return $this->apiError('VAL-004', lang('Production.standard_costs.flash_not_found'), 404);
+                return $this->apiError('VAL-004', lang('Admin.standard_costs.flash_not_found'), 404);
             }
             throw PageNotFoundException::forPageNotFound();
         }
@@ -83,10 +83,10 @@ class StandardCosts extends BaseController
         $detail['history'] = $historyData['history'];
 
         if ($this->wantsJson()) {
-            return $this->apiSuccess($detail, lang('Production.standard_costs.api_detail_loaded'));
+            return $this->apiSuccess($detail, lang('Admin.standard_costs.flash_detail_loaded'));
         }
 
-        return view('ppic/standard_costs/detail', $this->viewData(lang('Production.standard_costs.detail_title')) + [
+        return view('ppic/standard_costs/detail', $this->viewData(lang('Admin.standard_costs.detail_title')) + [
             'detail' => $detail,
         ]);
     }
@@ -96,7 +96,7 @@ class StandardCosts extends BaseController
         try {
             $data = $this->service->historyByItem($itemId, $this->actor());
 
-            return $this->apiSuccess($data, lang('Production.standard_costs.api_history_loaded'));
+            return $this->apiSuccess($data, lang('Admin.standard_costs.flash_history_loaded'));
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
@@ -106,7 +106,7 @@ class StandardCosts extends BaseController
     {
         $items = $this->service->listEligibleItems($this->actor());
 
-        return view('ppic/standard_costs/form', $this->viewData(lang('Production.standard_costs.create_title')) + [
+        return view('ppic/standard_costs/form', $this->viewData(lang('Admin.standard_costs.create_title')) + [
             'mode'   => 'create',
             'items'  => $items,
             'detail' => null,
@@ -125,14 +125,14 @@ class StandardCosts extends BaseController
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiCreated(
                     $created,
-                    lang('Production.standard_costs.flash_created_api'),
+                    lang('Admin.standard_costs.flash_created_api'),
                     'D3',
                     ['redirect_url' => site_url('master/standard-costs')]
                 ));
             }
 
             return redirect()->to(site_url('master/standard-costs'))
-                ->with('success', lang('Production.standard_costs.flash_created'));
+                ->with('success', lang('Admin.standard_costs.flash_created'));
         } catch (Throwable $e) {
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiFromException($e));
@@ -150,12 +150,12 @@ class StandardCosts extends BaseController
         $detail = $this->service->find($id, $this->actor());
         if ($detail === null) {
             return redirect()->to(site_url('master/standard-costs'))
-                ->with('error', lang('Production.standard_costs.flash_not_found'));
+                ->with('error', lang('Admin.standard_costs.flash_not_found'));
         }
 
         $items = $this->service->listEligibleItems($this->actor());
 
-        return view('ppic/standard_costs/form', $this->viewData(lang('Production.standard_costs.edit_title')) + [
+        return view('ppic/standard_costs/form', $this->viewData(lang('Admin.standard_costs.edit_title')) + [
             'mode'   => 'edit',
             'items'  => $items,
             'detail' => $detail,
@@ -174,7 +174,7 @@ class StandardCosts extends BaseController
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiSuccess(
                     $updated,
-                    lang('Production.standard_costs.flash_updated'),
+                    lang('Admin.standard_costs.flash_updated'),
                     200,
                     'D3',
                     ['redirect_url' => site_url('master/standard-costs')]
@@ -182,7 +182,7 @@ class StandardCosts extends BaseController
             }
 
             return redirect()->to(site_url('master/standard-costs'))
-                ->with('success', lang('Production.standard_costs.flash_updated'));
+                ->with('success', lang('Admin.standard_costs.flash_updated'));
         } catch (Throwable $e) {
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiFromException($e));
@@ -200,8 +200,8 @@ class StandardCosts extends BaseController
         try {
             $updated = $this->service->toggleStatus($id, $this->actor());
             $msg     = ! empty($updated['is_active'])
-                ? lang('Production.standard_costs.flash_active')
-                : lang('Production.standard_costs.flash_inactive');
+                ? lang('Admin.standard_costs.flash_activated')
+                : lang('Admin.standard_costs.flash_deactivated');
 
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiSuccess($updated, $msg));
@@ -221,7 +221,7 @@ class StandardCosts extends BaseController
     {
         try {
             $result = $this->service->deactivate($id, $this->actor());
-            $msg    = lang('Production.standard_costs.flash_inactive');
+            $msg    = lang('Admin.standard_costs.flash_deactivated');
 
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiSuccess($result, $msg));
@@ -264,11 +264,11 @@ class StandardCosts extends BaseController
         $roleCode = (string) session()->get('role_code');
         $dashUrl  = (new RoleDashboardService())->urlForRole($roleCode);
         $rootCrumb = $roleCode === 'admin_master'
-            ? ['label' => lang('Production.standard_costs.crumb_master_ops'), 'url' => $dashUrl]
-            : ['label' => lang('Production.bom.index_title'), 'url' => $dashUrl];
+            ? ['label' => lang('Admin.standard_costs.bc_group_admin'), 'url' => $dashUrl]
+            : ['label' => lang('Admin.standard_costs.bc_group_bom'), 'url' => $dashUrl];
 
         return [
-            'title'        => $title . ' - PT Jatim Food Nusantara',
+            'title'        => lang('Admin.standard_costs.page_title', ['title' => $title]),
             'pageTitle'    => $title,
             'userName'     => session()->get('full_name'),
             'roleCode'     => $roleCode,
@@ -285,7 +285,7 @@ class StandardCosts extends BaseController
             'error'        => session()->getFlashdata('error'),
             'breadcrumbs'  => [
                 $rootCrumb,
-                ['label' => lang('Production.standard_costs.index_title'), 'url' => site_url('master/standard-costs')],
+                ['label' => lang('Admin.standard_costs.bc_label'), 'url' => site_url('master/standard-costs')],
             ],
         ];
     }
@@ -354,14 +354,14 @@ class StandardCosts extends BaseController
             return $flat !== [] ? $flat : [$e->getMessage()];
         }
 
-        return [lang('Production.standard_costs.err_generic')];
+        return [lang('Admin.standard_costs.generic_error')];
     }
 
     private function safeErrorMessage(Throwable $e): string
     {
         return $e instanceof DomainValidationException
             ? $e->getMessage()
-            : lang('Production.standard_costs.err_generic');
+            : lang('Admin.standard_costs.generic_error');
     }
 
     private function withCsrfHeader(ResponseInterface $response): ResponseInterface

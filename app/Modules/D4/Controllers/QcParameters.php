@@ -56,7 +56,7 @@ class QcParameters extends BaseController
         if ($this->wantsJson()) {
             return $this->apiSuccess(
                 ['items' => $rows],
-                'Daftar Master Parameter QC berhasil dimuat.',
+                lang('Admin.qc_parameters.flash_loaded'),
                 200,
                 'D4',
                 ['pagination' => $pagination]
@@ -65,7 +65,7 @@ class QcParameters extends BaseController
 
         $stageCounts = $this->service->stageCounts($actor);
 
-        return view('qc/parameters/index', $this->viewData('Master Parameter QC') + [
+        return view('qc/parameters/index', $this->viewData(lang('Admin.qc_parameters.title')) + [
             'filters'     => $filters,
             'rows'        => $rows,
             'stageCounts' => $stageCounts,
@@ -78,10 +78,10 @@ class QcParameters extends BaseController
         try {
             $detail = $this->service->find($id, $this->actor());
             if ($detail === null) {
-                return $this->apiError('VAL-004', 'Data parameter QC tidak ditemukan.', 404);
+                return $this->apiError('VAL-004', lang('Admin.qc_parameters.flash_not_found'), 404);
             }
 
-            return $this->apiSuccess($detail, 'Detail parameter QC berhasil dimuat.', 200, 'D4');
+            return $this->apiSuccess($detail, lang('Admin.qc_parameters.flash_detail_loaded'), 200, 'D4');
         } catch (Throwable $e) {
             return $this->apiFromException($e);
         }
@@ -92,7 +92,7 @@ class QcParameters extends BaseController
         $actor          = $this->actor();
         $suggestedCodes = $this->service->suggestNextCodes($actor);
 
-        return view('qc/parameters/form', $this->viewData('Tambah Parameter QC Baru') + [
+        return view('qc/parameters/form', $this->viewData(lang('Admin.qc_parameters.create_title')) + [
             'mode'           => 'create',
             'detail'         => null,
             'suggestedCodes' => $suggestedCodes,
@@ -112,14 +112,14 @@ class QcParameters extends BaseController
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiCreated(
                     $created,
-                    'Parameter QC berhasil disimpan.',
+                    lang('Admin.qc_parameters.flash_created'),
                     'D4',
                     ['redirect_url' => site_url('qc/parameters')]
                 ));
             }
 
             return redirect()->to(site_url('qc/parameters'))
-                ->with('success', 'Parameter QC berhasil disimpan.');
+                ->with('success', lang('Admin.qc_parameters.flash_created'));
         } catch (Throwable $e) {
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiFromException($e));
@@ -138,10 +138,10 @@ class QcParameters extends BaseController
         $detail = $this->service->find($id, $this->actor());
         if ($detail === null) {
             return redirect()->to(site_url('qc/parameters'))
-                ->with('error', 'Data parameter QC tidak ditemukan.');
+                ->with('error', lang('Admin.qc_parameters.flash_not_found'));
         }
 
-        return view('qc/parameters/form', $this->viewData('Ubah Parameter QC') + [
+        return view('qc/parameters/form', $this->viewData(lang('Admin.qc_parameters.edit_title')) + [
             'mode'           => 'edit',
             'detail'         => $detail,
             'suggestedCodes' => [],
@@ -175,7 +175,7 @@ class QcParameters extends BaseController
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiSuccess(
                     $updated,
-                    'Parameter QC berhasil diperbarui.',
+                    lang('Admin.qc_parameters.flash_updated'),
                     200,
                     'D4',
                     ['redirect_url' => site_url('qc/parameters')]
@@ -183,7 +183,7 @@ class QcParameters extends BaseController
             }
 
             return redirect()->to(site_url('qc/parameters'))
-                ->with('success', 'Parameter QC berhasil diperbarui.');
+                ->with('success', lang('Admin.qc_parameters.flash_updated'));
         } catch (Throwable $e) {
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiFromException($e));
@@ -202,8 +202,8 @@ class QcParameters extends BaseController
         try {
             $updated = $this->service->toggleStatus($id, $this->actor());
             $msg     = ! empty($updated['is_active'])
-                ? 'Parameter QC berhasil diaktifkan.'
-                : 'Parameter QC berhasil dinonaktifkan.';
+                ? lang('Admin.qc_parameters.flash_activated')
+                : lang('Admin.qc_parameters.flash_deactivated');
 
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiSuccess($updated, $msg, 200, 'D4'));
@@ -223,7 +223,7 @@ class QcParameters extends BaseController
     {
         try {
             $result = $this->service->deactivate($id, $this->actor());
-            $msg    = 'Parameter QC berhasil dinonaktifkan.';
+            $msg    = lang('Admin.qc_parameters.flash_deactivated');
 
             if ($this->wantsJson()) {
                 return $this->withCsrfHeader($this->apiSuccess($result, $msg, 200, 'D4'));
@@ -382,8 +382,8 @@ class QcParameters extends BaseController
         $roleCode  = (string) session()->get('role_code');
         $dashUrl   = (new RoleDashboardService())->urlForRole($roleCode);
         $rootCrumb = $roleCode === 'admin_master'
-            ? ['label' => 'Master Operasional', 'url' => $dashUrl]
-            : ['label' => 'Pengendalian Mutu', 'url' => $dashUrl];
+            ? ['label' => lang('Admin.qc_parameters.bc_group_admin'), 'url' => $dashUrl]
+            : ['label' => lang('Admin.qc_parameters.bc_group_qc'), 'url' => $dashUrl];
 
         return [
             'title'         => $title . ' — PT Jatim Food Nusantara',
@@ -403,7 +403,7 @@ class QcParameters extends BaseController
             'error'         => session()->getFlashdata('error'),
             'breadcrumbs'   => [
                 $rootCrumb,
-                ['label' => 'Master Parameter QC', 'url' => site_url('qc/parameters')],
+                ['label' => lang('Admin.qc_parameters.bc_label'), 'url' => site_url('qc/parameters')],
             ],
         ];
     }
@@ -472,14 +472,14 @@ class QcParameters extends BaseController
             return $flat !== [] ? $flat : [$e->getMessage()];
         }
 
-        return ['Terjadi kesalahan saat memproses data. Silakan coba kembali.'];
+        return [lang('Admin.qc_parameters.generic_error')];
     }
 
     private function safeErrorMessage(Throwable $e): string
     {
         return $e instanceof DomainValidationException
             ? $e->getMessage()
-            : 'Terjadi kesalahan saat memproses data. Silakan coba kembali.';
+            : lang('Admin.qc_parameters.generic_error');
     }
 
     private function withCsrfHeader(ResponseInterface $response): ResponseInterface

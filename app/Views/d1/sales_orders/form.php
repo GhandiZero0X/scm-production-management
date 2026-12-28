@@ -1,9 +1,9 @@
 <?php
-$mode    = $mode ?? 'create';
+$mode              = $mode ?? 'create';
 $order             = isset($order) && is_array($order) ? $order : [];
 $catalog           = $catalog ?? ['customers' => [], 'items' => [], 'units' => [], 'conversions' => [], 'margins' => [], 'tiers' => [], 'hppMap' => []];
 $customerCreditMap = isset($customerCreditMap) && is_array($customerCreditMap) ? $customerCreditMap : [];
-$isEdit            = $mode === 'edit' && is_array($order);
+$isEdit            = $mode === 'edit' && is_array($order) && ! empty($order['id']);
 
 $actionUrl          = $isEdit ? site_url('sales/orders/' . $order['id'] . '/update') : site_url('sales/orders');
 $selectedCustomerId = (string) old('customer_id', (string) ($order['customer_id'] ?? ''));
@@ -16,6 +16,40 @@ $oldGuaranteeValue  = (string) old('guarantee_value', (string) ($order['guarante
 $oldGuaranteeDoc    = (string) old('guarantee_doc_number', (string) ($order['guarantee_doc_number'] ?? ''));
 $oldGuaranteeDue    = (string) old('guarantee_due_date', (string) ($order['guarantee_due_date'] ?? ''));
 $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarantee_notes'] ?? ''));
+
+$soI18n = [
+    'selectCustomer'    => lang('Sales.so.select_customer'),
+    'submitBtnDefault'  => $isEdit ? lang('Sales.so.save_resubmit_btn') : lang('Sales.so.save_submit_btn'),
+    'submitBtnWaiting'  => lang('Sales.so.save_draft_waiting_btn'),
+    'creditSafe'        => lang('Sales.so.js_credit_safe'),
+    'creditShort'       => lang('Sales.so.js_credit_short'),
+    'creditDpReq'       => lang('Sales.so.js_credit_dp_req'),
+    'lunasEnabled'      => lang('Sales.so.js_lunas_enabled'),
+    'lunasInsufficient' => lang('Sales.so.js_lunas_insufficient'),
+    'lunasNoAr'         => lang('Sales.so.js_lunas_no_ar'),
+    'alertBoth'         => lang('Sales.so.js_alert_both'),
+    'alertArLow'        => lang('Sales.so.js_alert_ar_low'),
+    'alertNoAr'         => lang('Sales.so.js_alert_no_ar'),
+    'minOneItem'        => lang('Sales.so.js_min_one_item'),
+    'discountAuto'      => lang('Sales.so.js_discount_auto'),
+    'discountDetail'    => lang('Sales.so.js_discount_detail'),
+    'discountZero'      => lang('Sales.so.js_discount_zero'),
+    'totalDiscAuto'     => lang('Sales.so.js_total_disc_auto'),
+    'zoneSafe'          => lang('Sales.so.zone_safe'),
+    'zoneWarning'       => lang('Sales.so.zone_warning'),
+    'zoneDanger'        => lang('Sales.so.zone_danger'),
+    'zoneSafeShort'     => lang('Sales.so.zone_safe_short'),
+    'zoneWarningShort'  => lang('Sales.so.zone_warning_short'),
+    'zoneDangerShort'   => lang('Sales.so.zone_danger_short'),
+    'zoneDangerBanner'  => lang('Sales.so.js_zone_danger_banner'),
+    'zoneWarningBanner' => lang('Sales.so.js_zone_warning_banner'),
+    'zoneDocPrefix'     => lang('Sales.so.js_zone_doc_prefix'),
+    'zoneDangerDesc'    => lang('Sales.so.js_zone_danger_desc'),
+    'zoneWarningDesc'   => lang('Sales.so.js_zone_warning_desc'),
+    'zoneSafeDesc'      => lang('Sales.so.zone_summary_safe'),
+    'totalBaseTpl'      => lang('Sales.so.total_base_equiv'),
+    'deleteTitle'       => lang('Sales.so.delete_row_title'),
+];
 ?>
 <?php $this->extend('layouts/main'); ?>
 <?php $this->section('content'); ?>
@@ -35,11 +69,11 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
                 <?php if ($isEdit): ?>
                     <span class="jfn-doc-pill jfn-doc-so"><?= esc((string) $order['so_number']) ?></span>
                     <span class="jfn-chip <?= ($order['status'] ?? '') === 'Draft' ? 'jfn-chip-amber' : 'jfn-chip-gray' ?>">
-                        <?= esc(ui_status_label((string) ($order['status'] ?? 'Draft'))) ?>
+                        <?= esc((string) ($order['status'] ?? 'Draft')) ?>
                     </span>
                 <?php endif; ?>
             </div>
-            <p class="jfn-caption mt-1 mb-0"><?= esc(lang('Sales.so.index_subtitle')) ?></p>
+            <p class="jfn-caption mt-1 mb-0"><?= esc($isEdit ? lang('Sales.so.edit_subtitle') : lang('Sales.so.create_subtitle')) ?></p>
         </div>
     </div>
 
@@ -47,7 +81,7 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
         <div class="jfn-so-banner-note mt-3">
             <i class="bi bi-chat-square-text-fill fs-5"></i>
             <div>
-                <strong>Catatan Revisi Manager SO:</strong> <?= esc((string) $order['revision_notes']) ?>
+                <strong><?= esc(lang('Sales.so.revision_notes_title')) ?></strong> <?= esc((string) $order['revision_notes']) ?>
             </div>
         </div>
     <?php endif; ?>
@@ -59,39 +93,39 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
 
         <div class="jfn-card">
             <div class="jfn-card-header">
-                <h2 class="jfn-section-title"><span class="jfn-step-num" aria-hidden="true">1</span><span>Informasi Header Sales Order</span></h2>
+                <h2 class="jfn-section-title"><span class="jfn-step-num" aria-hidden="true">1</span><span><?= esc(lang('Sales.so.sec1_header')) ?></span></h2>
                 <?php if ($isEdit): ?>
-                    <span class="jfn-caption"><i class="bi bi-lock me-1"></i>Nomor &amp; tipe dokumen tidak dapat diubah</span>
+                    <span class="jfn-caption"><i class="bi bi-lock me-1"></i><?= esc(lang('Sales.so.lock_header_note')) ?></span>
                 <?php endif; ?>
             </div>
 
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label jfn-label">No. SO <?= $isEdit ? '(Terkunci)' : '' ?></label>
+                    <label class="form-label jfn-label"><?= esc(lang('Sales.so.col_so_number')) ?> <?= $isEdit ? esc(lang('Sales.so.locked_suffix')) : '' ?></label>
                     <div class="jfn-so-lock-field">
                         <span class="jfn-doc-pill jfn-doc-so"><?= $isEdit ? esc((string) $order['so_number']) : 'SO-' . currentPeriodYmWib() . '-00xx' ?></span>
-                        <span class="jfn-caption"><?= $isEdit ? '<i class="bi bi-lock"></i>' : 'Otomatis' ?></span>
+                        <span class="jfn-caption"><?= $isEdit ? '<i class="bi bi-lock"></i>' : esc(lang('Sales.so.auto_label')) ?></span>
                     </div>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label jfn-label jfn-required">Tanggal SO</label>
+                    <label class="form-label jfn-label jfn-required"><?= esc(lang('Sales.so.col_date')) ?></label>
                     <input type="date" name="so_date" class="form-control" value="<?= esc($soDateValue) ?>" required>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label jfn-label">Tipe SO <?= $isEdit ? '(Terkunci)' : '' ?></label>
+                    <label class="form-label jfn-label"><?= esc(lang('Sales.so.col_type')) ?> <?= $isEdit ? esc(lang('Sales.so.locked_suffix')) : '' ?></label>
                     <div class="jfn-so-lock-field">
-                        <span class="jfn-chip jfn-chip-gray">Reguler</span>
+                        <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Sales.so.type_regular')) ?></span>
                         <?php if ($isEdit): ?><i class="bi bi-lock"></i><?php endif; ?>
                     </div>
                 </div>
 
                 <div class="col-md-4">
                     <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label class="form-label jfn-label jfn-required mb-0">Customer</label>
+                        <label class="form-label jfn-label jfn-required mb-0"><?= esc(lang('Sales.so.col_customer')) ?></label>
                         <span id="soCustomerCodePill" class="jfn-doc-pill jfn-doc-code"><?= esc((string) ($order['customer_code'] ?? 'CUST')) ?></span>
                     </div>
                     <select name="customer_id" id="soCustomerSelect" class="form-select" required>
-                        <option value="">Pilih Customer...</option>
+                        <option value=""><?= esc(lang('Sales.so.select_customer')) ?></option>
                         <?php foreach ($catalog['customers'] as $c): ?>
                             <?php
                             $addrVal    = (string) ($c['shipping_address'] ?? $c['address'] ?? '');
@@ -109,12 +143,12 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
                     </select>
                 </div>
                 <div class="col-md-5">
-                    <label class="form-label jfn-label">Alamat Pengiriman</label>
-                    <input type="text" name="shipping_address" id="soShippingAddress" class="form-control" value="<?= esc((string) old('shipping_address', (string) ($order['shipping_address'] ?? ''))) ?>" placeholder="Alamat tujuan pengiriman">
+                    <label class="form-label jfn-label"><?= esc(lang('Sales.so.shipping_address')) ?></label>
+                    <input type="text" name="shipping_address" id="soShippingAddress" class="form-control" value="<?= esc((string) old('shipping_address', (string) ($order['shipping_address'] ?? ''))) ?>" placeholder="<?= esc(lang('Sales.so.shipping_address_ph'), 'attr') ?>">
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label jfn-label">Kontak</label>
-                    <input type="text" name="customer_contact" id="soCustomerContact" class="form-control" value="<?= esc((string) old('customer_contact', (string) ($order['customer_contact'] ?? $order['customer_phone'] ?? ''))) ?>" placeholder="Kontak customer" readonly>
+                    <label class="form-label jfn-label"><?= esc(lang('Sales.so.contact_label')) ?></label>
+                    <input type="text" name="customer_contact" id="soCustomerContact" class="form-control" value="<?= esc((string) old('customer_contact', (string) ($order['customer_contact'] ?? $order['customer_phone'] ?? ''))) ?>" placeholder="<?= esc(lang('Sales.so.contact_ph'), 'attr') ?>" readonly>
                 </div>
             </div>
         </div>
@@ -122,11 +156,11 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
         <div class="jfn-card">
             <div class="jfn-card-header">
                 <div>
-                    <h2 class="jfn-section-title"><span class="jfn-step-num" aria-hidden="true">2</span><span>Detail Item Finished Goods (FG)</span></h2>
-                    <p class="jfn-caption mb-0">Harga Jual Normal = (Estimasi HPP dasar &times; Konversi Satuan) &times; (1 + Margin Standar). Tier diskon &amp; pengaman HPP dievaluasi berdasarkan total satuan dasar (PCS).</p>
+                    <h2 class="jfn-section-title"><span class="jfn-step-num" aria-hidden="true">2</span><span><?= esc(lang('Sales.so.sec2_items')) ?></span></h2>
+                    <p class="jfn-caption mb-0"><?= esc(lang('Sales.so.sec2_formula')) ?></p>
                 </div>
                 <button type="button" id="btnAddSoItem" class="btn-jfn-secondary btn-jfn-sm">
-                    <i class="bi bi-plus-lg"></i> Tambah Item
+                    <i class="bi bi-plus-lg"></i> <?= esc(lang('Sales.so.add_item_btn')) ?>
                 </button>
             </div>
 
@@ -134,17 +168,17 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
                 <table class="jfn-table jfn-so-fit-table w-100 mb-0">
                     <thead>
                         <tr>
-                            <th style="width:16%;">Item FG *</th>
-                            <th style="width:10%;">Satuan *</th>
-                            <th class="jfn-num" style="width:6.5%;">Qty *</th>
-                            <th class="jfn-num" style="width:9%;">Est. HPP</th>
-                            <th class="jfn-num" style="width:9%;">Floor Price</th>
-                            <th class="jfn-num" style="width:9%;">Harga Normal</th>
-                            <th class="jfn-num" style="width:10.5%;">Diskon</th>
-                            <th class="jfn-num" style="width:9%;">Netto/Unit</th>
-                            <th class="jfn-num" style="width:9.5%;">Subtotal Netto</th>
-                            <th class="text-center" style="width:7.5%;">Zona</th>
-                            <th class="text-center" style="width:4%;">Aksi</th>
+                            <th style="width:16%;"><?= esc(lang('Sales.so.th_item_fg')) ?></th>
+                            <th style="width:10%;"><?= esc(lang('Sales.so.th_unit')) ?></th>
+                            <th class="jfn-num" style="width:6.5%;"><?= esc(lang('Sales.so.th_qty')) ?></th>
+                            <th class="jfn-num" style="width:9%;"><?= esc(lang('Sales.so.th_est_hpp')) ?></th>
+                            <th class="jfn-num" style="width:9%;"><?= esc(lang('Sales.so.th_floor_price')) ?></th>
+                            <th class="jfn-num" style="width:9%;"><?= esc(lang('Sales.so.th_normal_price')) ?></th>
+                            <th class="jfn-num" style="width:10.5%;"><?= esc(lang('Sales.so.th_discount')) ?></th>
+                            <th class="jfn-num" style="width:9%;"><?= esc(lang('Sales.so.th_net_unit')) ?></th>
+                            <th class="jfn-num" style="width:9.5%;"><?= esc(lang('Sales.so.th_subtotal_net')) ?></th>
+                            <th class="text-center" style="width:7.5%;"><?= esc(lang('Sales.so.th_zone')) ?></th>
+                            <th class="text-center" style="width:4%;"><?= esc(lang('Sales.so.th_action')) ?></th>
                         </tr>
                     </thead>
                     <tbody id="soItemsBody"></tbody>
@@ -152,34 +186,34 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
             </div>
         </div>
 
-        <!-- Indikator Kredit & Tunggakan Customer (ERD v3) -->
+        <!-- Indikator Kredit & Tunggakan Customer -->
         <div class="jfn-card" id="soCreditCard">
             <div class="jfn-card-header">
-                <h2 class="jfn-h3 mb-0">Indikator Kredit &amp; Tunggakan Customer</h2>
-                <span id="soCreditStatusChip" class="jfn-chip jfn-chip-gray">Pilih Customer</span>
+                <h2 class="jfn-h3 mb-0"><?= esc(lang('Sales.so.credit_panel_title')) ?></h2>
+                <span id="soCreditStatusChip" class="jfn-chip jfn-chip-gray"><?= esc(lang('Sales.so.select_customer')) ?></span>
             </div>
             <div class="row g-3" id="soCreditMetrics">
                 <div class="col-md-3">
                     <div class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius:4px;">
-                        <div class="jfn-caption">Batas Kredit (Limit)</div>
+                        <div class="jfn-caption"><?= esc(lang('Sales.so.credit_limit_label')) ?></div>
                         <div class="fw-bold jfn-mono" id="soCredLimit">Rp 0</div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius:4px;">
-                        <div class="jfn-caption">Limit Terpakai Saat Ini (Piutang)</div>
+                        <div class="jfn-caption"><?= esc(lang('Sales.so.credit_used_now')) ?></div>
                         <div class="fw-bold jfn-mono" id="soCredExposure">Rp 0</div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius:4px;">
-                        <div class="jfn-caption">Limit Terpakai Setelah SO Ini</div>
+                        <div class="jfn-caption"><?= esc(lang('Sales.so.credit_used_after')) ?></div>
                         <div class="fw-bold jfn-mono" id="soCredProjected">Rp 0</div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="p-3 border" style="background-color: var(--bg-surface-alt); border-radius:4px;">
-                        <div class="jfn-caption">Tunggakan DO Jatuh Tempo</div>
+                        <div class="jfn-caption"><?= esc(lang('Sales.so.credit_arrears')) ?></div>
                         <div class="fw-bold jfn-mono" id="soCredArrears">Rp 0</div>
                     </div>
                 </div>
@@ -188,33 +222,33 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
             <div id="soCreditOptionBox" class="mt-3 pt-3 border-top <?= ($oldSettlement !== '') ? '' : 'd-none' ?>">
                 <div class="jfn-alert jfn-alert-warning py-2 mb-3">
                     <i class="bi bi-exclamation-triangle me-1"></i>
-                    <span id="soCreditAlertText" style="font-size:14.5px;">Customer melebihi batas kredit atau memiliki tunggakan DO lewat jatuh tempo. Pilih opsi penyelesaian di bawah ini (SO diteruskan ke approval Direksi).</span>
+                    <span id="soCreditAlertText" style="font-size:14.5px;"><?= esc(lang('Sales.so.credit_over_alert')) ?></span>
                 </div>
                 <div class="row g-3">
                     <div class="col-md-4" id="soSettlementSelectWrap">
-                        <label for="settlement_option" class="form-label jfn-label">Opsi Penyelesaian Kredit <span class="text-danger">*</span></label>
+                        <label for="settlement_option" class="form-label jfn-label"><?= esc(lang('Sales.so.settlement_label')) ?> <span class="text-danger">*</span></label>
                         <select name="settlement_option" id="settlement_option" class="form-select">
-                            <option value="">Pilih Opsi...</option>
-                            <option value="LUNAS_DULU" <?= $oldSettlement === 'LUNAS_DULU' ? 'selected' : '' ?>>LUNAS_DULU (Lunasi tunggakan terlebih dahulu)</option>
-                            <option value="JAMINAN" <?= $oldSettlement === 'JAMINAN' ? 'selected' : '' ?>>JAMINAN (DP / Down Payment)</option>
+                            <option value=""><?= esc(lang('Sales.so.select_option')) ?></option>
+                            <option value="LUNAS_DULU" <?= $oldSettlement === 'LUNAS_DULU' ? 'selected' : '' ?>><?= esc(lang('Sales.so.opt_lunas_dulu')) ?></option>
+                            <option value="JAMINAN" <?= $oldSettlement === 'JAMINAN' ? 'selected' : '' ?>><?= esc(lang('Sales.so.opt_jaminan_dp')) ?></option>
                         </select>
                     </div>
                 </div>
 
                 <div id="soGuaranteeFields" class="row g-3 mt-1 <?= $oldSettlement === 'JAMINAN' ? '' : 'd-none' ?>">
                     <div class="col-md-4">
-                        <label class="form-label jfn-label">Jenis Jaminan</label>
+                        <label class="form-label jfn-label"><?= esc(lang('Sales.so.guarantee_type_label')) ?></label>
                         <input type="hidden" name="guarantee_type" id="guarantee_type" value="DP">
-                        <div class="form-control bg-light fw-semibold">DP (Down Payment)</div>
+                        <div class="form-control bg-light fw-semibold"><?= esc(lang('Sales.so.guarantee_dp_value')) ?></div>
                     </div>
                     <div class="col-md-4">
-                        <label for="guarantee_value" class="form-label jfn-label">Rencana Nominal DP (Rp)</label>
+                        <label for="guarantee_value" class="form-label jfn-label"><?= esc(lang('Sales.so.planned_dp_label')) ?></label>
                         <input type="text" inputmode="numeric" name="guarantee_value" id="guarantee_value" class="form-control jfn-num jfn-rp-input" value="<?= esc($oldGuaranteeValue !== '' && is_numeric($oldGuaranteeValue) ? number_format((float) $oldGuaranteeValue, 0, ',', '.') : $oldGuaranteeValue) ?>" placeholder="0">
-                        <div class="form-text">Pembayaran &amp; bukti transfer DP dikonfirmasi di halaman Detail SO setelah Draft tersimpan.</div>
+                        <div class="form-text"><?= esc(lang('Sales.so.planned_dp_help')) ?></div>
                     </div>
                     <div class="col-md-4">
-                        <label for="guarantee_notes" class="form-label jfn-label">Catatan Rencana DP</label>
-                        <input type="text" name="guarantee_notes" id="guarantee_notes" class="form-control" value="<?= esc($oldGuaranteeNotes) ?>" placeholder="Opsional: keterangan rencana DP">
+                        <label for="guarantee_notes" class="form-label jfn-label"><?= esc(lang('Sales.so.planned_dp_notes_label')) ?></label>
+                        <input type="text" name="guarantee_notes" id="guarantee_notes" class="form-control" value="<?= esc($oldGuaranteeNotes) ?>" placeholder="<?= esc(lang('Sales.so.planned_dp_notes_ph'), 'attr') ?>">
                     </div>
                 </div>
             </div>
@@ -223,54 +257,54 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
         <!-- Alasan Non-Profit (wajib saat hpp_zone = BAHAYA) -->
         <div class="jfn-card <?= ($oldNonProfitReason !== '' || ($order['hpp_zone'] ?? '') === 'BAHAYA') ? '' : 'd-none' ?>" id="soNonProfitCard">
             <div class="jfn-card-header">
-                <h2 class="jfn-h3 mb-0 text-danger"><i class="bi bi-shield-exclamation me-1"></i>Alasan Penjualan di Bawah HPP (Zona Bahaya)</h2>
-                <span class="jfn-chip jfn-chip-red">Perlu Approval Direksi</span>
+                <h2 class="jfn-h3 mb-0 text-danger"><i class="bi bi-shield-exclamation me-1"></i><?= esc(lang('Sales.so.non_profit_title')) ?></h2>
+                <span class="jfn-chip jfn-chip-red"><?= esc(lang('Sales.so.non_profit_badge')) ?></span>
             </div>
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label for="non_profit_reason" class="form-label jfn-label">Alasan Non-Profit <span class="text-danger">*</span></label>
+                    <label for="non_profit_reason" class="form-label jfn-label"><?= esc(lang('Sales.so.non_profit_reason_label')) ?> <span class="text-danger">*</span></label>
                     <select name="non_profit_reason" id="non_profit_reason" class="form-select">
-                        <option value="">Pilih Alasan...</option>
-                        <option value="SAMPEL" <?= $oldNonProfitReason === 'SAMPEL' ? 'selected' : '' ?>>Sampel</option>
-                        <option value="PROMO" <?= $oldNonProfitReason === 'PROMO' ? 'selected' : '' ?>>Promo</option>
-                        <option value="MENDEKATI_KEDALUWARSA" <?= $oldNonProfitReason === 'MENDEKATI_KEDALUWARSA' ? 'selected' : '' ?>>Mendekati Kedaluwarsa</option>
-                        <option value="CUSTOMER_STRATEGIS" <?= $oldNonProfitReason === 'CUSTOMER_STRATEGIS' ? 'selected' : '' ?>>Customer Strategis</option>
-                        <option value="LAINNYA" <?= $oldNonProfitReason === 'LAINNYA' ? 'selected' : '' ?>>Lainnya</option>
+                        <option value=""><?= esc(lang('Sales.so.select_reason')) ?></option>
+                        <option value="SAMPEL" <?= $oldNonProfitReason === 'SAMPEL' ? 'selected' : '' ?>><?= esc(lang('Sales.so.np_sampel')) ?></option>
+                        <option value="PROMO" <?= $oldNonProfitReason === 'PROMO' ? 'selected' : '' ?>><?= esc(lang('Sales.so.np_promo')) ?></option>
+                        <option value="MENDEKATI_KEDALUWARSA" <?= $oldNonProfitReason === 'MENDEKATI_KEDALUWARSA' ? 'selected' : '' ?>><?= esc(lang('Sales.so.np_expiring')) ?></option>
+                        <option value="CUSTOMER_STRATEGIS" <?= $oldNonProfitReason === 'CUSTOMER_STRATEGIS' ? 'selected' : '' ?>><?= esc(lang('Sales.so.np_strategic')) ?></option>
+                        <option value="LAINNYA" <?= $oldNonProfitReason === 'LAINNYA' ? 'selected' : '' ?>><?= esc(lang('Sales.so.np_other')) ?></option>
                     </select>
                 </div>
                 <div class="col-md-8">
-                    <label for="non_profit_notes" class="form-label jfn-label">Catatan Alasan Non-Profit <span class="text-danger">*</span></label>
-                    <textarea name="non_profit_notes" id="non_profit_notes" rows="2" class="form-control" placeholder="Jelaskan alasan penjualan di bawah HPP untuk ditinjau Direksi..."><?= esc($oldNonProfitNotes) ?></textarea>
+                    <label for="non_profit_notes" class="form-label jfn-label"><?= esc(lang('Sales.so.non_profit_notes_label')) ?> <span class="text-danger">*</span></label>
+                    <textarea name="non_profit_notes" id="non_profit_notes" rows="2" class="form-control" placeholder="<?= esc(lang('Sales.so.non_profit_notes_ph'), 'attr') ?>"><?= esc($oldNonProfitNotes) ?></textarea>
                 </div>
             </div>
         </div>
 
         <div class="jfn-card">
             <div class="jfn-card-header">
-                <h2 class="jfn-section-title"><span class="jfn-step-num" aria-hidden="true">3</span><span>Ringkasan &amp; Validasi 3 Zona</span></h2>
+                <h2 class="jfn-section-title"><span class="jfn-step-num" aria-hidden="true">3</span><span><?= esc(lang('Sales.so.sec3_summary')) ?></span></h2>
             </div>
 
             <div class="row g-3 align-items-stretch">
                 <div class="col-lg-7 d-flex flex-column justify-content-between gap-2">
                     <div id="soZoneSummaryBox" class="jfn-so-zone-box">
-                        <strong>Zona Aman</strong> — Seluruh harga netto berada di atas Floor Price (Margin Min. 15%). Lolos validasi otomatis.
+                        <strong><?= esc(lang('Sales.so.zone_safe')) ?></strong> — <?= esc(lang('Sales.so.zone_summary_safe')) ?>
                     </div>
                     <div>
-                        <span id="soSummaryBaseQty" class="jfn-so-unit-pill">Total Ekuivalen Dasar: 0 PCS (acuan PRO D3)</span>
+                        <span id="soSummaryBaseQty" class="jfn-so-unit-pill"><?= esc(lang('Sales.so.total_base_equiv', ['qty' => '0'])) ?></span>
                     </div>
                 </div>
                 <div class="col-lg-5">
                     <div class="jfn-so-totals-box">
                         <div class="jfn-so-totals-row">
-                            <span style="color:var(--jfn-text-secondary);">Penjualan Kotor (Bruto)</span>
+                            <span style="color:var(--jfn-text-secondary);"><?= esc(lang('Sales.so.gross_sales')) ?></span>
                             <span id="soSummaryGross" class="jfn-mono fw-semibold">Rp 0</span>
                         </div>
                         <div class="jfn-so-totals-row">
-                            <span style="color:var(--jfn-text-secondary);">Total Diskon</span>
+                            <span style="color:var(--jfn-text-secondary);"><?= esc(lang('Sales.so.total_discount')) ?></span>
                             <span id="soSummaryDisc" class="jfn-mono text-danger">- Rp 0</span>
                         </div>
                         <div id="soGrandNetRow" class="jfn-so-totals-row is-grand">
-                            <span>Total Netto</span>
+                            <span><?= esc(lang('Sales.so.col_total')) ?></span>
                             <span id="soSummaryNet" class="jfn-mono fs-5">Rp 0</span>
                         </div>
                     </div>
@@ -278,10 +312,10 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
             </div>
 
             <div class="jfn-card-footer">
-                <a href="<?= site_url('sales/orders') ?>" class="btn-jfn-ghost">Batal</a>
-                <button type="submit" name="submit_action" value="draft" class="btn-jfn-secondary">Simpan Draft</button>
+                <a href="<?= site_url('sales/orders') ?>" class="btn-jfn-ghost"><?= esc(lang('Sales.so.cancel_btn')) ?></a>
+                <button type="submit" name="submit_action" value="draft" class="btn-jfn-secondary"><?= esc(lang('Sales.so.save_draft_btn')) ?></button>
                 <button type="submit" id="btnSubmitSo" name="submit_action" value="submit" class="btn-jfn-primary" style="min-height: 46px; padding: 0 24px;">
-                    <?= $isEdit ? 'Simpan & Ajukan Ulang' : 'Simpan & Ajukan SO' ?>
+                    <?= esc($isEdit ? lang('Sales.so.save_resubmit_btn') : lang('Sales.so.save_submit_btn')) ?>
                 </button>
             </div>
         </div>
@@ -290,10 +324,14 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
 
 <?php $this->endSection(); ?>
 <?php $this->section('scripts'); ?>
+<script>
+window.JFN_SALES_I18N = <?= json_encode($soI18n, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
+</script>
 <script src="<?= base_url('assets/js/sales.js') ?>"></script>
 <script>
 (function () {
-    const creditMap = <?= json_encode($customerCreditMap, JSON_UNESCAPED_UNICODE) ?>;
+    const I18N = window.JFN_SALES_I18N || {};
+    const creditMap = <?= json_encode($customerCreditMap, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
     const custSel   = document.getElementById('soCustomerSelect');
     const netEl     = document.getElementById('soSummaryNet');
     const optBox    = document.getElementById('soCreditOptionBox');
@@ -317,7 +355,7 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
         const cid = custSel ? custSel.value : '';
         const info = cid && creditMap[cid] ? creditMap[cid] : null;
         if (!info) {
-            if (chipEl) { chipEl.textContent = 'Pilih Customer'; chipEl.className = 'jfn-chip jfn-chip-gray'; }
+            if (chipEl) { chipEl.textContent = I18N.selectCustomer || ''; chipEl.className = 'jfn-chip jfn-chip-gray'; }
             return;
         }
         const limit    = Number(info.credit_limit || 0);
@@ -342,28 +380,29 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
         const lunasOpt       = optSel ? optSel.querySelector('option[value="LUNAS_DULU"]') : null;
         const guarTypeSel    = document.getElementById('guarantee_type');
         const gVal           = document.getElementById('guarantee_value');
-
         const submitBtn      = document.getElementById('btnSubmitSo');
+
         if (over) {
             if (submitBtn) {
-                submitBtn.textContent = 'Simpan Draft (Menunggu Pembayaran)';
+                submitBtn.textContent = I18N.submitBtnWaiting || '';
             }
             optBox.classList.remove('d-none');
 
             if (canLunasDulu) {
-                if (lunasOpt) { lunasOpt.hidden = false; lunasOpt.disabled = false; lunasOpt.textContent = 'LUNAS_DULU (Lunasi piutang terlebih dahulu)'; }
+                if (lunasOpt) { lunasOpt.hidden = false; lunasOpt.disabled = false; lunasOpt.textContent = I18N.lunasEnabled || ''; }
                 if (alertTextEl) {
-                    alertTextEl.textContent = 'Limit tersedia ' + fmtRp(avail) + ', kurang ' + fmtRp(kurang) + '. Piutang customer ' + fmtRp(piutang) + ' mencukupi. Pilih LUNAS_DULU atau DP. SO akan disimpan sebagai Draft.';
+                    alertTextEl.textContent = (I18N.alertBoth || '')
+                        .replace('{avail}', fmtRp(avail))
+                        .replace('{short}', fmtRp(kurang))
+                        .replace('{ar}', fmtRp(piutang));
                 }
-                chipEl.textContent = 'Kurang ' + fmtRp(kurang);
+                chipEl.textContent = (I18N.creditShort || '').replace('{short}', fmtRp(kurang));
                 chipEl.className = 'jfn-chip jfn-chip-red';
             } else {
                 if (lunasOpt) {
                     lunasOpt.hidden = false;
                     lunasOpt.disabled = true;
-                    lunasOpt.textContent = hasReceivables
-                        ? 'LUNAS_DULU (Nonaktif — pelunasan belum cukup)'
-                        : 'LUNAS_DULU (Nonaktif — tidak ada piutang)';
+                    lunasOpt.textContent = hasReceivables ? (I18N.lunasInsufficient || '') : (I18N.lunasNoAr || '');
                 }
                 if (optSel && optSel.value !== 'JAMINAN') {
                     optSel.value = 'JAMINAN';
@@ -372,11 +411,13 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
                     guarTypeSel.value = 'DP';
                 }
                 if (alertTextEl) {
-                    alertTextEl.textContent = hasReceivables
-                        ? 'Limit tersedia ' + fmtRp(avail) + ', kurang ' + fmtRp(kurang) + '. Piutang (' + fmtRp(piutang) + ') belum cukup untuk menutupi kekurangan. Hanya opsi DP yang aktif. SO akan disimpan sebagai Draft.'
-                        : 'Limit tersedia ' + fmtRp(avail) + ', kurang ' + fmtRp(kurang) + '. Customer tidak memiliki piutang untuk dilunasi. Hanya opsi DP yang aktif. SO akan disimpan sebagai Draft.';
+                    const tpl = hasReceivables ? (I18N.alertArLow || '') : (I18N.alertNoAr || '');
+                    alertTextEl.textContent = tpl
+                        .replace('{avail}', fmtRp(avail))
+                        .replace('{short}', fmtRp(kurang))
+                        .replace('{ar}', fmtRp(piutang));
                 }
-                chipEl.textContent = 'Wajib DP (' + fmtRp(kurang) + ')';
+                chipEl.textContent = (I18N.creditDpReq || '').replace('{short}', fmtRp(kurang));
                 chipEl.className = 'jfn-chip jfn-chip-amber';
             }
             if (gVal && (!gVal.value || parseRupiahText(gVal.value) < kurang)) {
@@ -385,14 +426,14 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
             refreshGuaranteeBox();
         } else {
             if (submitBtn) {
-                submitBtn.textContent = '<?= $isEdit ? 'Simpan & Ajukan Ulang' : 'Simpan & Ajukan SO' ?>';
+                submitBtn.textContent = I18N.submitBtnDefault || '';
             }
             optBox.classList.add('d-none');
-            if (lunasOpt) { lunasOpt.hidden = false; lunasOpt.disabled = false; lunasOpt.textContent = 'LUNAS_DULU (Lunasi piutang terlebih dahulu)'; }
+            if (lunasOpt) { lunasOpt.hidden = false; lunasOpt.disabled = false; lunasOpt.textContent = I18N.lunasEnabled || ''; }
             if (optSel) optSel.value = '';
             if (guarBox) guarBox.classList.add('d-none');
             if (gVal) gVal.required = false;
-            chipEl.textContent = 'Kredit Aman (Tersedia ' + fmtRp(avail) + ')';
+            chipEl.textContent = (I18N.creditSafe || '').replace('{avail}', fmtRp(avail));
             chipEl.className = 'jfn-chip jfn-chip-green';
         }
     }
@@ -404,8 +445,7 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
 
     function refreshNonProfitVisibility() {
         if (!npCard || !zoneBox) return;
-        const text = (zoneBox.textContent || '').toUpperCase();
-        if (text.includes('BAHAYA')) {
+        if (zoneBox.classList.contains('is-danger')) {
             npCard.classList.remove('d-none');
         }
     }
@@ -426,7 +466,7 @@ $oldGuaranteeNotes  = (string) old('guarantee_notes', (string) ($order['guarante
         new MutationObserver(refreshCreditPanel).observe(netEl, { childList: true, characterData: true, subtree: true });
     }
     if (zoneBox && window.MutationObserver) {
-        new MutationObserver(refreshNonProfitVisibility).observe(zoneBox, { childList: true, characterData: true, subtree: true });
+        new MutationObserver(refreshNonProfitVisibility).observe(zoneBox, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     }
 
     refreshCreditPanel();

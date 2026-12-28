@@ -122,7 +122,11 @@ class CustomerMasterController extends BaseController
                 ? lang('Admin.customers.edit_page_title', ['name' => (string) $customer['name']])
                 : lang('Admin.customers.credit_page_title', ['name' => (string) $customer['name']]),
             'domainCode'        => 'SYS',
-            'activeMenu'        => $canEditMaster ? 'admin_customers' : 'sales_customers',
+            'activeMenu'        => match ($roleCode) {
+                'admin_master'              => 'admin_customers',
+                'manager_sales', 'manajemen' => 'mso_customer',
+                default                     => 'sales_customer',
+            },
             'breadcrumbs'       => [
                 ['label' => lang('Nav.groups.core_master')],
                 ['label' => lang('Nav.items.admin_customers'), 'url' => $canEditMaster ? site_url('admin/customers') : site_url('sales/master/customers')],

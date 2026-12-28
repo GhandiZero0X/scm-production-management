@@ -53,7 +53,7 @@ class MasterWarehouseController extends BaseController
         ));
 
         return view('d2/warehouses/index', [
-            'title'            => 'Master Gudang & Lokasi - PT Jatim Food Nusantara',
+            'title'            => lang('Admin.warehouses.page_title'),
             'userName'         => session()->get('full_name'),
             'roleCode'         => $roleCode,
             'userRole'         => session()->get('role_name'),
@@ -63,8 +63,8 @@ class MasterWarehouseController extends BaseController
             'badges'           => $sidebar['badges'],
             'notifCount'       => $sidebar['notif_count'],
             'breadcrumbs'      => [
-                ['label' => $canManage ? 'Master Operasional' : 'Master Data', 'url' => $dashUrl],
-                ['label' => 'Gudang & Lokasi', 'url' => null],
+                ['label' => $canManage ? lang('Admin.warehouses.bc_group_admin') : lang('Admin.warehouses.bc_group_ref'), 'url' => $dashUrl],
+                ['label' => lang('Admin.warehouses.bc_label'), 'url' => null],
             ],
             'warehouses'       => $warehouses,
             'activeWarehouses' => $activeWarehouses,
@@ -82,7 +82,7 @@ class MasterWarehouseController extends BaseController
         try {
             $created = $this->masterService->createWarehouse($this->extractPayload(), $this->resolveActor());
 
-            return $this->withCsrfHeader($this->apiCreated($created, 'Gudang berhasil ditambahkan.'));
+            return $this->withCsrfHeader($this->apiCreated($created, lang('Admin.warehouses.flash_wh_created')));
         } catch (Throwable $e) {
             return $this->withCsrfHeader($this->apiFromException($e));
         }
@@ -93,7 +93,7 @@ class MasterWarehouseController extends BaseController
         try {
             $updated = $this->masterService->updateWarehouse($id, $this->extractPayload(), $this->resolveActor());
 
-            return $this->withCsrfHeader($this->apiSuccess($updated, 'Data gudang berhasil diperbarui.'));
+            return $this->withCsrfHeader($this->apiSuccess($updated, lang('Admin.warehouses.flash_wh_updated')));
         } catch (Throwable $e) {
             return $this->withCsrfHeader($this->apiFromException($e));
         }
@@ -105,7 +105,7 @@ class MasterWarehouseController extends BaseController
             $payload  = $this->extractPayload();
             $isActive = filter_var($payload['is_active'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $updated  = $this->masterService->setWarehouseStatus($id, $isActive, $this->resolveActor());
-            $msg      = $isActive ? 'Gudang berhasil diaktifkan.' : 'Gudang berhasil dinonaktifkan.';
+            $msg      = $isActive ? lang('Admin.warehouses.flash_wh_activated') : lang('Admin.warehouses.flash_wh_deactivated');
 
             return $this->withCsrfHeader($this->apiSuccess($updated, $msg));
         } catch (Throwable $e) {
@@ -117,7 +117,7 @@ class MasterWarehouseController extends BaseController
     {
         try {
             $updated = $this->masterService->toggleWarehouseStatus($id, $this->resolveActor());
-            $msg     = ! empty($updated['is_active']) ? 'Gudang berhasil diaktifkan.' : 'Gudang berhasil dinonaktifkan.';
+            $msg     = ! empty($updated['is_active']) ? lang('Admin.warehouses.flash_wh_activated') : lang('Admin.warehouses.flash_wh_deactivated');
 
             return $this->withCsrfHeader($this->apiSuccess($updated, $msg));
         } catch (Throwable $e) {
@@ -130,7 +130,7 @@ class MasterWarehouseController extends BaseController
         try {
             $created = $this->masterService->createLocation($this->extractPayload(), $this->resolveActor());
 
-            return $this->withCsrfHeader($this->apiCreated($created, 'Lokasi rak berhasil ditambahkan.'));
+            return $this->withCsrfHeader($this->apiCreated($created, lang('Admin.warehouses.flash_loc_created')));
         } catch (Throwable $e) {
             return $this->withCsrfHeader($this->apiFromException($e));
         }
@@ -141,7 +141,7 @@ class MasterWarehouseController extends BaseController
         try {
             $updated = $this->masterService->updateLocation($id, $this->extractPayload(), $this->resolveActor());
 
-            return $this->withCsrfHeader($this->apiSuccess($updated, 'Data lokasi rak berhasil diperbarui.'));
+            return $this->withCsrfHeader($this->apiSuccess($updated, lang('Admin.warehouses.flash_loc_updated')));
         } catch (Throwable $e) {
             return $this->withCsrfHeader($this->apiFromException($e));
         }
@@ -153,7 +153,7 @@ class MasterWarehouseController extends BaseController
             $payload  = $this->extractPayload();
             $isActive = filter_var($payload['is_active'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $updated  = $this->masterService->setLocationStatus($id, $isActive, $this->resolveActor());
-            $msg      = $isActive ? 'Lokasi rak berhasil diaktifkan.' : 'Lokasi rak berhasil dinonaktifkan.';
+            $msg      = $isActive ? lang('Admin.warehouses.flash_loc_activated') : lang('Admin.warehouses.flash_loc_deactivated');
 
             return $this->withCsrfHeader($this->apiSuccess($updated, $msg));
         } catch (Throwable $e) {
@@ -165,7 +165,7 @@ class MasterWarehouseController extends BaseController
     {
         try {
             $updated = $this->masterService->toggleLocationStatus($id, $this->resolveActor());
-            $msg     = ! empty($updated['is_active']) ? 'Lokasi rak berhasil diaktifkan.' : 'Lokasi rak berhasil dinonaktifkan.';
+            $msg     = ! empty($updated['is_active']) ? lang('Admin.warehouses.flash_loc_activated') : lang('Admin.warehouses.flash_loc_deactivated');
 
             return $this->withCsrfHeader($this->apiSuccess($updated, $msg));
         } catch (Throwable $e) {
@@ -177,14 +177,14 @@ class MasterWarehouseController extends BaseController
     {
         return $this->withCsrfHeader($this->apiError(
             'VAL-003',
-            'Hapus permanen tidak diizinkan. Gunakan aksi nonaktifkan.',
+            lang('Admin.warehouses.flash_delete_forbidden'),
             405
         ));
     }
 
     public function writeForbidden(): ResponseInterface
     {
-        $message = 'Anda tidak memiliki hak akses untuk aksi ini.';
+        $message = lang('Admin.warehouses.flash_write_forbidden');
         if ($this->request->isAJAX() || str_contains((string) $this->request->getHeaderLine('Accept'), 'application/json')) {
             return $this->apiError('VAL-023', $message, 403);
         }
@@ -192,7 +192,7 @@ class MasterWarehouseController extends BaseController
         return $this->response
             ->setStatusCode(403)
             ->setContentType('text/html', 'utf-8')
-            ->setBody('<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>403 Akses Ditolak</title></head><body style="font-family:sans-serif;padding:40px;color:#2B2622;"><h1>403 — Akses Ditolak</h1><p>' . esc($message) . '</p></body></html>');
+            ->setBody('<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>' . esc(lang('Admin.warehouses.forbidden_title')) . '</title></head><body style="font-family:sans-serif;padding:40px;color:#2B2622;"><h1>' . esc(lang('Admin.warehouses.forbidden_heading')) . '</h1><p>' . esc($message) . '</p></body></html>');
     }
 
     /**

@@ -286,7 +286,7 @@ if ($isAuthenticated && $currentRoleCode !== '') {
 
             <div class="d-flex flex-column gap-2 mb-4">
               <div class="jfn-alert jfn-alert-warning">
-                <span><strong>Zona Peringatan:</strong> Harga netto di bawah batas margin minimum (Floor Price). Memerlukan keputusan Manager SO.</span>
+                <span><strong>Zona Peringatan:</strong> Harga netto di bawah batas margin minimum (Floor Price). Memerlukan keputusan Manager Sales.</span>
               </div>
               <div class="jfn-alert jfn-alert-danger">
                 <span><strong>Zona Bahaya:</strong> Harga netto di bawah HPP. Transaksi ditolak, sesuaikan diskon.</span>

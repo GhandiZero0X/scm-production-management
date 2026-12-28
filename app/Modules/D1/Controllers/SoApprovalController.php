@@ -20,7 +20,7 @@ class SoApprovalController extends BaseController
         $role = strtolower(trim((string) session()->get('role_code')));
         if (! in_array($role, ['manager_sales', 'manajemen'], true)) {
             return $this->response->setStatusCode(403)
-                ->setBody('403 Forbidden: Halaman khusus Manager SO atau Direksi/Pimpinan.');
+                ->setBody('403 Forbidden: Halaman khusus Manager Sales atau Direksi/Pimpinan.');
         }
 
         $queue = $this->repo->searchOrders(['status' => ['Submitted', 'Pending Approval']]);
@@ -30,7 +30,7 @@ class SoApprovalController extends BaseController
             'roleCode'    => $role,
             'activeMenu'  => 'mso_so_approval',
             'breadcrumbs' => [
-                ['label' => $role === 'manajemen' ? 'Direksi' : 'Manager SO', 'url' => site_url('dashboard/manager-so')],
+                ['label' => $role === 'manajemen' ? 'Direksi' : 'Manager Sales', 'url' => site_url('dashboard/manager-so')],
                 ['label' => 'Antrean Approval SO'],
             ],
             'orders'      => $queue,
@@ -42,7 +42,7 @@ class SoApprovalController extends BaseController
         $role = strtolower(trim((string) session()->get('role_code')));
         if (! in_array($role, ['manager_sales', 'manajemen'], true)) {
             return $this->response->setStatusCode(403)
-                ->setBody('403 Forbidden: Hanya Manager SO atau Direksi/Pimpinan yang dapat menyetujui SO.');
+                ->setBody('403 Forbidden: Hanya Manager Sales atau Direksi/Pimpinan yang dapat menyetujui SO.');
         }
 
         try {

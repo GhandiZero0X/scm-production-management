@@ -50,7 +50,7 @@ class SalesReturnService
             }
 
             // ERD v3: Tidak ada hard-block 24 jam pada pengajuan retur.
-            // Simpan snapshot received_at dan hitung durasi sejak diterima untuk informasi QC/Manager SO.
+            // Simpan snapshot received_at dan hitung durasi sejak diterima untuk informasi QC/Manager Sales.
             $receivedDt = \App\Libraries\AppClock::parseWib((string) $do['received_at']);
             $receivedTs = $receivedDt !== null ? $receivedDt->getTimestamp() : false;
             $nowTs = \App\Libraries\AppClock::nowWib()->getTimestamp();
@@ -256,7 +256,7 @@ class SalesReturnService
     }
 
     /**
-     * UC-10: Approval Retur Verified Defect oleh Manager SO (VAL-052, VAL-053, VAL-054).
+     * UC-10: Approval Retur Verified Defect oleh Manager Sales (VAL-052, VAL-053, VAL-054).
      */
     public function approveVerifiedDefect(int $retId, int $managerId): string
     {

@@ -834,6 +834,29 @@ body {
   padding: 2px 5px !important;
 }
 
+/* Segmented Mode Toggle (aktif memakai warna primer oren) */
+.jfn-mode-toggle .btn {
+  font-weight: 600;
+  border-color: var(--jfn-border-input);
+  color: var(--jfn-text-secondary);
+  background: transparent;
+}
+
+.jfn-mode-toggle .btn:hover {
+  border-color: var(--jfn-primary);
+  color: var(--jfn-primary);
+}
+
+.jfn-mode-toggle .btn-check:checked + .btn,
+.jfn-mode-toggle .btn-check:checked + .btn:hover,
+.jfn-mode-toggle .btn-check:checked + .btn:focus {
+  background: var(--jfn-primary-gradient) !important;
+  border-color: var(--jfn-primary) !important;
+  color: var(--jfn-primary-text) !important;
+  font-weight: 700;
+  box-shadow: none;
+}
+
 /* Collapsible Sidebar — Desktop (>= 992px, berlaku di semua domain) */
 @media (min-width: 992px) {
   body.jfn-sidebar-collapsed {
