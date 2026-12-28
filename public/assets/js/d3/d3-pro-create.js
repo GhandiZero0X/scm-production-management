@@ -11,6 +11,7 @@
   const bomExceptionBox = document.getElementById('bomExceptionBox');
   const bomExceptionWarning = document.getElementById('bomExceptionWarning');
   const bomReasonInput = document.getElementById('bom_exception_reason');
+  const proI18n = window.D3_PRO_I18N || {};
   let bomOptions = [];
   try {
     bomOptions = JSON.parse(document.getElementById('bomOptionsData')?.textContent || '[]');
@@ -27,8 +28,10 @@
     if (bomReasonInput) bomReasonInput.required = Boolean(isException);
     if (isException && bomExceptionWarning) {
       const active = bomOptions.find(bom => String(bom.item_fg_id) === fgSelect.value && bom.status === 'ACTIVE');
-      bomExceptionWarning.textContent = 'BOM v' + opt.dataset.version + ' yang Nonaktif hanya dipakai untuk PRO ini. '
-        + (active ? 'Default BOM tetap BOM v' + active.version + ' aktif dan tidak berubah.' : 'Default BOM tidak berubah.');
+      bomExceptionWarning.textContent = (proI18n.bom_exc_tpl || 'BOM v{ver} yang Nonaktif hanya dipakai untuk PRO ini. ').replace('{ver}', opt.dataset.version)
+        + (active
+          ? (proI18n.bom_exc_def || 'Default BOM tetap BOM v{ver} aktif dan tidak berubah.').replace('{ver}', active.version)
+          : (proI18n.bom_exc_nodef || 'Default BOM tidak berubah.'));
     }
   };
 
@@ -58,15 +61,15 @@
       bomField?.classList.add('d-none');
       if (bomSingle) {
         bomSingle.classList.remove('d-none');
-        bomSingle.textContent = 'Pilih Produk Jadi dulu untuk melihat versi BOM.';
+        bomSingle.textContent = proI18n.pick_fg_for_bom || 'Pilih Produk Jadi dulu untuk melihat versi BOM.';
       }
     } else if (versions.length <= 1) {
       bomField?.classList.add('d-none');
       if (bomSingle) {
         bomSingle.classList.remove('d-none');
         bomSingle.textContent = chosen
-          ? 'BOM v' + chosen.version + (chosen.status === 'ACTIVE' ? ' aktif' : ' nonaktif')
-          : 'Produk ini belum punya versi BOM yang layak untuk PRO.';
+          ? 'BOM v' + chosen.version + (chosen.status === 'ACTIVE' ? (proI18n.bom_active_sfx || ' aktif') : (proI18n.bom_inact_sfx || ' nonaktif'))
+          : (proI18n.no_bom_for_fg || 'Produk ini belum punya versi BOM yang layak untuk PRO.');
       }
     } else {
       bomField?.classList.remove('d-none');
@@ -92,8 +95,8 @@
     const hintEl = document.getElementById('soSectionHint');
     if (hintEl) {
       hintEl.textContent = isKonsolidasi
-        ? 'SO terbaru di atas. Urutan prioritas (1 = pertama) menentukan jatah stok FG bila hasil produksi kurang dari target.'
-        : 'SO terbaru di atas. Pilih 1 SO untuk dibuatkan PRO.';
+        ? (proI18n.so_hint_consol || 'SO terbaru di atas. Urutan prioritas (1 = pertama) menentukan jatah stok FG bila hasil produksi kurang dari target.')
+        : (proI18n.so_hint_single || 'SO terbaru di atas. Pilih 1 SO untuk dibuatkan PRO.');
     }
     filterRowsByFg();
     syncBomVersions();
@@ -314,20 +317,20 @@
     };
     // Produk jadi wajib, qty alokasi min/maks, dan alasan versi Nonaktif
     // sudah divalidasi inline oleh d3-forms, jadi tidak diulang toast di sini.
-    if (bomSelect && !bomSelect.value) { fail('Versi BOM belum tersedia untuk produk ini.', bomSelect); return; }
+    if (bomSelect && !bomSelect.value) { fail(proI18n.bom_unavailable || 'Versi BOM belum tersedia untuk produk ini.', bomSelect); return; }
     if (typeInput.value === 'TAMBAHAN_RETUR') {
       if (!document.querySelector('#retTable .ret-check:checked')) {
-        fail('Pilih 1 retur dulu.', document.querySelector('#retTable .ret-check'));
+        fail(proI18n.pick_one_ret || 'Pilih 1 retur dulu.', document.querySelector('#retTable .ret-check'));
         return;
       }
     } else {
       const checked = document.querySelectorAll('#soTable .so-check:checked').length;
       if (typeInput.value === 'TUNGGAL' && checked !== 1) {
-        fail('PRO Tunggal wajib memilih tepat 1 SO.', document.querySelector('#soTable .so-check'));
+        fail(proI18n.single_one_so || 'PRO Tunggal wajib memilih tepat 1 SO.', document.querySelector('#soTable .so-check'));
         return;
       }
       if (typeInput.value === 'KONSOLIDASI' && checked < 2) {
-        fail('PRO Konsolidasi wajib memilih minimal 2 SO.', document.querySelector('#soTable .so-check'));
+        fail(proI18n.consol_min_two || 'PRO Konsolidasi wajib memilih minimal 2 SO.', document.querySelector('#soTable .so-check'));
         return;
       }
     }
@@ -337,22 +340,26 @@
       e.stopImmediatePropagation();
       dupPrio.scrollIntoView({ behavior: 'smooth', block: 'center' });
       dupPrio.focus();
-      window.JfnERP?.toast?.('Urutan prioritas alokasi SO tidak boleh sama (duplikat).', 'warning');
+      window.JfnERP?.toast?.(proI18n.dup_prio || 'Urutan prioritas alokasi SO tidak boleh sama (duplikat).', 'warning');
       return;
     }
     const partials = getPartialAllocations();
     if (partials.length > 0) {
       const summaryText = partials
-        .map(p => p.doc + ': ' + p.qty.toLocaleString('id-ID') + ' pcs dari sisa ' + p.remaining.toLocaleString('id-ID') + ' pcs')
+        .map(p => (proI18n.part_item || '{doc}: {qty} pcs dari sisa {rem} pcs')
+          .replace('{doc}', p.doc)
+          .replace('{qty}', p.qty.toLocaleString('id-ID'))
+          .replace('{rem}', p.remaining.toLocaleString('id-ID')))
         .join('; ');
-      form.dataset.confirmTitle = 'Periksa Qty Target PRO';
-      form.dataset.confirmMsg = 'Target lebih kecil dari jumlah yang tersedia (' + summaryText + '). Pastikan ini bukan salah ketik. Sisa dokumen akan tetap menunggu PRO berikutnya. Yakin tetap membuat PRO sebagian?';
-      form.dataset.confirmOk = 'Ya, Tetap Buat';
+      form.dataset.confirmTitle = proI18n.confirm_part_t || 'Periksa Qty Target PRO';
+      form.dataset.confirmMsg = (proI18n.confirm_part_m || 'Target lebih kecil dari jumlah yang tersedia ({summary}). Pastikan ini bukan salah ketik. Sisa dokumen akan tetap menunggu PRO berikutnya. Yakin tetap membuat PRO sebagian?')
+        .replace('{summary}', summaryText);
+      form.dataset.confirmOk = proI18n.confirm_part_ok || 'Ya, Tetap Buat';
       form.dataset.confirmVariant = 'warning';
     } else {
-      form.dataset.confirmTitle = 'Buat PRO?';
-      form.dataset.confirmMsg = 'PRO dan 3 WO (L1, L2, L3) akan dibuat. Bahan belum diminta ke gudang sampai SPBB dirilis.';
-      form.dataset.confirmOk = 'Ya, Buat';
+      form.dataset.confirmTitle = proI18n.confirm_new_t || 'Buat PRO?';
+      form.dataset.confirmMsg = proI18n.confirm_new_m || 'PRO dan 3 WO (L1, L2, L3) akan dibuat. Bahan belum diminta ke gudang sampai SPBB dirilis.';
+      form.dataset.confirmOk = proI18n.confirm_new_ok || 'Ya, Buat';
       form.dataset.confirmVariant = 'primary';
     }
     hiddenBox.innerHTML = '';

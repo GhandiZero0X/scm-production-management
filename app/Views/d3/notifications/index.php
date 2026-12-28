@@ -18,10 +18,11 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
     <h1 class="jfn-h1"><?= esc(lang('Production.notifications.title')) ?></h1>
   </div>
   <div class="jfn-page-actions">
-    <span class="jfn-caption"><?= esc(lang('Production.notifications.pending_count', ['count' => (int) ($pendingCount ?? 0)])) ?></span>
+    <span class="jfn-caption"><?= esc(lang('Production.notifications.pending_count', ['count' => $isPpic ? $totalNotif : (int) ($pendingCount ?? 0)])) ?></span>
   </div>
 </div>
 
+<?php if (! $isPpic): ?>
 <section class="jfn-card mb-3" data-live-refresh-zone="d3-notifications-events" data-live-domain="D3">
   <div class="jfn-card-header">
     <h2 class="jfn-h3"><?= esc(lang('Production.notifications.section_events')) ?></h2>
@@ -45,6 +46,7 @@ $isPpic = ($roleCode ?? '') === 'ppic_manager';
     </div>
   <?php endif; ?>
 </section>
+<?php endif; ?>
 
 <?php if ($isPpic): ?>
 <section class="jfn-card mb-3" data-live-refresh-zone="d3-notifications-pending-wo" data-live-domain="D3">

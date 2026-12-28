@@ -1,6 +1,6 @@
 <?php
 $trend = is_array($trend ?? null) ? $trend : ['rows' => [], 'max' => '0', 'total_target' => '0', 'total_result' => '0'];
-$period = is_array($period ?? null) ? $period : ['key' => 'month', 'label' => 'Bulan Ini', 'range_label' => ''];
+$period = is_array($period ?? null) ? $period : ['key' => 'month', 'label' => lang('Production.dashboard.period_month'), 'range_label' => ''];
 $idPrefix = (string) ($idPrefix ?? 'd3-trend');
 $rows = is_array($trend['rows'] ?? null) ? $trend['rows'] : [];
 $spacing = count($rows) > 14 ? 30 : 40;
@@ -145,11 +145,11 @@ $linePath = static function (array $list): string {
         <?php foreach ($rows as $i => $row): ?>
           <?php [$tx, $ty] = $points['target'][$i]; [$rx, $ry] = $points['result'][$i]; ?>
           <?php $bucketEnd = ($period['key'] ?? '') === 'year' ? date('Y-m-t', (int) strtotime($row['day'])) : $row['day']; ?>
-          <a href="<?= esc(site_url('production/orders?date_from=' . $row['day'] . '&date_to=' . $bucketEnd), 'attr') ?>" aria-label="Lihat PRO dibuat <?= esc($row['day'], 'attr') ?>, target <?= esc($fmt($row['target_pcs']), 'attr') ?> PCS">
-            <circle cx="<?= round($tx, 1) ?>" cy="<?= round($ty, 1) ?>" r="4" class="d3-chart-point d3-chart-point--target"><title><?= esc($row['day']) ?> target <?= esc($fmt($row['target_pcs'])) ?> PCS</title></circle>
+          <a href="<?= esc(site_url('production/orders?date_from=' . $row['day'] . '&date_to=' . $bucketEnd), 'attr') ?>" aria-label="<?= esc(lang('Production.dashboard.trend_aria_pro', ['day' => $row['day'], 'qty' => $fmt($row['target_pcs'])]), 'attr') ?>">
+            <circle cx="<?= round($tx, 1) ?>" cy="<?= round($ty, 1) ?>" r="4" class="d3-chart-point d3-chart-point--target"><title><?= esc(lang('Production.dashboard.trend_tip_target', ['day' => $row['day'], 'qty' => $fmt($row['target_pcs'])])) ?></title></circle>
           </a>
-          <a href="<?= esc(site_url('production/results?date_from=' . $row['day'] . '&date_to=' . $bucketEnd), 'attr') ?>" aria-label="Lihat hasil produksi dicatat <?= esc($row['day'], 'attr') ?>, hasil <?= esc($fmt($row['result_pcs']), 'attr') ?> PCS">
-            <circle cx="<?= round($rx, 1) ?>" cy="<?= round($ry, 1) ?>" r="4" class="d3-chart-point d3-chart-point--result"><title><?= esc($row['day']) ?> hasil <?= esc($fmt($row['result_pcs'])) ?> PCS</title></circle>
+          <a href="<?= esc(site_url('production/results?date_from=' . $row['day'] . '&date_to=' . $bucketEnd), 'attr') ?>" aria-label="<?= esc(lang('Production.dashboard.trend_aria_res', ['day' => $row['day'], 'qty' => $fmt($row['result_pcs'])]), 'attr') ?>">
+            <circle cx="<?= round($rx, 1) ?>" cy="<?= round($ry, 1) ?>" r="4" class="d3-chart-point d3-chart-point--result"><title><?= esc(lang('Production.dashboard.trend_tip_result', ['day' => $row['day'], 'qty' => $fmt($row['result_pcs'])])) ?></title></circle>
           </a>
           <?php if (isset($tickIndexes[$i])): ?><text x="<?= round($tx, 1) ?>" y="212" text-anchor="middle" class="d3-chart-axis"><?= esc($row['label']) ?></text><?php endif; ?>
         <?php endforeach; ?>

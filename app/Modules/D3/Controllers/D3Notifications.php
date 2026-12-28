@@ -22,6 +22,18 @@ class D3Notifications extends BaseController
     {
         $roleCode = (string) session()->get('role_code');
         $result = $this->notifications->listForUser((int) session()->get('user_id'), $roleCode, 50);
+        $events = $result['events'];
+        $pendingCount = (int) $result['pending_count'];
+        if ($roleCode === 'ppic_manager') {
+            $events = array_values(array_filter(
+                $events,
+                static fn (array $event): bool => ($event['type'] ?? '') !== 'spbb_posted'
+            ));
+            $pendingCount = count(array_filter(
+                $events,
+                static fn (array $event): bool => empty($event['is_resolved'])
+            ));
+        }
         $ppicData = $roleCode === 'ppic_manager'
             ? FinancialVisibility::sanitize(Services::spbbLanjutan()->getPpicNotifications())
             : ['pending_material' => [], 'spbb_lanjutan' => [], 'near_expiry' => []];
@@ -38,10 +50,10 @@ class D3Notifications extends BaseController
             'canViewFinancials' => FinancialVisibility::canViewCurrent(),
             'success' => session()->getFlashdata('success'),
             'error' => session()->getFlashdata('error'),
-            'events' => $result['events'],
-            'pendingCount' => $result['pending_count'],
+            'events' => $events,
+            'pendingCount' => $pendingCount,
             'notifData' => $ppicData,
-            'notifCount' => $result['pending_count'],
+            'notifCount' => $pendingCount,
             'breadcrumbs' => [
                 ['label' => $roleCode === 'ppic_manager' ? lang('Production.notifications.crumb_ppic') : lang('Production.notifications.crumb_production'), 'url' => site_url($roleCode === 'ppic_manager' ? 'dashboard/ppic' : 'dashboard/production')],
                 ['label' => lang('Production.notifications.title'), 'url' => null],
