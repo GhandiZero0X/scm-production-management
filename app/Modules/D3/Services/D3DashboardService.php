@@ -54,23 +54,23 @@ class D3DashboardService
         if ($period === 'week') {
             $start = $today->modify('monday this week');
             $end = $start->modify('+7 days');
-            $label = 'Minggu Ini';
+            $label = lang('Production.dashboard.period_week');
             $bucket = 'day';
         } elseif ($period === 'year') {
             $start = $today->setDate((int) $today->format('Y'), 1, 1);
             $end = $start->modify('+1 year');
-            $label = 'Tahun Ini';
+            $label = lang('Production.dashboard.period_year');
             $bucket = 'month';
         } elseif ($period === 'last14') {
             $start = $today->modify('-13 days');
             $end = $today->modify('+1 day');
-            $label = '14 Hari Terakhir';
+            $label = lang('Production.dashboard.period_14d');
             $bucket = 'day';
         } else {
             $period = 'month';
             $start = $today->setDate((int) $today->format('Y'), (int) $today->format('m'), 1);
             $end = $start->modify('+1 month');
-            $label = 'Bulan Ini';
+            $label = lang('Production.dashboard.period_month');
             $bucket = 'day';
         }
 
@@ -80,7 +80,7 @@ class D3DashboardService
             'start' => $start->format('Y-m-d'),
             'end' => $end->format('Y-m-d'),
             'bucket' => $bucket,
-            'range_label' => $start->format('d/m/Y') . ' sampai ' . $end->modify('-1 day')->format('d/m/Y'),
+            'range_label' => $start->format('d/m/Y') . ' ' . lang('Production.dashboard.range_to') . ' ' . $end->modify('-1 day')->format('d/m/Y'),
         ];
     }
 
@@ -387,9 +387,9 @@ class D3DashboardService
                 ['key' => 'pending_material', 'label' => lang('Production.wo.status_pending_mat'), 'value' => (int) ($woCounts['pending_material'] ?? 0), 'unit' => 'WO', 'tone' => 'amber', 'url' => 'production/work-orders?status=' . rawurlencode('Pending Material')],
                 ['key' => 'rework', 'label' => lang('Production.wo.status_rework'), 'value' => (int) ($woCounts['rework'] ?? 0), 'unit' => 'WO', 'tone' => 'red', 'url' => 'production/work-orders?status=Rework'],
                 ['key' => 'qc_pending', 'label' => lang('Production.wo.qc_waiting'), 'value' => (int) ($qc['PENDING'] ?? 0), 'unit' => 'WO', 'tone' => 'gold', 'url' => 'production/work-orders?qc_status=PENDING'],
-                ['key' => 'spbb_lanjutan', 'label' => lang('Production.spbb_requests.index_title'), 'value' => $spbbLanjutanTotal, 'unit' => 'dokumen', 'tone' => 'blue', 'url' => 'production/spbb-requests'],
-                ['key' => 'pro_result_pending_qc', 'label' => 'Hasil Produksi Menunggu QC', 'value' => $this->loadProResultPendingQcCount(), 'unit' => 'PRO Result', 'tone' => 'purple', 'url' => 'production/results?status=' . rawurlencode('Pending QC')],
-                ['key' => 'ready_pro_result', 'label' => 'PRO Siap Diisi Hasilnya', 'value' => $readyResult, 'unit' => 'PRO', 'tone' => 'green', 'url' => 'production/results/create'],
+                ['key' => 'spbb_lanjutan', 'label' => lang('Production.spbb_requests.index_title'), 'value' => $spbbLanjutanTotal, 'unit' => lang('Production.dashboard.obs_unit_docs'), 'tone' => 'blue', 'url' => 'production/spbb-requests'],
+                ['key' => 'pro_result_pending_qc', 'label' => lang('Production.dashboard.obs_pro_res_qc'), 'value' => $this->loadProResultPendingQcCount(), 'unit' => 'PRO Result', 'tone' => 'purple', 'url' => 'production/results?status=' . rawurlencode('Pending QC')],
+                ['key' => 'ready_pro_result', 'label' => lang('Production.dashboard.obs_ready_pro_res'), 'value' => $readyResult, 'unit' => 'PRO', 'tone' => 'green', 'url' => 'production/results/create'],
             ],
         ];
     }
@@ -460,7 +460,11 @@ class D3DashboardService
             ['key' => 'In Progress', 'label' => lang('Production.wo.status_in_progress'), 'tone' => 'blue'],
             ['key' => 'Rework', 'label' => lang('Production.wo.status_rework'), 'tone' => 'red'],
         ];
-        $stageLabels = ['L1' => 'L1 Penggorengan', 'L2' => 'L2 Pembumbuan', 'L3' => 'L3 Pengemasan'];
+        $stageLabels = [
+            'L1' => lang('Production.dashboard.stage_l1'),
+            'L2' => lang('Production.dashboard.stage_l2'),
+            'L3' => lang('Production.dashboard.stage_l3'),
+        ];
         $counts = [];
         foreach (array_keys($stageLabels) as $stage) {
             $counts[$stage] = array_fill_keys(array_column($statuses, 'key'), 0);

@@ -5,7 +5,7 @@ $trend = $charts['production_trend'] ?? ['rows' => [], 'max' => '0', 'total_targ
 $obstacles = is_array($charts['obstacles'] ?? null) ? $charts['obstacles'] : [];
 usort($obstacles, static fn (array $a, array $b): int => (int) ($b['value'] ?? 0) <=> (int) ($a['value'] ?? 0));
 $achievements = is_array($achievements ?? null) ? $achievements : [];
-$period = $charts['period'] ?? ['key' => 'month', 'label' => 'Bulan Ini', 'range_label' => ''];
+$period = $charts['period'] ?? ['key' => 'month', 'label' => lang('Production.dashboard.period_month'), 'range_label' => ''];
 $fmt = static fn (mixed $v): string => number_format((float) ($v ?? 0), 0, ',', '.');
 $maxStage = max(1, (int) ($queue['max'] ?? 0));
 ?>
@@ -16,11 +16,11 @@ $maxStage = max(1, (int) ($queue['max'] ?? 0));
   <div class="col-12 col-xl-7">
     <section class="jfn-card h-100 d3-chart-card" aria-labelledby="production-queue-title">
       <div class="jfn-card-header">
-        <h2 class="jfn-h3" id="production-queue-title">WO menumpuk di tahap mana?</h2>
-        <span class="jfn-caption"><?= (int) ($queue['total'] ?? 0) ?> WO aktif</span>
+        <h2 class="jfn-h3" id="production-queue-title"><?= esc(lang('Production.dashboard.queue_title')) ?></h2>
+        <span class="jfn-caption"><?= esc(lang('Production.dashboard.queue_active_count', ['count' => (int) ($queue['total'] ?? 0)])) ?></span>
       </div>
       <?php if ((int) ($queue['total'] ?? 0) === 0): ?>
-        <p class="jfn-caption mb-0">Tidak ada WO aktif.</p>
+        <p class="jfn-caption mb-0"><?= esc(lang('Production.dashboard.queue_empty')) ?></p>
       <?php else: ?>
         <div class="d3-chart-legend">
           <?php foreach (($queue['statuses'] ?? []) as $status): ?>
@@ -47,7 +47,7 @@ $maxStage = max(1, (int) ($queue['max'] ?? 0));
                         $detail[] = $segment['label'] . ' ' . (int) $segment['value'];
                     }
                 }
-                echo esc($detail === [] ? 'Tidak ada WO' : implode(', ', $detail));
+                echo esc($detail === [] ? lang('Production.dashboard.queue_no_wo') : implode(', ', $detail));
                 ?>
               </span>
             </div>
@@ -59,7 +59,7 @@ $maxStage = max(1, (int) ($queue['max'] ?? 0));
   <div class="col-12 col-xl-5">
     <section class="jfn-card h-100 d3-chart-card" aria-labelledby="production-obstacle-title">
       <div class="jfn-card-header">
-        <h2 class="jfn-h3" id="production-obstacle-title">Apa yang harus dibereskan dulu?</h2>
+        <h2 class="jfn-h3" id="production-obstacle-title"><?= esc(lang('Production.dashboard.obstacle_title')) ?></h2>
       </div>
       <div class="d3-priority-list">
         <?php foreach ($obstacles as $row): ?>
@@ -75,11 +75,11 @@ $maxStage = max(1, (int) ($queue['max'] ?? 0));
 
 <section class="jfn-card mb-3 d3-chart-card" aria-labelledby="production-achievement-title">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3" id="production-achievement-title">Produk mana belum mencapai target?</h2>
+    <h2 class="jfn-h3" id="production-achievement-title"><?= esc(lang('Production.dashboard.achieve_title')) ?></h2>
     <span class="jfn-caption"><?= esc($period['label']) ?>, PCS</span>
   </div>
   <?php if ($achievements === []): ?>
-    <p class="jfn-caption mb-0">Belum ada target dan hasil produk pada periode ini.</p>
+    <p class="jfn-caption mb-0"><?= esc(lang('Production.dashboard.achieve_empty')) ?></p>
   <?php else: ?>
     <div class="d3-bullet-chart">
       <?php foreach ($achievements as $row): ?>
@@ -92,10 +92,10 @@ $maxStage = max(1, (int) ($queue['max'] ?? 0));
         <div class="d3-bullet-row">
           <div class="d3-hbar-label"><strong><?= esc($row['item_code'] ?? '') ?></strong><span><?= esc($row['item_name'] ?? '') ?></span></div>
           <div>
-            <div class="d3-bullet-track" role="img" aria-label="Hasil <?= esc($fmt($produced), 'attr') ?> dari target <?= esc($fmt($target), 'attr') ?> PCS">
+            <div class="d3-bullet-track" role="img" aria-label="<?= esc(lang('Production.dashboard.achieve_aria', ['produced' => $fmt($produced), 'target' => $fmt($target)]), 'attr') ?>">
               <span class="d3-bullet-fill" style="--d3-chart-width: <?= round($width, 2) ?>%"></span>
             </div>
-            <div class="d3-bullet-scale"><span>Hasil <?= esc($fmt($produced)) ?> PCS</span><span>Target <?= esc($fmt($target)) ?> PCS</span></div>
+            <div class="d3-bullet-scale"><span><?= esc(lang('Production.dashboard.achieve_result', ['qty' => $fmt($produced)])) ?></span><span><?= esc(lang('Production.dashboard.achieve_target', ['qty' => $fmt($target)])) ?></span></div>
           </div>
           <strong class="d3-chart-row-value"><?= esc(str_replace('.', ',', $pct)) ?>%</strong>
         </div>
