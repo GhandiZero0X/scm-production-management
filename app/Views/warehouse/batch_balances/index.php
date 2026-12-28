@@ -325,7 +325,7 @@ $warehousePills = [
           <line x1="16" y1="13" x2="8" y2="13" />
           <line x1="16" y1="17" x2="8" y2="17" />
         </svg>
-        <span><?= esc(lang('Warehouse.batch_balances.export_pdf')) ?></span>
+        <span><?= esc(lang('Common.actions.export_pdf')) ?></span>
       </a>
     <?php endif; ?>
     <a href="<?= site_url('warehouse/stock-card') ?>" class="btn-jfn-secondary">
@@ -335,7 +335,7 @@ $warehousePills = [
         <polyline points="7 23 3 19 7 15" />
         <path d="M21 13v2a4 4 0 0 1-4 4H3" />
       </svg>
-      <span><?= esc(lang('Warehouse.batch_balances.stock_card_btn')) ?></span>
+      <span><?= esc(lang('Warehouse.dashboard.btn_stock_card')) ?></span>
     </a>
   </div>
 </div>
@@ -359,7 +359,7 @@ $warehousePills = [
 <?php endif; ?>
 
 <!-- 2. Warehouse Filter Pills Row -->
-<div class="jfn-wh-pills" role="group" aria-label="<?= esc(lang('Warehouse.batch_balances.filter_wh_aria'), 'attr') ?>">
+<div class="jfn-wh-pills" role="group" aria-label="<?= esc(lang('Warehouse.batch_balances.title'), 'attr') ?>">
   <?php foreach ($warehousePills as $code => $pill): ?>
     <?php $isActivePill = ($filters['warehouse_code'] ?? '') === $code; ?>
     <a href="<?= site_url('warehouse/batch-balances' . $buildQuery(['warehouse_code' => $code, 'page' => 1])) ?>"
@@ -372,7 +372,7 @@ $warehousePills = [
 </div>
 
 <!-- 3. Card Utama + Filter Toolbar 1 Baris + Tabel 12 Kolom -->
-<section class="jfn-card" aria-label="<?= esc(lang('Warehouse.batch_balances.list_aria'), 'attr') ?>">
+<section class="jfn-card" aria-label="<?= esc(lang('Warehouse.batch_balances.title'), 'attr') ?>">
   <form method="get" action="<?= site_url('warehouse/batch-balances') ?>" id="batchBalanceFilterForm" class="mb-3">
     <?php if (($filters['warehouse_code'] ?? '') !== ''): ?>
       <input type="hidden" name="warehouse_code" value="<?= esc($filters['warehouse_code']) ?>">
@@ -380,7 +380,7 @@ $warehousePills = [
 
     <div class="row g-2 align-items-end">
       <div class="col-12 col-md-5">
-        <label for="search-batch" class="form-label jfn-label"><?= esc(lang('Warehouse.batch_balances.filter_search')) ?></label>
+        <label for="search-batch" class="form-label jfn-label"><?= esc(lang('Common.labels.search')) ?></label>
         <div class="jfn-search-icon-wrap">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8" />
@@ -390,38 +390,38 @@ $warehousePills = [
                  name="search"
                  type="text"
                  class="form-control"
-                 placeholder="<?= esc(lang('Warehouse.batch_balances.filter_search_ph'), 'attr') ?>"
+                 placeholder="<?= esc(lang('Warehouse.batch_balances.search_ph'), 'attr') ?>"
                  value="<?= esc($filters['search'] ?? '') ?>">
         </div>
       </div>
 
       <div class="col-12 col-md-3">
-        <label for="filter-umur-rm" class="form-label jfn-label"><?= esc(lang('Warehouse.batch_balances.filter_age_rm')) ?></label>
+        <label for="filter-umur-rm" class="form-label jfn-label"><?= esc(lang('Warehouse.batch_balances.filter_age_label')) ?></label>
         <select id="filter-umur-rm" name="age_status" class="form-select">
           <option value="all" <?= ($filters['age_status'] ?? 'all') === 'all' ? 'selected' : '' ?>><?= esc(lang('Warehouse.batch_balances.filter_age_all')) ?></option>
-          <option value="aktif" <?= ($filters['age_status'] ?? 'all') === 'aktif' ? 'selected' : '' ?>><?= esc(lang('Warehouse.batch_balances.safe_batch')) ?></option>
-          <option value="near_expiry" <?= ($filters['age_status'] ?? 'all') === 'near_expiry' ? 'selected' : '' ?>><?= esc(lang('Warehouse.batch_balances.near_expiry')) ?></option>
-          <option value="expired" <?= ($filters['age_status'] ?? 'all') === 'expired' ? 'selected' : '' ?>><?= esc(lang('Warehouse.batch_balances.expired')) ?></option>
+          <option value="aktif" <?= ($filters['age_status'] ?? 'all') === 'aktif' ? 'selected' : '' ?>><?= esc(lang('Warehouse.receiving.age_active')) ?></option>
+          <option value="near_expiry" <?= ($filters['age_status'] ?? 'all') === 'near_expiry' ? 'selected' : '' ?>><?= esc(lang('Warehouse.receiving.age_near_expiry')) ?></option>
+          <option value="expired" <?= ($filters['age_status'] ?? 'all') === 'expired' ? 'selected' : '' ?>><?= esc(lang('Warehouse.receiving.age_expired')) ?></option>
         </select>
       </div>
 
       <div class="col-12 col-md-3">
-        <label for="filter-disposisi" class="form-label jfn-label"><?= esc(lang('Warehouse.batch_balances.filter_disposition')) ?></label>
+        <label for="filter-disposisi" class="form-label jfn-label"><?= esc(lang('Warehouse.batch_balances.filter_disp_label')) ?></label>
         <select id="filter-disposisi" name="reject_disposition" class="form-select">
           <option value="all" <?= ($filters['reject_disposition'] ?? 'all') === 'all' ? 'selected' : '' ?>><?= esc(lang('Warehouse.batch_balances.filter_disp_all')) ?></option>
-          <option value="SIAP_JUAL_REJECT" <?= ($filters['reject_disposition'] ?? 'all') === 'SIAP_JUAL_REJECT' ? 'selected' : '' ?>><?= esc(lang('Warehouse.batch_balances.filter_disp_ready')) ?></option>
-          <option value="NONE" <?= ($filters['reject_disposition'] ?? 'all') === 'NONE' ? 'selected' : '' ?>><?= esc(lang('Warehouse.batch_balances.filter_disp_waiting')) ?></option>
+          <option value="SIAP_JUAL_REJECT" <?= ($filters['reject_disposition'] ?? 'all') === 'SIAP_JUAL_REJECT' ? 'selected' : '' ?>><?= esc(lang('Warehouse.batch_balances.disp_sellable')) ?></option>
+          <option value="NONE" <?= ($filters['reject_disposition'] ?? 'all') === 'NONE' ? 'selected' : '' ?>><?= esc(lang('Warehouse.batch_balances.disp_pending_qc')) ?></option>
         </select>
       </div>
 
       <div class="col-12 col-md-1">
-        <button type="submit" class="btn-jfn-primary w-100"><?= esc(lang('Warehouse.batch_balances.filter_submit')) ?></button>
+        <button type="submit" class="btn-jfn-primary w-100"><?= esc(lang('Common.actions.filter')) ?></button>
       </div>
     </div>
 
     <?php if ($hasActiveFilter): ?>
       <div class="mt-2 d-flex justify-content-end">
-        <a href="<?= site_url('warehouse/batch-balances') ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Warehouse.batch_balances.filter_reset')) ?></a>
+        <a href="<?= site_url('warehouse/batch-balances') ?>" class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Common.actions.reset')) ?></a>
       </div>
     <?php endif; ?>
   </form>
@@ -429,17 +429,17 @@ $warehousePills = [
   <?php if ($itemGroups === []): ?>
     <div class="jfn-empty-state">
       <p class="mb-1 fw-semibold"><?= esc(lang('Warehouse.batch_balances.empty')) ?></p>
-      <p class="jfn-caption mb-0"><?= esc(lang('Warehouse.batch_balances.empty_hint')) ?></p>
+      <p class="jfn-caption mb-0"><?= esc(lang('Warehouse.batch_balances.empty_filter_desc')) ?></p>
     </div>
   <?php else: ?>
     <!-- Toolbar Kontrol Accordion -->
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
       <div class="jfn-caption">
-        <?= esc(lang('Warehouse.batch_balances.showing_groups', ['items' => (string) count($itemGroups), 'batches' => (string) count($items)])) ?>
+        <?= lang('Warehouse.batch_balances.showing_groups', ['groups' => count($itemGroups), 'batches' => count($items)]) ?>
       </div>
       <div class="d-flex align-items-center gap-2">
-        <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnExpandAllItems"><?= esc(lang('Warehouse.batch_balances.expand_all')) ?></button>
-        <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnCollapseAllItems"><?= esc(lang('Warehouse.batch_balances.collapse_all')) ?></button>
+        <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnExpandAllItems"><?= esc(lang('Warehouse.batch_balances.btn_expand_all')) ?></button>
+        <button type="button" class="btn-jfn-secondary btn-jfn-sm" id="btnCollapseAllItems"><?= esc(lang('Warehouse.batch_balances.btn_collapse_all')) ?></button>
       </div>
     </div>
 
@@ -471,26 +471,26 @@ $warehousePills = [
                 <span><?= esc($group['item_name']) ?></span>
               </span>
               <span class="jfn-chip <?= esc($typeChipClass) ?>"><?= esc($typeChipLabel) ?></span>
-              <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Warehouse.batch_balances.batch_count_badge', ['count' => (string) $batchCount])) ?></span>
+              <span class="jfn-chip jfn-chip-gray"><?= esc((string) $batchCount) ?> Batch</span>
               <?php if ($expCount > 0): ?>
-                <span class="jfn-chip jfn-chip-red"><?= esc(lang('Warehouse.batch_balances.expired_count_badge', ['count' => (string) $expCount])) ?></span>
+                <span class="jfn-chip jfn-chip-red"><?= esc((string) $expCount) ?> Expired</span>
               <?php endif; ?>
               <?php if ($nearCount > 0): ?>
-                <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.batch_balances.near_count_badge', ['count' => (string) $nearCount])) ?></span>
+                <span class="jfn-chip jfn-chip-amber"><?= esc((string) $nearCount) ?> Near-Expiry</span>
               <?php endif; ?>
             </div>
 
             <div class="jfn-item-group-metrics">
               <div class="jfn-metric-col">
-                <span class="jfn-metric-label"><?= esc(lang('Warehouse.batch_balances.metric_in')) ?></span>
+                <span class="jfn-metric-label"><?= esc(lang('Warehouse.spbb.col_in')) ?></span>
                 <span class="jfn-metric-value <?= $gHasIn ? 'text-success' : 'text-body' ?>"><?= esc($fmtQty($gTotalIn)) ?></span>
               </div>
               <div class="jfn-metric-col">
-                <span class="jfn-metric-label"><?= esc(lang('Warehouse.batch_balances.metric_out')) ?></span>
+                <span class="jfn-metric-label"><?= esc(lang('Warehouse.spbb.col_out')) ?></span>
                 <span class="jfn-metric-value <?= $gHasOut ? 'text-danger' : 'text-body' ?>"><?= esc($fmtQty($gTotalOut)) ?></span>
               </div>
               <div class="jfn-metric-col">
-                <span class="jfn-metric-label"><?= esc(lang('Warehouse.batch_balances.metric_balance')) ?></span>
+                <span class="jfn-metric-label"><?= esc(lang('Warehouse.dashboard.col_balance')) ?></span>
                 <span class="jfn-metric-value text-body"><?= esc($fmtQty($gTotalSaldo)) ?></span>
               </div>
               <span class="jfn-metric-unit"><?= esc($unitCode) ?></span>
@@ -502,17 +502,17 @@ $warehousePills = [
               <table class="jfn-table jfn-batch-table mb-0">
                 <thead>
                   <tr>
-                    <th><?= esc(lang('Warehouse.batch_balances.col_batch')) ?></th>
+                    <th><?= esc(lang('Warehouse.dashboard.col_batch_lot')) ?></th>
                     <th><?= esc(lang('Warehouse.batch_balances.col_source')) ?></th>
-                    <th><?= esc(lang('Warehouse.batch_balances.col_warehouse')) ?></th>
-                    <th><?= esc(lang('Warehouse.batch_balances.col_location')) ?></th>
-                    <th><?= esc(lang('Warehouse.batch_balances.col_expiry')) ?></th>
-                    <th><?= esc(lang('Warehouse.batch_balances.col_age_status')) ?></th>
+                    <th><?= esc(lang('Common.labels.warehouse')) ?></th>
+                    <th><?= esc(lang('Common.labels.location')) ?></th>
+                    <th><?= esc(lang('Warehouse.spbb.col_expiry')) ?></th>
+                    <th><?= esc(lang('Warehouse.spbb.col_age_status')) ?></th>
                     <th><?= esc(lang('Warehouse.batch_balances.col_so_disp')) ?></th>
-                    <th class="jfn-num"><?= esc(lang('Warehouse.batch_balances.metric_in')) ?></th>
-                    <th class="jfn-num"><?= esc(lang('Warehouse.batch_balances.metric_out')) ?></th>
-                    <th class="jfn-num"><?= esc(lang('Warehouse.batch_balances.metric_balance')) ?></th>
-                    <th><?= esc(lang('Warehouse.batch_balances.col_unit')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_in')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_out')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Warehouse.dashboard.col_balance')) ?></th>
+                    <th><?= esc(lang('Common.labels.unit')) ?></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -541,11 +541,11 @@ $warehousePills = [
                       <td class="jfn-nowrap"><?= esc($fmtDate($row['expired_date'] ?? null)) ?></td>
                       <td class="jfn-nowrap">
                         <?php if ($ageStatus === 'EXPIRED'): ?>
-                          <span class="jfn-chip jfn-chip-red"><?= esc(lang('Warehouse.batch_balances.expired')) ?></span>
+                          <span class="jfn-chip jfn-chip-red"><?= esc(lang('Warehouse.receiving.age_expired')) ?></span>
                         <?php elseif ($ageStatus === 'NEAR_EXPIRY'): ?>
-                          <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.batch_balances.near_expiry')) ?></span>
+                          <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.receiving.age_near_expiry')) ?></span>
                         <?php elseif ($ageStatus === 'AKTIF'): ?>
-                          <span class="jfn-chip jfn-chip-green"><?= esc(lang('Warehouse.batch_balances.safe_batch')) ?></span>
+                          <span class="jfn-chip jfn-chip-green"><?= esc(lang('Warehouse.receiving.age_active')) ?></span>
                         <?php else: ?>
                           <span class="jfn-caption">-</span>
                         <?php endif; ?>
@@ -560,9 +560,9 @@ $warehousePills = [
                             <span><?= esc($row['so_disposition_label']) ?></span>
                           </span>
                         <?php elseif ($dispType === 'REJECT_READY'): ?>
-                          <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.batch_balances.filter_disp_ready')) ?></span>
+                          <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.batch_balances.disp_sellable')) ?></span>
                         <?php elseif ($dispType === 'REJECT_PENDING_QC'): ?>
-                          <span class="jfn-chip jfn-chip-blue"><?= esc(lang('Warehouse.batch_balances.filter_disp_waiting')) ?></span>
+                          <span class="jfn-chip jfn-chip-blue"><?= esc(lang('Warehouse.batch_balances.disp_pending_qc')) ?></span>
                         <?php else: ?>
                           <span class="jfn-caption">-</span>
                         <?php endif; ?>
@@ -605,16 +605,16 @@ $warehousePills = [
     ?>
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
       <span class="jfn-caption">
-        <?= esc(lang('Warehouse.batch_balances.showing_pager', ['from' => (string) $fromRow, 'to' => (string) $toRow, 'total' => (string) $totalRows, 'items' => (string) count($itemGroups)])) ?>
+        <?= esc(lang('Warehouse.batch_balances.pagination_summary', ['from' => $fromRow, 'to' => $toRow, 'total' => $totalRows, 'groups' => count($itemGroups)])) ?>
       </span>
 
       <?php if ($totalPages > 1): ?>
         <div class="d-flex align-items-center gap-1 flex-wrap">
           <?php if ($currPage > 1): ?>
             <a href="<?= site_url('warehouse/batch-balances' . $buildQuery(['page' => $currPage - 1])) ?>"
-               class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Warehouse.batch_balances.prev_page')) ?></a>
+               class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Common.pagination.previous')) ?></a>
           <?php else: ?>
-            <button type="button" class="btn-jfn-secondary btn-jfn-sm" disabled><?= esc(lang('Warehouse.batch_balances.prev_page')) ?></button>
+            <button type="button" class="btn-jfn-secondary btn-jfn-sm" disabled><?= esc(lang('Common.pagination.previous')) ?></button>
           <?php endif; ?>
 
           <?php for ($p = 1; $p <= $totalPages; $p++): ?>
@@ -626,9 +626,9 @@ $warehousePills = [
 
           <?php if ($currPage < $totalPages): ?>
             <a href="<?= site_url('warehouse/batch-balances' . $buildQuery(['page' => $currPage + 1])) ?>"
-               class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Warehouse.batch_balances.next_page')) ?></a>
+               class="btn-jfn-secondary btn-jfn-sm"><?= esc(lang('Common.pagination.next')) ?></a>
           <?php else: ?>
-            <button type="button" class="btn-jfn-secondary btn-jfn-sm" disabled><?= esc(lang('Warehouse.batch_balances.next_page')) ?></button>
+            <button type="button" class="btn-jfn-secondary btn-jfn-sm" disabled><?= esc(lang('Common.pagination.next')) ?></button>
           <?php endif; ?>
         </div>
       <?php endif; ?>

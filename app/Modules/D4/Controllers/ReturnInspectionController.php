@@ -341,6 +341,26 @@ class ReturnInspectionController extends BaseController
             ]);
 
             $filename = 'inspeksi_retur_' . $docNum . '.pdf';
+            $irrId    = (int) ($row['return_inspection']['id'] ?? 0);
+            if ($irrId > 0) {
+                $canonical = [
+                    'entity'                => 'return_inspections',
+                    'id'                    => $irrId,
+                    'ir_return_number'      => $docNum,
+                    'defect_classification' => (string) ($row['return_inspection']['defect_classification'] ?? ''),
+                    'inspected_at'          => (string) ($row['return_inspection']['inspected_at'] ?? ''),
+                ];
+                $issued = (new \App\Services\DocumentVerificationService())->issueOrGetPdf(
+                    'return_inspections',
+                    $irrId,
+                    $docNum,
+                    $canonical,
+                    static fn(): string => D4PdfService::renderHtml($html, 'A4', 'portrait'),
+                    (int) ($actor['user_id'] ?? 0) ?: null
+                );
+
+                return D4PdfService::responseInlineBytes($this->response, $issued['bytes'], $filename);
+            }
 
             return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'portrait');
         }

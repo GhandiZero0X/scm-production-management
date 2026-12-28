@@ -54,23 +54,23 @@ class D3DashboardService
         if ($period === 'week') {
             $start = $today->modify('monday this week');
             $end = $start->modify('+7 days');
-            $label = 'Minggu Ini';
+            $label = lang('Production.dashboard.period_week');
             $bucket = 'day';
         } elseif ($period === 'year') {
             $start = $today->setDate((int) $today->format('Y'), 1, 1);
             $end = $start->modify('+1 year');
-            $label = 'Tahun Ini';
+            $label = lang('Production.dashboard.period_year');
             $bucket = 'month';
         } elseif ($period === 'last14') {
             $start = $today->modify('-13 days');
             $end = $today->modify('+1 day');
-            $label = '14 Hari Terakhir';
+            $label = lang('Production.dashboard.period_14d');
             $bucket = 'day';
         } else {
             $period = 'month';
             $start = $today->setDate((int) $today->format('Y'), (int) $today->format('m'), 1);
             $end = $start->modify('+1 month');
-            $label = 'Bulan Ini';
+            $label = lang('Production.dashboard.period_month');
             $bucket = 'day';
         }
 
@@ -80,7 +80,7 @@ class D3DashboardService
             'start' => $start->format('Y-m-d'),
             'end' => $end->format('Y-m-d'),
             'bucket' => $bucket,
-            'range_label' => $start->format('d/m/Y') . ' sampai ' . $end->modify('-1 day')->format('d/m/Y'),
+            'range_label' => $start->format('d/m/Y') . ' ' . lang('Production.dashboard.range_to') . ' ' . $end->modify('-1 day')->format('d/m/Y'),
         ];
     }
 
@@ -384,12 +384,12 @@ class D3DashboardService
             'production_trend' => $this->loadProductionTrend($period),
             'wo_queue' => $this->loadWoStageStatusChart(),
             'obstacles' => [
-                ['key' => 'pending_material', 'label' => 'Menunggu Bahan', 'value' => (int) ($woCounts['pending_material'] ?? 0), 'unit' => 'WO', 'tone' => 'amber', 'url' => 'production/work-orders?status=' . rawurlencode('Pending Material')],
-                ['key' => 'rework', 'label' => 'Rework', 'value' => (int) ($woCounts['rework'] ?? 0), 'unit' => 'WO', 'tone' => 'red', 'url' => 'production/work-orders?status=Rework'],
-                ['key' => 'qc_pending', 'label' => 'Menunggu QC', 'value' => (int) ($qc['PENDING'] ?? 0), 'unit' => 'WO', 'tone' => 'gold', 'url' => 'production/work-orders?qc_status=PENDING'],
-                ['key' => 'spbb_lanjutan', 'label' => 'SPBB Lanjutan', 'value' => $spbbLanjutanTotal, 'unit' => 'dokumen', 'tone' => 'blue', 'url' => 'production/spbb-requests'],
-                ['key' => 'pro_result_pending_qc', 'label' => 'Hasil Produksi Menunggu QC', 'value' => $this->loadProResultPendingQcCount(), 'unit' => 'PRO Result', 'tone' => 'purple', 'url' => 'production/results?status=' . rawurlencode('Pending QC')],
-                ['key' => 'ready_pro_result', 'label' => 'PRO Siap Diisi Hasilnya', 'value' => $readyResult, 'unit' => 'PRO', 'tone' => 'green', 'url' => 'production/results/create'],
+                ['key' => 'pending_material', 'label' => lang('Production.wo.status_pending_mat'), 'value' => (int) ($woCounts['pending_material'] ?? 0), 'unit' => 'WO', 'tone' => 'amber', 'url' => 'production/work-orders?status=' . rawurlencode('Pending Material')],
+                ['key' => 'rework', 'label' => lang('Production.wo.status_rework'), 'value' => (int) ($woCounts['rework'] ?? 0), 'unit' => 'WO', 'tone' => 'red', 'url' => 'production/work-orders?status=Rework'],
+                ['key' => 'qc_pending', 'label' => lang('Production.wo.qc_waiting'), 'value' => (int) ($qc['PENDING'] ?? 0), 'unit' => 'WO', 'tone' => 'gold', 'url' => 'production/work-orders?qc_status=PENDING'],
+                ['key' => 'spbb_lanjutan', 'label' => lang('Production.spbb_requests.index_title'), 'value' => $spbbLanjutanTotal, 'unit' => lang('Production.dashboard.obs_unit_docs'), 'tone' => 'blue', 'url' => 'production/spbb-requests'],
+                ['key' => 'pro_result_pending_qc', 'label' => lang('Production.dashboard.obs_pro_res_qc'), 'value' => $this->loadProResultPendingQcCount(), 'unit' => 'PRO Result', 'tone' => 'purple', 'url' => 'production/results?status=' . rawurlencode('Pending QC')],
+                ['key' => 'ready_pro_result', 'label' => lang('Production.dashboard.obs_ready_pro_res'), 'value' => $readyResult, 'unit' => 'PRO', 'tone' => 'green', 'url' => 'production/results/create'],
             ],
         ];
     }
@@ -454,13 +454,17 @@ class D3DashboardService
     private function loadWoStageStatusChart(): array
     {
         $statuses = [
-            ['key' => 'Draft', 'label' => 'Belum Dirilis', 'tone' => 'gray'],
-            ['key' => 'Pending Material', 'label' => 'Menunggu Bahan', 'tone' => 'amber'],
-            ['key' => 'Released', 'label' => 'Siap Dikerjakan', 'tone' => 'green'],
-            ['key' => 'In Progress', 'label' => 'Sedang Dikerjakan', 'tone' => 'blue'],
-            ['key' => 'Rework', 'label' => 'Rework', 'tone' => 'red'],
+            ['key' => 'Draft', 'label' => lang('Production.wo.status_draft'), 'tone' => 'gray'],
+            ['key' => 'Pending Material', 'label' => lang('Production.wo.status_pending_mat'), 'tone' => 'amber'],
+            ['key' => 'Released', 'label' => lang('Production.wo.status_released'), 'tone' => 'green'],
+            ['key' => 'In Progress', 'label' => lang('Production.wo.status_in_progress'), 'tone' => 'blue'],
+            ['key' => 'Rework', 'label' => lang('Production.wo.status_rework'), 'tone' => 'red'],
         ];
-        $stageLabels = ['L1' => 'L1 Penggorengan', 'L2' => 'L2 Pembumbuan', 'L3' => 'L3 Pengemasan'];
+        $stageLabels = [
+            'L1' => lang('Production.dashboard.stage_l1'),
+            'L2' => lang('Production.dashboard.stage_l2'),
+            'L3' => lang('Production.dashboard.stage_l3'),
+        ];
         $counts = [];
         foreach (array_keys($stageLabels) as $stage) {
             $counts[$stage] = array_fill_keys(array_column($statuses, 'key'), 0);
@@ -532,9 +536,9 @@ class D3DashboardService
     private function loadBomStatusChart(): array
     {
         $definitions = [
-            'ACTIVE' => ['label' => 'Default Aktif', 'tone' => 'green', 'url' => 'production/bom?status=active'],
-            'BELUM_DEFAULT' => ['label' => 'Belum Jadi Default', 'tone' => 'amber', 'url' => 'production/bom?status=belum_default'],
-            'INACTIVE' => ['label' => 'Nonaktif', 'tone' => 'gray', 'url' => 'production/bom?status=inactive'],
+            'ACTIVE' => ['label' => lang('Production.bom.default_active'), 'tone' => 'green', 'url' => 'production/bom?status=active'],
+            'BELUM_DEFAULT' => ['label' => lang('Production.bom.belum_default'), 'tone' => 'amber', 'url' => 'production/bom?status=belum_default'],
+            'INACTIVE' => ['label' => lang('Production.bom.inactive'), 'tone' => 'gray', 'url' => 'production/bom?status=inactive'],
         ];
         $counts = array_fill_keys(array_keys($definitions), 0);
         $rows = $this->db->query(

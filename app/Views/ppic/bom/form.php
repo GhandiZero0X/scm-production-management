@@ -345,6 +345,24 @@ $fmtInputQty = static function (mixed $value): string {
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
+<script>
+window.D3_BOM_I18N = <?= json_encode([
+    'step_pick_fg'     => lang('Production.bom.js_step_pick_fg'),
+    'step_min_item'    => lang('Production.bom.js_step_min_item'),
+    'step_pick_item'   => lang('Production.bom.js_step_pick_item'),
+    'step_qty_gt0'     => lang('Production.bom.js_step_qty_gt0'),
+    'step_qc_dup'      => lang('Production.bom.js_step_qc_dup'),
+    'step_qc_qty_gt0'  => lang('Production.bom.js_step_qc_qty_gt0'),
+    'step_qc_res_neg'  => lang('Production.bom.js_step_qc_res_neg'),
+    'step_finish_prev' => lang('Production.bom.js_step_finish_prev'),
+    'not_selected'     => lang('Production.bom.js_not_selected'),
+    'qty_hdr_batch'    => lang('Production.bom.js_qty_hdr_batch'),
+    'qty_hdr_pcs'      => lang('Production.bom.js_qty_hdr_pcs'),
+    'res_pct_invalid'  => lang('Production.bom.js_res_pct_invalid'),
+    'res_no_rm'        => lang('Production.bom.js_res_no_rm'),
+    'res_applied'      => lang('Production.bom.js_res_applied'),
+], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+</script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-format.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-forms.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-draft.js') ?>"></script>

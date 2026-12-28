@@ -823,6 +823,19 @@ foreach ($siblings as $s) {
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
+<script>
+window.D3_WO_I18N = <?= json_encode([
+    'check_output_t'   => lang('Production.wo.js_check_output_t'),
+    'complete_t'       => lang('Production.wo.js_complete_t'),
+    'over_soft_msg'    => lang('Production.wo.js_over_soft_msg'),
+    'complete_msg'     => lang('Production.wo.js_complete_msg'),
+    'over_confirm_ok'  => lang('Production.wo.js_over_confirm_ok'),
+    'complete_ok'      => lang('Production.wo.js_complete_ok'),
+    'review_cancel'    => lang('Production.wo.js_review_cancel'),
+    'over_plain'       => lang('Production.wo.js_over_plain'),
+    'complete_plain'   => lang('Production.wo.js_complete_plain'),
+], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+</script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-format.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-forms.js') ?>"></script>
 <script src="<?= \App\Modules\D3\Support\D3Presenter::asset('assets/js/d3/d3-draft.js') ?>"></script>

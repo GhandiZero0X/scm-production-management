@@ -51,6 +51,21 @@ $formConfig = [
     'postableRejected'     => $postableRej,
     'defaultExpiredDate'   => (string) ($data['default_expired_date'] ?? ''),
     'soDistribution'       => $soDistribution,
+    'i18n'                 => [
+        'prioLabel'       => lang('Warehouse.receipts.modal_so_prio'),
+        'previewEmpty'    => lang('Warehouse.receipts.js_ir_preview_empty'),
+        'modalSoTitle'    => lang('Warehouse.receipts.js_modal_so_title'),
+        'modalGood'       => lang('Warehouse.receipts.js_modal_good'),
+        'modalEmpty'      => lang('Warehouse.receipts.js_modal_empty'),
+        'accepted'        => lang('Warehouse.receipts.badge_accepted'),
+        'rejected'        => lang('Warehouse.receipts.badge_rejected'),
+        'dateReq'         => lang('Warehouse.receipts.js_ir_date_req'),
+        'expReq'          => lang('Warehouse.receipts.js_ir_exp_req'),
+        'confirmTitle'    => lang('Warehouse.receipts.js_ir_confirm_title'),
+        'confirmMsg'      => lang('Warehouse.receipts.js_ir_confirm_msg'),
+        'confirmOk'       => lang('Warehouse.receipts.js_ir_confirm_ok'),
+        'postedSuccess'   => lang('Warehouse.receipts.js_ir_posted'),
+    ],
 ];
 ?>
 
@@ -65,31 +80,31 @@ $formConfig = [
 <div class="jfn-page-header">
   <div class="d-flex flex-wrap align-items-center gap-2">
     <h1 class="jfn-h1">
-      Verifikasi &amp; Posting Penerimaan IR &mdash; <?= esc((string) ($data['preview_ir_receipt_no'] ?? '')) ?>
+      <?= esc(lang('Warehouse.receipts.ir_form_heading', ['doc' => (string) ($data['preview_ir_receipt_no'] ?? '')])) ?>
     </h1>
     <span class="jfn-doc-pill jfn-doc-qc">Ref: <?= esc((string) ($ir['ir_number'] ?? '')) ?></span>
     <?php if ($isHoldPost): ?>
-      <span class="jfn-chip jfn-chip-blue">Penyelesaian Hold</span>
+      <span class="jfn-chip jfn-chip-blue"><?= esc(lang('Warehouse.receipts.filter_hold_res')) ?></span>
     <?php endif; ?>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('warehouse/receipts?tab=ir_queue') ?>" class="btn-jfn-secondary">&larr; Kembali ke Daftar</a>
+    <a href="<?= site_url('warehouse/receipts?tab=ir_queue') ?>" class="btn-jfn-secondary"><?= esc(lang('Warehouse.receiving.back_to_list')) ?></a>
   </div>
 </div>
 
 <form id="irReceiptForm" novalidate>
   <!-- 2. Panel 1 — Informasi Dokumen & Hasil Inspeksi QC -->
-  <section class="jfn-info-card mb-3" aria-label="Informasi Dokumen dan Hasil Inspeksi QC">
+  <section class="jfn-info-card mb-3" aria-label="<?= esc(lang('Warehouse.receipts.ir_form_sec1_title'), 'attr') ?>">
     <div class="jfn-card-header">
       <h2 class="jfn-section-title">
         <span class="jfn-step-num" aria-hidden="true">1</span>
-        <span>Data Dokumen &amp; Hasil Inspeksi QC</span>
+        <span><?= esc(lang('Warehouse.receipts.ir_form_sec1_title')) ?></span>
       </h2>
     </div>
 
     <div class="row g-3 pb-3 mb-3 border-bottom">
       <div class="col-12 col-md-4">
-        <label class="form-label jfn-label">Nomor IR Receipt</label>
+        <label class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.ir_form_no')) ?></label>
         <div class="jfn-locked-field">
           <div class="jfn-locked-field-left">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary flex-shrink-0" aria-hidden="true">
@@ -97,38 +112,38 @@ $formConfig = [
             </svg>
             <span class="jfn-mono fw-semibold text-truncate"><?= esc((string) ($data['preview_ir_receipt_no'] ?? '')) ?></span>
           </div>
-          <span class="jfn-chip jfn-chip-amber flex-shrink-0">Otomatis</span>
+          <span class="jfn-chip jfn-chip-amber flex-shrink-0"><?= esc(lang('Warehouse.receiving.badge_auto')) ?></span>
         </div>
       </div>
 
       <div class="col-12 col-md-4">
-        <label for="inputRefIr" class="form-label jfn-label">Ref Inspection Report</label>
+        <label for="inputRefIr" class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.ir_form_ref_ir')) ?></label>
         <input type="text" id="inputRefIr" class="form-control jfn-mono fw-medium" value="<?= esc((string) ($ir['ir_number'] ?? '')) ?>" readonly>
       </div>
 
       <div class="col-12 col-md-4">
-        <label for="inputIrReceiptDate" class="form-label jfn-label jfn-required">Tanggal Terima</label>
+        <label for="inputIrReceiptDate" class="form-label jfn-label jfn-required"><?= esc(lang('Warehouse.receipts.ir_form_receipt_date')) ?></label>
         <input type="date" id="inputIrReceiptDate" name="receipt_date" class="form-control" value="<?= esc((string) ($data['default_receipt_date'] ?? todayWib())) ?>" required>
       </div>
     </div>
 
     <div class="row g-3 mb-3">
       <div class="col-12 col-md-4">
-        <div class="jfn-kv-label">Produk</div>
+        <div class="jfn-kv-label"><?= esc(lang('Common.labels.product')) ?></div>
         <div class="jfn-kv-value fw-semibold">
           <?= esc((string) ($ir['item_name'] ?? '')) ?>
           <span class="jfn-mono jfn-caption">(<?= esc((string) ($ir['item_code'] ?? '')) ?>)</span>
         </div>
       </div>
       <div class="col-12 col-md-4">
-        <div class="jfn-kv-label">Ref PRO &amp; Total</div>
+        <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.ir_form_pro_total')) ?></div>
         <div class="jfn-kv-value fw-semibold">
           <span class="jfn-mono"><?= esc((string) ($pro['pro_number'] ?? '')) ?></span>
           &bull; <?= esc($fmtQty((string) ($ir['qty_inspected'] ?? '0'))) ?> <?= esc($unitCode) ?>
         </div>
       </div>
       <div class="col-12 col-md-4">
-        <div class="jfn-kv-label">Inspector QC</div>
+        <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.ir_form_inspector')) ?></div>
         <div class="jfn-kv-value fw-semibold">
           <?= esc((string) ($ir['inspector_name'] ?? '-')) ?> &bull; <?= esc($fmtTime($ir['inspected_at'] ?? null)) ?>
         </div>
@@ -163,17 +178,17 @@ $formConfig = [
 
     <?php if ($isHoldPost): ?>
       <div class="jfn-hold-callout">
-        <span class="jfn-chip jfn-chip-blue flex-shrink-0">Hold Resolution</span>
+        <span class="jfn-chip jfn-chip-blue flex-shrink-0"><?= esc(lang('Warehouse.receipts.ir_form_hold_res_badge')) ?></span>
         <div>
-          <strong>Keputusan Penyelesaian Hold (<?= esc(($holdRes['resolution_type'] ?? '') === 'RELEASE_ACCEPTED' ? 'Release ke Accepted' : 'Confirm Rejected') ?>):</strong>
+          <strong><?= esc(lang('Warehouse.receipts.ir_form_hold_res_msg', ['type' => ($holdRes['resolution_type'] ?? '') === 'RELEASE_ACCEPTED' ? lang('Warehouse.receipts.badge_release_accepted') : lang('Warehouse.receipts.badge_confirm_rejected')])) ?></strong>
           <?= esc((string) ($holdRes['notes'] ?? '-')) ?>
         </div>
       </div>
     <?php elseif (bccomp($qtyHold, '0.0000', 4) > 0): ?>
       <div class="jfn-hold-callout">
-        <span class="jfn-chip jfn-chip-amber flex-shrink-0">Karantina Hold (<?= esc($fmtQty($qtyHold)) ?> <?= esc($unitCode) ?>)</span>
+        <span class="jfn-chip jfn-chip-amber flex-shrink-0"><?= esc(lang('Warehouse.receipts.ir_form_hold_quarantine', ['qty' => $fmtQty($qtyHold), 'unit' => $unitCode])) ?></span>
         <div>
-          <strong>Catatan Hold QC (TIDAK diposting ke stok gudang):</strong>
+          <strong><?= esc(lang('Warehouse.receipts.ir_form_hold_note_msg')) ?></strong>
           <?= esc((string) ($ir['hold_notes'] ?? '-')) ?>
         </div>
       </div>
@@ -182,25 +197,25 @@ $formConfig = [
 
   <!-- 3. MIDDLE CARD — Barang Bagus (Accepted -> WH-FG) -->
   <?php if (bccomp($postableAcc, '0.0000', 4) > 0): ?>
-    <section class="jfn-card jfn-card-accent-green mb-3" aria-label="Barang Bagus Masuk WH-FG">
+    <section class="jfn-card jfn-card-accent-green mb-3" aria-label="<?= esc(lang('Warehouse.receipts.ir_form_sec2_title'), 'attr') ?>">
       <div class="jfn-card-header">
         <h2 class="jfn-section-title">
           <span class="jfn-step-num" aria-hidden="true">2</span>
-          <span>Barang Bagus (Accepted &rarr; WH-FG)</span>
+          <span><?= esc(lang('Warehouse.receipts.ir_form_sec2_title')) ?></span>
         </h2>
         <span class="jfn-chip jfn-chip-green">
-          Total Masuk: <?= esc($fmtQty($postableAcc)) ?> / <?= esc($fmtQty((string) ($pro['qty_target'] ?? $postableAcc))) ?> <?= esc($unitCode) ?>
+          <?= esc(lang('Warehouse.receipts.ir_form_total_in', ['acc' => $fmtQty($postableAcc), 'target' => $fmtQty((string) ($pro['qty_target'] ?? $postableAcc)), 'unit' => $unitCode])) ?>
         </span>
       </div>
 
       <div class="row g-3 mb-3">
         <div class="col-12 col-md-6">
-          <label for="inputIrExpiredDate" class="form-label jfn-label jfn-required">Tanggal Kedaluwarsa Kemasan</label>
+          <label for="inputIrExpiredDate" class="form-label jfn-label jfn-required"><?= esc(lang('Warehouse.receipts.ir_form_exp_pack')) ?></label>
           <input type="date" id="inputIrExpiredDate" name="expired_date" class="form-control" value="<?= esc((string) ($data['default_expired_date'] ?? '')) ?>" required>
-          <div class="jfn-caption mt-1">Wajib lebih besar dari tanggal terima.</div>
+          <div class="jfn-caption mt-1"><?= esc(lang('Warehouse.receipts.ir_form_exp_hint')) ?></div>
         </div>
         <div class="col-12 col-md-6">
-          <label class="form-label jfn-label">Batch FG</label>
+          <label class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.ir_form_batch_fg')) ?></label>
           <div class="jfn-locked-field">
             <div class="jfn-locked-field-left">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary flex-shrink-0" aria-hidden="true">
@@ -208,7 +223,7 @@ $formConfig = [
               </svg>
               <span class="jfn-mono fw-semibold text-truncate"><?= esc((string) ($data['preview_fg_batch_no'] ?? '')) ?></span>
             </div>
-            <span class="jfn-chip jfn-chip-amber flex-shrink-0">Otomatis</span>
+            <span class="jfn-chip jfn-chip-amber flex-shrink-0"><?= esc(lang('Warehouse.receiving.badge_auto')) ?></span>
           </div>
         </div>
       </div>
@@ -225,14 +240,14 @@ $formConfig = [
         <table class="jfn-table">
           <thead>
             <tr>
-              <th>Prioritas</th>
-              <th>No. Sales Order &amp; Customer</th>
-              <th class="jfn-num">Target Alokasi</th>
-              <th class="jfn-num">Masuk WH-FG</th>
-              <th>Satuan</th>
-              <th>Status Pemenuhan</th>
-              <th>Lokasi Rak (WH-FG)</th>
-              <th class="text-end">Barang SO</th>
+              <th><?= esc(lang('Warehouse.receipts.ir_form_col_prio')) ?></th>
+              <th><?= esc(lang('Warehouse.receipts.ir_form_col_so_cust')) ?></th>
+              <th class="jfn-num"><?= esc(lang('Warehouse.receipts.ir_form_col_target')) ?></th>
+              <th class="jfn-num"><?= esc(lang('Warehouse.receipts.col_in_wh_fg')) ?></th>
+              <th><?= esc(lang('Common.labels.unit')) ?></th>
+              <th><?= esc(lang('Warehouse.receipts.ir_form_col_fulfill')) ?></th>
+              <th><?= esc(lang('Warehouse.receipts.ir_form_col_rack_fg')) ?></th>
+              <th class="text-end"><?= esc(lang('Warehouse.receipts.ir_form_col_so_items')) ?></th>
             </tr>
           </thead>
           <tbody>
@@ -255,18 +270,18 @@ $formConfig = [
                 <td class="jfn-nowrap fw-semibold"><?= esc($unitCode) ?></td>
                 <td class="jfn-nowrap">
                   <?php if ($statusType === 'FULL'): ?>
-                    <span class="jfn-chip jfn-chip-green">Terpenuhi Penuh</span>
+                    <span class="jfn-chip jfn-chip-green"><?= esc(lang('Warehouse.receipts.ir_form_status_full')) ?></span>
                   <?php elseif ($statusType === 'PARTIAL'): ?>
-                    <span class="jfn-chip jfn-chip-amber">Parsial &bull; Sisa <?= esc($fmtQty((string) $dist['qty_remaining_after'])) ?></span>
+                    <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.receipts.ir_form_status_partial', ['qty' => $fmtQty((string) $dist['qty_remaining_after'])])) ?></span>
                   <?php else: ?>
-                    <span class="jfn-chip jfn-chip-gray">Menunggu PRO Tambahan</span>
+                    <span class="jfn-chip jfn-chip-gray"><?= esc(lang('Warehouse.receipts.ir_form_status_wait_pro')) ?></span>
                   <?php endif; ?>
                 </td>
                 <td>
                   <?php if (bccomp((string) $dist['qty_received'], '0.0000', 4) > 0): ?>
                     <select class="form-select form-select-sm jfn-mono js-fg-loc-select"
                             data-so-id="<?= $soId ?>"
-                            aria-label="Lokasi Rak <?= esc((string) $dist['so_number']) ?>">
+                            aria-label="<?= esc(lang('Warehouse.receipts.ir_form_col_rack_fg') . ' ' . (string) $dist['so_number'], 'attr') ?>">
                       <?php foreach ($fgLocs as $loc): ?>
                         <option value="<?= (int) $loc['id'] ?>" data-code="<?= esc((string) $loc['code']) ?>">
                           <?= esc((string) $loc['code']) ?> &mdash; <?= esc((string) $loc['name']) ?>
@@ -281,7 +296,7 @@ $formConfig = [
                   <button type="button"
                           class="btn-jfn-secondary btn-jfn-sm js-btn-so-detail"
                           data-so-id="<?= $soId ?>">
-                    Lihat Barang SO
+                    <?= esc(lang('Warehouse.receipts.ir_form_btn_view_so')) ?>
                   </button>
                 </td>
               </tr>
@@ -295,7 +310,7 @@ $formConfig = [
     <section class="jfn-card mb-3">
       <div class="row g-3">
         <div class="col-12 col-md-6">
-          <label for="inputIrExpiredDate" class="form-label jfn-label jfn-required">Tanggal Kedaluwarsa Batch Reject</label>
+          <label for="inputIrExpiredDate" class="form-label jfn-label jfn-required"><?= esc(lang('Warehouse.receipts.ir_form_exp_reject')) ?></label>
           <input type="date" id="inputIrExpiredDate" name="expired_date" class="form-control" value="<?= esc((string) ($data['default_expired_date'] ?? '')) ?>" required>
         </div>
       </div>
@@ -304,22 +319,22 @@ $formConfig = [
 
   <!-- 4. LOWER CARD — Barang Cacat Produksi (Rejected -> WH-DEFECT) -->
   <?php if (bccomp($postableRej, '0.0000', 4) > 0): ?>
-    <section class="jfn-card jfn-card-accent-red mb-3" aria-label="Barang Cacat Produksi Masuk WH-DEFECT">
+    <section class="jfn-card jfn-card-accent-red mb-3" aria-label="<?= esc(lang('Warehouse.receipts.ir_form_defect_title'), 'attr') ?>">
       <div class="jfn-card-header">
-        <h2 class="jfn-h3">Barang Cacat Produksi (Rejected &rarr; WH-DEFECT)</h2>
-        <span class="jfn-chip jfn-chip-red">Total: <?= esc($fmtQty($postableRej)) ?> <?= esc($unitCode) ?></span>
+        <h2 class="jfn-h3"><?= esc(lang('Warehouse.receipts.ir_form_defect_title')) ?></h2>
+        <span class="jfn-chip jfn-chip-red"><?= esc(lang('Common.labels.total')) ?>: <?= esc($fmtQty($postableRej)) ?> <?= esc($unitCode) ?></span>
       </div>
 
       <div class="jfn-table-wrap mb-3">
         <table class="jfn-table">
           <thead>
             <tr>
-              <th>Kunci SO &amp; Disposisi Awal</th>
-              <th class="jfn-num">Kuantitas Rejected</th>
-              <th>Satuan</th>
-              <th>Gudang</th>
-              <th>Lokasi Rak (WH-DEFECT)</th>
-              <th>Batch Reject (Otomatis)</th>
+              <th><?= esc(lang('Warehouse.receipts.ir_form_col_so_disp')) ?></th>
+              <th class="jfn-num"><?= esc(lang('Warehouse.receipts.ir_form_col_qty_rej')) ?></th>
+              <th><?= esc(lang('Common.labels.unit')) ?></th>
+              <th><?= esc(lang('Common.labels.warehouse')) ?></th>
+              <th><?= esc(lang('Warehouse.receipts.ir_form_col_rack_def')) ?></th>
+              <th><?= esc(lang('Warehouse.receipts.ir_form_col_batch_rej')) ?></th>
             </tr>
           </thead>
           <tbody>
@@ -327,14 +342,14 @@ $formConfig = [
               <td>
                 <div class="d-flex flex-wrap align-items-center gap-2">
                   <span class="jfn-chip jfn-chip-gray">sales_order_id = NULL</span>
-                  <span class="jfn-chip jfn-chip-amber">Disposisi: NONE (Menunggu QC)</span>
+                  <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.receipts.ir_form_defect_disp')) ?></span>
                 </div>
               </td>
               <td class="jfn-num fw-bold text-danger"><?= esc($fmtQty($postableRej)) ?></td>
               <td class="jfn-nowrap fw-semibold"><?= esc($unitCode) ?></td>
               <td class="jfn-mono jfn-nowrap">WH-DEFECT</td>
               <td>
-                <select id="selectDefectLocation" name="defect_location_id" class="form-select form-select-sm jfn-mono" aria-label="Lokasi Rak Reject">
+                <select id="selectDefectLocation" name="defect_location_id" class="form-select form-select-sm jfn-mono" aria-label="<?= esc(lang('Warehouse.receipts.ir_form_col_rack_def'), 'attr') ?>">
                   <?php foreach ($defLocs as $loc): ?>
                     <option value="<?= (int) $loc['id'] ?>" data-code="<?= esc((string) $loc['code']) ?>">
                       <?= esc((string) $loc['code']) ?> &mdash; <?= esc((string) $loc['name']) ?>
@@ -352,25 +367,25 @@ $formConfig = [
 
       <?php if (! $isHoldPost && bccomp($qtyHold, '0.0000', 4) > 0): ?>
         <div class="jfn-hold-callout">
-          <span>Karantina Hold: <?= esc($fmtQty($qtyHold)) ?> <?= esc($unitCode) ?> tetap berada di area karantina QC dan tidak diposting ke stok gudang.</span>
+          <span><?= esc(lang('Warehouse.receipts.ir_form_hold_stay_note', ['qty' => $fmtQty($qtyHold), 'unit' => $unitCode])) ?></span>
         </div>
       <?php endif; ?>
     </section>
   <?php elseif (! $isHoldPost && bccomp($qtyHold, '0.0000', 4) > 0): ?>
     <div class="jfn-hold-callout mb-3">
-      <span>Karantina Hold: <?= esc($fmtQty($qtyHold)) ?> <?= esc($unitCode) ?> tetap berada di area karantina QC dan tidak pernah diposting ke stok gudang.</span>
+      <span><?= esc(lang('Warehouse.receipts.ir_form_hold_stay_note', ['qty' => $fmtQty($qtyHold), 'unit' => $unitCode])) ?></span>
     </div>
   <?php endif; ?>
 
   <!-- 5. BOTTOM CARD — Pratinjau Mutasi Stok -->
-  <section class="jfn-card" aria-label="Pratinjau Mutasi Stok">
+  <section class="jfn-card" aria-label="<?= esc(lang('Warehouse.receipts.ir_form_sec3_title'), 'attr') ?>">
     <div class="jfn-card-header">
       <div>
         <h2 class="jfn-section-title">
           <span class="jfn-step-num" aria-hidden="true">3</span>
-          <span>Pratinjau Mutasi Stok</span>
+          <span><?= esc(lang('Warehouse.receipts.ir_form_sec3_title')) ?></span>
         </h2>
-        <div class="jfn-caption">Seluruh baris mutasi dicatat atomik bersama saldo rak dan batch pada satu transaksi.</div>
+        <div class="jfn-caption"><?= esc(lang('Warehouse.receipts.ir_form_sec3_subtitle')) ?></div>
       </div>
     </div>
 
@@ -378,13 +393,13 @@ $formConfig = [
       <table class="jfn-table">
         <thead>
           <tr>
-            <th>Gudang &amp; Lokasi</th>
-            <th>Batch/Lot</th>
-            <th>No. Sales Order</th>
-            <th>Tanggal Kedaluwarsa</th>
-            <th class="jfn-num">Masuk (IN)</th>
-            <th class="jfn-num">Keluar (OUT)</th>
-            <th>Satuan</th>
+            <th><?= esc(lang('Warehouse.spbb.col_wh_loc')) ?></th>
+            <th><?= esc(lang('Warehouse.dashboard.col_batch_lot')) ?></th>
+            <th><?= esc(lang('Warehouse.receipts.col_so')) ?></th>
+            <th><?= esc(lang('Warehouse.spbb.col_expiry')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_in')) ?></th>
+            <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_out')) ?></th>
+            <th><?= esc(lang('Common.labels.unit')) ?></th>
           </tr>
         </thead>
         <tbody id="irMutationPreviewBody"></tbody>
@@ -392,12 +407,12 @@ $formConfig = [
     </div>
 
     <div class="jfn-card-footer">
-      <a href="<?= site_url('warehouse/receipts?tab=ir_queue') ?>" class="btn-jfn-secondary">Batal</a>
+      <a href="<?= site_url('warehouse/receipts?tab=ir_queue') ?>" class="btn-jfn-secondary"><?= esc(lang('Common.actions.cancel')) ?></a>
       <button type="submit" id="btnPostIrReceipt" class="btn-jfn-primary" style="min-height: 46px; padding: 0 24px;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="20 6 9 17 4 12"/>
         </svg>
-        <span>Posting Penerimaan IR</span>
+        <span><?= esc(lang('Warehouse.receipts.ir_form_btn_submit')) ?></span>
       </button>
     </div>
   </section>
@@ -409,27 +424,27 @@ $formConfig = [
     <div class="modal-content">
       <div class="modal-header">
         <div>
-          <h2 class="modal-title jfn-h3" id="modalSoTitle">Rincian Barang SO</h2>
+          <h2 class="modal-title jfn-h3" id="modalSoTitle"><?= esc(lang('Warehouse.receipts.modal_so_title')) ?></h2>
           <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
             <span class="jfn-caption" id="modalSoSubtitle">-</span>
-            <span class="jfn-prio-badge is-first" id="modalSoPrio">Prioritas #1</span>
+            <span class="jfn-prio-badge is-first" id="modalSoPrio"><?= esc(lang('Warehouse.receipts.modal_so_prio', ['prio' => 1])) ?></span>
           </div>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= esc(lang('Common.actions.close'), 'attr') ?>"></button>
       </div>
       <div class="modal-body d-flex flex-column gap-3">
         <div class="jfn-modal-metric-strip">
           <div class="row g-2">
             <div class="col-12 col-sm-4">
-              <div class="jfn-kv-label">Order SO</div>
+              <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.modal_so_order')) ?></div>
               <div class="jfn-kv-value fw-bold" id="modalMetricOrder">-</div>
             </div>
             <div class="col-12 col-sm-4">
-              <div class="jfn-kv-label">Target Alokasi PRO</div>
+              <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.modal_so_alloc')) ?></div>
               <div class="jfn-kv-value fw-bold" id="modalMetricAlloc">-</div>
             </div>
             <div class="col-12 col-sm-4">
-              <div class="jfn-kv-label">Terpenuhi IR Ini</div>
+              <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.modal_so_fulfill')) ?></div>
               <div class="jfn-kv-value fw-bold" id="modalMetricFulfill">-</div>
             </div>
           </div>
@@ -439,13 +454,13 @@ $formConfig = [
           <table class="jfn-table">
             <thead>
               <tr>
-                <th>Kode &amp; Nama Barang</th>
-                <th>Kategori</th>
-                <th class="jfn-num">Kuantitas Order</th>
-                <th class="jfn-num">Kuantitas Masuk</th>
-                <th>Satuan</th>
-                <th>Gudang &amp; Lokasi</th>
-                <th>Batch/Lot</th>
+                <th><?= esc(lang('Warehouse.receipts.modal_so_col_item')) ?></th>
+                <th><?= esc(lang('Common.labels.category')) ?></th>
+                <th class="jfn-num"><?= esc(lang('Warehouse.receipts.modal_so_col_qty_ord')) ?></th>
+                <th class="jfn-num"><?= esc(lang('Warehouse.receipts.modal_so_col_qty_in')) ?></th>
+                <th><?= esc(lang('Common.labels.unit')) ?></th>
+                <th><?= esc(lang('Warehouse.spbb.col_wh_loc')) ?></th>
+                <th><?= esc(lang('Warehouse.dashboard.col_batch_lot')) ?></th>
               </tr>
             </thead>
             <tbody id="modalSoTableBody"></tbody>
@@ -453,7 +468,7 @@ $formConfig = [
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn-jfn-primary" data-bs-dismiss="modal">Tutup</button>
+        <button type="button" class="btn-jfn-primary" data-bs-dismiss="modal"><?= esc(lang('Common.actions.close')) ?></button>
       </div>
     </div>
   </div>

@@ -21,7 +21,7 @@ class SpbbRequests extends BaseController
 
     public function index(): string
     {
-        return view('d3/spbb_requests/index', $this->viewData('SPBB Lanjutan', 'd3_spbb_lanjutan') + [
+        return view('d3/spbb_requests/index', $this->viewData(lang('Production.spbb_requests.index_title'), 'd3_spbb_lanjutan') + [
             'rows' => FinancialVisibility::sanitize($this->service->listSpbbLanjutan()),
         ]);
     }
@@ -30,7 +30,7 @@ class SpbbRequests extends BaseController
     {
         $selectedWoId = (int) ($this->request->getGet('wo_id') ?: 0);
 
-        return view('d3/spbb_requests/create', $this->viewData('Ajukan SPBB Lanjutan', 'd3_spbb_lanjutan') + [
+        return view('d3/spbb_requests/create', $this->viewData(lang('Production.spbb_requests.create_title'), 'd3_spbb_lanjutan') + [
             'eligibleWos'  => FinancialVisibility::sanitize($this->service->getEligibleWorkOrders()),
             'selectedWoId' => $selectedWoId,
             'old'          => FinancialVisibility::sanitize(session()->getFlashdata('old') ?? []),
@@ -43,14 +43,14 @@ class SpbbRequests extends BaseController
         try {
             $input = $this->request->getPost();
             if (! FinancialVisibility::canViewCurrent() && FinancialVisibility::financialInputKeys($input) !== []) {
-                throw new DomainValidationException('VAL-003', 'Production Staff tidak boleh mengirim harga atau HPP. Harga dihitung sistem dari snapshot PPIC.', 403, ['validation' => ['Production Staff tidak boleh mengirim harga atau HPP.']]);
+                throw new DomainValidationException('VAL-003', lang('Production.pro.err_no_financial'), 403, ['validation' => [lang('Production.pro.err_no_financial')]]);
             }
             $res = $this->service->submitRequest($input, $this->actor());
             $doc = (string) ($res['spbb_number'] ?? $res['doc_number'] ?? '');
 
             return redirect()->to(site_url('production/spbb-requests'))
-                ->with('success', 'SPBB Lanjutan ' . $doc . ' terkirim ke Gudang.')
-                ->with('success_link', ['url' => site_url('production/spbb-requests'), 'label' => 'Lihat SPBB Lanjutan']);
+                ->with('success', lang('Production.spbb_requests.flash_sent', ['doc' => $doc]))
+                ->with('success_link', ['url' => site_url('production/spbb-requests'), 'label' => lang('Production.spbb_requests.flash_view')]);
         } catch (DomainValidationException $e) {
             $errors = $e->getErrors()['validation'] ?? [$e->getMessage()];
 
@@ -79,7 +79,7 @@ class SpbbRequests extends BaseController
             'success'     => session()->getFlashdata('success'),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
-                ['label' => $roleCode === 'ppic_manager' ? 'PPIC' : 'Production', 'url' => $dashUrl],
+                ['label' => $roleCode === 'ppic_manager' ? lang('Production.bom.crumb_ppic') : lang('Production.notifications.crumb_production'), 'url' => $dashUrl],
                 ['label' => $title, 'url' => null],
             ],
         ];

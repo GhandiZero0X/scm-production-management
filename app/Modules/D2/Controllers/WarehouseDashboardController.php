@@ -45,22 +45,22 @@ class WarehouseDashboardController extends BaseController
             : (new RoleDashboardService())->urlForRole($roleCode);
 
         $roleLabels = [
-            'warehouse'    => 'Warehouse Staff',
-            'ppic_manager' => 'PPIC Manager',
-            'production'   => 'Production Staff',
+            'warehouse'    => lang('Warehouse.dashboard.role_warehouse'),
+            'ppic_manager' => lang('Warehouse.dashboard.role_ppic_manager'),
+            'production'   => lang('Warehouse.dashboard.role_production'),
         ];
 
         return view('dashboard/warehouse', [
-            'title'        => 'Dashboard Gudang - PT Jatim Food Nusantara',
+            'title'        => lang('Warehouse.dashboard.page_title'),
             'userName'     => session()->get('full_name') ?? 'Agus Gudang',
             'roleCode'     => $roleCode,
-            'userRole'     => session()->get('role_name') ?: ($roleLabels[$roleCode] ?? 'Warehouse Staff'),
+            'userRole'     => session()->get('role_name') ?: ($roleLabels[$roleCode] ?? lang('Warehouse.dashboard.role_warehouse')),
             'domainCode'   => 'D2',
             'activeMenu'   => 'dashboard',
             'dashboardUrl' => $dashUrl,
             'breadcrumbs'  => [
-                ['label' => 'Utama', 'url' => $dashUrl],
-                ['label' => 'Dashboard Gudang', 'url' => null],
+                ['label' => lang('Warehouse.dashboard.breadcrumb_root'), 'url' => $dashUrl],
+                ['label' => lang('Warehouse.dashboard.title'), 'url' => null],
             ],
             'dashboard'    => $dashboard,
             'badges'       => $dashboard['badges'],
@@ -85,7 +85,7 @@ class WarehouseDashboardController extends BaseController
                 ->setContentType('application/json', 'utf-8')
                 ->setJSON([
                     'status'  => 'success',
-                    'message' => 'Tren mutasi stok berhasil dimuat.',
+                    'message' => lang('Warehouse.dashboard.trend_loaded_msg'),
                     'data'    => $data,
                     'meta'    => [
                         'timestamp' => \App\Libraries\AppClock::isoNowWib(),

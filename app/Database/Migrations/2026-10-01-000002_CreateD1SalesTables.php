@@ -91,6 +91,11 @@ class CreateD1SalesTables extends Migration
             'guarantee_due_date'        => ['type' => 'DATE', 'null' => true],
             'guarantee_status'          => ['type' => 'VARCHAR', 'constraint' => 15, 'null' => true],
             'guarantee_notes'           => ['type' => 'TEXT', 'null' => true],
+            'pdf_path'                  => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
+            'pdf_sha256'                => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
+            'pdf_issued_at'             => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'pdf_issued_by'             => ['type' => 'INTEGER', 'null' => true],
+            'pdf_data_fingerprint'      => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
             'created_by'            => ['type' => 'INTEGER', 'null' => false],
             'approved_by'           => ['type' => 'INTEGER', 'null' => true],
             'approved_at'           => ['type' => 'TIMESTAMPTZ', 'null' => true],
@@ -102,9 +107,11 @@ class CreateD1SalesTables extends Migration
         $this->forge->addKey('so_type');
         $this->forge->addKey('status');
         $this->forge->addKey('customer_id');
+        $this->forge->addKey('pdf_sha256');
         $this->forge->addForeignKey('customer_id', 'customers', 'id', '', 'RESTRICT', 'fk_so_customer');
         $this->forge->addForeignKey('created_by', 'users', 'id', '', 'RESTRICT', 'fk_so_created_by');
         $this->forge->addForeignKey('approved_by', 'users', 'id', '', 'RESTRICT', 'fk_so_approved_by');
+        $this->forge->addForeignKey('pdf_issued_by', 'users', 'id', '', 'RESTRICT', 'fk_so_pdf_issued_by');
         $this->forge->createTable('sales_orders');
 
         // 5. sales_order_items
@@ -159,6 +166,11 @@ class CreateD1SalesTables extends Migration
             'qc_verified_at'          => ['type' => 'TIMESTAMPTZ', 'null' => true],
             'approved_by'             => ['type' => 'INTEGER', 'null' => true],
             'approved_at'             => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'pdf_path'                => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
+            'pdf_sha256'              => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
+            'pdf_issued_at'           => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'pdf_issued_by'           => ['type' => 'INTEGER', 'null' => true],
+            'pdf_data_fingerprint'    => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
             'created_by'              => ['type' => 'INTEGER', 'null' => false],
             'created_at'              => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
             'updated_at'              => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
@@ -168,9 +180,11 @@ class CreateD1SalesTables extends Migration
         $this->forge->addKey('sales_order_id');
         $this->forge->addKey('status');
         $this->forge->addKey('ir_evidence_id');
+        $this->forge->addKey('pdf_sha256');
         $this->forge->addForeignKey('sales_order_id', 'sales_orders', 'id', '', 'RESTRICT', 'fk_ret_so');
         $this->forge->addForeignKey('qc_verified_by', 'users', 'id', '', 'RESTRICT', 'fk_ret_qc_by');
         $this->forge->addForeignKey('approved_by', 'users', 'id', '', 'RESTRICT', 'fk_ret_approved_by');
+        $this->forge->addForeignKey('pdf_issued_by', 'users', 'id', '', 'RESTRICT', 'fk_sr_pdf_issued_by');
         $this->forge->addForeignKey('created_by', 'users', 'id', '', 'RESTRICT', 'fk_ret_created_by');
         $this->forge->createTable('sales_returns');
 

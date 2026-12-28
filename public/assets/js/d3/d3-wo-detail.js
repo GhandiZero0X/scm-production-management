@@ -469,20 +469,24 @@
       const targetVal = parseFloat(qtyOutputEl?.dataset.qtyTarget || '0') || 0;
       const uomLabel = qtyOutputEl?.dataset.uom || 'pcs';
       const isOverSoftLimit = targetVal > 0 && outVal > targetVal * 1.1;
+      const woI18n = window.D3_WO_I18N || {};
+      const outFmt = outVal.toLocaleString('id-ID');
+      const tgtFmt = targetVal.toLocaleString('id-ID');
+      const fmtMsg = (tpl) => tpl.replace('{out}', outFmt).replace('{target}', tgtFmt).replace('{uom}', uomLabel);
       const ok = window.JfnERP?.confirm
         ? await window.JfnERP.confirm({
-            title: isOverSoftLimit ? 'Periksa Hasil Produksi' : 'Selesaikan Work Order?',
+            title: isOverSoftLimit ? (woI18n.check_output_t || 'Periksa Hasil Produksi') : (woI18n.complete_t || 'Selesaikan Work Order?'),
             message: isOverSoftLimit
-              ? `Hasil lebih besar dari target (${outVal.toLocaleString('id-ID')} dari ${targetVal.toLocaleString('id-ID')} ${uomLabel}). Yakin angkanya sudah benar sebelum dikirim ke QC?`
-              : 'WO ditandai selesai dan dikirim untuk pemeriksaan QC.',
-            confirmText: isOverSoftLimit ? 'Ya, Tetap Selesaikan' : 'Ya, Selesaikan WO',
-            cancelText: 'Periksa Lagi',
+              ? fmtMsg(woI18n.over_soft_msg || 'Hasil lebih besar dari target ({out} dari {target} {uom}). Yakin angkanya sudah benar sebelum dikirim ke QC?')
+              : (woI18n.complete_msg || 'WO ditandai selesai dan dikirim untuk pemeriksaan QC.'),
+            confirmText: isOverSoftLimit ? (woI18n.over_confirm_ok || 'Ya, Tetap Selesaikan') : (woI18n.complete_ok || 'Ya, Selesaikan WO'),
+            cancelText: woI18n.review_cancel || 'Periksa Lagi',
             variant: isOverSoftLimit ? 'warning' : 'primary',
           })
         : window.confirm(
             isOverSoftLimit
-              ? `Hasil lebih besar dari target (${outVal.toLocaleString('id-ID')} dari ${targetVal.toLocaleString('id-ID')} ${uomLabel}). Yakin angkanya sudah benar?`
-              : 'Selesaikan WO dan kirim untuk pemeriksaan QC?'
+              ? fmtMsg(woI18n.over_plain || 'Hasil lebih besar dari target ({out} dari {target} {uom}). Yakin angkanya sudah benar?')
+              : (woI18n.complete_plain || 'Selesaikan WO dan kirim untuk pemeriksaan QC?')
           );
       if (!ok) return;
       actionInput.value = 'complete';

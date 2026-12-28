@@ -120,6 +120,38 @@ if (! function_exists('ui_role_label')) {
     }
 }
 
+if (! function_exists('ui_warehouse_name')) {
+    function ui_warehouse_name(?string $code, ?string $fallback = null): string
+    {
+        $whCode = strtoupper(trim((string) $code));
+        if ($whCode !== '') {
+            $key        = 'Admin.warehouses.warehouse_names.' . $whCode;
+            $translated = (string) lang($key);
+            if ($translated !== $key) {
+                return $translated;
+            }
+        }
+
+        return (string) ($fallback ?? $whCode);
+    }
+}
+
+if (! function_exists('ui_location_name')) {
+    function ui_location_name(?string $code, ?string $fallback = null): string
+    {
+        $locCode = strtoupper(trim((string) $code));
+        if ($locCode !== '') {
+            $key        = 'Admin.warehouses.location_names.' . $locCode;
+            $translated = (string) lang($key);
+            if ($translated !== $key) {
+                return $translated;
+            }
+        }
+
+        return (string) ($fallback ?? $locCode);
+    }
+}
+
 if (! function_exists('ui_js_i18n')) {
     /**
      * @return array<string, mixed>
@@ -178,6 +210,15 @@ if (! function_exists('ui_js_i18n')) {
                 'manual_close'       => lang('Common.notifications.manual_close'),
                 'sec_short'          => lang('Common.time.sec_short'),
                 'new_queue'          => lang('Common.notifications.new_queue'),
+                'd3_toast'           => [
+                    'so_approved'      => lang('Production.notifications.toast_so_approved'),
+                    'spbb_posted'      => lang('Production.notifications.toast_spbb_posted'),
+                    'qc_pass'          => lang('Production.notifications.toast_qc_pass'),
+                    'qc_fail'          => lang('Production.notifications.toast_qc_fail'),
+                    'pending_material' => lang('Production.notifications.toast_pending_mat'),
+                    'spbb_lanjutan'    => lang('Production.notifications.toast_spbb_lanjutan'),
+                    'default'          => lang('Production.notifications.toast_default'),
+                ],
             ],
             'theme'                     => [
                 'active_prefix'  => lang('Common.settings.active_prefix'),

@@ -375,9 +375,25 @@ class QcLineInspectionController extends BaseController
                 'logoDataUri' => D4PdfService::logoDataUri(),
             ]);
 
-            $filename = 'inspeksi_lini_' . ($record['inspection_number'] ?? ('qci_' . $qciId)) . '.pdf';
+            $filename  = 'inspeksi_lini_' . ($record['inspection_number'] ?? ('qci_' . $qciId)) . '.pdf';
+            $canonical = [
+                'entity'            => 'wo_qc_inspections',
+                'id'                => $qciId,
+                'inspection_number' => (string) ($record['inspection_number'] ?? ''),
+                'result_status'     => (string) ($record['result_status'] ?? ''),
+                'inspected_at'      => (string) ($record['inspected_at'] ?? ''),
+                'updated_at'        => (string) ($record['updated_at'] ?? ''),
+            ];
+            $issued = (new \App\Services\DocumentVerificationService())->issueOrGetPdf(
+                'wo_qc_inspections',
+                $qciId,
+                (string) ($record['inspection_number'] ?? ('QCI-' . $qciId)),
+                $canonical,
+                static fn(): string => D4PdfService::renderHtml($html, 'A4', 'portrait'),
+                (int) ($actor['id'] ?? 0) ?: null
+            );
 
-            return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'portrait');
+            return D4PdfService::responseInlineBytes($this->response, $issued['bytes'], $filename);
         }
 
         return view('qc/line_inspections/print', [

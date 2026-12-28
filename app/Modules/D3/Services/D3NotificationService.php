@@ -70,7 +70,7 @@ class D3NotificationService
         $pending = 0;
         foreach ($events as &$event) {
             $event['is_resolved'] = ! empty($event['is_resolved']);
-            $event['status_label'] = $event['is_resolved'] ? 'Selesai' : 'Perlu ditindaklanjuti';
+            $event['status_label'] = $event['is_resolved'] ? lang('Production.notifications.status_done') : lang('Production.notifications.status_pending');
             $event['time_label'] = D3Presenter::dateTimeSeconds($event['occurred_at']);
             if (! $event['is_resolved']) {
                 $pending++;

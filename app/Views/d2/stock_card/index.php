@@ -64,9 +64,9 @@ $sourceLabelMap = [
 
 $ageChip = static function (?string $ageStatus): array {
     return match ($ageStatus) {
-        'EXPIRED'     => ['jfn-chip-red', lang('Warehouse.stock_card.age_expired')],
-        'NEAR_EXPIRY' => ['jfn-chip-amber', lang('Warehouse.stock_card.age_near_expiry')],
-        default       => ['jfn-chip-green', lang('Warehouse.stock_card.age_active')],
+        'EXPIRED'     => ['jfn-chip-red', lang('Warehouse.receiving.age_expired')],
+        'NEAR_EXPIRY' => ['jfn-chip-amber', lang('Warehouse.receiving.age_near_expiry')],
+        default       => ['jfn-chip-green', lang('Warehouse.receiving.age_active')],
     };
 };
 
@@ -92,7 +92,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
     <?php if ($canExportCurrentTab): ?>
       <a href="<?= site_url('warehouse/stock-card/export/xlsx' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-secondary">
         <i class="bi bi-file-earmark-excel"></i>
-        <span><?= esc(lang('Warehouse.stock_card.export_excel')) ?></span>
+        <span><?= esc(lang('Common.actions.export_excel')) ?></span>
       </a>
       <a href="<?= site_url('warehouse/stock-card/export/pdf' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-danger-outline">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -101,7 +101,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
           <line x1="16" y1="13" x2="8" y2="13" />
           <line x1="16" y1="17" x2="8" y2="17" />
         </svg>
-        <span><?= esc(lang('Warehouse.stock_card.export_pdf')) ?></span>
+        <span><?= esc(lang('Common.actions.export_pdf')) ?></span>
       </a>
     <?php endif; ?>
     <a href="<?= site_url('warehouse/batch-balances') ?>" class="btn-jfn-secondary">
@@ -109,7 +109,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
         <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
         <line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
       </svg>
-      <span><?= esc(lang('Warehouse.stock_card.batch_balances_btn')) ?></span>
+      <span><?= esc(lang('Warehouse.stock_card.btn_batch_balances')) ?></span>
     </a>
   </div>
 </div>
@@ -136,30 +136,30 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
 <div class="row g-3">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--blue">
-      <div class="jfn-kpi-title"><?= esc(lang('Warehouse.stock_card.kpi_mutations')) ?></div>
+      <div class="jfn-kpi-title"><?= esc(lang('Warehouse.stock_card.kpi_total_mutations')) ?></div>
       <div class="jfn-kpi-value"><?= esc(number_format((int) ($kpi['total_mutations'] ?? 0), 0, ',', '.')) ?></div>
-      <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.stock_card.kpi_mutations_cap')) ?></div>
+      <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.stock_card.kpi_total_mutations_sub')) ?></div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--green">
       <div class="jfn-kpi-title"><?= esc(lang('Warehouse.stock_card.kpi_active_batches')) ?></div>
       <div class="jfn-kpi-value"><?= esc(number_format((int) ($kpi['active_batches'] ?? 0), 0, ',', '.')) ?></div>
-      <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.stock_card.kpi_active_batches_cap')) ?></div>
+      <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.stock_card.kpi_active_batches_sub')) ?></div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--amber">
       <div class="jfn-kpi-title"><?= esc(lang('Warehouse.stock_card.kpi_near_expiry')) ?></div>
       <div class="jfn-kpi-value"><?= esc(number_format((int) ($kpi['near_expiry_batches'] ?? 0), 0, ',', '.')) ?></div>
-      <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.stock_card.kpi_near_expiry_cap')) ?></div>
+      <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.stock_card.kpi_near_expiry_sub')) ?></div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--red">
-      <div class="jfn-kpi-title"><?= esc(lang('Warehouse.stock_card.kpi_expired')) ?></div>
+      <div class="jfn-kpi-title"><?= esc(lang('Warehouse.stock_card.kpi_expired_batches')) ?></div>
       <div class="jfn-kpi-value"><?= esc(number_format((int) ($kpi['expired_batches'] ?? 0), 0, ',', '.')) ?></div>
-      <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.stock_card.kpi_expired_cap')) ?></div>
+      <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.stock_card.kpi_expired_batches_sub')) ?></div>
     </div>
   </div>
 </div>
@@ -175,14 +175,14 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
     <a href="<?= site_url('warehouse/batch-balances' . (($filters['warehouse_code'] ?? '') !== '' ? '?warehouse_code=' . rawurlencode((string) $filters['warehouse_code']) : '')) ?>"
        class="btn-jfn-secondary btn-jfn-sm"
        role="tab" aria-selected="false">
-      <?= esc(lang('Warehouse.stock_card.tab_balances')) ?>
+      <?= esc(lang('Warehouse.stock_card.btn_batch_balances')) ?>
     </a>
   </div>
   <div class="d-flex flex-wrap align-items-center gap-2">
     <?php if ($activeTab === 'ledger'): ?>
-      <span class="jfn-chip jfn-chip-bluegray"><?= esc(lang('Warehouse.stock_card.mutations_found', ['count' => (string) ($ledgerPager['total'] ?? 0)])) ?></span>
+      <span class="jfn-chip jfn-chip-bluegray"><?= esc(lang('Warehouse.stock_card.badge_mutations_found', ['count' => (int) ($ledgerPager['total'] ?? 0)])) ?></span>
     <?php else: ?>
-      <span class="jfn-chip jfn-chip-bluegray"><?= esc(lang('Warehouse.stock_card.balance_rows_found', ['count' => (string) ($balancePager['total'] ?? 0)])) ?></span>
+      <span class="jfn-chip jfn-chip-bluegray"><?= esc(lang('Warehouse.stock_card.badge_balance_rows', ['count' => (int) ($balancePager['total'] ?? 0)])) ?></span>
     <?php endif; ?>
   </div>
 </div>
@@ -198,19 +198,19 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
           <option value=""><?= esc(lang('Warehouse.stock_card.filter_item_all')) ?></option>
           <?php foreach ($lookups['items'] as $it): ?>
             <option value="<?= (int) $it['id'] ?>" <?= (string) $it['id'] === $filters['item_id'] ? 'selected' : '' ?>>
-              <?= esc($it['code'] . ' - ' . $it['name'] . ' (' . $it['unit_code'] . ')') ?>
+              <?= esc($it['code'] . ' — ' . $it['name'] . ' (' . $it['unit_code'] . ')') ?>
             </option>
           <?php endforeach; ?>
         </select>
       </div>
 
       <div class="col-12 col-md-6 col-xl-3">
-        <label for="filterWarehouseCode" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_warehouse')) ?></label>
+        <label for="filterWarehouseCode" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.col_warehouse')) ?></label>
         <select id="filterWarehouseCode" name="warehouse_code" class="form-select">
           <option value=""><?= esc(lang('Warehouse.stock_card.filter_warehouse_all')) ?></option>
           <?php foreach ($warehouses as $wh): ?>
             <option value="<?= esc($wh['code']) ?>" <?= $wh['code'] === $filters['warehouse_code'] ? 'selected' : '' ?>>
-              <?= esc($wh['code'] . ' - ' . $wh['name']) ?>
+              <?= esc($wh['code'] . ' • ' . $wh['name']) ?>
             </option>
           <?php endforeach; ?>
         </select>
@@ -225,7 +225,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
               <option value="<?= (int) $loc['location_id'] ?>"
                       data-warehouse="<?= esc($wh['code']) ?>"
                       <?= (string) $loc['location_id'] === $filters['location_id'] ? 'selected' : '' ?>>
-                <?= esc($loc['code'] . ' - ' . $loc['name'] . ' (' . $wh['code'] . ')') ?>
+                <?= esc($loc['code'] . ' — ' . $loc['name'] . ' (' . $wh['code'] . ')') ?>
               </option>
             <?php endforeach; ?>
           <?php endforeach; ?>
@@ -233,7 +233,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
       </div>
 
       <div class="col-12 col-md-6 col-xl-3">
-        <label for="filterBatchId" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_batch')) ?></label>
+        <label for="filterBatchId" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.col_batch')) ?></label>
         <select id="filterBatchId" name="batch_id" class="form-select" data-jfn-searchable>
           <option value=""><?= esc(lang('Warehouse.stock_card.filter_batch_all')) ?></option>
           <?php foreach ($lookups['batches'] as $bt): ?>
@@ -245,7 +245,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
       </div>
 
       <div class="col-12 col-md-6 col-xl-3">
-        <label for="filterSoId" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_so')) ?></label>
+        <label for="filterSoId" class="form-label jfn-label"><?= esc(lang('Warehouse.receipts.col_so')) ?></label>
         <select id="filterSoId" name="sales_order_id" class="form-select" data-jfn-searchable>
           <option value=""><?= esc(lang('Warehouse.stock_card.filter_so_all')) ?></option>
           <?php foreach ($lookups['sales_orders'] as $so): ?>
@@ -260,9 +260,9 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
         <label for="filterAgeStatus" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_age_status')) ?></label>
         <select id="filterAgeStatus" name="age_status" class="form-select">
           <option value=""><?= esc(lang('Warehouse.stock_card.filter_age_all')) ?></option>
-          <option value="AKTIF" <?= $filters['age_status'] === 'AKTIF' ? 'selected' : '' ?>><?= esc(lang('Warehouse.stock_card.age_active')) ?></option>
-          <option value="NEAR_EXPIRY" <?= $filters['age_status'] === 'NEAR_EXPIRY' ? 'selected' : '' ?>><?= esc(lang('Warehouse.stock_card.age_near_expiry')) ?></option>
-          <option value="EXPIRED" <?= $filters['age_status'] === 'EXPIRED' ? 'selected' : '' ?>><?= esc(lang('Warehouse.stock_card.age_expired')) ?></option>
+          <option value="AKTIF" <?= $filters['age_status'] === 'AKTIF' ? 'selected' : '' ?>><?= esc(lang('Warehouse.receiving.age_active')) ?></option>
+          <option value="NEAR_EXPIRY" <?= $filters['age_status'] === 'NEAR_EXPIRY' ? 'selected' : '' ?>><?= esc(lang('Warehouse.receiving.age_near_expiry')) ?></option>
+          <option value="EXPIRED" <?= $filters['age_status'] === 'EXPIRED' ? 'selected' : '' ?>><?= esc(lang('Warehouse.receiving.age_expired')) ?></option>
         </select>
       </div>
 
@@ -277,10 +277,10 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
         </div>
       <?php else: ?>
         <div class="col-12 col-md-6 col-xl-2">
-          <label for="filterRejectDisposition" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_disposition')) ?></label>
+          <label for="filterRejectDisposition" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_disp')) ?></label>
           <select id="filterRejectDisposition" name="reject_disposition" class="form-select">
             <option value=""><?= esc(lang('Warehouse.stock_card.filter_disp_all')) ?></option>
-            <option value="SIAP_JUAL_REJECT" <?= $filters['reject_disposition'] === 'SIAP_JUAL_REJECT' ? 'selected' : '' ?>><?= esc(lang('Warehouse.stock_card.filter_disp_ready')) ?></option>
+            <option value="SIAP_JUAL_REJECT" <?= $filters['reject_disposition'] === 'SIAP_JUAL_REJECT' ? 'selected' : '' ?>><?= esc(lang('Warehouse.batch_balances.disp_sellable')) ?></option>
             <option value="NONE" <?= $filters['reject_disposition'] === 'NONE' ? 'selected' : '' ?>><?= esc(lang('Warehouse.stock_card.filter_disp_none')) ?></option>
           </select>
         </div>
@@ -293,16 +293,16 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
       <?php endif; ?>
 
       <div class="col-12 col-xl-3">
-        <label for="filterSearchQ" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_search')) ?></label>
+        <label for="filterSearchQ" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_quick_search')) ?></label>
         <input type="text" id="filterSearchQ" name="q" class="form-control"
-               placeholder="<?= esc(lang('Warehouse.stock_card.filter_search_ph'), 'attr') ?>"
+               placeholder="<?= esc(lang('Warehouse.stock_card.filter_quick_ph'), 'attr') ?>"
                value="<?= esc($filters['q']) ?>">
       </div>
     </div>
 
     <div class="jfn-card-footer mt-3 pt-3">
-      <a href="<?= site_url('warehouse/stock-card?tab=' . esc($activeTab)) ?>" class="btn-jfn-secondary"><?= esc(lang('Warehouse.stock_card.filter_reset')) ?></a>
-      <button type="submit" class="btn-jfn-primary"><?= esc(lang('Warehouse.stock_card.filter_submit')) ?></button>
+      <a href="<?= site_url('warehouse/stock-card?tab=' . esc($activeTab)) ?>" class="btn-jfn-secondary"><?= esc(lang('Common.actions.reset')) ?></a>
+      <button type="submit" class="btn-jfn-primary"><?= esc(lang('Common.actions.filter')) ?></button>
     </div>
   </form>
 </section>
@@ -312,7 +312,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
   <section class="jfn-card" data-live-refresh-zone="d2-stock-card-movements" data-live-domain="D2">
     <div class="jfn-card-header">
       <div>
-        <h2 class="jfn-h3"><?= esc(lang('Warehouse.stock_card.ledger_heading')) ?></h2>
+        <h2 class="jfn-h3"><?= esc(lang('Warehouse.stock_card.ledger_title')) ?></h2>
         <div class="jfn-caption"><?= esc(lang('Warehouse.stock_card.ledger_subtitle')) ?></div>
       </div>
     </div>
@@ -320,7 +320,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
     <?php if ($movements === []): ?>
       <div class="jfn-empty-state">
         <p class="mb-1 fw-semibold"><?= esc(lang('Warehouse.stock_card.empty')) ?></p>
-        <p class="jfn-caption mb-0"><?= esc(lang('Warehouse.stock_card.empty_hint')) ?></p>
+        <p class="jfn-caption mb-0"><?= esc(lang('Warehouse.stock_card.ledger_empty_desc')) ?></p>
       </div>
     <?php else: ?>
       <div class="jfn-table-wrap">
@@ -332,14 +332,14 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
               <th><?= esc(lang('Warehouse.stock_card.col_ref')) ?></th>
               <th><?= esc(lang('Warehouse.stock_card.col_item')) ?></th>
               <th><?= esc(lang('Warehouse.stock_card.col_warehouse')) ?></th>
-              <th><?= esc(lang('Warehouse.stock_card.col_location')) ?></th>
+              <th><?= esc(lang('Common.labels.location')) ?></th>
               <th><?= esc(lang('Warehouse.stock_card.col_batch')) ?></th>
-              <th><?= esc(lang('Warehouse.stock_card.col_age_status')) ?></th>
-              <th><?= esc(lang('Warehouse.stock_card.col_so')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.filter_age_status')) ?></th>
+              <th><?= esc(lang('Warehouse.receipts.col_so')) ?></th>
               <th class="jfn-num"><?= esc(lang('Warehouse.stock_card.col_in')) ?></th>
               <th class="jfn-num"><?= esc(lang('Warehouse.stock_card.col_out')) ?></th>
               <th class="jfn-num"><?= esc(lang('Warehouse.stock_card.col_balance')) ?></th>
-              <th><?= esc(lang('Warehouse.stock_card.col_unit')) ?></th>
+              <th><?= esc(lang('Common.labels.unit')) ?></th>
             </tr>
           </thead>
           <tbody>
@@ -381,7 +381,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
       <?php if (($ledgerPager['total_pages'] ?? 0) > 1): ?>
         <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
           <span class="jfn-caption">
-            <?= esc(lang('Warehouse.stock_card.page_info', ['page' => (int) $ledgerPager['page'], 'total' => (int) $ledgerPager['total_pages']])) ?>
+            <?= esc(lang('Warehouse.stock_card.page_of', ['page' => (int) $ledgerPager['page'], 'total' => (int) $ledgerPager['total_pages']])) ?>
           </span>
           <div class="d-flex gap-1 flex-wrap">
             <?php for ($p = 1; $p <= (int) $ledgerPager['total_pages']; $p++): ?>
@@ -413,15 +413,15 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
   <section class="jfn-card" data-live-refresh-zone="d2-stock-card-balances" data-live-domain="D2">
     <div class="jfn-card-header">
       <div>
-        <h2 class="jfn-h3"><?= esc(lang('Warehouse.stock_card.balances_heading')) ?></h2>
-        <div class="jfn-caption"><?= esc(lang('Warehouse.stock_card.balances_subtitle')) ?></div>
+        <h2 class="jfn-h3"><?= esc(lang('Warehouse.stock_card.bal_title')) ?></h2>
+        <div class="jfn-caption"><?= esc(lang('Warehouse.stock_card.bal_subtitle')) ?></div>
       </div>
     </div>
 
     <?php if ($balanceDetails === []): ?>
       <div class="jfn-empty-state">
-        <p class="mb-1 fw-semibold"><?= esc(lang('Warehouse.stock_card.balances_empty')) ?></p>
-        <p class="jfn-caption mb-0"><?= esc(lang('Warehouse.stock_card.balances_empty_hint')) ?></p>
+        <p class="mb-1 fw-semibold"><?= esc(lang('Warehouse.stock_card.bal_empty_title')) ?></p>
+        <p class="jfn-caption mb-0"><?= esc(lang('Warehouse.stock_card.bal_empty_desc')) ?></p>
       </div>
     <?php else: ?>
       <div class="jfn-table-wrap">
@@ -429,18 +429,18 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
           <thead>
             <tr>
               <th><?= esc(lang('Warehouse.stock_card.col_batch')) ?></th>
-              <th><?= esc(lang('Warehouse.stock_card.col_source')) ?></th>
+              <th><?= esc(lang('Warehouse.batch_balances.col_source')) ?></th>
               <th><?= esc(lang('Warehouse.stock_card.col_item')) ?></th>
               <th><?= esc(lang('Warehouse.stock_card.col_warehouse')) ?></th>
-              <th><?= esc(lang('Warehouse.stock_card.col_location')) ?></th>
-              <th><?= esc(lang('Warehouse.stock_card.col_expiry')) ?></th>
-              <th><?= esc(lang('Warehouse.stock_card.col_age_status')) ?></th>
-              <th><?= esc(lang('Warehouse.stock_card.col_alloc_disp')) ?></th>
+              <th><?= esc(lang('Common.labels.location')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_expiry_short')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.filter_age_status')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_so_disp')) ?></th>
               <th class="jfn-num"><?= esc(lang('Warehouse.stock_card.col_in')) ?></th>
               <th class="jfn-num"><?= esc(lang('Warehouse.stock_card.col_out')) ?></th>
               <th class="jfn-num"><?= esc(lang('Warehouse.stock_card.col_balance')) ?></th>
-              <th><?= esc(lang('Warehouse.stock_card.col_unit')) ?></th>
-              <th class="text-end"><?= esc(lang('Warehouse.stock_card.col_action')) ?></th>
+              <th><?= esc(lang('Common.labels.unit')) ?></th>
+              <th class="text-end"><?= esc(lang('Common.labels.action')) ?></th>
             </tr>
           </thead>
           <tbody>
@@ -466,7 +466,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
                     <span class="jfn-doc-pill jfn-doc-so"><?= esc($row['so_number']) ?></span>
                   <?php elseif ($row['warehouse_code'] === 'WH-DEFECT'): ?>
                     <?php if ($row['reject_disposition'] === 'SIAP_JUAL_REJECT'): ?>
-                      <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.stock_card.filter_disp_ready')) ?></span>
+                      <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.batch_balances.disp_sellable')) ?></span>
                     <?php else: ?>
                       <span class="jfn-chip jfn-chip-bluegray"><?= esc(lang('Warehouse.stock_card.filter_disp_none')) ?></span>
                     <?php endif; ?>
@@ -484,7 +484,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
                       'batch_id'       => $row['batch_id'],
                       'warehouse_code' => $row['warehouse_code'],
                   ])) ?>" class="btn-jfn-secondary btn-jfn-sm">
-                    <?= esc(lang('Warehouse.stock_card.mutation_btn')) ?>
+                    <?= esc(lang('Warehouse.stock_card.btn_mutations')) ?>
                   </a>
                 </td>
               </tr>
@@ -496,7 +496,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
       <?php if (($balancePager['total_pages'] ?? 0) > 1): ?>
         <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
           <span class="jfn-caption">
-            <?= esc(lang('Warehouse.stock_card.page_info', ['page' => (int) $balancePager['page'], 'total' => (int) $balancePager['total_pages']])) ?>
+            <?= esc(lang('Warehouse.stock_card.page_of', ['page' => (int) $balancePager['page'], 'total' => (int) $balancePager['total_pages']])) ?>
           </span>
           <div class="d-flex gap-1 flex-wrap">
             <?php for ($p = 1; $p <= (int) $balancePager['total_pages']; $p++): ?>
@@ -515,11 +515,10 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
 
 <?= $this->section('scripts') ?>
 <script>
-  const I18N = <?= json_encode([
-      'dateInvalid' => lang('Warehouse.stock_card.filter_date_invalid'),
-  ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
-
   document.addEventListener('DOMContentLoaded', () => {
+    const I18N = <?= json_encode([
+        'dateRangeError' => lang('Warehouse.stock_card.filter_date_err'),
+    ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
     const form = document.getElementById('stockCardFilterForm');
     const startInput = document.getElementById('filterStartDate');
     const endInput = document.getElementById('filterEndDate');
@@ -528,7 +527,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
       form.addEventListener('submit', (e) => {
         if (startInput.value && endInput.value && startInput.value > endInput.value) {
           e.preventDefault();
-          JfnERP.toast(I18N.dateInvalid, 'warning');
+          JfnERP.toast(I18N.dateRangeError, 'warning');
           startInput.focus();
         }
       });
