@@ -146,7 +146,7 @@
               <div class="jfn-caption">${JfnERP.escapeHtml(wo.fg_code)} • ${JfnERP.escapeHtml(wo.fg_name)}</div>
             </td>
             <td class="jfn-nowrap">${JfnERP.escapeHtml(stageInfo.short)}</td>
-            <td class="jfn-num jfn-mono">${JfnERP.formatNumber(wo.qty_target, 0)} PCS</td>
+            <td class="jfn-num jfn-mono">${JfnERP.formatNumber(wo.qty_target, 0)} ${wo.wo_type === 'L1' || wo.wo_type === 'L2' ? 'kg' : 'pcs'}</td>
             <td class="jfn-nowrap">${getWoStatusChip(wo.status)}</td>
             <td class="jfn-nowrap">${getQcStatusChip(wo.qc_status)}</td>
             <td class="jfn-mono jfn-nowrap">${JfnERP.escapeHtml(seqLabel)}</td>
@@ -186,7 +186,7 @@
             <td class="jfn-nowrap">
               <div class="d-flex flex-wrap gap-1">
                 ${getWoStatusChip(row.wo_status)}
-                <span class="jfn-chip jfn-chip-red">${JfnERP.escapeHtml(I18N.status_fail || 'TIDAK LULUS')}</span>
+                <span class="jfn-chip jfn-chip-amber">${JfnERP.escapeHtml(row.qc_status === 'PENDING' ? (I18N.status_waiting_recheck || 'Menunggu Cek Ulang') : (I18N.status_fail || 'TIDAK LULUS'))}</span>
               </div>
             </td>
             <td class="text-end jfn-nowrap">
@@ -344,14 +344,34 @@
         ? `<span class="jfn-chip jfn-chip-green">${JfnERP.escapeHtml(I18N.status_pass || 'LULUS')}</span>`
         : `<span class="jfn-chip jfn-chip-red">${JfnERP.escapeHtml(I18N.status_fail || 'TIDAK LULUS')}</span>`;
 
+      const batchText = record.batch_number ? ` • ${I18N.modal_batch || 'Batch'} ${record.batch_number}` : '';
+      const hasSample = record.wo_type === 'L3' && (record.sample_weight_min_g !== null || record.sample_weight_avg_g !== null);
+      const sampleBlockHtml = hasSample ? `
+        <div class="qci-confirm-block mt-2">
+          <div class="jfn-kv-label">${JfnERP.escapeHtml(I18N.sample_weight_title || 'Berat Sampel Bersih L3')}</div>
+          <div class="jfn-mono fw-semibold">
+            ${JfnERP.escapeHtml(I18N.sample_min_short || 'Min')}: ${record.sample_weight_min_g !== null && record.sample_weight_min_g !== '' ? JfnERP.formatNumber(record.sample_weight_min_g, 2) + ' g' : '-'}
+            • ${JfnERP.escapeHtml(I18N.sample_avg_short || 'Rata-rata')}: ${record.sample_weight_avg_g !== null && record.sample_weight_avg_g !== '' ? JfnERP.formatNumber(record.sample_weight_avg_g, 2) + ' g' : '-'}
+          </div>
+        </div>` : '';
+      const qcUsed = Array.isArray(record.qc_consumables) ? record.qc_consumables : [];
+      const qcBlockHtml = qcUsed.length > 0 ? `
+        <div class="qci-confirm-block mt-2">
+          <div class="jfn-kv-label mb-1">${JfnERP.escapeHtml(I18N.modal_qc_used || 'Perlengkapan QC Terpakai')}</div>
+          <div class="d-flex flex-column gap-1">
+            ${qcUsed.map((qc) => `<div class="d-flex justify-content-between small"><span>${JfnERP.escapeHtml(qc.item_code || '')} — ${JfnERP.escapeHtml(qc.item_name || '')}</span><span class="jfn-mono fw-semibold">${JfnERP.formatNumber(qc.qty_used || 0, 4)} ${JfnERP.escapeHtml(qc.unit_code || '')}</span></div>`).join('')}
+          </div>
+        </div>` : '';
+
       document.getElementById('detail-modal-body').innerHTML = `
         <div class="qci-confirm-block d-flex flex-wrap justify-content-between align-items-center gap-2">
           <div>
             <div class="jfn-kv-label">${JfnERP.escapeHtml(I18N.modal_insp_time || 'Inspektur & Waktu')}</div>
-            <div class="fw-semibold">${JfnERP.escapeHtml(record.inspector_name)} <span class="jfn-mono jfn-caption">(${JfnERP.escapeHtml(record.inspected_at_fmt)})</span></div>
+            <div class="fw-semibold">${JfnERP.escapeHtml(record.inspector_name)} <span class="jfn-mono jfn-caption">(${JfnERP.escapeHtml(record.inspected_at_fmt)})${JfnERP.escapeHtml(batchText)}</span></div>
           </div>
           <div>${statusBadge}</div>
         </div>
+        ${sampleBlockHtml}
         <div class="jfn-table-wrap">
           <table class="jfn-table">
             <thead>
@@ -365,6 +385,7 @@
             <tbody>${detailRowsHtml}</tbody>
           </table>
         </div>
+        ${qcBlockHtml}
         <div class="qci-confirm-block">
           <div class="jfn-kv-label">${JfnERP.escapeHtml(I18N.modal_findings || 'Catatan Temuan QC')}</div>
           <div>${JfnERP.escapeHtml(record.notes || (I18N.empty_notes || 'Tidak ada catatan temuan.'))}</div>
