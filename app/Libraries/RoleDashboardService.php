@@ -36,7 +36,7 @@ class RoleDashboardService
             ],
         ],
         'manager_sales' => [
-            'slug' => 'manager-so', 'label' => 'Manager SO', 'domain' => 'D1',
+            'slug' => 'manager-so', 'label' => 'Manager Sales', 'domain' => 'D1',
             'description' => 'Menyetujui Sales Order dan retur defect, lalu memantau laba rugi.',
             'menus' => [
                 ['Approval Sales Order', 'Setujui SO atau kembalikan untuk revisi.', 'Setujui atau kembalikan'],

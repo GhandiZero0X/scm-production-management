@@ -29,12 +29,12 @@ class SalesReturnController extends BaseController
             ->getResultArray();
 
         return view('D1/sales_returns/index', [
-            'pageTitle'   => 'Daftar Retur Penjualan',
+            'pageTitle'   => lang('Sales.returns.index_title'),
             'roleCode'    => $role,
             'activeMenu'  => $role === 'manager_sales' ? 'mso_ret_list' : 'sales_returns',
             'breadcrumbs' => [
-                ['label' => $role === 'manager_sales' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_sales' ? 'dashboard/manager-so' : 'dashboard/sales')],
-                ['label' => 'Retur Penjualan'],
+                ['label' => $role === 'manager_sales' ? lang('Nav.roles.manager_sales') : lang('Nav.groups.sales'), 'url' => site_url($role === 'manager_sales' ? 'dashboard/manager-so' : 'dashboard/sales')],
+                ['label' => lang('Sales.returns.bc_returns')],
             ],
             'returns'     => $returns,
         ]);
@@ -58,7 +58,7 @@ class SalesReturnController extends BaseController
             ->getRowArray();
 
         if ($return === null) {
-            return redirect()->to(site_url('sales/returns'))->with('error', 'Data Retur Penjualan tidak ditemukan.');
+            return redirect()->to(site_url('sales/returns'))->with('error', lang('Sales.returns.err_not_found'));
         }
 
         $items = $db->table('sales_return_items sri')
@@ -74,8 +74,8 @@ class SalesReturnController extends BaseController
             'roleCode'    => $role,
             'activeMenu'  => $role === 'manager_sales' ? 'mso_ret_list' : 'sales_returns',
             'breadcrumbs' => [
-                ['label' => $role === 'manager_sales' ? 'Manager SO' : 'Sales', 'url' => site_url($role === 'manager_sales' ? 'dashboard/manager-so' : 'dashboard/sales')],
-                ['label' => 'Retur Penjualan', 'url' => site_url('sales/returns')],
+                ['label' => $role === 'manager_sales' ? lang('Nav.roles.manager_sales') : lang('Nav.groups.sales'), 'url' => site_url($role === 'manager_sales' ? 'dashboard/manager-so' : 'dashboard/sales')],
+                ['label' => lang('Sales.returns.bc_returns'), 'url' => site_url('sales/returns')],
                 ['label' => $return['return_number']],
             ],
             'ret'         => $return,
@@ -100,7 +100,7 @@ class SalesReturnController extends BaseController
             ->getRowArray();
 
         if ($return === null) {
-            return redirect()->to(site_url('sales/returns'))->with('error', 'Data Retur Penjualan tidak ditemukan.');
+            return redirect()->to(site_url('sales/returns'))->with('error', lang('Sales.returns.err_not_found'));
         }
 
         $items = $db->table('sales_return_items sri')
@@ -228,13 +228,13 @@ class SalesReturnController extends BaseController
         }
 
         return view('D1/sales_returns/form', [
-            'pageTitle'   => 'Ajukan Retur Penjualan',
+            'pageTitle'   => lang('Sales.returns.create_title'),
             'roleCode'    => 'sales',
             'activeMenu'  => 'sales_returns',
             'breadcrumbs' => [
-                ['label' => 'Sales', 'url' => site_url('dashboard/sales')],
-                ['label' => 'Retur Penjualan', 'url' => site_url('sales/returns')],
-                ['label' => 'Ajukan Retur'],
+                ['label' => lang('Nav.groups.sales'), 'url' => site_url('dashboard/sales')],
+                ['label' => lang('Sales.returns.bc_returns'), 'url' => site_url('sales/returns')],
+                ['label' => lang('Sales.returns.bc_create')],
             ],
             'eligibleDos' => $eligibleDos,
             'doItemsMap'  => $doItemsMap,
@@ -244,7 +244,7 @@ class SalesReturnController extends BaseController
     public function store()
     {
         if ((string) session()->get('role_code') !== 'sales') {
-            return redirect()->to(site_url('sales/returns'))->with('error', 'Anda tidak memiliki hak akses untuk aksi ini.');
+            return redirect()->to(site_url('sales/returns'))->with('error', lang('Sales.returns.err_forbidden'));
         }
 
         try {
@@ -252,7 +252,10 @@ class SalesReturnController extends BaseController
             $created = $this->service->submitReturn($this->request->getPost(), $actorId);
 
             return redirect()->to(site_url('sales/returns'))
-                ->with('success', "Pengajuan Retur {$created['return_number']} berhasil disimpan ({$created['status']}).");
+                ->with('success', lang('Sales.returns.flash_saved', [
+                    'number' => (string) $created['return_number'],
+                    'status' => (string) $created['status'],
+                ]));
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
@@ -261,7 +264,7 @@ class SalesReturnController extends BaseController
     public function approvalQueue()
     {
         if ((string) session()->get('role_code') !== 'manager_sales') {
-            return redirect()->to(site_url('sales/returns'))->with('error', 'Hanya Manager SO yang dapat menyetujui retur.');
+            return redirect()->to(site_url('sales/returns'))->with('error', lang('Sales.returns.err_manager_only'));
         }
 
         $db = Database::connect();
@@ -287,12 +290,12 @@ class SalesReturnController extends BaseController
         unset($qRow);
 
         return view('D1/sales_returns/approval', [
-            'pageTitle'   => 'Antrean Approval Retur Verified Defect',
+            'pageTitle'   => lang('Sales.returns.approval_title'),
             'roleCode'    => 'manager_sales',
             'activeMenu'  => 'mso_return_approval',
             'breadcrumbs' => [
-                ['label' => 'Manager SO', 'url' => site_url('dashboard/manager-so')],
-                ['label' => 'Antrean Approval Retur'],
+                ['label' => lang('Nav.roles.manager_sales'), 'url' => site_url('dashboard/manager-so')],
+                ['label' => lang('Sales.returns.bc_queue')],
             ],
             'returns'     => $queue,
         ]);
@@ -301,7 +304,7 @@ class SalesReturnController extends BaseController
     public function approve(int $id)
     {
         if ((string) session()->get('role_code') !== 'manager_sales') {
-            return redirect()->to(site_url('sales/returns'))->with('error', 'Anda tidak memiliki hak akses untuk menyetujui retur.');
+            return redirect()->to(site_url('sales/returns'))->with('error', lang('Sales.returns.err_approve_perm'));
         }
 
         try {
@@ -309,7 +312,7 @@ class SalesReturnController extends BaseController
             $this->service->approveVerifiedDefect($id, $managerId);
 
             return redirect()->to(site_url('manager-so/return-approval'))
-                ->with('success', 'Dokumen Retur Verified Defect berhasil disetujui (Approved) untuk Return Receipt Gudang.');
+                ->with('success', lang('Sales.returns.flash_approved'));
         } catch (\Throwable $e) {
             return redirect()->back()->with('error', $e->getMessage());
         }

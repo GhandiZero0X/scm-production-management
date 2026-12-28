@@ -11,7 +11,7 @@ use Dompdf\Dompdf;
 use Dompdf\Options;
 
 /**
- * Shared PDF export service for Domain 1 (Sales, Manager SO, Manajemen/Pimpinan)
+ * Shared PDF export service for Domain 1 (Sales, Manager Sales, Manajemen/Pimpinan)
  * & shared master data exports — styling & kop surat mengikuti PDF Warehouse/Gudang.
  */
 final class D1PdfExportService
@@ -1072,7 +1072,7 @@ ROW;
     {$excHtml}
     <tr>
       <td><span class="lbl">Diverifikasi QC Oleh</span><br><strong>{$qcBy}</strong><br><span class="muted">{$qcAt}</span></td>
-      <td><span class="lbl">Disetujui Manager SO</span><br><strong>{$apprBy}</strong><br><span class="muted">{$apprAt}</span></td>
+      <td><span class="lbl">Disetujui Manager Sales</span><br><strong>{$apprBy}</strong><br><span class="muted">{$apprAt}</span></td>
       <td><span class="lbl">Catatan Verifikasi QC</span><br>{$qcNotes}</td>
     </tr>
   </table>
@@ -1099,7 +1099,7 @@ ROW;
     <tr>
       <td>Diajukan Oleh (Sales){$qrCreatorRet}<div class="sign-line"></div><strong>{$createdBy}</strong></td>
       <td>Verifikasi QC{$qrQcRet}<div class="sign-line"></div><strong>{$qcBy}</strong></td>
-      <td>Disetujui (Manager SO){$qrApprRet}<div class="sign-line"></div><strong>{$apprBy}</strong></td>
+      <td>Disetujui (Manager Sales){$qrApprRet}<div class="sign-line"></div><strong>{$apprBy}</strong></td>
     </tr>
   </table>
 </body>

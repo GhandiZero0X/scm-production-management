@@ -15,7 +15,7 @@ return [
     'roles' => [
         'admin_master'  => 'Admin Master Data',
         'sales'         => 'Sales Staff',
-        'manager_sales' => 'Manager SO',
+        'manager_sales' => 'Manager Sales',
         'ppic_manager'  => 'PPIC Manager',
         'production'    => 'Production Staff',
         'warehouse'     => 'Warehouse Staff',
@@ -59,7 +59,7 @@ return [
     'items' => [
         'dash_sales'          => 'Dashboard Sales',
         'dash_manajemen'      => 'Dashboard Manajemen',
-        'dash_manager_sales'  => 'Dashboard Manager SO',
+        'dash_manager_sales'  => 'Dashboard Manager Sales',
         'dash_warehouse'      => 'Dashboard Gudang',
         'dash_ppic'           => 'Dashboard PPIC',
         'dash_production'     => 'Dashboard Produksi',

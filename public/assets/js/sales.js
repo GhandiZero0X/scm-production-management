@@ -203,10 +203,10 @@
             <button type="button" class="jfn-chip jfn-chip-amber jfn-mono js-tier-pop-btn" data-jfn-popover-target="tierPop_${idx}">
               - Rp 0 <i class="bi bi-chevron-down small"></i>
             </button>
-            <span class="jfn-so-submeta js-scheme-badge-note">Otomatis (Skema)</span>
+            <span class="jfn-so-submeta js-scheme-badge-note">${this.escapeText((window.JFN_SALES_I18N && window.JFN_SALES_I18N.discountAuto) || 'Otomatis (Skema)')}</span>
           </div>
           <div class="jfn-popover-panel" id="tierPop_${idx}">
-            <div class="fw-semibold mb-2">Rincian Diskon Otomatis</div>
+            <div class="fw-semibold mb-2">${this.escapeText((window.JFN_SALES_I18N && window.JFN_SALES_I18N.discountDetail) || 'Rincian Diskon Otomatis')}</div>
             <div class="js-tier-breakdown-body"></div>
           </div>
         </td>
@@ -216,10 +216,10 @@
         </td>
         <td class="jfn-num fw-bold jfn-mono js-cell-subtotal">Rp 0</td>
         <td class="text-center js-cell-zone">
-          <span class="jfn-chip jfn-chip-green">Aman</span>
+          <span class="jfn-chip jfn-chip-green">${this.escapeText((window.JFN_SALES_I18N && window.JFN_SALES_I18N.zoneSafeShort) || 'Aman')}</span>
         </td>
         <td class="text-center">
-          <button type="button" class="btn-jfn-ghost btn-jfn-sm text-danger js-remove-row" title="Hapus baris">
+          <button type="button" class="btn-jfn-ghost btn-jfn-sm text-danger js-remove-row" title="${this.escapeText((window.JFN_SALES_I18N && window.JFN_SALES_I18N.deleteTitle) || 'Hapus baris')}">
             <i class="bi bi-trash"></i>
           </button>
         </td>
@@ -387,16 +387,17 @@
                 tr.querySelector('.js-cell-subtotal').textContent = this.formatMoney(lineNet);
 
                 const zoneCell = tr.querySelector('.js-cell-zone');
+                const i18n = window.JFN_SALES_I18N || {};
                 tr.classList.remove('is-danger-row');
                 if (netBase < hppBase) {
                     hasDanger = true;
                     tr.classList.add('is-danger-row');
-                    zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-red" style="font-size:11px; padding:2px 6px;">Bahaya</span>`;
+                    zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-red" style="font-size:11px; padding:2px 6px;">${this.escapeText(i18n.zoneDangerShort || 'Bahaya')}</span>`;
                 } else if (netBase < floorBase) {
                     hasWarning = true;
-                    zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-amber" style="font-size:11px; padding:2px 6px;">Peringatan</span>`;
+                    zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-amber" style="font-size:11px; padding:2px 6px;">${this.escapeText(i18n.zoneWarningShort || 'Peringatan')}</span>`;
                 } else {
-                    zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-green" style="font-size:11px; padding:2px 6px;">Aman</span>`;
+                    zoneCell.innerHTML = `<span class="jfn-chip jfn-chip-green" style="font-size:11px; padding:2px 6px;">${this.escapeText(i18n.zoneSafeShort || 'Aman')}</span>`;
                 }
 
                 const popBody = document.querySelector(`#tierPop_${idx} .js-tier-breakdown-body`);
@@ -408,8 +409,8 @@
                         )
                         .join('');
                     popBody.innerHTML =
-                        (tierHtml || '<div class="jfn-caption">Kuantitas masih pada tier 0% diskon.</div>') +
-                        `<div class="jfn-so-tier-line fw-bold pt-2"><span>Total Diskon Otomatis</span><span class="jfn-mono">- ${this.formatMoney(finalDisc)}</span></div>`;
+                        (tierHtml || `<div class="jfn-caption">${this.escapeText(i18n.discountZero || 'Kuantitas masih pada tier 0% diskon.')}</div>`) +
+                        `<div class="jfn-so-tier-line fw-bold pt-2"><span>${this.escapeText(i18n.totalDiscAuto || 'Total Diskon Otomatis')}</span><span class="jfn-mono">- ${this.formatMoney(finalDisc)}</span></div>`;
                 }
 
                 grandGross += lineGross;
@@ -432,23 +433,24 @@
             netRow.classList.remove('is-blocked');
             if (submitBtn) submitBtn.disabled = false;
 
+            const i18n = window.JFN_SALES_I18N || {};
             if (hasDanger) {
                 topBanner.className = 'jfn-alert jfn-alert-danger';
-                topBanner.innerHTML = '<div><i class="bi bi-shield-exclamation me-2"></i><strong>Zona Bahaya: Harga netto di bawah Estimasi HPP.</strong> Pengajuan diperbolehkan dengan mengisi alasan non-profit dan akan diteruskan ke approval Direksi.</div>';
+                topBanner.innerHTML = `<div><i class="bi bi-shield-exclamation me-2"></i><strong>${this.escapeText(i18n.zoneDanger || 'Zona Bahaya')}:</strong> ${this.escapeText(i18n.zoneDangerBanner || '')}</div>`;
                 topBanner.classList.remove('d-none');
 
                 zoneBox.classList.add('is-danger');
-                zoneBox.innerHTML = '<strong>Zona HPP Dokumen: Zona Bahaya</strong> — Harga netto berada di bawah Estimasi HPP. Wajib isi alasan non-profit dan catatan; memerlukan persetujuan Direksi.';
+                zoneBox.innerHTML = `<strong>${this.escapeText(i18n.zoneDocPrefix || 'Zona HPP Dokumen:')} ${this.escapeText(i18n.zoneDanger || 'Zona Bahaya')}</strong> — ${this.escapeText(i18n.zoneDangerDesc || '')}`;
             } else if (hasWarning) {
                 topBanner.className = 'jfn-alert jfn-alert-warning';
-                topBanner.innerHTML = '<div><i class="bi bi-exclamation-triangle me-2"></i><strong>Harga netto di bawah batas margin minimum. SO berstatus Pending Approval dan menunggu keputusan Manager SO.</strong></div>';
+                topBanner.innerHTML = `<div><i class="bi bi-exclamation-triangle me-2"></i><strong>${this.escapeText(i18n.zoneWarningBanner || '')}</strong></div>`;
                 topBanner.classList.remove('d-none');
 
                 zoneBox.classList.add('is-warning');
-                zoneBox.innerHTML = '<strong>Zona HPP Dokumen: Zona Peringatan</strong> — Harga netto berada di antara HPP dan Floor Price. Memerlukan persetujuan Manager SO.';
+                zoneBox.innerHTML = `<strong>${this.escapeText(i18n.zoneDocPrefix || 'Zona HPP Dokumen:')} ${this.escapeText(i18n.zoneWarning || 'Zona Peringatan Margin')}</strong> — ${this.escapeText(i18n.zoneWarningDesc || '')}`;
             } else {
                 topBanner.classList.add('d-none');
-                zoneBox.innerHTML = '<strong>Zona Aman</strong> — Seluruh harga netto berada di atas Floor Price. Akan dikirim ke Manager SO untuk persetujuan.';
+                zoneBox.innerHTML = `<strong>${this.escapeText(i18n.zoneSafe || 'Zona Aman')}</strong> — ${this.escapeText(i18n.zoneSafeDesc || '')}`;
             }
         },
     };

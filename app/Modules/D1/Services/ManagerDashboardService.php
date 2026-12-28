@@ -18,7 +18,7 @@ class ManagerDashboardService
     }
 
     /**
-     * Mengambil data Dashboard Manager SO sesuai skema ERD (53 tabel).
+     * Mengambil data Dashboard Manager Sales sesuai skema ERD (53 tabel).
      *
      * @return array<string, mixed>
      */

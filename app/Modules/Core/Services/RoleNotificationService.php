@@ -259,7 +259,7 @@ class RoleNotificationService
                     'count_sql'   => "SELECT COUNT(*) AS cnt FROM sales_orders WHERE status = 'Draft' AND revision_notes IS NOT NULL AND btrim(revision_notes) <> ''",
                     'max_sql'     => "SELECT COALESCE(MAX(id), 0) AS max_id FROM sales_orders WHERE status = 'Draft' AND revision_notes IS NOT NULL AND btrim(revision_notes) <> ''",
                     'rows_sql'    => "SELECT id, so_number AS doc_number, COALESCE(updated_at, created_at) AS event_at FROM sales_orders WHERE status = 'Draft' AND revision_notes IS NOT NULL AND btrim(revision_notes) <> '' AND id > ? ORDER BY id DESC LIMIT ?",
-                    'summary_fn'  => static fn (array $r): string => ($r['doc_number'] ?? "SO-{$r['id']}") . ' dikembalikan untuk revisi oleh Manager SO.',
+                    'summary_fn'  => static fn (array $r): string => ($r['doc_number'] ?? "SO-{$r['id']}") . ' dikembalikan untuk revisi oleh Manager Sales.',
                     'url_fn'      => static fn (array $r): string => 'sales/orders/' . (int) ($r['id'] ?? 0),
                 ],
                 'so_approved' => [
@@ -310,7 +310,7 @@ class RoleNotificationService
                         $zone = strtoupper((string) ($r['hpp_zone'] ?? 'AMAN'));
                         $note = in_array($zone, ['PERINGATAN', 'BAHAYA'], true) ? " (Zona HPP: {$zone})" : '';
 
-                        return ($r['doc_number'] ?? "SO-{$r['id']}") . $note . ' menunggu persetujuan Manager SO.';
+                        return ($r['doc_number'] ?? "SO-{$r['id']}") . $note . ' menunggu persetujuan Manager Sales.';
                     },
                     'variant_fn'  => static function (array $r): string {
                         $zone = strtoupper((string) ($r['hpp_zone'] ?? 'AMAN'));

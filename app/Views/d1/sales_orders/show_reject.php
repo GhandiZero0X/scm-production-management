@@ -20,7 +20,7 @@ foreach ($items as $it) {
 
 <div class="jfn-page-header">
     <div>
-        <a href="<?= esc($backUrl) ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> Kembali ke Daftar</a>
+        <a href="<?= esc($backUrl) ?>" class="jfn-back-link"><i class="bi bi-arrow-left"></i> <?= esc(lang('Sales.so.back_to_list')) ?></a>
         <div class="jfn-so-title-row">
             <h1 class="jfn-h1 jfn-mono text-success"><?= esc((string) $order['so_number']) ?></h1>
             <span class="jfn-chip jfn-chip-gray"><?= esc(ucfirst(strtolower((string) ($order['so_type'] ?? 'Reguler')))) ?></span>
@@ -35,12 +35,12 @@ foreach ($items as $it) {
     <div class="jfn-page-actions">
         <?php if ($roleCode === 'sales' && in_array($status, ['Draft', 'Draft - Perlu Revisi'], true)): ?>
             <a href="<?= site_url('sales/orders/' . $order['id'] . '/edit') ?>" class="btn-jfn-secondary">
-                <i class="bi bi-pencil"></i> Ubah Draft
+                <i class="bi bi-pencil"></i> <?= esc(lang('Sales.so.edit_draft_btn')) ?>
             </a>
         <?php endif; ?>
         <?php if (! empty($order['id'])): ?>
             <a href="<?= site_url('sales/orders/' . $order['id'] . '/export-pdf') ?>" target="_blank" rel="noopener" class="btn-jfn-danger-outline">
-                <i class="bi bi-file-earmark-pdf"></i> Unduh PDF
+                <i class="bi bi-file-earmark-pdf"></i> <?= esc(lang('Sales.so.download_pdf')) ?>
             </a>
         <?php endif; ?>
     </div>
@@ -49,21 +49,21 @@ foreach ($items as $it) {
 <?php if ($roleCode === 'manager_sales' && $status === 'Pending Approval'): ?>
     <div class="jfn-info-card jfn-info-card--amber">
         <div class="jfn-card-header">
-            <h2 class="jfn-h3">Keputusan Persetujuan Manager SO</h2>
-            <span class="jfn-chip jfn-chip-amber">Menunggu Persetujuan</span>
+            <h2 class="jfn-h3"><?= esc(lang('Sales.so.approval_card_title', ['actor' => lang('Nav.roles.manager_sales')])) ?></h2>
+            <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Sales.so.approval_wait_badge')) ?></span>
         </div>
         <form method="post" action="<?= site_url('manager-so/so-approval/' . $order['id'] . '/decide') ?>" data-jfn-lock-submit class="row g-2 align-items-end">
             <?= csrf_field() ?>
             <div class="col-lg-7">
-                <label class="form-label jfn-label">Catatan Persetujuan / Instruksi Revisi (Wajib diisi jika dikembalikan)</label>
-                <input type="text" name="notes" class="form-control" placeholder="Contoh: Disetujui sesuai margin negosiasi / Mohon kurangi diskon agar masuk Zona Aman">
+                <label class="form-label jfn-label"><?= esc(lang('Sales.so.approval_notes_label')) ?></label>
+                <input type="text" name="notes" class="form-control" placeholder="<?= esc(lang('Sales.so.approval_notes_ph'), 'attr') ?>">
             </div>
             <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end gap-2">
                 <button type="submit" name="decision" value="REVISE" class="btn-jfn-danger-outline">
-                    <i class="bi bi-arrow-return-left"></i> Kembalikan Revisi
+                    <i class="bi bi-arrow-return-left"></i> <?= esc(lang('Sales.so.revise_btn')) ?>
                 </button>
                 <button type="submit" name="decision" value="APPROVE" class="btn-jfn-primary">
-                    <i class="bi bi-check2-circle"></i> Setujui Sales Order
+                    <i class="bi bi-check2-circle"></i> <?= esc(lang('Sales.so.approve_full_btn')) ?>
                 </button>
             </div>
         </form>
@@ -72,7 +72,7 @@ foreach ($items as $it) {
 
 <div class="jfn-info-card">
     <div class="jfn-card-header">
-        <h2 class="jfn-h3">Informasi Header Sales Order</h2>
+        <h2 class="jfn-h3"><?= esc(lang('Sales.so.sec1_header')) ?></h2>
     </div>
     <div class="row g-3">
         <div class="col-md-4">
@@ -112,22 +112,22 @@ foreach ($items as $it) {
 
 <div class="jfn-card">
     <div class="jfn-card-header">
-        <h2 class="jfn-h3">Detail Item Sales Order (Multi-Satuan)</h2>
+        <h2 class="jfn-h3"><?= esc(lang('Sales.so.items_detail_title')) ?></h2>
     </div>
     <div class="jfn-table-wrap">
         <table class="jfn-table">
             <thead>
                 <tr>
-                    <th>Item FG</th>
-                    <th>Satuan &amp; Konversi</th>
-                    <th class="jfn-num">Qty Pesan</th>
-                    <th class="jfn-num">Qty Terkirim</th>
-                    <th class="jfn-num">Sisa</th>
-                    <th class="jfn-num">Harga Normal</th>
-                    <th class="jfn-num">Diskon</th>
-                    <th class="jfn-num">Harga Netto</th>
-                    <th class="jfn-num">Subtotal Netto</th>
-                    <th>Zona</th>
+                    <th><?= esc(lang('Sales.so.th_item_fg_plain')) ?></th>
+                    <th><?= esc(lang('Sales.so.th_unit_conv')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Sales.so.th_qty_ordered')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Sales.so.th_qty_delivered')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Sales.so.th_qty_remaining')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Sales.so.th_normal_price')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Sales.so.th_discount')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Sales.so.th_net_price')) ?></th>
+                    <th class="jfn-num"><?= esc(lang('Sales.so.th_subtotal_net')) ?></th>
+                    <th><?= esc(lang('Sales.so.th_zone')) ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -194,7 +194,7 @@ foreach ($items as $it) {
     <div class="col-lg-7">
         <div class="jfn-info-card h-100">
             <div class="jfn-card-header">
-                <h2 class="jfn-h3">Dokumen Terkait &amp; Riwayat Status</h2>
+                <h2 class="jfn-h3"><?= esc(lang('Sales.so.related_docs_title')) ?></h2>
             </div>
 
             <div class="d-flex flex-wrap gap-2 mb-3">
@@ -237,25 +237,25 @@ foreach ($items as $it) {
         <div class="jfn-info-card h-100 d-flex flex-column justify-content-between">
             <div>
                 <div class="jfn-card-header">
-                    <h2 class="jfn-h3">Ringkasan Nilai Pesanan</h2>
+                    <h2 class="jfn-h3"><?= esc(lang('Sales.so.order_value_summary')) ?></h2>
                 </div>
                 <div class="jfn-so-totals-box">
                     <div class="jfn-so-totals-row">
-                        <span class="text-muted">Penjualan Kotor</span>
+                        <span class="text-muted"><?= esc(lang('Sales.so.gross_sales_short')) ?></span>
                         <span class="jfn-mono fw-semibold">Rp <?= number_format((float) ($order['subtotal_amount'] ?? 0), 0, ',', '.') ?></span>
                     </div>
                     <div class="jfn-so-totals-row">
-                        <span class="text-muted">Total Diskon</span>
+                        <span class="text-muted"><?= esc(lang('Sales.so.total_discount')) ?></span>
                         <span class="jfn-mono">Rp <?= number_format((float) ($order['discount_amount'] ?? 0), 0, ',', '.') ?></span>
                     </div>
                     <div class="jfn-so-totals-row is-grand">
-                        <span>Total Netto</span>
+                        <span><?= esc(lang('Sales.so.col_total')) ?></span>
                         <span class="jfn-mono fs-5">Rp <?= number_format((float) ($order['total_amount'] ?? 0), 0, ',', '.') ?></span>
                     </div>
                 </div>
             </div>
             <div class="jfn-caption mt-3">
-                Target produksi D3 &amp; saldo WH-FG D2 otomatis dikonversi ke <?= number_format((float) $totalBaseQty, 0, ',', '.') ?> PCS.
+                <?= esc(lang('Sales.so.regular_footnote', ['qty' => number_format((float) $totalBaseQty, 0, ',', '.')])) ?>
             </div>
         </div>
     </div>
