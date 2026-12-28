@@ -47,26 +47,26 @@ $fmtDate = static function (?string $ymd): string {
 };
 
 $refLabelMap = [
-    'RECEIVING_RM'   => 'Receiving RM',
-    'SPBB_OUT_RM'    => 'SPBB Keluar',
-    'SPBB_IN_PROD'   => 'SPBB Masuk Prod',
-    'PROD_CONSUME'   => 'Pemakaian Prod',
-    'IR_RECEIPT'     => 'IR Receipt',
-    'RETURN_RECEIPT' => 'Return Receipt',
-    'DO_OUT'         => 'Kirim DO',
+    'RECEIVING_RM'   => lang('Warehouse.stock_card.ref_receiving_rm'),
+    'SPBB_OUT_RM'    => lang('Warehouse.stock_card.ref_spbb_out_rm'),
+    'SPBB_IN_PROD'   => lang('Warehouse.stock_card.ref_spbb_in_prod'),
+    'PROD_CONSUME'   => lang('Warehouse.stock_card.ref_prod_consume'),
+    'IR_RECEIPT'     => lang('Warehouse.stock_card.ref_ir_receipt'),
+    'RETURN_RECEIPT' => lang('Warehouse.stock_card.ref_return_receipt'),
+    'DO_OUT'         => lang('Warehouse.stock_card.ref_do_out'),
 ];
 
 $sourceLabelMap = [
-    'RECEIVING_RM'   => 'Receiving RM',
-    'IR_RECEIPT'     => 'IR Receipt',
-    'RETURN_RECEIPT' => 'Return Receipt',
+    'RECEIVING_RM'   => lang('Warehouse.stock_card.ref_receiving_rm'),
+    'IR_RECEIPT'     => lang('Warehouse.stock_card.ref_ir_receipt'),
+    'RETURN_RECEIPT' => lang('Warehouse.stock_card.ref_return_receipt'),
 ];
 
 $ageChip = static function (?string $ageStatus): array {
     return match ($ageStatus) {
-        'EXPIRED'     => ['jfn-chip-red', 'Expired'],
-        'NEAR_EXPIRY' => ['jfn-chip-amber', 'Near-Expiry'],
-        default       => ['jfn-chip-green', 'Aktif'],
+        'EXPIRED'     => ['jfn-chip-red', lang('Warehouse.stock_card.age_expired')],
+        'NEAR_EXPIRY' => ['jfn-chip-amber', lang('Warehouse.stock_card.age_near_expiry')],
+        default       => ['jfn-chip-green', lang('Warehouse.stock_card.age_active')],
     };
 };
 
@@ -92,7 +92,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
     <?php if ($canExportCurrentTab): ?>
       <a href="<?= site_url('warehouse/stock-card/export/xlsx' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-secondary">
         <i class="bi bi-file-earmark-excel"></i>
-        <span>Export Excel</span>
+        <span><?= esc(lang('Warehouse.stock_card.export_excel')) ?></span>
       </a>
       <a href="<?= site_url('warehouse/stock-card/export/pdf' . ($exportQuery !== '' ? '?' . $exportQuery : '')) ?>" class="btn-jfn-danger-outline">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -101,7 +101,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
           <line x1="16" y1="13" x2="8" y2="13" />
           <line x1="16" y1="17" x2="8" y2="17" />
         </svg>
-        <span>Export PDF</span>
+        <span><?= esc(lang('Warehouse.stock_card.export_pdf')) ?></span>
       </a>
     <?php endif; ?>
     <a href="<?= site_url('warehouse/batch-balances') ?>" class="btn-jfn-secondary">
@@ -109,7 +109,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
         <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
         <line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
       </svg>
-      <span>Rekap Saldo Batch</span>
+      <span><?= esc(lang('Warehouse.stock_card.batch_balances_btn')) ?></span>
     </a>
   </div>
 </div>
@@ -136,53 +136,53 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
 <div class="row g-3">
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--blue">
-      <div class="jfn-kpi-title">Total Mutasi Tercatat</div>
+      <div class="jfn-kpi-title"><?= esc(lang('Warehouse.stock_card.kpi_mutations')) ?></div>
       <div class="jfn-kpi-value"><?= esc(number_format((int) ($kpi['total_mutations'] ?? 0), 0, ',', '.')) ?></div>
-      <div class="jfn-kpi-caption">Seluruh riwayat masuk &amp; keluar</div>
+      <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.stock_card.kpi_mutations_cap')) ?></div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--green">
-      <div class="jfn-kpi-title">Batch Aktif</div>
+      <div class="jfn-kpi-title"><?= esc(lang('Warehouse.stock_card.kpi_active_batches')) ?></div>
       <div class="jfn-kpi-value"><?= esc(number_format((int) ($kpi['active_batches'] ?? 0), 0, ',', '.')) ?></div>
-      <div class="jfn-kpi-caption">Sisa umur &gt; 14 hari &amp; bersaldo</div>
+      <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.stock_card.kpi_active_batches_cap')) ?></div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--amber">
-      <div class="jfn-kpi-title">Near-Expiry</div>
+      <div class="jfn-kpi-title"><?= esc(lang('Warehouse.stock_card.kpi_near_expiry')) ?></div>
       <div class="jfn-kpi-value"><?= esc(number_format((int) ($kpi['near_expiry_batches'] ?? 0), 0, ',', '.')) ?></div>
-      <div class="jfn-kpi-caption">Sisa umur 1–14 hari (prioritas FEFO)</div>
+      <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.stock_card.kpi_near_expiry_cap')) ?></div>
     </div>
   </div>
   <div class="col-12 col-sm-6 col-xl-3">
     <div class="jfn-kpi-card jfn-kpi-card--red">
-      <div class="jfn-kpi-title">Batch Expired</div>
+      <div class="jfn-kpi-title"><?= esc(lang('Warehouse.stock_card.kpi_expired')) ?></div>
       <div class="jfn-kpi-value"><?= esc(number_format((int) ($kpi['expired_batches'] ?? 0), 0, ',', '.')) ?></div>
-      <div class="jfn-kpi-caption">Diblokir otomatis dari pemakaian</div>
+      <div class="jfn-kpi-caption"><?= esc(lang('Warehouse.stock_card.kpi_expired_cap')) ?></div>
     </div>
   </div>
 </div>
 
 <!-- Tab Switcher -->
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-  <div class="d-flex flex-wrap align-items-center gap-2" role="tablist" aria-label="Mode Tampilan Stok">
+  <div class="d-flex flex-wrap align-items-center gap-2" role="tablist" aria-label="<?= esc(lang('Warehouse.stock_card.tab_aria'), 'attr') ?>">
     <a href="<?= site_url('warehouse/stock-card?' . http_build_query(array_merge($filters, ['tab' => 'ledger', 'page' => 1]))) ?>"
        class="<?= $activeTab === 'ledger' ? 'btn-jfn-primary btn-jfn-sm' : 'btn-jfn-secondary btn-jfn-sm' ?>"
        role="tab" aria-selected="<?= $activeTab === 'ledger' ? 'true' : 'false' ?>">
-      Kartu Stok &amp; Mutasi
+      <?= esc(lang('Warehouse.stock_card.tab_ledger')) ?>
     </a>
     <a href="<?= site_url('warehouse/batch-balances' . (($filters['warehouse_code'] ?? '') !== '' ? '?warehouse_code=' . rawurlencode((string) $filters['warehouse_code']) : '')) ?>"
        class="btn-jfn-secondary btn-jfn-sm"
        role="tab" aria-selected="false">
-      Rekap Saldo Batch
+      <?= esc(lang('Warehouse.stock_card.tab_balances')) ?>
     </a>
   </div>
   <div class="d-flex flex-wrap align-items-center gap-2">
     <?php if ($activeTab === 'ledger'): ?>
-      <span class="jfn-chip jfn-chip-bluegray"><?= esc((string) ($ledgerPager['total'] ?? 0)) ?> Mutasi Ditemukan</span>
+      <span class="jfn-chip jfn-chip-bluegray"><?= esc(lang('Warehouse.stock_card.mutations_found', ['count' => (string) ($ledgerPager['total'] ?? 0)])) ?></span>
     <?php else: ?>
-      <span class="jfn-chip jfn-chip-bluegray"><?= esc((string) ($balancePager['total'] ?? 0)) ?> Baris Saldo</span>
+      <span class="jfn-chip jfn-chip-bluegray"><?= esc(lang('Warehouse.stock_card.balance_rows_found', ['count' => (string) ($balancePager['total'] ?? 0)])) ?></span>
     <?php endif; ?>
   </div>
 </div>
@@ -193,39 +193,39 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
     <input type="hidden" name="tab" value="<?= esc($activeTab) ?>">
     <div class="row g-3">
       <div class="col-12 col-md-6 col-xl-3">
-        <label for="filterItemId" class="form-label jfn-label">Item Barang</label>
+        <label for="filterItemId" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_item')) ?></label>
         <select id="filterItemId" name="item_id" class="form-select" data-jfn-searchable>
-          <option value="">Semua Item Fisik</option>
+          <option value=""><?= esc(lang('Warehouse.stock_card.filter_item_all')) ?></option>
           <?php foreach ($lookups['items'] as $it): ?>
             <option value="<?= (int) $it['id'] ?>" <?= (string) $it['id'] === $filters['item_id'] ? 'selected' : '' ?>>
-              <?= esc($it['code'] . ' — ' . $it['name'] . ' (' . $it['unit_code'] . ')') ?>
+              <?= esc($it['code'] . ' - ' . $it['name'] . ' (' . $it['unit_code'] . ')') ?>
             </option>
           <?php endforeach; ?>
         </select>
       </div>
 
       <div class="col-12 col-md-6 col-xl-3">
-        <label for="filterWarehouseCode" class="form-label jfn-label">Gudang</label>
+        <label for="filterWarehouseCode" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_warehouse')) ?></label>
         <select id="filterWarehouseCode" name="warehouse_code" class="form-select">
-          <option value="">Semua Gudang</option>
+          <option value=""><?= esc(lang('Warehouse.stock_card.filter_warehouse_all')) ?></option>
           <?php foreach ($warehouses as $wh): ?>
             <option value="<?= esc($wh['code']) ?>" <?= $wh['code'] === $filters['warehouse_code'] ? 'selected' : '' ?>>
-              <?= esc($wh['code'] . ' • ' . $wh['name']) ?>
+              <?= esc($wh['code'] . ' - ' . $wh['name']) ?>
             </option>
           <?php endforeach; ?>
         </select>
       </div>
 
       <div class="col-12 col-md-6 col-xl-3">
-        <label for="filterLocationId" class="form-label jfn-label">Lokasi Rak</label>
+        <label for="filterLocationId" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_location')) ?></label>
         <select id="filterLocationId" name="location_id" class="form-select" data-jfn-searchable>
-          <option value="">Semua Lokasi</option>
+          <option value=""><?= esc(lang('Warehouse.stock_card.filter_location_all')) ?></option>
           <?php foreach ($warehouses as $wh): ?>
             <?php foreach ($wh['locations'] ?? [] as $loc): ?>
               <option value="<?= (int) $loc['location_id'] ?>"
                       data-warehouse="<?= esc($wh['code']) ?>"
                       <?= (string) $loc['location_id'] === $filters['location_id'] ? 'selected' : '' ?>>
-                <?= esc($loc['code'] . ' — ' . $loc['name'] . ' (' . $wh['code'] . ')') ?>
+                <?= esc($loc['code'] . ' - ' . $loc['name'] . ' (' . $wh['code'] . ')') ?>
               </option>
             <?php endforeach; ?>
           <?php endforeach; ?>
@@ -233,9 +233,9 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
       </div>
 
       <div class="col-12 col-md-6 col-xl-3">
-        <label for="filterBatchId" class="form-label jfn-label">Batch/Lot</label>
+        <label for="filterBatchId" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_batch')) ?></label>
         <select id="filterBatchId" name="batch_id" class="form-select" data-jfn-searchable>
-          <option value="">Semua Batch/Lot</option>
+          <option value=""><?= esc(lang('Warehouse.stock_card.filter_batch_all')) ?></option>
           <?php foreach ($lookups['batches'] as $bt): ?>
             <option value="<?= (int) $bt['id'] ?>" <?= (string) $bt['id'] === $filters['batch_id'] ? 'selected' : '' ?>>
               <?= esc($bt['batch_number'] . ' (Exp: ' . $fmtDate($bt['expired_date']) . ')') ?>
@@ -245,9 +245,9 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
       </div>
 
       <div class="col-12 col-md-6 col-xl-3">
-        <label for="filterSoId" class="form-label jfn-label">Sales Order</label>
+        <label for="filterSoId" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_so')) ?></label>
         <select id="filterSoId" name="sales_order_id" class="form-select" data-jfn-searchable>
-          <option value="">Semua Sales Order</option>
+          <option value=""><?= esc(lang('Warehouse.stock_card.filter_so_all')) ?></option>
           <?php foreach ($lookups['sales_orders'] as $so): ?>
             <option value="<?= (int) $so['id'] ?>" <?= (string) $so['id'] === $filters['sales_order_id'] ? 'selected' : '' ?>>
               <?= esc($so['so_number'] . ' (' . $so['so_type'] . ')') ?>
@@ -257,52 +257,52 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
       </div>
 
       <div class="col-12 col-md-6 col-xl-2">
-        <label for="filterAgeStatus" class="form-label jfn-label">Status Umur</label>
+        <label for="filterAgeStatus" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_age_status')) ?></label>
         <select id="filterAgeStatus" name="age_status" class="form-select">
-          <option value="">Semua Status</option>
-          <option value="AKTIF" <?= $filters['age_status'] === 'AKTIF' ? 'selected' : '' ?>>Aktif</option>
-          <option value="NEAR_EXPIRY" <?= $filters['age_status'] === 'NEAR_EXPIRY' ? 'selected' : '' ?>>Near-Expiry</option>
-          <option value="EXPIRED" <?= $filters['age_status'] === 'EXPIRED' ? 'selected' : '' ?>>Expired</option>
+          <option value=""><?= esc(lang('Warehouse.stock_card.filter_age_all')) ?></option>
+          <option value="AKTIF" <?= $filters['age_status'] === 'AKTIF' ? 'selected' : '' ?>><?= esc(lang('Warehouse.stock_card.age_active')) ?></option>
+          <option value="NEAR_EXPIRY" <?= $filters['age_status'] === 'NEAR_EXPIRY' ? 'selected' : '' ?>><?= esc(lang('Warehouse.stock_card.age_near_expiry')) ?></option>
+          <option value="EXPIRED" <?= $filters['age_status'] === 'EXPIRED' ? 'selected' : '' ?>><?= esc(lang('Warehouse.stock_card.age_expired')) ?></option>
         </select>
       </div>
 
       <?php if ($activeTab === 'ledger'): ?>
         <div class="col-12 col-md-6 col-xl-2">
-          <label for="filterStartDate" class="form-label jfn-label">Tanggal Awal</label>
+          <label for="filterStartDate" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_start_date')) ?></label>
           <input type="date" id="filterStartDate" name="start_date" class="form-control" value="<?= esc($filters['start_date']) ?>">
         </div>
         <div class="col-12 col-md-6 col-xl-2">
-          <label for="filterEndDate" class="form-label jfn-label">Tanggal Akhir</label>
+          <label for="filterEndDate" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_end_date')) ?></label>
           <input type="date" id="filterEndDate" name="end_date" class="form-control" value="<?= esc($filters['end_date']) ?>">
         </div>
       <?php else: ?>
         <div class="col-12 col-md-6 col-xl-2">
-          <label for="filterRejectDisposition" class="form-label jfn-label">Disposisi Reject</label>
+          <label for="filterRejectDisposition" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_disposition')) ?></label>
           <select id="filterRejectDisposition" name="reject_disposition" class="form-select">
-            <option value="">Semua Disposisi</option>
-            <option value="SIAP_JUAL_REJECT" <?= $filters['reject_disposition'] === 'SIAP_JUAL_REJECT' ? 'selected' : '' ?>>Siap Jual Reject</option>
-            <option value="NONE" <?= $filters['reject_disposition'] === 'NONE' ? 'selected' : '' ?>>Belum Disposisi</option>
+            <option value=""><?= esc(lang('Warehouse.stock_card.filter_disp_all')) ?></option>
+            <option value="SIAP_JUAL_REJECT" <?= $filters['reject_disposition'] === 'SIAP_JUAL_REJECT' ? 'selected' : '' ?>><?= esc(lang('Warehouse.stock_card.filter_disp_ready')) ?></option>
+            <option value="NONE" <?= $filters['reject_disposition'] === 'NONE' ? 'selected' : '' ?>><?= esc(lang('Warehouse.stock_card.filter_disp_none')) ?></option>
           </select>
         </div>
         <div class="col-12 col-md-6 col-xl-2 d-flex align-items-end pb-2">
           <div class="form-check">
             <input class="form-check-input" type="checkbox" id="filterIncludeZero" name="include_zero" value="1" <?= $filters['include_zero'] === '1' ? 'checked' : '' ?>>
-            <label class="form-check-label fw-semibold" style="font-size: 14px;" for="filterIncludeZero">Tampilkan saldo 0</label>
+            <label class="form-check-label fw-semibold" style="font-size: 14px;" for="filterIncludeZero"><?= esc(lang('Warehouse.stock_card.filter_include_zero')) ?></label>
           </div>
         </div>
       <?php endif; ?>
 
       <div class="col-12 col-xl-3">
-        <label for="filterSearchQ" class="form-label jfn-label">Pencarian Cepat</label>
+        <label for="filterSearchQ" class="form-label jfn-label"><?= esc(lang('Warehouse.stock_card.filter_search')) ?></label>
         <input type="text" id="filterSearchQ" name="q" class="form-control"
-               placeholder="No. referensi, batch, item, SO..."
+               placeholder="<?= esc(lang('Warehouse.stock_card.filter_search_ph'), 'attr') ?>"
                value="<?= esc($filters['q']) ?>">
       </div>
     </div>
 
     <div class="jfn-card-footer mt-3 pt-3">
-      <a href="<?= site_url('warehouse/stock-card?tab=' . esc($activeTab)) ?>" class="btn-jfn-secondary">Reset</a>
-      <button type="submit" class="btn-jfn-primary">Filter</button>
+      <a href="<?= site_url('warehouse/stock-card?tab=' . esc($activeTab)) ?>" class="btn-jfn-secondary"><?= esc(lang('Warehouse.stock_card.filter_reset')) ?></a>
+      <button type="submit" class="btn-jfn-primary"><?= esc(lang('Warehouse.stock_card.filter_submit')) ?></button>
     </div>
   </form>
 </section>
@@ -312,34 +312,34 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
   <section class="jfn-card" data-live-refresh-zone="d2-stock-card-movements" data-live-domain="D2">
     <div class="jfn-card-header">
       <div>
-        <h2 class="jfn-h3">Riwayat Mutasi Kartu Stok</h2>
-        <div class="jfn-caption">Menampilkan mutasi masuk dan keluar beserta saldo berjalan per kunci stok.</div>
+        <h2 class="jfn-h3"><?= esc(lang('Warehouse.stock_card.ledger_heading')) ?></h2>
+        <div class="jfn-caption"><?= esc(lang('Warehouse.stock_card.ledger_subtitle')) ?></div>
       </div>
     </div>
 
     <?php if ($movements === []): ?>
       <div class="jfn-empty-state">
-        <p class="mb-1 fw-semibold">Belum ada data mutasi stok sesuai filter.</p>
-        <p class="jfn-caption mb-0">Coba ubah rentang tanggal, gudang, atau kata kunci pencarian.</p>
+        <p class="mb-1 fw-semibold"><?= esc(lang('Warehouse.stock_card.empty')) ?></p>
+        <p class="jfn-caption mb-0"><?= esc(lang('Warehouse.stock_card.empty_hint')) ?></p>
       </div>
     <?php else: ?>
       <div class="jfn-table-wrap">
         <table class="jfn-table">
           <thead>
             <tr>
-              <th>Waktu</th>
-              <th>Transaksi</th>
-              <th>No. Referensi</th>
-              <th>Barang</th>
-              <th>Gudang</th>
-              <th>Lokasi</th>
-              <th>Batch/Lot</th>
-              <th>Status Umur</th>
-              <th>Sales Order</th>
-              <th class="jfn-num">Masuk (IN)</th>
-              <th class="jfn-num">Keluar (OUT)</th>
-              <th class="jfn-num">Saldo Akhir</th>
-              <th>Satuan</th>
+              <th><?= esc(lang('Warehouse.stock_card.col_time')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_tx')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_ref')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_item')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_warehouse')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_location')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_batch')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_age_status')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_so')) ?></th>
+              <th class="jfn-num"><?= esc(lang('Warehouse.stock_card.col_in')) ?></th>
+              <th class="jfn-num"><?= esc(lang('Warehouse.stock_card.col_out')) ?></th>
+              <th class="jfn-num"><?= esc(lang('Warehouse.stock_card.col_balance')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_unit')) ?></th>
             </tr>
           </thead>
           <tbody>
@@ -381,7 +381,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
       <?php if (($ledgerPager['total_pages'] ?? 0) > 1): ?>
         <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
           <span class="jfn-caption">
-            Halaman <?= (int) $ledgerPager['page'] ?> dari <?= (int) $ledgerPager['total_pages'] ?>
+            <?= esc(lang('Warehouse.stock_card.page_info', ['page' => (int) $ledgerPager['page'], 'total' => (int) $ledgerPager['total_pages']])) ?>
           </span>
           <div class="d-flex gap-1 flex-wrap">
             <?php for ($p = 1; $p <= (int) $ledgerPager['total_pages']; $p++): ?>
@@ -399,7 +399,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
   <!-- TAB 2: REKAP SALDO BATCH -->
   <div class="d-flex flex-wrap align-items-center gap-2">
     <?php
-    $whPills = ['' => 'Semua Gudang', 'WH-RM' => 'WH-RM', 'WH-PROD' => 'WH-PROD', 'WH-FG' => 'WH-FG', 'WH-DEFECT' => 'WH-DEFECT'];
+    $whPills = ['' => lang('Warehouse.stock_card.filter_warehouse_all'), 'WH-RM' => 'WH-RM', 'WH-PROD' => 'WH-PROD', 'WH-FG' => 'WH-FG', 'WH-DEFECT' => 'WH-DEFECT'];
     foreach ($whPills as $code => $label):
         $isActivePill = $filters['warehouse_code'] === $code;
     ?>
@@ -413,34 +413,34 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
   <section class="jfn-card" data-live-refresh-zone="d2-stock-card-balances" data-live-domain="D2">
     <div class="jfn-card-header">
       <div>
-        <h2 class="jfn-h3">Rekap Saldo Real-Time per Batch &amp; Lokasi</h2>
-        <div class="jfn-caption">Diurutkan berdasarkan tanggal kedaluwarsa terdekat (FEFO), lengkap dengan alokasi Sales Order dan disposisi reject.</div>
+        <h2 class="jfn-h3"><?= esc(lang('Warehouse.stock_card.balances_heading')) ?></h2>
+        <div class="jfn-caption"><?= esc(lang('Warehouse.stock_card.balances_subtitle')) ?></div>
       </div>
     </div>
 
     <?php if ($balanceDetails === []): ?>
       <div class="jfn-empty-state">
-        <p class="mb-1 fw-semibold">Belum ada data saldo batch sesuai filter.</p>
-        <p class="jfn-caption mb-0">Centang "Tampilkan saldo 0" atau ubah filter gudang/item untuk melihat data lainnya.</p>
+        <p class="mb-1 fw-semibold"><?= esc(lang('Warehouse.stock_card.balances_empty')) ?></p>
+        <p class="jfn-caption mb-0"><?= esc(lang('Warehouse.stock_card.balances_empty_hint')) ?></p>
       </div>
     <?php else: ?>
       <div class="jfn-table-wrap">
         <table class="jfn-table">
           <thead>
             <tr>
-              <th>Batch/Lot</th>
-              <th>Sumber</th>
-              <th>Barang</th>
-              <th>Gudang</th>
-              <th>Lokasi</th>
-              <th>Tgl Kedaluwarsa</th>
-              <th>Status Umur</th>
-              <th>Alokasi SO / Disposisi</th>
-              <th class="jfn-num">Masuk (IN)</th>
-              <th class="jfn-num">Keluar (OUT)</th>
-              <th class="jfn-num">Saldo Akhir</th>
-              <th>Satuan</th>
-              <th class="text-end">Aksi</th>
+              <th><?= esc(lang('Warehouse.stock_card.col_batch')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_source')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_item')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_warehouse')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_location')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_expiry')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_age_status')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_alloc_disp')) ?></th>
+              <th class="jfn-num"><?= esc(lang('Warehouse.stock_card.col_in')) ?></th>
+              <th class="jfn-num"><?= esc(lang('Warehouse.stock_card.col_out')) ?></th>
+              <th class="jfn-num"><?= esc(lang('Warehouse.stock_card.col_balance')) ?></th>
+              <th><?= esc(lang('Warehouse.stock_card.col_unit')) ?></th>
+              <th class="text-end"><?= esc(lang('Warehouse.stock_card.col_action')) ?></th>
             </tr>
           </thead>
           <tbody>
@@ -466,9 +466,9 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
                     <span class="jfn-doc-pill jfn-doc-so"><?= esc($row['so_number']) ?></span>
                   <?php elseif ($row['warehouse_code'] === 'WH-DEFECT'): ?>
                     <?php if ($row['reject_disposition'] === 'SIAP_JUAL_REJECT'): ?>
-                      <span class="jfn-chip jfn-chip-amber">Siap Jual Reject</span>
+                      <span class="jfn-chip jfn-chip-amber"><?= esc(lang('Warehouse.stock_card.filter_disp_ready')) ?></span>
                     <?php else: ?>
-                      <span class="jfn-chip jfn-chip-bluegray">Belum Disposisi</span>
+                      <span class="jfn-chip jfn-chip-bluegray"><?= esc(lang('Warehouse.stock_card.filter_disp_none')) ?></span>
                     <?php endif; ?>
                   <?php else: ?>
                     <span class="jfn-caption">-</span>
@@ -484,7 +484,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
                       'batch_id'       => $row['batch_id'],
                       'warehouse_code' => $row['warehouse_code'],
                   ])) ?>" class="btn-jfn-secondary btn-jfn-sm">
-                    Mutasi
+                    <?= esc(lang('Warehouse.stock_card.mutation_btn')) ?>
                   </a>
                 </td>
               </tr>
@@ -496,7 +496,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
       <?php if (($balancePager['total_pages'] ?? 0) > 1): ?>
         <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
           <span class="jfn-caption">
-            Halaman <?= (int) $balancePager['page'] ?> dari <?= (int) $balancePager['total_pages'] ?>
+            <?= esc(lang('Warehouse.stock_card.page_info', ['page' => (int) $balancePager['page'], 'total' => (int) $balancePager['total_pages']])) ?>
           </span>
           <div class="d-flex gap-1 flex-wrap">
             <?php for ($p = 1; $p <= (int) $balancePager['total_pages']; $p++): ?>
@@ -515,6 +515,10 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
 
 <?= $this->section('scripts') ?>
 <script>
+  const I18N = <?= json_encode([
+      'dateInvalid' => lang('Warehouse.stock_card.filter_date_invalid'),
+  ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+
   document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('stockCardFilterForm');
     const startInput = document.getElementById('filterStartDate');
@@ -524,7 +528,7 @@ $exportQuery = http_build_query(array_filter($filters, static fn ($v): bool => $
       form.addEventListener('submit', (e) => {
         if (startInput.value && endInput.value && startInput.value > endInput.value) {
           e.preventDefault();
-          JfnERP.toast('Tanggal awal filter tidak boleh lebih besar dari tanggal akhir.', 'warning');
+          JfnERP.toast(I18N.dateInvalid, 'warning');
           startInput.focus();
         }
       });

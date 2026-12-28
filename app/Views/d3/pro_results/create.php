@@ -28,27 +28,27 @@ $summaryErrors = array_values(array_filter($errors ?? [], static fn ($e) => $e !
 </div>
 
 <?php if ($summaryErrors !== []): ?>
-  <div class="jfn-alert jfn-alert-danger mb-3"><div><strong>Periksa lagi:</strong><ul class="mb-0"><?php foreach ($summaryErrors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div>
+  <div class="jfn-alert jfn-alert-danger mb-3"><div><strong><?= esc(lang('Production.pro_results.check_again')) ?></strong><ul class="mb-0"><?php foreach ($summaryErrors as $e): ?><li><?= esc($e) ?></li><?php endforeach; ?></ul></div></div>
 <?php endif; ?>
 
 <?php if ($readyPros === []): ?>
   <div class="jfn-alert jfn-alert-warning mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span><strong>Belum ada PRO yang siap diisi hasilnya.</strong> Semua WO harus selesai dan lulus QC dulu.</span>
-    <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders') ?>">Lihat Daftar PRO</a>
+    <span><strong><?= esc(lang('Production.pro_results.no_ready_title')) ?></strong> <?= esc(lang('Production.pro_results.no_ready_sub')) ?></span>
+    <a class="btn-jfn-secondary btn-jfn-sm" href="<?= site_url('production/orders') ?>"><?= esc(lang('Production.pro_results.btn_view_pros')) ?></a>
   </div>
 <?php endif; ?>
 
-<form method="post" action="<?= site_url('production/results') ?>" class="js-confirm-form" data-d3-validate data-jfn-lock-submit data-confirm-title="Simpan hasil akhir?" data-confirm-msg="Hasil tidak bisa diubah setelah disimpan dan akan menunggu QC akhir." data-confirm-ok="Ya, Simpan" data-confirm-variant="primary">
+<form method="post" action="<?= site_url('production/results') ?>" class="js-confirm-form" data-d3-validate data-jfn-lock-submit data-confirm-title="<?= esc(lang('Production.pro_results.confirm_t'), 'attr') ?>" data-confirm-msg="<?= esc(lang('Production.pro_results.confirm_m'), 'attr') ?>" data-confirm-ok="<?= esc(lang('Production.pro_results.confirm_ok'), 'attr') ?>" data-confirm-variant="primary">
   <?= csrf_field() ?>
   <div class="row g-3">
     <div class="col-12">
       <section class="jfn-card">
-        <div class="jfn-card-header"><h2 class="jfn-h3">Hasil Akhir</h2></div>
+        <div class="jfn-card-header"><h2 class="jfn-h3"><?= esc(lang('Production.pro_results.sec_final')) ?></h2></div>
         <div class="mb-3">
-          <label class="form-label jfn-label" for="pro_id">Pilih PRO <span class="jfn-required">*</span></label>
+          <label class="form-label jfn-label" for="pro_id"><?= esc(lang('Production.pro_results.lbl_pick_pro')) ?> <span class="jfn-required">*</span></label>
           <select class="form-select <?= $errPro !== null ? 'is-invalid' : '' ?>" id="pro_id" name="pro_id" required>
-            <option value="">Pilih PRO</option>
-            <?php if ($selProId > 0 && ! in_array($selProId, array_map(static fn (array $pro): int => (int) $pro['id'], $readyPros), true)): ?><option value="<?= $selProId ?>" data-target="0" selected>PRO terpilih #<?= $selProId ?> (tidak siap)</option><?php endif; ?>
+            <option value=""><?= esc(lang('Production.pro_results.ph_pick_pro')) ?></option>
+            <?php if ($selProId > 0 && ! in_array($selProId, array_map(static fn (array $pro): int => (int) $pro['id'], $readyPros), true)): ?><option value="<?= $selProId ?>" data-target="0" selected><?= esc(lang('Production.pro_results.pro_not_ready', ['id' => $selProId])) ?></option><?php endif; ?>
             <?php foreach ($readyPros as $p): ?>
               <option value="<?= esc((string) $p['id']) ?>"
                 data-target="<?= esc((string) (int) (float) $p['qty_target']) ?>"
@@ -56,7 +56,7 @@ $summaryErrors = array_values(array_filter($errors ?? [], static fn ($e) => $e !
                 data-batch="<?= esc((string) ($p['batch_number'] ?? ''), 'attr') ?>"
                 data-variance-reason="<?= esc((string) ($p['variance_reason'] ?? ''), 'attr') ?>"
                 <?= $selProId === (int) $p['id'] ? 'selected' : '' ?>>
-                <?= esc($p['pro_number'] . ' - ' . $p['item_code'] . ' (' . $p['item_name'] . ') | Batch ' . ($p['batch_number'] ?? '-') . ' | Target ' . number_format((float) $p['qty_target'], 0, ',', '.') . ' pcs | Lolos QC ' . number_format((float) ($p['qty_good'] ?? 0), 0, ',', '.') . ' pcs') ?>
+                <?= esc($p['pro_number'] . ' - ' . $p['item_code'] . ' (' . $p['item_name'] . ') | Batch ' . ($p['batch_number'] ?? '-') . ' | ' . lang('Production.pro_results.col_target') . ' ' . number_format((float) $p['qty_target'], 0, ',', '.') . ' pcs | ' . lang('Production.pro_results.col_good') . ' ' . number_format((float) ($p['qty_good'] ?? 0), 0, ',', '.') . ' pcs') ?>
               </option>
             <?php endforeach; ?>
           </select>
@@ -65,14 +65,14 @@ $summaryErrors = array_values(array_filter($errors ?? [], static fn ($e) => $e !
 
         <div class="row g-3 mb-3">
           <div class="col-md-6">
-            <label class="form-label jfn-label">Target</label>
+            <label class="form-label jfn-label"><?= esc(lang('Production.pro_results.col_target')) ?></label>
             <div class="input-group">
               <input class="form-control" id="qtyTargetDisp" value="0" readonly>
               <span class="input-group-text">pcs</span>
             </div>
           </div>
           <div class="col-md-6">
-            <label class="form-label jfn-label" for="qty_produced">Jumlah Lolos QC</label>
+            <label class="form-label jfn-label" for="qty_produced"><?= esc(lang('Production.pro_results.lbl_qty_good')) ?></label>
             <div class="input-group">
               <input class="form-control d3-locked-control" id="qty_produced" name="qty_produced" type="number" min="1" step="1" readonly aria-readonly="true" value="<?= esc((string) ($old['qty_produced'] ?? '')) ?>">
               <span class="input-group-text">pcs</span>
@@ -84,21 +84,21 @@ $summaryErrors = array_values(array_filter($errors ?? [], static fn ($e) => $e !
         </div>
 
         <div class="jfn-alert jfn-alert-warning mb-3 d-none" id="qtyVarianceWarn">
-          <span><strong>Periksa jumlah hasil:</strong> hasil berbeda jauh dari target (<span id="qtyVarianceText"></span>). Pastikan tidak salah ketik.</span>
+          <span><strong><?= esc(lang('Production.pro_results.var_warn_title')) ?></strong> <?= esc(lang('Production.pro_results.var_warn_body')) ?> (<span id="qtyVarianceText"></span>). <?= esc(lang('Production.pro_results.var_warn_tail')) ?></span>
         </div>
 
         <div class="mb-3">
-          <label class="form-label jfn-label">Catatan WO L3</label>
+          <label class="form-label jfn-label"><?= esc(lang('Production.pro_results.wo_l3_notes')) ?></label>
           <div class="form-control d3-locked-control" id="varianceReasonDisp" aria-readonly="true">-</div>
-          <div class="form-text">Alasan selisih diambil dari Catatan WO L3 dan tidak diisi ulang di sini.</div>
+          <div class="form-text"><?= esc(lang('Production.pro_results.wo_l3_notes_hint')) ?></div>
         </div>
         <div class="jfn-alert jfn-alert-info mb-3">
-          <span>Jumlah lolos QC diambil otomatis dari hasil pemeriksaan QC dan tidak bisa diubah manual. Setelah disimpan, data terkunci dan menunggu pemeriksaan akhir.</span>
+          <span><?= esc(lang('Production.pro_results.auto_good_note')) ?></span>
         </div>
 
         <div class="d-flex justify-content-end gap-2">
-          <a class="btn-jfn-secondary" href="<?= site_url('production/results') ?>">Batal</a>
-          <button type="submit" class="btn-jfn-primary" <?= $readyPros === [] ? 'disabled' : '' ?>>Simpan Hasil</button>
+          <a class="btn-jfn-secondary" href="<?= site_url('production/results') ?>"><?= esc(lang('Production.pro_results.btn_cancel')) ?></a>
+          <button type="submit" class="btn-jfn-primary" <?= $readyPros === [] ? 'disabled' : '' ?>><?= esc(lang('Production.pro_results.btn_save')) ?></button>
         </div>
       </section>
     </div>

@@ -20,7 +20,7 @@ class D3DashboardController extends BaseController
         $dashboard = Services::d3Dashboard()->getPpicDashboardData($period, $soLimit);
 
         return view('dashboard/ppic', [
-            'title'       => 'Dashboard - PT Jatim Food Nusantara',
+            'title'       => lang('Production.dashboard.crumb_dashboard') . ' - PT Jatim Food Nusantara',
             'userName'    => session()->get('full_name') ?? 'Fajar PPIC',
             'roleCode'    => (string) (session()->get('role_code') ?? 'ppic_manager'),
             'userRole'    => session()->get('role_name') ?: 'PPIC Manager',
@@ -38,8 +38,8 @@ class D3DashboardController extends BaseController
             'canViewFinancials' => FinancialVisibility::canViewCurrent(),
             'error'       => session()->getFlashdata('error'),
             'breadcrumbs' => [
-                ['label' => 'Utama', 'url' => site_url('dashboard/ppic')],
-                ['label' => 'Dashboard', 'url' => null],
+                ['label' => lang('Production.dashboard.crumb_main'), 'url' => site_url('dashboard/ppic')],
+                ['label' => lang('Production.dashboard.crumb_dashboard'), 'url' => null],
             ],
         ]);
     }
