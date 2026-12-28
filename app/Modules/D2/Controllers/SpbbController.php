@@ -71,7 +71,7 @@ class SpbbController extends BaseController
         $sidebar  = $this->resolveSidebar($roleCode);
 
         return view('warehouse/spbb/index', [
-            'title'        => 'Pengeluaran Bahan Baku (SPBB FEFO) - PT Jatim Food Nusantara',
+            'title'        => lang('Warehouse.spbb.index_page_title'),
             'userName'     => session()->get('full_name'),
             'roleCode'     => $roleCode,
             'userRole'     => session()->get('role_name'),
@@ -82,8 +82,8 @@ class SpbbController extends BaseController
             'notifCount'   => $sidebar['notif_count'],
             'canProcess'   => $roleCode === 'warehouse',
             'breadcrumbs'  => [
-                ['label' => 'Penerimaan & Produksi', 'url' => $dashUrl],
-                ['label' => 'SPBB FEFO', 'url' => null],
+                ['label' => lang('Warehouse.spbb.breadcrumb_parent'), 'url' => $dashUrl],
+                ['label' => lang('Warehouse.spbb.breadcrumb_spbb'), 'url' => null],
             ],
             'tab'          => $tab,
             'filters'      => $filters,
@@ -103,12 +103,12 @@ class SpbbController extends BaseController
     {
         $data = Services::spbbPosting()->getProcessFormData($id);
         if ($data === null) {
-            throw PageNotFoundException::forPageNotFound("Dokumen SPBB #{$id} tidak ditemukan.");
+            throw PageNotFoundException::forPageNotFound(lang('Warehouse.spbb.err_not_found', ['id' => $id]));
         }
 
         if (! empty($data['already_posted'])) {
             return redirect()->to(site_url("warehouse/spbb/{$id}?mode=single"))
-                ->with('info', "Dokumen {$data['spbb']['spbb_number']} sudah berstatus Posted.");
+                ->with('info', lang('Warehouse.spbb.flash_already_posted', ['doc' => $data['spbb']['spbb_number']]));
         }
 
         $spbb     = $data['spbb'];
@@ -117,10 +117,10 @@ class SpbbController extends BaseController
         $sidebar  = $this->resolveSidebar($roleCode);
 
         $typeTitleMap = [
-            'AWAL'     => 'Posting SPBB FEFO',
-            'LANJUTAN' => 'Posting SPBB Lanjutan',
+            'AWAL'     => lang('Warehouse.spbb.process_page_awal'),
+            'LANJUTAN' => lang('Warehouse.spbb.process_page_lanjutan'),
         ];
-        $pageTitle = ($typeTitleMap[$spbb['spbb_type']] ?? 'Posting SPBB') . ' — ' . $spbb['spbb_number'];
+        $pageTitle = ($typeTitleMap[$spbb['spbb_type']] ?? lang('Warehouse.spbb.process_page_default')) . ' — ' . $spbb['spbb_number'];
 
         return view('warehouse/spbb/process', [
             'title'        => $pageTitle . ' - PT Jatim Food Nusantara',
@@ -133,8 +133,8 @@ class SpbbController extends BaseController
             'badges'       => $sidebar['badges'],
             'notifCount'   => $sidebar['notif_count'],
             'breadcrumbs'  => [
-                ['label' => 'SPBB FEFO', 'url' => site_url('warehouse/spbb')],
-                ['label' => 'Proses ' . $spbb['spbb_number'], 'url' => null],
+                ['label' => lang('Warehouse.spbb.breadcrumb_spbb'), 'url' => site_url('warehouse/spbb')],
+                ['label' => lang('Warehouse.spbb.breadcrumb_process', ['doc' => $spbb['spbb_number']]), 'url' => null],
             ],
             'data'         => $data,
         ]);
@@ -174,7 +174,7 @@ class SpbbController extends BaseController
 
             $response = $this->apiSuccess(
                 $posted,
-                "SPBB {$posted['spbb_number']} berhasil diposting.",
+                lang('Warehouse.spbb.flash_posted', ['doc' => $posted['spbb_number']]),
                 200,
                 'D2'
             );
@@ -201,7 +201,7 @@ class SpbbController extends BaseController
 
         $preview = Services::spbbPosting()->getPrintPreviewData($id, $mode);
         if ($preview === null) {
-            throw PageNotFoundException::forPageNotFound("Dokumen SPBB #{$id} tidak ditemukan.");
+            throw PageNotFoundException::forPageNotFound(lang('Warehouse.spbb.err_not_found', ['id' => $id]));
         }
 
         $roleCode = (string) session()->get('role_code');
@@ -209,11 +209,11 @@ class SpbbController extends BaseController
             $spbbNum = $preview['spbb']['spbb_number'];
             if ($roleCode === 'warehouse') {
                 return redirect()->to(site_url("warehouse/spbb/{$id}/process"))
-                    ->with('info', "Dokumen {$spbbNum} masih berstatus Requested dan perlu diposting terlebih dahulu.");
+                    ->with('info', lang('Warehouse.spbb.flash_still_requested_wh', ['doc' => $spbbNum]));
             }
 
             return redirect()->to(site_url('warehouse/spbb'))
-                ->with('info', "Dokumen {$spbbNum} masih berstatus Requested.");
+                ->with('info', lang('Warehouse.spbb.flash_still_requested', ['doc' => $spbbNum]));
         }
 
         $dashUrl  = (new RoleDashboardService())->urlForRole($roleCode);
@@ -221,10 +221,12 @@ class SpbbController extends BaseController
         $spbb     = $preview['spbb'];
         $pro      = $preview['pro'];
 
-        $crumbLabel = ($mode === 'pro' || $isProOrigin) ? 'Rekap ' . $pro['pro_number'] : $spbb['spbb_number'];
+        $crumbLabel = ($mode === 'pro' || $isProOrigin)
+            ? lang('Warehouse.spbb.breadcrumb_recap', ['pro' => $pro['pro_number']])
+            : $spbb['spbb_number'];
 
         return view('warehouse/spbb/show', [
-            'title'        => 'Pratinjau Cetak SPBB ' . $crumbLabel . ' - PT Jatim Food Nusantara',
+            'title'        => lang('Warehouse.spbb.show_page_title', ['doc' => $crumbLabel]),
             'userName'     => session()->get('full_name'),
             'roleCode'     => $roleCode,
             'userRole'     => session()->get('role_name'),
@@ -234,8 +236,8 @@ class SpbbController extends BaseController
             'badges'       => $sidebar['badges'],
             'notifCount'   => $sidebar['notif_count'],
             'breadcrumbs'  => [
-                ['label' => 'SPBB FEFO', 'url' => site_url('warehouse/spbb')],
-                ['label' => 'Riwayat SPBB', 'url' => site_url('warehouse/spbb?tab=history')],
+                ['label' => lang('Warehouse.spbb.breadcrumb_spbb'), 'url' => site_url('warehouse/spbb')],
+                ['label' => lang('Warehouse.spbb.breadcrumb_history'), 'url' => site_url('warehouse/spbb?tab=history')],
                 ['label' => $crumbLabel, 'url' => null],
             ],
             'preview'      => $preview,

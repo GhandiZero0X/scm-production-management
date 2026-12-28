@@ -52,15 +52,15 @@ $qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
 <!-- 1. Page Header -->
 <div class="jfn-page-header">
   <div class="d-flex flex-wrap align-items-center gap-2">
-    <h1 class="jfn-h1">Detail IR Receipt &mdash; <?= esc((string) ($receipt['ir_receipt_number'] ?? '')) ?></h1>
-    <span class="jfn-chip jfn-chip-green">Selesai</span>
+    <h1 class="jfn-h1"><?= esc(lang('Warehouse.receipts.ir_show_title', ['doc' => (string) ($receipt['ir_receipt_number'] ?? '')])) ?></h1>
+    <span class="jfn-chip jfn-chip-green"><?= esc(lang('Warehouse.receipts.badge_completed')) ?></span>
     <?php if ($isHoldPost): ?>
-      <span class="jfn-chip jfn-chip-blue">Penyelesaian Hold</span>
+      <span class="jfn-chip jfn-chip-blue"><?= esc(lang('Warehouse.receipts.filter_hold_res')) ?></span>
     <?php endif; ?>
   </div>
   <div class="jfn-page-actions">
-    <a href="<?= site_url('warehouse/stock-card') ?>" class="btn-jfn-secondary">Lihat Kartu Stok</a>
-    <a href="<?= site_url('warehouse/receipts?tab=ir_history') ?>" class="btn-jfn-secondary">&larr; Kembali</a>
+    <a href="<?= site_url('warehouse/stock-card') ?>" class="btn-jfn-secondary"><?= esc(lang('Warehouse.receipts.ir_show_btn_stock_card')) ?></a>
+    <a href="<?= site_url('warehouse/receipts?tab=ir_history') ?>" class="btn-jfn-secondary"><?= esc(lang('Warehouse.spbb.back_btn')) ?></a>
   </div>
 </div>
 
@@ -71,14 +71,14 @@ $qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
 <?php endif; ?>
 
 <!-- 2. TOP CARD — Informasi Dokumen & Hasil QC -->
-<section class="jfn-info-card mb-3" aria-label="Informasi Dokumen dan Hasil QC">
+<section class="jfn-info-card mb-3" aria-label="<?= esc(lang('Warehouse.receipts.ir_show_info_title'), 'attr') ?>">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">Informasi Dokumen &amp; Hasil QC</h2>
+    <h2 class="jfn-h3"><?= esc(lang('Warehouse.receipts.ir_show_info_title')) ?></h2>
   </div>
 
   <div class="row g-3 pb-3 mb-3 border-bottom">
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">No. IR Receipt</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.ir_form_no')) ?></div>
       <div class="jfn-kv-value jfn-mono fw-semibold"><?= esc((string) ($receipt['ir_receipt_number'] ?? '')) ?></div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
@@ -88,15 +88,15 @@ $qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
       </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">Jenis Penerimaan</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.receipts.ir_show_type_label')) ?></div>
       <div class="jfn-kv-value fw-semibold">
         <?= $isHoldPost
-            ? esc(($receipt['resolution_type'] ?? '') === 'RELEASE_ACCEPTED' ? 'Penyelesaian Hold (Release Accepted)' : 'Penyelesaian Hold (Confirm Rejected)')
-            : 'Penerimaan Awal Produksi' ?>
+            ? esc(($receipt['resolution_type'] ?? '') === 'RELEASE_ACCEPTED' ? lang('Warehouse.receipts.ir_show_type_hold_rel') : lang('Warehouse.receipts.ir_show_type_hold_rej'))
+            : esc(lang('Warehouse.receipts.ir_show_type_initial')) ?>
       </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
-      <div class="jfn-kv-label">Tanggal &amp; Petugas</div>
+      <div class="jfn-kv-label"><?= esc(lang('Warehouse.receiving.show_date_actor')) ?></div>
       <div class="jfn-kv-value fw-semibold">
         <?= esc($fmtDate((string) ($receipt['receipt_date'] ?? ''))) ?> &bull; <?= esc((string) ($receipt['posted_by_name'] ?? '-')) ?>
       </div>
@@ -128,7 +128,7 @@ $qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
           </span>
         <?php endforeach; ?>
       <?php else: ?>
-        <span class="jfn-caption text-muted">Tidak ada rincian parameter QC</span>
+        <span class="jfn-caption text-muted"><?= esc(lang('Warehouse.receipts.ir_show_no_params')) ?></span>
       <?php endif; ?>
     </div>
     <span class="jfn-caption">Inspector: <strong class="text-dark"><?= esc((string) ($receipt['inspector_name'] ?? '-')) ?></strong></span>
@@ -137,14 +137,14 @@ $qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
   <?php if (! $isHoldPost && bccomp($qtyHold, '0.0000', 4) > 0): ?>
     <div class="jfn-hold-callout">
       <span>
-        <strong>Catatan Hold QC (<?= esc($fmtQty($qtyHold)) ?> <?= esc((string) ($receipt['unit_code'] ?? 'PCS')) ?>):</strong>
+        <strong><?= esc(lang('Warehouse.receipts.ir_show_hold_note', ['qty' => $fmtQty($qtyHold), 'unit' => (string) ($receipt['unit_code'] ?? 'PCS')])) ?></strong>
         <?= esc((string) ($receipt['hold_notes'] ?? '-')) ?>
       </span>
     </div>
   <?php elseif ($isHoldPost && ! empty($receipt['resolution_notes'])): ?>
     <div class="jfn-hold-callout">
       <span>
-        <strong>Catatan Penyelesaian Hold (<?= esc($fmtDateTime($receipt['resolved_at'] ?? null)) ?>):</strong>
+        <strong><?= esc(lang('Warehouse.receipts.ir_show_hold_res_note', ['time' => $fmtDateTime($receipt['resolved_at'] ?? null)])) ?></strong>
         <?= esc((string) $receipt['resolution_notes']) ?>
       </span>
     </div>
@@ -152,24 +152,24 @@ $qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
 </section>
 
 <!-- 3. MAIN CARD — Rincian Barang Masuk Gudang -->
-<section class="jfn-card" aria-label="Rincian Barang Masuk Gudang">
+<section class="jfn-card" aria-label="<?= esc(lang('Warehouse.receipts.ir_show_items_title'), 'attr') ?>">
   <div class="jfn-card-header">
-    <h2 class="jfn-h3">Rincian Barang Masuk Gudang</h2>
+    <h2 class="jfn-h3"><?= esc(lang('Warehouse.receipts.ir_show_items_title')) ?></h2>
   </div>
 
   <div class="jfn-table-wrap mb-3">
     <table class="jfn-table">
       <thead>
         <tr>
-          <th>Kategori QC</th>
-          <th>Produk Jadi (FG)</th>
-          <th>Gudang &amp; Lokasi</th>
-          <th>Batch/Lot</th>
-          <th>No. Sales Order</th>
-          <th>Tanggal Kedaluwarsa</th>
-          <th class="jfn-num">Masuk (IN)</th>
-          <th class="jfn-num">Keluar (OUT)</th>
-          <th>Satuan</th>
+          <th><?= esc(lang('Warehouse.receipts.ir_show_col_qc_cat')) ?></th>
+          <th><?= esc(lang('Warehouse.receipts.ir_show_col_fg')) ?></th>
+          <th><?= esc(lang('Warehouse.spbb.col_wh_loc')) ?></th>
+          <th><?= esc(lang('Warehouse.dashboard.col_batch_lot')) ?></th>
+          <th><?= esc(lang('Warehouse.receipts.col_so')) ?></th>
+          <th><?= esc(lang('Warehouse.spbb.col_expiry')) ?></th>
+          <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_in')) ?></th>
+          <th class="jfn-num"><?= esc(lang('Warehouse.spbb.col_out')) ?></th>
+          <th><?= esc(lang('Common.labels.unit')) ?></th>
         </tr>
       </thead>
       <tbody>
@@ -178,9 +178,9 @@ $qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
           <tr>
             <td class="jfn-nowrap">
               <?php if ($isAccepted): ?>
-                <span class="jfn-chip jfn-chip-green">Accepted</span>
+                <span class="jfn-chip jfn-chip-green"><?= esc(lang('Warehouse.receipts.badge_accepted')) ?></span>
               <?php else: ?>
-                <span class="jfn-chip jfn-chip-red">Rejected</span>
+                <span class="jfn-chip jfn-chip-red"><?= esc(lang('Warehouse.receipts.badge_rejected')) ?></span>
               <?php endif; ?>
             </td>
             <td class="fw-medium">
@@ -219,16 +219,14 @@ $qtyHold    = (string) ($receipt['qty_hold'] ?? '0');
     <div class="jfn-hold-callout">
       <?php if ($holdReceipt !== null): ?>
         <span>
-          Karantina Hold: <?= esc($fmtQty($qtyHold)) ?> <?= esc((string) ($receipt['unit_code'] ?? 'PCS')) ?>
-          telah diselesaikan terpisah melalui
+          <?= esc(lang('Warehouse.receipts.ir_show_hold_resolved', ['qty' => $fmtQty($qtyHold), 'unit' => (string) ($receipt['unit_code'] ?? 'PCS')])) ?>
           <a href="<?= site_url('warehouse/receipts/ir/' . (int) $holdReceipt['id']) ?>" class="fw-bold jfn-mono">
             <?= esc((string) $holdReceipt['ir_receipt_number']) ?>
           </a>.
         </span>
       <?php else: ?>
         <span>
-          Karantina Hold: <?= esc($fmtQty($qtyHold)) ?> <?= esc((string) ($receipt['unit_code'] ?? 'PCS')) ?>
-          masih berada di area karantina QC dan tidak dicatat ke stok gudang.
+          <?= esc(lang('Warehouse.receipts.ir_show_hold_pending', ['qty' => $fmtQty($qtyHold), 'unit' => (string) ($receipt['unit_code'] ?? 'PCS')])) ?>
         </span>
       <?php endif; ?>
     </div>

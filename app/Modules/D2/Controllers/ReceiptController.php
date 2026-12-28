@@ -82,18 +82,18 @@ class ReceiptController extends BaseController
         $receiptSection = $isReturnTab ? 'return' : 'ir';
 
         $breadcrumbs = [
-            ['label' => $isReturnTab ? 'Pengiriman & Retur' : 'Penerimaan & Produksi', 'url' => $dashUrl],
+            ['label' => $isReturnTab ? lang('Warehouse.receipts.bc_group_return') : lang('Warehouse.receipts.bc_group_ir'), 'url' => $dashUrl],
             [
-                'label' => $isReturnTab ? 'Return Receipt' : 'IR Receipt',
+                'label' => $isReturnTab ? lang('Warehouse.receipts.bc_return') : lang('Warehouse.receipts.bc_ir'),
                 'url'   => $tab === 'return_history' ? site_url('warehouse/receipts?tab=return_queue') : null,
             ],
         ];
         if ($tab === 'return_history') {
-            $breadcrumbs[] = ['label' => 'Riwayat', 'url' => null];
+            $breadcrumbs[] = ['label' => lang('Warehouse.receipts.bc_history'), 'url' => null];
         }
 
         return view('warehouse/receipts/index', [
-            'title'             => ($isReturnTab ? 'Penerimaan Retur (Return Receipt)' : 'Penerimaan Hasil QC (IR Receipt)') . ' - PT Jatim Food Nusantara',
+            'title'             => $isReturnTab ? lang('Warehouse.receipts.return_page_title') : lang('Warehouse.receipts.ir_page_title'),
             'userName'          => session()->get('full_name'),
             'roleCode'          => $roleCode,
             'userRole'          => session()->get('role_name'),
@@ -134,14 +134,14 @@ class ReceiptController extends BaseController
         }
 
         if ($data === null) {
-            throw PageNotFoundException::forPageNotFound("Dokumen Inspection Report #{$irId} tidak ditemukan.");
+            throw PageNotFoundException::forPageNotFound(lang('Warehouse.receipts.flash_ir_not_found', ['id' => $irId]));
         }
 
         if (! empty($data['already_posted'])) {
             $existingId = (int) $data['existing_receipt_id'];
 
             return redirect()->to(site_url("warehouse/receipts/ir/{$existingId}"))
-                ->with('info', "Dokumen {$data['ir_receipt_number']} sudah diposting sebelumnya.");
+                ->with('info', lang('Warehouse.receipts.flash_already_posted', ['doc' => $data['ir_receipt_number']]));
         }
 
         $roleCode = (string) session()->get('role_code');
@@ -150,7 +150,7 @@ class ReceiptController extends BaseController
         $ir       = $data['ir'] ?? [];
 
         return view('warehouse/receipts/ir_form', [
-            'title'          => 'Verifikasi & Posting IR Receipt ' . ($data['preview_ir_receipt_no'] ?? '') . ' - PT Jatim Food Nusantara',
+            'title'          => lang('Warehouse.receipts.ir_form_page_title', ['doc' => (string) ($data['preview_ir_receipt_no'] ?? '')]),
             'userName'       => session()->get('full_name'),
             'roleCode'       => $roleCode,
             'userRole'       => session()->get('role_name'),
@@ -161,8 +161,8 @@ class ReceiptController extends BaseController
             'badges'         => $sidebar['badges'],
             'notifCount'     => $sidebar['notif_count'],
             'breadcrumbs'    => [
-                ['label' => 'IR Receipt', 'url' => site_url('warehouse/receipts?tab=ir_queue')],
-                ['label' => 'Posting ' . ($ir['ir_number'] ?? ''), 'url' => null],
+                ['label' => lang('Warehouse.receipts.bc_ir'), 'url' => site_url('warehouse/receipts?tab=ir_queue')],
+                ['label' => lang('Warehouse.receipts.bc_post_ir', ['doc' => (string) ($ir['ir_number'] ?? '')]), 'url' => null],
             ],
             'data' => $data,
         ]);
@@ -203,7 +203,7 @@ class ReceiptController extends BaseController
 
             $response = $this->apiCreated(
                 $posted,
-                "IR Receipt {$posted['ir_receipt_number']} berhasil diposting.",
+                lang('Warehouse.receipts.flash_ir_posted', ['doc' => $posted['ir_receipt_number']]),
                 'D2'
             );
 
@@ -219,7 +219,7 @@ class ReceiptController extends BaseController
     {
         $detail = Services::irReceiptPosting()->getReceiptDetail($irReceiptId);
         if ($detail === null) {
-            throw PageNotFoundException::forPageNotFound("Dokumen IR Receipt #{$irReceiptId} tidak ditemukan.");
+            throw PageNotFoundException::forPageNotFound(lang('Warehouse.receipts.flash_ir_rec_not_found', ['id' => $irReceiptId]));
         }
 
         $roleCode = (string) session()->get('role_code');
@@ -228,7 +228,7 @@ class ReceiptController extends BaseController
         $receipt  = $detail['receipt'];
 
         return view('warehouse/receipts/ir_show', [
-            'title'          => 'Detail IR Receipt ' . $receipt['ir_receipt_number'] . ' - PT Jatim Food Nusantara',
+            'title'          => lang('Warehouse.receipts.ir_show_page_title', ['doc' => $receipt['ir_receipt_number']]),
             'userName'       => session()->get('full_name'),
             'roleCode'       => $roleCode,
             'userRole'       => session()->get('role_name'),
@@ -239,8 +239,8 @@ class ReceiptController extends BaseController
             'badges'         => $sidebar['badges'],
             'notifCount'     => $sidebar['notif_count'],
             'breadcrumbs'    => [
-                ['label' => 'IR Receipt', 'url' => site_url('warehouse/receipts?tab=ir_history')],
-                ['label' => 'Detail ' . $receipt['ir_receipt_number'], 'url' => null],
+                ['label' => lang('Warehouse.receipts.bc_ir'), 'url' => site_url('warehouse/receipts?tab=ir_history')],
+                ['label' => lang('Warehouse.receipts.bc_detail', ['doc' => $receipt['ir_receipt_number']]), 'url' => null],
             ],
             'detail'      => $detail,
             'infoMessage' => session()->getFlashdata('info'),
@@ -260,14 +260,14 @@ class ReceiptController extends BaseController
         }
 
         if ($data === null) {
-            throw PageNotFoundException::forPageNotFound("Dokumen Sales Return #{$salesReturnId} tidak ditemukan.");
+            throw PageNotFoundException::forPageNotFound(lang('Warehouse.receipts.flash_ret_not_found', ['id' => $salesReturnId]));
         }
 
         if (! empty($data['already_posted'])) {
             $existingId = (int) $data['existing_receipt_id'];
 
             return redirect()->to(site_url("warehouse/receipts/return/{$existingId}"))
-                ->with('info', "Dokumen {$data['rr_number']} sudah diposting sebelumnya.");
+                ->with('info', lang('Warehouse.receipts.flash_already_posted', ['doc' => $data['rr_number']]));
         }
 
         $roleCode = (string) session()->get('role_code');
@@ -276,7 +276,7 @@ class ReceiptController extends BaseController
         $ret      = $data['sales_return'] ?? [];
 
         return view('warehouse/receipts/return_form', [
-            'title'          => 'Penerimaan Fisik Retur — ' . ($data['preview_rr_number'] ?? '') . ' - PT Jatim Food Nusantara',
+            'title'          => lang('Warehouse.receipts.return_form_page_title', ['doc' => (string) ($data['preview_rr_number'] ?? '')]),
             'userName'       => session()->get('full_name'),
             'roleCode'       => $roleCode,
             'userRole'       => session()->get('role_name'),
@@ -287,9 +287,9 @@ class ReceiptController extends BaseController
             'badges'         => $sidebar['badges'],
             'notifCount'     => $sidebar['notif_count'],
             'breadcrumbs'    => [
-                ['label' => 'Return Receipt', 'url' => site_url('warehouse/receipts?tab=return_queue')],
-                ['label' => 'Antrean', 'url' => site_url('warehouse/receipts?tab=return_queue')],
-                ['label' => 'Form Penerimaan', 'url' => null],
+                ['label' => lang('Warehouse.receipts.bc_return'), 'url' => site_url('warehouse/receipts?tab=return_queue')],
+                ['label' => lang('Warehouse.receipts.bc_queue'), 'url' => site_url('warehouse/receipts?tab=return_queue')],
+                ['label' => lang('Warehouse.receipts.bc_return_form'), 'url' => null],
             ],
             'data' => $data,
         ]);
@@ -330,7 +330,7 @@ class ReceiptController extends BaseController
 
             $response = $this->apiCreated(
                 $posted,
-                "Return Receipt {$posted['rr_number']} berhasil diposting ke WH-DEFECT.",
+                lang('Warehouse.receipts.flash_rr_posted', ['doc' => $posted['rr_number']]),
                 'D2'
             );
 
@@ -346,7 +346,7 @@ class ReceiptController extends BaseController
     {
         $detail = Services::returnReceiptPosting()->getReceiptDetail($rrId);
         if ($detail === null) {
-            throw PageNotFoundException::forPageNotFound("Dokumen Return Receipt #{$rrId} tidak ditemukan.");
+            throw PageNotFoundException::forPageNotFound(lang('Warehouse.receipts.flash_rr_not_found', ['id' => $rrId]));
         }
 
         $roleCode = (string) session()->get('role_code');
@@ -355,7 +355,7 @@ class ReceiptController extends BaseController
         $receipt  = $detail['receipt'];
 
         return view('warehouse/receipts/return_show', [
-            'title'          => 'Detail Return Receipt ' . $receipt['rr_number'] . ' - PT Jatim Food Nusantara',
+            'title'          => lang('Warehouse.receipts.return_show_page_title', ['doc' => $receipt['rr_number']]),
             'userName'       => session()->get('full_name'),
             'roleCode'       => $roleCode,
             'userRole'       => session()->get('role_name'),
@@ -366,9 +366,9 @@ class ReceiptController extends BaseController
             'badges'         => $sidebar['badges'],
             'notifCount'     => $sidebar['notif_count'],
             'breadcrumbs'    => [
-                ['label' => 'Return Receipt', 'url' => site_url('warehouse/receipts?tab=return_queue')],
-                ['label' => 'Riwayat', 'url' => site_url('warehouse/receipts?tab=return_history')],
-                ['label' => 'Detail ' . $receipt['rr_number'], 'url' => null],
+                ['label' => lang('Warehouse.receipts.bc_return'), 'url' => site_url('warehouse/receipts?tab=return_queue')],
+                ['label' => lang('Warehouse.receipts.bc_history'), 'url' => site_url('warehouse/receipts?tab=return_history')],
+                ['label' => lang('Warehouse.receipts.bc_detail', ['doc' => $receipt['rr_number']]), 'url' => null],
             ],
             'detail'      => $detail,
             'infoMessage' => session()->getFlashdata('info'),

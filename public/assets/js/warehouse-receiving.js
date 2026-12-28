@@ -31,6 +31,27 @@
       return;
     }
 
+    const I18N = Object.assign({
+      selectItem: '-- Pilih Bahan Baku --',
+      selectLoc: '-- Pilih Rak --',
+      badgeEmpty: 'Belum diisi',
+      badgeGtReceipt: 'Harus > Tgl Terima',
+      badgeInvalid: 'Format invalid',
+      badgeExpired: 'Expired',
+      badgeNearDays: 'Near-Expiry {days}h',
+      badgeActive: 'Aktif',
+      removeRow: 'Hapus Baris',
+      previewEmpty: 'Pilih bahan baku dan isi kuantitas untuk melihat pratinjau mutasi stok.',
+      minOneRow: 'Minimal satu baris bahan baku wajib ada.',
+      resetToast: 'Form Receiving RM telah direset.',
+      confirmTitle: 'Posting Receiving Bahan Baku?',
+      confirmMsg: 'Dokumen penerimaan dengan {count} baris bahan baku akan diposting ke WH-RM, membentuk Batch/Lot unik, dan menambah saldo stok secara permanen.',
+      confirmOk: 'Ya, Posting Receiving',
+      confirmCancel: 'Periksa Kembali',
+      submitting: 'Memposting...',
+      postedSuccess: 'Receiving RM berhasil diposting.',
+    }, config.i18n || {});
+
     const itemsList = Array.isArray(config.items) ? config.items : [];
     const locationsList = Array.isArray(config.locations) ? config.locations : [];
     const itemById = new Map(itemsList.map((it) => [String(it.id), it]));
@@ -89,29 +110,29 @@
 
     function resolveAgeBadge(expiredDate, receiptDate) {
       if (!expiredDate) {
-        return { className: 'jfn-chip jfn-chip-gray', label: 'Belum diisi' };
+        return { className: 'jfn-chip jfn-chip-gray', label: I18N.badgeEmpty };
       }
 
       if (receiptDate && expiredDate <= receiptDate) {
-        return { className: 'jfn-chip jfn-chip-red', label: 'Harus > Tgl Terima' };
+        return { className: 'jfn-chip jfn-chip-red', label: I18N.badgeGtReceipt };
       }
 
       const refDate = todayDate || receiptDate;
       const daysLeft = diffDaysYmd(refDate, expiredDate);
       if (daysLeft === null) {
-        return { className: 'jfn-chip jfn-chip-gray', label: 'Format invalid' };
+        return { className: 'jfn-chip jfn-chip-gray', label: I18N.badgeInvalid };
       }
       if (daysLeft <= 0) {
-        return { className: 'jfn-chip jfn-chip-red', label: 'Expired' };
+        return { className: 'jfn-chip jfn-chip-red', label: I18N.badgeExpired };
       }
       if (daysLeft <= nearExpiryDays) {
-        return { className: 'jfn-chip jfn-chip-amber', label: `Near-Expiry ${daysLeft}h` };
+        return { className: 'jfn-chip jfn-chip-amber', label: I18N.badgeNearDays.replace('{days}', String(daysLeft)) };
       }
-      return { className: 'jfn-chip jfn-chip-green', label: 'Aktif' };
+      return { className: 'jfn-chip jfn-chip-green', label: I18N.badgeActive };
     }
 
     function buildItemOptionsHtml(selectedId = '') {
-      let html = '<option value="">-- Pilih Bahan Baku --</option>';
+      let html = `<option value="">${JfnERP.escapeHtml(I18N.selectItem)}</option>`;
       itemsList.forEach((it) => {
         const idStr = String(it.id);
         const sel = idStr === String(selectedId) ? ' selected' : '';
@@ -121,7 +142,7 @@
     }
 
     function buildLocationOptionsHtml(selectedId = '') {
-      let html = '<option value="">-- Pilih Rak --</option>';
+      let html = `<option value="">${JfnERP.escapeHtml(I18N.selectLoc)}</option>`;
       locationsList.forEach((loc) => {
         const idStr = String(loc.id);
         const sel = idStr === String(selectedId) ? ' selected' : '';
@@ -151,14 +172,14 @@
         <td>
           <div class="d-flex flex-column align-items-start gap-1">
             <input type="date" class="form-control form-control-sm js-row-expired" value="${JfnERP.escapeHtml(preset.expired_date || '')}" required>
-            <span class="jfn-chip jfn-chip-gray js-row-age-badge">Belum diisi</span>
+            <span class="jfn-chip jfn-chip-gray js-row-age-badge">${JfnERP.escapeHtml(I18N.badgeEmpty)}</span>
           </div>
         </td>
         <td class="jfn-nowrap">
           <span class="jfn-doc-pill jfn-doc-ret mt-1 js-row-batch-pill">BTH-RM-001</span>
         </td>
         <td class="jfn-nowrap text-end">
-          <button type="button" class="btn-jfn-danger-outline btn-jfn-sm js-row-remove" title="Hapus Baris" aria-label="Hapus Baris">
+          <button type="button" class="btn-jfn-danger-outline btn-jfn-sm js-row-remove" title="${JfnERP.escapeHtml(I18N.removeRow)}" aria-label="${JfnERP.escapeHtml(I18N.removeRow)}">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>
             </svg>
@@ -234,7 +255,7 @@
       });
 
       if (previewRowsHtml.length === 0) {
-        previewBody.innerHTML = '<tr><td colspan="6" class="text-center jfn-caption py-3">Pilih bahan baku dan isi kuantitas untuk melihat pratinjau mutasi stok.</td></tr>';
+        previewBody.innerHTML = `<tr><td colspan="6" class="text-center jfn-caption py-3">${JfnERP.escapeHtml(I18N.previewEmpty)}</td></tr>`;
       } else {
         previewBody.innerHTML = previewRowsHtml.join('');
       }
@@ -277,7 +298,7 @@
       if (!removeBtn) return;
       const rows = rowsBody.querySelectorAll('tr.js-receiving-row');
       if (rows.length <= 1) {
-        JfnERP.toast('Minimal satu baris bahan baku wajib ada.', 'warning');
+        JfnERP.toast(I18N.minOneRow, 'warning');
         return;
       }
       removeBtn.closest('tr.js-receiving-row')?.remove();
@@ -297,7 +318,7 @@
 
     resetBtn?.addEventListener('click', () => {
       resetFormState();
-      JfnERP.toast('Form Receiving RM telah direset.', 'info');
+      JfnERP.toast(I18N.resetToast, 'info');
     });
 
     form.addEventListener('submit', async (e) => {
@@ -325,10 +346,10 @@
       };
 
       const confirmed = await JfnERP.confirm({
-        title: 'Posting Receiving Bahan Baku?',
-        message: `Dokumen penerimaan dengan ${itemsPayload.length} baris bahan baku akan diposting ke WH-RM, membentuk Batch/Lot unik, dan menambah saldo stok secara permanen.`,
-        confirmText: 'Ya, Posting Receiving',
-        cancelText: 'Periksa Kembali',
+        title: I18N.confirmTitle,
+        message: I18N.confirmMsg.replace('{count}', String(itemsPayload.length)),
+        confirmText: I18N.confirmOk,
+        cancelText: I18N.confirmCancel,
         variant: 'primary',
       });
 
@@ -337,7 +358,7 @@
       }
 
       isSubmitting = true;
-      JfnERP.setButtonLoading(submitBtn, true, 'Memposting...');
+      JfnERP.setButtonLoading(submitBtn, true, I18N.submitting);
 
       try {
         const res = await JfnERP.apiFetch(config.postUrl, {
@@ -348,7 +369,7 @@
           form,
         });
 
-        JfnERP.toast((res && res.message) || 'Receiving RM berhasil diposting.', 'success');
+        JfnERP.toast((res && res.message) || I18N.postedSuccess, 'success');
         const targetUrl = res && res.data && res.data.redirect_url
           ? res.data.redirect_url
           : config.postUrl;
