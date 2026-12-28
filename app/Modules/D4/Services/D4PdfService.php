@@ -51,13 +51,24 @@ final class D4PdfService
             $safeFilename .= '.pdf';
         }
 
-        $pdf = self::renderHtml($html, $paper, $orientation);
+        return self::responseInlineBytes($response, self::renderHtml($html, $paper, $orientation), $filename);
+    }
+
+    public static function responseInlineBytes(
+        ResponseInterface $response,
+        string $pdfBytes,
+        string $filename
+    ): ResponseInterface {
+        $safeFilename = preg_replace('/[^a-zA-Z0-9._-]/', '_', $filename) ?? 'dokumen.pdf';
+        if (! str_ends_with(strtolower($safeFilename), '.pdf')) {
+            $safeFilename .= '.pdf';
+        }
 
         return $response
             ->setHeader('Content-Type', 'application/pdf')
             ->setHeader('Content-Disposition', 'inline; filename="' . $safeFilename . '"')
             ->setHeader('Cache-Control', 'private, max-age=0, must-revalidate')
-            ->setBody($pdf);
+            ->setBody($pdfBytes);
     }
 
     public static function logoDataUri(): string

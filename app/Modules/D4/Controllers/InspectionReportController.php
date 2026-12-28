@@ -336,9 +336,27 @@ class InspectionReportController extends BaseController
                 'logoDataUri' => D4PdfService::logoDataUri(),
             ]);
 
-            $filename = 'laporan_inspeksi_' . ($ir['ir_number'] ?? ('ir_' . $irId)) . '.pdf';
+            $filename  = 'laporan_inspeksi_' . ($ir['ir_number'] ?? ('ir_' . $irId)) . '.pdf';
+            $canonical = [
+                'entity'             => 'inspection_reports',
+                'id'                 => $irId,
+                'ir_number'          => (string) ($ir['ir_number'] ?? ''),
+                'status'             => (string) ($ir['status'] ?? ''),
+                'qty_accepted'       => (string) ($ir['qty_accepted'] ?? '0'),
+                'qty_hold_remaining' => (string) ($ir['qty_hold_remaining'] ?? '0'),
+                'qty_rejected'       => (string) ($ir['qty_rejected'] ?? '0'),
+                'updated_at'         => (string) ($ir['updated_at'] ?? ''),
+            ];
+            $issued = (new \App\Services\DocumentVerificationService())->issueOrGetPdf(
+                'inspection_reports',
+                $irId,
+                (string) ($ir['ir_number'] ?? ('IR-' . $irId)),
+                $canonical,
+                static fn(): string => D4PdfService::renderHtml($html, 'A4', 'portrait'),
+                (int) ($actor['user_id'] ?? 0) ?: null
+            );
 
-            return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'portrait');
+            return D4PdfService::responseInlineBytes($this->response, $issued['bytes'], $filename);
         }
 
         return view('qc/inspection_reports/print', [

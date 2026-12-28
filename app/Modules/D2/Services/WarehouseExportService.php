@@ -262,7 +262,59 @@ class WarehouseExportService
                 );
                 $orientation = 'landscape';
                 $footerLeft  = 'Dicetak oleh: ' . $downloader . ' • ' . $printedAt;
-                $content     = $this->renderDompdf($htmlPreview, $orientation, $footerLeft);
+                $spbbId      = (int) ($dataset['entity_id'] ?? $filters['spbb_id'] ?? 0);
+                if ($normalizedType === self::TYPE_SPBB && $scope === self::SCOPE_SINGLE_SPBB && $spbbId > 0) {
+                    $spbbPreview = is_array($dataset['spbb_preview'] ?? null) ? $dataset['spbb_preview'] : [];
+                    $spbbData    = is_array($spbbPreview['spbb'] ?? null) ? $spbbPreview['spbb'] : $spbbPreview;
+                    $docNo       = (string) ($dataset['document_number'] ?? $spbbData['spbb_number'] ?? ('SPBB-' . $spbbId));
+                    $canonical   = [
+                        'entity'      => 'spbb_documents',
+                        'id'          => $spbbId,
+                        'spbb_number' => $docNo,
+                        'status'      => (string) ($spbbData['status'] ?? ''),
+                        'posted_by'   => (string) ($spbbData['posted_by'] ?? ''),
+                        'posted_at'   => (string) ($spbbData['posted_at'] ?? ''),
+                        'updated_at'  => (string) ($spbbData['updated_at'] ?? ''),
+                    ];
+                    $issued  = (new \App\Services\DocumentVerificationService())->issueOrGetPdf(
+                        'spbb_documents',
+                        $spbbId,
+                        $docNo,
+                        $canonical,
+                        fn(): string => $this->renderDompdf($htmlPreview, $orientation, $footerLeft),
+                        $userId > 0 ? $userId : null
+                    );
+                    $content = $issued['bytes'];
+                } elseif ($normalizedType === self::TYPE_SPBB && $scope === self::SCOPE_RECAP_BY_PRO && (int) ($dataset['entity_id'] ?? $filters['pro_id'] ?? 0) > 0) {
+                    $proEntityId = (int) ($dataset['entity_id'] ?? $filters['pro_id'] ?? 0);
+                    $spbbPreview = is_array($dataset['spbb_preview'] ?? null) ? $dataset['spbb_preview'] : [];
+                    $proData     = is_array($spbbPreview['pro'] ?? null) ? $spbbPreview['pro'] : [];
+                    $docNo       = (string) ($dataset['document_number'] ?? $proData['pro_number'] ?? ('PRO-' . $proEntityId));
+                    $spbbIds     = array_map(
+                        static fn(array $d): int => (int) ($d['id'] ?? $d['spbb_id'] ?? 0),
+                        is_array($proData['spbb_documents'] ?? null) ? $proData['spbb_documents'] : []
+                    );
+                    sort($spbbIds);
+                    $canonical   = [
+                        'entity'         => 'production_orders',
+                        'scope'          => self::SCOPE_RECAP_BY_PRO,
+                        'id'             => $proEntityId,
+                        'pro_number'     => $docNo,
+                        'spbb_ids'       => $spbbIds,
+                        'row_count'      => (int) ($dataset['row_count'] ?? 0),
+                    ];
+                    $issued  = (new \App\Services\DocumentVerificationService())->issueOrGetPdf(
+                        'production_orders',
+                        $proEntityId,
+                        $docNo . '_REKAP',
+                        $canonical,
+                        fn(): string => $this->renderDompdf($htmlPreview, $orientation, $footerLeft),
+                        $userId > 0 ? $userId : null
+                    );
+                    $content = $issued['bytes'];
+                } else {
+                    $content = $this->renderDompdf($htmlPreview, $orientation, $footerLeft);
+                }
                 $mimeType    = 'application/pdf';
             }
         } catch (DomainValidationException $e) {

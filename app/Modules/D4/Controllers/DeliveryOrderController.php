@@ -332,9 +332,26 @@ class DeliveryOrderController extends BaseController
                 'logoDataUri' => D4PdfService::logoDataUri(),
             ]);
 
-            $filename = 'surat_jalan_' . ($do['do_number'] ?? ('do_' . $doId)) . '.pdf';
+            $filename  = 'surat_jalan_' . ($do['do_number'] ?? ('do_' . $doId)) . '.pdf';
+            $canonical = [
+                'entity'        => 'delivery_orders',
+                'id'            => $doId,
+                'do_number'     => (string) ($do['do_number'] ?? ''),
+                'status'        => (string) ($do['status'] ?? ''),
+                'dispatched_at' => (string) ($do['dispatched_at'] ?? ''),
+                'received_at'   => (string) ($do['received_at'] ?? ''),
+                'updated_at'    => (string) ($do['updated_at'] ?? ''),
+            ];
+            $issued = (new \App\Services\DocumentVerificationService())->issueOrGetPdf(
+                'delivery_orders',
+                $doId,
+                (string) ($do['do_number'] ?? ('DO-' . $doId)),
+                $canonical,
+                static fn(): string => D4PdfService::renderHtml($html, 'A4', 'portrait'),
+                (int) ($actor['user_id'] ?? 0) ?: null
+            );
 
-            return D4PdfService::responseInline($this->response, $html, $filename, 'A4', 'portrait');
+            return D4PdfService::responseInlineBytes($this->response, $issued['bytes'], $filename);
         }
 
         return view('delivery_orders/print', [

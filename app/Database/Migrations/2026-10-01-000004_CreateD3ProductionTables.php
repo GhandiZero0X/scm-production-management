@@ -99,6 +99,11 @@ class CreateD3ProductionTables extends Migration
             'hpp_per_unit'                 => ['type' => 'NUMERIC', 'constraint' => '15,2', 'null' => false, 'default' => 0],
             'batch_number'                 => ['type' => 'VARCHAR', 'constraint' => 40, 'null' => true],
             'batch_started_at'             => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'pdf_path'                     => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
+            'pdf_sha256'                   => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
+            'pdf_issued_at'                => ['type' => 'TIMESTAMPTZ', 'null' => true],
+            'pdf_issued_by'                => ['type' => 'INTEGER', 'null' => true],
+            'pdf_data_fingerprint'         => ['type' => 'CHAR', 'constraint' => 64, 'null' => true],
             'created_by'                   => ['type' => 'INTEGER', 'null' => false],
             'created_at'                   => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
             'updated_at'                   => ['type' => 'TIMESTAMPTZ', 'null' => false, 'default' => $now],
@@ -107,9 +112,11 @@ class CreateD3ProductionTables extends Migration
         $this->forge->addKey('item_fg_id');
         $this->forge->addKey('pro_type');
         $this->forge->addKey('status');
+        $this->forge->addKey('pdf_sha256');
         $this->forge->addForeignKey('item_fg_id', 'items', 'id', '', 'RESTRICT', 'fk_pro_fg');
         $this->forge->addForeignKey('bom_header_id', 'bom_headers', 'id', '', 'RESTRICT', 'fk_pro_bom');
         $this->forge->addForeignKey('created_by', 'users', 'id', '', 'RESTRICT', 'fk_pro_user');
+        $this->forge->addForeignKey('pdf_issued_by', 'users', 'id', '', 'RESTRICT', 'fk_pro_pdf_issued_by');
         $this->forge->createTable('production_orders');
 
         // 6. pro_so_allocations
